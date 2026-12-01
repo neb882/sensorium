@@ -29,10 +29,22 @@ def _render(args) -> int:
     if args.allow_flicker:
         print(FLICKER_WARNING, file=sys.stderr)
     options = dict(seed=args.seed, allow_flicker=args.allow_flicker)
-    sound = False
+    sound_from, sound_note, sound_count = None, None, None  # the file to take sound from, and what to say about the sound
     if video_in:
         info = io.probe_video(source)
-        fps, sound = info.fps if args.fps is None else args.fps, info.has_sound
+        fps = info.fps if args.fps is None else args.fps
+        if info.has_sound:
+            changed = args.fps is not None and abs(args.fps - info.fps) > 1e-4 * info.fps
+            reason = (
+                "--no-sound was given" if args.no_sound
+                else "a folder of frames cannot hold sound" if not video_out
+                else f"--fps {args.fps:.5g} differs from the file's {info.fps:.5g} frames a second, so the picture's length changes and the sound would no longer fit" if changed
+                else None
+            )
+            if reason:
+                sound_note = f"the sound of the input is dropped ({reason})"
+            else:
+                sound_from, sound_count = source, io.count_video_frames(source)
         names, source_frames = None, io.read_video(source, info)
     elif source.is_dir():
         if args.fps is None:
@@ -49,8 +61,10 @@ def _render(args) -> int:
         print(f"written to {target}")
         return 0
     frames = render(source_frames, profile, args.intensity, fps=fps, **options)
+    kept = None  # what became of the sound, if the output is a video
     if video_out:
-        done = io.write_video(target, frames, fps)
+        done = io.write_video(target, frames, fps, sound_from, sound_count)
+        kept = done.sound
         print(f"{done.frames} frames written to {target} ({done.width} by {done.height}, {fps:.5g} frames a second)")
         if done.padded:
             print(f"the picture was padded by one pixel to {done.width} by {done.height}, because yuv420p needs an even width and height")
@@ -61,8 +75,13 @@ def _render(args) -> int:
             io.write_image(target / name, frame)
             count += 1
         print(f"{count} frames written to {target}")
-    if sound:
-        print("the sound of the input is dropped")
+    if kept is not None:
+        sound_note = (
+            f"the sound of the input is carried unchanged ({kept.codec})" if kept.copied
+            else f"the sound of the input was encoded again as {kept.codec.capitalize()}, because a {target.suffix.lower()} file cannot hold {kept.source_codec}"
+        )
+    if sound_note:
+        print(sound_note)
     return 0
 
 
@@ -108,6 +127,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("-i", "--intensity", type=float, required=True, help="0 (unchanged) to 1 (the profile's strongest)")
     r.add_argument("--seed", type=int, default=0, help="the same seed gives the same pixels (default 0)")
     r.add_argument("--fps", type=float, help="frames a second; needed for a folder of frames, and overrides the rate of a video file")
+    r.add_argument("--no-sound", action="store_true", help="drop the sound of a video file instead of carrying it to the output")
     r.add_argument("--allow-flicker", action="store_true", help="render a profile whose effects can flash")
     r.set_defaults(run=_render)
 
