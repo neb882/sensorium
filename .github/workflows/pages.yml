@@ -1,0 +1,54 @@
+# Publishes the page (the web/ folder) to GitHub Pages, after the tests pass.
+name: Deploy to GitHub Pages
+
+# Run by hand from the Actions tab for now. Pages has to be switched on in the repository's settings first
+# (Settings, Pages, Source: GitHub Actions), which only the owner can do. Once it is on, a push to main can
+# be added here as a trigger, and taken out of test.yml so that main is not tested twice.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; let a running one finish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  # Nothing is published from a commit whose tests fail.
+  test:
+    uses: ./.github/workflows/test.yml
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Gather the page
+        # The page is the web/ folder as it is. Its tests are not part of the site.
+        run: |
+          mkdir _site
+          cp -r web/. _site/
+          rm -rf _site/tests
+      - name: Setup Pages
+        uses: actions/configure-pages@v6
+      - name: Upload the page
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
