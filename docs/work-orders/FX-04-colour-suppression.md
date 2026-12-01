@@ -1,6 +1,6 @@
 # FX-04: colour suppression
 
-> **Status 2026-12-01:** sent to a builder.
+> **Status 2026-12-01:** done and merged. Report: `docs/reports/FX-04.md`.
 
 **Branch:** `fx-04-colour-suppression`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one sitting. No download.
