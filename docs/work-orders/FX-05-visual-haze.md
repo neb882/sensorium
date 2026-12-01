@@ -1,6 +1,6 @@
 # FX-05: visual haze
 
-> **Status 2026-12-01:** sent to a builder.
+> **Status 2026-12-01:** done and merged. Report: `docs/reports/FX-05.md`.
 
 **Branch:** `fx-05-visual-haze`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one sitting. No download.

@@ -37,6 +37,7 @@ sensorium does not carry those words into a profile. Intensity is a number from 
 | `tracers` | built, look-checked as "described" (`docs/reports/FX-02.md`) | Things that move leave a fading trail of their own colour, whether brighter or darker than what is behind them. | Trails in a colour of their own. The fourth level's smear of the whole view. A moving camera makes everything trail, which was not looked at. |
 | `colour-suppression` | built, look-checked as "described" (`docs/reports/FX-04.md`) | Colours move toward the grey of their own luminance, up to black and white, and the picture can be darkened. | Nothing the entry describes is missing. |
 | `double-vision` | built, look-checked as "described" (`docs/reports/FX-03.md`) | The picture is shown as two copies held apart in any direction, equal or one fainter. | Copies that sway or wander over time. |
+| `visual-haze` | built, look-checked as "described" (`docs/reports/FX-05.md`) | One even veil of light or dark grey over the whole picture. | Haze that is thicker over far things, and smoke that moves. |
 
 Every other entry is not built yet.
 

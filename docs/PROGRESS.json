@@ -49,17 +49,9 @@
       ]
     }
   ],
-  "in_flight": [
-    {
-      "order": "FX-05",
-      "with": "a builder (sn-builder) in its own worktree",
-      "sent": "2026-12-01",
-      "branch": "fx-05-visual-haze",
-      "report": "docs/reports/FX-05.md"
-    }
-  ],
+  "in_flight": [],
   "next": [
-    "Review FX-05 (visual haze) when its builder reports. Then write the ketamine profile: blur, tracers, double vision and colour suppression are built, and haze is the last of its plain image effects.",
+    "Write the ketamine profile in web/profiles/: blur, tracers, double vision, colour suppression and haze are all built. Its figures come from the first reference video where measured (docs/REFERENCES.md) and are guessed elsewhere.",
     "Have an agent on the builders' model read WB-01 (the page's foundation) for what it could not build from the order as written, fix the order, and send it to a builder. Then orders to port tracers, double vision, colour suppression and haze to the page, the deploy to GitHub Pages, saving a video from the page, and sound in the page.",
     "Then orders for chromatic aberration, colour shifting, brightness alteration and visual stretching, for the psychedelic profiles.",
     "Write the plan for the sound foundation and have an agent on the builders' model read it: how sound reaches an effect (in blocks, at what sample rate, as what numbers), the sound section of a profile, the loudness guard, test sounds made by code, and the check that stands in for the look check (a picture of the spectrum and numbers, with the owner listening). It changes the shape of a profile file, so it is plan first (docs/PIPELINE.md). The orchestrator then builds it.",
