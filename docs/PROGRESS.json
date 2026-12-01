@@ -27,7 +27,8 @@
         "FX-04",
         "FX-05",
         "PR-01",
-        "FX-06"
+        "FX-06",
+        "FX-09"
       ],
       "outcome": "The ketamine profile is written over five built effects and set against the first reference video's measured colourfulness, sharpness and luminance (docs/reports/PR-01.md). Whether it reads as ketamine is the owner's to say. The psychedelic profiles wait for drifting and geometry."
     },
@@ -67,10 +68,17 @@
   "in_flight": [
     {
       "order": "WB-01",
-      "with": "a builder (sn-builder) in its own worktree",
+      "with": "built; a reviewer on a different model is reading what the orchestrator did not, before the merge",
       "sent": "2026-12-01",
       "branch": "wb-01-page-foundation",
       "report": "docs/reports/WB-01.md"
+    },
+    {
+      "order": "FX-09",
+      "with": "a builder (sn-builder) in its own worktree",
+      "sent": "2026-12-01",
+      "branch": "fx-09-brightness-alteration",
+      "report": "docs/reports/FX-09.md"
     }
   ],
   "next": [
