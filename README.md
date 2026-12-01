@@ -17,7 +17,7 @@ uv run sensorium render out/scene.png -p tests/profiles/example.json -i 0.5 -o o
 
 `-i` is the intensity, from 0 (the input unchanged) to 1. The profile above is the tests' own and stands for no
 substance. Input is a picture, a folder of PNG frames or a video file (`.mp4`, `.mov`, `.mkv`, `.webm`), which
-needs `ffmpeg` on the machine. Sound is dropped.
+needs `ffmpeg` on the machine. A video's sound is carried to the output unchanged.
 
 - [`BRIEF.md`](BRIEF.md): project brief. Goal, prior art, feasibility, proposed
   design, open questions.
@@ -30,6 +30,6 @@ needs `ffmpeg` on the machine. Sound is dropped.
 
 ## Scope
 
-sensorium approximates what is seen, and later what is heard. Sound is in scope and not built yet. It is not a
+sensorium approximates what is seen, and later what is heard. Changing a video's sound is not built yet. It is not a
 source of dosing or usage information, and its substance profiles are approximations built from subjective
 reports, not measurements.

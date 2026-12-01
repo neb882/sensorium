@@ -39,5 +39,9 @@ jobs:
           command -v ffprobe
           ffmpeg -hide_banner -encoders | grep -w libx264
           ffmpeg -hide_banner -encoders | grep -w libvpx-vp9
+          # The sound tests encode test clips in these (tests/test_sound.py).
+          ffmpeg -hide_banner -encoders | grep -w libopus
+          ffmpeg -hide_banner -encoders | grep -w libvorbis
+          ffmpeg -hide_banner -encoders | grep -w libmp3lame
       - name: Tests
         run: uv run pytest

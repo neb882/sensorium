@@ -1,7 +1,8 @@
 """Reading and writing pictures and clips. A clip is a folder of PNG frames or a video file.
 
 Video goes through `ffmpeg` and `ffprobe` run as child processes, with raw frames on a pipe, so a clip is never
-held in memory whole and no Python package is needed. Sound is dropped.
+held in memory whole and no Python package is needed. Sound is never read into Python: `write_video` asks the
+`ffmpeg` that writes the output to take it straight from another file.
 """
 
 from __future__ import annotations
@@ -60,11 +61,28 @@ class VideoInfo:
 
 
 @dataclass(frozen=True)
+class SoundInfo:
+    """The first sound stream of a file."""
+    codec: str
+    sample_rate: int
+    channels: int
+
+
+@dataclass(frozen=True)
+class SoundWritten:
+    """What became of the sound in a written video: copied as it was, or encoded again as `codec`."""
+    copied: bool
+    codec: str  # the codec of the sound in the output
+    source_codec: str  # the codec of the sound in the file it was taken from
+
+
+@dataclass(frozen=True)
 class VideoWritten:
     frames: int
     width: int  # as written, after padding
     height: int
     padded: bool  # the picture had an odd width or height and was padded by one pixel, which yuv420p needs
+    sound: SoundWritten | None = None  # None when the video has no sound
 
 
 def _tool(name: str) -> str:
@@ -88,8 +106,7 @@ def _fraction(text: str) -> Fraction | None:
     return value if value > 0 else None
 
 
-def probe_video(path: str | Path) -> VideoInfo:
-    """The size and frame rate of a video file's first picture stream, and whether it has sound."""
+def _streams(path: str | Path) -> list[dict]:
     if not Path(path).is_file():
         raise ValueError(f"no such video file: {path}")
     done = subprocess.run(
@@ -98,7 +115,38 @@ def probe_video(path: str | Path) -> VideoInfo:
     )
     if done.returncode != 0:
         raise ValueError(f"ffprobe could not read {path}: {done.stderr.strip() or 'no reason given'}")
-    streams = json.loads(done.stdout).get("streams", [])
+    return json.loads(done.stdout).get("streams", [])
+
+
+def probe_sound(path: str | Path) -> SoundInfo | None:
+    """The codec, sample rate and channel count of a file's first sound stream, or None if it has none."""
+    for stream in _streams(path):
+        if stream.get("codec_type") == "audio":
+            return SoundInfo(str(stream.get("codec_name", "unknown")), int(stream.get("sample_rate") or 0),
+                             int(stream.get("channels") or 0))
+    return None
+
+
+def count_video_frames(path: str | Path) -> int:
+    """How many pictures a video file's first picture stream holds, counted from its packets without decoding
+    them (one packet is one picture in the files `ffmpeg` writes). It says how long the picture is, so that the
+    sound can be cut to fit."""
+    if not Path(path).is_file():
+        raise ValueError(f"no such video file: {path}")
+    done = subprocess.run(
+        [_tool("ffprobe"), "-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries",
+         "stream=nb_read_packets", "-of", "csv=p=0", str(path)],
+        capture_output=True, text=True,
+    )
+    try:
+        return int(done.stdout.strip().rstrip(","))
+    except ValueError:
+        raise ValueError(f"ffprobe could not count the pictures in {path}: {done.stderr.strip() or 'no reason given'}") from None
+
+
+def probe_video(path: str | Path) -> VideoInfo:
+    """The size and frame rate of a video file's first picture stream, and whether it has sound."""
+    streams = _streams(path)
     pictures = [s for s in streams if s.get("codec_type") == "video" and s.get("disposition", {}).get("attached_pic") != 1]
     if not pictures:
         raise ValueError(f"{path} has no video stream")
@@ -146,10 +194,53 @@ def read_video(path: str | Path, info: VideoInfo | None = None) -> Iterator[np.n
             _stop(process)
 
 
-def write_video(path: str | Path, frames: Iterable[np.ndarray], fps: float) -> VideoWritten:
+# Which sound codecs each output type can hold, so that the sound can be copied as it is. A codec not listed for
+# the type is encoded again: as Opus for `.webm` (which holds only Opus and Vorbis), as AAC for the others. The
+# lists name what each type's own standard holds and what `ffmpeg` writes without a flag that marks it
+# experimental, so a player that opens the type opens the sound. Tried with `ffmpeg` 6.1.1 (tests/test_sound.py
+# runs the AAC rows, and CI runs them on 8.0.1).
+#
+#   type    copied as it is                                                     encoded again as
+#   .mp4    aac mp3 ac3 eac3 alac opus flac                                     AAC
+#   .mov    aac mp3 ac3 eac3 alac pcm_s16le pcm_s16be pcm_s24le pcm_s24be      AAC
+#   .mkv    aac mp3 ac3 eac3 alac opus vorbis flac dts truehd                   AAC
+#           pcm_s16le pcm_s16be pcm_s24le pcm_s24be pcm_s32le pcm_f32le
+#   .webm   opus vorbis                                                         Opus
+SOUND_COPIED = {
+    ".mp4": frozenset("aac mp3 ac3 eac3 alac opus flac".split()),
+    ".mov": frozenset("aac mp3 ac3 eac3 alac pcm_s16le pcm_s16be pcm_s24le pcm_s24be".split()),
+    ".mkv": frozenset("aac mp3 ac3 eac3 alac opus vorbis flac dts truehd pcm_s16le pcm_s16be pcm_s24le pcm_s24be pcm_s32le pcm_f32le".split()),
+    ".webm": frozenset("opus vorbis".split()),
+}
+SOUND_ENCODED = {  # per type: the codec's name as ffprobe says it, and the ffmpeg options that encode it
+    ".webm": ("opus", ["-c:a", "libopus", "-b:a", "128k"]),
+    "other": ("aac", ["-c:a", "aac", "-b:a", "192k"]),
+}
+
+
+def sound_plan(source_codec: str, suffix: str) -> tuple[SoundWritten, list[str]]:
+    """What happens to a sound stream of `source_codec` written into a file ending in `suffix`, and the ffmpeg
+    options for it. Copying is chosen whenever the type can hold the codec."""
+    suffix = suffix.lower()
+    if source_codec in SOUND_COPIED.get(suffix, SOUND_COPIED[".mp4"]):
+        return SoundWritten(True, source_codec, source_codec), ["-c:a", "copy"]
+    codec, options = SOUND_ENCODED.get(suffix, SOUND_ENCODED["other"])
+    return SoundWritten(False, codec, source_codec), options
+
+
+def write_video(path: str | Path, frames: Iterable[np.ndarray], fps: float, sound_from: str | Path | None = None,
+                frame_count: int | None = None) -> VideoWritten:
     """Write frames as a video file: H.264 in yuv420p, which ordinary players open. A `.webm` file cannot hold
     H.264, so it gets VP9 in the same pixel format. yuv420p needs an even width and height, so an odd one is
-    padded by one pixel (the last row or column repeated) and `padded` says so. No sound is written."""
+    padded by one pixel (the last row or column repeated) and `padded` says so.
+
+    Sound: `sound_from` is a file whose first sound stream goes beside the new picture, and `None` writes no
+    sound. The same `ffmpeg` that writes the output reads the sound from that file, so it does not pass through
+    Python. The stream is copied without decoding where the output's type can hold its codec (`SOUND_COPIED`
+    above) and encoded again where it cannot, and `sound` in the result says which. A `sound_from` with no sound
+    writes none. The sound is cut at the end of the picture, to the packet: its length limit is `frame_count`
+    frames at `fps`, and `frame_count` is taken from `len(frames)` when `frames` has one and is needed
+    otherwise. A sound shorter than the picture is left as it is."""
     path = Path(path)
     if not fps > 0:
         raise ValueError(f"fps must be above 0, not {fps}")
@@ -158,6 +249,18 @@ def write_video(path: str | Path, frames: Iterable[np.ndarray], fps: float) -> V
         codec = ["-c:v", "libvpx-vp9", "-crf", "20", "-b:v", "0"]
     else:
         codec = ["-c:v", "libx264", "-crf", "16", "-preset", "medium"]
+    sound, sound_input, sound_options = None, [], ["-an"]
+    found = None if sound_from is None else probe_sound(sound_from)
+    if found is not None:
+        if frame_count is None:
+            try:
+                frame_count = len(frames)
+            except TypeError:
+                raise ValueError("frame_count is needed to cut the sound to the picture when frames has no length") from None
+        sound, options = sound_plan(found.codec, path.suffix)
+        seconds = float(Fraction(frame_count) / rate)
+        sound_input = ["-t", f"{seconds:.6f}", "-i", str(sound_from)]  # -t before -i cuts what is read from that file
+        sound_options = ["-map", "0:v:0", "-map", "1:a:0", *options]
     count, shape, process = 0, None, None
     with tempfile.TemporaryFile() as log:
         try:
@@ -171,7 +274,7 @@ def write_video(path: str | Path, frames: Iterable[np.ndarray], fps: float) -> V
                     command = [
                         _tool("ffmpeg"), "-v", "error", "-nostdin", "-y",
                         "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", size, "-framerate", f"{rate.numerator}/{rate.denominator}",
-                        "-i", "-", "-an",
+                        "-i", "-", *sound_input, *sound_options,
                         # A player takes an untagged picture to be BT.709 above a certain size, so say it is.
                         "-vf", "scale=out_color_matrix=bt709:out_range=tv", *codec, "-pix_fmt", "yuv420p",
                         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
@@ -199,4 +302,4 @@ def write_video(path: str | Path, frames: Iterable[np.ndarray], fps: float) -> V
                 except (BrokenPipeError, OSError):
                     pass
                 _stop(process)
-    return VideoWritten(count, shape[1] + shape[1] % 2, shape[0] + shape[0] % 2, bool(shape[0] % 2 or shape[1] % 2))
+    return VideoWritten(count, shape[1] + shape[1] % 2, shape[0] + shape[0] % 2, bool(shape[0] % 2 or shape[1] % 2), sound)
