@@ -40,6 +40,7 @@ sensorium does not carry those words into a profile. Intensity is a number from 
 | `visual-haze` | built, look-checked as "described" (`docs/reports/FX-05.md`) | One even veil of light or dark grey over the whole picture. | Haze that is thicker over far things, and smoke that moves. |
 | `chromatic-aberration` | built, look-checked as "described" (`docs/reports/FX-06.md`) | The red and the blue of the picture sit apart from the green, evenly or more toward the corners. | Fringes that follow the edges of things, and copies in other colours than red, green and blue. |
 | `dark-edge` (not in the Index) | built, looked at against the references' description (`docs/reports/FX-07.md`) | The picture darkens toward its corners, and the middle stays as it was. | A tinted edge, an edge that closes from top and bottom like eyelids, and smoke that rolls in from the borders. |
+| `visual-noise` (not in the Index) | built, looked at against the references' description (`docs/reports/FX-08.md`) | Fine grain over the whole picture, new many times a second, grey or coloured. | Grain that is stronger in dark areas, and grain that drifts or swarms. |
 
 Every other entry is not built yet.
 
@@ -160,6 +161,7 @@ the caller opts in, and the command line prints a warning (`CLAUDE.md`, the phot
 | `visual-strobing` | "a fast-paced and bright flashing light" | Must set `flicker = True`. Not built yet. |
 | `geometry`, level 2 | "sudden flashes and clouds of colour" | Must set `flicker = True` if that level is built. Not built yet. |
 | `frame-rate-suppression` | compares the effect to a strobe light | It holds frames and does not change brightness. Whether it can flash depends on how it is built. |
+| `visual-noise` (built) | level 1 of geometry: "visual noise" | Coarse grain flashed: at a grain of 0.02 of the height and the strongest amount, nearly every block of the picture flashed about seven times a second. The grain's size is capped at 0.005, where a test counts no block over three. |
 
 A measurement of flashing in a finished render, whatever effects made it, is not built yet. It would catch
 flashing that an effect causes by accident.
