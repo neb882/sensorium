@@ -12,6 +12,8 @@ state and `docs/PIPELINE.md` says how work is run.
 - **Name:** `sensorium`.
 - **How work is run:** as in the owner's source-VOIP-converter7 and fitbash
   repositories. `docs/PIPELINE.md` adapts them.
+- **Who does what:** the main session, on the strongest model, plans,
+  orchestrates and reviews. Smaller models write the code.
 
 Everything below this section is research or proposal from the planning
 conversation. None of it is a decision yet.

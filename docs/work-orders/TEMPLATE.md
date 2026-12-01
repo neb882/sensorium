@@ -19,7 +19,8 @@ May not touch:
 
 ## Do
 
-The spec or the steps, numbered, with exact commands where they matter.
+The spec or the steps, numbered, with exact commands where they matter. For an effect: its name and the written
+description it is built to.
 
 ## Measure
 
@@ -27,7 +28,8 @@ What to write down, in what units.
 
 ## Done when
 
-Each check with its command.
+Each check with its command. For a change that moves pixels: the test inputs to render before and after, saved
+under `docs/reports/XX-NN/`.
 
 ## Report
 

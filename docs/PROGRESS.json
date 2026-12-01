@@ -5,8 +5,9 @@
   "in_flight": [],
   "next": [
     "Put the open questions to the owner and record each answer under decisions_in_force.",
-    "Once the stack is chosen: the first code, a test command, CI, and a test that holds this file's shape (fitbash, test/progress.test.js, is the model).",
-    "Check the first-pass effect list in BRIEF.md, section 5, against the Effect Index entries, and mark each effect's standing."
+    "Once the stack is chosen, the orchestrator builds the foundation itself: the renderer's skeleton, the shape of a profile file, a test command, CI, synthetic test inputs, and a test that holds this file's shape (fitbash, test/progress.test.js, is the model). No builder starts before it exists.",
+    "Then add the commands to CLAUDE.md and to .claude/agents/sn-builder.md, and write the first effect orders for builders.",
+    "Check the first-pass effect list in BRIEF.md, section 5, against the Effect Index entries, and mark each effect's standing. A fact-finder can read the entries."
   ],
   "decisions_in_force": [
     {
@@ -28,6 +29,11 @@
       "date": "2026-12-01",
       "what": "Work is organized as in the owner's source-VOIP-converter7 and fitbash repositories (docs/PIPELINE.md).",
       "why": "The owner asked for those two as the reference for autonomous, agentic work."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The main session runs on the strongest model and plans, orchestrates and reviews. Builders on a smaller model write the code. The main session itself builds the foundation, the generative effects until their checks can be written down, and any change smaller than its order (docs/PIPELINE.md, 'Who does what').",
+      "why": "The owner's preference, with the three exceptions the orchestrator proposed and the owner left to it. The strongest model's price buys most where judgment is the only check."
     }
   ],
   "open_questions": [
