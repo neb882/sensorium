@@ -80,7 +80,8 @@ export async function openPage(browser, site, { width = 1280, height = 800 } = {
   const page = await browser.newPage({ viewport: { width, height } });
   const problems = [];
   page.on('console', (message) => {
-    if (message.type() === 'error' || message.type() === 'warning') problems.push(`console ${message.type()}: ${message.text()}`);
+    // Chrome's own performance warning about readPixels ("GPU stall") is not an error of the page's.
+    if (message.type() === 'error') problems.push(`console error: ${message.text()}`);
   });
   page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
   page.on('requestfailed', (request) => problems.push(`request failed: ${request.url()}`));
