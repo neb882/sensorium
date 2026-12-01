@@ -173,13 +173,18 @@ the frame's height. The method is `tools/warp_pair.py`: patches of 0.09, every 0
 | Psilocybin | 6 seconds in | Only a band along the edges, about 0.15 deep. The middle does not move. The band moves mostly outward, away from the centre, by 0.011 at the middle of the range. It swells and relaxes: a moved patch is most like itself again 4.3 seconds later (0.94 alike). |
 | Mescaline | at once | The whole picture is enlarged about its centre, steadily, by 0.66 percent a second: 0.8 percent after 1 second and 9.2 percent after 14. An even enlargement explains all but 0.0003 of the movement up to 4 seconds and all but 0.003 at 14. |
 | Ketamine | 1.5 seconds in | The whole picture is enlarged about its centre and let go again, slowly, and more sideways than up and down: 3.5 percent sideways and 2.6 percent up and down at 8 seconds, back to 0.9 and 0.7 percent at 12.5 seconds, and growing again after. Up to 0.008 of the movement is not an even enlargement. |
+| Deliriants | 6 seconds in | The whole picture is enlarged about its centre, growing all the while and more sideways than up and down: 5.6 percent sideways and 3.7 percent up and down at 14 seconds. Up to 0.012 of the movement is not an even enlargement. |
+| DMT | not in the first 15 seconds | Nothing moves. Every patch stays where it was to 0.0001. The redrawing of the forest comes later. |
 
 What this says:
 
+- **Three of the six states enlarge the picture,** and two of those stretch it more sideways than up and
+  down. That may be `visual-stretching` or `perspective-distortion` by the Effect Index's names as much as
+  `magnification`.
 - **Each state moves the picture in its own way.** The description called all of it drifting. By the Effect
   Index's names the lysergamide state shows `drifting` of the flowing kind with `texture-liquidation`, the
-  psilocybin state `drifting` of the breathing kind at the edges, and the mescaline and ketamine states
-  `magnification`. Standing of that naming: guessed, by the orchestrator.
+  psilocybin state `drifting` of the breathing kind at the edges, and the mescaline, ketamine and deliriant
+  states `magnification`. Standing of that naming: guessed, by the orchestrator.
 - **The early movement is small.** The description gave 0.01 to 0.06 for drifting in patches of 0.10 to 0.30.
   In the first 15 seconds the measured figures are 0.008 to 0.025, in patches of about 0.05 to 0.1. The later,
   stronger stretches may reach the description's figures.
@@ -188,8 +193,8 @@ What this says:
 - **The ketamine state's slow enlargement** fits the description's "the path seems to stretch away or flatten".
   It is one more slow swell of the kind a profile cannot make yet (`docs/work-orders/PF-01-values-over-time.md`).
 
-Not measured yet: the deliriant and DMT states by this method, the doubled copies of the ketamine state by
-this method, how long a trail lasts and how many copies it has, the warps after the first 15 seconds of a
+Not measured yet: the alcohol state by this method (its footage could not be lined up with the opening), the
+doubled copies of the ketamine state by this method, how long a trail lasts and how many copies it has, the warps after the first 15 seconds of a
 state, and anything in videos 2 to 4 beyond flashing.
 
 ## Where the reference and the written sources differ
