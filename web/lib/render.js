@@ -46,8 +46,10 @@ export class Session {
 
     const source = gpu.acquire(width, height, 'rgba8');
     gpu.upload(source, width, height, image.data);
-    gpu.canvas.width = width;
-    gpu.canvas.height = height;
+    if (gpu.canvas.width !== width || gpu.canvas.height !== height) {
+      gpu.canvas.width = width;
+      gpu.canvas.height = height;
+    }
     const present = this.renderer.present;
 
     if (!active.some(Boolean)) {

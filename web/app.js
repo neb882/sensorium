@@ -2,7 +2,9 @@
 import { createGpu, CannotDraw } from './lib/gpu.js';
 import { createApi, FLASH_WARNING } from './lib/api.js';
 import { decodePicture, encodePng } from './lib/image.js';
+import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
 import { profileValues } from './lib/profile.js';
+import { createRenderer, Session } from './lib/render.js';
 import modules from './effects/index.js';
 
 const $ = (id) => document.getElementById(id);
@@ -10,7 +12,13 @@ const status = $('status');
 const canvas = $('picture');
 
 const state = {
-  image: null, // the picture's raw pixels, {width, height, data}
+  image: null, // the picture's raw pixels, {width, height, data}; null while a video is loaded
+  clip: null, // the video, as a Clip (lib/video.js), or null
+  stopWatching: null, // ends the call for each new frame of the video
+  scrubbing: false, // the position slider is being dragged
+  session: null, // {key, session}: one Session for as long as the video, its size and the profile stay the same
+  token: 0, // a number for the profile in use, which a new profile changes
+  frames: 0, // the frames drawn through the session, which is the number each is handed
   profile: null, // a parsed profile, or null for "no profile"
   profileName: '',
   intensity: 0.5,
@@ -22,6 +30,7 @@ const state = {
   profileSeq: 0,
 };
 let api = null;
+let renderer = null; // the renderer a video's sessions are made with (lib/render.js)
 
 // Who wrote the message: a draw ('draw'), a picture that could not be read ('picture'), or a load or the like. A draw that works takes away only a
 // message from a draw, so that the refusal of a profile is not wiped by a draw that was already on its way.
@@ -72,9 +81,32 @@ function holdBack(text) {
   showMessage(text, 'draw');
 }
 
-function draw() {
+/** The frame on show, drawn through one Session for as long as the video, its size and the profile stay the same. */
+function renderClipFrame(image, profile, intensity, seconds) {
+  const { gl } = api.gpu;
+  const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  if (image.width > limit || image.height > limit) throw new Error(`the video is larger than this browser's graphics limit of ${limit} pixels on a side`);
+  const key = `${state.profile ? `p${state.token}` : `e${state.single}`}|${image.width}x${image.height}`;
+  if (state.session?.key !== key) {
+    dropSession();
+    api.gpu.trim();
+    state.session = { key, session: new Session(renderer, image.width, image.height, profile.effects.map((use) => use.effect)) };
+  }
+  const values = profileValues(profile, intensity, state.overrides);
+  const out = state.session.session.frame(image, values, { index: state.frames++, seconds });
+  return new ImageData(out.data, out.width, out.height);
+}
+
+function dropSession() {
+  state.session?.session.dispose();
+  state.session = null;
+}
+
+/** Draws what is on show: the picture, or the video's frame at `seconds` (the video's own time when it is not given). */
+function draw(seconds = state.clip?.time ?? 0) {
   const profile = current();
-  if (!state.image || !profile) return;
+  const source = state.clip ? state.clip.grab() : state.image;
+  if (!source || !profile) return;
   const gate = needsFlashBox(profile);
   $('flash-gate').hidden = !gate;
   try {
@@ -83,7 +115,10 @@ function draw() {
       holdBack('This can flash, so nothing is drawn until you tick the box below.');
       return;
     }
-    state.shown = api.renderParsed(state.image, profile, state.profile ? state.intensity : 0, state.overrides, { allowFlicker: gate });
+    const intensity = state.profile ? state.intensity : 0;
+    state.shown = state.clip
+      ? renderClipFrame(source, profile, intensity, seconds)
+      : api.renderParsed(source, profile, intensity, state.overrides, { allowFlicker: gate });
     canvas.dataset.draws = String(Number(canvas.dataset.draws || 0) + 1);
     $('save').disabled = false;
     $('save-note').hidden = true;
@@ -97,6 +132,7 @@ function draw() {
 let pending = false;
 function scheduleDraw() {
   if (pending) return;
+  if (playing()) return; // the next frame of the video is drawn with the settings as they are then
   pending = true;
   requestAnimationFrame(() => {
     pending = false;
@@ -112,7 +148,7 @@ function buildControls() {
   holder.replaceChildren();
   $('intensity-group').hidden = !state.profile;
   $('single').hidden = Boolean(state.profile);
-  $('reset-group').hidden = !profile;
+  $('reset-group').hidden = !state.profile; // with no profile there is nothing to go back to
   $('about').textContent = state.profile ? state.profile.about : '';
   if (!profile) return;
   profile.effects.forEach((use, place) => {
@@ -170,6 +206,7 @@ function buildControls() {
 }
 
 function adopt(profile, name) {
+  state.token += 1;
   state.profile = profile;
   state.profileName = name;
   state.overrides = {};
@@ -181,19 +218,84 @@ function adopt(profile, name) {
 
 // ---- loading things ----
 
+const NOT_EITHER = 'This file is not a picture or a video that this browser can read. For a video, try an MP4 with H.264, or a WebM.';
+
+/** Takes a chosen or dropped file, a picture or a video, and shows it. A file that is neither is refused with a message. */
 async function loadPicture(blob) {
   const mine = ++state.pictureSeq;
-  let image;
-  try {
-    image = await decodePicture(blob);
-  } catch {
-    if (mine === state.pictureSeq) showMessage('This file could not be read as a picture.', 'picture');
-    return;
+  const kind = blob.type.startsWith('video/') ? 'video' : blob.type.startsWith('image/') ? 'picture' : 'unknown';
+  let image = null;
+  let clip = null;
+  if (kind !== 'video') {
+    try {
+      image = await decodePicture(blob);
+    } catch {
+      if (kind === 'picture') {
+        if (mine === state.pictureSeq) showMessage('This file could not be read as a picture.', 'picture');
+        return;
+      }
+    }
   }
-  if (mine !== state.pictureSeq) return; // a later picture was chosen while this one was being read
+  if (!image) {
+    try {
+      clip = await openVideo(blob);
+    } catch {
+      if (mine === state.pictureSeq) showMessage(kind === 'video' ? CANNOT_PLAY : NOT_EITHER, 'picture');
+      return;
+    }
+  }
+  if (mine !== state.pictureSeq) { clip?.dispose(); return; } // a later file was chosen while this one was being read
+  releaseClip();
   state.image = image;
+  state.clip = clip;
+  if (clip) watchClip(clip);
+  $('transport').hidden = !clip;
+  $('save-video-note').hidden = !clip;
   if (messageFrom === 'picture') showMessage('');
   scheduleDraw();
+}
+
+// ---- a video ----
+
+const playing = () => Boolean(state.clip) && !state.clip.paused;
+
+/** Lets go of the video on show: its frame calls, its session and its object address. */
+function releaseClip() {
+  state.stopWatching?.();
+  state.stopWatching = null;
+  state.clip?.dispose();
+  state.clip = null;
+  dropSession();
+}
+
+function showPosition() {
+  const clip = state.clip;
+  if (!clip) return;
+  if (!state.scrubbing) $('position').value = String(clip.time);
+  $('time').textContent = `${clock(clip.time)} / ${clock(clip.duration)}`;
+  $('play').textContent = clip.paused ? 'Play' : 'Pause';
+}
+
+function watchClip(clip) {
+  const video = clip.video;
+  const position = $('position');
+  position.max = String(clip.duration || 1);
+  position.disabled = !clip.duration;
+  position.value = '0';
+  let stopFrames = null;
+  const startFrames = () => {
+    stopFrames?.();
+    // Each new frame the video shows is drawn at once, with the settings as they are. A frame that arrives
+    // while one is being drawn is passed over, so that the page shows the newest and no queue builds up.
+    stopFrames = clip.watch((seconds) => { draw(seconds); showPosition(); });
+    state.stopWatching = () => { stopFrames?.(); stopFrames = null; };
+  };
+  video.addEventListener('play', () => { startFrames(); showPosition(); });
+  const settle = () => { state.stopWatching?.(); showPosition(); scheduleDraw(); };
+  video.addEventListener('pause', settle);
+  video.addEventListener('ended', settle);
+  video.addEventListener('seeked', () => { showPosition(); scheduleDraw(); });
+  showPosition();
 }
 
 /** A profile that is refused leaves everything as it was, and the list goes back to the entry in use. */
@@ -314,7 +416,11 @@ async function start() {
     return;
   }
   api = createApi({ effects, modules, gpu });
-  window.sensorium = api.public;
+  // A video's frames go through a Session, which needs the effects' modules by name. The page's own modules
+  // are known here, and an effect added through `register` is noted as it goes by.
+  const known = new Map(modules.map((m) => [m.name, m]));
+  renderer = createRenderer(gpu, (name) => known.get(name));
+  window.sensorium = { ...api.public, register: (entry, module) => { const made = api.public.register(entry, module); known.set(entry.name, module); return made; } };
 
   $('flash-warning').textContent = FLASH_WARNING;
   fillEffectList();
@@ -360,6 +466,35 @@ async function start() {
     scheduleDraw();
   });
   $('flash-ok').addEventListener('change', scheduleDraw);
+  $('play').addEventListener('click', async () => {
+    if (!state.clip) return;
+    if (state.clip.paused) await state.clip.play(); else state.clip.pause();
+    showPosition();
+  });
+  const position = $('position');
+  position.addEventListener('pointerdown', () => { state.scrubbing = true; });
+  position.addEventListener('keydown', () => { state.scrubbing = true; });
+  for (const end of ['pointerup', 'pointercancel', 'keyup', 'blur']) position.addEventListener(end, () => { state.scrubbing = false; });
+  position.addEventListener('input', () => {
+    if (!state.clip) return;
+    $('time').textContent = `${clock(Number(position.value))} / ${clock(state.clip.duration)}`;
+    state.clip.seek(Number(position.value));
+  });
+  // A file dropped anywhere on the page is taken as one chosen with the button.
+  const carriesFiles = (event) => [...(event.dataTransfer?.types ?? [])].includes('Files');
+  document.addEventListener('dragover', (event) => {
+    if (!carriesFiles(event)) return;
+    event.preventDefault();
+    document.body.classList.add('dropping');
+  });
+  document.addEventListener('dragleave', (event) => { if (!event.relatedTarget) document.body.classList.remove('dropping'); });
+  document.addEventListener('drop', async (event) => {
+    if (!carriesFiles(event)) return;
+    event.preventDefault();
+    document.body.classList.remove('dropping');
+    const [file] = event.dataTransfer.files;
+    if (file) await loadPicture(file);
+  });
   $('reset').addEventListener('click', () => {
     state.overrides = {};
     updateSliders();

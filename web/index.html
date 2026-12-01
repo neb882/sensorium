@@ -18,10 +18,11 @@
 <main id="app" hidden>
   <section id="controls" aria-label="Controls">
     <div class="group">
-      <label class="button" for="picture-file">Choose a picture</label>
-      <input type="file" id="picture-file" class="visually-hidden" accept="image/*">
+      <label class="button" for="picture-file">Choose a picture or a video</label>
+      <input type="file" id="picture-file" class="visually-hidden" accept="image/*,video/*">
       <button type="button" id="save" disabled>Save picture</button>
       <span id="save-note" hidden></span>
+      <span id="save-video-note" hidden>Saves the frame on show. Saving a video is not built yet.</span>
     </div>
 
     <div class="group">
@@ -59,7 +60,14 @@
   </section>
 
   <section id="output" aria-label="The picture">
-    <canvas id="picture" aria-label="The picture, with the profile applied"></canvas>
+    <div id="stage">
+      <canvas id="picture" aria-label="The picture, with the profile applied"></canvas>
+      <div id="transport" hidden>
+        <button type="button" id="play">Play</button>
+        <input type="range" id="position" min="0" max="1" step="any" value="0" aria-label="Position in the video">
+        <output id="time" for="position">0:00 / 0:00</output>
+      </div>
+    </div>
     <p id="about"></p>
   </section>
 </main>
