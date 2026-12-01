@@ -24,6 +24,9 @@ changing it is not built yet.
   and in its sound, and what the orchestrator measured from the files.
 - `docs/PROFILES.md`: the shape of a profile file.
 - `docs/work-orders/` and `docs/reports/`: one file per job and its report.
+- `docs/EXCHANGE.md`: how a second model on the owner's computer can be asked to watch video, through files in
+  the repository. Not in use yet.
+- `docs/research/`: reading done for the project. Start with `docs/research/neural-models/report.md`.
 - `web/`: the page, published at <https://neb882.github.io/sensorium/> by every push to `main`. Its foundation
   is built, with nine of the ten effects, all but tracers (`web/README.md`), and substance profiles
   live in `web/profiles/`. `web/effects.json` is written by `uv run sensorium effects --json` and by nothing
