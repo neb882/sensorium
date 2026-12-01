@@ -1,6 +1,7 @@
 # FX-02: tracers
 
-> **Status 2026-12-01:** sent to a builder.
+> **Status 2026-12-01:** round 2 with the builder. Round 1 built step 2 as first written and the look check
+> refused it: a dark object over a bright ground vanished. Step 2 and the checks below are the round 2 text.
 
 **Branch:** `fx-02-tracers`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one sitting. No download.
@@ -32,16 +33,28 @@ edges and can stay for up to several seconds. At the fourth the whole view smear
 
 1. Follow `docs/EFFECTS.md`, "How to add an effect". `colour_enhancement.py` is the model, and `Echo` in
    `tests/conftest.py` shows an effect that keeps a frame.
-2. Keep one trail picture on the instance, in linear light. For each frame and each channel:
-   `trail = frame + max(0, trail - frame) * fade`, then `output = frame + opacity * (trail - frame)`. The
-   trail starts as the first frame. A trail therefore holds only where it is brighter than what is there now,
-   which is how a long exposure gathers light, and the entry compares tracers to one. This is one way to do
-   it. If you find it cannot meet the checks below, stop and report what you tried, and do not swap in
-   another method unasked.
-   - Known limit, not in this order: a dark object moving over a bright ground leaves no trail, and the
-     ground's fading light veils it. Say so in the module's first lines. Add one look-check clip that shows
-     it (the `disc` frames with every channel inverted, made in the test or the render script and not added
-     to `sensorium/synth.py`), so that the orchestrator can see it.
+2. Keep two pictures on the instance, in linear light: the ground and the trail. The ground is what each
+   place usually looks like. The trail holds what stood out from the ground a moment ago.
+   - First frame: `ground = trail = frame`. The frame comes back unchanged.
+   - Each later frame: the ground moves toward the frame, halving its distance every 4 seconds. Make the 4 a
+     named constant in the module, not a parameter.
+   - Then `faded = ground + (trail - ground) * fade`, where `fade` halves the distance every `persistence`
+     seconds.
+   - Then, for each pixel with its three channels taken together: if `faded` is further from the ground than
+     the frame is (compare the squared differences summed over the channels), the trail keeps `faded`.
+     Otherwise the trail becomes the frame.
+   - Output: where the trail kept `faded`, `frame + opacity * (trail - frame)`. Everywhere else, the input
+     frame itself, not a round trip through linear light.
+   An object that arrives stands out from the ground more than the fading trail does, so it shows as it is.
+   An object that leaves stays in the trail and fades to the ground. This holds for a dark object over a
+   bright ground as for a bright one over a dark ground. The orchestrator ran this method on both clips before
+   writing it here. If you find it cannot meet the checks below, stop and report what you tried, and do not
+   swap in another method unasked.
+   - Known limits, to state in the module's first lines: a thing that stands in the first frame is taken for
+     ground, so it leaves no trail from that first place. When the camera moves, everything stands out from
+     the ground and everything trails. Neither is in this order.
+   - Keep the look-check clip made by inverting every channel of the `disc` frames (made in the test or the
+     render script, not added to `sensorium/synth.py`).
 3. Parameters:
    - `opacity`, strength, 0 to 1, default 0: how solid the trail is over the picture.
    - `persistence`, character, 0.05 to 5, default 0.5: the seconds a trail takes to fade to half.
@@ -64,17 +77,18 @@ edges and can stay for up to several seconds. At the fourth the whole view smear
 
 - `uv run pytest` passes, with these tests in `tests/test_tracers.py`, each checked by breaking the code it
   covers:
-  - A clip of one frame repeated comes out unchanged, at any setting.
-  - On `synth.disc()` at 24 frames a second with `opacity` 0.8 and `persistence` 1: in frame 12, the place
-    where the disc was in frame 9 is closer to the disc's colour than to the ground's, and a place the disc
-    has never been is unchanged.
-  - The disc's current place shows the disc as in the input, to within 2 levels: the trail does not cover the
-    object itself.
-  - Half-life: a disc shown for one frame and then removed leaves a mark whose difference from the ground,
+  - A clip of one frame repeated comes out unchanged, bit for bit, at any setting.
+  - On `synth.disc()` and on the inverted clip, at 24 frames a second with `opacity` 0.8 and `persistence` 1:
+    in frame 12, the place where the disc was in frame 9 is closer to the disc's colour than to the ground's
+    (measured in linear light), and a place the disc has never been is unchanged bit for bit.
+  - On both clips, the disc's present place shows the disc as in the input, to within 2 levels, at `opacity`
+    1 and `persistence` 5: nothing covers the object itself.
+  - Half-life: a patch shown for one frame and then removed leaves a mark whose difference from the ground,
     measured in linear light, halves in `persistence` seconds, to within 10 percent, at 12 and at 48 frames a
-    second.
+    second. Run it for a bright patch on a dark ground and for a dark patch on a bright ground.
   - Higher `opacity` gives a mark at the frame-9 place that is never weaker.
-  - A second render of the same clip starts with no trail from the first.
+  - A second render of the same clip starts with no trail and no ground from the first.
+  - Remove the round 1 test that no pixel comes out darker than the input: a dark trail now darkens.
 - `tests/golden/tracers.json`, written with `SENSORIUM_UPDATE_GOLDEN=tracers uv run pytest tests/test_golden.py`.
   `git status` shows no other file under `tests/golden/` changed.
 - For the look check, save under `docs/reports/FX-02/`: frames 0, 6, 12 and 18 of `disc` as input and at
