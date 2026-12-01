@@ -5,8 +5,9 @@ recreations of the visual effects reported under hallucinogens. The goal is
 phenomenological fidelity, not a "trippy" filter, with selectable profiles for
 psychedelics, dissociatives and deliriants.
 
-**Status:** early. The renderer, the profile format and one effect (colour enhancement) are built. No substance
-profile is built yet, so there is nothing to select. Output is an approximation: nobody has rated it.
+**Status:** early. The renderer, the profile format and three effects (colour enhancement, visual acuity
+suppression and tracers) are built. No substance profile is built yet, so there is nothing to select. Output
+is an approximation: nobody has rated it.
 
 ```sh
 uv sync --locked
@@ -15,7 +16,8 @@ uv run sensorium render out/scene.png -p tests/profiles/example.json -i 0.5 -o o
 ```
 
 `-i` is the intensity, from 0 (the input unchanged) to 1. The profile above is the tests' own and stands for no
-substance. Input is a picture or a folder of PNG frames. Video files are not built yet.
+substance. Input is a picture, a folder of PNG frames or a video file (`.mp4`, `.mov`, `.mkv`, `.webm`), which
+needs `ffmpeg` on the machine. Sound is dropped.
 
 - [`BRIEF.md`](BRIEF.md): project brief. Goal, prior art, feasibility, proposed
   design, open questions.

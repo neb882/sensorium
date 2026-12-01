@@ -26,17 +26,8 @@
       ]
     }
   ],
-  "in_flight": [
-    {
-      "order": "IO-01",
-      "with": "a builder (sn-builder) in its own worktree",
-      "sent": "2026-12-01",
-      "branch": "io-01-video-files",
-      "report": "docs/reports/IO-01.md"
-    }
-  ],
+  "in_flight": [],
   "next": [
-    "Review IO-01 when its builder reports: the CI run on its head commit and the whole diff. Merge locally and push.",
     "Write effect orders for builders, two at a time: double vision, chromatic aberration, colour suppression and visual haze first (ketamine's stack in the reference video), then colour shifting, brightness alteration and visual stretching. The shared read of a picture at shifted points is built (sensorium/warp.py).",
     "Drifting needs a plan first: it is in every psychedelic state of the reference and on all three psychedelic pages, and its style is what the pages say sets the three apart (docs/SUBSTANCES.md).",
     "Write an order, plan first, for named dose ranges in the profile format and the command line, and for an intensity that changes over a clip. Both change the shape of a profile file or how a render is computed. docs/SUBSTANCES.md has the range names; the reference video builds each state from nothing to its peak.",
@@ -143,7 +134,8 @@
   ],
   "deferred": [
     "The blur of visual acuity suppression takes 3.5 to 16 seconds for one 1920 by 1080 frame (measured by the builder on a shared four-core machine, docs/reports/FX-01.md). A faster way that keeps the same pixels on every machine is not built yet. It matters once clips are rendered from video files.",
-    "Tracers draws nothing between two frames, so a fast object leaves a row of separate copies instead of a smooth streak (docs/reports/FX-02.md). Filling the gap needs the direction of movement, which is not built yet."
+    "Tracers draws nothing between two frames, so a fast object leaves a row of separate copies instead of a smooth streak (docs/reports/FX-02.md). Filling the gap needs the direction of movement, which is not built yet.",
+    "A video file damaged part-way is rendered to its end without a word to the person (docs/reports/IO-01.md). The command should say how many frames ffmpeg could not decode cleanly."
   ],
   "retired_rules": []
 }

@@ -2,8 +2,9 @@
 
 A tool that renders ordinary images and video as replications: recreations of the visual effects reported under
 hallucinogens, with selectable profiles for psychedelics, dissociatives and deliriants. It is Python: a library
-and a command line that take a picture or a folder of frames and write the same. The renderer, the profile
-format, one effect (colour enhancement) and the tests are built. No substance profile is built yet.
+and a command line that take a picture, a folder of frames or a video file and write the same. The renderer,
+the profile format, three effects (`docs/EFFECTS.md`, "What is built") and the tests are built. No substance
+profile is built yet.
 
 ## Start here
 
@@ -28,11 +29,12 @@ format, one effect (colour enhancement) and the tests are built. No substance pr
 
 ```sh
 uv sync --locked          # install the versions on record in uv.lock
-uv run pytest             # every test; about 2 seconds (measured on a four-core cloud machine, 2026-12-01)
+uv run pytest             # every test; 10 to 15 seconds (measured on a shared four-core cloud machine, 2026-12-01); needs ffmpeg
 uv run sensorium effects  # the effects, their parameters and ranges
 uv run sensorium check tests/profiles/example.json                         # does a profile hold its shape
 uv run sensorium synth scene out/scene.png                                 # a test picture: chart, scene, or the clip disc
 uv run sensorium render out/scene.png -p tests/profiles/example.json -i 0.5 -o out/scene-0.5.png
+uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 -o out.mp4                    # a video file in and out (.mp4 .mov .mkv .webm); needs ffmpeg on PATH
 SENSORIUM_UPDATE_GOLDEN=example uv run pytest tests/test_golden.py         # write one profile's hashes again; only after looking at the frames
 ```
 
@@ -46,6 +48,7 @@ What the tests prove:
 | `tests/test_golden.py` | The test pictures, and their renders through every profile in `tests/profiles/`, have the pixels on record in `tests/golden/`, one file a profile. |
 | `tests/test_warp.py` | Reading a picture at shifted points mixes the four pixels around each point and repeats the edge. |
 | `tests/test_cli.py` | The command line writes what the library renders. |
+| `tests/test_video.py` | Video files round-trip within what encoding loses (frame count, size, frame rate, under 3 levels of mean difference), an odd size is padded and said so, a video in gives the frames the library renders, and a missing `ffmpeg` ends with status 2. It needs `ffmpeg` and does not skip without it. |
 | `tests/test_progress.py` | `docs/PROGRESS.json` holds its shape and names only orders that exist. |
 | `tests/test_rules.py` | No file holds a home-folder path, a computer's name, an email address, a session's identifier or a dose. |
 
@@ -57,7 +60,11 @@ What the tests prove:
 - **CI is the inspection.** Every push runs the `tests` workflow on a clean runner. After a push, read the run
   on the head commit yourself, its conclusion and its head SHA. [A local pass says nothing about a fresh
   checkout, and the hashes on record are only known to hold on the machines that have run them.]
-- Check a new test by breaking the code it covers: the break must fail it.
+- Check a new test by breaking the code it covers: the break must fail it. Run such checks with
+  `PYTHONDONTWRITEBYTECODE=1` set. [Python keeps a compiled copy of each file and trusts it while the file's
+  size and its time to the second are unchanged. A break of the same length, restored within the second, left
+  the broken copy in use: on 2026-12-01 a full run then showed three failures in code that was right.]
+- A commit follows a passing run in the same command, joined so that a failing run stops it.
 - A hash in `tests/golden/` changes only in a commit that says why, after the new frames were looked at.
   [A hash that moves means pixels moved.]
 - GitHub Actions versions are looked up, not remembered (`git ls-remote --tags
