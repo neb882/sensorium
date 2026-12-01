@@ -16,7 +16,7 @@ on taking anything.
 | `effects.json` | Every effect's name, range and default, written by `uv run sensorium effects --json > web/effects.json`. Nothing else writes it, and a test (`tests/test_web_manifest.py`) fails when it is out of date. The page defines none of these itself. |
 | `effects/` | One module for each effect the page can draw, named as the effect is, and `index.js` that lists them. An effect in `effects.json` with no module is "not in the page yet". |
 | `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks and the values of a curve), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `colour-glsl.js` (the Python colour conversions as shader source). |
-| `profiles/` | The substance profiles. `index.json` lists their names, and the profile for a name is `profiles/<name>.json`. Empty today. |
+| `profiles/` | The substance profiles. `index.json` lists their names, and the profile for a name is `profiles/<name>.json`. It holds `ketamine.json` and `index.json`. |
 | `sample.png` | The picture the page starts with. It is synthetic: made by the project's own code, it shows no people and copies nothing. Make it again with `uv run sensorium synth scene web/sample.png`. |
 | `tests/` | The browser tests, run by `npm test`. |
 
@@ -66,7 +66,7 @@ With no seed for an effect, the page makes one of its own: a whole number below 
 place in the profile and its name (`lib/seed.js`), the same on every run. **The Python draws its seed from a
 generator the page does not have** (`SeedSequence([seed, place, crc32(name)])` in `sensorium/render.py`), so the
 page's grain and the Python's grain are different grains unless the seed the Python drew is given. The tests give
-it (`tests/noise_seed.py` prints it). Grain that has to match a Python render is made by giving that seed.
+it (`web/tests/noise_seed.py` prints it, by place in the profile). Grain that has to match a Python render is made by giving that seed.
 
 ## Adding an effect
 

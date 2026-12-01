@@ -158,8 +158,9 @@ test('the seed of the second effect in a profile is the second one in the list',
   const data = profileOf('visual-noise', { amount: [[0, 0], [1, 0.2]] });
   data.effects.unshift({ effect: 'dark-edge', standing: 'guessed', source: 'For a test.', params: { darkness: [[0, 0], [1, 0.5]] } });
   const file = writeProfile(folder, data, 'edge-then-noise');
-  const [seed] = pythonSeeds(file);
-  const first = JSON.parse(uv(['web/tests/noise_seed.py', path.join(ROOT, 'tests/profiles/noise.json')]))[0];
+  const [none, seed] = pythonSeeds(file);
+  assert.equal(none, null, 'the seeds are by place: nothing for dark edge');
+  const first = pythonSeeds(path.join(ROOT, 'tests/profiles/noise.json'))[0];
   assert.notEqual(seed, first, 'the place in the profile changes the Python seed');
   const withSeeds = await pageRender(session.page, scene, data, 1, undefined, { seeds: [null, seed] });
   const wrong = await pageRender(session.page, scene, data, 1, undefined, { seeds: [seed] }); // the seed given to dark-edge, which ignores it

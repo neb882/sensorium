@@ -24,7 +24,7 @@ changing it is not built yet.
 - `docs/PROFILES.md`: the shape of a profile file.
 - `docs/work-orders/` and `docs/reports/`: one file per job and its report.
 - `web/`: the page, published at <https://neb882.github.io/sensorium/> by every push to `main`. Its foundation
-  is built, with two of the effects (`web/README.md`), and substance profiles
+  is built, with nine of the ten effects, all but tracers (`web/README.md`), and substance profiles
   live in `web/profiles/`. `web/effects.json` is written by `uv run sensorium effects --json` and by nothing
   else: write it again whenever an effect or a parameter changes, or a test fails.
 - `sensorium/`: the code. `render.py` is the render loop, `profile.py` the profile loader, `effects/` one file

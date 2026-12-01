@@ -224,6 +224,27 @@ for (const [effect, params, width, height] of [
   });
 }
 
+// ---- visual noise in the profile's later places: the seeds are given by place ----
+
+for (const [label, order] of [['second', ['dark-edge', 'visual-noise']], ['first and third', ['visual-noise', 'colour-suppression', 'visual-noise']], ['third, after two others', ['dark-edge', 'visual-haze', 'visual-noise']]]) {
+  test(`visual noise in the ${label} place of a profile matches the reference`, async () => {
+    const use = (effect) => profileOf(effect, strong[effect]).effects[0];
+    const data = { ...profileOf('visual-noise', {}), effects: order.map(use) };
+    const file = writeProfile(folder, data, `places-${order.join('-')}`);
+    const seeds = pythonSeeds(file);
+    assert.equal(seeds.length, order.length);
+    assert.deepEqual(seeds.map((seed) => seed !== null), order.map((effect) => effect === 'visual-noise'), 'a seed for each visual noise and nothing for the others');
+    const wanted = referenceRender(pictures.scene.file, file, 1, folder, `places-${order.join('-')}-ref`);
+    const got = await pageRender(session.page, pictures.scene, data, 1, undefined, { seeds });
+    holdsBound(assert, `visual noise in the ${label} place`, got, wanted);
+    // A seed given in the first place instead (the list of one that the helper used to make) is another grain.
+    if (order[0] !== 'visual-noise') {
+      const wrong = await pageRender(session.page, pictures.scene, data, 1, undefined, { seeds: [seeds[order.indexOf('visual-noise')]] });
+      assert.ok(compare(got, wrong).max > 2, 'a seed in the wrong place gives another grain');
+    }
+  });
+}
+
 // ---- the mirrored edge ----
 
 function edgePicture(width, height) {

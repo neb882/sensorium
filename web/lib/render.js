@@ -2,7 +2,7 @@
 // writing an RGBA16F texture of sRGB-encoded values from 0 to 1, as the Python frame is. The last step draws
 // into an RGBA8 framebuffer that is not the visible canvas, clamped to 0 to 1 with alpha 1, and reads it back.
 // The visible canvas is drawn from the same texture.
-import { isOff } from './profile.js';
+import { isOff, ProfileError } from './profile.js';
 import { defaultSeed } from './seed.js';
 
 const PRESENT = `
@@ -24,6 +24,13 @@ export function opaqueCopy(image) {
   return { width: image.width, height: image.height, data };
 }
 
+/** The frame's info with what is missing filled in (an index of 0, 0 seconds), and a refusal of a time that is no time. */
+function checkedInfo(info) {
+  const { seconds = 0, index = 0 } = info ?? {};
+  if (!(typeof seconds === 'number' && Number.isFinite(seconds) && seconds >= 0)) throw new ProfileError(`seconds is the frame's time, a number from 0 up, not ${seconds}`);
+  return { ...info, index, seconds };
+}
+
 /**
  * The effects of one profile at one picture size, with the instances they keep from frame to frame. A still
  * picture makes one and uses it once. An effect that keeps textures between frames (tracers will need two)
@@ -36,11 +43,12 @@ export class Session {
     this.height = height;
     this.effects = effects; // entries of web/effects.json
     // `seeds` has a whole number for each effect, or nothing: an effect with none gets one made from its place and name.
-    this.instances = effects.map((effect, i) => renderer.moduleFor(effect.name).create(renderer.gpu, { width, height, seed: seeds[i] ?? defaultSeed(i, effect.name) }));
+    this.instances = effects.map((effect, i) => renderer.moduleFor(effect.name).create(renderer.gpu, { width, height, seed: seeds?.[i] ?? defaultSeed(i, effect.name) }));
   }
 
   /** `values` has one object of parameter values for each effect. Returns {width, height, data} of RGBA bytes. */
-  frame(image, values, info = { index: 0, seconds: 0 }) {
+  frame(image, values, info) {
+    info = checkedInfo(info);
     const { gpu } = this.renderer;
     const { width, height } = this;
     if (image.width !== width || image.height !== height) throw new Error(`the picture is ${image.width} by ${image.height}, not ${width} by ${height}`);

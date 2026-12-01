@@ -1,5 +1,6 @@
 """Prints the seed that visual noise draws when the renderer makes it, as JSON: noise_seed.py profile.json [seed]
-prints a list with one number for each visual-noise effect in the profile, in the profile's order. The effect is not
+prints a list with one entry for each effect of the profile, in its order: the seed for a visual-noise effect and
+null for any other, which is the shape of `seeds` in the page's render. The effect is not
 made here: the renderer makes it (sensorium/render.py), and this only watches the effect's constructor give back
 its seed, so the number is the one the reference pictures were made with. The browser tests give it to the page."""
 
@@ -27,4 +28,6 @@ def watch(self, context):
 VisualNoise.__init__ = watch
 frame = np.zeros((4, 4, 3), dtype=np.uint8)
 list(render([frame], profile, 1.0, seed=render_seed))
-print(json.dumps(drawn))
+# The renderer makes the effects in the profile's order, so the n-th visual noise drew the n-th seed.
+seeds = iter(drawn)
+print(json.dumps([next(seeds) if use.effect is VisualNoise else None for use in profile.effects]))
