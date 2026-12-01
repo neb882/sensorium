@@ -3,7 +3,7 @@
 A tool that renders ordinary images and video as replications: recreations of the visual effects reported under
 hallucinogens, with selectable profiles for psychedelics, dissociatives and deliriants. It is Python: a library
 and a command line that take a picture, a folder of frames or a video file and write the same. The renderer,
-the profile format, six effects (`docs/EFFECTS.md`, "What is built") and the tests are built. The first
+the profile format, ten effects (`docs/EFFECTS.md`, "What is built") and the tests are built. The first
 substance profile is ketamine (`web/profiles/ketamine.json`); its strengths are guesses set against one
 reference video. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged;
 changing it is not built yet.
@@ -18,6 +18,7 @@ changing it is not built yet.
   agents. It is adapted from the owner's source-VOIP-converter7 and fitbash repositories, and it says which
   files of theirs to read.
 - `docs/EFFECTS.md`: what the Effect Index says about each visual effect, which are built, and how to add one.
+- `docs/SOUND.md`: what the Effect Index says about each auditory effect. None is built yet.
 - `docs/SUBSTANCES.md`: what PsychonautWiki says about the first four substances and its named dose ranges.
 - `docs/REFERENCES.md`: the reference videos the owner supplied, what a description of each says is on screen
   and in its sound, and what the orchestrator measured from the files.

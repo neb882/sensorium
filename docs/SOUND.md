@@ -1,0 +1,139 @@
+# The auditory effects
+
+> **Status 2026-12-01:** drafted by a planning agent and filed by the orchestrator, who checked the table's first
+> rows against the saved pages. No sound effect is built yet. The orders are `docs/work-orders/AU-02-sound-foundation.md`
+> and `docs/work-orders/AU-03-auditory-suppression.md`.
+
+What the Effect Index says about each auditory effect, which of them could be built as plain work on a clip's
+sound, and how they sit beside the sound of the reference videos. Every statement about an entry is
+"described": it says what the entry says. None of it says a replication is plausible.
+
+## Where this comes from
+
+- The source is the Effect Index, <https://effectindex.com/effects>, read on 2026-12-01 from the cloud session.
+  The site answered every request.
+- Its list has seven groups: Visual, Auditory, Tactile, Smell & Taste, Multisensory, Cognitive and Physical.
+- The Auditory group has six entries. `docs/REFERENCES.md` already named the same six.
+- Each entry was read from a saved copy of its page. The sentences below are this project's own words, not the
+  entries'. Each entry says its content is under CC BY-NC-SA 4.0, so no sentence of an entry is copied.
+- The entries tie each effect to a strength of dose in words. sensorium does not carry those words into a
+  profile (`CLAUDE.md`, "No dosing or usage content").
+- Two entries outside the group touch sound. `increased-music-appreciation` is in the Cognitive group, and its
+  entry says it is a matter of meaning and feeling more than of hearing. `synaesthesia` is in the
+  Multisensory group. Neither is treated here.
+
+## The six entries
+
+"Classes named first" is the class the entry's text gives as the most common cause. "Also named" is what its
+text adds after that. A dash means the entry does not say.
+
+| Entry | What a person hears | Classes named first | Also named | Levels and sub-types the entry defines | How it could be built |
+|---|---|---|---|---|---|
+| [`auditory-distortion`](https://effectindex.com/effects/auditory-distortion) | Real sounds come altered: echoes and murmurs trail after them, and their speed and pitch waver. | psychedelics | less commonly dissociatives | 3: mild, distinct, all-encompassing. At the top the original sound can no longer be made out. | A plain signal operation: echo, reverb, a short swept delay, wavering pitch. |
+| [`auditory-hallucination`](https://effectindex.com/effects/auditory-hallucination) | Sounds that nothing made: voices, music, tones, pops, scraping. | psychedelics, deliriants and dissociatives, named together | less commonly stimulant psychosis, cannabinoids, sleep deprivation | 2 sub-types, each with 3 levels. Internal, heard inside the head: fleeting, partially defined, fully defined. External, placed in the surroundings: partially defined and heard inside real sounds, partially defined on a layer of its own, fully defined. | Sound has to be made up. A tone can be made in code. Voices and music need material, made here or freely licensed. |
+| [`auditory-enhancement`](https://effectindex.com/effects/auditory-enhancement) | Sounds seem clearer and more detailed, and their layers and directions are easier to tell apart. Music is where it is felt most. | psychedelics | less commonly stimulants, cannabinoids, dissociatives | none | Partly a plain signal operation (a brighter balance, a wider stereo picture): guessed, the entry names no such thing. Much of it is attention, which a file cannot carry. |
+| [`auditory-misinterpretation`](https://effectindex.com/effects/auditory-misinterpretation) | A real sound is taken for a different one for a moment, for instance noise heard as voices or music. It ends when the person notices. | deliriants | psychedelics, dissociatives, heavy or paranoid cannabis experiences | none | Sound would have to be made up and put in place of a real one. It is a mistake of recognition, as `peripheral-information-misinterpretation` is for sight, so it may not be showable at all. |
+| [`auditory-suppression`](https://effectindex.com/effects/auditory-suppression) | Sounds seem farther off, quieter and muffled, and are harder to follow. | dissociatives | less commonly depressants and antipsychotics; the entry names alcohol | none | A plain signal operation: turn the level down and take out the high notes. A room's echo could add the distance. |
+| [`tinnitus`](https://effectindex.com/effects/tinnitus) | A ringing, humming, buzzing, hissing, roaring or clicking with no source outside. It can be quiet or loud, low or high, in one ear, in both, or inside the head. | no class. The entry names single substances, two of them psychedelics (DMT and 5-MeO-DMT) and one a dissociative (nitrous oxide). | sleep deprivation, the come-down from stimulants, withdrawal from one class of sedative | none | Sound has to be made up, but simply: a tone or a hiss made in code and added. No outside material is needed. |
+
+What else the pages hold:
+
+| Entry | Substances its page links, by the page's own groups | Sound examples on the page |
+|---|---|---|
+| `auditory-distortion` | 78: psychedelic 48, dissociative 13, entactogen 3, deliriant 2, atypical hallucinogen 1, miscellaneous 11 | 3 |
+| `auditory-hallucination` | 96: psychedelic 47, stimulant 11, dissociative 10, entactogen 9, deliriant 4, antidepressant 2, atypical hallucinogen 1, sedative 1, miscellaneous 17 | 2 |
+| `auditory-enhancement` | 81: psychedelic 49, entactogen 7, dissociative 6, stimulant 4, cannabinoid 3, miscellaneous 15 | 1 |
+| `auditory-suppression` | 17: dissociative 12, deliriant 3, psychedelic 1, sedative 1 | 1 |
+| `auditory-misinterpretation` | no list | none |
+| `tinnitus` | no list | none |
+
+The group counts of two pages add up to more than the total the page gives, so some substances sit in two
+groups. The sound examples are other people's work. They may be linked and described, and never committed
+(`CLAUDE.md`). None has been measured.
+
+Three things the entries say that matter for building:
+
+- **Distortion starts over.** The entry says the distortion falls back to nothing when the source of a sound
+  stops or changes, and then builds again. An echo that grows while a sound lasts would follow that. Not built
+  yet.
+- **Hallucinated sounds are often expected ones.** The entry's example is a knock at the door while waiting
+  for a visitor. The deliriant references use knocks.
+- **One of the sound examples under `auditory-hallucination` is a high tone,** given as what is heard at the
+  start of a strong DMT experience. So the rising whine of the first reference video's DMT state has two
+  entries that could name it: `tinnitus` and `auditory-hallucination`.
+
+## Plain signal work, or sound that has to be made up
+
+| Kind | Entries | What it needs |
+|---|---|---|
+| Changes the clip's own sound and adds nothing | `auditory-suppression`, `auditory-distortion`, and the brighter balance of `auditory-enhancement` (guessed) | Filters, delays and gains. Suppression can only take sound away. Distortion can add level, so it leans on the loudness guard. |
+| Adds sound made in code | `tinnitus`, and the tones of `auditory-hallucination` | A tone or noise source with a seed. A high tone held for long is what the loudness rule warns of, so a guard for held tones comes first. That guard is not built yet. |
+| Adds sound that needs material | the voices, music and knocks of `auditory-hallucination`, and `auditory-misinterpretation` | Recordings made for the project or freely licensed, with the source noted beside each, and no speech or music by others. Not planned yet. |
+
+## Beside the sound of the reference videos
+
+How far to trust what follows:
+
+- **Nothing about the sound of any reference video has been measured.** `docs/REFERENCES.md`, "What was
+  measured from the files", covers the picture only.
+- **Every statement about a reference's sound is "described".** It comes from
+  `docs/references/audio-descriptions-2026-12-01.txt` and the two batch-2 files. A model listened and
+  estimated by ear, and nothing was checked against the files.
+- **Which entry a described sound belongs to is "guessed".** It is this draft's reading. The descriptions do
+  not use the Effect Index's names.
+
+| Reference | Its sound, as described | Nearest entry (guessed) | Does the entry name that class? (described) |
+|---|---|---|---|
+| Video 1, lysergamides | A slow sweeping hollow comb and short metallic echoes on each chirp. A soft hum under the final pattern. | `auditory-distortion` for the comb and the echoes. The hum is added sound. | Yes: psychedelics first. |
+| Video 1, psilocybin | Pitch that wavers gently, a long reverb, soft repeating echoes. Then a warm low drone. | `auditory-distortion`. The entry's own text names echoes and changes of pitch. The drone is added sound. | Yes. |
+| Video 1, mescaline | A sweeping comb and ringing echo tails, ending in a bright shimmer. | `auditory-distortion`. The shimmer may be `auditory-enhancement`. | Yes. |
+| Video 1, ketamine | A strong metallic, tube-like hollowness. Growing muffling and a distant-room reverb. Then a deep hollow rumble. | `auditory-suppression` for the muffling and the distance. `auditory-distortion` for the hollowness. The rumble is added sound. | Yes for both: suppression names dissociatives first and ketamine by name, and distortion names dissociatives as less common. |
+| Video 1, deliriants and the like | A high ringing tone with sudden muffling during the bursts. Then garbled chattering and giggling, and deep mumbling voices. | `tinnitus` for the ringing, `auditory-suppression` for the muffling, `auditory-hallucination` for the voices. | Tinnitus names sleep deprivation and the come-down from stimulants, which the state's own title includes. Hallucination names deliriants. Suppression's text does not name deliriants, and its page links three. |
+| Video 1, DMT | A rising high whine that overtakes the birdsong and becomes a buzz. | `tinnitus`, or the tones of `auditory-hallucination`. | Yes: tinnitus names DMT. |
+| Video 1, alcohol | Heavy muffling that swells and fades with the blur and the blinks. | `auditory-suppression`. | Yes: the entry names alcohol. Alcohol is outside the three classes sensorium offers. |
+| Video 4 | Distant overlapping voices, deep growls and bursts of harsh static, on a loop. | `auditory-hallucination`, of the external and partly defined kind. No entry names the static. | Yes: deliriants. |
+| Video 5 | A low drone with muffled whispers, sudden knocks and a slow heartbeat. | `auditory-hallucination`. | Yes. |
+| Videos 2, 6 and 7 | Composed music, or narration. Nothing is done to the sound. | none | |
+| Video 3 | Silent. | none | |
+
+Figures the description gives for video 1, all estimates by ear. A figure taken from them into a profile is
+"guessed", with `docs/REFERENCES.md` as its source (`docs/PROGRESS.json`, `decisions_in_force`).
+
+| What | The description's estimate |
+|---|---|
+| Comb in the psychedelic states | a delay of 1 to 8 milliseconds, swept 0.2 to 0.5 times a second, with 40 to 65 percent fed back and 30 to 50 percent mixed in |
+| Comb in the ketamine state | a delay of 2 to 12 milliseconds, swept 0.1 to 0.25 times a second, with 65 to 85 percent fed back and 50 to 70 percent mixed in |
+| Muffling in the ketamine state | high notes cut from about 1.5 to 3 kHz up |
+| Muffling in the alcohol state | a cut that moves between about 600 Hz and 3 to 5 kHz, with the level 6 to 12 dB lower in the blinks |
+| Pitch in the psilocybin state | 15 to 40 cents either way, 0.3 to 0.8 times a second |
+| Echoes and reverb in the psilocybin state | echoes 150 to 350 milliseconds apart with 35 to 50 percent fed back, and a reverb that takes 2 to 4 seconds to die |
+| Ringing in the deliriant state | a narrow tone at 4 to 8 kHz |
+| Whine in the DMT state | a tone that rises from about 1.5 kHz to above 4 kHz, wavering 4 to 10 times a second |
+
+## What this says about the order of building
+
+All of this is a proposal. Its standing is "guessed".
+
+1. **`auditory-suppression` first.** It is the simplest entry, and it adds nothing to the sound. Three states
+   of the first reference video are described with muffling: ketamine, deliriants and alcohol. Its entry names
+   dissociatives first, and the first substance profile is ketamine. A filter that only averages and a gain
+   below 1 cannot raise a sample above the input's largest, so it is the safest effect to prove the path with.
+2. **`auditory-distortion` next,** in parts: an echo, a swept comb, a wavering pitch, a reverb. All four
+   psychedelic and dissociative states of the first reference video are described with it. Echoes fed back can
+   add level, so each part is tested against the loudness guard.
+3. **`tinnitus` after a guard for held high tones exists.** The references' deliriant and DMT states have it.
+   It is the case the loudness rule was written for.
+4. **Hallucinated voices last, and only with material that may be used.** The deliriant references rest on
+   them, as their pictures rest on added figures.
+
+Things the references have that no auditory entry names: low drones and rumbles under the final patterns, and
+bursts of static. If they are built, each takes a plain name, is marked `index_entry = False` and says what it
+is built to (`CLAUDE.md`, "Effect names follow the Effect Index").
+
+## Not done
+
+- No reference video's sound has been measured: no spectrum, no level, no timing. The picture work measured
+  each state against the video's own unaltered opening. The same could be done for sound, since video 1 plays
+  one birdsong recording through every state.
+- The Effect Index's sound examples have not been listened to or measured.
+- The entries' citations were not followed.

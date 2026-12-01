@@ -17,3 +17,7 @@ dist/
 # Builders' worktrees: each is a checkout of its own branch and is pushed from there.
 .claude/worktrees/
 node_modules/
+
+# Working files of research the owner asked for. The finished report is copied into docs/research/.
+research_notes/
+reports/
