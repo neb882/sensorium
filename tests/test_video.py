@@ -11,7 +11,9 @@ import subprocess
 import numpy as np
 import pytest
 
-from conftest import ROOT
+import json
+
+from conftest import ROOT, Flash, profile_data, use
 from sensorium import io, synth
 from sensorium.cli import main
 from sensorium.profile import load_profile
@@ -93,6 +95,25 @@ def test_video_in_and_folder_out_gives_what_the_library_renders_from_the_decoded
     assert [p.name for p in written] == [f"{n:04d}.png" for n in range(24)]
     assert all(np.array_equal(io.read_image(p), e) for p, e in zip(written, expected))
     assert "24 frames written" in capsys.readouterr().out
+
+
+def test_the_seed_and_the_frame_rate_of_a_clip_reach_the_effects_as_they_do_from_the_library(tmp_path, stand_ins):
+    profile = tmp_path / "made-up.json"
+    profile.write_text(json.dumps(profile_data(use("test-flash", depth=[[0, 0], [1, 0.5]]))))
+    clip = tmp_path / "disc.mp4"
+    io.write_video(clip, synth.disc(frames=6), 25)
+    decoded = list(io.read_video(clip))
+    expected = list(render(decoded, load_profile(profile), 1, seed=9, fps=25, allow_flicker=True))
+    wanted, Flash.seen = Flash.seen, []
+    arguments = ["render", str(clip), "-p", str(profile), "-i", "1", "--seed", "9", "--allow-flicker"]
+    assert main([*arguments, "-o", str(tmp_path / "out")]) == 0
+    assert Flash.seen == wanted and len(wanted) == 6
+    assert wanted[1][0].seconds == pytest.approx(1 / 25) and wanted[1][1] == 25
+    assert all(np.array_equal(io.read_image(p), e) for p, e in zip(io.frame_paths(tmp_path / "out"), expected))
+    # The same through a video file out.
+    Flash.seen = []
+    assert main([*arguments, "-o", str(tmp_path / "out.mp4")]) == 0
+    assert Flash.seen == wanted
 
 
 def test_fps_given_on_the_command_line_beats_the_files(tmp_path):

@@ -70,7 +70,7 @@ class VideoWritten:
 def _tool(name: str) -> str:
     found = shutil.which(name)
     if found is None:
-        raise FfmpegMissing(f"{name} was not found on PATH. Video files need ffmpeg (which brings ffprobe) installed.")
+        raise FfmpegMissing(f"{name} was not found on PATH. Install ffmpeg to read or write video files.")
     return found
 
 
