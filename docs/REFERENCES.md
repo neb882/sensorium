@@ -42,6 +42,9 @@ height. All figures are the report's estimates.
 | DMT | Every leaf and branch redrawn into eyes and veins in replaced, cycling colours, with harsh sharpening. The forest's outline stays readable. | A black ground with ribbed arches and rows of glowing dots that flash, then mirror left to right. |
 | Alcohol | Blur (up to 0.02 to 0.06), doubling (0.04 to 0.10), haze, the whole view rolling and swaying by 10 to 25 degrees, and slow blinks that close to black for 1 to 4 seconds. | Black. |
 
+The description's rows for the deliriant and DMT states rest on a damaged copy of the file. "What was measured
+from the files" below corrects them.
+
 The report's reading of how the layers stack, which is a guess: warps first, then colour fringes, then colour
 and haze, then vignettes and blinks on top.
 
@@ -86,9 +89,19 @@ and haze, then vignettes and blinks on top.
 The files are the owner's copies. They are kept outside the repository and their links are not recorded here.
 All four are 1920 by 1080 at about 30 frames a second. The scripts are in `tools/`.
 
-**The first video's file is damaged from 03:13 to 03:56.** For those 43 seconds every frame decodes as the same
-picture. That is most of the "deliriants" state. What the description says of that stretch, including the dark
-bush added to the path, cannot be checked from this file.
+**The first copy of the first video was damaged from 03:13 to 03:56,** and so was the copy its description
+was made from: for those 43 seconds every frame decoded as one picture. The owner supplied an intact copy on
+2026-12-01 and everything below is measured from that one. It changes the timeline of that stretch:
+
+- The deliriant state ends at 03:35, not 03:56. After its bursts of blur and overexposure it sinks, from 03:13,
+  into a heavy smeared blur that darkens and loses its colour. A dark red-brown edge closes in from top and
+  bottom at 03:26. By 03:28 the frame is black. Around 03:32 it is a field of grey, cloudy grain with nothing
+  of the shot in it. By 03:34 the unaltered shot is back.
+- The DMT state begins at 03:36 from the unaltered shot, as every other state does, and builds for some twenty
+  seconds. The redrawing of leaves into eyes and veins grows gradually and is complete by about 03:54. The
+  description had it arrive all at once at 03:57.
+- The dark bush that the description says was added to the path was not found. At 03:14 the path, at full
+  size, shows what the unaltered shot shows. The description saw only the one frozen picture there.
 
 **Each state against the video's own unaltered opening (00:16 to 00:30).** The first figure is the mean over
 the stretch. The range is its weakest and strongest single second. Colourfulness is the mean gap between a
@@ -101,8 +114,8 @@ frames reduced to 320 by 180.
 | Psilocybin, 01:08 to 01:37 | 0.93 (0.47 to 1.01) | 0.69 (0.51 to 0.98) | 0.88 (0.38 to 0.98) |
 | Mescaline, 01:44 to 02:13 | 1.05 (0.86 to 1.16) | 0.75 (0.66 to 0.97) | 0.86 (0.65 to 1.01) |
 | Ketamine, 02:20 to 02:49 | 0.87 (0.56 to 1.30) | 0.90 (0.66 to 1.25) | 0.89 (0.65 to 1.12) |
-| Deliriants, 02:56 to 03:11 | 0.99 (0.62 to 1.31) | 0.74 (0.29 to 1.01) | 1.27 (0.74 to 2.37) |
-| DMT, the redrawn forest, 03:57 to 04:01 | 0.80 (0.72 to 0.83) | 0.98 (0.89 to 1.18) | 0.92 (0.75 to 1.28) |
+| Deliriants, 02:56 to 03:35 | 0.69 (0.00 to 1.31) | 0.50 (0.03 to 1.02) | 0.87 (0.02 to 2.37) |
+| DMT, the forest being redrawn, 03:36 to 04:01 | 0.86 (0.80 to 0.98) | 0.91 (0.81 to 0.99) | 0.88 (0.75 to 1.02) |
 | Alcohol, 04:10 to 04:37 | 0.77 (0.02 to 1.18) | 0.26 (0.01 to 1.22) | 1.17 (0.00 to 2.20) |
 
 What the figures say:
@@ -128,7 +141,7 @@ flash. The common limit is three flashes in any one second (WCAG 2.x, 2.3.1).
 | 3 | 0 | 0 |
 | 4 | 0 | 0 |
 
-None of the four comes near the limit. The first video has 32 whole-frame swings in five minutes, at its cuts,
+None of the four comes near the limit. The first video has 36 whole-frame swings in five minutes, at its cuts,
 its blinks to black and its overexposed bursts, and never more than three in a second. The flashing dots at
 the end of its DMT state are smaller than a block of this grid, so this count does not see them. Standing of
 the method: a first try, on a grid of 32 by 18 blocks standing in for the rule's area test.

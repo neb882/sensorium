@@ -163,7 +163,7 @@
     }
   ],
   "open_questions": [
-    "The owner's copy of the first reference video is damaged from 03:13 to 03:56 (docs/REFERENCES.md). Can the owner download it again? Still unanswered: which of the seven reference videos does the owner think do a good job, and what does each get right?",
+    "Which of the seven reference videos does the owner think do a good job, and what does each get right? So far the owner has called the first one good.",
     "The hardware: the owner's graphics card only, or cloud allowed for the generative effects? Which card and how much memory? Nothing built so far needs one.",
     "How plausibility is rated: by the owner, by a community of raters, or not yet? Until someone rates, every profile's figures are 'guessed' and tuning has nothing to aim at.",
     "The licence. The repository is public and has none, so by default nobody else may reuse it. The Effect Index's own text is CC BY-NC-SA 4.0, which matters only if its text were copied here.",
