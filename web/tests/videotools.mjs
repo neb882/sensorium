@@ -130,7 +130,7 @@ export function registerCounter(page) {
           const program = gpu.program('test-count', 'uniform sampler2D uImage; uniform float uAmount; out vec4 outColour; void main() { outColour = vec4(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb * (1.0 - uAmount), 1.0); }');
           return {
             apply({ input, output, values, info }) {
-              window.__frames.push({ index: info?.index, seconds: info?.seconds });
+              window.__frames.push({ index: info?.index, seconds: info?.seconds, repeat: info?.repeat, presented: window.__presented ?? null });
               // A made-up slow effect: the page cannot keep up with the clip while this is set.
               const until = performance.now() + window.__slow;
               while (performance.now() < until) { /* spin */ }
@@ -151,4 +151,44 @@ export const counterProfile = (name = 'counter') => ({
   class: 'test',
   about: 'A made-up profile for a test.',
   effects: [{ effect: 'test-count', standing: 'guessed', source: 'For a test.', params: { amount: [[0, 0], [0.1, 0.3], [1, 0.3]] } }],
+});
+
+/**
+ * An init script for a page: notes the `mediaTime` of each frame that the browser presents to the page's own
+ * frame callbacks, in `window.__presented`, just before the page's callback runs. The counting effect records
+ * it beside the time it was handed, so that a test can require the two to match.
+ */
+export function notePresented() {
+  const original = HTMLVideoElement.prototype.requestVideoFrameCallback;
+  HTMLVideoElement.prototype.requestVideoFrameCallback = function (callback) {
+    return original.call(this, (now, meta) => { window.__presented = meta.mediaTime; return callback(now, meta); });
+  };
+}
+
+/** A made-up effect that can flash, which counts how many times it has been run, in `window.__applied`. */
+export function registerFlashCounter(page) {
+  return page.evaluate(() => {
+    window.__applied = 0;
+    window.sensorium.register(
+      { name: 'test-flash-count', summary: 'Darkens the picture. Made up, for a test.', flicker: true, built_to: '', params: [{ name: 'depth', low: 0, high: 1, default: 0, does: 'How dark.', strength: true }] },
+      {
+        create(gpu) {
+          const program = gpu.program('test-flash-count', 'uniform sampler2D uImage; uniform float uDepth; out vec4 outColour; void main() { outColour = vec4(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb * (1.0 - uDepth), 1.0); }');
+          return {
+            apply({ input, output, values }) { window.__applied += 1; gpu.pass({ program, inputs: { uImage: input }, uniforms: { uDepth: values.depth }, target: output }); },
+            dispose() {},
+          };
+        },
+      },
+    );
+  });
+}
+
+/** A profile of the flash-counting effect. */
+export const flashProfile = (name = 'flashcount') => ({
+  format: 1,
+  name,
+  class: 'test',
+  about: 'A made-up profile for a test.',
+  effects: [{ effect: 'test-flash-count', standing: 'guessed', source: 'For a test.', params: { depth: [[0, 0], [1, 0.6]] } }],
 });

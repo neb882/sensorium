@@ -49,6 +49,7 @@ export class Clip {
     this.reader.height = this.height;
     this.context = this.reader.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true });
     this.disposed = false;
+    this.presented = null; // the mediaTime of the newest frame the browser has presented, once it has said
   }
 
   get duration() { return Number.isFinite(this.video.duration) ? this.video.duration : 0; }
@@ -72,10 +73,19 @@ export class Clip {
   seek(seconds) { return seek(this.video, Math.min(Math.max(seconds, 0), this.duration || seconds)); }
 
   /**
-   * Calls `callback(seconds)` for each new frame the browser shows, until `stop()`. Where the browser has
+   * The time of the frame on show: the `mediaTime` of the newest frame the browser presented, or, before it has
+   * presented one or where the browser cannot say, the video's own time. The video's own time can lie behind or
+   * ahead of the frame on show, so a frame is never labelled with it once the browser has said better.
+   */
+  get frameTime() { return this.presented ?? this.video.currentTime; }
+
+  /**
+   * Calls `callback()` for each new frame the browser shows, whether the video plays or has been moved, until
+   * `stop()`. Before each call `frameTime` is that frame's own time. Where the browser has
    * `requestVideoFrameCallback` it is called for each frame the video presents; elsewhere it is called on each
    * animation frame in which the video's time has moved. If a callback takes longer than a frame, the frames
    * that came in the meantime are not called for: the next call is for the newest one, so no queue builds up.
+   * A callback that throws does not end the calls: the next frame is asked for all the same.
    */
   watch(callback) {
     let live = true;
@@ -83,16 +93,27 @@ export class Clip {
     if ('requestVideoFrameCallback' in video) {
       const step = (now, meta) => {
         if (!live) return;
-        callback(meta.mediaTime);
-        if (live) video.requestVideoFrameCallback(step);
+        this.presented = meta.mediaTime;
+        try {
+          callback();
+        } finally {
+          if (live) video.requestVideoFrameCallback(step);
+        }
       };
       video.requestVideoFrameCallback(step);
     } else {
-      let seen = -1;
+      let seen = video.currentTime;
       const step = () => {
         if (!live) return;
-        if (video.currentTime !== seen) { seen = video.currentTime; callback(seen); }
-        if (live) requestAnimationFrame(step);
+        try {
+          if (video.currentTime !== seen) {
+            seen = video.currentTime;
+            this.presented = seen;
+            callback();
+          }
+        } finally {
+          if (live) requestAnimationFrame(step);
+        }
       };
       requestAnimationFrame(step);
     }

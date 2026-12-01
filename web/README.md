@@ -47,10 +47,22 @@ browser's own decoding and colour handling apply, and is drawn through the profi
 settings of that moment. A slider moved while it plays changes the next frame drawn.
 
 - One `Session` (`lib/render.js`) serves a video for as long as the video, its size and the profile stay the same.
-  Each frame is handed `info = { index, seconds }`: `index` counts the frames drawn through that session, from 0,
-  and `seconds` is the frame's time in the video. A new profile, an effect picked from the list or a clip of
-  another size makes a new session. Moving a slider, the intensity or the position does not. An effect that keeps
-  pictures from frame to frame will therefore carry them across a jump of the position slider: not handled yet.
+  A new profile, an effect picked from the list or a clip of another size makes a new session, and the numbering
+  starts again at 0. Moving a slider, the intensity or the position does not make one. An effect that keeps pictures
+  from frame to frame will therefore carry them across a jump of the position slider: not handled yet.
+- What an effect is handed for a frame, `info = { index, seconds, repeat }`:
+  - A new frame is one the browser has presented that is not the frame drawn last. Its `seconds` is that frame's own
+    presented time (`mediaTime`, from `requestVideoFrameCallback`), never the video element's `currentTime`, which
+    can lie behind or ahead of the frame on show. Its `index` is 0 for the first frame of a session and one more than
+    the last new frame after that. `repeat` is `false`. The times of new frames only rise while the video plays
+    forward or is moved forward. A jump back with the position slider is the one way a time goes back.
+  - A redraw of the frame already on show (a slider or the flash box moved while paused, or the pause itself) is
+    handed the same `index` and `seconds` as before and `repeat: true`. An effect with memory takes a frame in
+    when `repeat` is `false` and, when it is `true`, draws from what it remembers without taking the frame in again.
+    The effects built so far hold no memory and ignore `info`.
+  - In a browser without `requestVideoFrameCallback` the time is `currentTime`, read when the animation frame
+    notices that it has moved.
+- A video whose size changes while it plays is not handled: the page reads the size when the file is opened.
 - If drawing takes longer than a frame, the frames that were presented meanwhile are not drawn: the next draw is
   of the newest. Nothing queues.
 - The video's sound plays as it is. Changing sound is not built yet.

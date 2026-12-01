@@ -15,10 +15,12 @@ const state = {
   image: null, // the picture's raw pixels, {width, height, data}; null while a video is loaded
   clip: null, // the video, as a Clip (lib/video.js), or null
   stopWatching: null, // ends the call for each new frame of the video
+  listeners: null, // an AbortController for the listeners on the video element
+  last: null, // {index, seconds} of the frame last drawn through the session, to tell a redraw of it from a new frame
   scrubbing: false, // the position slider is being dragged
   session: null, // {key, session}: one Session for as long as the video, its size and the profile stay the same
   token: 0, // a number for the profile in use, which a new profile changes
-  frames: 0, // the frames drawn through the session, which is the number each is handed
+  frames: 0, // the frames taken in by the session, which is the number the next new frame is handed; 0 for a new session
   profile: null, // a parsed profile, or null for "no profile"
   profileName: '',
   intensity: 0.5,
@@ -81,8 +83,17 @@ function holdBack(text) {
   showMessage(text, 'draw');
 }
 
-/** The frame on show, drawn through one Session for as long as the video, its size and the profile stay the same. */
-function renderClipFrame(image, profile, intensity, seconds) {
+/**
+ * The frame on show, drawn through one Session for as long as the video, its size and the profile stay the same.
+ * `seconds` is the frame's own presented time. A frame whose time is the one drawn last is a redraw of it (the
+ * settings moved, or the video was paused): it is handed the same index and time as before and `repeat: true`, so
+ * that an effect with memory can draw from what it remembers and not take the frame in again.
+ */
+function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
+  // A second line of defence behind the gate in `draw`: the video path calls the session directly, and so skips
+  // the refusal that `api.renderParsed` makes.
+  const flash = api.flashing(profile);
+  if (flash.length && !allowFlicker) throw new Error(`${flash.join(', ')} can flash, so nothing is drawn until the visitor has seen this warning and agreed. ${FLASH_WARNING}`);
   const { gl } = api.gpu;
   const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
   if (image.width > limit || image.height > limit) throw new Error(`the video is larger than this browser's graphics limit of ${limit} pixels on a side`);
@@ -92,24 +103,32 @@ function renderClipFrame(image, profile, intensity, seconds) {
     api.gpu.trim();
     state.session = { key, session: new Session(renderer, image.width, image.height, profile.effects.map((use) => use.effect)) };
   }
+  const repeat = state.last !== null && state.last.seconds === seconds;
+  const index = repeat ? state.last.index : state.frames++;
   const values = profileValues(profile, intensity, state.overrides);
-  const out = state.session.session.frame(image, values, { index: state.frames++, seconds });
+  const out = state.session.session.frame(image, values, { index, seconds, repeat });
+  state.last = { index, seconds };
   return new ImageData(out.data, out.width, out.height);
 }
 
+/** Gives up the session, and with it the numbering: a new session starts again at frame 0. */
 function dropSession() {
   state.session?.session.dispose();
   state.session = null;
+  state.frames = 0;
+  state.last = null;
 }
 
-/** Draws what is on show: the picture, or the video's frame at `seconds` (the video's own time when it is not given). */
-function draw(seconds = state.clip?.time ?? 0) {
+/** Draws what is on show: the picture, or the video's frame on show, which it reads and draws under its own time. */
+function draw() {
   const profile = current();
-  const source = state.clip ? state.clip.grab() : state.image;
-  if (!source || !profile) return;
+  if (!profile) return;
   const gate = needsFlashBox(profile);
   $('flash-gate').hidden = !gate;
   try {
+    // Reading the frame can fail too: that is a message on the page, as a refusal is, and the next frame is still asked for.
+    const source = state.clip ? state.clip.grab() : state.image;
+    if (!source) return;
     updateSliders(); // the sliders show the profile in use, drawn or not
     if (gate && !$('flash-ok').checked) {
       holdBack('This can flash, so nothing is drawn until you tick the box below.');
@@ -117,7 +136,7 @@ function draw(seconds = state.clip?.time ?? 0) {
     }
     const intensity = state.profile ? state.intensity : 0;
     state.shown = state.clip
-      ? renderClipFrame(source, profile, intensity, seconds)
+      ? renderClipFrame(source, profile, intensity, state.clip.frameTime, gate && $('flash-ok').checked)
       : api.renderParsed(source, profile, intensity, state.overrides, { allowFlicker: gate });
     canvas.dataset.draws = String(Number(canvas.dataset.draws || 0) + 1);
     $('save').disabled = false;
@@ -263,6 +282,8 @@ const playing = () => Boolean(state.clip) && !state.clip.paused;
 function releaseClip() {
   state.stopWatching?.();
   state.stopWatching = null;
+  state.listeners?.abort(); // the listeners on the old video element go with it
+  state.listeners = null;
   state.clip?.dispose();
   state.clip = null;
   dropSession();
@@ -282,19 +303,26 @@ function watchClip(clip) {
   position.max = String(clip.duration || 1);
   position.disabled = !clip.duration;
   position.value = '0';
-  let stopFrames = null;
-  const startFrames = () => {
-    stopFrames?.();
-    // Each new frame the video shows is drawn at once, with the settings as they are. A frame that arrives
-    // while one is being drawn is passed over, so that the page shows the newest and no queue builds up.
-    stopFrames = clip.watch((seconds) => { draw(seconds); showPosition(); });
-    state.stopWatching = () => { stopFrames?.(); stopFrames = null; };
-  };
-  video.addEventListener('play', () => { startFrames(); showPosition(); });
-  const settle = () => { state.stopWatching?.(); showPosition(); scheduleDraw(); };
-  video.addEventListener('pause', settle);
-  video.addEventListener('ended', settle);
-  video.addEventListener('seeked', () => { showPosition(); scheduleDraw(); });
+  state.listeners = new AbortController();
+  const { signal } = state.listeners;
+  // Each new frame the video shows, whether it plays or has been moved, is drawn at once with the settings as
+  // they are. A frame that arrives while one is being drawn is passed over, so that the page shows the newest
+  // and no queue builds up. A frame is not drawn again when it is the one drawn last and the video is paused:
+  // a slider moved or a pause draws it again by its own request.
+  state.stopWatching = clip.watch(() => {
+    if (clip.paused && state.last !== null && state.last.seconds === clip.frameTime) return;
+    try {
+      draw();
+      showPosition();
+    } catch (error) {
+      holdBack(error.message); // whatever went wrong is on the page, and the next frame is still asked for
+    }
+  });
+  const settle = () => { showPosition(); scheduleDraw(); };
+  video.addEventListener('play', showPosition, { signal });
+  video.addEventListener('pause', settle, { signal });
+  video.addEventListener('ended', settle, { signal });
+  video.addEventListener('seeked', showPosition, { signal }); // the frame it lands on is drawn when the browser presents it
   showPosition();
 }
 

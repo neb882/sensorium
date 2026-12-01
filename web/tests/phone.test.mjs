@@ -165,7 +165,8 @@ pageTest('the picture stays in view at 360 by 640: with the page scrolled to its
   const measure = () => page.evaluate(() => {
     const canvas = document.getElementById('picture').getBoundingClientRect();
     const last = [...document.querySelectorAll('#effect-controls input')].pop().getBoundingClientRect();
-    return { top: canvas.top, bottom: canvas.bottom, height: canvas.height, screen: window.innerHeight, scrollable: document.documentElement.scrollHeight - window.innerHeight, scrolled: window.scrollY, lastTop: last.top, lastBottom: last.bottom };
+    const centre = document.elementFromPoint(canvas.left + canvas.width / 2, canvas.top + canvas.height / 2);
+    return { onTop: centre === document.getElementById('picture'), top: canvas.top, bottom: canvas.bottom, height: canvas.height, screen: window.innerHeight, scrollable: document.documentElement.scrollHeight - window.innerHeight, scrolled: window.scrollY, lastTop: last.top, lastBottom: last.bottom };
   });
   const top = await measure();
   assert.ok(top.scrollable > 100, `the page is long enough to scroll (${top.scrollable})`);
@@ -175,6 +176,7 @@ pageTest('the picture stays in view at 360 by 640: with the page scrolled to its
   const end = await measure();
   assert.ok(end.scrolled >= end.scrollable - 1, 'scrolled to the end');
   assert.ok(end.top >= 0 && end.bottom <= end.screen, `the canvas is within the screen (${end.top} to ${end.bottom} of ${end.screen})`);
+  assert.equal(end.onTop, true, 'the picture is on top: what is at its centre is the picture, so the controls do not scroll over it');
   assert.ok(end.height <= end.screen / 2 + 0.5, `and no taller than half of it (${end.height} of ${end.screen})`);
   assert.ok(end.lastTop >= end.bottom - 0.5 && end.lastBottom <= end.screen + 0.5, 'the last control is on the screen, below the picture and not under it');
   // A tall picture, as a phone films one, is held to half the screen too.
@@ -185,6 +187,7 @@ pageTest('the picture stays in view at 360 by 640: with the page scrolled to its
   const portrait = await measure();
   assert.ok(portrait.height <= portrait.screen / 2 + 0.5, `a tall video's canvas is ${portrait.height} high on a screen ${portrait.screen} high`);
   assert.ok(portrait.top >= 0 && portrait.bottom <= portrait.screen);
+  assert.equal(portrait.onTop, true, 'and on top');
   // The picture is the profile's: moving the last control changes it, with both in view.
   const count = await draws(page);
   await setSlider(page, '#param-0-vividness', 1.1);
@@ -295,3 +298,30 @@ pageTest('the page asks for a video as well as a picture', async (page) => {
   assert.match(accept, /image\//);
   assert.match(accept, /video\//);
 });
+
+pageTest('a file button shows a visible outline when it is tabbed to, and not otherwise', async (page) => {
+  const outline = (id) => page.evaluate((forId) => {
+    const style = getComputedStyle(document.querySelector(`label[for="${forId}"]`));
+    return { style: style.outlineStyle, width: parseFloat(style.outlineWidth) };
+  }, id);
+  const tabTo = async (id) => {
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('Tab');
+      if (await page.evaluate(() => document.activeElement.id) === id) return;
+    }
+    assert.fail(`Tab did not reach ${id}`);
+  };
+  for (const id of ['picture-file', 'profile-file']) {
+    const quiet = await outline(id);
+    assert.ok(quiet.style === 'none' || quiet.width === 0, `${id}: no outline before it is focused`);
+  }
+  await page.locator('body').click({ position: { x: 1, y: 1 } });
+  await tabTo('picture-file');
+  const first = await outline('picture-file');
+  assert.ok(first.style !== 'none' && first.width >= 2, `"Choose a picture or a video" has an outline when tabbed to (${first.style} ${first.width})`);
+  await tabTo('profile-file');
+  const second = await outline('profile-file');
+  assert.ok(second.style !== 'none' && second.width >= 2, `"Load a profile file" has an outline when tabbed to (${second.style} ${second.width})`);
+  const left = await outline('picture-file');
+  assert.ok(left.style === 'none' || left.width === 0, 'and the first loses it when the focus moves on');
+}, { width: 360, height: 640 });

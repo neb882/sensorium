@@ -11,7 +11,7 @@ import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT } from './support.mjs';
 import { compare, pageRender } from './pagetools.mjs';
 import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider, messageOf, registerFlasher } from './uitools.mjs';
-import { makeClip, chooseClip, loadClip, canvasPixels, pixelAt, frameOf, registerCounter, counterProfile } from './videotools.mjs';
+import { makeClip, chooseClip, loadClip, canvasPixels, pixelAt, frameOf, registerCounter, counterProfile, notePresented, registerFlashCounter, flashProfile } from './videotools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 const MESSAGE = /MP4 with H\.264.*WebM/;
@@ -153,7 +153,7 @@ pageTest('the settings act on the next frame while it plays: a slider moved duri
 pageTest('the position slider moves the video: the canvas at the start and near the end differ, with the video paused', async (page) => {
   await loadClip(page, clip);
   const duration = await durationOf(page);
-  await seekTo(page, 0);
+  await page.waitForTimeout(300);
   const start = await canvasPixels(page);
   await seekTo(page, duration - 0.15);
   const end = await canvasPixels(page);
@@ -183,7 +183,9 @@ pageTest('one Session serves a video while the video, its size and the profile s
   assert.ok(frames.length >= 5);
   assert.equal(await page.evaluate(() => window.__creates), 1, 'one instance of the effect for the whole play');
   const indexes = frames.map((f) => f.index);
-  assert.ok(indexes.every((n, i) => Number.isInteger(n) && (i === 0 || n === indexes[i - 1] + 1)), `the frame numbers count up by one: ${indexes}`);
+  assert.equal(indexes[0], 0, `the first frame of the session is number 0: ${indexes}`);
+  const fresh = frames.filter((f) => !f.repeat).map((f) => f.index);
+  assert.ok(fresh.every((n, i) => Number.isInteger(n) && n === i), `the new frames are numbered 0, 1, 2 and so on: ${fresh}`);
   const seconds = frames.map((f) => f.seconds);
   assert.ok(seconds.every((s, i) => Number.isFinite(s) && (i === 0 || s >= seconds[i - 1])), `the times do not go back: ${seconds}`);
   assert.ok(seconds[seconds.length - 1] > seconds[0] + 0.05, 'and they move on');
@@ -193,11 +195,18 @@ pageTest('one Session serves a video while the video, its size and the profile s
   await page.locator('#param-0-amount').fill('0.5');
   await page.waitForTimeout(300);
   assert.equal(await page.evaluate(() => window.__creates), 1, 'moving the settings keeps the session');
-  // A new profile does, and so does a clip of another size.
+  // A new profile does, and so does a clip of another size, and the numbering starts again at 0 each time.
+  await page.evaluate(() => { window.__frames = []; });
   await chooseProfile(page, counterProfile('counter'), 'counter.json');
   await page.waitForFunction(() => window.__creates === 2, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__frames.length > 0);
+  assert.equal(await page.evaluate(() => window.__frames[0].index), 0, 'the first frame after a new profile is number 0');
+  assert.equal(await page.evaluate(() => window.__frames[0].repeat), false);
+  await page.evaluate(() => { window.__frames = []; });
   await loadClip(page, other, 'other.webm');
   await page.waitForFunction(() => window.__creates === 3, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__frames.length > 0);
+  assert.equal(await page.evaluate(() => window.__frames[0].index), 0, 'the first frame of a new clip is number 0');
 });
 
 pageTest('a page that cannot keep up shows the newest frame and skips the rest: no queue builds up', async (page) => {
@@ -324,21 +333,22 @@ pageTest('the playing video stops when another file replaces it', async (page) =
   assert.equal(await draws(page), settled, 'the old clip draws nothing more');
 });
 
-pageTest('a file dropped on the page is taken the same way: a video, then a picture', async (page) => {
-  const drop = (name, type, buffer) => page.evaluate(async ({ name, type, base64 }) => {
+const drop = (page, name, type, buffer) => page.evaluate(async ({ name, type, base64 }) => {
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
     const data = new DataTransfer();
     data.items.add(new File([bytes], name, { type }));
     document.body.dispatchEvent(new DragEvent('dragover', { dataTransfer: data, bubbles: true, cancelable: true }));
     document.body.dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }));
   }, { name, type, base64: buffer.toString('base64') });
-  await drop('dropped.webm', 'video/webm', clip);
+
+pageTest('a file dropped on the page is taken the same way: a video, then a picture', async (page) => {
+  await drop(page, 'dropped.webm', 'video/webm', clip);
   await page.locator('#transport').waitFor({ state: 'visible' });
   await page.waitForFunction(() => document.getElementById('picture').width === 160);
-  await drop('dropped.png', 'image/png', fs.readFileSync(scene));
+  await drop(page, 'dropped.png', 'image/png', fs.readFileSync(scene));
   await page.locator('#transport').waitFor({ state: 'hidden' });
   await page.waitForFunction(() => document.getElementById('picture').width !== 160);
-  await drop('dropped.txt', 'text/plain', Buffer.from('words'));
+  await drop(page, 'dropped.txt', 'text/plain', Buffer.from('words'));
   await page.waitForFunction(() => /not a picture or a video/.test(document.getElementById('message').textContent));
 });
 
@@ -376,4 +386,190 @@ pageTest('the flash box holds a video back too: nothing is drawn from a clip unt
   await page.waitForFunction(() => document.getElementById('message').hidden);
   assert.equal(await page.locator('#save').isDisabled(), false);
   await playButton(page).click();
+});
+
+// ---- round 2 ----
+
+const framesOf = (page) => page.evaluate(() => window.__frames.slice());
+
+/** The invariants of what an effect is handed, whatever the video did: see web/README.md, "Video". */
+function assertHanded(frames, what) {
+  assert.ok(frames.length > 0, `${what}: frames were drawn`);
+  let last = null; // the last frame that was new
+  for (const [i, f] of frames.entries()) {
+    assert.ok(Number.isFinite(f.seconds) && Number.isInteger(f.index) && typeof f.repeat === 'boolean', `${what}: frame ${i} is handed an index, a time and a repeat flag: ${JSON.stringify(f)}`);
+    if (f.repeat) {
+      assert.ok(last, `${what}: a repeat has a frame to repeat`);
+      assert.equal(f.index, last.index, `${what}: a redraw has the index of the frame it redraws`);
+      assert.equal(f.seconds, last.seconds, `${what}: and its time`);
+    } else {
+      assert.equal(f.index, last ? last.index + 1 : 0, `${what}: a new frame is the next number`);
+      if (last) assert.ok(f.seconds > last.seconds, `${what}: a new frame is later than the one before (${last.seconds} then ${f.seconds})`);
+      assert.equal(f.seconds, f.presented ?? 0, `${what}: the time handed is the frame's own presented time (the first frame, shown before the browser has presented one, is at 0)`);
+      last = f;
+    }
+  }
+  const times = frames.map((f) => f.seconds);
+  assert.ok(times.every((t, i) => i === 0 || t >= times[i - 1]), `${what}: the times never go back: ${times}`);
+}
+
+pageTest('times never go back across play, pause, a slider moved while paused and play again, and a redraw is told apart from a new frame', async (page) => {
+  await registerCounter(page);
+  await chooseProfile(page, counterProfile(), 'counter.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await page.waitForTimeout(200);
+  await page.evaluate(() => { window.__frames = []; });
+  await loadClip(page, clip);
+  await playButton(page).click();
+  await advance(page, 0.3);
+  await playButton(page).click(); // pause
+  await page.waitForFunction(() => document.getElementById('play').textContent === 'Play');
+  await page.waitForTimeout(300);
+  assertHanded(await framesOf(page), 'after the first play and a pause');
+  // A slider moved while paused redraws the frame on show: the same index and time, flagged as a repeat.
+  const before = await framesOf(page);
+  const shown = before.filter((f) => !f.repeat).pop();
+  await page.locator('#param-0-amount').fill('0.5');
+  await page.waitForFunction((n) => window.__frames.length > n, before.length);
+  await page.waitForTimeout(200);
+  const moved = (await framesOf(page)).slice(before.length);
+  assert.ok(moved.length >= 1);
+  assert.ok(moved.every((f) => f.repeat && f.index === shown.index && f.seconds === shown.seconds), `the redraw is the same frame: ${JSON.stringify(moved)} against ${JSON.stringify(shown)}`);
+  await page.locator('#param-0-amount').fill('0.2');
+  await page.waitForTimeout(300);
+  assertHanded(await framesOf(page), 'after sliders moved while paused');
+  // Play again, from where it stopped.
+  await playButton(page).click();
+  await advance(page, 0.3);
+  await playButton(page).click();
+  await page.waitForFunction(() => document.getElementById('play').textContent === 'Play');
+  await page.waitForTimeout(300);
+  const all = await framesOf(page);
+  assertHanded(all, 'after playing again');
+  assert.ok(all.filter((f) => !f.repeat).length >= 8, 'a good number of new frames were drawn');
+  assert.ok(all.some((f) => f.repeat), 'redraws were seen');
+}, { init: notePresented });
+
+pageTest('a seek while paused draws exactly one frame, with the time of the frame it lands on', async (page) => {
+  await registerCounter(page);
+  await chooseProfile(page, counterProfile(), 'counter.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await page.waitForTimeout(200);
+  await loadClip(page, clip);
+  await page.waitForTimeout(400);
+  for (const t of [0.5, 1.0, 1.5, 0.25]) {
+    const count = await draws(page);
+    const length = (await framesOf(page)).length;
+    await setSlider(page, '#position', t);
+    await drawnAfter(page, count);
+    await page.waitForTimeout(600);
+    assert.equal(await draws(page), count + 1, `one draw for the seek to ${t}`);
+    const made = (await framesOf(page)).slice(length);
+    assert.equal(made.length, 1, 'and the effect was run once');
+    assert.equal(made[0].repeat, false);
+    assert.equal(made[0].seconds, made[0].presented, 'with the frame\'s own time');
+    assert.ok(Math.abs(made[0].seconds - t) < 0.15, `near where the slider went (${made[0].seconds} for ${t})`);
+  }
+}, { init: notePresented });
+
+pageTest('a video loaded while a profile that can flash is already chosen draws no frame until the box is ticked', async (page) => {
+  await registerFlashCounter(page);
+  await chooseProfile(page, flashProfile(), 'flashcount.json');
+  await page.locator('#flash-gate').waitFor({ state: 'visible' });
+  const width = await page.evaluate(() => document.getElementById('picture').width);
+  await chooseClip(page, clip);
+  await page.locator('#transport').waitFor({ state: 'visible' });
+  await page.waitForTimeout(700);
+  assert.equal(await page.evaluate(() => window.__applied), 0, 'the effect that can flash was not run for any frame of the clip');
+  assert.equal(await page.evaluate(() => document.getElementById('picture').width), width, 'the canvas is still what it was: no frame of the clip was drawn');
+  assert.match(await messageOf(page), /can flash/);
+  await playButton(page).click();
+  await page.waitForTimeout(500);
+  assert.equal(await page.evaluate(() => window.__applied), 0, 'nor while it plays');
+  await page.locator('#flash-ok').check();
+  await page.waitForFunction(() => window.__applied > 0);
+  assert.equal(await page.evaluate(() => document.getElementById('picture').width), 160, 'ticked, the clip is drawn');
+  await playButton(page).click();
+});
+
+pageTest('a clip dropped on the page while a profile that can flash is chosen draws no frame until the box is ticked', async (page) => {
+  await registerFlashCounter(page);
+  await chooseProfile(page, flashProfile(), 'flashcount.json');
+  await page.locator('#flash-gate').waitFor({ state: 'visible' });
+  await drop(page, 'dropped.webm', 'video/webm', clip);
+  await page.locator('#transport').waitFor({ state: 'visible' });
+  await page.waitForTimeout(700);
+  assert.equal(await page.evaluate(() => window.__applied), 0, 'nothing of the dropped clip went through the effect');
+  assert.notEqual(await page.evaluate(() => document.getElementById('picture').width), 160);
+  await page.locator('#flash-ok').check();
+  await page.waitForFunction(() => window.__applied > 0);
+});
+
+pageTest('a seek while paused does not draw a frame through a profile that can flash once the box is unticked', async (page) => {
+  await registerFlashCounter(page);
+  await chooseProfile(page, flashProfile(), 'flashcount.json');
+  await page.locator('#flash-gate').waitFor({ state: 'visible' });
+  await page.locator('#flash-ok').check();
+  await loadClip(page, clip);
+  await page.waitForTimeout(300);
+  await page.locator('#flash-ok').uncheck();
+  await page.waitForFunction(() => /can flash/.test(document.getElementById('message').textContent));
+  const applied = await page.evaluate(() => window.__applied);
+  await setSlider(page, '#position', 1.2);
+  await page.waitForTimeout(800);
+  assert.equal(await page.evaluate(() => window.__applied), applied, 'the seek drew nothing through the effect');
+  assert.equal(await page.locator('#save').isDisabled(), true, 'and there is no frame to save');
+});
+
+pageTest('an error while a frame is read is a message on the page, and the next frames are still drawn', async (page) => {
+  await loadClip(page, clip);
+  await playButton(page).click();
+  await advance(page, 0.1);
+  await page.evaluate(() => { window.__failOnce = true; });
+  await page.waitForFunction(() => /made up for a test/.test(document.getElementById('message').textContent), null, { timeout: 5000 });
+  assert.equal(await page.evaluate(() => window.__failOnce), false, 'the frame that failed was the one that was made to');
+  const t = Number(await position(page).inputValue());
+  await advance(page, 0.2); // frames keep coming
+  assert.ok(Number(await position(page).inputValue()) > t);
+  await page.waitForFunction(() => document.getElementById('message').hidden, null, { timeout: 5000 });
+  await playButton(page).click();
+}, {
+  init: () => {
+    const original = CanvasRenderingContext2D.prototype.getImageData;
+    CanvasRenderingContext2D.prototype.getImageData = function (...args) {
+      if (window.__failOnce) { window.__failOnce = false; throw new Error('a frame could not be read, made up for a test'); }
+      return original.apply(this, args);
+    };
+  },
+});
+
+pageTest('the listeners on a video are removed when it is replaced', async (page) => {
+  await loadClip(page, clip);
+  const live = () => page.evaluate(() => window.__added.filter((r) => !r.removed && !(r.signal && r.signal.aborted)).map((r) => r.type));
+  const types = await live();
+  for (const type of ['play', 'pause', 'ended', 'seeked']) assert.ok(types.includes(type), `a ${type} listener is on the clip in use`);
+  const count = await draws(page);
+  await choosePicture(page, scene);
+  await drawnAfter(page, count);
+  assert.deepEqual(await live(), [], 'no listener is left on the video that was replaced');
+  await loadClip(page, other, 'other.webm');
+  assert.ok((await live()).length >= 4);
+  await loadClip(page, clip);
+  assert.ok((await live()).length >= 4 && (await live()).length < 8, 'one clip\'s listeners at a time');
+}, {
+  init: () => {
+    window.__added = [];
+    const add = HTMLMediaElement.prototype.addEventListener;
+    const remove = HTMLMediaElement.prototype.removeEventListener;
+    HTMLMediaElement.prototype.addEventListener = function (type, fn, options) {
+      window.__added.push({ el: this, type, fn, signal: options && typeof options === 'object' ? options.signal : undefined, removed: false });
+      return add.call(this, type, fn, options);
+    };
+    HTMLMediaElement.prototype.removeEventListener = function (type, fn, options) {
+      for (const r of window.__added) if (r.el === this && r.type === type && r.fn === fn) r.removed = true;
+      return remove.call(this, type, fn, options);
+    };
+  },
 });
