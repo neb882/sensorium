@@ -53,7 +53,7 @@ hook that the session calls on it while it is off.
 ```sh
 npm ci            # once: installs the browser test tool (Playwright) at the version on record
 npx playwright install chromium   # once: the browser it drives
-npm test          # about a minute; needs `uv` on PATH and the project's Python set up (`uv sync --locked`)
+npm test          # about 20 seconds; needs `uv` on PATH and the project's Python set up (`uv sync --locked`)
 ```
 
 The tests serve this folder on a free port and open it in Chromium with software WebGL 2. They make their

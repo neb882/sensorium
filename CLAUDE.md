@@ -41,7 +41,7 @@ uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 -o out.mp4 
 uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --no-sound -o out.mp4          # the sound of a video is carried to a video output by default; --no-sound drops it
 SENSORIUM_UPDATE_GOLDEN=example uv run pytest tests/test_golden.py         # write one profile's hashes again; only after looking at the frames
 npm ci && npx playwright install chromium    # once: the page's test tool, at the version on record, and its browser
-npm test                                     # the page's browser tests, against the Python render; about 15 seconds; needs uv on PATH and `uv sync --locked`
+npm test                                     # the page's browser tests, against the Python render; about 20 seconds; needs uv on PATH and `uv sync --locked`
 ```
 
 What the tests prove:

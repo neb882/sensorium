@@ -73,11 +73,20 @@ test('alpha in the input is ignored', async () => {
   const result = await page.evaluate(async ({ picture, profile }) => {
     const bytes = Uint8ClampedArray.from(atob(picture.base64), (c) => c.charCodeAt(0));
     const opaque = await window.sensorium.render(new ImageData(bytes.slice(), picture.width, picture.height), profile, 1);
+    const opaqueOff = await window.sensorium.render(new ImageData(bytes.slice(), picture.width, picture.height), profile, 0);
     for (let i = 3; i < bytes.length; i += 4) bytes[i] = 17;
-    const clear = await window.sensorium.render(new ImageData(bytes, picture.width, picture.height), profile, 1);
-    return { same: opaque.data.every((v, i) => v === clear.data[i]) };
+    const clear = await window.sensorium.render(new ImageData(bytes.slice(), picture.width, picture.height), profile, 1);
+    const clearOff = await window.sensorium.render(new ImageData(bytes.slice(), picture.width, picture.height), profile, 0);
+    return {
+      same: opaque.data.every((v, i) => v === clear.data[i]),
+      sameOff: opaqueOff.data.every((v, i) => v === clearOff.data[i]),
+      alpha: [...clear.data].filter((v, i) => i % 4 === 3).every((v) => v === 255),
+      alphaOff: [...clearOff.data].filter((v, i) => i % 4 === 3).every((v) => v === 255),
+    };
   }, { picture: (await import('./pagetools.mjs')).pictureArgs(picture), profile: profiles.example.data });
   assert.ok(result.same, 'a picture whose alpha is 17 renders as one whose alpha is 255');
+  assert.ok(result.sameOff && result.alphaOff, 'and at intensity 0, where the pixels are copied without the card');
+  assert.ok(result.alpha, 'the output is opaque');
 });
 
 test('no console errors or failed requests while the pictures were rendered', () => {

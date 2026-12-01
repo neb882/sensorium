@@ -178,9 +178,24 @@ async function adoptProfileText(text, fileName, label) {
   try {
     adopt(api.parse(data, fileName), label);
     showMessage('');
+    return true;
   } catch (error) {
     showMessage(`${label}: ${error.message}`);
+    return false;
   }
+}
+
+/** The list shows a profile loaded from a file as an entry of its own, so that it does not say "No profile". */
+function showFileEntry(label) {
+  const list = $('profile-list');
+  let entry = list.querySelector('option[value="#file"]');
+  if (!entry) {
+    entry = document.createElement('option');
+    entry.value = '#file';
+    list.append(entry);
+  }
+  entry.textContent = `From a file: ${label}`;
+  list.value = '#file';
 }
 
 function fillEffectList() {
@@ -223,11 +238,11 @@ async function start() {
     const [file] = event.target.files;
     event.target.value = '';
     if (!file) return;
-    $('profile-list').value = '';
-    await adoptProfileText(await file.text(), null, file.name);
+    if (await adoptProfileText(await file.text(), null, file.name)) showFileEntry(file.name);
   });
   $('profile-list').addEventListener('change', async (event) => {
     const name = event.target.value;
+    if (name === '#file') return; // the entry for a file already loaded
     if (!name) { adopt(null, ''); return; }
     try {
       const response = await fetch(`profiles/${encodeURIComponent(name)}.json`);

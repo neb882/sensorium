@@ -148,6 +148,33 @@ test('an effect that every parameter leaves at its default is skipped, and the o
   assert.deepEqual(got.rgb, scene.rgb);
 });
 
+test('an effect whose strength parameters are all at their defaults is not run, whatever its shader would do', async () => {
+  // A made-up effect that paints the whole picture magenta whenever it is run. At its default it must not be.
+  await session.page.evaluate(() => {
+    window.sensorium.register(
+      { name: 'test-paint', summary: 'Paints the picture magenta. Made up, for a test.', flicker: false, built_to: '', params: [{ name: 'amount', low: 0, high: 1, default: 0, does: 'Nothing.', strength: true }] },
+      {
+        create(gpu) {
+          const program = gpu.program('test-paint', 'out vec4 outColour; void main() { outColour = vec4(1.0, 0.0, 1.0, 1.0); }');
+          return { apply({ output }) { gpu.pass({ program, target: output }); }, dispose() {} };
+        },
+      },
+    );
+  });
+  const use = (effect, params) => ({ effect, standing: 'guessed', source: 'For a test.', params });
+  const make = (...effects) => ({ ...clone(example), name: 'painted', effects });
+  const painter = use('test-paint', { amount: [[0, 0], [1, 1]] });
+  const colour = use('colour-enhancement', { vividness: [[0, 0], [1, 1.2]] });
+
+  const off = await pageRender(session.page, scene, make(painter, colour), 0);
+  assert.deepEqual(off.rgb, scene.rgb, 'every effect at its default: the input comes back');
+  const on = await pageRender(session.page, scene, make(painter), 1);
+  assert.ok(on.rgb.every((v, i) => v === [255, 0, 255][i % 3]), 'switched on, the made-up effect does paint');
+  const painterOffColourOn = await pageRender(session.page, scene, make({ ...painter, params: { amount: [[0, 0], [1, 0]] } }, colour), 1);
+  const colourOnly = await pageRender(session.page, scene, make(colour), 1);
+  assert.deepEqual(painterOffColourOn.rgb, colourOnly.rgb, 'an effect that is off is skipped while the ones after it run');
+});
+
 test('no console errors during the profile tests, the refusals included', () => {
   assert.deepEqual(session.problems, []);
 });
