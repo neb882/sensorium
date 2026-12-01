@@ -54,7 +54,9 @@ class FrameInfo:
 class Effect:
     """Base class. A frame is a float64 array, height by width by 3, sRGB-encoded, 0 to 1."""
 
-    name: str = ""  # the Effect Index entry's slug
+    name: str = ""  # the Effect Index entry's slug, or a plain name where the Index has no entry
+    index_entry: bool = True  # False for an effect the Effect Index has no entry for
+    built_to: str = ""  # for such an effect: the written description or reference it is built to
     summary: str = ""  # what it does to the picture, in one sentence
     params: tuple[Param, ...] = ()
     flicker: bool = False  # True if it can make the picture flash; the renderer then asks for an opt-in
@@ -68,8 +70,9 @@ class Effect:
 
     @classmethod
     def describes(cls) -> str:
-        """The written description the effect is built to."""
-        return f"https://effectindex.com/effects/{cls.name}"
+        """The written description the effect is built to: its Effect Index entry, or `built_to` where the
+        Index has no entry for it."""
+        return f"https://effectindex.com/effects/{cls.name}" if cls.index_entry else cls.built_to
 
     @classmethod
     def off(cls, values: dict[str, float]) -> bool:

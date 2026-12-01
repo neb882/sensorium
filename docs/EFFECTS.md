@@ -164,7 +164,9 @@ flashing that an effect causes by accident.
 
 ## How to add an effect
 
-1. Pick the entry. The effect's `name` is the entry's slug, and its file is `sensorium/effects/<slug with
+1. Pick the entry. If the Effect Index has none for what a reference shows, give the effect a plain name, set
+   `index_entry = False` and put what it is built to in `built_to`. Otherwise the effect's `name` is the
+   entry's slug, and its file is `sensorium/effects/<slug with
    underscores>.py`. `colour_enhancement.py` is the model.
 2. Subclass `Effect`, decorate it with `@register`, and give it a one-sentence `summary` of what it does to the
    picture.

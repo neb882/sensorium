@@ -5,7 +5,7 @@ import pytest
 
 from conftest import INFO, make
 from sensorium import synth
-from sensorium.effects import SLUG, all_effects, effect_index
+from sensorium.effects import SLUG, Effect, all_effects, effect_index
 
 EFFECTS = all_effects()
 INDEX = {entry["slug"]: entry for entry in effect_index()["visual"]}
@@ -24,6 +24,33 @@ def switched_on(effect):
     return {p.name: (p.default + p.high) / 2 if p.strength else p.default for p in effect.params}
 
 
+def naming_problem(effect):
+    """Why an effect's name does not stand, or None. A name is an Effect Index entry's, unless the effect says
+    the Index has no entry for it and names what it is built to instead (CLAUDE.md, "Effect names")."""
+    if effect.index_entry:
+        if effect.name not in INDEX:
+            return f"{effect.name} is not a visual entry of the Effect Index (sensorium/effects/effect_index.json)"
+        return None
+    if effect.name in INDEX:
+        return f"{effect.name} is an entry of the Effect Index, so it cannot be marked as having none"
+    if not effect.built_to.strip():
+        return f"{effect.name} has no Effect Index entry and does not say what it is built to"
+    return None
+
+
+def test_a_name_outside_the_effect_index_must_say_so_and_say_what_it_is_built_to():
+    def made_up(name, index_entry=True, built_to=""):
+        return type("MadeUp", (Effect,), {"name": name, "index_entry": index_entry, "built_to": built_to})
+
+    assert naming_problem(made_up("tracers")) is None
+    assert "not a visual entry" in naming_problem(made_up("film-grain"))
+    assert "does not say what it is built to" in naming_problem(made_up("film-grain", index_entry=False))
+    assert naming_problem(made_up("film-grain", index_entry=False, built_to="docs/REFERENCES.md, video 5")) is None
+    assert "cannot be marked" in naming_problem(made_up("tracers", index_entry=False, built_to="x"))
+    assert made_up("tracers").describes() == "https://effectindex.com/effects/tracers"
+    assert made_up("film-grain", index_entry=False, built_to="docs/REFERENCES.md, video 5").describes() == "docs/REFERENCES.md, video 5"
+
+
 def test_the_effect_index_list_holds_its_shape():
     assert len(INDEX) == len(effect_index()["visual"]) > 40
     assert all(SLUG.match(slug) and entry["name"] and entry["group"] for slug, entry in INDEX.items())
@@ -36,7 +63,7 @@ def test_there_is_at_least_one_effect():
 @pytest.mark.parametrize("name", EFFECTS)
 def test_an_effect_is_named_after_an_effect_index_entry_and_documents_itself(name):
     effect = EFFECTS[name]
-    assert name in INDEX, f"{name} is not a visual entry of the Effect Index (sensorium/effects/effect_index.json)"
+    assert naming_problem(effect) is None, naming_problem(effect)
     assert effect.__module__ == f"sensorium.effects.{name.replace('-', '_')}", "the file is named after the effect"
     assert effect.summary.strip().endswith(".")
     assert isinstance(effect.flicker, bool)
