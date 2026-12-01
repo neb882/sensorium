@@ -28,7 +28,7 @@ format, one effect (colour enhancement) and the tests are built. No substance pr
 
 ```sh
 uv sync --locked          # install the versions on record in uv.lock
-uv run pytest             # every test; about 2 seconds (measured on a four-core cloud machine, 2026-12-01)
+uv run pytest             # every test; 10 to 15 seconds (measured on a shared four-core cloud machine, 2026-12-01); needs ffmpeg
 uv run sensorium effects  # the effects, their parameters and ranges
 uv run sensorium check tests/profiles/example.json                         # does a profile hold its shape
 uv run sensorium synth scene out/scene.png                                 # a test picture: chart, scene, or the clip disc
