@@ -37,6 +37,16 @@
       "orders": [
         "AU-01"
       ]
+    },
+    {
+      "id": "G4",
+      "name": "A page the owner can open",
+      "decides": "Whether a person can load a picture or a video into a page, pick a profile and an intensity, and see the render, with the page's pixels held to the Python reference.",
+      "status": "open",
+      "rounds": 0,
+      "orders": [
+        "WB-01"
+      ]
     }
   ],
   "in_flight": [
@@ -50,6 +60,7 @@
   ],
   "next": [
     "Review FX-05 (visual haze) when its builder reports. Then write the ketamine profile: blur, tracers, double vision and colour suppression are built, and haze is the last of its plain image effects.",
+    "Have an agent on the builders' model read WB-01 (the page's foundation) for what it could not build from the order as written, fix the order, and send it to a builder. Then orders to port tracers, double vision, colour suppression and haze to the page, the deploy to GitHub Pages, saving a video from the page, and sound in the page.",
     "Then orders for chromatic aberration, colour shifting, brightness alteration and visual stretching, for the psychedelic profiles.",
     "Write the plan for the sound foundation and have an agent on the builders' model read it: how sound reaches an effect (in blocks, at what sample rate, as what numbers), the sound section of a profile, the loudness guard, test sounds made by code, and the check that stands in for the look check (a picture of the spectrum and numbers, with the owner listening). It changes the shape of a profile file, so it is plan first (docs/PIPELINE.md). The orchestrator then builds it.",
     "Measure the three videos of the second batch as the first four were measured (docs/REFERENCES.md). Their flashing is measured; brightness, colour and sharpness by scene are not. Video 7 is ordered by level, so measuring it gives each level's figures: how solid the patterns are, how far drifting moves a point.",
@@ -95,8 +106,8 @@
     },
     {
       "date": "2026-12-01",
-      "what": "The form is a command line tool and a library: files in, files out. A live preview is not required for the first version.",
-      "why": "The owner left it to the orchestrator on 2026-12-01 (\"Do what you think is best\"), after the orchestrator had recommended it."
+      "what": "The primary interface is a page served by GitHub Pages, as in the owner's source-VOIP-converter7. It runs in the visitor's browser on their own graphics card, with live sliders, and nothing is uploaded. The Python library and command line stay as the reference: each effect is settled there first, and the page's version is checked against it.",
+      "why": "The owner, 2026-12-01, after asking whether a page was intended: \"Yes, do what you think is best\". The orchestrator had recommended it: the owner can use a page, tuning needs live sliders, and the graphics card is far faster than the Python path. It replaces the orchestrator's earlier choice of a command line alone."
     },
     {
       "date": "2026-12-01",
@@ -152,6 +163,11 @@
       "date": "2026-12-01",
       "what": "Sound is in scope. sensorium will process a video's sound as well as its picture, with the same rules: effects named after Effect Index entries, profiles as data, repeatable output, intensity 0 unchanged, and a loudness guard before anyone listens.",
       "why": "The owner, 2026-12-01: \"Yes, I want sound processing.\" This replaces BRIEF.md, section 6, which left sound out. The orchestrator cannot hear, so whether a sound effect is right is the owner's call on each one (docs/PIPELINE.md, 'The look check', applies with a picture of the spectrum in place of frames)."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The page is plain files in web/: no build step, no framework, nothing from another site, WebGL 2. Substance profiles live in web/profiles/ so that the page and the command line read the same files. The page's sliders are built from a list of the effects' parameters written out by the Python code, so each parameter is defined once.",
+      "why": "The orchestrator's design, following the rules of the owner's two other repositories (docs/PIPELINE.md). Changing it needs a plan first."
     }
   ],
   "open_questions": [

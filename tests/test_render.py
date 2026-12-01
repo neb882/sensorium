@@ -3,14 +3,14 @@
 import numpy as np
 import pytest
 
-from conftest import ROOT, profile_data, use
+from conftest import ROOT, profile_data, substance_profiles, use
 from sensorium import synth
 from sensorium.profile import load_profile, parse_profile
 from sensorium.render import FlickerNotAllowed, render
 
 
 def test_intensity_0_gives_the_input_back_for_every_profile_in_the_repository():
-    paths = sorted((ROOT / "profiles").glob("*.json")) + sorted((ROOT / "tests/profiles").glob("*.json"))
+    paths = substance_profiles() + sorted((ROOT / "tests/profiles").glob("*.json"))
     assert paths
     for path in paths:
         profile = load_profile(path)

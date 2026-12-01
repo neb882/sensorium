@@ -3,7 +3,8 @@
 A profile is one JSON file that says which effects a substance gets and how strong each is at each intensity.
 The renderer reads it and holds no substance's figures in its code.
 
-No substance profile exists yet. Substance profiles will live in `profiles/`. The only profile in the
+No substance profile exists yet. Substance profiles live in `web/profiles/`, where the page and the command
+line read the same files, and `web/profiles/index.json` lists them for the page. The only profile in the
 repository is `tests/profiles/example.json`, which stands for no substance.
 
 ## The shape of a file
@@ -31,7 +32,7 @@ repository is `tests/profiles/example.json`, which stands for no substance.
 |---|---|
 | `format` | `1`. It rises when the shape changes in a way old files do not fit. |
 | `name` | Lower-case words joined by hyphens. It is the file's name without `.json`. |
-| `class` | `psychedelic`, `dissociative` or `deliriant`. `test` is for the tests' own profiles. A test fails if one is put in `profiles/`. |
+| `class` | `psychedelic`, `dissociative` or `deliriant`. `test` is for the tests' own profiles. A test fails if one is put in `web/profiles/`. |
 | `about` | What the profile is, in a sentence or two. |
 | `effects` | The effects, applied to each frame in the order listed. |
 
