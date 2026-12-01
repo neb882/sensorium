@@ -204,6 +204,26 @@ for (const effect of ['double-vision', 'chromatic-aberration', 'dark-edge']) {
   }
 }
 
+// A shift of more than twice the picture's width folds back more than once: the mirror "folds as many times as it
+// takes". A picture 3 wide has a mirror of length 2, so a shift of 6 pixels is three lengths.
+for (const [effect, params, width, height] of [
+  ['double-vision', { separation: [[0, 0], [1, 0.15]], angle: [[0, 0]] }, 3, 80],
+  ['double-vision', { separation: [[0, 0], [1, 0.15]], angle: [[0, 90]], balance: [[0, 0.3]] }, 80, 3],
+  ['double-vision', { separation: [[0, 0], [1, 0.15]], angle: [[0, 20]] }, 5, 120],
+  ['chromatic-aberration', { spread: [[0, 0], [1, 0.05]], outward: [[0, 0]], angle: [[0, 0]] }, 3, 120],
+  ['chromatic-aberration', { spread: [[0, 0], [1, 0.05]], outward: [[0, 0.5]], angle: [[0, -60]] }, 4, 140],
+]) {
+  test(`a shift of several picture widths matches the reference: ${effect}, ${width} by ${height}`, async () => {
+    const picture = noisyPicture(folder, `folds-${effect}-${width}x${height}`, width, height);
+    const data = profileOf(effect, params);
+    const file = writeProfile(folder, data, `folds-${effect}-${width}x${height}`);
+    const wanted = referenceRender(picture.file, file, 1, folder, `folds-${effect}-${width}x${height}-ref`);
+    const got = await pageRender(session.page, picture, data, 1);
+    holdsBound(assert, `${effect} ${width}x${height} folded`, got, wanted);
+    assert.ok(compare(got, picture).max > 2, 'the effect changed the picture');
+  });
+}
+
 // ---- the mirrored edge ----
 
 function edgePicture(width, height) {

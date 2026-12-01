@@ -29,6 +29,45 @@ colour, clamped to 0 to 1 with alpha 1, into an `RGBA8` framebuffer that is not 
 back. The visible canvas is drawn from the same texture. When every effect is off, the output is a copy of the
 input's pixels made without the graphics card.
 
+## The effects in the page
+
+Nine of the ten effects in `effects.json` have a module in `effects/`. The one without is `tracers`, which needs
+earlier frames (below), so a profile that names it, such as `profiles/ketamine.json`, is marked in the profile
+list as needing an effect the page does not have yet. Each module is held to the Python render of the same
+picture by the tests, to at most 2 levels in any channel and under 0.5 on average.
+
+| Effect | Module | What the shader does |
+|---|---|---|
+| `colour-enhancement` | `effects/colour-enhancement.js` | one pass, in linear light |
+| `visual-acuity-suppression` | `effects/visual-acuity-suppression.js` | a to-linear pass, then the blur across and down |
+| `colour-suppression` | `effects/colour-suppression.js` | one pass, in linear light |
+| `visual-haze` | `effects/visual-haze.js` | one pass; the veil's grey is `lightness` read as sRGB, converted by the script |
+| `dark-edge` | `effects/dark-edge.js` | one pass; a pixel with no weight keeps the input's own numbers |
+| `brightness-alteration` | `effects/brightness-alteration.js` | one pass; the script works out the gain from the frame's seconds |
+| `double-vision` | `effects/double-vision.js` | a to-linear pass, then two mirrored reads of it |
+| `chromatic-aberration` | `effects/chromatic-aberration.js` | a to-linear pass, then mirrored reads of red and blue; green is the input's own |
+| `visual-noise` | `effects/visual-noise.js` | one pass; the Python's whole-number hash on unsigned 32-bit numbers |
+
+`lib/warp-glsl.js` is the read of a picture at shifted places, as `sensorium.warp.sample` does it with
+`edge="mirror"`: the mix of the four pixels around the point by closeness, the coordinate folded back at each edge
+as many times as it takes, read with `texelFetch`. Double vision and chromatic aberration both use it.
+
+## Seeds and time
+
+`window.sensorium.render(image, profile, intensity, overrides, options)` takes two more things in `options`,
+beside `allowFlicker`:
+
+- `seconds`: the time of this frame (default 0). `brightness-alteration` and `visual-noise` use it, as the Python
+  does with `FrameInfo.seconds`; the Python gives frame n of a clip at n / fps seconds.
+- `seeds`: a list with one whole number from 0 to 2**31 - 1, or nothing (`null`), for each effect in the profile.
+  An effect's module gets its seed in `create(gpu, { width, height, seed })`. Only `visual-noise` uses it.
+
+With no seed for an effect, the page makes one of its own: a whole number below 2**31 worked out from the effect's
+place in the profile and its name (`lib/seed.js`), the same on every run. **The Python draws its seed from a
+generator the page does not have** (`SeedSequence([seed, place, crc32(name)])` in `sensorium/render.py`), so the
+page's grain and the Python's grain are different grains unless the seed the Python drew is given. The tests give
+it (`tests/noise_seed.py` prints it). Grain that has to match a Python render is made by giving that seed.
+
 ## Adding an effect
 
 1. Add it to the Python code first (`docs/EFFECTS.md`, "How to add an effect") and write `web/effects.json` again.
