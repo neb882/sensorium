@@ -1,6 +1,6 @@
 # AU-01: carry a video's sound through unchanged
 
-> **Status 2026-12-01:** sent to a builder.
+> **Status 2026-12-01:** done and merged. Report: `docs/reports/AU-01.md`.
 
 **Branch:** `au-01-carry-sound`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one sitting. No download.

@@ -4,8 +4,8 @@ A tool that renders ordinary images and video as replications: recreations of th
 hallucinogens, with selectable profiles for psychedelics, dissociatives and deliriants. It is Python: a library
 and a command line that take a picture, a folder of frames or a video file and write the same. The renderer,
 the profile format, three effects (`docs/EFFECTS.md`, "What is built") and the tests are built. No substance
-profile is built yet. Sound is in scope since 2026-12-01 and nothing of it is built yet: a video's sound is
-dropped.
+profile is built yet. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged;
+changing it is not built yet.
 
 ## Start here
 
@@ -30,7 +30,7 @@ dropped.
 
 ```sh
 uv sync --locked          # install the versions on record in uv.lock
-uv run pytest             # every test; 10 to 15 seconds (measured on a shared four-core cloud machine, 2026-12-01); needs ffmpeg
+uv run pytest             # every test; about a minute (measured on a shared four-core cloud machine, 2026-12-01); needs ffmpeg
 uv run sensorium effects  # the effects, their parameters and ranges
 uv run sensorium check tests/profiles/example.json                         # does a profile hold its shape
 uv run sensorium synth scene out/scene.png                                 # a test picture: chart, scene, or the clip disc
