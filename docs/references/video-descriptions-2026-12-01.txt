@@ -1,0 +1,1169 @@
+================================================================================
+VISUAL REPLICATION ANALYSIS COMPILATION
+Compiled for Replicator Software Project
+================================================================================
+
+Note on measurements:
+- Times are formatted as mm:ss.
+- Sizes and distances are expressed as a fraction of the frame's height (H),
+  where 1.0 H = full vertical height of the image.
+- Speeds are given per second.
+- All inferred values are explicitly marked as "(estimate)" or "(guess)".
+- Events occurring faster than the sampling rate are marked "could not be resolved".
+
+
+================================================================================
+VIDEO 1: https://youtu.be/vHluVgSyNK8
+Duration: 05:05 (Multi-state comparison replication by Symmetric Vision)
+================================================================================
+
+--- SAMPLING METHOD ---
+Frames were extracted from the uploaded file (05:05 total) at the following rates:
+- 0.2 fps (1 frame every 5 s) across the full video (00:00-05:05).
+- 0.5 fps (1 frame every 2 s) across 00:12-04:40.
+- 1 fps across 00:14-00:21, 00:58-01:07, 01:35-01:44, 02:11-02:20, 02:46-02:55,
+  02:54-04:09, and 04:10-04:38.
+- 2 fps (1 frame every 0.5 s) across five motion probes: 00:48-00:53, 01:28-01:33,
+  02:04-02:09, 02:28-02:33, and 03:58-04:08.
+
+Resolution limits from this sampling:
+- Any flicker, oscillation, trail step, or motion faster than 1 Hz inside the
+  2 fps probes, 0.5 Hz inside the 1 fps segments, or 0.25 Hz elsewhere could not
+  be resolved.
+- Between 03:14 and 03:50, sequential decoding returned only two static image
+  states (03:14-03:34 and 03:35-03:50), and direct seeks into that span returned
+  a misaligned frame from 03:58. Any motion, flicker, or brief apparition inside
+  03:14-03:50 could not be resolved.
+
+--- PART 1. THE SOURCE FOOTAGE ---
+- Subject: A narrow, overgrown grassy footpath running straight away from the
+  camera through dense woodland foliage. Tall spruce branches hang in from the
+  upper left; deciduous saplings, leafy shrubs, and ferns crowd the left, right,
+  and foreground; a small brown soil/moss patch sits near bottom-center
+  (0.08 H wide, estimate); a narrow V-shaped gap of light-blue sky with faint
+  white clouds appears at top-center (0.12 H wide at top edge, estimate).
+- Camera motion: Completely stationary (locked off) in the unaltered footage.
+  The only visible scene motion is gentle wind rustling leaves and branches
+  (< 0.01 H displacement, estimate).
+- Lighting: Bright natural daytime sunlight from overhead and slightly
+  behind-left, producing sunlit yellow-green highlights on the grass and upper
+  leaves and deep dark-green shadows beneath the left spruce boughs.
+- Unaltered footage shown: Yes. After an opening white-on-black text disclaimer
+  (00:00-00:14), the video shows unaltered baseline footage from 00:15 to 00:31
+  (on-screen bottom-left label: "Just a normal day"). Each subsequent labeled
+  section also cuts back to near-unaltered or unaltered footage for 1-4 s at its
+  start (01:08, 01:44, 02:20, 02:56, 04:10). A "Symmetric Vision" watermark sits
+  in the bottom-right corner throughout (00:00-04:37), and a white-on-black
+  closing text screen runs from 04:40 to 05:05.
+
+--- PART 2. TIMELINE ---
+(Bottom-left on-screen text labels are listed purely as visible chapter markers.)
+
+00:00 - 00:14 | (Disclaimer text)
+  Effects: None (white text on black)
+  Trend: Holding
+
+00:15 - 00:31 | Just a normal day
+  Effects: None (unaltered source footage)
+  Trend: Holding
+
+00:32 - 00:38 | Acid (Lysergamides)
+  Effects: drifting (morphing, breathing, melting or flowing), colour enhancement,
+  visual acuity enhancement
+  Trend: Getting stronger
+
+00:39 - 01:01 | Acid (Lysergamides)
+  Effects: drifting (morphing, breathing, melting or flowing), texture liquidation,
+  chromatic aberration, colour enhancement, symmetrical texture repetition,
+  environmental patterning, visual stretching
+  Trend: Getting stronger overall; pulsing periodically (~2 s cycle, estimate)
+
+01:02 - 01:07 | Acid (Lysergamides)
+  Effects: brightness alteration (darkening), geometry, colour shifting,
+  drifting (morphing, breathing, melting or flowing)
+  Trend: Holding dark center; peripheral colour/pattern slowly getting stronger
+
+01:08 - 01:15 | Psilocybin (Tryptamines)
+  Effects: drifting (morphing, breathing, melting or flowing), chromatic aberration (faint)
+  Trend: Getting stronger (from unaltered reset at 01:08)
+
+01:16 - 01:33 | Psilocybin (Tryptamines)
+  Effects: visual stretching, perspective distortion, field of view alteration,
+  double vision, tracers, chromatic aberration, drifting (morphing, breathing,
+  melting or flowing)
+  Trend: Getting stronger (with a brief relaxation around 01:24)
+
+01:34 - 01:37 | Psilocybin (Tryptamines)
+  Effects: environmental patterning, colour shifting, visual stretching,
+  chromatic aberration, brightness alteration (edge darkening)
+  Trend: Getting stronger (pattern encroaches inward)
+
+01:38 - 01:39 | Psilocybin (Tryptamines)
+  Effects: geometry, colour shifting, brightness alteration (dark central void)
+  Trend: Holding (source footage fully replaced)
+
+01:40 - 01:43 | Psilocybin (Tryptamines)
+  Effects: geometry (radial/bilateral symmetry), colour shifting, brightness alteration
+  Trend: Getting stronger to 01:42, weaker at 01:43
+
+01:44 - 01:51 | Mescaline (Phenethylamines)
+  Effects: drifting (morphing, breathing, melting or flowing), colour enhancement
+  Trend: Getting stronger (from unaltered reset at 01:44)
+
+01:52 - 02:01 | Mescaline (Phenethylamines)
+  Effects: visual twisting, environmental patterning, drifting (morphing,
+  breathing, melting or flowing), colour enhancement
+  Trend: Getting stronger
+
+02:02 - 02:13 | Mescaline (Phenethylamines)
+  Effects: visual twisting, environmental patterning, symmetrical texture
+  repetition, texture liquidation, colour enhancement, colour shifting,
+  chromatic aberration
+  Trend: Getting stronger continuously
+
+02:14 - 02:19 | Mescaline (Phenethylamines)
+  Effects: geometry, brightness alteration (dark then brightening),
+  colour enhancement, colour shifting
+  Trend: Getting stronger (brighter and more saturated from 02:14 to 02:19)
+
+02:20 - 02:25 | Ketamine (Dissociatives)
+  Effects: double vision, tracers (mild), colour suppression (mild)
+  Trend: Getting stronger (from unaltered reset at 02:20)
+
+02:26 - 02:39 | Ketamine (Dissociatives)
+  Effects: double vision, tracers, brightness alteration (contrast spikes),
+  perspective distortion, depth perception distortions, field of view alteration,
+  colour suppression (intermittent)
+  Trend: Pulsing and shifting in intensity (02:28-02:32 and 02:36-02:38 strongest)
+
+02:40 - 02:49 | Ketamine (Dissociatives)
+  Effects: colour suppression, visual haze, visual acuity suppression (mild),
+  depth perception distortions
+  Trend: Holding
+
+02:50 - 02:55 | Ketamine (Dissociatives)
+  Effects: geometry, recursion, colour suppression (near-monochrome),
+  brightness alteration (dark)
+  Trend: Getting stronger (brighter and clearer from 02:50 to 02:55)
+
+02:56 - 03:01 | Deliriants, Sleep deprivation, Stimulant abuse
+  Effects: colour suppression (subtle), visual acuity suppression (subtle)
+  Trend: Getting stronger (from unaltered reset at 02:56)
+
+03:02 - 03:11 | Deliriants, Sleep deprivation, Stimulant abuse
+  Effects: visual acuity suppression, double vision, brightness alteration
+  (overexposure flashes)
+  Trend: Pulsing (03:02-03:04 and 03:08-03:11 strong; 03:05-03:07 clearer)
+
+03:12 - 03:50 | Deliriants, Sleep deprivation, Stimulant abuse
+  Effects: visual haze, colour suppression, external hallucination (added foliage
+  mass on path), no matching term (soft dark edge vignette)
+  Trend: Holding (03:14-03:50 interior motion could not be resolved)
+
+03:51 - 03:55 | Deliriants, Sleep deprivation, Stimulant abuse
+  Effects: double vision, visual acuity suppression, visual haze,
+  external hallucination, no matching term (edge vignette)
+  Trend: Stronger 03:51-03:53, weaker 03:54-03:55
+
+03:56 - 03:56 | Deliriants, Sleep deprivation, Stimulant abuse
+  Effects: visual acuity enhancement, colour suppression, environmental patterning,
+  external hallucination
+  Trend: Sharp spike (1 s transition)
+
+03:57 - 04:01 | DMT (label appears 03:58)
+  Effects: transformations, increased pareidolia, environmental patterning,
+  colour replacement, colour shifting, visual acuity enhancement
+  Trend: Getting stronger (03:57 transition; 03:58-04:01 holding at peak)
+
+04:02 - 04:04 | DMT
+  Effects: no matching term (horizontal slit wipe at 04:02), geometry,
+  colour shifting, visual strobing, brightness alteration (black ground)
+  Trend: Getting stronger
+
+04:05 - 04:09 | DMT (Alcohol label enters 04:09)
+  Effects: geometry (bilateral mirror symmetry), increased pareidolia,
+  colour shifting, visual strobing
+  Trend: Getting stronger (brighter, denser colours toward 04:09)
+
+04:10 - 04:12 | Alcohol
+  Effects: visual acuity suppression (mild), no matching term (slight tilt/sway)
+  Trend: Getting stronger (from unaltered reset at 04:10)
+
+04:13 - 04:37 | Alcohol
+  Effects: visual acuity suppression, double vision, visual haze,
+  colour suppression, brightness alteration, no matching term (slow blinking/
+  eyelid blackouts + camera roll/tilt/pan sway)
+  Trend: Pulsing cyclically (blackouts at 04:14, 04:17-04:18, 04:26-04:29, 04:37;
+  blur strongest 04:34-04:36)
+
+04:38 - 04:39 | (None)
+  Effects: Solid black
+  Trend: Holding
+
+04:40 - 05:05 | (Closing text)
+  Effects: None (white text on black)
+  Trend: Holding
+
+--- PART 3. EFFECT-BY-EFFECT BREAKDOWN ---
+
+1. drifting (morphing, breathing, melting or flowing)
+- Where: Everywhere across foliage and grass, strongest on textured canopy regions
+  and periphery; weakest in the small bright sky gap.
+- What: Continuously displaces pixel coordinates along smooth, organic 2D vector
+  fields so branches, leaves, and grass undulate, swell, and flow like fabric or fluid.
+- Numbers: Displacement amplitude 0.01 H to 0.06 H (estimate) in 00:39-01:01;
+  0.01 H to 0.03 H (estimate) in 01:08-01:33 and 01:44-02:01. Patch size 0.10 H
+  to 0.30 H (estimate). In 00:48-01:01, amplitude pulses on a ~2.0 s cycle
+  (0.5 cycles/s, estimate; peaks at 00:48, 00:50, 00:52, 00:58, 01:00). Strict
+  looping could not be resolved. Does not stay within object silhouettes.
+- Progression & stacking: Base deformation layer in first three effect chapters
+  (00:32-02:13). Applied underneath chromatic aberration, environmental patterning,
+  and colour enhancement.
+
+2. texture liquidation
+- Where: Dense leaf clusters, spruce needles, and foreground shrubs (00:45-01:01
+  and 02:02-02:13).
+- What: Breaks fine leaf textures into flowing, liquid-like ripples and swirled
+  ribbons so individual leaves lose rigid edges and merge into fluid streams.
+- Numbers: Displacement 0.03 H to 0.08 H (estimate). Ripple/cell scale 0.03 H to
+  0.10 H (estimate). Pulses at ~0.5 cycles/s (estimate) in 00:48-01:01; continuous
+  slow flow in 02:02-02:13 (~0.02-0.05 H/s, estimate). Dissolves interior leaf
+  detail first, then spills across branch boundaries.
+- Progression & stacking: Ramps up 00:45-01:01 and returns as spiralized flow
+  02:02-02:13. Sits on top of global drifting and feeds into chromatic aberration
+  and colour shifting.
+
+3. visual twisting
+- Where: Everywhere across foliage, grass, and sky edges in 01:52-02:13.
+- What: Applies a tiled field of local rotational vortex warps that curl patches
+  of leaves and grass into tight, interlocking spirals (alternating CW and CCW).
+- Numbers: Spiral patch diameter 0.12 H to 0.22 H (estimate), packed edge-to-edge.
+  Angular twist progresses from ~45 deg at 02:02 to ~360-540 deg (1-1.5 turns) by
+  02:10-02:13 (estimate). Continuous slow curling/rotation of ~30-60 deg/s
+  (estimate) across 02:04-02:09; looping could not be resolved. Ignores physical
+  object boundaries.
+- Progression & stacking: Builds steadily from 01:52 to 02:13, then hands off to
+  pure generated spiral geometry (02:14-02:19). Applied directly to footage before
+  ridge-based colour shifting and colour enhancement.
+
+4. visual stretching
+- Where: Primarily outer ring of frame (> 0.25 H from center, estimate) in
+  01:16-01:36; localized elastic stretching in 00:45-01:01.
+- What: Pulls and elongates pixels radially outward from the central vanishing
+  point, stretching leaves into radial streaks near borders while leaving the
+  central ~0.35 H circle relatively unstretched.
+- Numbers: Radial displacement up to 0.08 H-0.15 H near corners (estimate). Pulses
+  slowly 01:18-01:28 (~0.15-0.25 cycles/s, estimate; relaxed around 01:24), then
+  holds and intensifies through 01:36. Screen-space radial coordinates (ignores edges).
+- Progression & stacking: Geometric base of 01:16-01:36, combined with radial
+  chromatic aberration, double vision / tracers, and later environmental patterning.
+
+5. chromatic aberration
+- Where: High-contrast edges and warped/stretched regions: warped foliage pockets
+  (00:45-01:01), radially across outer frame (01:16-01:36), spiral ridges (02:08-02:13).
+- What: Splits RGB colour channels spatially so red/orange and cyan/blue/green
+  fringes separate along edges.
+- Numbers: Channel offset 0.01 H-0.02 H (estimate) in 00:48-01:01; 0.015 H-0.03 H
+  (estimate) near corners in 01:28-01:36; 0.005 H-0.015 H (estimate) on spirals
+  in 02:08-02:13.
+- Progression & stacking: Scales proportionally with warp/stretch intensity.
+  Applied on top of spatial warps.
+
+6. colour enhancement
+- Where: Everywhere across footage (00:32-01:01, 01:44-02:13) and generated
+  patterns (02:16-02:19).
+- What: Boosts colour saturation and chroma contrast so sunlit greens become vivid
+  lime/emerald and yellow-greens glow brightly.
+- Numbers: Saturation increase +20% to +45% over baseline (estimate) on foliage;
+  extreme neon saturation (+80%+, estimate) in 02:17-02:19. Slight lift in
+  yellow-green luminance in 00:39-01:01 and 02:02-02:13.
+- Progression & stacking: Ramps up smoothly in Acid and Mescaline chapters;
+  applied globally after warping or in parallel with colour shifting.
+
+7. colour shifting
+- Where: Pattern overlays and dark-ground geometry (01:02-01:07, 01:34-01:43,
+  02:08-02:19, 03:57-04:09).
+- What: Continuously cycles hues across rainbow/iridescent palettes (magenta, cyan,
+  violet, lime, yellow, orange, red) along pattern lines, spiral ridges, eye
+  contours, and glowing dots.
+- Numbers: Hue rotation speed ~20-45 deg/s (estimate) in 01:02-01:07 and
+  01:38-01:43; ~60-120 deg/s (estimate) in 02:14-02:19 and 03:58-04:01; rapid
+  colour jumps between consecutive 0.5 s frames in 04:02-04:09 (exact rate > 1 Hz
+  could not be resolved).
+- Progression & stacking: Applied directly to environmental patterning,
+  transformations, and geometry layers.
+
+8. colour replacement
+- Where: Everywhere across the transformed forest scene in 03:57-04:01.
+- What: Replaces natural woodland greens and browns with artificial high-chroma
+  hues (magenta, pink, violet, cyan, mustard yellow, acid green) mapped onto local
+  texture contours.
+- Numbers: ~70%-85% of original natural greens replaced (estimate); high brightness
+  and local contrast.
+- Progression & stacking: Arrives abruptly at 03:57-03:58 as part of the
+  transformations / increased pareidolia pass, with colour shifting animating hues.
+
+9. colour suppression
+- Where: Everywhere across frame in 02:26, 02:40-02:55, 02:58-03:56, 04:19-04:36.
+- What: Desaturates image toward muted olive, gray-green, or grayscale (02:50-02:55).
+- Numbers: Saturation drop -20% to -40% (estimate) in 02:40-02:49, 03:12-03:56,
+  04:20-04:36; -95% to -100% (grayscale, estimate) in 02:50-02:55.
+- Progression & stacking: Global colour grade over visual haze, double vision,
+  and visual acuity suppression (and directly on 02:50-02:55 monochrome tunnel).
+
+10. brightness alteration
+- Where: Everywhere (global exposure/contrast shifts and full-screen dark grounds).
+- What:
+  (1) Dark-ground transitions (01:02-01:07, 01:38-01:43, 02:14-02:16, 02:50-02:55,
+      04:02-04:09): Overall brightness drops to near-black (~5%-25% mean luminance,
+      estimate), with bright patterns rising out of black.
+  (2) Harsh contrast boost (02:28-02:38): Shadows crush near black while sunlit
+      patches clip brighter (+30%-50% contrast, estimate).
+  (3) Overexposure flashes (03:03, 03:08-03:09): Global brightness surges upward
+      (+30%-50% luminance, estimate), washing out sky and grass.
+  (4) Blackouts (04:14, 04:17-04:18, 04:26-04:29, 04:37-04:38): Brightness drops
+      smoothly to near-zero during simulated blinks.
+- Progression & stacking: Global exposure/grading stage and chapter transition driver.
+
+11. visual acuity enhancement
+- Where: Everywhere across fine leaf and bark edges (00:34-00:46, 03:56, 03:57-04:01).
+- What: High-pass sharpening / local micro-contrast boost, exaggerating leaf edges
+  and creating crisp dark outlines (03:56-04:01).
+- Numbers: Mild (00:34-00:46); extreme/harsh with dark edge halos ~0.005 H wide
+  (estimate) at 03:56-04:01. Even across frame.
+- Progression & stacking: Spikes at 03:56 as bridge into DMT transformations layer.
+
+12. visual acuity suppression
+- Where: Everywhere in 02:40-02:49 (mild), 03:02-03:04, 03:09-03:11, 03:51-03:53,
+  and 04:12-04:37 (heavy).
+- What: Directional smear (03:02-03:11, 03:51-03:53) or heavy isotropic Gaussian/
+  defocus blur (04:14-04:36).
+- Numbers: Kernel radius mild ~0.005 H (estimate) in 02:40-02:49; directional
+  streak ~0.02 H-0.04 H (estimate) in 03:02-03:11 and 03:51-03:53; heavy defocus
+  ~0.02 H-0.06 H (estimate) in 04:15, 04:19, 04:32, 04:34-04:36.
+- Progression & stacking: Cycles rapidly in 03:02-03:11 and 04:13-04:37. Applied
+  on top of double vision and camera tilt/sway, underneath dark blink mask.
+
+13. visual haze
+- Where: Everywhere (02:40-02:49, 03:12-03:55, 04:20-04:36).
+- What: Low-contrast milky/smoky veil lifting deep shadows toward gray.
+- Numbers: ~10%-25% contrast reduction / black-point lift (estimate).
+- Progression & stacking: Pairs with colour suppression and visual acuity
+  suppression, below vignette/blink masks.
+
+14. double vision
+- Where: Peripheral ring (01:18-01:35); everywhere (02:22-02:39, 03:02-03:11,
+  03:51-03:53, 04:13-04:33).
+- What: Composites semi-transparent, spatially shifted (and sometimes slightly
+  rotated) copies of the frame on top of the base frame.
+- Numbers: Offset 0.02 H-0.05 H radially (estimate, 01:18-01:35); 0.03 H-0.08 H
+  diagonally/horizontally (estimate, 02:28-02:33); 0.02 H-0.04 H vertically/
+  diagonally (estimate, 03:02-03:11, 03:51-03:53); 0.04 H-0.10 H laterally/
+  diagonally (estimate, 04:20-04:23, 04:31). Ghost opacity ~30%-50% (estimate).
+  Retains original colours; dark and bright objects both duplicate.
+- Progression & stacking: Combines with tracers (01:18-01:35, 02:26-02:39) and
+  heavy blur/tilt (04:13-04:33).
+
+15. tracers
+- Where: Radial outer foliage (01:18-01:35); entire shifting frame (02:24-02:39).
+- What: Multi-stepped or smoothly smeared semi-transparent echoes trailing behind
+  shifted foliage and dark/bright branch contours.
+- Numbers: In 02:28-02:33 (2 fps probe), 2-4 semi-distinct ghosted layers
+  (estimate) span 0.03 H-0.08 H, fading partially within ~0.5-1.0 s (estimate);
+  exact per-frame copy count and decay time faster than 1 Hz could not be resolved.
+  Preserves original colours; dark shadows also leave trails.
+- Progression & stacking: Blends with double vision beneath contrast grading.
+
+16. perspective distortion
+- Where: Everywhere, centered on distant path vanishing point (01:16-01:36,
+  02:28-02:39).
+- What: Barrel/pincushion or virtual-FOV warp bowing outer edges outward and
+  receding (01:16-01:36) or subtly skewing/shearing tree planes (02:28-02:38).
+- Numbers: Edge displacement up to 0.10 H-0.15 H at corners (estimate, 01:28-01:36);
+  0.02 H-0.05 H shear/tilt (estimate, 02:28-02:38). Slow oscillation (< 0.25 cycles/s,
+  estimate).
+- Progression & stacking: Early geometric warp alongside field of view alteration
+  and visual stretching.
+
+17. field of view alteration
+- Where: Everywhere, radially symmetric around center (01:16-01:36, 02:34-02:49).
+- What: Widened/tunneled FOV pushing central path back while peripheral trees
+  crowd forward (01:16-01:36), or pulling back/flattening scene (02:34-02:49).
+- Numbers: Central path shrinks ~10%-20% linearly (estimate) relative to baseline.
+- Progression & stacking: Co-occurs with perspective distortion and depth
+  perception distortions on the footage layer.
+
+18. depth perception distortions
+- Where: Midground path and flanking tree walls (02:28-02:49).
+- What: Compresses and flattens perceived depth along the forest corridor, making
+  the distant path look alternately stretched back (02:36-02:38) or flat and
+  cardboard-like (02:40-02:49).
+- Numbers: Subtle ~10%-15% apparent zoom/compression (estimate).
+- Progression & stacking: Emerges from field of view alteration, visual haze,
+  colour suppression, and double vision.
+
+19. symmetrical texture repetition
+- Where: Textured leaf canopy and mid-ground shrubs (00:48-01:01, 02:02-02:13).
+- What: Repeats local leaf/needle motifs into tiled, quasi-symmetric wavy pockets
+  (00:50-01:00) or repeating spiral rosettes (02:04-02:13).
+- Numbers: Tile/motif size 0.06 H-0.12 H (estimate, 00:50-01:00); 0.12 H-0.22 H
+  spiral cells (estimate, 02:04-02:13). ~60%-90% visual dominance (estimate).
+- Progression & stacking: Builds out of texture liquidation and visual twisting,
+  anchored to foliage surfaces.
+
+20. environmental patterning
+- Where: Overlaid onto and integrated with foliage surfaces (00:48-01:01,
+  01:34-01:37, 01:52-02:13, 03:56-04:01).
+- What:
+  - 00:48-01:01: Rippled cellular waves blended subtly into tree canopies.
+  - 01:34-01:37: Dense interlocking labyrinth/fingerprint lines (Turing-pattern
+    worms, line width ~0.005 H-0.01 H, estimate) creeping inward from all four
+    borders (~30% opacity at 01:34 rising to ~90% by 01:37, estimate), floating
+    partially in front of stretched foliage.
+  - 02:02-02:13: Spiral-ridge lattice following twisted foliage (~50%-85%
+    dominance, estimate).
+  - 03:56-04:01: High-contrast contour web transitioning into stylized eyes.
+- Numbers: Stroke thickness 0.005 H-0.015 H (estimate, 01:34-01:37, 03:57-04:01);
+  0.02 H-0.04 H spiral bands (estimate, 02:06-02:13). Inward encroachment ~0.10 H/s
+  (estimate, 01:34-01:37); internal shimmer faster than 1 Hz could not be resolved.
+- Progression & stacking: Bridge between footage warps and full-screen geometry.
+
+21. geometry
+- Where: Full frame (100% replacement of source footage) in five sequences:
+  (1) 01:02-01:07: Undulating organic/fractal swirling bands surrounding a black
+      central oval (0.45 H-0.55 H tall, estimate); dim iridescent magenta/teal/
+      green/amber lines (~0.01 H-0.02 H thick, estimate); slow drift (~0.05 H/s,
+      estimate).
+  (2) 01:38-01:43: First (01:38-01:39) full-frame dense rainbow fingerprint-maze
+      lines (~0.008 H thick, estimate) around a dark oval (0.35 H tall, estimate);
+      then (01:40-01:43) radially/bilaterally symmetric mandala (~6-8 outer petal
+      clusters, estimate) of glowing gold, orange, crimson, electric-blue filigree
+      on black.
+  (3) 02:14-02:19: Border-to-border interlocking thick neon spirals and curved
+      ribbons (0.10 H-0.25 H spiral diameters, 0.015 H-0.025 H band thickness,
+      estimate) in cyan, magenta, yellow, lime, orange; slow flow (~0.05 H/s,
+      estimate).
+  (4) 02:50-02:55: Dark monochrome concentric tunnel/lattice with nested ornate
+      circular/polygonal rings shrinking toward center and dark foreground spokes;
+      slow zoom/rotation (exact speed could not be resolved at 1 fps).
+  (5) 04:02-04:09: Pure-black ground filled with 3D-shaded white/metallic
+      segmented rib-like arches studded with rows of glowing circular neon dots
+      (0.01 H-0.03 H dot diameter, estimate). Radial tunnel (~10-12 spokes,
+      estimate) in 04:02-04:04; strict left-right bilateral mirror symmetry with
+      rainbow-gradient beaded arcs in 04:05-04:09.
+- Progression & stacking: Climax of each chapter (except Deliriants and Alcohol),
+  100% opaque, combining with colour shifting, brightness alteration, recursion,
+  and visual strobing.
+
+22. recursion
+- Where: Full frame, converging toward center in 02:50-02:55 (and mildly in
+  04:02-04:04).
+- What: Nests self-similar scaled copies of an ornate monochrome ring/corridor
+  structure concentrically inward toward a vanishing center.
+- Numbers: 4-6 progressively smaller concentric rings (estimate) from ~0.90 H down
+  to < 0.05 H at center. Exact zoom speed could not be resolved at 1 fps.
+- Progression & stacking: Drives spatial structure of 02:50-02:55 monochrome
+  geometry beneath dark foreground silhouette bars.
+
+23. transformations
+- Where: Everywhere across entire forest image in 03:57-04:01.
+- What: Re-synthesizes every leaf, branch, and shadow into surreal, hyper-ornate
+  organic forms (eyes, sinuous veins, interwoven loops) while keeping the macro
+  silhouette of the forest recognizable.
+- Numbers: 100% coverage (estimate); feature sizes 0.02 H-0.15 H (estimate). Major
+  local re-draw visible every 0.5 s in 2 fps probe (03:58-04:01); faster jitter
+  could not be resolved.
+- Progression & stacking: Replaces normal foliage at 03:57, simultaneously
+  delivering increased pareidolia, colour replacement, colour shifting, and
+  visual acuity enhancement.
+
+24. increased pareidolia
+- Where: Everywhere across transformed forest (03:57-04:01); central vertical axis
+  of mirrored geometry (04:05-04:09).
+- What: Forms dozens of almond-shaped eyes with dark pupils and bright irises out
+  of leaf gaps/branches (03:57-04:01), and arranges mirrored glowing nodes along
+  the central axis (04:05-04:09) into stacked mask/face-like motifs.
+- Numbers: Eye sizes 0.03 H to 0.15 H wide (estimate), 30+ distinct eyes per frame
+  (estimate), continuously morphing.
+- Progression & stacking: Embedded in transformations and bilateral geometry.
+
+25. visual strobing
+- Where: Glowing beaded dot arrays across black-ground geometry in 04:02-04:09.
+- What: Rapidly flashes, toggles, and colour-cycles rows of bright neon dots
+  against pure black.
+- Numbers: In 2 fps probe (04:02-04:08), dot colours and lit regions flip
+  completely between consecutive 0.5 s frames. Actual strobe frequency above 1 Hz
+  could not be resolved.
+- Progression & stacking: Operates solely on emissive neon bead elements of
+  04:02-04:09 geometry.
+
+26. external hallucination (could alternatively be read as object alteration)
+- Where: Center-right edge of grassy path (x ~ 0.55-0.65, y ~ 0.35-0.65, estimate)
+  from 03:12 to 03:56.
+- What: Inserts a tall, conical, dark-leafy bush-like silhouette standing on the
+  right margin of the clearing that is absent in unaltered baseline.
+- Numbers: ~0.30 H tall by ~0.12 H wide (estimate); ~80%-100% opaque (estimate);
+  persists continuously ~44 s (03:12-03:56, estimate).
+- Progression & stacking: Appears after 03:09-03:11 blur/flash burst and stays
+  underneath 03:51-03:53 blur and 03:56 sharpening.
+
+27. no matching term (A: Peripheral Vignette & Simulated Eyelid-Closure / Slit Masks)
+- Where: Frame borders (03:12-03:56), horizontal closing bars (04:02), soft oval/
+  horizontal-slit closing masks (04:14, 04:17-04:18, 04:26-04:29, 04:34-04:38).
+- What: Darkens frame edges with soft black/brown vignette (03:12-03:56), or closes
+  top/bottom blurred black masks toward horizontal centerline to simulate heavy
+  eyelids closing/reopening (04:14-04:38) or rapid blink-cut (04:02).
+- Numbers: Vignette reach ~0.10 H-0.15 H at corners (estimate). Slit opening height
+  0.15 H-0.35 H (estimate) with reddish-brown feathered edges (~0.08 H feather,
+  estimate). Blink closures last ~1-4 s (estimate), 4 times over 24 s (~0.17/s).
+- Progression & stacking: Topmost compositing layer over footage effects (below
+  text/watermark).
+
+28. no matching term (B: Simulated Camera Roll, Tilt & Pan Sway)
+- Where: Whole frame (04:12-04:36).
+- What: Rotates (rolls), tilts, pans, and zooms static tripod footage so horizon
+  tips sideways and view drifts toward bushes/grass.
+- Numbers: Roll angle up to ~10-25 deg (estimate); pan/shift up to 0.25 H-0.40 H
+  (estimate) with ~1.15x-1.35x zoom crop (estimate). Sway speed ~0.10-0.25 H/s and
+  ~5-15 deg/s (estimate).
+- Progression & stacking: Applied early to source plate before double vision,
+  visual acuity suppression, and eyelid masks.
+
+--- PART 4. FLASHING ---
+Any flicker or strobe faster than 1 Hz (2 fps probes) or 0.25-0.5 Hz (elsewhere)
+could not be resolved. Resolved rapid brightness changes:
+- 02:28-02:32: Intermittent contrast/highlight pulsing (+20%-35% brighter sunlit
+  patches, estimate; ~0.5-1 Hz, estimate).
+- 03:03 and 03:08-03:09: Two brief full-frame overexposure flashes (+30%-50%
+  brightness, estimate), lasting ~1-2 s each, paired with heavy blur.
+- 04:02-04:09: Localized high-contrast visual strobing of neon dots against black
+  (>= 1 Hz, exact frequency could not be resolved); overall frame brightness jumps
+  +40%-60% from 04:04 to 04:08-04:09 (estimate).
+- 04:14, 04:17-04:18, 04:26-04:29, 04:37-04:38: Slow full-frame dark blackouts
+  (near-100% drop, estimate), 4 times over 24 s (~0.17/s, estimate), ~1-4 s each.
+- Chapter cuts (01:02, 01:08, 01:38, 01:44, 02:14, 02:20, 02:50, 02:56, 04:02,
+  04:10): Abrupt 70%-90% mean luminance jumps (estimate).
+
+--- PART 5. HOW IT SEEMS TO BE MADE (ALL GUESSES) ---
+- Baseline warping & texture liquidation: Animated procedural noise displacement
+  maps (Turbulent Displace / Perlin-simplex UV) modulated by ~0.5 Hz sine wave +
+  subtle feedback/optical-flow warping (guess).
+- Radial stretching, chromatic aberration & peripheral blur: Radial lens/pinch
+  distortion or radial scale-blur with inverted feathered circular center mask +
+  per-channel RGB radial scale offsets (guess).
+- Interlocking foliage spirals: Multi-vortex procedural UV swirl displacement map
+  (curl-noise / tiled twirl fields) driving footage UVs + edge-detected hue-shifted
+  highlight overlay (guess).
+- Maze/fingerprint patterning & dark neon patterns: Procedural reaction-diffusion
+  (Turing pattern) or domain-warped fluid/curl-noise shaders with hue-cycling ramps
+  and feathered radial masks (guess).
+- Double vision & trails: Temporal frame blending / Echo effect with slight spatial
+  jitter + duplicated offset semi-transparent footage layers + animated Curves/Levels
+  (guess).
+- Monochrome tunnel, mandala, & neon beaded geometry: Pre-rendered 3D/fractal CGI
+  (Cinema 4D, Blender, Mandelbulb3D, or TouchDesigner instanced spline tubes with
+  emissive shaders) + radial/bilateral kaleidoscope mirror effects (guess).
+- Added foliage silhouette: Masked/cloned bush patch composited onto right side of
+  path with feathered edges (guess).
+- Eye-tapestry transformation: Neural-network image synthesis / DeepDream or neural
+  style transfer run per-frame (or optical-flow consistent) + high-pass sharpening
+  and hue shifting (guess).
+- Simulated blinking & sway: Keyframed 2D position/scale/rotation + animated
+  Gaussian Blur + feathered elliptical/slit dark solid masks tinted reddish-brown
+  at feather edge (guess).
+
+--- PART 6. WHAT COULD NOT BE DETERMINED & FIVE BEST STILL FRAMES ---
+Could not be determined:
+1. Native resolution/frame rate and whether intentional frame rate suppression
+   occurs in 02:26-02:39 or 03:02-03:55.
+2. Events faster than sampling limits (> 1 Hz in 2 fps probes, > 0.25-0.5 Hz
+   elsewhere), including strobe rate in 04:02-04:09 and exact tracer step decay
+   in 02:28-02:33.
+3. Interior of 03:14-03:50 (decoder returned only two static states; direct seeks
+   misaligned to 03:58).
+4. Sub-second transition frames right at major chapter cuts.
+5. Exact mathematical parameters (LUT curves, Gaussian blur pixel sigma, long-period
+   looping).
+
+Five best still frames:
+1. 00:52 - Peak wavy drifting, texture liquidation, symmetrical texture repetition,
+   and edge chromatic aberration on forest footage.
+2. 01:35 - Radial visual stretching, perspective distortion, peripheral double
+   vision / chromatic aberration, and encroaching Turing-like environmental patterning.
+3. 02:10 - Full-frame interlocking spiral visual twisting, colour enhancement, and
+   neon ridge colour shifting integrated into foliage.
+4. 03:59 - Full-frame transformations, dense increased pareidolia (stylized eyes),
+   colour replacement, and harsh visual acuity enhancement.
+5. 04:08 - Peak full-frame bilateral-symmetry geometry with glowing rainbow bead
+   arrays on a black ground.
+
+
+================================================================================
+VIDEO 2: http://www.youtube.com/watch?v=vZ3MS5itfmE
+Duration: 01:00 (Deliriant OEVs Replication by Stas Constantine)
+================================================================================
+
+--- SAMPLING METHOD ---
+- 1 fps across 00:00-01:00 (paired with 0.5 fps pass).
+- 2 fps probes across 00:10-00:18, 00:38-00:43, and 00:51-00:55.
+- 4 fps probe across 00:40-00:42.
+- Resolution limits: Any flicker, vibration, warp jolt, or trail step faster than
+  2 Hz (4 fps probe), 1 Hz (2 fps probes), or 0.5 Hz (elsewhere) could not be
+  resolved.
+
+--- PART 1. THE SOURCE FOOTAGE ---
+- Subject: Low-angle wide interior view of a dilapidated room. A worn dark armchair
+  (~0.42 H tall, estimate) sits left-of-center angled rightward; behind it is a
+  bright, blown-out rectangular window (~0.35 H tall, estimate) framed by thin
+  pink-tinted curtains. Ceiling has dark peeling paint; small vintage CRT TV on a
+  low table in back-right corner (~0.16 H tall, estimate); rough plaster walls over
+  cracked stone-tile and dusty concrete flooring.
+- Camera motion: Completely stationary (locked off).
+- Lighting: Harsh overexposed white daylight backlighting through window, casting
+  dim pale reflections onto center-right floor; ceiling, walls, and corners in deep
+  sepia-brown shadow.
+- Unaltered footage shown: No. Effects run continuously 00:00-01:00.
+
+--- PART 2. TIMELINE ---
+
+00:00 - 00:09
+  Effects: external hallucination (scrolling right-wall webpage, left-wall head
+  sketch, floor tendrils, CRT video), visual haze, colour suppression, brightness
+  alteration, drifting (morphing, breathing, melting or flowing) (mild), no
+  matching term (peripheral dark smoke)
+  Trend: Holding
+
+00:10 - 00:14
+  Effects: Same base effects + shadow people (looming over left armchair/window)
+  Trend: shadow people surging (00:10, 00:13) then weakening (00:11-00:12, 00:14)
+
+00:15 - 00:20
+  Effects: Same base effects + autonomous entity (miniature walking figure
+  bottom-left, small darting silhouette on right wall at 00:16) + shadow people
+  (brief surge at 00:17)
+  Trend: Miniature figure holding then fading out (00:19-00:20); base holding
+
+00:21 - 00:23
+  Effects: Same base effects + external hallucination (webpage replaced by large
+  glowing orange/red face on right wall at 00:22-00:23) + shadow people (left-
+  foreground) + brightness alteration (darkening)
+  Trend: Getting stronger (00:22-00:23), then reverting to webpage
+
+00:24 - 00:29
+  Effects: Same base effects (scrolling maps/photos on right wall; left-wall sketch
+  raising hand to face) + shadow people (left wall at 00:24-00:25)
+  Trend: shadow people weakening; wall projections holding
+
+00:30 - 00:37
+  Effects: external hallucination (right wall switches from webpage to small framed
+  circular picture + dark textured wall), shadow people (figure crossing right
+  foreground 00:33-00:36), visual haze, brightness alteration (darker right wall),
+  colour suppression, drifting (morphing, breathing, melting or flowing)
+  Trend: shadow people peaking at 00:34 then fading; overall room darker and holding
+
+00:38 - 00:43
+  Effects: Same dark-wall base + external hallucination (scrolling faint text lines
+  across lower-right wall) + autonomous entity (miniature figure walking bottom-
+  right) + brief violent drifting (morphing, breathing, melting or flowing) jolt
+  near 00:41
+  Trend: Miniature figure receding and fading by 00:43; warp jolt momentary
+
+00:44 - 01:00
+  Effects: Dark-wall base + external hallucination (faint scrolling text lines,
+  changing faces/rings/hand on CRT screen, morphing left-wall sketch, floor
+  tendrils) + brief autonomous entity / pale shape beside TV stand (00:52-00:55) +
+  violent drifting (morphing, breathing, melting or flowing) jolts at 00:53-00:54
+  Trend: Holding (except momentary warp spikes at 00:53-00:54)
+
+--- PART 3. EFFECT-BY-EFFECT BREAKDOWN ---
+
+1. external hallucination
+- Where: (a) right wall (x ~ 0.55-1.0, y ~ 0.08-0.88, estimate), (b) left wall
+  (x ~ 0.03-0.24, y ~ 0.25-0.82, estimate), (c) CRT screen (x ~ 0.57-0.64,
+  y ~ 0.59-0.69, estimate), (d) floor directly under armchair (x ~ 0.28-0.46,
+  y ~ 0.82-0.98, estimate).
+- What:
+  - Right wall: Perspective-mapped scrolling webpage (00:00-00:21, 00:24-00:29),
+    brief giant orange-tinted side-profile face (00:22-00:23, ~0.50 H tall,
+    estimate), small framed circular illustration (00:30-00:37, ~0.24 H tall,
+    estimate), and scrolling rows of tiny pale text (00:37-01:00).
+  - Left wall: Chalky semi-transparent pale-beige line-drawing portrait (~0.55 H
+    tall, estimate) continuously morphing facial features, turning head, raising
+    hand (00:25-00:28), opening mouth (00:39-00:41).
+  - CRT screen: Rapidly changing clips (faces, glowing white circle at 00:52,
+    reaching hand at 00:59).
+  - Under armchair: Writhing bundle of thin dark-brown fibrous tendrils (~0.15 H
+    tall, estimate).
+- Numbers: Webpage upward scroll speed ~0.15 H/s to 0.40 H/s (estimate; ~0.20 H/s
+  across 00:16-00:17.5). Opacity ~40%-70% (right webpage), ~25%-40% (left sketch),
+  ~15%-25% (scrolling text lines), ~60%-80% (floor tendrils) (all estimates).
+  Perspective-locked to wall planes.
+- Changes & stacking: Sits underneath shadow people, peripheral smoke, and
+  whole-frame liquid warp jolts.
+
+2. shadow people
+- Where: Midground/foreground over armchair/window (00:10-00:14, 00:17), left
+  wall/chair margin (00:21-00:25), right foreground (00:33-00:36).
+- What: Dark, heavily feathered, blurry black humanoid silhouettes or amorphous
+  head-and-shoulder masses moving in front of walls and light sources.
+- Numbers: Size ~0.40 H-0.60 H tall (estimate); opacity ~55%-85% at core with
+  ~0.02 H-0.04 H edge feather (estimate). Duration ~1-4 s each (estimate); right-
+  foreground figure traverses at ~0.08 H/s-0.15 H/s (estimate).
+- Changes & stacking: In front of wall projections and window light, blended with
+  dark border smoke.
+
+3. autonomous entity
+- Where: Bottom-left floor (00:16-00:20), right wall above TV (00:16), bottom-right
+  floor (00:38-00:42), right of TV stand (00:52-00:55).
+- What: Independent animated miniature figures (tiny walking person bottom-left,
+  tiny person with backpack walking away bottom-right, tiny darting silhouette on
+  right wall, brief small pale figure beside TV leg).
+- Numbers: Walking figures ~0.12 H-0.16 H tall (estimate); darting silhouette
+  ~0.10 H wide (estimate); pale TV-stand shape ~0.09 H tall (estimate). Walking
+  speed ~0.03 H/s-0.05 H/s (estimate), ~70%-90% opaque before fading over ~1-2 s.
+- Changes & stacking: On top of floor/lower wall, slightly occluded by floor smoke.
+
+4. drifting (morphing, breathing, melting or flowing)
+- Where: Everywhere across room, walls, window, curtains.
+- What: (a) Continuous subtle organic breathing/ripple across walls/curtains;
+  (b) sudden violent full-frame fluid/liquid-melt warp jolts (00:41, 00:53-00:54)
+  bending window frame, ceiling, and armchair into swirling waves before snapping back.
+- Numbers: Continuous drift < 0.01 H-0.02 H (estimate). Violent jolt ~0.12 H bend
+  at 00:54.0 up to ~0.25 H-0.40 H severe melt at 00:41 and 00:53 (estimate); patch
+  scale 0.30 H-0.60 H (estimate). The 00:41 jolt was sub-0.25 s (exact duration and
+  peak speed could not be resolved). Does not follow object edges.
+- Changes & stacking: Global post-composite distortion over entire scene.
+
+5. visual haze, visual auras, & no matching term (Dark Border Smoke)
+- Where: Bright window edges (visual auras / white bloom) and all four frame
+  borders/floor (visual haze + dark smoky clouds).
+- What: Soft glowing white haze ~0.05 H-0.10 H outward from overexposed window
+  (~40% opacity near mullions, estimate); swirling dark sepia/black cloudy smoke
+  billowing 0.15 H-0.25 H inward from edges (estimate).
+- Numbers: Smoke drift speed ~0.03 H/s-0.08 H/s (estimate); fast micro-jitter
+  could not be resolved.
+- Changes & stacking: Intensifies around 00:22 and 00:30-00:58; sits on top of
+  wall projections and furniture.
+
+6. colour suppression & brightness alteration
+- Where: Everywhere across base room.
+- What: Pulls room colours toward muted dark sepia/gray-brown (-50% to -70%
+  saturation, estimate); low overall luminance (~15%-25% mean brightness, estimate),
+  darkening further (-10% to -20%, estimate) at 00:22 and 00:30-01:00.
+- Changes & stacking: Global colour-grade layer.
+
+--- PART 4. FLASHING ---
+No regular full-frame strobe resolved at 1-4 fps (faster than 2 Hz in 00:40-00:42,
+1 Hz in 2 fps probes, or 0.5 Hz elsewhere could not be resolved). Resolved abrupt
+shifts: right-wall drops ~20% locally at 00:22 and dims permanently after 00:30;
+CRT screen flickers rapidly (> 1 Hz rate could not be resolved); sudden liquid warp
+jolts near 00:41 and 00:53-00:54 momentarily smear bright window highlights (< 0.5 s).
+
+--- PART 5. HOW IT SEEMS TO BE MADE (ALL GUESSES) ---
+- Base room & lighting: Static photograph or still 3D interior render graded to
+  dark sepia with heavy window bloom (guess).
+- Wall projections & CRT: Screen-recorded browser scrolling, animated line-art/
+  rotoscoped sketch video, and stock clips corner-pinned with Screen/Overlay/Lighten
+  blend modes and feathered masks (guess).
+- Shadow people & border smoke: Feathered dark animated silhouette/stock-smoke
+  layers with heavy Gaussian blur and animated opacity/position keyframes (guess).
+- Miniature walking figures: Keyed-out green-screen or masked real-world footage
+  scaled down, colour-matched, and keyframed along perspective floor paths (guess).
+- Violent warp jolts: Short-duration high-amplitude Turbulent Displace / Liquify
+  keyframes spiked across master composition (guess).
+
+--- PART 6. WHAT COULD NOT BE DETERMINED & FIVE BEST STILL FRAMES ---
+Could not be determined: Native resolution/frame rate; exact millisecond duration
+and peak curve of 00:41 and 00:53-00:54 warp jolts; high-frequency grain/vibration/
+CRT flicker > 1-2 Hz; fine identity of writhing filaments under chair.
+
+Five best still frames:
+1. 00:10 - Scrolling right-wall webpage, left-wall morphing sketch, floor tendrils,
+   and dark shadow people silhouette looming across armchair/window.
+2. 00:17 - Bottom-left miniature walking autonomous entity alongside scrolling
+   hyperlink sidebar and shadow surge behind chair.
+3. 00:23 - Large fiery red/orange face external hallucination replacing right-wall
+   webpage with dark border smoke surging inward.
+4. 00:34 - Clearest standing shadow people silhouette crossing right foreground in
+   front of darkened wall and framed circular picture.
+5. 00:40 - Bottom-right miniature walking autonomous entity, open-mouthed left-wall
+   sketch, and faint scrolling wall text lines.
+
+
+================================================================================
+VIDEO 3: http://www.youtube.com/watch?v=qQ3xIf5BGAA
+Duration: 00:50 (DXM Dissociative Hole Geometry Replication)
+================================================================================
+
+--- SAMPLING METHOD ---
+- 1 fps across 00:00-00:50 (paired with 0.5 fps pass).
+- 2 fps probes across 00:02-00:05, 00:09-00:15, and 00:32-00:42.
+- Resolution limits: Any flicker or motion faster than 1 Hz (2 fps probes) or
+  0.5 Hz (elsewhere) could not be resolved.
+
+--- PART 1. THE SOURCE FOOTAGE ---
+- Subject: Completely synthetic monochrome abstract CGI animation (no real-world
+  footage). Endless dark grayscale tunnel lined with soft blurred pale-gray spots
+  streaming radially outward from a dark central vanishing square, interrupted by
+  a passing 3D triangular prism and ending in a vertically split mirrored hallway.
+- Camera motion: Continuous steady forward movement along central Z-axis
+  (00:00-00:50), with a ~90 deg clockwise axial roll and subtle lateral shift
+  between 00:34 and 00:38.
+- Lighting: Pure grayscale/achromatic, very low average brightness (~10%-20%,
+  estimate), using distance fog fading to near-black in center and flat-shaded
+  mid-gray illumination on passing geometric planes (00:10-00:14).
+- Unaltered footage shown: No.
+
+--- PART 2. TIMELINE ---
+
+00:00 - 00:09
+  Effects: geometry, recursion, colour suppression (pure monochrome), brightness
+  alteration (dark), visual haze, visual acuity suppression, perspective distortion,
+  field of view alteration
+  Trend: Holding (steady forward flow)
+
+00:10 - 00:14
+  Effects: Same base tunnel + geometry (approaching, rotating 3D equilateral
+  triangular prism tunnel) + brightness alteration (bright mid-gray surge
+  00:12-00:13) + visual twisting (prism rotation)
+  Trend: Getting stronger (00:10-00:13 as prism fills frame), then exiting abruptly
+  (00:14)
+
+00:15 - 00:29
+  Effects: Same dark speckled radial tunnel as 00:00-00:09
+  Trend: Holding (central dark void slightly widening 00:27-00:29)
+
+00:30 - 00:38
+  Effects: geometry (corridor shifting into twin dark voids and blocky architectural
+  planes), visual twisting / no matching term (90 deg clockwise camera roll
+  00:34-00:38), visual haze, visual acuity suppression, colour suppression,
+  brightness alteration
+  Trend: Getting stronger in motion/structural change (00:34-00:38)
+
+00:39 - 00:50
+  Effects: geometry, recursion, scenery slicing / no matching term (vertical black
+  central seam with left-right bilateral mirror planes), colour suppression,
+  visual haze, visual acuity suppression, perspective distortion
+  Trend: Holding (steady forward flight)
+
+--- PART 3. EFFECT-BY-EFFECT BREAKDOWN ---
+
+1. geometry & recursion
+- Where: Full frame (100%, 00:00-00:50).
+- What: Three continuous 3D geometric corridor states converging infinitely toward
+  screen center:
+  - 00:00-00:09 & 00:15-00:29: Rectangular/cross-profile dark tunnel lined with
+    blurry pale-gray blob textures radiating outward from a dark central square
+    (~0.08 H wide, estimate) with a darker recessed side channel extending left
+    (y ~ 0.45-0.65, estimate).
+  - 00:10-00:14: Thick-walled equilateral triangular frame emerges from dark center
+    (0.14 H tall at 00:10.0), rotates as it expands (0.55 H at 00:12.0; 0.95 H at
+    00:12.5), and passes around camera (00:13.0-00:14.0) as a flat-shaded gray
+    triangular prism tunnel with black corner seams (~0.02 H-0.04 H wide, estimate).
+  - 00:39-00:50: Bilaterally mirrored corridor split down exact vertical center by
+    a solid black bar (~0.04 H-0.08 H wide, estimate), flanked by symmetrical
+    converging textured ceiling, wall, and floor planes.
+- Numbers: Forward radial flow speed of speckled blobs ~0.20 H/s-0.35 H/s in
+  mid-frame, accelerating near corners (estimate). Triangular prism expansion
+  averages ~0.30 H/s radial growth (accelerating exponentially with 3D perspective,
+  estimate); rotation ~30-45 deg/s (estimate). Blurry spots 0.01 H-0.06 H across
+  (estimate).
+- Changes & stacking: Base 3D scene beneath depth fog, blur, and grayscale.
+
+2. colour suppression & brightness alteration
+- Where: Everywhere (100%, 00:00-00:50).
+- What: Strips all chroma (-100% saturation, pure achromatic grayscale); mean
+  brightness ~10%-20% (estimate), rising to ~45%-55% (estimate) during
+  00:12.0-00:13.5 inside the gray triangular prism.
+- Changes & stacking: Global rendering/grading characteristic.
+
+3. visual haze & visual acuity suppression
+- Where: Everywhere; haze strongest in central 0.40 H depth zone; blur even across
+  frame with added radial smear toward edges.
+- What: Heavy dark-gray exponential distance fog dissolving distant geometry into
+  uniform dark charcoal (~10% luminance, estimate), paired with continuous soft
+  defocus/Gaussian blur (~0.01 H-0.02 H kernel radius, estimate) and mild radial
+  motion blur along outer tunnel walls (00:00-00:36).
+- Changes & stacking: Applied on top of all 3D geometry.
+
+4. perspective distortion & field of view alteration
+- Where: Everywhere, radially symmetric around center.
+- What: Wide virtual camera FOV elongating outer speckled blobs radially into
+  streaks (2:1 to 4:1 aspect ratio near corners, estimate) while compressing center.
+- Changes & stacking: Built into 3D camera projection throughout.
+
+5. visual twisting / no matching term (Axial Camera Roll)
+- Where: Whole frame (00:34-00:38) and localized to prism (00:10-00:13).
+- What: Smoothly rolls entire corridor ~90 deg clockwise over ~4 s (~20-25 deg/s,
+  estimate), rotating horizontal dark split seam (00:33) into vertical dividing
+  line (00:38-00:39).
+- Changes & stacking: Drives geometric transition to mirrored corridor.
+
+6. scenery slicing / no matching term (Vertical Central Seam & Bilateral Mirror)
+- Where: Vertical center axis (x ~ 0.50, full height) and both left/right halves
+  (00:39-00:50).
+- What: Splits frame down middle with dark vertical gap (~0.04 H-0.08 H wide,
+  estimate) and mirrors converging textured corridor walls symmetrically.
+- Changes & stacking: Persists steadily 00:39-00:50.
+
+--- PART 4. FLASHING ---
+None seen in terms of rapid strobe or flicker at 1-2 fps (faster than 1 Hz in
+2 fps probes or 0.5 Hz elsewhere could not be resolved). One smooth, non-strobing
+brightness surge occurs 00:12-00:14 (+30%-40% mean luminance over ~1.5 s as gray
+prism passes camera, estimate).
+
+--- PART 5. HOW IT SEEMS TO BE MADE (ALL GUESSES) ---
+- 3D tunnel & passing prism: Procedural 3D CGI scene (Blender, Cinema 4D, or
+  shader raymarching) with animated camera moving along extruded low-detail
+  corridor mesh textured with tiled low-res Perlin/Worley noise, dark exponential
+  depth fog, and animated 3D triangular prism flying along camera axis (guess).
+- Split-seam corridor: Camera entering narrow dual-walled 3D hallway or horizontal
+  Mirror effect with dark central feathered bar over rolled tunnel render (guess).
+- Blur & grayscale: Post-process Gaussian + radial zoom blur and full desaturation
+  LUT (guess).
+
+--- PART 6. WHAT COULD NOT BE DETERMINED & FIVE BEST STILL FRAMES ---
+Could not be determined: Native resolution/frame rate; subtle high-frequency film
+grain/jitter (> 1 Hz); whether tunnel noise strictly loops over > 10 s; exact
+geometric topology of shadowy passing blocks during 00:36-00:38 due to heavy fog
+and blur.
+
+Five best still frames:
+1. 00:04 - Baseline monochrome dark speckled radial tunnel, central dark square,
+   and left-side recessed shadow channel.
+2. 00:12 - Rotating thick-edged equilateral triangular geometry expanding out of
+   dark fog.
+3. 00:13 - Camera passing inside bright mid-gray triangular prism with black corner
+   seams and faint overlaid speckles.
+4. 00:36 - Mid-rotation (~45 deg rolled) corridor transition with shadowy blocky
+   planes emerging from fog.
+5. 00:44 - Vertically split, bilaterally mirrored dark speckled corridor with central
+   black dividing seam.
+
+
+================================================================================
+VIDEO 4: http://www.youtube.com/watch?v=apeH0Cw2H-4
+Duration: 01:30 (Deliriant OEV & Auditory Replication)
+================================================================================
+
+--- SAMPLING METHOD ---
+- 1 fps across 00:00-01:30 (paired with 0.5 fps pass).
+- 2 fps probes across 00:08-00:16, 00:26-00:34, and 00:44-00:54.
+- Resolution limits: Any flicker, vibration, or spider leg motion faster than 1 Hz
+  (2 fps probes) or 0.5 Hz (elsewhere) could not be resolved.
+
+--- PART 1. THE SOURCE FOOTAGE ---
+- Subject: Symmetrical, straight-on one-point perspective view of a dark, empty
+  rectangular room: flat slate-gray plaster back wall (x ~ 0.25-0.76, y ~ 0.14-0.76,
+  estimate), dark rough side walls on left and right, dark ceiling, and warm brown
+  wooden-plank flooring across bottom (~0.24 H tall, estimate).
+- Camera motion: Completely stationary (locked off).
+- Lighting: Soft, cool-gray dim central illumination focused on flat back wall and
+  floorboards (~15%-25% mean brightness, estimate), fading smoothly into near-black
+  around walls, corners, and ceiling.
+- Unaltered footage shown: No. Wall projections, side-wall vein networks, floor
+  warping, and border smoke operate from 00:00 to 01:30.
+
+--- PART 2. TIMELINE ---
+
+00:00 - 00:09
+  Effects: external hallucination (scrolling webpage layout on back wall),
+  environmental patterning / no matching term (pale branching webs on side walls),
+  visual haze + no matching term (pulsing brown border smoke), drifting (morphing,
+  breathing, melting or flowing) (floor seam wave), colour suppression, brightness
+  alteration (smoke-driven dimming)
+  Trend: Smoke surging (00:04-00:06), receding (00:07-00:09); others holding
+
+00:10 - 00:16
+  Effects: Same base effects + autonomous entity / external hallucination (pale
+  translucent spider on back wall) + colour shifting (faint red/blue blotches on
+  back wall 00:14-00:16)
+  Trend: Spider holding/shifting then fading at 00:16; smoke surging 00:14-00:16
+
+00:17 - 00:24
+  Effects: Base effects + visual acuity suppression / double vision (brief blur/
+  doubling smear 00:18-00:19) + shadow people (brief left-wall shadow 00:18) +
+  scrolling rectangular posts on back wall
+  Trend: Blur peaking 00:18 then clearing; smoke surging 00:24
+
+00:25 - 00:34
+  Effects: Base effects + external hallucination (scrolling stick-figure drawing
+  00:26-00:29, twin dark mask faces with bright white eyes 00:30-00:33, spider on
+  ceiling edge 00:33) + colour shifting (reddish tint over right mask 00:32)
+  Trend: Wall drawings peaking in clarity (00:28, 00:31), then fading; smoke
+  surging 00:25-00:26 and 00:34
+
+00:35 - 00:42
+  Effects: Base effects + external hallucination (round yellow-tinted face + "YOU"
+  text 00:37-00:39; faint chalky wireframe furniture outlines along bottom of back
+  wall 00:40-00:42) + shadow people (dark center smudge 00:35, left edge 00:36) +
+  brief visual acuity suppression (00:41)
+  Trend: Smoke surging 00:35-00:36, clearing 00:38-00:40
+
+00:43 - 00:56
+  Effects: Base effects + autonomous entity / external hallucination (translucent
+  spider on left-center back wall 00:44-00:52, tiny dark speck 00:48, faint
+  portrait 00:44-00:48, pale C-shaped square 00:50-00:54, wireframe furniture
+  outlines 00:46, 00:49, 00:52) + colour shifting (violet/magenta/red wall blotches
+  00:48-00:56) + shadow people (left wall 00:46, upper-center 00:50-00:52)
+  Trend: Smoke surging 00:44-00:46 and 00:54-00:56; purple wall blotches strongest
+  00:50-00:54
+
+00:57 - 01:08
+  Effects: Base effects + external hallucination (scrolling text/graphic post
+  00:58-01:02, 4-panel grid 01:03-01:06) + shadow people (dark figure in lower-
+  right corner 01:00-01:02, 01:08) + brief visual acuity suppression (01:08)
+  Trend: Smoke surging 01:04-01:06, clearing 01:08
+
+01:09 - 01:21
+  Effects: Base effects + external hallucination (scrolling screenshot text 01:10,
+  pale rectangles 01:12-01:21, wireframe furniture outlines 01:20) + autonomous
+  entity (tiny dark moving specks 01:11-01:19, pale spider on lower-left wall
+  01:16-01:21) + colour shifting (reddish wall blotches 01:16)
+  Trend: Smoke surging 01:14-01:16, clearing 01:18-01:20
+
+01:22 - 01:30
+  Effects: Base effects (back-wall webpages mostly gone; faint wireframe outlines
+  01:26-01:27) + autonomous entity (spider lingering on lower-left wall 01:24-01:29)
+  + colour shifting (red/blue wall blotches 01:24-01:26)
+  Trend: Smoke surging 01:24-01:26, clearing 01:28-01:30; overall wall projections
+  weakening
+
+--- PART 3. EFFECT-BY-EFFECT BREAKDOWN ---
+
+1. external hallucination
+- Where: Flat gray back wall (x ~ 0.25-0.76, y ~ 0.14-0.76, estimate) and wall-
+  floor junction (y ~ 0.52-0.80, estimate).
+- What:
+  - Scrolling projections (00:00-01:21): Continuously scrolls low-opacity webpages,
+    text posts, grayscale drawings (stick figure 00:26-00:29, twin dark masks with
+    glowing pinpoint eyes 00:30-00:33), round smiley-like image (00:37-00:39), dark
+    portrait (00:44-00:48), 4-panel grid (01:03-01:06), and pale rectangular
+    windows upward along back wall.
+  - Wireframe furniture outlines (00:40-00:52, 00:58, 01:20, 01:26-01:27): Faint
+    hand-drawn chalky white/tan outlines of tables, chairs, or boxy frames along
+    bottom edge of back wall.
+- Numbers: Scroll speed ~0.06 H/s to 0.14 H/s upward (estimate; twin-mask panel
+  travels ~0.50 H in ~3.5 s across 00:29.5-00:33.0). Image panel size ~0.25 H-0.45 H
+  tall (estimate); wireframe furniture ~0.20 H-0.30 H tall (estimate). Opacity
+  ~15%-45% (estimate). Locked flat to back wall plane.
+- Changes & stacking: Fades out around 01:22; sits behind translucent spiders,
+  coloured wall blotches, shadow masses, and border smoke.
+
+2. autonomous entity (Translucent Spiders & Tiny Dark Specks)
+- Where: Back wall (00:09-00:16, 00:28-00:29, 00:44-00:52, 01:11-01:19), upper
+  ceiling margin (00:33), lower-left wall (01:16-01:29).
+- What: Semi-transparent, thin-legged pale tan/brownish spiders crawling slowly or
+  hovering across walls, plus occasional tiny dark blurred specks flitting over
+  back wall.
+- Numbers: Spider leg-span ~0.12 H-0.22 H (estimate); dark specks ~0.01 H-0.03 H
+  (estimate). Spiders ~20%-45% opaque (estimate), drifting/crawling at ~0.01 H/s-
+  0.04 H/s (estimate), staying visible ~6-13 s per appearance (estimate). Fast leg
+  scuttling > 1 Hz could not be resolved.
+- Changes & stacking: Composited over back-wall projections and side-wall webbing,
+  partially veiled by brown border smoke.
+
+3. shadow people
+- Where: Lower-left wall edge (00:18, 00:36, 00:46), lower-right corner
+  (01:00-01:02, 01:08), upper-center back wall (00:35, 00:43, 00:50-00:52).
+- What: Dark, blurry, soft-edged silhouetted humanoid figures or dark head-like
+  voids fading in briefly against walls/corners before dissolving.
+- Numbers: Size ~0.25 H-0.45 H tall (estimate); opacity ~50%-80% with ~0.03 H-
+  0.05 H blur (estimate); duration ~1-4 s each (estimate).
+- Changes & stacking: On top of back-wall projections, beneath outer brown smoke.
+
+4. environmental patterning / no matching term (Side-Wall Branching Webs / Veins)
+- Where: Entire left side wall (x ~ 0.0-0.23) and right side wall (x ~ 0.77-1.0),
+  full vertical height (y ~ 0.10-0.85, estimate).
+- What: Pale gray-white, vertically oriented wavy branching filaments (spiderwebs,
+  veins, or caustic ripples) mapped in perspective onto both side walls, undulating
+  continuously.
+- Numbers: Line thickness ~0.005 H-0.01 H (estimate); opacity ~25%-45% (estimate).
+  Lateral undulation ~0.01 H-0.03 H (estimate) at ~0.02 H/s-0.05 H/s (estimate;
+  faster shimmer could not be resolved). Sticks strictly to perspective side walls.
+- Changes & stacking: Constant across 00:00-01:30; partially occluded every 10 s
+  by brown border smoke.
+
+5. visual haze, brightness alteration, & no matching term (Rhythmic Border Smoke)
+- Where: All four borders, surging 0.15 H-0.40 H inward toward center (estimate).
+- What: Billows dense rusty-brown / dark-sepia smoke clouds rhythmically inward and
+  back out, darkening overall frame luminance during every inward surge.
+- Numbers:
+  - Primary loop period: Exactly 10.0 s (0.10 cycles/s; surging at 00:04-00:06,
+    00:14-00:16, 00:24-00:26, 00:34-00:36, 00:44-00:46, 00:54-00:56, 01:04-01:06,
+    01:14-01:16, 01:24-01:26; clearing at every :x8-:x0).
+  - Secondary ripples: Shorter partial swells every ~2-4 s (~0.25-0.5 cycles/s,
+    estimate).
+  - Brightness swing: -15% to -30% overall darkening during major surges (estimate).
+- Changes & stacking: Topmost atmospheric layer covering walls, projections,
+  spiders, and webbing.
+
+6. colour suppression & colour shifting
+- Where: Global room desaturation (colour suppression) + localized translucent
+  colour blotches (colour shifting) on flat back wall (00:06, 00:14-00:16, 00:32,
+  00:48-00:56, 01:16, 01:24-01:26).
+- What: Base room desaturated (-50% to -70%, estimate) in cool gray and dark brown;
+  irregular blotches of muted crimson-red, purple/magenta, and slate-blue bloom
+  periodically across back wall.
+- Numbers: Blotch size ~0.10 H-0.30 H (estimate); opacity ~15%-30% (estimate);
+  slow hue drift (exact velocity could not be resolved).
+- Changes & stacking: Frequently intensifies in sync with 10 s smoke surges;
+  composited over back-wall projections.
+
+7. drifting (morphing, breathing, melting or flowing)
+- Where: Primarily wooden floorboards and horizontal wall-floor baseboard seam
+  (y ~ 0.74-1.0, estimate), plus subtle ripple on back wall.
+- What: Undulates straight horizontal wall-floor boundary into gentle rolling waves
+  and subtly shifts plank alignment.
+- Numbers: ~0.01 H-0.03 H vertical wave amplitude (estimate); ~0.25 H-0.45 H
+  horizontal wavelength (estimate); slow continuous drift (exact loop length could
+  not be resolved).
+- Changes & stacking: Applied to base room plate beneath projections and smoke.
+
+8. visual acuity suppression & double vision
+- Where: Whole frame briefly during 00:18-00:19, 00:41, and 01:08.
+- What: Brief directional blur (~0.01 H-0.02 H kernel, estimate) and subtle ghosted
+  doubling of floor planks and wall shapes (~0.01 H-0.02 H offset, ~25%-35%
+  opacity, estimate).
+- Changes & stacking: Intermittent post-process pulse over room and projections.
+
+--- PART 4. FLASHING ---
+No high-frequency strobe resolved at 1-2 fps (faster than 1 Hz in 2 fps probes or
+0.5 Hz elsewhere could not be resolved). Resolved periodic luminance modulation:
+rhythmic full-frame darkening (-15% to -30% mean luminance dip, estimate) repeating
+every 10.0 s (0.10 Hz, peaking at :x4-:x6 from 00:04 through 01:26) driven by
+inward-surging border smoke, with smaller ~5%-10% dips (estimate) on intermediate
+smoke swells (~0.25-0.5 Hz, estimate).
+
+--- PART 5. HOW IT SEEMS TO BE MADE (ALL GUESSES) ---
+- Room backdrop & floor wave: Static 3D render or composite still of empty room
+  with animated low-frequency Turbulent Displace / wave-warp on floor mask (guess).
+- Scrolling back-wall projections: Screen-recorded scrolling webpages and image
+  collages composited onto back wall at ~20%-40% opacity, Screen/Soft Light blend
+  mode, with soft feathered vignette masking (guess).
+- Side-wall webbing: Animated procedural caustic/fractal-vein texture corner-pinned
+  onto left and right perspective walls (guess).
+- 10-second border smoke: Looping 10-second stock smoke / procedural fractal-noise
+  cloud video tinted dark brown-orange, masked with inverted feathered center hole
+  (guess).
+- Spiders, wireframe furniture, & colour blotches: Low-opacity animated 2D/3D
+  spider overlays, hand-drawn sketch frames faded in/out, and feathered animated
+  red/magenta/blue noise layers on Color/Overlay blend mode (guess).
+
+--- PART 6. WHAT COULD NOT BE DETERMINED & FIVE BEST STILL FRAMES ---
+Could not be determined: Native resolution/frame rate; fine leg animation or rapid
+skittering speed (> 1 Hz) of spiders and tiny dark specks; subtle high-frequency
+visual static/noise (> 1 Hz) across back wall; exact opacity curves of brief 00:18
+and 01:08 blur pulses.
+
+Five best still frames:
+1. 00:10 - Clear back-wall webpage projection, pale translucent spider on wall,
+   wavy floor seam, and perspective side-wall webbing.
+2. 00:16 - Peak inward surge of 10-second rusty-brown border smoke paired with
+   muted red/blue colour shifting blotches over back wall.
+3. 00:31 - Scrolling grayscale twin-mask external hallucination clearly projected
+   on back wall during smoke-clear window.
+4. 00:46 - Simultaneous layering of wall spider, faint portrait, chalky wireframe
+   furniture outlines, left-wall shadow silhouette, and surging border smoke.
+5. 01:20 - Late-stage room with wireframe furniture outlines spanning wall-floor
+   seam, lower-left wall spider, and pronounced floor-edge warping.

@@ -16,6 +16,8 @@ format, one effect (colour enhancement) and the tests are built. No substance pr
   files of theirs to read.
 - `docs/EFFECTS.md`: what the Effect Index says about each visual effect, which are built, and how to add one.
 - `docs/SUBSTANCES.md`: what PsychonautWiki says about the first four substances and its named dose ranges.
+- `docs/REFERENCES.md`: the reference videos the owner supplied, and what a description of each says is on
+  screen. No session has seen the videos themselves.
 - `docs/PROFILES.md`: the shape of a profile file.
 - `docs/work-orders/` and `docs/reports/`: one file per job and its report.
 - `sensorium/`: the code. `render.py` is the render loop, `profile.py` the profile loader, `effects/` one file

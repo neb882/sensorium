@@ -37,12 +37,15 @@
   ],
   "next": [
     "Review IO-01 when its builder reports: the CI run on its head commit and the whole diff. Merge locally and push.",
-    "Write an order, plan first, for named dose ranges in the profile format and the command line (docs/PROFILES.md). It changes the shape of a profile file. docs/SUBSTANCES.md has the site's five range names and what little the pages say about which effects each range brings.",
-    "Write the next effect orders from docs/EFFECTS.md: double vision, frame rate suppression and perspective distortion for ketamine; after images, colour shifting and symmetrical texture repetition for the psychedelics. Drifting and geometry need a plan first. DMT leans on geometry and on visual strobing, which can flash.",
-    "Write an order, plan first, for a measurement of flashing in a finished render, so that flashing an effect causes by accident is caught (docs/EFFECTS.md, 'Effects that can flash').",
-    "Write the four substance profiles once their effects are built.",
-    "Add freely licensed photographs with no people as test inputs, each with its source and licence. The synthetic pictures have no natural texture, which several effects act on.",
-    "Ask the owner for the replication videos they offered, each with its link, its maker, the substance and rough strength it shows, and what the owner finds right about it."
+    "The orchestrator builds one shared routine for sampling a picture at shifted points, in the renderer's core. Drifting, twisting, stretching, doubled copies and colour fringes all need it (docs/REFERENCES.md, 'What this changes').",
+    "Then write effect orders for builders, two at a time: double vision, chromatic aberration, colour suppression and visual haze first (ketamine's stack in the reference video), then colour shifting, brightness alteration and visual stretching.",
+    "Drifting needs a plan first: it is in every psychedelic state of the reference and on all three psychedelic pages, and its style is what the pages say sets the three apart (docs/SUBSTANCES.md).",
+    "Write an order, plan first, for named dose ranges in the profile format and the command line, and for an intensity that changes over a clip. Both change the shape of a profile file or how a render is computed. docs/SUBSTANCES.md has the range names; the reference video builds each state from nothing to its peak.",
+    "Write an order, plan first, for a measurement of flashing in a finished render. The reference video flashes in three of its states, so effects built to match it will too (docs/REFERENCES.md).",
+    "Geometry drawn by a procedure and faded over the footage, without a trained model: the orchestrator tries it first (docs/PIPELINE.md, 'What the orchestrator builds itself'). In the reference, five states end in a full-frame pattern with none of the footage in it.",
+    "Write the ketamine profile first, then LSD and psilocybin mushrooms, then DMT, as their effects are built.",
+    "Add freely licensed photographs with no people as test inputs, each with its source and licence. The reference video's source is a woodland path; the synthetic pictures have no such texture.",
+    "Erowid and Reddit are still unread: they refuse automated reads from the cloud session."
   ],
   "decisions_in_force": [
     {
@@ -119,10 +122,15 @@
       "date": "2026-12-01",
       "what": "Amounts and routes of taking a substance are not carried into the repository, though the source pages give them. The length of an experience and of its phases may be, when a feature needs it.",
       "why": "The orchestrator's reading of the hard rule against dosing and usage content, applied to PsychonautWiki's pages (docs/SUBSTANCES.md)."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "A figure taken from a description of a reference video is 'guessed' in a profile, with docs/REFERENCES.md as its source, until the frames are measured or the owner tunes it.",
+      "why": "The description is a model's estimate by eye at one to two frames a second, of a video no session has seen (docs/REFERENCES.md, 'How far to trust this')."
     }
   ],
   "open_questions": [
-    "The owner offered to attach replication videos they think do a good job. The orchestrator wants them, each with its link, its maker, the substance and rough strength it shows, and what the owner finds right about it. They stay out of the repository (CLAUDE.md). A figure fitted to one needs a standing the list does not have yet: 'matched' means a rater tuned against their own experience.",
+    "The owner supplied a description of four reference videos (docs/REFERENCES.md) and called the first one good. Are the other three also ones the owner thinks do a good job, and what does each get right? Can the owner attach the first video itself, so that trails, flicker and pulsing can be measured from its frames? The description could not see anything faster than one or two frames a second.",
     "The hardware: the owner's graphics card only, or cloud allowed for the generative effects? Which card and how much memory? Nothing built so far needs one.",
     "How plausibility is rated: by the owner, by a community of raters, or not yet? Until someone rates, every profile's figures are 'guessed' and tuning has nothing to aim at.",
     "The licence. The repository is public and has none, so by default nobody else may reuse it. The Effect Index's own text is CC BY-NC-SA 4.0, which matters only if its text were copied here.",
