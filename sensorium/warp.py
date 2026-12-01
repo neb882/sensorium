@@ -17,14 +17,30 @@ def grid(height: int, width: int) -> tuple[np.ndarray, np.ndarray]:
     return x.astype(np.float64), y.astype(np.float64)
 
 
-def sample(picture: np.ndarray, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+def _mirrored(v: np.ndarray, last: float) -> np.ndarray:
+    """A coordinate folded back into 0 to `last` as a mirror at each end would show it: -3 reads 3, and
+    `last + 3` reads `last - 3`. It folds as many times as it takes."""
+    if last <= 0:
+        return np.zeros_like(v)
+    v = np.mod(v, 2.0 * last)
+    return np.where(v > last, 2.0 * last - v, v)
+
+
+def sample(picture: np.ndarray, x: np.ndarray, y: np.ndarray, edge: str = "repeat") -> np.ndarray:
     """Read `picture` (height by width by channels) at the points (x, y), in pixels from the top left.
 
     `x` and `y` have the shape of the output. A point between pixels gets the mix of the four around it, by
-    how close each is. A point outside the picture gets the nearest edge pixel, so nothing comes out black at
-    the borders. The mixing is done on the numbers as given: pass linear light if the mix should be of light.
+    how close each is. Nothing comes out black at the borders. A point outside the picture gets, with `edge`
+    "repeat", the nearest edge pixel, and with `edge` "mirror", the picture as a mirror standing on that edge
+    would show it. Repeating draws streaks where a whole part of the picture is shifted past its edge;
+    mirroring fills that part with picture. The mixing is done on the numbers as given: pass linear light if
+    the mix should be of light.
     """
     height, width = picture.shape[:2]
+    if edge == "mirror":
+        x, y = _mirrored(np.asarray(x, dtype=np.float64), width - 1.0), _mirrored(np.asarray(y, dtype=np.float64), height - 1.0)
+    elif edge != "repeat":
+        raise ValueError(f"edge is 'repeat' or 'mirror', not {edge!r}")
     x = np.clip(x, 0.0, width - 1.0)
     y = np.clip(y, 0.0, height - 1.0)
     x0 = np.floor(x).astype(np.intp)

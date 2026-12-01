@@ -1,0 +1,176 @@
+SAMPLING RATE AND METHOD
+========================
+- Visual inspection (Panel 1): 2 frames per second across the full 15-second clip (00:00 to 00:15, 30 frames spaced 0.5 s apart, plus initial 1 fps preview frames).
+- Automated pixel-level measurement (Panel 1): 25 frames per second (native frame rate, all 376 frames) for brightness, contrast, colour, sharpness, and global motion tracking; spatial autocorrelation and point-spread-function checks were sampled at 1 to 1.67 frames per second (every 15 to 25 frames). Each column's picture area is 640 x 360 pixels beneath a 40-pixel black header bar; below, H denotes one column's picture height (360 pixels).
+- Still image inspection (Panel 2): Direct visual inspection of the full-resolution contact sheet (6 rows x 4 columns) without pixel-level readout.
+
+
+PANEL 1 (15-SECOND THREE-COLUMN VIDEO)
+======================================
+
+1. Movement
+-----------
+Observed:
+- Shared baseline motion: All three columns show irregular handheld camera wander (horizontal shift, vertical shift, and small roll/tilt) plus wind swaying the foliage. Columns B and C are frame-locked to the same underlying clip (zero frame lag) and follow virtually identical global motion trajectories:
+  * Column B: horizontal span 0.082 H (estimate), vertical span 0.079 H (estimate), roll/tilt span 3.85 degrees (estimate, including a brief tilt jump reaching +2.71 degrees relative to 00:00 around 00:05), scale span 0.021 (2.1%, estimate); mean global translation speed 0.017 H/s horizontally and 0.025 H/s vertically (estimates).
+  * Column C: horizontal span 0.074 H (estimate), vertical span 0.074 H (estimate), roll/tilt span 3.52 degrees (estimate, matching B's jump at 00:05), scale span 0.018 (1.8%, estimate); mean global translation speed 0.016 H/s horizontally and 0.023 H/s vertically (estimates).
+- Movement in A not present in B or C:
+  * Different trajectory / unsynchronized framing: Column A does not move in lockstep with B and C; at matched timestamps, A is offset from B by up to 0.054 H horizontally and 0.050 H vertically (estimates).
+  * Slow zoom / scale breathing: Column A undergoes a smooth global scale cycle spanning 0.048 (4.8%, estimate): relative to 00:00, direct alignment contracts to 0.981 around 00:01, expands smoothly to 1.014 around 00:07, and contracts back to 0.975 by 00:15 (estimates). This gives an average zoom speed of roughly 0.005-0.006 scale/s (0.5%-0.6%/s, estimate). Only one slow expand-and-contract cycle appears within 15 seconds; whether it repeats periodically over a longer clip could not resolve.
+  * Greater horizontal sway and translation: Column A spans 0.092 H horizontally and 0.087 H vertically, with roll/tilt spanning 3.00 degrees (direct range -0.21 to +2.00 degrees relative to 00:00, estimates). Mean global translation speed is 0.023 H/s horizontally and 0.026 H/s vertically (estimates). Horizontal drift shows rough back-and-forth swings roughly every 3 to 4 seconds (peaks around 00:01-00:02, 00:05, 00:08, 00:11-00:12, 00:14, estimate), though separating deliberate sway from handheld camera movement could not resolve.
+  * Localised non-rigid warping and foliage smearing: Visually at 2 fps, sections of foliage on the left half (notably at 00:01, 00:03-00:04, and 00:07-00:08) and near the central sky gap (00:10-00:13) visibly stretch, smear, and distort locally in ways absent from B and C. Quantitatively, A's 90th-percentile non-rigid frame-to-frame residual averages 0.018 H/s with peaks up to 0.056 H/s (estimates), compared to 0.015 H/s average in B and C; rigid global alignment of A against 00:00 breaks down sharply at 00:10-00:11 and 00:12-00:13, whereas B and C remain tightly aligned throughout. Fast local warp repetition (>2 Hz) could not resolve.
+
+Inferred:
+- Because Column A's header cites 02:26 to 02:41 of a reference video and its camera motion is out of phase with B and C, Column A appears to be taken from a different (or differently retimed) 15-second segment of the same woodland recording rather than the exact frame-aligned source sequence used for B and C.
+
+
+2. Doubling
+-----------
+Observed:
+- Column A: No constant, full-clip fixed-offset double image is present. Visually at 2 fps, intermittent overlapping ghosting/smearing appears at specific intervals -- notably on the lower-left and left-side foliage at 00:01-00:04 and 00:07-00:08, and as a distinct faint vertical doubled strip alongside the central bright sky gap at 00:12-00:13. High-pass 2D autocorrelation shows no persistent clip-wide peak, only weak intermittent horizontal peaks near 0.014 H (5 px, estimate; correlation 0.020-0.034) at 00:06, 00:07, and 00:11-00:13. Whether the ghosting occurs strictly on moving elements or includes a time-varying full-frame offset, and exact opacity of the second copy, could not resolve.
+- Column B: No separate second copy is visible at 2 fps, and 2D autocorrelation shows a smooth monotonic falloff with no secondary peak. If any doubling is present below 0.006 H (estimate), it merges into mild softening and could not resolve.
+- Column C: Visually, Column C does not display two cleanly separable pictures; instead, it shows a constant, subtle horizontal smearing/softening across the whole frame (both still and moving areas) for the full 15 seconds. Comparing C against B via spatial deconvolution yields an asymmetric horizontally elongated kernel extending mainly 0.003-0.006 H (1-2 px, estimate) horizontally vs 0.003 H vertically, and several sampled frames (00:03, 00:05, 00:08, 00:13, 00:14) show a weak horizontal autocorrelation bump at 0.014 H (5 px, estimate; correlation 0.046-0.071, roughly 5%-8% faint relative strength, estimate). Whether this is a very tight overlapping horizontal double blended with heavy blur or pure anisotropic blur could not resolve without the unaltered source clip.
+
+
+3. Trails
+---------
+Observed:
+- Column A: At 2 fps, moving branches and foliage show smeared streaks and soft ghosted overlap at 00:01, 00:03-00:04, 00:07-00:08, and 00:12-00:13, visually spanning roughly 0.03-0.08 H (estimate) in the most smeared left-side regions. These appear as blended smears or 1-2 soft overlapping ghosts (estimate) rather than crisp discrete repeated copies.
+- Column B: No visible trails or repeated copies of moving leaves or branches at 2 fps.
+- Column C: No distinct repeated copies visible at 2 fps; moving foliage softens smoothly into the column's overall blur.
+- Unresolved details: Because visual review was conducted at 2 fps (0.5 s spacing), exact copy counts, spacing between successive copies on fast-moving leaves, and fade durations shorter than 0.5 s could not resolve in any column.
+
+
+4. Brightness and Contrast Over Time
+------------------------------------
+Observed (25 fps luminance on 0-255 scale, confirmed visually at 2 fps):
+- Column A timeline:
+  * 00:00 to 00:02: Steady baseline -- moderate brightness (mean ~101-103) and moderately high contrast (std ~53-54; 5th percentile shadows ~29-31, 95th percentile highlights ~201-206).
+  * 00:02 to 00:04: Brightening with sharp contrast surge -- mean luminance rises to a local peak (~111 at 00:04) while contrast climbs sharply (std reaches ~64; highlights push bright to ~234 while shadows darken slightly to ~25-26).
+  * 00:04 to 00:06: Strong darkening at peak contrast -- mean luminance drops steeply to a deep trough (~83-86 at 00:06-00:07) as shadows plunge very dark (p5 drops to ~9) while highlights remain bright (~217), holding contrast at its clip maximum (std ~64-65).
+  * 00:07 to 00:09: Rapid brightening with strong contrast drop -- mean luminance climbs to its clip maximum (~113 at 00:09) while contrast falls to its clip minimum (std ~45 at 00:09-00:10): shadows lift strongly (p5 rises to ~46) and highlights pull down (~195), giving a brighter, flatter appearance.
+  * 00:09 to 00:12: Steady darkening with moderate contrast recovery -- mean luminance drops to a second deep trough (~83-84 at 00:12-00:13); shadows darken again (p5 down to ~18) while highlights stay subdued (~182), raising contrast modestly (std ~51-52).
+  * 00:12 to 00:15: Gradual brightening and late mild contrast softening -- mean luminance rises back to ~97 by 00:15; contrast stays near std ~52 through 00:14 before dipping to ~46 as shadows lift to p5 ~37 at 00:15.
+- Columns B and C: Visually constant throughout 00:00 to 00:15. Measured values show only small natural variations tracking the underlying handheld framing (e.g., slight bumps around 00:05 and 00:10):
+  * Column B: mean brightness 107.8 (range 104.5-112.1, time-std 1.5); contrast std 44.6 (range 41.3-46.7, time-std 1.0).
+  * Column C: mean brightness 113.4 (range 106.1-119.3, time-std 2.7); contrast std 36.2 (range 31.9-38.8, time-std 1.4).
+
+
+5. Colour
+---------
+Observed:
+- Colourfulness (saturation):
+  * Column A: Highest average colourfulness (mean HSV saturation 141 on 0-255 scale) and dramatic temporal swings -- dropping to muted levels (~93-98 around 00:02 and 00:08) and surging to intensely vivid colour (~172 at 00:06, peaking at ~201-202 across 00:10-00:12).
+  * Column B: Steady, moderately high colourfulness (mean HSV saturation 137, range 130-144).
+  * Column C: Strongly desaturated and steady (mean HSV saturation 78, range 76-83 -- roughly 43% lower than B).
+- Tint:
+  * Column A: Green to warm yellow-green on average (mean RGB 96/108/54; LAB a* = -13.3, b* = +27.4), swinging from cooler/paler grey-green at 00:02 and 00:08 to intense warm yellow-green / deep emerald-green during 00:05-00:07 and especially 00:10-00:12 (where blue drops as low as ~28 and b* reaches +42.9).
+  * Column B: Steady natural green / slightly warm yellow-green (mean RGB 106/118/60; LAB a* = -14.1, b* = +30.1).
+  * Column C: Steady grey / muted cool-sage cast (mean RGB 112/120/84; LAB a* = -9.3, b* = +18.6), with elevated blue relative to red and green.
+
+
+6. Sharpness and Haze
+---------------------
+Observed:
+- Sharpness:
+  * Column A: Sharpest on average (mean Laplacian variance 3992; Sobel gradient 162), varying over time -- crispest at 00:03-00:04 (~7585) and 00:06-00:07 (~5700), softening noticeably at 00:08-00:09 (~2658, briefly softer than B's average) and staying moderately sharp (~2800-3600) from 00:10 to 00:15.
+  * Column B: Moderately sharp and steady (mean Laplacian variance 3375, range 2281-4755; gradient 140); individual leaves and pine needles remain distinct.
+  * Column C: Heavily softened/blurry throughout (mean Laplacian variance 612, range 400-932 -- ~82% below B; gradient 93); fine foliage merges into fuzzy patches.
+- Haze (veil):
+  * Column A: Mostly clear with deep blacks (mean shadow p5 = 27, dropping as low as 9 at 00:06), interrupted by a temporary mild pale veil around 00:08-00:09 (p5 lifts to 46, highlights pull down to 195) and a slight lift at 00:15 (p5 ~37).
+  * Column B: A faint, constant pale-grey veil across the full clip (mean shadow p5 = 43; highlights p95 = 190).
+  * Column C: A heavy, constant pale-grey veil across the full clip (mean shadow p5 = 60; highlights compressed to p95 = 179).
+
+
+7. Closer to A: B, C, or Neither
+--------------------------------
+- Movement: Neither (B and C share identical handheld motion and lack A's slow ~4.8% zoom breathing, higher horizontal sway, and localised warping).
+- Doubling: Neither (B has no visible doubling; C has a constant tiny horizontal smear/blur; neither matches A's intermittent, time-varying ghosting).
+- Trails: Neither (Neither B nor C shows the smeared moving-foliage streaks visible in A at 2 fps at 00:04 and 00:08).
+- Brightness: B for average level; Neither for changes over time (B's mean 107.8 is closer to A's mean 98.4 than C's 113.4, though neither reproduces A's 83-113 swings).
+- Contrast: B for average level; Neither for changes over time (B's mean std 44.6 is much closer to A's mean 54.5 than C's compressed 36.2).
+- Colour: B for average level; Neither for changes over time (B's saturation 137 and warm-green tint match A's average 141 far better than C's desaturated grey-sage 78).
+- Sharpness: B (B's Laplacian ~3375 is far closer to A's ~3992 than heavily blurred C's ~612).
+- Haze: B (B's faint pale veil p5 ~43 is much closer to A's mostly clear / briefly veiled frame mean p5 ~27 than C's heavy grey veil p5 ~60).
+
+
+8. Feature Differences (Most Noticeable First)
+----------------------------------------------
+In A and missing from both B and C:
+1. Large, continuous time-varying waves in brightness, contrast, and saturation across the 15-second clip.
+2. Intense yellow-green / emerald colour surges (especially 00:05-00:07 and 00:10-00:12).
+3. Deep, punchy dark shadows and bright highlights (00:03-00:07).
+4. Localised foliage warping, smearing, and intermittent ghosting/trails (00:01-00:04, 00:07-00:08, 00:12-00:13).
+5. Slow full-frame zoom/scale breathing (~4.8% cycle) and time-varying sharpness shifts.
+6. Different underlying footage timing/camera path and different bottom-corner watermark labels.
+
+In B or C and not in A:
+1. Heavy, constant uniform pale-grey veil across the entire clip (strong in C, faint in B).
+2. Heavy, constant full-frame blur / loss of foliage detail throughout C.
+3. Strong, constant desaturation and cool grey-sage cast throughout C.
+4. Constant fine-scale horizontal softening/smear across the whole frame in C.
+5. Static, unchanging effect strength from 00:00 to 00:15 in both B and C.
+
+
+PANEL 2 (6 x 4 STILL EFFECTS GRID)
+==================================
+(Note: All Panel 2 observations below are visual from the full contact sheet; no pixel-level readout was performed on this image.)
+
+Row 1: colour-enhancement (unaltered, vividness = 0.2, 0.5, 1.0)
+----------------------------------------------------------------
+1. Changes across columns (Observed): Greens and yellow-greens grow progressively richer and more saturated from left to right. Sunlit grass in the lower-center and sunlit leaves on the lower-right brighten into vivid lime/chartreuse-yellow; shadowed foliage deepens in green richness; the pale upper-center sky gap shifts slightly toward cleaner light blue while its brightest core stays near white.
+2. Apparent software flaws (Observed): At vividness = 0.5 and especially 1.0, bright sunlit yellow-green grass and lower-right foliage appear to clip/flatten into harsh neon yellow-green patches where fine blade and leaf tonal gradients compress together. No border darkening/smearing, blockiness, halos, or left/right/top/bottom asymmetry is visible.
+3. Readability: Remains fully readable at all strengths up to vividness = 1.0.
+
+Row 2: visual-acuity-suppression (unaltered, blur = 0.002, 0.005, 0.012)
+------------------------------------------------------------------------
+1. Changes across columns (Observed): Uniform blur increases smoothly from column to column. At 0.002, fine leaf edges, grass blades, and bottom-corner text soften noticeably while branches and bushes remain clear. At 0.005, individual leaves dissolve into mottled green patches and bottom text becomes illegible, though the path, dark spruce boughs, bushes, and sky opening remain recognizable. At 0.012, the scene dissolves into broad, smooth out-of-focus patches of dark green, yellow-green, and a pale upper-center blob.
+2. Apparent software flaws (Observed): No hard steps, rings, blocks, halos, black border vignetting, or directional asymmetry are visible. At blur = 0.012, colours at the very outer borders appear gently extended/clamped rather than darkened (subtle, estimate).
+3. Readability: Fine foliage detail and watermark text become unreadable by blur = 0.005; the overall woodland scene stops being readable as identifiable trees and bushes at blur = 0.012.
+
+Row 3: double-vision (unaltered, separation = 0.004, 0.012, 0.03)
+-----------------------------------------------------------------
+1. Changes across columns (Observed): Increasing horizontal offset/doubling spreads features left-to-right across the tile. At 0.004, the picture looks mildly softened horizontally. At 0.012, horizontal spreading widens noticeably, breaking down individual leaves and bottom text while creating faint horizontal ghosting on strong vertical edges. At 0.03, high-contrast vertical features clearly split into two offset overlapping copies while dense foliage turns into a broad horizontally streaked texture.
+2. Apparent software flaws (Observed): At separation = 0.012 and prominently at 0.03, vertical border bands along the left and right edges (roughly 0.03-0.05 of tile height wide, estimate) show horizontal smearing/clamping and a faint vertical transition line where the horizontally shifted copy reaches the frame boundary -- visible on the left and right borders (e.g., lower-right sunlit grass and upper-left/right trees) while absent from the top and bottom borders.
+3. Readability: Fine leaf detail and bottom text stop being readable by 0.012-0.03, though the overall scene layout (path, trees, bushes, bright sky gap) remains readable even at separation = 0.03.
+4. Two copies vs. sideways blur (Question 4 -- Observed):
+   - At separation = 0.004, it looks like a sideways blur; two distinct copies cannot be told apart.
+   - Across the dense, overlapping green foliage, even 0.012 and 0.03 still visually read largely like a sideways blur/smear because offset leaves overlap other leaves.
+   - On isolated high-contrast vertical features -- specifically the thin dark vertical tree trunk and edges of the bright sky opening at upper-center -- two faint offset copies can first barely be hinted at around separation = 0.012 (borderline at contact-sheet scale) and can first be clearly told apart as two separate copies at separation = 0.03.
+   - Inferred: The effect appears to blend two horizontally shifted copies rather than a continuous multi-tap motion blur, which only becomes unmistakably recognizable as two copies once the separation exceeds the width of fine foliage texture on high-contrast vertical structures.
+
+Row 4: colour-suppression (unaltered, greyness = 0.3, 0.6, 1.0)
+---------------------------------------------------------------
+1. Changes across columns (Observed): Colour saturation decreases evenly from full green/yellow-green (unaltered) to muted olive-sage (0.3), to pale dusty grey-green (0.6), to pure neutral monochrome greyscale (1.0). Sharpness, contrast, and spatial geometry remain unchanged.
+2. Apparent software flaws (Observed): None visible -- tonal gradation is smooth with no banding, halos, colour leaks, border defects, or directional asymmetry.
+3. Readability: Remains fully readable at all strengths through greyness = 1.0.
+
+Row 5: visual-haze (unaltered, density = 0.1, 0.25, 0.5)
+--------------------------------------------------------
+1. Changes across columns (Observed): A uniform, flat neutral pale-grey veil increases steadily over the entire tile, lifting dark shadows toward mid-grey while gently compressing highlights and muting colours -- faint milky wash at 0.1, pronounced dusty-grey fog at 0.25, and a heavy flat mid-grey veil at 0.5 where foliage retains only a very faint pale sage tint.
+2. Apparent software flaws (Observed): No hard lines, halos, blocks, border darkening, or directional asymmetry. Visually, the veil is completely uniform across the entire 2D tile (covering foreground leaves, dark shadows, bright sky, and bottom watermark text identically).
+3. Readability: The broad woodland scene remains readable up through density = 0.5, though heavily washed out with fine shadow detail obscured at 0.5.
+
+Row 6: chromatic-aberration (unaltered, spread = 0.004, 0.01, 0.02)
+-------------------------------------------------------------------
+1. Changes across columns (Observed): Colour channels separate progressively outward from the center of the tile. At 0.004, slight colour softening/faint fringing appears near outer edges. At 0.01, distinct red/orange and blue/cyan colour fringes emerge strongly across the left, right, top, and corner foliage. At 0.02, colour separation becomes heavy across the outer halves and corners, turning fine foliage into dense red/green/cyan colour interference while the central path stays comparatively cleaner.
+2. Apparent software flaws (Observed):
+   - At spread = 0.01 and especially 0.02, separating RGB channels over dense high-frequency foliage produces pronounced false-colour rainbow/striped moire-like speckling across the left and right thirds.
+   - Along the extreme outer borders of spread = 0.02, slight colour-mismatched edge clamping/fringing appears where radially shifted channels reach the frame boundary.
+   - No unexpected left-vs-right or top-vs-bottom asymmetry is seen beyond the radial growth away from the tile center.
+3. Readability: Readable at 0.004 and broadly readable at 0.01. At spread = 0.02, foliage in the outer left and right thirds stops being readable as distinct leaves/branches due to heavy colour separation, though the central path and upper-center sky opening remain recognizable.
+4. Fringe strength distribution and colour sides (Question 5 -- Observed):
+   - Where strongest: Fringes are weakest near the center of the tile (the middle grass path and central bush area) and grow progressively stronger radially toward all four corners and the outer left, right, and top edges (strongest at the corners and outer left/right thirds).
+   - Which colours sit on which side of an edge:
+     * At spread = 0.004: individual fringe side polarity could not resolve reliably at full-sheet viewing resolution.
+     * At spread = 0.01 and clearly at spread = 0.02: around bright features against dark foliage (such as bright sky gaps through upper-left, top-center, and upper-right pine boughs, and sunlit highlights near the sides), red / warm orange-red fringes sit on the outer side (pointing away from the tile center -- left on the left half, right on the right half, upward near the top-center), while blue / cyan fringes sit on the inner side (pointing toward the tile center -- right on the left half, left on the right half, downward near the top-center), with green remaining near the middle.
+   - Inferred: This matches a radial channel-scaling implementation where the red channel is scaled outward and the blue channel is scaled inward relative to green.
+
+
+WHAT COULD NOT BE DETERMINED
+============================
+- Sub-0.5-second visual events in Panel 1: Because visual frame inspection was at 2 fps, any flickering, fast local warping cycles, or short-lived leaf trails lasting less than 0.5 s could not resolve.
+- Exact trail parameters in Panel 1: Exact number of repeated copies on fast-moving branches, copy-to-copy spacing, and fade time in seconds could not resolve in A, B, or C.
+- Exact doubling mechanics in Panel 1: Whether Column A's intermittent ghosting affects only moving regions or includes a time-varying full-frame double, the exact opacity of A's ghost copy, whether Column B contains any sub-0.006 H doubling hidden inside blur, and whether Column C's slight horizontal elongation (0.003-0.014 H) is a blurred narrow double vs. pure directional blur could not resolve without an unaltered copy of the exact same video clip.
+- Periodicity and separation of motion in Panel 1 Column A: Whether A's ~4.8% zoom breathing repeats beyond 15 seconds, and how much of A's horizontal/vertical/tilt sway comes from a post-process motion effect versus the underlying handheld camera clip, could not resolve.
+- Pixel-level verification on Panel 2: Sub-pixel RGB channel offsets at spread = 0.004 (Row 6), exact single-pixel vs. multi-tap kernel shape inside Row 3 (double-vision), and subtle 1-2 pixel border clamping widths across Rows 2, 3, and 6 could not resolve from visual inspection alone.

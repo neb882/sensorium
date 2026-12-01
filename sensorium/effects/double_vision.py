@@ -66,7 +66,9 @@ class DoubleVision(Effect):
         linear = srgb_to_linear(frame)
         # An output pixel reads the picture from where its copy's content came from: the first copy is the
         # picture moved by (dx, dy), so each pixel of it reads the picture at (x - dx, y - dy).
-        first = sample(linear, x - dx, y - dy)
-        second = sample(linear, x + dx, y + dy)
+        # A copy shifted past the frame's edge is filled from a mirror of the picture. Repeating the edge pixel
+        # there drew a streaked band down each side.
+        first = sample(linear, x - dx, y - dy, edge="mirror")
+        second = sample(linear, x + dx, y + dy, edge="mirror")
         # Two copies are light laid over light, so they are mixed in linear light.
         return np.clip(linear_to_srgb((1.0 - share) * first + share * second), 0.0, 1.0)

@@ -87,4 +87,5 @@ class ChromaticAberration(Effect):
     def read(channel: np.ndarray, x: np.ndarray, y: np.ndarray) -> np.ndarray:
         """One channel read at (x, y), mixed in linear light."""
         linear = srgb_to_linear(channel)[..., None]
-        return np.clip(linear_to_srgb(sample(linear, x, y)[..., 0]), 0.0, 1.0)
+        # Mirrored at the frame's edge, so that a channel shifted past it is not a streak of the edge pixel.
+        return np.clip(linear_to_srgb(sample(linear, x, y, edge="mirror")[..., 0]), 0.0, 1.0)
