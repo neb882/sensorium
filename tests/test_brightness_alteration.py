@@ -1,0 +1,212 @@
+"""Brightness alteration: the numbers behind its one-line summary.
+
+Most checks run on the `chart`, which has pixels of every brightness and every colour. They compare in linear
+light, where the effect works.
+"""
+
+import numpy as np
+import pytest
+
+from conftest import make
+from sensorium import synth
+from sensorium.colour import LUMINANCE, srgb_to_linear
+from sensorium.effects import FrameInfo, get_effect
+
+EFFECT = get_effect("brightness-alteration")
+PARAMS = {p.name: p for p in EFFECT.params}
+CHART = synth.chart().astype(np.float64) / 255.0
+STOPS = [-3.0, -1.0, 0.5, 2.0]
+
+
+def run(frame, stops, swell=0.0, period=4.0, seconds=0.0, fps=None):
+    instance = make(EFFECT, frame.shape[1], frame.shape[0], fps=fps)
+    return instance.apply(frame, {"stops": stops, "swell": swell, "period": period}, FrameInfo(0, seconds))
+
+
+def linear(frame):
+    return srgb_to_linear(frame)
+
+
+@pytest.mark.parametrize("stops", STOPS)
+def test_a_steady_change_multiplies_the_light_by_two_to_the_stops_where_it_stays_below_white(stops):
+    before, after = linear(CHART), linear(run(CHART, stops))
+    wanted = before * 2.0**stops
+    kept = wanted < 1.0
+    assert np.allclose(after[kept], wanted[kept], atol=1e-9)
+    # The test is only worth something if a good part of the chart stays below white and a good part is changed.
+    assert kept.mean() > 0.5
+    assert np.abs(after - before).max() > 0.05
+
+
+@pytest.mark.parametrize("stops", [0.5, 1.0, 2.0])
+def test_what_would_pass_white_comes_out_at_exactly_white_and_nothing_leaves_zero_to_one(stops):
+    before, out = linear(CHART), run(CHART, stops)
+    over = before * 2.0**stops > 1.0
+    assert over.any()
+    assert (linear(out)[over] == 1.0).all()
+    assert out.min() >= 0.0 and out.max() <= 1.0
+
+
+@pytest.mark.parametrize("stops", STOPS)
+def test_nothing_leaves_zero_to_one_at_any_stops_or_moment(stops):
+    for seconds in (0.0, 0.7, 2.0, 3.3):
+        out = run(CHART, stops, swell=1.0, seconds=seconds)
+        assert out.min() >= 0.0 and out.max() <= 1.0
+
+
+@pytest.mark.parametrize("stops", STOPS)
+def test_the_ratio_between_a_pixels_channels_is_kept_where_no_channel_reached_white(stops):
+    before, after = linear(CHART), linear(run(CHART, stops))
+    kept = (before * 2.0**stops < 1.0).all(axis=-1) & (before.min(axis=-1) > 1e-6)
+    assert kept.sum() > 1000
+    assert np.allclose(after[kept][:, 0] / after[kept][:, 1], before[kept][:, 0] / before[kept][:, 1], rtol=1e-6)
+    assert np.allclose(after[kept][:, 2] / after[kept][:, 1], before[kept][:, 2] / before[kept][:, 1], rtol=1e-6)
+
+
+def test_with_stops_at_zero_the_frame_comes_back_as_the_input_itself():
+    frame = synth.scene().astype(np.float64) / 255.0
+    assert run(frame, 0.0, swell=1.0, seconds=2.0) is frame
+
+
+def change(seconds, swell, period=4.0, stops=-2.0):
+    """How much of the change shows at this moment, as a share of `stops`, worked out from the picture alone:
+    the log of the grey's light, over the stops."""
+    grey = np.full((2, 2, 3), 0.1)
+    out = run(grey, stops, swell=swell, period=period, seconds=seconds)
+    return np.log2(linear(out)[0, 0, 0] / linear(grey)[0, 0, 0]) / stops
+
+
+def test_a_full_swell_goes_from_nothing_to_all_of_the_change_and_back_in_one_period():
+    fps = 24.0
+    frames = {s: run(CHART, 1.0, swell=1.0, period=4.0, seconds=s * 1.0, fps=fps) for s in (0, 1, 2, 3, 4)}
+    assert np.allclose(linear(frames[0]), linear(CHART), atol=1e-9)
+    assert np.allclose(linear(frames[4]), linear(CHART), atol=1e-9)
+    # The frame at 2 seconds has the whole change: what a steady change of the same stops gives.
+    assert np.allclose(frames[2], run(CHART, 1.0), atol=1e-12)
+    # At 1 second and at 3 seconds the level is half.
+    half = run(CHART, 0.5)
+    assert np.allclose(frames[1], half, atol=1e-12)
+    assert np.allclose(frames[3], half, atol=1e-12)
+    # The test is only worth something if the change is there to be told from the input.
+    assert np.abs(linear(frames[2]) - linear(CHART)).max() > 0.1
+    assert np.abs(linear(frames[1]) - linear(CHART)).max() > 0.05
+
+
+def test_the_level_at_each_moment_is_what_the_formula_says():
+    assert change(0.0, 1.0) == pytest.approx(0.0, abs=1e-9)
+    assert change(1.0, 1.0) == pytest.approx(0.5, abs=1e-9)
+    assert change(2.0, 1.0) == pytest.approx(1.0, abs=1e-9)
+    assert change(4.0, 1.0) == pytest.approx(0.0, abs=1e-9)
+    assert change(1.0, 1.0, period=8.0) == pytest.approx(0.5 - 0.5 * np.cos(np.pi / 4), abs=1e-9)
+
+
+def test_a_half_swell_has_half_the_change_at_zero_seconds_and_all_of_it_at_half_a_period():
+    assert change(0.0, 0.5) == pytest.approx(0.5, abs=1e-9)
+    assert change(2.0, 0.5) == pytest.approx(1.0, abs=1e-9)
+    assert change(0.0, 0.0) == pytest.approx(1.0, abs=1e-9)
+    assert change(1.3, 0.0) == pytest.approx(1.0, abs=1e-9)
+
+
+def test_a_still_picture_is_at_zero_seconds_so_a_full_swell_leaves_it_as_it_is():
+    frame = synth.scene().astype(np.float64) / 255.0
+    assert np.allclose(linear(run(frame, 2.0, swell=1.0)), linear(frame), atol=1e-9)
+
+
+@pytest.mark.parametrize("seconds", [1.0, 2.0, 3.5])
+def test_the_same_clip_at_12_and_at_48_frames_a_second_gives_the_same_picture_at_the_same_second(seconds):
+    picture = synth.scene()
+    profile = {"stops": 1.5, "swell": 1.0, "period": 4.0}
+    pictures = {}
+    for fps in (12.0, 48.0):
+        instance = make(EFFECT, picture.shape[1], picture.shape[0], fps=fps)
+        index = round(seconds * fps)
+        pictures[fps] = instance.apply(picture / 255.0, profile, FrameInfo(index, index / fps))
+    assert np.array_equal(pictures[12.0], pictures[48.0])
+    assert np.abs(pictures[12.0] - picture / 255.0).max() > 0.05
+
+
+def _swings(series, threshold=0.1):
+    """The positions in a series of the swings in it: a swing is a rise or fall of the threshold or more with its
+    darker end under 0.8. (The count follows tests/test_visual_noise.py.)"""
+    found, direction, pivot, high, low = [], 0, series[0], series[0], series[0]
+    for position, value in enumerate(series):
+        if direction == 0:
+            high, low = max(high, value), min(low, value)
+            if value - low >= threshold and low < 0.8:
+                direction, pivot = 1, value
+                found.append(position)
+            elif high - value >= threshold and value < 0.8:
+                direction, pivot = -1, value
+                found.append(position)
+        elif direction == 1:
+            if value > pivot:
+                pivot = value
+            elif pivot - value >= threshold and value < 0.8:
+                direction, pivot = -1, value
+                found.append(position)
+        else:
+            if value < pivot:
+                pivot = value
+            elif value - pivot >= threshold and pivot < 0.8:
+                direction, pivot = 1, value
+                found.append(position)
+    return found
+
+
+def _flashes(series, fps):
+    """Two swings make a flash. Returns the number of flashes and the most that any one-second stretch holds
+    (a flash is counted at the frame where its second swing happens)."""
+    swings = _swings(series)
+    at = [swings[i] for i in range(1, len(swings), 2)]
+    most = max((sum(1 for t in at if start <= t < start + fps) for start in range(len(series))), default=0)
+    return len(at), most
+
+
+# Measured on 2026-12-01 at the top of every range (swell 1, period 2, 24 frames a second, 6 seconds). Each
+# row is (grey, stops): the swings the mean luminance makes, the flashes they come to, and the most flashes in
+# any one-second stretch. A rise and a fall is one flash in two seconds, so 3 in 6 seconds. Only a swing of 0.1
+# or more counts at all, which is why the darkest grey counts none.
+COUNTED = {
+    (0.2, 2.0): (0, 0, 0),  # its swing is 0.099, a hair under the 0.1 that counts
+    (0.5, 2.0): (6, 3, 1),
+    (0.8, 2.0): (6, 3, 1),
+    (0.2, -3.0): (0, 0, 0),  # its swing is 0.03
+    (0.5, -3.0): (6, 3, 1),
+    (0.8, -3.0): (6, 3, 1),
+}
+
+
+@pytest.mark.parametrize("grey", [0.2, 0.5, 0.8])
+@pytest.mark.parametrize("stops", [PARAMS["stops"].high, PARAMS["stops"].low])
+def test_at_the_top_of_its_ranges_the_picture_cannot_flash(grey, stops):
+    fps, seconds = 24.0, 6
+    frame = np.full((8, 8, 3), grey)
+    values = {"stops": stops, "swell": PARAMS["swell"].high, "period": PARAMS["period"].low}
+    instance = make(EFFECT, 8, 8, fps=fps)
+    series = []
+    for index in range(int(fps * seconds)):
+        out = instance.apply(frame, values, FrameInfo(index, index / fps))
+        series.append((srgb_to_linear(out) @ LUMINANCE).mean())
+    swings = _swings(series)
+    flashes, most = _flashes(series, fps)
+    assert (len(swings), flashes, most) == COUNTED[(grey, stops)], (len(swings), flashes, most)
+    assert most <= 1
+    assert flashes / seconds <= 3.0
+
+
+def test_the_flash_count_is_not_blind_to_a_fast_swell():
+    # The count must be able to see a flash: at a period of 0.2 seconds the same series flashes many times.
+    fps = 24.0
+    frame = np.full((8, 8, 3), 0.5)
+    instance = make(EFFECT, 8, 8, fps=fps)
+    values = {"stops": 2.0, "swell": 1.0, "period": 0.2}
+    series = [
+        (srgb_to_linear(instance.apply(frame, values, FrameInfo(i, i / fps))) @ LUMINANCE).mean() for i in range(int(fps * 6))
+    ]
+    assert _flashes(series, fps)[1] > 1
+
+
+def test_the_shortest_period_is_two_seconds_and_the_effect_is_not_marked_as_flashing():
+    # The effect's reason for leaving `flicker` False is that no pixel can rise and fall more than once in 2 s.
+    assert PARAMS["period"].low == 2.0
+    assert EFFECT.flicker is False
