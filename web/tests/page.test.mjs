@@ -9,7 +9,7 @@ after(async () => { await browser?.close(); await site?.close(); });
 test('the page opens from the test server and the browser can draw WebGL 2', async () => {
   const { page, problems } = await openPage(browser, site);
   try {
-    await page.waitForSelector('#status[data-state]');
+    await page.waitForSelector('#status[data-state]', { state: 'attached' });
     // A test fails, and does not skip, if the page reports that it cannot draw.
     assert.equal(await page.locator('#status').getAttribute('data-state'), 'ready', await page.locator('#status').innerText());
     const gpu = await page.evaluate(() => {

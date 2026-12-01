@@ -62,7 +62,7 @@ export async function pageRender(page, picture, profile, intensity, overrides = 
 
 /** Waits for the page to have made window.sensorium, and fails if it says it cannot draw. */
 export async function ready(page) {
-  await page.waitForSelector('#status[data-state]');
+  await page.waitForSelector('#status[data-state]', { state: 'attached' });
   const state = await page.locator('#status').getAttribute('data-state');
   if (state !== 'ready') throw new Error(`the page cannot draw: ${await page.locator('#status').innerText()}`);
 }

@@ -1,0 +1,304 @@
+// The page's own controls: choosing a picture and a profile, the sliders, the flash box, the refusals as
+// messages, saving, and nothing leaving the page.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { serve, launch, openPage, uv, readPng, tempFolder, ROOT, WEB } from './support.mjs';
+import { compare, pageRender } from './pagetools.mjs';
+import { draws, drawnAfter, openAndWait, lastPicture, chooseProfile, choosePicture, setSlider, messageOf } from './uitools.mjs';
+
+const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
+const clone = (value) => JSON.parse(JSON.stringify(value));
+const FLASH_WORDS = 'This can flash. Flashing pictures can trigger seizures in people with photosensitive epilepsy.';
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'";
+
+let site, browser, folder, scene, chart;
+before(async () => {
+  folder = tempFolder('ui');
+  site = await serve();
+  browser = await launch();
+  for (const name of ['scene', 'chart']) uv(['sensorium', 'synth', name, path.join(folder, `${name}.png`)]);
+  scene = { file: path.join(folder, 'scene.png'), ...readPng(path.join(folder, 'scene.png')) };
+  chart = { file: path.join(folder, 'chart.png'), ...readPng(path.join(folder, 'chart.png')) };
+});
+after(async () => {
+  await browser?.close();
+  await site?.close();
+  if (folder) fs.rmSync(folder, { recursive: true, force: true });
+});
+
+/** A test with its own page, closed afterwards, that must end with no console errors. */
+function pageTest(name, body, options) {
+  test(name, async () => {
+    const opened = await openAndWait(browser, site, openPage, options);
+    try {
+      await body(opened.page, opened);
+      assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
+    } finally {
+      await opened.page.close();
+    }
+  });
+}
+
+pageTest('the page says near the top what the output is, and that it gives no information on taking anything', async (page) => {
+  const notice = await page.locator('#notice').innerText();
+  assert.match(notice, /approximation/);
+  assert.match(notice, /built from .*reports/);
+  assert.match(notice, /nobody has rated/i);
+  assert.match(notice, /no information on taking anything/);
+  const order = await page.evaluate(() => [...document.body.children].map((e) => e.tagName + '#' + e.id));
+  assert.ok(order.indexOf('HEADER#') < order.indexOf('MAIN#app'), 'the notice comes before the controls');
+});
+
+pageTest('it starts with the sample picture, so that it is never empty, and with no profile it offers an effect list and no intensity slider', async (page) => {
+  assert.ok((await draws(page)) >= 1);
+  assert.equal(await page.locator('#intensity-group').isVisible(), false, 'no intensity slider without a profile');
+  assert.equal(await page.locator('#single').isVisible(), true);
+  const options = await page.locator('#effect-list option').allTextContents();
+  assert.deepEqual(options, ['colour-enhancement', 'visual-acuity-suppression'], 'the effects the page has modules for');
+  assert.equal(await page.locator('#param-0-vividness').inputValue(), '0', 'sliders start at their defaults');
+  const sample = readPng(path.join(WEB, 'sample.png'));
+  const shown = await lastPicture(page);
+  assert.deepEqual(shown.rgb, sample.rgb, 'with every effect at its default the picture is the sample as it is');
+});
+
+pageTest('without a profile, an effect\'s sliders act directly', async (page) => {
+  const before = await draws(page);
+  await page.locator('#param-0-vividness').fill('0.8');
+  await drawnAfter(page, before);
+  const got = await lastPicture(page);
+  const wanted = await pageRender(page, scene, example, 0.5, { 0: { vividness: Number(await page.locator('#param-0-vividness').inputValue()) } });
+  assert.ok(compare(got, wanted).max <= 2);
+  assert.notDeepEqual(got.rgb, scene.rgb);
+  await page.locator('#effect-list').selectOption('visual-acuity-suppression');
+  assert.equal(await page.locator('#param-0-blur').count(), 1, 'the other effect has its own slider');
+});
+
+pageTest('a file from the device: a PNG of scene chosen through the input renders the same pixels as raw pixels', async (page) => {
+  await chooseProfile(page, example, 'example.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 0.5);
+  let count = await draws(page);
+  await choosePicture(page, chart.file); // a different picture first, so that the scene is a real change
+  count = await drawnAfter(page, count);
+  const chartDrawn = await lastPicture(page);
+  assert.equal(chartDrawn.width, chart.width);
+  await choosePicture(page, scene.file);
+  await drawnAfter(page, count);
+  const fromFile = await lastPicture(page);
+  const raw = await pageRender(page, scene, example, 0.5);
+  assert.deepEqual(fromFile.rgb, raw.rgb, 'the same pixels, not only close ones');
+  const reference = path.join(folder, 'scene-reference.png');
+  uv(['sensorium', 'render', scene.file, '-p', path.join(ROOT, 'tests/profiles/example.json'), '-i', '0.5', '-o', reference]);
+  assert.ok(compare(fromFile, readPng(reference)).max <= 2);
+});
+
+pageTest('sliders: the intensity slider changes the picture, a parameter slider holds its value at every intensity, and Reset restores the profile', async (page) => {
+  await chooseProfile(page, example, 'example.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  const shownAt = async (intensity) => {
+    const before = await draws(page);
+    await setSlider(page, '#intensity', intensity);
+    await drawnAfter(page, before);
+    return lastPicture(page);
+  };
+  const low = await shownAt(0.2);
+  const high = await shownAt(0.9);
+  assert.notDeepEqual(low.rgb, high.rgb, 'moving the intensity slider changes the picture');
+  const sliderValue = async () => Number(await page.locator('#param-0-vividness').inputValue());
+  const profilesValue = await sliderValue();
+  assert.ok(profilesValue > 0.3, 'the slider shows what the profile gives at 0.9');
+
+  // Move the parameter slider: the profile's curve for it is replaced by that value at every intensity.
+  let before = await draws(page);
+  await page.locator('#param-0-vividness').fill('0.4');
+  await drawnAfter(page, before);
+  const held = Number(await page.locator('#param-0-vividness').inputValue());
+  const heldAtHigh = await lastPicture(page);
+  assert.ok(Math.abs(held - 0.4) < 0.02, `the slider holds ${held}`);
+  assert.equal(await page.locator('.param.fixed').count(), 1, 'the row says it is held');
+  const lowHeld = await shownAt(0.2);
+  const highHeld = await shownAt(0.9);
+  assert.deepEqual(lowHeld.rgb, highHeld.rgb, 'a held parameter gives the same picture at every intensity');
+  assert.deepEqual(highHeld.rgb, heldAtHigh.rgb);
+  const wanted = await pageRender(page, scene, example, 0.9, { 0: { vividness: held } });
+  assert.ok(compare(highHeld, wanted).max <= 0, 'the picture is the effect at the held value');
+  assert.equal(Number(await page.locator('#param-0-vividness').inputValue()), held, 'the slider stays at the held value as the intensity moves');
+
+  // Reset puts the profile's curve back.
+  before = await draws(page);
+  await page.locator('#reset').click();
+  await drawnAfter(page, before);
+  assert.equal(await page.locator('.param.fixed').count(), 0);
+  const restored = await lastPicture(page);
+  assert.deepEqual(restored.rgb, high.rgb, 'Reset restores the profile\'s picture at this intensity');
+  assert.ok(Math.abs((await sliderValue()) - profilesValue) < 1e-9, 'and the slider shows the profile\'s value again');
+});
+
+pageTest('the flash box: an effect that can flash draws nothing until the box is ticked, beside exactly the warning', async (page) => {
+  await page.evaluate(() => {
+    window.sensorium.register(
+      { name: 'test-flash', summary: 'Darkens the picture. Made up, for a test.', flicker: true, built_to: '', params: [{ name: 'depth', low: 0, high: 1, default: 0, does: 'How dark.', strength: true }] },
+      {
+        create(gpu) {
+          const program = gpu.program('test-flash', 'uniform sampler2D uImage; uniform float uDepth; out vec4 outColour; void main() { outColour = vec4(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb * (1.0 - uDepth), 1.0); }');
+          return {
+            apply({ input, output, values }) { gpu.pass({ program, inputs: { uImage: input }, uniforms: { uDepth: values.depth }, target: output }); },
+            dispose() {},
+          };
+        },
+      },
+    );
+  });
+  const flashing = { format: 1, name: 'flasher', class: 'test', about: 'A made-up profile for a test.', effects: [{ effect: 'test-flash', standing: 'guessed', source: 'For a test.', params: { depth: [[0, 0], [1, 0.6]] } }] };
+  const before = await draws(page);
+  const sample = await lastPicture(page);
+  await chooseProfile(page, flashing, 'flasher.json');
+  await page.locator('#flash-gate').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#flash-warning').textContent(), FLASH_WORDS, 'the warning is exactly these words');
+  assert.equal(await page.locator('#flash-ok').isChecked(), false);
+  await setSlider(page, '#intensity', 1);
+  await page.waitForTimeout(300);
+  assert.equal(await draws(page), before, 'nothing is drawn until the box is ticked');
+  assert.deepEqual((await lastPicture(page)).rgb, sample.rgb);
+  assert.match(await messageOf(page), /can flash/);
+  await assert.rejects(pageRender(page, scene, flashing, 1), /can flash/, 'the script route refuses too');
+  await page.locator('#flash-ok').check();
+  await drawnAfter(page, before);
+  const drawn = await lastPicture(page);
+  assert.notDeepEqual(drawn.rgb, sample.rgb, 'ticking the box draws the picture');
+  const allowed = await pageRender(page, scene, flashing, 1, undefined, { allowFlicker: true });
+  assert.ok(allowed.rgb.some((v, i) => v !== scene.rgb[i]), 'and the script route draws when told the warning was seen');
+  // A new profile that can flash needs the box again.
+  await chooseProfile(page, flashing, 'flasher.json');
+  await page.waitForFunction(() => !document.getElementById('flash-ok').checked);
+});
+
+// What each refusal looks like to a visitor: a message on the page, and nothing drawn.
+const REFUSALS = [
+  ['a format that is not 1', (p) => { p.format = 2; }, 'format is 2'],
+  ['an unknown key', (p) => { p.colour = 'red'; }, "unknown key 'colour'"],
+  ['effects that are not a list', (p) => { p.effects = {}; }, 'effects must be a list'],
+  ['an unknown effect', (p) => { p.effects[0].effect = 'sparkle'; }, "no effect named 'sparkle'"],
+  ['an unknown parameter', (p) => { p.effects[0].params.brightness = [[0, 0]]; }, "no parameter named 'brightness'"],
+  ['a curve that is not a list of pairs of numbers', (p) => { p.effects[0].params.vividness = [[0, 0], ['a', 1]]; }, 'is not an [intensity, value] pair of numbers'],
+  ['an intensity outside 0 to 1', (p) => { p.effects[0].params.vividness = [[0, 0], [2, 1]]; }, 'intensities run from 0 to 1'],
+  ['intensities that do not rise', (p) => { p.effects[0].params.vividness = [[0, 0], [0.6, 0.1], [0.5, 0.2]]; }, 'intensities must rise from point to point'],
+  ['a value outside the range', (p) => { p.effects[0].params.vividness = [[0, 0], [1, 3]]; }, '3 is outside 0 to 2'],
+  ['a strength parameter that does not start at its default', (p) => { p.effects[0].params.vividness = [[0, 0.5], [1, 1]]; }, 'a strength parameter starts at its default (0)'],
+  ['an effect the page has no module for', (p) => { p.effects[0].effect = 'tracers'; p.effects[0].params = { opacity: [[0, 0], [1, 1]] }; }, 'the page does not have tracers yet'],
+];
+pageTest('refusals: each shows its message on the page, draws nothing new and leaves the console clean', async (page) => {
+  await chooseProfile(page, example, 'example.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  const before = await draws(page);
+  await page.waitForTimeout(200);
+  const settled = await draws(page);
+  const picture = await lastPicture(page);
+  for (const [what, break_, words] of REFUSALS) {
+    const profile = clone(example);
+    break_(profile);
+    await chooseProfile(page, profile, 'example.json');
+    await page.waitForFunction((w) => document.getElementById('message').textContent.includes(w), words);
+    const message = await messageOf(page);
+    assert.ok(message.includes(words), `${what}: the page says "${message}", wanted "${words}"`);
+    assert.equal(await draws(page), settled, `${what}: nothing new is drawn`);
+    assert.deepEqual((await lastPicture(page)).rgb, picture.rgb, `${what}: the picture is as it was`);
+    assert.equal(await page.locator('#param-0-vividness').count(), 1, `${what}: the profile in use is kept`);
+  }
+  assert.ok(settled >= before);
+  await chooseProfile(page, '{ not json', 'broken.json');
+  await page.waitForFunction(() => /not JSON/.test(document.getElementById('message').textContent));
+  assert.equal(await draws(page), settled);
+});
+
+pageTest('Save picture writes the render as a PNG', async (page) => {
+  await chooseProfile(page, example, 'example.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  const before = await draws(page);
+  await setSlider(page, '#intensity', 0.7);
+  await drawnAfter(page, before);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#save').click()]);
+  assert.equal(download.suggestedFilename(), 'sensorium.png');
+  const file = path.join(folder, 'saved.png');
+  await download.saveAs(file);
+  const saved = readPng(file);
+  const shown = await lastPicture(page);
+  assert.deepEqual(saved.rgb, shown.rgb);
+});
+
+pageTest('no request leaves the page: with a picture loaded and rendered, every request is for a file under the site\'s root', async (page, opened) => {
+  await chooseProfile(page, example, 'example.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  let count = await draws(page);
+  await choosePicture(page, chart.file);
+  count = await drawnAfter(page, count);
+  await setSlider(page, '#intensity', 0.8);
+  await drawnAfter(page, count);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#save').click()]);
+  await download.path();
+  assert.ok(opened.requests.length > 5, 'requests were recorded');
+  for (const url of opened.requests) {
+    if (url.startsWith('blob:') || url.startsWith('data:')) continue; // not requests: they name bytes already on the device
+    assert.ok(url.startsWith(site.url), `a request for ${url}, which is not under ${site.url}`);
+  }
+  assert.ok(site.requests.every((r) => r.startsWith('/')), 'the server saw only paths under its root');
+});
+
+test('the page\'s files carry the rules: the policy, no inline script or style, no address of another site', () => {
+  const html = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
+  assert.ok(html.includes(`<meta http-equiv="Content-Security-Policy" content="${CSP}">`), 'the content security policy is in a meta tag, word for word');
+  assert.equal(/<script(?![^>]*\bsrc=)/.test(html), false, 'no inline script');
+  assert.equal(/\sstyle\s*=/.test(html), false, 'no style attribute');
+  assert.equal(/<style/.test(html), false, 'no style element');
+  assert.deepEqual([...html.matchAll(/<script[^>]*>/g)].map((m) => m[0]), ['<script type="module" src="app.js">']);
+  assert.equal(/\b(?:src|href)="(?:https?:)?\/\//.test(html), false, 'no address of another site');
+  const sources = [];
+  const walk = (directory) => {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const file = path.join(directory, entry.name);
+      if (entry.isDirectory()) { if (entry.name !== 'tests' && entry.name !== 'profiles') walk(file); }
+      else if (/\.(html|css|js)$/.test(entry.name)) sources.push(file);
+    }
+  };
+  walk(WEB);
+  assert.ok(sources.length >= 10);
+  for (const file of sources) {
+    const text = fs.readFileSync(file, 'utf8');
+    assert.equal(/https?:\/\//.test(text), false, `${path.relative(WEB, file)} names another site`);
+    assert.equal(/\.setAttribute\(\s*['"]style['"]/.test(text) || /\.cssText/.test(text) || /innerHTML\s*=/.test(text), false, `${path.relative(WEB, file)} sets a style attribute or HTML as a string`);
+    assert.equal(/(?:src|href|url\()\s*=?\s*['"(]\//.test(text), false, `${path.relative(WEB, file)} has an absolute URL`);
+  }
+});
+
+async function cannotDraw(init) {
+  const opened = await openPage(browser, site, { init });
+  try {
+    await opened.page.waitForSelector('#status[data-state]', { state: 'attached' });
+    assert.equal(await opened.page.locator('#status').getAttribute('data-state'), 'cannot-draw');
+    const words = await opened.page.locator('#status').innerText();
+    assert.match(words, /cannot draw/);
+    assert.equal(await opened.page.locator('#app').isVisible(), false, 'the controls are not shown');
+    assert.equal(await opened.page.evaluate(() => typeof window.sensorium), 'undefined', 'and nothing else is done');
+    assert.deepEqual(opened.problems, []);
+    return words;
+  } finally {
+    await opened.page.close();
+  }
+}
+
+test('without WebGL 2 the page says so in plain words and does nothing else', async () => {
+  await cannotDraw(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return kind === 'webgl2' ? null : original.call(this, kind, ...rest); };
+  });
+});
+
+test('without drawing into floating-point textures the page says so too', async () => {
+  const words = await cannotDraw(() => {
+    const original = WebGL2RenderingContext.prototype.getExtension;
+    WebGL2RenderingContext.prototype.getExtension = function (name) { return name === 'EXT_color_buffer_float' ? null : original.call(this, name); };
+  });
+  assert.match(words, /floating-point/);
+});

@@ -76,17 +76,21 @@ export async function launch() {
  * Opens the page in a new browser page. `problems` collects every console error, page error and failed
  * request, so a test can say that there were none. The page's own refusals are messages, never errors.
  */
-export async function openPage(browser, site, { width = 1280, height = 800 } = {}) {
+export async function openPage(browser, site, { width = 1280, height = 800, init = null } = {}) {
   const page = await browser.newPage({ viewport: { width, height } });
+  page.setDefaultTimeout(15000);
   const problems = [];
+  const requests = []; // every address the browser asked for, from the first load on
+  page.on('request', (request) => requests.push(request.url()));
   page.on('console', (message) => {
     // Chrome's own performance warning about readPixels ("GPU stall") is not an error of the page's.
     if (message.type() === 'error') problems.push(`console error: ${message.text()}`);
   });
   page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
   page.on('requestfailed', (request) => problems.push(`request failed: ${request.url()}`));
+  if (init) await page.addInitScript(init);
   await page.goto(site.url);
-  return { page, problems };
+  return { page, problems, requests };
 }
 
 // ---- the Python reference ----

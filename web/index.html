@@ -8,9 +8,61 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<h1>sensorium</h1>
-<p id="status">Starting.</p>
-<canvas id="picture"></canvas>
+<header>
+  <h1>sensorium</h1>
+  <p id="notice">This page draws an approximation of the visual effects that people report under hallucinogens. It is built from those reports, and nobody has rated how close it is. It gives no information on taking anything. Your picture stays on your device: nothing is uploaded.</p>
+</header>
+
+<p id="status" role="status">Starting.</p>
+
+<main id="app" hidden>
+  <section id="controls" aria-label="Controls">
+    <div class="group">
+      <label class="button" for="picture-file">Choose a picture</label>
+      <input type="file" id="picture-file" class="visually-hidden" accept="image/*">
+      <button type="button" id="save">Save picture</button>
+    </div>
+
+    <div class="group">
+      <label for="profile-list">Profile</label>
+      <select id="profile-list">
+        <option value="">No profile</option>
+      </select>
+      <label class="button" for="profile-file">Load a profile file</label>
+      <input type="file" id="profile-file" class="visually-hidden" accept=".json,application/json">
+    </div>
+
+    <div class="group" id="single" hidden>
+      <label for="effect-list">Effect</label>
+      <select id="effect-list"></select>
+    </div>
+
+    <div class="group" id="intensity-group" hidden>
+      <label for="intensity">Intensity</label>
+      <input type="range" id="intensity" min="0" max="1" step="0.01" value="0.5">
+      <output id="intensity-value" for="intensity">0.50</output>
+    </div>
+
+    <div id="flash-gate" class="gate" hidden>
+      <label for="flash-ok"><input type="checkbox" id="flash-ok"> <span id="flash-warning"></span></label>
+    </div>
+
+    <p id="message" role="alert" hidden></p>
+
+    <div class="group" id="reset-group" hidden>
+      <button type="button" id="reset">Reset</button>
+      <span id="reset-note">Puts every slider back to what the profile gives.</span>
+    </div>
+
+    <div id="effect-controls"></div>
+  </section>
+
+  <section id="output" aria-label="The picture">
+    <canvas id="picture" aria-label="The picture, with the profile applied"></canvas>
+    <p id="about"></p>
+  </section>
+</main>
+
 <script type="module" src="app.js"></script>
 </body>
 </html>
