@@ -1,6 +1,6 @@
 # FX-11: drifting, the flowing kind
 
-> **Status 2026-12-01:** sent to a builder.
+> **Status 2026-12-01:** done and merged after two rounds. Report: `docs/reports/FX-11.md`.
 
 **Branch:** `fx-11-drifting`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one long sitting. No download.

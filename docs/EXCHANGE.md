@@ -1,7 +1,7 @@
 # Working with a second model through the repository
 
-The owner asked on 2026-12-01 whether this project's sessions and the Gemini agent in their Antigravity
-installation could work together without the owner carrying messages. This file is the way that needs no
+The owner asked on 2026-12-01 whether this project's sessions and the agent in their Antigravity
+installation, which runs another maker's model, could work together without the owner carrying messages. This file is the way that needs no
 login of one tool to be used by another: both sides read and write files in the repository. The owner chose
 it on 2026-12-01. It is in use once the owner has started the other side.
 
@@ -23,6 +23,9 @@ long before this project's own does, so requests are few and packed:
 
 - One request is one sitting on one clip or one pair of clips, with every question that clip can answer.
 - A request says what is already known, so that nothing is asked twice.
+- A request opens with a check that the model really takes in the moving picture and the sound: it states
+  the clip's length and what is seen and heard at a time the request names. A model that reads only a few
+  still frames would otherwise answer from guesswork. If it cannot, it says so and stops.
 - Nothing is asked that a script or the orchestrator's own look at frames can settle.
 - At most one request waits at a time, unless the owner says the allowance is free.
 

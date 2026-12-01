@@ -10,6 +10,12 @@ write a reply that says so and stop.
 the footage is moved": do not repeat what is already there. Three things are missing, and each needs the
 moving picture or the sound, which the orchestrator cannot take in.
 
+## 0. First, show that you can see it move and hear it
+
+Before anything else, write in the reply: the video's length in seconds as you read it from the file; what is
+on screen at 02:30 and what changes between 02:30 and 02:33; and what is heard between 00:20 and 00:25. If you
+can read only still frames, or cannot hear the sound, say which and stop there: parts 1 to 3 need both.
+
 ## 1. What moves after the first 15 seconds of each state
 
 Each state replays the same footage, so the first 15.4 seconds of a state were measured against the unaltered
