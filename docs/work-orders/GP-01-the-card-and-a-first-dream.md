@@ -1,6 +1,6 @@
 # GP-01: the card, and a first dream on it
 
-> **Status 2026-12-01:** written, not started. It waits for the worker session to reach the owner's computer.
+> **Status 2026-12-01:** sent to the worker on the owner's computer.
 
 **Branch:** `gpu-findings`, from `main`. **For:** the worker on the owner's computer (`docs/PIPELINE.md`,
 "The worker on the owner's computer"). **Budget:** one sitting. One download of about 3 GB (PyTorch built for

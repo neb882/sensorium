@@ -123,6 +123,8 @@ function rgbOfBytes(rgba) {
 
 pageTest('the settings act on the next frame: raising vividness while paused changes the canvas, to what the effect gives', async (page) => {
   await loadClip(page, clip);
+  // The effect is picked by name: the list is in the order of `effects.json`, and colour enhancement is not first.
+  await page.locator('#effect-list').selectOption('colour-enhancement');
   await page.waitForTimeout(300);
   const plain = await canvasPixels(page);
   const before = await draws(page);
@@ -139,6 +141,7 @@ pageTest('the settings act on the next frame: raising vividness while paused cha
 
 pageTest('the settings act on the next frame while it plays: a slider moved during play changes the very next frames', async (page) => {
   await loadClip(page, clip);
+  await page.locator('#effect-list').selectOption('colour-enhancement');
   await playButton(page).click();
   await advance(page, 0.1);
   const before = await canvasPixels(page);

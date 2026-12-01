@@ -1,6 +1,7 @@
 # WB-03: seven more effects in the page
 
-> **Status 2026-12-01:** sent to a builder.
+> **Status 2026-12-01:** done and merged after two rounds. Report: `docs/reports/WB-03.md`. A reviewer on another model
+> read each shader beside its Python and found no blocker.
 
 **Branch:** `wb-03-port-seven-effects`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one long sitting. No download. If the budget runs out, stop after an effect that passes and report

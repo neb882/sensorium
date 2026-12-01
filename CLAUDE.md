@@ -25,7 +25,7 @@ changing it is not built yet.
 - `docs/PROFILES.md`: the shape of a profile file.
 - `docs/work-orders/` and `docs/reports/`: one file per job and its report.
 - `web/`: the page, published at <https://neb882.github.io/sensorium/> by every push to `main`. Its foundation
-  is built, with two of the effects (`web/README.md`), and substance profiles
+  is built, with nine of the ten effects, all but tracers (`web/README.md`), and substance profiles
   live in `web/profiles/`. `web/effects.json` is written by `uv run sensorium effects --json` and by nothing
   else: write it again whenever an effect or a parameter changes, or a test fails.
 - `sensorium/`: the code. `render.py` is the render loop, `profile.py` the profile loader, `effects/` one file
@@ -47,7 +47,7 @@ uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --no-sound 
 uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --rise 10 -o out.mp4            # the intensity climbs from 0 to 0.5 over the first 10 seconds; a clip only
 SENSORIUM_UPDATE_GOLDEN=example uv run pytest tests/test_golden.py         # write one profile's hashes again; only after looking at the frames
 npm ci && npx playwright install chromium    # once: the page's test tool, at the version on record, and its browser
-npm test                                     # the page's browser tests, against the Python render; about a minute; needs uv on PATH and `uv sync --locked`
+npm test                                     # the page's browser tests, against the Python render; about two and a half minutes; needs uv on PATH and `uv sync --locked`
 ```
 
 What the tests prove:
@@ -64,6 +64,8 @@ What the tests prove:
 | `tests/test_sound.py` | A video's sound reaches the output: copied packet for packet (same hash) where the output's type holds its codec, encoded again as Opus for `.webm`, cut to the picture's length, dropped with a reason for `--no-sound`, a changed `--fps` or a folder of frames, and not mentioned when the input has none. Every codec in the table in `io.py` is tried against every type. It needs `ffmpeg` with `libopus` and does not skip without it. |
 | `tests/test_web_manifest.py` | `web/effects.json` is exactly what `sensorium effects --json` prints now, and lists every effect with its parameters in declared order. |
 | `web/tests/` (`npm test`, not part of `uv run pytest`) | The page, in a browser with software WebGL 2: its pixels differ from `sensorium render` by at most 2 levels (`reference.test.mjs`, `colour.test.mjs`), its curves give `EffectUse.values` (`profile.test.mjs`), each refusal is a message on the page, the sliders, the flash box, saving, and that no request leaves the page (`ui.test.mjs`). A video plays through the render with each frame's own time, a redraw of a frame is marked as one, and the flash box holds a video back (`video.test.mjs`). At phone widths nothing scrolls sideways, the picture stays in view and on top, and every control is at least 40 pixels high (`phone.test.mjs`). The tests' own draw count waits for a draw that is pending (`tools.test.mjs`). A test fails and does not skip if the browser cannot draw. |
+| `web/tests/ported.test.mjs` (`npm test`) | The seven effects ported in WB-03 (colour suppression, visual haze, dark edge, brightness alteration, double vision, chromatic aberration, visual noise): the page's pixels differ from `sensorium render` by at most 2 levels, and under 0.5 on average, through each test profile on both pictures at three intensities, for every parameter the test profiles leave alone, for the frames of a clip at their seconds, on odd and thin shapes, and a bright line at the edge is mirrored, not smeared. |
+| `web/tests/noise.test.mjs` (`npm test`) | Visual noise's arithmetic in the page: the five hashes pinned in `tests/test_visual_noise.py` and a block of cells come out of the page's own shader text, the grain value is within 1e-5 of the Python's, the time step and grain size are the Python's, the seeds (the Python's, the page's own default, refusals). |
 | `tests/test_progress.py` | `docs/PROGRESS.json` holds its shape and names only orders that exist. |
 | `tests/test_rules.py` | No file holds a home-folder path, a computer's name, an email address, a session's identifier or a dose. |
 
