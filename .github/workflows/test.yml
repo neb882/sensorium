@@ -17,7 +17,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -31,10 +31,12 @@ jobs:
       - name: Install ffmpeg
         # The runner image has none (read from the first run of tests/test_video.py). The video tests need it and
         # do not skip without it, so this step fails the job if ffmpeg, ffprobe or either encoder is missing.
-        timeout-minutes: 5
+        # It is 81 packages from the runner's mirror, which was too slow for a limit of 5 minutes three times on
+        # 2026-12-01, each time before any test had run. Hence the longer limit and the retries.
+        timeout-minutes: 20
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends ffmpeg
           command -v ffmpeg
           command -v ffprobe
           ffmpeg -hide_banner -encoders | grep -w libx264

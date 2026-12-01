@@ -65,25 +65,17 @@
       ]
     }
   ],
-  "in_flight": [
-    {
-      "order": "WB-01",
-      "with": "the same builder, round 2: a reviewer on a different model found a test that passes while the page ignores the chosen file, and ten smaller things",
-      "sent": "2026-12-01",
-      "branch": "wb-01-page-foundation",
-      "report": "docs/reports/WB-01.md"
-    }
-  ],
+  "in_flight": [],
   "next": [
     "Values that change over time, plan first: a profile must be able to make a parameter come and go (a slow wave with a period and a depth), and an intensity must be able to rise over a clip. The reference's ketamine state swings in brightness, contrast and colour every 3 to 5 seconds (docs/reports/PR-01.md, 'A second look'), and the orchestrator measured the same slow rise and fall in every state (docs/REFERENCES.md). Waves get a shortest period, as brightness alteration has, so that they cannot flash. This changes the shape of a profile file and how a render is computed.",
     "Then the ketamine profile's second version: slow waves of brightness and colour, no constant doubling, less grey and haze at the top, trails strong enough to see. It also needs the owner's own word on the first version.",
+    "The page, in this order: publish it on GitHub Pages so that the owner can open it; port the other eight effects to it (tracers needs an effect to see every frame while it is off, and to keep textures between frames); complete and send WB-02 (video, the phone layout, the look); saving a video; sound.",
     "The sound foundation's plan takes these from song-charting (docs/PIPELINE.md, lessons): decode once and keep that as the one timeline, floats inside and one clip at the output, hashes of decoded samples.",
     "The owner looks at the ketamine renders sent on 2026-12-01 and says what is off. Tune web/profiles/ketamine.json from that.",
     "Measure the first reference video's warp: it is one locked-off shot, so matching patches of an altered frame to the unaltered frame gives how far each point has moved, over what size of patch, and how that changes over time. Then choose drifting's method and write its order. This is the long pole of every psychedelic profile.",
     "The Effect Index's own gallery of replications (effectindex.com/replications) can be read from the cloud session, entry by entry. It holds single-effect replications, such as trails behind a moving hand, that would let trails and warps be measured one effect at a time. They are other artists' work: measured and described, never committed.",
     "Deliriant base still to order: slow blinks to black. The dark edge is FX-07 and the grain FX-08.",
     "Psychedelic effects to send to builders as they come free, after FX-06 (chromatic aberration): colour shifting, the stretch away from the centre (visual stretching), symmetrical texture repetition as a mirror and as a wheel of wedges, and brightness alteration.",
-    "Review WB-01 (the page's foundation) when its builder reports. Then complete and send WB-02 (video, the phone layout, the look), and write orders to port tracers, double vision, colour suppression and haze to the page, to publish it on GitHub Pages, to save a video from it, and for sound in it.",
     "Then orders for chromatic aberration, colour shifting, brightness alteration and visual stretching, for the psychedelic profiles.",
     "Write the plan for the sound foundation and have an agent on the builders' model read it: how sound reaches an effect (in blocks, at what sample rate, as what numbers), the sound section of a profile, the loudness guard, test sounds made by code, and the check that stands in for the look check (a picture of the spectrum and numbers, with the owner listening). It changes the shape of a profile file, so it is plan first (docs/PIPELINE.md). The orchestrator then builds it.",
     "Measure the three videos of the second batch as the first four were measured (docs/REFERENCES.md). Their flashing is measured; brightness, colour and sharpness by scene are not. Video 7 is ordered by level, so measuring it gives each level's figures: how solid the patterns are, how far drifting moves a point.",
@@ -243,7 +235,9 @@
     "With three builders and the browser tests running, the kernel killed a process for lack of memory once (2026-12-01, during the orchestrator's own suite run, which passed). All sessions share one limit. If it recurs, run the suite and the browser one at a time.",
     "The dark edge measures a pixel's place from pixel coordinates, so the same settings at two picture sizes differ by up to 4.5 levels at its steepest (reach 0.1, darkness 0.9) and under 1 level at ordinary settings (FX-07's builder, docs/reports/FX-07.md). Measuring from pixel centres as a share of the frame would close it. It also darkens the middle of each edge much less than the corners, where the references darken all four sides.",
     "Colour enhancement flattens bright, already vivid areas at high vividness: on a real frame at vividness 0.5 and 1, sunlit grass turned into flat neon patches (a video-reading model's description of a test panel, docs/references/panel-analysis-2026-12-01.txt). Its soft limit moves colours near the screen's edge by less, which squeezes their differences together.",
-    "Chromatic aberration over fine foliage gives false-colour speckle from a spread of 0.01 up (the same description). The reference shows fringes mostly along warped edges. A profile should keep the spread under about 0.006 until fringes can follow edges."
+    "Chromatic aberration over fine foliage gives false-colour speckle from a spread of 0.01 up (the same description). The reference shows fringes mostly along warped edges. A profile should keep the spread under about 0.006 until fringes can follow edges.",
+    "The page's blur draws into 32-bit float textures, which some phones cannot do, and the page has only ever been drawn by a test browser in software (docs/reports/WB-01.md). Check on a real phone and graphics card once it is published, and fall back to 16-bit floats if needed.",
+    "Not handled in the page yet: pictures with transparency (their colour is lost where fully transparent), a lost graphics context, drawing off the main thread, and speed in software (docs/reports/WB-01.md)."
   ],
   "retired_rules": [
     "2026-12-01: 'At most two builders at once' (docs/PIPELINE.md) became three. The owner then said so in their own words: \"Raise the builder cap to 3\"."

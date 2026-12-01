@@ -23,7 +23,9 @@ changing it is not built yet.
   and in its sound, and what the orchestrator measured from the files.
 - `docs/PROFILES.md`: the shape of a profile file.
 - `docs/work-orders/` and `docs/reports/`: one file per job and its report.
-- `web/`: the page. Not built yet, apart from `web/profiles/`, where substance profiles live.
+- `web/`: the page. Its foundation is built, with two of the effects (`web/README.md`), and substance profiles
+  live in `web/profiles/`. `web/effects.json` is written by `uv run sensorium effects --json` and by nothing
+  else: write it again whenever an effect or a parameter changes, or a test fails.
 - `sensorium/`: the code. `render.py` is the render loop, `profile.py` the profile loader, `effects/` one file
   per effect, `warp.py` the read of a picture at shifted points that every pixel-moving effect uses, `synth.py` the test
   pictures, `cli.py` the command line.
