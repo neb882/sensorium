@@ -1,7 +1,6 @@
 # FX-11: drifting, the flowing kind
 
-> **Status 2026-12-01:** written, not started. It waits for PF-01 to merge (it uses `steady`) and for a free
-> builder.
+> **Status 2026-12-01:** sent to a builder.
 
 **Branch:** `fx-11-drifting`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one long sitting. No download.

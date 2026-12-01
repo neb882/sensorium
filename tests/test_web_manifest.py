@@ -31,9 +31,9 @@ def test_the_list_holds_every_effect_with_its_parameters_in_declared_order(capsy
         assert item["summary"] == effect.summary
         assert item["flicker"] is effect.flicker
         assert item["built_to"] == effect.describes()
-        assert [list(p) for p in item["params"]] == [["name", "low", "high", "default", "does", "strength"]] * len(effect.params)
-        assert [(p["name"], p["low"], p["high"], p["default"], p["does"], p["strength"]) for p in item["params"]] == [
-            (p.name, p.low, p.high, p.default, p.does, p.strength) for p in effect.params
+        assert [list(p) for p in item["params"]] == [["name", "low", "high", "default", "does", "strength", "steady"]] * len(effect.params)
+        assert [(p["name"], p["low"], p["high"], p["default"], p["does"], p["strength"], p["steady"]) for p in item["params"]] == [
+            (p.name, p.low, p.high, p.default, p.does, p.strength, p.steady) for p in effect.params
         ]
 
 

@@ -1,6 +1,6 @@
 # PF-01: values that change over time
 
-> **Status 2026-12-01:** sent to a builder. A second agent read it first, and its eight findings are worked in.
+> **Status 2026-12-01:** done and merged. Report: `docs/reports/PF-01.md`. A second agent read the order before it was sent, and its eight findings were worked in.
 
 **Branch:** `pf-01-values-over-time`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one sitting. No download.
