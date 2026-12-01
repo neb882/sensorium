@@ -154,7 +154,7 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   Read the policies again before adding anything of a new kind: sound or pictures made by others, pictures of
   people, anything that takes payment, or anything that gathers what visitors do.
 
-The four rules from "No personal details" down are carried over from the owner's other repositories and wait
+The four rules from "No personal details" to "Every fix comes with a test" are carried over from the owner's other repositories and wait
 for the owner's confirmation here (`docs/PROGRESS.json`, `open_questions`).
 
 ## Writing the documents
