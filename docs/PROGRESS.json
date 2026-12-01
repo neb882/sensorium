@@ -28,6 +28,7 @@
   ],
   "in_flight": [],
   "next": [
+    "Measure the rest of the first reference video from its frames: how long a trail lasts and how many copies it has in the ketamine state, and the size and speed of the warps in the three psychedelic states (docs/REFERENCES.md, 'Not measured yet'). The files are in the session's scratch folder and are lost when the session ends; the owner has the links.",
     "Write effect orders for builders, two at a time: double vision, chromatic aberration, colour suppression and visual haze first (ketamine's stack in the reference video), then colour shifting, brightness alteration and visual stretching. The shared read of a picture at shifted points is built (sensorium/warp.py).",
     "Drifting needs a plan first: it is in every psychedelic state of the reference and on all three psychedelic pages, and its style is what the pages say sets the three apart (docs/SUBSTANCES.md).",
     "Write an order, plan first, for named dose ranges in the profile format and the command line, and for an intensity that changes over a clip. Both change the shape of a profile file or how a render is computed. docs/SUBSTANCES.md has the range names; the reference video builds each state from nothing to its peak.",
@@ -117,10 +118,15 @@
       "date": "2026-12-01",
       "what": "A figure taken from a description of a reference video is 'guessed' in a profile, with docs/REFERENCES.md as its source, until the frames are measured or the owner tunes it.",
       "why": "The description is a model's estimate by eye at one to two frames a second, of a video no session has seen (docs/REFERENCES.md, 'How far to trust this')."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The owner's copies of reference videos stay outside the repository, and so do their links and any frame taken from them. Numbers measured from them, and words about what they show, may be committed.",
+      "why": "The videos are other artists' work (CLAUDE.md), and the links lead to the owner's own storage. The owner shared four on 2026-12-01 for measuring."
     }
   ],
   "open_questions": [
-    "The owner supplied a description of four reference videos (docs/REFERENCES.md) and called the first one good. Are the other three also ones the owner thinks do a good job, and what does each get right? Can the owner attach the first video itself, so that trails, flicker and pulsing can be measured from its frames? The description could not see anything faster than one or two frames a second.",
+    "The owner's copy of the first reference video is damaged from 03:13 to 03:56: every frame there decodes as one picture, so most of its 'deliriants' state cannot be measured (docs/REFERENCES.md). Can the owner download it again? Also still unanswered: are videos 2 to 4 ones the owner thinks do a good job, and what does each get right?",
     "The hardware: the owner's graphics card only, or cloud allowed for the generative effects? Which card and how much memory? Nothing built so far needs one.",
     "How plausibility is rated: by the owner, by a community of raters, or not yet? Until someone rates, every profile's figures are 'guessed' and tuning has nothing to aim at.",
     "The licence. The repository is public and has none, so by default nobody else may reuse it. The Effect Index's own text is CC BY-NC-SA 4.0, which matters only if its text were copied here.",

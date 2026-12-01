@@ -7,11 +7,13 @@ is on screen. The videos themselves are linked and never committed (`CLAUDE.md`)
 
 - The owner gave four videos to a video-reading model with a brief written by the orchestrator, and attached
   its report on 2026-12-01. The full report is `docs/references/video-descriptions-2026-12-01.txt`.
-- No session of this project has seen the videos. Nothing here was checked against them.
-- The model looked at one to two frames a second, and four in one short stretch. Anything faster than that it
-  could not see, and it says so. Its figures for trails, flicker and anything that pulses are the weakest.
-- Every figure is the model's estimate by eye. A figure taken from here into a profile is "guessed", with
-  this file as its source, until someone measures the frames or the owner tunes it.
+- The owner then shared the four video files. On 2026-12-01 the orchestrator measured every frame of each and
+  looked at twelve frames of the first. "What was measured from the files" below holds that. Where a measured
+  figure and the description differ, the measured one stands.
+- The description's model looked at one to two frames a second, and four in one short stretch. Anything faster
+  than that it could not see, and it says so.
+- Every figure in the description is the model's estimate by eye. A figure taken from it into a profile is
+  "guessed", with this file as its source, until it is measured or the owner tunes it.
 - The owner called the first video good. What the owner thinks of the other three, and what each gets right,
   has not been said.
 - A description says what an artist put on screen. It does not say the artist was right.
@@ -78,6 +80,73 @@ and haze, then vignettes and blinks on top.
   and the measurement of flashing in a finished render moves up the list.
 - **The deliriant videos are compositing more than filtering.** Nearly everything in them is an added thing.
   That agrees with `BRIEF.md`, section 3: deliriants need things put into the scene.
+
+## What was measured from the files
+
+The files are the owner's copies. They are kept outside the repository and their links are not recorded here.
+All four are 1920 by 1080 at about 30 frames a second. The scripts are in `tools/`.
+
+**The first video's file is damaged from 03:13 to 03:56.** For those 43 seconds every frame decodes as the same
+picture. That is most of the "deliriants" state. What the description says of that stretch, including the dark
+bush added to the path, cannot be checked from this file.
+
+**Each state against the video's own unaltered opening (00:16 to 00:30).** The first figure is the mean over
+the stretch. The range is its weakest and strongest single second. Colourfulness is the mean gap between a
+pixel's largest and smallest channel. Sharpness is the mean difference between a pixel and its neighbours, on
+frames reduced to 320 by 180.
+
+| State, on the footage | Colourfulness | Sharpness | Luminance |
+|---|---|---|---|
+| Lysergamides, 00:32 to 01:01 | 1.03 (0.89 to 1.13) | 0.69 (0.54 to 0.90) | 0.89 (0.74 to 1.01) |
+| Psilocybin, 01:08 to 01:37 | 0.93 (0.47 to 1.01) | 0.69 (0.51 to 0.98) | 0.88 (0.38 to 0.98) |
+| Mescaline, 01:44 to 02:13 | 1.05 (0.86 to 1.16) | 0.75 (0.66 to 0.97) | 0.86 (0.65 to 1.01) |
+| Ketamine, 02:20 to 02:49 | 0.87 (0.56 to 1.30) | 0.90 (0.66 to 1.25) | 0.89 (0.65 to 1.12) |
+| Deliriants, 02:56 to 03:11 | 0.99 (0.62 to 1.31) | 0.74 (0.29 to 1.01) | 1.27 (0.74 to 2.37) |
+| DMT, the redrawn forest, 03:57 to 04:01 | 0.80 (0.72 to 0.83) | 0.98 (0.89 to 1.18) | 0.92 (0.75 to 1.28) |
+| Alcohol, 04:10 to 04:37 | 0.77 (0.02 to 1.18) | 0.26 (0.01 to 1.22) | 1.17 (0.00 to 2.20) |
+
+What the figures say:
+
+- **Colour enhancement in the reference is small.** The lysergamide and mescaline states are at most 13 and 16
+  percent more colourful than the unaltered shot in their strongest second. The description's estimate was 20
+  to 45 percent. Much of the vivid look comes from the warps and the colour fringes, not from stronger colour.
+- **Every warping state is softer than the shot,** by about a quarter to a third on average. Bending a picture
+  blurs it. An effect that warps may need to give some sharpness back, or the profile will read as blurred.
+- **Ketamine loses colour by 13 percent on average** and by up to 44 percent in its greyest second.
+- **No state holds frames.** In the ketamine state no frame repeats the one before. Frame rate suppression is
+  on PsychonautWiki's list for ketamine and is not in this video.
+- **Brightness moves slowly.** In every state the luminance rises and falls about once every two to five
+  seconds (0.2 to 0.6 times a second).
+
+**Flashing.** A swing is a rise or fall of at least 0.1 in relative luminance. Two opposite swings make one
+flash. The common limit is three flashes in any one second (WCAG 2.x, 2.3.1).
+
+| Video | Whole-frame flashes in the worst second | Largest share of blocks with more than three flashes in a second |
+|---|---|---|
+| 1 | 1.5 | 2 percent |
+| 2 | 0 | 1 percent |
+| 3 | 0 | 0 |
+| 4 | 0 | 0 |
+
+None of the four comes near the limit. The first video has 32 whole-frame swings in five minutes, at its cuts,
+its blinks to black and its overexposed bursts, and never more than three in a second. The flashing dots at
+the end of its DMT state are smaller than a block of this grid, so this count does not see them. Standing of
+the method: a first try, on a grid of 32 by 18 blocks standing in for the rule's area test.
+
+**Doubled copies.** The offset of a doubled copy shows up clearly in two places: 0.013 of the height, straight
+down, in the deliriant state's bursts (03:03 to 03:04), and 0.015 to 0.044 sideways in the alcohol state. In
+the ketamine state the same method found no steady offset. The description's 0.03 to 0.08 for ketamine is not
+confirmed and not refuted.
+
+**What the twelve frames show,** next to the description: they agree with it. The lysergamide state is the shot
+bent into flowing folds with colour fringes. The psilocybin state is a fine rippled pattern that radiates from
+the centre and covers the outer frame. The mescaline state is the foliage curled into packed spirals. The
+ketamine state at 02:30 is close to the unaltered shot, and at 02:45 it is flat and greyed. The DMT state is
+the forest redrawn as eyes and veins, and it ends in rows of glowing beads on black, mirrored left to right.
+The alcohol state is a heavy blur, zoomed and tilted.
+
+Not measured yet: how long a trail lasts and how many copies it has, the speed and size of the warps, and
+anything in videos 2 to 4 beyond flashing.
 
 ## Where the reference and the written sources differ
 
