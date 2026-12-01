@@ -224,6 +224,14 @@ SOUND_CODECS = {  # codec name as ffprobe says it: the encoder that makes it
 }
 
 
+COPIED = {  # the table in io.py as it stands in its first lines, for the codecs ffmpeg can make here
+    ".mp4": {"aac", "mp3", "ac3", "eac3", "alac", "opus", "flac"},
+    ".mov": {"aac", "mp3", "ac3", "eac3", "alac", "pcm_s16le", "pcm_s16be", "pcm_s24le"},
+    ".mkv": {"aac", "mp3", "ac3", "eac3", "alac", "opus", "vorbis", "flac", "pcm_s16le", "pcm_s24le", "pcm_s16be"},
+    ".webm": {"opus", "vorbis"},
+}
+
+
 @pytest.fixture(scope="module")
 def tones(tmp_path_factory):
     folder = tmp_path_factory.mktemp("tones")
@@ -235,7 +243,7 @@ def tones(tmp_path_factory):
 def test_each_codec_in_the_table_is_copied_or_encoded_as_the_table_says(tmp_path, tones, codec, extension):
     target = tmp_path / f"out{extension}"
     done = io.write_video(target, synth.disc(frames=6), FPS, tones[codec])
-    holds = codec in io.SOUND_COPIED[extension]
+    holds = codec in COPIED[extension]
     assert done.sound.copied is holds and done.sound.source_codec == codec
     expected = codec if holds else ("opus" if extension == ".webm" else "aac")
     assert done.sound.codec == expected

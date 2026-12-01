@@ -131,7 +131,8 @@ def count_video_frames(path: str | Path) -> int:
     """How many pictures a video file's first picture stream holds, counted from its packets without decoding
     them (one packet is one picture in the files `ffmpeg` writes). It says how long the picture is, so that the
     sound can be cut to fit."""
-    _streams(path)  # the same errors as probe_video for a file that is missing or unreadable
+    if not Path(path).is_file():
+        raise ValueError(f"no such video file: {path}")
     done = subprocess.run(
         [_tool("ffprobe"), "-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries",
          "stream=nb_read_packets", "-of", "csv=p=0", str(path)],
