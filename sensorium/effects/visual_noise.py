@@ -101,6 +101,7 @@ class VisualNoise(Effect):
             24.0,
             "How many new grain patterns there are each second. A higher value gives faster static. It "
             "changes nothing while amount is 0 or in a still picture.",
+            steady=True,
         ),
         Param(
             "colour",

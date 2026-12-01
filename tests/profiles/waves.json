@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "name": "waves",
+  "class": "test",
+  "about": "A profile for the tests: slow waves on two parameters. It stands for no substance and its figures mean nothing.",
+  "effects": [
+    {
+      "effect": "brightness-alteration",
+      "standing": "guessed",
+      "source": "Chosen to exercise waves: a flat curve with one wave of 2 seconds.",
+      "params": {
+        "stops": {
+          "curve": [[0, 0]],
+          "waves": [
+            {"period": 2.0, "depth": [[0, 0], [1, 1]], "phase": 0.25}
+          ]
+        }
+      }
+    },
+    {
+      "effect": "colour-suppression",
+      "standing": "guessed",
+      "source": "Chosen to exercise waves: a rising curve with one wave of 3 seconds.",
+      "params": {
+        "greyness": {
+          "curve": [[0, 0], [1, 0.4]],
+          "waves": [
+            {"period": 3.0, "depth": [[0, 0], [1, 0.4]], "phase": 0.1}
+          ]
+        }
+      }
+    }
+  ]
+}

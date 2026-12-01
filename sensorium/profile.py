@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+import math
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -17,9 +18,31 @@ STANDINGS = ("described", "matched", "rated", "guessed")
 
 Curve = tuple[tuple[float, float], ...]
 
+# The shortest time one wave takes to swing, in seconds. At 2 seconds one wave makes at most one rise and one
+# fall in 2 seconds, which is half a flash a second against the limit of three (WCAG 2.x, 2.3.1). That is a
+# margin for one wave on its own. It says nothing of several waves through an effect together, so the flashes
+# of a finished render are still counted (`CLAUDE.md`, hard rules).
+MIN_PERIOD = 2.0
+MAX_PERIOD = 600.0
+MAX_WAVES = 4
+
 
 class ProfileError(ValueError):
     """A profile file that does not hold its shape. The message lists every problem found."""
+
+
+@dataclass(frozen=True)
+class Wave:
+    """A slow swing about a parameter's curve: `depth` (over intensity) times a sine of `period` seconds."""
+
+    period: float
+    depth: Curve
+    phase: float = 0.0
+
+
+def _read(curve: Curve, at: float) -> float:
+    xs, ys = zip(*curve)
+    return float(np.interp(at, xs, ys))
 
 
 @dataclass(frozen=True)
@@ -28,17 +51,28 @@ class EffectUse:
     standing: str
     source: str
     curves: dict[str, Curve]
+    waves: dict[str, tuple[Wave, ...]] = field(default_factory=dict)
 
-    def values(self, intensity: float) -> dict[str, float]:
-        """Each of the effect's parameters at this intensity. One the profile leaves out is at its default."""
+    def values(self, intensity: float, seconds: float = 0.0, hold: float | None = None) -> dict[str, float]:
+        """Each of the effect's parameters at this intensity and this many seconds into the render.
+
+        One the profile leaves out is at its default. A parameter with waves is its curve plus each wave's depth
+        times the sine of its place in the swing, held to the parameter's range. A steady parameter is read at
+        `hold` (the render's own intensity; `None` means `intensity`) and takes no wave.
+        """
         out = {}
         for param in self.effect.params:
             curve = self.curves.get(param.name)
             if curve is None:
                 out[param.name] = param.default
-            else:
-                xs, ys = zip(*curve)
-                out[param.name] = float(np.interp(intensity, xs, ys))
+                continue
+            value = _read(curve, hold if param.steady and hold is not None else intensity)
+            waves = self.waves.get(param.name)
+            if waves:
+                for wave in waves:
+                    value += _read(wave.depth, intensity) * math.sin(2.0 * math.pi * (seconds / wave.period + wave.phase))
+                value = min(max(value, param.low), param.high)
+            out[param.name] = value
         return out
 
 
@@ -54,7 +88,8 @@ def _number(value) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and value == value
 
 
-def _curve(raw, where: str, param, problems: list[str]) -> Curve | None:
+def _points(raw, where: str, problems: list[str]) -> Curve | None:
+    """A list of [intensity, value] points with rising intensities from 0 to 1. The values are the caller's to check."""
     if not isinstance(raw, list) or not raw:
         problems.append(f"{where}: a curve is a list of [intensity, value] points")
         return None
@@ -69,6 +104,13 @@ def _curve(raw, where: str, param, problems: list[str]) -> Curve | None:
         problems.append(f"{where}: intensities run from 0 to 1")
     if any(b <= a for a, b in zip(xs, xs[1:])):
         problems.append(f"{where}: intensities must rise from point to point")
+    return tuple(points)
+
+
+def _curve(raw, where: str, param, problems: list[str]) -> Curve | None:
+    points = _points(raw, where, problems)
+    if points is None:
+        return None
     for _, y in points:
         if not param.low <= y <= param.high:
             problems.append(f"{where}: {y} is outside {param.low} to {param.high}")
@@ -77,7 +119,72 @@ def _curve(raw, where: str, param, problems: list[str]) -> Curve | None:
             f"{where}: a strength parameter starts at its default ({param.default}), "
             "so that intensity 0 leaves the picture unchanged"
         )
-    return tuple(points)
+    return points
+
+
+def _wave(raw, where: str, param, problems: list[str]) -> Wave | None:
+    if not isinstance(raw, dict):
+        problems.append(f"{where}: a wave is an object with period, depth and optionally phase")
+        return None
+    for key in sorted(set(raw) - {"period", "depth", "phase"}):
+        problems.append(f"{where}: unknown key {key!r}")
+    for key in ("period", "depth"):
+        if key not in raw:
+            problems.append(f"{where}: missing key {key!r}")
+    period, depth, phase = None, None, 0.0
+    if "period" in raw:
+        if not _number(raw["period"]):
+            problems.append(f"{where}.period: {raw['period']!r} is not a number")
+        elif not MIN_PERIOD <= raw["period"] <= MAX_PERIOD:
+            problems.append(f"{where}.period: {raw['period']} is outside {MIN_PERIOD} to {MAX_PERIOD} seconds")
+        else:
+            period = float(raw["period"])
+    if "depth" in raw:
+        depth = _points(raw["depth"], f"{where}.depth", problems)
+        if depth is not None:
+            width = param.high - param.low
+            for _, y in depth:
+                if not 0 <= y <= width:
+                    problems.append(f"{where}.depth: {y} is outside 0 to {width}, the width of the parameter's range")
+            if param.strength and depth[0][1] != 0:
+                problems.append(
+                    f"{where}.depth: a strength parameter's depth starts at 0, so that intensity 0 leaves the picture unchanged"
+                )
+    if "phase" in raw:
+        if not _number(raw["phase"]):
+            problems.append(f"{where}.phase: {raw['phase']!r} is not a number")
+        elif not 0 <= raw["phase"] < 1:
+            problems.append(f"{where}.phase: {raw['phase']} is outside 0 up to but not including 1")
+        else:
+            phase = float(raw["phase"])
+    if period is None or depth is None:
+        return None
+    return Wave(period, depth, phase)
+
+
+def _waves(raw, where: str, param, problems: list[str]) -> tuple[Wave, ...]:
+    if param.steady:
+        problems.append(f"{where}: {param.name} is steady (the effect multiplies it by time), so it takes no wave")
+    if not isinstance(raw, list) or not raw:
+        problems.append(f"{where}: waves is a list of one to {MAX_WAVES} waves")
+        return ()
+    if len(raw) > MAX_WAVES:
+        problems.append(f"{where}: {len(raw)} waves; at most {MAX_WAVES}")
+    waves = (_wave(item, f"{where}[{n}]", param, problems) for n, item in enumerate(raw))
+    return tuple(w for w in waves if w is not None)
+
+
+def _param(raw, where: str, param, problems: list[str]) -> tuple[Curve | None, tuple[Wave, ...]]:
+    """A parameter's entry: a curve, or an object of a curve and waves."""
+    if not isinstance(raw, dict):
+        return _curve(raw, where, param, problems), ()
+    for key in sorted(set(raw) - {"curve", "waves"}):
+        problems.append(f"{where}: unknown key {key!r}")
+    if "curve" not in raw:
+        problems.append(f"{where}: missing key 'curve'")
+    curve = _curve(raw["curve"], f"{where}.curve", param, problems) if "curve" in raw else None
+    waves = _waves(raw["waves"], f"{where}.waves", param, problems) if "waves" in raw else ()
+    return curve, waves
 
 
 def parse_profile(data, name: str | None = None) -> Profile:
@@ -127,7 +234,7 @@ def parse_profile(data, name: str | None = None) -> Profile:
         if not (isinstance(raw.get("source"), str) and raw["source"].strip()):
             problems.append(f"{where}: source must say where the figures come from")
         params = {p.name: p for p in effect.params}
-        curves = {}
+        curves, waves = {}, {}
         raw_params = raw.get("params")
         if not isinstance(raw_params, dict):
             problems.append(f"{where}: params must be an object")
@@ -136,10 +243,12 @@ def parse_profile(data, name: str | None = None) -> Profile:
             if key not in params:
                 problems.append(f"{where}: no parameter named {key!r}")
                 continue
-            curve = _curve(raw_curve, f"{where}.{key}", params[key], problems)
+            curve, these = _param(raw_curve, f"{where}.{key}", params[key], problems)
             if curve is not None:
                 curves[key] = curve
-        uses.append(EffectUse(effect, raw.get("standing", ""), raw.get("source", ""), curves))
+                if these:
+                    waves[key] = these
+        uses.append(EffectUse(effect, raw.get("standing", ""), raw.get("source", ""), curves, waves))
     if problems:
         raise ProfileError("; ".join(problems))
     return Profile(data["name"], data["class"], data["about"], tuple(uses))
