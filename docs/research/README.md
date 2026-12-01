@@ -10,6 +10,7 @@ question to be followed further, across deliriants and dissociatives as well as 
 
 | File | What it holds |
 |---|---|
+| `neural-models/report.md` | The report that draws the six notes together: how far the DeepDream idea is supported, how the three classes differ, what is practical, ten ranked proposals and a recommended first step. Read this first. |
 | `neural-models/notes/science_of_psychedelic_visuals.md` | Why psychedelic visuals look as they do: the recurring geometric forms, the models of the visual cortex that produce them, the receptor and imaging work, and the two accounts from predictive processing that pull in opposite directions. |
 | `neural-models/notes/deliriant_and_dissociative_hallucinations.md` | What is seen under deliriants and dissociatives, why as far as is known, how both differ in kind from psychedelics, and which methods fit each. It ends in a table of effects with the standing of their evidence. |
 | `neural-models/notes/deepdream_and_human_evidence.md` | How DeepDream works, its variants, the Hallucination Machine, and every study found that showed such pictures to people. |
@@ -19,7 +20,7 @@ question to be followed further, across deliriants and dissociatives as well as 
 
 How far to trust the notes:
 
-- Six research agents wrote them in one sitting, each from some tens of searches and page reads. They are
+- Six research agents wrote the notes in one sitting, and a seventh wrote the report from them. The notes were written each from some tens of searches and page reads. They are
   filed as received, apart from one mailing-list address that was taken out, and they are not in this
   project's plain style.
 - Every finding carries its own mark for how it was checked: a page that was opened, a search engine's summary
