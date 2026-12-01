@@ -1,0 +1,137 @@
+// What the browser tests share: a small server for web/, the browser, and the Python reference.
+// The page is never opened as a file. The reference pictures and values are made at test time by the
+// Python code, run as a child process from the repository's root, and none of them is committed.
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+export const WEB = path.join(ROOT, 'web');
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.md': 'text/markdown; charset=utf-8',
+};
+
+/** Serves web/ as the site's root on a free port. `requests` lists every path asked for. */
+export function serve(directory = WEB) {
+  const requests = [];
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    requests.push(decodeURIComponent(url.pathname));
+    let file = path.join(directory, decodeURIComponent(url.pathname));
+    if (!file.startsWith(directory)) {
+      res.writeHead(403).end('outside the site');
+      return;
+    }
+    if (url.pathname.endsWith('/')) file = path.join(file, 'index.html');
+    fs.readFile(file, (error, body) => {
+      if (error) {
+        res.writeHead(404, { 'content-type': 'text/plain' }).end('not found');
+        return;
+      }
+      res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
+      res.end(body);
+    });
+  });
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      resolve({
+        url: `http://127.0.0.1:${server.address().port}/`,
+        requests,
+        close: () => new Promise((done) => { server.closeAllConnections(); server.close(done); }),
+      });
+    });
+  });
+}
+
+// The runner has no graphics card, so WebGL 2 is drawn in software by SwiftShader through ANGLE.
+export const BROWSER_FLAGS = [
+  '--use-gl=angle',
+  '--use-angle=swiftshader',
+  '--enable-unsafe-swiftshader',
+  '--ignore-gpu-blocklist',
+];
+
+/** Launches the browser the default way first, and from CHROMIUM_EXECUTABLE only if that fails. */
+export async function launch() {
+  try {
+    return await chromium.launch({ args: BROWSER_FLAGS });
+  } catch (error) {
+    if (!process.env.CHROMIUM_EXECUTABLE) throw error;
+    return chromium.launch({ args: BROWSER_FLAGS, executablePath: process.env.CHROMIUM_EXECUTABLE });
+  }
+}
+
+/**
+ * Opens the page in a new browser page. `problems` collects every console error, page error and failed
+ * request, so a test can say that there were none. The page's own refusals are messages, never errors.
+ */
+export async function openPage(browser, site, { width = 1280, height = 800, init = null } = {}) {
+  const page = await browser.newPage({ viewport: { width, height } });
+  page.setDefaultTimeout(15000);
+  const problems = [];
+  const requests = []; // every address the browser asked for, from the first load on
+  page.on('request', (request) => requests.push(request.url()));
+  page.on('console', (message) => {
+    // Chrome's own performance warning about readPixels ("GPU stall") is not an error of the page's.
+    if (message.type() === 'error') problems.push(`console error: ${message.text()}`);
+  });
+  page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
+  page.on('requestfailed', (request) => problems.push(`request failed: ${request.url()}`));
+  if (init) await page.addInitScript(init);
+  await page.goto(site.url);
+  return { page, problems, requests };
+}
+
+// ---- the Python reference ----
+
+function uvCommand() {
+  const found = spawnSync('uv', ['--version'], { cwd: ROOT, encoding: 'utf8' });
+  if (found.error || found.status !== 0) {
+    throw new Error('uv is not on PATH. The browser tests make their reference pictures with `uv run sensorium`, so install uv first.');
+  }
+}
+
+/** Runs `uv run <args>` from the repository's root. Returns stdout. Fails with the command's own words. */
+export function uv(args, options = {}) {
+  uvCommand();
+  const done = spawnSync('uv', ['run', ...args], { cwd: ROOT, encoding: options.encoding ?? 'utf8', maxBuffer: 256 * 1024 * 1024 });
+  if (done.status !== 0) {
+    throw new Error(`uv run ${args.join(' ')} failed with status ${done.status}: ${done.stderr}`);
+  }
+  return done.stdout;
+}
+
+/** A temporary folder that the caller removes. */
+export function tempFolder(name) {
+  return fs.mkdtempSync(path.join(os.tmpdir(), `sensorium-${name}-`));
+}
+
+/** The PNG files of the synthetic test pictures and the reference renders, read into raw RGB. */
+export function readPng(file) {
+  // Decoding goes through Python's Pillow, so the reference is read the way the Python code reads it.
+  const script = path.join(WEB, 'tests', 'png_to_raw.py');
+  const raw = uv([script, file], { encoding: 'buffer' });
+  const width = raw.readUInt32LE(0);
+  const height = raw.readUInt32LE(4);
+  return { width, height, rgb: new Uint8Array(raw.buffer, raw.byteOffset + 8, width * height * 3).slice() };
+}
+
+/** RGB bytes to the RGBA that ImageData holds, with alpha 255. */
+export function rgbToRgba(rgb) {
+  const out = new Uint8ClampedArray((rgb.length / 3) * 4);
+  for (let i = 0, j = 0; i < rgb.length; i += 3, j += 4) {
+    out[j] = rgb[i]; out[j + 1] = rgb[i + 1]; out[j + 2] = rgb[i + 2]; out[j + 3] = 255;
+  }
+  return out;
+}

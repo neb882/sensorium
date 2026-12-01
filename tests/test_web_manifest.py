@@ -1,0 +1,69 @@
+"""The page reads `web/effects.json` for every effect's name, range and default. `sensorium effects --json` is the
+only thing that writes it, so this test fails when the file is not what the command prints now."""
+
+import json
+
+from conftest import ROOT
+from sensorium.cli import main
+from sensorium.effects import all_effects, register, unregister
+
+MANIFEST = ROOT / "web/effects.json"
+
+
+def printed(capsys):
+    assert main(["effects", "--json"]) == 0
+    return capsys.readouterr().out
+
+
+def test_the_committed_list_is_exactly_what_the_command_prints_now(capsys):
+    assert MANIFEST.read_text(encoding="utf8") == printed(capsys), (
+        "run: uv run sensorium effects --json > web/effects.json"
+    )
+
+
+def test_the_list_holds_every_effect_with_its_parameters_in_declared_order(capsys):
+    listed = json.loads(printed(capsys))
+    effects = all_effects()
+    assert [item["name"] for item in listed] == sorted(effects)
+    for item in listed:
+        effect = effects[item["name"]]
+        assert list(item) == ["name", "summary", "flicker", "built_to", "params"]
+        assert item["summary"] == effect.summary
+        assert item["flicker"] is effect.flicker
+        assert item["built_to"] == effect.describes()
+        assert [list(p) for p in item["params"]] == [["name", "low", "high", "default", "does", "strength"]] * len(effect.params)
+        assert [(p["name"], p["low"], p["high"], p["default"], p["does"], p["strength"]) for p in item["params"]] == [
+            (p.name, p.low, p.high, p.default, p.does, p.strength) for p in effect.params
+        ]
+
+
+def test_the_output_is_indented_json_ending_in_one_newline(capsys):
+    text = printed(capsys)
+    assert text.endswith("]\n") and not text.endswith("\n\n")
+    assert text == json.dumps(json.loads(text), indent=2, ensure_ascii=False) + "\n"
+
+
+def test_words_outside_ascii_are_written_as_they_are(capsys):
+    from conftest import Echo
+
+    class Accent(Echo):
+        name = "test-accent"
+        summary = "A café of light."
+
+    register(Accent)
+    try:
+        assert "A café of light." in printed(capsys)
+    finally:
+        unregister(Accent.name)
+
+
+def test_an_effect_that_can_flash_comes_out_with_flicker_true_and_the_others_false(capsys):
+    from conftest import Flash
+
+    register(Flash)
+    try:
+        listed = {item["name"]: item for item in json.loads(printed(capsys))}
+    finally:
+        unregister(Flash.name)
+    assert listed["test-flash"]["flicker"] is True
+    assert listed["colour-enhancement"]["flicker"] is False

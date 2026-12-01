@@ -17,7 +17,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -31,10 +31,12 @@ jobs:
       - name: Install ffmpeg
         # The runner image has none (read from the first run of tests/test_video.py). The video tests need it and
         # do not skip without it, so this step fails the job if ffmpeg, ffprobe or either encoder is missing.
-        timeout-minutes: 5
+        # It is 81 packages from the runner's mirror, which was too slow for a limit of 5 minutes three times on
+        # 2026-12-01, each time before any test had run. Hence the longer limit and the retries.
+        timeout-minutes: 20
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends ffmpeg
           command -v ffmpeg
           command -v ffprobe
           ffmpeg -hide_banner -encoders | grep -w libx264
@@ -45,3 +47,36 @@ jobs:
           ffmpeg -hide_banner -encoders | grep -w libmp3lame
       - name: Tests
         run: uv run pytest
+
+  browser:
+    # The page in web/, drawn by a browser with no graphics card (software WebGL 2) and held to the Python renderer.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install uv
+        run: python -m pip install uv==0.11.32
+      - name: Install dependencies
+        run: uv sync --locked
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Install the test tool
+        # Only Playwright, at the version on record. The page itself loads no package.
+        run: npm ci
+      - name: Install the browser
+        # The browser itself must install: this step fails the job if it does not. It comes from Playwright's own
+        # download, not from the runner's package mirror.
+        timeout-minutes: 5
+        run: npx playwright install chromium
+      - name: Install the browser's system packages
+        # These come from the runner's package mirror, which can be slow. Most are on the runner's image already, so
+        # a failure or a time out here only warns, and the browser tests that follow say if something is missing.
+        timeout-minutes: 5
+        continue-on-error: true
+        run: timeout 180 npx playwright install-deps chromium || echo "::warning::the browser's system packages could not be installed in time"
+      - name: Browser tests
+        run: npm test

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import itertools
+import json
 import sys
 from pathlib import Path
 
@@ -86,6 +87,23 @@ def _render(args) -> int:
 
 
 def _effects(args) -> int:
+    if args.json:
+        # The page reads this list (web/effects.json), so each parameter is defined once, here.
+        listing = [
+            {
+                "name": name,
+                "summary": effect.summary,
+                "flicker": effect.flicker,
+                "built_to": effect.describes(),
+                "params": [
+                    {"name": p.name, "low": p.low, "high": p.high, "default": p.default, "does": p.does, "strength": p.strength}
+                    for p in effect.params
+                ],
+            }
+            for name, effect in sorted(all_effects().items())
+        ]
+        print(json.dumps(listing, indent=2, ensure_ascii=False))
+        return 0
     for name, effect in all_effects().items():
         print(f"{name}{'  [can flash]' if effect.flicker else ''}\n  {effect.summary}\n  built to {effect.describes()}")
         for p in effect.params:
@@ -132,6 +150,7 @@ def main(argv: list[str] | None = None) -> int:
     r.set_defaults(run=_render)
 
     e = commands.add_parser("effects", help="list the effects and their parameters")
+    e.add_argument("--json", action="store_true", help="print the list as JSON, as web/effects.json holds it")
     e.set_defaults(run=_effects)
 
     c = commands.add_parser("check", help="check that profile files hold their shape")

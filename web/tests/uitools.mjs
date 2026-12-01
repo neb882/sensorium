@@ -1,0 +1,98 @@
+// Helpers for tests that drive the page's own controls.
+import { ready, rgbaToRgb } from './pagetools.mjs';
+
+/** How many times the picture on the page has been drawn. */
+export const draws = (page) => page.evaluate(() => Number(document.getElementById('picture').dataset.draws || 0));
+
+/** Waits until the picture has been drawn more times than `before`. */
+export async function drawnAfter(page, before) {
+  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, before, { timeout: 20000 });
+  return draws(page);
+}
+
+/** Opens the page's state to the point where the sample picture is on the canvas. */
+export async function openAndWait(browser, site, openPage, options) {
+  const opened = await openPage(browser, site, options);
+  await ready(opened.page);
+  await opened.page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+  return opened;
+}
+
+/** The last picture the page drew, as {width, height, rgba, rgb}. */
+export async function lastPicture(page) {
+  const got = await page.evaluate(() => {
+    const image = window.sensorium.lastRender();
+    let text = '';
+    for (let i = 0; i < image.data.length; i += 8192) text += String.fromCharCode(...image.data.subarray(i, i + 8192));
+    return { width: image.width, height: image.height, base64: btoa(text) };
+  });
+  const rgba = new Uint8Array(Buffer.from(got.base64, 'base64'));
+  return { width: got.width, height: got.height, rgba, rgb: rgbaToRgb(rgba) };
+}
+
+/** Gives the page's "Load a profile file" input a profile, as a file from the device. */
+export function chooseProfile(page, data, name = 'chosen.json') {
+  const buffer = Buffer.from(typeof data === 'string' ? data : JSON.stringify(data));
+  return page.locator('#profile-file').setInputFiles({ name, mimeType: 'application/json', buffer });
+}
+
+/** Gives the page's "Choose a picture" input a file from disk. */
+export const choosePicture = (page, file) => page.locator('#picture-file').setInputFiles(file);
+
+/** Sets a range input the way a visitor's drag does, and says so to the page. */
+export function setSlider(page, selector, value) {
+  return page.locator(selector).evaluate((input, v) => {
+    input.value = String(v);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }, value);
+}
+
+/** Adds a made-up effect that can flash and darkens the picture (`depth` from 0 to 1). */
+export function registerFlasher(page) {
+  return page.evaluate(() => {
+    window.sensorium.register(
+      { name: 'test-flash', summary: 'Darkens the picture. Made up, for a test.', flicker: true, built_to: '', params: [{ name: 'depth', low: 0, high: 1, default: 0, does: 'How dark.', strength: true }] },
+      {
+        create(gpu) {
+          const program = gpu.program('test-flash', 'uniform sampler2D uImage; uniform float uDepth; out vec4 outColour; void main() { outColour = vec4(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb * (1.0 - uDepth), 1.0); }');
+          return {
+            apply({ input, output, values }) { gpu.pass({ program, inputs: { uImage: input }, uniforms: { uDepth: values.depth }, target: output }); },
+            dispose() {},
+          };
+        },
+      },
+    );
+  });
+}
+
+/**
+ * Adds a made-up effect with a parameter whose default (0.5 of 0.1 to 1) is off the slider's grid of hundredths
+ * of the span: `amount` switches it on and `level` sets how dark.
+ */
+export function registerGrid(page) {
+  return page.evaluate(() => {
+    window.sensorium.register(
+      {
+        name: 'test-grid',
+        summary: 'Darkens the picture. Made up, for a test.',
+        flicker: false,
+        built_to: '',
+        params: [
+          { name: 'amount', low: 0, high: 1, default: 0, does: 'How much.', strength: true },
+          { name: 'level', low: 0.1, high: 1, default: 0.5, does: 'How dark.', strength: false },
+        ],
+      },
+      {
+        create(gpu) {
+          const program = gpu.program('test-grid', 'uniform sampler2D uImage; uniform float uAmount; uniform float uLevel; out vec4 outColour; void main() { outColour = vec4(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb * (1.0 - uAmount * uLevel), 1.0); }');
+          return {
+            apply({ input, output, values }) { gpu.pass({ program, inputs: { uImage: input }, uniforms: { uAmount: values.amount, uLevel: values.level }, target: output }); },
+            dispose() {},
+          };
+        },
+      },
+    );
+  });
+}
+
+export const messageOf = (page) => page.locator('#message').evaluate((box) => (box.hidden ? '' : box.textContent));

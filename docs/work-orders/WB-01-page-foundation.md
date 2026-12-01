@@ -1,8 +1,9 @@
 # WB-01: the page's foundation
 
-> **Status 2026-12-01:** sent to a builder. An agent on the builders' model read the first draft and listed
-> what it could not build from it. This text decides those points. Video, the phone layout and the look are
-> split off into WB-02.
+> **Status 2026-12-01:** done and merged after two rounds. Report: `docs/reports/WB-01.md`. An agent on the
+> builders' model read the first draft and listed what it could not build from it, and this text decides
+> those points. After the build a reviewer on a different model tested the tests; round 2 fixed what it
+> found. Video, the phone layout and the look are split off into WB-02.
 
 **Branch:** `wb-01-page-foundation`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one long sitting. One download: the browser test tool's package for `npm`, a few megabytes. The

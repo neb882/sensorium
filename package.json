@@ -1,0 +1,12 @@
+{
+  "name": "sensorium-web-tests",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The tools that test the page in web/. The page itself loads no package.",
+  "scripts": {
+    "test": "node --test \"web/tests/*.test.mjs\""
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
