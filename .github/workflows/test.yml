@@ -1,15 +1,18 @@
 name: tests
 
-# A commit is tested once, when it is pushed. The suite takes seconds, so a push that changes only documents
-# runs it too: one test reads docs/PROGRESS.json and another scans every document. A newer push to the same
-# branch cancels the run of the older one, except on main.
+# A commit is tested once, when it is pushed. A push that changes only documents is tested too: one test reads
+# docs/PROGRESS.json and another scans every document. A newer push to the same branch cancels the run of the
+# older one. On main the deploy workflow (pages.yml) calls this one before it publishes, so a push to main
+# does not start it a second time.
 on:
   push:
+    branches-ignore: [main]
   workflow_call:       # the deploy workflow runs these tests before it publishes
   workflow_dispatch:   # run by hand from the Actions tab
 
 concurrency:
-  group: tests-${{ github.ref }}
+  # On main each push is a group of its own, so that the tests of one push are never cancelled by the next.
+  group: tests-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:

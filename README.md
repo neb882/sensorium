@@ -7,8 +7,8 @@ psychedelics, dissociatives and deliriants.
 
 **Status:** early. The renderer, the profile format and six effects are built. There is one substance
 profile, ketamine, and its strengths are guesses set against one reference video. Output is an approximation:
-nobody has rated it. A page that runs in the browser is in `web/`. It has two of the ten effects so far and
-is not published yet.
+nobody has rated it. A page that runs in the browser is published at <https://neb882.github.io/sensorium/>. It
+has two of the ten effects so far.
 
 ```sh
 uv sync --locked

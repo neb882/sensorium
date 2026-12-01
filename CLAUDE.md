@@ -23,7 +23,8 @@ changing it is not built yet.
   and in its sound, and what the orchestrator measured from the files.
 - `docs/PROFILES.md`: the shape of a profile file.
 - `docs/work-orders/` and `docs/reports/`: one file per job and its report.
-- `web/`: the page. Its foundation is built, with two of the effects (`web/README.md`), and substance profiles
+- `web/`: the page, published at <https://neb882.github.io/sensorium/> by every push to `main`. Its foundation
+  is built, with two of the effects (`web/README.md`), and substance profiles
   live in `web/profiles/`. `web/effects.json` is written by `uv run sensorium effects --json` and by nothing
   else: write it again whenever an effect or a parameter changes, or a test fails.
 - `sensorium/`: the code. `render.py` is the render loop, `profile.py` the profile loader, `effects/` one file
@@ -69,8 +70,10 @@ What the tests prove:
 ## Checks
 
 - `uv run pytest` passes before every commit.
-- **CI is the inspection.** Every push runs the `tests` workflow on a clean runner. After a push, read the run
-  on the head commit yourself, its conclusion and its head SHA. [A local pass says nothing about a fresh
+- **CI is the inspection.** Every push to a branch runs the `tests` workflow on a clean runner. A push to
+  `main` runs "Deploy to GitHub Pages", which runs the same tests and publishes the page only if they pass.
+  After a push, read the run on the head commit yourself, its conclusion and its head SHA. After a push to
+  `main`, open the published page as well: <https://neb882.github.io/sensorium/>. [A local pass says nothing about a fresh
   checkout, and the hashes on record are only known to hold on the machines that have run them.]
 - Check a new test by breaking the code it covers: the break must fail it. Run such checks with
   `PYTHONDONTWRITEBYTECODE=1` set. [Python keeps a compiled copy of each file and trusts it while the file's
