@@ -1,6 +1,7 @@
 # IO-01: video files in and out
 
-> **Status 2026-12-01:** sent to a builder.
+> **Status 2026-12-01:** done and merged. Report: `docs/reports/IO-01.md`. A `.webm` file is written as VP9,
+> because it cannot hold H.264; the orchestrator accepted that, and the two guards the builder added.
 
 **Branch:** `io-01-video-files`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one sitting. No download. `ffmpeg` must already be on the machine.

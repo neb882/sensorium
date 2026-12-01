@@ -2,8 +2,9 @@
 
 A tool that renders ordinary images and video as replications: recreations of the visual effects reported under
 hallucinogens, with selectable profiles for psychedelics, dissociatives and deliriants. It is Python: a library
-and a command line that take a picture or a folder of frames and write the same. The renderer, the profile
-format, one effect (colour enhancement) and the tests are built. No substance profile is built yet.
+and a command line that take a picture, a folder of frames or a video file and write the same. The renderer,
+the profile format, three effects (`docs/EFFECTS.md`, "What is built") and the tests are built. No substance
+profile is built yet.
 
 ## Start here
 
