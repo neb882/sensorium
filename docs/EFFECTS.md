@@ -34,6 +34,7 @@ sensorium does not carry those words into a profile. Intensity is a number from 
 |---|---|---|---|
 | `colour-enhancement` | built, look-checked as "described" (`docs/reports/FN-01.md`) | Colours move away from grey. | The entry's "brighter", and its "surreal or seemingly impossible" colours at higher levels. |
 | `visual-acuity-suppression` | built, look-checked as "described" (`docs/reports/FX-01.md`) | The whole frame is blurred by a Gaussian in linear light. | Blurring only parts of the view. The blur has a Gaussian's shape, not the disc shape of a real out-of-focus lens. |
+| `tracers` | built, look-checked as "described" (`docs/reports/FX-02.md`) | Things that move leave a fading trail of their own colour, whether brighter or darker than what is behind them. | Trails in a colour of their own. The fourth level's smear of the whole view. A moving camera makes everything trail, which was not looked at. |
 
 Every other entry is not built yet.
 
@@ -168,6 +169,9 @@ flashing that an effect causes by accident.
    with every strength parameter at its default, `apply` returns the frame unchanged.
 4. Write anything that moves in seconds (`info.seconds`, `context.fps`), never in frames.
 5. Take random numbers only from `context.rng`.
+   An effect that moves pixels reads the picture with `sensorium.warp.sample`: for each pixel of the output,
+   work out where in the input it comes from, starting from `sensorium.warp.grid`, and read there. Do the
+   read in linear light (`sensorium/colour.py`) when the mix should be of light.
 6. Keep earlier frames on the instance if the effect needs them. The renderer makes a new instance for each
    render.
 7. Set `flicker = True` if it can make the picture flash.
