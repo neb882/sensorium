@@ -16,3 +16,4 @@ dist/
 
 # Builders' worktrees: each is a checkout of its own branch and is pushed from there.
 .claude/worktrees/
+node_modules/
