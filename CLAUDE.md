@@ -3,8 +3,9 @@
 A tool that renders ordinary images and video as replications: recreations of the visual effects reported under
 hallucinogens, with selectable profiles for psychedelics, dissociatives and deliriants. It is Python: a library
 and a command line that take a picture, a folder of frames or a video file and write the same. The renderer,
-the profile format, three effects (`docs/EFFECTS.md`, "What is built") and the tests are built. No substance
-profile is built yet. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged;
+the profile format, six effects (`docs/EFFECTS.md`, "What is built") and the tests are built. The first
+substance profile is ketamine (`web/profiles/ketamine.json`); its strengths are guesses set against one
+reference video. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged;
 changing it is not built yet.
 
 ## Start here
@@ -37,7 +38,7 @@ uv run sensorium effects --json > web/effects.json                       # the l
 uv run sensorium check tests/profiles/example.json                         # does a profile hold its shape
 uv run sensorium synth scene out/scene.png                                 # a test picture: chart, scene, or the clip disc
 uv run sensorium render out/scene.png -p tests/profiles/example.json -i 0.5 -o out/scene-0.5.png
-uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 -o out.mp4                    # a video file in and out (.mp4 .mov .mkv .webm); needs ffmpeg on PATH
+uv run sensorium render in.mp4 -p web/profiles/ketamine.json -i 0.5 -o out.mp4                      # a video file in and out (.mp4 .mov .mkv .webm); needs ffmpeg on PATH
 uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --no-sound -o out.mp4          # the sound of a video is carried to a video output by default; --no-sound drops it
 SENSORIUM_UPDATE_GOLDEN=example uv run pytest tests/test_golden.py         # write one profile's hashes again; only after looking at the frames
 npm ci && npx playwright install chromium    # once: the page's test tool, at the version on record, and its browser
@@ -98,7 +99,10 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   sound. [High ringing tones and bursts of loud static can hurt hearing, as flashing can trigger seizures. The
   reference videos' sound has both.]
 - **Effect names follow the Effect Index** (effectindex.com), so the code, the profiles and the documents
-  share one vocabulary. Its text is not copied here: link to the entry and describe it in our own words.
+  share one vocabulary. Where the Index has no entry for something the references show (grain, a dark edge
+  round the frame, blinks), the effect takes a plain name, is marked `index_entry = False`, and says what it
+  is built to. [The owner left this to the orchestrator on 2026-12-01. The deliriant references rest on such
+  things.] Its text is not copied here: link to the entry and describe it in our own words.
   [Its content is under CC BY-NC-SA 4.0, and copied text would bring that licence's terms with it.]
 - **Renders are repeatable.** The same frames, profile, intensity, seed and frame rate give the same pixels.
   An effect takes random numbers only from the stream the renderer gives it. [The hashes on record depend on
@@ -140,6 +144,17 @@ for the owner's confirmation here (`docs/PROGRESS.json`, `open_questions`).
 - No em-dash chains and no arrows in prose. Tables for facts with columns, lists for lists, sentences for the
   rest.
 - Headings that say what the section is.
+
+## Usage
+
+`.claude/mods/usage-meter/` is a Claude Code mod that shows the plan's 5-hour and weekly usage and gives the
+session a tool, `mcp__usage-meter__usage`. It is the owner's, copied unchanged from their fitbash repository.
+Its README says how to install it in a new session: a mod is not loaded from the repository.
+
+- Install it at the start of a session, and read the meter before starting agents or any other heavy run.
+  Size the work to what is left.
+- Never draw on usage credits. [They are the owner's money.]
+- Keep the copy here the same as fitbash's: change one, copy it to the other.
 
 ## How work is run
 
