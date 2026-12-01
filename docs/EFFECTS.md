@@ -169,6 +169,9 @@ flashing that an effect causes by accident.
    with every strength parameter at its default, `apply` returns the frame unchanged.
 4. Write anything that moves in seconds (`info.seconds`, `context.fps`), never in frames.
 5. Take random numbers only from `context.rng`.
+   An effect that moves pixels reads the picture with `sensorium.warp.sample`: for each pixel of the output,
+   work out where in the input it comes from, starting from `sensorium.warp.grid`, and read there. Do the
+   read in linear light (`sensorium/colour.py`) when the mix should be of light.
 6. Keep earlier frames on the instance if the effect needs them. The renderer makes a new instance for each
    render.
 7. Set `flicker = True` if it can make the picture flash.
