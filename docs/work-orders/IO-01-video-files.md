@@ -1,6 +1,6 @@
 # IO-01: video files in and out
 
-> **Status 2026-12-01:** written, not started.
+> **Status 2026-12-01:** sent to a builder.
 
 **Branch:** `io-01-video-files`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one sitting. No download. `ffmpeg` must already be on the machine.
