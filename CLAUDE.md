@@ -4,7 +4,8 @@ A tool that renders ordinary images and video as replications: recreations of th
 hallucinogens, with selectable profiles for psychedelics, dissociatives and deliriants. It is Python: a library
 and a command line that take a picture, a folder of frames or a video file and write the same. The renderer,
 the profile format, three effects (`docs/EFFECTS.md`, "What is built") and the tests are built. No substance
-profile is built yet.
+profile is built yet. Sound is in scope since 2026-12-01 and nothing of it is built yet: a video's sound is
+dropped.
 
 ## Start here
 
@@ -17,8 +18,8 @@ profile is built yet.
   files of theirs to read.
 - `docs/EFFECTS.md`: what the Effect Index says about each visual effect, which are built, and how to add one.
 - `docs/SUBSTANCES.md`: what PsychonautWiki says about the first four substances and its named dose ranges.
-- `docs/REFERENCES.md`: the reference videos the owner supplied, and what a description of each says is on
-  screen. No session has seen the videos themselves.
+- `docs/REFERENCES.md`: the reference videos the owner supplied, what a description of each says is on screen
+  and in its sound, and what the orchestrator measured from the files.
 - `docs/PROFILES.md`: the shape of a profile file.
 - `docs/work-orders/` and `docs/reports/`: one file per job and its report.
 - `sensorium/`: the code. `render.py` is the render loop, `profile.py` the profile loader, `effects/` one file
@@ -85,6 +86,9 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   anything. The owner chose named ranges on 2026-12-01, "as long as they're accurate".]
 - **Flicker and strobe effects get a photosensitivity guard** (a warning, and a cap or an opt-in) before
   anyone watches their output. [They can trigger seizures.]
+- **Sound gets a loudness guard** (a cap on how loud the output can get) before anyone listens to processed
+  sound. [High ringing tones and bursts of loud static can hurt hearing, as flashing can trigger seizures. The
+  reference videos' sound has both.]
 - **Effect names follow the Effect Index** (effectindex.com), so the code, the profiles and the documents
   share one vocabulary. Its text is not copied here: link to the entry and describe it in our own words.
   [Its content is under CC BY-NC-SA 4.0, and copied text would bring that licence's terms with it.]

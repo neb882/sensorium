@@ -24,10 +24,31 @@
         "FX-02",
         "IO-01"
       ]
+    },
+    {
+      "id": "G3",
+      "name": "Sound beside the picture",
+      "decides": "Whether a profile can change a video's sound as it changes its picture.",
+      "status": "open",
+      "rounds": 0,
+      "orders": [
+        "AU-01"
+      ]
     }
   ],
-  "in_flight": [],
+  "in_flight": [
+    {
+      "order": "AU-01",
+      "with": "a builder (sn-builder) in its own worktree",
+      "sent": "2026-12-01",
+      "branch": "au-01-carry-sound",
+      "report": "docs/reports/AU-01.md"
+    }
+  ],
   "next": [
+    "Review AU-01 (carry a video's sound through unchanged) when its builder reports.",
+    "Write the plan for the sound foundation and have an agent on the builders' model read it: how sound reaches an effect (in blocks, at what sample rate, as what numbers), the sound section of a profile, the loudness guard, test sounds made by code, and the check that stands in for the look check (a picture of the spectrum and numbers, with the owner listening). It changes the shape of a profile file, so it is plan first (docs/PIPELINE.md). The orchestrator then builds it.",
+    "Measure the three videos of the second batch as the first four were measured (docs/REFERENCES.md). The flash count is running; its result is in the session's scratch folder until written down.",
     "Measure the rest of the first reference video from its frames: how long a trail lasts and how many copies it has in the ketamine state, and the size and speed of the warps in the three psychedelic states (docs/REFERENCES.md, 'Not measured yet'). The files are in the session's scratch folder and are lost when the session ends; the owner has the links.",
     "Write effect orders for builders, two at a time: double vision, chromatic aberration, colour suppression and visual haze first (ketamine's stack in the reference video), then colour shifting, brightness alteration and visual stretching. The shared read of a picture at shifted points is built (sensorium/warp.py).",
     "Drifting needs a plan first: it is in every psychedelic state of the reference and on all three psychedelic pages, and its style is what the pages say sets the three apart (docs/SUBSTANCES.md).",
@@ -123,18 +144,22 @@
       "date": "2026-12-01",
       "what": "The owner's copies of reference videos stay outside the repository, and so do their links and any frame taken from them. Numbers measured from them, and words about what they show, may be committed.",
       "why": "The videos are other artists' work (CLAUDE.md), and the links lead to the owner's own storage. The owner shared four on 2026-12-01 for measuring."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Sound is in scope. sensorium will process a video's sound as well as its picture, with the same rules: effects named after Effect Index entries, profiles as data, repeatable output, intensity 0 unchanged, and a loudness guard before anyone listens.",
+      "why": "The owner, 2026-12-01: \"Yes, I want sound processing.\" This replaces BRIEF.md, section 6, which left sound out. The orchestrator cannot hear, so whether a sound effect is right is the owner's call on each one (docs/PIPELINE.md, 'The look check', applies with a picture of the spectrum in place of frames)."
     }
   ],
   "open_questions": [
-    "The owner's copy of the first reference video is damaged from 03:13 to 03:56: every frame there decodes as one picture, so most of its 'deliriants' state cannot be measured (docs/REFERENCES.md). Can the owner download it again? Also still unanswered: are videos 2 to 4 ones the owner thinks do a good job, and what does each get right?",
+    "The owner's copy of the first reference video is damaged from 03:13 to 03:56 (docs/REFERENCES.md). Can the owner download it again? Still unanswered: which of the reference videos does the owner think do a good job, and what does each get right? The description of video 7 (36 minutes) is still to come.",
     "The hardware: the owner's graphics card only, or cloud allowed for the generative effects? Which card and how much memory? Nothing built so far needs one.",
     "How plausibility is rated: by the owner, by a community of raters, or not yet? Until someone rates, every profile's figures are 'guessed' and tuning has nothing to aim at.",
     "The licence. The repository is public and has none, so by default nobody else may reuse it. The Effect Index's own text is CC BY-NC-SA 4.0, which matters only if its text were copied here.",
     "The limits for unattended work: fitbash's are the default until the owner sets them (docs/PIPELINE.md, last section).",
     "The rules carried over from the other repositories (no personal details, no model names, local merges only, a test with every fix): keep each here? A test now holds the part of the first that a pattern can see.",
     "Should fitbash's usage meter be brought into this repository? This session could not read the plan's usage, so it started one fact-finder and no builders.",
-    "PsychonautWiki names the dose ranges but says almost nothing about which effects each range brings for each substance (docs/SUBSTANCES.md, 'What the pages say about strength'). The ranges will be accurate as names, and nearly every figure under them will be 'guessed' until someone tunes it. Is that acceptable for a first version, or should profiles wait for Erowid and Reddit reports and the owner's reference videos?",
-    "Should sound come into scope? The owner attached a description of the reference videos' sound on 2026-12-01 (docs/REFERENCES.md, 'The sound of the four videos'). BRIEF.md left sound out for now, and sensorium render drops a video's sound. A cheap first step would be to carry the input's sound through unchanged. Processing it per substance would be a second track of work beside the picture."
+    "PsychonautWiki names the dose ranges but says almost nothing about which effects each range brings for each substance (docs/SUBSTANCES.md, 'What the pages say about strength'). The ranges will be accurate as names, and nearly every figure under them will be 'guessed' until someone tunes it. Is that acceptable for a first version, or should profiles wait for Erowid and Reddit reports and the owner's reference videos?"
   ],
   "dead_ends": [
     "Tracers as a brighter-only trail (trail = frame + max(0, trail - frame) * fade). It follows a long exposure, and like one it loses a dark object that moves over a bright ground: the ground's fading light covered the dark disc itself (FX-02, round 1, 2026-12-01). The trail has to be held against a learned ground instead."

@@ -1,0 +1,387 @@
+================================================================================
+VISUAL, AUDIO, AND CONTENT ANALYSIS COMPILATION (BATCH 2 - VIDEOS 1 & 2 OF 3)
+Compiled for Replicator Software Project
+================================================================================
+
+Note on methodology & conventions:
+- Visual sampling: 1 fps across both uploaded videos (with full audio tracks).
+  Any flicker, rapid warp, or micro-motion faster than 0.5 Hz could not be
+  resolved.
+- Times are formatted as mm:ss.
+- Sizes and distances are expressed as a fraction of the frame's height (H).
+- Inferred numerical parameters are marked "(estimate)" and inferred production
+  techniques are marked "(guess)".
+- Video 3 (https://youtu.be/H0K23848ICw) is pending upload
+  and will be appended to this file once provided.
+
+
+================================================================================
+VIDEO 1: https://youtu.be/WoIkZ9lWRIs
+Title/Subject: Deliriant Replication Compilation
+Duration: 14:21
+Contributors: Feetman100, Stas Constantine, AzrielKekker
+Music: Human Centerpiece
+Additional footage: The Nightmare (2015 film), Ancient Aliens (SE18EP08)
+================================================================================
+
+--- PART 1. CONTENT & STRUCTURAL OVERVIEW ---
+- Purpose: A curated compilation of deliriant open-eye visuals (OEVs), closed-eye
+  visuals (CEVs), and auditory hallucinations, framed by an opening harm-reduction
+  disclaimer (00:00-00:09) stating that hallucinogens have 3 main classes
+  (Psychedelics, Dissociatives, Deliriants) and warning viewers to avoid
+  deliriants entirely.
+- Structure: Alternates between grounded, dimly lit first-person domestic/outdoor
+  footage (bedrooms, hallways, living rooms, computer desks, nighttime woods)
+  and surreal, chaotic CEV/delirium montages, frequently bridged by simulated
+  eyelid-closure blinks (00:27, 01:53, 03:15, 04:58, 06:21, 10:56).
+- Recurring visual motifs:
+  1. Shadow people & "The Hat Man" (tall black humanoid silhouettes, sometimes
+     with glowing red eyes, standing in doorways, hallways, or looming over beds).
+  2. External hallucinations & autonomous entities (spiders, swarming black
+     specks/bugs, disembodied hands, miniature figures, phantom webpages/text).
+  3. Heavy visual degradation (visual snow/static, sepia/amber desaturation,
+     painterly/liquid smearing, heavy vignette, blurred double vision).
+  4. Psychological/delirium CEVs (rapidly morphing faces, staring eyes,
+     impossible rooms, chemical structures, and repeating guilt/regret text).
+
+--- PART 2. VISUAL TIMELINE (CONDENSED BY SEGMENT) ---
+
+00:00 - 00:14 | Intro & Credits
+  Split-screen bedroom ("t: +1hr" vs "t: +2hr") with mild blur, darkening,
+  subtle drifting, and dark peripheral vignette.
+
+00:15 - 00:27 | Dark Bedroom Pan (Feetman100)
+  Camera pans up from bed/TV to ceiling. Faint glowing skull/face on wall,
+  graffiti text "die.", shadowy reaching fingers on right edge, dark smoky
+  smudges on TV; ends in eyelid-closure blink (00:27).
+
+00:28 - 00:36 | Bedroom Shadow Figure (The Nightmare)
+  Heavily blurred, desaturated dark room; tall shadow person standing beside
+  bookcase.
+
+00:37 - 00:56 | Hallway Walk (Feetman100)
+  First-person walk toward a white door. Pale disembodied hand gripping right
+  doorframe (00:37-00:48), brown melting/drifting wall stains, brief shadow
+  figure on door (00:39), eerie morphing face emerging on door (00:51-00:56).
+
+00:57 - 01:08 | Red-Lit Room (The Nightmare)
+  Hat Man silhouette against red-lit textured wall, joined by two shadow
+  figures on left and right.
+
+01:09 - 01:47 | Chaotic CEV / Delirium Montage (Feetman100)
+  Melting amber/brown hallway, screaming face (01:10), rotating Benadryl box
+  (01:15), chemical structures (01:17), floating white mask (01:20-01:24), green
+  forest morph (01:27-01:30), glowing orange corridor with walking figure,
+  reaching hands, and pale deformed face (01:42-01:44).
+
+01:48 - 01:57 | TV/Lamp Room -> Red Room (Feetman100 / The Nightmare)
+  Blurred room with orange lamp and darting black specks (01:48-01:52), eyelid
+  blink (01:53) into two standing shadow figures in red-lit room (01:54-01:57).
+
+01:58 - 02:25 | Shimmering Bedroom Wall (Feetman100)
+  Dim bedroom; caustic/liquid light waves rippling across wall, faint text
+  "INVESTIGATES" (02:01), drifting black circular spots/blobs (02:07-02:15),
+  dark smoky ceiling.
+
+02:26 - 02:50 | Bedroom Door Intrusion (The Nightmare)
+  Bed POV; shadow figure peeks around door (02:30), steps in (02:34), walks
+  toward bed (02:40-02:46), and darkens top of frame (02:48-02:50).
+
+02:51 - 03:15 | Corner Door & Swarming Dots (Feetman100)
+  Dim room corner; small lawn gnome hallucination bottom-center (02:51-02:53),
+  vertical shadow bars on wall (02:56-03:00), swarming black dots/bugs upper-
+  left (03:05-03:14), tall dark shadow streaking across door (03:08-03:13),
+  eyelid blink (03:15).
+
+03:16 - 03:42 | Blurred Hat Man Approach (Feetman100)
+  Heavily blurred sepia POV of Hat Man silhouette approaching through doorway,
+  surrounded by dark floating specks, reaching to hold doorframe (03:33-03:42).
+
+03:43 - 04:04 | Static & Clock CEV (Feetman100)
+  Radial RGB-static grid bursts (03:44-03:53), brief grotesque teeth/mouth
+  flash (03:54), purple/green chromatic noise, spinning concentric clock/numbers
+  spiral (04:00-04:04).
+
+04:05 - 04:32 | Nighttime Field / Woods POV (Feetman100)
+  Heavy black vignette, amber-tinted grass, lightning flash (04:09), giant sky
+  text "DEFEATS TR..." (04:10-04:12), rushing shadow figure (04:13), looking
+  down at dark hands on ground (04:19), fiery red/orange visual noise.
+
+04:33 - 04:58 | Blue Doorway Shadow Trio (The Nightmare)
+  Red-lit room with Hat Man and two shadow figures in a blue-lit doorway; wavy
+  drifting perspective distortion; eyelid blink (04:58).
+
+04:59 - 05:10 | Corner Window Bedroom (Stas Constantine)
+  Swirling greenish-brown wall patterns, crawling floor tendrils, multiple dark
+  shadow people materializing on right.
+
+05:11 - 05:40 | Hazy Living Room & Store CEV (Feetman100)
+  Blurred, hazy living room (05:11-05:18) fading into dark CEV montage
+  (05:19-05:35) with blurred store aisles, text "Please do not the cat", eerie
+  face on left, glowing red digital numbers (5.79%, 6.29% at 05:34), returning
+  to living room (05:36-05:40).
+
+05:41 - 06:20 | Bright Window & Doorway Hat Man (Feetman100)
+  Heavily blurred, washed-out room; doorway materializes on right (05:48-05:51),
+  rainbow lens flare (05:54-05:55), bare tree branches growing on wall (05:57-
+  06:00), Hat Man standing in doorway (05:56-06:20), dark patterned vignette;
+  eyelid blink (06:21).
+
+06:22 - 07:05 | Hotel Room Static & Orbs (Feetman100)
+  Heavy visual snow/grain and sepia haze; translucent geometric diamond
+  (06:25-06:26), flying bird/bat silhouette (06:29), swirling dark ceiling clouds
+  (06:36-06:42), floating black orbs (06:44-06:51, 06:59-07:01), vertical
+  dripping/spiderweb veil on left (06:59-07:02).
+
+07:06 - 07:38 | Empty Room Webpage & Spiders (Stas Constantine)
+  Scrolling back-wall webpages/memes, translucent spider, wireframe furniture
+  outlines, side-wall webbing, and 10-second rusty-brown border smoke surges.
+
+07:39 - 07:52 | Red-Eyed Shadow Looming (The Nightmare)
+  Dark POV of shadow figure with glowing red eyes (07:51-07:52) leaning down.
+
+07:53 - 08:15 | Nighttime Dirt Road & Forest (Feetman100)
+  Extreme black vignette, desaturation (only faint neon-green grass), pale hands
+  at bottom (07:57-08:00), black blotchy CEV transitions (08:05, 08:15), faint
+  ghostly shapes among trees (08:08-08:14).
+
+08:16 - 08:57 | Monochrome Backlit Bedroom (Feetman100)
+  Hat Man in backlit curtains (08:19-08:21), high-contrast posterized melt
+  (08:26-08:33), giant spider silhouette (08:35-08:36), sudden face flash
+  (08:42), giant staring eyes on curtain (08:49-08:50), ghostly skull sweeping
+  across right (08:53-08:57).
+
+08:58 - 09:14 | Attic Portal Entities (Ancient Aliens)
+  CGI attic bedroom; black smoky portal between windows spawning three smoky
+  shadow figures with glowing red eyes (09:03-09:14).
+
+09:15 - 09:33 | Bed POV -> Liquid Wall Swarm (Feetman100)
+  Heavy oil-paint/liquid morphing, bursting radial lines on wall (09:23-09:28),
+  swarming dark-teal insect/spider forms (09:30-09:33).
+
+09:34 - 09:44 | Red-Lit Hat Man (The Nightmare)
+  Static Hat Man silhouette against red-lit wall.
+
+09:45 - 10:11 | Dim Living Room / Kitchen (Feetman100)
+  Subtle continuous drifting/warping on walls, muted brownish-green blotchy
+  colour shifts, heavy softness/haze.
+
+10:12 - 10:55 | Painterly Twin-Bed Room & Vortex (Feetman100)
+  Heavily smeared/oil-painted bedroom; amber drifting clouds (10:31-10:35),
+  blue/amber CEV with skull pareidolia (10:38-10:40), spinning radial blur
+  vortex (10:41-10:46), snapping back to smeared bedroom (10:48-10:55); blink
+  (10:56).
+
+10:57 - 11:09 | Blurred Staircase Hat Man (Feetman100)
+  Washed-out staircase; Hat Man silhouette slowly walks up stairs (11:00-11:09).
+
+11:10 - 11:39 | Armchair Room Static Variant (Feetman100)
+  Dilapidated armchair room with heavy blue/gray static snow on right wall,
+  shadow figure in window (11:13), small dark creature bottom-right (11:19-11:20).
+
+11:40 - 12:18 | Embossed Purple/Brown Outdoor Melt (Feetman100)
+  Heavy glossy/embossed liquid distortion over dark path/trees, translucent
+  reaching hand (11:48), red glowing sparks/veins (11:49-11:52), dark metallic
+  ripples.
+
+12:19 - 12:44 | Computer Desk & Chemical Page (Feetman100)
+  Over-saturated, heavily bloomed desk/monitor; dark bug crawling on desk
+  (12:24), glitch montage (12:28-12:33), scrolling chemical-structure page
+  (scopolamine, atropine, hyoscyamine) with overlaid white face and "PAIN PAIN
+  PAIN" text (12:34-12:38).
+
+12:45 - 12:50 | Swarming Bug Figure & Melt (AzrielKekker)
+  Handheld bedroom POV; swarming black particle cloud forming red-eyed shadow
+  figure (12:47), violent liquid-melt screen warp (12:49).
+
+12:51 - 13:23 | Disoriented House Walk (Feetman100)
+  Extreme dark/orange vignette, heavy blur, chromatic fringing, floor/wall
+  warping, faint UI/text overlays on surfaces (13:11-13:18).
+
+13:24 - 14:21 | Final Psychosis / Guilt Montage (Feetman100)
+  Morphing human faces (13:24-13:29), 3D checkered room with creepy wall figures
+  (13:32-13:38), looming two-toned staring face (13:46-13:48, 13:52-14:02),
+  glowing red profile (14:04-14:07), wall of repeating "Regret" text and giant
+  "GUILT" (14:09-14:21).
+
+--- PART 3. AUDIO ANALYSIS ---
+- Base Soundtrack: Continuous dark-ambient / industrial drone score by Human
+  Centerpiece—deep sub-bass hum (~40-80 Hz, estimate), slow eerie choir/pad
+  swells, distant metallic resonances, and low-pass filtered textures.
+- Auditory Hallucinations & Foley Layers:
+  - 00:52: Sudden sharp door-knocking sound effect synchronized with the hallway
+    door face.
+  - 01:01-01:03, 02:18-02:23, 08:07-08:13, 14:06-14:12: Distant, band-pass-
+    filtered (~300 Hz-2.5 kHz, estimate), reverberant phantom whispers and
+    unintelligible murmuring voices.
+  - 05:06-05:18: Breathy, close-miked whispered/raspy vocal lines ("I saw the
+    ground shine... become the shadow king") with dark stereo reverb.
+  - 07:06-07:38: Chaotic, echoing crowd chatter and distant screams (from Stas
+    Constantine's clip) layered directly over the drone.
+  - 13:33-13:39: Clearer, eerie dry-to-reverberant male voice ("You do realize
+    no one likes you, don't you?") with echoing tail ("don't you...").
+  - 14:09-14:21: Slow, heavy, low-pass-filtered heartbeat / thumping pulse
+    (~60-70 BPM, estimate) under the "Regret / GUILT" finale.
+- Programmable DSP Takeaways for Deliriant Audio:
+  - Combine a dark sub-drone with sporadic, band-pass-filtered (telephone/wall-
+    muffled) vocal whispers panned randomly in stereo, sudden dry foley knocks/
+    footsteps (for startle/paranoia), and a low-passed heartbeat pulse.
+
+--- PART 4. TECHNIQUE GUESSES (ALL GUESSES) ---
+- Eyelid blinks: Feathered horizontal slit masks with reddish-brown edge tint
+  and Gaussian blur (guess).
+- Painterly/liquid smearing (09:15-09:33, 10:12-10:55, 11:40-12:18): Oil-paint
+  / Kuwahara filtering, optical-flow / neural style-transfer morphing, and
+  displacement maps (guess).
+- Visual snow & static: High-gain monochrome/RGB grain overlays blended via
+  Screen/Overlay (guess).
+- Shadow people & spiders: Rotoscoped/keyed dark silhouettes with heavy blur
+  and animated opacity/position keyframes (guess).
+
+
+================================================================================
+VIDEO 2: https://youtu.be/ik8OoyCGeF0
+Title: Psychedelic Geometry Explained (The 4 Levels of Psychedelic Geometry)
+Duration: 21:03
+Written & Narrated by: Emily Kins | Directed by: Josie Kins
+Custom Visuals: LOKA (LokaVision) & hypnagogist
+Additional Visuals: Symmetric Vision, Ben Ridgeway, Scry Visuals, BearFromVoid,
+Pluralist Visuals, et al.
+================================================================================
+
+--- PART 1. CONTENT & TAXONOMY ANALYSIS (FOR SOFTWARE ARCHITECTURE) ---
+This video is a structured educational taxonomy of psychedelic geometry,
+providing an explicit specification that maps directly onto replicator software
+presets and sliders:
+
+1. Foundational Split (03:12-05:05)
+   Citing Thomas S. Ray ("Mental Organs and the Breadth & Depth of
+   Consciousness"), psychedelic visuals split into two classes:
+   - UNCREATIVE (Distortion) Effects: Alter existing external visual input
+     without adding new content (e.g., drifting, visual acuity enhancement,
+     colour shifting, tracers, symmetrical texture repetition).
+   - CREATIVE (Generative) Effects: Generate new visual content visible even
+     with eyes closed. Further split into:
+     * Representational -> Hallucinations (entities, objects, scenes).
+     * Abstract -> Geometry (patterns, shapes, fractals, lattices).
+
+2. The 4 Levels of Psychedelic Geometry (05:06-06:56)
+   - LEVEL 1 (05:07-05:29):
+     * OEV: Subtle fractaling/shimmering over textures; intermittent (appears
+       when staring, disappears when shifting gaze).
+     * CEV: Faint, dim, low-contrast shapes in the darkness behind eyelids.
+   - LEVEL 2 (05:30-06:00):
+     * OEV: Distinct, persistent patterns across surfaces regardless of gaze;
+       stronger in darker/shadowed areas (less competing external light).
+     * CEV: Immediately apparent, clearer, brighter, occupying more of the dark
+       field.
+   - LEVEL 3 (06:01-06:29):
+     * OEV: Prominent patterning commingling with and beginning to obscure
+       vision (especially in dim light), though environment remains navigable.
+     * CEV: Fills virtually 100% of visual field; highly complex and detailed.
+   - LEVEL 4 (06:30-06:56):
+     * OEV: Heavily obscures external vision; induces natural urge to close eyes.
+     * CEV: All-encompassing, immersive 3D/spatial environments.
+
+3. Stylistic Dimensions / Sliders for Geometry Generation (06:57-09:23)
+   - Simple vs. Complex (07:21): Clean, easy-to-track tiles/movements vs.
+     multi-layered, hyper-detailed fractals.
+   - Structured vs. Unstructured (07:43): Symmetric, repeating, predictable flow
+     vs. chaotic, asymmetric design and motion.
+   - Sharp vs. Soft Edges (07:58): Crisp defined edges / thick black outlines /
+     high contrast vs. blurred, softly merging edges.
+   - Angled vs. Fluid Shapes (08:15): Straight-sided polygonal/angular forms vs.
+     rounded, organic, fluid curves.
+   - Color Saturation (08:26): Unfathomably bright/vivid (e.g., DMT) vs. darker,
+     muted, earthy palettes (e.g., Psilocybin).
+   - Dimensionality (08:50): 2D flat overlays vs. 3D spatial/intersecting
+     tunnels/objects vs. perceived 4D/hyperdimensional geometry.
+
+4. Empirical Substance Differences — LSD vs. Psilocybin Polls (09:24-11:28)
+   Audience polling (thousands of respondents on YouTube & Reddit):
+   - Edge sharpness: 84.3% LSD sharper/more defined, Psilocybin softer/blurrier
+     (9.35% opposite; 6.35% neither).
+   - Shape geometry: 81.7% LSD more angular/geometric, Psilocybin more soft/round
+     (9.8% opposite; 8.5% neither).
+   - Color vividness: 57.2% LSD more vividly bright/colorful; 19.7% Psilocybin
+     more vivid; 19.7% equally vivid; 3.4% neither.
+   - Aesthetic feel: 85.7% LSD more synthetic/digital, Psilocybin more natural/
+     organic (11.1% neither; 3.2% opposite).
+
+5. Intersections with Other Effects (11:29-14:04)
+   - Symmetrical Texture Repetition (11:33): Acts as a "nucleation point" where
+     mirrored external textures seamlessly transition into creative geometry.
+   - Hallucinations (11:58): Representational entities/architecture constructed
+     entirely out of shifting geometry, OR geometry constructed out of
+     tessellated representational motifs (M.C. Escher-style).
+   - Synesthesia (12:40): Cross-sensory mapping—most commonly music driving the
+     shape, colour, and motion of geometry in real time (audio-reactive).
+
+6. Proposed Mechanisms / Generative Algorithms (14:05-18:09)
+   - Visual Cortex Architecture: Heinrich Klüver's 4 "Form Constants"
+     (1. Lattices/honeycombs, 2. Cobwebs, 3. Funnels/tunnels, 4. Spirals),
+     Cowan & Ermentrout (1979) retino-cortical log-polar mapping (stripes in
+     striate cortex -> tunnels/spirals in visual field), and Nigel Goldenfeld's
+     "Stochastic Turing Patterns" (reaction-diffusion noise).
+   - Hyper-Connectivity / Synesthesia: David Nutt's fMRI/MEG research showing
+     increased communication between the visual cortex (occipital) and frontal,
+     parietal, and temporal regions—providing complex cognitive/emotional
+     content that coalesces onto the geometric scaffold.
+
+7. Individual Variation (18:10-20:02)
+   - Visualization spectrum (1 = vivid mental imagery to 5 = aphantasia);
+     people with weaker mental visualization or aphantasia often experience less
+     prominent or more detached geometry.
+
+--- PART 2. VISUAL REPLICATION HIGHLIGHTS (KEY TIMESTAMPS) ---
+
+- 00:04 - 00:38 (Intro OEV): First-person rocky hillside overlooking a lake;
+  subtle drifting, faint geometric lattice emerging on rocks/grass and hand
+  (00:27-00:33), faint hexagonal/dot lattice in blue sky (00:36-00:37), eyelid
+  blink into dark CEV (00:38).
+- 00:46 - 01:30 (Title Sequence): Full 3D neon-crystalline psychedelic
+  landscape with giant glowing purple/cyan tree and floating eyes (LOKA &
+  hypnagogist).
+- 01:32 - 01:41: Carved rock relief with intricate Aztec/geometric patterning
+  and chromatic shimmer locked to stone texture.
+- 01:42 - 01:48: Forest road with semi-transparent glowing rainbow mandala/
+  flower-of-life lattice tunnel floating in 3D space.
+- 03:04 - 03:11: Wet asphalt zoom showing dense, crawling Turing-pattern /
+  worm-like texture liquidation.
+- 03:34 - 04:01: Clean individual demos of uncreative effects: pond drifting
+  (03:34), visual acuity enhancement split-screen (03:44), building colour
+  shifting (03:48), hand tracers (03:50), symmetrical texture repetition on
+  fountain/rocks (03:53).
+- 05:10 - 05:22: Level 1 OEV demo—very subtle shimmering/fractaling pattern on
+  peeling paint wall.
+- 05:32 - 05:48: Level 2 OEV demo—clearer embossed/swirling geometric patterns
+  on stone wall (05:32) and wooden log (05:41) with edge chromatic aberration.
+- 06:02 - 06:21: Level 3 OEV demo—mirrored wood grain with glowing runes/
+  filigree (06:02) and town street heavily overlaid with colorful swirling
+  DeepDream-like patterning (06:11).
+- 06:31 - 06:55: Level 4 OEV/CEV demo—bright foliage dissolving into symmetric
+  crystalline web (06:31), full-frame purple/gold fractal lattice (06:39), and
+  all-encompassing 3D Symmetric Vision tunnels (06:46-06:55).
+- 07:00 - 07:19: Forest path transforming into towering 3D carved geometric
+  columns and mandalas on dirt.
+- 10:34 - 10:49: Side-by-side procedural comparison of LSD (sharp, neon,
+  angular nested squares) vs. Psilocybin (soft, blurred, warm earthy rounded
+  squares).
+- 11:10 - 11:28: Organic fractal recursion growing out of yellow wildflowers.
+- 12:44 - 13:43: Audio-reactive Synesthesia demo—park trees pulsing with
+  swirling, glowing geometric spirals synchronized to the music's synth notes.
+- 15:28 - 15:57: Animated circular Reaction-Diffusion (Turing pattern)
+  simulation in cyan/magenta.
+- 19:12 - 20:02: Extended Symmetric Vision boardwalk OEV—heavy radial drifting,
+  chromatic aberration, and colorful translucent geometric overlays.
+
+--- PART 3. AUDIO ANALYSIS ---
+- Voiceover: Clean, studio-recorded, warm female narration (Emily Kins) with
+  minimal compression/EQ and no intentional distortion.
+- Music: Lush, calm ambient electronic score—warm analog-style synth pads,
+  soft melodic arpeggios, gentle sub-bass, and subtle reverberant chimes.
+- Audio-Visual Sync: No harsh audio distortion effects are used in this video;
+  however, during the Synesthesia demonstration (12:44-13:43) and the musical
+  CEV interlude (13:45-14:03), visual pattern brightness, expansion, and swirl
+  intensity pulse in direct sync with musical notes/chords (demonstrating
+  envelope-follower / FFT-band audio-reactive modulation).
