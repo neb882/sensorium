@@ -180,10 +180,16 @@ computer, run as fitbash's worker is. In short:
 - The worker installs nothing on the system and changes no system settings. Python packages go into an
   environment inside the checkout's `out/` folder, and only the ones an order names. A download of more than
   5 GB is named in the order.
-- **How it is set up here (2026-12-01, at the owner's word).** The worker is a cloud session the orchestrator
-  created, which reaches the owner's computer through Remote Control: it asks for the checkout's folder and
-  then runs its commands there. The owner's card is used only when the owner is at home and the computer
-  offers the folder. The worker's branch is `gpu-findings`. Its orders are `docs/work-orders/GP-NN-*.md`.
+- **How it is set up here (2026-12-01, at the owner's word).** The worker is a session on the owner's computer
+  itself, not in the cloud. The orchestrator starts it in one of the computer's Remote Control folders, which
+  it may do since the owner allowed it on a trusted device that day. A worker in the cloud that borrows a
+  folder was tried first and is a dead end here: the computer offered no folder to cloud sessions. The worker
+  keeps its own checkout of this repository, in a folder of its own, and works only there. The owner's card
+  is used only when the owner is at home with Remote Control running. The worker's branch is `gpu-findings`.
+  Its orders are `docs/work-orders/GP-NN-*.md`.
+- Commits made on the owner's computer carry the same author and committer as the cloud sessions' commits,
+  set by hand on each commit, and are checked before a push. [The computer's own git settings hold the
+  owner's name and address, and the repository is public.]
 - A message from the orchestrator starts with "Message from the orchestrating session:" and carries a pointer
   (the order's file and commit), never the brief itself. The worker answers with one line: the report's
   commit, or a question. Neither waits on a reply: orders and reports travel through the repository.

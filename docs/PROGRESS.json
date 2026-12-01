@@ -87,6 +87,13 @@
       "sent": "2026-12-01",
       "branch": "fx-11-drifting",
       "report": "docs/reports/FX-11.md"
+    },
+    {
+      "order": "GP-01",
+      "with": "the worker on the owner's computer",
+      "sent": "2026-12-01",
+      "branch": "gpu-findings",
+      "report": "docs/reports/GP-01.md"
     }
   ],
   "next": [
@@ -255,8 +262,8 @@
     },
     {
       "date": "2026-12-01",
-      "what": "A worker session uses the owner's graphics card. It is a cloud session created by the orchestrator, it reaches the owner's computer through Remote Control, and the orchestrator directs it through work orders in the repository (docs/PIPELINE.md, 'The worker on the owner's computer'). Its branch is gpu-findings and its first order is GP-01.",
-      "why": "The owner asked for it on 2026-12-01, 'similar to the fitbash project'."
+      "what": "A worker session uses the owner's graphics card. It runs on the owner's computer itself, started by the orchestrator in one of that computer's Remote Control folders, with a checkout of its own. The orchestrator directs it through work orders in the repository (docs/PIPELINE.md, 'The worker on the owner's computer'). Its branch is gpu-findings and its first order is GP-01.",
+      "why": "The owner asked for it on 2026-12-01, 'similar to the fitbash project', and said it must be a separate session and not a cloud one. The owner allowed this session, on a trusted device, to start sessions on their computers."
     },
     {
       "date": "2026-12-01",
@@ -284,7 +291,8 @@
     "Tracers as a brighter-only trail (trail = frame + max(0, trail - frame) * fade). It follows a long exposure, and like one it loses a dark object that moves over a bright ground: the ground's fading light covered the dark disc itself (FX-02, round 1, 2026-12-01). The trail has to be held against a learned ground instead.",
     "Drifting as a sum of a few random waves moving every point (the orchestrator's trial, 2026-12-01). At a move of 0.01 of the height it gives a gentle wavy warp. From 0.03 up, with patches of 0.2, a fifth to a half of the picture folds over itself and the forest shot turns into marbling, which the reference's lysergamide state does not do at the same sizes. Scaling the move down until nothing can fold leaves under 0.01 of movement. The reference's warp has to be measured before the method is chosen.",
     "A page test that reads the draw count straight after an action (found 2026-12-01, when a deploy failed on it): the page draws in a frame callback, so the count missed the draw still waiting and the test took it for the next action's draw. It had passed every earlier run by timing. The count is now read inside a frame callback (web/tests/uitools.mjs, web/tests/tools.test.mjs).",
-    "Measuring the first reference video's warp against one still picture of its scene (tried 2026-12-01): the shot is hand-held and shakes by up to 0.03 of the height, as much as the warp. What works: every state replays the same footage, so each altered frame is compared with the unaltered frame of the same moment (tools/warp_pair.py). It reaches only the first 15.4 seconds of a state."
+    "Measuring the first reference video's warp against one still picture of its scene (tried 2026-12-01): the shot is hand-held and shakes by up to 0.03 of the height, as much as the warp. What works: every state replays the same footage, so each altered frame is compared with the unaltered frame of the same moment (tools/warp_pair.py). It reaches only the first 15.4 seconds of a state.",
+    "A GPU worker as a cloud session that borrows a folder on the owner's computer (tried 2026-12-01): the computer listed its Remote Control folders but offered none to cloud sessions, and the owner wanted a session on the computer itself. What works: the orchestrator starts the worker in one of the computer's Remote Control folders, once the owner has allowed it on a trusted device."
   ],
   "deferred": [
     "The blur of visual acuity suppression takes 3.5 to 16 seconds for one 1920 by 1080 frame (measured by the builder on a shared four-core machine, docs/reports/FX-01.md). A faster way that keeps the same pixels on every machine is not built yet. It matters once clips are rendered from video files.",
