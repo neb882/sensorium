@@ -51,7 +51,8 @@
       "orders": [
         "WB-01",
         "WB-02"
-      ]
+      ],
+      "outcome": "Not closed: the page is live with two effects. It is closed when the ketamine profile can be chosen in it and the owner has opened it on their own device."
     },
     {
       "id": "G5",
@@ -69,7 +70,7 @@
   "next": [
     "Values that change over time, plan first: a profile must be able to make a parameter come and go (a slow wave with a period and a depth), and an intensity must be able to rise over a clip. The reference's ketamine state swings in brightness, contrast and colour every 3 to 5 seconds (docs/reports/PR-01.md, 'A second look'), and the orchestrator measured the same slow rise and fall in every state (docs/REFERENCES.md). Waves get a shortest period, as brightness alteration has, so that they cannot flash. This changes the shape of a profile file and how a render is computed.",
     "Then the ketamine profile's second version: slow waves of brightness and colour, no constant doubling, less grey and haze at the top, trails strong enough to see. It also needs the owner's own word on the first version.",
-    "The page, in this order: once the owner has switched Pages on, make a push to main publish it; port the other eight effects to it (tracers needs an effect to see every frame while it is off, and to keep textures between frames); complete and send WB-02 (video, the phone layout, the look); saving a video; sound.",
+    "The page, in this order: port the other eight effects to it (tracers needs an effect to see every frame while it is off, and to keep textures between frames); complete and send WB-02 (video, the phone layout, the look); saving a video; sound. The live page scrolls sideways at 360 pixels wide, because the profile list's long entry widens it: WB-02 fixes that.",
     "The sound foundation's plan takes these from song-charting (docs/PIPELINE.md, lessons): decode once and keep that as the one timeline, floats inside and one clip at the output, hashes of decoded samples.",
     "The owner looks at the ketamine renders sent on 2026-12-01 and says what is off. Tune web/profiles/ketamine.json from that.",
     "Measure the first reference video's warp: it is one locked-off shot, so matching patches of an altered frame to the unaltered frame gives how far each point has moved, over what size of patch, and how that changes over time. Then choose drifting's method and write its order. This is the long pole of every psychedelic profile.",
@@ -207,10 +208,14 @@
       "date": "2026-12-01",
       "what": "A builder's change too large for the orchestrator to read whole gets a reviewer on a different model, who cannot commit and who tests each new test by breaking the code it covers. The orchestrator still reads the part where a mistake costs most.",
       "why": "docs/PIPELINE.md said to add a reviewer at that point, and WB-01 was 3,000 lines. The reviewer's first run found a test that passed with the page ignoring the visitor's file, which the builder's own break checks had not."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The page is published at https://neb882.github.io/sensorium/ and every push to main publishes it, once its tests have passed. main is tested by the deploy workflow and no longer by the tests workflow on its own.",
+      "why": "The owner switched GitHub Pages on and ran the first deploy on 2026-12-01 (run 46750364260, success). The orchestrator then opened the live page in a test browser at two sizes: it started, drew, changed with a slider, logged no error and asked for nothing outside its own folder."
     }
   ],
   "open_questions": [
-    "Publishing the page needs the owner: this session cannot reach GitHub's Pages settings. In the repository on GitHub: Settings, Pages, Source: 'GitHub Actions'. Then Actions, 'Deploy to GitHub Pages', 'Run workflow'. The page will be at https://neb882.github.io/sensorium/. Once it is on, the orchestrator adds a push to main as the workflow's trigger.",
     "The ketamine profile: a video-reading model compared it with the reference (docs/reports/PR-01.md, 'A second look') and found intensity 0.5 close on average and intensity 1 too grey, soft and hazy, with none of the reference's slow swings. How does it look to the owner? That is still the only rating that counts.",
     "Which of the seven reference videos does the owner think do a good job, and what does each get right? So far the owner has called the first one good.",
     "The hardware: the owner's graphics card only, or cloud allowed for the generative effects? Which card and how much memory? Nothing built so far needs one.",

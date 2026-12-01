@@ -1,10 +1,12 @@
 # Publishes the page (the web/ folder) to GitHub Pages, after the tests pass.
 name: Deploy to GitHub Pages
 
-# Run by hand from the Actions tab for now. Pages has to be switched on in the repository's settings first
-# (Settings, Pages, Source: GitHub Actions), which only the owner can do. Once it is on, a push to main can
-# be added here as a trigger, and taken out of test.yml so that main is not tested twice.
+# Every push to main publishes, once its tests have passed. The owner switched Pages on, with GitHub Actions
+# as its source, on 2026-12-01. test.yml leaves main to this workflow, so that main is tested once.
 on:
+  push:
+    branches: [main]
+  # Also lets you run it by hand from the Actions tab.
   workflow_dispatch:
 
 permissions:
