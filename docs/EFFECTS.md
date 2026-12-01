@@ -41,6 +41,7 @@ sensorium does not carry those words into a profile. Intensity is a number from 
 | `chromatic-aberration` | built, look-checked as "described" (`docs/reports/FX-06.md`) | The red and the blue of the picture sit apart from the green, evenly or more toward the corners. | Fringes that follow the edges of things, and copies in other colours than red, green and blue. |
 | `dark-edge` (not in the Index) | built, looked at against the references' description (`docs/reports/FX-07.md`) | The picture darkens toward its corners, and the middle stays as it was. | A tinted edge, an edge that closes from top and bottom like eyelids, and smoke that rolls in from the borders. |
 | `visual-noise` (not in the Index) | built, looked at against the references' description (`docs/reports/FX-08.md`) | Fine grain over the whole picture, new many times a second, grey or coloured. | Grain that is stronger in dark areas, and grain that drifts or swarms. |
+| `brightness-alteration` | built, look-checked as "described" (`docs/reports/FX-09.md`) | The picture brightens or dims, steadily or in slow swells no shorter than two seconds. | A change of contrast, a tint, and bursts that come at uneven times. |
 
 Every other entry is not built yet.
 

@@ -47,7 +47,7 @@
       "name": "A page the owner can open",
       "decides": "Whether a person can load a picture or a video into a page, pick a profile and an intensity, and see the render, with the page's pixels held to the Python reference.",
       "status": "open",
-      "rounds": 0,
+      "rounds": 1,
       "orders": [
         "WB-01",
         "WB-02"
@@ -68,17 +68,10 @@
   "in_flight": [
     {
       "order": "WB-01",
-      "with": "built; a reviewer on a different model is reading what the orchestrator did not, before the merge",
+      "with": "the same builder, round 2: a reviewer on a different model found a test that passes while the page ignores the chosen file, and ten smaller things",
       "sent": "2026-12-01",
       "branch": "wb-01-page-foundation",
       "report": "docs/reports/WB-01.md"
-    },
-    {
-      "order": "FX-09",
-      "with": "a builder (sn-builder) in its own worktree",
-      "sent": "2026-12-01",
-      "branch": "fx-09-brightness-alteration",
-      "report": "docs/reports/FX-09.md"
     }
   ],
   "next": [
@@ -215,6 +208,11 @@
       "date": "2026-12-01",
       "what": "Lessons from the owner's pantheon-video and song-charting repositories are taken into docs/PIPELINE.md, 'Lessons taken from the owner's other projects'. Seven are in force now, among them: no render reaches a person before its flashing has been counted, and a check is tried once before its order is sent.",
       "why": "The owner, 2026-12-01: the two repositories \"might have some helpful info and lessons\". An agent read them and reported; the orchestrator took up what applies."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "A builder's change too large for the orchestrator to read whole gets a reviewer on a different model, who cannot commit and who tests each new test by breaking the code it covers. The orchestrator still reads the part where a mistake costs most.",
+      "why": "docs/PIPELINE.md said to add a reviewer at that point, and WB-01 was 3,000 lines. The reviewer's first run found a test that passed with the page ignoring the visitor's file, which the builder's own break checks had not."
     }
   ],
   "open_questions": [
