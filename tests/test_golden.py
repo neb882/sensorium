@@ -1,4 +1,5 @@
-"""The hashes of the test pictures, and of renders of them through every profile in tests/profiles/.
+"""The hashes of the test pictures, and of renders of them through every profile in tests/profiles/ and every
+substance profile in web/profiles/.
 
 Each profile has its own file of hashes, `tests/golden/<profile>.json`, so that two orders adding two profiles
 never edit the same file. A hash that moves means pixels moved. If that was meant, look at the new frames,
@@ -17,13 +18,14 @@ import os
 import numpy as np
 import pytest
 
-from conftest import ROOT
+from conftest import ROOT, substance_profiles
 from sensorium import synth
 from sensorium.profile import load_profile
 from sensorium.render import render
 
 GOLDEN = ROOT / "tests/golden"
-PROFILES = sorted(path.stem for path in (ROOT / "tests/profiles").glob("*.json"))
+PROFILE_PATHS = {path.stem: path for path in [*sorted((ROOT / "tests/profiles").glob("*.json")), *substance_profiles()]}
+PROFILES = sorted(PROFILE_PATHS)
 UPDATE = os.environ.get("SENSORIUM_UPDATE_GOLDEN")
 
 
@@ -50,7 +52,7 @@ def test_the_test_pictures_have_the_pixels_on_record():
 
 @pytest.mark.parametrize("name", PROFILES)
 def test_renders_through_a_profile_have_the_pixels_on_record(name):
-    profile = load_profile(ROOT / "tests/profiles" / f"{name}.json")
+    profile = load_profile(PROFILE_PATHS[name])
     made = {}
     for intensity in (0.25, 0.5, 1.0):
         made[f"chart, {intensity}"] = digest(render([synth.chart()], profile, intensity, allow_flicker=True))
@@ -62,3 +64,9 @@ def test_renders_through_a_profile_have_the_pixels_on_record(name):
 
 def test_every_file_of_hashes_belongs_to_a_profile():
     assert sorted(path.stem for path in GOLDEN.glob("*.json")) == sorted(["inputs", *PROFILES])
+
+
+def test_no_two_profiles_share_a_name():
+    # A test profile and a substance profile of one name would share one file of hashes.
+    paths = [*(ROOT / "tests/profiles").glob("*.json"), *substance_profiles()]
+    assert len(PROFILE_PATHS) == len(paths)

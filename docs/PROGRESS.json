@@ -17,7 +17,7 @@
       "id": "G2",
       "name": "The effects for the first two profiles",
       "decides": "Whether one psychedelic and one dissociative profile can be written over built effects.",
-      "status": "open",
+      "status": "with_owner",
       "rounds": 1,
       "orders": [
         "FX-01",
@@ -25,8 +25,10 @@
         "IO-01",
         "FX-03",
         "FX-04",
-        "FX-05"
-      ]
+        "FX-05",
+        "PR-01"
+      ],
+      "outcome": "The ketamine profile is written over five built effects and set against the first reference video's measured colourfulness, sharpness and luminance (docs/reports/PR-01.md). Whether it reads as ketamine is the owner's to say. The psychedelic profiles wait for drifting and geometry."
     },
     {
       "id": "G3",
@@ -60,7 +62,7 @@
     }
   ],
   "next": [
-    "Write the ketamine profile in web/profiles/: blur, tracers, double vision, colour suppression and haze are all built. Its figures come from the first reference video where measured (docs/REFERENCES.md) and are guessed elsewhere.",
+    "The owner looks at the ketamine renders sent on 2026-12-01 and says what is off. Tune web/profiles/ketamine.json from that.",
     "Review WB-01 (the page's foundation) when its builder reports. Then complete and send WB-02 (video, the phone layout, the look), and write orders to port tracers, double vision, colour suppression and haze to the page, to publish it on GitHub Pages, to save a video from it, and for sound in it.",
     "Then orders for chromatic aberration, colour shifting, brightness alteration and visual stretching, for the psychedelic profiles.",
     "Write the plan for the sound foundation and have an agent on the builders' model read it: how sound reaches an effect (in blocks, at what sample rate, as what numbers), the sound section of a profile, the loudness guard, test sounds made by code, and the check that stands in for the look check (a picture of the spectrum and numbers, with the owner listening). It changes the shape of a profile file, so it is plan first (docs/PIPELINE.md). The orchestrator then builds it.",
@@ -70,9 +72,9 @@
     "Write an order, plan first, for named dose ranges in the profile format and the command line, and for an intensity that changes over a clip. Both change the shape of a profile file or how a render is computed. docs/SUBSTANCES.md has the range names; the reference video builds each state from nothing to its peak.",
     "Write an order, plan first, for a measurement of flashing in a finished render. The reference video flashes in three of its states, so effects built to match it will too (docs/REFERENCES.md).",
     "Geometry drawn by a procedure and faded over the footage, without a trained model: the orchestrator tries it first (docs/PIPELINE.md, 'What the orchestrator builds itself'). In the reference, five states end in a full-frame pattern with none of the footage in it.",
-    "Write the ketamine profile first, then LSD and psilocybin mushrooms, then DMT, as their effects are built.",
     "Add freely licensed photographs with no people as test inputs, each with its source and licence. The reference video's source is a woodland path; the synthetic pictures have no such texture.",
-    "Erowid and Reddit are still unread: they refuse automated reads from the cloud session."
+    "Erowid and Reddit are still unread: they refuse automated reads from the cloud session.",
+    "Write the LSD and psilocybin mushroom profiles, then DMT, as drifting and geometry are built."
   ],
   "decisions_in_force": [
     {
@@ -172,6 +174,7 @@
     }
   ],
   "open_questions": [
+    "The ketamine profile (docs/reports/PR-01.md): does a render through it read as ketamine to the owner, at intensity 0.5 and at 1? What is too strong, too weak or missing? The owner's answer is the first rating the project has.",
     "Which of the seven reference videos does the owner think do a good job, and what does each get right? So far the owner has called the first one good.",
     "The hardware: the owner's graphics card only, or cloud allowed for the generative effects? Which card and how much memory? Nothing built so far needs one.",
     "How plausibility is rated: by the owner, by a community of raters, or not yet? Until someone rates, every profile's figures are 'guessed' and tuning has nothing to aim at.",
@@ -190,7 +193,8 @@
     "A video file damaged part-way is rendered to its end without a word to the person (docs/reports/IO-01.md). The command should say how many frames ffmpeg could not decode cleanly.",
     "The suite takes about a minute, up from about twelve seconds before the sound tests (docs/reports/AU-01.md). Most of it is the test of every sound codec against every file type. If it slows the work, that one test can run on CI only.",
     "An .mkv file that carries AAC sound reads back with one picture more than was written: its picture starts 23 milliseconds late and read_video repeats the first picture (docs/reports/AU-01.md). .mp4 and .mov are not affected.",
-    "CI's step that installs ffmpeg timed out once after five minutes, before any test ran (FX-03's head commit, first attempt, 2026-12-01). A second attempt passed. If it recurs, cache the package or use a static build."
+    "CI's step that installs ffmpeg timed out once after five minutes, before any test ran (FX-03's head commit, first attempt, 2026-12-01). A second attempt passed. If it recurs, cache the package or use a static build.",
+    "The reference's ketamine state has a bright, high-contrast surge (02:37) and wind-blown doubling that the ketamine profile has no effect for (docs/reports/PR-01.md). Brightness alteration and a doubling that sways are not built yet."
   ],
   "retired_rules": []
 }
