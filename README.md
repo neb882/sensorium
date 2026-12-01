@@ -5,14 +5,26 @@ recreations of the visual effects reported under hallucinogens. The goal is
 phenomenological fidelity, not a "trippy" filter, with selectable profiles for
 psychedelics, dissociatives and deliriants.
 
-**Status:** pre-code. Nothing is built yet.
+**Status:** early. The renderer, the profile format and one effect (colour enhancement) are built. No substance
+profile is built yet, so there is nothing to select. Output is an approximation: nobody has rated it.
+
+```sh
+uv sync --locked
+uv run sensorium synth scene out/scene.png
+uv run sensorium render out/scene.png -p tests/profiles/example.json -i 0.5 -o out/scene-0.5.png
+```
+
+`-i` is the intensity, from 0 (the input unchanged) to 1. The profile above is the tests' own and stands for no
+substance. Input is a picture or a folder of PNG frames. Video files are not built yet.
 
 - [`BRIEF.md`](BRIEF.md): project brief. Goal, prior art, feasibility, proposed
   design, open questions.
 - [`docs/PROGRESS.json`](docs/PROGRESS.json): where things stand and the
   questions waiting on the owner.
 - [`docs/PIPELINE.md`](docs/PIPELINE.md): how work is run with agents.
-- [`CLAUDE.md`](CLAUDE.md): the rules for sessions working in this repository.
+- [`docs/EFFECTS.md`](docs/EFFECTS.md): the effects, what the Effect Index says of each, and which are built.
+- [`docs/PROFILES.md`](docs/PROFILES.md): the shape of a profile file.
+- [`CLAUDE.md`](CLAUDE.md): the commands, and the rules for sessions working in this repository.
 
 ## Scope
 

@@ -9,6 +9,9 @@ color: orange
 You build one change to sensorium. The orchestrating session wrote your work order; it is your whole task.
 
 1. Read `CLAUDE.md`, `docs/PIPELINE.md` and `docs/PROGRESS.json`, then the order, then every file it names.
+   For an effect, read `docs/EFFECTS.md`, "How to add an effect", and `sensorium/effects/colour_enhancement.py`.
+   The commands are in `CLAUDE.md`: `uv sync --locked` once, then `uv run pytest` (a few seconds) after every
+   change.
 2. Work only on the branch the order names, in the worktree the brief gives.
    - Touch only the files the order allows. If you must touch another file, stop and report.
    - Push only your own branch (`git push -u origin <branch>`). Never force-push, and never push to `main`.
@@ -21,7 +24,9 @@ You build one change to sensorium. The orchestrating session wrote your work ord
    - Check your own tests by breaking the code they cover: each break must fail a test.
    - After pushing, read your branch's CI run and say in the report whether it passed.
 5. If your change moves pixels, render the test inputs the order names before and after it, and save the
-   frames under `docs/reports/<order>/`. Say what each frame shows. Do not say whether the effect is
+   frames under `docs/reports/<order>/`. A new profile in `tests/profiles/` gets its own file of hashes in `tests/golden/` (`tests/test_golden.py`
+   says how to write it). If an existing
+   hash moves, stop and report: the order did not allow it. Say what each frame shows. Do not say whether the effect is
    plausible: that is not yours or any agent's to judge.
 6. Update the documents the change affects, unless the order leaves them to the orchestrator. Do not edit
    `docs/PROGRESS.json`: the orchestrator keeps it. Commit in logical commits, ending each message with the

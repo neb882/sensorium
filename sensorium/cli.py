@@ -1,0 +1,106 @@
+"""The command line: `sensorium render`, `sensorium effects`, `sensorium check`, `sensorium synth`."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from sensorium import io, synth
+from sensorium.effects import all_effects
+from sensorium.profile import ProfileError, load_profile
+from sensorium.render import FlickerNotAllowed, render
+
+FLICKER_WARNING = (
+    "warning: this render may flash. Flashing pictures can trigger seizures in people with photosensitive "
+    "epilepsy. Do not show it to anyone who has not been told."
+)
+
+
+def _render(args) -> int:
+    profile = load_profile(args.profile)
+    source, target = Path(args.input), Path(args.output)
+    if args.allow_flicker:
+        print(FLICKER_WARNING, file=sys.stderr)
+    options = dict(seed=args.seed, allow_flicker=args.allow_flicker)
+    if source.is_dir():
+        if args.fps is None:
+            raise SystemExit("error: a folder of frames is a clip, and a clip needs --fps")
+        paths = io.frame_paths(source)
+        if not paths:
+            raise SystemExit(f"error: no PNG frames in {source}")
+        target.mkdir(parents=True, exist_ok=True)
+        frames = render(io.read_frames(paths), profile, args.intensity, fps=args.fps, **options)
+        for path, frame in zip(paths, frames):
+            io.write_image(target / path.name, frame)
+        print(f"{len(paths)} frames written to {target}")
+    else:
+        (frame,) = render([io.read_image(source)], profile, args.intensity, **options)
+        io.write_image(target, frame)
+        print(f"written to {target}")
+    return 0
+
+
+def _effects(args) -> int:
+    for name, effect in all_effects().items():
+        print(f"{name}{'  [can flash]' if effect.flicker else ''}\n  {effect.summary}\n  built to {effect.describes()}")
+        for p in effect.params:
+            kind = "strength" if p.strength else "character"
+            print(f"  {p.name}: {p.low} to {p.high}, default {p.default} ({kind}). {p.does}")
+    return 0
+
+
+def _check(args) -> int:
+    for path in args.profiles:
+        profile = load_profile(path)
+        print(f"{path}: ok ({profile.drug_class}, {len(profile.effects)} effects)")
+    return 0
+
+
+def _synth(args) -> int:
+    target = Path(args.output)
+    if args.name in synth.PICTURES:
+        io.write_image(target, synth.PICTURES[args.name]())
+    else:
+        target.mkdir(parents=True, exist_ok=True)
+        for index, frame in enumerate(synth.CLIPS[args.name]()):
+            io.write_image(target / f"{index:04d}.png", frame)
+    print(f"written to {target}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="sensorium",
+        description="Render a picture or a clip as an approximation of reported hallucinogen visual effects.",
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    r = commands.add_parser("render", help="apply a profile to a picture, or to a folder of PNG frames")
+    r.add_argument("input", help="a picture, or a folder of PNG frames")
+    r.add_argument("-o", "--output", required=True, help="the picture to write, or the folder for the frames")
+    r.add_argument("-p", "--profile", required=True, help="a profile file")
+    r.add_argument("-i", "--intensity", type=float, required=True, help="0 (unchanged) to 1 (the profile's strongest)")
+    r.add_argument("--seed", type=int, default=0, help="the same seed gives the same pixels (default 0)")
+    r.add_argument("--fps", type=float, help="frames a second; needed for a folder of frames")
+    r.add_argument("--allow-flicker", action="store_true", help="render a profile whose effects can flash")
+    r.set_defaults(run=_render)
+
+    e = commands.add_parser("effects", help="list the effects and their parameters")
+    e.set_defaults(run=_effects)
+
+    c = commands.add_parser("check", help="check that profile files hold their shape")
+    c.add_argument("profiles", nargs="+")
+    c.set_defaults(run=_check)
+
+    s = commands.add_parser("synth", help="write one of the synthetic test pictures or clips")
+    s.add_argument("name", choices=[*synth.PICTURES, *synth.CLIPS])
+    s.add_argument("output", help="the picture to write, or the folder for a clip's frames")
+    s.set_defaults(run=_synth)
+
+    args = parser.parse_args(argv)
+    try:
+        return args.run(args)
+    except (ProfileError, FlickerNotAllowed, ValueError, OSError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2

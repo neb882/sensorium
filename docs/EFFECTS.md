@@ -1,0 +1,175 @@
+# The effects
+
+What the Effect Index says about each visual effect, which of them sensorium has built, and how to add one.
+Every statement about an effect here is "described": it says what the Effect Index's entry says. None of it
+says a replication is plausible. That is for the owner or for raters (`docs/PIPELINE.md`, "The look check").
+
+## Where this comes from
+
+- The source is the Effect Index, <https://effectindex.com/effects>, read on 2026-12-01.
+- Its list has 48 visual entries in five groups. `BRIEF.md` said "about 52", which was a guess.
+- A fact-finder read all 48 entries from saved copies of the pages and filled in the tables below. The
+  orchestrator checked 11 of the 48 rows against the entry text and found no difference: tracers, double vision,
+  visual acuity suppression, frame rate suppression, perspective distortion, visual disconnection, after images,
+  external hallucination, visual strobing, peripheral information misinterpretation and visual haze. The other
+  rows are the fact-finder's reading alone.
+- The sentences in "what a person sees" are this project's own words, not the entries'.
+- `sensorium/effects/effect_index.json` holds the 48 slugs, names and groups. A test holds every effect's name
+  to that list.
+
+Three things the pages say about themselves matter here.
+
+| The page says | What follows for sensorium |
+|---|---|
+| "Content is licensed under CC BY-NC-SA 4.0 for non-commercial reuse with attribution." (on every entry) | Entry text is not copied into this repository. An effect links to its entry and describes it in our own words. If text were ever copied, that licence's terms would come with it. The owner's choice of licence should take this into account (`docs/PROGRESS.json`, `open_questions`). |
+| "Replication media is credited to its creator; rights remain with the rightsholder." (on 39 entries) | It agrees with the hard rule: other artists' replications are linked, never committed. |
+| "Legacy content. A statistically backed ontology from Mindstate Design Labs is coming soon." (on the list) | The names sensorium follows may be replaced. The list in `effect_index.json` is dated so that a later read can be compared with it. |
+
+The entries say which substances bring an effect on in words such as "mild", "moderate" and "heavy dosages".
+sensorium does not carry those words into a profile. Intensity is a number from 0 to 1 with no dose behind it.
+
+## What is built
+
+| Effect | State | What is built | What is not built yet |
+|---|---|---|---|
+| `colour-enhancement` | built, look-checked as "described" (`docs/reports/FN-01.md`) | Colours move away from grey. | The entry's "brighter", and its "surreal or seemingly impossible" colours at higher levels. |
+
+Every other entry is not built yet.
+
+## The brief's first list, checked against the entries
+
+`BRIEF.md`, section 5, listed candidate effects by memory. This is what the entries say.
+
+| The brief's name | Entry | The entry names as the most common cause | Also named | Levels the entry defines |
+|---|---|---|---|---|
+| drifting | `drifting` | psychedelics | to a lesser extent MDMA, cannabis, some dissociatives | 4: peripheral, direct, ubiquitous, all-encompassing. Sub-types: morphing, breathing, melting, flowing. |
+| tracers | `tracers` | psychedelics | less commonly MDMA, some dissociatives | 4: mild, distinct, strong, all-encompassing |
+| after-images | `after-images` | psychedelics | | none |
+| colour enhancement | `colour-enhancement` | psychedelics | to a lesser extent some stimulants and dissociatives | none |
+| colour shifting | `colour-shifting` | psychedelics | to a lesser extent stimulants | none |
+| symmetrical texture repetition | `symmetrical-texture-repetition` | psychedelics | less commonly MDMA, some dissociatives | none |
+| geometry | `geometry` | psychedelics | to a lesser extent cannabis, MDMA, dissociatives | 7, from visual noise to all-encompassing |
+| diffraction | `diffraction` | psychedelics | | none |
+| pattern recognition enhancement | no entry of that name. The nearest is `increased-pareidolia`. | psychedelics | | none |
+| transformations | `transformations` | psychedelics | deliriants | none |
+| acuity suppression | `visual-acuity-suppression` | depressants and dissociatives | | none |
+| double vision | `double-vision` | depressants and dissociatives | much less consistently many other classes | 3: mild, distinct, strong |
+| frame-rate suppression | `frame-rate-suppression` | dissociatives | | none |
+| perspective and scaling distortions | `perspective-distortion`. Related: `depth-perception-distortions`, `magnification`. | dissociatives | | 4 named types, by larger or smaller and nearer or farther |
+| visual disconnection | `visual-disconnection` | dissociatives ("near-universal") | | 4 levels of the structures seen in its "void" |
+| visual noise or static | no entry of its own. It is level 1 of `geometry`. | psychedelics | | |
+| external hallucinations | `external-hallucination` | deliriants | less commonly psychedelics, dissociatives | 4: fleeting, vaguely, partially, fully defined |
+| autonomous entities | `autonomous-entity` | psychedelics, dissociatives, deliriants | | 3 of presence, 5 of speech |
+| shadow people | `shadow-people` | deliriants | | none |
+| insects | no entry. "Insectoids" are one kind of `autonomous-entity`. | | | |
+| object and peripheral misreadings | `peripheral-information-misinterpretation` for the periphery. No entry for misreading an object in plain view. | deliriants | | none |
+
+Two things in the brief's list do not hold against the entries.
+
+- The brief put acuity suppression under deliriants. The entry names depressants and dissociatives and does not
+  name deliriants.
+- The brief put visual noise under deliriants. The entries name it only as the lowest level of geometry, under
+  psychedelics.
+
+## Entries the brief did not list, by the class each names first
+
+These are candidates for later orders. Nothing here is decided.
+
+| Class | Entries |
+|---|---|
+| psychedelics | `chromatic-aberration`, `colour-replacement`, `depth-perception-distortions`, `environmental-patterning`, `field-of-view-alteration`, `increased-pareidolia`, `magnification`, `recursion`, `texture-liquidation`, `visual-acuity-enhancement`, `visual-auras`, `visual-processing-acceleration`, `visual-strobing`, and the two "visual exposure" entries |
+| dissociatives | `environmental-cubism`, `scenery-slicing` (psychedelics to a lesser extent), `visual-flipping`, `visual-agnosia` (with antipsychotics) |
+| deliriants | `object-activation`, `object-alteration` |
+| several classes together | `brightness-alteration`, `visual-haze`, `visual-twisting`, `visual-stretching`, `internal-hallucination`, `perspective-hallucination`, `settings-sceneries-and-landscapes`, `unspeakable-horrors` |
+| none of the three | `colour-suppression` (the entry names antipsychotics) |
+
+## What a person sees, entry by entry
+
+"Moves" is yes where the entry describes change, motion or dependence on movement, and no where it says the
+change is still. A dash means the entry does not say.
+
+| Entry | Group | What a person sees | Moves |
+|---|---|---|---|
+| `colour-enhancement` | Amplifications | Colours look brighter, more vivid and more distinct. | - |
+| `increased-pareidolia` | Amplifications | Faces and figures are seen more readily in clouds, objects and patterns. Nothing in the picture changes. | no |
+| `visual-acuity-enhancement` | Amplifications | Edges and details look sharper, at the highest level across the whole view. | - |
+| `visual-processing-acceleration` | Amplifications | Fast things look slowed, as in slow motion. | yes |
+| `colour-suppression` | Suppressions | Colours look greyer and darker, up to black and white. | - |
+| `double-vision` | Suppressions | Each object appears twice, as with crossed eyes. | - |
+| `frame-rate-suppression` | Suppressions | Vision lags and stutters like stop-motion, and can seem to freeze. | yes |
+| `peripheral-information-misinterpretation` | Suppressions | Something is glimpsed at the edge of vision and turns out not to be there. | - |
+| `visual-acuity-suppression` | Suppressions | Vision is partly or wholly blurred, like an out-of-focus lens. | - |
+| `visual-agnosia` | Suppressions | Things are seen clearly but are hard to recognise. | - |
+| `colour-shifting` | Distortions | Objects cycle smoothly through a loop of hues. | yes |
+| `drifting` | Distortions | Textures and shapes warp, melt and flow, more so the longer one stares. | yes |
+| `symmetrical-texture-repetition` | Distortions | Rough textures mirror into symmetrical patterns, mostly at the edge of vision. | yes |
+| `tracers` | Distortions | Moving objects leave trails, as in a long exposure. | yes |
+| `after-images` | Distortions | Moving things leave fading copies, and a bright image stays after its source has gone. | yes |
+| `brightness-alteration` | Distortions | The scene looks dimmer, or occasionally lighter. | - |
+| `chromatic-aberration` | Distortions | A coloured object splits into offset copies, usually red, green and blue. | - |
+| `colour-replacement` | Distortions | The view, or single objects, take on another colour. | no |
+| `depth-perception-distortions` | Distortions | Near and far layers swap or skew, or the scene flattens. | - |
+| `diffraction` | Distortions | Rainbow bands appear in the brighter parts of the view. | - |
+| `environmental-cubism` | Distortions | The scene splits into squares and cubes that drift apart. | yes |
+| `field-of-view-alteration` | Distortions | The view bends like a fisheye, widens, or narrows to a tunnel. | - |
+| `object-alteration` | Distortions | Objects warp, stretch and tilt. | yes |
+| `perspective-distortion` | Distortions | Things look larger or smaller, nearer or farther than they are. | - |
+| `recursion` | Distortions | Parts of the scene repeat inside it, like a fractal. | yes |
+| `scenery-slicing` | Distortions | The view splits into clean slices that drift apart and reset. | yes |
+| `texture-liquidation` | Distortions | Textures smudge and simplify, like a painting or a cartoon. | yes |
+| `visual-auras` | Distortions | Glowing coloured halos surround the edges of things. | - |
+| `visual-flipping` | Distortions | The view suddenly appears upside down, sideways or mirrored for a few seconds. | yes |
+| `visual-haze` | Distortions | The air looks clouded, as by smoke or fog. | - |
+| `visual-stretching` | Distortions | The view looks stretched sideways or upward. | - |
+| `visual-strobing` | Distortions | A fast, bright flashing light appears, like a strobe. | yes |
+| `visual-twisting` | Distortions | Regions of the view curl and spiral around a centre. | yes |
+| `environmental-patterning` | Geometric Patterns | Textures shift into geometric patterns made of the same material. | yes |
+| `geometry` | Geometric Patterns | Fast, colourful, shifting patterns fill the view, from faint noise up to replacing the scene. | yes |
+| `visual-exposure-to-inner-mechanics-of-consciousness` | Geometric Patterns | A mass of geometric shapes that feels like a display of how the mind works. | - |
+| `visual-exposure-to-semantic-concept-network` | Geometric Patterns | A branching web of geometric forms, like a mind map. | yes |
+| `autonomous-entity` | Hallucinatory States | Beings that seem to act on their own appear, from faint outlines to lifelike figures. | yes |
+| `external-hallucination` | Hallucinatory States | Things that are not there appear in the real room, from fleeting shapes to realistic figures. | yes |
+| `internal-hallucination` | Hallucinatory States | Imagery appears behind closed eyes and can build into whole scenes. | yes |
+| `visual-disconnection` | Hallucinatory States | Sight feels distant, as if watched on a screen. At high levels a dark void replaces it. | yes |
+| `magnification` | Hallucinatory States | Distant details look close and enlarged. | yes |
+| `object-activation` | Hallucinatory States | Objects seem to move, tilt or come alive on their own. | yes |
+| `perspective-hallucination` | Hallucinatory States | The viewpoint of a hallucination changes, for example to outside the body. | - |
+| `settings-sceneries-and-landscapes` | Hallucinatory States | The surroundings become another place. | yes |
+| `shadow-people` | Hallucinatory States | Patches of shadow become dark, faceless figures that move. | yes |
+| `transformations` | Hallucinatory States | Parts of the scene morph over several seconds into other objects. | yes |
+| `unspeakable-horrors` | Hallucinatory States | Prolonged frightening scenes. | - |
+
+Some entries describe what a person believes or recognises, not what the picture looks like:
+`increased-pareidolia`, `visual-agnosia` and parts of `visual-disconnection`. A picture cannot show a belief
+(`BRIEF.md`, section 3).
+
+## Effects that can flash
+
+An effect that can make the picture flash sets `flicker = True`. The renderer then refuses the profile unless
+the caller opts in, and the command line prints a warning (`CLAUDE.md`, the photosensitivity rule).
+
+| Entry | What the entry says | For sensorium |
+|---|---|---|
+| `visual-strobing` | "a fast-paced and bright flashing light" | Must set `flicker = True`. Not built yet. |
+| `geometry`, level 2 | "sudden flashes and clouds of colour" | Must set `flicker = True` if that level is built. Not built yet. |
+| `frame-rate-suppression` | compares the effect to a strobe light | It holds frames and does not change brightness. Whether it can flash depends on how it is built. |
+
+A measurement of flashing in a finished render, whatever effects made it, is not built yet. It would catch
+flashing that an effect causes by accident.
+
+## How to add an effect
+
+1. Pick the entry. The effect's `name` is the entry's slug, and its file is `sensorium/effects/<slug with
+   underscores>.py`. `colour_enhancement.py` is the model.
+2. Subclass `Effect`, decorate it with `@register`, and give it a one-sentence `summary` of what it does to the
+   picture.
+3. Give it parameters. Each says what raising it does to the picture. At least one is a strength parameter:
+   with every strength parameter at its default, `apply` returns the frame unchanged.
+4. Write anything that moves in seconds (`info.seconds`, `context.fps`), never in frames.
+5. Take random numbers only from `context.rng`.
+6. Keep earlier frames on the instance if the effect needs them. The renderer makes a new instance for each
+   render.
+7. Set `flicker = True` if it can make the picture flash.
+8. `tests/test_effects.py` then checks the effect without being told about it. Add a test file of its own for
+   the numbers behind its summary, and check each test by breaking the code it covers.
+9. Render the test pictures before and after into `docs/reports/<order>/` for the look check.
