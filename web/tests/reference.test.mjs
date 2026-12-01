@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT } from './support.mjs';
-import { referenceRender, compare, pageRender, ready, rgbaToRgb } from './pagetools.mjs';
+import { referenceRender, compare, pageRender, ready, rgbaToRgb, samePixels } from './pagetools.mjs';
 
 const MAX_LEVELS = 2;
 const MEAN_LEVELS = 0.5;
@@ -61,7 +61,7 @@ test('intensity 0 gives the input back exactly, for both profiles and both pictu
     for (const profileName of PROFILES) {
       const picture = pictures[pictureName];
       const got = await pageRender(session.page, picture, profiles[profileName].data, 0);
-      assert.deepEqual(got.rgb, picture.rgb, `${pictureName} through ${profileName} at 0 is not the input`);
+      samePixels(got, picture, `${pictureName} through ${profileName} at 0 is not the input`);
       assert.ok(got.rgba.every((v, i) => i % 4 !== 3 || v === 255), 'alpha is 255 everywhere');
     }
   }

@@ -47,4 +47,52 @@ export function setSlider(page, selector, value) {
   }, value);
 }
 
+/** Adds a made-up effect that can flash and darkens the picture (`depth` from 0 to 1). */
+export function registerFlasher(page) {
+  return page.evaluate(() => {
+    window.sensorium.register(
+      { name: 'test-flash', summary: 'Darkens the picture. Made up, for a test.', flicker: true, built_to: '', params: [{ name: 'depth', low: 0, high: 1, default: 0, does: 'How dark.', strength: true }] },
+      {
+        create(gpu) {
+          const program = gpu.program('test-flash', 'uniform sampler2D uImage; uniform float uDepth; out vec4 outColour; void main() { outColour = vec4(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb * (1.0 - uDepth), 1.0); }');
+          return {
+            apply({ input, output, values }) { gpu.pass({ program, inputs: { uImage: input }, uniforms: { uDepth: values.depth }, target: output }); },
+            dispose() {},
+          };
+        },
+      },
+    );
+  });
+}
+
+/**
+ * Adds a made-up effect with a parameter whose default (0.5 of 0.1 to 1) is off the slider's grid of hundredths
+ * of the span: `amount` switches it on and `level` sets how dark.
+ */
+export function registerGrid(page) {
+  return page.evaluate(() => {
+    window.sensorium.register(
+      {
+        name: 'test-grid',
+        summary: 'Darkens the picture. Made up, for a test.',
+        flicker: false,
+        built_to: '',
+        params: [
+          { name: 'amount', low: 0, high: 1, default: 0, does: 'How much.', strength: true },
+          { name: 'level', low: 0.1, high: 1, default: 0.5, does: 'How dark.', strength: false },
+        ],
+      },
+      {
+        create(gpu) {
+          const program = gpu.program('test-grid', 'uniform sampler2D uImage; uniform float uAmount; uniform float uLevel; out vec4 outColour; void main() { outColour = vec4(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb * (1.0 - uAmount * uLevel), 1.0); }');
+          return {
+            apply({ input, output, values }) { gpu.pass({ program, inputs: { uImage: input }, uniforms: { uAmount: values.amount, uLevel: values.level }, target: output }); },
+            dispose() {},
+          };
+        },
+      },
+    );
+  });
+}
+
 export const messageOf = (page) => page.locator('#message').evaluate((box) => (box.hidden ? '' : box.textContent));

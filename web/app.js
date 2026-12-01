@@ -16,7 +16,10 @@ const state = {
   intensity: 0.5,
   overrides: {}, // {place: {parameter: value}}: sliders the visitor has moved
   single: null, // the effect picked when there is no profile
-  shown: null, // the ImageData on the canvas
+  shown: null, // the ImageData on the canvas, or null while what is on it is not what these settings give
+  listValue: '', // the entry of the profile list that is in use
+  pictureSeq: 0, // each load of a picture or a profile takes a number; one that is no longer the latest is dropped
+  profileSeq: 0,
 };
 let api = null;
 
@@ -56,23 +59,34 @@ function updateSliders() {
   });
 }
 
+/** Nothing is drawn for these settings: say why, and take away what "Save picture" would save. */
+function holdBack(text) {
+  state.shown = null;
+  $('save').disabled = true;
+  $('save-note').textContent = 'Save picture is off: the picture on the screen is not the one these settings give.';
+  $('save-note').hidden = false;
+  showMessage(text);
+}
+
 function draw() {
   const profile = current();
   if (!state.image || !profile) return;
   const gate = needsFlashBox(profile);
   $('flash-gate').hidden = !gate;
-  if (gate && !$('flash-ok').checked) {
-    showMessage('This profile can flash, so nothing is drawn until you tick the box below.');
-    return;
-  }
   try {
-    updateSliders();
+    updateSliders(); // the sliders show the profile in use, drawn or not
+    if (gate && !$('flash-ok').checked) {
+      holdBack('This can flash, so nothing is drawn until you tick the box below.');
+      return;
+    }
     state.shown = api.renderParsed(state.image, profile, state.profile ? state.intensity : 0, state.overrides, { allowFlicker: gate });
     canvas.dataset.draws = String(Number(canvas.dataset.draws || 0) + 1);
+    $('save').disabled = false;
+    $('save-note').hidden = true;
     showMessage('');
   } catch (error) {
     // A refusal is a message on the page. Nothing new is drawn, and nothing goes to the console.
-    showMessage(error.message);
+    holdBack(error.message);
   }
 }
 
@@ -126,7 +140,7 @@ function buildControls() {
       slider.id = id;
       slider.min = String(param.low);
       slider.max = String(param.high);
-      slider.step = String((param.high - param.low) / 100);
+      slider.step = 'any'; // continuous: a default or an end of the range may lie between two hundredths of the span
       slider.value = String(param.default);
       const output = document.createElement('output');
       output.htmlFor = id;
@@ -134,7 +148,13 @@ function buildControls() {
       does.className = 'does';
       does.textContent = param.does;
       slider.addEventListener('input', () => {
-        (state.overrides[place] ??= {})[param.name] = Number(slider.value);
+        // The slider moves in hundredths of the span, and a default or an end of the range may lie between two
+        // of them. A slider within half a step of one of those three has that exact value.
+        const half = (param.high - param.low) / 200;
+        let value = Number(slider.value);
+        const nearest = [param.default, param.low, param.high].reduce((a, b) => (Math.abs(b - value) < Math.abs(a - value) ? b : a));
+        if (Math.abs(value - nearest) <= half) value = nearest;
+        (state.overrides[place] ??= {})[param.name] = value;
         scheduleDraw();
       });
       row.append(label, slider, output, does);
@@ -158,31 +178,58 @@ function adopt(profile, name) {
 // ---- loading things ----
 
 async function loadPicture(blob) {
+  const mine = ++state.pictureSeq;
+  let image;
   try {
-    state.image = await decodePicture(blob);
+    image = await decodePicture(blob);
   } catch {
-    showMessage('This file could not be read as a picture.');
+    if (mine === state.pictureSeq) showMessage('This file could not be read as a picture.');
     return;
   }
+  if (mine !== state.pictureSeq) return; // a later picture was chosen while this one was being read
+  state.image = image;
   scheduleDraw();
 }
 
-async function adoptProfileText(text, fileName, label) {
+/** A profile that is refused leaves everything as it was, and the list goes back to the entry in use. */
+function refuse(text) {
+  showMessage(text);
+  $('profile-list').value = state.listValue;
+}
+
+/**
+ * Loads a profile. `read` gives its text. `fileName` is the file's name without its ending, which the profile's
+ * name must match. `entry` is the profile list's entry for it, or '#file' for a file from the device.
+ */
+async function loadProfile(read, fileName, label, entry) {
+  const mine = ++state.profileSeq;
+  let text;
+  try {
+    text = await read();
+  } catch (error) {
+    if (mine === state.profileSeq) refuse(error.message);
+    return;
+  }
+  if (mine !== state.profileSeq) return; // a later profile was chosen while this one was being read
   let data;
   try {
     data = JSON.parse(text);
   } catch (error) {
-    showMessage(`${label} is not JSON: ${error.message}`);
+    refuse(`${label} is not JSON: ${error.message}`);
     return;
   }
+  let parsed;
   try {
-    adopt(api.parse(data, fileName), label);
-    showMessage('');
-    return true;
+    parsed = api.parse(data, fileName);
   } catch (error) {
-    showMessage(`${label}: ${error.message}`);
-    return false;
+    refuse(`${label}: ${error.message}`);
+    return;
   }
+  if (entry === '#file') showFileEntry(label);
+  state.listValue = entry;
+  $('profile-list').value = entry;
+  adopt(parsed, label);
+  showMessage('');
 }
 
 /** The list shows a profile loaded from a file as an entry of its own, so that it does not say "No profile". */
@@ -195,7 +242,32 @@ function showFileEntry(label) {
     list.append(entry);
   }
   entry.textContent = `From a file: ${label}`;
-  list.value = '#file';
+}
+
+// The profiles the list names, each read once, so that one the page cannot draw yet can be marked as such.
+const listed = new Map(); // name: the effects it names that the page has no module for yet
+
+function markListed() {
+  for (const option of document.querySelectorAll('#profile-list option')) {
+    const missing = listed.get(option.value);
+    if (missing === undefined) continue;
+    option.disabled = missing.length > 0;
+    option.textContent = missing.length ? `${option.value} (needs effects this page does not have yet)` : option.value;
+    option.title = missing.length ? `Not in the page yet: ${missing.join(', ')}` : '';
+  }
+}
+
+async function readListed(name) {
+  try {
+    const response = await fetch(`profiles/${encodeURIComponent(name)}.json`);
+    if (!response.ok) return [];
+    const data = await response.json();
+    return (Array.isArray(data.effects) ? data.effects : [])
+      .map((use) => use?.effect)
+      .filter((effect) => typeof effect === 'string' && api.catalogue.some((e) => e.name === effect) && !api.hasModule(effect));
+  } catch {
+    return [];
+  }
 }
 
 function fillEffectList() {
@@ -212,22 +284,36 @@ function fillEffectList() {
   state.single = list.value || null;
 }
 
+function stop(kind, text) {
+  status.textContent = text;
+  status.dataset.state = kind;
+}
+
 async function start() {
+  let gpu;
   try {
-    const gpu = createGpu(canvas);
-    const effects = await (await fetch('effects.json')).json();
-    api = createApi({ effects, modules, gpu });
+    gpu = createGpu(canvas);
   } catch (error) {
-    if (!(error instanceof CannotDraw)) throw error;
-    status.textContent = `This browser cannot draw this page: ${error.message}. The page needs WebGL 2 with drawing into floating-point textures.`;
-    status.dataset.state = 'cannot-draw';
+    const why = error instanceof CannotDraw ? error.message : 'something went wrong setting it up';
+    stop('cannot-draw', `This browser cannot draw this page: ${why}. The page needs WebGL 2 with drawing into floating-point textures.`);
     return;
   }
+  let effects;
+  try {
+    const response = await fetch('effects.json');
+    if (!response.ok) throw new Error(`the answer was ${response.status}`);
+    effects = await response.json();
+    if (!Array.isArray(effects)) throw new Error('it is not a list');
+  } catch (error) {
+    stop('failed', `This page could not start: its list of effects (effects.json) could not be read (${error.message}).`);
+    return;
+  }
+  api = createApi({ effects, modules, gpu });
   window.sensorium = api.public;
 
   $('flash-warning').textContent = FLASH_WARNING;
   fillEffectList();
-  api.onRegister(() => { fillEffectList(); if (!state.profile) buildControls(); });
+  api.onRegister(() => { fillEffectList(); if (!state.profile) buildControls(); markListed(); });
 
   $('picture-file').addEventListener('change', async (event) => {
     const [file] = event.target.files;
@@ -238,19 +324,23 @@ async function start() {
     const [file] = event.target.files;
     event.target.value = '';
     if (!file) return;
-    if (await adoptProfileText(await file.text(), null, file.name)) showFileEntry(file.name);
+    // The profile's name must be its file's name without the ending, as `sensorium check` requires.
+    await loadProfile(() => file.text(), file.name.replace(/\.[^.]+$/, ''), file.name, '#file');
   });
   $('profile-list').addEventListener('change', async (event) => {
     const name = event.target.value;
     if (name === '#file') return; // the entry for a file already loaded
-    if (!name) { adopt(null, ''); return; }
-    try {
+    if (!name) {
+      state.profileSeq += 1;
+      state.listValue = '';
+      adopt(null, '');
+      return;
+    }
+    await loadProfile(async () => {
       const response = await fetch(`profiles/${encodeURIComponent(name)}.json`);
       if (!response.ok) throw new Error(`the page has no profile named ${name}`);
-      await adoptProfileText(await response.text(), name, name);
-    } catch (error) {
-      showMessage(error.message);
-    }
+      return response.text();
+    }, name, name, name);
   });
   $('effect-list').addEventListener('change', (event) => {
     state.single = event.target.value;
@@ -287,6 +377,8 @@ async function start() {
       option.textContent = name;
       $('profile-list').append(option);
     }
+    await Promise.all(names.map(async (name) => listed.set(name, await readListed(name))));
+    markListed();
   } catch {
     showMessage('The list of profiles could not be read.');
   }
@@ -301,4 +393,4 @@ async function start() {
   }
 }
 
-start();
+start().catch((error) => stop('failed', `This page stopped: ${error.message}`));

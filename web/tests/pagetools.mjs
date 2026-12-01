@@ -1,4 +1,5 @@
 // Helpers for tests that compare the page with the Python reference.
+import assert from 'node:assert/strict';
 import path from 'node:path';
 import { uv, readPng, rgbToRgba } from './support.mjs';
 
@@ -20,6 +21,26 @@ export function compare(a, b) {
   }
   const pixel = Math.floor(where / 3);
   return { max, mean: total / a.rgb.length, at: { x: pixel % a.width, y: Math.floor(pixel / a.width), channel: where % 3 } };
+}
+
+function firstDifference(a, b) {
+  if (a.width !== b.width || a.height !== b.height) return `sizes ${a.width}x${a.height} and ${b.width}x${b.height}`;
+  for (let i = 0; i < a.rgb.length; i++) if (a.rgb[i] !== b.rgb[i]) return `first at byte ${i}: ${a.rgb[i]} and ${b.rgb[i]}`;
+  return null;
+}
+
+/**
+ * Two pictures hold the same pixels. Used in place of deepEqual on the bytes, which on a failure builds a
+ * line-by-line diff of every byte and has used up the machine's memory.
+ */
+export function samePixels(a, b, message = 'the pictures differ') {
+  const found = firstDifference(a, b);
+  if (found) assert.fail(`${message} (${found})`);
+}
+
+/** Two pictures differ somewhere. */
+export function differentPixels(a, b, message = 'the pictures are the same') {
+  if (!firstDifference(a, b)) assert.fail(message);
 }
 
 /** RGBA bytes to RGB, dropping alpha. */

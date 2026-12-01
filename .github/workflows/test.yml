@@ -66,9 +66,15 @@ jobs:
         # Only Playwright, at the version on record. The page itself loads no package.
         run: npm ci
       - name: Install the browser
-        # If the runner's package mirrors cannot be reached this warns instead of failing, so that the next step
-        # says what is missing. The tests do not skip without a browser.
-        timeout-minutes: 8
-        run: npx playwright install --with-deps chromium || echo "::warning::the browser or its system packages could not be installed"
+        # The browser itself must install: this step fails the job if it does not. It comes from Playwright's own
+        # download, not from the runner's package mirror.
+        timeout-minutes: 5
+        run: npx playwright install chromium
+      - name: Install the browser's system packages
+        # These come from the runner's package mirror, which can be slow. Most are on the runner's image already, so
+        # a failure or a time out here only warns, and the browser tests that follow say if something is missing.
+        timeout-minutes: 5
+        continue-on-error: true
+        run: timeout 180 npx playwright install-deps chromium || echo "::warning::the browser's system packages could not be installed in time"
       - name: Browser tests
         run: npm test

@@ -50,8 +50,10 @@ export function createApi({ effects, modules, gpu }) {
     return renderParsed(image, parse(profile), intensity, overrides, options);
   }
 
+  /** The values a profile gives at an intensity. They need no shader, so this works for every effect in the
+   *  list, whether or not the page has a module for it yet. */
   function values(profile, intensity) {
-    return profileValues(parse(profile), intensity);
+    return profileValues(parseProfile(profile, catalogue, () => true), intensity);
   }
 
   /** Adds an effect at run time: its entry in the shape of web/effects.json, and its module. For tests. */

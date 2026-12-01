@@ -190,5 +190,45 @@
         "strength": false
       }
     ]
+  },
+  {
+    "name": "visual-noise",
+    "summary": "Fine grain lies over the whole picture and is new many times a second, like the static of an untuned television.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/geometry (its first level, visual noise) and docs/REFERENCES.md, videos 1 and 5",
+    "params": [
+      {
+        "name": "amount",
+        "low": 0.0,
+        "high": 0.3,
+        "default": 0.0,
+        "does": "The spread of the grain, in sRGB-encoded units. At 0 there is none. At 0.1 a flat grey of 0.5 varies by about a tenth of the way from black to white.",
+        "strength": true
+      },
+      {
+        "name": "size",
+        "low": 0.001,
+        "high": 0.005,
+        "default": 0.004,
+        "does": "The width of one grain as a fraction of the frame's height, and never under one pixel. A higher value gives coarser grain. It changes nothing while amount is 0.",
+        "strength": false
+      },
+      {
+        "name": "rate",
+        "low": 1.0,
+        "high": 60.0,
+        "default": 24.0,
+        "does": "How many new grain patterns there are each second. A higher value gives faster static. It changes nothing while amount is 0 or in a still picture.",
+        "strength": false
+      },
+      {
+        "name": "colour",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "At 0 the grain is grey, the same in red, green and blue. At 1 each of the three has grain of its own and the grain is coloured. It changes nothing while amount is 0.",
+        "strength": false
+      }
+    ]
   }
 ]

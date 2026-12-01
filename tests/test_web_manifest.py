@@ -5,7 +5,7 @@ import json
 
 from conftest import ROOT
 from sensorium.cli import main
-from sensorium.effects import all_effects
+from sensorium.effects import all_effects, register, unregister
 
 MANIFEST = ROOT / "web/effects.json"
 
@@ -45,7 +45,6 @@ def test_the_output_is_indented_json_ending_in_one_newline(capsys):
 
 def test_words_outside_ascii_are_written_as_they_are(capsys):
     from conftest import Echo
-    from sensorium.effects import register, unregister
 
     class Accent(Echo):
         name = "test-accent"
@@ -56,3 +55,15 @@ def test_words_outside_ascii_are_written_as_they_are(capsys):
         assert "A café of light." in printed(capsys)
     finally:
         unregister(Accent.name)
+
+
+def test_an_effect_that_can_flash_comes_out_with_flicker_true_and_the_others_false(capsys):
+    from conftest import Flash
+
+    register(Flash)
+    try:
+        listed = {item["name"]: item for item in json.loads(printed(capsys))}
+    finally:
+        unregister(Flash.name)
+    assert listed["test-flash"]["flicker"] is True
+    assert listed["colour-enhancement"]["flicker"] is False

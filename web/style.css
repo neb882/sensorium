@@ -38,7 +38,7 @@ header, main { max-width: 72rem; margin: 0 auto; }
 #notice { margin: 0 0 16px; color: var(--muted); max-width: 60ch; }
 #status { margin: 0 auto 12px; max-width: 72rem; }
 #status[data-state="ready"] { display: none; }
-#status[data-state="cannot-draw"] { font-weight: 600; color: var(--fault); }
+#status[data-state="cannot-draw"], #status[data-state="failed"] { font-weight: 600; color: var(--fault); }
 
 #app { display: grid; gap: 16px; grid-template-columns: 1fr; }
 @media (min-width: 52rem) {
@@ -77,8 +77,8 @@ output { min-width: 3.5em; font-variant-numeric: tabular-nums; }
 .gate input { margin-top: 0.35em; }
 
 #message { margin: 0; padding: 8px 12px; border-left: 4px solid var(--fault); background: var(--warn-bg); overflow-wrap: anywhere; }
-#message[hidden], #flash-gate[hidden], #single[hidden], #intensity-group[hidden], #reset-group[hidden] { display: none; }
-#reset-note { color: var(--muted); font-size: 0.9rem; }
+#message[hidden], #save-note[hidden], #flash-gate[hidden], #single[hidden], #intensity-group[hidden], #reset-group[hidden] { display: none; }
+#save-note, #reset-note { color: var(--muted); font-size: 0.9rem; }
 
 fieldset { margin: 0; padding: 8px 12px 12px; border: 1px solid var(--line); border-radius: 6px; }
 legend { font-weight: 600; padding: 0 6px; }
