@@ -33,7 +33,7 @@ changing it is not built yet.
   else: write it again whenever an effect or a parameter changes, or a test fails.
 - `sensorium/`: the code. `render.py` is the render loop, `profile.py` the profile loader, `effects/` one file
   per effect, `warp.py` the read of a picture at shifted points that every pixel-moving effect uses, `synth.py` the test
-  pictures, `cli.py` the command line.
+  pictures, `lattice.py` the whole-number hash and the lattice surfaces that effects draw from, `cli.py` the command line.
 
 ## Commands
 
@@ -62,6 +62,7 @@ What the tests prove:
 | `tests/test_render.py` | Intensity 0 gives the input back, seeds and time reach the effects, an effect's memory lasts one render, and a profile that can flash needs the opt-in. The values of each frame are the formula's at that frame's time, a rise climbs as written, a steady parameter holds one value, and two profiles with waves are counted for flashing. |
 | `tests/test_golden.py` | The test pictures, and their renders through every profile in `tests/profiles/`, have the pixels on record in `tests/golden/`, one file a profile. |
 | `tests/test_warp.py` | Reading a picture at shifted points mixes the four pixels around each point and repeats the edge. |
+| `tests/test_lattice.py`, `tests/test_drifting.py` | The lattice's slope agrees with differences of its surface and five slopes are pinned. Drifting's flow neither squeezes nor stretches, has length 1 at its 99th percentile, carries no dot further than 1.5 times `amount`, leaves the middle alone beyond `reach`, smears a dot into a line about twice `smear` long, changes without a jump, and does not flash. |
 | `tests/test_cli.py` | The command line writes what the library renders. |
 | `tests/test_video.py` | Video files round-trip within what encoding loses (frame count, size, frame rate, under 3 levels of mean difference), an odd size is padded and said so, a video in gives the frames the library renders, and a missing `ffmpeg` ends with status 2. It needs `ffmpeg` and does not skip without it. |
 | `tests/test_sound.py` | A video's sound reaches the output: copied packet for packet (same hash) where the output's type holds its codec, encoded again as Opus for `.webm`, cut to the picture's length, dropped with a reason for `--no-sound`, a changed `--fps` or a folder of frames, and not mentioned when the input has none. Every codec in the table in `io.py` is tried against every type. It needs `ffmpeg` with `libopus` and does not skip without it. |

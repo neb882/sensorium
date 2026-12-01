@@ -174,6 +174,59 @@
     ]
   },
   {
+    "name": "drifting",
+    "summary": "Small slow eddies carry the picture along, more toward its edges, and smear it into short strokes.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/drifting",
+    "params": [
+      {
+        "name": "amount",
+        "low": 0.0,
+        "high": 0.08,
+        "default": 0.0,
+        "does": "About how far the picture is carried where the flow is strongest, as a fraction of the picture's height. At 0 it is not carried. The largest carry anywhere in a frame runs from about 1.2 to 1.6 times this from one seed to the next (measured on 640 by 360 at size 0.1).",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "smear",
+        "low": 0.0,
+        "high": 0.08,
+        "default": 0.0,
+        "does": "How long the strokes are where the flow is strongest, as a fraction of the picture's height. At 0 the picture is carried without being smeared.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "size",
+        "low": 0.03,
+        "high": 0.5,
+        "default": 0.1,
+        "does": "How large the larger eddies are, as a fraction of the picture's height. Raising it makes fewer, wider eddies. It changes nothing while amount and smear are 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "speed",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.2,
+        "does": "How many times a second the eddies are replaced by new ones. At 0 they stand still. It changes nothing while amount and smear are 0.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "reach",
+        "low": 0.05,
+        "high": 1.0,
+        "default": 1.0,
+        "does": "How far in from the picture's edges the flow goes, as a fraction of the picture's height. At 1 the whole picture flows; lowering it leaves the middle still and keeps the flow at the edges.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "tracers",
     "summary": "Things that move leave a fading trail of their own colour behind them.",
     "flicker": false,

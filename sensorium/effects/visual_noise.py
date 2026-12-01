@@ -24,31 +24,10 @@ from __future__ import annotations
 import numpy as np
 
 from sensorium.effects import Effect, FrameInfo, Param, register
-
-_M1, _M2, _M3, _M4, _M5 = (np.uint32(v) for v in (0x9E3779B1, 0x85EBCA77, 0xC2B2AE3D, 0x27D4EB2F, 0x165667B1))
-_F1, _F2 = np.uint32(0x7FEB352D), np.uint32(0x846CA68B)
-_S15, _S16 = np.uint32(15), np.uint32(16)
+from sensorium.lattice import grain_hash
 
 # The streams: the grey grain, then the red, green and blue grain. Each takes four numbers from the hash.
 GREY, RED, GREEN, BLUE = 0, 4, 8, 12
-
-
-def grain_hash(cx, cy, n, seed, k) -> np.ndarray:
-    """The 32-bit number for each cell. All arithmetic is on unsigned 32-bit numbers and wraps round."""
-    with np.errstate(over="ignore"):
-        h = (
-            np.asarray(cx, np.uint32) * _M1
-            ^ np.asarray(cy, np.uint32) * _M2
-            ^ np.uint32(int(n) & 0xFFFFFFFF) * _M3
-            ^ np.uint32(seed) * _M4
-            ^ np.uint32(k) * _M5
-        )
-        h ^= h >> _S16
-        h = h * _F1
-        h ^= h >> _S15
-        h = h * _F2
-        h ^= h >> _S16
-    return h
 
 
 def grain_value(cx, cy, n, seed, k) -> np.ndarray:

@@ -75,18 +75,18 @@
   ],
   "in_flight": [
     {
-      "order": "FX-11",
-      "with": "a builder (sn-builder) in its own worktree",
-      "sent": "2026-12-01",
-      "branch": "fx-11-drifting",
-      "report": "docs/reports/FX-11.md"
-    },
-    {
       "order": "GP-01",
       "with": "the worker on the owner's computer",
       "sent": "2026-12-01",
       "branch": "gpu-findings",
       "report": "docs/reports/GP-01.md"
+    },
+    {
+      "order": "FX-10",
+      "with": "a builder (sn-builder) in its own worktree",
+      "sent": "2026-12-01",
+      "branch": "fx-10-magnification",
+      "report": "docs/reports/FX-10.md"
     }
   ],
   "next": [
@@ -98,7 +98,7 @@
     "The page draws nine of the ten effects (WB-03, merged 2026-12-01), plays a video through them and lays out on a phone (WB-02). Next: tracers in the page, which makes the ketamine profile selectable. A redraw of a frame already drawn is marked `repeat` so that an effect with memory need not take it in twice, and the session is not remade on a seek, which tracers must handle. Then the page's loader reads waves, the newer effects (drifting, magnification) get modules, then saving a video, then sound. The page's tests now take about two and a half minutes, most of it in starting Python for each reference render: worth one order to render the references in one process. Not checked on any real phone or graphics card yet.",
     "Sound: two orders are written (AU-02, the path for changed sound with its loudness guard, proved with stand-in effects; AU-03, auditory suppression, the first real effect). docs/SOUND.md lists the Effect Index's six auditory entries. Before AU-02 is sent: a read by an agent on the builders' model, and the owner's word on the loudness cap. Found by the plan's trial: a sample ceiling does not survive AAC or Opus (a square wave written at 0.71 of full scale decoded to 2.5 through AAC), so the first files for listening are FLAC in .mkv or are measured after decoding.",
     "The owner looks at the ketamine renders sent on 2026-12-01 and says what is off. Tune web/profiles/ketamine.json from that.",
-    "The first reference video's movement is measured for the first 15 seconds of four states (docs/REFERENCES.md, 'How the footage is moved'): eddies from the edges, a breathing band at the edges, and two enlargements. Two orders are written from it: FX-11, drifting of the flowing kind, is with a builder, and FX-10, magnification, waits for a free one. Still to order: drifting's breathing kind at the edges, an enlargement that is wider than it is tall (three states have one), and the same measurement for the ketamine state's doubled copies.",
+    "The first reference video's movement is measured for the first 15 seconds of four states (docs/REFERENCES.md, 'How the footage is moved'): eddies from the edges, a breathing band at the edges, and two enlargements. Two orders came from it: FX-11, drifting of the flowing kind, is merged (2026-12-01), and FX-10, magnification, is next for a builder. Still to order: drifting's breathing kind at the edges, an enlargement that is wider than it is tall (three states have one), and the same measurement for the ketamine state's doubled copies.",
     "The Effect Index's own gallery of replications (effectindex.com/replications) can be read from the cloud session, entry by entry. It holds single-effect replications, such as trails behind a moving hand, that would let trails and warps be measured one effect at a time. They are other artists' work: measured and described, never committed.",
     "Deliriant base still to order: slow blinks to black. The dark edge is FX-07 and the grain FX-08.",
     "Psychedelic effects to send to builders as they come free, after FX-06 (chromatic aberration): colour shifting, the stretch away from the centre (visual stretching), symmetrical texture repetition as a mirror and as a wheel of wedges, and brightness alteration.",
@@ -266,7 +266,7 @@
     },
     {
       "date": "2026-12-01",
-      "what": "A second model, the Gemini agent in the owner's Antigravity, works with the project through files in the repository (docs/EXCHANGE.md). It is used for what it sees and hears: whole clips and their sound. Requests are few and packed, at most one waiting at a time.",
+      "what": "A second model, run by the agent in the owner's Antigravity installation, works with the project through files in the repository (docs/EXCHANGE.md). It is used for what it sees and hears: whole clips and their sound. Requests are few and packed, at most one waiting at a time.",
       "why": "The owner chose this route on 2026-12-01 over driving that tool's command line or a paid key, and said its allowance runs out long before this project's own."
     }
   ],
