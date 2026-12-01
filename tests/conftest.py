@@ -9,6 +9,11 @@ from sensorium.profile import load_profile
 ROOT = Path(__file__).parent.parent
 
 
+def substance_profiles():
+    """The substance profiles: every JSON file in web/profiles/ but the list of them that the page reads."""
+    return sorted(p for p in (ROOT / "web/profiles").glob("*.json") if p.name != "index.json")
+
+
 @pytest.fixture
 def example():
     return load_profile(ROOT / "tests/profiles/example.json")

@@ -22,6 +22,7 @@ changing it is not built yet.
   and in its sound, and what the orchestrator measured from the files.
 - `docs/PROFILES.md`: the shape of a profile file.
 - `docs/work-orders/` and `docs/reports/`: one file per job and its report.
+- `web/`: the page. Not built yet, apart from `web/profiles/`, where substance profiles live.
 - `sensorium/`: the code. `render.py` is the render loop, `profile.py` the profile loader, `effects/` one file
   per effect, `warp.py` the read of a picture at shifted points that every pixel-moving effect uses, `synth.py` the test
   pictures, `cli.py` the command line.
@@ -99,6 +100,13 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   it.]
 - **Intensity 0 is the input unchanged,** for every profile. [It is the one render whose right answer is
   known.]
+- **The page is the primary interface, and the Python renderer is the reference.** Each effect is settled in
+  Python first, with its tests and hashes. The page's version is checked against the Python render of the same
+  picture. [The owner chose a page on 2026-12-01. Graphics cards do not give the same pixels as one another,
+  so only the Python path can be held to exact hashes.]
+- **Everything under `web/` runs in a browser from a subfolder:** relative URLs only, no build step, no
+  framework, no script or font from another site. What a visitor loads into the page stays on their device.
+  [GitHub Pages serves the folder as it is. People will put their own pictures and videos into the page.]
 - **Profiles are data, not code.** A substance is a file over shared effect primitives. [A profile can then
   be tuned and reviewed without touching the renderer.]
 - **Other artists' replications are never committed** without their permission and credit. They may be linked.
