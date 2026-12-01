@@ -48,16 +48,15 @@
       "report": "docs/reports/FX-03.md"
     },
     {
-      "order": "FX-04",
+      "order": "FX-05",
       "with": "a builder (sn-builder) in its own worktree",
       "sent": "2026-12-01",
-      "branch": "fx-04-colour-suppression",
-      "report": "docs/reports/FX-04.md"
+      "branch": "fx-05-visual-haze",
+      "report": "docs/reports/FX-05.md"
     }
   ],
   "next": [
-    "Review FX-03 (double vision) and FX-04 (colour suppression) when their builders report.",
-    "Send FX-05 (visual haze) when a builder comes free: at most two run at once. With it, blur, tracers, double vision and colour suppression, the ketamine profile's plain image effects are all built. Then write the ketamine profile.",
+    "Review FX-03 (double vision) and FX-05 (visual haze) when their builders report. Then write the ketamine profile: blur, tracers, double vision, colour suppression and haze will all be built.",
     "Then orders for chromatic aberration, colour shifting, brightness alteration and visual stretching, for the psychedelic profiles.",
     "Write the plan for the sound foundation and have an agent on the builders' model read it: how sound reaches an effect (in blocks, at what sample rate, as what numbers), the sound section of a profile, the loudness guard, test sounds made by code, and the check that stands in for the look check (a picture of the spectrum and numbers, with the owner listening). It changes the shape of a profile file, so it is plan first (docs/PIPELINE.md). The orchestrator then builds it.",
     "Measure the three videos of the second batch as the first four were measured (docs/REFERENCES.md). Their flashing is measured; brightness, colour and sharpness by scene are not. Video 7 is ordered by level, so measuring it gives each level's figures: how solid the patterns are, how far drifting moves a point.",
