@@ -1,6 +1,8 @@
 # FX-06: chromatic aberration
 
-> **Status 2026-12-01:** sent to a builder.
+> **Status 2026-12-01:** done and merged. Report: `docs/reports/FX-06.md`. The check of the `scene` at two
+> sizes could not be met as written, because the scene made at two sizes differs from itself by more than 2
+> levels. The builder compared what the effect changes instead, and the orchestrator accepted that.
 
 **Branch:** `fx-06-chromatic-aberration`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one sitting. No download.

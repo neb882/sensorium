@@ -62,8 +62,9 @@ project's words: the picture darkens toward its edges and corners, and the middl
   - Along the line from the centre to a corner of a flat frame, the output never rises.
   - The ratio between a pixel's channels in linear light is unchanged, on the `chart`.
   - More `darkness` never leaves a pixel brighter, and more `reach` never leaves a pixel brighter.
-  - The same settings on the `scene` at 192 and at 384 pixels high (`synth.scene(512, 384)`) give pictures
-    that agree, after the larger is reduced by averaging 2 by 2 blocks, to a mean of under 1 level.
+  - The same settings on a flat grey frame 256 by 192 and on one 512 by 384 give pictures that agree, after
+    the larger is reduced by averaging 2 by 2 blocks, to within 1 level in every pixel. (The `scene` is not
+    used for this: made at two sizes it already differs from itself by more than 2 levels, as FX-06 found.)
 - `tests/golden/edge.json`, written with `SENSORIUM_UPDATE_GOLDEN=edge uv run pytest tests/test_golden.py`.
   `git status` shows no other file under `tests/golden/` changed.
 - For the look check, save under `docs/reports/FX-07/`: `chart` and `scene` as input and at `darkness` 0.3,

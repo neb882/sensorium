@@ -38,6 +38,7 @@ sensorium does not carry those words into a profile. Intensity is a number from 
 | `colour-suppression` | built, look-checked as "described" (`docs/reports/FX-04.md`) | Colours move toward the grey of their own luminance, up to black and white, and the picture can be darkened. | Nothing the entry describes is missing. |
 | `double-vision` | built, look-checked as "described" (`docs/reports/FX-03.md`) | The picture is shown as two copies held apart in any direction, equal or one fainter. | Copies that sway or wander over time. |
 | `visual-haze` | built, look-checked as "described" (`docs/reports/FX-05.md`) | One even veil of light or dark grey over the whole picture. | Haze that is thicker over far things, and smoke that moves. |
+| `chromatic-aberration` | built, look-checked as "described" (`docs/reports/FX-06.md`) | The red and the blue of the picture sit apart from the green, evenly or more toward the corners. | Fringes that follow the edges of things, and copies in other colours than red, green and blue. |
 
 Every other entry is not built yet.
 
