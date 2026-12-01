@@ -59,7 +59,8 @@
       "status": "open",
       "rounds": 0,
       "orders": [
-        "FX-07"
+        "FX-07",
+        "FX-08"
       ]
     }
   ],
@@ -77,13 +78,20 @@
       "sent": "2026-12-01",
       "branch": "fx-07-dark-edge",
       "report": "docs/reports/FX-07.md"
+    },
+    {
+      "order": "FX-08",
+      "with": "a builder (sn-builder) in its own worktree",
+      "sent": "2026-12-01",
+      "branch": "fx-08-visual-noise",
+      "report": "docs/reports/FX-08.md"
     }
   ],
   "next": [
     "The owner looks at the ketamine renders sent on 2026-12-01 and says what is off. Tune web/profiles/ketamine.json from that.",
     "Measure the first reference video's warp: it is one locked-off shot, so matching patches of an altered frame to the unaltered frame gives how far each point has moved, over what size of patch, and how that changes over time. Then choose drifting's method and write its order. This is the long pole of every psychedelic profile.",
     "The Effect Index's own gallery of replications (effectindex.com/replications) can be read from the cloud session, entry by entry. It holds single-effect replications, such as trails behind a moving hand, that would let trails and warps be measured one effect at a time. They are other artists' work: measured and described, never committed.",
-    "Deliriant base effects still to order: grain like television static, and slow blinks to black. Grain must come from whole-number arithmetic on the pixel's place, the time and the seed, so that the page can draw the same grain. The dark edge is FX-07.",
+    "Deliriant base still to order: slow blinks to black. The dark edge is FX-07 and the grain FX-08.",
     "Psychedelic effects to send to builders as they come free, after FX-06 (chromatic aberration): colour shifting, the stretch away from the centre (visual stretching), symmetrical texture repetition as a mirror and as a wheel of wedges, and brightness alteration.",
     "Review WB-01 (the page's foundation) when its builder reports. Then complete and send WB-02 (video, the phone layout, the look), and write orders to port tracers, double vision, colour suppression and haze to the page, to publish it on GitHub Pages, to save a video from it, and for sound in it.",
     "Then orders for chromatic aberration, colour shifting, brightness alteration and visual stretching, for the psychedelic profiles.",
@@ -227,7 +235,8 @@
     "An .mkv file that carries AAC sound reads back with one picture more than was written: its picture starts 23 milliseconds late and read_video repeats the first picture (docs/reports/AU-01.md). .mp4 and .mov are not affected.",
     "CI's step that installs ffmpeg timed out once after five minutes, before any test ran (FX-03's head commit, first attempt, 2026-12-01). A second attempt passed. If it recurs, cache the package or use a static build.",
     "The reference's ketamine state has a bright, high-contrast surge (02:37) and wind-blown doubling that the ketamine profile has no effect for (docs/reports/PR-01.md). Brightness alteration and a doubling that sways are not built yet.",
-    "The synthetic scene made at 512 by 384 and reduced by half differs from the scene made at 256 by 192 by 2.45 levels on average, with no effect applied (FX-06's builder, 2026-12-01). Its speckle and stripes do not scale with its size. Orders compare a flat frame, or what an effect changes, at two sizes. The earlier checks of this kind (blur, double vision) passed because those effects smooth the difference away."
+    "The synthetic scene made at 512 by 384 and reduced by half differs from the scene made at 256 by 192 by 2.45 levels on average, with no effect applied (FX-06's builder, 2026-12-01). Its speckle and stripes do not scale with its size. Orders compare a flat frame, or what an effect changes, at two sizes. The earlier checks of this kind (blur, double vision) passed because those effects smooth the difference away.",
+    "With three builders and the browser tests running, the kernel killed a process for lack of memory once (2026-12-01, during the orchestrator's own suite run, which passed). All sessions share one limit. If it recurs, run the suite and the browser one at a time."
   ],
   "retired_rules": [
     "2026-12-01: 'At most two builders at once' (docs/PIPELINE.md) became three. The owner then said so in their own words: \"Raise the builder cap to 3\"."
