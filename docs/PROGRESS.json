@@ -1,0 +1,48 @@
+{
+  "updated": "2026-12-01",
+  "about": "The short state of the work. Read it first after any restart; docs/PIPELINE.md says how work is run and BRIEF.md holds the planning handoff. Only the orchestrator edits it. A goal is open until its outcome is confirmed, then closed; it is with_owner when three rounds did not settle it or the decision is the owner's to make.",
+  "goals": [],
+  "in_flight": [],
+  "next": [
+    "Put the open questions to the owner and record each answer under decisions_in_force.",
+    "Once the stack is chosen: the first code, a test command, CI, and a test that holds this file's shape (fitbash, test/progress.test.js, is the model).",
+    "Check the first-pass effect list in BRIEF.md, section 5, against the Effect Index entries, and mark each effect's standing."
+  ],
+  "decisions_in_force": [
+    {
+      "date": "2026-12-01",
+      "what": "The goal: a tool that creates accurate hallucinogen replications from input images and videos.",
+      "why": "The owner's statement of the project."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The user can choose between psychedelics, dissociatives and deliriants, ideally by substance.",
+      "why": "The owner's statement of the project."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The name is sensorium.",
+      "why": "The owner chose it from a short list. It names no one drug class and leaves room for sound."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Work is organized as in the owner's source-VOIP-converter7 and fitbash repositories (docs/PIPELINE.md).",
+      "why": "The owner asked for those two as the reference for autonomous, agentic work."
+    }
+  ],
+  "open_questions": [
+    "The stack: an offline pipeline (Python with an image and tensor library), shaders for real time and a browser page, or both? (BRIEF.md, section 6)",
+    "The form: a command, a desktop app or a web page? Is a live preview required?",
+    "The hardware: the owner's graphics card only, or cloud allowed for the generative effects? Which card and how much memory?",
+    "Which two or three substances come first?",
+    "Intensity as abstract levels instead of milligram doses: agreed?",
+    "How plausibility is rated: by the owner, by a community of raters, or not yet?",
+    "The licence, and how other artists' replications may be used as references.",
+    "The limits for unattended work: fitbash's are the default until the owner sets them (docs/PIPELINE.md, last section).",
+    "The rules carried over from the other repositories (no personal details, no model names, local merges only, a test with every fix): keep each here?",
+    "Should fitbash's usage meter be brought into this repository?"
+  ],
+  "dead_ends": [],
+  "deferred": [],
+  "retired_rules": []
+}
