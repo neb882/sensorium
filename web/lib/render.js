@@ -1,0 +1,105 @@
+// How a render is computed: the uploaded 8-bit picture goes through the profile's effects in order, each
+// writing an RGBA16F texture of sRGB-encoded values from 0 to 1, as the Python frame is. The last step draws
+// into an RGBA8 framebuffer that is not the visible canvas, clamped to 0 to 1 with alpha 1, and reads it back.
+// The visible canvas is drawn from the same texture.
+import { isOff } from './profile.js';
+
+const PRESENT = `
+uniform sampler2D uImage;
+uniform bool uFlip;
+out vec4 outColour;
+void main() {
+  ivec2 here = ivec2(gl_FragCoord.xy);
+  // The picture's first row is texture row 0. The visible canvas has its first row at the bottom.
+  if (uFlip) here.y = textureSize(uImage, 0).y - 1 - here.y;
+  outColour = vec4(clamp(texelFetch(uImage, here, 0).rgb, 0.0, 1.0), 1.0);
+}`;
+
+/** A copy of the pixels made without the graphics card, with every alpha set to 255 (alpha in a loaded picture is ignored). */
+export function opaqueCopy(image) {
+  const data = new Uint8ClampedArray(image.width * image.height * 4);
+  data.set(image.data);
+  for (let i = 3; i < data.length; i += 4) data[i] = 255;
+  return { width: image.width, height: image.height, data };
+}
+
+/**
+ * The effects of one profile at one picture size, with the instances they keep from frame to frame. A still
+ * picture makes one and uses it once. An effect that keeps textures between frames (tracers will need two)
+ * acquires them in `create` or on its first frame, keeps them on its instance and gives them up in `dispose`.
+ */
+export class Session {
+  constructor(renderer, width, height, effects) {
+    this.renderer = renderer;
+    this.width = width;
+    this.height = height;
+    this.effects = effects; // entries of web/effects.json
+    this.instances = effects.map((effect) => renderer.moduleFor(effect.name).create(renderer.gpu, { width, height }));
+  }
+
+  /** `values` has one object of parameter values for each effect. Returns {width, height, data} of RGBA bytes. */
+  frame(image, values, info = { index: 0, seconds: 0 }) {
+    const { gpu } = this.renderer;
+    const { width, height } = this;
+    if (image.width !== width || image.height !== height) throw new Error(`the picture is ${image.width} by ${image.height}, not ${width} by ${height}`);
+    const active = this.effects.map((effect, i) => !isOff(effect, values[i]));
+
+    const source = gpu.acquire(width, height, 'rgba8');
+    gpu.upload(source, width, height, image.data);
+    gpu.canvas.width = width;
+    gpu.canvas.height = height;
+    const present = this.renderer.present;
+
+    if (!active.some(Boolean)) {
+      // Every effect is off: the output is the input's pixels, copied on the processor.
+      gpu.pass({ program: present, inputs: { uImage: source }, uniforms: { uFlip: true }, target: null });
+      gpu.release(source);
+      return opaqueCopy(image);
+    }
+
+    let current = source;
+    let held = null; // the 16F texture the next effect reads, to give back once it has
+    this.effects.forEach((effect, i) => {
+      if (!active[i]) return;
+      const output = gpu.acquire(width, height, 'rgba16f');
+      this.instances[i].apply({ input: current, output, values: values[i], info, width, height });
+      if (held) gpu.release(held);
+      held = current = output;
+    });
+
+    const result = gpu.acquire(width, height, 'rgba8');
+    gpu.pass({ program: present, inputs: { uImage: current }, uniforms: { uFlip: false }, target: result });
+    const bytes = gpu.readback(result);
+    gpu.pass({ program: present, inputs: { uImage: current }, uniforms: { uFlip: true }, target: null });
+    gpu.release(result);
+    gpu.release(held);
+    gpu.release(source);
+    return { width, height, data: new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.byteLength) };
+  }
+
+  dispose() {
+    this.instances.forEach((instance) => instance.dispose?.());
+    this.instances = [];
+  }
+}
+
+export function createRenderer(gpu, moduleFor) {
+  const present = gpu.program('present', PRESENT);
+  let lastSize = '';
+  return {
+    gpu,
+    present,
+    moduleFor,
+    /** One render of one picture. `steps` is [{effect, values}] in the profile's order. */
+    render(image, steps, info) {
+      const size = `${image.width}x${image.height}`;
+      if (size !== lastSize) { gpu.trim(); lastSize = size; }
+      const session = new Session(this, image.width, image.height, steps.map((s) => s.effect));
+      try {
+        return session.frame(image, steps.map((s) => s.values), info);
+      } finally {
+        session.dispose();
+      }
+    },
+  };
+}

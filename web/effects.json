@@ -1,0 +1,266 @@
+[
+  {
+    "name": "brightness-alteration",
+    "summary": "The whole picture is made dimmer or brighter, steadily or in slow swells.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/brightness-alteration",
+    "params": [
+      {
+        "name": "stops",
+        "low": -3.0,
+        "high": 2.0,
+        "default": 0.0,
+        "does": "The change at its fullest, in doublings of the light: 1 doubles it, -1 halves it, in linear light. Anything that would pass white stays at white.",
+        "strength": true
+      },
+      {
+        "name": "swell",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "The share of the change that comes and goes. At 0 it is steady. At 1 it rises from nothing to its whole size and falls back, once every `period`.",
+        "strength": false
+      },
+      {
+        "name": "period",
+        "low": 2.0,
+        "high": 30.0,
+        "default": 4.0,
+        "does": "The seconds one swell takes. A still picture is at 0 seconds, where a swell has not begun.",
+        "strength": false
+      }
+    ]
+  },
+  {
+    "name": "chromatic-aberration",
+    "summary": "The red and the blue of the picture slide to opposite sides of the green, so that colours fringe.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/chromatic-aberration",
+    "params": [
+      {
+        "name": "spread",
+        "low": 0.0,
+        "high": 0.05,
+        "default": 0.0,
+        "does": "How far the red copy and the blue copy each sit from the green one, as a fraction of the picture's height. Raising it pulls the three copies further apart. Where `outward` is above 0 it is the distance at the picture's corners.",
+        "strength": true
+      },
+      {
+        "name": "outward",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 1.0,
+        "does": "How much the copies part from the centre. At 0 they part by the same distance everywhere, along `angle`. At 1 the red copy lies away from the centre and the blue copy toward it, by a distance that grows with the distance from the centre, from nothing in the middle to `spread` at the corners. Between the two, the shift is the mix of both.",
+        "strength": false
+      },
+      {
+        "name": "angle",
+        "low": -90.0,
+        "high": 90.0,
+        "default": 0.0,
+        "does": "The direction of the even part of the shift, in degrees. 0 parts the copies sideways and 90 parts them straight down. The red copy lies toward the right or down, the blue copy toward the left or up. A negative angle tilts the line the other way.",
+        "strength": false
+      }
+    ]
+  },
+  {
+    "name": "colour-enhancement",
+    "summary": "Every colour moves away from the grey of the same luminance.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/colour-enhancement",
+    "params": [
+      {
+        "name": "vividness",
+        "low": 0.0,
+        "high": 2.0,
+        "default": 0.0,
+        "does": "A colour far from the most vivid the screen can show moves 1 + vividness times as far from grey. One nearer to it moves by less, and one already there does not move.",
+        "strength": true
+      }
+    ]
+  },
+  {
+    "name": "colour-suppression",
+    "summary": "Every colour moves toward the grey of the same luminance, and the picture gets darker.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/colour-suppression",
+    "params": [
+      {
+        "name": "greyness",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "Each colour moves this share of the way to the grey of its own luminance, in linear light. At 1 the picture is black and white.",
+        "strength": true
+      },
+      {
+        "name": "darkening",
+        "low": 0.0,
+        "high": 0.8,
+        "default": 0.0,
+        "does": "The luminance of every pixel is multiplied by 1 minus this, in linear light, with its colour kept.",
+        "strength": true
+      }
+    ]
+  },
+  {
+    "name": "dark-edge",
+    "summary": "The picture darkens toward its edges and corners, and the middle stays as it was.",
+    "flicker": false,
+    "built_to": "docs/REFERENCES.md: the dark edge round the frame in reference videos 1, 2, 4 and 5",
+    "params": [
+      {
+        "name": "darkness",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "The share of the light taken away at the corners, in linear light. Every pixel is multiplied by 1 minus this times its weight, so colour is kept and only brightness falls.",
+        "strength": true
+      },
+      {
+        "name": "reach",
+        "low": 0.1,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "How far the darkening reaches in from the corners, as a share of the way to the centre. At 1 the darkening starts at the centre.",
+        "strength": false
+      }
+    ]
+  },
+  {
+    "name": "double-vision",
+    "summary": "The picture is shown as two copies held apart, as when the eyes are crossed.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/double-vision",
+    "params": [
+      {
+        "name": "separation",
+        "low": 0.0,
+        "high": 0.15,
+        "default": 0.0,
+        "does": "The distance between the two copies, as a fraction of the picture's height. Raising it pulls the copies further apart, so that fine detail runs into its own copy and then larger things do too.",
+        "strength": true
+      },
+      {
+        "name": "angle",
+        "low": -90.0,
+        "high": 90.0,
+        "default": 0.0,
+        "does": "The direction the copies part in, in degrees. 0 parts them sideways and 90 parts them straight down. The first copy lies toward the right or down, the second toward the left or up. A negative angle tilts the line the other way.",
+        "strength": false
+      },
+      {
+        "name": "balance",
+        "low": 0.0,
+        "high": 0.5,
+        "default": 0.5,
+        "does": "The share of the light the second copy carries. At 0.5 the two copies are equal. Lowering it fades the second copy toward a ghost of the first.",
+        "strength": false
+      }
+    ]
+  },
+  {
+    "name": "tracers",
+    "summary": "Things that move leave a fading trail of their own colour behind them.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/tracers",
+    "params": [
+      {
+        "name": "opacity",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How solid the trail looks over the picture: at 0 there is none, at 1 the trail shows at its full strength.",
+        "strength": true
+      },
+      {
+        "name": "persistence",
+        "low": 0.05,
+        "high": 5.0,
+        "default": 0.5,
+        "does": "The seconds a trail takes to fade halfway back to the ground.",
+        "strength": false
+      }
+    ]
+  },
+  {
+    "name": "visual-acuity-suppression",
+    "summary": "The whole picture is blurred, as when looking through an out-of-focus lens.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/visual-acuity-suppression",
+    "params": [
+      {
+        "name": "blur",
+        "low": 0.0,
+        "high": 0.05,
+        "default": 0.0,
+        "does": "The standard deviation of the Gaussian blur, as a fraction of the picture's height. Raising it spreads each point of the picture over a wider spot and takes more detail from it.",
+        "strength": true
+      }
+    ]
+  },
+  {
+    "name": "visual-haze",
+    "summary": "An even grey veil lies over the whole picture, and what is behind it fades and loses contrast.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/visual-haze",
+    "params": [
+      {
+        "name": "density",
+        "low": 0.0,
+        "high": 0.9,
+        "default": 0.0,
+        "does": "The share of every pixel that is veil, in linear light. At 0 there is none. At 0.9 the picture is a tenth of what it was, with its contrast cut by the same amount.",
+        "strength": true
+      },
+      {
+        "name": "lightness",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.7,
+        "does": "The veil's grey, as an sRGB-encoded value. A low value is dark smoke and a high one is bright fog. It changes nothing while density is 0.",
+        "strength": false
+      }
+    ]
+  },
+  {
+    "name": "visual-noise",
+    "summary": "Fine grain lies over the whole picture and is new many times a second, like the static of an untuned television.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/geometry (its first level, visual noise) and docs/REFERENCES.md, videos 1 and 5",
+    "params": [
+      {
+        "name": "amount",
+        "low": 0.0,
+        "high": 0.3,
+        "default": 0.0,
+        "does": "The spread of the grain, in sRGB-encoded units. At 0 there is none. At 0.1 a flat grey of 0.5 varies by about a tenth of the way from black to white.",
+        "strength": true
+      },
+      {
+        "name": "size",
+        "low": 0.001,
+        "high": 0.005,
+        "default": 0.004,
+        "does": "The width of one grain as a fraction of the frame's height, and never under one pixel. A higher value gives coarser grain. It changes nothing while amount is 0.",
+        "strength": false
+      },
+      {
+        "name": "rate",
+        "low": 1.0,
+        "high": 60.0,
+        "default": 24.0,
+        "does": "How many new grain patterns there are each second. A higher value gives faster static. It changes nothing while amount is 0 or in a still picture.",
+        "strength": false
+      },
+      {
+        "name": "colour",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "At 0 the grain is grey, the same in red, green and blue. At 1 each of the three has grain of its own and the grain is coloured. It changes nothing while amount is 0.",
+        "strength": false
+      }
+    ]
+  }
+]

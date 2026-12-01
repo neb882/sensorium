@@ -62,6 +62,22 @@ def test_check_and_effects_say_what_is_there(capsys):
     assert "https://effectindex.com/effects/colour-enhancement" in out
 
 
+def test_effects_json_lists_each_effect_by_name_with_its_parameters(capsys):
+    import json
+
+    assert main(["effects", "--json"]) == 0
+    listed = json.loads(capsys.readouterr().out)
+    assert [item["name"] for item in listed] == sorted(item["name"] for item in listed)
+    colour = next(item for item in listed if item["name"] == "colour-enhancement")
+    assert colour["built_to"] == "https://effectindex.com/effects/colour-enhancement"
+    assert colour["flicker"] is False
+    (vividness,) = colour["params"]
+    assert (vividness["name"], vividness["low"], vividness["high"], vividness["default"], vividness["strength"]) == (
+        "vividness", 0.0, 2.0, 0.0, True,
+    )
+    assert vividness["does"].startswith("A colour far from")
+
+
 def test_opting_in_to_flicker_prints_the_warning(tmp_path, capsys):
     source = tmp_path / "in.png"
     main(["synth", "chart", str(source)])

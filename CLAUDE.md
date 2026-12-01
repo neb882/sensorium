@@ -34,12 +34,15 @@ changing it is not built yet.
 uv sync --locked          # install the versions on record in uv.lock
 uv run pytest             # every test; about a minute (measured on a shared four-core cloud machine, 2026-12-01); needs ffmpeg
 uv run sensorium effects  # the effects, their parameters and ranges
+uv run sensorium effects --json > web/effects.json                       # the list the page reads; this command is the only thing that writes the file
 uv run sensorium check tests/profiles/example.json                         # does a profile hold its shape
 uv run sensorium synth scene out/scene.png                                 # a test picture: chart, scene, or the clip disc
 uv run sensorium render out/scene.png -p tests/profiles/example.json -i 0.5 -o out/scene-0.5.png
 uv run sensorium render in.mp4 -p web/profiles/ketamine.json -i 0.5 -o out.mp4                      # a video file in and out (.mp4 .mov .mkv .webm); needs ffmpeg on PATH
 uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --no-sound -o out.mp4          # the sound of a video is carried to a video output by default; --no-sound drops it
 SENSORIUM_UPDATE_GOLDEN=example uv run pytest tests/test_golden.py         # write one profile's hashes again; only after looking at the frames
+npm ci && npx playwright install chromium    # once: the page's test tool, at the version on record, and its browser
+npm test                                     # the page's browser tests, against the Python render; about 20 seconds; needs uv on PATH and `uv sync --locked`
 ```
 
 What the tests prove:
@@ -54,6 +57,8 @@ What the tests prove:
 | `tests/test_cli.py` | The command line writes what the library renders. |
 | `tests/test_video.py` | Video files round-trip within what encoding loses (frame count, size, frame rate, under 3 levels of mean difference), an odd size is padded and said so, a video in gives the frames the library renders, and a missing `ffmpeg` ends with status 2. It needs `ffmpeg` and does not skip without it. |
 | `tests/test_sound.py` | A video's sound reaches the output: copied packet for packet (same hash) where the output's type holds its codec, encoded again as Opus for `.webm`, cut to the picture's length, dropped with a reason for `--no-sound`, a changed `--fps` or a folder of frames, and not mentioned when the input has none. Every codec in the table in `io.py` is tried against every type. It needs `ffmpeg` with `libopus` and does not skip without it. |
+| `tests/test_web_manifest.py` | `web/effects.json` is exactly what `sensorium effects --json` prints now, and lists every effect with its parameters in declared order. |
+| `web/tests/` (`npm test`, not part of `uv run pytest`) | The page, in a browser with software WebGL 2: its pixels differ from `sensorium render` by at most 2 levels (`reference.test.mjs`, `colour.test.mjs`), its curves give `EffectUse.values` (`profile.test.mjs`), each refusal is a message on the page, the sliders, the flash box, saving, and that no request leaves the page (`ui.test.mjs`). A test fails and does not skip if the browser cannot draw. |
 | `tests/test_progress.py` | `docs/PROGRESS.json` holds its shape and names only orders that exist. |
 | `tests/test_rules.py` | No file holds a home-folder path, a computer's name, an email address, a session's identifier or a dose. |
 

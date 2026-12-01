@@ -1,0 +1,184 @@
+// A thin layer over WebGL 2 for the effects: programs, textures and full-picture passes.
+// An effect module is given this object (`gpu`) and nothing else of WebGL's state.
+//
+// Every texture holds one picture, one texel to a pixel, read with `texelFetch` and never filtered. The
+// formats: 'rgba8' (the uploaded picture and the read-back), 'rgba16f' (sRGB-encoded values between effects),
+// 'rgba32f' (a picture in linear light between the passes of one effect).
+
+const FORMATS = {
+  rgba8: (gl) => ({ internal: gl.RGBA8, format: gl.RGBA, type: gl.UNSIGNED_BYTE }),
+  rgba16f: (gl) => ({ internal: gl.RGBA16F, format: gl.RGBA, type: gl.HALF_FLOAT }),
+  rgba32f: (gl) => ({ internal: gl.RGBA32F, format: gl.RGBA, type: gl.FLOAT }),
+};
+
+// One triangle that covers the picture. It needs no buffer: the corners come from the vertex's number.
+const VERTEX = `#version 300 es
+void main() {
+  vec2 corner = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+const HEADER = `#version 300 es
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+`;
+
+export class CannotDraw extends Error {}
+
+export function createGpu(canvas) {
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, preserveDrawingBuffer: true });
+  if (!gl) throw new CannotDraw('WebGL 2 is not available');
+  if (!gl.getExtension('EXT_color_buffer_float')) throw new CannotDraw('drawing into floating-point textures (EXT_color_buffer_float) is not available');
+
+  const programs = new Map();
+  const pool = [];
+  let vertex = null;
+
+  function compile(type, source) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      const log = gl.getShaderInfoLog(shader);
+      gl.deleteShader(shader);
+      throw new Error(`a shader did not compile: ${log}`);
+    }
+    return shader;
+  }
+
+  /** A program from a fragment shader's body (the version line and precision are added). Cached by `key`. */
+  function program(key, fragmentBody) {
+    let found = programs.get(key);
+    if (found) return found;
+    vertex ??= compile(gl.VERTEX_SHADER, VERTEX);
+    const fragment = compile(gl.FRAGMENT_SHADER, HEADER + fragmentBody);
+    const handle = gl.createProgram();
+    gl.attachShader(handle, vertex);
+    gl.attachShader(handle, fragment);
+    gl.linkProgram(handle);
+    gl.deleteShader(fragment);
+    if (!gl.getProgramParameter(handle, gl.LINK_STATUS)) {
+      const log = gl.getProgramInfoLog(handle);
+      gl.deleteProgram(handle);
+      throw new Error(`a shader program did not link: ${log}`);
+    }
+    const uniforms = new Map();
+    const count = gl.getProgramParameter(handle, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < count; i++) {
+      const info = gl.getActiveUniform(handle, i);
+      uniforms.set(info.name, { location: gl.getUniformLocation(handle, info.name), type: info.type });
+    }
+    found = { handle, uniforms };
+    programs.set(key, found);
+    return found;
+  }
+
+  function setUniform(prog, name, value) {
+    const found = prog.uniforms.get(name);
+    if (!found) return; // a uniform the compiler dropped because the shader does not use it
+    const v = Array.isArray(value) ? value : [value];
+    switch (found.type) {
+      case gl.FLOAT: gl.uniform1f(found.location, v[0]); break;
+      case gl.FLOAT_VEC2: gl.uniform2f(found.location, v[0], v[1]); break;
+      case gl.FLOAT_VEC3: gl.uniform3f(found.location, v[0], v[1], v[2]); break;
+      case gl.INT:
+      case gl.SAMPLER_2D: gl.uniform1i(found.location, v[0]); break;
+      case gl.INT_VEC2: gl.uniform2i(found.location, v[0], v[1]); break;
+      case gl.BOOL: gl.uniform1i(found.location, v[0] ? 1 : 0); break;
+      default: throw new Error(`uniform ${name} has a type this layer does not set (${found.type})`);
+    }
+  }
+
+  function create(width, height, format) {
+    const spec = FORMATS[format](gl);
+    const handle = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, handle);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, spec.internal, width, height);
+    // Nearest, because a 32-bit float texture cannot be filtered without an extension, and nothing here
+    // reads between texels.
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return { handle, framebuffer: null, width, height, format, spec };
+  }
+
+  /** A texture of this size and format, from the pool if one is free. Give it back with `release`. */
+  function acquire(width, height, format) {
+    const index = pool.findIndex((t) => t.width === width && t.height === height && t.format === format);
+    return index >= 0 ? pool.splice(index, 1)[0] : create(width, height, format);
+  }
+
+  function release(texture) {
+    if (texture && !pool.includes(texture)) pool.push(texture);
+  }
+
+  function destroy(texture) {
+    if (texture.framebuffer) gl.deleteFramebuffer(texture.framebuffer);
+    gl.deleteTexture(texture.handle);
+  }
+
+  /** Deletes the pool's textures. A texture that an effect still holds is not touched. */
+  function trim() {
+    for (const texture of pool.splice(0)) destroy(texture);
+  }
+
+  /** The texture's pixels set from raw RGBA bytes, with nothing done to them on the way in. */
+  function upload(texture, width, height, bytes) {
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.bindTexture(gl.TEXTURE_2D, texture.handle);
+    const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, view);
+  }
+
+  /**
+   * Draws the whole picture once with a fragment shader. `inputs` maps sampler names to textures, `uniforms`
+   * maps names to numbers or arrays of them, and `target` is a texture, or null for the visible canvas.
+   */
+  function pass({ program: prog, inputs = {}, uniforms = {}, target }) {
+    if (target) {
+      if (!target.framebuffer) {
+        target.framebuffer = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target.handle, 0);
+        const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+        if (status !== gl.FRAMEBUFFER_COMPLETE) throw new Error(`a framebuffer is not complete (${status})`);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
+      gl.viewport(0, 0, target.width, target.height);
+    } else {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+    gl.disable(gl.BLEND);
+    gl.useProgram(prog.handle);
+    let unit = 0;
+    for (const [name, texture] of Object.entries(inputs)) {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, texture.handle);
+      setUniform(prog, name, unit);
+      unit += 1;
+    }
+    for (const [name, value] of Object.entries(uniforms)) setUniform(prog, name, value);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  /** The 8-bit texture's pixels as RGBA bytes, the first row being the top of the picture. */
+  function readback(texture) {
+    if (!texture.framebuffer) throw new Error('only a texture that has been drawn into can be read back');
+    const out = new Uint8Array(texture.width * texture.height * 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, texture.framebuffer);
+    gl.readPixels(0, 0, texture.width, texture.height, gl.RGBA, gl.UNSIGNED_BYTE, out);
+    return out;
+  }
+
+  function finish() {
+    gl.finish();
+  }
+
+  return { gl, canvas, program, pass, acquire, release, trim, create, upload, readback, finish };
+}
