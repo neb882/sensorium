@@ -85,3 +85,30 @@ def test_opting_in_to_flicker_prints_the_warning(tmp_path, capsys):
     main(["synth", "chart", str(source)])
     main(["render", str(source), "-o", str(tmp_path / "o.png"), "-p", EXAMPLE, "-i", "1", "--allow-flicker"])
     assert "seizures" in capsys.readouterr().err
+
+
+def test_rise_on_a_folder_of_frames_gives_the_librarys_frames(tmp_path):
+    source, target = tmp_path / "clip", tmp_path / "out"
+    assert main(["synth", "disc", str(source)]) == 0
+    assert main(["render", str(source), "-o", str(target), "-p", EXAMPLE, "-i", "1", "--fps", "24", "--rise", "0.5"]) == 0
+    expected = list(render(synth.disc(), load_profile(EXAMPLE), 1, fps=24, rise=0.5))
+    plain = list(render(synth.disc(), load_profile(EXAMPLE), 1, fps=24))
+    written = [io.read_image(p) for p in io.frame_paths(target)]
+    assert len(written) == len(expected) == 24
+    assert all(np.array_equal(w, e) for w, e in zip(written, expected))
+    assert not np.array_equal(written[3], plain[3]), "the rise changed nothing"
+
+
+def test_rise_on_a_picture_or_below_0_ends_with_the_librarys_message_and_status_2(tmp_path, capsys):
+    source = tmp_path / "in.png"
+    assert main(["synth", "scene", str(source)]) == 0
+    capsys.readouterr()
+    assert main(["render", str(source), "-o", str(tmp_path / "o.png"), "-p", EXAMPLE, "-i", "1", "--rise", "2"]) == 2
+    assert "error: a rise is over seconds, so it needs a frame rate; a still picture has none" in capsys.readouterr().err
+    assert not (tmp_path / "o.png").exists()
+    clip = tmp_path / "clip"
+    assert main(["synth", "disc", str(clip)]) == 0
+    capsys.readouterr()
+    assert main(["render", str(clip), "-o", str(tmp_path / "out"), "-p", EXAMPLE, "-i", "1", "--fps", "24", "--rise", "-1"]) == 2
+    assert "error: rise is a number of seconds from 0 up, not -1.0" in capsys.readouterr().err
+    assert main(["render", str(source), "-o", str(tmp_path / "o.png"), "-p", EXAMPLE, "-i", "1", "--rise", "0"]) == 0

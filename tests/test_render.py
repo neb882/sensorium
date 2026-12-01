@@ -103,3 +103,197 @@ def test_exactly_two_parameters_are_steady_the_period_of_a_swell_and_the_rate_of
 
     steady = {(name, p.name) for name, effect in all_effects().items() for p in effect.params if p.steady}
     assert steady == {("brightness-alteration", "period"), ("visual-noise", "rate")}
+
+
+# --- waves and the rise --------------------------------------------------------------------------------------
+
+WAVES = ROOT / "tests/profiles/waves.json"
+
+
+def smooth(x):
+    """The rise's curve, worked out here and not by the renderer: 0 at 0, 1 from 1 on, 3x squared less 2x cubed between."""
+    return 1.0 if x >= 1 else 3 * x**2 - 2 * x**3
+
+
+def test_intensity_0_gives_the_input_back_through_waves_on_every_frame_of_3_seconds():
+    profile = load_profile(WAVES)
+    clip = synth.disc(72)
+    out = list(render(clip, profile, 0, fps=24))
+    assert len(out) == 72
+    assert all(np.array_equal(a, b) for a, b in zip(out, clip))
+
+
+def test_the_values_an_effect_is_handed_on_each_frame_are_the_formula_at_that_frames_time(stand_ins):
+    import math
+
+    from conftest import Record
+
+    swing_curve, drift_curve = [[0, 0], [1, 4]], [[0, 5], [1, 3]]
+    swing_waves = [
+        {"period": 5.0, "depth": [[0, 0], [1, 2]], "phase": 0.5},
+        {"period": 2.0, "depth": [[0, 0], [1, 1]]},
+    ]
+    drift_waves = [{"period": 300.0, "depth": [[0, 3], [1, 6]], "phase": 0.9}]
+    profile = parse_profile(
+        profile_data(
+            use(
+                "test-record",
+                swing={"curve": swing_curve, "waves": swing_waves},
+                drift={"curve": drift_curve, "waves": drift_waves},
+                pace=[[0, 1], [1, 5]],
+            )
+        )
+    )
+    intensity, fps = 0.6, 4
+    frame = np.zeros((2, 2, 3), np.uint8)
+    list(render([frame] * 411, profile, intensity, fps=fps))  # 102.5 seconds in the last frame
+    assert len(Record.seen) == 411
+
+    def at(points, x):
+        (x0, y0), (x1, y1) = points[0], points[-1]
+        return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+
+    def worked(curve, waves, low, high, seconds):
+        value = at(curve, intensity)
+        for w in waves:
+            value += at(w["depth"], intensity) * math.sin(2 * math.pi * (seconds / w["period"] + w.get("phase", 0)))
+        return min(max(value, low), high)
+
+    clipped = 0
+    for index, seconds, values in Record.seen:
+        assert seconds == index / fps
+        swing, drift = worked(swing_curve, swing_waves, 0, 10, seconds), worked(drift_curve, drift_waves, 2, 8, seconds)
+        assert values["swing"] == pytest.approx(swing, abs=1e-12), index
+        assert values["drift"] == pytest.approx(drift, abs=1e-12), index
+        assert values["pace"] == pytest.approx(1 + 4 * intensity, abs=1e-12)
+        clipped += drift in (2.0, 8.0)
+    assert Record.seen[-1][1] > 100
+    assert len({v["swing"] for _, _, v in Record.seen}) > 300, "the values did not move from frame to frame"
+    assert clipped > 0, "the case never reached the range's edge, so it did not test the clip on the render path"
+
+
+def test_the_picture_moves_from_frame_to_frame_and_comes_round_after_a_whole_number_of_periods():
+    profile = load_profile(WAVES)
+    clip = [synth.scene()] * 28  # 7 seconds at 4 frames a second
+    out = [f.astype(int) for f in render(clip, profile, 1, fps=4)]
+    for index in range(1, 28):
+        assert not np.array_equal(out[index], out[index - 1]), index
+    # 6 seconds is 3 periods of the 2 second wave and 2 of the 3 second wave.
+    for index in range(4):
+        assert np.abs(out[24 + index] - out[index]).max() <= 1, index
+    assert np.abs(out[2] - out[0]).max() > 1, "the frames do not differ by more than rounding, so this proves nothing"
+
+
+def test_a_rise_climbs_from_the_input_to_the_intensity_over_its_seconds(example):
+    clip = [synth.scene()] * 12
+    fps = 4
+    plain = list(render(clip, example, 1, fps=fps))
+    risen = list(render(clip, example, 1, fps=fps, rise=2))
+    assert np.array_equal(risen[0], clip[0])
+    assert not np.array_equal(risen[1], plain[1]) and not np.array_equal(risen[1], clip[1])
+    for index in range(8, 12):  # 2 seconds on
+        assert np.array_equal(risen[index], plain[index]), index
+    (half,) = render([synth.scene()], example, 0.5)
+    assert np.array_equal(risen[4], half), "at 1 second of a 2 second rise the intensity is half"
+    # Between: each frame is the render at intensity s(t / rise), worked out here.
+    for index in range(8):
+        (want,) = render([synth.scene()], example, smooth(index / fps / 2))
+        assert np.array_equal(risen[index], want), index
+
+
+def test_a_rise_that_is_a_fraction_of_the_intensity_climbs_to_that_fraction(example):
+    clip = [synth.scene()] * 6
+    risen = list(render(clip, example, 0.4, fps=4, rise=1))
+    (to,) = render([synth.scene()], example, 0.4)
+    assert np.array_equal(risen[4], to) and np.array_equal(risen[5], to)
+    (mid,) = render([synth.scene()], example, 0.4 * smooth(0.5))
+    assert np.array_equal(risen[2], mid)
+
+
+def test_a_rise_for_a_still_picture_or_below_0_is_refused_when_render_is_called(example):
+    with pytest.raises(ValueError, match="rise.*frame rate"):
+        render([synth.scene()], example, 1, rise=2)
+    with pytest.raises(ValueError, match="rise"):
+        render([synth.scene()], example, 1, fps=4, rise=-1)
+    for odd in (float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="rise"):
+            render([synth.scene()], example, 1, fps=4, rise=odd)
+    # No rise is no rise, for a still picture too.
+    assert len(list(render([synth.scene()], example, 1, rise=0))) == 1
+
+
+def test_a_steady_parameter_is_handed_at_the_renders_intensity_through_a_rise_and_the_others_at_the_frames(stand_ins):
+    from conftest import Record
+
+    profile = parse_profile(profile_data(use("test-record", swing=[[0, 0], [1, 4]], drift=[[0, 2], [1, 8]], pace=[[0, 1], [1, 5]])))
+    intensity, fps, rise = 0.8, 4, 2
+    list(render([np.zeros((2, 2, 3), np.uint8)] * 16, profile, intensity, fps=fps, rise=rise))
+    assert len(Record.seen) == 16
+    moved = set()
+    for index, seconds, values in Record.seen:
+        now = intensity * smooth(seconds / rise)
+        assert values["pace"] == pytest.approx(1 + 4 * intensity, abs=1e-12), index
+        assert values["swing"] == pytest.approx(4 * now, abs=1e-12), index
+        assert values["drift"] == pytest.approx(2 + 6 * now, abs=1e-12), index
+        moved.add(values["swing"])
+    assert len(moved) > 6, "the others did not climb"
+
+
+def test_a_steady_parameter_is_one_value_for_the_whole_render_with_or_without_a_rise(stand_ins):
+    from conftest import Record
+
+    profile = parse_profile(profile_data(use("test-record", pace=[[0, 1], [1, 5]])))
+    for rise in (0, 3):
+        Record.seen = []
+        list(render([np.zeros((2, 2, 3), np.uint8)] * 16, profile, 0.5, fps=4, rise=rise))
+        assert {v["pace"] for _, _, v in Record.seen} == {3.0}
+
+
+# Copied from tests/test_visual_noise.py (_flashes_a_second), which is not changed here.
+def _flashes_a_second(series, threshold=0.1):
+    """Flashes a second in one block's luminance: a swing is a rise or fall of the threshold or more with its
+    darker end under 0.8, and two swings make a flash (the limit in WCAG 2.x, 2.3.1, is three a second)."""
+    swings, direction, pivot, high, low = 0, 0, series[0], series[0], series[0]
+    for value in series:
+        if direction == 0:
+            high, low = max(high, value), min(low, value)
+            if value - low >= threshold and low < 0.8:
+                direction, pivot, swings = 1, value, swings + 1
+            elif high - value >= threshold and value < 0.8:
+                direction, pivot, swings = -1, value, swings + 1
+        elif direction == 1:
+            if value > pivot:
+                pivot = value
+            elif pivot - value >= threshold and value < 0.8:
+                direction, pivot, swings = -1, value, swings + 1
+        else:
+            if value < pivot:
+                pivot = value
+            elif value - pivot >= threshold and pivot < 0.8:
+                direction, pivot, swings = 1, value, swings + 1
+    return swings / 2
+
+
+def _flat_grey_flashes_a_second(params, seconds, fps=24):
+    from sensorium.colour import LUMINANCE, srgb_to_linear
+
+    profile = parse_profile(profile_data(use("brightness-alteration", **params)))
+    frame = np.full((8, 8, 3), 128, np.uint8)  # 0.5 grey, as near as 8 bits go
+    out = render([frame] * (fps * seconds), profile, 1, fps=fps)
+    series = [float((srgb_to_linear(f.astype(np.float64) / 255.0) @ LUMINANCE).mean()) for f in out]
+    return _flashes_a_second(series) / seconds
+
+
+def test_one_wave_of_the_shortest_period_and_the_deepest_swing_on_stops_flashes_under_once_a_second():
+    # The deepest swing the format allows on stops is a depth of 5, the width of its range, so the value runs from
+    # 2 to -3 and is held at both. The shortest period is 2 seconds. This is one measured case, not a proof.
+    wave = {"period": 2, "depth": [[0, 0], [1, 5]], "phase": 0.25}
+    assert _flat_grey_flashes_a_second({"stops": {"curve": [[0, 0]], "waves": [wave]}}, seconds=6) < 1.0
+
+
+def test_the_same_wave_through_the_effects_own_swell_at_its_shortest_period_flashes_under_three_times_a_second():
+    # The effect's swell multiplies the wave by a swell of its own, so the two together flash more than the wave
+    # alone. This is one measured bad case, not a proof for all of them.
+    wave = {"period": 2, "depth": [[0, 0], [1, 5]], "phase": 0.25}
+    params = {"stops": {"curve": [[0, 0]], "waves": [wave]}, "swell": [[0, 1]], "period": [[0, 2]]}
+    assert _flat_grey_flashes_a_second(params, seconds=30) < 3.0
