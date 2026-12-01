@@ -1,7 +1,8 @@
 # FX-02: tracers
 
-> **Status 2026-12-01:** round 2 with the builder. Round 1 built step 2 as first written and the look check
-> refused it: a dark object over a bright ground vanished. Step 2 and the checks below are the round 2 text.
+> **Status 2026-12-01:** done and merged after two rounds. Round 1 built step 2 as first written and the look
+> check refused it: a dark object over a bright ground vanished. The text below is round 2's. Report:
+> `docs/reports/FX-02.md`.
 
 **Branch:** `fx-02-tracers`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one sitting. No download.

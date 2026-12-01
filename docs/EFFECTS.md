@@ -34,6 +34,7 @@ sensorium does not carry those words into a profile. Intensity is a number from 
 |---|---|---|---|
 | `colour-enhancement` | built, look-checked as "described" (`docs/reports/FN-01.md`) | Colours move away from grey. | The entry's "brighter", and its "surreal or seemingly impossible" colours at higher levels. |
 | `visual-acuity-suppression` | built, look-checked as "described" (`docs/reports/FX-01.md`) | The whole frame is blurred by a Gaussian in linear light. | Blurring only parts of the view. The blur has a Gaussian's shape, not the disc shape of a real out-of-focus lens. |
+| `tracers` | built, look-checked as "described" (`docs/reports/FX-02.md`) | Things that move leave a fading trail of their own colour, whether brighter or darker than what is behind them. | Trails in a colour of their own. The fourth level's smear of the whole view. A moving camera makes everything trail, which was not looked at. |
 
 Every other entry is not built yet.
 
