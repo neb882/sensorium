@@ -1,0 +1,21 @@
+[project]
+name = "sensorium"
+version = "0.0.0"
+description = "Renders images and video as replications of the visual effects reported under hallucinogens."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["numpy>=2.0", "pillow>=10"]
+
+[project.scripts]
+sensorium = "sensorium.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

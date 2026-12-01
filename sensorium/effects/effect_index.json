@@ -1,0 +1,247 @@
+{
+  "source": "https://effectindex.com/effects",
+  "read": "2026-12-01",
+  "about": "The Effect Index's visual entries: each entry's slug, its name and the group the list puts it in. An effect in sensorium/effects/ takes its name from a slug here.",
+  "visual": [
+    {
+      "slug": "colour-enhancement",
+      "name": "Colour enhancement",
+      "group": "Amplifications"
+    },
+    {
+      "slug": "increased-pareidolia",
+      "name": "Increased pareidolia",
+      "group": "Amplifications"
+    },
+    {
+      "slug": "visual-acuity-enhancement",
+      "name": "Visual acuity enhancement",
+      "group": "Amplifications"
+    },
+    {
+      "slug": "visual-processing-acceleration",
+      "name": "Visual processing acceleration",
+      "group": "Amplifications"
+    },
+    {
+      "slug": "colour-suppression",
+      "name": "Colour suppression",
+      "group": "Suppressions"
+    },
+    {
+      "slug": "double-vision",
+      "name": "Double vision",
+      "group": "Suppressions"
+    },
+    {
+      "slug": "frame-rate-suppression",
+      "name": "Frame rate suppression",
+      "group": "Suppressions"
+    },
+    {
+      "slug": "peripheral-information-misinterpretation",
+      "name": "Peripheral information misinterpretation",
+      "group": "Suppressions"
+    },
+    {
+      "slug": "visual-acuity-suppression",
+      "name": "Visual acuity suppression",
+      "group": "Suppressions"
+    },
+    {
+      "slug": "visual-agnosia",
+      "name": "Visual agnosia",
+      "group": "Suppressions"
+    },
+    {
+      "slug": "colour-shifting",
+      "name": "Colour shifting",
+      "group": "Distortions"
+    },
+    {
+      "slug": "drifting",
+      "name": "Drifting",
+      "group": "Distortions"
+    },
+    {
+      "slug": "symmetrical-texture-repetition",
+      "name": "Symmetrical texture repetition",
+      "group": "Distortions"
+    },
+    {
+      "slug": "tracers",
+      "name": "Tracers",
+      "group": "Distortions"
+    },
+    {
+      "slug": "after-images",
+      "name": "After images",
+      "group": "Distortions"
+    },
+    {
+      "slug": "brightness-alteration",
+      "name": "Brightness alteration",
+      "group": "Distortions"
+    },
+    {
+      "slug": "chromatic-aberration",
+      "name": "Chromatic aberration",
+      "group": "Distortions"
+    },
+    {
+      "slug": "colour-replacement",
+      "name": "Colour replacement",
+      "group": "Distortions"
+    },
+    {
+      "slug": "depth-perception-distortions",
+      "name": "Depth perception distortions",
+      "group": "Distortions"
+    },
+    {
+      "slug": "diffraction",
+      "name": "Diffraction",
+      "group": "Distortions"
+    },
+    {
+      "slug": "environmental-cubism",
+      "name": "Environmental cubism",
+      "group": "Distortions"
+    },
+    {
+      "slug": "field-of-view-alteration",
+      "name": "Field of view alteration",
+      "group": "Distortions"
+    },
+    {
+      "slug": "object-alteration",
+      "name": "Object alteration",
+      "group": "Distortions"
+    },
+    {
+      "slug": "perspective-distortion",
+      "name": "Perspective distortion",
+      "group": "Distortions"
+    },
+    {
+      "slug": "recursion",
+      "name": "Recursion",
+      "group": "Distortions"
+    },
+    {
+      "slug": "scenery-slicing",
+      "name": "Scenery slicing",
+      "group": "Distortions"
+    },
+    {
+      "slug": "texture-liquidation",
+      "name": "Texture liquidation",
+      "group": "Distortions"
+    },
+    {
+      "slug": "visual-auras",
+      "name": "Visual auras",
+      "group": "Distortions"
+    },
+    {
+      "slug": "visual-flipping",
+      "name": "Visual flipping",
+      "group": "Distortions"
+    },
+    {
+      "slug": "visual-haze",
+      "name": "Visual haze",
+      "group": "Distortions"
+    },
+    {
+      "slug": "visual-stretching",
+      "name": "Visual stretching",
+      "group": "Distortions"
+    },
+    {
+      "slug": "visual-strobing",
+      "name": "Visual strobing",
+      "group": "Distortions"
+    },
+    {
+      "slug": "visual-twisting",
+      "name": "Visual twisting",
+      "group": "Distortions"
+    },
+    {
+      "slug": "environmental-patterning",
+      "name": "Environmental patterning",
+      "group": "Geometric Patterns"
+    },
+    {
+      "slug": "geometry",
+      "name": "Geometry",
+      "group": "Geometric Patterns"
+    },
+    {
+      "slug": "visual-exposure-to-inner-mechanics-of-consciousness",
+      "name": "Visual exposure to inner mechanics of consciousness",
+      "group": "Geometric Patterns"
+    },
+    {
+      "slug": "visual-exposure-to-semantic-concept-network",
+      "name": "Visual exposure to semantic concept network",
+      "group": "Geometric Patterns"
+    },
+    {
+      "slug": "autonomous-entity",
+      "name": "Autonomous entity",
+      "group": "Hallucinatory States"
+    },
+    {
+      "slug": "external-hallucination",
+      "name": "External hallucination",
+      "group": "Hallucinatory States"
+    },
+    {
+      "slug": "internal-hallucination",
+      "name": "Internal hallucination",
+      "group": "Hallucinatory States"
+    },
+    {
+      "slug": "visual-disconnection",
+      "name": "Visual disconnection",
+      "group": "Hallucinatory States"
+    },
+    {
+      "slug": "magnification",
+      "name": "Magnification",
+      "group": "Hallucinatory States"
+    },
+    {
+      "slug": "object-activation",
+      "name": "Object activation",
+      "group": "Hallucinatory States"
+    },
+    {
+      "slug": "perspective-hallucination",
+      "name": "Perspective hallucination",
+      "group": "Hallucinatory States"
+    },
+    {
+      "slug": "settings-sceneries-and-landscapes",
+      "name": "Settings, sceneries, and landscapes",
+      "group": "Hallucinatory States"
+    },
+    {
+      "slug": "shadow-people",
+      "name": "Shadow people",
+      "group": "Hallucinatory States"
+    },
+    {
+      "slug": "transformations",
+      "name": "Transformations",
+      "group": "Hallucinatory States"
+    },
+    {
+      "slug": "unspeakable-horrors",
+      "name": "Unspeakable horrors",
+      "group": "Hallucinatory States"
+    }
+  ]
+}

@@ -6,3 +6,10 @@
 
 # Input footage and rendered output stay out of the repository: they may show people and places.
 out/
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+dist/

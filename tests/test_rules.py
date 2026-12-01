@@ -1,0 +1,65 @@
+"""The part of CLAUDE.md's hard rules that a pattern can see. The repository is public and its history keeps
+everything. Names in prose, other artists' work and pictures of people are still on whoever commits.
+After fitbash's test/privacy.test.js."""
+
+import re
+import subprocess
+
+from conftest import ROOT
+
+TEXT = re.compile(r"\.(md|py|json|toml|yml|yaml|txt|cfg|sh)$")
+# This file is skipped: its second test holds made-up examples of each thing. The lock file is generated.
+SKIP = {"tests/test_rules.py", "uv.lock"}
+
+PATTERNS = [
+    # A real home folder. Placeholders (<home>, <user>) and the names every machine has are fine.
+    ("a Windows home-folder path", re.compile(r"[A-Za-z]:[\\/]+Users[\\/]+(?!<|Public\b|Default\b)[^\\/\s\"'`<>|]+")),
+    ("a home-folder path", re.compile(r"(?<![\w.-])/(?:Users|home)/(?!<|user\b|runner\b)[A-Za-z0-9._-]+")),
+    ("a computer's name", re.compile(r"\b(?:DESKTOP|LAPTOP|WIN)-[A-Z0-9]{6,}\b")),
+    ("a session's identifier", re.compile(r"\bsession_[0-9A-Za-z]{16,}\b")),
+    ("an email address", re.compile(r"\b[A-Za-z0-9._%+-]+@(?!example\.(?:com|org)\b)[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b")),
+    # Intensity is an abstract level, never a dose (CLAUDE.md, "No dosing or usage content").
+    ("a dose", re.compile(r"\b\d+(?:[.,]\d+)?\s?(?:mg|mcg|µg|μg|ug|milligrams?|micrograms?)\b", re.IGNORECASE)),
+]
+ALLOWED = [re.compile(r"^noreply@anthropic\.com$"), re.compile(r"@[\d.]+$")]
+
+
+def findings(name, text):
+    found = []
+    for what, pattern in PATTERNS:
+        for match in pattern.finditer(text):
+            if any(ok.search(match.group()) for ok in ALLOWED):
+                continue
+            line = text.count("\n", 0, match.start()) + 1
+            found.append(f"{name}:{line}: {what}: {match.group()}")
+    return found
+
+
+def test_no_file_holds_a_personal_detail_or_a_dose():
+    # Tracked files, and new ones not yet added, so that a finding shows before the commit and not after.
+    command = ["git", "ls-files", "--cached", "--others", "--exclude-standard"]
+    listed = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    files = [name for name in listed.splitlines() if TEXT.search(name) and name not in SKIP and (ROOT / name).exists()]
+    assert len(files) > 15, "the tracked files were listed"
+    found = [f for name in files for f in findings(name, (ROOT / name).read_text(encoding="utf8"))]
+    assert found == []
+
+
+def test_the_check_sees_what_it_is_there_for_and_leaves_placeholders_alone():
+    def caught(text):
+        return len(findings("x.md", text))
+
+    assert caught(r"Hash verified for C:\Users\someone\.cache\hub") == 1
+    assert caught("cwd: /Users/someone/code/sensorium") == 1
+    assert caught("cwd: /home/someone/sensorium") == 1
+    assert caught("computer DESKTOP-AB12CD3 answered") == 1
+    assert caught("from session_0123456789abcdefABCDEFgh") == 1
+    assert caught("write to someone@mail.example.net about it") == 1
+    assert caught("a level that stands for 150 mg") == 1
+    assert caught("about 100ug, or 0.1 milligrams") == 2
+
+    assert caught(r"C:\Users\<user>\.cache and <home>/.cache and C:\Users\Public") == 0
+    assert caught("/home/user/sensorium on the cloud machine, /home/runner/work on CI") == 0
+    assert caught("https://example.com/home/page and docs/home/index.md") == 0
+    assert caught("Co-Authored-By: someone <noreply@anthropic.com>") == 0
+    assert caught("actions/checkout@v7 and intensity 0.5, moderate dosages, 12 images") == 0

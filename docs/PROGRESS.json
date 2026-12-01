@@ -1,13 +1,39 @@
 {
   "updated": "2026-12-01",
   "about": "The short state of the work. Read it first after any restart; docs/PIPELINE.md says how work is run and BRIEF.md holds the planning handoff. Only the orchestrator edits it. A goal is open until its outcome is confirmed, then closed; it is with_owner when three rounds did not settle it or the decision is the owner's to make.",
-  "goals": [],
+  "goals": [
+    {
+      "id": "G1",
+      "name": "A foundation that a builder's work can be tested against",
+      "decides": "Whether effect orders can go to builders with their checks written down.",
+      "status": "closed",
+      "rounds": 1,
+      "orders": [
+        "FN-01"
+      ],
+      "outcome": "Built by the orchestrator on 2026-12-01 (docs/reports/FN-01.md). The suite passes locally; 23 one-line breaks each made a test fail. The first effect's look check found a fault no test had caught, and the effect was rewritten."
+    },
+    {
+      "id": "G2",
+      "name": "The effects for the first two profiles",
+      "decides": "Whether one psychedelic and one dissociative profile can be written over built effects.",
+      "status": "open",
+      "rounds": 0,
+      "orders": [
+        "FX-01",
+        "FX-02",
+        "IO-01"
+      ]
+    }
+  ],
   "in_flight": [],
   "next": [
-    "Put the open questions to the owner and record each answer under decisions_in_force.",
-    "Once the stack is chosen, the orchestrator builds the foundation itself: the renderer's skeleton, the shape of a profile file, a test command, CI, synthetic test inputs, and a test that holds this file's shape (fitbash, test/progress.test.js, is the model). No builder starts before it exists.",
-    "Then add the commands to CLAUDE.md and to .claude/agents/sn-builder.md, and write the first effect orders for builders.",
-    "Check the first-pass effect list in BRIEF.md, section 5, against the Effect Index entries, and mark each effect's standing. A fact-finder can read the entries."
+    "Read the CI run on the head commit of the session's branch, and merge the branch to main locally once the owner allows a push to main.",
+    "Dispatch FX-01 (visual acuity suppression), FX-02 (tracers) and IO-01 (video files) to builders, at most two at once. The orders are written and not started. Read what is left of the plan's usage first; this session could not read it.",
+    "Write the next effect orders from docs/EFFECTS.md: double vision, frame rate suppression and perspective distortion for the dissociative profile; after images, colour shifting and symmetrical texture repetition for the psychedelic one. Drifting needs a plan first.",
+    "Write an order, plan first, for a measurement of flashing in a finished render, so that flashing an effect causes by accident is caught (docs/EFFECTS.md, 'Effects that can flash').",
+    "Write the first two substance profiles once their effects are built and the owner has named the substances. A new substance profile waits for the owner (docs/PIPELINE.md, last section).",
+    "Add freely licensed photographs with no people as test inputs, each with its source and licence. The synthetic pictures have no natural texture, which several effects act on."
   ],
   "decisions_in_force": [
     {
@@ -34,19 +60,47 @@
       "date": "2026-12-01",
       "what": "The main session runs on the strongest model and plans, orchestrates and reviews. Builders on a smaller model write the code. The main session itself builds the foundation, the generative effects until their checks can be written down, and any change smaller than its order (docs/PIPELINE.md, 'Who does what').",
       "why": "The owner's preference, with the three exceptions the orchestrator proposed and the owner left to it. The strongest model's price buys most where judgment is the only check."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The stack is Python with NumPy and Pillow, as an offline pipeline on the processor. This is the reference path. Shaders or a graphics-card path may come later as a second path checked against it.",
+      "why": "The owner left it to the orchestrator on 2026-12-01 (\"Do what you think is best\"), after the orchestrator had recommended it. Renders must be the same pixels every time (docs/PIPELINE.md, 'Checks'), which is easy to hold on a processor and hard across graphics cards."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The form is a command line tool and a library: files in, files out. A live preview is not required for the first version.",
+      "why": "The owner left it to the orchestrator on 2026-12-01 (\"Do what you think is best\"), after the orchestrator had recommended it."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Intensity is an abstract number from 0 to 1. At 0 the render is the input unchanged. No dose stands behind it.",
+      "why": "The owner left it to the orchestrator on 2026-12-01 (\"Do what you think is best\"), after the orchestrator had recommended it. CLAUDE.md's hard rule against dosing content already assumed it."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The first two profiles are one psychedelic and one dissociative. Deliriants wait until generative effects exist. Which two substances is not decided.",
+      "why": "The owner left it to the orchestrator on 2026-12-01 (\"Do what you think is best\"), after the orchestrator had recommended it. docs/EFFECTS.md: most entries that plain image operations can make name psychedelics or dissociatives as the most common cause, and most entries that name deliriants first are hallucinations of things that are not there."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "A profile is a JSON file of format 1 (docs/PROFILES.md). Each effect in it carries a standing and a source, and each parameter is a curve over intensity.",
+      "why": "The orchestrator's design, built as part of the foundation. Changing the shape needs a plan first (docs/PIPELINE.md)."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Effect Index text is not copied into the repository. Effects link to their entry and describe it in the project's own words.",
+      "why": "Every entry says its content is under CC BY-NC-SA 4.0 (read 2026-12-01). Copied text would bring that licence's terms with it, and the owner has not chosen this repository's licence."
     }
   ],
   "open_questions": [
-    "The stack: an offline pipeline (Python with an image and tensor library), shaders for real time and a browser page, or both? (BRIEF.md, section 6)",
-    "The form: a command, a desktop app or a web page? Is a live preview required?",
-    "The hardware: the owner's graphics card only, or cloud allowed for the generative effects? Which card and how much memory?",
-    "Which two or three substances come first?",
-    "Intensity as abstract levels instead of milligram doses: agreed?",
-    "How plausibility is rated: by the owner, by a community of raters, or not yet?",
-    "The licence, and how other artists' replications may be used as references.",
+    "Which psychedelic and which dissociative come first? The orchestrator would start with LSD and ketamine. LSD is named in 30 of the Effect Index's 48 visual entries, more than any other substance (counted by a word search of the saved entries, 2026-12-01). Among dissociatives the entries name ketamine, DXM and PCP about equally, so ketamine is a guess.",
+    "The hardware: the owner's graphics card only, or cloud allowed for the generative effects? Which card and how much memory? Nothing built so far needs one.",
+    "How plausibility is rated: by the owner, by a community of raters, or not yet? Until someone rates, every profile's figures are 'guessed' and tuning has nothing to aim at.",
+    "The licence. The repository is public and has none, so by default nobody else may reuse it. The Effect Index's own text is CC BY-NC-SA 4.0, which matters only if its text were copied here.",
+    "May this session's branch be merged to main and pushed? The session may push only its own branch without the owner's word.",
     "The limits for unattended work: fitbash's are the default until the owner sets them (docs/PIPELINE.md, last section).",
-    "The rules carried over from the other repositories (no personal details, no model names, local merges only, a test with every fix): keep each here?",
-    "Should fitbash's usage meter be brought into this repository?"
+    "The rules carried over from the other repositories (no personal details, no model names, local merges only, a test with every fix): keep each here? A test now holds the part of the first that a pattern can see.",
+    "Should fitbash's usage meter be brought into this repository? This session could not read the plan's usage, so it started one fact-finder and no builders."
   ],
   "dead_ends": [],
   "deferred": [],

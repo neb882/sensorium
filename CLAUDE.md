@@ -1,7 +1,9 @@
 # sensorium
 
 A tool that renders ordinary images and video as replications: recreations of the visual effects reported under
-hallucinogens, with selectable profiles for psychedelics, dissociatives and deliriants. Nothing is built yet.
+hallucinogens, with selectable profiles for psychedelics, dissociatives and deliriants. It is Python: a library
+and a command line that take a picture or a folder of frames and write the same. The renderer, the profile
+format, one effect (colour enhancement) and the tests are built. No substance profile is built yet.
 
 ## Start here
 
@@ -12,19 +14,57 @@ hallucinogens, with selectable profiles for psychedelics, dissociatives and deli
 - `docs/PIPELINE.md`: how work is run, including unattended and multi-agent work. Read it before starting
   agents. It is adapted from the owner's source-VOIP-converter7 and fitbash repositories, and it says which
   files of theirs to read.
+- `docs/EFFECTS.md`: what the Effect Index says about each visual effect, which are built, and how to add one.
+- `docs/PROFILES.md`: the shape of a profile file.
 - `docs/work-orders/` and `docs/reports/`: one file per job and its report.
+- `sensorium/`: the code. `render.py` is the render loop, `profile.py` the profile loader, `effects/` one file
+  per effect, `synth.py` the test pictures, `cli.py` the command line.
 
 ## Commands
 
-None yet. Add them here with the first code, each with what it proves and how long it takes.
+```sh
+uv sync --locked          # install the versions on record in uv.lock
+uv run pytest             # every test; about 2 seconds (measured on a four-core cloud machine, 2026-12-01)
+uv run sensorium effects  # the effects, their parameters and ranges
+uv run sensorium check tests/profiles/example.json                         # does a profile hold its shape
+uv run sensorium synth scene out/scene.png                                 # a test picture: chart, scene, or the clip disc
+uv run sensorium render out/scene.png -p tests/profiles/example.json -i 0.5 -o out/scene-0.5.png
+SENSORIUM_UPDATE_GOLDEN=1 uv run pytest tests/test_golden.py               # write new hashes; only after looking at the frames
+```
+
+What the tests prove:
+
+| File | Proves |
+|---|---|
+| `tests/test_effects.py` | Every effect is named after an Effect Index entry, documents its parameters, returns the picture unchanged at its defaults, renders repeatably and does not write into its input. It finds new effects by itself. |
+| `tests/test_profile.py` | The loader refuses each way a profile can lose its shape, and every profile in the repository loads. |
+| `tests/test_render.py` | Intensity 0 gives the input back, seeds and time reach the effects, an effect's memory lasts one render, and a profile that can flash needs the opt-in. |
+| `tests/test_golden.py` | The test pictures and their renders have the pixels on record in `tests/golden.json`. |
+| `tests/test_cli.py` | The command line writes what the library renders. |
+| `tests/test_progress.py` | `docs/PROGRESS.json` holds its shape and names only orders that exist. |
+| `tests/test_rules.py` | No file holds a home-folder path, a computer's name, an email address, a session's identifier or a dose. |
+
+`out/` is ignored by git: put inputs and renders there.
+
+## Checks
+
+- `uv run pytest` passes before every commit.
+- **CI is the inspection.** Every push runs the `tests` workflow on a clean runner. After a push, read the run
+  on the head commit yourself, its conclusion and its head SHA. [A local pass says nothing about a fresh
+  checkout, and the hashes on record are only known to hold on the machines that have run them.]
+- Check a new test by breaking the code it covers: the break must fail it.
+- A hash in `tests/golden.json` changes only in a commit that says why, after the new frames were looked at.
+  [A hash that moves means pixels moved.]
+- GitHub Actions versions are looked up, not remembered (`git ls-remote --tags
+  https://github.com/actions/<name>`).
 
 ## Hard rules
 
 Most rules give their reason in brackets, so a rule can be dropped once its reason no longer holds.
 
-- **Check what is decided before building.** Only the goal, the three drug classes, the name, the way work is
-  run and who does what are decided (`docs/PROGRESS.json`, `decisions_in_force`). The stack, the architecture
-  and the first version's scope are open. Ask instead of assuming.
+- **Check what is decided before building.** `docs/PROGRESS.json`, `decisions_in_force`, lists what is decided
+  and `open_questions` what is not. Which substances come first, the licence, the hardware and how
+  plausibility is rated are open. Ask instead of assuming.
 - **Do not claim accuracy the project cannot back.** Describe output as an approximation until a rating
   method exists. [Every source is a subjective report. There is nothing to measure against.]
 - **No dosing or usage content.** Intensity is an abstract level, never a milligram figure. [The tool shows
@@ -32,7 +72,13 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
 - **Flicker and strobe effects get a photosensitivity guard** (a warning, and a cap or an opt-in) before
   anyone watches their output. [They can trigger seizures.]
 - **Effect names follow the Effect Index** (effectindex.com), so the code, the profiles and the documents
-  share one vocabulary.
+  share one vocabulary. Its text is not copied here: link to the entry and describe it in our own words.
+  [Its content is under CC BY-NC-SA 4.0, and copied text would bring that licence's terms with it.]
+- **Renders are repeatable.** The same frames, profile, intensity, seed and frame rate give the same pixels.
+  An effect takes random numbers only from the stream the renderer gives it. [The hashes on record depend on
+  it.]
+- **Intensity 0 is the input unchanged,** for every profile. [It is the one render whose right answer is
+  known.]
 - **Profiles are data, not code.** A substance is a file over shared effect primitives. [A profile can then
   be tuned and reviewed without touching the renderer.]
 - **Other artists' replications are never committed** without their permission and credit. They may be linked.
