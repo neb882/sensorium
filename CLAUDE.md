@@ -94,7 +94,10 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   sound. [High ringing tones and bursts of loud static can hurt hearing, as flashing can trigger seizures. The
   reference videos' sound has both.]
 - **Effect names follow the Effect Index** (effectindex.com), so the code, the profiles and the documents
-  share one vocabulary. Its text is not copied here: link to the entry and describe it in our own words.
+  share one vocabulary. Where the Index has no entry for something the references show (grain, a dark edge
+  round the frame, blinks), the effect takes a plain name, is marked `index_entry = False`, and says what it
+  is built to. [The owner left this to the orchestrator on 2026-12-01. The deliriant references rest on such
+  things.] Its text is not copied here: link to the entry and describe it in our own words.
   [Its content is under CC BY-NC-SA 4.0, and copied text would bring that licence's terms with it.]
 - **Renders are repeatable.** The same frames, profile, intensity, seed and frame rate give the same pixels.
   An effect takes random numbers only from the stream the renderer gives it. [The hashes on record depend on
