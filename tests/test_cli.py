@@ -60,6 +60,8 @@ def test_check_and_effects_say_what_is_there(capsys):
     out = capsys.readouterr().out
     assert "colour-enhancement" in out and "vividness: 0.0 to 2.0" in out
     assert "https://effectindex.com/effects/colour-enhancement" in out
+    assert "period: 2.0 to 30.0, default 4.0 (character, steady)" in out
+    assert "swell: 0.0 to 1.0, default 0.0 (character)." in out
 
 
 def test_effects_json_lists_each_effect_by_name_with_its_parameters(capsys):

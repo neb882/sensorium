@@ -96,7 +96,7 @@ def _effects(args) -> int:
                 "flicker": effect.flicker,
                 "built_to": effect.describes(),
                 "params": [
-                    {"name": p.name, "low": p.low, "high": p.high, "default": p.default, "does": p.does, "strength": p.strength}
+                    {"name": p.name, "low": p.low, "high": p.high, "default": p.default, "does": p.does, "strength": p.strength, "steady": p.steady}
                     for p in effect.params
                 ],
             }
@@ -107,7 +107,7 @@ def _effects(args) -> int:
     for name, effect in all_effects().items():
         print(f"{name}{'  [can flash]' if effect.flicker else ''}\n  {effect.summary}\n  built to {effect.describes()}")
         for p in effect.params:
-            kind = "strength" if p.strength else "character"
+            kind = ("strength" if p.strength else "character") + (", steady" if p.steady else "")
             print(f"  {p.name}: {p.low} to {p.high}, default {p.default} ({kind}). {p.does}")
     return 0
 
