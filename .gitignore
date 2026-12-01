@@ -19,5 +19,5 @@ dist/
 node_modules/
 
 # Working files of research the owner asked for. The finished report is copied into docs/research/.
-research_notes/
-reports/
+/research_notes/
+/reports/

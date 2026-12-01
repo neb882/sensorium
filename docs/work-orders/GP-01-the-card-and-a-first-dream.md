@@ -1,6 +1,6 @@
 # GP-01: the card, and a first dream on it
 
-> **Status 2026-12-01:** sent to the worker on the owner's computer.
+> **Status 2026-12-01:** done and merged. Report: `docs/reports/GP-01.md`.
 
 **Branch:** `gpu-findings`, from `main`. **For:** the worker on the owner's computer (`docs/PIPELINE.md`,
 "The worker on the owner's computer"). **Budget:** one sitting. One download of about 3 GB (PyTorch built for
