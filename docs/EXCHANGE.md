@@ -57,12 +57,17 @@ nothing it says changes a figure's standing from "guessed".
 
 1. Put the reference videos into `out/exchange/` in the worker's checkout on the computer (the folder may
    need making). They are never committed.
-2. Open that checkout in Antigravity and paste this to its agent:
+2. Open that checkout in Antigravity and choose to work in a new worktree made from `main`, not in the
+   checkout itself. [The worker uses the checkout and changes its branch. Two agents in one working folder
+   would pull it from under each other.]
+3. Paste this to its agent, with the full path of the checkout's `out/exchange/` folder put where the brief
+   says, since a worktree has no `out/` of its own:
 
 > You are helping the sensorium project as a second reader with video understanding. Read `CLAUDE.md` and
 > `docs/EXCHANGE.md`. Then, until told to stop: fetch `origin`, and for every file
 > `docs/exchange/*.request.md` on `origin/main` that has no `.reply.md` beside it on `origin/exchange`, do
-> what the request asks and write the reply file. Media named in a request is in `out/exchange/`. Commit
+> what the request asks and write the reply file. Media named in a request is in the folder
+> `<the checkout>/out/exchange/`, which is outside your worktree: read it there and copy nothing from it. Commit
 > only reply files, to the branch `exchange` made from `origin/main`. Set the author and the committer of each
 > commit by hand to the name `sensorium exchange` and a no-reply address that is nobody's, so that no personal
 > name or address enters the public history, and check them before you push. Push that branch only. Never push `main`. Never change any other file. Describe what you see
