@@ -184,7 +184,7 @@
         "low": 0.0,
         "high": 0.08,
         "default": 0.0,
-        "does": "How far the picture is carried where the flow is strongest, as a fraction of the picture's height. At 0 it is not carried.",
+        "does": "About how far the picture is carried where the flow is strongest, as a fraction of the picture's height. At 0 it is not carried. The largest carry anywhere in a frame runs from about 1.2 to 1.6 times this from one seed to the next (measured on 640 by 360 at size 0.1).",
         "strength": true,
         "steady": false
       },

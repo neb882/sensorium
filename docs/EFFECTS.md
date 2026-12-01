@@ -184,7 +184,7 @@ along the eddies; the strokes were not measured.
 
 | Parameter | Range | Default | What it does |
 |---|---|---|---|
-| `amount` (strength) | 0 to 0.08 | 0 | How far the picture is carried where the flow is strongest, as a part of the height. |
+| `amount` (strength) | 0 to 0.08 | 0 | About how far the picture is carried where the flow is strongest, as a part of the height. The largest carry anywhere in a frame runs from about 1.2 to 1.6 times it, from seed to seed (measured). |
 | `smear` (strength) | 0 to 0.08 | 0 | How long the strokes are where the flow is strongest, as a part of the height. |
 | `size` | 0.03 to 0.5 | 0.1 | How large the larger eddies are, as a part of the height. |
 | `speed` (steady) | 0 to 1 | 0.2 | How many times a second the eddies are replaced by new ones. 0 holds them still. |
@@ -194,15 +194,25 @@ Every range and default is guessed.
 
 How it works.
 
-- The flow is the quarter turn of the slope of a smooth random surface, so it goes round and round and neither
-  squeezes nor stretches the picture. The surface is made on a lattice from whole-number hashes
-  (`sensorium/lattice.py`), so that a shader can make the same one. Two sizes are added: the larger with cells of
-  `size` of the height, the smaller 0.45 of that and half as strong.
+- The flow is the quarter turn of the slope of a smooth random surface, so it goes round and round and has no
+  spread. What that means: areas are kept to first order, so at a small step nothing is squeezed or stretched.
+  Where it stops: a carry of several pixels is not a small step. Measured on 640 by 360 with a carry of 0.02 of
+  the height, the light of a one-pixel dot after the carry ranged from 0.57 to 1.99 times its own, over 135 dots
+  at each of four seeds. The surface is made on a lattice from whole-number hashes (`sensorium/lattice.py`), so
+  that a shader can make the same one. Two sizes are added: the larger with cells of `size` of the height, the
+  smaller 0.45 of that and half as strong.
 - The eddies are replaced `speed` times a second. Each new set is mixed in with the weight `f*f*(3 - 2*f)`, so the
-  flow changes without a jump, and it stands almost still while a set is being replaced.
+  flow changes without a jump, and it stands almost still while a set is being replaced. Two unrelated fields
+  mixed with the weights `1 - m` and `m` are shorter than either by `sqrt((1 - m)**2 + m**2)`, which is 0.707 at the
+  middle, so each size's mix is divided by that. Measured at `speed` 1 on 20 seeds: the 99th percentile of the
+  flow's length is within 1.5 percent of its value at a whole step a quarter of the way through a mix, and 4.9
+  percent above it at the middle of the larger eddies' mix at size 0.03 and 5.4 percent above at size 0.1. Without
+  the division it was 0.78 of it at the middle.
 - The flow is divided by a constant, 1.58, so that its length is 1 at its 99th percentile. It was measured on frames
-  of 1920 by 1080 at 0 seconds. While one set is mixing into the next the length is lower, down to about 0.78 at
-  the middle of the mix.
+  of 1920 by 1080 at 0 seconds. The seeds differ: on 30 seeds the standard deviation of that percentile is 0.009
+  at size 0.03 and 0.034 at size 0.1, with single seeds from 0.941 to 1.074 at size 0.1, since a frame holds only
+  about 180 cells of the larger eddy. The largest length anywhere in a 640 by 360 frame at size 0.1 runs from about
+  1.2 to 1.6 from seed to seed (40 seeds), so `amount` is about how far the picture is carried and not the most.
 - The picture is carried by `amount` of the height times the edge weight times the flow, and smeared over a
   stroke of `smear` of the height each way, as the mean of an odd number of reads. It is read in linear light with
   the mirrored edge, so a bright line at the frame's edge stays a line.

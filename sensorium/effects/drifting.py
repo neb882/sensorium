@@ -5,8 +5,10 @@ only the flowing kind is built) and to docs/REFERENCES.md, "How the footage is m
 first 15 seconds. Standing of the figures and the method: guessed, by eye, against that one reference. Nobody has
 rated it.
 
-How it works. The flow is the turn of the slope of a smooth random surface, so it goes round and round and
-neither squeezes nor stretches the picture. The surface is made on a lattice from whole-number hashes
+How it works. The flow is the turn of the slope of a smooth random surface, so it goes round and round and has no
+spread: areas are kept to first order, and at a small step nothing is squeezed or stretched. A carry of several
+pixels is not a small step. Measured on 640 by 360 with a carry of 0.02 of the height, the light of a one-pixel
+dot after the carry ranged from 0.57 to 1.99 times its own, over 135 dots at each of four seeds. The surface is made on a lattice from whole-number hashes
 (`sensorium/lattice.py`), so that a shader can make the same one. Two sizes of eddy are added, the second 0.45
 the size of the first and half as strong. The eddies are replaced `speed` times a second, each by a new set that
 it is mixed into with a smooth weight, so nothing jumps. A pixel is carried by `amount` of the height where the
@@ -31,11 +33,14 @@ OCTAVES = ((1.0, 1.0), (0.45, 0.5))
 
 # The raw flow's length at its 99th percentile, so that dividing by it makes that length 1. Measured on
 # 2026-12-01 on frames of 1920 by 1080 at 0 seconds, where the eddies are one set and not a mix of two: the mean
-# of the 99th percentile over 40 seeds at size 0.03 was 1.583 (spread 0.017) and over 60 seeds at size 0.1 it
-# was 1.581 (spread 0.050), and the constant is 1.58. At the middle of a mix of two sets of eddies the length is
-# less: 1.23 where it is 1.58 at either end, so the flow's strength breathes a little as the sets change. At
-# size 0.1 a single frame's 99th percentile still ranges about 7 percent either side of 1, since a frame holds
-# only about 180 cells of the larger eddy.
+# of the 99th percentile over 40 seeds at size 0.03 was 1.583 and over 60 seeds at size 0.1 it was 1.581, and the
+# constant is 1.58. The spread between seeds, as measured on 30 seeds of 960 by 540 (a frame's cells, not its
+# pixels, set it): at size 0.03 the standard deviation is 0.009 and the seeds run from 0.987 to 1.028 of 1; at size
+# 0.1, where a frame holds only about 180 cells of the larger eddy, it is 0.034 and they run from 0.941 to 1.074.
+# Over 60 seeds of 1920 by 1080 at size 0.1 the extremes were 0.926 and 1.074. While one set of eddies is mixed
+# into the next the length is held by dividing each size's mix by sqrt((1 - m)**2 + m**2); the 99th percentile
+# then still runs about 1 percent above its value at a whole step a quarter of the way through a mix and about 5
+# percent above it at the middle (measured on 20 seeds: 1.049 at size 0.03, 1.054 at size 0.1).
 FLOW_SCALE = 1.58
 
 
@@ -67,8 +72,9 @@ class Drifting(Effect):
             0.0,
             0.08,
             0.0,
-            "How far the picture is carried where the flow is strongest, as a fraction of the picture's height. "
-            "At 0 it is not carried.",
+            "About how far the picture is carried where the flow is strongest, as a fraction of the picture's "
+            "height. At 0 it is not carried. The largest carry anywhere in a frame runs from about 1.2 to 1.6 "
+            "times this from one seed to the next (measured on 640 by 360 at size 0.1).",
             strength=True,
         ),
         Param(
@@ -125,7 +131,11 @@ class Drifting(Effect):
             du, dv = slope(u, v, n, self.seed, j)
             if mix > 0.0:
                 du1, dv1 = slope(u, v, n + 1, self.seed, j)
-                du, dv = (1.0 - mix) * du + mix * du1, (1.0 - mix) * dv + mix * dv1
+                # Two unrelated fields mixed with the weights 1 - mix and mix are shorter than either, by
+                # sqrt((1 - mix)**2 + mix**2): 0.707 at the middle. Dividing by that keeps the length where it
+                # was. It is 1 at each whole step, so nothing jumps.
+                keep = 1.0 / np.sqrt((1.0 - mix) ** 2 + mix**2)
+                du, dv = keep * ((1.0 - mix) * du + mix * du1), keep * ((1.0 - mix) * dv + mix * dv1)
             fx = fx + gain * dv
             fy = fy - gain * du
         return fx, fy
