@@ -28,7 +28,7 @@ def run(*command):
 
 def tone(path, codec, seconds=TONE, extra=()):
     """A sound file with only a tone in it, from ffmpeg's tone source, in the codec named."""
-    run("-f", "lavfi", "-i", f"sine=frequency=440:duration={seconds}", "-c:a", codec, *extra, str(path))
+    run("-f", "lavfi", "-i", f"sine=frequency=440:duration={seconds}", "-strict", "-2", "-c:a", codec, *extra, str(path))
     return path
 
 
@@ -220,14 +220,16 @@ def test_the_sound_does_not_pass_through_python(tmp_path, clip, monkeypatch):
 
 SOUND_CODECS = {  # codec name as ffprobe says it: the encoder that makes it
     "aac": "aac", "mp3": "libmp3lame", "ac3": "ac3", "eac3": "eac3", "opus": "libopus", "vorbis": "libvorbis",
-    "flac": "flac", "alac": "alac", "pcm_s16le": "pcm_s16le", "pcm_s24le": "pcm_s24le", "pcm_s16be": "pcm_s16be",
+    "flac": "flac", "alac": "alac", "dts": "dca", "truehd": "truehd", "pcm_s16le": "pcm_s16le", "pcm_s16be": "pcm_s16be",
+    "pcm_s24le": "pcm_s24le", "pcm_s24be": "pcm_s24be", "pcm_s32le": "pcm_s32le", "pcm_f32le": "pcm_f32le",
 }
 
 
 COPIED = {  # the table in io.py as it stands in its first lines, for the codecs ffmpeg can make here
     ".mp4": {"aac", "mp3", "ac3", "eac3", "alac", "opus", "flac"},
-    ".mov": {"aac", "mp3", "ac3", "eac3", "alac", "pcm_s16le", "pcm_s16be", "pcm_s24le"},
-    ".mkv": {"aac", "mp3", "ac3", "eac3", "alac", "opus", "vorbis", "flac", "pcm_s16le", "pcm_s24le", "pcm_s16be"},
+    ".mov": {"aac", "mp3", "ac3", "eac3", "alac", "pcm_s16le", "pcm_s16be", "pcm_s24le", "pcm_s24be"},
+    ".mkv": {"aac", "mp3", "ac3", "eac3", "alac", "opus", "vorbis", "flac", "dts", "truehd", "pcm_s16le", "pcm_s16be",
+             "pcm_s24le", "pcm_s24be", "pcm_s32le", "pcm_f32le"},
     ".webm": {"opus", "vorbis"},
 }
 

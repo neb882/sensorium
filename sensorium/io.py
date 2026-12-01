@@ -204,12 +204,12 @@ def read_video(path: str | Path, info: VideoInfo | None = None) -> Iterator[np.n
 #   .mp4    aac mp3 ac3 eac3 alac opus flac                                     AAC
 #   .mov    aac mp3 ac3 eac3 alac pcm_s16le pcm_s16be pcm_s24le pcm_s24be      AAC
 #   .mkv    aac mp3 ac3 eac3 alac opus vorbis flac dts truehd                   AAC
-#           pcm_s16le pcm_s24le pcm_s32le pcm_f32le
+#           pcm_s16le pcm_s16be pcm_s24le pcm_s24be pcm_s32le pcm_f32le
 #   .webm   opus vorbis                                                         Opus
 SOUND_COPIED = {
     ".mp4": frozenset("aac mp3 ac3 eac3 alac opus flac".split()),
     ".mov": frozenset("aac mp3 ac3 eac3 alac pcm_s16le pcm_s16be pcm_s24le pcm_s24be".split()),
-    ".mkv": frozenset("aac mp3 ac3 eac3 alac opus vorbis flac dts truehd pcm_s16le pcm_s24le pcm_s32le pcm_f32le".split()),
+    ".mkv": frozenset("aac mp3 ac3 eac3 alac opus vorbis flac dts truehd pcm_s16le pcm_s16be pcm_s24le pcm_s24be pcm_s32le pcm_f32le".split()),
     ".webm": frozenset("opus vorbis".split()),
 }
 SOUND_ENCODED = {  # per type: the codec's name as ffprobe says it, and the ffmpeg options that encode it
