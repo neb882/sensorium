@@ -2,8 +2,8 @@
 
 Built to https://effectindex.com/effects/double-vision. The picture is shown as two copies, held apart by a
 set distance and mixed in linear light. The copies stand still: copies that sway or wander over time are not
-built yet. The entry's three levels (subtle at the first, fine detail lost at the second, no detail lost at the
-third) are not built as levels. A larger separation is the only way this effect reaches them, and no rating
+built yet. The entry's three levels (subtle at the first, fine detail lost at the second, large things lost too at
+the third) are not built as levels. A larger separation is the only way this effect reaches them, and no rating
 says which separation matches which level. The entry also says the effect goes away with one eye closed. That
 is not built, since a picture has no eye to close.
 """

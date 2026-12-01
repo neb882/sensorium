@@ -41,13 +41,6 @@
   ],
   "in_flight": [
     {
-      "order": "FX-03",
-      "with": "a builder (sn-builder) in its own worktree",
-      "sent": "2026-12-01",
-      "branch": "fx-03-double-vision",
-      "report": "docs/reports/FX-03.md"
-    },
-    {
       "order": "FX-05",
       "with": "a builder (sn-builder) in its own worktree",
       "sent": "2026-12-01",
@@ -56,7 +49,7 @@
     }
   ],
   "next": [
-    "Review FX-03 (double vision) and FX-05 (visual haze) when their builders report. Then write the ketamine profile: blur, tracers, double vision, colour suppression and haze will all be built.",
+    "Review FX-05 (visual haze) when its builder reports. Then write the ketamine profile: blur, tracers, double vision and colour suppression are built, and haze is the last of its plain image effects.",
     "Then orders for chromatic aberration, colour shifting, brightness alteration and visual stretching, for the psychedelic profiles.",
     "Write the plan for the sound foundation and have an agent on the builders' model read it: how sound reaches an effect (in blocks, at what sample rate, as what numbers), the sound section of a profile, the loudness guard, test sounds made by code, and the check that stands in for the look check (a picture of the spectrum and numbers, with the owner listening). It changes the shape of a profile file, so it is plan first (docs/PIPELINE.md). The orchestrator then builds it.",
     "Measure the three videos of the second batch as the first four were measured (docs/REFERENCES.md). Their flashing is measured; brightness, colour and sharpness by scene are not. Video 7 is ordered by level, so measuring it gives each level's figures: how solid the patterns are, how far drifting moves a point.",
@@ -179,7 +172,8 @@
     "Tracers draws nothing between two frames, so a fast object leaves a row of separate copies instead of a smooth streak (docs/reports/FX-02.md). Filling the gap needs the direction of movement, which is not built yet.",
     "A video file damaged part-way is rendered to its end without a word to the person (docs/reports/IO-01.md). The command should say how many frames ffmpeg could not decode cleanly.",
     "The suite takes about a minute, up from about twelve seconds before the sound tests (docs/reports/AU-01.md). Most of it is the test of every sound codec against every file type. If it slows the work, that one test can run on CI only.",
-    "An .mkv file that carries AAC sound reads back with one picture more than was written: its picture starts 23 milliseconds late and read_video repeats the first picture (docs/reports/AU-01.md). .mp4 and .mov are not affected."
+    "An .mkv file that carries AAC sound reads back with one picture more than was written: its picture starts 23 milliseconds late and read_video repeats the first picture (docs/reports/AU-01.md). .mp4 and .mov are not affected.",
+    "CI's step that installs ffmpeg timed out once after five minutes, before any test ran (FX-03's head commit, first attempt, 2026-12-01). A second attempt passed. If it recurs, cache the package or use a static build."
   ],
   "retired_rules": []
 }

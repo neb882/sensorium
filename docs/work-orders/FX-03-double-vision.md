@@ -1,6 +1,7 @@
 # FX-03: double vision
 
-> **Status 2026-12-01:** sent to a builder.
+> **Status 2026-12-01:** done and merged. Report: `docs/reports/FX-03.md`. The order did not say which copy is
+> the second: the builder made it the one toward the left or up, and the orchestrator accepted that.
 
 **Branch:** `fx-03-double-vision`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one sitting. No download.
