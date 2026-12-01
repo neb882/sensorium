@@ -1,7 +1,7 @@
 # The page
 
-`index.html` is a page that draws a picture through a profile in the visitor's browser, with WebGL 2. Nothing
-is uploaded. It is plain files: no build step, no framework and no package loaded by the page. Every URL in it
+`index.html` is a page that draws a picture or a video through a profile in the visitor's browser, with WebGL 2.
+Nothing is uploaded. It is plain files: no build step, no framework and no package loaded by the page. Every URL in it
 is relative, so it can be served from a subfolder. The page's pixels are held to the Python renderer by the
 tests in `tests/` here (below).
 
@@ -15,7 +15,7 @@ on taking anything.
 | `index.html`, `style.css`, `app.js` | The page, its styles and its controls. |
 | `effects.json` | Every effect's name, range and default, written by `uv run sensorium effects --json > web/effects.json`. Nothing else writes it, and a test (`tests/test_web_manifest.py`) fails when it is out of date. The page defines none of these itself. |
 | `effects/` | One module for each effect the page can draw, named as the effect is, and `index.js` that lists them. An effect in `effects.json` with no module is "not in the page yet". |
-| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks and the values of a curve), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `colour-glsl.js` (the Python colour conversions as shader source). |
+| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks and the values of a curve), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `colour-glsl.js` (the Python colour conversions as shader source). |
 | `profiles/` | The substance profiles. `index.json` lists their names, and the profile for a name is `profiles/<name>.json`. Empty today. |
 | `sample.png` | The picture the page starts with. It is synthetic: made by the project's own code, it shows no people and copies nothing. Make it again with `uv run sensorium synth scene web/sample.png`. |
 | `tests/` | The browser tests, run by `npm test`. |
@@ -28,6 +28,49 @@ converts to linear light and back inside its own shaders where the Python effect
 colour, clamped to 0 to 1 with alpha 1, into an `RGBA8` framebuffer that is not the visible canvas, and reads it
 back. The visible canvas is drawn from the same texture. When every effect is off, the output is a copy of the
 input's pixels made without the graphics card.
+
+## The layout
+
+At 52rem wide or more there are two columns: the controls on the left and the picture on the right, held at the
+top of the screen while the controls scroll. Under that width there is one column, with the picture first. It
+is held at the top of the screen while the controls scroll under it, and it takes at most 45 percent of the
+screen's height, so that a slider can be moved and the picture watched at once. Every button, slider, list and
+tick box is at least 40 pixels high (`--hit` in `style.css`). The colours follow the device's light or dark
+setting. The page uses the system's font and loads no picture or font of its own.
+
+## Video
+
+"Choose a picture or a video" takes either, and so does a file dropped anywhere on the page. A video is played
+by one `<video>` element on an object address made for the file (the Content-Security-Policy allows `blob:` for
+media and no other source). While it plays, each frame the browser presents is read through a 2D canvas, so the
+browser's own decoding and colour handling apply, and is drawn through the profile or the chosen effect at the
+settings of that moment. A slider moved while it plays changes the next frame drawn.
+
+- One `Session` (`lib/render.js`) serves a video for as long as the video, its size and the profile stay the same.
+  A new profile, an effect picked from the list or a clip of another size makes a new session, and the numbering
+  starts again at 0. Moving a slider, the intensity or the position does not make one. An effect that keeps pictures
+  from frame to frame will therefore carry them across a jump of the position slider: not handled yet.
+- What an effect is handed for a frame, `info = { index, seconds, repeat }`:
+  - A new frame is one the browser has presented that is not the frame drawn last. Its `seconds` is that frame's own
+    presented time (`mediaTime`, from `requestVideoFrameCallback`), never the video element's `currentTime`, which
+    can lie behind or ahead of the frame on show. Its `index` is 0 for the first frame of a session and one more than
+    the last new frame after that. `repeat` is `false`. The times of new frames only rise while the video plays
+    forward or is moved forward. A jump back with the position slider is the one way a time goes back.
+  - A redraw of the frame already on show (a slider or the flash box moved while paused, or the pause itself) is
+    handed the same `index` and `seconds` as before and `repeat: true`. An effect with memory takes a frame in
+    when `repeat` is `false` and, when it is `true`, draws from what it remembers without taking the frame in again.
+    The effects built so far hold no memory and ignore `info`.
+  - In a browser without `requestVideoFrameCallback` the time is `currentTime`, read when the animation frame
+    notices that it has moved.
+- A video whose size changes while it plays is not handled: the page reads the size when the file is opened.
+- If drawing takes longer than a frame, the frames that were presented meanwhile are not drawn: the next draw is
+  of the newest. Nothing queues.
+- The video's sound plays as it is. Changing sound is not built yet.
+- "Save picture" saves the frame on show. Saving a video is not built yet, and the page says so beside the button.
+- A file the browser cannot play is refused with a message that names MP4 with H.264 and WebM. The object address
+  of a file is released when another file replaces it, and at once for a file that could not be played.
+- `window.sensorium.lastRender()` is the last picture drawn through the API, not a video's frame. A test reads a
+  video's frame from the visible canvas.
 
 ## Adding an effect
 
@@ -53,9 +96,13 @@ hook that the session calls on it while it is off.
 ```sh
 npm ci            # once: installs the browser test tool (Playwright) at the version on record
 npx playwright install chromium   # once: the browser it drives
-npm test          # about 20 seconds; needs `uv` on PATH and the project's Python set up (`uv sync --locked`)
+npm test          # about 1 minute; needs `uv` on PATH and the project's Python set up (`uv sync --locked`)
 ```
 
 The tests serve this folder on a free port and open it in Chromium with software WebGL 2. They make their
 reference pictures at test time by running the Python code (`uv run sensorium synth` and `render`), and commit
-none of them.
+none of them. They make their test videos at test time too, by recording a small drawn canvas with the browser's
+own recorder as WebM (`tests/videotools.mjs`): no `ffmpeg`, and no clip is committed. A video's frames come through
+the browser's own colour handling, so they are compared with the page's own render of the same frame, read by a
+second `<video>`, and not with the Python render. `phone.test.mjs` holds the layout, size and contrast checks,
+and `video.test.mjs` the video ones.

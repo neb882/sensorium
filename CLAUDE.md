@@ -3,7 +3,7 @@
 A tool that renders ordinary images and video as replications: recreations of the visual effects reported under
 hallucinogens, with selectable profiles for psychedelics, dissociatives and deliriants. It is Python: a library
 and a command line that take a picture, a folder of frames or a video file and write the same. The renderer,
-the profile format, six effects (`docs/EFFECTS.md`, "What is built") and the tests are built. The first
+the profile format, ten effects (`docs/EFFECTS.md`, "What is built") and the tests are built. The first
 substance profile is ketamine (`web/profiles/ketamine.json`); its strengths are guesses set against one
 reference video. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged;
 changing it is not built yet.
@@ -18,6 +18,7 @@ changing it is not built yet.
   agents. It is adapted from the owner's source-VOIP-converter7 and fitbash repositories, and it says which
   files of theirs to read.
 - `docs/EFFECTS.md`: what the Effect Index says about each visual effect, which are built, and how to add one.
+- `docs/SOUND.md`: what the Effect Index says about each auditory effect. None is built yet.
 - `docs/SUBSTANCES.md`: what PsychonautWiki says about the first four substances and its named dose ranges.
 - `docs/REFERENCES.md`: the reference videos the owner supplied, what a description of each says is on screen
   and in its sound, and what the orchestrator measured from the files.
@@ -46,7 +47,7 @@ uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --no-sound 
 uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --rise 10 -o out.mp4            # the intensity climbs from 0 to 0.5 over the first 10 seconds; a clip only
 SENSORIUM_UPDATE_GOLDEN=example uv run pytest tests/test_golden.py         # write one profile's hashes again; only after looking at the frames
 npm ci && npx playwright install chromium    # once: the page's test tool, at the version on record, and its browser
-npm test                                     # the page's browser tests, against the Python render; about 20 seconds; needs uv on PATH and `uv sync --locked`
+npm test                                     # the page's browser tests, against the Python render; about a minute; needs uv on PATH and `uv sync --locked`
 ```
 
 What the tests prove:
@@ -63,7 +64,7 @@ What the tests prove:
 | `tests/test_video.py` | Video files round-trip within what encoding loses (frame count, size, frame rate, under 3 levels of mean difference), an odd size is padded and said so, a video in gives the frames the library renders, and a missing `ffmpeg` ends with status 2. It needs `ffmpeg` and does not skip without it. |
 | `tests/test_sound.py` | A video's sound reaches the output: copied packet for packet (same hash) where the output's type holds its codec, encoded again as Opus for `.webm`, cut to the picture's length, dropped with a reason for `--no-sound`, a changed `--fps` or a folder of frames, and not mentioned when the input has none. Every codec in the table in `io.py` is tried against every type. It needs `ffmpeg` with `libopus` and does not skip without it. |
 | `tests/test_web_manifest.py` | `web/effects.json` is exactly what `sensorium effects --json` prints now, and lists every effect with its parameters in declared order. |
-| `web/tests/` (`npm test`, not part of `uv run pytest`) | The page, in a browser with software WebGL 2: its pixels differ from `sensorium render` by at most 2 levels (`reference.test.mjs`, `colour.test.mjs`), its curves give `EffectUse.values` (`profile.test.mjs`), each refusal is a message on the page, the sliders, the flash box, saving, and that no request leaves the page (`ui.test.mjs`). A test fails and does not skip if the browser cannot draw. |
+| `web/tests/` (`npm test`, not part of `uv run pytest`) | The page, in a browser with software WebGL 2: its pixels differ from `sensorium render` by at most 2 levels (`reference.test.mjs`, `colour.test.mjs`), its curves give `EffectUse.values` (`profile.test.mjs`), each refusal is a message on the page, the sliders, the flash box, saving, and that no request leaves the page (`ui.test.mjs`). A video plays through the render with each frame's own time, a redraw of a frame is marked as one, and the flash box holds a video back (`video.test.mjs`). At phone widths nothing scrolls sideways, the picture stays in view and on top, and every control is at least 40 pixels high (`phone.test.mjs`). The tests' own draw count waits for a draw that is pending (`tools.test.mjs`). A test fails and does not skip if the browser cannot draw. |
 | `tests/test_progress.py` | `docs/PROGRESS.json` holds its shape and names only orders that exist. |
 | `tests/test_rules.py` | No file holds a home-folder path, a computer's name, an email address, a session's identifier or a dose. |
 

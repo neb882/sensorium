@@ -1,0 +1,161 @@
+// A video the visitor chose, as the page plays it: one <video> element on an object address made for the file,
+// read one frame at a time through the browser's own decoding and colour handling. Nothing is uploaded: the
+// address names bytes that are already on the device. The sound is the video's own and plays as it is.
+
+export const CANNOT_PLAY = 'This browser could not play this video. Try an MP4 with H.264, or a WebM.';
+
+export class CannotPlay extends Error {
+  constructor() {
+    super(CANNOT_PLAY);
+    this.name = 'CannotPlay';
+  }
+}
+
+const WAIT = 20000; // a file that neither loads nor fails in this long is taken as one that cannot be played
+
+/** Resolves on the first of `good` events, rejects on `error`, and rejects after `ms`. */
+function wait(target, good, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => done(() => reject(new Error('timeout'))), ms);
+    const done = (finish) => {
+      clearTimeout(timer);
+      target.removeEventListener(good, onGood);
+      target.removeEventListener('error', onError);
+      finish();
+    };
+    const onGood = () => done(resolve);
+    const onError = () => done(() => reject(new Error('error')));
+    target.addEventListener(good, onGood);
+    target.addEventListener('error', onError);
+  });
+}
+
+/** Moves to `seconds` and waits for the frame there. Gives up quietly after `ms`: the frame may simply not come. */
+async function seek(video, seconds, ms = 3000) {
+  const arrived = wait(video, 'seeked', ms);
+  video.currentTime = seconds;
+  try { await arrived; } catch { /* a slow decoder: the caller draws what is there */ }
+}
+
+export class Clip {
+  constructor(video, url) {
+    this.video = video;
+    this.url = url;
+    this.width = video.videoWidth;
+    this.height = video.videoHeight;
+    // The video is read through one 2D canvas, in the sRGB space, as a picture is.
+    this.reader = document.createElement('canvas');
+    this.reader.width = this.width;
+    this.reader.height = this.height;
+    this.context = this.reader.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true });
+    this.disposed = false;
+    this.presented = null; // the mediaTime of the newest frame the browser has presented, once it has said
+  }
+
+  get duration() { return Number.isFinite(this.video.duration) ? this.video.duration : 0; }
+  get time() { return this.video.currentTime; }
+  get paused() { return this.video.paused; }
+
+  /** The frame on show now, as an ImageData, with every alpha 255. */
+  grab() {
+    this.context.drawImage(this.video, 0, 0, this.width, this.height);
+    return this.context.getImageData(0, 0, this.width, this.height, { colorSpace: 'srgb' });
+  }
+
+  /** Starts the video, from its start if it had ended. Resolves once it is playing or the browser refused to. */
+  async play() {
+    try { await this.video.play(); } catch { /* refused by the browser: it stays paused */ }
+  }
+
+  pause() { this.video.pause(); }
+
+  /** Moves to `seconds` and resolves when the frame there is ready. */
+  seek(seconds) { return seek(this.video, Math.min(Math.max(seconds, 0), this.duration || seconds)); }
+
+  /**
+   * The time of the frame on show: the `mediaTime` of the newest frame the browser presented, or, before it has
+   * presented one or where the browser cannot say, the video's own time. The video's own time can lie behind or
+   * ahead of the frame on show, so a frame is never labelled with it once the browser has said better.
+   */
+  get frameTime() { return this.presented ?? this.video.currentTime; }
+
+  /**
+   * Calls `callback()` for each new frame the browser shows, whether the video plays or has been moved, until
+   * `stop()`. Before each call `frameTime` is that frame's own time. Where the browser has
+   * `requestVideoFrameCallback` it is called for each frame the video presents; elsewhere it is called on each
+   * animation frame in which the video's time has moved. If a callback takes longer than a frame, the frames
+   * that came in the meantime are not called for: the next call is for the newest one, so no queue builds up.
+   * A callback that throws does not end the calls: the next frame is asked for all the same.
+   */
+  watch(callback) {
+    let live = true;
+    const video = this.video;
+    if ('requestVideoFrameCallback' in video) {
+      const step = (now, meta) => {
+        if (!live) return;
+        this.presented = meta.mediaTime;
+        try {
+          callback();
+        } finally {
+          if (live) video.requestVideoFrameCallback(step);
+        }
+      };
+      video.requestVideoFrameCallback(step);
+    } else {
+      let seen = video.currentTime;
+      const step = () => {
+        if (!live) return;
+        try {
+          if (video.currentTime !== seen) {
+            seen = video.currentTime;
+            this.presented = seen;
+            callback();
+          }
+        } finally {
+          if (live) requestAnimationFrame(step);
+        }
+      };
+      requestAnimationFrame(step);
+    }
+    return () => { live = false; };
+  }
+
+  /** Stops the video and gives its object address back. */
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.video.pause();
+    this.video.removeAttribute('src');
+    this.video.load();
+    URL.revokeObjectURL(this.url);
+  }
+}
+
+/** Makes a clip of a chosen file with its first frame ready, or throws CannotPlay and leaves no address behind. */
+export async function openVideo(blob) {
+  const url = URL.createObjectURL(blob);
+  const video = document.createElement('video');
+  video.preload = 'auto';
+  video.playsInline = true;
+  try {
+    const loaded = wait(video, 'loadeddata', WAIT);
+    video.src = url;
+    await loaded;
+    if (!video.videoWidth || !video.videoHeight) throw new Error('no picture');
+    // A recorded WebM often reports an endless duration until its end has been visited.
+    if (!Number.isFinite(video.duration)) await seek(video, 1e9, 2000);
+    await seek(video, 0); // before the first seek, drawing the video gives empty pixels
+  } catch {
+    video.removeAttribute('src');
+    video.load();
+    URL.revokeObjectURL(url);
+    throw new CannotPlay();
+  }
+  return new Clip(video, url);
+}
+
+/** A time as m:ss. */
+export function clock(seconds) {
+  const whole = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+}
