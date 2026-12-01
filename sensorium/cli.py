@@ -29,7 +29,7 @@ def _render(args) -> int:
         raise SystemExit("error: the output would overwrite the input")
     if args.allow_flicker:
         print(FLICKER_WARNING, file=sys.stderr)
-    options = dict(seed=args.seed, allow_flicker=args.allow_flicker)
+    options = dict(seed=args.seed, allow_flicker=args.allow_flicker, rise=args.rise)
     sound_from, sound_note, sound_count = None, None, None  # the file to take sound from, and what to say about the sound
     if video_in:
         info = io.probe_video(source)
@@ -96,7 +96,7 @@ def _effects(args) -> int:
                 "flicker": effect.flicker,
                 "built_to": effect.describes(),
                 "params": [
-                    {"name": p.name, "low": p.low, "high": p.high, "default": p.default, "does": p.does, "strength": p.strength}
+                    {"name": p.name, "low": p.low, "high": p.high, "default": p.default, "does": p.does, "strength": p.strength, "steady": p.steady}
                     for p in effect.params
                 ],
             }
@@ -107,7 +107,7 @@ def _effects(args) -> int:
     for name, effect in all_effects().items():
         print(f"{name}{'  [can flash]' if effect.flicker else ''}\n  {effect.summary}\n  built to {effect.describes()}")
         for p in effect.params:
-            kind = "strength" if p.strength else "character"
+            kind = ("strength" if p.strength else "character") + (", steady" if p.steady else "")
             print(f"  {p.name}: {p.low} to {p.high}, default {p.default} ({kind}). {p.does}")
     return 0
 
@@ -146,6 +146,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--seed", type=int, default=0, help="the same seed gives the same pixels (default 0)")
     r.add_argument("--fps", type=float, help="frames a second; needed for a folder of frames, and overrides the rate of a video file")
     r.add_argument("--no-sound", action="store_true", help="drop the sound of a video file instead of carrying it to the output")
+    r.add_argument("--rise", type=float, default=0.0, metavar="SECONDS", help="climb from intensity 0 to the intensity over this many seconds (a clip only; default 0, no rise)")
     r.add_argument("--allow-flicker", action="store_true", help="render a profile whose effects can flash")
     r.set_defaults(run=_render)
 

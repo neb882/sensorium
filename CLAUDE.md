@@ -43,6 +43,7 @@ uv run sensorium synth scene out/scene.png                                 # a t
 uv run sensorium render out/scene.png -p tests/profiles/example.json -i 0.5 -o out/scene-0.5.png
 uv run sensorium render in.mp4 -p web/profiles/ketamine.json -i 0.5 -o out.mp4                      # a video file in and out (.mp4 .mov .mkv .webm); needs ffmpeg on PATH
 uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --no-sound -o out.mp4          # the sound of a video is carried to a video output by default; --no-sound drops it
+uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --rise 10 -o out.mp4            # the intensity climbs from 0 to 0.5 over the first 10 seconds; a clip only
 SENSORIUM_UPDATE_GOLDEN=example uv run pytest tests/test_golden.py         # write one profile's hashes again; only after looking at the frames
 npm ci && npx playwright install chromium    # once: the page's test tool, at the version on record, and its browser
 npm test                                     # the page's browser tests, against the Python render; about 20 seconds; needs uv on PATH and `uv sync --locked`
@@ -53,8 +54,8 @@ What the tests prove:
 | File | Proves |
 |---|---|
 | `tests/test_effects.py` | Every effect is named after an Effect Index entry, documents its parameters, returns the picture unchanged at its defaults, renders repeatably and does not write into its input. It finds new effects by itself. |
-| `tests/test_profile.py` | The loader refuses each way a profile can lose its shape, and every profile in the repository loads. |
-| `tests/test_render.py` | Intensity 0 gives the input back, seeds and time reach the effects, an effect's memory lasts one render, and a profile that can flash needs the opt-in. |
+| `tests/test_profile.py` | The loader refuses each way a profile can lose its shape, including each way a wave can, and every profile in the repository loads. A value is its curve plus its waves, held to the parameter's range. |
+| `tests/test_render.py` | Intensity 0 gives the input back, seeds and time reach the effects, an effect's memory lasts one render, and a profile that can flash needs the opt-in. The values of each frame are the formula's at that frame's time, a rise climbs as written, a steady parameter holds one value, and two profiles with waves are counted for flashing. |
 | `tests/test_golden.py` | The test pictures, and their renders through every profile in `tests/profiles/`, have the pixels on record in `tests/golden/`, one file a profile. |
 | `tests/test_warp.py` | Reading a picture at shifted points mixes the four pixels around each point and repeats the edge. |
 | `tests/test_cli.py` | The command line writes what the library renders. |

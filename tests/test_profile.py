@@ -3,6 +3,7 @@
 import copy
 import json
 
+import numpy as np
 import pytest
 
 from conftest import ROOT, profile_data, substance_profiles, use
@@ -110,3 +111,180 @@ def test_the_list_the_page_reads_names_every_substance_profile_and_nothing_else(
     # A static site cannot list a folder, so web/profiles/index.json is the list. It holds the names in order.
     listed = json.loads((ROOT / "web/profiles/index.json").read_text(encoding="utf8"))
     assert listed == sorted(path.stem for path in substance_profiles())
+
+
+# --- waves ---------------------------------------------------------------------------------------------------
+
+
+def lines(points, at):
+    """A curve read by hand: straight lines between points, level beyond the first and the last."""
+    if at <= points[0][0]:
+        return points[0][1]
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        if at <= x1:
+            return y0 + (y1 - y0) * (at - x0) / (x1 - x0)
+    return points[-1][1]
+
+
+def waved(curve=((0, 0),), waves=None, param="stops"):
+    """A profile of brightness-alteration with one parameter given as an object of a curve and waves."""
+    entry = {"curve": [list(p) for p in curve]}
+    if waves is not None:
+        entry["waves"] = waves
+    return profile_data(use("brightness-alteration", **{param: entry}))
+
+
+WAVE = {"period": 4.0, "depth": [[0, 0], [1, 0.5]], "phase": 0.25}
+DROP = object()
+HERE = "effects[0] (brightness-alteration).stops"
+
+
+def wave(**change):
+    out = dict(WAVE)
+    out.update(change)
+    return {k: v for k, v in out.items() if v is not DROP}
+
+
+def waves_of(*waves):
+    return waved(waves=list(waves))
+
+
+def with_params(**params):
+    return profile_data(use("brightness-alteration", **params))
+
+
+def test_a_parameter_given_as_an_object_with_only_a_curve_means_what_the_bare_curve_means():
+    curve = [[0, 0], [0.5, 0.4], [1, 1.5]]
+    bare = parse_profile(profile_data(use("brightness-alteration", stops=curve))).effects[0]
+    wrapped = parse_profile(waved(curve)).effects[0]
+    assert wrapped.curves == bare.curves and not wrapped.waves
+    for intensity in (0, 0.2, 0.7, 1):
+        assert wrapped.values(intensity, 3.5, 0.1) == bare.values(intensity)
+
+
+def test_a_wave_is_accepted_at_the_edges_of_what_the_format_allows_and_its_depth_is_not_held_to_the_parameters_range():
+    # stops runs from -3 to 2, so its range is 5 wide. A depth of 5 is the whole width, though 5 is not in -3 to 2.
+    for period in (2, 600, 2.5):
+        for phase in (0, 0.999):
+            parse_profile(waved(waves=[{"period": period, "depth": [[0, 0], [1, 5]], "phase": phase}]))
+    parse_profile(waved(waves=[WAVE] * 4))
+    parse_profile(waved(waves=[{"period": 2, "depth": [[0, 0]]}]))
+    # A character parameter's depth may start above 0: only a strength parameter's must start at 0.
+    parse_profile(waved(curve=[[0, 0.5]], waves=[{"period": 2, "depth": [[0, 0.5], [1, 1]]}], param="swell"))
+
+
+@pytest.mark.parametrize(
+    "data, says",
+    [
+        # A wave on a steady parameter.
+        (waved(curve=[[0, 4]], waves=[WAVE], param="period"), "effects[0] (brightness-alteration).period.waves: period is steady"),
+        # A period outside 2 to 600, or not a number.
+        (waves_of(wave(period=1.99)), f"{HERE}.waves[0].period: 1.99 is outside 2.0 to 600.0"),
+        (waves_of(wave(period=600.5)), f"{HERE}.waves[0].period: 600.5 is outside"),
+        (waves_of(wave(period=0)), f"{HERE}.waves[0].period: 0 is outside"),
+        (waves_of(wave(period="4")), f"{HERE}.waves[0].period: '4' is not a number"),
+        (waves_of(wave(period=True)), f"{HERE}.waves[0].period: True is not a number"),
+        (waves_of(wave(period=None)), f"{HERE}.waves[0].period: None is not a number"),
+        # A depth that is not a curve, or has a value outside 0 to the width of the range.
+        (waves_of(wave(depth=0.5)), f"{HERE}.waves[0].depth: a curve is a list"),
+        (waves_of(wave(depth=[])), f"{HERE}.waves[0].depth: a curve is a list"),
+        (waves_of(wave(depth=[[0, 0], [1]])), f"{HERE}.waves[0].depth: [1] is not an [intensity, value] pair"),
+        (waves_of(wave(depth=[[0, 0], [1, True]])), f"{HERE}.waves[0].depth: [1, True] is not an"),
+        (waves_of(wave(depth=[[0, 0], [1.5, 1]])), f"{HERE}.waves[0].depth: intensities run from 0 to 1"),
+        (waves_of(wave(depth=[[0, 0], [0.5, 1], [0.5, 2]])), f"{HERE}.waves[0].depth: intensities must rise"),
+        (waves_of(wave(depth=[[0, 0], [1, 5.01]])), f"{HERE}.waves[0].depth: 5.01 is outside 0 to 5.0"),
+        (waves_of(wave(depth=[[0, 0], [1, -0.1]])), f"{HERE}.waves[0].depth: -0.1 is outside 0 to 5.0"),
+        # A strength parameter's depth starts at 0.
+        (waves_of(wave(depth=[[0, 0.1], [1, 1]])), f"{HERE}.waves[0].depth: a strength parameter's depth starts at 0"),
+        # A phase outside 0 up to 1, or not a number.
+        (waves_of(wave(phase=-0.01)), f"{HERE}.waves[0].phase: -0.01 is outside 0 up to but not including 1"),
+        (waves_of(wave(phase=1)), f"{HERE}.waves[0].phase: 1 is outside 0 up to but not including 1"),
+        (waves_of(wave(phase="0.5")), f"{HERE}.waves[0].phase: '0.5' is not a number"),
+        (waves_of(wave(phase=False)), f"{HERE}.waves[0].phase: False is not a number"),
+        # No waves in the list, or more than four.
+        (waved(waves=[]), f"{HERE}.waves: waves is a list of one to 4 waves"),
+        (waved(waves={}), f"{HERE}.waves: waves is a list of one to 4 waves"),
+        (waved(waves=[WAVE] * 5), f"{HERE}.waves: 5 waves; at most 4"),
+        (waved(waves=[WAVE, 3]), f"{HERE}.waves[1]: a wave is an object"),
+        # An unknown key in the object or in a wave.
+        (with_params(stops={"curve": [[0, 0]], "note": 1}), f"{HERE}: unknown key 'note'"),
+        (waves_of(wave(speed=2)), f"{HERE}.waves[0]: unknown key 'speed'"),
+        # A missing curve, period or depth.
+        (with_params(stops={"waves": [WAVE]}), f"{HERE}: missing key 'curve'"),
+        (waves_of(wave(period=DROP)), f"{HERE}.waves[0]: missing key 'period'"),
+        (waves_of(wave(depth=DROP)), f"{HERE}.waves[0]: missing key 'depth'"),
+        # The curve of an object is held to the rules of any curve.
+        (waved(curve=[[0, 0], [1, 2.5]], waves=[WAVE]), f"{HERE}.curve: 2.5 is outside -3.0 to 2.0"),
+        (waved(curve=[[0, 0.5]], waves=[WAVE]), f"{HERE}.curve: a strength parameter starts at its default"),
+    ],
+)
+def test_a_wave_that_does_not_hold_its_shape_is_refused_with_the_reason_and_the_place(data, says):
+    with pytest.raises(ProfileError) as error:
+        parse_profile(data)
+    assert says in str(error.value)
+
+
+def test_every_problem_with_a_wave_is_listed_at_once():
+    data = waves_of(wave(period=1, phase=2), wave(depth=[[0, 9]]), {"depth": [[0, 0]], "x": 1})
+    with pytest.raises(ProfileError) as error:
+        parse_profile(data)
+    for part in ("waves[0].period", "waves[0].phase", "waves[1].depth", "waves[2]: unknown key 'x'", "waves[2]: missing key 'period'"):
+        assert part in str(error.value)
+
+
+def test_a_value_is_its_curve_plus_each_waves_depth_times_the_sine_of_its_place_in_the_swing():
+    import math
+
+    curve = [[0, 0], [1, 1]]
+    waves = [
+        {"period": 4.0, "depth": [[0, 0], [1, 0.4]], "phase": 0.25},
+        {"period": 7.5, "depth": [[0, 0], [0.5, 0.3], [1, 0.2]]},
+        {"period": 600, "depth": [[0, 0], [0.2, 0.05], [0.8, 0.15]], "phase": 0.6},
+    ]
+    for count in (1, 3):
+        one = parse_profile(waved(curve, waves[:count])).effects[0]
+        moved = False
+        for intensity in (0, 0.3, 1):
+            for seconds in (0, 0.5, 1.7, 100):
+                value = lines(curve, intensity)
+                for w in waves[:count]:
+                    value += lines(w["depth"], intensity) * math.sin(2 * math.pi * (seconds / w["period"] + w.get("phase", 0)))
+                assert -3 < value < 2, "the case must stay inside the range, or it tests the clip"
+                assert one.values(intensity, seconds)["stops"] == pytest.approx(value, abs=1e-12), (count, intensity, seconds)
+                moved |= abs(value - lines(curve, intensity)) > 0.01
+        assert moved, "the waves did not move the value anywhere"
+
+
+def test_a_value_with_no_waves_is_the_curves_number_to_the_last_bit_at_any_time():
+    curve = [[0, 0], [0.37, 0.123456789], [1, 1.7]]
+    for data in (profile_data(use("brightness-alteration", stops=curve)), waved(curve)):
+        one = parse_profile(data).effects[0]
+        for intensity in (0, 0.1, 0.2999999, 0.37, 0.9, 1):
+            for seconds in (0, 3.3, 1000):
+                assert one.values(intensity, seconds)["stops"] == float(np.interp(intensity, [0, 0.37, 1], [0, 0.123456789, 1.7]))
+
+
+def test_a_wave_that_would_pass_the_ranges_edge_gives_the_edge_and_never_a_value_outside_the_range():
+    import math
+
+    # stops runs from -3 to 2. A curve at 0 and a depth of 5, the full width, would swing from 5 to -5.
+    one = parse_profile(waved([[0, 0]], [{"period": 2, "depth": [[0, 0], [1, 5]]}])).effects[0]
+    swing = [one.values(1.0, step / 40)["stops"] for step in range(81)]  # two full swings
+    assert min(swing) == -3.0 and max(swing) == 2.0
+    for step, got in enumerate(swing):
+        raw = 5 * math.sin(2 * math.pi * step / 80)
+        assert got == pytest.approx(min(max(raw, -3.0), 2.0), abs=1e-12)
+    assert sum(g == 2.0 for g in swing) > 10 and sum(g == -3.0 for g in swing) > 10, "both edges are held for a while"
+    # Intensity 0 has a depth of 0, so nothing swings and the value is the curve's.
+    assert {one.values(0.0, step / 40)["stops"] for step in range(81)} == {0.0}
+
+
+def test_a_steady_parameter_is_read_at_the_hold_and_the_others_at_the_intensity(stand_ins):
+    from conftest import Record
+
+    one = parse_profile(profile_data(use("test-record", swing=[[0, 0], [1, 4]], pace=[[0, 1], [1, 5]]))).effects[0]
+    assert Record.params[2].steady and not Record.params[0].steady
+    got = one.values(0.25, 3.0, hold=0.5)
+    assert (got["swing"], got["pace"]) == (1.0, 3.0)
+    assert one.values(0.25)["pace"] == 2.0, "with no hold the intensity is read"
+    assert one.values(0.25, 3.0, hold=None)["pace"] == 2.0

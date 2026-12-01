@@ -63,6 +63,7 @@ class BrightnessAlteration(Effect):
             30.0,
             4.0,
             "The seconds one swell takes. A still picture is at 0 seconds, where a swell has not begun.",
+            steady=True,
         ),
     )
 

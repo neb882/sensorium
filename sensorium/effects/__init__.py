@@ -26,6 +26,9 @@ class Param:
     A strength parameter is one that switches the effect on: with every strength parameter at its default the
     effect returns the picture unchanged. The other parameters set the effect's character (a speed, a size) and
     change nothing on their own.
+
+    A steady parameter is one the effect multiplies by time, such as a period or a rate. It has one value for a
+    whole render: a profile may put no wave on it, and a render that rises reads it at the render's own intensity.
     """
 
     name: str
@@ -34,6 +37,7 @@ class Param:
     default: float
     does: str  # what raising it does to the picture
     strength: bool = False
+    steady: bool = False
 
 
 @dataclass(frozen=True)

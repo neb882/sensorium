@@ -27,16 +27,25 @@ def render(
     seed: int = 0,
     fps: float | None = None,
     allow_flicker: bool = False,
+    rise: float = 0.0,
 ) -> Iterator[np.ndarray]:
     """Yield each frame with the profile applied.
 
     `frames` are uint8 arrays, height by width by 3, sRGB. `intensity` runs from 0 (the input unchanged) to 1
     (the profile's strongest). `fps` is None for a still picture; with it, frame n is at n / fps seconds.
+
+    With `rise` above 0 (seconds, and a frame rate) the render climbs from intensity 0: the frame at `t` seconds
+    is at `intensity * s(t / rise)`, where s(x) = x * x * (3 - 2 * x) from 0 to 1, and 1 above. The values of a
+    steady parameter are read at `intensity` all the same.
     """
     if not 0 <= intensity <= 1:
         raise ValueError(f"intensity runs from 0 to 1, not {intensity}")
     if fps is not None and not fps > 0:
         raise ValueError(f"fps must be above 0, not {fps}")
+    if not 0 <= rise < float("inf"):
+        raise ValueError(f"rise is a number of seconds from 0 up, not {rise}")
+    if rise > 0 and fps is None:
+        raise ValueError("a rise is over seconds, so it needs a frame rate; a still picture has none")
     flashing = [use.effect.name for use in profile.effects if use.effect.flicker]
     if flashing and not allow_flicker:
         raise FlickerNotAllowed(
@@ -44,11 +53,14 @@ def render(
             "Flashing pictures can trigger seizures in people with photosensitive epilepsy. "
             "Render it only by opting in (allow_flicker=True, or --allow-flicker)."
         )
-    return _render(frames, profile, float(intensity), seed, fps)
+    return _render(frames, profile, float(intensity), seed, fps, float(rise))
 
 
-def _render(frames, profile, intensity, seed, fps) -> Iterator[np.ndarray]:
-    values = [use.values(intensity) for use in profile.effects]
+def _smoothstep(x: float) -> float:
+    return x * x * (3.0 - 2.0 * x)
+
+
+def _render(frames, profile, intensity, seed, fps, rise) -> Iterator[np.ndarray]:
     instances = None
     shape = None
     for index, frame in enumerate(frames):
@@ -68,7 +80,10 @@ def _render(frames, profile, intensity, seed, fps) -> Iterator[np.ndarray]:
             raise ValueError(f"frame {index}: its size {frame.shape} differs from the first frame's {shape}")
         info = FrameInfo(index, index / fps if fps else 0.0)
         picture = frame.astype(np.float64) / 255.0
-        for use, instance, effect_values in zip(profile.effects, instances, values):
+        # The values are worked out for each frame, at its time (waves) and, in a rise, its intensity.
+        now = intensity * _smoothstep(min(info.seconds / rise, 1.0)) if rise > 0 else intensity
+        for use, instance in zip(profile.effects, instances):
+            effect_values = use.values(now, info.seconds, intensity)
             # An effect that is off is still given every frame: one that keeps earlier frames must see them all.
             changed = instance.apply(picture, effect_values, info)
             if changed.shape != picture.shape:

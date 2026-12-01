@@ -177,7 +177,10 @@ flashing that an effect causes by accident.
    picture.
 3. Give it parameters. Each says what raising it does to the picture. At least one is a strength parameter:
    with every strength parameter at its default, `apply` returns the frame unchanged.
-4. Write anything that moves in seconds (`info.seconds`, `context.fps`), never in frames.
+4. Write anything that moves in seconds (`info.seconds`, `context.fps`), never in frames. A parameter that the
+   effect multiplies by time (a period, a rate) is marked `steady=True`: a profile may put no wave on it, and a
+   render that rises reads it at the render's own intensity. If such a number changed during a render, the
+   effect would jump, and a slow change late in a clip would become a fast one, which could flash.
 5. Take random numbers only from `context.rng`.
    An effect that moves pixels reads the picture with `sensorium.warp.sample`: for each pixel of the output,
    work out where in the input it comes from, starting from `sensorium.warp.grid`, and read there. Do the
