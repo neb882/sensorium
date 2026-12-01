@@ -33,6 +33,7 @@ sensorium does not carry those words into a profile. Intensity is a number from 
 | Effect | State | What is built | What is not built yet |
 |---|---|---|---|
 | `colour-enhancement` | built, look-checked as "described" (`docs/reports/FN-01.md`) | Colours move away from grey. | The entry's "brighter", and its "surreal or seemingly impossible" colours at higher levels. |
+| `visual-acuity-suppression` | built, look-checked as "described" (`docs/reports/FX-01.md`) | The whole frame is blurred by a Gaussian in linear light. | Blurring only parts of the view. The blur has a Gaussian's shape, not the disc shape of a real out-of-focus lens. |
 
 Every other entry is not built yet.
 
