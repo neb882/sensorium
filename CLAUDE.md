@@ -57,7 +57,11 @@ What the tests prove:
 - **CI is the inspection.** Every push runs the `tests` workflow on a clean runner. After a push, read the run
   on the head commit yourself, its conclusion and its head SHA. [A local pass says nothing about a fresh
   checkout, and the hashes on record are only known to hold on the machines that have run them.]
-- Check a new test by breaking the code it covers: the break must fail it.
+- Check a new test by breaking the code it covers: the break must fail it. Run such checks with
+  `PYTHONDONTWRITEBYTECODE=1` set. [Python keeps a compiled copy of each file and trusts it while the file's
+  size and its time to the second are unchanged. A break of the same length, restored within the second, left
+  the broken copy in use: on 2026-12-01 a full run then showed three failures in code that was right.]
+- A commit follows a passing run in the same command, joined so that a failing run stops it.
 - A hash in `tests/golden/` changes only in a commit that says why, after the new frames were looked at.
   [A hash that moves means pixels moved.]
 - GitHub Actions versions are looked up, not remembered (`git ls-remote --tags

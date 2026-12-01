@@ -21,7 +21,8 @@ You build one change to sensorium. The orchestrating session wrote your work ord
    stop and report the question instead of improvising. When the order's budget runs out, stop and report
    where you are.
 4. Prove it with the checks the order's "Done when" lists, and iterate until they pass.
-   - Check your own tests by breaking the code they cover: each break must fail a test.
+   - Check your own tests by breaking the code they cover: each break must fail a test. Set
+     `PYTHONDONTWRITEBYTECODE=1` for these runs (`CLAUDE.md`, "Checks", says why).
    - After pushing, read your branch's CI run and say in the report whether it passed.
 5. If your change moves pixels, render the test inputs the order names before and after it, and save the
    frames under `docs/reports/<order>/`. A new profile in `tests/profiles/` gets its own file of hashes in `tests/golden/` (`tests/test_golden.py`
