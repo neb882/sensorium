@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "name": "tracers",
+  "class": "test",
+  "about": "A profile for the tests. It stands for no substance and its figures mean nothing.",
+  "effects": [
+    {
+      "effect": "tracers",
+      "standing": "guessed",
+      "source": "Chosen to exercise the effect from nearly invisible to strong trails.",
+      "params": {
+        "opacity": [[0, 0], [1, 0.9]],
+        "persistence": [[0, 0.1], [1, 2]]
+      }
+    }
+  ]
+}
