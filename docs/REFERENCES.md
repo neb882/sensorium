@@ -199,3 +199,81 @@ What it would mean for sensorium, if sound comes into scope:
   can. A cap on loudness would come before anyone listens.
 - **The description of video 1's sound covers 03:14 to 03:55,** where the owner's copy of the picture is
   damaged. So that stretch has content that the picture file does not show.
+
+## The second batch of videos
+
+On 2026-12-01 the owner attached a description of two more videos and shared the files of three. The
+description is `docs/references/batch-2-descriptions-part-1-2026-12-01.txt`. Its model looked at one frame a
+second and listened to the sound. Nothing in this section has been checked against the files yet, apart from
+their lengths.
+
+| | Link | Credit, as the description gives it | Length | What it is |
+|---|---|---|---|---|
+| 5 | <https://youtu.be/WoIkZ9lWRIs> | Feetman100, Stas Constantine, AzrielKekker; music by Human Centerpiece | 14:21 | A compilation of deliriant replications. It includes videos 2 and 4 and footage from a film and a television programme. |
+| 6 | <https://youtu.be/ik8OoyCGeF0> | Written and narrated by Emily Kins, directed by Josie Kins; visuals by LOKA, hypnagogist, Symmetric Vision and others | 21:03 | "Psychedelic Geometry Explained": a spoken account of geometry in four levels, with replications as examples. |
+| 7 | <https://youtu.be/H0K23848ICw> | not described yet | 36:06 | The file is here. Its description is to follow. |
+
+Video 6 is directed by the Effect Index's author. Where it and the Effect Index's older entry on geometry
+differ, it is the later statement.
+
+### What video 6 says about geometry
+
+All of this is "described": it is what the video's narration says, as the description reports it.
+
+**Two kinds of effect.** Some effects change what is in front of the eyes and add nothing: drifting, tracers,
+colour shifting, symmetrical texture repetition. Others add what is not there. Of those, hallucinations show
+things and geometry shows patterns.
+
+**Four levels,** where the Effect Index's entry has seven:
+
+| Level | With eyes open | With eyes closed |
+|---|---|---|
+| 1 | A faint shimmer of pattern over textures. It shows when staring and goes when the gaze moves. | Dim, low-contrast shapes. |
+| 2 | Clear patterns that stay on surfaces wherever one looks, stronger in dark and shadowed areas. | Brighter and clearer, over more of the field. |
+| 3 | Patterns mix with the scene and begin to hide it, most in dim light. The scene can still be made out. | Nearly the whole field, complex and detailed. |
+| 4 | The scene is heavily hidden. | Everything, as a space one is inside. |
+
+**Six ways a pattern's style varies:** simple or complex, ordered or disordered, sharp or soft edges, angular
+or flowing shapes, muted or vivid colour, and flat or deep.
+
+**LSD against psilocybin, from polls of the video's audience.** The description gives thousands of answers on
+two sites and these shares:
+
+| Question | LSD more so | Psilocybin more so | Other answers |
+|---|---|---|---|
+| Sharper, more defined edges | 84.3 percent | 9.35 percent | 6.35 percent neither |
+| More angular, geometric shapes | 81.7 percent | 9.8 percent | 8.5 percent neither |
+| More vivid colour | 57.2 percent | 19.7 percent | 19.7 percent equal, 3.4 percent neither |
+| More synthetic or digital in feel, against natural or organic | 85.7 percent | 3.2 percent | 11.1 percent neither |
+
+These polls are the nearest thing to ratings this project has read. They are not blind and the people chose
+to answer, and they reach this file third hand. Their standing is "described".
+
+**Where geometry meets other effects.** Mirrored textures (symmetrical texture repetition) are where patterns
+are said to start. Hallucinated things can be built out of pattern. Music can drive a pattern's shape, colour
+and movement.
+
+**How the patterns are said to arise.** Four basic forms recur: lattices, cobwebs, tunnels and spirals. One
+account maps plain stripes in the brain's own layout of vision onto tunnels and spirals in the field of view.
+Another makes them from the spot-and-stripe patterns that two spreading, reacting quantities form.
+
+### What the second batch changes for sensorium
+
+- **Geometry gets its parameters from video 6:** a level from 1 to 4 and the six style dimensions.
+- **The difference between an LSD profile and a psilocybin one now has three sources that agree.** The polls,
+  PsychonautWiki's pages (`docs/SUBSTANCES.md`) and the first reference video all put LSD's patterns as
+  sharper, more angular and more synthetic, and psilocybin's as softer, rounder and more organic.
+- **Geometry can be drawn by a procedure.** Stripes, honeycombs and spot-and-stripe patterns, drawn in a
+  layout that turns straight bands into tunnels and spirals, give the four basic forms. No trained model is
+  needed. Not built yet.
+- **Geometry at level 2 is stronger in dark areas.** A pattern laid over the picture more strongly where the
+  picture is dark is a small thing to build, and the video says it outright.
+- **Level 1 depends on where the eyes rest.** A picture cannot know that.
+- **Music can drive the picture.** With sound in scope, a pattern that follows the sound is possible later.
+- **Video 5's deliriant pictures are again mostly added things:** shadow figures, insects and specks, hands,
+  pages and words on walls. Under them lie a few plain image changes that could be built first: grain like
+  television static, a pull toward sepia, a heavy dark edge, blur, doubling, smearing and blinks. Its sound is
+  a low drone with muffled whispers, sudden knocks and a slow heartbeat.
+- **`docs/EFFECTS.md` said the Effect Index names visual noise only as the lowest level of geometry.** Video 5
+  shows it throughout its deliriant scenes. The reference and the entry differ, and a deliriant profile would
+  follow the reference.

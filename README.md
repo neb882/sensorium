@@ -30,6 +30,6 @@ needs `ffmpeg` on the machine. Sound is dropped.
 
 ## Scope
 
-sensorium simulates visual perception only. It is not a source of dosing or
-usage information, and its substance profiles are approximations built from
-subjective reports, not measurements.
+sensorium approximates what is seen, and later what is heard. Sound is in scope and not built yet. It is not a
+source of dosing or usage information, and its substance profiles are approximations built from subjective
+reports, not measurements.
