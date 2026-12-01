@@ -7,7 +7,7 @@ import subprocess
 
 from conftest import ROOT
 
-TEXT = re.compile(r"\.(md|py|json|toml|yml|yaml|txt|cfg|sh)$")
+TEXT = re.compile(r"\.(md|py|json|toml|yml|yaml|txt|cfg|sh|js|mjs|html|css)$")
 # This file is skipped: its second test holds made-up examples of each thing. The lock file is generated.
 SKIP = {"tests/test_rules.py", "uv.lock"}
 
