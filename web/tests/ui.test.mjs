@@ -246,6 +246,36 @@ pageTest('no request leaves the page: with a picture loaded and rendered, every 
   assert.ok(site.requests.every((r) => r.startsWith('/')), 'the server saw only paths under its root');
 });
 
+test('a profile in the list is fetched from profiles/<name>.json and drawn', async () => {
+  // A copy of the site with a profile list of its own, so that this holds however many real profiles there are.
+  const copy = fs.mkdtempSync(path.join(folder, 'site-'));
+  fs.cpSync(WEB, copy, { recursive: true, filter: (source) => !source.includes(`${path.sep}tests`) });
+  fs.writeFileSync(path.join(copy, 'profiles/index.json'), JSON.stringify(['example', 'other']));
+  fs.writeFileSync(path.join(copy, 'profiles/example.json'), JSON.stringify(example));
+  fs.writeFileSync(path.join(copy, 'profiles/other.json'), JSON.stringify({ ...example, name: 'not-other' }));
+  const own = await serve(copy);
+  const opened = await openAndWait(browser, own, openPage);
+  try {
+    const { page } = opened;
+    assert.deepEqual(await page.locator('#profile-list option').allTextContents(), ['No profile', 'example', 'other']);
+    const count = await draws(page);
+    await page.locator('#profile-list').selectOption('example');
+    await drawnAfter(page, count);
+    assert.equal(await page.locator('#intensity-group').isVisible(), true, 'with a profile there is an intensity slider');
+    assert.equal(await page.locator('#single').isVisible(), false);
+    const wanted = await pageRender(page, scene, example, 0.5);
+    assert.deepEqual((await lastPicture(page)).rgb, wanted.rgb, 'the sample is drawn through the listed profile at 0.5');
+    // A listed profile whose name is not its file's name is refused, as the Python loader refuses it.
+    await page.locator('#profile-list').selectOption('other');
+    await page.waitForFunction(() => /does not match the file/.test(document.getElementById('message').textContent));
+    assert.ok(own.requests.includes('/profiles/example.json') && own.requests.includes('/profiles/other.json'));
+    assert.deepEqual(opened.problems, []);
+  } finally {
+    await opened.page.close();
+    await own.close();
+  }
+});
+
 test('the page\'s files carry the rules: the policy, no inline script or style, no address of another site', () => {
   const html = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
   assert.ok(html.includes(`<meta http-equiv="Content-Security-Policy" content="${CSP}">`), 'the content security policy is in a meta tag, word for word');

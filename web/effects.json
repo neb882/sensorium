@@ -1,5 +1,37 @@
 [
   {
+    "name": "chromatic-aberration",
+    "summary": "The red and the blue of the picture slide to opposite sides of the green, so that colours fringe.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/chromatic-aberration",
+    "params": [
+      {
+        "name": "spread",
+        "low": 0.0,
+        "high": 0.05,
+        "default": 0.0,
+        "does": "How far the red copy and the blue copy each sit from the green one, as a fraction of the picture's height. Raising it pulls the three copies further apart. Where `outward` is above 0 it is the distance at the picture's corners.",
+        "strength": true
+      },
+      {
+        "name": "outward",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 1.0,
+        "does": "How much the copies part from the centre. At 0 they part by the same distance everywhere, along `angle`. At 1 the red copy lies away from the centre and the blue copy toward it, by a distance that grows with the distance from the centre, from nothing in the middle to `spread` at the corners. Between the two, the shift is the mix of both.",
+        "strength": false
+      },
+      {
+        "name": "angle",
+        "low": -90.0,
+        "high": 90.0,
+        "default": 0.0,
+        "does": "The direction of the even part of the shift, in degrees. 0 parts the copies sideways and 90 parts them straight down. The red copy lies toward the right or down, the blue copy toward the left or up. A negative angle tilts the line the other way.",
+        "strength": false
+      }
+    ]
+  },
+  {
     "name": "colour-enhancement",
     "summary": "Every colour moves away from the grey of the same luminance.",
     "flicker": false,
