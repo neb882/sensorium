@@ -33,7 +33,8 @@ judgment catches a mistake.]
 | fact-finder | the smallest model | reads a documentation page or an Effect Index entry, looks up a version, reports what it saw with sources, decides nothing | no |
 | worker | a session on the owner's computer | measures what needs the graphics card, one order at a time | reports only |
 
-A reviewer and a skeptic are not set up yet. Add them, on the pattern of source-VOIP-converter7's
+A reviewer was first used on 2026-12-01, for WB-01: an agent on a different model from the builder's, briefed
+to break the code and see which tests notice, with no leave to commit. A skeptic is not set up yet. Add them, on the pattern of source-VOIP-converter7's
 `.claude/agents/`, when a builder's diff is too large for the orchestrator to read whole, or when a finding
 would change how renders are computed. [A reviewer asked to find problems always finds something, and process
 nobody needs costs usage.]

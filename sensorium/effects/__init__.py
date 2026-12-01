@@ -15,7 +15,8 @@ from pathlib import Path
 
 import numpy as np
 
-SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+# Lower-case words joined by hyphens. Used with fullmatch: `$` alone would let a name end in a newline.
+SLUG = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 
 
 @dataclass(frozen=True)
@@ -84,7 +85,7 @@ _REGISTRY: dict[str, type[Effect]] = {}
 
 
 def register(cls: type[Effect]) -> type[Effect]:
-    if not SLUG.match(cls.name):
+    if not SLUG.fullmatch(cls.name):
         raise ValueError(f"effect name {cls.name!r} is not a slug")
     if cls.name in _REGISTRY and _REGISTRY[cls.name] is not cls:
         raise ValueError(f"effect {cls.name!r} is registered twice")
