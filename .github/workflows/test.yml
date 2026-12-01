@@ -5,6 +5,7 @@ name: tests
 # branch cancels the run of the older one, except on main.
 on:
   push:
+  workflow_call:       # the deploy workflow runs these tests before it publishes
   workflow_dispatch:   # run by hand from the Actions tab
 
 concurrency:
