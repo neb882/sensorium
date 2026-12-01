@@ -72,6 +72,30 @@
     ]
   },
   {
+    "name": "dark-edge",
+    "summary": "The picture darkens toward its edges and corners, and the middle stays as it was.",
+    "flicker": false,
+    "built_to": "docs/REFERENCES.md: the dark edge round the frame in reference videos 1, 2, 4 and 5",
+    "params": [
+      {
+        "name": "darkness",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "The share of the light taken away at the corners, in linear light. Every pixel is multiplied by 1 minus this times its weight, so colour is kept and only brightness falls.",
+        "strength": true
+      },
+      {
+        "name": "reach",
+        "low": 0.1,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "How far the darkening reaches in from the corners, as a share of the way to the centre. At 1 the darkening starts at the centre.",
+        "strength": false
+      }
+    ]
+  },
+  {
     "name": "double-vision",
     "summary": "The picture is shown as two copies held apart, as when the eyes are crossed.",
     "flicker": false,
