@@ -31,7 +31,8 @@
         "FX-09",
         "PF-01",
         "FX-10",
-        "FX-11"
+        "FX-11",
+        "GP-01"
       ],
       "outcome": "The ketamine profile is written over five built effects and set against the first reference video's measured colourfulness, sharpness and luminance (docs/reports/PR-01.md). Whether it reads as ketamine is the owner's to say. The psychedelic profiles wait for drifting and geometry."
     },
@@ -246,6 +247,21 @@
       "date": "2026-12-01",
       "what": "Research into network and brain-model methods covers all three classes: deliriant and dissociative hallucinations as well as those of the psychedelics that act on the 5-HT2A receptor.",
       "why": "The owner asked for it on 2026-12-01. The three classes differ in kind: the research found that formed, realistic hallucinations and losses of function need other methods than feature amplification does."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The orchestrator does not wait for the owner's approval of renders, orders or plans. It does its own diligence and keeps the work moving. The hard rules stay as they are: flashing is counted before a render reaches a person, sound gets its guard before anyone listens, and no agent's view makes a replication plausible, so figures stay 'guessed' until a person rates them.",
+      "why": "The owner said so on 2026-12-01: 'I wouldn't bother waiting on my approval for renders or anything. Just do your diligence and try to keep the project moving without needing me.'"
+    },
+    {
+      "date": "2026-12-01",
+      "what": "A worker session uses the owner's graphics card. It is a cloud session created by the orchestrator, it reaches the owner's computer through Remote Control, and the orchestrator directs it through work orders in the repository (docs/PIPELINE.md, 'The worker on the owner's computer'). Its branch is gpu-findings and its first order is GP-01.",
+      "why": "The owner asked for it on 2026-12-01, 'similar to the fitbash project'."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Network methods stay outside the sensorium package for now. They are run from tools/ in an environment of their own, and nothing of them is committed but reports and pictures. The effects that need no weights are built first: the eye movements for dissociatives, then the geometry from a model of the visual cortex.",
+      "why": "The research's recommendation (docs/research/neural-models/report.md), taken by the orchestrator under the owner's word not to wait for approval. A network would cost exact hashes, a licence decision for its weights and the page's rules, and it has to earn that in a look test first."
     }
   ],
   "open_questions": [
@@ -261,9 +277,7 @@
     "Sound, what may be added: may sensorium add sound that is not in the input (ringing tones, drones), once a guard for held high tones exists? Voices and knocks would need recordings: would the owner supply or approve freely licensed ones, or are they left out?",
     "Sound, how the owner will listen (headphones or speakers, which player): it decides whether .mkv with FLAC is acceptable for the first files.",
     "Alcohol's muffled sound is the clearest described match for auditory suppression, and the first reference video has an alcohol state, but alcohol is outside the three classes the project names. Is it in scope?",
-    "Network methods (DeepDream and the like): Python renderer only at first, or must the page run them from the start?",
     "From the research (docs/research/neural-models/report.md): is a forced choice by the owner between renders of one scene the rating method for now? It is the design of the one study that has rated such pictures with people.",
-    "From the research: do network methods stay outside the repository until one earns its place in a look test, with the methods that need no weights built first?",
     "From the research: two patents cover phase-based motion processing, which one proposal for breathing surfaces would use. This belongs with the licence question."
   ],
   "dead_ends": [
