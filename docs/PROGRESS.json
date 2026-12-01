@@ -11,7 +11,7 @@
       "orders": [
         "FN-01"
       ],
-      "outcome": "Built by the orchestrator on 2026-12-01 (docs/reports/FN-01.md). The suite passes locally; 23 one-line breaks each made a test fail. The first effect's look check found a fault no test had caught, and the effect was rewritten."
+      "outcome": "Built by the orchestrator on 2026-12-01 (docs/reports/FN-01.md). The suite passes locally; 23 one-line breaks each made a test fail. The first effect's look check found a fault no test had caught, and the effect was rewritten. CI passed on commit 85aa1b9 (run 46704442611), so the hashes on record hold on GitHub's runner as well as in the session's container."
     },
     {
       "id": "G2",
@@ -28,7 +28,7 @@
   ],
   "in_flight": [],
   "next": [
-    "Read the CI run on the head commit of the session's branch, and merge the branch to main locally once the owner allows a push to main.",
+    "Merge the session's branch to main locally once the owner allows a push to main. CI passed on its commit 85aa1b9.",
     "Dispatch FX-01 (visual acuity suppression), FX-02 (tracers) and IO-01 (video files) to builders, at most two at once. The orders are written and not started. Read what is left of the plan's usage first; this session could not read it.",
     "Write the next effect orders from docs/EFFECTS.md: double vision, frame rate suppression and perspective distortion for the dissociative profile; after images, colour shifting and symmetrical texture repetition for the psychedelic one. Drifting needs a plan first.",
     "Write an order, plan first, for a measurement of flashing in a finished render, so that flashing an effect causes by accident is caught (docs/EFFECTS.md, 'Effects that can flash').",
@@ -90,9 +90,16 @@
       "date": "2026-12-01",
       "what": "Effect Index text is not copied into the repository. Effects link to their entry and describe it in the project's own words.",
       "why": "Every entry says its content is under CC BY-NC-SA 4.0 (read 2026-12-01). Copied text would bring that licence's terms with it, and the owner has not chosen this repository's licence."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Profiles draw on PsychonautWiki, Erowid and Reddit as well as the Effect Index. Each figure still names its source and its standing.",
+      "why": "The owner: \"Definitely refer to psychonautwiki, erowod, reddit, etc\". Read from the cloud session on 2026-12-01: PsychonautWiki's pages load; Erowid and Reddit answer 403 to an automated read, so they need another route (a session on the owner's computer, a browser, or text the owner supplies)."
     }
   ],
   "open_questions": [
+    "Should intensity take dosage into account? The owner asked on 2026-12-01. Today intensity is a bare number from 0 to 1. The orchestrator recommends tying it to named dose ranges in words (PsychonautWiki's threshold, light, common, strong, heavy), so that a profile can say which effects appear at which range and cite a source for it, and keeping milligram figures out. Dropping the rule against milligram figures (CLAUDE.md) is the owner's decision alone.",
+    "The owner offered to attach replication videos they think do a good job. The orchestrator wants them, each with its link, its maker, the substance and rough strength it shows, and what the owner finds right about it. They stay out of the repository (CLAUDE.md). A figure fitted to one needs a standing the list does not have yet: 'matched' means a rater tuned against their own experience.",
     "Which psychedelic and which dissociative come first? The orchestrator would start with LSD and ketamine. LSD is named in 30 of the Effect Index's 48 visual entries, more than any other substance (counted by a word search of the saved entries, 2026-12-01). Among dissociatives the entries name ketamine, DXM and PCP about equally, so ketamine is a guess.",
     "The hardware: the owner's graphics card only, or cloud allowed for the generative effects? Which card and how much memory? Nothing built so far needs one.",
     "How plausibility is rated: by the owner, by a community of raters, or not yet? Until someone rates, every profile's figures are 'guessed' and tuning has nothing to aim at.",
