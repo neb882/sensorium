@@ -28,13 +28,6 @@
   ],
   "in_flight": [
     {
-      "order": "FX-02",
-      "with": "a builder (sn-builder) in its own worktree, round 2",
-      "sent": "2026-12-01",
-      "branch": "fx-02-tracers",
-      "report": "docs/reports/FX-02.md"
-    },
-    {
       "order": "IO-01",
       "with": "a builder (sn-builder) in its own worktree",
       "sent": "2026-12-01",
@@ -43,7 +36,7 @@
     }
   ],
   "next": [
-    "Review FX-02 (round 2) and IO-01 when their builders report: the CI run on each head commit, the whole diff, then the look check for FX-02. Merge locally and push.",
+    "Review IO-01 when its builder reports: the CI run on its head commit and the whole diff. Merge locally and push.",
     "Write an order, plan first, for named dose ranges in the profile format and the command line (docs/PROFILES.md). It changes the shape of a profile file. docs/SUBSTANCES.md has the site's five range names and what little the pages say about which effects each range brings.",
     "Write the next effect orders from docs/EFFECTS.md: double vision, frame rate suppression and perspective distortion for ketamine; after images, colour shifting and symmetrical texture repetition for the psychedelics. Drifting and geometry need a plan first. DMT leans on geometry and on visual strobing, which can flash.",
     "Write an order, plan first, for a measurement of flashing in a finished render, so that flashing an effect causes by accident is caught (docs/EFFECTS.md, 'Effects that can flash').",
@@ -142,7 +135,8 @@
     "Tracers as a brighter-only trail (trail = frame + max(0, trail - frame) * fade). It follows a long exposure, and like one it loses a dark object that moves over a bright ground: the ground's fading light covered the dark disc itself (FX-02, round 1, 2026-12-01). The trail has to be held against a learned ground instead."
   ],
   "deferred": [
-    "The blur of visual acuity suppression takes 3.5 to 16 seconds for one 1920 by 1080 frame (measured by the builder on a shared four-core machine, docs/reports/FX-01.md). A faster way that keeps the same pixels on every machine is not built yet. It matters once clips are rendered from video files."
+    "The blur of visual acuity suppression takes 3.5 to 16 seconds for one 1920 by 1080 frame (measured by the builder on a shared four-core machine, docs/reports/FX-01.md). A faster way that keeps the same pixels on every machine is not built yet. It matters once clips are rendered from video files.",
+    "Tracers draws nothing between two frames, so a fast object leaves a row of separate copies instead of a smooth streak (docs/reports/FX-02.md). Filling the gap needs the direction of movement, which is not built yet."
   ],
   "retired_rules": []
 }
