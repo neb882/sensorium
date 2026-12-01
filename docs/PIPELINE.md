@@ -211,3 +211,50 @@ fitbash's are the default:
 - **Waits for the owner:** a new feature, a new substance profile, a change to what a profile claims, anything
   installed on their computer, any spending.
 - **Never:** a force push, a deleted branch, usage credits.
+
+## Lessons taken from the owner's other projects
+
+On 2026-12-01 the owner pointed to their pantheon-video and song-charting repositories. An agent read both and
+reported what applies here, and the orchestrator checked none of it against those repositories itself. These
+are the points taken up. Each says where it comes from.
+
+**In force now:**
+
+- **No render reaches a person before its flashing has been counted,** over the whole clip at its final frame
+  rate. [pantheon-video: a chorus flashed ten times in a third of a second for a whole revision, because each
+  order measured only its own seconds. `tools/flash_count.py` is the count until the measurement inside
+  sensorium is built.]
+- **A check is tried once before the order that holds it is sent.** [pantheon-video had three orders with a
+  check that could not be met. Here, FX-06's check at two sizes could not be met either.]
+- **A moment in time becomes a step with a small allowance,** never `floor(seconds * rate)` alone. [Frame
+  times do not come out exactly: frame 123 at 30 a second landed on step 122. pantheon-video keys such things
+  to the frame's number for the same reason. The grain was fixed for it on the day it was built.]
+- **A report's claim is set beside its own numbers before anything is closed on it.** [pantheon-video: four
+  times an inspector's words contradicted the builder's measurement, and the measurement was right each time.]
+- **Hitting the plan's limit only pauses the work.** No thresholds, no using a week up, no credits.
+  [song-charting tried both of the first two and dropped them.]
+- **Sound is decoded once and that decode is the one timeline.** It is kept as floats inside and held to the
+  range once, at the output. Hashes are of decoded samples, never of a written file. [song-charting: a
+  separate read of a compressed file came out 25 milliseconds late, a decoded mix peaked above full scale,
+  and two writes of one file differed in their bytes.]
+- **Exact hashes are for the Python renderer only.** The page is compared within a tolerance. [song-charting
+  could not make a graphics card repeat itself and says so in its rules.]
+
+**To take up when their time comes:**
+
+| Lesson | From | When |
+|---|---|---|
+| A reviewer who tests each new test by breaking the code several ways, and a skeptic who checks a major finding before code changes | song-charting, `docs/PIPELINE.md` | when a builder's diff is too large for the orchestrator to read whole |
+| One lock that lets only one heavy job run at a time, in a script, because written rules about it were broken | song-charting, `tools/heavy.sh` | if the memory limit is hit again |
+| A hash check that names which hashes a change is expected to move, and calls any other move unexpected | song-charting, `eval/` | when a change is meant to move some renders and not others |
+| Refuse to time anything on a software-drawn browser unless asked | pantheon-video, `docs/ENGINE.md` | with the page's speed measurements |
+| Chrome to `ffmpeg` with the page kept only a few frames ahead, so memory stays bounded | pantheon-video, `app/scripts/render.ts` | with saving a video from the page |
+| Downloads in CI retried for up to two minutes | song-charting, `docs/PROGRESS.json` | if the browser or `ffmpeg` install fails again |
+| A bar is fixed before the numbers are in, with "inconclusive" as a third verdict | song-charting, `docs/PIPELINE.md` | with the first ratings |
+| Tones that must be told apart are not an octave apart, and are tested by their spectrum | song-charting, `docs/DESIGN.md` | with added tones in sound |
+| Labelled strips of many frames for a reviewer, not two or three stills | pantheon-video, `docs/PIPELINE.md` | with effects that move |
+
+**A warning that differs from what this project has seen.** pantheon-video lost a machine three times when a
+turn ended while a builder ran in the background. Here, on 2026-12-01, turns ended with builders running many
+times and each builder's report arrived. Builders push their own branches, so a lost machine would cost the
+work in progress and nothing merged.

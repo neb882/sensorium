@@ -71,16 +71,10 @@
       "sent": "2026-12-01",
       "branch": "wb-01-page-foundation",
       "report": "docs/reports/WB-01.md"
-    },
-    {
-      "order": "FX-08",
-      "with": "a builder (sn-builder) in its own worktree",
-      "sent": "2026-12-01",
-      "branch": "fx-08-visual-noise",
-      "report": "docs/reports/FX-08.md"
     }
   ],
   "next": [
+    "The sound foundation's plan takes these from song-charting (docs/PIPELINE.md, lessons): decode once and keep that as the one timeline, floats inside and one clip at the output, hashes of decoded samples.",
     "The owner looks at the ketamine renders sent on 2026-12-01 and says what is off. Tune web/profiles/ketamine.json from that.",
     "Measure the first reference video's warp: it is one locked-off shot, so matching patches of an altered frame to the unaltered frame gives how far each point has moved, over what size of patch, and how that changes over time. Then choose drifting's method and write its order. This is the long pole of every psychedelic profile.",
     "The Effect Index's own gallery of replications (effectindex.com/replications) can be read from the cloud session, entry by entry. It holds single-effect replications, such as trails behind a moving hand, that would let trails and warps be measured one effect at a time. They are other artists' work: measured and described, never committed.",
@@ -208,6 +202,11 @@
       "date": "2026-12-01",
       "what": "The usage meter mod is in .claude/mods/usage-meter/, copied unchanged from the owner's fitbash repository. A session installs it at its start and reads it before starting agents.",
       "why": "The owner, 2026-12-01: \"Use the usage mod\". The owner named source-VOIP-converter7; that repository's default branch holds no mods folder, and docs/PIPELINE.md names fitbash as the mod's home, so the copy was taken from there."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Lessons from the owner's pantheon-video and song-charting repositories are taken into docs/PIPELINE.md, 'Lessons taken from the owner's other projects'. Seven are in force now, among them: no render reaches a person before its flashing has been counted, and a check is tried once before its order is sent.",
+      "why": "The owner, 2026-12-01: the two repositories \"might have some helpful info and lessons\". An agent read them and reported; the orchestrator took up what applies."
     }
   ],
   "open_questions": [

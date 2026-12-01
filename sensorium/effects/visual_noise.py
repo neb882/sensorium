@@ -57,6 +57,19 @@ def grain_value(cx, cy, n, seed, k) -> np.ndarray:
     return (total - 2.0) * np.sqrt(3.0)
 
 
+# The coarsest grain a profile may ask for. Coarser grain makes whole patches of the picture brighten and darken
+# together: at 0.02 of the height and the strongest amount, nearly every block of a 32 by 18 grid flashed about
+# seven times a second, measured on 2026-12-01. At 0.005 no block reaches three (tests/test_visual_noise.py).
+MAX_SIZE = 0.005
+
+
+def time_step(seconds: float, rate: float) -> int:
+    """Which grain pattern a moment has: the count of whole steps of 1 / rate that have passed. Frame times
+    are fractions that do not come out exactly, so a frame meant to start a step can land a hair before it
+    (frame 123 at 30 a second gave step 122). The small allowance puts it where it belongs."""
+    return int(np.floor(seconds * rate + 1e-6))
+
+
 @register
 class VisualNoise(Effect):
     name = "visual-noise"
@@ -76,7 +89,7 @@ class VisualNoise(Effect):
         Param(
             "size",
             0.001,
-            0.02,
+            MAX_SIZE,
             0.004,
             "The width of one grain as a fraction of the frame's height, and never under one pixel. A "
             "higher value gives coarser grain. It changes nothing while amount is 0.",
@@ -109,7 +122,7 @@ class VisualNoise(Effect):
             return frame
         height, width = frame.shape[:2]
         cell = max(1, round(values["size"] * height))
-        n = int(np.floor(info.seconds * values["rate"]))
+        n = time_step(info.seconds, values["rate"])
         # One value per cell, then read out at every pixel. The last cell of a row or column may be cut short.
         cx, cy = np.arange(-(-width // cell))[None, :], np.arange(-(-height // cell))[:, None]
         rows, columns = (np.arange(height) // cell)[:, None], (np.arange(width) // cell)[None, :]

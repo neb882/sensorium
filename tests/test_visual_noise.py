@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from conftest import make
-from sensorium.effects import FrameInfo, get_effect
+from sensorium.effects import Context, FrameInfo, get_effect
 from sensorium.effects.visual_noise import grain_hash
 
 EFFECT = get_effect("visual-noise")
@@ -196,3 +196,58 @@ def test_a_grain_is_the_size_rounded_to_the_nearest_pixel():
         g = grain(size=pixels / 192)[..., 0]
         run = np.diff(np.flatnonzero(np.diff(g[0]) != 0))
         assert run.max() == cell, (pixels, cell)
+
+
+@pytest.mark.parametrize("fps", [24.0, 25.0, 30.0, 50.0, 60.0, 30000 / 1001, 24000 / 1001])
+def test_every_frame_gets_its_own_step_when_the_rate_is_the_frame_rate(fps):
+    # Without the allowance in time_step, frame 123 at 30 frames a second lands on step 122 and the grain
+    # stands still for a frame.
+    from sensorium.effects.visual_noise import time_step
+
+    assert [time_step(i / fps, fps) for i in range(3000)] == list(range(3000))
+    assert [time_step(i / fps, fps / 2) for i in range(3000)] == [i // 2 for i in range(3000)]
+
+
+def _flashes_a_second(series, threshold=0.1):
+    """Flashes a second in one block's luminance: a swing is a rise or fall of the threshold or more with its
+    darker end under 0.8, and two swings make a flash (the limit in WCAG 2.x, 2.3.1, is three a second)."""
+    swings, direction, pivot, high, low = 0, 0, series[0], series[0], series[0]
+    for value in series:
+        if direction == 0:
+            high, low = max(high, value), min(low, value)
+            if value - low >= threshold and low < 0.8:
+                direction, pivot, swings = 1, value, swings + 1
+            elif high - value >= threshold and value < 0.8:
+                direction, pivot, swings = -1, value, swings + 1
+        elif direction == 1:
+            if value > pivot:
+                pivot = value
+            elif pivot - value >= threshold and value < 0.8:
+                direction, pivot, swings = -1, value, swings + 1
+        else:
+            if value < pivot:
+                pivot = value
+            elif value - pivot >= threshold and pivot < 0.8:
+                direction, pivot, swings = 1, value, swings + 1
+    return swings / 2
+
+
+@pytest.mark.parametrize("grey", [0.5, 0.8])
+def test_at_the_top_of_its_ranges_no_part_of_the_picture_flashes_more_than_three_times_a_second(grey):
+    # The guard on this effect is the cap on the size of a grain (MAX_SIZE). At 0.02 this test counts about
+    # seven flashes a second in nearly every block.
+    from sensorium.colour import LUMINANCE, srgb_to_linear
+
+    params = {p.name: p for p in EFFECT.params}
+    height, width, fps, seconds = 360, 640, 24.0, 2
+    instance = EFFECT(Context(width, height, fps, np.random.default_rng(1)))
+    frame = np.full((height, width, 3), grey)
+    values = {"amount": params["amount"].high, "size": params["size"].high, "rate": fps, "colour": 0.0}
+    blocks = []
+    for index in range(int(fps * seconds)):
+        out = instance.apply(frame, values, FrameInfo(index, index / fps))
+        luminance = srgb_to_linear(out) @ LUMINANCE
+        blocks.append(luminance.reshape(18, height // 18, 32, width // 32).mean(axis=(1, 3)))
+    series = np.stack(blocks).reshape(len(blocks), -1)
+    worst = max(_flashes_a_second(series[:, block]) / seconds for block in range(series.shape[1]))
+    assert worst <= 3.0, worst
