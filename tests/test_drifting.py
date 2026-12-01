@@ -334,6 +334,51 @@ def test_a_bright_line_at_the_edge_is_not_smeared_into_a_band():
     assert out[:, carry].max() > 0.3 and out[:, -1 - carry].max() > 0.3, "the carried lines are where they should be"
 
 
+def test_a_bright_line_at_the_edge_is_not_smeared_into_a_band_by_strokes_either():
+    # The same with the strokes alone: each read that falls outside the frame is taken from the mirror, so one
+    # read in 21 sees the line. Repeating the edge pixel would let every read beyond the edge see it.
+    height, width = 100, 160
+    frame = np.zeros((height, width, 3))
+    frame[:, 0] = 1.0
+    frame[:, -1] = 1.0
+    effect = known_flow(instance(width, height), lambda x: np.where(x < width / 2, 1.0, -1.0), 0.0)
+    lit = light(effect.apply(frame, values(smear=0.1, reach=1.0), INFO))  # strokes 10 pixels each way
+    assert lit[:, 2:9].max() < 0.1 and lit[:, -9:-2].max() < 0.1, (lit[:, 2:9].max(), lit[:, -9:-2].max())
+    assert lit[:, 1:9].max() > 0.03, "the line is still there, thinly"
+
+
+def test_the_stroke_is_as_long_as_the_edge_weight_lets_it_be():
+    # A picture whose light is the square of x: the mean of reads spread evenly along x over a stroke of half
+    # length S has (T + 1) * S * S / (3 * (T - 1)) more light than the pixel's own, for T reads. At a tenth of
+    # the height from the edge at a reach of 0.2 the weight is a half, so S is half of smear * height.
+    from sensorium.colour import linear_to_srgb
+
+    height, width, smear = 100, 160, 0.1
+    x = np.arange(width)
+    frame = np.broadcast_to(linear_to_srgb((x / width) ** 2)[None, :, None], (height, width, 3)).copy()
+    effect = known_flow(instance(width, height), 1.0, 0.0)
+    out = srgb_to_linear(effect.apply(frame, values(smear=smear, reach=0.2), INFO))[50, :, 1]
+    reads = 21  # the longest stroke in the frame is 10 pixels, at the edge: twice it is 20, and the next odd number 21
+    for column, weight in [(10, 0.5), (5, 0.84375)]:  # 0.84375 = the smooth step at 0.75
+        stroke = smear * height * weight
+        extra = out[column] - (column / width) ** 2
+        expected = stroke * stroke * (reads + 1) / (3 * (reads - 1)) / width**2
+        assert extra == pytest.approx(expected, rel=0.06), (column, extra, expected)
+    assert out[30] == pytest.approx((30 / width) ** 2, abs=1e-12), "no stroke where the weight is 0"
+
+
+def test_pictures_are_mixed_in_linear_light():
+    # A dot of mid grey smeared into a line keeps the light it had, counted in linear light. Mixed as sRGB
+    # numbers it would keep half its sRGB value instead, which is far less light. A dot of white cannot tell the two.
+    height, width = 100, 160
+    for smear, amount in [(0.1, 0.0), (0.0, 0.013)]:
+        frame = np.zeros((height, width, 3))
+        frame[50, 80] = 0.5
+        effect = known_flow(instance(width, height), 0.6, 0.8)
+        lit = light(effect.apply(frame, values(amount=amount, smear=smear, reach=1.0), INFO))
+        assert lit.sum() == pytest.approx(float(srgb_to_linear(np.array(0.5))), abs=1e-9), (smear, amount, lit.sum())
+
+
 # ---------------------------------------------------------------------------------------------------------------
 # Time
 
