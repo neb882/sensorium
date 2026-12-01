@@ -183,7 +183,7 @@ computer, run as fitbash's worker is. In short:
 ## Long and unattended runs
 
 - **At most three builders at once,** and only on orders whose files do not overlap. It was two until
-  2026-12-01, when the owner left the number to the orchestrator. Effects are separate files,
+  2026-12-01, when the owner raised it. Effects are separate files,
   so two effect orders can run side by side. Anything touching the renderer's core runs alone. [The vendor's
   own guidance (2026-01) puts work split across agents at 3 to 10 times the tokens of one agent doing the
   same task, and says code has fewer parts that can truly run side by side than research has.]

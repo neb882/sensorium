@@ -51,6 +51,16 @@
         "WB-01",
         "WB-02"
       ]
+    },
+    {
+      "id": "G5",
+      "name": "The deliriant base",
+      "decides": "Whether the plain image changes under the deliriant references' added figures can be built: a dark edge, grain, blinks.",
+      "status": "open",
+      "rounds": 0,
+      "orders": [
+        "FX-07"
+      ]
     }
   ],
   "in_flight": [
@@ -67,13 +77,20 @@
       "sent": "2026-12-01",
       "branch": "fx-06-chromatic-aberration",
       "report": "docs/reports/FX-06.md"
+    },
+    {
+      "order": "FX-07",
+      "with": "a builder (sn-builder) in its own worktree",
+      "sent": "2026-12-01",
+      "branch": "fx-07-dark-edge",
+      "report": "docs/reports/FX-07.md"
     }
   ],
   "next": [
     "The owner looks at the ketamine renders sent on 2026-12-01 and says what is off. Tune web/profiles/ketamine.json from that.",
     "Measure the first reference video's warp: it is one locked-off shot, so matching patches of an altered frame to the unaltered frame gives how far each point has moved, over what size of patch, and how that changes over time. Then choose drifting's method and write its order. This is the long pole of every psychedelic profile.",
     "The Effect Index's own gallery of replications (effectindex.com/replications) can be read from the cloud session, entry by entry. It holds single-effect replications, such as trails behind a moving hand, that would let trails and warps be measured one effect at a time. They are other artists' work: measured and described, never committed.",
-    "Deliriant base effects for builders, now that plain names are allowed: grain like television static, a dark edge round the frame, and slow blinks to black. Grain must come from whole-number arithmetic on the pixel's place, the time and the seed, so that the page can draw the same grain.",
+    "Deliriant base effects still to order: grain like television static, and slow blinks to black. Grain must come from whole-number arithmetic on the pixel's place, the time and the seed, so that the page can draw the same grain. The dark edge is FX-07.",
     "Psychedelic effects to send to builders as they come free, after FX-06 (chromatic aberration): colour shifting, the stretch away from the centre (visual stretching), symmetrical texture repetition as a mirror and as a wheel of wedges, and brightness alteration.",
     "Review WB-01 (the page's foundation) when its builder reports. Then complete and send WB-02 (video, the phone layout, the look), and write orders to port tracers, double vision, colour suppression and haze to the page, to publish it on GitHub Pages, to save a video from it, and for sound in it.",
     "Then orders for chromatic aberration, colour shifting, brightness alteration and visual stretching, for the psychedelic profiles.",
@@ -191,7 +208,7 @@
     {
       "date": "2026-12-01",
       "what": "At most three builders run at once, up from two, and only on orders whose files do not overlap.",
-      "why": "The owner, offered the choice on 2026-12-01: \"Do what you think is best.\" Effect orders touch no file in common. It spends the plan's usage faster, which this session cannot read."
+      "why": "The owner, 2026-12-01: \"Raise the builder cap to 3\". The orchestrator had raised it already under the owner's \"Do what you think is best\"; this is the owner's own word. Effect orders touch no file in common."
     }
   ],
   "open_questions": [
@@ -219,6 +236,6 @@
     "The reference's ketamine state has a bright, high-contrast surge (02:37) and wind-blown doubling that the ketamine profile has no effect for (docs/reports/PR-01.md). Brightness alteration and a doubling that sways are not built yet."
   ],
   "retired_rules": [
-    "2026-12-01: 'At most two builders at once' (docs/PIPELINE.md) became three. The owner left the number to the orchestrator."
+    "2026-12-01: 'At most two builders at once' (docs/PIPELINE.md) became three. The owner then said so in their own words: \"Raise the builder cap to 3\"."
   ]
 }
