@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import itertools
 import sys
 from pathlib import Path
 
@@ -20,24 +21,48 @@ FLICKER_WARNING = (
 def _render(args) -> int:
     profile = load_profile(args.profile)
     source, target = Path(args.input), Path(args.output)
+    video_in, video_out = io.is_video_path(source), io.is_video_path(target)
+    if video_in or video_out:
+        io.check_ffmpeg()
+    if video_out and source.exists() and source.resolve() == target.resolve():
+        raise SystemExit("error: the output would overwrite the input")
     if args.allow_flicker:
         print(FLICKER_WARNING, file=sys.stderr)
     options = dict(seed=args.seed, allow_flicker=args.allow_flicker)
-    if source.is_dir():
+    sound = False
+    if video_in:
+        info = io.probe_video(source)
+        fps, sound = info.fps if args.fps is None else args.fps, info.has_sound
+        names, source_frames = None, io.read_video(source, info)
+    elif source.is_dir():
         if args.fps is None:
             raise SystemExit("error: a folder of frames is a clip, and a clip needs --fps")
         paths = io.frame_paths(source)
         if not paths:
             raise SystemExit(f"error: no PNG frames in {source}")
-        target.mkdir(parents=True, exist_ok=True)
-        frames = render(io.read_frames(paths), profile, args.intensity, fps=args.fps, **options)
-        for path, frame in zip(paths, frames):
-            io.write_image(target / path.name, frame)
-        print(f"{len(paths)} frames written to {target}")
+        fps, names, source_frames = args.fps, [p.name for p in paths], io.read_frames(paths)
     else:
+        if video_out:
+            raise SystemExit("error: a single picture cannot be written as a video; give a folder or a video as the input")
         (frame,) = render([io.read_image(source)], profile, args.intensity, **options)
         io.write_image(target, frame)
         print(f"written to {target}")
+        return 0
+    frames = render(source_frames, profile, args.intensity, fps=fps, **options)
+    if video_out:
+        done = io.write_video(target, frames, fps)
+        print(f"{done.frames} frames written to {target} ({done.width} by {done.height}, {fps:.5g} frames a second)")
+        if done.padded:
+            print(f"the picture was padded by one pixel to {done.width} by {done.height}, because yuv420p needs an even width and height")
+    else:
+        target.mkdir(parents=True, exist_ok=True)
+        count = 0
+        for name, frame in zip(names or (f"{n:04d}.png" for n in itertools.count()), frames):
+            io.write_image(target / name, frame)
+            count += 1
+        print(f"{count} frames written to {target}")
+    if sound:
+        print("the sound of the input is dropped")
     return 0
 
 
@@ -76,13 +101,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     commands = parser.add_subparsers(dest="command", required=True)
 
-    r = commands.add_parser("render", help="apply a profile to a picture, or to a folder of PNG frames")
-    r.add_argument("input", help="a picture, or a folder of PNG frames")
-    r.add_argument("-o", "--output", required=True, help="the picture to write, or the folder for the frames")
+    r = commands.add_parser("render", help="apply a profile to a picture, a folder of PNG frames or a video file")
+    r.add_argument("input", help="a picture, a folder of PNG frames, or a video file (.mp4 .mov .mkv .webm)")
+    r.add_argument("-o", "--output", required=True, help="the picture to write, the folder for the frames, or a video file to write (.mp4 .mov .mkv .webm; .webm is VP9, the others H.264)")
     r.add_argument("-p", "--profile", required=True, help="a profile file")
     r.add_argument("-i", "--intensity", type=float, required=True, help="0 (unchanged) to 1 (the profile's strongest)")
     r.add_argument("--seed", type=int, default=0, help="the same seed gives the same pixels (default 0)")
-    r.add_argument("--fps", type=float, help="frames a second; needed for a folder of frames")
+    r.add_argument("--fps", type=float, help="frames a second; needed for a folder of frames, and overrides the rate of a video file")
     r.add_argument("--allow-flicker", action="store_true", help="render a profile whose effects can flash")
     r.set_defaults(run=_render)
 
@@ -101,6 +126,6 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.run(args)
-    except (ProfileError, FlickerNotAllowed, ValueError, OSError) as error:
+    except (ProfileError, FlickerNotAllowed, io.FfmpegMissing, ValueError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

@@ -28,5 +28,16 @@ jobs:
       - name: Install dependencies
         # --locked fails if uv.lock does not match pyproject.toml, so CI runs the versions on record.
         run: uv sync --locked
+      - name: Install ffmpeg
+        # The runner image has none (read from the first run of tests/test_video.py). The video tests need it and
+        # do not skip without it, so this step fails the job if ffmpeg, ffprobe or either encoder is missing.
+        timeout-minutes: 5
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          command -v ffmpeg
+          command -v ffprobe
+          ffmpeg -hide_banner -encoders | grep -w libx264
+          ffmpeg -hide_banner -encoders | grep -w libvpx-vp9
       - name: Tests
         run: uv run pytest
