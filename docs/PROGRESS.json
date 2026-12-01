@@ -80,6 +80,13 @@
       "sent": "2026-12-01",
       "branch": "gpu-findings",
       "report": "docs/reports/GP-01.md"
+    },
+    {
+      "order": "FX-10",
+      "with": "a builder (sn-builder) in its own worktree",
+      "sent": "2026-12-01",
+      "branch": "fx-10-magnification",
+      "report": "docs/reports/FX-10.md"
     }
   ],
   "next": [

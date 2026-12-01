@@ -1,6 +1,6 @@
 # FX-10: magnification
 
-> **Status 2026-12-01:** written, not started. It waits for a free builder.
+> **Status 2026-12-01:** sent to a builder.
 
 **Branch:** `fx-10-magnification`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** a short sitting. No download.
