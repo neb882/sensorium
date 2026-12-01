@@ -3,6 +3,7 @@
 // into an RGBA8 framebuffer that is not the visible canvas, clamped to 0 to 1 with alpha 1, and reads it back.
 // The visible canvas is drawn from the same texture.
 import { isOff } from './profile.js';
+import { defaultSeed } from './seed.js';
 
 const PRESENT = `
 uniform sampler2D uImage;
@@ -29,12 +30,13 @@ export function opaqueCopy(image) {
  * acquires them in `create` or on its first frame, keeps them on its instance and gives them up in `dispose`.
  */
 export class Session {
-  constructor(renderer, width, height, effects) {
+  constructor(renderer, width, height, effects, seeds = []) {
     this.renderer = renderer;
     this.width = width;
     this.height = height;
     this.effects = effects; // entries of web/effects.json
-    this.instances = effects.map((effect) => renderer.moduleFor(effect.name).create(renderer.gpu, { width, height }));
+    // `seeds` has a whole number for each effect, or nothing: an effect with none gets one made from its place and name.
+    this.instances = effects.map((effect, i) => renderer.moduleFor(effect.name).create(renderer.gpu, { width, height, seed: seeds[i] ?? defaultSeed(i, effect.name) }));
   }
 
   /** `values` has one object of parameter values for each effect. Returns {width, height, data} of RGBA bytes. */
@@ -91,10 +93,10 @@ export function createRenderer(gpu, moduleFor) {
     present,
     moduleFor,
     /** One render of one picture. `steps` is [{effect, values}] in the profile's order. */
-    render(image, steps, info) {
+    render(image, steps, info, seeds) {
       const size = `${image.width}x${image.height}`;
       if (size !== lastSize) { gpu.trim(); lastSize = size; }
-      const session = new Session(this, image.width, image.height, steps.map((s) => s.effect));
+      const session = new Session(this, image.width, image.height, steps.map((s) => s.effect), seeds);
       try {
         return session.frame(image, steps.map((s) => s.values), info);
       } finally {
