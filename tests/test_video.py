@@ -124,7 +124,7 @@ def test_fps_given_on_the_command_line_beats_the_files(tmp_path):
     assert abs(io.probe_video(target).fps - 10) < 0.01
 
 
-def test_video_in_and_video_out_keeps_the_frame_count_and_drops_the_sound(tmp_path, capsys):
+def test_video_in_and_video_out_keeps_the_frame_count_and_drops_the_sound_when_asked(tmp_path, capsys):
     plain, clip, target = tmp_path / "plain.mp4", tmp_path / "with-sound.mp4", tmp_path / "out.mp4"
     io.write_video(plain, synth.disc(frames=12), 24)
     subprocess.run(
@@ -134,7 +134,7 @@ def test_video_in_and_video_out_keeps_the_frame_count_and_drops_the_sound(tmp_pa
     )
     assert io.probe_video(clip).has_sound
     capsys.readouterr()
-    assert main(["render", str(clip), "-o", str(target), "-p", EXAMPLE, "-i", "0.5"]) == 0
+    assert main(["render", str(clip), "-o", str(target), "-p", EXAMPLE, "-i", "0.5", "--no-sound"]) == 0
     assert "the sound of the input is dropped" in capsys.readouterr().out
     info = io.probe_video(target)
     assert not info.has_sound and abs(info.fps - 24) < 0.01
