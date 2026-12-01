@@ -53,7 +53,7 @@ def test_a_name_outside_the_effect_index_must_say_so_and_say_what_it_is_built_to
 
 def test_the_effect_index_list_holds_its_shape():
     assert len(INDEX) == len(effect_index()["visual"]) > 40
-    assert all(SLUG.match(slug) and entry["name"] and entry["group"] for slug, entry in INDEX.items())
+    assert all(SLUG.fullmatch(slug) and entry["name"] and entry["group"] for slug, entry in INDEX.items())
 
 
 def test_there_is_at_least_one_effect():

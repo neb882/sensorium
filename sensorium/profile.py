@@ -93,9 +93,10 @@ def parse_profile(data, name: str | None = None) -> Profile:
     if problems:
         raise ProfileError("; ".join(problems))
 
-    if data["format"] != FORMAT:
+    # `True == 1` in Python, so the type is checked too: a format of `true` is not format 1.
+    if type(data["format"]) is not int or data["format"] != FORMAT:
         problems.append(f"format is {data['format']!r}; this renderer reads format {FORMAT}")
-    if not (isinstance(data["name"], str) and SLUG.match(data["name"])):
+    if not (isinstance(data["name"], str) and SLUG.fullmatch(data["name"])):
         problems.append("name must be lower-case words joined by hyphens")
     elif name is not None and data["name"] != name:
         problems.append(f"name {data['name']!r} does not match the file's name {name!r}")
@@ -115,7 +116,8 @@ def parse_profile(data, name: str | None = None) -> Profile:
             continue
         for key in sorted(set(raw) - {"effect", "standing", "source", "params"}):
             problems.append(f"{where}: unknown key {key!r}")
-        effect = effects.get(raw.get("effect"))
+        # Only a name can be looked up: a list or an object here would fail the lookup itself.
+        effect = effects.get(raw.get("effect")) if isinstance(raw.get("effect"), str) else None
         if effect is None:
             problems.append(f"{where}: no effect named {raw.get('effect')!r}")
             continue
