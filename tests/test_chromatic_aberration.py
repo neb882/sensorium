@@ -185,3 +185,13 @@ def test_the_same_spread_looks_the_same_at_two_sizes():
     # Without the fraction of the height the two would differ: the same number of pixels at both sizes.
     wrong = reduced(fringed(large, 0.02 * 192 / 384, 1.0, 20.0)) - reduced(large)
     assert np.abs((fringed(small, 0.02, 1.0, 20.0) - small) - wrong).mean() * 255 > 2
+
+
+def test_a_bright_line_at_the_edge_is_not_smeared_into_a_band():
+    # As for double vision: a channel shifted past the edge is filled from a mirror of the picture, not by
+    # repeating the edge pixel.
+    frame = np.zeros((60, 120, 3))
+    frame[:, 0] = 1.0
+    out = make(EFFECT, 120, 60).apply(frame, {"spread": 0.05, "outward": 0.0, "angle": 0.0}, INFO)
+    shift = int(0.05 * 60)  # 3 pixels
+    assert out[:, 1:shift, 0].max() < 1e-9 and out[:, 1:shift, 2].max() < 1e-9, "red or blue was smeared in from the edge"

@@ -133,3 +133,17 @@ def test_the_same_separation_looks_the_same_at_two_sizes():
     # Without the fraction of the height the two would differ: the same number of pixels at both sizes.
     wrong = doubled(large, 0.06 * 192 / 384).reshape(192, 2, 256, 2, 3).mean(axis=(1, 3))
     assert np.abs(doubled(small, 0.06) - wrong).mean() * 255 > 2
+
+
+def test_a_bright_line_at_the_edge_is_not_smeared_into_a_band():
+    # A video model looking at a real frame saw a streaked band down each side: a copy shifted past the edge
+    # was filled by repeating the edge pixel. Filled from a mirror of the picture, a white line at the very
+    # edge stays a line.
+    frame = np.zeros((60, 120, 3))
+    frame[:, 0] = 1.0
+    frame[:, -1] = 1.0  # one line at each side, because each copy is shifted past a different edge
+    out = make(EFFECT, 120, 60).apply(frame, {"separation": 0.4, "angle": 0.0, "balance": 0.5}, INFO)
+    half = int(0.5 * 0.4 * 60)  # 12 pixels each way
+    assert out[:, 2:half - 1].max() < 1e-9, "the band between the left edge and the shifted line is not black"
+    assert out[:, -half + 1:-2].max() < 1e-9, "the band between the right edge and the shifted line is not black"
+    assert out[:, half].max() > 0.3 and out[:, -1 - half].max() > 0.3, "the shifted copies of the lines are where they should be"
