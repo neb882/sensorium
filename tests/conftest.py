@@ -58,15 +58,38 @@ class Flash(Effect):
         return frame * (1 - values["depth"] * (info.index % 2))
 
 
+class Record(Effect):
+    """A stand-in that writes down the values it is handed on each frame, and returns the frame unchanged.
+
+    `swing` is a strength parameter and `drift` a character parameter, so both may take waves. `pace` is steady.
+    """
+
+    name = "test-record"
+    summary = "Writes down the values it is handed."
+    params = (
+        Param("swing", 0.0, 10.0, 0.0, "A strength parameter that may take waves.", strength=True),
+        Param("drift", 2.0, 8.0, 5.0, "A character parameter that may take waves."),
+        Param("pace", 1.0, 10.0, 1.0, "A steady parameter: one value for a whole render.", steady=True),
+    )
+    seen = []
+
+    def apply(self, frame, values, info):
+        Record.seen.append((info.index, info.seconds, dict(values)))
+        return frame
+
+
 @pytest.fixture
 def stand_ins():
-    """Registers the two stand-in effects for one test."""
+    """Registers the three stand-in effects for one test."""
     Flash.seen = []
+    Record.seen = []
     register(Echo)
     register(Flash)
+    register(Record)
     yield
     unregister(Echo.name)
     unregister(Flash.name)
+    unregister(Record.name)
 
 
 def profile_data(*uses):

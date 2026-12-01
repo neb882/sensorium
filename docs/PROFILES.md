@@ -43,7 +43,7 @@ Each entry of `effects`:
 | `effect` | The effect's name, which is its Effect Index slug (`docs/EFFECTS.md`). |
 | `standing` | Where this entry's figures come from: `described`, `matched`, `rated` or `guessed` (`CLAUDE.md`, "Writing the documents"). |
 | `source` | The entry, report or rating session behind the figures, or a plain statement that they are a guess. |
-| `params` | One curve for each parameter the profile sets. A parameter left out stays at its default. |
+| `params` | One curve, or one curve with waves (see "Waves"), for each parameter the profile sets. A parameter left out stays at its default. |
 
 A key the loader does not know is refused, so a misspelt key cannot pass unnoticed. The loader lists every
 problem it finds in one message. `uv run sensorium check <file>` runs it.
@@ -66,11 +66,94 @@ A strength parameter's curve must start at the parameter's default. That is what
 unchanged. An effect that should appear only above some intensity starts later: `[[0.4, 0], [1, 0.8]]` leaves
 the effect off up to 0.4.
 
+## Waves
+
+A parameter's entry in `params` is a curve, as above, or an object of a curve and slow waves. The waves make its
+value swing about the curve as a clip plays. A still picture is at 0 seconds. Standing: guessed. The wave is
+built to the first reference video, where the luminance rises and falls about once every two to five seconds
+(`docs/REFERENCES.md`, measured), and its figures here set the format's limits and say nothing of any substance.
+
+```json
+"stops": {
+  "curve": [[0, 0]],
+  "waves": [
+    {"period": 4.0, "depth": [[0, 0], [1, 0.5]], "phase": 0.25}
+  ]
+}
+```
+
+| Key | What it holds |
+|---|---|
+| `curve` | The curve, as above. Needed. An object with only `curve` means what the bare curve means. |
+| `waves` | One to four waves. May be left out. |
+| `period` | Seconds for one full swing, from 2 to 600. Needed. |
+| `depth` | A curve over intensity, in the parameter's own units: how far the value swings to each side. Every value is from 0 to the width of the parameter's range (`high - low`). For a strength parameter its first value is 0. Needed. |
+| `phase` | Where in its swing the wave is at 0 seconds, as a part of one swing from 0 up to but not including 1. May be left out: 0. |
+
+In words: at an intensity and a time, the value of the parameter is its curve read at the intensity, plus for
+each wave the wave's depth read at the intensity times the sine of where the wave is in its swing. That place
+is the seconds divided by the period, plus the phase, taken as a part of a full turn. The sum is held to the
+parameter's range. As a formula:
+
+    clip(curve(i) + sum over the waves of depth(i) * sin(2 * pi * (t / period + phase)), low, high)
+
+- The clip is to the parameter's own range. A wave whose low half is cut off at the range's edge is allowed:
+  it is how an effect is made to come and go.
+- A depth is a list of `[intensity, value]` points with the same rules for its intensities as any curve. Its
+  values have rules of their own (the table), and not the parameter's range or the rule that a strength
+  parameter's curve starts at its default.
+- A strength parameter's depth starts at 0, so that intensity 0 is still the input unchanged.
+- A parameter with no waves has the value its curve gives, to the last bit. Every profile written before waves
+  loads and means what it did.
+- The format stays `1`.
+
+### The shortest period and flashing
+
+The shortest period is a named constant in `sensorium/profile.py`, `MIN_PERIOD`, 2 seconds. At that period one
+wave makes at most one rise and one fall in 2 seconds, which is half a flash a second against the limit of
+three (WCAG 2.x, 2.3.1). That is a margin for one wave on its own.
+
+It proves nothing about several waves through an effect together, or about a wave on a parameter that the
+effect multiplies by something else. Two cases were measured and neither is a proof for others
+(`docs/reports/PF-01.md`, "Measured"). The flashes of a finished render are still counted over the whole clip
+(`CLAUDE.md`, hard rules). Measured: a wave of the shortest period and the deepest swing on `stops` of
+`brightness-alteration` gave 0.5 flashes a second on a flat grey. The same wave together with that effect's own
+swell at its shortest period gave 1.0, twice the single wave, because the effect's swell multiplies the wave.
+
+## Steady parameters
+
+Two parameters set how fast time runs inside their effect: `period` of `brightness-alteration` and `rate` of
+`visual-noise`. Each effect multiplies the frame's time by them. If such a number changed during a render, the
+effect would jump, and late in a clip a slow change would become a fast one, which could flash. They are marked
+`steady` (`uv run sensorium effects` prints the word, and `web/effects.json` holds it for every parameter).
+
+- A steady parameter takes no wave. The loader refuses one, and says which parameter and where.
+- In a render with a rise, a steady parameter is read from its curve at the render's own intensity and not at
+  the frame's.
+- The word is not "fixed": the page uses that word for a value the visitor has set by hand, which is another
+  thing.
+
+## The rise
+
+A render may climb from intensity 0 to its intensity over some seconds, as the first reference video builds
+from the unaltered shot over 30 to 40 seconds (`docs/REFERENCES.md`, measured). The library takes
+`render(..., rise=SECONDS)` and the command line `--rise SECONDS`. Standing of the shape: guessed.
+
+- With a rise above 0, the frame at `t` seconds is rendered at intensity `intensity * s(t / rise)`, where
+  `s(x) = x * x * (3 - 2 * x)` for `x` from 0 to 1, and 1 above. From `rise` seconds on the frames are those of a
+  render with no rise.
+- A rise of 0 is no rise. A rise below 0, or one that is not a finite number, is refused.
+- A still picture has no time to rise over. A rise above 0 for one is refused. Both refusals are a `ValueError`
+  when `render` is called, and the command line ends with status 2 and the same message.
+- The waves, the rise and the steady parameters together: a wave's depth is read at the frame's intensity, so
+  waves also swell in with the rise.
+
 ## What the format does not do yet
 
 None of these is built yet.
 
-- A profile cannot change over the length of a clip. One intensity holds for the whole render.
+- The page does not read waves or a rise yet. Its copy of the profile loader takes curves only, and a profile
+  with waves is for the Python renderer.
 - A profile cannot make one effect's strength depend on another's.
 - There is no way to mark a single figure inside an entry with a standing of its own. The standing covers the
   entry.

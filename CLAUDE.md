@@ -43,6 +43,7 @@ uv run sensorium synth scene out/scene.png                                 # a t
 uv run sensorium render out/scene.png -p tests/profiles/example.json -i 0.5 -o out/scene-0.5.png
 uv run sensorium render in.mp4 -p web/profiles/ketamine.json -i 0.5 -o out.mp4                      # a video file in and out (.mp4 .mov .mkv .webm); needs ffmpeg on PATH
 uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --no-sound -o out.mp4          # the sound of a video is carried to a video output by default; --no-sound drops it
+uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --rise 10 -o out.mp4            # the intensity climbs from 0 to 0.5 over the first 10 seconds; a clip only
 SENSORIUM_UPDATE_GOLDEN=example uv run pytest tests/test_golden.py         # write one profile's hashes again; only after looking at the frames
 npm ci && npx playwright install chromium    # once: the page's test tool, at the version on record, and its browser
 npm test                                     # the page's browser tests, against the Python render; about 20 seconds; needs uv on PATH and `uv sync --locked`
@@ -53,8 +54,8 @@ What the tests prove:
 | File | Proves |
 |---|---|
 | `tests/test_effects.py` | Every effect is named after an Effect Index entry, documents its parameters, returns the picture unchanged at its defaults, renders repeatably and does not write into its input. It finds new effects by itself. |
-| `tests/test_profile.py` | The loader refuses each way a profile can lose its shape, and every profile in the repository loads. |
-| `tests/test_render.py` | Intensity 0 gives the input back, seeds and time reach the effects, an effect's memory lasts one render, and a profile that can flash needs the opt-in. |
+| `tests/test_profile.py` | The loader refuses each way a profile can lose its shape, including each way a wave can, and every profile in the repository loads. A value is its curve plus its waves, held to the parameter's range. |
+| `tests/test_render.py` | Intensity 0 gives the input back, seeds and time reach the effects, an effect's memory lasts one render, and a profile that can flash needs the opt-in. The values of each frame are the formula's at that frame's time, a rise climbs as written, a steady parameter holds one value, and two profiles with waves are counted for flashing. |
 | `tests/test_golden.py` | The test pictures, and their renders through every profile in `tests/profiles/`, have the pixels on record in `tests/golden/`, one file a profile. |
 | `tests/test_warp.py` | Reading a picture at shifted points mixes the four pixels around each point and repeats the edge. |
 | `tests/test_cli.py` | The command line writes what the library renders. |
@@ -140,8 +141,23 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
 - **`main` is merged locally and pushed,** never with GitHub's merge button or API. [GitHub signs such a merge
   with the owner's account email.]
 - **Every fix comes with a test that fails without it.**
+- **Nothing here conflicts with GitHub's policies.** The owner asked for this on 2026-12-01, and the
+  repository was checked that day against the Acceptable Use Policies, the terms for Pages and Actions and the
+  limits on file size, as they read then. No conflict was found. What keeps it so:
+  - Nothing unlawful or that promotes it: the tool shows what an effect looks like, and no file says how to
+    take anything or how much (the rule above, and `tests/test_rules.py`).
+  - No health claim: output is called an approximation that nobody has rated, in the README and on the page
+    itself. [Their rule on misinformation weighs clear disclaimers and cited sources.]
+  - Nobody else's work: no reference video, frame or sound, and no copied text beyond short marked
+    quotations with their source. Videos are linked and their makers credited as the videos credit them.
+  - No private details of anyone, and no secrets.
+  - The page is a static showcase of the project. It sells nothing, collects nothing and sends nothing
+    anywhere. Actions only test and publish this project.
+  - Every file is far below 50 MiB and the repository far below 1 GB. The largest file is under 1 MiB.
+  Read the policies again before adding anything of a new kind: sound or pictures made by others, pictures of
+  people, anything that takes payment, or anything that gathers what visitors do.
 
-The four rules from "No personal details" down are carried over from the owner's other repositories and wait
+The four rules from "No personal details" to "Every fix comes with a test" are carried over from the owner's other repositories and wait
 for the owner's confirmation here (`docs/PROGRESS.json`, `open_questions`).
 
 ## Writing the documents

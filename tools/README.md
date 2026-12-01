@@ -8,5 +8,7 @@ the files"). They are not part of the `sensorium` package and have no tests. The
 | `frame_stats.py VIDEO OUT.npz` | For every frame: luminance, colourfulness, sharpness and the change from the frame before. |
 | `block_luminance.py VIDEO OUT.npy` | The luminance of every frame on a grid of 32 by 18 blocks. |
 | `flash_count.py BLOCKS.npy FPS` | Flashes counted from that grid, against the limit of three in a second. |
+| `warp_pair.py FRAMES.gray W H LAG FIRST LAST STEP OUT.npz` | How far each patch of an altered frame has moved from the same frame of the unaltered footage, for footage that a video shows twice. |
+| `warp_fine.py UNALTERED.gray ALTERED.gray OUT.npz` | The same for one pair of full-size frames, on a finer grid. |
 
 The flash count here is a first try. The measurement of flashing inside `sensorium` itself is not built yet.
