@@ -6,17 +6,19 @@ lasting seconds, and a whole view that smears at any movement. The first three c
 here, and how the levels map to them is a guess. Not built yet: trails in a colour of their own (the entry
 says they can have one), and the fourth level's smear when the eye moves.
 
-How it works. The effect keeps one trail picture, in linear light. Each frame, the trail falls toward the
-frame at a rate set in seconds, and it never falls below the frame. The trail is brighter than the frame only
-where something bright was there a moment ago, which is how a long exposure gathers light, and that gives the
-trail its shape. The output is the frame with the trail laid over it at the chosen opacity. Where the trail is
-not brighter than the frame, the output is the frame as it came in, so a still part of the picture is never
-touched and an object is never covered by its own trail.
+How it works. The effect keeps two pictures in linear light. The ground is what each place usually looks like:
+it moves toward each frame, halving its distance every GROUND_HALF_LIFE seconds. The trail holds what stood
+out from the ground a moment ago, and its distance from the ground halves every `persistence` seconds. For each
+pixel, with its three channels taken together, the trail keeps its faded value if that is further from the
+ground than the frame is, and otherwise becomes the frame. An object that arrives stands out from the ground
+more than the old trail does, so it shows as it is. An object that leaves stays in the trail and fades back to
+the ground, whether it was brighter or darker than the ground. Where the trail kept its faded value, the output
+is the frame with the trail laid over it at the chosen opacity. Everywhere else the output is the input frame
+itself, so a pixel that has been still is never touched.
 
-Known limit. A dark object moving over a bright ground leaves no trail, because the trail only holds light
-that was brighter than what is there now. The ground's own fading light instead veils the dark object's wake.
-The entry describes trails in the object's own colour, whatever the ground. This build covers the bright-on-dark
-case only.
+Known limits, neither of them covered in this build. A thing that stands in the first frame is taken for the
+ground, so it leaves no trail from that first place. When the camera moves, everything stands out from the
+ground and everything trails.
 
 A still picture has no movement, so with no frame rate the frame comes back unchanged.
 """
@@ -28,18 +30,22 @@ import numpy as np
 from sensorium.colour import linear_to_srgb, srgb_to_linear
 from sensorium.effects import Effect, FrameInfo, Param, register
 
+# The seconds the ground takes to move halfway to what the frames show. A guess: long enough that a moving
+# object is not taken for ground, short enough that a changed scene settles within a few seconds.
+GROUND_HALF_LIFE = 4.0
+
 
 @register
 class Tracers(Effect):
     name = "tracers"
-    summary = "Bright things that move leave a fading trail of their own colour behind them."
+    summary = "Things that move leave a fading trail of their own colour behind them."
     params = (
         Param(
             "opacity",
             0.0,
             1.0,
             0.0,
-            "How solid the trail looks over the picture: at 0 there is none, at 1 the trail shows at its full brightness.",
+            "How solid the trail looks over the picture: at 0 there is none, at 1 the trail shows at its full strength.",
             strength=True,
         ),
         Param(
@@ -47,28 +53,31 @@ class Tracers(Effect):
             0.05,
             5.0,
             0.5,
-            "The seconds a trail takes to fade to half of its brightness above the picture.",
+            "The seconds a trail takes to fade halfway back to the ground.",
         ),
     )
 
     def __init__(self, context):
         super().__init__(context)
-        self.trail: np.ndarray | None = None  # linear light, the size of the frame
+        self.ground: np.ndarray | None = None  # linear light, the size of the frame
+        self.trail: np.ndarray | None = None
 
     def apply(self, frame: np.ndarray, values: dict[str, float], info: FrameInfo) -> np.ndarray:
         fps = self.context.fps
         if fps is None:
             return frame
         linear = srgb_to_linear(frame)
-        if self.trail is None:
-            self.trail = linear
+        if self.ground is None:
+            self.ground, self.trail = linear, linear
             return frame
-        # The trail's excess over the frame halves every `persistence` seconds, however many frames that is.
-        fade = 0.5 ** (1.0 / (fps * values["persistence"]))
-        held = np.maximum(self.trail - linear, 0.0) * fade
-        self.trail = linear + held
-        if values["opacity"] == 0.0:
+        seconds = 1.0 / fps
+        ground = self.ground + (linear - self.ground) * (1.0 - 0.5 ** (seconds / GROUND_HALF_LIFE))
+        faded = ground + (self.trail - ground) * 0.5 ** (seconds / values["persistence"])
+        # Per pixel, all three channels together: is the faded trail further from the ground than the frame?
+        kept = ((faded - ground) ** 2).sum(axis=-1) > ((linear - ground) ** 2).sum(axis=-1)
+        self.ground = ground
+        self.trail = np.where(kept[..., None], faded, linear)
+        if values["opacity"] == 0.0 or not kept.any():
             return frame
-        shown = np.minimum(linear + values["opacity"] * held, 1.0)
-        # Only a channel the trail actually lifted is converted back, so everything else is the input itself.
-        return np.where(shown != linear, linear_to_srgb(shown), frame)
+        shown = np.clip(linear + values["opacity"] * (self.trail - linear), 0.0, 1.0)
+        return np.where(kept[..., None], linear_to_srgb(shown), frame)
