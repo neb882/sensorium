@@ -1,6 +1,7 @@
 # WB-02: video in the page, the phone layout and the look
 
-> **Status 2026-12-01:** sent to a builder.
+> **Status 2026-12-01:** done and merged after two rounds. Report: `docs/reports/WB-02.md`. A reviewer on another model
+> found a blocker in round 1 (a paused redraw handed effects a time that ran backwards).
 
 **Branch:** `wb-02-page-video-and-phone`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one long sitting. No download. If the budget runs out, stop after a part that passes and report.

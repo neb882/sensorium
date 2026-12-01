@@ -1,4 +1,6 @@
-/* The page's look. WB-02 is where the phone layout and the finish get their care; this holds the page together. */
+/* The page's look. The picture is the subject, so the page is plain: the system's font, two colour sets that
+   follow the device's setting, and nothing of its own to load. On a phone the picture stays at the top of the
+   screen while the controls scroll under it. */
 :root {
   color-scheme: light dark;
   --bg: #fafafa;
@@ -10,6 +12,7 @@
   --warn-bg: #fff3d6;
   --warn-line: #b27a00;
   --fault: #a3201a;
+  --hit: 40px; /* the least height of anything a finger presses */
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -26,6 +29,7 @@
 }
 
 * { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   padding: 16px;
@@ -40,24 +44,38 @@ header, main { max-width: 72rem; margin: 0 auto; }
 #status[data-state="ready"] { display: none; }
 #status[data-state="cannot-draw"], #status[data-state="failed"] { font-weight: 600; color: var(--fault); }
 
-#app { display: grid; gap: 16px; grid-template-columns: 1fr; }
-@media (min-width: 52rem) {
-  #app { grid-template-columns: minmax(18rem, 24rem) 1fr; align-items: start; }
-}
+/* One column, with the picture first and held at the top while the controls scroll under it. */
+#app { display: flex; flex-direction: column; gap: 16px; }
 #app[hidden] { display: none; }
+#output { display: contents; }
+#stage { order: 0; position: sticky; top: 0; z-index: 2; padding: 8px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+#about { order: 1; margin: 0; color: var(--muted); font-size: 0.9rem; }
+#controls { order: 2; }
 
-#controls { display: grid; gap: 12px; }
-.group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.group label:not(.button) { font-weight: 600; }
+/* Two columns where there is room: the controls on the left, the picture held at the top on the right. */
+@media (min-width: 52rem) {
+  #app { display: grid; gap: 16px; grid-template-columns: minmax(18rem, 24rem) 1fr; align-items: start; }
+  #output { display: block; min-width: 0; position: sticky; top: 16px; }
+  #stage { position: static; padding: 0; border-bottom: 0; }
+  #about { margin-top: 8px; }
+  #controls { grid-column: 1; grid-row: 1; }
+  #output { grid-column: 2; grid-row: 1; }
+}
+
+#controls { display: grid; gap: 12px; min-width: 0; }
+.group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.group label:not(.button) { font-weight: 600; min-height: var(--hit); display: inline-flex; align-items: center; }
 select, button, .button {
   font: inherit;
+  min-height: var(--hit);
   padding: 6px 12px;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--bg);
   color: var(--text);
 }
-button, .button { cursor: pointer; background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+select { min-width: 0; max-width: 100%; flex: 1 1 10rem; }
+button, .button { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 button:disabled { opacity: 0.5; cursor: default; }
 .visually-hidden {
   position: absolute;
@@ -69,25 +87,34 @@ button:disabled { opacity: 0.5; cursor: default; }
 }
 .button:focus-within, input:focus-visible + .button, input:focus-visible ~ .button { outline: 2px solid var(--text); outline-offset: 2px; }
 input[type="file"]:focus-visible + label { outline: 2px solid var(--text); outline-offset: 2px; }
-input[type="range"] { flex: 1 1 8rem; min-width: 8rem; accent-color: var(--accent); }
+button:focus-visible, select:focus-visible, input[type="range"]:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+input[type="range"] { flex: 1 1 8rem; min-width: 0; height: var(--hit); margin: 0; accent-color: var(--accent); }
 output { min-width: 3.5em; font-variant-numeric: tabular-nums; }
 
-.gate { padding: 12px; border: 2px solid var(--warn-line); border-radius: 6px; background: var(--warn-bg); }
-.gate label { display: flex; gap: 8px; align-items: flex-start; font-weight: 600; }
-.gate input { margin-top: 0.35em; }
+.gate { padding: 4px 12px; border: 2px solid var(--warn-line); border-radius: 6px; background: var(--warn-bg); }
+.gate label { display: flex; gap: 12px; align-items: center; min-height: var(--hit); font-weight: 600; }
+.gate input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--accent); }
 
 #message { margin: 0; padding: 8px 12px; border-left: 4px solid var(--fault); background: var(--warn-bg); overflow-wrap: anywhere; }
-#message[hidden], #save-note[hidden], #flash-gate[hidden], #single[hidden], #intensity-group[hidden], #reset-group[hidden] { display: none; }
-#save-note, #reset-note { color: var(--muted); font-size: 0.9rem; }
+#message[hidden], #save-note[hidden], #save-video-note[hidden], #flash-gate[hidden], #single[hidden], #intensity-group[hidden], #reset-group[hidden], #transport[hidden] { display: none; }
+#save-note, #save-video-note, #reset-note { color: var(--muted); font-size: 0.9rem; min-width: 0; overflow-wrap: anywhere; }
 
-fieldset { margin: 0; padding: 8px 12px 12px; border: 1px solid var(--line); border-radius: 6px; }
-legend { font-weight: 600; padding: 0 6px; }
-.summary, .figures { margin: 0 0 8px; font-size: 0.9rem; color: var(--muted); }
-.param { display: grid; gap: 2px 8px; grid-template-columns: 1fr auto; margin-bottom: 12px; }
-.param label { grid-column: 1 / -1; font-weight: 600; }
+fieldset { min-width: 0; margin: 0; padding: 8px 12px 12px; border: 1px solid var(--line); border-radius: 6px; }
+legend { font-weight: 600; padding: 0 6px; overflow-wrap: anywhere; }
+.summary, .figures { margin: 0 0 8px; font-size: 0.9rem; color: var(--muted); overflow-wrap: anywhere; }
+.param { display: grid; gap: 0 8px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; margin-bottom: 12px; }
+.param label { grid-column: 1 / -1; font-weight: 600; overflow-wrap: anywhere; }
+.param input { min-width: 0; }
 .param.fixed label::after { content: " (held)"; font-weight: 400; color: var(--muted); }
-.param .does { grid-column: 1 / -1; margin: 0; font-size: 0.85rem; color: var(--muted); }
+.param .does { grid-column: 1 / -1; margin: 0; font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
 
-#output { min-width: 0; }
-#picture { display: block; width: 100%; height: auto; max-height: 80vh; object-fit: contain; background: var(--line); border-radius: 6px; }
-#about { color: var(--muted); font-size: 0.9rem; }
+#picture { display: block; width: 100%; height: auto; max-height: 45vh; object-fit: contain; background: var(--line); border-radius: 6px; }
+@media (min-width: 52rem) {
+  #picture { max-height: 80vh; }
+}
+body.dropping #picture { outline: 3px dashed var(--accent); outline-offset: -3px; }
+
+#transport { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+#transport button { flex: none; min-width: 5rem; }
+#transport input { flex: 1 1 auto; }
+#transport output { flex: none; min-width: 6.5em; text-align: right; }
