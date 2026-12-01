@@ -29,7 +29,7 @@ uv run sensorium effects  # the effects, their parameters and ranges
 uv run sensorium check tests/profiles/example.json                         # does a profile hold its shape
 uv run sensorium synth scene out/scene.png                                 # a test picture: chart, scene, or the clip disc
 uv run sensorium render out/scene.png -p tests/profiles/example.json -i 0.5 -o out/scene-0.5.png
-SENSORIUM_UPDATE_GOLDEN=1 uv run pytest tests/test_golden.py               # write new hashes; only after looking at the frames
+SENSORIUM_UPDATE_GOLDEN=example uv run pytest tests/test_golden.py         # write one profile's hashes again; only after looking at the frames
 ```
 
 What the tests prove:
@@ -39,7 +39,7 @@ What the tests prove:
 | `tests/test_effects.py` | Every effect is named after an Effect Index entry, documents its parameters, returns the picture unchanged at its defaults, renders repeatably and does not write into its input. It finds new effects by itself. |
 | `tests/test_profile.py` | The loader refuses each way a profile can lose its shape, and every profile in the repository loads. |
 | `tests/test_render.py` | Intensity 0 gives the input back, seeds and time reach the effects, an effect's memory lasts one render, and a profile that can flash needs the opt-in. |
-| `tests/test_golden.py` | The test pictures and their renders have the pixels on record in `tests/golden.json`. |
+| `tests/test_golden.py` | The test pictures, and their renders through every profile in `tests/profiles/`, have the pixels on record in `tests/golden/`, one file a profile. |
 | `tests/test_cli.py` | The command line writes what the library renders. |
 | `tests/test_progress.py` | `docs/PROGRESS.json` holds its shape and names only orders that exist. |
 | `tests/test_rules.py` | No file holds a home-folder path, a computer's name, an email address, a session's identifier or a dose. |
@@ -53,7 +53,7 @@ What the tests prove:
   on the head commit yourself, its conclusion and its head SHA. [A local pass says nothing about a fresh
   checkout, and the hashes on record are only known to hold on the machines that have run them.]
 - Check a new test by breaking the code it covers: the break must fail it.
-- A hash in `tests/golden.json` changes only in a commit that says why, after the new frames were looked at.
+- A hash in `tests/golden/` changes only in a commit that says why, after the new frames were looked at.
   [A hash that moves means pixels moved.]
 - GitHub Actions versions are looked up, not remembered (`git ls-remote --tags
   https://github.com/actions/<name>`).
@@ -63,12 +63,14 @@ What the tests prove:
 Most rules give their reason in brackets, so a rule can be dropped once its reason no longer holds.
 
 - **Check what is decided before building.** `docs/PROGRESS.json`, `decisions_in_force`, lists what is decided
-  and `open_questions` what is not. Which substances come first, the licence, the hardware and how
-  plausibility is rated are open. Ask instead of assuming.
+  and `open_questions` what is not. The licence, the hardware and how plausibility is rated are open. Ask
+  instead of assuming.
 - **Do not claim accuracy the project cannot back.** Describe output as an approximation until a rating
   method exists. [Every source is a subjective report. There is nothing to measure against.]
-- **No dosing or usage content.** Intensity is an abstract level, never a milligram figure. [The tool shows
-  what an effect looks like. It is not a guide to taking anything.]
+- **No dosing or usage content.** Intensity may be tied to named dose ranges in words (threshold, light,
+  common, strong, heavy), each with its source. It is never a milligram figure or any other amount, and no
+  document says how to take anything. [The tool shows what an effect looks like. It is not a guide to taking
+  anything. The owner chose named ranges on 2026-12-01, "as long as they're accurate".]
 - **Flicker and strobe effects get a photosensitivity guard** (a warning, and a cap or an opt-in) before
   anyone watches their output. [They can trigger seizures.]
 - **Effect names follow the Effect Index** (effectindex.com), so the code, the profiles and the documents

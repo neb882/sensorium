@@ -1,7 +1,7 @@
 """Synthetic test pictures. They are made by this code alone, show no people and copy nothing.
 
 Each is built from whole-number arithmetic and a few sines, then rounded to 8 bits, so that every machine
-makes the same pixels. `tests/golden.json` holds their hashes.
+makes the same pixels. `tests/golden/inputs.json` holds their hashes.
 """
 
 from __future__ import annotations

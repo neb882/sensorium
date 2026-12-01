@@ -15,7 +15,7 @@ frames, so a person has to split and join a clip by hand.
 May touch: `sensorium/io.py`, `sensorium/cli.py`, a new `tests/test_video.py`, `.github/workflows/test.yml`
 (only to make `ffmpeg` available), `CLAUDE.md` ("Commands" only), `docs/reports/IO-01.md`.
 
-May not touch: `sensorium/render.py`, `sensorium/effects/`, `sensorium/profile.py`, `tests/golden.json`.
+May not touch: `sensorium/render.py`, `sensorium/effects/`, `sensorium/profile.py`, `tests/golden/`.
 
 ## Do
 

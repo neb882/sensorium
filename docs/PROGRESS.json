@@ -26,14 +26,32 @@
       ]
     }
   ],
-  "in_flight": [],
+  "in_flight": [
+    {
+      "order": "FX-01",
+      "with": "a builder (sn-builder) in its own worktree",
+      "sent": "2026-12-01",
+      "branch": "fx-01-visual-acuity-suppression",
+      "report": "docs/reports/FX-01.md"
+    },
+    {
+      "order": "FX-02",
+      "with": "a builder (sn-builder) in its own worktree",
+      "sent": "2026-12-01",
+      "branch": "fx-02-tracers",
+      "report": "docs/reports/FX-02.md"
+    }
+  ],
   "next": [
-    "Merge the session's branch to main locally once the owner allows a push to main. CI passed on its commit 85aa1b9.",
-    "Dispatch FX-01 (visual acuity suppression), FX-02 (tracers) and IO-01 (video files) to builders, at most two at once. The orders are written and not started. Read what is left of the plan's usage first; this session could not read it.",
-    "Write the next effect orders from docs/EFFECTS.md: double vision, frame rate suppression and perspective distortion for the dissociative profile; after images, colour shifting and symmetrical texture repetition for the psychedelic one. Drifting needs a plan first.",
+    "Review FX-01 and FX-02 when their builders report: the CI run on each head commit, the whole diff, then the look check. Merge locally and push.",
+    "Send IO-01 (video files) once one of the two builders has finished: at most two run at once.",
+    "A fact-finder reads PsychonautWiki's pages for LSD, psilocybin mushrooms, DMT and ketamine: which visual effects each page lists, how the site defines its dose ranges in words, and its licence. Erowid and Reddit cannot be read from the cloud session.",
+    "Then write an order, plan first, for named dose ranges in the profile format and the command line (docs/PROFILES.md). It changes the shape of a profile file.",
+    "Write the next effect orders from docs/EFFECTS.md: double vision, frame rate suppression and perspective distortion for ketamine; after images, colour shifting and symmetrical texture repetition for the psychedelics. Drifting and geometry need a plan first. DMT leans on geometry and on visual strobing, which can flash.",
     "Write an order, plan first, for a measurement of flashing in a finished render, so that flashing an effect causes by accident is caught (docs/EFFECTS.md, 'Effects that can flash').",
-    "Write the first two substance profiles once their effects are built and the owner has named the substances. A new substance profile waits for the owner (docs/PIPELINE.md, last section).",
-    "Add freely licensed photographs with no people as test inputs, each with its source and licence. The synthetic pictures have no natural texture, which several effects act on."
+    "Write the four substance profiles once their effects are built.",
+    "Add freely licensed photographs with no people as test inputs, each with its source and licence. The synthetic pictures have no natural texture, which several effects act on.",
+    "Ask the owner for the replication videos they offered, each with its link, its maker, the substance and rough strength it shows, and what the owner finds right about it."
   ],
   "decisions_in_force": [
     {
@@ -73,13 +91,13 @@
     },
     {
       "date": "2026-12-01",
-      "what": "Intensity is an abstract number from 0 to 1. At 0 the render is the input unchanged. No dose stands behind it.",
-      "why": "The owner left it to the orchestrator on 2026-12-01 (\"Do what you think is best\"), after the orchestrator had recommended it. CLAUDE.md's hard rule against dosing content already assumed it."
+      "what": "Intensity is a number from 0 to 1 in the renderer, and at 0 the render is the input unchanged. It is tied to named dose ranges in words (threshold, light, common, strong, heavy), never to a milligram figure. How the ranges sit on the number is not built yet.",
+      "why": "The owner, 2026-12-01: \"Named ranges, as long as they're accurate\". So each range a profile uses carries its source, and where the sources do not say which effects a range brings, the profile says 'guessed'."
     },
     {
       "date": "2026-12-01",
-      "what": "The first two profiles are one psychedelic and one dissociative. Deliriants wait until generative effects exist. Which two substances is not decided.",
-      "why": "The owner left it to the orchestrator on 2026-12-01 (\"Do what you think is best\"), after the orchestrator had recommended it. docs/EFFECTS.md: most entries that plain image operations can make name psychedelics or dissociatives as the most common cause, and most entries that name deliriants first are hallucinations of things that are not there."
+      "what": "The first profiles are LSD, psilocybin mushrooms, DMT and ketamine: three psychedelics and one dissociative. Deliriants wait until generative effects exist.",
+      "why": "The owner, 2026-12-01: \"LSD, shrooms, DMT, ketamine\". This replaces the orchestrator's earlier choice of one psychedelic and one dissociative."
     },
     {
       "date": "2026-12-01",
@@ -95,16 +113,23 @@
       "date": "2026-12-01",
       "what": "Profiles draw on PsychonautWiki, Erowid and Reddit as well as the Effect Index. Each figure still names its source and its standing.",
       "why": "The owner: \"Definitely refer to psychonautwiki, erowod, reddit, etc\". Read from the cloud session on 2026-12-01: PsychonautWiki's pages load; Erowid and Reddit answer 403 to an automated read, so they need another route (a session on the owner's computer, a browser, or text the owner supplies)."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The session's branch is merged to main, and builders are started on the written orders.",
+      "why": "The owner, 2026-12-01: \"Merge\" and \"Go for it\". Builders push their own branches, as docs/PIPELINE.md sets out."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "Each profile in tests/profiles/ has its own file of hashes in tests/golden/, and the orchestrator adds a new effect to docs/EFFECTS.md at the merge.",
+      "why": "Two effect orders then touch no file in common and can run side by side (docs/PIPELINE.md, 'Long and unattended runs')."
     }
   ],
   "open_questions": [
-    "Should intensity take dosage into account? The owner asked on 2026-12-01. Today intensity is a bare number from 0 to 1. The orchestrator recommends tying it to named dose ranges in words (PsychonautWiki's threshold, light, common, strong, heavy), so that a profile can say which effects appear at which range and cite a source for it, and keeping milligram figures out. Dropping the rule against milligram figures (CLAUDE.md) is the owner's decision alone.",
     "The owner offered to attach replication videos they think do a good job. The orchestrator wants them, each with its link, its maker, the substance and rough strength it shows, and what the owner finds right about it. They stay out of the repository (CLAUDE.md). A figure fitted to one needs a standing the list does not have yet: 'matched' means a rater tuned against their own experience.",
-    "Which psychedelic and which dissociative come first? The orchestrator would start with LSD and ketamine. LSD is named in 30 of the Effect Index's 48 visual entries, more than any other substance (counted by a word search of the saved entries, 2026-12-01). Among dissociatives the entries name ketamine, DXM and PCP about equally, so ketamine is a guess.",
     "The hardware: the owner's graphics card only, or cloud allowed for the generative effects? Which card and how much memory? Nothing built so far needs one.",
     "How plausibility is rated: by the owner, by a community of raters, or not yet? Until someone rates, every profile's figures are 'guessed' and tuning has nothing to aim at.",
     "The licence. The repository is public and has none, so by default nobody else may reuse it. The Effect Index's own text is CC BY-NC-SA 4.0, which matters only if its text were copied here.",
-    "May this session's branch be merged to main and pushed? The session may push only its own branch without the owner's word.",
     "The limits for unattended work: fitbash's are the default until the owner sets them (docs/PIPELINE.md, last section).",
     "The rules carried over from the other repositories (no personal details, no model names, local merges only, a test with every fix): keep each here? A test now holds the part of the first that a pattern can see.",
     "Should fitbash's usage meter be brought into this repository? This session could not read the plan's usage, so it started one fact-finder and no builders."

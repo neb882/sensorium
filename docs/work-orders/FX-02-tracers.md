@@ -1,6 +1,6 @@
 # FX-02: tracers
 
-> **Status 2026-12-01:** written, not started.
+> **Status 2026-12-01:** sent to a builder.
 
 **Branch:** `fx-02-tracers`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one sitting. No download.
@@ -14,8 +14,10 @@ psychedelic profile has its second effect. The entry names psychedelics as the m
 ## Files
 
 May touch: a new `sensorium/effects/tracers.py`, a new `tests/test_tracers.py`, a new
-`tests/profiles/tracers.json`, `tests/golden.json` and `tests/test_golden.py` (to add cases, never to change
-one), `docs/EFFECTS.md` ("What is built" only), `docs/reports/FX-02.md` and `docs/reports/FX-02/`.
+`tests/profiles/tracers.json`, a new `tests/golden/tracers.json`, `docs/reports/FX-02.md` and
+`docs/reports/FX-02/`.
+
+The orchestrator adds the effect to `docs/EFFECTS.md` at the merge.
 
 May not touch: anything else. If the effect needs a change to `sensorium/effects/__init__.py` or
 `sensorium/render.py`, stop and report.
@@ -73,8 +75,8 @@ edges and can stay for up to several seconds. At the fourth the whole view smear
     second.
   - Higher `opacity` gives a mark at the frame-9 place that is never weaker.
   - A second render of the same clip starts with no trail from the first.
-- New cases in `tests/golden.json` for `disc` through `tests/profiles/tracers.json` at intensity 0.5 and 1,
-  24 frames a second. No existing hash changes.
+- `tests/golden/tracers.json`, written with `SENSORIUM_UPDATE_GOLDEN=tracers uv run pytest tests/test_golden.py`.
+  `git status` shows no other file under `tests/golden/` changed.
 - For the look check, save under `docs/reports/FX-02/`: frames 0, 6, 12 and 18 of `disc` as input and at
   intensity 0.3, 0.6 and 1 through `tests/profiles/tracers.json`, each as its own PNG and as one side-by-side
   per intensity. Save the same four frames of the inverted clip at intensity 1.

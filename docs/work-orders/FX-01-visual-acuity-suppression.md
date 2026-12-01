@@ -1,6 +1,6 @@
 # FX-01: visual acuity suppression
 
-> **Status 2026-12-01:** written, not started.
+> **Status 2026-12-01:** sent to a builder.
 
 **Branch:** `fx-01-visual-acuity-suppression`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one sitting. No download.
@@ -13,9 +13,10 @@ commonly brought on by depressants and dissociatives (`docs/EFFECTS.md`).
 ## Files
 
 May touch: a new `sensorium/effects/visual_acuity_suppression.py`, a new
-`tests/test_visual_acuity_suppression.py`, a new `tests/profiles/acuity.json`, `tests/golden.json` and
-`tests/test_golden.py` (to add cases, never to change one), `docs/EFFECTS.md` ("What is built" only),
-`docs/reports/FX-01.md` and `docs/reports/FX-01/`.
+`tests/test_visual_acuity_suppression.py`, a new `tests/profiles/acuity.json`, a new
+`tests/golden/acuity.json`, `docs/reports/FX-01.md` and `docs/reports/FX-01/`.
+
+The orchestrator adds the effect to `docs/EFFECTS.md` at the merge.
 
 May not touch: anything else. If the effect needs a change to `sensorium/effects/__init__.py` or
 `sensorium/render.py`, stop and report.
@@ -54,8 +55,8 @@ The entry says it may cover the whole view or parts of it.
   - The same `blur` on the `scene` at 192 and at 384 pixels high (the second made by `synth.scene(512, 384)`)
     gives pictures that agree, after the larger is reduced by averaging 2 by 2 blocks, to a mean of under 2
     levels.
-- New cases in `tests/golden.json` for `chart` and `scene` through `tests/profiles/acuity.json` at intensity
-  0.5 and 1. No existing hash changes.
+- `tests/golden/acuity.json`, written with `SENSORIUM_UPDATE_GOLDEN=acuity uv run pytest tests/test_golden.py`.
+  `git status` shows no other file under `tests/golden/` changed.
 - For the look check, save under `docs/reports/FX-01/`: `chart` and `scene` as input and at `blur` 0.005, 0.015
   and 0.03, each as its own PNG and as one side-by-side per picture.
 

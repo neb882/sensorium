@@ -24,7 +24,8 @@ You build one change to sensorium. The orchestrating session wrote your work ord
    - Check your own tests by breaking the code they cover: each break must fail a test.
    - After pushing, read your branch's CI run and say in the report whether it passed.
 5. If your change moves pixels, render the test inputs the order names before and after it, and save the
-   frames under `docs/reports/<order>/`. Add hashes to `tests/golden.json` only for new cases. If an existing
+   frames under `docs/reports/<order>/`. A new profile in `tests/profiles/` gets its own file of hashes in `tests/golden/` (`tests/test_golden.py`
+   says how to write it). If an existing
    hash moves, stop and report: the order did not allow it. Say what each frame shows. Do not say whether the effect is
    plausible: that is not yours or any agent's to judge.
 6. Update the documents the change affects, unless the order leaves them to the orchestrator. Do not edit
