@@ -6,6 +6,17 @@ import { createRenderer } from './render.js';
 // The words beside the box a visitor ticks before a profile that can flash is drawn.
 export const FLASH_WARNING = 'This can flash. Flashing pictures can trigger seizures in people with photosensitive epilepsy.';
 
+// A seed is a whole number from 0 up to 2**31 - 1, the range the Python draws an effect's seed from.
+function checkSeeds(seeds, count) {
+  if (seeds === undefined || seeds === null) return;
+  if (!Array.isArray(seeds) || seeds.length > count) throw new ProfileError(`seeds is a list with one seed, or nothing, for each of the profile's ${count} effects`);
+  seeds.forEach((seed, i) => {
+    if (seed !== undefined && seed !== null && !(Number.isInteger(seed) && seed >= 0 && seed < 2 ** 31)) {
+      throw new ProfileError(`seeds[${i}]: ${JSON.stringify(seed)} is not a whole number from 0 to ${2 ** 31 - 1}`);
+    }
+  });
+}
+
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 function asImage(image) {
@@ -28,9 +39,12 @@ export function createApi({ effects, modules, gpu }) {
   /** The names of the effects in a parsed profile that can flash. */
   const flashing = (profile) => profile.effects.filter((use) => use.effect.flicker).map((use) => use.effect.name);
 
-  /** Draws a parsed profile at an intensity. Refuses a profile that can flash unless `allowFlicker` is true. */
-  function renderParsed(image, profile, intensity, overrides = {}, { allowFlicker = false } = {}) {
+  /** Draws a parsed profile at an intensity. Refuses a profile that can flash unless `allowFlicker` is true.
+   *  `seconds` is this frame's time (default 0) and `seeds` has a seed, or nothing, for each effect of the profile. */
+  function renderParsed(image, profile, intensity, overrides = {}, { allowFlicker = false, seconds = 0, seeds } = {}) {
     asImage(image);
+    if (!(typeof seconds === 'number' && Number.isFinite(seconds) && seconds >= 0)) throw new ProfileError(`seconds is the frame's time, a number from 0 up, not ${seconds}`);
+    checkSeeds(seeds, profile.effects.length);
     const flash = flashing(profile);
     if (flash.length && !allowFlicker) {
       throw new ProfileError(`${flash.join(', ')} can flash, so nothing is drawn until the visitor has seen this warning and agreed. ${FLASH_WARNING}`);
@@ -40,7 +54,7 @@ export function createApi({ effects, modules, gpu }) {
     }
     const values = profileValues(profile, intensity, overrides);
     const steps = profile.effects.map((use, i) => ({ effect: use.effect, values: values[i] }));
-    const out = renderer.render(image, steps);
+    const out = renderer.render(image, steps, { index: 0, seconds }, seeds ?? undefined);
     last = new ImageData(out.data, out.width, out.height);
     return last;
   }
