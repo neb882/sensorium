@@ -277,3 +277,24 @@ Another makes them from the spot-and-stripe patterns that two spreading, reactin
 - **`docs/EFFECTS.md` said the Effect Index names visual noise only as the lowest level of geometry.** Video 5
   shows it throughout its deliriant scenes. The reference and the entry differ, and a deliriant profile would
   follow the reference.
+
+### Flashing in the second batch, measured
+
+Measured from the files on 2026-12-01 in the same way as the first four ("What was measured from the files").
+
+| Video | Whole-frame flashes in the worst second | Largest share of blocks with more than three flashes in a second | Time over the limit |
+|---|---|---|---|
+| 5 | 2.0 | 16 percent | none |
+| 6 | 3.5 | 44 percent | 3.1 seconds of 21 minutes, in five places: 02:43, 12:04 to 12:08, 15:01 and 15:11 |
+| 7 | 1.5 | 17 percent | none |
+
+"Over the limit" here means a quarter or more of the blocks flashing more than three times in one second.
+
+- **Video 6 goes over the limit, briefly.** Its worst second has 3.5 whole-frame flashes, and at 12:05 nearly
+  half the frame flashes more than three times in a second. Those moments are in its geometry examples. So
+  geometry built to match such references can flash past the limit, and the measurement of flashing in a
+  finished render is needed before any geometry is shown to anyone.
+- **Videos 5 and 7 stay under it,** though single blocks flash up to 7 times a second in video 5, where the
+  description reports grain like television static.
+
+Standing of the method: a first try, as before. It has not been checked against any established flash tester.
