@@ -72,13 +72,6 @@
       "report": "docs/reports/WB-01.md"
     },
     {
-      "order": "FX-06",
-      "with": "a builder (sn-builder) in its own worktree",
-      "sent": "2026-12-01",
-      "branch": "fx-06-chromatic-aberration",
-      "report": "docs/reports/FX-06.md"
-    },
-    {
       "order": "FX-07",
       "with": "a builder (sn-builder) in its own worktree",
       "sent": "2026-12-01",
@@ -233,7 +226,8 @@
     "The suite takes about a minute, up from about twelve seconds before the sound tests (docs/reports/AU-01.md). Most of it is the test of every sound codec against every file type. If it slows the work, that one test can run on CI only.",
     "An .mkv file that carries AAC sound reads back with one picture more than was written: its picture starts 23 milliseconds late and read_video repeats the first picture (docs/reports/AU-01.md). .mp4 and .mov are not affected.",
     "CI's step that installs ffmpeg timed out once after five minutes, before any test ran (FX-03's head commit, first attempt, 2026-12-01). A second attempt passed. If it recurs, cache the package or use a static build.",
-    "The reference's ketamine state has a bright, high-contrast surge (02:37) and wind-blown doubling that the ketamine profile has no effect for (docs/reports/PR-01.md). Brightness alteration and a doubling that sways are not built yet."
+    "The reference's ketamine state has a bright, high-contrast surge (02:37) and wind-blown doubling that the ketamine profile has no effect for (docs/reports/PR-01.md). Brightness alteration and a doubling that sways are not built yet.",
+    "The synthetic scene made at 512 by 384 and reduced by half differs from the scene made at 256 by 192 by 2.45 levels on average, with no effect applied (FX-06's builder, 2026-12-01). Its speckle and stripes do not scale with its size. Orders compare a flat frame, or what an effect changes, at two sizes. The earlier checks of this kind (blur, double vision) passed because those effects smooth the difference away."
   ],
   "retired_rules": [
     "2026-12-01: 'At most two builders at once' (docs/PIPELINE.md) became three. The owner then said so in their own words: \"Raise the builder cap to 3\"."
