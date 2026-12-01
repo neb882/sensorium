@@ -1,6 +1,6 @@
 # FX-07: a dark edge round the frame
 
-> **Status 2026-12-01:** sent to a builder.
+> **Status 2026-12-01:** done and merged. Report: `docs/reports/FX-07.md`.
 
 **Branch:** `fx-07-dark-edge`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one sitting. No download.
