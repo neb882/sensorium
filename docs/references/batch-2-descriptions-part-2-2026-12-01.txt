@@ -1,0 +1,773 @@
+================================================================================
+VISUAL, AUDIO, AND CONTENT ANALYSIS COMPILATION (BATCH 2 - PART 2 OF 2)
+Compiled for Replicator Software Project
+================================================================================
+
+Note on continuity:
+- This file completes Batch 2 (pairing with Part 1: replication_analysis_batch2.txt,
+  which covered H0K23848ICw and ik8OoyCGeF0).
+- Times are formatted as mm:ss.
+- Sizes and distances are expressed as a fraction of the frame's height (H),
+  where 1.0 H = full vertical height of the image.
+- Speeds are given per second.
+- All inferred values are explicitly marked as "(estimate)" or "(guess)".
+- Events occurring faster than the sampling rate are marked "could not be resolved".
+
+
+================================================================================
+VIDEO 3: https://youtu.be/WoIkZ9lWRIs
+Title: Ultimate Psychedelic Geometry Simulation
+Duration: 36:06
+Featured Replicators & Artists: Woodfield, Loka, Symmetric Vision, Bear From
+Void, Ben Ridgeway, Pluralist Visuals, Gydravlik, TAS Visuals
+Music: "Moving Patterns" by Will Tuckwell (ambient instrumental bed)
+================================================================================
+
+--- SAMPLING METHOD & RESOLUTION LIMITS ---
+Frames and audio were extracted directly from the uploaded file (36:06 total):
+- Overview visual sweep: 0.05 fps (1 frame every 20 s) across 00:00-36:06.
+- Mid-rate visual coverage:
+  * 0.25 fps (1 frame every 4 s) across 00:00-02:10 (Intro, Level 1 OEV/CEV)
+    and 15:00-17:15 (Level 2 CEV, Level 3 title).
+  * 0.20 fps (1 frame every 5 s) across 28:30-36:06 (Level 3 CEV, Level 4, Outro).
+  * 0.10 fps (1 frame every 10 s) across 02:10-15:00 (Level 2 OEV) and
+    17:10-28:35 (Level 3 OEV).
+- High-rate motion & flashing probes: 2.0 fps (1 frame every 0.5 s) across six
+  5-second windows: 00:54-00:59, 05:18-05:23, 16:43-16:48, 25:38-25:43,
+  30:26-30:31, and 34:00-34:05.
+- Direct audio listening: Six 60-80 s continuous audio segments inspected
+  directly (00:00-01:00, 05:00-06:00, 15:10-16:10, 23:00-24:00, 31:40-33:00,
+  35:00-36:06). Confirmed purely instrumental sound with no narration in all
+  sampled spans.
+
+Resolution limits:
+- Any flicker, oscillation, trail step, or motion faster than 1.0 Hz inside the
+  2 fps probes, 0.125 Hz inside the 0.25 fps spans, 0.10 Hz inside the 0.20 fps
+  spans, or 0.05 Hz inside the 0.10 fps spans could not be resolved.
+- Clips shorter than 10 s inside 02:10-15:00 or 17:10-28:35 may have exact cut
+  timestamps off by up to +/- 5 s (estimates).
+
+
+================================================================================
+A. VISUAL ANALYSIS
+================================================================================
+
+--- PART 1. SOURCE FOOTAGE ---
+- Structure: A curated compilation of ~55+ distinct replication clips from eight
+  credited artists (Woodfield, Loka, Symmetric Vision, Bear From Void, Ben
+  Ridgeway, Pluralist Visuals, Gydravlik, TAS Visuals), organized sequentially
+  from Level 1 through Level 4 and separated into Eyes-Open (OEV) and Eyes-Closed
+  (CEV) blocks by white-text title cards.
+- OEV source footage (00:16-01:42, 02:07-15:07, 17:03-28:37): Real-world video
+  across diverse environments:
+  * Indoor domestic scenes (seated POV bedroom, quilted bedding, brocade
+    cushions, patterned wallpaper with hand, bathroom toilet/tiles, hotel
+    hallway, lampshade, kitchen doorway).
+  * Macro/close-up surfaces (peeling paint, cobblestones, red brick wall, tree
+    logs, wooden planks, stone walls, dirt/mud, gravel, mossy logs, sunflower
+    seeds, bowl of nuts, petunias, yarrow flowers, grass blades, tabby cat).
+  * Outdoor landscapes and paths (urban street/overpass, riverfront, dirt
+    cycling trail, woodland boardwalks, forests, hillside lake, meadows,
+    mountain lake with sailboats, rocky desert, peat bog, waterfall, overcast/
+    blue skies).
+- CEV & Level 4 footage (01:43-02:02, 15:08-16:58, 28:38-35:42): 100% synthetic/
+  CGI abstract imagery with no real-world camera footage.
+- Camera motion: Mixed -- roughly half the OEV clips are locked-off stationary
+  tripod/macro shots (01:32, 03:00, 05:20, 06:30, 09:10, 12:00, 14:00, 23:00,
+  27:50), while others feature gentle handheld walking, cycling, panning, or
+  looking down (00:36-01:28, 02:40, 07:50, 10:10, 22:30). CEV and Level 4 clips
+  use continuous virtual 3D camera flight, zooming, or rotation.
+- Lighting: OEV clips span bright natural daylight, overcast exteriors, shaded
+  woodlands, and warm indoor lighting; CEV clips (01:51-02:02, 15:19-16:58,
+  28:38-31:42) sit on near-black grounds (~2%-15% mean background luminance,
+  estimate); Level 4 (31:43-35:42) alternates between dark-ground neon CGI and
+  fully lit bright-white/pastel/golden 3D spaces (32:00-32:15, 34:02-34:18,
+  34:53-35:17).
+- Unaltered before/after footage: No formal side-by-side comparison, though
+  several individual clips begin or end near unaltered baseline before ramping
+  effects in or out (e.g., 00:28 bedroom, 09:40 bathroom, 10:40 hotel hallway,
+  12:20 mossy log, 20:00 rocky stream, 23:00 woodland trail, 27:50 sunflower
+  seeds, 28:35 peat bog).
+
+--- PART 2. TIMELINE ---
+(Clip boundaries inside 0.10 fps spans 02:10-15:00 and 17:10-28:35 are estimates
+within +/- 5 s.)
+
+00:00 - 00:15 | Intro (2x2 split preview)
+  Effects: Preview montage of Levels 1-4 over undulating blue/black liquid
+  background.
+  Trend: Holding.
+
+00:16 - 00:50 | L1 OEV - Woodfield (bedroom/bedding)
+  Effects: drifting (morphing, breathing, melting or flowing), subtle
+  environmental patterning (faint cellular shimmer on quilt).
+  Trend: Getting slightly stronger on blanket (00:44), then holding.
+
+00:51 - 01:30 | L1 OEV - Woodfield (street/overpass/river)
+  Effects: environmental patterning (faint Turing/fingerprint lines on pavement
+  & concrete), colour shifting (subtle pastel rainbow sheen), mild drifting.
+  Trend: Waxing (00:56-01:04, 01:12) and fading away (01:08, 01:16-01:28)
+  depending on surface.
+
+01:31 - 01:42 | L1 OEV - Loka (peeling paint)
+  Effects: Subtle drifting, very faint environmental patterning.
+  Trend: Holding.
+
+01:43 - 02:02 | L1 CEV - Uncredited (darkness)
+  Effects: brightness alteration (near-black), subtle geometry / visual haze
+  (dim amorphous blue-gray blobs).
+  Trend: Holding.
+
+02:03 - 02:15 | L2 Title & Text Card
+  Effects: Blue title card (02:03-02:06), text over rocky dirt (02:07-02:15).
+  Trend: Holding.
+
+02:16 - 02:35 | L2 OEV - Woodfield (cobblestones/alley)
+  Effects: colour enhancement, colour shifting (iridescent pastel tint on
+  stones), environmental patterning.
+  Trend: Holding.
+
+02:36 - 02:55 | L2 OEV - Symmetric Vision (cycling dirt road)
+  Effects: environmental patterning, colour shifting (pastel magenta/green
+  ripples on gravel), mild visual stretching / peripheral visual acuity
+  suppression.
+  Trend: Holding.
+
+02:56 - 03:15 | L2 OEV - Loka (log on grass)
+  Effects: drifting, texture liquidation (flowing wood grain), faint
+  environmental patterning.
+  Trend: Holding.
+
+03:16 - 03:45 | L2 OEV - Woodfield (red brick wall)
+  Effects: visual acuity enhancement (high contrast), chromatic aberration /
+  colour replacement (neon green/magenta pixel speckle in crevices), mild
+  drifting.
+  Trend: Peaking 03:20-03:30, weaker 03:40.
+
+03:46 - 04:15 | L2 OEV - Symmetric Vision (woodland boardwalk)
+  Effects: visual stretching (radial periphery), chromatic aberration, drifting,
+  visual acuity suppression (edges).
+  Trend: Holding / pulsing gently.
+
+04:16 - 04:35 | L2 OEV - Loka (overhead soil)
+  Effects: environmental patterning (faint circular swirls), drifting,
+  peripheral visual acuity suppression.
+  Trend: Holding.
+
+04:36 - 05:05 | L2 OEV - Woodfield (brocade cushions)
+  Effects: object activation / drifting (animated embroidered dragons/florals),
+  colour shifting (iridescent rainbow shimmer on black cushion 05:00).
+  Trend: Getting stronger toward 05:00.
+
+05:06 - 05:35 | L2 OEV - Symmetric Vision (hand over wallpaper)
+  Effects: environmental patterning (tiled rosettes + bubbling relief), tracers
+  (RGB-fringed on moving hand 05:19-05:20.5), increased pareidolia (eye ripples
+  on palm 05:22.5), chromatic aberration, no matching term (pulsing dark
+  vignette 05:10).
+  Trend: Pulsing with hand motion and gaze.
+
+05:36 - 06:25 | L2 OEV - Loka & Symmetric Vision (wood rail, coffee mug, frost
+  post, creek)
+  Effects: environmental patterning (kaleidoscope overlay around mug 05:50,
+  spiral frost grain 06:00), drifting, mild peripheral visual acuity suppression.
+  Trend: Varying per clip; holding within each.
+
+06:26 - 07:05 | L2 OEV - Loka (stone wall) & Woodfield (petunias)
+  Effects: environmental patterning (carved stone scrolls 06:30-06:40; crisp
+  geometric lattice mapped onto flower petals 06:50-07:00), colour enhancement.
+  Trend: Getting stronger (06:30->06:40, 06:50->07:00).
+
+07:06 - 09:05 | L2 OEV - Symmetric Vision & Loka (root ball, tree trunks,
+  forest undergrowth)
+  Effects: symmetrical texture repetition, environmental patterning (organic
+  spirals/whorls in roots and ferns), drifting, peripheral chromatic aberration.
+  Trend: Getting stronger within clips (07:10->07:40, 08:20->09:00).
+
+09:06 - 09:35 | L2 OEV - Loka (wood planks)
+  Effects: environmental patterning (pale carved glyphs), symmetrical texture
+  repetition + perspective distortion (bilateral mirror/barrel warp 09:20).
+  Trend: Peaking 09:20, relaxing 09:30.
+
+09:36 - 10:05 | L2 OEV - Symmetric Vision (bathroom toilet/tiles)
+  Effects: environmental patterning (rainbow maze/Turing circuits), colour
+  shifting, drifting.
+  Trend: Getting stronger continuously (09:40 near-unaltered -> 10:00 distinct).
+
+10:06 - 10:35 | L2 OEV - Loka (hillside lake & hand on rock)
+  Effects: Subtle drifting, visual auras (soft white glow around fingers 10:30),
+  mild environmental patterning.
+  Trend: Holding.
+
+10:36 - 11:15 | L2 OEV - Symmetric Vision (hotel hallway)
+  Effects: environmental patterning (neon wireframe glyphs on doors, shifting
+  carpet lines), colour shifting, drifting, mild perspective distortion.
+  Trend: Getting stronger (10:40->11:10).
+
+11:16 - 12:25 | L2 OEV - Loka & Symmetric Vision (mud, boots/leaf litter,
+  mossy log)
+  Effects: increased pareidolia (dense cartoon eyes/swirls in leaf litter
+  11:30-11:40, mirrored faces in moss 12:00-12:10), symmetrical texture
+  repetition, environmental patterning.
+  Trend: Peaking (11:40, 12:10), relaxing (12:20).
+
+12:26 - 15:07 | L2 OEV - Loka & Symmetric Vision (tree base, gravel, concrete
+  wall, sand, tabby cat, mud face, stone/white walls)
+  Effects: symmetrical texture repetition (radial gravel mandala 12:50-13:00,
+  sand tapestry 13:20-13:40), environmental patterning (embossed circles on
+  white wall 15:00-15:04), increased pareidolia (grinning mud face 14:30),
+  drifting, peripheral visual stretching.
+  Trend: Holding / waxing per clip.
+
+15:08 - 16:18 | L2 CEV - Loka (text card, sunburst, dark owl-like lattice,
+  thin mandala)
+  Effects: geometry (radial spiral 15:24, dark bilateral eye-void lattice
+  15:30-16:12, thin circular wireframe 16:16), colour shifting (dim indigo/teal/
+  crimson/violet), brightness alteration (dark pulsing), increased pareidolia.
+  Trend: Pulsing in/out of black every ~4-8 s (estimate).
+
+16:19 - 16:58 | L2 CEV - Symmetric Vision & Bear From Void
+  Effects: geometry (radial ribbed wheel 16:20-16:24, fine twinkling hex-star
+  field 16:28-16:40, 6-fold dotted neon mandala & spiral arms 16:43-16:56),
+  colour shifting, recursion.
+  Trend: Getting brighter and more saturated toward 16:56.
+
+16:59 - 17:35 | L3 OEV - Title Card & Woodfield (clouds/sky)
+  Effects: Title card (16:59-17:02), text over sky (17:03-17:14), symmetrical
+  texture repetition (6-fold radial cloud kaleidoscope 17:20), subtle colour
+  shifting (iridescent cloud edges).
+  Trend: Peaking 17:20, relaxing 17:30.
+
+17:36 - 18:35 | L3 OEV - Loka & Symmetric Vision (forest clearing, kitchen
+  doorway, boardwalk, downtown brick buildings)
+  Effects: environmental patterning (ground mandala 17:40), visual auras +
+  visual haze + visual acuity suppression (doorway bloom 17:50-18:00), intense
+  visual stretching + colour shifting (18:10-18:20), full-frame painterly
+  transformations (18:20-18:30).
+  Trend: Holding strong per clip.
+
+18:36 - 19:25 | L3 OEV - Woodfield (valley) & Symmetric Vision (bike in woods,
+  autumn trees)
+  Effects: visual auras (solar halo 18:40), radial visual stretching + stained-
+  glass octagonal geometry framing outer border (19:00-19:10), colour
+  enhancement (19:20).
+  Trend: Bike clip escalating strongly (18:50->19:10).
+
+19:26 - 19:55 | L3 OEV - Symmetric Vision (blue/tan coral rock)
+  Effects: transformations, environmental cubism (interlocking circuit/glyph
+  blocks 19:40), intense peripheral chromatic aberration (19:50).
+  Trend: Getting stronger (19:30->19:50).
+
+19:56 - 20:55 | L3 OEV - Loka (mossy stream ledge) & Woodfield (grass macro)
+  Effects: texture liquidation (melting rocks 20:10-20:30), symmetrical texture
+  repetition (mirror symmetry 20:40), bold green/yellow honeycomb environmental
+  patterning on borders (20:20, 20:40), brightness alteration (overexposure
+  surge 20:40).
+  Trend: Escalating sharply (20:00->20:40).
+
+20:56 - 22:25 | L3 OEV - Symmetric Vision (forest floor, rocky slope, bowl of
+  nuts) & Loka (yarrow flowers)
+  Effects: environmental patterning (dense magenta/yellow spiral rings
+  21:00-21:10), colour shifting, environmental cubism + transformations
+  (embossed labyrinth bowl 21:40-21:50), fractal recursion on flowers
+  (22:00-22:10).
+  Trend: Strongest 21:10, 21:50, 22:10; relaxing 21:20, 21:40, 22:20.
+
+22:26 - 22:55 | L3 OEV - Woodfield (lampshade)
+  Effects: magnification / zoom, environmental patterning, symmetrical texture
+  repetition (amber lattice wall 22:50).
+  Trend: Getting stronger (22:30->22:50).
+
+22:56 - 23:48 | L3 OEV - Symmetric Vision (woodland path, mossy branch over
+  creek)
+  Effects: visual twisting (interlocking foliage spirals 23:20), colour
+  enhancement, near-opaque interlocking rainbow cellular geometry (23:40).
+  Trend: Escalating sharply (23:00->23:20, 23:30->23:40).
+
+23:55 - 25:08 | L3 OEV - Symmetric Vision (forest path), Woodfield (meadow),
+  Loka (pine trunk)
+  Effects: environmental cubism (polygonal mosaic facets 24:00-24:10), bold
+  angular neon-yellow/red environmental patterning on grass (24:20-24:30),
+  increased pareidolia + spirals on bark (24:50-25:00).
+  Trend: Getting stronger within each clip.
+
+25:15 - 25:55 | L3 OEV - Woodfield (crow) & Symmetric Vision (forest trail)
+  Effects: geometry / kaleidoscope overlay (25:20), heavy radial chromatic
+  aberration + visual stretching (25:30-25:40), glowing honeycomb environmental
+  patterning (25:41-25:42.5), saturated hot-pink/cyan cubist transformations
+  (25:50).
+  Trend: Escalating sharply (25:30->25:50).
+
+25:56 - 28:37 | L3 OEV - Symmetric Vision, Loka, Woodfield (pine woods,
+  waterfall, gravel lane, sailboat lake, sunflower seeds, peat bog)
+  Effects: increased pareidolia (26:00-26:40), perspective distortion +
+  geometry tunnel (27:10-27:30), marbled sky/water texture liquidation (27:40),
+  seed-mandala transformations (28:00-28:10), neon wireframe environmental
+  patterning (28:20-28:30).
+  Trend: Varying per clip; relaxing at 28:35.
+
+28:38 - 29:52 | L3 CEV - Symmetric Vision & Ben Ridgeway
+  Effects: geometry (3D eye-studded swirling tubes 28:40-28:55, tiled cross-
+  mosaic tunnel 29:00-29:05, rainbow Flower-of-Life coils 29:10-29:20, glowing
+  dark green organic scales 29:25-29:30, infinite hall of cyan-eyed mirrored
+  heads 29:35-29:50), recursion, increased pareidolia, colour shifting.
+  Trend: Holding high density and 3D depth.
+
+29:53 - 30:57 | L3 CEV - Symmetric Vision & Ben Ridgeway
+  Effects: geometry (torus eye-orb chamber 29:55-30:15, bilateral ribbed neon-
+  bead symmetry 30:20-30:30.5, glowing wireframe knots 30:35-30:40, bronze 3D
+  biomechanical relief 30:45-30:55), visual strobing (30:26-30:30.5), colour
+  shifting, increased pareidolia.
+  Trend: Strobing/brightening 30:26-30:30.5; holding steady in sculptural
+  segment.
+
+30:58 - 31:42 | L3 CEV - Bear From Void
+  Effects: geometry (neon eye-gate tunnels, spinning square ribbons, glowing
+  eyeball cluster, concentric neon-green/magenta/blue ribbed rings, hexagonal
+  dotted mandala), recursion, colour shifting, increased pareidolia.
+  Trend: Holding high contrast and speed.
+
+31:43 - 32:22 | L4 - Ben Ridgeway (text card + white/gold/emerald 3D chambers)
+  Effects: geometry (all-encompassing 3D/hyperdimensional white, gold, cobalt
+  architectural dome & octagonal portal 32:00-32:15; glowing emerald/crimson
+  ornate hall 32:20), recursion, brightness alteration (high-key lit white
+  interiors).
+  Trend: Holding full-frame immersion.
+
+32:23 - 33:37 | L4 - Bear From Void, Symmetric Vision, Gydravlik
+  Effects: geometry (neon concentric tunnel 32:25-32:35, iridescent feather-
+  scale tentacles 32:40-32:50, diamond-eye 3D woven tubes 32:55-33:10, hyper-
+  dense blue/violet bilateral tapestry 33:15-33:25, glowing cyan wireframe
+  torus + central rotating knot 33:30-33:35), recursion, increased pareidolia,
+  colour shifting.
+  Trend: Holding at maximal visual density.
+
+33:38 - 34:01 | L4 - TAS Visuals (Shipibo-patterned 3D coils)
+  Effects: geometry (3D intertwined black coils wrapped in glowing angular
+  geometric line art), brightness alteration / visual strobing (flashing
+  colour -> white -> near-black -> colour), colour shifting.
+  Trend: Pulsing sharply in luminance.
+
+34:02 - 34:52 | L4 - Symmetric Vision (golden vortex, dark gold coils, serpent
+  temple)
+  Effects: geometry + recursion (golden diamond-eye tube tunnel 34:02-34:18,
+  darker gold/red coils 34:20-34:30, bilateral red/gold/cyan scaled serpent
+  chamber with central seated silhouette 34:40-34:45), brightness alteration
+  (~0.5 Hz bright yellow-white surges 34:02-34:15), increased pareidolia.
+  Trend: Rhythmic luminance surges 34:02-34:15; steady immersion 34:20-34:50.
+
+34:53 - 35:42 | L4 - Pluralist Visuals & Bear From Void
+  Effects: geometry + autonomous entity (bright pastel glyph-tiled 3D toroidal
+  hall with 3 floating rotating 3D objects 34:55-35:15; glossy emerald-and-gold
+  3D mechanical lotus/mask flanked by rotating scaled pillars 35:20-35:40),
+  colour enhancement.
+  Trend: Holding.
+
+35:43 - 36:06 | Outro
+  Effects: Artist credit card (35:45-35:58) fading to solid black (36:00-36:06).
+  Trend: Fading out.
+
+--- PART 3. EFFECT-BY-EFFECT BREAKDOWN ---
+
+1. environmental patterning
+- Where: Textured surfaces first (asphalt, concrete, soil, gravel, stone blocks,
+  bark, grass, wallpaper, bathroom tiles, flower petals, bog moss) in Levels 1-2;
+  expanding across whole scenes including sky and air in Level 3.
+- What: Projects structured, repeating geometric or organic motifs onto or
+  slightly in front of real-world surfaces -- ranging from barely perceptible
+  translucent fingerprint/Turing ripples (00:56-01:12), embossed circular
+  bubbles (15:00-15:04), and surface-locked stone/petal lattices (06:40, 06:55,
+  09:55) to bold, high-contrast neon angular webs (24:20-24:30, 28:25),
+  hexagonal honeycombs (20:40, 25:42), and dense rainbow cellular labyrinths
+  (23:40).
+- Numbers: Stroke width 0.004 H-0.015 H (estimate) in L1-L2 fine Turing/circuit
+  lines (00:57, 09:55); cell/motif diameter 0.03 H-0.12 H (estimate) in L2-L3
+  rosettes, spirals, and honeycombs (05:20, 21:10, 25:42). Opacity ~10%-25% in
+  L1 (00:56-01:12), ~25%-55% in L2 (06:40, 09:55, 13:30), and ~50%-90% in L3
+  (19:10, 23:40, 24:30, 25:42, estimates). Surface-perspective-locked in L1-L2;
+  increasingly screen-space floating or volumetric in L3. Slow crawl/drift
+  ~0.01 H/s-0.05 H/s observed in 00:55-00:58.5 and 25:40.5-25:42.5 (estimates);
+  faster micro-shimmer > 1 Hz could not be resolved.
+- Progression & stacking: Core OEV progression driver across Levels 1-3; sits
+  above base drifting and underneath global chromatic aberration or peripheral
+  vignettes.
+
+2. geometry
+- Where: Dark-ground full-frame (100% replacement) in all CEV sections
+  (01:51-02:02, 15:19-16:58, 28:38-31:42) and Level 4 (31:43-35:42); also
+  appears as opaque/semi-opaque border overlays or tunnels in Level 3 OEV
+  (19:10, 23:40, 25:20, 27:20).
+- What: Renders pure abstract non-representational forms across four tiers:
+  * L1 CEV (01:51-02:02): Ultra-dim, blurry amorphous gray-indigo patches
+    (~0.10 H-0.25 H blobs, ~3%-10% peak luminance, estimate).
+  * L2 CEV (15:19-16:58): Distinct 2D/pseudo-3D symmetric structures on pure
+    black -- 16-ray sunburst (15:24), dim bilateral ribbed eye-void lattice
+    (15:32-16:12), radial hex-star twinkle field (16:28-16:40), and 6-fold
+    concentric dotted neon mandala (16:43-16:56, expanding/breathing at
+    ~0.05 H/s on a ~4 s pulse, estimate).
+  * L3 CEV (28:38-31:42): Dense, high-contrast 3D tubular voids, Flower-of-Life
+    coils, glowing tiled corridors, torus eye-chambers, bilateral neon-beaded
+    metallic lattices (30:26-30:30.5), and sculpted biomechanical reliefs
+    (29:25, 30:45).
+  * L4 (31:43-35:42): Fully enclosing, richly shaded 3D/hyperdimensional
+    architectural interiors and infinite tunnels -- glossy white/gold/cobalt
+    domes (32:00-32:15), woven diamond-eye vortices (32:55-33:10, 34:02-34:30),
+    hyper-dense bilateral tapestries (33:20), Shipibo-patterned coils
+    (33:40-33:55), scaled serpent temples (34:40), pastel glyph-tiled toroidal
+    halls (34:55-35:15), and glossy mechanical emerald/gold totems (35:25).
+- Numbers: Symmetry orders include bilateral/2-fold (15:32, 30:29, 33:20, 34:40),
+  4-fold (32:20), 5/6-fold (16:45, 32:05, 34:03), 8-fold (32:15), and 16-fold
+  (15:24). Opacity 100% in all CEV and Level 4 clips; ~40%-85% when overlaid on
+  L3 OEV footage (19:10, 23:40, 27:20, estimates).
+- Progression & stacking: Scales monotonically from dim 2D haze (L1) -> clear
+  2D/radial mandalas on black (L2) -> dense 3D dark-void tunnels (L3) -> fully
+  lit, spatially enclosing 3D/hyperdimensional worlds (L4).
+
+3. symmetrical texture repetition
+- Where: Granular/organic textures in L2-L3 OEV (forest undergrowth 08:20-09:00,
+  wood planks 09:20, mossy log 12:00-12:10, gravel 12:50-13:00, sandy path
+  13:20-13:40, cumulus clouds 17:20, mossy stream 20:40, lampshade 22:50, pine
+  forest 26:00-26:40, sunflower seeds 28:00-28:10).
+- What: Mirrors, tiles, or radially kaleidoscopes real-world surface textures
+  into crisp bilateral or 6-fold symmetrical medallions while preserving the
+  original material's colour and micro-grain.
+- Numbers: 2-fold bilateral (09:20, 12:00, 13:30, 20:40) and 6-to-8-fold radial
+  kaleidoscope (12:50, 17:20, 28:10). Centralized 0.35 H-0.75 H medallions
+  blending smoothly into unmirrored surroundings (estimates) or full-frame mirror.
+- Progression & stacking: Transition layer between raw texture and environmental
+  patterning / transformations; applied directly to warped footage before colour
+  shifts.
+
+4. drifting (morphing, breathing, melting or flowing)
+- Where: Everywhere across OEV foliage, wood grain, fabrics, brick, rocks, fur,
+  and walls (00:28-28:35).
+- What: Continuously displaces local pixel neighborhoods along smooth organic
+  noise fields so rigid surfaces breathe, ripple, and flow slowly.
+- Numbers: Displacement amplitude < 0.005 H-0.015 H in L1 (00:44, 01:36),
+  0.01 H-0.04 H in L2 (03:00, 04:50, 07:30, 14:00), and 0.03 H-0.08 H in L3
+  (18:10, 20:20, 27:00, estimates). Patch scale 0.08 H-0.30 H (estimate). Loop
+  periods > 5 s could not be resolved.
+- Progression & stacking: Foundational spatial warp beneath environmental
+  patterning, chromatic aberration, and transformations.
+
+5. texture liquidation & visual twisting
+- Where: Wood grain (03:00), mossy rock/water (20:10-20:30), grassy woodland
+  path (23:10-23:25), calm lake/sky (27:40).
+- What: Dissolves crisp surface boundaries into melted oil-paint/marbled fluid
+  streams (20:20-20:30, 27:40) or curls foliage into edge-to-edge interlocking
+  vortices (23:20).
+- Numbers: Swirl cell diameter (23:20) 0.12 H-0.22 H with ~360-540 deg curl per
+  vortex (estimate). Marbled fluid band width (27:40) 0.02 H-0.08 H (estimate).
+- Progression & stacking: Peaks in Level 3 OEV; drives local coordinates before
+  ridge-based colour shifting.
+
+6. transformations & environmental cubism
+- Where: Full-frame or primary foreground subjects in Level 3 OEV: downtown
+  brick street (18:20-18:30), coral rock (19:40-19:50), bowl of nuts (21:40-
+  21:50), yarrow flowers (22:00-22:10), woodland path (24:00-24:10), dark
+  forest trail (25:50), sunflower seeds (28:00-28:10).
+- What:
+  * transformations: Re-synthesizes real objects into painterly contour webs
+    (18:30), branching fractal coral spires (22:10), or concentric mandala
+    rosettes (28:10) while keeping macro silhouettes recognizable.
+  * environmental cubism: Replaces organic rock, nuts, and tree foliage with
+    sharp, beveled, interlocking 90-degree circuit blocks (19:40, 21:50) or
+    translucent faceted polygonal glass-like tiles (24:00-24:10, 25:50).
+- Numbers: Block/facet size 0.02 H-0.08 H (estimate); coverage ~70%-100% of
+  textured areas.
+- Progression & stacking: Absent in L1, rare/subtle in L2, prominent throughout
+  L3 OEV; combines with visual acuity enhancement, colour shifting, and
+  peripheral chromatic aberration.
+
+7. increased pareidolia
+- Where: Wallpaper/palm (05:22.5), forest leaf litter (11:30-11:40), mossy log
+  (12:00-12:10), muddy bank (14:30), dark L2 CEV lattice (15:32-16:12), pine
+  trunks (24:50-25:00, 26:00-26:40), and extensively across L3 CEV and L4
+  (28:45-28:55, 29:35-29:50, 30:05, 30:45, 31:20, 33:00-33:25, 34:05-34:45,
+  35:25).
+- What: Forms distinct eyes (0.02 H-0.15 H wide, estimate), faces, masks, or
+  humanoid/totemic silhouettes out of symmetrical textures or embedded directly
+  into 3D geometric tubes and central symmetry axes.
+- Progression & stacking: Subtle/emergent in L2 OEV/CEV; dense, explicit, and
+  hyper-detailed inside L3 CEV and L4 geometry.
+
+8. colour enhancement, colour shifting, & colour replacement
+- Where: Subtle pastel rainbow iridescence on flat concrete/cobblestones/gravel
+  (00:56, 02:20, 02:45) and brocade/toilet/hallway patterns (05:00, 09:55,
+  11:00) in L1-L2; intense global saturation boosts and vivid magenta/cyan/
+  green/gold cycling across L3 OEV (18:20, 19:20, 21:10, 23:20, 25:50) and
+  L3-L4 CGI (28:45-35:40).
+- What: Boosts chroma (+20% to +60% in L2-L3 OEV; extreme neon saturation in
+  L3-L4 CGI, estimates) and cycles pattern/geometry hues across full rainbow
+  spectra.
+- Numbers: Hue cycling ranges from slow (~10-30 deg/s in L2 CEV 15:32-16:12 and
+  16:43-16:47.5, estimates) to rapid multi-colour flips every 0.5 s in L3 CEV
+  neon beads (30:26.5-30:30.5; rates > 1 Hz could not be resolved).
+
+9. chromatic aberration, visual stretching, & perspective distortion
+- Where: Outer frame ring (> 0.25 H from center, estimate) in Symmetric Vision
+  and Loka OEV clips (02:40, 03:50-04:10, 05:19, 07:20, 08:40, 18:10,
+  18:50-19:10, 19:50, 25:30-25:50, 27:10-27:30).
+- What: Radially elongates peripheral pixels outward from center (0.05 H-0.15 H
+  corner pull, estimate), splits RGB channels spatially (0.01 H-0.05 H fringe
+  separation, strongest at 19:50 and 25:38-25:50, estimate), and compresses
+  distant centers into steep radial tunnels (27:10-27:30).
+- Progression & stacking: Post-process lens/radial stage over warped footage
+  and patterning.
+
+10. tracers
+- Where: Moving foreground hand in 05:18.5-05:20.5 (2 fps probe).
+- What: Leaves 2-3 distinct semi-transparent stepped ghost copies of moving
+  fingers trailing behind motion across ~0.04 H-0.06 H (estimate), heavily
+  fringed in magenta, green, and yellow (chromatic aberration applied per echo),
+  decaying within ~0.5-1.0 s (estimate; exact frame-step count > 1 Hz could not
+  be resolved). Both light highlights and darker contours trail.
+- Progression & stacking: Composited directly on foreground layer over patterned
+  wallpaper.
+
+11. visual acuity enhancement, visual acuity suppression, visual auras, &
+    visual haze
+- visual acuity enhancement: Crisp high-pass micro-contrast boost on brick
+  (03:20-03:30), grass (20:50), rock (19:40), and sharp-edged CGI geometry
+  (32:00-35:40).
+- visual acuity suppression & visual haze: Soft peripheral defocus (0.01 H-
+  0.03 H kernel, estimate) across many L2-L3 OEV clips, plus extreme full-frame
+  milky blur (~0.03 H-0.05 H kernel, estimate) in indoor kitchen doorway clip
+  (17:50-18:00).
+- visual auras: Glowing soft white/golden bloom radiating 0.05 H-0.15 H around
+  fingertips (10:30), sunlit doorway (17:50-18:00), and sun behind clouds
+  (18:40, estimates).
+
+12. recursion
+- Where: Centered radial tunnels and nested fractal geometry in L2 CEV
+  (16:43-16:56), L3 OEV (22:00-22:10 branching yarrow flowers, 27:20 lane
+  tunnel), L3 CEV (28:45-31:40), and L4 (32:00-32:15, 33:30, 34:02-34:30).
+- What: Nests 4-10+ self-similar scaled copies concentrically toward a central
+  vanishing point (or recursively sprouts smaller self-similar branches from
+  flower heads at 22:10).
+
+13. visual strobing & brightness alteration
+- L2 CEV (15:28-16:14): Slow dark pulsing of bilateral lattice emerging from
+  and receding into pure black (~4-8 s cycle, estimate).
+- L3 CEV (30:26-30:30.5): Rapidly switching neon bead arrays flashing across
+  black metallic ribs (>= 1 Hz, exact strobe rate could not be resolved).
+- L4 (33:40-33:55, TAS Visuals): Abrupt large luminance shifts across Shipibo
+  coils (bright colour 33:40 -> high-contrast white 33:45 -> near-black 33:50 ->
+  bright colour 33:55).
+- L4 (34:02-34:18, Symmetric Vision): Rhythmic full-frame bright yellow-white
+  bloom surges (+40%-60% luminance boost, estimate) pulsing every ~2.0 s
+  (~0.5 Hz, peaks observed at 34:02.0, 34:04.0, and 34:10).
+
+14. autonomous entity & object activation
+- Where: Embroidered dragons/florals wriggling on brocade pillows (04:40-05:00,
+  object activation), plus distinct 3D floating/rotating geometric entities in
+  Level 4 (34:55-35:15 Pluralist Visuals: green glyph, central translucent
+  crystal polyhedron, pink eyed multi-arrow object; 35:20-35:40 Bear From Void:
+  central green/gold mechanical mask-lotus entity; 34:40-34:45 Symmetric Vision:
+  glowing seated central silhouette).
+- Numbers: Entities occupy ~0.20 H-0.65 H (estimate), 100% solid/rendered in 3D
+  space, persisting 15-25 s across their clips.
+
+--- PART 4. FLASHING ---
+Any flicker or strobe faster than 1.0 Hz (2 fps probes) or 0.05-0.125 Hz
+(elsewhere) could not be resolved. Resolved rapid or rhythmic brightness changes:
+- 15:28-16:14 (L2 CEV, Loka): Slow rhythmic brightening/dimming of dark lattice
+  out of black (~0.12-0.25 Hz, ~10%-25% luminance swing, estimate).
+- 20:30-20:45 (L3 OEV, Loka): Strong upward brightness surge (+35%-50% mean
+  luminance, estimate) peaking in bright white-green mirrored symmetry at 20:40.
+- 30:26-30:30.5 (L3 CEV, Symmetric Vision): Localized high-contrast visual
+  strobing of neon dot arrays on black (>= 1 Hz, exact frequency could not be
+  resolved).
+- 33:40-33:55 (L4, TAS Visuals): Large global luminance swings between bright
+  coils (33:40, 33:55), monochrome white (33:45), and near-black (33:50,
+  ~60%-80% luminance drop, estimate; exact period > 0.2 Hz could not be resolved).
+- 34:02-34:18 (L4, Symmetric Vision): Rhythmic full-frame yellow-white brightness
+  surges (+40%-60% luminance boost, estimate) pulsing on a ~2.0 s period
+  (~0.5 Hz, observed at 34:02.0, 34:04.0, 34:10).
+- Chapter/clip transitions (16:58, 28:38, 31:58, 34:53, 35:18): Abrupt large
+  luminance jumps (~50%-80% mean brightness change, estimate) between dark-ground
+  CEV/L4 clips and bright white/pastel 3D chambers or daylight OEV clips.
+
+--- PART 5. HOW IT SEEMS TO BE MADE (ALL GUESSES) ---
+- L1-L2 surface-locked patterning (00:56, 06:40, 06:55, 09:55, 11:00): Planar
+  2D/3D camera tracking (e.g., Mocha AE) corner-pinning procedural reaction-
+  diffusion (Turing), Islamic lattice, or tile shaders onto surfaces using
+  Overlay, Soft Light, or Color Dodge blend modes masked by luminance/texture
+  detail (guess).
+- Organic drifting, spirals, & melting (03:00, 20:20, 23:20, 27:40): Animated
+  Perlin/simplex and curl-noise UV displacement maps (Turbulent Displace /
+  custom GLSL shaders) combined with optical-flow warping and hue-shifted edge
+  extraction (guess).
+- Symmetrical texture repetition (12:00, 12:50, 17:20, 28:10): Feathered radial
+  kaleidoscope (CC Kaleida / polar-coordinate mirroring) or bilateral mirror
+  passes blended selectively onto central masks of real footage (guess).
+- Radial stretching, tracers, & chromatic aberration (03:50, 05:19, 19:00,
+  25:38): Inverted circular feather masks driving radial lens/pinch distortion,
+  per-channel RGB radial scale offsets, and temporal frame-blending (Echo) with
+  per-echo colour tinting (guess).
+- Painterly, pareidolic, & cubist transformations (11:40, 18:30, 19:40, 21:50,
+  22:10, 25:50): Neural style transfer / DeepDream / diffusion img2img (with
+  optical-flow temporal smoothing) or Voronoi/quadtree bevel shaders applied to
+  source footage (guess).
+- L2-L4 CEV & Level 4 synthetic worlds (15:20-16:58, 28:38-35:42): Pre-rendered
+  3D CGI and fractal raymarching (Blender, Cinema 4D, Houdini, TouchDesigner,
+  Mandelbulb3D, custom GLSL shaders) using spline-swept tubes with animated UV
+  emissive textures (eyes, Flower-of-Life, Shipibo line art, alchemical glyphs),
+  mirror symmetry modifiers, and post-process bloom/strobe keyframes (guess).
+
+--- PART 6. WHAT COULD NOT BE DETERMINED & FIVE BEST STILL FRAMES ---
+Could not be determined:
+1. Native resolution and frame rate of the source encode, and whether any clip
+   uses intentional frame rate suppression.
+2. Sub-second dynamics and flicker faster than 1.0 Hz (inside 2 fps probes) or
+   0.05-0.125 Hz (elsewhere), including exact strobe rates in 30:26-30:30.5,
+   exact flash cadence in 33:40-33:55, micro-shimmer frequencies on L1-L2
+   surfaces, and exact trail decay curves in 05:19-05:20.5.
+3. Exact cut timestamps inside 02:10-15:00 and 17:10-28:35 (sampled at 0.10 fps;
+   clip transitions accurate to +/- 5 s, and any clip shorter than 10 s could
+   have been missed).
+4. Loop durations longer than 5 seconds for continuous procedural shaders and
+   3D tunnels.
+5. Uninspected audio intervals outside the six 60-80 s sampled windows (though
+   consistency across all six probes strongly indicates a single continuous
+   ambient music bed).
+
+Five best still frames:
+1. 00:57 - Level 1 OEV: subtle, translucent surface-locked Turing/fingerprint
+   environmental patterning and faint pastel iridescence over ordinary wet
+   asphalt.
+2. 05:20 - Level 2 OEV: environmental patterning on wallpaper combined with
+   RGB-fringed stepped tracers on a moving foreground hand and emerging surface
+   relief.
+3. 16:45 - Level 2 CEV: distinct, symmetrical 6-fold dotted neon geometry
+   emerging cleanly on a pure-black background with restrained spatial density.
+4. 19:40 - Level 3 OEV: dramatic transformations and environmental cubism
+   converting natural porous rock into sharp, interlocking circuit-like
+   geometric blocks while preserving macro lighting and structure.
+5. 32:05 - Level 4: all-encompassing, brightly lit, glossy white-and-gold 3D/
+   hyperdimensional architectural geometry space with deep recursion and zero
+   remaining real-world visual input.
+
+
+================================================================================
+B. AUDIO DISTORTION & SOUND DESIGN ANALYSIS
+================================================================================
+
+--- TIMELINE OF SAMPLED AUDIO STATES ---
+- 00:00-01:00: Opens on slow, lush, sustained ambient synthesizer/string pad
+  chords (00:00-00:45) with warm low-pass roll-off and long stereo reverb tails.
+  At 00:46-00:50, a slightly gritty bowed/granular mid-range harmonic swell
+  bridges into clean, reverberant plucked electric-guitar-like arpeggiated notes
+  (00:50-01:00).
+- 05:00-06:00: Deep, slow sustained synth pad chords (05:00-05:43) gently
+  shifting harmony, then introducing sparse, warm plucked melodic notes
+  (05:44-06:00) over the pad bed.
+- 15:10-16:10: Darker, more atmospheric ambient passage -- resonant bowed/
+  granular drone swell (15:11-15:17) transitioning into a deep low-end pad bed
+  layered with subtle, reverberant water-droplet / filtered resonant pings
+  (15:30-16:05) panning gently across the stereo field.
+- 23:00-24:00: Continuous shimmering ambient guitar-arpeggio and warm sustained
+  pad progression with long delay/reverb tails, rising smoothly in harmonic
+  fullness toward 23:55-24:00.
+- 31:40-33:00: Slow sustained pad chords (31:40-32:29) seamlessly looping back
+  into the exact opening chord progression (00:00) at 32:30, confirming the
+  soundtrack loops on a ~32:30 cycle (estimate).
+- 35:00-36:06: Lush sustained synth pads paired with clean reverberant plucked
+  notes continuing steadily through the outro credits and fading gently at
+  36:05-36:06.
+
+--- AUDIBLE DSP CHARACTERISTICS & ESTIMATED PROGRAMMABLE PARAMETERS ---
+- No clip-specific audio distortion or field-recording DSP: Unlike the Stas
+  Constantine deliriant videos, none of the OEV clips retain raw environmental
+  audio or apply audio-distortion effects to speech/foley. The entire video
+  uses a single shared ambient music bed ("Moving Patterns" by Will Tuckwell).
+- Filtering / EQ: Warm low-pass filtering on sustained pads (estimated cutoff
+  ~800 Hz-2.5 kHz with gentle 6-12 dB/oct slope, estimate) keeping upper
+  harmonics soft and non-fatiguing; clean mid-range presence (~1-4 kHz,
+  estimate) on plucked arpeggio notes.
+- Reverb & Delay: Very long, diffuse stereo hall/shimmer reverb (RT60 ~ 4-8 s,
+  wet mix ~45%-70%, estimate) gluing pad chords together; clean rhythmic stereo
+  delay tails (~300-600 ms, moderate feedback ~25%-40%, estimate) on plucked
+  guitar-like notes (00:50-01:00, 23:00-24:00).
+- Granular / Resonant Textures (00:46-00:50, 15:11-16:05): Brief bowed/raspy
+  harmonic swell and isolated band-pass-filtered percussive pings (Q ~ 4-10,
+  sweeping ~500 Hz-2 kHz, estimate) with gentle left-right stereo panning.
+- Distortion / Pitch / Rhythmic Modulation: No clipping, bitcrushing, flanging,
+  harsh comb-filtering, or aggressive pitch-shifting heard in any sampled span.
+- Audio-visual synesthetic coupling: None detected. Visual cuts, level
+  transitions (e.g., 31:43 Level 4 entry), and visual brightness pulses
+  (34:02-34:15) do not trigger corresponding audio filter sweeps, transient
+  hits, or DSP shifts.
+- Could not be resolved: Audio between the six sampled 60-80 s spans (01:00-
+  05:00, 06:00-15:10, 16:10-23:00, 24:00-31:40, 33:00-35:00), exact reverb
+  impulse parameters, and exact BPM of the ambient arpeggio.
+
+
+================================================================================
+C. CONTENT & STRUCTURAL ANALYSIS
+================================================================================
+
+This compilation maps directly onto the four-level, OEV/CEV taxonomy defined in
+"The 4 Levels of Psychedelic Geometry" (ik8OoyCGeF0, analyzed in Part 1),
+demonstrating how programmable parameters scale across levels:
+
+1. LEVEL 1 (00:16-02:02)
+- OEV Occlusion: Very low (~10%-25% opacity, estimate); vanishes when gaze/
+  surface changes.
+- Surface Attachment: Strictly locked to high-texture flat surfaces (asphalt,
+  quilt, paint).
+- Dimensionality: Flat 2D shimmer/ripples (OEV) and 2D cloudy haze (CEV).
+- Edge Sharpness & Contrast: Soft, low-contrast, easily missed.
+- Observed Artist Styles: Woodfield (naturalistic subtle street/indoor Turing
+  shimmer), Loka (micro-surface drift).
+
+2. LEVEL 2 (02:03-16:58)
+- OEV Occlusion: Moderate (~25%-55% opacity, estimate); persistent across varied
+  surfaces without hiding scene comprehension.
+- Surface Attachment: Primarily surface-locked (bricks, stones, tiles, moss,
+  petals), occasional floating overlays.
+- Dimensionality: Flat 2D to low-relief embossed/2.5D motifs (OEV); flat radial/
+  bilateral 2D-to-pseudo-3D lattices (CEV).
+- Edge Sharpness & Contrast: Mix of soft organic whorls (Loka/Symmetric Vision)
+  and crisp geometric lattices (Woodfield).
+- Observed Artist Styles: Loka (subtle surface-embedded embossing/glyphs),
+  Woodfield (vivid high-acuity textile/petal/brick lattices), Symmetric Vision
+  (symmetrical gravel/moss/toilet/hallway patterns + radial fringes).
+
+3. LEVEL 3 (16:59-31:42)
+- OEV Occlusion: Heavy (~50%-90% opacity, estimate); patterns co-mingle across
+  foreground, air, and sky or re-synthesize textures.
+- Surface Attachment: Transitions from surface-locked cubism/spirals to screen-
+  space border mandalas and volumetric tunnels.
+- Dimensionality: Deep 2.5D/3D embossed transformations and radial tunnels
+  (OEV); full 3D dark-void tunnels, coils, and chambers (CEV).
+- Edge Sharpness & Contrast: High-contrast sharp cubist/angular edges, intense
+  chromatic fringes, and neon-on-black CEV.
+- Observed Artist Styles: Heavy transformations, environmental cubism, and
+  visual twisting (Symmetric Vision, Loka, Woodfield); introduces 3D dark-void
+  CGI (Symmetric Vision, Ben Ridgeway, Bear From Void).
+
+4. LEVEL 4 (31:43-35:42)
+- OEV Occlusion: Complete (100% replacement; OEV and CEV merge into one unified
+  section).
+- Surface Attachment: Fully synthetic 3D/hyperdimensional space with no external
+  reference surface.
+- Dimensionality: Fully lit, all-encompassing 3D and hyperdimensional
+  architectural/toroidal worlds.
+- Edge Sharpness & Contrast: Ultra-sharp specular 3D shading, glowing emissive
+  filigree, and extreme luminance range.
+- Observed Artist Styles: Full 3D/fractal CGI ensemble (Ben Ridgeway, Bear From
+  Void, Symmetric Vision, Gydravlik, TAS Visuals, Pluralist Visuals).
+
+KEY ARCHITECTURAL TAKEAWAY FOR REPLICATOR SOFTWARE:
+- Levels 1-2 OEV: Build as a texture-aware, surface-tracked post-processing
+  pipeline (organic UV displacement + optical-flow/planar-tracked Turing/
+  kaleidoscope overlays masked by local edge/texture energy + mild radial
+  chromatic aberration + motion tracers).
+- Level 3 OEV: Crosses from pure overlay compositing into structural image
+  re-synthesis (deep cubist/circuit block stylization, heavy curl-vortex
+  twisting, radial tunnel warping, and high-opacity screen-space border
+  geometry).
+- CEV & Level 4: Require a generative 3D/shader synthesis engine (raymarched
+  fractals, procedural spline-swept tubular meshes, symmetry mirrors, animated
+  emissive UV maps, and rhythmic bloom modulation) that progressively crossfades
+  over the footage from 0% (L1) to 100% (L4).

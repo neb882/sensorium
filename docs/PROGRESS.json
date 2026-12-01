@@ -48,7 +48,7 @@
   "next": [
     "Review AU-01 (carry a video's sound through unchanged) when its builder reports.",
     "Write the plan for the sound foundation and have an agent on the builders' model read it: how sound reaches an effect (in blocks, at what sample rate, as what numbers), the sound section of a profile, the loudness guard, test sounds made by code, and the check that stands in for the look check (a picture of the spectrum and numbers, with the owner listening). It changes the shape of a profile file, so it is plan first (docs/PIPELINE.md). The orchestrator then builds it.",
-    "Measure the three videos of the second batch as the first four were measured (docs/REFERENCES.md). Their flashing is measured and written down; brightness, colour and sharpness by scene are not.",
+    "Measure the three videos of the second batch as the first four were measured (docs/REFERENCES.md). Their flashing is measured; brightness, colour and sharpness by scene are not. Video 7 is ordered by level, so measuring it gives each level's figures: how solid the patterns are, how far drifting moves a point.",
     "Measure the rest of the first reference video from its frames: how long a trail lasts and how many copies it has in the ketamine state, and the size and speed of the warps in the three psychedelic states (docs/REFERENCES.md, 'Not measured yet'). The files are in the session's scratch folder and are lost when the session ends; the owner has the links.",
     "Write effect orders for builders, two at a time: double vision, chromatic aberration, colour suppression and visual haze first (ketamine's stack in the reference video), then colour shifting, brightness alteration and visual stretching. The shared read of a picture at shifted points is built (sensorium/warp.py).",
     "Drifting needs a plan first: it is in every psychedelic state of the reference and on all three psychedelic pages, and its style is what the pages say sets the three apart (docs/SUBSTANCES.md).",
@@ -152,7 +152,7 @@
     }
   ],
   "open_questions": [
-    "The owner's copy of the first reference video is damaged from 03:13 to 03:56 (docs/REFERENCES.md). Can the owner download it again? Still unanswered: which of the reference videos does the owner think do a good job, and what does each get right? The description of video 7 (36 minutes) is still to come.",
+    "The owner's copy of the first reference video is damaged from 03:13 to 03:56 (docs/REFERENCES.md). Can the owner download it again? Still unanswered: which of the seven reference videos does the owner think do a good job, and what does each get right?",
     "The hardware: the owner's graphics card only, or cloud allowed for the generative effects? Which card and how much memory? Nothing built so far needs one.",
     "How plausibility is rated: by the owner, by a community of raters, or not yet? Until someone rates, every profile's figures are 'guessed' and tuning has nothing to aim at.",
     "The licence. The repository is public and has none, so by default nobody else may reuse it. The Effect Index's own text is CC BY-NC-SA 4.0, which matters only if its text were copied here.",

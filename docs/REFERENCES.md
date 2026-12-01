@@ -209,9 +209,14 @@ their lengths.
 
 | | Link | Credit, as the description gives it | Length | What it is |
 |---|---|---|---|---|
-| 5 | <https://youtu.be/WoIkZ9lWRIs> | Feetman100, Stas Constantine, AzrielKekker; music by Human Centerpiece | 14:21 | A compilation of deliriant replications. It includes videos 2 and 4 and footage from a film and a television programme. |
+| 5 | <https://youtu.be/H0K23848ICw> | Feetman100, Stas Constantine, AzrielKekker; music by Human Centerpiece | 14:21 | A compilation of deliriant replications. It includes videos 2 and 4 and footage from a film and a television programme. |
 | 6 | <https://youtu.be/ik8OoyCGeF0> | Written and narrated by Emily Kins, directed by Josie Kins; visuals by LOKA, hypnagogist, Symmetric Vision and others | 21:03 | "Psychedelic Geometry Explained": a spoken account of geometry in four levels, with replications as examples. |
-| 7 | <https://youtu.be/H0K23848ICw> | not described yet | 36:06 | The file is here. Its description is to follow. |
+| 7 | <https://youtu.be/WoIkZ9lWRIs> | Woodfield, Loka, Symmetric Vision, Bear From Void, Ben Ridgeway, Pluralist Visuals, Gydravlik, TAS Visuals; music by Will Tuckwell | 36:06 | "Ultimate Psychedelic Geometry Simulation": some 55 replication clips by eight artists, ordered from level 1 to level 4, with eyes open and eyes closed apart. |
+
+The two description files give the links of videos 5 and 7 the wrong way round. The titles on the pages
+themselves settle it (read 2026-12-01), and the table above is right. The second description is
+`docs/references/batch-2-descriptions-part-2-2026-12-01.txt`. All three videos are on the channel of the
+Effect Index's author.
 
 Video 6 is directed by the Effect Index's author. Where it and the Effect Index's older entry on geometry
 differ, it is the later statement.
@@ -298,3 +303,58 @@ Measured from the files on 2026-12-01 in the same way as the first four ("What w
   description reports grain like television static.
 
 Standing of the method: a first try, as before. It has not been checked against any established flash tester.
+
+### What video 7 shows, level by level
+
+Video 7 follows video 6's four levels, so it shows what each level looks like in many artists' hands. Its
+description looked at one frame every 4 to 20 seconds, and at two a second in six short stretches. Every
+figure below is that description's estimate. None has been measured from the file yet.
+
+| | Level 1 | Level 2 | Level 3 | Level 4 |
+|---|---|---|---|---|
+| How solid the patterns are over the scene | 10 to 25 percent | 25 to 55 percent | 50 to 90 percent | the scene is gone |
+| Where the patterns sit | on flat, textured surfaces | on surfaces, now and then floating | from surfaces into the air and the frame's border | a space with no scene behind it |
+| Depth | flat shimmer | flat to slightly raised | raised, with tunnels | fully lit spaces one is inside |
+| Edges | soft, easy to miss | soft whorls or crisp lattices, by artist | sharp, angular, with strong colour fringes | sharp and glossy |
+| How far drifting moves a point | under 0.005 to 0.015 of the height | 0.01 to 0.04 | 0.03 to 0.08 | |
+
+What else the description gives:
+
+- **Patterns on surfaces** (environmental patterning) are the main thing that grows from level 1 to level 3.
+  Their lines are 0.004 to 0.015 of the height wide and their cells 0.03 to 0.12 across. They sit above the
+  drifting and under the colour fringes.
+- **Mirrored textures** (symmetrical texture repetition) come in two forms: a left-right mirror, and a wheel
+  of 6 to 8 mirrored wedges. They keep the material's own colour and grain, and fade into the unmirrored
+  scene around a centre 0.35 to 0.75 across.
+- **Level 3 changes what things are made of.** Rock, foliage and food are redrawn as interlocking blocks or
+  facets 0.02 to 0.08 across, or as painted webs of contour. The description guesses a trained model made
+  these.
+- **Patterns with eyes closed, and level 4, have no footage under them.** Their symmetry is two-fold most
+  often, and also 4, 5, 6, 8 and 16-fold.
+- **Trails** show once, on a moving hand: 2 to 3 separate copies over 0.04 to 0.06 of the height, each with
+  colour fringes, gone within half a second to a second. Light and dark parts both trail.
+- **The stretch away from the centre** pulls the corners out by 0.05 to 0.15, with colour fringes of 0.01 to
+  0.05.
+- **Its sound is one piece of music** with nothing done to it and nothing tied to the picture. It says nothing
+  for sound effects.
+
+### What video 7 changes for sensorium
+
+- **It gives intensity something to follow.** The table above is four rungs with figures on each: how solid
+  the patterns are and how far drifting moves a point. A profile's curves for geometry, for patterns on
+  surfaces and for drifting can start from these. They are "guessed" until measured or tuned.
+- **Levels are not dose ranges.** The four levels are levels of one effect. PsychonautWiki's five ranges are
+  about the whole state (`docs/SUBSTANCES.md`). Nothing read so far says which level goes with which range
+  for which substance.
+- **Patterns belong on textured surfaces first.** At levels 1 and 2 they show on asphalt, stone, bark and
+  cloth, and not on plain areas. A pattern laid on more strongly where the picture has fine texture, and where
+  it is dark (video 6), can be built with plain image work.
+- **A pattern that stays on a surface while the camera moves needs the movement of the picture between
+  frames.** That is not built yet. For a still camera it is not needed. About half of video 7's clips are
+  still.
+- **Tracers now have two references that agree:** 2 to 4 copies that fade within a second, in videos 1 and 7,
+  with dark parts trailing as well as light ones. The built effect does the second. Its trail is one smooth
+  fade, not separate copies, and separate copies are not built yet.
+- **The split of the work is confirmed.** Levels 1 and 2 with eyes open are overlays and warps. Level 3 adds
+  the redrawing of things, which may need a trained model. Eyes-closed patterns and level 4 are drawn from
+  nothing and cross-fade over the footage.
