@@ -13,3 +13,6 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 dist/
+
+# Builders' worktrees: each is a checkout of its own branch and is pushed from there.
+.claude/worktrees/
