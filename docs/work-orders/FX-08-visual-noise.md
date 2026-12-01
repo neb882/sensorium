@@ -1,6 +1,7 @@
 # FX-08: visual noise
 
-> **Status 2026-12-01:** sent to a builder.
+> **Status 2026-12-01:** done and merged. Report: `docs/reports/FX-08.md`. After the merge the orchestrator
+> capped `size` at 0.005, because the order's 0.02 flashed, and gave the time step a small allowance.
 
 **Branch:** `fx-08-visual-noise`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one sitting. No download.

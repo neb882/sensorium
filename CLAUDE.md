@@ -95,6 +95,9 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   anything. The owner chose named ranges on 2026-12-01, "as long as they're accurate".]
 - **Flicker and strobe effects get a photosensitivity guard** (a warning, and a cap or an opt-in) before
   anyone watches their output. [They can trigger seizures.]
+- **No render reaches a person before its flashing has been counted** over the whole clip at its final frame
+  rate (`tools/flash_count.py` until the measurement inside sensorium is built). [An effect that is not meant
+  to flash can still do it: the grain did at its coarsest, before it was capped.]
 - **Sound gets a loudness guard** (a cap on how loud the output can get) before anyone listens to processed
   sound. [High ringing tones and bursts of loud static can hurt hearing, as flashing can trigger seizures. The
   reference videos' sound has both.]
