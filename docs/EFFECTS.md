@@ -42,6 +42,7 @@ sensorium does not carry those words into a profile. Intensity is a number from 
 | `dark-edge` (not in the Index) | built, looked at against the references' description (`docs/reports/FX-07.md`) | The picture darkens toward its corners, and the middle stays as it was. | A tinted edge, an edge that closes from top and bottom like eyelids, and smoke that rolls in from the borders. |
 | `visual-noise` (not in the Index) | built, looked at against the references' description (`docs/reports/FX-08.md`) | Fine grain over the whole picture, new many times a second, grey or coloured. | Grain that is stronger in dark areas, and grain that drifts or swarms. |
 | `brightness-alteration` | built, look-checked as "described" (`docs/reports/FX-09.md`) | The picture brightens or dims, steadily or in slow swells no shorter than two seconds. | A change of contrast, a tint, and bursts that come at uneven times. |
+| `drifting` | built, guessed (`docs/reports/FX-11.md`); nobody has rated it | The flowing kind: small slow eddies carry the picture along, strongest at the frame's edges, and smear it into short strokes. | The other three kinds (morphing, breathing, melting), strokes that follow the picture's own edges, and drifting that grows the longer one stares. |
 
 Every other entry is not built yet.
 
@@ -163,9 +164,66 @@ the caller opts in, and the command line prints a warning (`CLAUDE.md`, the phot
 | `geometry`, level 2 | "sudden flashes and clouds of colour" | Must set `flicker = True` if that level is built. Not built yet. |
 | `frame-rate-suppression` | compares the effect to a strobe light | It holds frames and does not change brightness. Whether it can flash depends on how it is built. |
 | `visual-noise` (built) | level 1 of geometry: "visual noise" | Coarse grain flashed: at a grain of 0.02 of the height and the strongest amount, nearly every block of the picture flashed about seven times a second. The grain's size is capped at 0.005, where a test counts no block over three. |
+| `drifting` (built) | "Textures and shapes warp, melt and flow": it moves the picture and does not brighten or darken it | It carries and smears the picture and changes no brightness except where an edge moves. 6 seconds of the `scene` through the test profile at intensity 1 and `speed` 1, counted with `tools/flash_count.py`: the worst block flashed 0.5 times a second and the whole frame never. It does not set `flicker`. |
 
 A measurement of flashing in a finished render, whatever effects made it, is not built yet. It would catch
 flashing that an effect causes by accident.
+
+## Drifting, the flowing kind
+
+Built to the Effect Index's entry, [drifting](https://effectindex.com/effects/drifting), which names four kinds of
+it (morphing, breathing, melting and flowing), and to the first reference video's lysergamide state, measured on
+its first 15 seconds (`docs/REFERENCES.md`, "How the footage is moved"). Only the flowing kind is built. Standing
+of the method and of every figure below: guessed, by the orchestrator's eye against that one reference. Nobody has
+rated it.
+
+What the reference showed (described, measured on the first 15 seconds): small slow eddies that come in from the
+frame's edges. Patches move by 0.008 of the height at the middle of the range and 0.025 at most. Neighbours move
+alike up to about 0.05 apart. A patch keeps its direction for seconds. The picture is smeared into short strokes
+along the eddies; the strokes were not measured.
+
+| Parameter | Range | Default | What it does |
+|---|---|---|---|
+| `amount` (strength) | 0 to 0.08 | 0 | How far the picture is carried where the flow is strongest, as a part of the height. |
+| `smear` (strength) | 0 to 0.08 | 0 | How long the strokes are where the flow is strongest, as a part of the height. |
+| `size` | 0.03 to 0.5 | 0.1 | How large the larger eddies are, as a part of the height. |
+| `speed` (steady) | 0 to 1 | 0.2 | How many times a second the eddies are replaced by new ones. 0 holds them still. |
+| `reach` | 0.05 to 1 | 1 | How far in from the frame's edges the flow goes, as a part of the height. 1 is the whole frame. |
+
+Every range and default is guessed.
+
+How it works.
+
+- The flow is the quarter turn of the slope of a smooth random surface, so it goes round and round and neither
+  squeezes nor stretches the picture. The surface is made on a lattice from whole-number hashes
+  (`sensorium/lattice.py`), so that a shader can make the same one. Two sizes are added: the larger with cells of
+  `size` of the height, the smaller 0.45 of that and half as strong.
+- The eddies are replaced `speed` times a second. Each new set is mixed in with the weight `f*f*(3 - 2*f)`, so the
+  flow changes without a jump, and it stands almost still while a set is being replaced.
+- The flow is divided by a constant, 1.58, so that its length is 1 at its 99th percentile. It was measured on frames
+  of 1920 by 1080 at 0 seconds. While one set is mixing into the next the length is lower, down to about 0.78 at
+  the middle of the mix.
+- The picture is carried by `amount` of the height times the edge weight times the flow, and smeared over a
+  stroke of `smear` of the height each way, as the mean of an odd number of reads. It is read in linear light with
+  the mirrored edge, so a bright line at the frame's edge stays a line.
+- The edge weight is 1 at the frame's edge and falls to 0 at `reach` of the height in from the nearest edge. No
+  pixel is further than half the height from an edge, so from a `reach` of 0.5 up the weight is its weight at 0.5
+  plus the share `(reach - 0.5) / 0.5` of what is missing from 1. A `reach` of 1 is the whole frame, flowing at
+  full strength.
+- Pixels that the edge weight leaves at 0 keep their value exactly.
+
+Measured on 2026-12-01 (`docs/reports/FX-11.md` has the commands):
+
+| What | Figure |
+|---|---|
+| The `scene` at 640 by 360, `amount` 0.012, `size` 0.1, `reach` 0.35, `smear` 0, six seeds: the part of the frame carried further than 0.002 of the height | 0.36 to 0.42 |
+| Of those pixels, the middle carry and the largest, as parts of the height | 0.0038 to 0.0041 and 0.013 to 0.016 |
+| One frame of 1920 by 1080 at `amount` 0.012, on a shared four-core cloud machine | 1.4 seconds with `smear` 0, 60 seconds with `smear` 0.03 (89 reads of the frame) |
+| 6 seconds of the `scene` at 24 frames a second through `tests/profiles/drifting.json` at intensity 1 with `speed` 1 | the worst block 0.5 flashes a second, the whole frame none |
+
+Not built yet: the other three kinds, strokes that follow the picture's own edges (the strokes here follow the
+flow alone), and drifting that grows the longer one stares. The strength of the strokes in the reference was not
+measured, so `smear` has no figure behind it.
 
 ## How to add an effect
 
