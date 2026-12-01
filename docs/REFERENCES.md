@@ -158,8 +158,39 @@ ketamine state at 02:30 is close to the unaltered shot, and at 02:45 it is flat 
 the forest redrawn as eyes and veins, and it ends in rows of glowing beads on black, mirrored left to right.
 The alcohol state is a heavy blur, zoomed and tilted.
 
-Not measured yet: how long a trail lasts and how many copies it has, the speed and size of the warps, and
-anything in videos 2 to 4 beyond flashing.
+**How the footage is moved.** Measured on 2026-12-01. The shot is hand-held: in the unaltered opening the whole
+picture shakes by up to 0.03 of the height, so an altered frame cannot be compared with one still picture of
+the scene. But every state replays the same footage from its start. An altered frame and the unaltered frame
+of the same moment differ only by what the state did to it, and before a state begins the two match to 0.0001
+of the height. The unaltered opening is 15.4 seconds long, so this reaches the first 15.4 seconds of each
+state and no further. The states' strongest stretches come later and are not measured. Sizes are fractions of
+the frame's height. The method is `tools/warp_pair.py`: patches of 0.09, every 0.04, each looked for within
+0.09 of where it was.
+
+| State | When movement starts | What moves, in the first 15 seconds |
+|---|---|---|
+| Lysergamides | 9 seconds in | Small eddies that come in from the frame's edges. At 15 seconds a third of the frame has moved, by 0.008 at the middle of the range and 0.02 to 0.025 at most. Nothing has moved more than 0.3 in from an edge. Within 0.1 of an edge two thirds has. Neighbouring patches move alike up to about 0.05 apart and not at all alike 0.09 apart. A patch keeps its direction for seconds: after 1 second it is 0.84 alike, after 3 seconds 0.65. The picture is also smeared into short strokes along the eddies, and those strokes are not measured. |
+| Psilocybin | 6 seconds in | Only a band along the edges, about 0.15 deep. The middle does not move. The band moves mostly outward, away from the centre, by 0.011 at the middle of the range. It swells and relaxes: a moved patch is most like itself again 4.3 seconds later (0.94 alike). |
+| Mescaline | at once | The whole picture is enlarged about its centre, steadily, by 0.66 percent a second: 0.8 percent after 1 second and 9.2 percent after 14. An even enlargement explains all but 0.0003 of the movement up to 4 seconds and all but 0.003 at 14. |
+| Ketamine | 1.5 seconds in | The whole picture is enlarged about its centre and let go again, slowly, and more sideways than up and down: 3.5 percent sideways and 2.6 percent up and down at 8 seconds, back to 0.9 and 0.7 percent at 12.5 seconds, and growing again after. Up to 0.008 of the movement is not an even enlargement. |
+
+What this says:
+
+- **Each state moves the picture in its own way.** The description called all of it drifting. By the Effect
+  Index's names the lysergamide state shows `drifting` of the flowing kind with `texture-liquidation`, the
+  psilocybin state `drifting` of the breathing kind at the edges, and the mescaline and ketamine states
+  `magnification`. Standing of that naming: guessed, by the orchestrator.
+- **The early movement is small.** The description gave 0.01 to 0.06 for drifting in patches of 0.10 to 0.30.
+  In the first 15 seconds the measured figures are 0.008 to 0.025, in patches of about 0.05 to 0.1. The later,
+  stronger stretches may reach the description's figures.
+- **It starts at the edges.** In the lysergamide and psilocybin states the middle of the frame is untouched
+  for the first 15 seconds.
+- **The ketamine state's slow enlargement** fits the description's "the path seems to stretch away or flatten".
+  It is one more slow swell of the kind a profile cannot make yet (`docs/work-orders/PF-01-values-over-time.md`).
+
+Not measured yet: the deliriant and DMT states by this method, the doubled copies of the ketamine state by
+this method, how long a trail lasts and how many copies it has, the warps after the first 15 seconds of a
+state, and anything in videos 2 to 4 beyond flashing.
 
 ## Where the reference and the written sources differ
 
