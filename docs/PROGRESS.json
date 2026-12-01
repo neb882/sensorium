@@ -73,13 +73,6 @@
       "report": "docs/reports/WB-01.md"
     },
     {
-      "order": "FX-07",
-      "with": "a builder (sn-builder) in its own worktree",
-      "sent": "2026-12-01",
-      "branch": "fx-07-dark-edge",
-      "report": "docs/reports/FX-07.md"
-    },
-    {
       "order": "FX-08",
       "with": "a builder (sn-builder) in its own worktree",
       "sent": "2026-12-01",
@@ -240,7 +233,8 @@
     "CI's step that installs ffmpeg timed out once after five minutes, before any test ran (FX-03's head commit, first attempt, 2026-12-01). A second attempt passed. If it recurs, cache the package or use a static build.",
     "The reference's ketamine state has a bright, high-contrast surge (02:37) and wind-blown doubling that the ketamine profile has no effect for (docs/reports/PR-01.md). Brightness alteration and a doubling that sways are not built yet.",
     "The synthetic scene made at 512 by 384 and reduced by half differs from the scene made at 256 by 192 by 2.45 levels on average, with no effect applied (FX-06's builder, 2026-12-01). Its speckle and stripes do not scale with its size. Orders compare a flat frame, or what an effect changes, at two sizes. The earlier checks of this kind (blur, double vision) passed because those effects smooth the difference away.",
-    "With three builders and the browser tests running, the kernel killed a process for lack of memory once (2026-12-01, during the orchestrator's own suite run, which passed). All sessions share one limit. If it recurs, run the suite and the browser one at a time."
+    "With three builders and the browser tests running, the kernel killed a process for lack of memory once (2026-12-01, during the orchestrator's own suite run, which passed). All sessions share one limit. If it recurs, run the suite and the browser one at a time.",
+    "The dark edge measures a pixel's place from pixel coordinates, so the same settings at two picture sizes differ by up to 4.5 levels at its steepest (reach 0.1, darkness 0.9) and under 1 level at ordinary settings (FX-07's builder, docs/reports/FX-07.md). Measuring from pixel centres as a share of the frame would close it. It also darkens the middle of each edge much less than the corners, where the references darken all four sides."
   ],
   "retired_rules": [
     "2026-12-01: 'At most two builders at once' (docs/PIPELINE.md) became three. The owner then said so in their own words: \"Raise the builder cap to 3\"."
