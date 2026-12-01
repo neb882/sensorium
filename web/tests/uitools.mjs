@@ -2,7 +2,12 @@
 import { ready, rgbaToRgb } from './pagetools.mjs';
 
 /** How many times the picture on the page has been drawn. */
-export const draws = (page) => page.evaluate(() => Number(document.getElementById('picture').dataset.draws || 0));
+export const draws = (page) => page.evaluate(() => new Promise((resolve) => {
+  // The page draws in a frame callback. A callback asked for now runs after every one already waiting, so the
+  // count includes a draw that the last action asked for and that has not happened yet. Read at once, the
+  // count missed that draw, and a test then took it for the draw of its next action.
+  requestAnimationFrame(() => resolve(Number(document.getElementById('picture').dataset.draws || 0)));
+}));
 
 /** Waits until the picture has been drawn more times than `before`. */
 export async function drawnAfter(page, before) {
