@@ -50,7 +50,8 @@
       "rounds": 1,
       "orders": [
         "WB-01",
-        "WB-02"
+        "WB-02",
+        "WB-03"
       ],
       "outcome": "Not closed: the page is live with two effects. It is closed when the ketamine profile can be chosen in it and the owner has opened it on their own device."
     },
@@ -66,11 +67,26 @@
       ]
     }
   ],
-  "in_flight": [],
+  "in_flight": [
+    {
+      "order": "WB-03",
+      "with": "a builder (sn-builder) in its own worktree",
+      "sent": "2026-12-01",
+      "branch": "wb-03-port-seven-effects",
+      "report": "docs/reports/WB-03.md"
+    },
+    {
+      "order": "WB-02",
+      "with": "a builder (sn-builder) in its own worktree",
+      "sent": "2026-12-01",
+      "branch": "wb-02-page-video-and-phone",
+      "report": "docs/reports/WB-02.md"
+    }
+  ],
   "next": [
     "Values that change over time, plan first: a profile must be able to make a parameter come and go (a slow wave with a period and a depth), and an intensity must be able to rise over a clip. The reference's ketamine state swings in brightness, contrast and colour every 3 to 5 seconds (docs/reports/PR-01.md, 'A second look'), and the orchestrator measured the same slow rise and fall in every state (docs/REFERENCES.md). Waves get a shortest period, as brightness alteration has, so that they cannot flash. This changes the shape of a profile file and how a render is computed.",
     "Then the ketamine profile's second version: slow waves of brightness and colour, no constant doubling, less grey and haze at the top, trails strong enough to see. It also needs the owner's own word on the first version.",
-    "The page, in this order: port the other eight effects to it (tracers needs an effect to see every frame while it is off, and to keep textures between frames); complete and send WB-02 (video, the phone layout, the look); saving a video; sound. The live page scrolls sideways at 360 pixels wide, because the profile list's long entry widens it: WB-02 fixes that.",
+    "The page after WB-02 and WB-03: tracers in the page (an effect must see every frame while it is off and keep textures between frames), which makes the ketamine profile selectable; then saving a video; then sound.",
     "The sound foundation's plan takes these from song-charting (docs/PIPELINE.md, lessons): decode once and keep that as the one timeline, floats inside and one clip at the output, hashes of decoded samples.",
     "The owner looks at the ketamine renders sent on 2026-12-01 and says what is off. Tune web/profiles/ketamine.json from that.",
     "Measure the first reference video's warp: it is one locked-off shot, so matching patches of an altered frame to the unaltered frame gives how far each point has moved, over what size of patch, and how that changes over time. Then choose drifting's method and write its order. This is the long pole of every psychedelic profile.",
