@@ -37,8 +37,7 @@
   ],
   "next": [
     "Review IO-01 when its builder reports: the CI run on its head commit and the whole diff. Merge locally and push.",
-    "The orchestrator builds one shared routine for sampling a picture at shifted points, in the renderer's core. Drifting, twisting, stretching, doubled copies and colour fringes all need it (docs/REFERENCES.md, 'What this changes').",
-    "Then write effect orders for builders, two at a time: double vision, chromatic aberration, colour suppression and visual haze first (ketamine's stack in the reference video), then colour shifting, brightness alteration and visual stretching.",
+    "Write effect orders for builders, two at a time: double vision, chromatic aberration, colour suppression and visual haze first (ketamine's stack in the reference video), then colour shifting, brightness alteration and visual stretching. The shared read of a picture at shifted points is built (sensorium/warp.py).",
     "Drifting needs a plan first: it is in every psychedelic state of the reference and on all three psychedelic pages, and its style is what the pages say sets the three apart (docs/SUBSTANCES.md).",
     "Write an order, plan first, for named dose ranges in the profile format and the command line, and for an intensity that changes over a clip. Both change the shape of a profile file or how a render is computed. docs/SUBSTANCES.md has the range names; the reference video builds each state from nothing to its peak.",
     "Write an order, plan first, for a measurement of flashing in a finished render. The reference video flashes in three of its states, so effects built to match it will too (docs/REFERENCES.md).",

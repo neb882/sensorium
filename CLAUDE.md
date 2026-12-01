@@ -21,7 +21,8 @@ format, one effect (colour enhancement) and the tests are built. No substance pr
 - `docs/PROFILES.md`: the shape of a profile file.
 - `docs/work-orders/` and `docs/reports/`: one file per job and its report.
 - `sensorium/`: the code. `render.py` is the render loop, `profile.py` the profile loader, `effects/` one file
-  per effect, `synth.py` the test pictures, `cli.py` the command line.
+  per effect, `warp.py` the read of a picture at shifted points that every pixel-moving effect uses, `synth.py` the test
+  pictures, `cli.py` the command line.
 
 ## Commands
 
@@ -43,6 +44,7 @@ What the tests prove:
 | `tests/test_profile.py` | The loader refuses each way a profile can lose its shape, and every profile in the repository loads. |
 | `tests/test_render.py` | Intensity 0 gives the input back, seeds and time reach the effects, an effect's memory lasts one render, and a profile that can flash needs the opt-in. |
 | `tests/test_golden.py` | The test pictures, and their renders through every profile in `tests/profiles/`, have the pixels on record in `tests/golden/`, one file a profile. |
+| `tests/test_warp.py` | Reading a picture at shifted points mixes the four pixels around each point and repeats the edge. |
 | `tests/test_cli.py` | The command line writes what the library renders. |
 | `tests/test_progress.py` | `docs/PROGRESS.json` holds its shape and names only orders that exist. |
 | `tests/test_rules.py` | No file holds a home-folder path, a computer's name, an email address, a session's identifier or a dose. |
