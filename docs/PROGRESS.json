@@ -210,6 +210,11 @@
       "date": "2026-12-01",
       "what": "At most three builders run at once, up from two, and only on orders whose files do not overlap.",
       "why": "The owner, 2026-12-01: \"Raise the builder cap to 3\". The orchestrator had raised it already under the owner's \"Do what you think is best\"; this is the owner's own word. Effect orders touch no file in common."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "The usage meter mod is in .claude/mods/usage-meter/, copied unchanged from the owner's fitbash repository. A session installs it at its start and reads it before starting agents.",
+      "why": "The owner, 2026-12-01: \"Use the usage mod\". The owner named source-VOIP-converter7; that repository's default branch holds no mods folder, and docs/PIPELINE.md names fitbash as the mod's home, so the copy was taken from there."
     }
   ],
   "open_questions": [
@@ -220,7 +225,6 @@
     "The licence. The repository is public and has none, so by default nobody else may reuse it. The Effect Index's own text is CC BY-NC-SA 4.0, which matters only if its text were copied here.",
     "The limits for unattended work: fitbash's are the default until the owner sets them (docs/PIPELINE.md, last section).",
     "The rules carried over from the other repositories (no personal details, no model names, local merges only, a test with every fix): keep each here? A test now holds the part of the first that a pattern can see.",
-    "Should fitbash's usage meter be brought into this repository? This session could not read the plan's usage, so it started one fact-finder and no builders.",
     "PsychonautWiki names the dose ranges but says almost nothing about which effects each range brings for each substance (docs/SUBSTANCES.md, 'What the pages say about strength'). The ranges will be accurate as names, and nearly every figure under them will be 'guessed' until someone tunes it. Is that acceptable for a first version, or should profiles wait for Erowid and Reddit reports and the owner's reference videos?"
   ],
   "dead_ends": [
