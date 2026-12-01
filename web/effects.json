@@ -1,5 +1,37 @@
 [
   {
+    "name": "brightness-alteration",
+    "summary": "The whole picture is made dimmer or brighter, steadily or in slow swells.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/brightness-alteration",
+    "params": [
+      {
+        "name": "stops",
+        "low": -3.0,
+        "high": 2.0,
+        "default": 0.0,
+        "does": "The change at its fullest, in doublings of the light: 1 doubles it, -1 halves it, in linear light. Anything that would pass white stays at white.",
+        "strength": true
+      },
+      {
+        "name": "swell",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "The share of the change that comes and goes. At 0 it is steady. At 1 it rises from nothing to its whole size and falls back, once every `period`.",
+        "strength": false
+      },
+      {
+        "name": "period",
+        "low": 2.0,
+        "high": 30.0,
+        "default": 4.0,
+        "does": "The seconds one swell takes. A still picture is at 0 seconds, where a swell has not begun.",
+        "strength": false
+      }
+    ]
+  },
+  {
     "name": "chromatic-aberration",
     "summary": "The red and the blue of the picture slide to opposite sides of the green, so that colours fringe.",
     "flicker": false,

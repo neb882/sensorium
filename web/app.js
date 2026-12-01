@@ -23,7 +23,11 @@ const state = {
 };
 let api = null;
 
-function showMessage(text) {
+// Who wrote the message: a draw ('draw'), a picture that could not be read ('picture'), or a load or the like. A draw that works takes away only a
+// message from a draw, so that the refusal of a profile is not wiped by a draw that was already on its way.
+let messageFrom = 'load';
+function showMessage(text, from = 'load') {
+  messageFrom = from;
   const box = $('message');
   box.textContent = text;
   box.hidden = !text;
@@ -65,7 +69,7 @@ function holdBack(text) {
   $('save').disabled = true;
   $('save-note').textContent = 'Save picture is off: the picture on the screen is not the one these settings give.';
   $('save-note').hidden = false;
-  showMessage(text);
+  showMessage(text, 'draw');
 }
 
 function draw() {
@@ -83,7 +87,7 @@ function draw() {
     canvas.dataset.draws = String(Number(canvas.dataset.draws || 0) + 1);
     $('save').disabled = false;
     $('save-note').hidden = true;
-    showMessage('');
+    if (messageFrom === 'draw') showMessage('');
   } catch (error) {
     // A refusal is a message on the page. Nothing new is drawn, and nothing goes to the console.
     holdBack(error.message);
@@ -183,11 +187,12 @@ async function loadPicture(blob) {
   try {
     image = await decodePicture(blob);
   } catch {
-    if (mine === state.pictureSeq) showMessage('This file could not be read as a picture.');
+    if (mine === state.pictureSeq) showMessage('This file could not be read as a picture.', 'picture');
     return;
   }
   if (mine !== state.pictureSeq) return; // a later picture was chosen while this one was being read
   state.image = image;
+  if (messageFrom === 'picture') showMessage('');
   scheduleDraw();
 }
 

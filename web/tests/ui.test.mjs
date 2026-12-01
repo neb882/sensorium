@@ -385,6 +385,11 @@ test('selecting a profile the page cannot draw stays refused by name, and the li
     await list.evaluate((select) => { select.value = 'wanting'; select.dispatchEvent(new Event('change', { bubbles: true })); });
     await page.waitForFunction(() => /does not have tracers yet/.test(document.getElementById('message').textContent));
     assert.equal(await list.inputValue(), '#file');
+    // A draw that works afterwards does not wipe the refusal.
+    const before = await draws(page);
+    await setSlider(page, '#intensity', 0.9);
+    await drawnAfter(page, before);
+    assert.match(await messageOf(page), /does not have tracers yet/);
     assert.deepEqual(opened.problems, []);
   } finally {
     await opened.page.close();
