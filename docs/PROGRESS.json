@@ -90,6 +90,7 @@
     }
   ],
   "next": [
+    "The second model's first request is written: docs/exchange/001-first-video-late-movement-and-sound.request.md (what moves after the first 15 seconds of each state of the first reference video, the ketamine state's doubling and trembling, and the sound state by state). It waits for the owner to put the video in out/exchange/ on their computer and start the second model there (docs/EXCHANGE.md). Its reply comes on the branch `exchange`.",
     "Values that change over time are built in the Python renderer (PF-01, merged 2026-12-01): slow waves on a parameter, and an intensity that rises over a clip. Next: the page's copy of the profile loader reads waves, and the page plays a video's time through them.",
     "Then the ketamine profile's second version: slow waves of brightness and colour, no constant doubling, less grey and haze at the top, trails strong enough to see. It also needs the owner's own word on the first version.",
     "A live guard against flashing in the page, plan first. A visitor's video plays through the effects as it is drawn, so its flashing cannot be counted before a person sees it, which is what the hard rule asks of a render. Today the page leans on each effect's own cap and on the tick box for effects marked as able to flash. Waves and more effects make combinations nobody has counted. The guard would count swings in the picture the page is about to show, on a small copy of it, and soften or hold the picture when the count nears the limit. It must tell what the effects add from what the visitor's own video already does.",
@@ -262,6 +263,11 @@
       "date": "2026-12-01",
       "what": "Network methods stay outside the sensorium package for now. They are run from tools/ in an environment of their own, and nothing of them is committed but reports and pictures. The effects that need no weights are built first: the eye movements for dissociatives, then the geometry from a model of the visual cortex.",
       "why": "The research's recommendation (docs/research/neural-models/report.md), taken by the orchestrator under the owner's word not to wait for approval. A network would cost exact hashes, a licence decision for its weights and the page's rules, and it has to earn that in a look test first."
+    },
+    {
+      "date": "2026-12-01",
+      "what": "A second model, the Gemini agent in the owner's Antigravity, works with the project through files in the repository (docs/EXCHANGE.md). It is used for what it sees and hears: whole clips and their sound. Requests are few and packed, at most one waiting at a time.",
+      "why": "The owner chose this route on 2026-12-01 over driving that tool's command line or a paid key, and said its allowance runs out long before this project's own."
     }
   ],
   "open_questions": [
@@ -278,8 +284,7 @@
     "Sound, how the owner will listen (headphones or speakers, which player): it decides whether .mkv with FLAC is acceptable for the first files.",
     "Alcohol's muffled sound is the clearest described match for auditory suppression, and the first reference video has an alcohol state, but alcohol is outside the three classes the project names. Is it in scope?",
     "From the research (docs/research/neural-models/report.md): is a forced choice by the owner between renders of one scene the rating method for now? It is the design of the one study that has rated such pictures with people.",
-    "From the research: two patents cover phase-based motion processing, which one proposal for breathing surfaces would use. This belongs with the licence question.",
-    "A second model (the Gemini agent in the owner's Antigravity): docs/EXCHANGE.md sets out a way to work with it through files in the repository, which needs the owner to start it once on their computer. Two other routes wait for the owner: driving Antigravity's command line from the worker (a forum reply says its terms forbid that with the owner's login: unverified, and the owner's account is what is at risk), or a paid API key with a spending cap."
+    "From the research: two patents cover phase-based motion processing, which one proposal for breathing surfaces would use. This belongs with the licence question."
   ],
   "dead_ends": [
     "Tracers as a brighter-only trail (trail = frame + max(0, trail - frame) * fade). It follows a long exposure, and like one it loses a dark object that moves over a bright ground: the ground's fading light covered the dark disc itself (FX-02, round 1, 2026-12-01). The trail has to be held against a learned ground instead.",

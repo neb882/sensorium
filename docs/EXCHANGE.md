@@ -2,8 +2,8 @@
 
 The owner asked on 2026-12-01 whether this project's sessions and the Gemini agent in their Antigravity
 installation could work together without the owner carrying messages. This file is the way that needs no
-login of one tool to be used by another: both sides read and write files in the repository. Nothing in it is
-in use until the owner starts the other side.
+login of one tool to be used by another: both sides read and write files in the repository. The owner chose
+it on 2026-12-01. It is in use once the owner has started the other side.
 
 ## Why it goes through the repository
 
@@ -18,6 +18,18 @@ in use until the owner starts the other side.
 
 ## What the other model is for
 
+The owner wants it mainly for what it sees and hears: whole clips and their sound. Its allowance runs out
+long before this project's own does, so requests are few and packed:
+
+- One request is one sitting on one clip or one pair of clips, with every question that clip can answer.
+- A request says what is already known, so that nothing is asked twice.
+- Nothing is asked that a script or the orchestrator's own look at frames can settle.
+- At most one request waits at a time, unless the owner says the allowance is free.
+
+
+- Listening. The orchestrator cannot hear. What a reference's sound does, and later what a changed sound has
+  become, can only be described by a model that takes sound in. The loudness guard is measured by code and
+  never left to a description.
 - Watching video. The orchestrator sees single frames. A model that takes a whole clip can say what moves,
   how fast, and what changes over a render, and can set a render beside a reference.
 - A second reading of a plan or a diff by a model from another maker.
@@ -38,9 +50,11 @@ nothing it says changes a figure's standing from "guessed".
   names or folder paths, no names of the AI models that work on the project, and nothing copied from the
   Effect Index. `uv run pytest tests/test_rules.py` checks part of that and must pass before a push.
 
-## What to give the other model, once
+## What the owner does, once
 
-Paste this to it, in the folder of the worker's checkout:
+1. Put the reference videos into `out/exchange/` in the worker's checkout on the computer (the folder may
+   need making). They are never committed.
+2. Open that checkout in Antigravity and paste this to its agent:
 
 > You are helping the sensorium project as a second reader with video understanding. Read `CLAUDE.md` and
 > `docs/EXCHANGE.md`. Then, until told to stop: fetch `origin`, and for every file
@@ -58,5 +72,7 @@ Paste this to it, in the folder of the worker's checkout:
 
 - Whether Antigravity's agent can keep looking for hours without the owner is not known here. If it cannot,
   the owner starts it when there are requests waiting.
+- Renders for the other model to watch are made on the owner's computer by the worker, into the same folder.
+  No order for that is written yet.
 - A direct line by API key, with a spending cap the owner sets, is the alternative if this proves too slow.
   It costs money for each call, so it waits for the owner's word.
