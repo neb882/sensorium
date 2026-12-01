@@ -1,0 +1,271 @@
+================================================================================
+AUDIO DISTORTION & SOUND-DESIGN ANALYSIS COMPILATION
+Compiled for Replicator Software Project
+================================================================================
+
+Note on methodology & conventions:
+- Times are formatted as mm:ss.
+- Descriptions cover only what is audible in each video's audio track.
+- Numerical DSP parameters (frequencies, LFO rates, delay times, wet/dry mixes,
+  filter cutoffs) are marked as "(estimate)" and inferred production techniques
+  are marked as "(guess)".
+
+
+================================================================================
+VIDEO 1: https://youtu.be/vHluVgSyNK8
+Duration: 05:05 (Multi-state comparison replication by Symmetric Vision)
+================================================================================
+
+--- PART 1. SOURCE AUDIO ---
+- Subject: Natural daytime woodland field recording—active birdsong (varied
+  chirps, trills, and calls), gentle breeze through leaves, and subtle distant
+  ambient noise.
+- Unaltered baseline shown: Yes, from 00:00 to 00:31 (during the disclaimer and
+  "Just a normal day"), with brief resets to near-unaltered birdsong at the
+  start of each chapter (01:08, 01:44, 02:20, 02:56, 04:10).
+
+--- PART 2. AUDIO TIMELINE ---
+
+00:00 - 00:31 | Disclaimer & "Just a normal day"
+  Effects: None (unaltered forest birdsong baseline).
+  Trend: Holding.
+
+00:32 - 01:07 | Acid (Lysergamides)
+  Effects: Subtle flanging / phaser comb-filtering (00:39-01:01), short metallic
+  delay/reverb tails on bird chirps, mild high-frequency shimmer, and a soft
+  low-mid ambient hum/drone during the dark geometry (01:02-01:07).
+  Trend: Getting stronger from 00:39 to 01:01; holding filtered/reverberant in
+  01:02-01:07.
+
+01:08 - 01:43 | Psilocybin (Tryptamines)
+  Effects: Gentle pitch-warbling / slow vibrato, lush medium-decay reverb, and
+  soft rhythmic delay echoes on birdsong (01:15-01:37); deep, warm low-frequency
+  ambient drone with distant echoed birdsong during dark geometry (01:38-01:43).
+  Trend: Getting stronger from 01:15 to 01:37; holding atmospheric in 01:38-01:43.
+
+01:44 - 02:19 | Mescaline (Phenethylamines)
+  Effects: Sweeping phaser/flanger modulation and resonant echo tails on bird
+  chirps (01:55-02:13), transitioning into a bright, shimmering resonant ambience
+  (02:14-02:19).
+  Trend: Getting stronger continuously from 01:55 to 02:19.
+
+02:20 - 02:55 | Ketamine (Dissociatives)
+  Effects: Pronounced metallic comb-filtering / hollow tube-like flanging
+  ("tinny" / "robotic" resonance), progressive low-pass muffling, and detached
+  distant-room reverb (02:25-02:49); deep hollow low-frequency drone/rumble with
+  heavily muffled birdsong during monochrome tunnel (02:50-02:55).
+  Trend: Getting stronger from 02:25 to 02:49; holding dark/muffled in 02:50-02:55.
+
+02:56 - 03:56 | Deliriants, Sleep deprivation, Stimulant abuse
+  Effects:
+  - 03:02-03:11: Brief high-pitched tinnitus-like ringing tone paired with
+    sudden low-pass muffling dips during the visual blur/flash bursts.
+  - 03:14-03:29: Forest ambience muffles and recedes; eerie rising synthetic/
+    metallic drone and distorted, garbled vocalizations / eerie chattering and
+    giggling sounds emerge (03:22-03:28).
+  - 03:30-03:55: Deep, heavily pitch-shifted-down, garbled, unintelligible
+    mumbling male voice(s) ("phantom voices" / auditory hallucinations) layered
+    with dark reverb, whispering, and low-end rumble over muted forest ambience.
+  Trend: Escalating in layers from 03:02 to 03:50; clearing slightly at 03:55-03:56.
+
+03:57 - 04:09 | DMT
+  Effects: Intense, rising high-pitched electronic carrier wave / ringing sine-
+  like whine (03:57-04:01) overtaking heavily flanged/phased birdsong; shifts
+  into oscillating high-frequency electronic buzzing/carrier tone with resonant
+  harmonic shimmer (04:02-04:09).
+  Trend: Rapidly rising in pitch and intensity from 03:57 to 04:08.
+
+04:10 - 04:38 | Alcohol
+  Effects: Heavy, pulsing low-pass filtering ("underwater" / muffled ears
+  effect) with mild room-tone reverb, swelling in and out in sync with the
+  heavy visual blur and eyelid blackouts (04:13-04:37).
+  Trend: Pulsing cyclically; fades to silence at 04:38.
+
+04:38 - 05:05 | Closing text
+  Effects: Silence.
+
+--- PART 3. KEY DSP EFFECTS & PROGRAMMABLE PARAMETERS ---
+
+1. Flanging / Comb Filtering (00:39-01:01, 01:55-02:13, 02:25-02:49)
+- What it does: Mixes the signal with a very short, LFO-modulated delayed copy
+  with feedback, creating sweeping notches/peaks and metallic "hollow" resonance.
+- Estimated parameters:
+  - Psychedelic segments (Acid/Mescaline): Delay 1-8 ms, LFO rate ~0.2-0.5 Hz,
+    feedback 40%-65%, wet/dry 30%-50% (estimate).
+  - Dissociative segment (Ketamine): Shorter, more resonant metallic comb
+    (delay 2-12 ms, feedback 65%-85%, slower LFO ~0.1-0.25 Hz, wet/dry 50%-70%,
+    estimate) paired with a low-pass filter (~1.5-3 kHz cutoff, estimate).
+
+2. Pitch Modulation / Reverb & Delay Tails (01:15-01:43)
+- What it does: Gently warbles pitch and stretches bird chirps into soft,
+  overlapping echoes.
+- Estimated parameters: Slow chorus/vibrato LFO ~0.3-0.8 Hz, pitch depth
+  +/- 15-40 cents; stereo delay 150-350 ms with 35%-50% feedback; reverb decay
+  2.0-4.0 s (estimate).
+
+3. Tinnitus / High-Frequency Carrier Wave (03:02-03:11, 03:57-04:09)
+- What it does: Synthesizes a piercing, continuous high-frequency tone (pure
+  sine or lightly FM-modulated tone) that rises in level and frequency.
+- Estimated parameters:
+  - Deliriant ringing (03:02-03:11): ~4-8 kHz narrow sine tone, pulsing in
+    volume with blur bursts (estimate).
+  - DMT carrier wave (03:57-04:09): Rising tone sweeping ~1.5 kHz to 4+ kHz
+    with subtle harmonic overtones and amplitude/frequency modulation (~4-10 Hz
+    tremolo/vibrato, estimate).
+
+4. Phantom Voices / Auditory Hallucinations (03:22-03:55)
+- What it does: Injects unintelligible, pitch-shifted-down, formant-shifted,
+  and reverberant speech/chatter/giggling underneath muffled ambient audio.
+- Estimated parameters: Pitch shift -5 to -10 semitones (for deep mumbling
+  voices), band-pass EQ ~200 Hz-2.5 kHz, heavy wet reverb (50%-75% wet, 3-5 s
+  decay), subtle stereo panning drift (estimate).
+
+5. Pulsing Low-Pass Muffling (04:13-04:37)
+- What it does: Rolls off high frequencies to simulate dulled/underwater hearing.
+- Estimated parameters: 12-24 dB/oct low-pass filter sweeping between ~600 Hz
+  (during blackouts/heavy blur) and ~3-5 kHz (during clearer moments), coupled
+  with -6 to -12 dB volume dips during blackouts (estimate).
+
+--- PART 4. HOW IT SEEMS TO BE MADE (ALL GUESSES) ---
+- Processed DAW/video-editor audio stems (e.g., FL Studio, Ableton, or Premiere/
+  Audition) automating wet/dry mixes on stock Flanger, Phaser, Reverb, Delay,
+  and Parametric EQ plugins directly over the single forest field recording,
+  with synthesized sine/FM drones and heavily pitch-shifted/reversed/chopped
+  vocal samples layered in for the Deliriant and DMT chapters (guess).
+
+
+================================================================================
+VIDEO 2: http://www.youtube.com/watch?v=vZ3MS5itfmE
+Duration: 01:00 (Deliriant OEVs Replication by Stas Constantine)
+================================================================================
+
+--- PART 1. SOURCE AUDIO ---
+- Subject: Composed dark-ambient / electronic soundscape rather than processed
+  real-world room foley. Consists of an opening industrial/metallic roar, a
+  spoken-word vocal sample, and a looping dark synth arpeggio over a deep pad.
+- Unaltered baseline shown: No.
+
+--- PART 2. AUDIO TIMELINE ---
+
+00:00 - 00:04
+  Effects: Loud, resonant low-mid metallic/industrial drone and roaring noise
+  swell with heavy dark reverb.
+  Trend: Swelling and holding.
+
+00:05 - 00:09
+  Effects: Clear, slightly reverberant male spoken-word sample ("This is going
+  to be a wonderful experience... in consciousness") over the receding drone.
+  Trend: Drone weakening as voice speaks.
+
+00:10 - 01:00
+  Effects: Hypnotic, repetitive muted electronic synth arpeggio / plucked
+  bassline loop layered over a deep, dark atmospheric pad/drone with stereo
+  delay, dark reverb, and subtle slow filter sweeps.
+  Trend: Holding steadily through to 01:00 (no harsh audio glitches synchronized
+  to the 00:41 or 00:53 visual warp jolts).
+
+--- PART 3. KEY DSP EFFECTS & PROGRAMMABLE PARAMETERS ---
+- Dark Ambient Reverb & Stereo Delay: Medium-to-long dark hall reverb (decay
+  ~3-5 s, high-frequency damping above ~3 kHz, estimate) and rhythmic stereo
+  delay on the plucked synth pattern.
+- Low-Pass Filter & Subtle Detune: Warm, slightly detuned analog-style synth
+  timbre with low-pass filtering (~800 Hz-2.5 kHz, estimate) keeping the mix
+  dark and claustrophobic.
+
+--- PART 4. HOW IT SEEMS TO BE MADE (ALL GUESSES) ---
+- Pre-existing or custom-composed dark ambient / psydub music track with a
+  sampled spoken-word intro layered underneath the visual composite (guess).
+
+
+================================================================================
+VIDEO 3: http://www.youtube.com/watch?v=qQ3xIf5BGAA
+Duration: 00:50 (DXM Dissociative Hole Geometry Replication)
+================================================================================
+
+--- PART 1. SOURCE AUDIO & TIMELINE ---
+- Audio content: Completely silent (no audible sound, music, or effects detected
+  across 00:00-00:50).
+- Note for replicator software: If building a dissociative audio preset to pair
+  with this visual style, refer to the Ketamine section of Video 1 (02:20-02:55):
+  high-feedback metallic flanging/comb-filtering, low-pass muffling, detached
+  reverb, and a deep hollow sub-drone.
+
+
+================================================================================
+VIDEO 4: http://www.youtube.com/watch?v=apeH0Cw2H-4
+Duration: 01:30 (Deliriant OEV & Auditory Replication)
+================================================================================
+
+--- PART 1. SOURCE AUDIO ---
+- Subject: Layered synthetic and sampled auditory-hallucination soundscape—no
+  clean baseline room tone. Combines deep pitch-shifted-down growling/roaring
+  drones, a chaotic crowd of distant/echoing overlapping voices and screams,
+  and harsh digital static/clipping bursts.
+- Unaltered baseline shown: No.
+
+--- PART 2. AUDIO TIMELINE ---
+
+00:00 - 00:04
+  Effects: Deep, menacing, heavily pitch-shifted-down roaring/growling drone
+  with dark reverb and low-pass filtering.
+  Trend: Holding, then fading under voices at 00:05.
+
+00:05 - 00:35
+  Effects: Dense, chaotic collage of overlapping, reverberant, band-pass-
+  filtered (distant/muffled) talking, chattering, and screaming voices
+  ("auditory hallucination / voices in another room"), punctuated by louder
+  shrieks/screams (00:18-00:20, 00:26-00:28) over a low dark rumble.
+  Trend: Continuously churning; intensity spikes around 00:18-00:28.
+
+00:36 - 00:43
+  Effects: Harsh digital clipping / bit-crushing / static bursts and heavily
+  distorted garbled vocal fragments (00:36-00:41), followed by a deep roaring/
+  growling swell (00:42-00:43).
+  Trend: Sharp harshness spike (00:36-00:41), transitioning to low roar.
+
+00:44 - 01:14
+  Effects: Repeating cycle of the chaotic, echoing, distant chattering and
+  screaming vocal crowd collage (matching the 00:05-00:35 loop) over low rumble.
+  Trend: Holding / churning.
+
+01:15 - 01:20
+  Effects: Harsh static/clipping distortion bursts and garbled vocal fragments
+  (repeating the 00:36-00:41 texture).
+  Trend: Sharp harshness spike.
+
+01:21 - 01:30
+  Effects: Deep, pitch-shifted-down roaring/growling drone with dark reverb
+  (matching 00:00-00:04).
+  Trend: Holding, then ending at 01:30.
+
+--- PART 3. KEY DSP EFFECTS & PROGRAMMABLE PARAMETERS ---
+
+1. Distant "Voices in Another Room" Chain (00:05-00:35, 00:44-01:14)
+- What it does: Makes overlapping speech/scream samples sound like indistinct,
+  echoing phantom chatter coming from behind walls or inside the head.
+- Estimated parameters:
+  - Band-pass EQ: High-pass ~300-500 Hz, low-pass ~2.5-4 kHz (telephone/wall-
+    muffled resonance, estimate).
+  - Heavy Reverb: 60%-80% wet, decay 2.5-5.0 s, medium pre-delay 20-50 ms
+    (estimate).
+  - Layering: 3-6 overlapping voice tracks with staggered timing and varied
+    stereo panning (estimate).
+
+2. Deep Pitch-Shifted Growl / Drone (00:00-00:04, 00:42-00:43, 01:21-01:30)
+- What it does: Creates an ominous, rumbling monstrous vocal/ambient drone.
+- Estimated parameters: Pitch shift -12 to -18 semitones (or time-stretched
+  2x-4x without pitch preservation), low-pass filter ~400-900 Hz, heavy dark
+  reverb (estimate).
+
+3. Harsh Static / Clipping / Bit-Crushing Bursts (00:36-00:41, 01:15-01:20)
+- What it does: Breaks the audio into aggressive, crunchy, overloaded digital
+  distortion and stuttering noise bursts.
+- Estimated parameters: Hard clipping / overdrive (+18 to +30 dB input gain),
+  sample-rate reduction / bit-crushing (4-8 bit, ~4-11 kHz sample rate), and
+  gating/stuttering chops (estimate).
+
+--- PART 4. HOW IT SEEMS TO BE MADE (ALL GUESSES) ---
+- A ~40-second looping audio collage built in a DAW by layering found/sampled
+  crowd chatter, screams, and vocal clips through band-pass EQ and heavy cavern
+  reverb, spliced with heavily pitch-shifted-down roar samples and automated
+  hard-clipping / bit-crusher bursts (guess).

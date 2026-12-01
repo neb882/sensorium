@@ -158,3 +158,44 @@ anything in videos 2 to 4 beyond flashing.
 
 The report could not tell whether the ketamine state holds frames, so frame rate suppression may be there
 unseen. Neither source outranks the other. A profile says which one each of its effects comes from.
+
+## The sound of the four videos
+
+The owner also attached a description of each video's sound, made the same way as the description of the
+pictures. It is `docs/references/audio-descriptions-2026-12-01.txt`. Nothing in it was checked against the
+files, and every figure in it is an estimate by ear.
+
+Sound is not in sensorium's scope yet (`BRIEF.md`, section 6). `sensorium render` drops the sound of a video.
+This section records what the references do, for the day the owner decides.
+
+| Video | What its sound is |
+|---|---|
+| 1 | One woodland recording of birdsong, processed state by state as the picture is. |
+| 2 | A composed dark piece of music with a spoken sample. It does not follow the picture. |
+| 3 | Silent. |
+| 4 | A collage of distant overlapping voices, deep growls and bursts of harsh static, on a loop of about 40 seconds. |
+
+What video 1 does to its birdsong, by state:
+
+| State | Sound |
+|---|---|
+| Lysergamides | A slow sweeping, hollow comb effect, short metallic echoes on each chirp, and a soft hum under the final pattern. |
+| Psilocybin | A gentle wavering of pitch, a lush reverb and soft repeating echoes, then a warm low drone. |
+| Mescaline | A sweeping comb effect and ringing echo tails, ending in a bright shimmer. |
+| Ketamine | A strong metallic, tube-like hollowness, growing muffling of the high notes and a distant-room reverb, then a deep hollow rumble. |
+| Deliriants and the like | A high ringing tone with sudden muffling during the bursts. Then garbled chattering and giggling, and deep, unintelligible mumbling voices over the muffled wood. |
+| DMT | A rising high whine that overtakes the birdsong and turns into a buzzing tone. |
+| Alcohol | Heavy muffling that swells and fades with the blur and the blinks. |
+
+What it would mean for sensorium, if sound comes into scope:
+
+- **Most of it is ordinary sound processing,** as most of the picture work is ordinary image work: short
+  swept delays, filters that cut the high notes, reverb, wavering pitch, and added tones.
+- **The voices are added things.** Like the deliriant pictures, they need material put in, and that material
+  must be made here or be freely licensed.
+- **The Effect Index has six auditory entries:** auditory distortion, auditory enhancement, auditory
+  hallucination, auditory misinterpretation, auditory suppression and tinnitus.
+- **Sound needs a guard of its own.** High ringing tones and bursts of harsh, loud static can hurt, as flashing
+  can. A cap on loudness would come before anyone listens.
+- **The description of video 1's sound covers 03:14 to 03:55,** where the owner's copy of the picture is
+  damaged. So that stretch has content that the picture file does not show.
