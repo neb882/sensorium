@@ -140,6 +140,17 @@ for the owner's confirmation here (`docs/PROGRESS.json`, `open_questions`).
   rest.
 - Headings that say what the section is.
 
+## Usage
+
+`.claude/mods/usage-meter/` is a Claude Code mod that shows the plan's 5-hour and weekly usage and gives the
+session a tool, `mcp__usage-meter__usage`. It is the owner's, copied unchanged from their fitbash repository.
+Its README says how to install it in a new session: a mod is not loaded from the repository.
+
+- Install it at the start of a session, and read the meter before starting agents or any other heavy run.
+  Size the work to what is left.
+- Never draw on usage credits. [They are the owner's money.]
+- Keep the copy here the same as fitbash's: change one, copy it to the other.
+
 ## How work is run
 
 `docs/PIPELINE.md` has the process. In short:

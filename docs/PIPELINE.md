@@ -191,8 +191,8 @@ computer, run as fitbash's worker is. In short:
   [A third failure means the idea is wrong, not the attempt.]
 - **An empty queue means stop.** No session invents work to stay busy.
 - **Usage:** read what is left of the plan before starting agents or any heavy run, and size the work to it.
-  Never draw on usage credits. [They are the owner's money.] fitbash carries a usage meter in
-  `.claude/mods/usage-meter/` that can be brought here if the owner wants it.
+  Never draw on usage credits. [They are the owner's money.] The usage meter is in
+  `.claude/mods/usage-meter/`, brought from fitbash on 2026-12-01 at the owner's word (`CLAUDE.md`, "Usage").
 - **A pushed branch is never rebased or force-pushed.** Bring `main` in with a merge.
 - **Long jobs run as tracked tasks,** never detached. [A cloud container with nothing tracked is given back
   after a few idle minutes.] Everything needed later is pushed before a turn ends.
