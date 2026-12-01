@@ -45,14 +45,23 @@
       "status": "open",
       "rounds": 0,
       "orders": [
-        "WB-01"
+        "WB-01",
+        "WB-02"
       ]
     }
   ],
-  "in_flight": [],
+  "in_flight": [
+    {
+      "order": "WB-01",
+      "with": "a builder (sn-builder) in its own worktree",
+      "sent": "2026-12-01",
+      "branch": "wb-01-page-foundation",
+      "report": "docs/reports/WB-01.md"
+    }
+  ],
   "next": [
     "Write the ketamine profile in web/profiles/: blur, tracers, double vision, colour suppression and haze are all built. Its figures come from the first reference video where measured (docs/REFERENCES.md) and are guessed elsewhere.",
-    "Have an agent on the builders' model read WB-01 (the page's foundation) for what it could not build from the order as written, fix the order, and send it to a builder. Then orders to port tracers, double vision, colour suppression and haze to the page, the deploy to GitHub Pages, saving a video from the page, and sound in the page.",
+    "Review WB-01 (the page's foundation) when its builder reports. Then complete and send WB-02 (video, the phone layout, the look), and write orders to port tracers, double vision, colour suppression and haze to the page, to publish it on GitHub Pages, to save a video from it, and for sound in it.",
     "Then orders for chromatic aberration, colour shifting, brightness alteration and visual stretching, for the psychedelic profiles.",
     "Write the plan for the sound foundation and have an agent on the builders' model read it: how sound reaches an effect (in blocks, at what sample rate, as what numbers), the sound section of a profile, the loudness guard, test sounds made by code, and the check that stands in for the look check (a picture of the spectrum and numbers, with the owner listening). It changes the shape of a profile file, so it is plan first (docs/PIPELINE.md). The orchestrator then builds it.",
     "Measure the three videos of the second batch as the first four were measured (docs/REFERENCES.md). Their flashing is measured; brightness, colour and sharpness by scene are not. Video 7 is ordered by level, so measuring it gives each level's figures: how solid the patterns are, how far drifting moves a point.",
