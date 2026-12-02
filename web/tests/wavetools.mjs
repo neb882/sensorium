@@ -39,11 +39,11 @@ export function pythonRefusal(file) {
     uv(['sensorium', 'check', file]);
     return null;
   } catch (error) {
-    const line = String(error.message).split('\n').find((text) => text.startsWith('error: '));
-    if (!line) throw error;
+    // The message is the command's own words and then its stderr, which may or may not have a line before the error's.
     const prefix = `error: ${file}: `;
-    if (!line.startsWith(prefix)) throw new Error(`the Python's refusal is not in the shape expected: ${line}`);
-    return line.slice(prefix.length);
+    const at = String(error.message).indexOf(prefix);
+    if (at < 0) throw new Error(`the Python's refusal is not in the shape expected: ${error.message}`);
+    return String(error.message).slice(at + prefix.length).split('\n')[0];
   }
 }
 
