@@ -6,6 +6,12 @@ import sys
 
 from sensorium import io
 
-picture = io.read_image(sys.argv[1])
-height, width, _ = picture.shape
-sys.stdout.buffer.write(struct.pack("<II", width, height) + picture.tobytes())
+
+def run(argv):
+    picture = io.read_image(argv[0])
+    height, width, _ = picture.shape
+    return struct.pack("<II", width, height) + picture.tobytes()
+
+
+if __name__ == "__main__":
+    sys.stdout.buffer.write(run(sys.argv[1:]))

@@ -66,7 +66,10 @@ export function createApi({ effects, modules, gpu }) {
 
   /**
    * `clip(profile, options)`: a clip of frames drawn one after another through one session, so that an effect
-   * that remembers earlier frames (tracers) does. `options` takes `allowFlicker` and `seeds`, as `render` does.
+   * that remembers earlier frames (tracers) does. `options` takes `allowFlicker` and `seeds`, as `render` does, and
+   * `blocks` (false unless given): each frame's ImageData then has `blocks: { input, output }`, the block luminance of
+   * the frame's input and of what the page returned, two arrays of 18 by 32 numbers (blocks-glsl.js), for the flash
+   * counter (flash.js). Nothing drawn differs.
    * `frame(image, intensity, overrides, { seconds, repeat })` returns an ImageData; the session is made at the
    * first frame's size, and a frame of another size is refused. `seconds` is the frame's time and `repeat` (false
    * unless given) says the frame is a redraw of the one drawn last: the effects get `info = { index, seconds,
@@ -74,7 +77,7 @@ export function createApi({ effects, modules, gpu }) {
    * parameter with a wave moves from frame to frame. It refuses what `render` refuses, with the same
    * messages (the profile and the flash rule at once, the picture and the time at each frame).
    */
-  function clip(profile, { allowFlicker = false, seeds } = {}) {
+  function clip(profile, { allowFlicker = false, seeds, blocks = false } = {}) {
     const parsed = parse(profile);
     checkSeeds(seeds, parsed.effects.length);
     const flash = flashing(parsed);
@@ -101,8 +104,10 @@ export function createApi({ effects, modules, gpu }) {
           session = new Session(renderer, image.width, image.height, parsed.effects.map((use) => use.effect), seeds ?? undefined);
         }
         if (!repeat) index = frames++;
-        const out = session.frame(image, values, { index, seconds, repeat });
-        return new ImageData(out.data, out.width, out.height);
+        const out = session.frame(image, values, { index, seconds, repeat }, { blocks });
+        const drawn = new ImageData(out.data, out.width, out.height);
+        if (blocks) drawn.blocks = out.blocks;
+        return drawn;
       },
       dispose() {
         disposed = true;

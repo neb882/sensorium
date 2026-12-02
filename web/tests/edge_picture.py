@@ -7,8 +7,15 @@ import numpy as np
 
 from sensorium import io
 
-target, width, height = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
-picture = np.zeros((height, width, 3), dtype=np.uint8)
-picture[:, 0] = 255
-picture[:, -1] = 255
-io.write_image(target, picture)
+
+def run(argv):
+    target, width, height = argv[0], int(argv[1]), int(argv[2])
+    picture = np.zeros((height, width, 3), dtype=np.uint8)
+    picture[:, 0] = 255
+    picture[:, -1] = 255
+    io.write_image(target, picture)
+    return ""
+
+
+if __name__ == "__main__":
+    run(sys.argv[1:])

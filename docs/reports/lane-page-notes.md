@@ -76,3 +76,51 @@ device, and the server would not vouch for this one), so it is written here.
   be a list", where the Python (AU-02a) goes on and lists "sound must be a list" too. The page ignores the entries of
   a `sound` list, so a sound effect the Python does not have is refused by the Python and taken by the page; the
   Python has no sound effect yet.
+- **A flaky test of WB-06's in CI (run 46803411336, on WB-09's branch):** three tests of `waves-video.test.mjs` found
+  the canvas after the first jump 93 levels from the page's render of the frame on show. One likely cause is fixed
+  in the test helpers: after a jump with no new frame within 300 ms the page draws the frame already on show, and the
+  new frame when it comes; the test took the first of those draws for the second. `seekTo` now waits for a draw made
+  after the frame near its target was presented. Not ruled out: the WB-02b fault (a frame drawn just after a seek can
+  come out blank or stale) is guarded only when a video is opened (`frameReady` in `web/lib/video.js`), not on a
+  later jump. If the flake comes back, that is the next place to look, and it would be a fault of the page (a visitor
+  would see one wrong frame, and tracers would take it in). `video.test.mjs`'s "a seek while paused draws exactly one
+  frame" could also see two draws under the same slow presentation; it has not failed yet.
+- **For WB-10, from WB-09's review:** the page counts a swing as added by the effects when the input made no swing in
+  the same direction at the same frame. That errs toward counting too much: an effect that makes a smooth flash of
+  the input steeper, or delays it by a frame as tracers does, has the input's swings counted as its own (the
+  reviewer's probe: 24 of 24 and 23 of 23). So the damper will soften a visitor's own smoothly flashing video seen
+  through such effects, as if the effects made the flashes. A slider moved back and forth while paused can trip it
+  too (redraws share one second). The lane takes this as the safe side and will say it in WB-10; it is the
+  orchestrator's to change.
+- WB-11 was started and stopped after a few minutes to keep to two builders in the lane's container while WB-09's
+  second round runs; it is resumed after.
+- **Correction on the flaky waves video test:** the fix of 0d94c08 (wait for the draw of the presented frame) did not
+  stop it: it failed again in CI on 729f869 (run 46809194770), a largest difference of 89 and a mean of 0.38 levels.
+  A mean that small means a narrow strip differs, as the moving square's edge one frame off would. The likelier cause
+  is the test's reference: a second `<video>` sought to a frame's presented time can show the frame next to it (the
+  recorded WebM keeps whole milliseconds). The test now renders the frames at that time and one frame either side,
+  all at the same seconds, and takes the closest; a page drawing at the wrong time still fails it (shown: three of
+  six tests fail with the page's time forced to 0). Not proven: neither cause has been reproduced here.
+- **f3c1666** (2026-12-02): `lane-page` holds WB-09 (the page counts flashes, with nothing shown of it yet) and WB-07
+  (one Python process per test file: `npm test` takes about half its time), on top of what main has, and `main` as of
+  dd5ef4b. CI success on both jobs, run 46809845109. No decision needed beyond what is written above for WB-10. For
+  PROGRESS: WB-07 and WB-09 done (reports `docs/reports/WB-07.md`, `WB-09.md`); WB-11 (stepped copies in the page)
+  with a builder; WB-12 (symmetrical texture repetition in the page) next; WB-10 (the damper) after. At the WB-07
+  merge the lane fixed WB-09's two Python helpers to the new form (`run(argv)`), with a test that every helper has it.
+- **The flaky waves video test: cause found** (the orchestrator asked for it on 2026-12-02, after it failed on
+  `au-02b-sound-files-and-command-line` at 5b389e5). Not a fault of the page. The tests rebuild the frame on show by
+  seeking a second `<video>` to the frame's presented time (`frameOf` in `web/tests/videotools.mjs`), and a frame's
+  presented time and the picture drawn at it agree only to within a frame. A probe played the 3-second test clip,
+  kept each presented frame's time and pixels, and sought a second video to each time: in three runs 2, 3 and 4 of 90
+  frames came back as another frame, 76 to 80 levels off at the moving square's edge (CI saw 67 to 93, with a mean
+  under half a level). A nudge of the seek by 1, 5 or 10 ms lowered the count but did not end it. Loading every core
+  with the Python suite beside six runs of the old test did not make it fail here. The mend: `closestFrame` in
+  `videotools.mjs` compares with the frame at the time and its two neighbours and keeps the closest, which makes a
+  check that the canvas is the frame no longer depend on the seek, and a check that it is not the frame stricter
+  (it must differ from all three). `waves-video.test.mjs` (f3c1666) and `tracers-video.test.mjs` use it. The test of
+  the tool, `web/tests/frames.test.mjs`, fails with the neighbours taken out. The earlier entry's first fix (0d94c08,
+  wait for the draw of the presented frame) stays: it is right, but it was not the cause.
+- **60f0135** (2026-12-02): `lane-page` holds WB-11 (stepped copies in the page: thirteen of fourteen effects) and the
+  mend of the flaky video tests (e3dc8ce, cause above), on top of f3c1666. CI success on both jobs, run 46811361771. No
+  decision needed. For PROGRESS: WB-11 done (report `docs/reports/WB-11.md`); WB-12 (symmetrical texture repetition)
+  next; WB-10 (the damper) after.

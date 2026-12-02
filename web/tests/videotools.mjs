@@ -93,6 +93,27 @@ export const pixelAt = (pixels, x, y) => {
 };
 
 /** The frame of a clip at `seconds`, read by a second <video> in the test page the way the page reads its own. Returns {width, height, base64}. */
+/**
+ * The smallest of the largest differences, in levels, between `shown` (RGB, as `compare` in pagetools.mjs takes it) and
+ * the clip's frames at `seconds` and one frame either side, read by a second <video>, with the step that gave it.
+ * A frame's presented time and the picture drawn at it agree only to within a frame: sought to a presented time, a
+ * second video showed another frame for 1 to 4 of 90 frames, by 76 to 80 levels, and a nudge of up to 10 ms did not
+ * cure it (the lane's probe, 2026-12-02). So a test that rebuilds the frame on show takes the closest of the three.
+ * A check that the canvas is the frame (`<= 2`) and one that it is not (`> 2`) are then both at least as strict as
+ * against one frame. `toRgb` turns a frame as `frameOf` gives it into what `compare` takes.
+ */
+export async function closestFrame(page, buffer, seconds, shown, compare, toRgb, fps = 30) {
+  let best = null;
+  for (const step of [0, -1, 1]) {
+    const at = seconds + step / fps;
+    if (at < 0) continue;
+    const max = compare(shown, toRgb(await frameOf(page, buffer, at))).max;
+    if (best === null || max < best.max) best = { max, step };
+    if (max === 0) break;
+  }
+  return best;
+}
+
 export function frameOf(page, buffer, seconds) {
   return page.evaluate(async ({ base64, seconds }) => {
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
@@ -170,7 +191,13 @@ export const counterProfile = (name = 'counter') => ({
 export function notePresented() {
   const original = HTMLVideoElement.prototype.requestVideoFrameCallback;
   HTMLVideoElement.prototype.requestVideoFrameCallback = function (callback) {
-    return original.call(this, (now, meta) => { window.__presented = meta.mediaTime; return callback(now, meta); });
+    return original.call(this, (now, meta) => {
+      window.__presented = meta.mediaTime;
+      // The draws made before this frame's own draw, so that a test can wait for the draw of this frame and not take an
+      // earlier draw for it (the page draws the frame already on show 300 ms after a jump that brings no new frame).
+      window.__presentedDraws = Number(document.getElementById('picture')?.dataset.draws || 0);
+      return callback(now, meta);
+    });
   };
 }
 
