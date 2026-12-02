@@ -17,6 +17,7 @@ const state = {
   stopWatching: null, // ends the call for each new frame of the video
   listeners: null, // an AbortController for the listeners on the video element
   last: null, // {index, seconds} of the frame last drawn through the session, to tell a redraw of it from a new frame
+  jump: null, // set from the moment the video is moved to another time until the frame there is drawn: {stale, landed, expired}
   scrubbing: false, // the position slider is being dragged
   session: null, // {key, session}: one Session for as long as the video, its size and the profile stay the same
   token: 0, // a number for the profile in use, which a new profile changes
@@ -97,6 +98,10 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   const { gl } = api.gpu;
   const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
   if (image.width > limit || image.height > limit) throw new Error(`the video is larger than this browser's graphics limit of ${limit} pixels on a side`);
+  // Time only goes back when the video was moved back or started again. The move's own event may come after the
+  // first frame of the new place has been presented (playing on from the end does), so a frame whose time is
+  // before the one drawn last is a jump too: the session is given up and this frame is the new one's first.
+  if (state.last !== null && seconds < state.last.seconds) dropSession();
   const key = `${state.profile ? `p${state.token}` : `e${state.single}`}|${image.width}x${image.height}`;
   if (state.session?.key !== key) {
     dropSession();
@@ -111,6 +116,58 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   return new ImageData(out.data, out.width, out.height);
 }
 
+/**
+ * The video has been moved to another time, or has started again from its start. An effect with memory would
+ * otherwise carry its pictures across the jump, so the session is given up, and nothing of the picture from before
+ * the jump is drawn into the new one. From the move until it has finished (`seeked`) no draw is made; a frame the
+ * browser presents in that time is noted (`held`) and drawn once the move has finished. After it, a draw that was
+ * asked for earlier (a slider, a pause) waits for a frame the browser presents after the move, or for 300 ms to
+ * pass with none (the move landed on the frame already on show).
+ */
+function startJump() {
+  if (!state.clip) return;
+  dropSession();
+  if (state.jump) {
+    // A jump already waiting for its frame waits again.
+    clearTimeout(state.jump.timer);
+    Object.assign(state.jump, { landed: false, held: false, expired: false, timer: null });
+    return;
+  }
+  state.jump = { landed: false, held: false, expired: false, timer: null };
+}
+
+/**
+ * True while a jump has not yet brought its frame, so that this draw is not made. `fromFrame` is true for a draw
+ * that the browser's presenting of a frame asked for. Ends the jump when the draw may go on.
+ */
+function jumpHolds(fromFrame) {
+  const jump = state.jump;
+  if (!jump || !state.clip) return false;
+  if (!jump.landed && !jump.expired) {
+    if (fromFrame) jump.held = true;
+    return true;
+  }
+  if (jump.expired || jump.held || fromFrame) {
+    clearTimeout(jump.timer);
+    state.jump = null;
+    return false;
+  }
+  return true;
+}
+
+/** The move has finished. A frame presented during it is drawn now, and a frame not yet presented is waited for. */
+function landJump() {
+  const jump = state.jump;
+  if (!jump) return;
+  jump.landed = true;
+  if (jump.held) {
+    scheduleDraw();
+  } else {
+    // Either the move landed on the frame already on show, so that none comes, or the new frame is on its way.
+    jump.timer = setTimeout(() => { jump.expired = true; scheduleDraw(); }, 300);
+  }
+}
+
 /** Gives up the session, and with it the numbering: a new session starts again at frame 0. */
 function dropSession() {
   state.session?.session.dispose();
@@ -120,9 +177,10 @@ function dropSession() {
 }
 
 /** Draws what is on show: the picture, or the video's frame on show, which it reads and draws under its own time. */
-function draw() {
+function draw(fromFrame = false) {
   const profile = current();
   if (!profile) return;
+  if (jumpHolds(fromFrame)) return; // the video has been moved and its new frame has not come: nothing of the old frame is drawn
   const gate = needsFlashBox(profile);
   $('flash-gate').hidden = !gate;
   try {
@@ -286,6 +344,8 @@ function releaseClip() {
   state.listeners = null;
   state.clip?.dispose();
   state.clip = null;
+  if (state.jump) clearTimeout(state.jump.timer);
+  state.jump = null;
   dropSession();
 }
 
@@ -312,7 +372,7 @@ function watchClip(clip) {
   state.stopWatching = clip.watch(() => {
     if (clip.paused && state.last !== null && state.last.seconds === clip.frameTime) return;
     try {
-      draw();
+      draw(true);
       showPosition();
     } catch (error) {
       holdBack(error.message); // whatever went wrong is on the page, and the next frame is still asked for
@@ -322,7 +382,9 @@ function watchClip(clip) {
   video.addEventListener('play', showPosition, { signal });
   video.addEventListener('pause', settle, { signal });
   video.addEventListener('ended', settle, { signal });
-  video.addEventListener('seeked', showPosition, { signal }); // the frame it lands on is drawn when the browser presents it
+  // A move by the position slider is a jump (`startJump`, from the slider's own event). Playing on from the end is
+  // one too, and is told by its first frame's time going back (`renderClipFrame`).
+  video.addEventListener('seeked', () => { showPosition(); landJump(); }, { signal }); // the frame it lands on is drawn when the browser presents it
   showPosition();
 }
 
@@ -506,6 +568,7 @@ async function start() {
   position.addEventListener('input', () => {
     if (!state.clip) return;
     $('time').textContent = `${clock(Number(position.value))} / ${clock(state.clip.duration)}`;
+    startJump(); // at once: a draw that was already asked for must not take the frame from before the jump in
     state.clip.seek(Number(position.value));
   });
   // A file dropped anywhere on the page is taken as one chosen with the button.
