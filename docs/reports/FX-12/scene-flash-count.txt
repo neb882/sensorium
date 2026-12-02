@@ -1,0 +1,4 @@
+frames 144 whole-frame swings 0 | most whole-frame flashes in one second: 0.0
+largest share of blocks with more than 3 flashes in one second: 0% at 0.0 s
+seconds in which a quarter or more of the blocks flash more than 3 times: 0.0 s of 6.0 s
+most flashes any one block makes in a second: 2.0
