@@ -18,10 +18,34 @@ question to be followed further, across deliriants and dissociatives as well as 
 | `neural-models/notes/practical_engineering.md` | What can run where: browsers, speed, steadiness on video, repeatable pixels, and the licences of weights. |
 | `neural-models/notes/from_scratch_methods.md` | Methods that need no trained network: cortical field models driven by a picture, filter banks, phase-based breathing, and six proposals. |
 
-**Checked since (2026-12-02):** a second model opened the sources behind the report's unconfirmed figures and
-lists each as confirmed, corrected or not openable, with the corrected figure: `docs/exchange/007-check-the-research-figures.reply.md`.
-Where it corrects the report, it holds. Its fourth part gives the map from the eye's field to the cortex and
-the pattern spacings from Bressloff and others' papers, with their constants, for `docs/research/geometry/`.
+**Checked since (2026-12-02):** a second model opened the sources behind the report's unconfirmed figures
+(`docs/exchange/007-check-the-research-figures.reply.md`). It checked 30 marked claims, and where it corrects the
+report, the report now carries the correction, marked "corrected against the source, 2026-12-02". It opened the
+papers in full where they are open and read the abstract where they are not.
+
+| Result | Claims | Which |
+|---|---|---|
+| Confirmed as the report has them | 20 | Ermentrout and Cowan on stripes and hexagons, the mouse and macaque receptor findings, REBUS, the strong-priors account, ALBUS, Swanson's pilot, the 2026 LSD study (no change in surround suppression; 68 of 93 sessions analysed), Brizzi (50 people), the network and brain findings (Yamins, Bashivan, Olshausen and Field, Geirhos), visual snow (31 people, peer reviewed), and the abstract-only items whose abstracts say what the report says |
+| Corrected | 3 | Pearson's speed measure (a timed blob, not matching; 33 to 34 degrees a second), the review of Kometer and Vollenweider (online 2016, in print 2018), the oneirogen paper's date (21 April 2026 for the version of record, 2025 for the preprint) |
+| Confirmed in part | 3 | The blind-people claim (not in either Billock and Tsou abstract, found in Bressloff 2001), Roseman's ten subjects (whether the effect tracked ratings is not in the abstract), Greco 2025 (sample size and likeness not in the abstract) |
+| Not openable | 4 | Siegel 1977, the StatPearls page, the Rhizome editorial, the Tartu thesis |
+
+Its third part settles the two Sussex papers (seven items significant in 2017, the "eight" is a caption slip;
+two scales for the 2024 realism means; swapped rows in the 2024 Table 1), and the report says so where it first
+raised them. Its fourth part gives the map from the eye's field to the cortex and the pattern spacings from
+Bressloff and others' papers, with their constants. They are in `geometry/README.md`, "The map from the eye to
+the cortex, with its constants".
+
+## Reading done by the second model (2026-12-02)
+
+| File | What it holds |
+|---|---|
+| `tools-checked.md` | The outside tools and weights the report names, each opened at its source, with licences and what blocks use (reply 009). |
+| `dream-family.md` | The family of methods DeepDream belongs to, and where its relatives sit on a scale from no picture prior to a strong one (reply 010). |
+| `../references/more-references.md` | More references to find, by class of substance, with addresses (reply 013). |
+
+The dreamed pictures and clips set beside the references (reply 017) are in `docs/REFERENCES.md`,
+"Dreamed pictures beside the references".
 
 How far to trust the notes:
 
