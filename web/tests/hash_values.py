@@ -10,10 +10,16 @@ import numpy as np
 
 from sensorium.effects.visual_noise import grain_hash, grain_value
 
-cx, cy, n, seed, k = (int(v) for v in sys.argv[1:6])
-width, height = (int(sys.argv[6]), int(sys.argv[7])) if len(sys.argv) > 7 else (1, 1)
-columns = (cx + np.arange(width))[None, :]
-rows = (cy + np.arange(height))[:, None]
-hashes = np.broadcast_to(grain_hash(columns, rows, n, seed, k), (height, width))
-values = np.broadcast_to(grain_value(columns, rows, n, seed, k), (height, width))
-print(json.dumps({"hashes": [int(h) for h in hashes.ravel()], "values": [float(v) for v in values.ravel()]}))
+
+def run(argv):
+    cx, cy, n, seed, k = (int(v) for v in argv[0:5])
+    width, height = (int(argv[5]), int(argv[6])) if len(argv) > 6 else (1, 1)
+    columns = (cx + np.arange(width))[None, :]
+    rows = (cy + np.arange(height))[:, None]
+    hashes = np.broadcast_to(grain_hash(columns, rows, n, seed, k), (height, width))
+    values = np.broadcast_to(grain_value(columns, rows, n, seed, k), (height, width))
+    return json.dumps({"hashes": [int(h) for h in hashes.ravel()], "values": [float(v) for v in values.ravel()]}) + "\n"
+
+
+if __name__ == "__main__":
+    sys.stdout.write(run(sys.argv[1:]))

@@ -27,21 +27,28 @@ def write(folder, frames):
         io.write_image(folder / f"{index:04d}.png", frame)
 
 
-mode, *args = sys.argv[1:]
-if mode == "invert":
-    source, target = args
-    write(target, [255 - io.read_image(file) for file in frames_of(source)])
-elif mode == "pan":
-    (target,) = args
-    scene = synth.scene(320, 120)
-    write(target, [np.ascontiguousarray(scene[:, 2 * n : 2 * n + 160]) for n in range(24)])
-elif mode == "from":
-    source, target, start = args
-    write(target, [io.read_image(file) for file in frames_of(source)[int(start) :]])
-elif mode == "raw":
-    (folder,) = args
-    pictures = [io.read_image(file) for file in frames_of(folder)]
-    height, width, _ = pictures[0].shape
-    sys.stdout.buffer.write(struct.pack("<III", len(pictures), width, height) + b"".join(p.tobytes() for p in pictures))
-else:
-    raise SystemExit(f"unknown mode {mode}")
+
+def run(argv):
+    mode, *args = argv
+    if mode == "invert":
+        source, target = args
+        write(target, [255 - io.read_image(file) for file in frames_of(source)])
+    elif mode == "pan":
+        (target,) = args
+        scene = synth.scene(320, 120)
+        write(target, [np.ascontiguousarray(scene[:, 2 * n : 2 * n + 160]) for n in range(24)])
+    elif mode == "from":
+        source, target, start = args
+        write(target, [io.read_image(file) for file in frames_of(source)[int(start) :]])
+    elif mode == "raw":
+        (folder,) = args
+        pictures = [io.read_image(file) for file in frames_of(folder)]
+        height, width, _ = pictures[0].shape
+        return struct.pack("<III", len(pictures), width, height) + b"".join(p.tobytes() for p in pictures)
+    else:
+        raise SystemExit(f"unknown mode {mode}")
+    return b""
+
+
+if __name__ == "__main__":
+    sys.stdout.buffer.write(run(sys.argv[1:]))

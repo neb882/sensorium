@@ -8,6 +8,9 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { shared } from './pyclient.mjs';
+
+export { shared as pyHelper };
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const WEB = path.join(ROOT, 'web');
@@ -95,16 +98,43 @@ export async function openPage(browser, site, { width = 1280, height = 800, init
 
 // ---- the Python reference ----
 
+// The reference is made by the project's own Python code. Each test file starts one Python process for the whole
+// file (pyclient.mjs, pyhelper.py) and asks it, so the interpreter is not started for every picture. A call that
+// the helper does not take (`python -c ...`, anything else) is still its own `uv run`.
+let uvChecked = false;
+
 function uvCommand() {
+  if (uvChecked) return; // once in a process, not once in a call
   const found = spawnSync('uv', ['--version'], { cwd: ROOT, encoding: 'utf8' });
   if (found.error || found.status !== 0) {
     throw new Error('uv is not on PATH. The browser tests make their reference pictures with `uv run sensorium`, so install uv first.');
   }
+  uvChecked = true;
+}
+
+const TOOLS = path.join(WEB, 'tests');
+
+/** What the helper is asked for the arguments of a `uv run`, or null when the command is not one it takes. */
+function helperRequest(args) {
+  if (args[0] === 'sensorium') return { op: 'cli', argv: args.slice(1).map(String) };
+  if (typeof args[0] !== 'string' || !args[0].endsWith('.py')) return null;
+  const file = path.resolve(ROOT, args[0]);
+  const name = path.basename(file, '.py');
+  if (path.dirname(file) !== TOOLS || name === 'pyhelper') return null;
+  return { op: 'script', name, argv: args.slice(1).map(String) };
 }
 
 /** Runs `uv run <args>` from the repository's root. Returns stdout. Fails with the command's own words. */
 export function uv(args, options = {}) {
   uvCommand();
+  const request = helperRequest(args);
+  if (request) {
+    const done = shared.request(request);
+    if (done.status !== 0) {
+      throw new Error(`uv run ${args.join(' ')} failed with status ${done.status}: ${done.stderr}`);
+    }
+    return options.encoding === 'buffer' ? done.stdout : done.stdout.toString('utf8');
+  }
   const done = spawnSync('uv', ['run', ...args], { cwd: ROOT, encoding: options.encoding ?? 'utf8', maxBuffer: 256 * 1024 * 1024 });
   if (done.status !== 0) {
     throw new Error(`uv run ${args.join(' ')} failed with status ${done.status}: ${done.stderr}`);

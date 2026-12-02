@@ -7,6 +7,13 @@ import numpy as np
 
 from sensorium import io
 
-target, width, *pixels = sys.argv[1:]
-rgb = np.array([[int(v) for v in pixel.split(",")] for pixel in pixels], dtype=np.uint8)
-io.write_image(target, rgb.reshape(-1, int(width), 3))
+
+def run(argv):
+    target, width, *pixels = argv
+    rgb = np.array([[int(v) for v in pixel.split(",")] for pixel in pixels], dtype=np.uint8)
+    io.write_image(target, rgb.reshape(-1, int(width), 3))
+    return ""
+
+
+if __name__ == "__main__":
+    sys.stdout.write(run(sys.argv[1:]))

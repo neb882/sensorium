@@ -94,3 +94,16 @@ device, and the server would not vouch for this one), so it is written here.
   orchestrator's to change.
 - WB-11 was started and stopped after a few minutes to keep to two builders in the lane's container while WB-09's
   second round runs; it is resumed after.
+- **Correction on the flaky waves video test:** the fix of 0d94c08 (wait for the draw of the presented frame) did not
+  stop it: it failed again in CI on 729f869 (run 46809194770), a largest difference of 89 and a mean of 0.38 levels.
+  A mean that small means a narrow strip differs, as the moving square's edge one frame off would. The likelier cause
+  is the test's reference: a second `<video>` sought to a frame's presented time can show the frame next to it (the
+  recorded WebM keeps whole milliseconds). The test now renders the frames at that time and one frame either side,
+  all at the same seconds, and takes the closest; a page drawing at the wrong time still fails it (shown: three of
+  six tests fail with the page's time forced to 0). Not proven: neither cause has been reproduced here.
+- **f3c1666** (2026-12-02): `lane-page` holds WB-09 (the page counts flashes, with nothing shown of it yet) and WB-07
+  (one Python process per test file: `npm test` takes about half its time), on top of what main has, and `main` as of
+  dd5ef4b. CI success on both jobs, run 46809845109. No decision needed beyond what is written above for WB-10. For
+  PROGRESS: WB-07 and WB-09 done (reports `docs/reports/WB-07.md`, `WB-09.md`); WB-11 (stepped copies in the page)
+  with a builder; WB-12 (symmetrical texture repetition in the page) next; WB-10 (the damper) after. At the WB-07
+  merge the lane fixed WB-09's two Python helpers to the new form (`run(argv)`), with a test that every helper has it.
