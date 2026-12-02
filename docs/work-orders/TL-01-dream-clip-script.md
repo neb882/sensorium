@@ -1,6 +1,6 @@
 # TL-01: a script that dreams a clip and keeps it steady
 
-> **Status 2026-12-02:** sent to a builder.
+> **Status 2026-12-02:** done and merged after two rounds. Report: `docs/reports/TL-01.md`.
 
 **Branch:** `tl-01-dream-clip-script`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one sitting. One download of PyTorch for the processor into a scratch environment (about 300 MB)
