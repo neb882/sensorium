@@ -168,7 +168,7 @@ the caller opts in, and the command line prints a warning (`CLAUDE.md`, the phot
 | `frame-rate-suppression` | compares the effect to a strobe light | It holds frames and does not change brightness. Whether it can flash depends on how it is built. |
 | `visual-noise` (built) | level 1 of geometry: "visual noise" | Coarse grain flashed: at a grain of 0.02 of the height and the strongest amount, nearly every block of the picture flashed about seven times a second. The grain's size is capped at 0.005, where a test counts no block over three. |
 | `drifting` (built) | "Textures and shapes warp, melt and flow": it moves the picture and does not brighten or darken it | It carries and smears the picture and changes no brightness except where an edge moves. 6 seconds of the `scene` through the test profile at intensity 1 and `speed` 1, counted with `tools/flash_count.py`: the worst block flashed 0.5 times a second and the whole frame never. It does not set `flicker`. |
-| `nystagmus` (built) | No entry: the effect is built to clinical reports of nystagmus. It slides the picture and brightens or darkens nothing by itself | The count cannot tell a slide from a flash: a block fills with the other side of an edge as the picture slides and empties at the snap, and fine stripes sliding across a block's border swing it. Measured on a frame of 360 by 32 whose blocks are the size of a 16 by 9 frame's, over stripes 1 to 20 pixels tall, every `rate`, `exposure` and `unevenness` of the ranges, five frame rates and 4 seconds each, at `speed` 0.03: no block passed 2.5 flashes a second. At `speed` 0.05, outside the range, 4.5. Frames that are not 16 by 9 were measured at one setting and gave up to 4.0 (a portrait frame), so a clip of another shape is counted before it is seen. It does not set `flicker`. Nobody has measured what sliding stripes do to a person who is sensitive to patterns. |
+| `nystagmus` (built) | No entry: the effect is built to clinical reports of nystagmus. It slides the picture and brightens or darkens nothing by itself | The count cannot tell a slide from a flash: a block fills with the other side of an edge as the picture slides and empties at the snap, and fine stripes sliding across a block's border swing it. The grid is 32 by 18 blocks whatever the frame's shape, so the travel is a part of the frame's shorter side and `speed` is capped at 0.0225. Measured on frames of 16 by 9, 4 by 3, 1 by 1, 4 by 5, 9 by 16, 9 by 21 and 21 by 9, sideways and down, stripes 2 to 6 pixels where a block is 20, every `rate`, with and without `unevenness`, five frame rates: no block passed 3.0 flashes a second, and frames that are square or taller reached 3.0, which is at the limit. With the travel measured against the height and `speed` 0.03, as first built, a frame of 9 by 16 gave 6.5 and one of 9 by 21 gave 8.5. Stripes 3 pixels wide swing a block by exactly 0.1, the count's own threshold, so a count there can turn on the last bit of a number. It does not set `flicker`. Nobody has measured what sliding stripes do to a person who is sensitive to patterns. |
 
 A measurement of flashing in a finished render, whatever effects made it, is not built yet. It would catch
 flashing that an effect causes by accident.
@@ -296,19 +296,28 @@ What the sources give and what they do not (`docs/research/eye-movements/figures
 
 | Parameter | Range | Default | What it does |
 |---|---|---|---|
-| `speed` (strength) | 0 to 0.03 | 0 | How fast the picture slides in its slow travel, as a part of the height a second. One beat's travel is `speed / rate`. At the top of the range the slide is 0.9 degrees a second for a picture that looks 30 degrees tall (`PICTURE_HEIGHT_DEGREES`, guessed). |
+| `speed` (strength) | 0 to 0.0225 | 0 | How fast the picture slides in its slow travel, as a part of the frame's shorter side a second: its height, or its width if it is taller than it is wide. One beat's travel is `speed / rate`. At the top of the range the slide is about 0.7 degrees a second for a picture whose shorter side looks 30 degrees (`PICTURE_HEIGHT_DEGREES`, guessed). |
 | `rate` (steady) | 0.5 to 2 | 1 | How many beats there are each second. |
 | `direction` | -180 to 180 | 0 | The way the picture slides, in degrees. At 0 it slides right and snaps back left. At 90 it slides down. |
-| `exposure` | 0 to 0.2 | 0.05 | The seconds of the slide gathered into one frame. The blur along the slide is `speed * exposure` of the height long. |
+| `exposure` | 0 to 0.2 | 0.05 | The seconds of the slide gathered into one frame. The blur along the slide is `speed * exposure` of the shorter side long. |
 | `unevenness` | 0 to 0.5 | 0 | Some beats travel less far: at 0.5 a beat travels from half to all of `speed / rate`. |
 
 Every range and default is guessed. `speed` and `rate` are capped by the flash count, and by no source.
+
+What the travel is a part of, and why. The count of flashes divides every frame into 32 by 18 blocks, whatever its
+shape. On a tall frame a block is narrow, so a slide measured against the height crossed the blocks' upright borders
+too fast: at the first cap of 0.03 a frame of 9 by 16 counted 6.5 flashes a second in a block and one of 9 by 21
+counted 8.5, over the limit of 3. So the travel and the blur are parts of the frame's shorter side (`span` in the
+effect's file). For a frame wider than it is tall that is the height, and nothing changes. That alone left 4.5 on
+every frame that is square or taller, where a block is a thirty-second of the shorter side. So the cap on `speed`
+was also lowered for every shape, to 0.0225, the largest value counted at which no shape passes 3.0 (0.023 gave
+3.5 on a square frame). Standing: measured on stripes, for seven shapes; guessed as a figure for what a person sees.
 
 How it works.
 
 - A beat is one slow slide and one snap. At a moment, `beat(seconds, rate)` gives the beat's number and how far
   through the slide the moment is, and `place` is where the picture stands along the direction, in parts of the
-  height: a straight line through the beat, back at its start at the next beat. The snap takes no time, so no
+  shorter side: a straight line through the beat, back at its start at the next beat. The snap takes no time, so no
   frame shows the picture part of the way back, at any frame rate, and nothing is blurred along the snap
   (vision is damped while the eye jumps: recalled, not checked, guessed).
 - The picture is read in linear light at the places the slide carries it through during `exposure` seconds, a
@@ -335,10 +344,10 @@ table):
 
 | What | Figure |
 |---|---|
-| One frame of 1920 by 1080 at `speed` 0.03 with `exposure` 0, 0.05 and 0.2 | 0.67, 1.64 and 4.84 seconds (best of five) |
-| Most flashes a second in any block, `speed` 0.03, the whole sweep on a 16 by 9 grid | 2.5 |
-| The same at `speed` 0.04 and 0.05, outside the range, `rate` 2, `exposure` 0 | 2.5 and 4.5 |
-| 6 seconds of the `scene` at 640 by 360 through the test profile at intensity 1, with `tools/flash_count.py` | worst block 2.0 flashes a second, whole frame none |
+| One frame of 1920 by 1080 at `speed` 0.03, the cap at the time, with `exposure` 0, 0.05 and 0.2 | 0.67, 1.64 and 4.84 seconds (best of five) |
+| Most flashes a second in any block at `speed` 0.0225, over seven frame shapes, sideways and down | 3.0 on frames that are square or taller, sideways; 2.5 or less on the others |
+| The same on a square frame at `speed` 0.02, 0.023 and 0.03 | 2.5, 3.5 and 4.5 |
+| 6 seconds of the `scene` at 640 by 360 through the test profile at intensity 1, with `tools/flash_count.py` | no flash in any block or in the whole frame (at `speed` 0.03, before the cap was lowered, the worst block gave 2.0) |
 ## Stepped copies
 
 The Effect Index has no entry for copies of a still thing laid out in steps. Its
