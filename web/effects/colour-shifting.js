@@ -3,9 +3,10 @@
 // round the grey axis by an angle that follows a smooth surface through the whole-number lattice (lib/hash-glsl.js),
 // `amount` turns at its largest, plus `march` degrees a second for every pixel alike. `tint` moves pixels with little
 // colour of their own toward a hue of their patch, less in the highlights (whole up to an encoded luminance of 0.6,
-// none from 0.85). The luminance is kept, and a colour the screen cannot show is brought toward its grey until it can. The surfaces
+// none from 0.85). `spare` (FX-27) lets the turn from `amount` and `march` fall away on the highlights by the same
+// step, by its share. The luminance is kept, and a colour the screen cannot show is brought toward its grey until it can. The surfaces
 // are replaced `speed` times a second, sliding from one set to the next. The name, range and default of `amount`,
-// `size`, `speed`, `tint` and `march` are in web/effects.json, not here.
+// `size`, `speed`, `tint`, `march` and `spare` are in web/effects.json, not here.
 //
 // The effect's seed is its own, given by the caller (the Python's, in the tests) or made by the page (lib/seed.js).
 // The constants the Python works out in 64-bit floats (the axis, the two directions across it, the cosine and sine of
@@ -90,6 +91,7 @@ uniform float uCell;     // size times the fitted height, in pixels
 uniform float uAmount;
 uniform float uTint;
 uniform float uMarch;    // the march's turn, in radians
+uniform float uSpare;
 uniform int uSeed;
 uniform int uStep;
 uniform float uMix;
@@ -112,11 +114,19 @@ float turns(float scale, int stream, vec2 turn) {
   return ${float(SURFACE_GAIN)} * s;
 }
 
+// 1 up to an encoded luminance of TINT_HIGH_FROM, 0 from TINT_HIGH_NONE, a smooth step between (\`highlights\`).
+float highlights(float grey) {
+  float high = clamp((linearToSrgb(vec3(grey)).r - ${float(TINT_HIGH_FROM)}) / ${float(TINT_HIGH_NONE - TINT_HIGH_FROM)}, 0.0, 1.0);
+  return 1.0 - high * high * (3.0 - 2.0 * high);
+}
+
 void main() {
   vec3 linear = srgbToLinear(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb);
   float angle = ${float(2 * Math.PI)} * uAmount * turns(1.0, ${STREAM}, vec2(1.0, 0.0));
   if (uMarch != 0.0) angle += uMarch;
   float grey = dot(linear, LUMINANCE);
+  // The turn falls away on the highlights, by the share uSpare.
+  if (uSpare > 0.0) angle *= 1.0 - uSpare * (1.0 - highlights(grey));
   vec3 away = linear - grey;
   // The part along the axis stays, and the part across it is turned (Rodrigues' formula).
   vec3 along = dot(away, AXIS) * AXIS;
@@ -133,9 +143,7 @@ void main() {
     float bottom = min(min(linear.r, linear.g), linear.b);
     float coloured = top > 0.0 ? (top - bottom) / max(top, 1e-12) : 0.0;
     // Off the highlights: whole up to an encoded luminance of TINT_HIGH_FROM, none from TINT_HIGH_NONE.
-    float high = clamp((linearToSrgb(vec3(grey)).r - ${float(TINT_HIGH_FROM)}) / ${float(TINT_HIGH_NONE - TINT_HIGH_FROM)}, 0.0, 1.0);
-    float highlights = 1.0 - high * high * (3.0 - 2.0 * high);
-    float weight = ${float(TINT_GAIN)} * uTint * inPatch * (1.0 - coloured) * grey * highlights;
+    float weight = ${float(TINT_GAIN)} * uTint * inPatch * (1.0 - coloured) * grey * highlights(grey);
     turned += weight * (cos(hue) * ACROSS_1 + sin(hue) * ACROSS_2);
   }
   // What is left of the difference along luminance is taken out, so that no light moves.
@@ -167,6 +175,7 @@ export default {
             uAmount: values.amount,
             uTint: values.tint,
             uMarch: marchOf(info.seconds, values.march),
+            uSpare: values.spare,
             uSeed: seed,
             uStep: n,
             uMix: mix,
