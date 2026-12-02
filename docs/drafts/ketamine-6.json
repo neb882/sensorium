@@ -11,22 +11,37 @@
       "params": {
         "zoom": {
           "curve": [
-            [0, 0],
-            [1, 0.0135]
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0.0135
+            ]
           ],
           "waves": [
             {
               "period": 9.0,
               "depth": [
-                [0, 0],
-                [1, 0.0125]
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0.0125
+                ]
               ],
               "phase": 0.75
             }
           ]
         },
         "widen": [
-          [0, 1.35]
+          [
+            0,
+            1.35
+          ]
         ]
       }
     },
@@ -37,81 +52,171 @@
       "params": {
         "reach": {
           "curve": [
-            [0, 0]
+            [
+              0,
+              0
+            ]
           ],
           "waves": [
             {
               "period": 2.6,
               "depth": [
-                [0, 0],
-                [0.04, 0],
-                [0.14, 0.125],
-                [0.72, 0.12],
-                [0.9, 0],
-                [1, 0]
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.04,
+                  0
+                ],
+                [
+                  0.14,
+                  0.125
+                ],
+                [
+                  0.72,
+                  0.12
+                ],
+                [
+                  0.9,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ]
               ],
               "phase": 0.55
             },
             {
               "period": 4.7,
               "depth": [
-                [0, 0],
-                [0.04, 0],
-                [0.14, 0.045],
-                [0.72, 0.05],
-                [0.9, 0],
-                [1, 0]
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.04,
+                  0
+                ],
+                [
+                  0.14,
+                  0.045
+                ],
+                [
+                  0.72,
+                  0.05
+                ],
+                [
+                  0.9,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ]
               ],
               "phase": 0.05
             }
           ]
         },
         "copies": [
-          [0, 3]
+          [
+            0,
+            3
+          ]
         ],
         "solidity": {
           "curve": [
-            [0, 0]
+            [
+              0,
+              0
+            ]
           ],
           "waves": [
             {
               "period": 2.6,
               "depth": [
-                [0, 0],
-                [0.04, 0],
-                [0.14, 0.425],
-                [0.72, 0.408],
-                [0.9, 0],
-                [1, 0]
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.04,
+                  0
+                ],
+                [
+                  0.14,
+                  0.425
+                ],
+                [
+                  0.72,
+                  0.408
+                ],
+                [
+                  0.9,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ]
               ],
               "phase": 0.55
             },
             {
               "period": 4.7,
               "depth": [
-                [0, 0],
-                [0.04, 0],
-                [0.14, 0.153],
-                [0.72, 0.17],
-                [0.9, 0],
-                [1, 0]
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.04,
+                  0
+                ],
+                [
+                  0.14,
+                  0.153
+                ],
+                [
+                  0.72,
+                  0.17
+                ],
+                [
+                  0.9,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ]
               ],
               "phase": 0.05
             }
           ]
         },
         "fade": [
-          [0, 0.1]
+          [
+            0,
+            0.1
+          ]
         ],
         "angle": {
           "curve": [
-            [0, 55]
+            [
+              0,
+              55
+            ]
           ],
           "waves": [
             {
               "period": 7.5,
               "depth": [
-                [0, 40]
+                [
+                  0,
+                  40
+                ]
               ],
               "phase": 0.0
             }
@@ -119,13 +224,19 @@
         },
         "place": {
           "curve": [
-            [0, -0.25]
+            [
+              0,
+              -0.25
+            ]
           ],
           "waves": [
             {
               "period": 7.5,
               "depth": [
-                [0, 0.75]
+                [
+                  0,
+                  0.75
+                ]
               ],
               "phase": 0.0
             }
@@ -140,26 +251,53 @@
       "params": {
         "stops": {
           "curve": [
-            [0, 0],
-            [0.55, -0.09],
-            [1, -0.1]
+            [
+              0,
+              0
+            ],
+            [
+              0.55,
+              -0.09
+            ],
+            [
+              1,
+              -0.1
+            ]
           ],
           "waves": [
             {
               "period": 4.7,
               "depth": [
-                [0, 0],
-                [0.55, 0.055],
-                [1, 0.05]
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.55,
+                  0.055
+                ],
+                [
+                  1,
+                  0.05
+                ]
               ],
               "phase": 0.527
             },
             {
               "period": 6.3,
               "depth": [
-                [0, 0],
-                [0.55, 0.035],
-                [1, 0.03]
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.55,
+                  0.035
+                ],
+                [
+                  1,
+                  0.03
+                ]
               ],
               "phase": 0.837
             }
@@ -174,39 +312,87 @@
       "params": {
         "amount": {
           "curve": [
-            [0, 0],
-            [0.45, 0.5],
-            [0.7, 0.5],
-            [0.88, 0],
-            [1, 0]
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              0.5
+            ],
+            [
+              0.7,
+              0.5
+            ],
+            [
+              0.88,
+              0
+            ],
+            [
+              1,
+              0
+            ]
           ],
           "waves": [
             {
               "period": 4.7,
               "depth": [
-                [0, 0],
-                [0.45, 0.32],
-                [0.7, 0.32],
-                [0.88, 0],
-                [1, 0]
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.45,
+                  0.32
+                ],
+                [
+                  0.7,
+                  0.32
+                ],
+                [
+                  0.88,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ]
               ],
               "phase": 0.027
             },
             {
               "period": 6.3,
               "depth": [
-                [0, 0],
-                [0.45, 0.18],
-                [0.7, 0.18],
-                [0.88, 0],
-                [1, 0]
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.45,
+                  0.18
+                ],
+                [
+                  0.7,
+                  0.18
+                ],
+                [
+                  0.88,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ]
               ],
               "phase": 0.337
             }
           ]
         },
         "pivot": [
-          [0, 0.58]
+          [
+            0,
+            0.58
+          ]
         ]
       }
     },
@@ -217,19 +403,43 @@
       "params": {
         "vividness": {
           "curve": [
-            [0, 0],
-            [0.55, 0.09],
-            [0.8, 0.02],
-            [1, 0]
+            [
+              0,
+              0
+            ],
+            [
+              0.55,
+              0.09
+            ],
+            [
+              0.8,
+              0.02
+            ],
+            [
+              1,
+              0
+            ]
           ],
           "waves": [
             {
               "period": 6.3,
               "depth": [
-                [0, 0],
-                [0.55, 0.2],
-                [0.8, 0],
-                [1, 0]
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.55,
+                  0.2
+                ],
+                [
+                  0.8,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ]
               ],
               "phase": 0.45
             }
@@ -243,9 +453,18 @@
       "source": "Described outside video 1: listed on PsychonautWiki's ketamine page (docs/SUBSTANCES.md) and reported in controlled ketamine interviews as soft edges and indistinct outlines (docs/research/neural-models/report.md, Pomarol-Clotet et al. 2006). Kept from ketamine-5.json at mild late blur 0.0008. A guess.",
       "params": {
         "blur": [
-          [0, 0],
-          [0.8, 0],
-          [1, 0.0008]
+          [
+            0,
+            0
+          ],
+          [
+            0.8,
+            0
+          ],
+          [
+            1,
+            0.0008
+          ]
         ]
       }
     },
@@ -255,10 +474,22 @@
       "source": "Seen only in video 1: docs/research/neural-models/report.md notes colour loss is not backed by controlled ketamine studies, and docs/SUBSTANCES.md does not list it for ketamine. Kept from ketamine-5.json (0.24 at 0.85 recovering to 0.0 at 1.0). A guess.",
       "params": {
         "greyness": [
-          [0, 0],
-          [0.7, 0],
-          [0.85, 0.24],
-          [1, 0.0]
+          [
+            0,
+            0
+          ],
+          [
+            0.7,
+            0
+          ],
+          [
+            0.85,
+            0.24
+          ],
+          [
+            1,
+            0.0
+          ]
         ]
       }
     },
@@ -268,12 +499,124 @@
       "source": "Visual haze is in the Effect Index (several classes) and clinical reports mention foggy outlines, though PsychonautWiki does not list it for ketamine; the specific late pale-green veil is seen only in video 1. Kept from ketamine-5.json (density 0.045, lightness 0.45). A guess.",
       "params": {
         "density": [
-          [0, 0],
-          [0.75, 0],
-          [1, 0.045]
+          [
+            0,
+            0
+          ],
+          [
+            0.75,
+            0
+          ],
+          [
+            1,
+            0.045
+          ]
         ],
         "lightness": [
-          [0, 0.45]
+          [
+            0,
+            0.45
+          ]
+        ]
+      }
+    }
+  ],
+  "sound": [
+    {
+      "effect": "auditory-suppression",
+      "standing": "guessed",
+      "source": "docs/SOUND.md: the ketamine state of the first reference video has a strong metallic, tube-like hollowness, growing muffling and a distant sound; its comb is estimated at 2 to 12 ms, swept 0.1 to 0.25 times a second, 65 to 85 percent fed back and 50 to 70 percent mixed. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them.",
+      "params": {
+        "muffling": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0.6
+          ]
+        ],
+        "quieting": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0.25
+          ]
+        ],
+        "cutoff": [
+          [
+            0,
+            1200.0
+          ],
+          [
+            1,
+            1200.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "auditory-distortion",
+      "standing": "guessed",
+      "source": "docs/SOUND.md: the ketamine state of the first reference video has a strong metallic, tube-like hollowness, growing muffling and a distant sound; its comb is estimated at 2 to 12 ms, swept 0.1 to 0.25 times a second, 65 to 85 percent fed back and 50 to 70 percent mixed. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them.",
+      "params": {
+        "mix": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0
+          ],
+          [
+            1,
+            0.6
+          ]
+        ],
+        "feedback": [
+          [
+            0,
+            0.65
+          ],
+          [
+            1,
+            0.8
+          ]
+        ],
+        "delay": [
+          [
+            0,
+            7.0
+          ],
+          [
+            1,
+            7.0
+          ]
+        ],
+        "sweep": [
+          [
+            0,
+            0.7
+          ],
+          [
+            1,
+            0.7
+          ]
+        ],
+        "rate": [
+          [
+            0,
+            0.15
+          ],
+          [
+            1,
+            0.15
+          ]
         ]
       }
     }
