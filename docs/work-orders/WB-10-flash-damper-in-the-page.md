@@ -1,61 +1,100 @@
 # WB-10: the page softens effects that flash
 
-> **Status 2026-12-02:** written, waiting for WB-09 to be merged into `lane-page`. `sn-reader` reads it before it
-> is sent.
+> **Status 2026-12-02:** rewritten after `sn-reader` read the first version against what WB-09 built. The read found
+> that no profile the page can load flashes fast enough to trip the guard (the shortest wave is 2 seconds), that
+> lowering the intensity does nothing to a single effect or to a slider the visitor moved, and that the guard's time,
+> its trigger and its memory were left open. This version settles each. `sn-reader` reads it again before it is sent.
 
 **Branch:** `wb-10-flash-damper-in-the-page`, from `lane-page`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one long sitting. No download.
 
 ## Decides
 
-Whether the page can keep what it draws under the flash limit while it plays a visitor's video through effects
-that nobody has counted together. The plan and the orchestrator's answers are in
-`docs/work-orders/WB-08-live-flash-guard-plan.md`: read it whole first. WB-09 built the count.
+Whether the page can keep what it draws under the flash limit while it plays a video through effects, settings and
+slider moves that nobody has counted together. The plan and the orchestrator's answers are in
+`docs/work-orders/WB-08-live-flash-guard-plan.md`; WB-09 built the count (`web/lib/flash.js`, `web/README.md`,
+"Counting flashes"). Read both whole first, and `docs/reports/lane-page-notes.md`'s entries on WB-09's review.
+
+What can trip it today: no profile in the repository and no effect at its own settings flashes at 2 a second (the
+reader's search over waves, swells and greys found 1.0 at most). What can: a visitor's own flashing video seen through
+effects (the counter takes a smooth flash made steeper, or delayed a frame, as added), a slider moved back and forth,
+and effects and profiles to come. The guard is for those.
 
 ## Files
 
-May touch: `web/app.js`, `web/index.html`, `web/style.css`, `web/lib/api.js` (`clip`), `web/lib/flash.js`,
-new test files and helpers in `web/tests/`, `web/README.md`, `CLAUDE.md` (the table of what the tests prove),
-`docs/reports/WB-10.md`.
+May touch: a new `web/lib/guard.js` (the damper's state, in one place, used by both callers below);
+`web/lib/flash.js` (only to add a window figure for the input, step 5); `web/lib/render.js` (only the blend of step 1,
+behind an option); `web/lib/api.js` (`clip`'s options); `web/app.js`, `web/index.html`, `web/style.css`; new test
+files and helpers in `web/tests/`; `web/README.md`; `CLAUDE.md` (the table of what the tests prove);
+`docs/reports/WB-10.md` and `docs/reports/WB-10/`.
 
-May not touch: any effect module, `web/lib/gpu.js`, `web/lib/profile.js`, `web/lib/render.js`, anything under
+May not touch: any effect module, `web/lib/gpu.js`, `web/lib/profile.js`, `web/effects.json`, anything under
 `sensorium/`, `tests/`, `tools/`, `web/profiles/`, `.github/`, `docs/PROGRESS.json`.
 
 ## Do
 
-1. **The damper.** While a video plays through a profile or an effect, the page draws at `intensity * d`, with `d`
-   from 1 down to 0. When the flashes the effects added in the last second (WB-09) reach 2 in a quarter or more of
-   the blocks, `d` falls toward 0 over a quarter of a second; once the count has been under 1 for a second, `d`
-   climbs back to 1 over 2 seconds. The fall and the climb are drawn frames like any other and are counted.
-2. **Three times in a minute.** If the damper acts three times within 60 seconds of the frames' own time, `d`
-   stays at 0 and the page says so in words, with a button "Try the effects again" that lets it climb.
-3. **Words.** While `d` is below 1 the page says, beside the picture, that it has softened the effects because they
-   were flashing. A visitor's own video that flashes at the limit is drawn as it is, with a warning in words that
-   the video itself flashes.
-4. **Beside the tick box.** The tick box for effects marked `flicker` stays as it is.
-5. **`clip`** takes an option to switch the damper on, so that the tests can drive it with exact frames. Off by
-   default, so that `clip` stays the reference path.
-6. A profile that does not flash draws exactly as without the guard, bit for bit: `d` is 1 and the pixels are the
-   same.
+1. **What the damper turns down.** `d` runs from 1 to 0. What is drawn is the input frame mixed with the render by
+   `d`: `input + d * (render - input)` per channel, on the sRGB-encoded numbers, as one last pass in `Session.frame`
+   when given `{ damp: d }` (an option, so that without it nothing drawn differs, bit for bit). So it turns down a
+   profile, a single effect and a moved slider alike. The sliders and their numbers show the settings, not the
+   damped picture. With `d` 1 the blend pass is not run.
+2. **Its clock.** `d` moves in the frames' own seconds, by the step from the last new frame. A redraw (`repeat`) is
+   counted, as WB-09 counts it, but moves `d` by nothing. While the video is paused the guard holds `d` where it is.
+3. **When it acts.** On each new frame, with `added` the counter's window figures for what the effects added:
+   - it acts when `shareOver(added.flashes, 1.5) >= 0.25`, that is 2 or more flashes in the last second in a quarter
+     or more of the blocks;
+   - acting, `d` falls in a straight line to 0 over 0.25 seconds of frame time;
+   - it lets go when `added.worstBlock < 1` has held for 1 second of frame time; then `d` climbs in a straight line
+     to 1 over 2 seconds of frame time; an act during the climb starts a fall from where `d` is.
+   - The damper's own fall and climb are drawn frames like any other and are counted.
+4. **Three times in a minute.** The guard keeps its own clock of drawn time: the sum of the steps of new frames, which
+   a jump does not move. If it acts three times within 60 seconds of that clock, `d` stays at 0, and the page says so
+   in words, with a button "Try the effects again". The button lets `d` climb from the next new frame, and clears the
+   count of acts. A jump of the position slider or a restart of the counter keeps `d`, the stay and the acts.
+5. **The video's own flashing.** Add to `web/lib/flash.js` a window figure for the input, as there is for the output.
+   When the input itself reaches the act-at line (2 flashes in a quarter of the blocks), the page shows, beside the
+   picture, that the video itself flashes. While it does, the damper still acts on what is counted as added, since the
+   count leans to too much, and its words say the picture was flashing and do not say the effects made it.
+6. **Words.** While `d` is below 1, the page says, beside the picture and in view on a phone (the picture is held at
+   the top there), that it has softened the effects because the picture was flashing. New controls are at least 40
+   pixels high, as `web/tests/phone.test.mjs` holds.
+7. **Beside the tick box.** The tick box for effects marked `flicker` stays as it is.
+8. **`clip`** takes `guard: true` to run the same guard (`web/lib/guard.js`) on its frames, off by default, so that
+   `clip` stays the reference path; its frames then carry `d` beside `blocks`.
 
 ## Done when
 
-- `npm test` passes here and in CI's `browser` job; `uv run pytest` still passes. Each new test is checked by
-  breaking the code it covers.
-- **It holds the limit:** through `clip` with the damper on, a profile of `brightness-alteration` with a wave of
-  period 2 and its swell at period 2, driven to 4 flashes a second without the guard: no one-second window of the
-  drawn frames holds 3 or more flashes in a quarter of the blocks, counted by FL-01's function on the frames the
-  page drew.
-- **It stays down:** a profile that trips it three times in a minute leaves `d` at 0 and shows the button; the
-  button lets it climb.
-- **It leaves the rest alone:** a profile that does not flash gives the same pixels with the damper on and off. A
-  video that flashes by itself, through no effect, is drawn as it is and the page shows the warning.
-- **The page's video:** with a recorded clip and the flashing profile loaded from a file, the message appears while
-  it plays and goes once the damper is back at 1.
+`npm test` passes here and in CI's `browser` job; `uv run pytest` still passes. Each new test is checked by breaking
+the code it covers, and the report lists each break and what caught it. The count of drawn frames is FL-01's
+(`sensorium.flash.count`, through a Python helper with `run(argv)` as the others have), on the block luminance the
+page returns.
+
+- **A source that flashes:** a made-up effect registered at test time (`window.sensorium.register`), marked `flicker`
+  so the tick box is needed and ticked, that darkens the picture by a square wave of a set number of flips a second
+  in the frame's seconds. Through `clip` at 30 frames a second on a flat grey of 0.5:
+  - at 4 flashes a second without the guard, `count` gives `worst_block` at least 3.5; with the guard, `worst_block`
+    below 3 over the whole clip of 10 seconds;
+  - at 2 a second, the guard acts, and the clip stays below 3;
+  - at 8 a second, measure and report what the guard gives without asserting it: the reader's simulation of the
+    damper found 3.5 to 4.0 from sources of 6.5 to 8 a second, so a fall over a quarter second does not hold fast
+    sources. Say what it gives here.
+- **What it turns down:** with the guard acting, a single effect chosen with no profile and a profile with a slider
+  moved by hand are both softened (the drawn frames move toward the input).
+- **It stays down:** the 4-a-second source trips it three times within 60 seconds of drawn time; `d` stays at 0 and
+  the button shows; pressing it lets `d` climb on the next frames. A jump back of the position does not clear it.
+- **Paused:** while the video is paused, a slider moved back and forth twenty times leaves `d` where it was.
+- **It leaves the rest alone:** a profile that does not flash, on a video that does not flash, gives the same pixels
+  with the guard on and off, bit for bit. On a video that flashes by itself (two greys, 4 cycles a second) with no
+  effect acting, the page shows that the video itself flashes.
+- **The page's video:** a recorded clip through the made-up flashing effect, loaded from a file with the tick box
+  ticked: the message appears while it plays, and goes once `d` is back at 1.
 - **No console errors,** and no request leaves the page.
-- For the orchestrator's look, the counts of the drawn frames with and without the damper, as a table and as a
-  picture of the count over time.
+- For the orchestrator's look, under `docs/reports/WB-10/`: for the 4-a-second source, the count of the drawn frames
+  over time with and without the guard, and `d` over time, as a picture made by a small script with Pillow (no new
+  package), and the same as a table in the report.
+
+Flashing: the made-up effect flashes by design. Its clips are only counted and never shown to a person; say so.
 
 ## Report
 
-`docs/reports/WB-10.md`, on the order's branch, in the builder's fixed form and with the full tables.
+`docs/reports/WB-10.md`, on the order's branch, in the builder's fixed form with the full tables.
