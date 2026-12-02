@@ -16,3 +16,14 @@ the files"). They are not part of the `sensorium` package and have no tests. The
 | `make_test_clip.py PICTURE OUT_FOLDER` | Frames of a slow slide and enlargement across one still picture, for trying `dream_clip.py`. It needs only NumPy and Pillow. |
 
 The flash count here is a first try. The measurement of flashing inside `sensorium` itself is not built yet.
+
+## The README's pictures
+
+Two scripts make the pictures in `README.md` from the photograph in `docs/images/`, whose source and licence are in
+`docs/images/README.md`. Unlike the scripts above, they are held by a test, `tests/test_readme.py`, and the first
+runs in the project's own environment.
+
+| Script | What it writes |
+|---|---|
+| `readme_pictures.py [--out DIR]` | `effects.png` (the photograph, then through each effect that changes a still, one tile each) and `profile.png` (through the ketamine profile at intensity 0, 0.5 and 1). Each effect's setting is in the table `SETTINGS` in the script, and an effect with no entry stops the script, so a new effect has to be given a setting. Run it as `uv run python tools/readme_pictures.py`. It gives the same bytes each time. |
+| `readme_screenshots.mjs` | `page.png` and `phone.png`: the page from this checkout, with the photograph chosen, `chromatic-aberration` picked and its slider moved, at 1280 by 800 and 390 by 844, in light colours. It uses the page tests' server and browser (`web/tests/support.mjs`), so it needs `npm ci` once. Run it as `node tools/readme_screenshots.mjs`. |

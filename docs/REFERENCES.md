@@ -206,6 +206,13 @@ not at the file's thirty, and it marks each figure as counted, estimated by eye 
 file. It passed the check that it could see the picture move and hear the sound. Sizes are parts of the
 frame's height.
 
+**How far its figures hold.** The orchestrator checked what it could against the same file on 2026-12-02. The
+loudest and mean levels of the opening and of five states came out the same to the tenth of a decibel
+(`ffmpeg`'s `volumedetect`, the tool the second model said it used). The lysergamide state's swell, which it
+counted at 2.0 to 2.1 seconds, came out at 2.13 seconds from the sharpness of each frame at 15 frames a
+second. So its measured and counted figures agree with an independent measurement where one was made. Its
+sizes "by eye" have no such check, and neither has anything faster than it could watch.
+
 **After the first 15 seconds of each state,** which the orchestrator's own method cannot reach:
 
 | State | What moves late in the state | How far, at most | Rhythm |
