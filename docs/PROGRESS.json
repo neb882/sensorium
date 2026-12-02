@@ -94,6 +94,13 @@
       "sent": "2026-12-02",
       "branch": "au-02b-sound-files-and-command-line",
       "report": "docs/reports/AU-02b.md"
+    },
+    {
+      "order": "GP-06",
+      "with": "the worker on the owner's computer",
+      "sent": "2026-12-02",
+      "branch": "gpu-findings",
+      "report": "docs/reports/GP-06.md"
     }
   ],
   "next": [

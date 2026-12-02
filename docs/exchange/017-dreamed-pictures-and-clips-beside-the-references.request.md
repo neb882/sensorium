@@ -48,6 +48,20 @@ before it was put there, and `INDEX.txt` gives the counts.
    psilocybin states, which are made from that same footage. Feature by feature: what each has that the
    other lacks.
 
+## Part 3: eyes and veins (added 2026-12-02)
+
+`out/exchange/renders/gp06/` will hold twelve more clips (`docs/work-orders/GP-06-eyes-veins-and-the-size-of-a-pattern.md`,
+with `INDEX.txt`). Answer this part when they are there, in the same later file as part 2 if that suits.
+
+1. **`footage-eyes` and `footage-eyes-veins` beside video 1's DMT state** (03:36 to 04:01), which is made
+   from the same footage. Your reply 005 says what that state does: leaves redrawn as eyes and veins in
+   steps, eyes that stay where they formed, veins that follow the footage's edges, coarse light and colour
+   kept. For each of those four things: does the dreamed clip do it, how far, and what is different. Then
+   what the state has that the clip lacks altogether.
+2. **The `pan-*` clips:** whether the eyes stay on the things they formed on as the picture slides, and
+   which of the guide sizes, strengths and layers gives a pattern nearest in size and strength to the
+   references' second level (your reply 003).
+
 ## The reply
 
 `docs/exchange/017-dreamed-pictures-and-clips-beside-the-references.reply.md`, on the branch `exchange`
