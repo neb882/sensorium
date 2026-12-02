@@ -1,19 +1,44 @@
-# Request 032 (a working-out job): how the new references' effects were made
+# Request 032 (a working-out job): the gaps, and how the new references made them
 
-**Asked:** 2026-12-02. **Kind:** working out how a video's effects were made. Do it after 030, and only once
-`docs/exchange/QUEUE.md` lists it. The orchestrator lists it when your allowance allows.
+**Asked:** 2026-12-02, at the owner's word. **Kind:** a review of what the drafts lack, then working out how the
+references' effects were made. Do it after 030.
 
-**Media:** videos 8 to 17 of `docs/REFERENCES.md`, "The third batch of videos". These are the candidates of your
-reply 031 that the owner kept. Fetch each as you did for 031, and delete it when you are done.
+**Media:**
+- Videos 8 to 17 of `docs/REFERENCES.md`, "The third batch of videos". These are the candidates of your reply 031
+  that the owner kept. Fetch each as you did for 031, and delete it when you are done.
+- The earlier references, as far as you remember them or have them.
+- The drafts the page offers, rendered on footage that moves. Use `sensorium render` on a clip of your own, or
+  the page's "Try the test video".
 
-**Why you.** As in request 030: knowing how an artist built an effect tells us what to build, or how to set a
-built effect. With ten more videos from nine makers, we can also see where makers built the same effect the same
-way, and where one maker's choice is only theirs.
+**Why you.** The owner says you now have the best sense in this project of what these effects look like across
+makers. Two things follow from that.
+- You can say what our drafts lack or get wrong. Some staples are plain: until today the psychedelic drafts had
+  no trails, because video 1's shots hold still.
+- Knowing how an artist built an effect tells us what to build, or how to set a built effect. Ten more videos
+  from nine makers also show where makers agree and where one maker's choice is only theirs.
 
-## The order
+## Part A: the gaps, class by class (first, and push it on its own)
 
-Take the videos in this order. Push the reply after each video, so that nothing is lost if your allowance runs
-out. Stop when it runs low, and say where you stopped.
+For psychedelics (LSD, psilocybin, DMT), dissociatives (ketamine) and deliriants (diphenhydramine and datura):
+- **Staples missing.** Effects that several references, or the sources in `docs/SUBSTANCES.md`, show as typical
+  of the class but that the class's draft does not have at all. Trails were one; say if any others are.
+- **Built but wrong.** Effects the draft has that look made differently from the references, in a way an
+  eagle-eyed person would see. One is already known: `tracers` draws one smooth fade, where the references show 2
+  to 4 separate copies.
+- **Easy and hard.** Mark each gap:
+  - easy: a built effect's settings, or adding a built effect to a draft;
+  - medium: a change to a built effect;
+  - hard: a new effect, or one that needs a trained model.
+- **Rank them** by how much each would change what a person sees, across all classes. Give the references each
+  rests on and how many makers show it.
+- Leave out faces: the project draws none.
+
+Push Part A before you start Part B.
+
+## Part B: how the new references made them
+
+Work on the gaps Part A ranks highest, with these videos as evidence. Take the videos in this order. Push the reply after each
+video, so that nothing is lost if your allowance runs out. Stop when it runs low, and say where you stopped.
 
 1. Video 8 (LSD, Phosform).
 2. Video 9 (dissociatives, Stas Constantine).
@@ -53,6 +78,7 @@ Then, for the video as a whole:
 ## The reply
 
 `docs/exchange/032-how-the-new-references-were-made.reply.md`, on `exchange`, with:
+- Part A: the ranked gaps, each marked easy, medium or hard, with its references;
 - a table: one row per effect, with the video, the technique, how sure you are (sure, likely, a guess), the built
   effect it maps to or "new effect", and the settings in one line;
 - a section for each video, as above;
