@@ -88,6 +88,24 @@ float cellWeight(float d1, float d2, float on) {
   return gap < 1.0e-6 ? 0.0 : on * seamStep(gap / SEAM);
 }
 
+// (cos t, sin t) for t from 0 up to about 10, to 1e-6 whatever card draws it. The cards' own cos and sin are not that
+// close: the software renderer the tests run on is out by up to 1.9e-4, which at a cell of 650 pixels is a tenth of a pixel.
+// t is cut into whole quarter turns and a rest within an eighth of a turn either side of 0 (the quarter turn is taken
+// off in three parts, 1.5703125 exactly and two small ones, so that the rest keeps its digits), and the rest's sine and
+// cosine are the first five and four terms of their series, which are good to 2e-9 at an eighth of a turn.
+vec2 cosSin(float t) {
+  float q = floor(t * (2.0 / PI) + 0.5);
+  float r = ((t - q * 1.5703125) - q * 4.837512969970703125e-4) - q * 7.54978995489188216e-8;
+  float r2 = r * r;
+  float s = r * (1.0 + r2 * (-1.0 / 6.0 + r2 * (1.0 / 120.0 + r2 * (-1.0 / 5040.0 + r2 * (1.0 / 362880.0)))));
+  float c = 1.0 + r2 * (-0.5 + r2 * (1.0 / 24.0 + r2 * (-1.0 / 720.0 + r2 * (1.0 / 40320.0))));
+  int quarter = int(q) & 3;
+  if (quarter == 0) return vec2(c, s);
+  if (quarter == 1) return vec2(-s, c);
+  if (quarter == 2) return vec2(-c, -s);
+  return vec2(s, -c);
+}
+
 // fold: the point (du, dv), from a cell's centre, with its angle mirrored into the first half wedge. The wedges are
 // a = 2 * pi / n wide and start at the angle turn. The result is the same distance from the centre, at the angle
 // min(m, a - m) + turn, where m is the point's angle from turn taken modulo a. At the centre itself (both 0) there is
@@ -98,6 +116,6 @@ vec2 foldPoint(vec2 d, float turn, int n) {
   float a = 2.0 * PI / float(n);
   float m = mod(atan(d.y, d.x) - turn, a);
   float t = min(m, a - m) + turn;
-  return r * vec2(cos(t), sin(t));
+  return r * cosSin(t);
 }
 `;
