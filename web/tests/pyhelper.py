@@ -49,6 +49,7 @@ def _script(name):
 
 def _patchable():
     """The attributes that scripts patch while they work, and what each is when nothing has patched it."""
+    from sensorium.effects.colour_shifting import ColourShifting
     from sensorium.effects.drifting import Drifting
     from sensorium.effects.nystagmus import Nystagmus
     from sensorium.effects.symmetrical_texture_repetition import SymmetricalTextureRepetition
@@ -60,6 +61,7 @@ def _patchable():
         "Drifting.fields": (Drifting, "fields"),
         "Nystagmus.__init__": (Nystagmus, "__init__"),
         "SymmetricalTextureRepetition.__init__": (SymmetricalTextureRepetition, "__init__"),
+        "ColourShifting.__init__": (ColourShifting, "__init__"),
     }
 
 
