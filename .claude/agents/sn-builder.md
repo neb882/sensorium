@@ -33,9 +33,22 @@ You build one change to sensorium. The orchestrating session wrote your work ord
    `docs/PROGRESS.json`: the orchestrator keeps it. Commit in logical commits, ending each message with the
    trailer lines the brief gives.
 7. **Before your final push,** scan your branch's diff (`git diff origin/main...HEAD`) and its commit messages
-   for anything `CLAUDE.md`'s hard rules forbid: personal details, model names, dosing figures, other
+   for anything `CLAUDE.md`'s hard rules forbid: personal details, dosing figures, other
    artists' work, pictures of people. Remove what you find, and say in your report that you scanned.
-8. Write the full report to `docs/reports/<order>.md` on your branch, with verified and not verified kept
-   apart. Return a summary of at most about 1,500 words: the commits, what changed, each check with its
-   command and last lines, the CI run's result, the frames by path, and anything not done or uncertain.
-   Never claim a check you did not run.
+8. Commit and push after each step that passes its tests, not only at the end, and run long jobs in the
+   foreground. [The machine can restart under you. What is pushed survives it.]
+9. Write the full report to `docs/reports/<order>.md` on your branch, with verified and not verified kept
+   apart. Return a summary of at most about 800 words in this form, and nothing before or after it. Never
+   claim a check you did not run.
+
+   ```
+   Order: <id>, branch <name>, head <short hash>
+   CI: <conclusion> on <short hash>, or "not read" with the reason
+   Changed: <one line a file or group of files>
+   Checks: | check from "Done when" | command | its last line |
+   Broken to test: | what was broken | the test that failed |
+   Frames: <paths, with what each shows in a few words>
+   Flashing: <the clip, its worst block, flashes a second>, or "nothing moves over time"
+   Not done or not verified: <list, or "nothing">
+   Questions: <list, or "none">
+   ```

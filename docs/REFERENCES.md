@@ -309,9 +309,10 @@ full scale with its peaks cut off. Neither sound keeps step with the things appe
 
 What this changes:
 
-- **The grain effect is not in these references.** `visual-noise` says it is built to the deliriant
-  references, on the first description's word. Watched frame by frame, neither room has moving grain. The
-  effect stands as built, and its text is to say what it is built to truthfully.
+- **Neither room has moving grain.** `visual-noise` is built to videos 1 and 5. The first description of
+  video 5, the compilation that holds both rooms, reports grain like television static. Watched frame by
+  frame, the two rooms have none. Whether the compilation's other clips have it waits for the second model's
+  reply to request 004. The effect stands as built until then.
 - **A deliriant picture is mostly things added,** as the research says of the class
   (`docs/research/neural-models/report.md`). What is built covers the room: dimness, loss of colour, a dark
   edge, softness. The edge as moving smoke, the gentle sway, the jolts and every added thing are not built.
