@@ -1,6 +1,6 @@
 # GP-03: one picture through each network, and a dream pushed toward geometry
 
-> **Status 2026-12-02:** written. It is sent once TL-02 is merged and this order has been read.
+> **Status 2026-12-02:** read, mended and sent to the worker on the owner's computer.
 
 **Branch:** `gpu-findings`, brought up to `main` first. **For:** the worker on the owner's computer.
 **Budget:** one sitting. Downloads of weights into `out/gpu-weights/` (ignored by git): about 450 MB in all is
@@ -50,6 +50,12 @@ mend it.
    | `resnet50-places` | `layer2.3` | `layer3.3` | `layer4.1` |
    | `resnet50-robust` | `layer2.3` | `layer3.3` | `layer4.1` |
    | `dinov2-small` | `block3` | `block7` | `block11` |
+
+   `resnet50-robust` is dreamed twice at each layer: at the default rate and at `--rate 0.0025`, with a
+   prefix of `out/gp03/resnet50-robust-quarter-rate` for the second. [On the processor at the default rate it
+   changed the synthetic scene by 47 levels, where the other four changed it by 13 to 15
+   (`docs/reports/TL-02.md`).] Use whichever of the two is nearer the others' change in steps 6 and 7, and
+   say which.
 
    If a layer name is refused, take the nearest the list offers and say which. If a network's weights cannot
    be fetched, say what the script printed and go on with the others. If a dream comes out unchanged or as

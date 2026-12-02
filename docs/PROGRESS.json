@@ -89,13 +89,6 @@
       "report": "docs/reports/FX-12.md"
     },
     {
-      "order": "TL-02",
-      "with": "a builder (sn-builder) in its own worktree",
-      "sent": "2026-12-02",
-      "branch": "tl-02-dreaming-on-other-networks",
-      "report": "docs/reports/TL-02.md"
-    },
-    {
       "order": "AU-02a",
       "with": "a builder (sn-builder) in its own worktree",
       "sent": "2026-12-02",
@@ -108,11 +101,18 @@
       "sent": "2026-12-02",
       "branch": "fl-01-flash-count-in-the-package",
       "report": "docs/reports/FL-01.md"
+    },
+    {
+      "order": "GP-03",
+      "with": "the worker on the owner's computer",
+      "sent": "2026-12-02",
+      "branch": "gpu-findings",
+      "report": "docs/reports/GP-03.md"
     }
   ],
   "next": [
-    "Written and read, not sent: GP-03 (one photograph through each network of TL-02, channel sheets, steering by channel and by guide pictures of lattices, cobwebs, tunnels and spirals from tools/make_guides.py), which goes to the worker once TL-02 is on main; TS-01 (the Python tests on every core), which goes to a builder when the machine is quieter. After FL-01: FL-02, the render counting its own flashing as it goes and not writing a clip over the limit without the opt-in; then the page lane's live guard (WB-08 on lane-page, answered 2026-12-02: a damper on intensity that acts at 2 flashes a second and stays down after three trips in a minute, beside the tick box, the Python path stays count first).",
-    "The second model has answered requests 001 (the first video's later movement, ketamine state and sound) and 002 (the two deliriant rooms), both merged and folded into docs/REFERENCES.md. Waiting, in the order it takes them: 003 geometry level by level; 004 the rest of the deliriant compilation; 005 each other state of the first video closely; 006 the reference sound measured with tools; 007 the research report's unconfirmed figures checked against their papers; 008 the tunnel and the talk; 009 outside tools and models checked at their sources; 010 the family of methods DeepDream belongs to (asked to come before 008 and 009); 011 the second ketamine profile beside its reference, once the worker's clips are there. Replies come on the branch `exchange`: each is read (its opening check first), folded in as 'described by a second model', and merged. It reads a file in clips at one to six frames a second, with more around moments its own scan picks out.",
+    "TL-02 is merged (2026-12-02): the dream scripts take five networks, chosen channels and a guide picture, and on the synthetic scene the five draw plainly different things (docs/reports/TL-02/networks.png; the orchestrator's look, nothing rated). GP-03 has the worker put one photograph through each on the card, with channel sheets and steering toward lattices, cobwebs, tunnels and spirals (tools/make_guides.py). Then an exchange request for the second model to describe GP-03's pictures. Written and read, not sent: TS-01 (the Python tests on every core), which goes to a builder when the machine is quieter. After FL-01: FL-02, the render counting its own flashing as it goes and not writing a clip over the limit without the opt-in; then the page lane's live guard (WB-08 on lane-page, answered 2026-12-02: a damper on intensity that acts at 2 flashes a second and stays down after three trips in a minute, beside the tick box, the Python path stays count first).",
+    "The second model has answered requests 001 (the first video's later movement, ketamine state and sound), 002 (the two deliriant rooms) and 003 (geometry level by level in video 7), all merged and folded into docs/REFERENCES.md. Waiting, in the order it takes them: 004 the rest of the deliriant compilation; 005 each other state of the first video closely; 006 the reference sound measured with tools; 007 the research report's unconfirmed figures checked against their papers; 008 the tunnel and the talk; 009 outside tools and models checked at their sources; 010 the family of methods DeepDream belongs to (asked to come before 008 and 009); 011 the second ketamine profile beside its reference, once the worker's clips are there. Replies come on the branch `exchange`: each is read (its opening check first), folded in as 'described by a second model', and merged. It reads a file in clips at one to six frames a second, with more around moments its own scan picks out.",
     "Values that change over time are built in the Python renderer (PF-01, merged 2026-12-01): slow waves on a parameter, and an intensity that rises over a clip. Next: the page's copy of the profile loader reads waves, and the page plays a video's time through them.",
     "Eye movements for dissociatives (FX-12, with a builder): the picture slides one way and snaps back, with a blur along the slide. The check of the research's figures against the papers changed what can be claimed: no source gives the size or rate of either drug's nystagmus in people, ketamine's recorded nystagmus comes on sideways gaze, and the flash count caps the slide at a speed that blurs about one pixel at full size. So the effect is small by construction and every figure in it is guessed. The doubled image's wandering needs no new code: waves on double vision's separation and angle do it. After it: the ketamine profile's second version, with the slow enlargement (magnification with a wave), the wandering doubling, the nystagmus, and the swings of brightness and colour.",
     "The ketamine profile's second version is drafted: docs/drafts/ketamine-2.json (2026-12-02), from what the second model saw in the reference: bursts of stepped copies made by waves cut off at zero, surges of brightness and colour, the slow enlargement, and a late loss of colour under haze. GP-04 (docs/reports/GP-04.md) rendered the reference's own unaltered opening through it and through the first profile on the owner's computer: no render and not the reference state itself has a block over 2 flashes a second, and a frame takes 0.65 seconds at 960 by 540 on the processor. Measured as parts of the opening's mean, the reference state is darker and sharper than the draft's rising render (luminance 0.90 against 1.01, with seconds as low as 0.66 against 0.84; sharpness 0.93 against 0.72) and about as colourful (0.87 against 0.83, where the first profile gives 0.71). So the draft is to lose most of its blur and haze and gain a deeper dip of brightness. That retune waits for exchange request 011, where the second model sets the same clips beside the reference feature by feature, so that the draft is changed once. It replaces web/profiles/ketamine.json once the page reads waves and draws magnification and stepped copies. Every strength stays 'guessed'.",
