@@ -2,7 +2,7 @@
   "format": 1,
   "name": "ketamine",
   "class": "dissociative",
-  "about": "Ketamine, first version. It holds only the effects that exist: trails, a slight doubling, a slight blur, loss of colour, darkening and haze. Missing and not built yet: changes of size and distance, surges of contrast, doubled copies that sway, patterns, and the loss of the scene at the top of the range. Its strengths were set so that a render of the first reference video's own unaltered shot comes close to that video's ketamine state in colourfulness, sharpness and luminance (docs/reports/PR-01.md). Nobody has rated it.",
+  "about": "Ketamine, the first version (2026-12-01), over the five effects built that day: trails, a slight doubling, a slight blur, loss of colour with darkening, and haze. Its strengths were set so that a render of the first reference video's unaltered shot comes close to that video's ketamine state in colourfulness, sharpness and luminance (docs/reports/PR-01.md). Effects built since then, such as the enlargement, the stepped copies and the swells of light, are used by the ketamine draft and not by this version. Trails show only on a video. Nobody has rated it. It is an approximation.",
   "effects": [
     {
       "effect": "tracers",
