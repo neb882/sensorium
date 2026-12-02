@@ -3,7 +3,8 @@
 > **Status 2026-12-02:** written. It is sent once TL-02 is merged and this order has been read.
 
 **Branch:** `gpu-findings`, brought up to `main` first. **For:** the worker on the owner's computer.
-**Budget:** one sitting. Downloads of weights, about 450 MB in all, into `out/gpu-weights/` (ignored by git).
+**Budget:** one sitting. Downloads of weights into `out/gpu-weights/` (ignored by git): about 450 MB in all is
+a guess, and the file of `resnet50-robust` may be larger than its 205 MB.
 Nothing downloaded is committed.
 
 ## Decides
@@ -31,7 +32,11 @@ mend it.
 
 1. Bring the checkout to `origin/main` and `gpu-findings` up to it with a merge. Use the environment under
    `out/gpu-env/` as before. Every run below takes `--weights-dir out/gpu-weights`, `--repeatable` and
-   `--device cuda`.
+   `--device cuda`. `tools/dream_try.py` writes `OUT_PREFIX-LAYER.png`, with `-guided` or
+   `-channels-N-N` added and nothing that says which network or guide, so every run gets a prefix of its
+   own: `out/gp03/NETWORK` for step 3, `out/gp03/NETWORK-eyes` and `out/gp03/NETWORK-lattices` for step 6,
+   and `out/gp03/NETWORK-GUIDE-colour` or `out/gp03/NETWORK-GUIDE-grey` for step 7. The layers of one
+   network go in one run (`--layers a,b,c`).
 2. **The picture:** `docs/images/source.png` scaled to 640 by 360 with `ffmpeg` (`flags=area`), as
    `out/gp03/photo.png`. It is the picture of GP-01 and GP-02, so their figures can be set beside these.
 3. **Each network at three depths.** For each of the five names that `tools/dream_try.py --list-layers
@@ -49,10 +54,12 @@ mend it.
    If a layer name is refused, take the nearest the list offers and say which. If a network's weights cannot
    be fetched, say what the script printed and go on with the others. If a dream comes out unchanged or as
    noise, say so and try once more with the rate halved or doubled, and give both.
-4. **A second run of one dream of each network,** to see whether the hash repeats on the card.
-5. **Channel sheets:** `tools/dream_channels.py NETWORK LAYER OUT.png --count 64` for the middle layer of
-   each network. Open each sheet. List by number up to eight channels a network whose tiles draw one of
-   these plainly: eyes, fur or feathers, scales, veins or branches, bricks or windows, lattices or
+4. **A second run of one dream of each network,** with `--repeat 2` on the middle layer, to see whether the
+   hash repeats on the card.
+5. **Channel sheets:** for the middle layer of each network, four sheets of 64 channels:
+   `tools/dream_channels.py NETWORK LAYER OUT.png --first F --count 64` with `F` 0, 64, 128 and 192. The
+   layers hold 384 to 1024 channels, so the sheets show the first 256 of each and the report says so. Open
+   each sheet. List by number up to eight channels a network whose tiles draw one of these plainly: eyes, fur or feathers, scales, veins or branches, bricks or windows, lattices or
    honeycomb, spirals or rings, writing. Say what each draws in a few words. [Channels are found by looking.]
 6. **Steering by channel:** for `googlenet-imagenet` and for `resnet50-robust`, dream the picture at the
    middle layer with `--channels` set to two of the sets step 5 found: the channels that draw eyes, fur,
@@ -63,16 +70,18 @@ mend it.
    layer of `googlenet-imagenet` and of `resnet50-robust` with `--guide` set to each of `lattice.png`,
    `cobweb.png`, `tunnel.png` and `spiral.png` in colour, and to `lattice.png` and `spiral.png` in grey.
    That is 24 dreams.
-8. **Copies for the second model:** every dream of steps 3, 6 and 7, and the five channel sheets, as PNG
+8. **Copies for the second model:** every dream of steps 3, 6 and 7, and all twenty channel sheets, as PNG
    under `out/exchange/renders/gp03/`, with names that say the network, the layer and the steering. Write
    `out/exchange/renders/gp03/INDEX.txt`, one line a file: its name and what it was made with.
 
 ## Measure
 
-- For every dream: seconds, the mean difference from the input in levels (the script prints both), and its
-  hash.
+- For every dream: its seconds and its hash, which the script prints, and the mean difference from the
+  input in levels, which it does not: work it out from `out/gp03/photo.png` and the written PNG with a line
+  of Python under `out/` (the mean of the absolute difference of the 8-bit values).
 - For step 4: whether the two hashes agree.
-- The card's memory at its fullest during the largest network, from `nvidia-smi`.
+- The card's memory at its fullest during the largest network: run `nvidia-smi --query-gpu=memory.used
+  --format=csv -l 1` beside it and take the largest line.
 - The size on disk of each set of weights.
 
 ## Done when
@@ -83,7 +92,8 @@ mend it.
 - Committed under `docs/reports/GP-03/`, as JPEG at quality 88, each under 1 MiB, and no more than 14 files:
   - five sheets, one a network: the input and its three dreams, two by two, each tile 640 by 360, with the
     layer's name on each tile;
-  - the five channel sheets, scaled down if they are over the size;
+  - five channel sheets, one a network: of its four, the one that holds the most channels listed in step 5,
+    scaled down if it is over the size;
   - two sheets of step 6 and two of step 7 (one a network), tiles labelled.
 - `uv run pytest tests/test_rules.py tests/test_progress.py` passes, `git status` shows only the report and
   those pictures, and the commit's author and committer are the fixed ones before the push.

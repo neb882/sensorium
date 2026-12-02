@@ -21,7 +21,8 @@ May touch: a new `sensorium/flash.py`, `sensorium/cli.py`, a new `tests/test_fla
 `docs/PIPELINE.md`, `.claude/agents/sn-reviewer.md`, `README.md` if it names the scripts,
 `docs/reports/FL-01.md`. In the tests that hold a copy of the count (`tests/test_brightness_alteration.py`,
 `tests/test_drifting.py`, `tests/test_render.py`, `tests/test_stepped_copies.py`,
-`tests/test_visual_noise.py`): only the swap described in step 6.
+`tests/test_visual_noise.py`): only the swap described in step 6, and the rewording of a comment that names
+a deleted script.
 
 May not touch: anything under `web/`, `sensorium/effects/`, `sensorium/render.py`, `sensorium/io.py`, any
 profile, `tests/golden/`, `docs/PROGRESS.json`, old work orders and old reports (they keep the names the
@@ -53,7 +54,8 @@ All names below are in `sensorium/flash.py` unless said otherwise.
    lower end is under `dark`, or a fall of `threshold` or more from the highest whose lower end is under
    `dark`; after a rise it follows the peak and a swing is a fall of `threshold` or more from it to a value
    under `dark`; after a fall it follows the trough and a swing is a rise of `threshold` or more from it
-   where the trough is under `dark`. It loops over frames only, never over blocks.
+   where the trough is under `dark`. It loops over frames only, never over blocks. An empty series gives an
+   empty array.
 4. **`count(luminance, fps=None, times=None)`.** `luminance` is frames by rows by columns. Exactly one of
    `fps` and `times` is given (`ValueError` otherwise). `times` is each frame's second, not decreasing; with
    `fps`, frame `i` is at `i / fps`. A window starts at every frame `i` and holds the frames `j >= i` with
@@ -79,10 +81,15 @@ All names below are in `sensorium/flash.py` unless said otherwise.
    limit:` when `over` is True. A missing `ffmpeg` ends with status 2 as elsewhere. Add
    `measure(frames, fps)`, which takes an iterable of frames and returns the `FlashCount`, and have the
    command use it.
-6. **The tests' copies.** In each of the five test files, replace the file's own copy of the count with a
-   call into `sensorium.flash` only where every figure the file asserts stays the same. Where a copy counts
-   differently (`tests/test_brightness_alteration.py` counts a flash at its second swing), leave that file as
-   it is and say so in the report. Asserted figures do not change in this order.
+6. **The tests' copies.** Four of the five files (`test_drifting.py`, `test_render.py`,
+   `test_stepped_copies.py`, `test_visual_noise.py`) hold the script's state machine and then make their own
+   figure from it: the swings of the whole series, halved, and divided by the clip's seconds. That figure is
+   not `count`'s worst window, so `count` does not replace it. In those four, swap only the loop: the file's
+   own helper becomes `swings(series).sum() / 2` over whatever the file divided by before, and how each file
+   makes its series of luminance stays as it is. `test_brightness_alteration.py` counts a flash at its second
+   swing and by frames: leave it. Swap a file only if every figure it asserts stays the same, and otherwise
+   leave it. No asserted figure changes in this order. The report lists each file as swapped, swapped in
+   part or left, with the reason.
 7. **Delete `tools/block_luminance.py` and `tools/flash_count.py`,** after step "Measure" has run them. Put
    the command in their place in `tools/README.md`, in `CLAUDE.md` (the commands, the hard rule on counting,
    a row in the table of tests) and wherever else the files named above mention them. The hard rule's words
@@ -98,7 +105,8 @@ All names below are in `sensorium/flash.py` unless said otherwise.
   ranges on a flat grey of 128, `brightness-alteration` at the top of its ranges on the synthetic `scene`,
   and `tests/profiles/example.json` at intensity 1 on the `scene`. For each: the old scripts' figures (most
   flashes of a block, largest share, whole frame) and the new command's. Say where they differ and by how
-  much.
+  much. Some difference is expected: the new luminance is taken before the blocks are averaged and the old
+  one after, which matters most for the grain.
 
 ## Done when
 
@@ -115,15 +123,20 @@ covers (`PYTHONDONTWRITEBYTECODE=1`).
   - odd and thin shapes (1 by 1, 7 by 3, 5 by 200, 333 by 17) give the frame's own mean luminance as the
     mean of the blocks within 1e-9;
   - a frame of the wrong type or shape raises;
-  - `swings` on values that are exact in binary: a rise of exactly `THRESHOLD` counts and one of a hair less
-    does not; a swing between 0.85 and 0.95 never counts; one between 0.75 and 0.95 does; a slow ramp counts
-    once and never again while it keeps its direction; and for 200 seeded random series the array form
-    equals a plain loop over one series at a time written in the test;
-  - `count` on a flat field stepping between greys of luminance 0.25 and 0.5 at 1, 2, 3, 4 and 6 full cycles
-    a second, at 24 and at 30 frames a second: `worst_block` and `whole_frame` are the cycles a second,
-    `over` is False up to 3 and True for 4 and 6, and `worst_share` is 1 where it is over;
-  - one block flashing 6 times a second alone: `over` True, `over_area` False, `worst_share` 1 / 576,
-    `whole_frame` 0;
+  - `swings`: from 0.0, a rise to exactly `THRESHOLD` counts and one to `numpy.nextafter(THRESHOLD, 0)` does
+    not (0.1 is not exact in binary, so the case is pinned from 0.0 and nowhere else); a fall from 1.0 to
+    exactly `DARK` does not count and one to `numpy.nextafter(DARK, 0)` does; a swing between 0.85 and 0.95
+    never counts; one between 0.75 and 0.95 does; a slow ramp counts once and never again while it keeps its
+    direction; an empty series gives an empty array; and for 200 seeded random series the array form equals
+    a plain loop over one series at a time written in the test;
+  - `count` on a flat field of 4 seconds, built as an array of luminance and not as frames (no 8-bit grey has
+    a luminance of exactly 0.25 or 0.5), whose value at frame `i` is `0.25 + 0.25 * (floor(i / fps * 2 *
+    cycles + 1e-9) % 2)`, for 1, 2, 3, 4 and 6 cycles a second at 24 and at 30 frames a second:
+    `worst_block` and `whole_frame` are the cycles a second, `over` is False up to 3 and True for 4 and 6,
+    and `worst_share` is 1 where it is over (the reader of this order ran all ten with the script's state
+    machine and got exactly those);
+  - one block stepping the same way at 6 cycles a second, alone in a field held at 0.25: `over` True,
+    `over_area` False, `worst_share` 1 / 576, `whole_frame` 0;
   - `fps` and `times = i / fps` give the same count for 12, 23.976, 24, 25, 29.97, 30 and 60;
   - uneven `times`: one worked example by hand, written out in the test's comment;
   - no frames, one frame, and half a second of frames give no error.
@@ -132,9 +145,10 @@ covers (`PYTHONDONTWRITEBYTECODE=1`).
   `--fps`, and reads an MP4.
 - `uv run pytest` passes with nothing skipped, no hash in `tests/golden/` moved, and `web/effects.json` is
   unchanged. `npm test` is not needed: nothing under `web/` or in a profile changes. Say so in the report.
-- `grep -rn "flash_count\|block_luminance" --include=*.md --include=*.py --include=*.mjs . ` outside
-  `docs/work-orders/`, `docs/reports/`, `docs/exchange/` and `.git` finds only `sensorium/flash.py`'s own
-  names.
+- `grep -rn "flash_count\|block_luminance" --include=*.md --include=*.py --include=*.mjs .` finds only
+  `sensorium/flash.py`'s own names and their uses, outside `docs/work-orders/`, `docs/reports/`,
+  `docs/exchange/`, `docs/EFFECTS.md` (its lines record past measurements and keep the scripts' names),
+  `.claude/worktrees/` and `.git`.
 
 ## Report
 
