@@ -1,0 +1,101 @@
+"""The sound effect library, beside the picture's (`sensorium/effects/`).
+
+A sound effect is a class, as a picture effect is. It takes the samples of a whole clip and, for each parameter,
+one value for each sample, and returns changed samples. `sensorium.sound.render.render_sound` runs the effects of
+a profile's `sound` list and then the loudness guard (`sensorium.sound.guard`). No sound effect is built yet: the
+first is ordered in `docs/work-orders/AU-03-auditory-suppression.md`.
+
+Sound effects have a list of their own. [A sound effect takes samples and a picture effect takes a frame. The
+tests of picture effects hand every effect in `sensorium.effects` a frame, and the page builds its sliders from
+that list, so one shared list would break both.] This module must not import `sensorium.profile`, which imports
+it.
+
+A sound is a float64 array of shape samples by channels, with full scale at 1.0, and a sample rate in Hz as an
+`int`. Sample `n` is at `n / rate` seconds. One array holds a whole clip, and that array is the timeline:
+sensorium never resamples it.
+"""
+
+from __future__ import annotations
+
+import importlib
+import pkgutil
+from dataclasses import dataclass
+
+import numpy as np
+
+from sensorium.effects import SLUG, Param, all_effects
+
+
+@dataclass(frozen=True)
+class SoundContext:
+    """What a sound effect knows about the render it is part of."""
+
+    rate: int
+    channels: int
+    rng: np.random.Generator  # this effect's own seeded stream
+
+
+class SoundEffect:
+    """Base class. A sound is a float64 array, samples by channels, with full scale at 1.0."""
+
+    name: str = ""  # an Effect Index auditory entry's slug, or a plain name where the Index has no entry
+    index_entry: bool = True  # False for an effect the Effect Index has no entry for
+    built_to: str = ""  # for such an effect: the written description or reference it is built to
+    summary: str = ""  # what it does to the sound, in one sentence
+    params: tuple[Param, ...] = ()
+
+    def __init__(self, context: SoundContext):
+        self.context = context
+
+    def apply(self, samples: np.ndarray, values: dict[str, np.ndarray]) -> np.ndarray:
+        """Return the changed sound, of the same shape. `samples` is the whole clip. `values` maps each
+        parameter's name to a float64 array with one value for each sample. Never write into `samples` or
+        `values`. Take random numbers only from `self.context.rng`."""
+        raise NotImplementedError
+
+    @classmethod
+    def describes(cls) -> str:
+        """The written description the effect is built to: its Effect Index entry, or `built_to` where the
+        Index has no entry for it."""
+        return f"https://effectindex.com/effects/{cls.name}" if cls.index_entry else cls.built_to
+
+    @classmethod
+    def off(cls, values: dict[str, np.ndarray]) -> bool:
+        """True if every strength parameter is at its default at every sample. An effect that is off returns
+        `samples` itself, the same object."""
+        return all(bool(np.all(np.asarray(values[p.name]) == p.default)) for p in cls.params if p.strength)
+
+
+_REGISTRY: dict[str, type[SoundEffect]] = {}
+
+
+def register_sound(cls: type[SoundEffect]) -> type[SoundEffect]:
+    if not SLUG.fullmatch(cls.name):
+        raise ValueError(f"sound effect name {cls.name!r} is not a slug")
+    if cls.name in all_effects():
+        raise ValueError(f"{cls.name!r} is the name of a picture effect, and no name may be in both lists")
+    if cls.name in _REGISTRY and _REGISTRY[cls.name] is not cls:
+        raise ValueError(f"sound effect {cls.name!r} is registered twice")
+    _REGISTRY[cls.name] = cls
+    return cls
+
+
+def unregister_sound(name: str) -> None:
+    """For tests that register a sound effect of their own."""
+    _REGISTRY.pop(name, None)
+
+
+def _load() -> None:
+    package = importlib.import_module(f"{__name__}.effects")
+    for module in pkgutil.iter_modules(package.__path__):
+        importlib.import_module(f"{package.__name__}.{module.name}")
+
+
+def all_sound_effects() -> dict[str, type[SoundEffect]]:
+    _load()
+    return dict(sorted(_REGISTRY.items()))
+
+
+def get_sound_effect(name: str) -> type[SoundEffect]:
+    _load()
+    return _REGISTRY[name]
