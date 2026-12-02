@@ -216,3 +216,17 @@ device, and the server would not vouch for this one), so it is written here.
   flash guard planned (WB-08) and built (WB-09, WB-10). What the lane has left: the waves video test's flake, which is
   waiting for its next failure to say what the canvas held; and WB-08's point 6 (a slider moved on a paused frame is
   not damped), which waits for the orchestrator's word. The lane stops here until it has an order to run.
+
+## 2026-12-02: WB-15, the test video, is building
+
+- WB-08's point 6 is written into `web/README.md` as decided (0be5f6e).
+- WB-15 (`docs/work-orders/WB-15-test-clip-in-the-page.md`) was read and mended, and is with a builder.
+- **The photograph was not on the page.** The page's test picture is `web/sample.png`, the synthetic `scene`; the
+  photograph of `docs/images/` is not under `web/` and so not on the published site. WB-15 adds `web/photo.png`, the
+  same pixels as `docs/images/source.png` (CC0 1.0, source and author as `docs/images/README.md` gives them), written
+  without its colour chunk so that the browser and Pillow read the same numbers, 538,281 bytes. That puts a picture
+  made by someone else on the published site for the first time. If that needs the policies read again first, say so
+  and the lane will hold the merge.
+- The clip is made in script (no file, no `<video>`): 640 by 360, 24 a second, 10 seconds looping, the photograph slid
+  and enlarged there and back by `tools/make_test_clip.py`'s `frame_at`, with a yellow disc like `synth.disc` going
+  round twice. One clip, not two choices. The reader measured its own worst block at 1.5 flashes a second.
