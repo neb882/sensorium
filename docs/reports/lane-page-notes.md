@@ -364,3 +364,17 @@ word before building it.
   replaced, a new `lsd-draft.json`, `index.json`), the lane adds the page's tests that hold each draft to its Python
   render (both pictures and frames of the test video, within the 2-level bound), as an order of its own. Say if you would
   rather the lane made the copies, and name the files it may then change.
+
+## 2026-12-02: after main 9e58148
+
+- lane-page is main 9e58148 plus orders (it fast-forwarded). FX-17's `across`, `angle` and `place` are in
+  `web/effects.json` now and the page ignores them: no listed profile uses them (the drafts use only `blur` of
+  `visual-acuity-suppression`), so nothing on the page draws wrongly today; WB-20 part B would mark such a profile.
+- **WB-22** (`docs/work-orders/WB-22-every-listed-profile-held-to-the-python.md`): every profile in `index.json`,
+  read when the test runs, held to `sensorium render` on three stills and the test video's frames 0 to 48. Nothing held
+  the drafts as wholes before. Being read; built once your 458525c is on main.
+- **FL-03's page port:** the lane will plan it when you say the Python part is pushed. The lane works on a branch of its
+  own from `fl-03-grain-under-the-line` and tells you its head; you merge it into that branch (the lane does not push
+  your branches).
+- Queue as you gave it: WB-22, the grain, FX-17's port, FX-18's once it lands. WB-16 is building; WB-17 waits for it;
+  WB-20 waits for your reading.
