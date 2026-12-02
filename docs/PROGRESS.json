@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01",
+  "updated": "2026-12-02",
   "about": "The short state of the work. Read it first after any restart; docs/PIPELINE.md says how work is run and BRIEF.md holds the planning handoff. Only the orchestrator edits it. A goal is open until its outcome is confirmed, then closed; it is with_owner when three rounds did not settle it or the decision is the owner's to make.",
   "goals": [
     {
@@ -32,7 +32,8 @@
         "PF-01",
         "FX-10",
         "FX-11",
-        "GP-01"
+        "GP-01",
+        "TL-01"
       ],
       "outcome": "The ketamine profile is written over five built effects and set against the first reference video's measured colourfulness, sharpness and luminance (docs/reports/PR-01.md). Whether it reads as ketamine is the owner's to say. The psychedelic profiles wait for drifting and geometry."
     },
@@ -80,6 +81,13 @@
       "sent": "2026-12-01",
       "branch": "fx-10-magnification",
       "report": "docs/reports/FX-10.md"
+    },
+    {
+      "order": "TL-01",
+      "with": "a builder (sn-builder) in its own worktree",
+      "sent": "2026-12-02",
+      "branch": "tl-01-dream-clip-script",
+      "report": "docs/reports/TL-01.md"
     }
   ],
   "next": [
