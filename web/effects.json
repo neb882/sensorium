@@ -450,6 +450,60 @@
     ]
   },
   {
+    "name": "scene-mirroring",
+    "title": "The scene mirrored",
+    "summary": "One side of the picture is shown again, mirrored, on the other side of a line down the middle.",
+    "flicker": false,
+    "built_to": "docs/exchange/032-how-the-new-references-were-made.reply.md: the soft left-right fold of the scene in reference videos 10, 11 and 17",
+    "params": [
+      {
+        "name": "amount",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "The share of the mirrored picture near the fold line, mixed in linear light. At 0 nothing is mirrored. At 1 the picture beside the line is the other side's mirror image and nothing else.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "reach",
+        "low": 0.1,
+        "high": 2.0,
+        "default": 0.5,
+        "does": "How far from the fold line the mirror shows, as a part of the frame's fitted height (the height of the largest 16 by 9 frame that fits inside it). The mirror is whole for half of this and then fades to nothing. At 2 it covers the side of a 16 by 9 frame. It changes nothing while amount is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "centre",
+        "low": -0.3,
+        "high": 0.3,
+        "default": 0.0,
+        "does": "Where the fold line stands, as a part of the frame's width from the middle: below 0 it is to the left. It changes nothing while amount is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "side",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "Which side is kept. Under 0.5 the left side is kept and shown again on the right. From 0.5 the right side is kept. It changes nothing while amount is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "four",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How much of a second fold is added, about a level line through the middle, with the top shown again below it. At 1 the four quarters of the picture near the middle are alike. It changes nothing while amount is 0.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "stepped-copies",
     "title": "Stepped copies",
     "summary": "The picture is followed by a few see-through copies of itself, stepped one behind another along a line.",

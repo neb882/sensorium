@@ -17,6 +17,7 @@ import tracers from './tracers.js';
 import drifting from './drifting.js';
 import magnification from './magnification.js';
 import nystagmus from './nystagmus.js';
+import sceneMirroring from './scene-mirroring.js';
 import steppedCopies from './stepped-copies.js';
 import symmetricalTextureRepetition from './symmetrical-texture-repetition.js';
 import visualAcuityEnhancement from './visual-acuity-enhancement.js';
@@ -42,4 +43,5 @@ export default [
   symmetricalTextureRepetition,
   contrast,
   visualAcuityEnhancement,
+  sceneMirroring,
 ];

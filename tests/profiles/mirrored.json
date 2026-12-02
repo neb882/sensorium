@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "name": "mirrored",
+  "class": "test",
+  "about": "A profile for the tests: scene mirroring alone. It stands for no substance and its figures mean nothing.",
+  "effects": [
+    {
+      "effect": "scene-mirroring",
+      "standing": "guessed",
+      "source": "Chosen to exercise the effect.",
+      "params": {
+        "amount": [[0, 0], [1, 0.9]],
+        "reach": [[0, 0.6], [1, 0.6]],
+        "four": [[0, 0], [1, 0.5]]
+      }
+    }
+  ]
+}
