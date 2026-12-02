@@ -27,3 +27,16 @@ orchestrator folds it in when it merges `lane-page`.
   with five decisions for the orchestrator at its end. WB-08 is a plan only and waits for those answers.
 - **For `next`:** the orchestrator to read `docs/work-orders/WB-08-live-flash-guard-plan.md` and answer its
   decisions.
+- **WB-04's review (an agent on Opus, 2026-12-02) found a limit that needs a decision:** tracers' "kept" test is a
+  hard threshold, so tiny changes in its input flip pixels between trail and frame. In the page, an effect placed
+  after another reads a 16-bit texture, and tracers after visual haze differed from the Python by up to 21 levels
+  on the pan clip. The Python itself moves by up to 37 levels when tracers' input is rounded to float16. The page
+  holds its 2-level bound while tracers comes first, as in the ketamine profile, and the limit is written in
+  `web/README.md`. Options for the orchestrator: (a) keep it so, and keep tracers first in every profile; (b)
+  32-bit textures between effects in the page (more memory; some phones cannot draw into them,
+  `docs/PROGRESS.json`, `deferred`); (c) soften tracers' threshold in the Python (moves its hashes). The lane
+  recommends (a) for now and (c) as a Python order if the effect's sensitivity matters for its own sake: a render
+  whose trails change by tens of levels under a rounding is fragile on any path.
+- **Drifting with a smear is slow in software:** 1.8 to 3.9 seconds a frame at 1920 by 1080 (WB-05), since a stroke
+  reads each pixel 97 to 255 times. A graphics card will be much faster, but it is worth measuring on the owner's
+  card (a worker order) before a profile with a smear is expected to play as a video.
