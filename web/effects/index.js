@@ -3,8 +3,7 @@
 //
 // A module is { name, create(gpu, { width, height, seed }) }. `create` returns { apply({ input, output, values,
 // info, width, height }), dispose() }, and may return `observe({ input, values, info, width, height })` as well: the
-// session calls it in place of `apply` for each frame while the effect is off (only tracers has one). `info.seconds` is the frame's time, and `seed` is the effect's seed (only
-// visual-noise uses it). See web/README.md for what `gpu` gives and how an effect keeps pictures from one frame
+// session calls it in place of `apply` for each frame while the effect is off (tracers and frame-rate-suppression have one). `info.seconds` is the frame's time, and `seed` is the effect's seed. See web/README.md for what `gpu` gives and how an effect keeps pictures from one frame
 // to the next.
 import brightnessAlteration from './brightness-alteration.js';
 import chromaticAberration from './chromatic-aberration.js';
@@ -17,9 +16,11 @@ import doubleVision from './double-vision.js';
 import tracers from './tracers.js';
 import drifting from './drifting.js';
 import externalHallucination from './external-hallucination.js';
+import frameRateSuppression from './frame-rate-suppression.js';
 import environmentalPatterning from './environmental-patterning.js';
 import magnification from './magnification.js';
 import nystagmus from './nystagmus.js';
+import perspectiveDistortion from './perspective-distortion.js';
 import sceneMirroring from './scene-mirroring.js';
 import steppedCopies from './stepped-copies.js';
 import symmetricalTextureRepetition from './symmetrical-texture-repetition.js';
@@ -52,4 +53,6 @@ export default [
   sceneMirroring,
   externalHallucination,
   textureLiquidation,
+  perspectiveDistortion,
+  frameRateSuppression,
 ];
