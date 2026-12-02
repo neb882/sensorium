@@ -50,22 +50,31 @@ channel and under 0.5 on average.
 | `chromatic-aberration` | `effects/chromatic-aberration.js` | a to-linear pass, then mirrored reads of red and blue; green is the input's own |
 | `visual-noise` | `effects/visual-noise.js` | one pass; the Python's whole-number hash on unsigned 32-bit numbers |
 | `tracers` | `effects/tracers.js` | keeps the ground and the trail in four `RGBA32F` textures between frames, and has `observe` (below); three passes a frame: the ground, the trail, and the picture drawn over the frame |
-| `magnification` | `effects/magnification.js` | a to-linear pass, then one read of it at the point nearer the centre; the result is held, per channel, between the lowest and highest of the four input pixels it was read from, in the input's own numbers |
+| `magnification` | `effects/magnification.js` | a to-linear pass, then one read of it at the point nearer the centre, by `1 + zoom * widen` across and `1 + zoom` up and down (both worked out in script and passed as one `vec2`); the result is held, per channel, between the lowest and highest of the four input pixels it was read from, in the input's own numbers |
 | `drifting` | `effects/drifting.js` | the lattice flow in two sizes of eddy; a pass that finds the longest stroke in the frame, reduced on the card to one number that is read back; a to-linear pass; then the carry and the strokes |
 | `stepped-copies` | `effects/stepped-copies.js` | a to-linear pass, then up to eight mirrored reads of it, each a step further back along the step's direction (the angle's, the same everywhere, at `rays` 0; at `rays` above 0 each pixel's own, between the angle's and the line out from the frame's centre, turned by the angle), summed with weights the script works out and passed as eight single numbers; the share of the copies at a pixel is `solidity` times the place weight, and a pixel with no share keeps the input's own texel; `solidity` 0 is a plain copy of the input |
 | `nystagmus` | `effects/nystagmus.js` | a to-linear pass, then the mean of an odd number of mirrored reads of it, spread evenly along the blur; the script works out the beat, the picture's place, the blur's length and the number of reads once a frame (the beat's own speed from the lattice's hash in `lib/hash.js`, ported whole) and passes them as one `vec2` for the place, one for the blur and an `int` |
 | `symmetrical-texture-repetition` | `effects/symmetrical-texture-repetition.js` | a to-linear pass; when `texture` is above 0 four passes into `RGBA32F` textures for the gate (the luminance's log boxed across and down, `abs(g - box)` boxed across and down, the last pass writing the gate); then one pass that finds the nearest of nine centres, takes the cell's weight, folds the pixel's angle round the centre, and reads the linear picture there with the mirrored edge; a pixel with no share keeps the input's own texel; `solidity` 0 is a plain copy of the input |
+| `contrast` | `effects/contrast.js` | one pass on the sRGB-encoded values, with no conversion to linear light, as the Python does (the only module without `srgbToLinear`); the curve on each channel, with `k = 2 ** amount - 1` worked out in script; held to the Python render by `tests/contrast.test.mjs`, and its numbers in 32-bit floats to the Python's `curve` within 1e-6 (`docs/reports/WB-19.md`) |
 
 ### Magnification and drifting
 
 Both are held to the Python render by `tests/magnification.test.mjs` and `tests/drifting.test.mjs`, at most 2 levels
 in any channel and under 0.5 on average (in the tests' runs the largest difference was 1 level, and the mean under
 0.05; `docs/reports/WB-05.md` has the table).
+`widen` is held by `tests/widen.test.mjs` to the same bound (`docs/reports/WB-19.md` has the table).
 
 - **Magnification's hold.** Changing to linear light and back, and mixing, are each off by a rounding, so the result
   is held between the lowest and highest of the four input pixels, as the Python does. In an 8-bit picture the final
   rounding hides this step, so `tests/floattools.mjs` runs the effect on 32-bit floats and reads its output as floats:
   a flat frame is the same numbers, bit for bit, and a read that lands on a pixel gives that pixel back.
+- **Magnification's `widen`.** The read across is `cx + (x - cx) / (1 + zoom * widen)`, and up and down is as before.
+  Both divisors are worked out in script, in 64-bit numbers as the Python does, and passed as one `vec2` (`divisors`,
+  exported by `effects/magnification.js`). Worked out in the shader in 32-bit floats, `1.0 + zoom * widen` differs in
+  its last bit from `1.0 + zoom` for some zooms (0.18 and 0.251 among them), and `widen` 1 would not give the pixels of
+  the module before `widen`. `tests/magnification-before.mjs` keeps that module, held by its hash, and
+  `tests/widen.test.mjs` runs both on a context each: at `widen` 1 the floats are the same, bit for bit, at four zooms
+  on two shapes.
 - **Drifting's strokes.** A stroke is the mean of an odd number of reads, `max(3, ceil(2 * longest) | 1)`, where
   `longest` is the longest stroke anywhere in the frame. The page does not know it until it has looked at the whole
   frame, so before it draws it makes a pass that finds the largest stroke in each 16 by 16 block of pixels, passes of
