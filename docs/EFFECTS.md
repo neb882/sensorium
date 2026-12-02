@@ -33,7 +33,7 @@ sensorium does not carry those words into a profile. Intensity is a number from 
 | Effect | State | What is built | What is not built yet |
 |---|---|---|---|
 | `colour-enhancement` | built, look-checked as "described" (`docs/reports/FN-01.md`) | Colours move away from grey. | The entry's "brighter", and its "surreal or seemingly impossible" colours at higher levels. |
-| `visual-acuity-suppression` | built, look-checked as "described" (`docs/reports/FX-01.md`) | The whole frame is blurred by a Gaussian in linear light. | Blurring only parts of the view. The blur has a Gaussian's shape, not the disc shape of a real out-of-focus lens. |
+| `visual-acuity-suppression` | built, look-checked as "described" (`docs/reports/FX-01.md`); stretched and placed by FX-17 (`docs/reports/FX-17.md`), guessed, nobody has rated it | The frame is blurred by a Gaussian in linear light, round or stretched along one direction (`across`, `angle`), over the whole frame, its middle or its outer part (`place`). See "Visual acuity suppression" below. | A blur that changes direction across the frame (along rays, say), a part of the frame other than the middle or the outer part, and the page's version of the three new parameters (the page shows their sliders and they do nothing yet). The blur has a Gaussian's shape, not the disc shape of a real out-of-focus lens. |
 | `tracers` | built, look-checked as "described" (`docs/reports/FX-02.md`) | Things that move leave a fading trail of their own colour, whether brighter or darker than what is behind them. | Trails in a colour of their own. The fourth level's smear of the whole view. A moving camera makes everything trail, which was not looked at. |
 | `colour-suppression` | built, look-checked as "described" (`docs/reports/FX-04.md`) | Colours move toward the grey of their own luminance, up to black and white, and the picture can be darkened. | Nothing the entry describes is missing. |
 | `double-vision` | built, look-checked as "described" (`docs/reports/FX-03.md`) | The picture is shown as two copies held apart in any direction, equal or one fainter. A profile's waves on `separation` and on `angle` already make the copies wander apart and together and tilt (`tests/test_double_vision_wander.py`, `docs/PROFILES.md`, "Waves"); the Python renderer and the page both read waves (WB-06). | Copies that sway or wander by the effect's own motion, with no profile wave. |
@@ -553,6 +553,58 @@ photograph lies below it, so a rise of `amount` darkens it more than it spreads 
 
 Not built yet: contrast that differs across the picture (in the shadows only, or near edges), a curve that follows
 the picture's own mean, and the page's version (the page says it does not have the effect yet).
+
+## Visual acuity suppression
+
+The effect is named after the Effect Index's entry,
+[visual-acuity-suppression](https://effectindex.com/effects/visual-acuity-suppression): vision is blurred, as
+through an out-of-focus lens, over the whole view or only parts of it. Standing of what the entry says: described.
+The round blur over the whole frame was built by FX-01. FX-17 added three parameters, so that the blur can run along
+one direction and cover only part of the frame. Standing of every range and default below: guessed. Nobody has
+rated it.
+
+| Parameter | Range | Default | What it does | Built to |
+|---|---|---|---|---|
+| `blur` (strength) | 0 to 0.05 | 0 | The standard deviation of the Gaussian along its long axis, as a part of the height. | The entry (described). |
+| `across` | 0 to 1 | 1 | The blur across `angle` as a part of the blur along it. At 1 the blur is round, as before FX-17. At 0 each point is smeared into a line along `angle`. | The first reference video's deliriant state, as the second model measured it from the file (`docs/exchange/026-a-first-deliriant-draft.reply.md`, sections 1 and 4): in each burst the picture smears straight up and down while thin sideways detail stays sharp, and the ratio of vertical to horizontal sharpness falls from 1.13 to 0.47. Seen in video 1 only. |
+| `angle` | 0 to 180 | 90 | The direction of the blur's long axis, in degrees, with x running right and y running down, as `stepped-copies`' `angle`. 90 is up and down. 0 and 180 are the same direction. It changes nothing while `across` is 1. | The same (seen in video 1 only). |
+| `place` | -1 to 1 | 0 | Where in the frame the blur shows. 0 is everywhere, 1 is the middle only and -1 is the outer part only. | The entry's "only parts of it" (described), with the frame's middle and its outer part as the only places. In the same video's sink the edges smear while the middle stays sharper until about 03:19 (reply 026, section 1; seen in video 1 only). |
+
+How it works, in linear light, with `h` the frame's height.
+
+- The standard deviation along `angle` is `blur * h` pixels, and across it `across` times that. The weights of each
+  pass are `gaussian_kernel` of its standard deviation, cut off at 4 standard deviations.
+- At `blur` 0 the effect returns the very array it was handed.
+- At `across` 1 and `place` 0 the effect takes the path it had before FX-17: one pass down and one across, with the
+  border pixels repeated outward. A test holds its pixels to a copy of the old code, to the last bit, so every
+  profile that uses the effect keeps its hashes.
+- At an angle of exactly 0, 90 or 180 degrees the blur is the same two passes, each with its own standard deviation.
+  At 90 the long one runs down, at 0 and 180 sideways.
+- At any other angle it is two line passes, `blur_line(linear, weights, angle)`: the sum over `k` from `-r` to `r`
+  of `w[|k|]` times the picture moved by `k` pixels along (cos, sin) of the angle, then the same at the angle plus
+  90 degrees with the standard deviation across. A move by a part of a pixel is the mix of the four pixels around
+  the moved point, by how close each is, as `sensorium.warp.sample` reads. The move is the same for every pixel, so
+  it is four shifted slices of a picture padded by `r + 1` copies of its edge pixels. The sums are added in a fixed
+  order with no library routine, so every machine gives the same pixels. At `across` 0 the pass across is skipped.
+- The line passes spread a dot a little across the line, by under half a pixel at 45 degrees, because a move by a
+  part of a pixel mixes four pixels. At 0 and 90 degrees they give the passes down and across to within 1e-9.
+- `place` mixes the blurred picture with the input by the weight of `stepped-copies`, `place_weight` (see "Stepped
+  copies"): `out = input + w * (blurred - input)`, in linear light. Where `w` is 0 the input's own numbers come back.
+- The effect does not set `flicker`. A profile's wave on `angle` turns the blur. At `blur` 0.02 and `across` 0.15,
+  with `angle` swinging over its whole range every 2 seconds, two seconds of the scene picture made no flash in any
+  block. At `blur` 0.03 the worst block made 0.5 flashes a second, and at 0.05 it made 1.5: a turning blur can make
+  a picture flash, and the render's own count holds that.
+
+Measured on 2026-12-02 on a shared cloud machine (`docs/reports/FX-17.md` has the figures and the sheet):
+
+| What | Figure |
+|---|---|
+| One frame of `synth.scene(960, 540)` at `blur` 0.02, five runs: `across` 1 (the path as before FX-17), and `across` 0.2 at `angle` 60 (the line passes) | `across` 1: 0.31 to 0.44 seconds (median of nine 0.41; the code before FX-17, taken in turn with it, 0.29 to 0.42, median 0.39; the same code path, so the gap is the machine's load). `across` 0.2 at `angle` 60: 1.96 to 2.51 seconds, about six times slower. |
+| The ratio of vertical to horizontal sharpness of `docs/images/source.png` at `blur` 0.015 (luminance of the encoded values, reduced to 320 by 180, mean absolute step up and down over sideways; near reply 026's measure, not it to the letter) | The photograph 1.09. Round 1.75. `across` 0.15 at `angle` 90: 0.69. At 45: 1.31. Round at `place` -1: 1.22. `across` 0.15 at 90 and `place` -0.8: 0.84. The reference's bursts: 0.47 to 0.58. |
+
+Not built yet: a blur that changes direction across the frame (along rays from the middle, say), a part of the frame
+other than the middle or the outer part, the disc shape of a real out-of-focus lens, and the page's version of
+`across`, `angle` and `place` (the page shows their sliders, and they do nothing until it is ported).
 
 ## Faults seen by a second model (2026-12-02)
 

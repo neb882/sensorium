@@ -20,7 +20,8 @@ and then across, as it was before the blur could be stretched or placed. A blur 
 180 degrees is the same two passes, each with its own standard deviation. At any other angle it is two line passes
 (`blur_line`): the picture moved along the angle by each whole number of pixels within the Gaussian's reach, each
 move read as the mix of the four pixels around the moved point and weighted, then the same across. The line passes
-are about seven times slower than the passes down and across. With `place` other than 0 the blurred picture is
+are about six times slower than the passes down and across (2.0 to 2.5 seconds against 0.3 to 0.4 for a frame of
+960 by 540 at `blur` 0.02 and `across` 0.2, on a shared cloud machine). With `place` other than 0 the blurred picture is
 mixed with the input by the place weight, and where the weight is 0 the input's own numbers come back.
 
 Not built yet: a blur that changes direction across the frame (along rays from the middle, say), a part of the
