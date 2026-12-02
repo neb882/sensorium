@@ -428,3 +428,23 @@ first callback after a seek was 4 in 89 and 6 in 89 with the processor slowed 8 
 presented different frames under the whole suite's load; after, `frame-seek.test.mjs` read every seek-presented frame
 right in every run, slowed 8 times included, and the whole page suite passed here twice under load and on CI.
 WB-16 (the page for first-time visitors, two rounds, reviewed) is merged next, after this note.
+
+## 2026-12-02: WB-16 and WB-22 ready for main
+
+**Ready for main: lane-page at the commit holding this note.** CI passed on be53a44 (WB-16 and main 5a21ca5); WB-22 is
+merged after it, and both suites pass here on the merge (npm 951 of 951). The lane writes here if CI on this head fails.
+
+- **WB-16, the page for first-time visitors.** It opens on the photograph through the first listed profile at 0.5 (one
+  draw, no sample first), with plain titles, no backticks, the intensity under the picture, folded effects and "About
+  these figures", "(held)" only with a profile, "Hold to see the original" (an overlay of the input, never a render, by
+  pointer, touch and keys, ending on blur), a short notice when an effect needs motion, and a favicon. Reviewed by an
+  Opus reviewer; its eight points mended in round 2. At 320 by 568 with a profile, the test video and the guard's words,
+  the held part leaves 123 pixels in DejaVu Sans against the 120 asked: thin, and tested. Left out of date outside the
+  lane's files: `tools/readme_screenshots.mjs` selects `#effect-list` at once and would hang on the new first load, and
+  `web/README.md`'s line on what `profiles/` holds.
+- **WB-22, every offered profile held to the Python, and 32-bit floats between effects.** Before: `lsd-draft` at 1 was
+  6 levels off on the test video and `psilocybin-draft` at 0.5 was 3, scattered pixels inside the yellow disc, the blue
+  channel, no band, seam or cast; the Python rounded to 16 bits between effects gave the page's pixels exactly. After
+  RGBA32F between effects (one format in `web/lib/render.js`): 1 level each, mean 0.0001, and tracers' known gap after a
+  16-bit input fell from 29 levels to 1. Not slower in software. No bound other than 2 levels was needed. The test reads
+  `index.json` when it runs, so the drafts that start with tracers are held when they reach main.
