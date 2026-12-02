@@ -15,6 +15,7 @@ import darkEdge from './dark-edge.js';
 import doubleVision from './double-vision.js';
 import tracers from './tracers.js';
 import drifting from './drifting.js';
+import externalHallucination from './external-hallucination.js';
 import magnification from './magnification.js';
 import nystagmus from './nystagmus.js';
 import sceneMirroring from './scene-mirroring.js';
@@ -44,4 +45,5 @@ export default [
   contrast,
   visualAcuityEnhancement,
   sceneMirroring,
+  externalHallucination,
 ];
