@@ -193,7 +193,9 @@ export class FlashCounter {
       seconds,
       restarted,
       frames: this.frames,
-      swings: { input: inp, output: out, added },
+      // What each series did at this frame: +1 for a rise completed, -1 for a fall, 0 for neither. `added` is the
+      // output's swing where the input made none in the same direction; `whole` is of the mean of the output's blocks.
+      swings: { input: inp, output: out, added, whole: whole[0] },
       window: {
         output: windowOf(sums.output),
         added: windowOf(sums.added),
