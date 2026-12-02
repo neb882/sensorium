@@ -200,3 +200,9 @@ device, and the server would not vouch for this one), so it is written here.
   91.8, 180 and -91.8 degrees at x 10, angle 180). So a profile whose `rays` passes 0.5, or sits near it, may draw a
   seam along that half-row. The page copies the Python as it is; whether the Python should blend through 0.5 another
   way is the orchestrator's.
+- **3552f67** (2026-12-02): `lane-page` holds WB-10 (the page softens effects that flash; reviewed, two fail-open faults
+  mended in its second round) and WB-13 (nystagmus: the page draws all fifteen effects), with `main` as of ec08923
+  (FX-15, AU-03). CI success on both jobs, run 46828491928; both suites pass here (739 browser tests). For PROGRESS:
+  WB-10 and WB-13 done (reports `docs/reports/WB-10.md`, `WB-13.md`); WB-14 (stepped copies' `rays` and eight copies in
+  the page) with a builder; the page's `stepped-copies` lacks `rays` and draws at most six copies until it lands. Open:
+  the waves video test's flake (above), and WB-08's point 6 for paused frames.
