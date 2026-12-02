@@ -15,7 +15,7 @@ on taking anything.
 | `index.html`, `style.css`, `app.js` | The page, its styles and its controls. |
 | `effects.json` | Every effect's name, range and default, written by `uv run sensorium effects --json > web/effects.json`. Nothing else writes it, and a test (`tests/test_web_manifest.py`) fails when it is out of date. The page defines none of these itself. |
 | `effects/` | One module for each effect the page can draw, named as the effect is, and `index.js` that lists them. An effect in `effects.json` with no module is "not in the page yet". |
-| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card) and `flash.js` (the flash counter). |
+| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter) and `guard.js` (the flash guard's state: the damper). |
 | `profiles/` | The substance profiles. `index.json` lists their names, and the profile for a name is `profiles/<name>.json`. It holds `ketamine.json` and `index.json`. |
 | `sample.png` | The picture the page starts with. It is synthetic: made by the project's own code, it shows no people and copies nothing. Make it again with `uv run sensorium synth scene web/sample.png`. |
 | `tests/` | The browser tests, run by `npm test`. |
@@ -212,8 +212,9 @@ grids and its own second and returns the figures for the window that ends at tha
 - `swings`: what each block did at this frame, +1 for a rise completed, -1 for a fall, 0 for neither, for the `input`, the
   `output`, what was `added` (a swing of the output where the input made none in the same direction in that block at that
   frame) and the `whole` frame (the mean of the output's blocks as one series);
-- `window.output` and `window.added`: `flashes` (each block's swings in the window divided by 2), `worstBlock`, and `share`
-  (the part of the blocks over `LIMIT`); `window.output` also has `wholeFrame`;
+- `window.output`, `window.added` and `window.input` (WB-10: what the input itself does, so that the guard can tell a picture
+  that flashes by itself): `flashes` (each block's swings in the window divided by 2), `worstBlock`, and `share` (the part of
+  the blocks over `LIMIT`); `window.output` also has `wholeFrame`;
 - `worst.output` and `worst.added`: the most of those since the counter started, with `over` (a block over `LIMIT`) and
   `overArea` (`AREA` of the blocks or more over it), in the words of `sensorium.flash.FlashCount`.
 
@@ -241,6 +242,95 @@ changing the frame at which it crosses, is not counted.
 that second never leaves the window while the video stays paused: a slider moved back and forth while paused makes swings that
 all stay in one window, and can trip a guard that reads this count. And the counter has no memory of a window before a restart,
 so the count falls to nothing at a jump back.
+
+## The flash guard
+
+The page softens what it draws when what it draws is flashing (WB-10). The guard is the page's stand-in for the rule that a
+render is counted before a person sees it: the page cannot count a video's whole clip first, because it draws each frame as it
+plays. It is in `lib/guard.js` (the state, in numbers only), `lib/render.js` (the blend), `lib/api.js` (`clip`) and `app.js`
+(the words). It acts on the count of the section above, which is the Python's first try and has not been checked against an
+established flash tester: the guard is as good as that count, and it does not look for saturated red. Every figure below is
+guessed: the orchestrator's answers to WB-08 and WB-10's order set them, and nobody has rated them.
+
+**What it turns down.** `d` runs from 1 to 0. What is drawn is the input frame mixed with the render by `d`: `input + d * (render -
+input)` on the sRGB numbers of each channel, the render clamped to 0 to 1 as the page clamps it, as one last pass in
+`Session.frame(..., { damp: d })`. The blended picture is what is read back, what the canvas shows and what the output's blocks
+are taken from; the input's blocks are the frame's own. With `d` at 1 the pass is not run, so nothing drawn differs from a page
+without the guard, bit for bit. It is a blend toward the input and not a lowering of the intensity, because the intensity does
+nothing to a single effect picked with no profile, and nothing to a slider the visitor moved (an override holds its value at every
+intensity). So it turns down a profile, a single effect and a moved slider alike. The sliders and their numbers show the
+settings, not the damped picture. A frame is drawn with the `d` that the figures up to the frame before it set, and
+`data-damp` on the canvas holds the `d` it was drawn with.
+
+**Its clock.** `d` moves in the frames' own seconds, by the step from the last new frame, held to 0.5 seconds (frames the page
+skipped make large steps). The step is 0 for the first new frame after a jump of the position slider and after the second goes
+back, and at the start. A redraw (`repeat`) is counted, as the counter counts it, and moves `d` by
+nothing; only a new frame can act. So while the video is paused the guard holds `d`, and a slider moved back and forth on a
+paused frame, or on a still picture, is not damped. That leaves WB-08's point 6 open for paused frames: nothing softens a
+slider that is moved while nothing plays. (A window that a paused stretch filled with redraws can make the first new frame
+after it act.) The counter is given the guard's own clock (the sum of the held steps) and not the frame's second. The clock never goes back
+and a jump does not move it, so a jump of the position slider, forward or back, neither empties nor restarts the window: the
+frames on either side of a jump are counted as if one followed the other, which counts on the side of too much. (Round 1 of
+WB-10 started the counter again at each jump. A visitor dragging the slider, with a move every few drawn frames, then kept the
+window near empty and the guard never acted: 4 flashes a second with forward moves of 0.5 seconds counted 4.0 with no act.) A jump
+keeps `d`, the stay and the acts, and the first new frame after it has a step of 0. A time that is no time (NaN, negative, not a
+number) is refused by `Guard.begin` before anything moves.
+
+**When it acts.** On each new frame, from the counter's window figures for what the effects added:
+
+- the line is met when any one block of what was added has made 2 or more flashes in the last second (`added.worstBlock >=
+  2`): one below the 3 that the Python's `over` refuses a render for. That includes the area rule's own line (2 flashes in a
+  quarter of the blocks), so an effect that flashes in a part of the frame, or in one block, is softened too (round 1 acted only
+  on the area rule: 8 flashes a second over 24 percent of the blocks was never softened);
+- an act is the change from being up (`d` is 1) or climbing to falling: the line met on a new frame while `d` is 1 or climbing.
+  The line met while `d` is falling or at 0 is not an act;
+- acting, `d` falls in a straight line to 0 over 0.1 seconds of frame time (3 frames at 30 a second; round 1 had 0.25 seconds,
+  which did not hold sources of 10 flashes a second and over);
+- it lets go when the worst block of what was added has made under 1 flash for 1 second of frame time; then `d` climbs in a
+  straight line to 1 over 2 seconds of frame time. An act during the climb starts a fall from where `d` is;
+- its own fall and climb are drawn frames like any other, and are counted.
+
+**Three times in a minute.** The guard keeps a clock of drawn time, the sum of the steps of new frames, which a jump does not
+move. Three acts within 60 seconds of that clock keep `d` at 0, and the page says so in words with the button "Try the effects
+again" (`#guard-retry`). The button lets `d` climb from the next new frame and forgets the acts. It does not empty the counter's
+window: pressed within a second of the last swing, the line is still met, and the first new frame acts again (the acts then
+number 1). A new video, picture, profile or effect starts the guard afresh: `d` 1, no stay, no acts.
+
+**The video's own flashing.** When the input itself reaches the line (2 flashes in a quarter of the blocks, in `window.input`),
+the page shows `#video-flash-note` beside the picture: the video itself flashes, and it is drawn as it is. The guard still acts on
+what is counted as added, since that count leans to too much (the section above: a flash made steeper or delayed a frame is
+counted as added), and its words (`#guard-note`) say that the picture was flashing, never that the effects made it. A video that
+flashes by itself with nothing acting is drawn unchanged and the guard stays at 1.
+
+**Where the words are.** `#guard-note` (with the button) and `#video-flash-note` are in the picture's stage, under the canvas, so
+that on a phone they are in the held top part with the picture. They show while `d` is below 1, and while the video itself
+flashes. The tick box for effects marked `flicker` stays as it is, beside the guard.
+
+**`clip`.** `clip(profile, { guard: true })` runs the same guard on its frames and turns `blocks` on; each frame's ImageData then
+has `damp`, the `d` it was drawn with, beside `blocks`, and `clip.guard` is the guard (`acts`, `stay`, `retry()`). It is off by
+default so that `clip` stays the reference path. `Session.frame` takes `damp` (default 1).
+
+**What it holds, measured.** A made-up effect (`web/tests/guardtools.mjs`) multiplies a flat grey of 0.5 by 0.5 and by 1 in turn,
+a square wave in the frame's seconds (a swing of about 0.16 of luminance), 10 seconds at 30 frames a second, counted by
+`sensorium.flash.count` on the block luminance the page returned (`docs/reports/WB-10.md` has the tables):
+
+| Flashes a second | Without the guard | With it |
+|---|---|---|
+| 2 | 2 | 2.5 |
+| 4 | 4 | 2.5 |
+| 8 | 8 | 2.5 |
+| 10 | 10 | 2.5 |
+| 15 (the most a clip of 30 frames a second carries) | 15 | 2.5 |
+
+The guard acts after the first swings have been drawn, so the count of a clip of a source over the line is never under about 2.5:
+it keeps the rate under the limit, it does not make one swing impossible. The figures are for this one effect, at its darkest
+setting, on a flat grey, in 10 seconds of drawn time. A source that is not a square wave, or that swings more, can differ. The
+fall over 0.1 seconds is a step of 3 frames in the picture at each act.
+
+**What it does not do.** It does not count saturated red. It does not act on a flash the effects make larger without changing
+the frame at which the picture crosses the threshold. It does not look at a still picture (nothing has a time to flash in) and
+it does not soften a paused frame. It does not count what a screen shows, only the page's own pixels. Saving a video is not built
+yet, and when it is, the file is counted whole before it is offered.
 
 ## The layout
 
@@ -386,3 +476,18 @@ page returned (1e-4), and of the Python render (0.005), on six pictures. `flash-
 from `clip(profile, { blocks: true })`: a clip that flashes by itself adds nothing, a flat grey swung by a wave adds swings
 that the Python's count of its own render agrees with, a time that goes back starts again, and a redraw is counted. These clips
 flash by design. They are counted and never shown.
+
+The flash guard has three test files, and the made-up effect and the clips they use flash by design: they are only counted, or
+watched by the test through one pixel of the canvas, and never shown to a person. `guard.test.mjs` holds the guard's rules with no
+graphics, on flat grids of luminance: the lane's model of the damper (acts at 0.5, 3.9 and 7.13 seconds for a source of 4 flashes a
+second), the straight fall and climb, the calm that must hold a whole second, an act in the middle of a climb, the three acts in a
+minute of the guard's own clock (which a jump does not move), the stay and the button, the step held to half a second and 0 after a
+jump, a redraw that is counted and moves nothing, and the input that flashes by itself. `guard-clip.test.mjs` runs the guard on
+`clip(profile, { guard: true })` and counts the frames it drew with `sensorium.flash.count` (`web/tests/guardcount.py`): the made-up
+source at 4 flashes a second is 4 without the guard and under 3 with it, at 2 a second the guard acts and the clip stays under 3, at
+8 it is measured and not asserted; what is drawn is the formula of the blend to within a level; a profile that does not flash gives
+the same bytes with the guard on and off; a video that flashes by itself is named and not acted on; a visitor who scrubs the position slider (the video moved every 6 drawn frames, forward and back, at 4 and 8 a second) cannot get round it; an effect that flashes in a fifth of the frame is softened; the blend is the formula on every byte of a moving gradient at four sizes, and fails with the input read upside down; the blend pass is counted (none while `d` is 1, one for each frame below it); and a time that is no time is refused before the guard's clock sees it. `guard-page.test.mjs` plays a
+recorded video through the made-up effect in the page (`web/tests/guardtools.mjs`, with a record of each draw's `d`, middle pixel and
+words): a single effect and a slider moved by hand are softened, it stays down and a jump back does not clear it, the button lets
+`d` climb, loading each kind of thing starts it afresh, a paused video holds `d` through twenty redraws, the page's video comes back
+to `d` 1 after a clip that flashes only in its first 2 seconds, and on a phone the words are in the screen with the picture.

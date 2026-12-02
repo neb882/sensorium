@@ -142,7 +142,7 @@ export class FlashCounter {
     this.input = new Swings(BLOCKS);
     this.whole = new Swings(1);
     this.window = []; // the frames in the window, oldest first
-    this.sums = { output: new Int32Array(BLOCKS), added: new Int32Array(BLOCKS), whole: 0 };
+    this.sums = { output: new Int32Array(BLOCKS), added: new Int32Array(BLOCKS), input: new Int32Array(BLOCKS), whole: 0 };
     this.lastSeconds = null;
     this.frames = 0;
     // The most so far since the counter started, in the words of sensorium.flash.FlashCount. `At` is the second
@@ -176,15 +176,17 @@ export class FlashCounter {
     for (let k = 0; k < BLOCKS; k++) {
       if (out[k] !== 0) sums.output[k] += 1;
       if (added[k] !== 0) sums.added[k] += 1;
+      if (inp[k] !== 0) sums.input[k] += 1;
     }
     if (whole[0] !== 0) sums.whole += 1;
-    this.window.push({ seconds, out, added, whole: whole[0] });
+    this.window.push({ seconds, out, inp, added, whole: whole[0] });
     // Frames at or before the window's start are out: the window holds the frames after `seconds - 1 + EDGE`.
     while (this.window.length && !(this.window[0].seconds > seconds - WINDOW + EDGE)) {
       const gone = this.window.shift();
       for (let k = 0; k < BLOCKS; k++) {
         if (gone.out[k] !== 0) sums.output[k] -= 1;
         if (gone.added[k] !== 0) sums.added[k] -= 1;
+        if (gone.inp[k] !== 0) sums.input[k] -= 1;
       }
       if (gone.whole !== 0) sums.whole -= 1;
     }
@@ -199,6 +201,8 @@ export class FlashCounter {
       window: {
         output: windowOf(sums.output),
         added: windowOf(sums.added),
+        // What the input itself does in the window, so that a guard can tell a picture that flashes by itself (WB-10).
+        input: windowOf(sums.input),
       },
     };
     figures.window.output.wholeFrame = sums.whole / 2;
