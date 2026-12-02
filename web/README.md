@@ -15,7 +15,7 @@ on taking anything.
 | `index.html`, `style.css`, `app.js` | The page, its styles and its controls. |
 | `effects.json` | Every effect's name, range and default, written by `uv run sensorium effects --json > web/effects.json`. Nothing else writes it, and a test (`tests/test_web_manifest.py`) fails when it is out of date. The page defines none of these itself. |
 | `effects/` | One module for each effect the page can draw, named as the effect is, and `index.js` that lists them. An effect in `effects.json` with no module is "not in the page yet". |
-| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `seed.js` (the seed the page makes when none is given). |
+| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card) and `flash.js` (the flash counter). |
 | `profiles/` | The substance profiles. `index.json` lists their names, and the profile for a name is `profiles/<name>.json`. It holds `ketamine.json` and `index.json`. |
 | `sample.png` | The picture the page starts with. It is synthetic: made by the project's own code, it shows no people and copies nothing. Make it again with `uv run sensorium synth scene web/sample.png`. |
 | `tests/` | The browser tests, run by `npm test`. |
@@ -143,6 +143,61 @@ none itself.
   loads and draws as the same profile without it. A `sound` that is not a list is refused with `sound must be a list`, and
   nothing else in it is checked.
 
+## Counting flashes
+
+The page can count, as it draws, the flashes the project counts in a finished render (`sensorium/flash.py`), so that a guard
+can act on them. This is built as numbers only (WB-09): nothing drawn differs and nothing is shown to the visitor. The guard
+that acts on the count (WB-10) is not built yet. The count is the Python's first try and has not been checked against an
+established flash tester (`sensorium/flash.py` says how); it does not count saturated red.
+
+**The blocks.** `lib/blocks-glsl.js` turns a picture into the grid of `block_luminance`: the relative luminance of each pixel
+in linear light (the weights of `sensorium/colour.py`), then each block's value the mean of that over the block's area, on
+18 rows by 32 columns. A block covers rows `r * h / 18` to `(r + 1) * h / 18` and columns `c * w / 32` to `(c + 1) * w / 32`
+as real numbers, and a pixel partly inside counts by the part inside, worked out in whole numbers as the Python does. It is
+two passes (a mean along each row of a block, then down) into small `RGBA32F` textures, read back as 576 floats, rows first,
+the first row being the picture's top. `Session.frame(image, values, info, { blocks: true })` returns its result with
+`blocks: { input, output }`: the input's grid is taken from the uploaded 8-bit picture and the output's from the 8-bit result
+that is read back, which is what is shown. When every effect is off the output's grid is a copy of the input's. Without
+`blocks` nothing is added, so the grids cost nothing. `window.sensorium.clip(profile, { blocks: true })` puts the same
+`blocks` on each frame's `ImageData`.
+
+**The counter.** `lib/flash.js` exports `FlashCounter`, with the constants `GRID`, `THRESHOLD`, `DARK`, `LIMIT` and `AREA`
+(each copied once, with a comment naming the Python's). `counter.push({ input, output }, seconds)` takes one frame's two
+grids and its own second and returns the figures for the window that ends at that frame:
+
+- `swings`: what each block did at this frame, +1 for a rise completed, -1 for a fall, 0 for neither, for the `input`, the
+  `output`, what was `added` (a swing of the output where the input made none in the same direction in that block at that
+  frame) and the `whole` frame (the mean of the output's blocks as one series);
+- `window.output` and `window.added`: `flashes` (each block's swings in the window divided by 2), `worstBlock`, and `share`
+  (the part of the blocks over `LIMIT`); `window.output` also has `wholeFrame`;
+- `worst.output` and `worst.added`: the most of those since the counter started, with `over` (a block over `LIMIT`) and
+  `overArea` (`AREA` of the blocks or more over it), in the words of `sensorium.flash.FlashCount`.
+
+The window is a second long and ends at the newest frame: it holds the frames whose second is after the newest one's less 1,
+plus a billionth. `count` looks forward instead (a window starts at a frame and holds the frames before its second plus 1,
+less a billionth). Any run of frames inside one second lies in one window of each kind, so the worst figures over a whole clip
+are the same either way. Time is the frames' own seconds, not frames drawn. A frame the page skipped is not given to the
+counter: it was not shown. A redraw (`repeat`, a slider moved while paused) is shown, so it is given as a frame at the same
+second as the one before it. A frame whose second is below the last one's (a jump back, a video played again) starts the
+counter again, for the output and for what was added; any drop in the second restarts it, however small (a jump back by one
+frame does), and the frame that restarts it is the first of the new run, so the swing that the jump itself made is not counted.
+
+**What is counted as added.** The rule is: a swing of the output is added when the input made no swing in the same direction
+in that block at that frame. It is a rule about swings at frames, not about flashes, and it counts on the side of too much.
+Where the input and the output cross the threshold at the same frame in the same direction, nothing is added: a hard step made
+larger is not counted. Where they do not, every swing of the output is counted as added, even if the input flashed in just the
+same way. Two cases are pinned in `flash-counter.test.mjs` as they are now: a smooth flash in the input made steeper by the
+effect (an input that ramps from 0.2 to 0.35 and back 4 times a second over ramps of 3 frames, an output of the same curve 3
+times steeper: all 24 swings of the output counted as added, since the output crosses the threshold at other frames than the
+input does) and a flash delayed by a frame, as a trail delays it (23 of 23 counted as added). A guard built on this count may
+therefore act on a flash that the visitor's own video already had. An effect that makes a flash in the input larger, without
+changing the frame at which it crosses, is not counted.
+
+**Two things for the guard.** A redraw while paused is counted as a frame at the second of the frame on show, and a frame at
+that second never leaves the window while the video stays paused: a slider moved back and forth while paused makes swings that
+all stay in one window, and can trip a guard that reads this count. And the counter has no memory of a window before a restart,
+so the count falls to nothing at a jump back.
+
 ## The layout
 
 At 52rem wide or more there are two columns: the controls on the left and the picture on the right, held at the
@@ -267,3 +322,13 @@ pictures), `tracers-memory.test.mjs` (an effect that is off still sees the frame
 instance's own memory), `tracers-api.test.mjs` (`clip` and `observe`) and `tracers-video.test.mjs` (the page's video: trails,
 redraws, and jumps). The clips are made at test time by `web/tests/clips.py` and `sensorium synth disc`. Tests that need
 an effect the page has no module for make one up and serve it through `page.route` (`tests/extratools.mjs`).
+
+The flash counter has three test files. `flash-counter.test.mjs` feeds the counter, one frame at a time, series of block luminance
+made at test time by `web/tests/flash_series.py` (a flat field stepping 1, 2, 4 and 6 times a second, one block alone, slow
+ramps, levels above 0.8, a fall to exactly 0.8 and to just under it, uneven times with gaps, what the effects add, a run that
+starts again) and holds its swings to `sensorium.flash.swings`, with their direction, and its figures to `flash.count` of
+the frames so far. `flash-blocks.test.mjs` holds the page's grids to `block_luminance` of the picture and of the bytes the
+page returned (1e-4), and of the Python render (0.005), on six pictures. `flash-clip.test.mjs` runs the counter on frames
+from `clip(profile, { blocks: true })`: a clip that flashes by itself adds nothing, a flat grey swung by a wave adds swings
+that the Python's count of its own render agrees with, a time that goes back starts again, and a redraw is counted. These clips
+flash by design. They are counted and never shown.

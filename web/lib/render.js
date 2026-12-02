@@ -4,6 +4,7 @@
 // The visible canvas is drawn from the same texture.
 import { isOff, ProfileError } from './profile.js';
 import { defaultSeed } from './seed.js';
+import { blockLuminance } from './blocks-glsl.js';
 
 const PRESENT = `
 uniform sampler2D uImage;
@@ -48,8 +49,12 @@ export class Session {
     this.instances = effects.map((effect, i) => renderer.moduleFor(effect.name).create(renderer.gpu, { width, height, seed: seeds?.[i] ?? defaultSeed(i, effect.name) }));
   }
 
-  /** `values` has one object of parameter values for each effect. Returns {width, height, data} of RGBA bytes. */
-  frame(image, values, info) {
+  /**
+   * `values` has one object of parameter values for each effect. Returns {width, height, data} of RGBA bytes. With
+   * `blocks` true the result also has `blocks: { input, output }`, the block luminance of the frame's input and of its
+   * output as the page reads them back (blocks-glsl.js), for the flash counter. Nothing drawn differs.
+   */
+  frame(image, values, info, { blocks = false } = {}) {
     info = checkedInfo(info);
     const { gpu } = this.renderer;
     const { width, height } = this;
@@ -63,6 +68,7 @@ export class Session {
       gpu.canvas.height = height;
     }
     const present = this.renderer.present;
+    const inputBlocks = blocks ? blockLuminance(gpu, source) : null;
 
     if (!active.some(Boolean)) {
       // Every effect is off: the output is the input's pixels, copied on the processor. An effect that watches
@@ -70,7 +76,8 @@ export class Session {
       this.instances.forEach((instance, i) => instance.observe?.({ input: source, values: values[i], info, width, height }));
       gpu.pass({ program: present, inputs: { uImage: source }, uniforms: { uFlip: true }, target: null });
       gpu.release(source);
-      return opaqueCopy(image);
+      // The output is the input's pixels, so its blocks are the input's.
+      return { ...opaqueCopy(image), ...(blocks ? { blocks: { input: inputBlocks, output: new Float32Array(inputBlocks) } } : {}) };
     }
 
     let current = source;
@@ -89,11 +96,14 @@ export class Session {
     const result = gpu.acquire(width, height, 'rgba8');
     gpu.pass({ program: present, inputs: { uImage: current }, uniforms: { uFlip: false }, target: result });
     const bytes = gpu.readback(result);
+    const outputBlocks = blocks ? blockLuminance(gpu, result) : null;
     gpu.pass({ program: present, inputs: { uImage: current }, uniforms: { uFlip: true }, target: null });
     gpu.release(result);
     gpu.release(held);
     gpu.release(source);
-    return { width, height, data: new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.byteLength) };
+    const out = { width, height, data: new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.byteLength) };
+    if (blocks) out.blocks = { input: inputBlocks, output: outputBlocks };
+    return out;
   }
 
   dispose() {
