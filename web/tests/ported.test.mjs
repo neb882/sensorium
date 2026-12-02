@@ -283,13 +283,13 @@ test('chromatic aberration: a bright line at the edge is not smeared into a band
   assert.ok(Math.max(...column(got, 200 - 1 - shift, 2)) > 0.9 * 255, 'the blue copy of the right line is where it should be');
 });
 
-test('the list still has ketamine, and the page marks it as lacking tracers and nothing else', async () => {
+test('the list still has ketamine, and the page no longer marks it as lacking an effect (tracers has a module since WB-04)', async () => {
   const names = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/index.json'), 'utf8'));
   assert.ok(names.includes('ketamine'), 'ketamine is listed');
   const option = session.page.locator('#profile-list option[value="ketamine"]');
-  await session.page.waitForFunction(() => /needs effects/.test(document.querySelector('#profile-list option[value="ketamine"]')?.textContent ?? ''));
-  assert.equal(await option.getAttribute('title'), 'Not in the page yet: tracers');
-  assert.ok(await option.isDisabled());
+  await session.page.waitForFunction(() => document.querySelector('#profile-list option[value="ketamine"]')?.textContent === 'ketamine');
+  assert.equal(await option.getAttribute('title'), '');
+  assert.ok(!(await option.isDisabled()));
 });
 
 test('no console errors or failed requests while the ported effects were rendered', () => {

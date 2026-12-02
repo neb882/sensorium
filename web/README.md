@@ -31,11 +31,11 @@ input's pixels made without the graphics card.
 
 ## The effects in the page
 
-Nine of the fourteen effects in `effects.json` have a module in `effects/`. The five without are `tracers`,
-`drifting`, `magnification`, `stepped-copies` and `symmetrical-texture-repetition`. `tracers` needs
-earlier frames (below), so a profile that names it, such as `profiles/ketamine.json`, is marked in the profile
-list as needing an effect the page does not have yet. Each module is held to the Python render of the same
-picture by the tests, to at most 2 levels in any channel and under 0.5 on average.
+Ten of the fourteen effects in `effects.json` have a module in `effects/`. The four without are `drifting`,
+`magnification`, `stepped-copies` and `symmetrical-texture-repetition`. A profile that names an effect with no module is marked in the profile list as needing an effect
+the page does not have yet, and cannot be chosen; every profile in `profiles/` can be drawn today, `ketamine.json`
+among them. Each module is held to the Python render of the same picture by the tests, to at most 2 levels in any
+channel and under 0.5 on average.
 
 | Effect | Module | What the shader does |
 |---|---|---|
@@ -48,6 +48,7 @@ picture by the tests, to at most 2 levels in any channel and under 0.5 on averag
 | `double-vision` | `effects/double-vision.js` | a to-linear pass, then two mirrored reads of it |
 | `chromatic-aberration` | `effects/chromatic-aberration.js` | a to-linear pass, then mirrored reads of red and blue; green is the input's own |
 | `visual-noise` | `effects/visual-noise.js` | one pass; the Python's whole-number hash on unsigned 32-bit numbers |
+| `tracers` | `effects/tracers.js` | keeps the ground and the trail in four `RGBA32F` textures between frames, and has `observe` (below); three passes a frame: the ground, the trail, and the picture drawn over the frame |
 
 `lib/warp-glsl.js` is the read of a picture at shifted places, as `sensorium.warp.sample` does it with
 `edge="mirror"`: the mix of the four pixels around the point by closeness, the coordinate folded back at each edge
@@ -58,7 +59,7 @@ as many times as it takes, read with `texelFetch`. Double vision and chromatic a
 `window.sensorium.render(image, profile, intensity, overrides, options)` takes two more things in `options`,
 beside `allowFlicker`:
 
-- `seconds`: the time of this frame (default 0). `brightness-alteration` and `visual-noise` use it, as the Python
+- `seconds`: the time of this frame (default 0). `brightness-alteration`, `visual-noise` and `tracers` use it, as the Python
   does with `FrameInfo.seconds`; the Python gives frame n of a clip at n / fps seconds.
 - `seeds`: a list with one whole number from 0 to 2**31 - 1, or nothing (`null`), for each effect in the profile.
   An effect's module gets its seed in `create(gpu, { width, height, seed })`. Only `visual-noise` uses it.
@@ -68,6 +69,17 @@ place in the profile and its name (`lib/seed.js`), the same on every run. **The 
 generator the page does not have** (`SeedSequence([seed, place, crc32(name)])` in `sensorium/render.py`), so the
 page's grain and the Python's grain are different grains unless the seed the Python drew is given. The tests give
 it (`web/tests/noise_seed.py` prints it, by place in the profile). Grain that has to match a Python render is made by giving that seed.
+
+`window.sensorium.clip(profile, options)` is `render` for a run of frames that an effect remembers from one to the
+next (tracers). It returns `{ frame(image, intensity, overrides, { seconds, repeat }), dispose() }`. `options` takes
+`allowFlicker` and `seeds`, as `render` does. One `Session` serves every frame of the clip, made at the first
+frame's size: a frame of another size is refused with a message, and so is a frame after `dispose()`. Each call of
+`frame` returns an `ImageData`. `seconds` (default 0) is the frame's time. `repeat` (default `false`) says the frame
+is a redraw of the one drawn last, which the effects are told in `info.repeat`. The effects are handed
+`info = { index, seconds, repeat }`, where `index` counts the new frames from 0 and a redraw has the index of the
+frame it redraws. The profile and the flash rule are refused when `clip` is called, and the picture, the time, the
+intensity and the overrides at each `frame`, with the words `render` uses. The frames of a clip are not kept as
+`lastRender()`.
 
 ## The layout
 
@@ -88,8 +100,15 @@ settings of that moment. A slider moved while it plays changes the next frame dr
 
 - One `Session` (`lib/render.js`) serves a video for as long as the video, its size and the profile stay the same.
   A new profile, an effect picked from the list or a clip of another size makes a new session, and the numbering
-  starts again at 0. Moving a slider, the intensity or the position does not make one. An effect that keeps pictures
-  from frame to frame will therefore carry them across a jump of the position slider: not handled yet.
+  starts again at 0. Moving a slider or the intensity does not make one.
+- A jump starts every effect's memory again. A move of the position slider is a jump: the page gives up the session
+  when the slider moves, so the next frame drawn is number 0 of a new one, tracers comes out of it unchanged, and
+  trails build from there. No draw is made from that moment until the move has finished (`seeked`) and the browser has
+  presented a frame, so that a draw that was already asked for (a slider, the pause's redraw) does not take the frame
+  from before the jump into the new session. If no new frame comes, because the move landed on the frame on show, that
+  frame is drawn 300 ms after `seeked`. Playing on from the end, which starts the video again from 0, is a jump too: it
+  is told by a new frame whose time is before the one drawn last, and that frame is the first of the new session. (The
+  video's own `seeking` event is not used: it can come after the first frame of the new place has been presented.)
 - What an effect is handed for a frame, `info = { index, seconds, repeat }`:
   - A new frame is one the browser has presented that is not the frame drawn last. Its `seconds` is that frame's own
     presented time (`mediaTime`, from `requestVideoFrameCallback`), never the video element's `currentTime`, which
@@ -99,7 +118,8 @@ settings of that moment. A slider moved while it plays changes the next frame dr
   - A redraw of the frame already on show (a slider or the flash box moved while paused, or the pause itself) is
     handed the same `index` and `seconds` as before and `repeat: true`. An effect with memory takes a frame in
     when `repeat` is `false` and, when it is `true`, draws from what it remembers without taking the frame in again.
-    The effects built so far hold no memory and ignore `info`.
+    Tracers is the effect that holds memory and uses `info`: the others ignore it, apart from the time that
+    brightness alteration and visual noise read.
   - In a browser without `requestVideoFrameCallback` the time is `currentTime`, read when the animation frame
     notices that it has moved.
 - A video whose size changes while it plays is not handled: the page reads the size when the file is opened.
@@ -116,7 +136,8 @@ settings of that moment. A slider moved while it plays changes the next frame dr
 
 1. Add it to the Python code first (`docs/EFFECTS.md`, "How to add an effect") and write `web/effects.json` again.
 2. Add `web/effects/<name>.js` that exports `{ name, create(gpu) }` and list it in `web/effects/index.js`.
-   `create` returns `{ apply({ input, output, values, info, width, height }), dispose() }`. `gpu.program(key,
+   `create` returns `{ apply({ input, output, values, info, width, height }), dispose() }`, and may add
+   `observe({ input, values, info, width, height })` (below). `gpu.program(key,
    fragmentBody)` makes a cached program, `gpu.pass({ program, inputs, uniforms, target })` draws once,
    `gpu.acquire(width, height, format)` and `gpu.release(texture)` lend textures of `rgba8`, `rgba16f` or
    `rgba32f`. The effect reads with `texelFetch` and writes sRGB-encoded colour to `output`.
@@ -124,12 +145,42 @@ settings of that moment. A slider moved while it plays changes the next frame dr
 
 ## Keeping pictures from one frame to the next
 
-Not built yet. The shape is in place: `Session` in `lib/render.js` makes each effect's instance once for a clip
-and calls `apply` on it for every frame, so an instance can hold textures between frames. A tracing effect
-would acquire two textures with `gpu.acquire` in `create`, keep them on the instance, swap them each frame and
-give them up in `dispose`. A still picture makes a session and uses it once. One thing is missing: an effect
-that is off is skipped, as in Python's `Effect.off`, so an effect that must see every frame would also need a
-hook that the session calls on it while it is off.
+Tracers keeps two pictures in linear light, the ground and the trail (`effects/tracers.js`; the Python's account is
+the head of `sensorium/effects/tracers.py`). What is built:
+
+- **Two pairs of textures.** The ground and the trail are `RGBA32F` textures on the instance, each in two copies that
+  swap every frame, because a texture cannot be read and written in one pass. The trail's fourth channel is 1 where
+  the trail kept its faded value and 0 where it became the frame. The first frame needs one pair; the second pair is
+  acquired (`gpu.acquire`) when the second frame arrives, so a still picture, which is one first frame, holds two
+  textures. All are given back (`gpu.release`) in `dispose`. At 1920 by 1080 four textures are 132,710,400 bytes.
+- **`observe`.** An instance may have `observe({ input, values, info, width, height })`. `Session.frame` calls it, in
+  place of `apply`, for each effect that is off, with `input` the texture at that effect's place in the chain. It
+  draws nothing. It is also called when every effect is off, when the output is still the processor's copy of the
+  input. An instance without it is skipped while off. Only tracers has one: the Python gives an effect every frame,
+  off or not (`_render` in `sensorium/render.py`), and tracers' ground and trail do not depend on `opacity`.
+- **The step of time** is the frame's `seconds` minus the `seconds` of the last frame the effect took in. In a Python
+  render that is `1 / fps` for every frame; in the page it is the time that really passed, so frames the page skipped
+  while it was busy make the fade larger and not wrong. `GROUND_HALF_LIFE` (4 seconds) is the Python's constant.
+- **Restarts.** The first frame an instance takes in, and the first after a restart, sets the ground and the trail to
+  the frame and comes back unchanged. A new frame whose `seconds` is not above the last one's is a restart (the effect's
+  own guard; the page's own is the jump, above). Where the trail did not keep its faded value the output is the input's
+  own texel, not a round trip through linear light.
+- **A redraw** (`info.repeat` true) takes nothing in. It draws the frame it is given over what the effect remembers,
+  at the values it is given, and the memory stays as it was. A redraw before any frame was taken in gives the input back.
+- **A still picture** is one first frame, so it comes back unchanged, as the Python's does with no frame rate.
+- **Where it sits in the profile matters.** The page matches the Python within 2 levels while tracers reads the 8-bit
+  picture, that is, while it comes first, as it does in `profiles/ketamine.json`. After another effect it does not:
+  the page hands tracers a 16-bit float texture (each effect writes `RGBA16F`) where the Python hands it 64-bit numbers,
+  and tracers' kept test (is the faded trail further from the ground than the frame?) flips pixels on that small
+  difference, and a flipped pixel is a visible difference. Measured, visual haze then tracers on the pan of the scene
+  at intensity 1 differs from the Python by up to 29 levels (the reviewer measured 21 and 8 for other effects first); the
+  Python itself moves by up to 37 levels when its own input is rounded to 16-bit floats, so this is the effect's
+  sensitivity and not the port's. Making it match would need 32-bit textures between effects, which is not decided. The
+  tests hold tracers-first to the bound and only record the other (`tracers.test.mjs`).
+
+A new effect with memory follows the same pattern: acquire textures lazily on a first frame, give them up in
+`dispose`, take a frame in only when `info.repeat` is false, and add `observe` if its memory must not depend on
+whether it is on.
 
 ## Tests
 
@@ -146,3 +197,11 @@ own recorder as WebM (`tests/videotools.mjs`): no `ffmpeg`, and no clip is commi
 the browser's own colour handling, so they are compared with the page's own render of the same frame, read by a
 second `<video>`, and not with the Python render. `phone.test.mjs` holds the layout, size and contrast checks,
 and `video.test.mjs` the video ones.
+
+Tracers has four test files of its own, all against the Python render of the same frames
+(`uv run sensorium render <folder of frames> --fps ...`): `tracers.test.mjs` (the disc, the inverted disc and a pan of
+the scene through `tests/profiles/tracers.json` and `profiles/ketamine.json`, every frame on its own, and still
+pictures), `tracers-memory.test.mjs` (an effect that is off still sees the frames, redraws, time that does not rise, an
+instance's own memory), `tracers-api.test.mjs` (`clip` and `observe`) and `tracers-video.test.mjs` (the page's video: trails,
+redraws, and jumps). The clips are made at test time by `web/tests/clips.py` and `sensorium synth disc`. Tests that need
+an effect the page has no module for make one up and serve it through `page.route` (`tests/extratools.mjs`).

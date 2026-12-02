@@ -47,6 +47,37 @@ packed, because each costs the owner's computer an hour or more:
 Its answers are descriptions and opinions. No agent's view makes a replication plausible (`CLAUDE.md`), so
 nothing it says changes a figure's standing from "guessed".
 
+## Build jobs
+
+On 2026-12-02 the owner said the second model may write code and build things too, wherever that is within
+its powers. A request marked **Kind: build** is such a job. It differs from a question in these ways:
+
+- **Its own branch.** `gm-NNN-short-name`, made from `origin/main`, pushed under that name. Never `main`.
+  The branch `exchange` stays for replies only.
+- **The files the request names, and no others.** If the job needs another file, the reply says so and the
+  job stops there.
+- **The repository's rules bind the code as they bind a builder's** (`CLAUDE.md`): renders are repeatable,
+  nothing made from a reference video is committed (no frame, no sound, no picture with a reference in
+  it), test pictures are synthetic or the README's photograph, no amounts of any substance, no personal
+  details, no computer names or folder paths.
+- **The tests pass before a push:** `uv sync --locked`, then `uv run pytest`, whole. No hash in
+  `tests/golden/` moves unless the request says it may.
+- **Commits carry the same fixed name and address as the replies,** never the owner's.
+- **Flashing and loudness.** A clip is counted with `uv run sensorium flash` before it is watched, and
+  changed sound goes through `sensorium.sound.guard.guard` before it is listened to. The request says the
+  line to stay under.
+- **The reply** goes on `exchange` as always and gives the branch and its head commit, each check with its
+  command and last line, and what was not verified.
+- **The orchestrator reads the whole diff and merges it, or sends it back,** as with any builder. A job is
+  not done until it is merged.
+
+Build jobs so far go to what only this model can do: tuning sound by ear, and bringing a picture nearer a
+reference by watching both.
+
+## The order requests are taken in
+
+Lowest number first, unless `docs/exchange/QUEUE.md` on `main` gives another order: then that file holds.
+
 ## The files
 
 - A request is `docs/exchange/NNN-short-name.request.md`, written by the orchestrator. It says what to look

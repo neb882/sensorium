@@ -1,0 +1,61 @@
+# Notes from the page lane for docs/PROGRESS.json
+
+The page lane does not edit `docs/PROGRESS.json`. What should go into it is written here, newest last, and the
+orchestrator folds it in when it merges `lane-page`.
+
+## 2026-12-02
+
+- **Orders written:** WB-04 (tracers in the page), WB-05 (drifting and magnification in the page), WB-06 (the
+  page reads waves). WB-04 and WB-05 went to builders the same day, side by side: they share only
+  `web/effects/index.js` and the table in `CLAUDE.md`. WB-06 waits for WB-04's merge, since both change
+  `web/lib/api.js` and `web/app.js`.
+- **For `in_flight`:** WB-04 on branch `wb-04-tracers-in-the-page`, report `docs/reports/WB-04.md`; WB-05 on
+  branch `wb-05-drifting-and-magnification`, report `docs/reports/WB-05.md`. Both with a builder (sn-builder) in
+  its own worktree in the page lane's container.
+- **Checked before sending WB-04:** a float32 copy of `sensorium/effects/tracers.py`'s arithmetic stayed within
+  1 level of the float64 one over 48-frame clips (the disc, the inverted disc, a pan of the scene) at 12, 24 and
+  30 frames a second and four settings. So the page is held to the same 2-level bound as the other effects.
+- **A choice made for the page, the Python has none:** a jump of the video's position slider starts every effect's
+  memory again, and tracers also starts again when a frame's time goes back. The step of time between two frames
+  is the time that really passed, not 1 / fps.
+- **Found while writing WB-04:** `web/tests/profile.test.mjs` used tracers as its example of an effect the page
+  lacks, and the list's marking of a profile with missing effects had only ketamine as a live example. The WB-04
+  builder was told to serve a made-up effect and profile at test time instead, so the tests keep holding once
+  every effect has a module.
+- **Also written:** WB-07 (faster page tests, sent after WB-04 and WB-05 merge; it measures first and stops if
+  starting Python is under a third of the suite's time) and WB-08, the plan for a live flash guard in the page,
+  with five decisions for the orchestrator at its end. WB-08 is a plan only and waits for those answers.
+- **For `next`:** the orchestrator to read `docs/work-orders/WB-08-live-flash-guard-plan.md` and answer its
+  decisions.
+- **WB-04's review (an agent on Opus, 2026-12-02) found a limit that needs a decision:** tracers' "kept" test is a
+  hard threshold, so tiny changes in its input flip pixels between trail and frame. In the page, an effect placed
+  after another reads a 16-bit texture, and tracers after visual haze differed from the Python by up to 21 levels
+  on the pan clip. The Python itself moves by up to 37 levels when tracers' input is rounded to float16. The page
+  holds its 2-level bound while tracers comes first, as in the ketamine profile, and the limit is written in
+  `web/README.md`. Options for the orchestrator: (a) keep it so, and keep tracers first in every profile; (b)
+  32-bit textures between effects in the page (more memory; some phones cannot draw into them,
+  `docs/PROGRESS.json`, `deferred`); (c) soften tracers' threshold in the Python (moves its hashes). The lane
+  recommends (a) for now and (c) as a Python order if the effect's sensitivity matters for its own sake: a render
+  whose trails change by tens of levels under a rounding is fragile on any path.
+- **Drifting with a smear is slow in software:** 1.8 to 3.9 seconds a frame at 1920 by 1080 (WB-05), since a stroke
+  reads each pixel 97 to 255 times. A graphics card will be much faster, but it is worth measuring on the owner's
+  card (a worker order) before a profile with a smear is expected to play as a video.
+- **The orchestrator's answers to WB-08 are recorded in its file,** and the plan is two orders: WB-09 (the count in
+  the page) and WB-10 (the damper). Both wait for FL-01 on `main`.
+- **A difference between AU-02a's text and the orchestrator's later word:** AU-02a (step on documents, and its
+  "Done when") says the page refuses a profile with a `sound` key. The orchestrator's message of 2026-12-02 says the
+  page must read such a profile without failing and may ignore the key. WB-06 follows the later word: the page
+  accepts a `sound` list and ignores it, and refuses only a `sound` that is not a list. `docs/PROFILES.md`'s line
+  about the page will say so after WB-06. AU-02a's own text may need the same change.
+- **`main` was merged into `lane-page` (c14f5a8).** It brought `stepped-copies`, which has no module in the page, so
+  the page has twelve of the thirteen effects once WB-04 and WB-05 are merged.
+
+## Ready for main
+
+The page lane could not send its message to the orchestrating session on 2026-12-02 (that session needs a trusted
+device, and the server would not vouch for this one), so it is written here.
+
+- **8172489** (2026-12-02): `lane-page` holds WB-04, tracers in the page (ketamine can be chosen there), and `main`
+  as of c75129a. CI success on both jobs, run 46797919922. No decision needed. A flaky test of WB-04's own failed
+  once in CI on f3ad419 and is fixed in 8172489, with the proof in its commit message. WB-05 is in its second
+  round after review, WB-06 is with a builder, WB-07 is read and mended, WB-09 and WB-10 wait for FL-01.
