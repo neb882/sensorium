@@ -1,0 +1,249 @@
+// Drifting, the flowing kind, as sensorium/effects/drifting.py does it: small slow eddies carry the picture along and
+// smear it into short strokes. The flow is the turn of the slope of a smooth random surface made on the lattice of
+// sensorium/lattice.py (lib/hash-glsl.js and lib/lattice-glsl.js), in two sizes of eddy. A pixel is carried by
+// `amount` of the height where the flow is strongest, and smeared along the flow into a stroke of `smear` of the
+// height. The flow fades inward from the frame's edges (`reach`); a pixel it does not reach keeps the input's own
+// numbers. The picture is read in linear light and mirrored at the frame's edges (lib/warp-glsl.js).
+//
+// A stroke is the mean of an odd number of reads. The number is `max(3, ceil(2 * longest) | 1)` with `longest` the
+// longest stroke anywhere in the frame, so the page works the longest out first: a pass finds the largest stroke
+// in each block of 16 by 16 pixels, passes of the same kind reduce those to one texel, and that one number is read
+// back (`gpu.readFloats`). The card works in 32-bit floats and the Python in 64-bit, so where `2 * longest` lies
+// within 0.001 of a whole number the page's count may differ from the Python's by one. Nowhere else may it.
+// The name, range and default of `amount`, `smear`, `size`, `speed` and `reach` are in web/effects.json, not here.
+import { COLOUR_GLSL } from '../lib/colour-glsl.js';
+import { HASH_GLSL } from '../lib/hash-glsl.js';
+import { LATTICE_GLSL } from '../lib/lattice-glsl.js';
+import { WARP_GLSL, TO_LINEAR_FRAGMENT } from '../lib/warp-glsl.js';
+
+// OCTAVES in drifting.py: the two sizes of eddy, (their cell as a part of the larger's, their weight).
+const OCTAVES = [[1.0, 1.0], [0.45, 0.5]];
+// Each size of eddy is read from its own part of the lattice: 17 lattice steps along u and 31 along v for each
+// octave after the first (`17.0 * j` and `31.0 * j` in `raw_flow`).
+const OFFSET_U = 17.0;
+const OFFSET_V = 31.0;
+// FLOW_SCALE in drifting.py: the raw flow's length at its 99th percentile.
+const FLOW_SCALE = 1.58;
+
+/** The block of pixels one texel of the first reduction covers, along each side. */
+const BLOCK = 16;
+
+// The flow, the edge weight and the stroke, shared by the pass that finds the longest stroke and the pass that
+// draws. Everything about an octave comes in as uniforms, worked out in 64-bit floats by the script: its cell, its
+// step of time (a whole step, and the smooth mix of the next set into this one) and the factor that keeps the
+// length while two sets are mixed.
+const FLOW_GLSL = `
+uniform ivec2 uSize;
+uniform int uSeed;
+uniform float uHeight;
+uniform float uAmountPx;
+uniform float uSmearPx;
+uniform float uReachRange;   // min(reach, 0.5)
+uniform float uReachExtra;   // the share (reach - 0.5) / 0.5 of what is missing from 1 that is added, from reach 0.5 up
+uniform float uCell0, uCell1;
+uniform float uGain0, uGain1;
+uniform int uStep0, uStep1;
+uniform float uMix0, uMix1;
+uniform float uKeep0, uKeep1;
+uniform vec2 uOffset1;
+
+const float FLOW_SCALE = ${FLOW_SCALE.toFixed(2)};
+
+// edge_weight in the Python: 1 at the frame's edge, falling to 0 at the reach in from the nearest edge.
+float edgeWeight(vec2 point) {
+  vec2 last = vec2(uSize - 1);
+  float d = min(min(point.x, last.x - point.x), min(point.y, last.y - point.y)) / uHeight;
+  float s = clamp(1.0 - d / uReachRange, 0.0, 1.0);
+  float weight = s * s * (3.0 - 2.0 * s);
+  return weight + (1.0 - weight) * uReachExtra;
+}
+
+// One size of eddy: (dv, -du) of the slope, from the one set of eddies or from a mix of two (raw_flow).
+vec2 octaveFlow(vec2 point, float cell, vec2 offset, int step, float mixing, float keep, int k) {
+  vec2 at = point / cell + offset;
+  vec2 slope = latticeSlope(at, step, uSeed, k);
+  if (mixing > 0.0) {
+    vec2 next = latticeSlope(at, step + 1, uSeed, k);
+    slope = keep * ((1.0 - mixing) * slope + mixing * next);
+  }
+  return vec2(slope.y, -slope.x);
+}
+
+// flow in the Python: a pair of numbers of about 1 at their largest.
+vec2 flowAt(vec2 point) {
+  vec2 raw = uGain0 * octaveFlow(point, uCell0, vec2(0.0), uStep0, uMix0, uKeep0, 0)
+           + uGain1 * octaveFlow(point, uCell1, uOffset1, uStep1, uMix1, uKeep1, 1);
+  return raw / FLOW_SCALE;
+}
+`;
+
+// The largest stroke in each BLOCK by BLOCK pixels, and so in the texel that covers them.
+const LONGEST_FRAGMENT = `
+out vec4 outColour;
+${HASH_GLSL}
+${LATTICE_GLSL}
+${FLOW_GLSL}
+void main() {
+  ivec2 first = ivec2(gl_FragCoord.xy) * ${BLOCK};
+  float longest = 0.0;
+  for (int j = 0; j < ${BLOCK}; j++) {
+    for (int i = 0; i < ${BLOCK}; i++) {
+      ivec2 here = first + ivec2(i, j);
+      if (here.x >= uSize.x || here.y >= uSize.y) continue;
+      vec2 point = vec2(here);
+      float weight = edgeWeight(point);
+      if (weight > 0.0) longest = max(longest, length(uSmearPx * weight * flowAt(point)));
+    }
+  }
+  outColour = vec4(longest, 0.0, 0.0, 1.0);
+}`;
+
+// The largest of the red numbers in each BLOCK by BLOCK texels.
+const REDUCE_FRAGMENT = `
+uniform sampler2D uImage;
+out vec4 outColour;
+void main() {
+  ivec2 size = textureSize(uImage, 0);
+  ivec2 first = ivec2(gl_FragCoord.xy) * ${BLOCK};
+  float largest = 0.0;
+  for (int j = 0; j < ${BLOCK}; j++) {
+    for (int i = 0; i < ${BLOCK}; i++) {
+      ivec2 here = first + ivec2(i, j);
+      if (here.x < size.x && here.y < size.y) largest = max(largest, texelFetch(uImage, here, 0).r);
+    }
+  }
+  outColour = vec4(largest, 0.0, 0.0, 1.0);
+}`;
+
+const FRAGMENT = `
+uniform sampler2D uImage;
+uniform sampler2D uLinear;
+uniform int uReads;   // 0 for a carry without strokes
+out vec4 outColour;
+${COLOUR_GLSL}
+${WARP_GLSL}
+${HASH_GLSL}
+${LATTICE_GLSL}
+${FLOW_GLSL}
+void main() {
+  ivec2 here = ivec2(gl_FragCoord.xy);
+  vec3 own = texelFetch(uImage, here, 0).rgb;
+  vec2 point = vec2(here);
+  float weight = edgeWeight(point);
+  // Only pixels the flow reaches are read. The rest keep their own value exactly.
+  if (weight <= 0.0) {
+    outColour = vec4(own, 1.0);
+    return;
+  }
+  vec2 flow = flowAt(point);
+  vec2 carry = uAmountPx * weight * flow;
+  vec2 stroke = uSmearPx * weight * flow;
+  vec3 mixed;
+  if (uReads == 0) {
+    mixed = sampleMirrored(uLinear, point - carry);
+  } else {
+    // The mean of an odd number of reads spread evenly from one end of the stroke to the other, through the point
+    // the pixel is carried from.
+    mixed = vec3(0.0);
+    for (int r = 0; r < uReads; r++) {
+      float along = 2.0 * float(r) / float(uReads - 1) - 1.0;
+      mixed += sampleMirrored(uLinear, point - carry + along * stroke);
+    }
+    mixed /= float(uReads);
+  }
+  outColour = vec4(clamp(linearToSrgb(mixed), 0.0, 1.0), 1.0);
+}`;
+
+const COPY_FRAGMENT = `
+uniform sampler2D uImage;
+out vec4 outColour;
+void main() {
+  outColour = vec4(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb, 1.0);
+}`;
+
+/**
+ * What the last stroke count was, for the tests and the measurements: the longest stroke the card found in the
+ * last frame drawn with a smear, in pixels, and the number of reads it made of each pixel.
+ */
+export const lastStroke = { longest: 0, reads: 0 };
+
+/** The number of reads of a stroke, as the Python works it out from the longest stroke in pixels. */
+export function readsFor(longest) {
+  return Math.max(3, Math.ceil(2.0 * longest) | 1);
+}
+
+/** One size of eddy's uniforms at a time: the step (a whole number), its mix in and the factor that keeps the length. */
+export function stepOf(seconds, speed, rel) {
+  const step = (seconds * speed) / rel;
+  const n = Math.floor(step);
+  const f = step - n;
+  const mix = f * f * (3.0 - 2.0 * f);
+  const keep = mix > 0.0 ? 1.0 / Math.sqrt((1.0 - mix) ** 2 + mix ** 2) : 1.0;
+  return { n: n | 0, mix, keep }; // the Python cuts the step to 32 bits (`& 0xFFFFFFFF`); so does this
+}
+
+export default {
+  name: 'drifting',
+  create(gpu, { seed }) {
+    const copy = gpu.program('drifting/copy', COPY_FRAGMENT);
+    const toLinear = gpu.program('warp/to-linear', TO_LINEAR_FRAGMENT);
+    const longestProgram = gpu.program('drifting/longest', LONGEST_FRAGMENT);
+    const reduce = gpu.program('drifting/reduce', REDUCE_FRAGMENT);
+    const program = gpu.program('drifting', FRAGMENT);
+
+    /** The longest stroke anywhere in the frame, in pixels, read back from the card as one number. */
+    function longestStroke(uniforms, width, height) {
+      let size = [Math.ceil(width / BLOCK), Math.ceil(height / BLOCK)];
+      let current = gpu.acquire(size[0], size[1], 'rgba32f');
+      gpu.pass({ program: longestProgram, uniforms, target: current });
+      while (size[0] > 1 || size[1] > 1) {
+        size = [Math.ceil(size[0] / BLOCK), Math.ceil(size[1] / BLOCK)];
+        const next = gpu.acquire(size[0], size[1], 'rgba32f');
+        gpu.pass({ program: reduce, inputs: { uImage: current }, target: next });
+        gpu.release(current);
+        current = next;
+      }
+      const longest = gpu.readFloats(current)[0];
+      gpu.release(current);
+      return longest;
+    }
+
+    return {
+      apply({ input, output, values, info, width, height }) {
+        if (values.amount === 0 && values.smear === 0) {
+          gpu.pass({ program: copy, inputs: { uImage: input }, target: output });
+          return;
+        }
+        const octaves = OCTAVES.map(([rel, gain]) => ({ cell: values.size * rel * height, gain, ...stepOf(info.seconds, values.speed, rel) }));
+        const uniforms = {
+          uSize: [width, height],
+          uSeed: seed,
+          uHeight: height,
+          uAmountPx: values.amount * height,
+          uSmearPx: values.smear * height,
+          uReachRange: Math.min(values.reach, 0.5),
+          uReachExtra: values.reach > 0.5 ? (values.reach - 0.5) / 0.5 : 0.0,
+          uOffset1: [OFFSET_U, OFFSET_V],
+        };
+        octaves.forEach((o, j) => {
+          uniforms[`uCell${j}`] = o.cell;
+          uniforms[`uGain${j}`] = o.gain;
+          uniforms[`uStep${j}`] = o.n;
+          uniforms[`uMix${j}`] = o.mix;
+          uniforms[`uKeep${j}`] = o.keep;
+        });
+        let reads = 0;
+        if (values.smear !== 0) {
+          lastStroke.longest = longestStroke(uniforms, width, height);
+          reads = readsFor(lastStroke.longest);
+          lastStroke.reads = reads;
+        }
+        const linear = gpu.acquire(width, height, 'rgba32f');
+        gpu.pass({ program: toLinear, inputs: { uImage: input }, target: linear });
+        gpu.pass({ program, inputs: { uImage: input, uLinear: linear }, uniforms: { ...uniforms, uReads: reads }, target: output });
+        gpu.release(linear);
+      },
+      dispose() {},
+    };
+  },
+};

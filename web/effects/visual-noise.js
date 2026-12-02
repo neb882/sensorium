@@ -8,28 +8,10 @@
 // lib/seed.js), and the frame's seconds in `info`. The name, range and default of `amount`, `size`, `rate`
 // and `colour` are in web/effects.json, not here.
 
-// The hash and the grain value as shader source. The test builds its own shader from this same text.
-export const HASH_GLSL = `
-const uint M1 = 0x9E3779B1u, M2 = 0x85EBCA77u, M3 = 0xC2B2AE3Du, M4 = 0x27D4EB2Fu, M5 = 0x165667B1u;
-const uint F1 = 0x7FEB352Du, F2 = 0x846CA68Bu;
-
-uint grainHash(int cx, int cy, int n, int seed, int k) {
-  uint h = uint(cx) * M1 ^ uint(cy) * M2 ^ uint(n) * M3 ^ uint(seed) * M4 ^ uint(k) * M5;
-  h ^= h >> 16u;
-  h *= F1;
-  h ^= h >> 15u;
-  h *= F2;
-  h ^= h >> 16u;
-  return h;
-}
-
-// One grain value for a cell: four hashes, each as a share of 2**32, summed, with a mean of 0 and a spread of 1.
-float grainValue(ivec2 cell, int n, int seed, int k) {
-  float total = 0.0;
-  for (int j = 0; j < 4; j++) total += float(grainHash(cell.x, cell.y, n, seed, k + j)) / 4294967296.0;
-  return (total - 2.0) * sqrt(3.0);
-}
-`;
+// The hash and the grain value as shader source live in lib/hash-glsl.js, since drifting uses the hash too. They
+// are re-exported here because the test of the page's arithmetic reads them from this module.
+import { HASH_GLSL } from '../lib/hash-glsl.js';
+export { HASH_GLSL };
 
 const FRAGMENT = `
 uniform sampler2D uImage;
