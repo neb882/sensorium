@@ -113,6 +113,32 @@
     ]
   },
   {
+    "name": "contrast",
+    "summary": "The tones of the picture are spread further apart about a middle tone, or drawn closer together.",
+    "flicker": false,
+    "built_to": "docs/exchange/019-ketamine-3-beside-its-reference.reply.md and 020: the first reference video's ketamine state, whose contrast rises as it darkens, as a second model measured it",
+    "params": [
+      {
+        "name": "amount",
+        "low": -1.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "The slope of the curve at `pivot` is 2 ** amount: at 1 the tones next to `pivot` are spread twice as far apart, at -1 half as far. Raising it darkens the shadows, lightens the highlights and makes colours more vivid; lowering it below 0 flattens the picture toward `pivot`.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "pivot",
+        "low": 0.2,
+        "high": 0.8,
+        "default": 0.5,
+        "does": "The sRGB-encoded value that the curve leaves where it is. Raising it moves the tone that stays put up, so more of the picture lies below it and is darkened as the contrast rises.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "dark-edge",
     "summary": "The picture darkens toward its edges and corners, and the middle stays as it was.",
     "flicker": false,
@@ -239,6 +265,15 @@
         "default": 0.0,
         "does": "How much larger everything is made, as a fraction of its size: 0.1 makes it 10 percent larger. Raising it enlarges the picture further about its centre, loses more of its outer part past the frame's edges and makes what is left softer.",
         "strength": true,
+        "steady": false
+      },
+      {
+        "name": "widen",
+        "low": 0.5,
+        "high": 2.0,
+        "default": 1.0,
+        "does": "How much more the picture is enlarged sideways than up and down: sideways it is made 1 + zoom * widen times its size, up and down 1 + zoom. Raising it above 1 stretches the picture sideways and loses more of its left and right; at 1 the enlargement is even.",
+        "strength": false,
         "steady": false
       }
     ]

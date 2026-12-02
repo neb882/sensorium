@@ -99,18 +99,23 @@ def test_a_file_that_is_not_json_is_refused_by_name(tmp_path):
 
 
 def test_every_profile_in_the_repository_loads():
-    paths = substance_profiles() + sorted((ROOT / "tests/profiles").glob("*.json"))
+    # The drafts are loaded too: docs/drafts/README.md says `sensorium check` must pass for each.
+    drafts = sorted((ROOT / "docs/drafts").glob("*.json"))
+    assert drafts
+    paths = substance_profiles() + drafts + sorted((ROOT / "tests/profiles").glob("*.json"))
     assert paths
     for path in paths:
         profile = load_profile(path)
-        # A substance profile is never of the class kept for the tests' own profiles, and the reverse.
-        assert (profile.drug_class == "test") == (path.parent != ROOT / "web/profiles"), path
+        # A substance profile or a draft is never of the class kept for the tests' own profiles, and the reverse.
+        assert (profile.drug_class == "test") == (path.parent == ROOT / "tests/profiles"), path
 
 
 def test_the_list_the_page_reads_names_every_substance_profile_and_nothing_else():
-    # A static site cannot list a folder, so web/profiles/index.json is the list. It holds the names in order.
+    # A static site cannot list a folder, so web/profiles/index.json is the list. It holds each name once, in the
+    # order the page offers them: the page opens on the first (WB-16), so the order is chosen and not sorted.
     listed = json.loads((ROOT / "web/profiles/index.json").read_text(encoding="utf8"))
-    assert listed == sorted(path.stem for path in substance_profiles())
+    assert len(listed) == len(set(listed)), "a name is listed twice"
+    assert sorted(listed) == sorted(path.stem for path in substance_profiles())
 
 
 # --- waves ---------------------------------------------------------------------------------------------------

@@ -1,9 +1,22 @@
 name: tests
 
-# A commit is tested once, when it is pushed. A push that changes only documents is tested too: one test reads
-# docs/PROGRESS.json and another scans every document. A newer push to the same branch cancels the run of the
-# older one. On main the deploy workflow (pages.yml) calls this one before it publishes, so a push to main
-# does not start it a second time.
+# A commit is tested when it is pushed. A newer push to the same branch cancels the run of the older one. On main
+# the deploy workflow (pages.yml) calls this one before it publishes, so a push to main does not start it a second
+# time.
+#
+# What runs depends on what the change touches (the job `changes`). A change that touches only documents (every path
+# under docs/ but docs/images/, a Markdown file at the top of the repository, LICENSE or LICENSE-DOCS.md) runs the
+# job `quick`, the tests that read documents. docs/images/ holds the photograph that tests/test_contrast.py and the
+# README's pictures read, so a change there runs everything. Every other change runs `test` and `browser`, the whole suite and the browser tests.
+#   - A branch is judged on all it has changed since it left main (the merge base of origin/main and the pushed
+#     commit, to the pushed commit), because a newer push cancels the run of the older one. A branch that has
+#     changed any code since main runs everything on every push, even a push that adds only a document.
+#   - A push to main is judged against the push before it (github.event.before). Each push to main is a run of its
+#     own and is never cancelled, so the push before it was tested whole.
+#   - When in doubt, everything runs: no merge base, a `before` of all zeros or one the clone does not hold, a diff
+#     that fails, an empty diff, and a run started by hand.
+# The job `result` always runs and passes only if `quick` passed, or `test` and `browser` both passed. pages.yml
+# needs this workflow as a whole, so a document-only push to main still deploys.
 on:
   push:
     branches-ignore: [main]
@@ -19,7 +32,86 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    # Decides whether the change is documents only. It writes docs_only=true or docs_only=false.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.which.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Which paths changed
+        id: which
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          everything() {
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            echo "Everything runs: $1"
+            exit 0
+          }
+          [ "$EVENT_NAME" = push ] || everything "this run is not a push ($EVENT_NAME)"
+          git cat-file -e "$SHA^{commit}" || everything "the pushed commit is not in the clone"
+          if [ "$REF" = refs/heads/main ]; then
+            case "$BEFORE" in
+              ""|0000000000000000000000000000000000000000) everything "the push to main has no earlier commit" ;;
+            esac
+            git cat-file -e "$BEFORE^{commit}" || everything "the commit before the push to main is not in the clone"
+            base="$BEFORE"
+          else
+            base=$(git merge-base origin/main "$SHA") || everything "the branch has no merge base with origin/main"
+            git cat-file -e "$base^{commit}" || everything "the merge base is not in the clone"
+          fi
+          echo "Judging $base..$SHA"
+          # --no-renames lists both paths of a file that moved. -z keeps any name whole.
+          git diff --name-only --no-renames -z "$base" "$SHA" > "$RUNNER_TEMP/changed" || everything "the diff failed"
+          count=0
+          while IFS= read -r -d '' path; do
+            count=$((count + 1))
+            echo "changed: $path"
+            case "$path" in
+              docs/images/*) everything "$path is a picture the tests read" ;;
+              docs/*|LICENSE|LICENSE-DOCS.md) ;;
+              */*) everything "$path is not a document" ;;
+              *.md) ;;
+              *) everything "$path is not a document" ;;
+            esac
+          done < "$RUNNER_TEMP/changed"
+          [ "$count" -gt 0 ] || everything "the diff is empty"
+          echo "docs_only=true" >> "$GITHUB_OUTPUT"
+          echo "Only documents changed ($count paths): the quick path runs."
+
+  quick:
+    # The tests that read documents, with no ffmpeg, Node or browser. Each file and why:
+    #   tests/test_rules.py       no file holds a personal detail or a dose (it scans every document)
+    #   tests/test_progress.py    docs/PROGRESS.json holds its shape and names only orders that exist
+    #   tests/test_readme.py      README.md's pictures, links and the words it must keep saying
+    #   tests/test_profile.py     every profile loads, the drafts in docs/drafts/ included
+    #   tests/test_file_sizes.py  no file is over the size limit unless it is on the list
+    needs: changes
+    if: needs.changes.outputs.docs_only == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install uv
+        run: python -m pip install uv==0.11.32
+      - name: Install dependencies
+        run: uv sync --locked
+      - name: Tests that read documents
+        run: uv run pytest tests/test_rules.py tests/test_progress.py tests/test_readme.py tests/test_profile.py tests/test_file_sizes.py
+
   test:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -54,6 +146,8 @@ jobs:
 
   browser:
     # The page in web/, drawn by a browser with no graphics card (software WebGL 2) and held to the Python renderer.
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -84,3 +178,28 @@ jobs:
         run: timeout 180 npx playwright install-deps chromium || echo "::warning::the browser's system packages could not be installed in time"
       - name: Browser tests
         run: npm test
+
+  result:
+    # Always runs. This is the job to read: it passes when the quick path passed or everything passed, and fails
+    # otherwise. A job that was skipped does not count as passed, and a failed `changes` leaves the others skipped.
+    needs: [changes, quick, test, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Judge the run
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
+          QUICK: ${{ needs.quick.result }}
+          TEST: ${{ needs.test.result }}
+          BROWSER: ${{ needs.browser.result }}
+        run: |
+          echo "changes=$CHANGES (docs_only=$DOCS_ONLY) quick=$QUICK test=$TEST browser=$BROWSER"
+          [ "$CHANGES" = success ] || { echo "::error::the job that reads the changed paths did not pass"; exit 1; }
+          if [ "$DOCS_ONLY" = true ]; then
+            [ "$QUICK" = success ] || { echo "::error::the quick path did not pass"; exit 1; }
+          else
+            [ "$TEST" = success ] && [ "$BROWSER" = success ] || { echo "::error::the tests or the browser tests did not pass"; exit 1; }
+          fi
+          echo "Passed."

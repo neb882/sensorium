@@ -36,17 +36,18 @@ sensorium does not carry those words into a profile. Intensity is a number from 
 | `visual-acuity-suppression` | built, look-checked as "described" (`docs/reports/FX-01.md`) | The whole frame is blurred by a Gaussian in linear light. | Blurring only parts of the view. The blur has a Gaussian's shape, not the disc shape of a real out-of-focus lens. |
 | `tracers` | built, look-checked as "described" (`docs/reports/FX-02.md`) | Things that move leave a fading trail of their own colour, whether brighter or darker than what is behind them. | Trails in a colour of their own. The fourth level's smear of the whole view. A moving camera makes everything trail, which was not looked at. |
 | `colour-suppression` | built, look-checked as "described" (`docs/reports/FX-04.md`) | Colours move toward the grey of their own luminance, up to black and white, and the picture can be darkened. | Nothing the entry describes is missing. |
-| `double-vision` | built, look-checked as "described" (`docs/reports/FX-03.md`) | The picture is shown as two copies held apart in any direction, equal or one fainter. A profile's waves on `separation` and on `angle` already make the copies wander apart and together and tilt (`tests/test_double_vision_wander.py`, `docs/PROFILES.md`, "Waves"); the Python renderer reads waves and the page does not yet. | Copies that sway or wander by the effect's own motion, with no profile wave. |
+| `double-vision` | built, look-checked as "described" (`docs/reports/FX-03.md`) | The picture is shown as two copies held apart in any direction, equal or one fainter. A profile's waves on `separation` and on `angle` already make the copies wander apart and together and tilt (`tests/test_double_vision_wander.py`, `docs/PROFILES.md`, "Waves"); the Python renderer and the page both read waves (WB-06). | Copies that sway or wander by the effect's own motion, with no profile wave. |
 | `visual-haze` | built, look-checked as "described" (`docs/reports/FX-05.md`) | One even veil of light or dark grey over the whole picture. | Haze that is thicker over far things, and smoke that moves. |
 | `chromatic-aberration` | built, look-checked as "described" (`docs/reports/FX-06.md`) | The red and the blue of the picture sit apart from the green, evenly or more toward the corners. | Fringes that follow the edges of things, and copies in other colours than red, green and blue. |
 | `dark-edge` (not in the Index) | built, looked at against the references' description (`docs/reports/FX-07.md`) | The picture darkens toward its corners, and the middle stays as it was. | A tinted edge, an edge that closes from top and bottom like eyelids, and smoke that rolls in from the borders. |
 | `visual-noise` (not in the Index) | built, looked at against the references' description (`docs/reports/FX-08.md`) | Fine grain over the whole picture, new many times a second, grey or coloured. | Grain that is stronger in dark areas, and grain that drifts or swarms. |
 | `brightness-alteration` | built, look-checked as "described" (`docs/reports/FX-09.md`) | The picture brightens or dims, steadily or in slow swells no shorter than two seconds. | A change of contrast, a tint, and bursts that come at uneven times. |
 | `drifting` | built, guessed (`docs/reports/FX-11.md`); nobody has rated it | The flowing kind: small slow eddies carry the picture along, strongest at the frame's edges, and smear it into short strokes. | The other three kinds (morphing, breathing, melting), strokes that follow the picture's own edges, and drifting that grows the longer one stares. |
-| `magnification` | built, guessed (`docs/reports/FX-10.md`); nobody has rated it | The picture is enlarged about its centre, so that things look closer and the outer part is lost past the frame's edges. | Detail made up as the view closes in (the enlarged picture is softer, not sharper), moving the centre of the enlargement, and an enlargement that swells and settles by itself (a profile's wave on `zoom` is the only change over time). |
+| `magnification` | built, guessed (`docs/reports/FX-10.md`, `docs/reports/FX-16.md`); nobody has rated it | The picture is enlarged about its centre, so that things look closer and the outer part is lost past the frame's edges, evenly or more sideways than up and down (`widen`). | Detail made up as the view closes in (the enlarged picture is softer, not sharper), moving the centre of the enlargement, and an enlargement that swells and settles by itself (a profile's wave on `zoom` is the only change over time). |
 | `nystagmus` (not in the Index) | built, guessed (`docs/reports/FX-12.md`); nobody has rated it | The whole picture slides slowly one way and snaps back, again and again, with a short blur along the slide. | See "Nystagmus" below: eye lag behind moving things, a gaze that will not hold still, a turn about the centre, a slow phase that starts fast and slows, and beats at uneven times. |
 | `stepped-copies` (not in the Index) | built, described by a second model, sizes by eye (`docs/reports/FX-13.md`); nobody has rated it | The picture is followed by one to eight see-through copies of itself, stepped one behind another along a line or along rays from the middle of the frame (`rays`), with a set share of the light, a fade from one copy to the next, and a weight that keeps them to the middle or to the outer part of the frame. | Bursts of its own (a profile's wave on `reach`, cut off at the bottom of the range, is the only way it comes and goes), copies in a shape that can be drawn anywhere, unequal steps and a tint. |
-| `symmetrical-texture-repetition` | built, described by a second model, sizes by eye (`docs/reports/FX-14.md`); nobody has rated it | Rough textures in the picture are mirrored into rosettes, one round each centre of a loose grid of cells, in the places where the picture is textured and, if asked, toward its edges. The cells sit still on the screen. | Rosettes held to a surface while the camera moves, cells of other sizes and shapes, rosettes of a pattern other than a mirrored wedge, the Index's levels, and the page's version (the page does not draw it yet). A profile's wave on `solidity` is the only way it comes and goes. |
+| `symmetrical-texture-repetition` | built, described by a second model, sizes by eye (`docs/reports/FX-14.md`); nobody has rated it | Rough textures in the picture are mirrored into rosettes, one round each centre of a loose grid of cells, in the places where the picture is textured and, if asked, toward its edges. The cells sit still on the screen. | Rosettes held to a surface while the camera moves, cells of other sizes and shapes, rosettes of a pattern other than a mirrored wedge, the Index's levels. The page draws this effect (WB-12). A profile's wave on `solidity` is the only way it comes and goes. |
+| `contrast` (not in the Index) | built, described by a second model, strength guessed (`docs/reports/FX-16.md`); nobody has rated it | The tones of the picture are spread further apart about a middle tone (`pivot`), or drawn closer together, by one curve on each channel, so that raising the contrast also makes colours more vivid. | Contrast that differs across the picture, a curve that follows the picture's own mean, and the page's version (the page does not draw it yet). A profile's wave on `amount` is the only way it changes over time. |
 
 Every other entry is not built yet.
 
@@ -253,11 +254,12 @@ Nobody has rated it.
 | Parameter | Range | Default | What it does |
 |---|---|---|---|
 | `zoom` (strength) | 0 to 0.5 | 0 | How much larger everything is made, as a part of its size. 0.1 makes it 10 percent larger and loses the outer part of the picture past the frame's edges. |
+| `widen` | 0.5 to 2 | 1 | How much more the picture is enlarged sideways than up and down: sideways it is made `1 + zoom * widen` times its size, up and down `1 + zoom`. At 1 the enlargement is even, and every pixel is what it was before `widen` was added (FX-16), at every `zoom`. |
 
 How it works.
 
-- The pixel at `(x, y)` of the output reads the picture at `c + ((x, y) - c) / (1 + zoom)`, where `c` is the
-  frame's centre, `((width - 1) / 2, (height - 1) / 2)`. The read is in linear light with `sensorium.warp.sample`,
+- The pixel at `(x, y)` of the output reads the picture at `cx + (x - cx) / (1 + zoom * widen)` across and
+  `cy + (y - cy) / (1 + zoom)` up and down, where `(cx, cy)` is the frame's centre, `((width - 1) / 2, (height - 1) / 2)`. The read is in linear light with `sensorium.warp.sample`,
   so the mix of pixels is a mix of light. An enlargement never reads outside the frame.
 - Changing to linear light and back, and mixing, are each off by a rounding in the last bit or two, so, without
   more, 266 of 500 flat frames tried came back off by up to 3.3e-16. The result is therefore held between the
@@ -265,6 +267,11 @@ How it works.
   lands on a pixel gives that pixel back.
 - The size is a part of the height, so the same picture at two sizes is enlarged to the same shape. A test holds
   the edges of a disc at 320 by 180 and at 640 by 360 to within one pixel of the smaller frame.
+
+Why `widen` (FX-16). In the first reference video both states that are enlarged are enlarged more sideways than up
+and down (`docs/REFERENCES.md`, "How the footage is moved", measured from the files): the ketamine state by 3.5
+percent sideways against 2.6 percent up and down at 8 seconds, a `widen` of about 1.35, and the deliriant state by
+5.6 against 3.7 percent at 14 seconds, about 1.5. These are one video's figures. The range of `widen` is guessed.
 
 What it leaves out. The entry also speaks of detail that is made up as the view closes in. This effect makes up
 nothing, so an enlarged picture is softer. The centre of the enlargement cannot be moved yet (not built yet), and
@@ -328,7 +335,7 @@ How it works.
 - The picture is read in linear light at the places the slide carries it through during `exposure` seconds, a
   read every pixel at most, and the reads are averaged. The edge that slides in is the picture mirrored.
 - The arithmetic is additions, multiplications, one `floor`, one `ceil` and the hash of `sensorium/lattice.py`, so
-  that a shader can make the same numbers. The page does not draw this effect yet.
+  that a shader can make the same numbers. The page draws this effect (WB-13).
 
 What it leaves out (not built yet).
 
@@ -483,7 +490,7 @@ What it leaves out. Nothing here depends on time, so the cells sit still on the 
 surface while the camera moves (not built yet). Coming and going is a profile's wave on `solidity`
 (`docs/PROFILES.md`, "Waves"). The cells are all one size and one shape, and each is a mirrored wedge and nothing
 else (other patterns are not built yet). The Index's levels are not built as such. The effect does not set `flicker`.
-The page does not draw it yet (not built yet). A second model watched it on a picture sliding slowly and found the
+The page draws it (WB-12). A second model watched it on a picture sliding slowly and found the
 rosettes bloom, fold inside out and flash as foliage crosses the fixed centres ("Faults seen by a second model",
 fault 1, the worst it listed).
 
@@ -495,6 +502,57 @@ Measured on 2026-12-02 on a shared four-core cloud machine (`docs/reports/FX-14.
 | The part of the pixels in rows 0 to 140 of `synth.scene(640, 360)` (sky and sun) that change at `solidity` 0.9, over six seeds | At `texture` 1: 0.14 to 1.6 percent (the sun's edge is textured by this measure). At `texture` 0: 30 to 54 percent. |
 | The same blobs picture at 640 by 360 and at 320 by 180, the larger result shrunk by two by two means against the smaller result, at `solidity` 1 and `texture` 0 | 0.054 levels of 255 on average. |
 | 4 seconds of the `scene` sliding sideways at 24 frames a second through `tests/profiles/symmetry.json` at intensity 1, counted with `uv run sensorium flash` | the whole frame none; the most any block makes in one second 1.5 (the input clip alone: 1.0); within the limit. |
+
+## Contrast
+
+The tones of the picture are spread further apart about a middle tone, or drawn closer together. The Effect Index
+has no entry about contrast (checked 2026-12-02: none of its visual entries is about it, and the brightness
+alteration entry does not mention it), so the effect takes a plain name and is marked `index_entry = False`.
+
+It is built to the first reference video's ketamine state, as the second model measured it from the files: the
+picture darkens while its contrast rises, the spread of luminance going up by about 36 percent while the mean falls
+by 22 to 25 percent (`docs/exchange/019-ketamine-3-beside-its-reference.reply.md`, section 3, item 1, and section 4,
+item 1; `docs/exchange/020-ketamine-4-beside-its-reference.reply.md`, row 1 and section 4, item 1). Standing:
+described by a second model, seen in video 1 only. `brightness-alteration` multiplies the light, which lowers the
+spread as it darkens, so it cannot do this alone. Nobody has rated it.
+
+| Parameter | Range | Default | What it does |
+|---|---|---|---|
+| `amount` (strength) | -1 to 1 | 0 | The slope of the curve at `pivot` is `2 ** amount`: at 1 the tones next to `pivot` are spread twice as far apart, at -1 half as far. |
+| `pivot` | 0.2 to 0.8 | 0.5 | The sRGB-encoded value that the curve leaves where it is. |
+
+How it works.
+
+- Each channel's sRGB-encoded value `v`, 0 to 1, goes through one curve, `curve(v, amount, pivot)` in
+  `sensorium/effects/contrast.py`. It works on the encoded values and not in linear light, because contrast is
+  judged on lightness as it is seen.
+- With `k = 2 ** amount - 1` and `bias(t) = t / (k * (1 - t) + 1)`, a value at or below `pivot` becomes
+  `pivot * bias(v / pivot)`, and one above it `1 - (1 - pivot) * bias((1 - v) / (1 - pivot))`. The curve keeps 0,
+  1 and `pivot` where they are, rises everywhere, stays in 0 to 1, and has the slope `2 ** amount` at `pivot` from
+  both sides.
+- Because the curve acts on each channel, raising the contrast also makes colours more vivid, and lowering it makes
+  them greyer.
+- At `amount` 0 the effect returns the very picture it was handed. It has no time of its own, so `flicker` is
+  False: a profile's wave on `amount` is the only way it changes, and the render's own count of flashing holds that.
+
+What it reaches on its own, measured on `docs/images/source.png` on 2026-12-02 (the spread is the standard
+deviation, and the mean the mean, of the luminance of the sRGB-encoded values, weights 0.2126, 0.7152 and 0.0722;
+`docs/reports/FX-16.md` has the whole table):
+
+| `pivot` | `amount` | Spread | Mean |
+|---|---|---|---|
+| any | 0 | 0.194 | 0.290 |
+| 0.5 | 1 | 0.225 (+16 percent) | 0.251 (-13 percent) |
+| 0.45 | 1 | 0.231 (+19 percent) | 0.262 (-10 percent) |
+| 0.5 | -1 | 0.162 (-16 percent) | 0.332 (+15 percent) |
+| 0.8 | 1 | 0.182 (-6 percent) | 0.206 (-29 percent) |
+
+So at the top of its range it raises the spread by 16 to 19 percent; the reference's 36 percent needs the darkening
+of `brightness-alteration` beside it, in a profile, and no profile does that yet. With a high `pivot` most of this
+photograph lies below it, so a rise of `amount` darkens it more than it spreads it.
+
+Not built yet: contrast that differs across the picture (in the shadows only, or near edges), a curve that follows
+the picture's own mean, and the page's version (the page says it does not have the effect yet).
 
 ## Faults seen by a second model (2026-12-02)
 

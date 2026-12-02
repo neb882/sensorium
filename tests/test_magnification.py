@@ -9,13 +9,14 @@ from sensorium.colour import linear_to_srgb, srgb_to_linear
 from sensorium.effects import get_effect
 from sensorium.profile import load_profile
 from sensorium.render import render
+from sensorium.warp import grid, sample
 
 EFFECT = get_effect("magnification")
 
 
-def enlarged(frame, zoom):
+def enlarged(frame, zoom, widen=1.0):
     height, width = frame.shape[:2]
-    return make(EFFECT, width, height).apply(frame, {"zoom": zoom}, INFO)
+    return make(EFFECT, width, height).apply(frame, {"zoom": zoom, "widen": widen}, INFO)
 
 
 def floats(picture):
@@ -23,7 +24,7 @@ def floats(picture):
 
 
 def test_it_has_one_strength_parameter_and_nothing_steady():
-    assert [(p.name, p.low, p.high, p.default) for p in EFFECT.params] == [("zoom", 0.0, 0.5, 0.0)]
+    assert [(p.name, p.low, p.high, p.default) for p in EFFECT.params] == [("zoom", 0.0, 0.5, 0.0), ("widen", 0.5, 2.0, 1.0)]
     assert [p.name for p in EFFECT.params if p.strength] == ["zoom"]
     assert not any(p.steady for p in EFFECT.params)
     assert EFFECT.flicker is False and EFFECT.index_entry is True
@@ -158,6 +159,58 @@ def test_an_enlarged_picture_is_softer():
     frame = floats(synth.scene())
     seen = [sharpness(enlarged(frame, zoom)) for zoom in (0.0, 0.03, 0.1, 0.3)]
     assert seen == sorted(seen, reverse=True) and seen[-1] < 0.8 * seen[0], seen
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Wider than it is tall (`widen`, FX-16)
+
+
+def before_widen(frame, zoom):
+    """The effect as it was before `widen` (FX-16), copied here so that `widen` 1 can be held to it."""
+    if zoom == 0.0:
+        return frame
+    height, width = frame.shape[:2]
+    cx, cy = (width - 1) / 2.0, (height - 1) / 2.0
+    x, y = grid(height, width)
+    px = np.clip(cx + (x - cx) / (1.0 + zoom), 0.0, width - 1.0)
+    py = np.clip(cy + (y - cy) / (1.0 + zoom), 0.0, height - 1.0)
+    out = linear_to_srgb(sample(srgb_to_linear(frame), px, py))
+    x0, y0 = np.floor(px).astype(np.intp), np.floor(py).astype(np.intp)
+    x1 = np.where(px > x0, np.minimum(x0 + 1, width - 1), x0)
+    y1 = np.where(py > y0, np.minimum(y0 + 1, height - 1), y0)
+    around = (frame[y0, x0], frame[y0, x1], frame[y1, x0], frame[y1, x1])
+    return np.clip(out, np.minimum.reduce(around), np.maximum.reduce(around))
+
+
+@pytest.mark.parametrize("picture", [synth.chart(), synth.scene()], ids=["chart", "scene"])
+@pytest.mark.parametrize("zoom", [0.03, 0.2, 0.5])
+def test_a_widen_of_one_gives_the_pixels_of_the_effect_before_widen(picture, zoom):
+    frame = floats(picture)
+    assert np.array_equal(enlarged(frame, zoom, 1.0), before_widen(frame, zoom))
+    # The test would pass if `widen` were never read: away from 1 it changes the picture.
+    assert not np.array_equal(enlarged(frame, zoom, 1.5), before_widen(frame, zoom))
+
+
+@pytest.mark.parametrize("offset, moved", [((20, 10), (26, 12)), ((-30, -20), (-39, -24))])
+def test_a_point_moves_further_sideways_than_up_and_down_by_widen(offset, moved):
+    # At zoom 0.2 and widen 1.5 the picture is made 1.3 times its size sideways and 1.2 times up and down.
+    frame = np.zeros((101, 201, 3))
+    cx, cy = 100, 50
+    frame[cy + offset[1], cx + offset[0]] = 1.0
+    out = enlarged(frame, 0.2, 1.5)
+    y, x = np.unravel_index(np.argmax(out[..., 1]), out.shape[:2])
+    assert (x - cx, y - cy) == moved
+
+
+def test_a_flat_frame_stays_flat_to_the_last_bit_at_the_ends_of_widen():
+    rng = np.random.default_rng(11)
+    colours = [np.full(3, g) for g in (0.0, 0.2, 0.7371, 1.0)] + [rng.random(3) for _ in range(6)]
+    for height, width in ((60, 80), (41, 53), (53, 41)):
+        for colour in colours:
+            frame = np.broadcast_to(colour, (height, width, 3)).copy()
+            for zoom in (0.03, 0.2, 0.5):
+                for widen in (0.5, 2.0):
+                    assert np.array_equal(enlarged(frame, zoom, widen), frame), (height, width, colour, zoom, widen)
 
 
 def test_the_test_profile_renders_the_effect_at_its_curve():

@@ -34,9 +34,9 @@ Each effect's setting in the grid was chosen only to be plain to see at that siz
 
 ## Status
 
-Early. The renderer, the profile format and fifteen effects are built. There is one substance
+Early. The renderer, the profile format and the effects listed in `docs/EFFECTS.md` ("What is built") are built. There is one substance
 profile, ketamine, and its strengths are guesses set against one reference video. Output is an approximation:
-nobody has rated it. The page draws all fifteen effects.
+nobody has rated it. The page draws most of them, and says which it does not draw yet.
 
 ```sh
 uv sync --locked
@@ -67,3 +67,8 @@ needs `ffmpeg` on the machine. A video's sound is carried to the output unchange
 sensorium approximates what is seen, and later what is heard. A profile can change a video's sound under the loudness guard, and one sound effect is built (`auditory-suppression`, which nobody has listened to). It is not a
 source of dosing or usage information, and its substance profiles are approximations built from subjective
 reports, not measurements.
+
+## Licence
+
+The code is under the MIT licence (`LICENSE`). The documents and the pictures the project made are under CC BY 4.0
+(`LICENSE-DOCS.md`). Files made by others, such as the test photograph, keep the licence noted beside them.
