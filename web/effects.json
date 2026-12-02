@@ -140,6 +140,15 @@
         "does": "How strongly patches of the picture that have little colour (greys, stone, sand, pale walls) are washed with a hue of their own, each patch a different one. At 0 nothing is washed. Strong colours, black and white are hardly touched. The patches are half of size across and move with speed.",
         "strength": true,
         "steady": false
+      },
+      {
+        "name": "march",
+        "low": 0.0,
+        "high": 30.0,
+        "default": 0.0,
+        "does": "How many degrees a second every hue turns round the loop, all together and always the same way, on top of amount's turn. At 0 nothing marches. A still picture is not changed by it. Greys, black and white never move.",
+        "strength": true,
+        "steady": true
       }
     ]
   },
@@ -381,6 +390,24 @@
         "high": 1.0,
         "default": 0.3,
         "does": "How much pastel colour the light side of each ridge takes, a different hue from ridge to ridge. At 0 the ridges are only lighter and darker. It changes nothing while depth is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "texture",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How much the ridges keep to places with fine texture of their own (stone, moss, bark, grass). At 1 a smooth sky, a flat wall or a soft shadow gets none; at 0 the ridges go wherever the smoothed picture slopes. It changes nothing while depth is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "ceiling",
+        "low": 0.6,
+        "high": 1.0,
+        "default": 1.0,
+        "does": "The lightness above which the ridges fade out, over the next 0.1, so the brightest parts of the picture (a pale sky, white) keep none. At 1 nothing fades. It changes nothing while depth is 0.",
         "strength": false,
         "steady": false
       }

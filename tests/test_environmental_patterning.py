@@ -7,13 +7,20 @@ from conftest import INFO, ROOT, make
 from sensorium import flash
 from sensorium.colour import LUMINANCE, srgb_to_linear
 from sensorium.effects import FrameInfo, get_effect
+from sensorium.io import read_image
 
 EFFECT = get_effect("environmental-patterning")
 
 
-def patterned(frame, depth, bands=10.0, radius=0.02, detail=0.5, speed=0.15, tint=0.3, fps=None, info=INFO):
+def patterned(
+    frame, depth, bands=10.0, radius=0.02, detail=0.5, speed=0.15, tint=0.3, fps=None, info=INFO, texture=0.0,
+    ceiling=1.0,
+):
     height, width = frame.shape[:2]
-    values = {"depth": depth, "bands": bands, "radius": radius, "detail": detail, "speed": speed, "tint": tint}
+    values = {
+        "depth": depth, "bands": bands, "radius": radius, "detail": detail, "speed": speed, "tint": tint,
+        "texture": texture, "ceiling": ceiling,
+    }
     return make(EFFECT, width, height, fps=fps).apply(frame, values, info)
 
 
@@ -98,3 +105,42 @@ def test_at_the_top_of_its_range_it_stays_under_the_flash_limit_on_a_pan():
         shown = patterned(frame, 0.6, speed=1.0, tint=1.0, fps=24.0, info=FrameInfo(i, i / 24.0))
         out.append((shown * 255.0).round().astype(np.uint8))
     assert flash.measure(out, 24.0).worst_block <= flash.LIMIT
+
+
+# --- FX-24: where the ridges sit ---------------------------------------------------------------------------------
+
+
+def test_texture_leaves_a_smooth_ramp_and_a_flat_frame_without_ridges():
+    ramp = np.repeat(np.linspace(0.3, 1.0, 320)[None, :, None], 180, axis=0).repeat(3, axis=2)
+    # Without `texture` the ramp gets ridges, as it slopes and is light enough.
+    assert np.abs(patterned(ramp, 0.6) - ramp).max() > 0.02
+    for radius in (0.005, 0.02, 0.04):
+        assert np.abs(patterned(ramp, 0.6, radius=radius, texture=1.0) - ramp).max() < 1e-9
+    flat = np.full((90, 160, 3), 0.6)
+    assert np.abs(patterned(flat, 0.6, texture=1.0) - flat).max() < 1e-9
+    # Half way, half of the ridges' strength is kept on the ramp.
+    full, half = patterned(ramp, 0.6) - ramp, patterned(ramp, 0.6, texture=0.5) - ramp
+    assert np.abs(np.abs(half).sum() / np.abs(full).sum() - 0.5) < 0.05
+
+
+def test_texture_keeps_at_least_half_of_the_ridges_on_the_photographs_moss():
+    # The moss mound at the lower left of docs/images/source.png (640 by 360): rows 220 to 340, columns 150 to 330.
+    frame = read_image(ROOT / "docs/images/source.png").astype(np.float64) / 255.0
+    moss = (slice(220, 340), slice(150, 330))
+    for radius in (0.006, 0.02):
+        everywhere = np.abs(patterned(frame, 0.5, radius=radius)[moss] - frame[moss]).sum()
+        textured = np.abs(patterned(frame, 0.5, radius=radius, texture=1.0)[moss] - frame[moss]).sum()
+        assert textured >= 0.5 * everywhere, radius
+
+
+def test_ceiling_takes_the_ridges_off_the_brightest_parts():
+    frame = hill()
+    lightness = np.cbrt(srgb_to_linear(frame) @ LUMINANCE)
+    out = patterned(frame, 0.6, ceiling=0.65)
+    bright = lightness >= 0.75
+    assert bright.mean() > 0.02
+    assert np.abs(out - frame)[bright].max() < 1e-9
+    # Below the ceiling nothing changes, and the ridges there are as before.
+    low = lightness <= 0.65
+    assert np.array_equal(out[low], patterned(frame, 0.6)[low])
+    assert np.abs(out - frame)[low].max() > 0.05

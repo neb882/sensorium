@@ -20,6 +20,18 @@ parts where the landscape is flat, whose level lines would be broad smears. `tin
 ridge a pastel colour that runs round the loop of hues from ridge to ridge and carries no luminance. `speed` makes
 the ridges creep up the landscape, that many ridges a second. A still picture is the frame at 0 seconds.
 
+Where the ridges sit (FX-24). The second model saw, beside video 8, that a smoothed landscape slopes across the
+edge between a dark treeline and a bright sky, so bands of ridges float in empty sky, while video 8's ridges sit
+inside textured surfaces such as each stone of a wall
+(`docs/exchange/033-the-new-drafts-beside-the-references.reply.md`, section 1). Two character parameters move them:
+
+- `texture` keeps ridges to places with fine texture. A place's fine texture is the spread of the lightness about
+  its own blur at a quarter of `radius` (the root of the mean square of the difference), that mean taken with a
+  blur at `radius`, through a smooth step from TEXTURE_FROM to TEXTURE_FULL. The ridges are multiplied by
+  `(1 - texture) + texture * fine`. At 0 nothing changes.
+- `ceiling` fades the ridges out by a smooth step over the 0.1 of lightness above it, so the brightest parts of a
+  frame keep none. At 1 nothing changes.
+
 Not built yet: patterns of other kinds (cells, scales, weaves), and ridges that keep their place on a surface
 when the light on it changes.
 """
@@ -43,6 +55,19 @@ DARK_FROM, DARK_FULL = 0.25, 0.5
 # Ridges are whole where the landscape rises by this much lightness over the frame's fitted height, and fade to
 # none where it is flat.
 SLOPE_FULL = 3.0
+# The fine texture's smooth step: none at a spread of TEXTURE_FROM of lightness, whole from TEXTURE_FULL. Chosen
+# (FX-24) from the spread measured at 640 by 360. On docs/images/source.png the spread's 5th percentile is 0.012 at
+# `radius` 0.006, 0.043 at 0.02 and 0.062 at 0.04, so at `texture` 1 the moss mound at the lower left (rows 220 to
+# 340, columns 150 to 330) keeps 0.72, 1.0 and 1.0 of its ridges' strength, the moss at the right (rows 95 to 170,
+# columns 470 to 640) 0.80, 1.0 and 1.0, and the path (rows 170 to 300, columns 470 to 600) 0.94, 1.0 and 1.0. The
+# photograph has no smooth part. On the test scene the sky's spread is 0.0003 to 0.0007 away from its edges, and the
+# sky left of the sun keeps 0.0, 0.02 and 0.05 of its ridges' strength (what is kept lies beside the hills); a ramp of
+# grey keeps none (its largest spread is 0.0013, at the frame's edge). TEXTURE_FROM is above the spread of random noise of
+# two levels (as a standard deviation) on a grey of 0.8 (0.0074 at most), so such noise in a sky does not count as
+# texture; noise of three levels counts a little (0.06 at most).
+TEXTURE_FROM, TEXTURE_FULL = 0.008, 0.03
+# The ceiling's smooth step runs over this much lightness above `ceiling`.
+CEILING_SPAN = 0.1
 
 
 def blur_plane(plane: np.ndarray, sigma: float) -> np.ndarray:
@@ -83,6 +108,15 @@ def ridges(lightness: np.ndarray, sigma: float, reach: float, bands: float, deta
     slope = np.hypot(down, along) * reach
     allowed = smooth_step((lightness - DARK_FROM) / (DARK_FULL - DARK_FROM)) * np.clip(slope / SLOPE_FULL, 0.0, 1.0)
     return np.cos(2.0 * np.pi * phase), allowed, phase
+
+
+def fine_texture(lightness: np.ndarray, sigma: float) -> np.ndarray:
+    """How much fine texture each place has, 0 to 1: the spread of `lightness` about its own blur at a quarter of
+    `sigma` pixels, its square blurred at `sigma` and its root taken, through the smooth step from TEXTURE_FROM to
+    TEXTURE_FULL. A flat frame and a smooth ramp have none."""
+    quarter = blur_plane(lightness, 0.25 * sigma)
+    spread = np.sqrt(blur_plane((lightness - quarter) ** 2, sigma))
+    return smooth_step((spread - TEXTURE_FROM) / (TEXTURE_FULL - TEXTURE_FROM))
 
 
 @register
@@ -143,6 +177,23 @@ class EnvironmentalPatterning(Effect):
             "How much pastel colour the light side of each ridge takes, a different hue from ridge to ridge. "
             "At 0 the ridges are only lighter and darker. It changes nothing while depth is 0.",
         ),
+        Param(
+            "texture",
+            0.0,
+            1.0,
+            0.0,
+            "How much the ridges keep to places with fine texture of their own (stone, moss, bark, grass). At 1 a "
+            "smooth sky, a flat wall or a soft shadow gets none; at 0 the ridges go wherever the smoothed picture "
+            "slopes. It changes nothing while depth is 0.",
+        ),
+        Param(
+            "ceiling",
+            0.6,
+            1.0,
+            1.0,
+            "The lightness above which the ridges fade out, over the next 0.1, so the brightest parts of the "
+            "picture (a pale sky, white) keep none. At 1 nothing fades. It changes nothing while depth is 0.",
+        ),
     )
 
     def apply(self, frame: np.ndarray, values: dict[str, float], info: FrameInfo) -> np.ndarray:
@@ -154,10 +205,14 @@ class EnvironmentalPatterning(Effect):
         seconds = 0.0 if self.context.fps is None else info.seconds
         linear = srgb_to_linear(frame)
         luminance = linear @ LUMINANCE
-        wave, allowed, phase = ridges(
-            np.cbrt(luminance), values["radius"] * reach, reach, values["bands"], values["detail"],
-            values["speed"] * seconds,
-        )
+        lightness = np.cbrt(luminance)
+        sigma = values["radius"] * reach
+        wave, allowed, phase = ridges(lightness, sigma, reach, values["bands"], values["detail"], values["speed"] * seconds)
+        texture, ceiling = values["texture"], values["ceiling"]
+        if texture > 0.0:
+            allowed = allowed * ((1.0 - texture) + texture * fine_texture(lightness, sigma))
+        if ceiling < 1.0:
+            allowed = allowed * (1.0 - smooth_step((lightness - ceiling) / CEILING_SPAN))
         strength = depth * allowed
         out = linear * (1.0 + strength * wave)[..., None]
         tint = values["tint"]

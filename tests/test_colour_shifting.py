@@ -5,6 +5,7 @@ import numpy as np
 from conftest import INFO, ROOT, make
 from sensorium import flash
 from sensorium.colour import LUMINANCE, srgb_to_linear
+from sensorium.effects.colour_shifting import ACROSS_1, ACROSS_2
 from sensorium.effects import FrameInfo, get_effect
 from sensorium.io import read_image
 from sensorium.profile import load_profile
@@ -14,9 +15,9 @@ from sensorium.synth import scene
 EFFECT = get_effect("colour-shifting")
 
 
-def shifted(frame, amount, size=0.6, speed=0.15, fps=None, info=INFO, seed=0, tint=0.0):
+def shifted(frame, amount, size=0.6, speed=0.15, fps=None, info=INFO, seed=0, tint=0.0, march=0.0):
     height, width = frame.shape[:2]
-    values = {"amount": amount, "size": size, "speed": speed, "tint": tint}
+    values = {"amount": amount, "size": size, "speed": speed, "tint": tint, "march": march}
     return make(EFFECT, width, height, fps=fps, seed=seed).apply(frame, values, info)
 
 
@@ -107,3 +108,50 @@ def test_it_adds_no_flashing_to_a_clip():
     profile = load_profile(ROOT / "tests/profiles/shifting.json")
     out = list(render(frames, profile, 1.0, fps=24.0, seed=0))
     assert flash.measure(out, 24.0).worst_block <= flash.measure(frames, 24.0).worst_block
+
+
+# --- FX-24: the tint keeps off the highlights, and a steady march of hue ------------------------------------------
+
+
+def test_the_tint_keeps_off_pale_greys_and_washes_mid_greys():
+    # With `tint` 1 and `amount` 0, a flat frame of encoded grey 0.9 (above the roll-off's end, 0.85) is unchanged and
+    # one of 0.45 (below its start, 0.6) is washed in patches.
+    pale = np.full((90, 160, 3), 0.9)
+    assert np.abs(shifted(pale, 0.0, tint=1.0) - pale).max() < 1e-9
+    mid = np.full((90, 160, 3), 0.45)
+    out = shifted(mid, 0.0, tint=1.0)
+    assert (np.abs(out - mid).max(axis=-1) > 0.05).mean() > 0.15
+    assert np.abs(light(out) - light(mid)).max() < 1e-6
+    # Between the ends the wash is weaker: a grey of 0.75 moves less than one of 0.45 in the same patches.
+    between = np.full((90, 160, 3), 0.75)
+    assert 0.0 < np.abs(shifted(between, 0.0, tint=1.0) - between).max() < np.abs(out - mid).max()
+
+
+def hue(frame):
+    """Each pixel's hue, in degrees: the angle of what sets it apart from its grey, between ACROSS_1 and ACROSS_2.
+    That difference carries no luminance, so it lies across the luminance axis."""
+    linear = srgb_to_linear(frame)
+    away = linear - (linear @ LUMINANCE)[..., None]
+    return np.degrees(np.arctan2(away @ ACROSS_2, away @ ACROSS_1))
+
+
+def test_march_turns_every_hue_by_its_rate_times_the_seconds_and_keeps_the_light():
+    red = np.zeros((36, 64, 3))
+    red[..., 0], red[..., 1], red[..., 2] = 0.8, 0.2, 0.2
+    for seconds, march in ((1.5, 20.0), (4.0, 30.0), (0.5, 7.0)):
+        out = shifted(red, 0.0, march=march, fps=24.0, info=FrameInfo(int(seconds * 24), seconds))
+        turned = (hue(out) - hue(red) + 180.0) % 360.0 - 180.0
+        assert np.abs(turned - march * seconds).max() < 1.0, (seconds, march)
+        assert np.abs(light(out) - light(red)).max() < 1e-6
+    # A still picture is the frame at 0 seconds: march does not change it, and alone it hands the frame back.
+    assert shifted(red, 0.0, march=30.0, info=FrameInfo(7, 3.0)) is red
+    # On the photograph with every part switched on, over two seconds, no pixel's light moves: so the march cannot
+    # make a block flash.
+    frame = photograph()[::2, ::2]
+    for i in (0, 7, 24, 48):
+        out = shifted(frame, 0.3, tint=0.5, march=30.0, fps=24.0, info=FrameInfo(i, i / 24.0))
+        assert np.abs(light(out) - light(frame)).max() < 1e-6
+    # It adds to amount's turn: with both, the photograph differs from amount alone after a second.
+    one = FrameInfo(24, 1.0)
+    moved = shifted(frame, 0.3, march=30.0, fps=24.0, info=one) - shifted(frame, 0.3, fps=24.0, info=one)
+    assert np.abs(moved).mean() > 0.01
