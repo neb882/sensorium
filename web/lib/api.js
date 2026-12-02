@@ -1,6 +1,6 @@
 // What a script can do with the page: render a picture through a profile, read a profile's values, list the
 // effects and add one. The page's own controls use the same functions, so the tests and the page agree.
-import { parseProfile, profileValues, ProfileError, isOff } from './profile.js';
+import { parseProfile, profileValues, checkSeconds, ProfileError, isOff } from './profile.js';
 import { createRenderer, Session } from './render.js';
 
 // The words beside the box a visitor ticks before a profile that can flash is drawn.
@@ -43,7 +43,7 @@ export function createApi({ effects, modules, gpu }) {
    *  `seconds` is this frame's time (default 0) and `seeds` has a seed, or nothing, for each effect of the profile. */
   function renderParsed(image, profile, intensity, overrides = {}, { allowFlicker = false, seconds = 0, seeds } = {}) {
     asImage(image);
-    if (!(typeof seconds === 'number' && Number.isFinite(seconds) && seconds >= 0)) throw new ProfileError(`seconds is the frame's time, a number from 0 up, not ${seconds}`);
+    checkSeconds(seconds);
     checkSeeds(seeds, profile.effects.length);
     const flash = flashing(profile);
     if (flash.length && !allowFlicker) {
@@ -52,7 +52,7 @@ export function createApi({ effects, modules, gpu }) {
     if (image.width > gpu.gl.getParameter(gpu.gl.MAX_TEXTURE_SIZE) || image.height > gpu.gl.getParameter(gpu.gl.MAX_TEXTURE_SIZE)) {
       throw new ProfileError(`the picture is larger than this browser's graphics limit of ${gpu.gl.getParameter(gpu.gl.MAX_TEXTURE_SIZE)} pixels on a side`);
     }
-    const values = profileValues(profile, intensity, overrides);
+    const values = profileValues(profile, intensity, overrides, seconds);
     const steps = profile.effects.map((use, i) => ({ effect: use.effect, values: values[i] }));
     const out = renderer.render(image, steps, { index: 0, seconds }, seeds ?? undefined);
     last = new ImageData(out.data, out.width, out.height);
@@ -70,7 +70,8 @@ export function createApi({ effects, modules, gpu }) {
    * `frame(image, intensity, overrides, { seconds, repeat })` returns an ImageData; the session is made at the
    * first frame's size, and a frame of another size is refused. `seconds` is the frame's time and `repeat` (false
    * unless given) says the frame is a redraw of the one drawn last: the effects get `info = { index, seconds,
-   * repeat }`, where `index` counts the new frames from 0. It refuses what `render` refuses, with the same
+   * repeat }`, where `index` counts the new frames from 0. The values are read at the frame's `seconds`, so a
+   * parameter with a wave moves from frame to frame. It refuses what `render` refuses, with the same
    * messages (the profile and the flash rule at once, the picture and the time at each frame).
    */
   function clip(profile, { allowFlicker = false, seeds } = {}) {
@@ -88,13 +89,13 @@ export function createApi({ effects, modules, gpu }) {
       frame(image, intensity, overrides = {}, { seconds = 0, repeat = false } = {}) {
         if (disposed) throw new ProfileError('this clip has been disposed');
         asImage(image);
-        if (!(typeof seconds === 'number' && Number.isFinite(seconds) && seconds >= 0)) throw new ProfileError(`seconds is the frame's time, a number from 0 up, not ${seconds}`);
+        checkSeconds(seconds);
         const limit = gpu.gl.getParameter(gpu.gl.MAX_TEXTURE_SIZE);
         if (image.width > limit || image.height > limit) throw new ProfileError(`the picture is larger than this browser's graphics limit of ${limit} pixels on a side`);
         if (session && (image.width !== session.width || image.height !== session.height)) {
           throw new ProfileError(`this clip's frames are ${session.width} by ${session.height}, and this one is ${image.width} by ${image.height}`);
         }
-        const values = profileValues(parsed, intensity, overrides);
+        const values = profileValues(parsed, intensity, overrides, seconds);
         if (!session) {
           gpu.trim();
           session = new Session(renderer, image.width, image.height, parsed.effects.map((use) => use.effect), seeds ?? undefined);
@@ -111,10 +112,10 @@ export function createApi({ effects, modules, gpu }) {
     };
   }
 
-  /** The values a profile gives at an intensity. They need no shader, so this works for every effect in the
-   *  list, whether or not the page has a module for it yet. */
-  function values(profile, intensity) {
-    return profileValues(parseProfile(profile, catalogue, () => true), intensity);
+  /** The values a profile gives at an intensity and a time (`seconds`, default 0), as `EffectUse.values` does. They
+   *  need no shader, so this works for every effect in the list, whether or not the page has a module for it yet. */
+  function values(profile, intensity, seconds = 0) {
+    return profileValues(parseProfile(profile, catalogue, () => true), intensity, {}, seconds);
   }
 
   /** Adds an effect at run time: its entry in the shape of web/effects.json, and its module. For tests. */
@@ -127,7 +128,7 @@ export function createApi({ effects, modules, gpu }) {
     }
     if (!module || typeof module.create !== 'function') problems.push('the module must have a create(gpu) function');
     if (problems.length) throw new ProfileError(problems.join('; '));
-    const complete = { summary: '', flicker: false, built_to: '', ...entry, params: entry.params.map((p) => ({ does: '', strength: false, ...p })) };
+    const complete = { summary: '', flicker: false, built_to: '', ...entry, params: entry.params.map((p) => ({ does: '', strength: false, steady: false, ...p })) };
     catalogue.push(complete);
     moduleMap.set(entry.name, module);
     listeners.forEach((listener) => listener(complete));

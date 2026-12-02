@@ -152,8 +152,9 @@ from the unaltered shot over 30 to 40 seconds (`docs/REFERENCES.md`, measured). 
 
 None of these is built yet.
 
-- The page does not read waves or a rise yet. Its copy of the profile loader takes curves only, and a profile
-  with waves is for the Python renderer.
+- The page reads waves and does not do a rise yet (`web/README.md`, "Waves and time"). Its copy of the profile loader
+  makes the Python's checks, and a video's frame is drawn with the values at the frame's own time. The page has no
+  rise, so a steady parameter is read at the intensity there, as it is here when there is no rise.
 - A profile cannot make one effect's strength depend on another's.
 - There is no way to mark a single figure inside an entry with a standing of its own. The standing covers the
   entry.

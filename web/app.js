@@ -53,17 +53,21 @@ const shorten = (value) => String(Number(value.toPrecision(3)));
 function current() {
   if (state.profile) return state.profile;
   const effect = api.catalogue.find((e) => e.name === state.single);
-  return effect ? { name: effect.name, class: 'test', about: effect.summary, effects: [{ effect, standing: '', source: '', curves: {} }] } : null;
+  return effect ? { name: effect.name, class: 'test', about: effect.summary, effects: [{ effect, standing: '', source: '', curves: {}, waves: {} }] } : null;
 }
 
 function needsFlashBox(profile) {
   return Boolean(profile) && api.flashing(profile).length > 0;
 }
 
-function updateSliders() {
+/** The time of what is on show: the video's frame on show, which is when its waves are read, or 0 for a picture. */
+const shownSeconds = () => (state.clip ? state.clip.frameTime : 0);
+
+/** The sliders show the values of the frame on show: at its time, so that a parameter with a wave moves as a video plays. */
+function updateSliders(seconds = shownSeconds()) {
   const profile = current();
   if (!profile) return;
-  const values = profileValues(profile, state.profile ? state.intensity : 0, state.overrides);
+  const values = profileValues(profile, state.profile ? state.intensity : 0, state.overrides, seconds);
   document.querySelectorAll('.param').forEach((row) => {
     const place = Number(row.dataset.place);
     const name = row.dataset.param;
@@ -110,7 +114,7 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   }
   const repeat = state.last !== null && state.last.seconds === seconds;
   const index = repeat ? state.last.index : state.frames++;
-  const values = profileValues(profile, intensity, state.overrides);
+  const values = profileValues(profile, intensity, state.overrides, seconds); // the waves are read at this frame's own time
   const out = state.session.session.frame(image, values, { index, seconds, repeat });
   state.last = { index, seconds };
   return new ImageData(out.data, out.width, out.height);
@@ -187,15 +191,16 @@ function draw(fromFrame = false) {
     // Reading the frame can fail too: that is a message on the page, as a refusal is, and the next frame is still asked for.
     const source = state.clip ? state.clip.grab() : state.image;
     if (!source) return;
-    updateSliders(); // the sliders show the profile in use, drawn or not
+    const seconds = state.clip ? state.clip.frameTime : 0; // a still picture is at 0 seconds
+    updateSliders(seconds); // the sliders show the profile in use, drawn or not
     if (gate && !$('flash-ok').checked) {
       holdBack('This can flash, so nothing is drawn until you tick the box below.');
       return;
     }
     const intensity = state.profile ? state.intensity : 0;
     state.shown = state.clip
-      ? renderClipFrame(source, profile, intensity, state.clip.frameTime, gate && $('flash-ok').checked)
-      : api.renderParsed(source, profile, intensity, state.overrides, { allowFlicker: gate });
+      ? renderClipFrame(source, profile, intensity, seconds, gate && $('flash-ok').checked)
+      : api.renderParsed(source, profile, intensity, state.overrides, { allowFlicker: gate, seconds });
     canvas.dataset.draws = String(Number(canvas.dataset.draws || 0) + 1);
     $('save').disabled = false;
     $('save-note').hidden = true;
