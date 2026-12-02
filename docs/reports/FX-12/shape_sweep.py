@@ -1,4 +1,5 @@
-"""Round 2 of FX-12: the flash count on frames of seven shapes, for each rule of what the slide's travel is a part of.
+"""Rounds 2 and 3 of FX-12: the flash count on frames of seven shapes, for each rule of what the slide's travel is a part of.
+The count is `sensorium.flash`'s (through `flash_sweep.one`).
 Run from the repository root:
 
     uv run python docs/reports/FX-12/shape_sweep.py --help
@@ -36,7 +37,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[2]))
 sys.path.insert(0, str(HERE))
 
-import flash_sweep  # noqa: E402  (the first sweep's script, beside this one: its clips and its count)
+import flash_sweep  # noqa: E402  (the first sweep's script, beside this one: its clips and its count, which is sensorium.flash's)
 from sensorium.effects import nystagmus  # noqa: E402
 
 # width by height
@@ -74,29 +75,32 @@ def tasks_for(shape, direction, rule, speed, args, true_frame):
         run_speed = speed * RULES[rule](height, width) / effect_span(run_height, run_width)
     out = []
     for rate in args.rate:
-        for unevenness in args.unevenness:
-            for fps in args.fps:
-                for size in args.sizes:
-                    for shift in sorted({0, size // 2}):
-                        out.append((run_height, run_width, direction, orient, size, shift, run_speed, float(rate), 0.0, float(unevenness), fps, args.seconds))
+        for exposure in args.exposure:
+            for unevenness in args.unevenness:
+                for fps in args.fps:
+                    for size in args.sizes:
+                        for shift in sorted({0, size // 2}):
+                            out.append((run_height, run_width, direction, orient, size, shift, round(run_speed, 12), float(rate), float(exposure), float(unevenness), fps, args.seconds))
     return out
 
 
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--shapes", default=",".join(SHAPES))
-    a.add_argument("--rules", default="height,shorter,fitted")
+    a.add_argument("--rules", default="fitted")
     a.add_argument("--directions", default="0,90")
     a.add_argument("--speed", default="0.03")
     a.add_argument("--rate", default="0.5,1,2")
+    a.add_argument("--exposure", default="0")
     a.add_argument("--unevenness", default="0,0.5")
-    a.add_argument("--fps", default="24,25,30000/1001,30,60")
-    a.add_argument("--sizes", default="2,3,4,5,6")
+    a.add_argument("--fps", default="24000/1001,24,25,30000/1001,30,50,60")
+    a.add_argument("--sizes", default="1,2,3,4,5,6,7,8,9,10,12,15,20")
     a.add_argument("--seconds", type=float, default=4.0)
     a.add_argument("--jobs", type=int, default=4)
     a.add_argument("--true", action="store_true", help="the full frame through the effect as it is (the rule is the effect's own)")
     args = a.parse_args()
     args.rate = [Fraction(t) for t in args.rate.split(",")]
+    args.exposure = [Fraction(t) for t in args.exposure.split(",")]
     args.unevenness = [Fraction(t) for t in args.unevenness.split(",")]
     args.fps = [Fraction(t) for t in args.fps.split(",")]
     args.sizes = [int(t) for t in args.sizes.split(",")]
@@ -110,8 +114,12 @@ def main():
                     made = tasks_for(shape, direction, rule, speed, args, args.true)
                     groups.append((speed, shape, direction, rule, len(tasks), len(tasks) + len(made)))
                     tasks += made
+    # Shapes whose stand-ins and travel in pixels are the same are counted once.
+    unique = list(dict.fromkeys(tasks))
+    print(f"{len(tasks)} cases, {len(unique)} of them different", file=sys.stderr)
     with Pool(args.jobs) as pool:
-        results = pool.map(flash_sweep.one, tasks, chunksize=2)
+        counted = dict(zip(unique, (worst for _, worst in pool.map(flash_sweep.one, unique, chunksize=4))))
+    results = [(task, counted[task]) for task in tasks]
     print("speed | shape | frame (wide by high) | slide | travel is a part of | pixels a second | most flashes in a second in any block | stripe | rate | unevenness | frame rate")
     for speed, shape, direction, rule, start, end in groups:
         task, worst = max(results[start:end], key=lambda r: r[1])

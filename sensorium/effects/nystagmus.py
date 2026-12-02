@@ -68,7 +68,8 @@ from sensorium.warp import grid, sample
 
 # The fastest slide, in parts of the frame's fitted height (`span`) a second. Guessed. It is set by the flash count
 # and by no source: past it, fine stripes sliding across a block's border swing the block's mean often enough to
-# pass three flashes a second. Counted on a frame of 16 by 9: 2.5 at 0.03 and at 0.04, 4.5 at 0.05.
+# pass three flashes a second. Counted with `sensorium.flash` on a frame of 16 by 9: 2.5 at 0.03, 3.0 at 0.04 and 4.0 at
+# 0.05, at no margin from 0.04 up.
 MAX_SPEED = 0.03
 
 # The fewest and most beats a second. Guessed. `MAX_RATE` is set by the flash count (the snap is one flash a beat

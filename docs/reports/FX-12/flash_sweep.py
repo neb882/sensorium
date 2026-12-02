@@ -3,11 +3,12 @@
     uv run python docs/reports/FX-12/flash_sweep.py --help
 
 It makes frames of flat black and white stripes, moves them with the effect itself (`sensorium.effects.nystagmus`),
-takes the mean linear luminance of each block of a 32 by 18 grid, marks each block's swings over the whole clip as
-`tools/flash_count.py` does (a swing is a rise or fall of 0.1 whose darker end is under 0.8), and reports the most
-flashes (two opposite swings) any block makes in any run of round(fps) frames. The block edges are the frame's
-height and width divided into 18 and 32 parts and rounded to whole pixels. The seed of the effect's own stream is 5.
-Blocks whose luminance series are identical are marked once.
+rounds each frame to 8 bits as a render does, and counts the clip with `sensorium.flash` (`block_luminance` of a 32
+by 18 grid, `swings`, `count`): the most flashes (two opposite swings) any block makes in any window that starts at
+a frame and holds the frames less than a second after it. This is the count `uv run sensorium flash` makes. Rounds 1
+and 2 of the report counted with `tools/flash_count.py`'s rule on float luminance, in runs of round(fps) frames and
+with block edges rounded to whole pixels; their figures were counted another way and are not compared case by case.
+The seed of the effect's own stream is 5.
 """
 
 from __future__ import annotations
@@ -22,47 +23,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from sensorium.colour import LUMINANCE, srgb_to_linear  # noqa: E402
+from sensorium import flash  # noqa: E402
 from sensorium.effects import Context, FrameInfo, get_effect  # noqa: E402
-
-
-def swings(sig, th=0.1):
-    """Copied from tools/flash_count.py."""
-    out = np.zeros(len(sig), bool)
-    hi = lo = sig[0]
-    d = 0
-    for i, v in enumerate(sig):
-        if d == 0:
-            hi, lo = max(hi, v), min(lo, v)
-            if v - lo >= th and lo < 0.8:
-                d, p = 1, v
-                out[i] = True
-            elif hi - v >= th and v < 0.8:
-                d, p = -1, v
-                out[i] = True
-        elif d == 1:
-            if v > p:
-                p = v
-            elif p - v >= th and v < 0.8:
-                d, p = -1, v
-                out[i] = True
-        else:
-            if v < p:
-                p = v
-            elif v - p >= th and p < 0.8:
-                d, p = 1, v
-                out[i] = True
-    return out
-
-
-def edges(n, parts):
-    return np.round(np.linspace(0, n, parts + 1)).astype(int)
-
-
-def block_means(lum, eh, ew):
-    """lum: height by width. Returns the 18 by 32 block means."""
-    rows = np.add.reduceat(lum, eh[:-1], axis=0) / np.diff(eh)[:, None]
-    return np.add.reduceat(rows, ew[:-1], axis=1) / np.diff(ew)[None, :]
 
 
 def stripes(height, width, size, shift, orient):
@@ -73,19 +35,9 @@ def stripes(height, width, size, shift, orient):
     return np.repeat((((along + shift) // size) % 2).astype(np.float64)[..., None], 3, -1)
 
 
-def most_in_a_second(series, fps):
-    """The most flashes any block of `series` (frames by 18 by 32) makes in a run of round(fps) frames."""
-    seen, worst = set(), 0.0
-    win = int(round(fps))
-    for b in range(18 * 32):
-        sig = series[:, b // 32, b % 32]
-        key = sig.tobytes()
-        if key in seen:
-            continue
-        seen.add(key)
-        cs = np.concatenate([[0], np.cumsum(swings(sig))])
-        worst = max(worst, ((cs[win:] - cs[:-win]) / 2).max())
-    return worst
+def rendered(out):
+    """The 8-bit frame a render would hand on: rounded and held to 0 to 1, as `sensorium/render.py` does."""
+    return np.rint(np.clip(out, 0.0, 1.0) * 255.0).astype(np.uint8)
 
 
 def one(task):
@@ -93,12 +45,13 @@ def one(task):
     effect = get_effect("nystagmus")(Context(width, height, float(fps), np.random.default_rng(5)))
     values = {"speed": speed, "rate": rate, "direction": direction, "exposure": exposure, "unevenness": unevenness}
     picture = stripes(height, width, size, shift, orient)
-    eh, ew = edges(height, 18), edges(width, 32)
-    lums = []
+    blocks = []
     for i in range(int(round(float(fps) * seconds))):
         out = effect.apply(picture, values, FrameInfo(i, i / float(fps)))
-        lums.append(block_means(srgb_to_linear(out) @ LUMINANCE, eh, ew))
-    return task, most_in_a_second(np.stack(lums), float(fps))
+        blocks.append(flash.block_luminance(rendered(out)))
+    # The count of `sensorium.flash`, the one `sensorium flash` and the render make: the most flashes any block
+    # makes in a window that starts at a frame and holds the frames less than a second after it.
+    return task, flash.count(np.stack(blocks), fps=float(fps)).worst_block
 
 
 def numbers(text):

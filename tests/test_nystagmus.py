@@ -1,7 +1,7 @@
 """Nystagmus: the numbers behind its one-line summary.
 
 The beat and the place are checked against sums in exact fractions, the path of one white pixel against the
-waveform, and the flashing against a count of the kind `tools/flash_count.py` makes.
+waveform, and the flashing against the count of `sensorium.flash`, the one `sensorium flash` makes.
 
 Most checks use frames of 16 by 9 or wider, where the length the travel is a part of (`span`, the fitted height) is
 the frame's own height, as the order's numbers were written. The flash checks use `MAX_SPEED`.
@@ -15,8 +15,8 @@ import numpy as np
 import pytest
 
 from conftest import INFO, ROOT, make
-from sensorium import synth
-from sensorium.colour import LUMINANCE, srgb_to_linear
+from sensorium import flash, synth
+from sensorium.colour import srgb_to_linear
 from sensorium.effects import Context, FrameInfo, get_effect
 from sensorium.effects.nystagmus import (
     ALLOWANCE,
@@ -295,32 +295,6 @@ def test_the_strip_that_slides_in_at_the_edge_is_the_picture_mirrored():
 # --- flashing ------------------------------------------------------------------------------------------------
 
 
-def swings(series, threshold=0.1):
-    """Which frames of one block's luminance end a swing, as tools/flash_count.py marks them."""
-    out = np.zeros(len(series), bool)
-    high = low = series[0]
-    direction = 0
-    pivot = 0.0
-    for i, v in enumerate(series):
-        if direction == 0:
-            high, low = max(high, v), min(low, v)
-            if v - low >= threshold and low < 0.8:
-                direction, pivot, out[i] = 1, v, True
-            elif high - v >= threshold and v < 0.8:
-                direction, pivot, out[i] = -1, v, True
-        elif direction == 1:
-            if v > pivot:
-                pivot = v
-            elif pivot - v >= threshold and v < 0.8:
-                direction, pivot, out[i] = -1, v, True
-        else:
-            if v < pivot:
-                pivot = v
-            elif v - pivot >= threshold and pivot < 0.8:
-                direction, pivot, out[i] = 1, v, True
-    return out
-
-
 # The seven shapes the count was made on, as width by height.
 SHAPES = {"16 by 9": (16, 9), "4 by 3": (4, 3), "1 by 1": (1, 1), "4 by 5": (4, 5), "9 by 16": (9, 16), "9 by 21": (9, 21), "21 by 9": (21, 9)}
 SIDEWAYS, DOWN = 0.0, 90.0
@@ -366,14 +340,9 @@ def counted(small, direction, pixels_a_second, rate, fps, seconds, tall, shift):
     blocks = []
     for index in range(int(round(fps * seconds))):
         out = effect.apply(picture, values(speed=speed, rate=rate, direction=direction, exposure=0.0), FrameInfo(index, index / fps))
-        blocks.append((srgb_to_linear(out) @ LUMINANCE).reshape(18, small[0] // 18, 32, small[1] // 32).mean(axis=(1, 3)))
-    series = np.stack(blocks).reshape(len(blocks), -1)
-    window = int(round(fps))
-    worst = 0.0
-    for block in {series[:, b].tobytes(): b for b in range(series.shape[1])}.values():
-        marks = np.concatenate([[0], np.cumsum(swings(series[:, block]))])
-        worst = max(worst, ((marks[window:] - marks[:-window]) / 2).max())
-    return worst
+        # The 8-bit frame a render hands on, counted as `sensorium flash` counts it.
+        blocks.append(flash.block_luminance(np.rint(np.clip(out, 0.0, 1.0) * 255.0).astype(np.uint8)))
+    return flash.count(np.stack(blocks), fps=fps).worst_block
 
 
 def worst_flashes(shape, direction, speed, rate, fps, tall, shift, seconds=4):
@@ -385,11 +354,10 @@ def worst_flashes(shape, direction, speed, rate, fps, tall, shift, seconds=4):
 
 
 def test_the_flash_counter_counts_a_known_flash():
-    assert list(swings(np.array([0.2, 0.2, 0.5, 0.5, 0.2, 0.2, 0.5]))) == [False, False, True, False, True, False, True]
+    assert list(flash.swings(np.array([0.2, 0.2, 0.5, 0.5, 0.2, 0.2, 0.5]))) == [False, False, True, False, True, False, True]
     # A block that swings up and down once a second at 24 frames a second, over 4 seconds.
     series = np.array([(0.9 if (i // 12) % 2 == 0 else 0.1) for i in range(96)])
-    counted = np.concatenate([[0], np.cumsum(swings(series))])
-    assert ((counted[24:] - counted[:-24]) / 2).max() == 1.0
+    assert flash.count(np.broadcast_to(series[:, None, None], (96, 18, 32)), fps=24.0).worst_block == 1.0
 
 
 @pytest.mark.parametrize("shape,direction,full,small", [("9 by 16", SIDEWAYS, (114, 64), (18, 64)), ("9 by 16", DOWN, (64, 36), (64, 32)), ("16 by 9", DOWN, (36, 64), (36, 32)), ("21 by 9", SIDEWAYS, (27, 64), (18, 64))])
