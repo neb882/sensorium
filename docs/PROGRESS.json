@@ -313,22 +313,41 @@
       "date": "2026-12-02",
       "what": "The orchestrating session runs on Opus 5.5 at extra-high effort, with auto-compaction at 400,000 tokens. A Fable 5.2 adviser (`sn-adviser`) is consulted for judgment on hard questions only: designs that change how renders are computed, root causes not found after a round, conflicting references, plans for a new kind of work.",
       "why": "The owner's choice: Fable 5.2 costs twice as much a token as Opus 5.5, and Anthropic recommends Opus 5.5 for most work and Fable 5.2 for open-ended work where judgment matters most."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "Licences: the code is under MIT (LICENSE) and the documents and the project's own pictures under CC BY 4.0 (LICENSE-DOCS.md). Files made by others keep the licence noted beside them.",
+      "why": "The owner's choice on 2026-12-02, after the second model's audit (docs/exchange/022-*.reply.md) noted that a public repository with no licence is all rights reserved."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "Plausibility gets a rating page, built beside the tuning against the reference videos, which goes on. The page shows renders, asks the rater, and saves the answers to a file on the rater's device. It sends nothing anywhere.",
+      "why": "The owner chose 'both at once' on 2026-12-02. The audit's first finding was that nobody had rated a render while drafts were tuned round after round against one artist's video."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "The page is for first-time visitors: it opens on a real picture or clip with a profile running, names effects in plain words, keeps technical notes folded away and offers the newest profiles.",
+      "why": "The owner's choice on 2026-12-02. The audit found the page opening on a 256 by 192 cartoon with nothing switched on and its controls below the fold on a phone."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "All three classes (psychedelics, dissociatives, deliriants) and sound go on in parallel. The scope is not narrowed.",
+      "why": "The owner's choice on 2026-12-02, offered the audit's advice to finish one psychedelic and one dissociative first."
     }
   ],
   "open_questions": [
     "The ketamine profile: a video-reading model compared it with the reference (docs/reports/PR-01.md, 'A second look') and found intensity 0.5 close on average and intensity 1 too grey, soft and hazy, with none of the reference's slow swings. How does it look to the owner? That is still the only rating that counts.",
     "Which of the seven reference videos does the owner think do a good job, and what does each get right? So far the owner has called the first one good.",
     "The hardware, partly answered on 2026-12-01: the owner has an RTX 5070 that sessions may use when the owner is at home. Still open: whether a rented cloud card is allowed when the owner is away.",
-    "How plausibility is rated: by the owner, by a community of raters, or not yet? Until someone rates, every profile's figures are 'guessed' and tuning has nothing to aim at.",
-    "The licence. The repository is public and has none, so by default nobody else may reuse it. The Effect Index's own text is CC BY-NC-SA 4.0, which matters only if its text were copied here.",
+    "Who rates first, through the rating page the owner asked for on 2026-12-02: the owner, people the owner picks, or both? The page saves a rater's choices to a file on their own device and sends nothing.",
     "The limits for unattended work: fitbash's are the default until the owner sets them (docs/PIPELINE.md, last section).",
     "The rules carried over from the other repositories (no personal details, local merges only, a test with every fix): keep each here? The fourth, no model names, was dropped by the owner on 2026-12-02. A test holds the part of the first that a pattern can see.",
     "PsychonautWiki names the dose ranges but says almost nothing about which effects each range brings for each substance (docs/SUBSTANCES.md, 'What the pages say about strength'). The ranges will be accurate as names, and nearly every figure under them will be 'guessed' until someone tunes it. Is that acceptable for a first version, or should profiles wait for Erowid and Reddit reports and the owner's reference videos?",
     "Sound, what may be added: may sensorium add sound that is not in the input (ringing tones, drones), once a guard for held high tones exists? Voices and knocks would need recordings: would the owner supply or approve freely licensed ones, or are they left out?",
     "Sound, how the owner will listen (headphones or speakers, which player): it decides whether .mkv with FLAC is acceptable for the first files.",
     "Alcohol's muffled sound is the clearest described match for auditory suppression, and the first reference video has an alcohol state, but alcohol is outside the three classes the project names. Is it in scope?",
-    "From the research (docs/research/neural-models/report.md): is a forced choice by the owner between renders of one scene the rating method for now? It is the design of the one study that has rated such pictures with people.",
-    "From the research: two patents cover phase-based motion processing, which one proposal for breathing surfaces would use. This belongs with the licence question."
+    "From the research (docs/research/neural-models/report.md): a forced choice between renders of one scene is the design of the one study that has rated such pictures with people. The rating page's design is the orchestrator's to propose; the owner says whether it asks what they want asked.",
+    "From the research: two patents cover phase-based motion processing, which one proposal for breathing surfaces would use. The project's own licences (MIT for code, CC BY 4.0 for documents) grant nothing about patents held by others. Is such a method off limits?"
   ],
   "dead_ends": [
     "Tracers as a brighter-only trail (trail = frame + max(0, trail - frame) * fade). It follows a long exposure, and like one it loses a dark object that moves over a bright ground: the ground's fading light covered the dark disc itself (FX-02, round 1, 2026-12-01). The trail has to be held against a learned ground instead.",
