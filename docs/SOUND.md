@@ -1,8 +1,9 @@
 # The auditory effects
 
 > **Status 2026-12-01:** drafted by a planning agent and filed by the orchestrator, who checked the table's first
-> rows against the saved pages. One sound effect is built, `auditory-suppression` (nobody has listened to it). The orders are `docs/work-orders/AU-02a-sound-guard-and-render.md`
-> and `docs/work-orders/AU-03-auditory-suppression.md`.
+> rows against the saved pages. Two sound effects are built, `auditory-suppression` and a swept comb, the first part
+> of `auditory-distortion` (nobody has listened to either). The orders are `docs/work-orders/AU-02a-sound-guard-and-render.md`,
+> `docs/work-orders/AU-03-auditory-suppression.md` and `docs/work-orders/AU-04-a-swept-comb-for-auditory-distortion.md`.
 
 What the Effect Index says about each auditory effect, which of them could be built as plain work on a clip's
 sound, and how they sit beside the sound of the reference videos. Every statement about an entry is
@@ -72,8 +73,11 @@ Three things the entries say that matter for building:
 
 ## What is built
 
-One effect, `auditory-suppression` (`sensorium/sound/effects/auditory_suppression.py`, order AU-03). Nobody has listened to what it makes, and it is
-used by no substance profile (`web/profiles/`) yet. Its figures are guessed.
+Two effects. Nobody has listened to what either makes, and no substance profile (`web/profiles/`) uses either yet. Their figures are guessed.
+
+### `auditory-suppression`
+
+`sensorium/sound/effects/auditory_suppression.py`, order AU-03.
 
 | Parameter | Range | Default | What it does |
 |---|---|---|---|
@@ -90,6 +94,39 @@ What it is built to: the quieter and duller parts of the first reference video's
 loudest moment 4 dB under the opening's, measured; duller from 02:27 and heavily muffled from 02:40, by ear). Not built yet: the hollow, tube-like
 quality (a short swept echo, which belongs to `auditory-distortion`), the distance (a room's echo) and the longer tail, since the reference's ketamine
 state doubles the time a call takes to die away. This effect adds no echo and no room. A steeper cut than two averaging steps is not built yet.
+
+### `auditory-distortion`, its first part: a swept comb
+
+`sensorium/sound/effects/auditory_distortion.py`, order AU-04. The sound is mixed with a copy of itself that is fed back through a short delay,
+and the delay sweeps slowly, so that a ring of evenly spaced notes slides up and down over whatever is heard. Echoes, reverb and wavering pitch, the
+other parts of the entry, are not built yet.
+
+| Parameter | Range | Default | What it does |
+|---|---|---|---|
+| `mix` | 0 to 1 | 0 | The share of the combed copy in the output: the strength. At 0 the effect returns the very array it was given. |
+| `feedback` | 0 to 0.9 | 0.55 | How much of the delayed copy goes round the loop again. Higher rings longer, with narrower notes. |
+| `delay` | 0.5 to 15 ms | 4 | The middle of the sweep. The ring's notes are `1000 / delay` Hz apart. |
+| `sweep` | 0 to 0.9 | 0.6 | How far the delay moves each way, as a part of `delay`. |
+| `rate` | 0 to 2 a second | 0.3 | Sweeps a second. Steady: one value for a render, and no wave on it. |
+
+What it does, said exactly. The copy takes `1 - feedback` of the input and `feedback` of itself read `d` samples back, and the output is
+`(1 - mix)` of the input and `mix` of the copy. The delay is `delay * (1 + sweep * sin(2 * pi * rate * t))` at `t` seconds, never under one sample,
+and a delay that falls between samples is read by a straight-line mix of the two samples beside it. So the same delay in seconds is used at 44100
+and at 48000, and two renders agree, and a cut clip agrees with the whole one at the same seconds. The module's text gives the formula for a tone's
+size. With a steady delay a tone at a peak of the comb keeps its size (a little under it where the delay falls between samples), and a tone half
+way between two peaks is multiplied by `(1 - mix) + mix * (1 - feedback) / (1 + feedback)`.
+
+No louder by itself. Because the copy takes `1 - feedback` of the input, each sample of it is a mix of past input samples with weights none below 0
+that add up to at most 1, so no sample of the output is larger than the input's largest. Through `render_sound` with `tests/profiles/comb.json`
+(`mix` 0.5 and `feedback` 0.7 at intensity 1) the guard's two gains were 1.0 for the four test sounds at both rates, and the loudest window was
+between 0.66 and 0.69 of the input's at intensity 1 (measured, `docs/reports/AU-04.md`). The loudness guard runs on it as on every changed sound.
+
+What it is built to: four makers of replications put a short swept comb on a scene's own sound in psychedelic and ketamine states
+(`docs/exchange/032-how-the-new-references-were-made.reply.md`, "Effects that two or more makers built the same way", item 2), described, and
+the comb of the first reference video in the table below, described by ear. The ranges cover that description's estimates. Where the two sample
+rates differ: on 20 seconds of noise, third-octave bands from 200 Hz to 8 kHz agree within 0.5 dB at `feedback` 0.55 and 0.7 (tested); at
+`feedback` 0.9 they differed by up to 0.9 dB, and with a steady delay of 4 ms the 8 kHz band by up to 0.51 dB, since the straight-line read takes a
+little off the high notes where the delay falls between samples (measured, not held by a test).
 
 ## Beside the sound of the reference videos
 

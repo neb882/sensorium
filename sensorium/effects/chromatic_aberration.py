@@ -5,6 +5,12 @@ channel is the picture's red shifted one way and the blue channel is its blue sh
 read in linear light. The shift is the same everywhere, or grows from nothing at the centre to its full size at
 the corners, or a mix of the two.
 
+`clear` keeps a middle part of the frame free of fringes: inside a radius of `clear` of the fitted height (`span`, as
+`nystagmus` has it) the picture is the input, and the fringe comes in by a smooth step over the next quarter of the
+fitted height, mixed with the input in linear light. Three makers of the reference videos keep the middle crisp and
+fringe only toward the edges (docs/exchange/032-how-the-new-references-were-made.reply.md; described by a second
+model, sizes by eye).
+
 Not built yet: fringes that follow the edges of things (here a whole channel moves, whatever is in it), and
 copies in colours other than red, green and blue. The entry names the red, green and blue copies as the usual
 ones and says the layers can be any colour. How far the copies sit apart at each level of the effect has no
@@ -19,7 +25,34 @@ import numpy as np
 
 from sensorium.colour import linear_to_srgb, srgb_to_linear
 from sensorium.effects import Effect, FrameInfo, Param, register
+from sensorium.effects.nystagmus import span
 from sensorium.warp import grid, sample
+
+
+# How far past `clear` the fringe takes to come in, as a part of the fitted height.
+CLEAR_RAMP = 0.25
+
+
+def clear_weight(height: int, width: int, clear: float) -> np.ndarray:
+    """How much of the effect each pixel gets, height by width, 0 to 1, for a clear middle of radius `clear`.
+
+    The radius is a part of the fitted height (`span` in nystagmus.py), measured in pixels from the frame's centre
+    between pixel centres. The weight is 0 up to `clear`, then the smooth step of the distance past it over
+    `CLEAR_RAMP` of the fitted height, so that it is 1 from `clear` plus `CLEAR_RAMP` outward.
+    """
+    side = span(height, width)
+    x, y = grid(height, width)
+    distance = np.hypot(x - (width - 1) / 2.0, y - (height - 1) / 2.0)
+    t = np.clip((distance - clear * side) / (CLEAR_RAMP * side), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def fade_in(own: np.ndarray, fringed: np.ndarray, weight: np.ndarray) -> np.ndarray:
+    """One channel's input, `own`, and the same channel with its fringe, `fringed`, both encoded, mixed in linear
+    light by `weight`: `own` itself where the weight is 0 and `fringed` itself where it is 1."""
+    mixed = srgb_to_linear(own) + weight * (srgb_to_linear(fringed) - srgb_to_linear(own))
+    mixed = np.clip(linear_to_srgb(mixed), 0.0, 1.0)
+    return np.where(weight <= 0.0, own, np.where(weight >= 1.0, fringed, mixed))
 
 
 @register
@@ -47,6 +80,16 @@ class ChromaticAberration(Effect):
             "`angle`. At 1 the red copy lies away from the centre and the blue copy toward it, by a distance "
             "that grows with the distance from the centre, from nothing in the middle to `spread` at the "
             "corners. Between the two, the shift is the mix of both.",
+        ),
+        Param(
+            "clear",
+            0.0,
+            0.6,
+            0.0,
+            "The radius of a middle part of the frame that keeps no fringe, as a fraction of the picture's fitted "
+            "height (the height of the largest 16 by 9 frame inside it). Inside it the picture is the input, "
+            "exactly. The fringe comes in smoothly over the next quarter of the fitted height and is whole beyond "
+            "that. At 0 there is no clear middle.",
         ),
         Param(
             "angle",
@@ -80,8 +123,17 @@ class ChromaticAberration(Effect):
         # A point p of the red moves to c + (p - c) * (1 + grow) + even, and a point of the blue to
         # c + (p - c) * (1 - grow) - even. Each output pixel reads the point that lands on it, so a spot
         # lands exactly the shift away from where it was.
-        out[..., 0] = self.read(frame[..., 0], (x - cx - even_x) / (1.0 + grow) + cx, (y - cy - even_y) / (1.0 + grow) + cy)
-        out[..., 2] = self.read(frame[..., 2], (x - cx + even_x) / (1.0 - grow) + cx, (y - cy + even_y) / (1.0 - grow) + cy)
+        red = self.read(frame[..., 0], (x - cx - even_x) / (1.0 + grow) + cx, (y - cy - even_y) / (1.0 + grow) + cy)
+        blue = self.read(frame[..., 2], (x - cx + even_x) / (1.0 - grow) + cx, (y - cy + even_y) / (1.0 - grow) + cy)
+        clear = values["clear"]
+        if clear > 0.0:
+            # The clear middle: the input's own channel where the weight is 0, the shifted channel where it is 1,
+            # and between them the two mixed in linear light by the weight.
+            weight = clear_weight(height, width, clear)
+            red = fade_in(frame[..., 0], red, weight)
+            blue = fade_in(frame[..., 2], blue, weight)
+        out[..., 0] = red
+        out[..., 2] = blue
         return out
 
     @staticmethod

@@ -1,7 +1,8 @@
-"""Drifting, the flowing kind: small slow eddies carry the picture along and smear it into short strokes.
+"""Drifting: small slow eddies carry the picture along and smear it into short strokes, and `breathe` turns the
+swirl into a swelling and pinching in place.
 
 Built to https://effectindex.com/effects/drifting (it names four kinds: morphing, breathing, melting and flowing;
-only the flowing kind is built) and to docs/REFERENCES.md, "How the footage is moved", the lysergamide state's
+the flowing kind is built, and `breathe` is a first guess at the breathing kind) and to docs/REFERENCES.md, "How the footage is moved", the lysergamide state's
 first 15 seconds. Standing of the figures and the method: guessed, by eye, against that one reference. Nobody has
 rated it.
 
@@ -15,7 +16,14 @@ it is mixed into with a smooth weight, so nothing jumps. A pixel is carried by `
 flow is strongest, and where `smear` is above 0 it is also smeared along the flow into a stroke. The flow is
 strongest at the frame's edges and fades inward: `reach` says how far.
 
-Not built yet: the Index's other three kinds (morphing, breathing, melting), strokes that follow the picture's own
+`breathe` (FX-19) turns every flow vector by the same angle, `breathe` times 90 degrees, and keeps its length. At 0
+it is the swirl above. At 1 the flow is the surface's own slope: the picture is drawn toward the surface's peaks
+and away from its hollows, so it pinches at the one and swells at the other, and areas are no longer kept. At 0.5
+it does both equally. It is built to replies 030 and 032 of docs/exchange/ (one reference video's lysergamide
+state swirls and pinches in equal parts; its psilocybin state and a second video breathe at the edges). Standing:
+guessed.
+
+Not built yet: the Index's morphing and melting kinds, breathing that swells and shrinks whole objects, strokes that follow the picture's own
 edges, and drifting that grows with the time one stares. The picture is read in linear light.
 """
 
@@ -60,6 +68,15 @@ def edge_weight(height: int, width: int, reach: float) -> np.ndarray:
     if reach > 0.5:
         weight = weight + (1.0 - weight) * ((reach - 0.5) / 0.5)
     return weight
+
+
+def turn(breathe: float) -> tuple[float, float]:
+    """The cosine and sine of `breathe` times 90 degrees. They are exactly (1, 0) at 0 and (0, 1) at 1, where
+    the library's cosine of a quarter turn is a little above 0."""
+    if breathe == 1.0:
+        return 0.0, 1.0
+    angle = breathe * (np.pi / 2.0)
+    return float(np.cos(angle)), float(np.sin(angle))
 
 
 @register
@@ -112,6 +129,15 @@ class Drifting(Effect):
             "How far in from the picture's edges the flow goes, as a fraction of the picture's height. At 1 the "
             "whole picture flows; lowering it leaves the middle still and keeps the flow at the edges.",
         ),
+        Param(
+            "breathe",
+            0.0,
+            1.0,
+            0.0,
+            "How much of the flow swells and pinches the picture in place instead of swirling it. At 0 the "
+            "picture only swirls, at 1 it only swells and pinches, and at 0.5 it does both equally. The flow is "
+            "turned by this times 90 degrees and is no longer. It changes nothing while amount and smear are 0.",
+        ),
     )
 
     def __init__(self, context):
@@ -141,17 +167,23 @@ class Drifting(Effect):
             fy = fy - gain * du
         return fx, fy
 
-    def flow(self, x, y, height, seconds, size, speed):
-        """The flow at the points (x, y) in pixels: a pair of numbers of about 1 at their largest."""
+    def flow(self, x, y, height, seconds, size, speed, breathe=0.0):
+        """The flow at the points (x, y) in pixels: a pair of numbers of about 1 at their largest. `breathe`
+        turns each by `breathe` times 90 degrees, from the swirl (the slope turned a quarter turn) at 0 to the
+        slope itself at 1, and does not change its length."""
         fx, fy = self.raw_flow(x, y, height, seconds, size, speed)
-        return fx / FLOW_SCALE, fy / FLOW_SCALE
+        fx, fy = fx / FLOW_SCALE, fy / FLOW_SCALE
+        if breathe == 0.0:
+            return fx, fy
+        cos, sin = turn(breathe)
+        return cos * fx - sin * fy, sin * fx + cos * fy
 
     def fields(self, height, width, values, seconds):
         """Where each pixel is carried and smeared, in pixels: (dx, dy, sx, sy, weight), each an array of
         height by width. The carry is `amount * height * weight * flow` and the stroke `smear * height *
         weight * flow`, and `weight` is the edge weight."""
         x, y = grid(height, width)
-        fx, fy = self.flow(x, y, height, seconds, values["size"], values["speed"])
+        fx, fy = self.flow(x, y, height, seconds, values["size"], values["speed"], values["breathe"])
         weight = edge_weight(height, width, values["reach"])
         carry, stroke = values["amount"] * height * weight, values["smear"] * height * weight
         return carry * fx, carry * fy, stroke * fx, stroke * fy, weight

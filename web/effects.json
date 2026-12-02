@@ -61,6 +61,15 @@
         "steady": false
       },
       {
+        "name": "clear",
+        "low": 0.0,
+        "high": 0.6,
+        "default": 0.0,
+        "does": "The radius of a middle part of the frame that keeps no fringe, as a fraction of the picture's fitted height (the height of the largest 16 by 9 frame inside it). Inside it the picture is the input, exactly. The fringe comes in smoothly over the next quarter of the fitted height and is whole beyond that. At 0 there is no clear middle.",
+        "strength": false,
+        "steady": false
+      },
+      {
         "name": "angle",
         "low": -90.0,
         "high": 90.0,
@@ -302,6 +311,15 @@
         "does": "How far in from the picture's edges the flow goes, as a fraction of the picture's height. At 1 the whole picture flows; lowering it leaves the middle still and keeps the flow at the edges.",
         "strength": false,
         "steady": false
+      },
+      {
+        "name": "breathe",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How much of the flow swells and pinches the picture in place instead of swirling it. At 0 the picture only swirls, at 1 it only swells and pinches, and at 0.5 it does both equally. The flow is turned by this times 90 degrees and is no longer. It changes nothing while amount and smear are 0.",
+        "strength": false,
+        "steady": false
       }
     ]
   },
@@ -450,6 +468,60 @@
     ]
   },
   {
+    "name": "scene-mirroring",
+    "title": "The scene mirrored",
+    "summary": "One side of the picture is shown again, mirrored, on the other side of a line down the middle.",
+    "flicker": false,
+    "built_to": "docs/exchange/032-how-the-new-references-were-made.reply.md: the soft left-right fold of the scene in reference videos 10, 11 and 17",
+    "params": [
+      {
+        "name": "amount",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "The share of the mirrored picture near the fold line, mixed in linear light. At 0 nothing is mirrored. At 1 the picture beside the line is the other side's mirror image and nothing else.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "reach",
+        "low": 0.1,
+        "high": 2.0,
+        "default": 0.5,
+        "does": "How far from the fold line the mirror shows, as a part of the frame's fitted height (the height of the largest 16 by 9 frame that fits inside it). The mirror is whole for half of this and then fades to nothing. At 2 it covers the side of a 16 by 9 frame. It changes nothing while amount is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "centre",
+        "low": -0.3,
+        "high": 0.3,
+        "default": 0.0,
+        "does": "Where the fold line stands, as a part of the frame's width from the middle: below 0 it is to the left. It changes nothing while amount is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "side",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "Which side is kept. Under 0.5 the left side is kept and shown again on the right. From 0.5 the right side is kept. It changes nothing while amount is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "four",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How much of a second fold is added, about a level line through the middle, with the top shown again below it. At 1 the four quarters of the picture near the middle are alike. It changes nothing while amount is 0.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "stepped-copies",
     "title": "Stepped copies",
     "summary": "The picture is followed by a few see-through copies of itself, stepped one behind another along a line.",
@@ -516,6 +588,15 @@
         "high": 1.0,
         "default": 0.0,
         "does": "How far the copies step along rays from the middle of the frame in place of one line. At 0 every copy steps along the angle. At 1 every copy steps straight away from the middle of the frame, and the angle is added to that direction as a turn.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "clear",
+        "low": 0.0,
+        "high": 0.6,
+        "default": 0.0,
+        "does": "The radius of a middle part of the frame that keeps no copies, as a fraction of the picture's fitted height (the height of the largest 16 by 9 frame inside it). It works on top of `place`. Inside it the picture is the input, exactly. The copies come in smoothly over the next quarter of the fitted height and are whole beyond that. At 0 there is no clear middle.",
         "strength": false,
         "steady": false
       }
@@ -624,6 +705,24 @@
         "high": 5.0,
         "default": 0.5,
         "does": "The seconds a trail takes to fade halfway back to the ground.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "copies",
+        "low": 0.0,
+        "high": 6.0,
+        "default": 0.0,
+        "does": "How many separate copies follow a moving thing, read as the nearest whole number. At 0 the trail is one smooth fade. From 1 up it is that many copies, the newest the strongest.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "gap",
+        "low": 0.03,
+        "high": 0.5,
+        "default": 0.1,
+        "does": "The seconds between one copy and the next. Raising it puts the copies further apart and lets them last longer. It does nothing while `copies` is 0.",
         "strength": false,
         "steady": false
       }

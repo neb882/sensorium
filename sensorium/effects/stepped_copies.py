@@ -20,6 +20,12 @@ frame's centre through each pixel, so the copies step straight away from the cen
 reference's psilocybin state has its outer part made of such rays (docs/REFERENCES.md, "What a second model saw in
 the other states of video 1"; described by a second model, sizes by eye).
 
+`clear` keeps a middle part of the frame free of copies, on top of `place`: the share of the copies is also
+multiplied by a weight that is 0 inside `clear` of the fitted height (`span`, as `nystagmus` has it) from the centre
+and comes in by a smooth step over the next quarter of it (`clear_weight`, in `chromatic_aberration.py`). Three makers
+of the reference videos keep the middle crisp (docs/exchange/032-how-the-new-references-were-made.reply.md; described
+by a second model, sizes by eye).
+
 What it leaves out. A burst that comes and goes is not built in: a profile's wave on `reach`, cut off at the
 bottom of the parameter's range, makes the copies swell out and clear back (docs/PROFILES.md, "Waves"). The
 bursts' places in the frame are a weight from the centre to the edges, not a shape that can be drawn anywhere.
@@ -34,6 +40,7 @@ import numpy as np
 
 from sensorium.colour import linear_to_srgb, srgb_to_linear
 from sensorium.effects import Effect, FrameInfo, Param, register
+from sensorium.effects.chromatic_aberration import clear_weight
 from sensorium.warp import grid, sample
 
 
@@ -153,6 +160,16 @@ class SteppedCopies(Effect):
             "copy steps along the angle. At 1 every copy steps straight away from the middle of the frame, and "
             "the angle is added to that direction as a turn.",
         ),
+        Param(
+            "clear",
+            0.0,
+            0.6,
+            0.0,
+            "The radius of a middle part of the frame that keeps no copies, as a fraction of the picture's fitted "
+            "height (the height of the largest 16 by 9 frame inside it). It works on top of `place`. Inside it the "
+            "picture is the input, exactly. The copies come in smoothly over the next quarter of the fitted height "
+            "and are whole beyond that. At 0 there is no clear middle.",
+        ),
     )
 
     def apply(self, frame: np.ndarray, values: dict[str, float], info: FrameInfo) -> np.ndarray:
@@ -169,7 +186,11 @@ class SteppedCopies(Effect):
         weights = [w / total for w in weights]
         place = values["place"]
         # The share of light the copies carry at each pixel, solidity times the place weight.
+        clear = values["clear"]
         share = solidity if place == 0.0 else solidity * place_weight(height, width, place)[..., None]
+        if clear > 0.0:
+            # The clear middle takes the copies out of the centre of the frame, on top of `place`.
+            share = share * clear_weight(height, width, clear)[..., None]
         x, y = grid(height, width)
         if rays == 0.0:
             angle = math.radians(values["angle"])
@@ -189,7 +210,7 @@ class SteppedCopies(Effect):
                 # Along rays the direction is that of each pixel's own ray from the frame's centre.
                 copies += weights[k - 1] * sample(linear, x - d * vx, y - d * vy, edge="mirror")
         out = np.clip(linear_to_srgb((1.0 - share) * linear + share * copies), 0.0, 1.0)
-        if place != 0.0:
+        if place != 0.0 or clear > 0.0:
             # Where no copy shows, the input's own numbers come back, not their round trip through linear light.
             out = np.where(share > 0.0, out, frame)
         return out

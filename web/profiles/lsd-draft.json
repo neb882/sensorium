@@ -2,7 +2,7 @@
   "format": 1,
   "name": "lsd-draft",
   "class": "psychedelic",
-  "about": "LSD, a first draft (docs/drafts/lsd-2.json, 2026-12-02). A second model tuned it by setting renders beside one artist's video, the first reference video's state labelled lysergamides (docs/REFERENCES.md): light, contrast and colour that swell and ebb every 2.1 seconds, small flowing drifts at the edges of the frame while the middle stays still, faint colour fringes, and small mirrored patterns in textured parts. Most of what it shows comes and goes over seconds, so a still picture shows little of it: try the test video. Following one video can copy that artist's style, and nobody has rated this draft. It is an approximation. Trails were added by the orchestrator: the sources list them, but the reference shot has nothing moving, so the tuning could not set them. Their strength is a guess, and they show only on video.",
+  "about": "LSD, a bolder trial (docs/drafts/lsd-5.json, 2026-12-02). The orchestrator set it from what the written sources list for LSD and from the second model's review, and did not fit it to a video: trails, fine ridges that ring the lit shapes of the scene and move with them, sharper detail, drifting that can be seen, faint colour fringes, mirrored rosettes, light and contrast that swell and ebb, regions whose colours move slowly round the loop of hues, and more vivid colour. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation.",
   "effects": [
     {
       "effect": "tracers",
@@ -32,9 +32,93 @@
       }
     },
     {
+      "effect": "environmental-patterning",
+      "standing": "guessed",
+      "source": "That it belongs here: the Effect Index lists environmental patterning for psychedelics (docs/EFFECTS.md), and the second model ranked patterning that stays on its surface the second largest gap of the psychedelic drafts, from videos 7 and 8 by one maker (docs/exchange/032-how-the-new-references-were-made.reply.md, Part A and Part B, video 8: ridges 0.008 to 0.013 of the height wide, blended at 0.35 to 0.55). The strengths here are guesses.",
+      "params": {
+        "depth": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0.08
+          ],
+          [
+            1,
+            0.45
+          ]
+        ],
+        "bands": [
+          [
+            0,
+            10
+          ]
+        ],
+        "radius": [
+          [
+            0,
+            0.02
+          ]
+        ],
+        "detail": [
+          [
+            0,
+            0.5
+          ]
+        ],
+        "speed": [
+          [
+            0,
+            0.12
+          ]
+        ],
+        "tint": [
+          [
+            0,
+            0.35
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "visual-acuity-enhancement",
+      "standing": "guessed",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 after the owner found the psychedelic drafts lackluster. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.15,
+            0.3
+          ],
+          [
+            1,
+            1.2
+          ]
+        ],
+        "radius": [
+          [
+            0,
+            0.003
+          ]
+        ],
+        "place": [
+          [
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    {
       "effect": "drifting",
       "standing": "guessed",
-      "source": "Described outside video 1: listed on PsychonautWiki's LSD page (docs/SUBSTANCES.md: detailed, smooth, fleeting drifting) and in the Effect Index (drifting). Outer-biased eddies (reach 0.35 to 0.42), short painted strokes (smear 0.002 to 0.010) and a 2.1-second swell (amount 0.006 to 0.020, matching docs/REFERENCES.md's measured 0.008 to 0.025 H movement and 2.13 s swell) keep outer and central sharpness beside video 1's mature state without melting the foliage. Guessed.",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 after the owner found the psychedelic drafts lackluster. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed.",
       "params": {
         "amount": {
           "curve": [
@@ -43,56 +127,16 @@
               0
             ],
             [
-              0.25,
-              0
-            ],
-            [
-              0.6,
-              0.009
-            ],
-            [
-              1,
-              0.013
-            ]
-          ],
-          "waves": [
-            {
-              "period": 2.1,
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.25,
-                  0
-                ],
-                [
-                  0.6,
-                  0.005
-                ],
-                [
-                  1,
-                  0.007
-                ]
-              ],
-              "phase": 0.0
-            }
-          ]
-        },
-        "smear": {
-          "curve": [
-            [
-              0,
-              0
-            ],
-            [
-              0.4,
-              0
-            ],
-            [
-              1,
+              0.15,
               0.006
+            ],
+            [
+              0.5,
+              0.02
+            ],
+            [
+              1,
+              0.04
             ]
           ],
           "waves": [
@@ -104,18 +148,24 @@
                   0
                 ],
                 [
-                  0.4,
-                  0
-                ],
-                [
                   1,
-                  0.004
+                  0.01
                 ]
               ],
               "phase": 0.0
             }
           ]
         },
+        "smear": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0.002
+          ]
+        ],
         "size": [
           [
             0,
@@ -125,17 +175,13 @@
         "speed": [
           [
             0,
-            0.22
+            0.25
           ]
         ],
         "reach": [
           [
             0,
-            0.35
-          ],
-          [
-            1,
-            0.42
+            0.6
           ]
         ]
       }
@@ -143,44 +189,22 @@
     {
       "effect": "chromatic-aberration",
       "standing": "guessed",
-      "source": "Effect Index describes chromatic aberration across psychedelics (docs/EFFECTS.md), though PsychonautWiki does not list diffraction on its LSD page (docs/SUBSTANCES.md). Trimmed from Round 1 to 0.0020 to 0.0070 outward spread on the 2.1-second swell so corner rainbow fringing matches video 1's measured fringe level without splitting foreground leaves or inflating chroma. Guessed.",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 after the owner found the psychedelic drafts lackluster. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed.",
       "params": {
-        "spread": {
-          "curve": [
-            [
-              0,
-              0
-            ],
-            [
-              0.35,
-              0
-            ],
-            [
-              1,
-              0.0045
-            ]
+        "spread": [
+          [
+            0,
+            0
           ],
-          "waves": [
-            {
-              "period": 2.1,
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.35,
-                  0
-                ],
-                [
-                  1,
-                  0.0025
-                ]
-              ],
-              "phase": 0.0
-            }
+          [
+            0.35,
+            0
+          ],
+          [
+            1,
+            0.003
           ]
-        },
+        ],
         "outward": [
           [
             0,
@@ -192,7 +216,7 @@
     {
       "effect": "symmetrical-texture-repetition",
       "standing": "guessed",
-      "source": "Described outside video 1: listed on PsychonautWiki's LSD page (docs/SUBSTANCES.md) and in the Effect Index (symmetrical-texture-repetition). Pulsing outer rosette tiles (0.06 H cells, solidity 0.08 to 0.44, gated off the sky by texture 0.85) in step with the 2.1-second swell follows the repeating eye-like leaf patterns seen in video 1's outer canopy. Guessed.",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 after the owner found the psychedelic drafts lackluster. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed.",
       "params": {
         "solidity": {
           "curve": [
@@ -201,12 +225,12 @@
               0
             ],
             [
-              0.45,
-              0
+              0.3,
+              0.08
             ],
             [
               1,
-              0.26
+              0.4
             ]
           ],
           "waves": [
@@ -218,12 +242,8 @@
                   0
                 ],
                 [
-                  0.45,
-                  0
-                ],
-                [
                   1,
-                  0.18
+                  0.12
                 ]
               ],
               "phase": 0.0
@@ -257,7 +277,7 @@
         "outward": [
           [
             0,
-            0.85
+            0.5
           ]
         ]
       }
@@ -265,7 +285,7 @@
     {
       "effect": "brightness-alteration",
       "standing": "guessed",
-      "source": "Seen only in video 1 (not on PsychonautWiki's LSD page in docs/SUBSTANCES.md). Chases video 1's 2.1-second luminance breath (mature mean 0.396, range 0.352 to 0.440) with stops -0.18 +/- 0.20 (range -0.38 to +0.02 stops), well below the flash limit. Guessed.",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 after the owner found the psychedelic drafts lackluster. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed.",
       "params": {
         "stops": {
           "curve": [
@@ -274,12 +294,8 @@
               0
             ],
             [
-              0.25,
-              0
-            ],
-            [
               1,
-              -0.18
+              0.12
             ]
           ],
           "waves": [
@@ -291,12 +307,8 @@
                   0
                 ],
                 [
-                  0.25,
-                  0
-                ],
-                [
                   1,
-                  0.2
+                  0.12
                 ]
               ],
               "phase": 0.0
@@ -308,44 +320,18 @@
     {
       "effect": "contrast",
       "standing": "guessed",
-      "source": "Seen only in video 1 (FX-16; not in the Effect Index or on PsychonautWiki's LSD page). Chases video 1's 2.1-second contrast breath (mature luminance spread mean 0.161, range 0.129 to 0.195, leading the luminance peak by about a quarter cycle) with amount 0.22 +/- 0.55 about pivot 0.50. Guessed.",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 after the owner found the psychedelic drafts lackluster. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed.",
       "params": {
-        "amount": {
-          "curve": [
-            [
-              0,
-              0
-            ],
-            [
-              0.25,
-              0
-            ],
-            [
-              1,
-              0.22
-            ]
+        "amount": [
+          [
+            0,
+            0
           ],
-          "waves": [
-            {
-              "period": 2.1,
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.25,
-                  0
-                ],
-                [
-                  1,
-                  0.55
-                ]
-              ],
-              "phase": 0.25
-            }
+          [
+            1,
+            0.15
           ]
-        },
+        ],
         "pivot": [
           [
             0,
@@ -355,9 +341,56 @@
       }
     },
     {
+      "effect": "colour-shifting",
+      "standing": "guessed",
+      "source": "PsychonautWiki lists colour shifting for LSD (docs/SUBSTANCES.md), and the second model saw it in six reference videos from five makers (reply 032, Part A, the first gap). The strengths are guesses. The tint on surfaces with little colour follows the same reply's Part B: washes of pink, violet and amber over stone and a sandy path in videos 8 and 10, from two makers. Its strength is a guess.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0.04
+          ],
+          [
+            1,
+            0.3
+          ]
+        ],
+        "size": [
+          [
+            0,
+            0.7
+          ]
+        ],
+        "speed": [
+          [
+            0,
+            0.12
+          ]
+        ],
+        "tint": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0.1
+          ],
+          [
+            1,
+            0.5
+          ]
+        ]
+      }
+    },
+    {
       "effect": "colour-enhancement",
       "standing": "guessed",
-      "source": "Described outside video 1: PsychonautWiki lists colour enhancement for LSD and notes colours appear brighter and more radiant (docs/SUBSTANCES.md). Trimmed to 0.08 +/- 0.06 (0.02 to 0.14) so peak and mean colourfulness match video 1's mature state (mean 0.272, range 0.248 to 0.297; docs/REFERENCES.md 1.03 mean and 1.13 peak). Guessed.",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 after the owner found the psychedelic drafts lackluster. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed.",
       "params": {
         "vividness": {
           "curve": [
@@ -366,12 +399,12 @@
               0
             ],
             [
-              0.2,
-              0
+              0.15,
+              0.1
             ],
             [
               1,
-              0.08
+              0.5
             ]
           ],
           "waves": [
@@ -383,12 +416,8 @@
                   0
                 ],
                 [
-                  0.2,
-                  0
-                ],
-                [
                   1,
-                  0.06
+                  0.15
                 ]
               ],
               "phase": 0.0
