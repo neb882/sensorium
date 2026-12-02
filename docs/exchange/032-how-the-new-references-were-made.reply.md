@@ -177,3 +177,41 @@ A staged four-part DMT arc over a mossy forest stream: subtle real-footage colou
 - **Piercing high-pitched carrier-wave whine replacing muffled outdoor ambience** matches **video 1 (DMT, Symmetric Vision)**, which also muffles outdoor ambience under a steady high ringing/buzzing tone (though video 1 sweeps up from `~1.5 kHz` past `4 kHz`, whereas video 10 locks steadily near `7.38 kHz`).
 - **Early selective magenta/purple tinting on grey stones** uses the same partial-scene surface-tinting approach as **video 8 (LSD, Phosform)**.
 - **Full-frame mirrored dark chamber** shares the bilateral mirror construction of **video 1 (DMT, Symmetric Vision)** and **video 17 (DMT, brainbutter3)**.
+
+---
+
+### 4. Video 12: *Black Hole* (FEETMAN100, deliriants, 59.3 s, 1920x1080 at 29.97 fps)
+
+A dim, nearly colourless hallway still photograph looking toward a pitch-black doorway between an ornate chair/painting on the left and a staircase on the right. Multiple animated distortion, smoke, double-exposure, and dark-orb layers cycle over the still while darkening gradually across the minute.
+
+#### Effect 12.1: Dim desaturation, progressive darkening, and black-hole doorway mask (sure)
+- **How it was made:** The hallway photograph is heavily dimmed and stripped of almost all colour, darkened further over time, and overlaid with a feathered black matte expanding and breathing over the central doorway.
+- **Evidence in the frames:** Global `meanY` starts dark at `0.1138` (`00:02`) and drops smoothly to `0.0767` (`00:56`, `-33%`, measured); colour saturation stays near greyscale (`sat = 0.0290` down to `0.0240`, measured). Because the central doorway is masked nearly pure black (`p10 = 0.012..0.014`, measured), the outer-to-middle brightness ratio stays inverted (`edge/mid = 1.44..1.85`, measured).
+- **Settings in the technique's own terms:** `Hue/Saturation` (`-75..-85%` saturation, estimated by eye), `Exposure`/`Brightness` ramp (`-0.5` EV over `60 s`, measured), and an animated feathered black solid (`Scale` breathing by `15..25%`) centered on the doorway.
+- **Order of layers:** Colour grading on the base plate; animated doorway matte sits above the hallway warp and below the pale floor mist and floating dark orbs.
+- **In this project's terms:** `colour-suppression` (`amount 0.75..0.85`) + `brightness-alteration` (`shift -0.25..-0.40`). The localized doorway black-out is scene-specific (`mask` over a dark opening), not a generic full-frame filter.
+- **What could not be told:** Whether the base hallway photograph was already dimly lit or darkened entirely in grading.
+
+#### Effect 12.2: Concentric ripple rings on the staircase and swirling turbulent warp on the ceiling (sure)
+- **How it was made:** Two separate localized displacement effects run on the hallway plate: pulsing concentric circular ripples radiate across the right staircase balusters, while a strong swirling `Turbulent Displace` warps the upper plaster ceiling and hanging chandelier. A translucent offset duplicate of the chandelier/furniture (`0.25..0.35` opacity, estimated by eye) also sits double-exposed across the lower left.
+- **Evidence in the frames:** At `00:18`, `00:25`, and `00:45`, 6 to 8 concentric circular waves (ring spacing `0.03..0.04 H`, estimated by eye) bow the staircase spindles on the right (`x = 0.72..1.00 W`). In the `00:08..00:22` clip, the chandelier arms and upper wall churn by `0.04..0.08 H` (estimated by eye) with slow boiling twists, while consecutive-frame differencing at `00:20` confirms there is no pixel grain (`dY_std = 0.0025`, `dRG_std = 0.0009`, measured; smooth animation only).
+- **Settings in the technique's own terms:** After Effects `Ripple` / `Radio Waves` feeding a `Displacement Map` (wavelength `0.03..0.04 H`, centre near `(0.92 W, 0.50 H)`, masked to the right staircase), paired with masked `Turbulent Displace` (`Amount 0.04..0.08 H`, `Size 0.10..0.20 H`) on the ceiling/chandelier, plus a softly masked duplicate layer in `Screen`/`Normal` (`0.25..0.35` opacity) on the lower left.
+- **Order of layers:** Displacement effects run directly on the hallway plate, underneath the mist and dark orbs.
+- **In this project's terms:** Built `drifting` (`amount 0.04..0.07`, `size 0.12..0.18`, `speed 0.4..0.7`) covers the swirling ceiling warp; the concentric staircase rings need a radial-wave / ripple mode in `drifting` (`sin(k * r - w * t)` radial displacement around an off-centre point).
+- **What could not be told:** Whether the faint lower-left chandelier ghost is a cropped copy of the same room's chandelier or a second blended photograph.
+
+#### Effect 12.3: Bursts of floating dark smoke orbs and rolling pale floor mist (sure)
+- **How it was made:** Two opposite-polarity smoke/particle overlays run over the warped hallway: a pale cool-grey smoke clip rolls continuously upward across the lower-middle floor, while bursts of 5 to 8 soft-edged black orbs/blotches bloom suddenly around the doorway and drift outward across the walls before fading in `2..3 s`.
+- **Evidence in the frames:** Pale floor mist (`y = 0.65..1.00 H`, `x = 0.40..0.75 W`) drifts upward continuously in both motion clips (`00:08..00:22` and `00:41..00:56`). Sudden dark-orb bursts appear at `00:13..00:17` and `00:44..00:47` (counted 5 to 8 distinct fuzzy black blobs per burst, diameters `0.04..0.14 H`, estimated by eye), sweeping over both the walls and staircase.
+- **Settings in the technique's own terms:** Stock smoke footage or animated `Fractal Noise` tinted cool blue-grey, masked to the floor and blended in `Screen` at `0.20..0.35` opacity (estimated by eye); plus animated feathered black circle/cloud particles (`CC Particle World` or keyframed dark masks, diameter `0.04..0.14 H`, `0.60..0.85` opacity in `Normal`/`Multiply`, bursting every `25..30 s`).
+- **Order of layers:** Top of the visual stack, above the hallway warps and doorway matte.
+- **In this project's terms:** Floor mist maps to `visual-haze` upgraded with scrolling fractal smoke (medium change from Part A); the dark orbs map to a new deliriant added-object effect (`shadow-orbs` / `hallucinations`, spawning feathered drifting dark blobs `0.04..0.14 H` in short bursts).
+- **What could not be told:** Whether the dark orbs were drawn with a particle emitter (`CC Particle World`) or individually keyframed feathered shapes.
+
+#### Video 12 sound
+- **How the scene sound was changed:** No real room sound is present; the track is an authored soundscape built from a heavy, steady sub-bass rumble (`41..56 Hz` peaking `+68..+79 dB` above spectral median, plus a `293..352 Hz` hollow low-mid drone, overall RMS `-23.7` to `-28.3 dB`, measured) layered with overlapping, muffled, heavily reverberated phantom voices, close whispers, sudden deep mumbles, and eerie distant groans (`180..2500 Hz`, sharply rolled off above `3 kHz` with `6..16 kHz` down `-18` to `-25 dB`, measured).
+- **Project mapping:** `auditory-hallucination` (external partly defined voices/whispers, `docs/SOUND.md`, needing source voice recordings) processed through `auditory-suppression` (`muffling 0.65..0.80`, `cutoff 1200..2200 Hz`) and dark hall reverb, sitting over an added `~44 Hz` sub-bass rumble (`index_entry = False`).
+
+#### Video 12: same as another reference
+- **Gloomy desaturated room, rolling smoky haze, dark drifting orbs/shadows, low bass rumble, and muffled phantom whispers** match **videos 4 and 5 (deliriants, Stas Constantine and FEETMAN100)**, with video 5 also by FEETMAN100.
+- **Concentric circular warp rings** are unique to this maker in this batch (not seen in video 1 or Stas Constantine's deliriant videos).
