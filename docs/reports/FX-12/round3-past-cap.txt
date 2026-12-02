@@ -1,0 +1,5 @@
+speed | shape | frame (wide by high) | slide | travel is a part of | pixels a second | most flashes in a second in any block | stripe | rate | unevenness | frame rate
+0.04 | 16 by 9 | 640 by 360 | sideways | fitted | 14.40 | 3.0 | 3 | 0.5 | 0.0 | 24.000
+0.04 | 16 by 9 | 640 by 360 | down | fitted | 14.40 | 3.0 | 3 | 0.5 | 0.0 | 24.000
+0.05 | 16 by 9 | 640 by 360 | sideways | fitted | 18.00 | 4.0 | 3 | 2.0 | 0.0 | 29.970
+0.05 | 16 by 9 | 640 by 360 | down | fitted | 18.00 | 4.0 | 3 | 2.0 | 0.0 | 29.970

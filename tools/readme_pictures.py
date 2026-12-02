@@ -9,7 +9,8 @@ and writes, beside it:
   four tiles wide, each labelled with the effect's name and the setting used. The effects come from
   `all_effects()`, and `SETTINGS` below gives each one's setting for the picture. An effect with no entry makes
   the script stop. An entry of `None` says that the effect does nothing to a still picture (it needs earlier
-  frames or time), and the script checks that it does not.
+  frames or time), and the script checks that it does not. An entry of `MotionOnly` says that the effect's motion
+  needs time and that all a still picture shows of it is a faint softening; the script checks both halves of that.
 - `profile.png`: the photograph through `web/profiles/ketamine.json` at intensity 0, 0.5 and 1.
 
 Every render uses seed 0 and a still picture, and the files are written without a date, so running the script
@@ -32,10 +33,23 @@ from sensorium.render import render
 
 ROOT = Path(__file__).resolve().parent.parent
 
+
+class MotionOnly:
+    """An effect that moves the picture over time and has nothing to move in a still, which is at 0 seconds. All
+    it does to a still is a faint softening, set by the parameters in `aside`. The script checks that with those
+    parameters at the values given the still is unchanged, and that with them at their defaults the change is
+    under `LEAST_CHANGE`, too faint for a tile. Such an effect is left out of the grid and is seen in video only.
+
+    A plain class and not a dataclass: the tests load this file without putting it in `sys.modules`, which a
+    dataclass needs."""
+
+    def __init__(self, aside: dict[str, float]):
+        self.aside = dict(aside)
+
 # The setting of each effect for the picture, chosen so that the change is plain at the tile's size and well
 # below the top of the effect's range. A setting only names strength and character parameters; every other
 # parameter keeps its default. `None` marks an effect that does nothing to a still picture.
-SETTINGS: dict[str, dict[str, float] | None] = {
+SETTINGS: dict[str, dict[str, float] | MotionOnly | None] = {
     "brightness-alteration": {"stops": -1.5},
     "chromatic-aberration": {"spread": 0.02},
     "colour-enhancement": {"vividness": 1.5},
@@ -44,6 +58,8 @@ SETTINGS: dict[str, dict[str, float] | None] = {
     "double-vision": {"separation": 0.05, "angle": 20.0},
     "drifting": {"amount": 0.025, "smear": 0.02},
     "magnification": {"zoom": 0.3},
+    # The slide needs time. At 0 seconds the picture stands in its own place, and `exposure` blurs it by under a pixel.
+    "nystagmus": MotionOnly(aside={"exposure": 0.0}),
     "stepped-copies": {"reach": 0.1, "angle": 20.0, "solidity": 0.5},
     "symmetrical-texture-repetition": {"solidity": 0.9},
     "tracers": None,
@@ -109,7 +125,7 @@ def check_table(effects: dict) -> None:
         if setting is None:
             continue
         params = {p.name: p for p in effects[name].params}
-        for key, value in setting.items():
+        for key, value in (setting.aside if isinstance(setting, MotionOnly) else setting).items():
             if key not in params:
                 raise SystemExit(f"readme_pictures.py: {name} has no parameter {key}.")
             if not params[key].low <= value <= params[key].high:
@@ -156,6 +172,16 @@ def make_effects(source: np.ndarray, out: Path) -> list[str]:
             changed = render_still(source, one_effect_profile(name, top), 1.0)
             if mean_change(source, changed) != 0:
                 raise SystemExit(f"readme_pictures.py: {name} is marked as doing nothing to a still, and it does. Give it a setting.")
+            video_only.append(name)
+            continue
+        if isinstance(setting, MotionOnly):
+            top = {p.name: p.high for p in effects[name].params if p.strength}
+            at_rest = render_still(source, one_effect_profile(name, {**top, **setting.aside}), 1.0)
+            if mean_change(source, at_rest) != 0:
+                raise SystemExit(f"readme_pictures.py: {name} is marked as moving nothing in a still, and with {setting_text(setting.aside)} it still changes one. Give it a setting.")
+            change = mean_change(source, render_still(source, one_effect_profile(name, top), 1.0))
+            if change >= LEAST_CHANGE:
+                raise SystemExit(f"readme_pictures.py: {name} is marked as too faint on a still for a tile, and it changes one by {change:.2f} levels on average, {LEAST_CHANGE} or more. Give it a setting.")
             video_only.append(name)
             continue
         picture = render_still(source, one_effect_profile(name, setting), 1.0)

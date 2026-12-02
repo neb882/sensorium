@@ -124,3 +124,24 @@ device, and the server would not vouch for this one), so it is written here.
   mend of the flaky video tests (e3dc8ce, cause above), on top of f3c1666. CI success on both jobs, run 46811361771. No
   decision needed. For PROGRESS: WB-11 done (report `docs/reports/WB-11.md`); WB-12 (symmetrical texture repetition)
   next; WB-10 (the damper) after.
+- **WB-10 was rewritten after its read, and departs from the orchestrator's answers to WB-08 in two places**, both for
+  the orchestrator to overrule if it wants:
+  1. Answer 1 said a damper on intensity. Intensity does nothing to a single effect chosen with no profile, or to a
+     slider the visitor moved (an override holds its value at every intensity), so the damper instead blends the
+     drawn picture toward the input frame (`input + d * (render - input)`, a last pass that runs only while `d` is
+     below 1). It turns down everything the guard is for.
+  2. Answer 3 said a visitor's own flashing video is drawn with a warning and the effects may not add to it. The
+     counter's rule leans to counting too much (a smooth flash made steeper or delayed a frame is taken as added), so
+     on such a video the damper can act on effects that add nothing. WB-10 keeps the damper acting (the safe side)
+     but its words then say the picture was flashing, not that the effects made it, beside the warning that the video
+     itself flashes.
+  Also found by the read: no profile or effect the page can load today flashes at 2 a second (the shortest wave is 2
+  seconds; the reader's search found 1.0 at most), so WB-10's tests drive it with a made-up flashing effect, and the
+  guard is for flashing videos seen through effects, sliders moved back and forth, and effects to come. A fall over a
+  quarter second holds sources near 4 flashes a second and not faster ones (the reader's simulation: 3.5 to 4.0 from
+  sources of 6.5 to 8 a second); WB-10 measures and reports it.
+- **A third departure in WB-10, after its second read:** the guard holds `d` while the video is paused, so a slider
+  moved back and forth on a paused frame or a still picture is not damped. WB-08's point 6 wanted slider moves
+  softened. On a paused frame there is no frame time for `d` to fall in, and redraws never leave the counter's window
+  (WB-09), so a guard there would need a clock of its own; the lane left it out and says so. The orchestrator may want
+  an order for it.
