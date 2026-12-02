@@ -30,3 +30,11 @@ How far to trust the notes:
   are the agents' own and nobody has tried them.
 - No agent's opinion counts as evidence that a replication is plausible (`docs/PIPELINE.md`).
 - The notes hold no amounts of any substance, by the project's rule.
+
+## Eye movements under dissociatives (2026-12-02)
+
+`eye-movements/figures-checked.md`: the research report's figures on eye movements under ketamine and
+phencyclidine, each checked against its paper by a planning agent, with what was confirmed, what was corrected
+and what could not be read. It found no published size or rate for the nystagmus of either drug in people, and
+that ketamine's recorded nystagmus comes when the eyes look sideways. The order built from it is
+`docs/work-orders/FX-12-nystagmus.md`.

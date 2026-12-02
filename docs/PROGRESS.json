@@ -33,7 +33,8 @@
         "FX-10",
         "FX-11",
         "GP-01",
-        "TL-01"
+        "TL-01",
+        "FX-12"
       ],
       "outcome": "The ketamine profile is written over five built effects and set against the first reference video's measured colourfulness, sharpness and luminance (docs/reports/PR-01.md). Whether it reads as ketamine is the owner's to say. The psychedelic profiles wait for drifting and geometry."
     },
@@ -81,11 +82,19 @@
       "sent": "2026-12-02",
       "branch": "tl-01-dream-clip-script",
       "report": "docs/reports/TL-01.md"
+    },
+    {
+      "order": "FX-12",
+      "with": "a builder (sn-builder) in its own worktree",
+      "sent": "2026-12-02",
+      "branch": "fx-12-nystagmus",
+      "report": "docs/reports/FX-12.md"
     }
   ],
   "next": [
     "The second model's first request is written: docs/exchange/001-first-video-late-movement-and-sound.request.md (what moves after the first 15 seconds of each state of the first reference video, the ketamine state's doubling and trembling, and the sound state by state). It waits for the owner to put the video in out/exchange/ on their computer and start the second model there (docs/EXCHANGE.md). Its reply comes on the branch `exchange`.",
     "Values that change over time are built in the Python renderer (PF-01, merged 2026-12-01): slow waves on a parameter, and an intensity that rises over a clip. Next: the page's copy of the profile loader reads waves, and the page plays a video's time through them.",
+    "Eye movements for dissociatives (FX-12, with a builder): the picture slides one way and snaps back, with a blur along the slide. The check of the research's figures against the papers changed what can be claimed: no source gives the size or rate of either drug's nystagmus in people, ketamine's recorded nystagmus comes on sideways gaze, and the flash count caps the slide at a speed that blurs about one pixel at full size. So the effect is small by construction and every figure in it is guessed. The doubled image's wandering needs no new code: waves on double vision's separation and angle do it. After it: the ketamine profile's second version, with the slow enlargement (magnification with a wave), the wandering doubling, the nystagmus, and the swings of brightness and colour.",
     "Then the ketamine profile's second version: slow waves of brightness and colour, no constant doubling, less grey and haze at the top, trails strong enough to see. It also needs the owner's own word on the first version.",
     "A live guard against flashing in the page, plan first. A visitor's video plays through the effects as it is drawn, so its flashing cannot be counted before a person sees it, which is what the hard rule asks of a render. Today the page leans on each effect's own cap and on the tick box for effects marked as able to flash. Waves and more effects make combinations nobody has counted. The guard would count swings in the picture the page is about to show, on a small copy of it, and soften or hold the picture when the count nears the limit. It must tell what the effects add from what the visitor's own video already does.",
     "Network and brain-model methods: the research the owner asked for is in docs/research/ (report and six notes, 2026-12-01). What it found: DeepDream is supported only for seeing things in things and for objects transforming (one survey of 77 people from memory, one study of 12 viewers), and it cannot make geometry, drifting or tracers. Deliriants add realistic things and dissociatives take structure away, and it fits neither. The report ranks ten proposals. Its first three need no network: eye-movement faults for dissociatives (the best-measured effect in any class, and not built), geometry from a model of the visual cortex driven by the picture (published mathematics, no code found), and tracer strobe, sparse snow and an afterimage. Its recommended first step is a look test: one scene as stills through DeepDream at a low and a high layer (outside the repository), through the cortical patterns, and through the built effects, shown to the owner side by side as a forced choice. Every figure in the research must be checked against its paper before it enters a profile or an order. The orchestrator's own first try of DeepDream, outside the repository: one 640 by 360 frame took 70 to 180 seconds on the cloud machine's four shared cores. A lower layer drew eyes and swirls over everything, and higher layers drew fronds and buildings.",
