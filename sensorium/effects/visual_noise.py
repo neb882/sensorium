@@ -9,8 +9,9 @@ Photosensitivity. The grain changes many times a second (`rate`, up to 60), and 
 Grain whose cells were drawn each on its own flashed: neighbouring cells often leaned the same way, so clumps of
 them moved a block's mean light, and a new pattern moved it again. Each cell here is its own draw less the mean of
 the 3 by 3 cells round it, so a cell that leans one way pulls its neighbours the other way and the clumps go. That
-the grain then stays under the flash line is measured, not proved: the figures are under `MAX_SIZE`. `flicker`
-stays False.
+the grain then stays under the flash line is measured, not proved, and only on frames of 320 by 180 and over:
+smaller frames hold too few cells in a block, and the two smallest measured go over the limit. The figures for
+both are under `MAX_SIZE`, and nowhere else in this file. `flicker` stays False.
 
 Not built yet: grain that is stronger in dark areas, and grain that drifts or swarms. Here the grain is the
 same strength everywhere and each pattern is new, with nothing carried from the one before.
