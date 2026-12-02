@@ -60,8 +60,8 @@ test('a folder of three frames rendered at --fps 2 through the helper has the by
   const input = threeFrames('example');
   const viaHelper = path.join(folder, 'folder-helper');
   const viaCommand = path.join(folder, 'folder-command');
-  uv(['sensorium', 'render', input, '-p', EXAMPLE, '-i', '1', '--fps', '2', '-o', viaHelper]);
-  const done = separately(['sensorium', 'render', input, '-p', EXAMPLE, '-i', '1', '--fps', '2', '-o', viaCommand]);
+  uv(['sensorium', 'render', input, '-p', EXAMPLE, '-i', '0.7', '--fps', '2', '-o', viaHelper]);
+  const done = separately(['sensorium', 'render', input, '-p', EXAMPLE, '-i', '0.7', '--fps', '2', '-o', viaCommand]);
   assert.equal(done.status, 0, done.stderr);
   const names = fs.readdirSync(viaCommand).sort();
   assert.deepEqual(names, ['0000.png', '0005.png', '0011.png'].sort(), 'the frames keep their names');
@@ -75,8 +75,8 @@ test('a render after a render of a profile with a memory is the render of a proc
   uv(['sensorium', 'render', input, '-p', TRACERS, '-i', '1', '--fps', '2', '-o', path.join(folder, 'memory-tracers')]);
   const viaHelper = path.join(folder, 'memory-helper');
   const viaCommand = path.join(folder, 'memory-command');
-  uv(['sensorium', 'render', input, '-p', NOISE, '-i', '1', '--fps', '2', '-o', viaHelper]);
-  const done = separately(['sensorium', 'render', input, '-p', NOISE, '-i', '1', '--fps', '2', '-o', viaCommand]);
+  uv(['sensorium', 'render', input, '-p', NOISE, '-i', '0.7', '--fps', '2', '-o', viaHelper]);
+  const done = separately(['sensorium', 'render', input, '-p', NOISE, '-i', '0.7', '--fps', '2', '-o', viaCommand]);
   assert.equal(done.status, 0, done.stderr);
   for (const name of fs.readdirSync(viaCommand).sort()) sameBytes(fs.readFileSync(path.join(viaHelper, name)), fs.readFileSync(path.join(viaCommand, name)), `frame ${name}`);
 });
