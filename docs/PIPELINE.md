@@ -239,7 +239,7 @@ computer, run as fitbash's worker is. In short:
 - Check-ins are at most 50 minutes apart and never in a tight loop.
 
 The worker's branch is `gpu-reports` since 2026-12-02. Its first branch, `gpu-findings`, held one commit with the
-owner's own identity and was given up; its reports are all in `main`. The allow list in `.claude/settings.json`
+owner's own identity and was given up; the owner deleted it on GitHub that day, and its reports are all in `main`. The allow list in `.claude/settings.json`
 lets a merge through unasked only in the form that names the fixed identity.
 
 Every commit the worker makes carries the fixed identity, and that means merges too: `git -c user.name=... -c
