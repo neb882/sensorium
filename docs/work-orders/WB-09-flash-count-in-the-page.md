@@ -1,8 +1,7 @@
 # WB-09: the page counts flashes
 
-> **Status 2026-12-02:** written, waiting. It is not sent before the orchestrator's order FL-01 (the flash count
-> inside `sensorium`) is on `main` and the orchestrator has said so. Before it is sent its references to FL-01's
-> functions are checked against what FL-01 built, and `sn-reader` reads it.
+> **Status 2026-12-02:** written against `sensorium/flash.py` as FL-01 built it (on `main` at b5aeff4). `sn-reader`
+> reads it before it is sent.
 
 **Branch:** `wb-09-flash-count-in-the-page`, from `lane-page`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one sitting. No download.
@@ -26,32 +25,44 @@ anything under `sensorium/`, `tests/`, `tools/`, `web/profiles/`, `.github/`, `d
 
 ## Do
 
-1. **Block luminance on the card.** A pass that averages relative luminance (linear light, the weights of
-   `COLOUR_GLSL`'s `LUMINANCE`) over a fixed grid of blocks, the grid FL-01's function uses, for a frame's input
-   and for its output, and reads the grid back as floats. Held to FL-01's block luminance of the same frame within
-   0.002.
-2. **The counter.** A port of FL-01's swing counting to the page's script, fed one grid at a time with the frame's
-   own seconds: a swing is a rise or fall of at least 0.1 whose darker end is under 0.8, two opposite swings make
-   one flash, and the count is of the last second in the frames' own time, not in frames. It counts, for each
-   block, the swings of the output and those the input made in the same direction at the same frame, so that WB-10
-   can tell what the effects added. A frame skipped by the page is not counted: it was not shown.
+The reference is `sensorium/flash.py`: `block_luminance(frame, grid=(18, 32))`, `swings(series)` and
+`count(luminance, fps=None, times=None)`, with the constants `GRID`, `THRESHOLD`, `DARK`, `LIMIT` and `AREA`. Read
+its first lines and `tests/test_flash.py` first. Each constant is copied once, with a comment naming the Python one.
+
+1. **Block luminance on the card.** What `block_luminance` does, for a frame's input and for its output: the relative
+   luminance of each pixel in linear light (the weights `LUMINANCE` of `sensorium/colour.py`, which `COLOUR_GLSL`
+   has), then each block's value the mean of that over the block's area, on a grid of 18 rows by 32 columns. A
+   block covers rows `r * h / 18` to `(r + 1) * h / 18` and columns `c * w / 32` to `(c + 1) * w / 32` as real
+   numbers, and a pixel partly inside counts by the part inside. A plain shrink of the sRGB picture does not match.
+   The grid of 576 numbers is read back as floats. The page's output is drawn from 16-bit textures, so take the
+   output's luminance from the 8-bit result the page reads back or from the texture the visible canvas is drawn
+   from, and say which; the input's from the uploaded 8-bit picture.
+2. **The counter.** A port of `swings` to the page's script, fed one grid at a time, and of `count`'s windows with `times`, each frame's own second. `count` looks forward: its window starts at a frame
+   and holds the frames whose second is before that frame's second plus 1, less a billionth. A live counter can only
+   look back, so the page's window ends at the newest frame and holds the frames whose second is after the newest
+   one's less 1, plus a billionth. Any run of frames inside one second lies in one window of each kind, so the worst
+   figures over a whole clip are the same either way. A frame the page skipped is not counted: it was not shown. For each
+   block it counts the swings of the output, and the swings the output made that the input did not make in the
+   same direction at the same frame (what the effects added), so that WB-10 can act on the second. It gives, for the window that ends at the newest frame, the figures `count` reports, read for that window: the most flashes of any block, the
+   part of the blocks over `LIMIT`, and the whole frame's flashes; for the output and for what was added.
 3. Nothing is drawn differently, and nothing is shown to the visitor.
 
 ## Done when
 
 - `npm test` passes here and in CI's `browser` job; `uv run pytest` still passes. Each new test is checked by
-  breaking the code it covers.
-- **The counter against the package:** synthetic block luminance made at test time by a Python helper (a flat
-  field stepping between two greys at 1, 2, 4 and 6 times a second; one block alone; slow ramps that cross 0.1
-  without turning back; levels above 0.8; frames at uneven times) gives the same swings at the same frames and the
-  same count for each one-second window as FL-01's function.
-- **The blocks against the package:** the page's block luminance of `chart`, `scene` and a frame of the disc clip,
-  before and after `tests/profiles/brightness.json` at 1, within 0.002 of FL-01's.
-- **Added, not owned:** a clip whose input steps between two greys 4 times a second, drawn through no effect, has
-  no added swing in any block; the same clip of a flat grey drawn through `brightness-alteration` with a wave of
-  period 2 and its swell at period 2 has added swings, as many as FL-01 counts in the Python render of it.
+  breaking the code it covers, and the report lists each break and what caught it.
+- **The counter against the package:** series of block luminance made at test time by a Python helper (a flat field
+  stepping between two greys at 1, 2, 4 and 6 times a second; one block alone; slow ramps that cross 0.1 without
+  turning back; levels above 0.8; a fall to exactly 0.8 and to just under it; frames at uneven times, with gaps
+  where frames were skipped) give, in the page's port, the same swings at the same frames as `swings`, and, as each frame comes, figures whose worst over the clip so far equals what `count(luminance,
+  times=...)` gives for the frames so far (`worst_block`, `worst_share`, `whole_frame`, `over`, `over_area`).
+- **The blocks against the package:** the page's block luminance within 1e-4 of `block_luminance` for `chart`,
+  `scene`, a frame of the disc clip, and pictures of 53 by 41, 31 by 17 (fewer pixels than blocks along one side)
+  and 1920 by 1080, before and after `tests/profiles/brightness.json` at 1.
+- **Added, not owned:** through `clip`, a clip whose input steps between two greys 4 times a second, drawn through
+  `tests/profiles/example.json` at intensity 0, has no added swing in any block; a clip of a flat grey drawn through
+  `brightness-alteration` with a wave of period 2 and its swell at period 2 has added swings, and its figures for the
+  output equal `count` on `block_luminance` of the Python render of the same frames.
 - **No console errors.**
+- Flashing: nothing new is drawn, and no clip goes to a person.
 
-## Report
-
-`docs/reports/WB-09.md`, on the order's branch, in the builder's fixed form and with the full tables.

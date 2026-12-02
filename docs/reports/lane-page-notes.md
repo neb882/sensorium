@@ -59,3 +59,10 @@ device, and the server would not vouch for this one), so it is written here.
   as of c75129a. CI success on both jobs, run 46797919922. No decision needed. A flaky test of WB-04's own failed
   once in CI on f3ad419 and is fixed in 8172489, with the proof in its commit message. WB-05 is in its second
   round after review, WB-06 is with a builder, WB-07 is read and mended, WB-09 and WB-10 wait for FL-01.
+
+## After FL-01 (2026-12-02)
+
+- WB-09 is rewritten against `sensorium/flash.py` as built: luminance per pixel in linear light before the block mean,
+  the 18 by 32 grid, and `count`'s `times`. The page's counter looks back from the newest frame where `count` looks
+  forward; the worst figures over a clip agree either way, and that is what the tests hold.
+- FX-14 (symmetrical texture repetition) will need a page order after WB-05 and WB-06, as the orchestrator asked.
