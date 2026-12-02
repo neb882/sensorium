@@ -5,10 +5,10 @@ recreations of the visual effects reported under hallucinogens. The goal is
 phenomenological fidelity, not a "trippy" filter, with selectable profiles for
 psychedelics, dissociatives and deliriants.
 
-**Status:** early. The renderer, the profile format and ten effects are built. There is one substance
+**Status:** early. The renderer, the profile format and twelve effects are built. There is one substance
 profile, ketamine, and its strengths are guesses set against one reference video. Output is an approximation:
 nobody has rated it. A page that runs in the browser is published at <https://neb882.github.io/sensorium/>. It
-has two of the ten effects so far.
+draws nine of the twelve effects so far.
 
 ```sh
 uv sync --locked
