@@ -228,6 +228,11 @@ computer, run as fitbash's worker is. In short:
   its source and licence written beside it, and show no people.
 - Check-ins are at most 50 minutes apart and never in a tight loop.
 
+The worker does not message the orchestrator. [Since the orchestrator's session was tied to the owner's
+trusted devices on 2026-12-02, it refuses messages from other sessions, and the worker's try at one stopped
+to ask the owner.] The worker pushes its report and ends its turn with one line. The orchestrator reads the
+branch `gpu-findings` and the worker session's last line. An order for the worker says so.
+
 ## Long and unattended runs
 
 - **At most three builders at once,** and only on orders whose files do not overlap. It was two until

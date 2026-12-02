@@ -91,4 +91,5 @@ mend it.
 ## Report
 
 `docs/reports/GP-03.md`, on `gpu-findings`, with verified and not verified kept apart. End your turn with
-one line: the report's commit, or a question.
+one line: the report's commit, or a question. Do not send the orchestrator a message: its session refuses
+messages from other sessions, and it reads the branch and your session's last line instead.
