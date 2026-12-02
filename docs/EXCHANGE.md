@@ -38,6 +38,9 @@ long before this project's own does, so requests are few and packed:
 - Watching video. The orchestrator sees single frames. A model that takes a whole clip can say what moves,
   how fast, and what changes over a render, and can set a render beside a reference.
 - A second reading of a plan or a diff by a model from another maker.
+- Reading sources. It can open web pages, so it can check a figure against the paper it is said to come
+  from. On 2026-12-02 the owner said its allowance was barely touched after the first request and that any
+  work may be given to it.
 
 Its answers are descriptions and opinions. No agent's view makes a replication plausible (`CLAUDE.md`), so
 nothing it says changes a figure's standing from "guessed".
