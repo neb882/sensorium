@@ -14,6 +14,7 @@ import { opener } from './extratools.mjs';
 import { draws, drawnAfter, openAndWait, lastPicture } from './uitools.mjs';
 import { REACH, copiesProfile, bothRenders } from './copiestools.mjs';
 import { copyCount, copyWeights } from '../effects/stepped-copies.js';
+import { runEffectOnFloats, randomFloats } from './floattools.mjs';
 
 const PICTURES = ['chart', 'scene'];
 const INTENSITIES = [0.25, 0.5, 1];
@@ -182,6 +183,45 @@ test('the weights fall by 1 - fade, add up to 1, and the unused ones are 0', () 
   assert.ok(Math.abs(half[0] - 8 / 15) < 1e-15, `the first of four at fade 0.5 is 8/15, not ${half[0]}`);
   for (const copies of [1, 2, 2.5, 6]) assert.ok(Math.abs(sum(copyWeights(copies, 0.3)) - 1) < 1e-15);
   assert.deepEqual(copyWeights(1, 0.7), [1, 0, 0, 0, 0, 0]);
+});
+
+// ---- the pixels the effect leaves as they are, in 32-bit floats ----
+// In an 8-bit picture the round trip through linear light gives the input's own numbers back, so a pixel that is
+// meant to keep its own numbers cannot be told from one that went the round trip. In floats it can, bit for bit.
+
+const ALL = { reach: 0.1, copies: 4, angle: 30, solidity: 0.4, fade: 0.5, place: 0 };
+
+test('solidity 0 gives the input\'s floats back, bit for bit, at place 0 and at place 0.5', async () => {
+  const floats = randomFloats(23, 17, 5, 0.01, 0.99);
+  for (const place of [0, 0.5]) {
+    const out = await runEffectOnFloats(session.page, 'stepped-copies', 23, 17, floats, { ...ALL, solidity: 0, place });
+    assert.deepEqual(Array.from(out), Array.from(floats), `place ${place}`);
+  }
+  const changed = await runEffectOnFloats(session.page, 'stepped-copies', 23, 17, floats, ALL);
+  assert.notDeepEqual(Array.from(changed), Array.from(floats), 'the same floats at solidity 0.4 are not the input');
+});
+
+test('where place is 1 the pixels on the frame\'s edge keep their own floats, bit for bit, and the middle is changed', async () => {
+  const [width, height] = [31, 21];
+  const floats = randomFloats(width, height, 9, 0.01, 0.99);
+  const out = await runEffectOnFloats(session.page, 'stepped-copies', width, height, floats, { ...ALL, place: 1 });
+  let kept = 0, changed = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const same = [0, 1, 2].every((c) => out[(y * width + x) * 4 + c] === floats[(y * width + x) * 4 + c]);
+      if (x === 0 || y === 0 || x === width - 1 || y === height - 1) { assert.ok(same, `edge pixel (${x}, ${y}) has changed`); kept++; } else if (!same) changed++;
+    }
+  }
+  assert.equal(kept, 2 * width + 2 * (height - 2));
+  assert.ok(changed > 0.9 * (width - 2) * (height - 2), `only ${changed} pixels inside the edge changed`);
+});
+
+test('a frame one pixel wide or high is never divided by its width less one: the shader guards each division', () => {
+  // The pixels cannot show it where the card gives the other of two numbers for a minimum with a NaN in it, so the
+  // guard is read from the source as well as run on the one-pixel shapes above.
+  const source = fs.readFileSync(path.join(ROOT, 'web/effects/stepped-copies.js'), 'utf8');
+  assert.match(source, /if \(size\.x > 1\.0\) mx = [^;]*\(size\.x - 1\.0\)/);
+  assert.match(source, /if \(size\.y > 1\.0\) my = [^;]*\(size\.y - 1\.0\)/);
 });
 
 // ---- the list of effects the page has modules for ----

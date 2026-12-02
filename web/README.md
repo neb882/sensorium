@@ -31,8 +31,8 @@ input's pixels made without the graphics card.
 
 ## The effects in the page
 
-Twelve of the fourteen effects in `effects.json` have a module in `effects/`. The two without are
-`stepped-copies` and `symmetrical-texture-repetition`. A profile that names an effect with no module is marked in the profile list as needing an effect
+Thirteen of the fourteen effects in `effects.json` have a module in `effects/`. The one without is
+`symmetrical-texture-repetition`. A profile that names an effect with no module is marked in the profile list as needing an effect
 the page does not have yet, and cannot be chosen; every profile in `profiles/` can be drawn today, `ketamine.json`
 among them. Each module is held to the Python render of the same picture by the tests, to at most 2 levels in any
 channel and under 0.5 on average.
@@ -51,6 +51,7 @@ channel and under 0.5 on average.
 | `tracers` | `effects/tracers.js` | keeps the ground and the trail in four `RGBA32F` textures between frames, and has `observe` (below); three passes a frame: the ground, the trail, and the picture drawn over the frame |
 | `magnification` | `effects/magnification.js` | a to-linear pass, then one read of it at the point nearer the centre; the result is held, per channel, between the lowest and highest of the four input pixels it was read from, in the input's own numbers |
 | `drifting` | `effects/drifting.js` | the lattice flow in two sizes of eddy; a pass that finds the longest stroke in the frame, reduced on the card to one number that is read back; a to-linear pass; then the carry and the strokes |
+| `stepped-copies` | `effects/stepped-copies.js` | a to-linear pass, then up to six mirrored reads of it, each a step further back along the angle, summed with weights the script works out and passed as six single numbers; the share of the copies at a pixel is `solidity` times the place weight, and a pixel with no share keeps the input's own texel; `solidity` 0 is a plain copy of the input |
 
 ### Magnification and drifting
 
@@ -81,9 +82,27 @@ in any channel and under 0.5 on average (in the tests' runs the largest differen
 - **Cost.** A stroke of `smear` reads each pixel as many times as it has reads, so a smear costs in proportion to its
   length. Measurements are in `docs/reports/WB-05.md`.
 
+### Stepped copies
+
+Held to the Python render by `tests/stepped-copies.test.mjs`, at most 2 levels in any channel and under 0.5 on
+average (in the tests' runs the largest difference was 1 level; `docs/reports/WB-11.md` has the table).
+
+- **Six numbers, not a list.** `gpu.pass` sets single numbers, `vec2`, `vec3`, `int` and `bool` uniforms, and an array
+  uniform is left at 0 without a word. The weights of the copies are worked out in script (`copyWeights`, exported by
+  `effects/stepped-copies.js`, with `copyCount`) and passed as `uW0` to `uW5`, the unused ones 0, and the count as an `int`.
+- **Two ways to give the input back.** `solidity` 0 does not reach the effect's shader: the module copies the input
+  with a one-pass `texelFetch` copy, since the page's own off switch judges by `reach`. Where `place` is not 0 and a
+  pixel's share is 0, the shader writes the input's own texel, not its round trip through linear light.
+  `tests/stepped-copies.test.mjs` shows both in 32-bit floats (`tests/floattools.mjs`), where the round trip's rounding
+  cannot hide them.
+- **A frame one pixel wide or high.** The place weight divides by `width - 1` and `height - 1` only when they are above
+  0; an axis one pixel long counts as the centre. The tests run it on 1 by 9, 9 by 1 and 1 by 1, and read the guard
+  from the source as well (the pixels cannot tell on a card that gives the other number for a minimum with a NaN in it).
+- **Cost.** One 1920 by 1080 frame at `reach` 0.1, `copies` 6 and `place` 0.5 is in `docs/reports/WB-11.md`.
+
 `lib/warp-glsl.js` is the read of a picture at shifted places, as `sensorium.warp.sample` does it with
 `edge="mirror"`: the mix of the four pixels around the point by closeness, the coordinate folded back at each edge
-as many times as it takes, read with `texelFetch`. Double vision, chromatic aberration, magnification and drifting use it.
+as many times as it takes, read with `texelFetch`. Double vision, chromatic aberration, magnification, drifting and stepped copies use it.
 
 ## Seeds and time
 
