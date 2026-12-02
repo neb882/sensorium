@@ -9,9 +9,10 @@
 // pixel that is inside a block is worked out in whole numbers, in units of a 32nd of a pixel across and an 18th
 // down, as the Python does, so that a block's edge is where it should be to the last bit.
 import { COLOUR_GLSL } from './colour-glsl.js';
+import { GRID } from './flash.js';
 
-export const GRID_ROWS = 18; // sensorium/flash.py GRID, rows
-export const GRID_COLUMNS = 32; // sensorium/flash.py GRID, columns
+// The grid is copied once, in flash.js, from sensorium/flash.py GRID.
+export const [GRID_ROWS, GRID_COLUMNS] = GRID;
 
 // The first pass reads the 8-bit picture and writes, for each row, the mean luminance across each block's columns.
 const ACROSS = `${COLOUR_GLSL}

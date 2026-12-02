@@ -253,6 +253,58 @@ test('the counter says what is wrong with what it is given', async () => {
   for (const key of ['negative', 'text', 'infinite']) assert.match(got[key], /seconds is the frame's time, a number from 0 up/);
 });
 
+test('the added rule counts on the side of too much: a smooth flash made steeper and one delayed a frame are counted as added, a hard step made larger is not', async () => {
+  const got = await session.page.evaluate(async () => {
+    const { FlashCounter } = await import('./lib/flash.js');
+    const grid = (v) => new Float64Array(576).fill(v);
+    const tally = (inputs, outputs) => {
+      const counter = new FlashCounter();
+      let input = 0, output = 0, added = 0;
+      outputs.forEach((v, i) => {
+        const figures = counter.push({ input: grid(inputs[i]), output: grid(v) }, i / 24);
+        if (figures.swings.input[0] !== 0) input += 1;
+        if (figures.swings.output[0] !== 0) output += 1;
+        if (figures.swings.added[0] !== 0) added += 1;
+      });
+      return { input, output, added };
+    };
+    // A smooth flash, 4 a second over ramps of 3 frames, from 0.2 to 0.35, and the same curve 3 times steeper.
+    const ramp = [0, 1 / 3, 2 / 3, 1, 2 / 3, 1 / 3];
+    const frames = 72;
+    const gentle = Array.from({ length: frames }, (_, i) => 0.2 + 0.15 * ramp[i % 6]);
+    const steep = gentle.map((v) => 0.2 + 3 * (v - 0.2));
+    // A hard step, and the same a frame later (as a trail delays it), and the same made larger.
+    const step = Array.from({ length: frames }, (_, i) => (Math.floor(i / 3) % 2 ? 0.6 : 0.2));
+    const late = [step[0], ...step.slice(0, -1)];
+    const larger = step.map((v) => 0.2 + 1.2 * (v - 0.2));
+    return { steeper: tally(gentle, steep), delayed: tally(step, late), larger: tally(step, larger), same: tally(step, step) };
+  });
+  console.log(`# probes: ${JSON.stringify(got)}`);
+  for (const probe of [got.steeper, got.delayed]) {
+    assert.ok(probe.output > 10, 'the output swings');
+    assert.equal(probe.added, probe.output, 'every output swing is counted as added');
+  }
+  assert.ok(got.delayed.input > 10, 'the delayed flash was in the input too');
+  assert.ok(got.steeper.input > 10, 'the gentle input swings too, but at other frames than the steep output');
+  // Where input and output cross the threshold at the same frame, in the same direction, nothing is added.
+  assert.ok(got.larger.output > 10 && got.larger.output === got.larger.input);
+  assert.equal(got.larger.added, 0);
+  assert.equal(got.same.added, 0);
+});
+
+test('a short jump back restarts: seconds 0, 1/24, 2/24 and then 1/24 again', async () => {
+  const got = await session.page.evaluate(async () => {
+    const { FlashCounter } = await import('./lib/flash.js');
+    const counter = new FlashCounter();
+    const grid = (v) => new Float64Array(576).fill(v);
+    return [0, 1 / 24, 2 / 24, 1 / 24, 2 / 24].map((t) => {
+      const figures = counter.push({ input: grid(0.5), output: grid(0.5) }, t);
+      return [figures.restarted, figures.frames];
+    });
+  });
+  assert.deepEqual(got, [[false, 1], [false, 2], [false, 3], [true, 1], [false, 2]]);
+});
+
 test('no console errors, and no request leaves the page', async () => {
   assert.deepEqual(session.problems, []);
   const outside = session.requests.filter((url) => !url.startsWith(site.url) && !url.startsWith('blob:') && !url.startsWith('data:'));

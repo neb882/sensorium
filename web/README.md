@@ -179,8 +179,24 @@ less a billionth). Any run of frames inside one second lies in one window of eac
 are the same either way. Time is the frames' own seconds, not frames drawn. A frame the page skipped is not given to the
 counter: it was not shown. A redraw (`repeat`, a slider moved while paused) is shown, so it is given as a frame at the same
 second as the one before it. A frame whose second is below the last one's (a jump back, a video played again) starts the
-counter again, for the output and for what was added. An effect that makes a flash already in the input larger, without adding
-a swing of its own, is not counted as added.
+counter again, for the output and for what was added; any drop in the second restarts it, however small (a jump back by one
+frame does), and the frame that restarts it is the first of the new run, so the swing that the jump itself made is not counted.
+
+**What is counted as added.** The rule is: a swing of the output is added when the input made no swing in the same direction
+in that block at that frame. It is a rule about swings at frames, not about flashes, and it counts on the side of too much.
+Where the input and the output cross the threshold at the same frame in the same direction, nothing is added: a hard step made
+larger is not counted. Where they do not, every swing of the output is counted as added, even if the input flashed in just the
+same way. Two cases are pinned in `flash-counter.test.mjs` as they are now: a smooth flash in the input made steeper by the
+effect (an input that ramps from 0.2 to 0.35 and back 4 times a second over ramps of 3 frames, an output of the same curve 3
+times steeper: all 24 swings of the output counted as added, since the output crosses the threshold at other frames than the
+input does) and a flash delayed by a frame, as a trail delays it (23 of 23 counted as added). A guard built on this count may
+therefore act on a flash that the visitor's own video already had. An effect that makes a flash in the input larger, without
+changing the frame at which it crosses, is not counted.
+
+**Two things for the guard.** A redraw while paused is counted as a frame at the second of the frame on show, and a frame at
+that second never leaves the window while the video stays paused: a slider moved back and forth while paused makes swings that
+all stay in one window, and can trip a guard that reads this count. And the counter has no memory of a window before a restart,
+so the count falls to nothing at a jump back.
 
 ## The layout
 
