@@ -49,3 +49,13 @@ orchestrator folds it in when it merges `lane-page`.
   about the page will say so after WB-06. AU-02a's own text may need the same change.
 - **`main` was merged into `lane-page` (c14f5a8).** It brought `stepped-copies`, which has no module in the page, so
   the page has twelve of the thirteen effects once WB-04 and WB-05 are merged.
+
+## Ready for main
+
+The page lane could not send its message to the orchestrating session on 2026-12-02 (that session needs a trusted
+device, and the server would not vouch for this one), so it is written here.
+
+- **8172489** (2026-12-02): `lane-page` holds WB-04, tracers in the page (ketamine can be chosen there), and `main`
+  as of c75129a. CI success on both jobs, run 46797919922. No decision needed. A flaky test of WB-04's own failed
+  once in CI on f3ad419 and is fixed in 8172489, with the proof in its commit message. WB-05 is in its second
+  round after review, WB-06 is with a builder, WB-07 is read and mended, WB-09 and WB-10 wait for FL-01.
