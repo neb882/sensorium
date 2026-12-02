@@ -238,7 +238,9 @@ Measured on 2026-12-01 (`docs/reports/FX-11.md` has the commands):
 
 Not built yet: the other three kinds, strokes that follow the picture's own edges (the strokes here follow the
 flow alone), and drifting that grows the longer one stares. The strength of the strokes in the reference was not
-measured, so `smear` has no figure behind it.
+measured, so `smear` has no figure behind it. A second model also watched it at its defaults and found it melts the
+picture into blobs above half strength and flows evenly at the default `reach` of 1, against the effect's one-line
+summary ("Faults seen by a second model", faults 3 and 4).
 
 ## Magnification
 
@@ -267,7 +269,8 @@ How it works.
 What it leaves out. The entry also speaks of detail that is made up as the view closes in. This effect makes up
 nothing, so an enlarged picture is softer. The centre of the enlargement cannot be moved yet (not built yet), and
 there is no swell or drift of its own: a profile can put a slow wave on `zoom`, and that is the only change over
-time.
+time. A second model saw a jolt at the end of a 3-second rise that nobody has explained ("Faults seen by a second
+model", fault 8).
 
 Measured on 2026-12-01 on a shared four-core cloud machine (`docs/reports/FX-10.md` has the commands):
 
@@ -339,7 +342,8 @@ What it leaves out (not built yet).
 
 Two limits. The nystagmus recorded under ketamine comes on sideways gaze, and the effect cannot say how often an eye
 drifts while it looks straight ahead. A drift under 2 degrees a second costs healthy eyes no sharpness (borrowed,
-abstracts only), so at this effect's speeds the blur is meant to be very short.
+abstracts only), so at this effect's speeds the blur is meant to be very short. A second model saw almost nothing on
+a still frame and pulses that restart at each whole beat in a rise ("Faults seen by a second model", fault 9).
 
 Measured on 2026-12-02 on a shared four-core cloud machine (`docs/reports/FX-12.md` has the commands and every
 table):
@@ -414,7 +418,8 @@ the bottom of the parameter's range (`docs/PROFILES.md`, "Waves"), makes the cop
 that is the only way it changes over time. The places the reference's bursts held (the middle, and slantwise over
 the outer parts) are a weight from the centre to the edges and a direction or rays, not shapes that can be drawn
 anywhere (not built yet). Steps of unequal length, and a tint on the copies, are not built yet. No profile uses the effect
-yet.
+yet. A second model saw a strip folded back along the left edge at the top of the range ("Faults seen by a second
+model", fault 4).
 
 Measured on 2026-12-02 on a shared four-core cloud machine (`docs/reports/FX-13.md` has the commands):
 
@@ -478,7 +483,9 @@ What it leaves out. Nothing here depends on time, so the cells sit still on the 
 surface while the camera moves (not built yet). Coming and going is a profile's wave on `solidity`
 (`docs/PROFILES.md`, "Waves"). The cells are all one size and one shape, and each is a mirrored wedge and nothing
 else (other patterns are not built yet). The Index's levels are not built as such. The effect does not set `flicker`.
-The page does not draw it yet (not built yet).
+The page does not draw it yet (not built yet). A second model watched it on a picture sliding slowly and found the
+rosettes bloom, fold inside out and flash as foliage crosses the fixed centres ("Faults seen by a second model",
+fault 1, the worst it listed).
 
 Measured on 2026-12-02 on a shared four-core cloud machine (`docs/reports/FX-14.md` has the commands):
 
@@ -488,6 +495,92 @@ Measured on 2026-12-02 on a shared four-core cloud machine (`docs/reports/FX-14.
 | The part of the pixels in rows 0 to 140 of `synth.scene(640, 360)` (sky and sun) that change at `solidity` 0.9, over six seeds | At `texture` 1: 0.14 to 1.6 percent (the sun's edge is textured by this measure). At `texture` 0: 30 to 54 percent. |
 | The same blobs picture at 640 by 360 and at 320 by 180, the larger result shrunk by two by two means against the smaller result, at `solidity` 1 and `texture` 0 | 0.054 levels of 255 on average. |
 | 4 seconds of the `scene` sliding sideways at 24 frames a second through `tests/profiles/symmetry.json` at intensity 1, counted with `uv run sensorium flash` | the whole frame none; the most any block makes in one second 1.5 (the input clip alone: 1.0); within the limit. |
+
+## Faults seen by a second model (2026-12-02)
+
+On 2026-12-02 the second model rendered every built visual effect on the repository's photograph (960 by 540)
+at intensities 0.25, 0.5 and 1, and on a 5-second slow slide at 24 frames a second, steady and with a rise of
+3 seconds, then watched all 30 clips at 4 frames a second. Its reply is
+`docs/exchange/012-each-built-effect-watched.reply.md`, with each effect's still frames described and every
+figure's source. Each effect had one strength parameter curved from its default to the top of its range, and
+every character parameter at its default, so these are the effects at their built defaults and not through any
+profile.
+
+Standing: figures marked measured are from the files by the second model (the mean absolute difference from
+the unaltered picture on a scale of 0 to 1, the picture's mean luminance and its mean colourfulness, and the
+flash counts). What is seen is "described by a second model", by eye. The orchestrator has opened none of the
+renders and has not run the checks again, and nobody has rated any of this. The model's reading of whether an
+effect agrees with its own text is its reading of the one-line summary that `uv run sensorium effects` prints
+and of the parameter texts.
+
+**Flashing: none.** All 30 clips pass `uv run sensorium flash` with no block over 3 flashes a second. The
+worst block in any clip makes 1.5 a second (`magnification` with the rise, `nystagmus` steady and with the
+rise), and the whole frame at most 0.5 (`brightness-alteration` and `visual-haze` with the rise). Measured.
+
+### The faults, worst first
+
+The model ranked them by how much they change what a watcher sees. The last column says what this project's
+documents already said before the reply, where they said anything.
+
+| # | Effect and strength | What is seen | Figure | What the documents already said |
+|---|---|---|---|---|
+| 1 | `symmetrical-texture-repetition`, strength 0.5 to 1, whole frame, all 5 seconds | The grid of cells is fixed to the screen. As the picture slides, bright and dark foliage crosses the fixed centres, and star-shaped rosettes bloom, fold inside out and pop in and out. Most plain in the upper left at 0.25 to 1.0 s and in the upper middle and right at 2.0 to 4.5 s | By eye at 4 frames a second. At strength 1 the rosettes are 0.12 to 0.16 of the height across. Mean difference from the source 0.033 on a still | The section "Symmetrical texture repetition" below says the cells sit still on the screen and a rosette is not held to a surface (not built yet). The one-line summary does not say so |
+| 2 | `visual-haze`, strength 0.25 to 1, whole frame | Already a heavy milky fog at a quarter strength, and at full strength a flat grey with no scene. In the rise the fog rushes in during the first second and has taken nearly all detail by 2 s | Measured. At 0.25 (density 0.225) the mean colourfulness falls from 0.222 to 0.095, which is 57 percent, and the mean luminance rises from 0.289 to 0.450, which is 56 percent. At 1 (density 0.9) colourfulness is 0.009 and the mean luminance 0.675. The reply's reason: dark pixels near 0.05 in linear light are mixed with a veil of sRGB 0.7, which is near 0.45 in linear light | `visual-haze`'s `density` text says the share of every pixel that is veil, in linear light, and `lightness` 0.7 is its default. |
+| 3 | `drifting`, strength 0.5 to 1, whole frame and all four borders | Above 0.5 the moss is lost in thick melted oil-paint blobs with pulled edges. The eddies stay fixed on the screen while the picture slides through them. The default `reach` of 1 carries the whole frame evenly | By eye. At 0.5 the amount and smear are 0.04 each (mean difference 0.067), at 1 they are 0.08 each (0.081). One render of 120 frames at strength 1 took about 7.5 minutes on a processor | The section "Drifting, the flowing kind" says that a `reach` of 1 is the whole frame at full strength and that smear 0.03 takes 60 seconds a frame at 1920 by 1080. The one-line summary says "more toward its edges", which the default does not do |
+| 4 | Mirrored edge bands: `double-vision` 0.5 to 1 (left and right edges, 0.075 of the height each at 1); `stepped-copies` 0.5 to 1 (left edge, 0.10 to 0.20 of the height); `chromatic-aberration` 0.5 to 1 (all four borders); `nystagmus` at 1 (left edge, 0.03 of the height, before each snap) | Where a copy or a shift reads beyond the frame, the picture is mirrored back, so a folded strip shows along the border | By eye. `double-vision` at 1 is a split of 81 pixels. Mean differences at 0.5 and 1: `double-vision` 0.089 and 0.105, `stepped-copies` 0.039 and 0.046, `chromatic-aberration` 0.051 and 0.060 | All four read past the frame's edge by mirroring it, on purpose, so that a bright line at the edge stays a line (`edge="mirror"` in each effect's code; the sections of `drifting`, `nystagmus`, `stepped-copies` and `symmetrical-texture-repetition` say so). The reply's point is that the fold shows as a strip at large strengths |
+| 5 | `visual-noise`, strength 0.5 to 1, dark parts of the frame | Grain of equal size up and down is cut off at black but adds freely above it, so the shadows are lifted and the colour is washed out | Measured at strength 1 (amount 0.3): mean luminance up from 0.289 to 0.327, which is 13 percent, and mean colourfulness down from 0.222 to 0.169, which is 24 percent | Not said. The effect's text gives the grain's spread in sRGB units and does not mention the cut-off |
+| 6 | `visual-acuity-suppression`, strength 0.25 to 1, whole frame | A quarter of the range already removes all fine texture, and the top of the range leaves a smudge. The mean luminance rises at full strength | Measured. Blur 0.0125 of the height at a quarter strength (mean difference 0.066), 0.05 at full (0.101). Mean luminance 0.289 rises to 0.333 at full, which is 15 percent | The blur is in linear light, as its text says. The rise in the mean is not said |
+| 7 | `brightness-alteration` at 1 (sunlit path and sky, from 2.0 s) and `colour-enhancement` at 0.5 to 1 (the brown leaf path, from 1.5 s) | At +2 stops the highlights go to flat white with harsh yellow-green clipped edges. At a vividness of 2 the tan leaf litter turns a loud rust-orange and the deep green moss moves much less | Measured: at +2 stops the mean difference is 0.202 and the colourfulness 0.359. At vividness 2 the colourfulness is 0.331 | `brightness-alteration` says it clips above white. Not said for the uneven shift of `colour-enhancement` |
+| 8 | `magnification` with `--rise 3`, whole frame at 3.0 s | A brisk push-in stops with a jolt where the rise ends | By eye at 4 frames a second, with a zoom running to +50 percent over 3 seconds. Not measured | `docs/PROFILES.md`, "The rise", says the intensity follows `x * x * (3 - 2 * x)`, which has a rate of 0 at both ends, so no jolt is expected. Not reproduced, so open |
+| 9 | `tracers` on a still, and `nystagmus` on a still and with a rise | `tracers` changes nothing on a still, and on a slow uniform slide only softens it a little. `nystagmus` shows almost nothing on a still, because the displacement is 0 at the start of each beat, and with a rise it comes in growing pulses that fall back to 0 at each whole beat and not as a steady build | Measured. `tracers` mean difference 0.0000 on every still and 0.035 at full strength on the slide, a trail of about 0.01 of the height. `nystagmus` 0.0009, 0.0022 and 0.0048 at the three strengths on a still. In the rise the beats restart at 1.0, 2.0 and 3.0 s | The one-line text of `tracers` does not say it changes nothing on a still. The section "Nystagmus" says it is a motion effect and a beat is a slide that snaps back |
+
+### How each effect rises over 3 seconds
+
+The same clips with `--rise 3`, from nothing to full strength. "First seen" is when the effect became plain by
+eye in the clips watched at 4 frames a second. The mean difference from the source is measured, and the plain
+encoding difference of the video itself is about 0.012.
+
+| Effect | First seen | How it rises |
+|---|---|---|
+| `brightness-alteration` | 0.5 to 0.75 s (0.015 at 0.5 s, 0.042 at 1 s) | Smooth. Highlights blow out from about 2.25 s |
+| `chromatic-aberration` | 0.5 s (0.018), clear by 1 s (0.034) | Smooth, at the corners first |
+| `colour-enhancement` | 0.5 to 0.75 s (0.017, then 0.026 at 1 s) | Smooth, warming the brown path |
+| `colour-suppression` | 0.5 s (0.020), clear by 1 s (0.043) | Smooth, to dark greyscale at 3 s |
+| `dark-edge` | 0.75 to 1 s (0.017 at 1 s) | Smooth and slow. Black corners by 2 to 3 s |
+| `double-vision` | 0.25 s (0.018), a clear split at 0.5 s (0.045) | Smooth. The copies glide apart in opposite directions at about 0.05 of the height a second |
+| `drifting` | 0.25 to 0.5 s (0.016 to 0.028) | Smooth. Thick liquid blobs past 1.5 s (0.058) |
+| `magnification` | 0.25 s (0.052) | Smooth and fast, then the stop at 3 s (fault 8) |
+| `nystagmus` | 0.75 to 1 s | Growing pulses, restarting to 0 at 1, 2 and 3 s. Plain on the second beat at 1.5 s (0.063) |
+| `stepped-copies` | 0.5 s (0.023), clear by 1 s (0.031) | Smooth. Faint rightward ghosts first |
+| `symmetrical-texture-repetition` | 1 to 1.25 s (0.017 at 1 s) | Smooth and slow. Flower stamps by 2 to 3 s |
+| `tracers` | 1 to 1.25 s (0.016 at 1 s, 0.029 at 2 s) | Smooth and very faint, after the trail's buffer fills |
+| `visual-acuity-suppression` | 0.25 to 0.5 s (0.031 at 0.5 s) | Smooth, but most of the blur is in the first second (0.056 at 1 s) |
+| `visual-haze` | 0.25 s (0.036) | A rush, not an even rise: 0.204 at 0.75 to 1 s and 0.450 at 2.25 to 3 s |
+| `visual-noise` | 0.5 s (0.020) | Smooth. Heavy static by 1.5 s (0.104) |
+
+### What this changes
+
+- **Nothing has been changed because of it yet.** The one-line summaries live in the code and the tests pin
+  them, so changing them is a change to the effects and needs an order. The reply proposes two, and they are
+  quoted here as proposals only:
+  - `symmetrical-texture-repetition`: rough textures are mirrored into rosettes round fixed points on the
+    screen, so that textured surfaces that move across the frame swim and fold through the cells.
+  - `drifting`: slow eddies, fixed to the screen, carry and smear the picture along curved strokes, evenly
+    across the frame by default or only at its edges when `reach` is lowered.
+- **Fault 1 matters most for the project's use.** A profile that sets the rosettes on moving footage will show
+  it. The reference's own rosettes stay on surfaces at levels 1 and 2 (`docs/REFERENCES.md`, "What a second
+  model saw in video 7"), and holding a pattern to a surface needs the picture's movement between frames,
+  which is not built yet.
+- **Faults 2, 5 and 6 are about strength ranges and what a mix is done in,** and they are the three where the
+  strength curve a profile writes will meet them. A quarter of the range of `visual-haze` and of
+  `visual-acuity-suppression` is already heavy. No profile has been tuned against this yet, and every strength in
+  a profile is guessed in any case.
+- **Fault 8 is not explained.** The rise eases in and out by its formula (`docs/PROFILES.md`, "The rise"), so
+  the brake the second model saw at 3 seconds is either an effect of how the enlargement grows with its
+  parameter, of the video's encoding, or of the eye at 4 frames a second. It would need a measure of the
+  zoom's size frame by frame to settle. Nobody has made one.
+- **Nothing in these 30 clips flashes over the limit,** which agrees with the tests named in `CLAUDE.md`. The
+  clips are one picture sliding slowly and one seed, so they say little about other footage.
 
 ## How to add an effect
 
