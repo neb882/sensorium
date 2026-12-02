@@ -8,6 +8,7 @@ import path from 'node:path';
 import { serve, launch, openPage, tempFolder, ROOT, WEB } from './support.mjs';
 import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider, registerFlasher, messageOf } from './uitools.mjs';
 import { makeClip, loadClip } from './videotools.mjs';
+import { opener, NOT_IN_THE_PAGE, needsNotInThePage } from './extratools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -99,22 +100,17 @@ for (const [width, height] of [[360, 640], [320, 568]]) {
 }
 
 test('no sideways scroll at 360 by 640 with the entry that names effects the page does not have yet', async () => {
-  // The published list's long entry reads "<name> (needs effects this page does not have yet)". Made here from
-  // a profile that names an effect with no module, so that it holds however many the page can draw.
-  const catalogue = JSON.parse(fs.readFileSync(path.join(WEB, 'effects.json'), 'utf8'));
-  const modules = fs.readdirSync(path.join(WEB, 'effects')).map((f) => f.replace(/\.js$/, ''));
-  const missing = catalogue.map((e) => e.name).find((name) => !modules.includes(name));
-  if (!missing) return; // the page can draw every effect: there is no such entry to test
-  const profile = { ...clone(example), name: 'waiting', effects: [{ effect: missing, standing: 'guessed', source: 'For a test.', params: {} }] };
-  const own = await serve(siteWith({ waiting: profile }));
-  const opened = await openAndWait(browser, own, openPage, { width: 360, height: 640 });
+  // The published list's long entry reads "<name> (needs effects this page does not have yet)". Every real
+  // effect has a module, so the entry is made here: the page is served one more effect with no module and a
+  // profile that names it (extratools.mjs), and the test holds however many effects the page can draw.
+  const opened = await openAndWait(browser, site, opener({ extraEffects: [NOT_IN_THE_PAGE], extraProfiles: { waiting: needsNotInThePage() } }), { width: 360, height: 640 });
   try {
+    await opened.page.waitForFunction(() => /needs effects/.test(document.querySelector('#profile-list option[value="waiting"]')?.textContent ?? ''));
     const text = (await opened.page.locator('#profile-list option').allTextContents()).join('|');
-    assert.match(text, /needs effects this page does not have yet/);
+    assert.match(text, /waiting \(needs effects this page does not have yet\)/);
     await assertNoSideways(opened.page, 'the entry that needs effects');
   } finally {
     await opened.page.close();
-    await own.close();
   }
 });
 
