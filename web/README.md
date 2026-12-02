@@ -50,7 +50,7 @@ channel and under 0.5 on average.
 | `double-vision` | `effects/double-vision.js` | a to-linear pass, then two mirrored reads of it |
 | `chromatic-aberration` | `effects/chromatic-aberration.js` | a to-linear pass, then mirrored reads of red and blue; green is the input's own |
 | `visual-noise` | `effects/visual-noise.js` | one pass; the Python's whole-number hash on unsigned 32-bit numbers |
-| `tracers` | `effects/tracers.js` | keeps the ground and the trail in four `RGBA32F` textures between frames, and has `observe` (below); three passes a frame: the ground, the trail, and the picture drawn over the frame |
+| `tracers` | `effects/tracers.js` | keeps the ground and the trail in four `RGBA32F` textures between frames, and has `observe` (below); three passes a frame: the ground, the trail, and the picture drawn over the frame. With `copies` at 1 or more it keeps that many frames beside the ground, one texture each, and draws them in one pass (below) |
 | `magnification` | `effects/magnification.js` | a to-linear pass, then one read of it at the point nearer the centre, by `1 + zoom * widen` across and `1 + zoom` up and down (both worked out in script and passed as one `vec2`); the result is held, per channel, between the lowest and highest of the four input pixels it was read from, in the input's own numbers |
 | `drifting` | `effects/drifting.js` | the lattice flow in two sizes of eddy; a pass that finds the longest stroke in the frame, reduced on the card to one number that is read back; a to-linear pass; then the carry and the strokes |
 | `stepped-copies` | `effects/stepped-copies.js` | a to-linear pass, then up to eight mirrored reads of it, each a step further back along the step's direction (the angle's, the same everywhere, at `rays` 0; at `rays` above 0 each pixel's own, between the angle's and the line out from the frame's centre, turned by the angle), summed with weights the script works out and passed as eight single numbers; the share of the copies at a pixel is `solidity` times the place weight, and a pixel with no share keeps the input's own texel; `solidity` 0 is a plain copy of the input |
@@ -487,6 +487,14 @@ the head of `sensorium/effects/tracers.py`). What is built:
 - **A redraw** (`info.repeat` true) takes nothing in. It draws the frame it is given over what the effect remembers,
   at the values it is given, and the memory stays as it was. A redraw before any frame was taken in gives the input back.
 - **A still picture** is one first frame, so it comes back unchanged, as the Python's does with no frame rate.
+- **Separate copies** (`copies` 1 to 6, FX-20). A frame is kept in linear light every `gap` seconds, in an `RGBA32F`
+  texture of its own, and the newest `copies` of them are held: at most six, 199,065,600 bytes at 1920 by 1080, beside
+  the ground's and the trail's four. The moments, the ages and the strengths are worked out in script in 64-bit
+  numbers, as the Python does (`copyCount`, `strength`, `EDGE`), and one pass (`SHOW_COPIES`) reads the frame, the
+  ground and up to six copies and draws the picture. The trail's texture becomes the frame while `copies` is on. A
+  redraw draws the copies as they stood at the last frame taken in, and a restart lets go of them all.
+  `tracers-copies.test.mjs` holds the disc clip through `tests/profiles/trail-copies.json` to the Python frame by
+  frame, a still, a redraw and a time that goes back.
 - **Where it sits in the profile matters.** The page matches the Python within 2 levels while tracers reads the 8-bit
   picture, that is, while it comes first, as it does in `profiles/ketamine.json`. After another effect it does not:
   the page hands tracers a 16-bit float texture (each effect writes `RGBA16F`) where the Python hands it 64-bit numbers,
