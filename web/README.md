@@ -160,10 +160,10 @@ as many times as it takes, read with `texelFetch`. Double vision, chromatic aber
 `window.sensorium.render(image, profile, intensity, overrides, options)` takes two more things in `options`,
 beside `allowFlicker`:
 
-- `seconds`: the time of this frame (default 0). `brightness-alteration`, `visual-noise`, `drifting`, `nystagmus`, `external-hallucination` and `tracers` use it, as the Python
+- `seconds`: the time of this frame (default 0). `brightness-alteration`, `visual-noise`, `drifting`, `nystagmus`, `external-hallucination`, `colour-shifting`, `environmental-patterning` and `tracers` use it, as the Python
   does with `FrameInfo.seconds`; the Python gives frame n of a clip at n / fps seconds.
 - `seeds`: a list with one whole number from 0 to 2**31 - 1, or nothing (`null`), for each effect in the profile.
-  An effect's module gets its seed in `create(gpu, { width, height, seed })`. `visual-noise`, `drifting`, `symmetrical-texture-repetition`, `nystagmus` and `external-hallucination` use it.
+  An effect's module gets its seed in `create(gpu, { width, height, seed })`. `visual-noise`, `drifting`, `symmetrical-texture-repetition`, `nystagmus`, `external-hallucination` and `colour-shifting` use it.
 
 With no seed for an effect, the page makes one of its own: a whole number below 2**31 worked out from the effect's
 place in the profile and its name (`lib/seed.js`), the same on every run. **The Python draws its seed from a

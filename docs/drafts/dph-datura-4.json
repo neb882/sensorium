@@ -400,7 +400,7 @@
     {
       "effect": "external-hallucination",
       "standing": "guessed",
-      "source": "Two makers of the reference videos show soft black blobs that bloom in bursts and drift across the room (docs/exchange/032-how-the-new-references-were-made.reply.md, Part B, video 12, effect 12.3: 5 to 8 blobs a burst, 0.04 to 0.14 of the height across, gone in 2 to 3 seconds, and the likeness to videos 4 and 5 the reply finds after it; and the list of shared techniques, item 7, dark deliriant rooms with drifting smoke). PsychonautWiki lists hallucinations of things that are not there for the deliriants (docs/SUBSTANCES.md). The darkness and the effect's defaults (5 blobs a burst, 0.08 of the height across, a burst every 8 seconds lasting 2.5) are guessed.",
+      "source": "Two makers of the reference videos show soft black blobs that bloom in bursts and drift across the room (docs/exchange/032-how-the-new-references-were-made.reply.md, Part B, video 12, effect 12.3: 5 to 8 blobs a burst, 0.04 to 0.14 of the height across, gone in 2 to 3 seconds, and the likeness to videos 4 and 5 the reply finds after it; and the list of shared techniques, item 7, dark deliriant rooms with drifting smoke). PsychonautWiki lists hallucinations of things that are not there for the deliriants (docs/SUBSTANCES.md). The darkness, 8 blobs a burst, 0.15 of the height across (the top of both ranges) and a burst every 6 seconds are guessed (raised by the orchestrator on 2026-12-02 after the first look clip, where the blobs at the defaults were hard to pick out); the life of 2.5 seconds is the effect's default.",
       "params": {
         "darkness": [
           [
@@ -408,12 +408,46 @@
             0
           ],
           [
-            0.3,
+            0.2,
             0
           ],
           [
+            0.7,
+            0.6
+          ],
+          [
             1,
-            0.7
+            0.85
+          ]
+        ],
+        "count": [
+          [
+            0,
+            8
+          ],
+          [
+            1,
+            8
+          ]
+        ],
+        "size": [
+          [
+            0,
+            0.15
+          ],
+          [
+            1,
+            0.15
+          ]
+        ],
+        "every": [
+          [
+            0,
+            6.0
+          ],
+          [
+            1,
+            6.0
           ]
         ]
       }
