@@ -1,6 +1,6 @@
 # Reply 032: the gaps, and how the new references made them
 
-**Answered:** 2026-12-02 (Part A pushed first; Part B appended video by video). **Scope:** compares the current drafts on `main` (`docs/drafts/lsd-1.json`, `psilocybin-3.json`, `ketamine-6.json`, `dph-datura-2.json`, and `web/profiles/ketamine.json`) against all 17 reference videos in `docs/REFERENCES.md` (videos 1 to 7 plus the ten newly kept videos 8 to 17) and the source lists in `docs/SUBSTANCES.md` and `docs/SOUND.md`. Faces are left out because the project draws none. Nothing here says whether any render or video resembles what a person sees, and no amounts of any substance are given.
+**Answered:** 2026-12-02 (complete: Part A plus all ten videos of Part B, combined effect table, shared-technique summary, and prioritized build list). **Scope:** compares the current drafts on `main` (`docs/drafts/lsd-1.json`, `psilocybin-3.json`, `ketamine-6.json`, `dph-datura-2.json`, and `web/profiles/ketamine.json`) against all 17 reference videos in `docs/REFERENCES.md` (videos 1 to 7 plus the ten newly kept videos 8 to 17) and the source lists in `docs/SUBSTANCES.md` and `docs/SOUND.md`. Faces are left out because the project draws none. Nothing here says whether any render or video resembles what a person sees, and no amounts of any substance are given.
 
 ---
 
@@ -42,8 +42,6 @@ Ranked from largest visible or audible change to what a person experiences to sm
 ---
 
 ## Part B: how the new references made them
-
-*(Appended video by video in separate pushes; the combined effect table, shared-technique summary, and prioritized build list will follow after video 17.)*
 
 ---
 
@@ -215,3 +213,178 @@ A dim, nearly colourless hallway still photograph looking toward a pitch-black d
 #### Video 12: same as another reference
 - **Gloomy desaturated room, rolling smoky haze, dark drifting orbs/shadows, low bass rumble, and muffled phantom whispers** match **videos 4 and 5 (deliriants, Stas Constantine and FEETMAN100)**, with video 5 also by FEETMAN100.
 - **Concentric circular warp rings** are unique to this maker in this batch (not seen in video 1 or Stas Constantine's deliriant videos).
+
+---
+
+### 5. Video 14: *Just a walk in the park* (DonnyDynamic, LSD, 164.8 s, 1280x720 at 30 fps)
+
+A continuous walking POV down a wide park path and past reed-lined water, opening nearly natural (`00:00..00:05`), then running a steady full-wheel hue cycle, escalating saturation, broad sinusoidal horizon waves, and soft trailing double-exposure echoes through `02:45`.
+
+#### Effect 14.1: Constant-rate global hue rotation and late saturation boost (sure)
+- **How it was made:** The entire frame's colour wheel rotates linearly at a steady speed around all `360 deg` (`Hue/Saturation` Master Hue ramp), shifting grass smoothly through cyan, violet, magenta, crimson, orange, and back to green, while saturation roughly doubles in the second half (`01:10..02:44`). The blown-out white overcast sky stays neutral because it has zero saturation.
+- **Evidence in the frames:** Saturation-weighted circular mean hue measured every `2 s` across `00:14..00:34` advances monotonically at **`+9.2 deg/s`** (`+8.1` to `+9.8 deg/s`, measured; one full `360 deg` cycle every `~39 s`), shifting green grass (`88.6 deg` at `00:03`) cleanly through violet-magenta (`261.2 deg` at `00:22`) while blue park structures simultaneously rotate to yellow-gold. Global mean saturation rises from `0.16..0.20` (`00:03..00:50`) to `0.33..0.41` (`01:10..02:39`, measured).
+- **Settings in the technique's own terms:** After Effects / Premiere `Hue/Saturation` (`Master Hue` keyframed linearly at `+9.2 deg/s`, `Master Saturation` ramped from `0` to `+40..+55%` after `01:00`), plus lifted exposure/highlights clipping the overcast sky to pure white (`skyTop8Bins = 1.000` across `00:15..00:50`, measured).
+- **Order of layers:** Global colour grading applied across the full frame after geometric warping and temporal echoing (so trailed ghosts shift hue together with the scene).
+- **In this project's terms:** New effect (`colour-shifting`, global rotation mode): rotate hue linearly in HSL/HSV or Oklch (`rate` `5..12 deg/s`, or oscillating `+/- 40..90 deg`) paired with built `colour-enhancement` (`boost 0.30..0.55`).
+- **What could not be told:** Whether the bright blown-out sky was baked into the original smartphone exposure or pushed further with a `Brightness/Contrast` highlight lift.
+
+#### Effect 14.2: Broad horizontal sine-wave drifting (sure)
+- **How it was made:** A single large-wavelength vertical sine wave travels smoothly across the whole frame, undulating the distant horizon line, pond shore, and reed bank like rolling water, layered over finer choppy waving on the foreground reeds.
+- **Evidence in the frames:** At `02:00..02:10` (`02:04` still and motion clip), the flat horizon and opposite shoreline bend into a textbook smooth sine wave spanning roughly one full cycle across the width of the frame (horizontal wavelength `1.3..1.9 H`, vertical crest-to-trough amplitude `0.04..0.06 H`, wave drift speed `0.3..0.5 Hz`, estimated by eye).
+- **Settings in the technique's own terms:** After Effects / Premiere `Wave Warp` (`Wave Type: Sine`, `Direction: 0` or `90 deg` vertical displacement across horizontal `x`, `Wave Height: 0.04..0.06 H`, `Wave Width: 1.3..1.9 H`, `Wave Speed: 0.3..0.5 Hz`, estimated by eye), layered with a smaller-scale `Turbulent Displace` (`Size 0.08..0.15 H`, `Amount 0.015..0.025 H`) on the reeds.
+- **Order of layers:** Runs directly on the camera footage (below or alongside the temporal echo and global hue rotation).
+- **In this project's terms:** Needs a broad wave-drift mode in built `drifting` (`dy = amp * sin(2 * pi * x / wavelength - w * t)` with `amp 0.04..0.06`, `wavelength 1.3..1.9 H`, `speed 0.3..0.5 Hz`), since current curl-only `drifting` produces closed swirls rather than rolling horizon waves.
+- **What could not be told:** Whether the finer reed ripple was a second `Turbulent Displace` pass or an interaction between `Wave Warp` and the temporal echo trails.
+
+#### Effect 14.3: Soft motion trails and slow cross-dissolve double exposures (likely)
+- **How it was made:** Moving roadside shrubs and foreground reeds leave faint, translucent motion ghosts trailing behind them, and scene cuts use multi-second overlapping cross-dissolves that briefly double-expose two viewpoints.
+- **Evidence in the frames:** In the `00:18..00:28` clip, every dark roadside bush casts a soft doubled/tripled trailing edge (`0.02..0.04 H` behind the moving shrub, estimated by eye) as the camera walks forward; in the `02:00..02:10` clip, wind-blown reeds leave pale overlapping motion wisps, and at `02:09` the reed bank slowly double-exposes into the next walking shot.
+- **Settings in the technique's own terms:** After Effects `Echo` (`Echo Time: -0.08..-0.12 s`, `Number of Echoes: 2..3`, `Decay: 0.45..0.60`, `Composite` or `Screen` blend, estimated by eye) or `CC Wide Time` / frame-blended feedback, plus `2..4 s` opacity cross-dissolves between clips.
+- **Order of layers:** Above the camera footage / wave warp, below global hue rotation.
+- **In this project's terms:** Built `tracers` (`mix 0.30..0.45`, `decay 0.50..0.65`) once upgraded to discrete stepped echoes rather than one smooth exponential smear.
+- **What could not be told:** Whether the bush trails used `Echo` (discrete past frames) or `CC Force Motion Blur` / optical-flow frame blending at an artificially long shutter angle.
+
+#### Video 14 sound
+- **How the scene sound was changed:** None. The original park audio is completely replaced by a slow, dreamy ambient synthesizer pad soundtrack (maps to `none`, like videos 2, 6, and 7 in `docs/SOUND.md`).
+
+#### Video 14: same as another reference
+- **Global hue-wheel rotation (`colour-shifting`)** contrasts sharply with **video 8 (Phosform)** (which tints only neutral stones/ground while leaving sky and grass alone), showing the two distinct ways makers build `colour-shifting`: full-frame hue rotation (video 14, plus video 1 mescaline) versus selective surface tinting (videos 8 and 10).
+- **Soft walking-motion trails** echo the psychedelic `tracers` listed in `docs/SUBSTANCES.md` and seen in **video 17 (DMT, brainbutter3)**.
+
+---
+
+### 6. Video 11: *LSD Trip in Nature* (Phosform, LSD, 65.6 s, 1280x720 at 30 fps)
+
+Same maker as video 8 (bottom-right Phosform watermark, handheld outdoor footage, surface-locked rock texture, gentle drifting, mild sharpening). Listed below are only the four ways video 11 differs from video 8.
+
+#### Difference 11.1: Neural / DeepDream swirling spiral surge on canyon walls (sure)
+- **How it was made:** Rather than video 8's clean fingerprint/contour maze ridges, video 11 fades in a dense neural DeepDream / style-transfer pass across the dark rocky canyon walls, filling them with swirling dark-centred spirals and ornamental eye-like whorls (`0.03..0.06 H` wide, estimated by eye) for ~`5 s` before pulling back.
+- **Evidence in the frames:** At `00:42..00:46` (`00:44` still and `00:38..00:54` clip), dozens of tightly packed dark violet-gold spirals bloom over both shadowed canyon walls while the bright blown-out sky slit in the centre stays plain white, then recede cleanly by `00:47`.
+- **Settings in the technique's own terms:** Pre-rendered DeepDream / neural style-transfer pass of the canyon clip composited over the original footage with animated opacity (`0.0` up to `0.55..0.75` and back down over `5 s`, estimated by eye), luma-masked off the bright sky slit.
+- **Order of layers:** Directly on top of the canyon footage, below the later kaleidoscope/mirror fold and watermark.
+- **In this project's terms:** Hard new effect (needs a trained model, as noted in Part A) or approximated procedurally with multi-scale spiral/rosette Gabor tiling driven by local image gradients and luminance-masked onto mid-dark textured surfaces.
+- **What could not be told:** Which specific DeepDream or style-transfer checkpoint/tool produced the swirl pass.
+
+#### Difference 11.2: Scattered high-frequency crevice colour flecks instead of broad ground wash (sure)
+- **How it was made:** Instead of video 8's large smooth pink patches over the dirt path, video 11 scatters tiny shimmering magenta, violet, and green colour flecks (`0.01..0.03 H` wide, estimated by eye) inside the shadowed rock pores and crevices.
+- **Evidence in the frames:** Plainly visible across both shadowed walls at `00:32` (`sat` rises from `0.067` at `00:18` to `0.082` at `00:32`, measured) as crisp pinpoint colour glints rather than broad washes.
+- **Settings in the technique's own terms:** High-frequency animated `Turbulent Noise` + `Colorama` (magenta/violet/green) blended in `Color`/`Lighten` mode at `0.25..0.40` opacity through a dark-crevice / high-contrast edge matte.
+- **Order of layers:** Above the rock footage, alongside the neural swirl surge.
+- **In this project's terms:** Fine-scale mode of new effect `colour-shifting` (noise scale `0.02..0.04 H`, masked to high-texture mid-dark surfaces).
+- **What could not be told:** Whether the crevice flecks came from a separate procedural layer or from early low-opacity frames of the neural pass.
+
+#### Difference 11.3: Octagonal canyon tunnel mirror / kaleidoscope fold (sure)
+- **How it was made:** Unlike video 8 (which never mirrors the frame), at `00:50..00:57` video 11 folds the narrow vertical canyon gap across both vertical and horizontal mirror axes (and nested tunnel copies), turning the vertical sky slit into a shrinking bright octagonal opening framed by symmetrical dark rock walls.
+- **Evidence in the frames:** At `00:53` (and clip `00:50..00:54`), the canyon slit collapses inward into a centered bright polygon with exact left-right symmetry along the bottom rock bed (`LR_sym = +0.555`, `meanY` drops from `0.287` at `00:44` to `0.179` at `00:53`, measured), before cutting cleanly back to bright natural unmirrored footage at `01:01` (`meanY = 0.383`, `LR_sym = +0.136`, measured).
+- **Settings in the technique's own terms:** Animated `Mirror` (horizontal + vertical) combined with `CC Kaleida` / recursive zoom-out tunnel framing (`00:50..00:57`), cross-faded in over `2..3 s`.
+- **Order of layers:** Near the top of the visual stack, below the bottom-right Phosform watermark (which stays unmirrored).
+- **In this project's terms:** New effect (`kaleidoscope` / `tunnel-mirror` fold) or full-frame mirror mode on `symmetrical-texture-repetition`, cross-faded in during peak moments.
+- **What could not be told:** Whether the octagonal inner rings were built with `CC Kaleida` (`Starlish`/`Octagonal`) or manually mirrored masked strips of the canyon walls.
+
+#### Video 11 sound (where it differs from video 8)
+- **How the scene sound was changed:** Whereas video 8 holds steady overall volume (`-36 dB`) and boosts only `4..12 kHz` metallic comb shimmer, video 11 turns a quiet trickling canyon creek (`-36.2 dB` at `00:01..00:08`, measured) into a massive, roaring, overdriven metallic waterfall/jet-engine swell that climbs **`+21.8 dB`** to `-14.4 dB` by `00:50..00:58` (measured). The `40..120 Hz` low bass surges **`+31.5 dB`** (`+9.8 dB` to `+41.3 dB`, measured) while `3.2..16 kHz` rises `+16..+20 dB`, driven through heavy saturation/distortion, wide sweeping flanger/phaser resonance, and dense cavernous reverb.
+- **Project mapping:** `auditory-distortion` (heavy swept flanger + cavernous reverb + soft-clipping distortion) plus a deep low-end roar boost (`index_entry = False` in `docs/SOUND.md`); note that raising RMS by `+22 dB` would need the project's loudness guard to cap final output level.
+
+#### Video 11: same as another reference
+- **DeepDream swirling rock spirals** match **video 7 (Woodfield / Phosform and other psychedelic compilations)**.
+- **Peak canyon tunnel mirror fold** uses the same bilateral/4-way mirroring family as **video 10 (DMT, No_Resort_5697)** and **video 17 (DMT, brainbutter3)**.
+
+---
+
+### 7. Videos 13, 15, 16, and 17 (briefly)
+
+#### Video 13: *SOBER / KETAMINE / SHROOMS* (voidmanbg, ketamine and psilocybin, 40.3 s, 1280x720 at 30 fps)
+- **Ketamine (`~00:13..00:26`):**
+  - *Scenery slicing (sure):* 6 to 10 crisp horizontal strips (`0.08..0.15 H` tall, estimated by eye) across the autumn tree trunks slide sideways (`0.03..0.06 H`) relative to adjacent strips (`Displacement Map` fed by horizontal rectangular bands). Maps to a new effect (`scenery-slicing`: horizontal band shift of `0.03..0.06 H`).
+  - *Dark edge vignette, dimness, and slight choppiness (sure):* Outer-to-middle brightness falls from `0.737` (sober at `00:03`) to `0.498` (ketamine at `00:18`, measured), `meanY` drops `0.495` to `0.364`, and `sat` falls `0.417` to `0.308` (measured), with brief repeated-frame stutters (`MAE = 0.0` on held steps). Maps to `dark-edge` (`amount 0.40..0.55`), `colour-suppression` (`amount 0.25`), `brightness-alteration` (`shift -0.15`), plus new effect `frame-rate-suppression`.
+  - *Sound:* Real woodland birdsong (`4.5..7.2 kHz`) stays audible underneath a sudden **`47 Hz` low bass hum** (`40..120 Hz` band surges `+18.0 dB` from `+0.8 dB` sober to `+18.8 dB`, measured) plus a slow swooshing phaser/flanger and reverb tail (`auditory-distortion` + low rumble).
+- **Shrooms (`~00:27..00:40`):**
+  - *Bright warm glow, oily smoothing, and soft haloed outlines (likely):* `meanY` lifts from `0.495` to `0.566` (measured), and tree trunks and leaves take on a smooth painterly `Oil Paint` / bilateral-smoothed look with soft dark contour halos and gentle drifting. Maps to `brightness-alteration` (`shift +0.10`), mild `drifting`, and a new painterly smoothing / `acuity` pass.
+  - *Sound:* Birdsong turns slightly quieter (`-37.7 dB` vs `-33.9 dB` sober, `3.2..7 kHz` down `-4.8 dB`, measured) with soft reverberant echoes (`auditory-distortion`).
+- **Same as another reference:** Dark edge framing and flanged woodland sound match **video 1 (ketamine, Symmetric Vision)**; oily painterly smoothing matches **video 16 (DMT, Salt-Garlic-2696)**.
+
+#### Video 15: dark-bedroom DPH (TwoSetViolaLol, deliriants, 80.5 s, 472x720 at 30 fps)
+- **Visual (sure):** Pitch-dark phone shot of a bedroom ceiling fan and red digital clock (`meanY = 0.002` opening, `0.039..0.046` at `00:40..01:18`, measured) overlaid with faint drifting **magenta/violet/blue chromatic static clouds** across the dark ceiling (temporal chroma noise exceeds luma noise: `dRG_std = 0.0027`, `dBG_std = 0.0027` vs `dY_std = 0.0024`, measured) and soft blocky blur, with **zero added creatures or figures**. Maps to built `visual-noise` (high `chroma`, low `amount` in dark rooms) + mild `visual-acuity-suppression`.
+- **Sound:** Quiet dark-room floor only (no altered scene sound; maps to `none`).
+- **Same as another reference:** Dim low-light room colour-noise clouds echo **video 9 (Stas Constantine)** (in a darker room) and the gloomy dark-room palette of **videos 2, 4, 5, and 12 (Stas Constantine, FEETMAN100)**.
+
+#### Video 16: low-intensity DMT sunset (Salt-Garlic-2696, DMT, 46.0 s, 720x1280 at 30 fps)
+- **Visual (likely):** A warm orange sunset over lake ripples with very gentle oily/bilateral texture smoothing (`Oil Paint` / soft denoiser), subtle low-amplitude breathing on the horizon and water, and a slowly swelling golden highlight bloom (`Glow`), while global brightness and saturation stay steady (`meanY = 0.310..0.312`, `sat = 0.293..0.304`, measured). Maps to subtle `drifting` (`amount 0.008..0.015`) + mild `visual-haze` / highlight bloom + optional oily smoothing.
+- **Sound (sure):** Synthesized harmonic low drone locked onto **`55 Hz`** (`A1`, peaking `+99..+106 dB` above spectral median; cepstral period `18.19 ms = 1/55.0 Hz`, `30.9x` above median, measured) and its `110 Hz` octave, whose upper harmonics (`700..3200 Hz`) sweep open by **`+24..+27 dB`** across `00:01..00:44` (measured, like opening a low-pass filter on an organ/sawtooth drone). Maps to `tinnitus` / low harmonic drone (`docs/SOUND.md`).
+- **Same as another reference:** Oily painterly water smoothing matches **video 13 (shrooms, voidmanbg)**; rising harmonic drone parallels the DMT carrier tones of **videos 1 and 10 (Symmetric Vision, No_Resort_5697)** at a much lower pitch (`55 Hz` vs `1.5..7.4 kHz`).
+
+#### Video 17: DMT woods (brainbutter3, DMT, 60.2 s, 1280x720 at 30 fps; first 22 s real footage)
+- **Visual (`00:00..00:22`, sure):** Three clean layered tricks over handheld sunlit trees: (1) a **softly masked left-right vertical mirror** fades into the central tree canopy (`LR_sym` climbs from `+0.418` at `00:02` to `+0.551` at `00:10` and `+0.694` at `00:18`, measured) while outer sky stays unmirrored; (2) a **pale translucent offset ghost copy** (`0.25..0.40` opacity, estimated by eye) drifts slightly upward-left behind the moving canopy (`Echo` / offset duplicate); (3) foliage **colour saturation triples** (`sat = 0.053` at `00:02` to `0.168` at `00:18`, measured) as brightness dips (`0.523` to `0.362`). After `00:22`, the clip dissolves into full-frame colourful symmetrical mosaics (any face-like forms in the second half are left out per project rules). Maps to `colour-enhancement` (`boost 0.35..0.50`) + `tracers` (`mix 0.30`) + new feathered-centre `mirror` / `symmetrical-texture-repetition` mode.
+- **Sound (sure):** Quiet outdoor breeze (`-60.5 dB` at `00:01..00:08`, measured) is overlaid with a rising **deep bass hum (`97..120 Hz` surging `+16..+18 dB` at `00:12..00:20`, RMS `-44.6 dB`, measured)** as the canopy symmetry locks in (`tinnitus` / low drone).
+- **Same as another reference:** Masked bilateral symmetry matches **videos 10 (No_Resort_5697) and 11 (Phosform)**; pale offset foliage trails echo **video 14 (DonnyDynamic)**; rising low bass drone (`~100 Hz`) echoes **video 10's `110 Hz` chamber hum** and **video 16's `55/110 Hz` drone**.
+
+---
+
+## Summary table: every effect in videos 8 to 17
+
+| Video | Effect | Technique | Certainty | Project mapping | Settings (one line) |
+|---|---|---|---|---|---|
+| 8 | Outer horizontal chromatic aberration and late edge smear | Horizontal RGB channel shift + clear-middle inverted radial mask; late edge directional smear | sure | `chromatic-aberration` + `stepped-copies` (needs clear-middle dead zone) | `spread 0.020..0.027`, `angle 0.0`, clear inner radius `0.33 H`; late smear `step 0.012..0.015`, `copies 3..4`, `place outer` |
+| 8 | Stone contour / fingerprint patterning | Surface-locked band-pass contour maze masked out of dark mortar cracks | likely | new effect (`environmental-patterning`) | wavelength `0.013..0.032 H`, ridge width `0.008..0.013 H`, dark-crevice luma cutoff `~0.18`, mix `0.35..0.55` |
+| 8 | Selective pink-magenta ground colour wash | Animated low-frequency magenta/amber noise blended in chroma mode, masked off sky/grass | sure | new effect (`colour-shifting`, partial-scene) | patch scale `0.15..0.35 H`, Oklab/Lab chroma shift toward magenta, low-sat + non-sky mask, opacity `0.30..0.45` |
+| 8 | Mild sharpening and gentle surface breathing | Unsharp mask + slow low-amplitude turbulent displacement | likely | `visual-acuity-enhancement` + `drifting` | `amount 0.25..0.40`, `radius 0.004`; `drifting` `amount 0.012..0.020`, `size 0.12..0.16`, `speed 0.25..0.40` |
+| 8 | Metallic shimmering outdoor sound | Short swept comb/flanger + bright `4..12 kHz` shelf boost (no muffling) | sure | new sound effect (`auditory-distortion`) | comb delay `1.56 ms` (`1..3 ms` sweep), feedback `0.45..0.65`, `4..16 kHz` boost `+9..+15 dB`, steady RMS `-36 dB` |
+| 9 | Oscillating multi-copy horizontal double vision | 2 to 4 translucent offset copies oscillating slowly horizontally (+ slight vertical offset) | sure | `double-vision` / `stepped-copies` | `copies 3..4`, `step 0.025..0.060` (peaking `0.082 H`), `angle 0.0`, `mix 0.45..0.65`, offset LFO `0.1..0.2 Hz` |
+| 9 | Slow perspective swelling and wall tilt | Animated `Mesh Warp` / `Optics Compensation` vertical wall stretch + horizontal sway + faint vignette | sure | `magnification` + `dark-edge` + new effect (`perspective-distortion`) | vertical wall stretch `+12.4%`, corner sway `+/- 0.017 W` at `0.05..0.15 Hz`, `dark-edge 0.10..0.15` |
+| 9 | Drifting patches of coarse coloured static | Coarse RGB speckle noise (`0.01..0.025 H`) masked through slowly drifting blotch mattes | sure | `visual-noise` (needs coarse `size` + patchy mask) | `amount 0.08..0.15`, `chroma 0.8..1.0`, block size `0.010..0.025 H`, refreshed every frame, opacity `0.20..0.35` |
+| 9 | Faint late radial zoom streak | Low-opacity centered `Radial Blur` (`Zoom`) blended over the brick wall | likely | new effect (radial zoom-blur mode) | centre `(0.45 W, 0.55 H)`, radial streak blend `0.15..0.25` in `Screen` mode (`01:45..02:00`) |
+| 9 | Swelling hollow resonant room drone | Pre-shaped hollow comb-filtered low-mid drone faded up `+20 dB` with constant spectrum | sure | new sound effect (`auditory-distortion` + low drone) | fixed `5.50 ms` comb resonance, peaks `53..82 Hz` and `574 Hz`, gain ramp `-53.2` to `-33.2 dB` |
+| 10 | Early rock colour shift, saturation boost, and dip to black | Saturation lift + selective violet/ochre rock tint + slow zoom + `0.5 s` dip to black | likely | `colour-enhancement` + `magnification` + new `colour-shifting` | `boost 0.25..0.35`, `zoom 0.0..0.10`, rock blotch tint `0.08..0.18 H`, fade to black at `00:15` |
+| 10 | Recursive zoom-and-rotate spiral tunnel pull | Iterative scaled + rotated nested feedback copies (`Droste` / `Echo` spiral) | sure | new effect (`spiral-tunnel`) | `12..20` feedback steps, per-step scale `0.92..0.95`, rotation `5..8 deg`, decay `0.85..0.92` (`00:16..00:23`) |
+| 10 | Full-frame dark symmetrical geometric chamber | Procedural domain-warped / fractal arch generator locked to bilateral (later 4-way) mirror | sure | new effect (`geometry`, full-frame mode) | `LR_sym 0.90..0.94` (later `TB_sym 0.54`), dimmed to `meanY 0.07..0.09`, swirling mandala cells `0.03..0.06 H` |
+| 10 | Muffled stream + high carrier-wave whine + chamber hum | Heavy midrange stream low-pass/duck + steady `7.38 kHz` AM/FM carrier tone + `110 Hz` peak hum | sure | `auditory-suppression` + new `tinnitus` (with tone guard) | stream `muffling 0.65..0.85`, `cutoff 400..800 Hz`; tone `7.38 kHz` with `+/- 680 Hz` sidebands; hum `110 Hz` |
+| 11 | DeepDream swirling spiral surge on rock walls | Keyframed neural DeepDream / style-transfer overlay luma-masked off bright sky | sure | new effect (neural style pass or gradient-locked spirals) | opacity `0.0..0.70..0.0` over `5 s` (`00:42..00:46`), spiral cells `0.03..0.06 H`, bright sky excluded |
+| 11 | Crevice colour flecks | High-frequency magenta/violet/green noise masked into shadowed rock pores | sure | new effect (`colour-shifting`, fine-crevice mode) | scale `0.01..0.03 H`, high-contrast shadow mask, opacity `0.25..0.40` (`00:26..00:48`) |
+| 11 | Octagonal canyon tunnel mirror fold | Horizontal + vertical `Mirror` + nested `CC Kaleida` / tunnel collapse on canyon slit | sure | new effect (`kaleidoscope` / `tunnel-mirror`) | 4-way / octagonal fold centered on canyon opening (`00:50..00:57`), cross-fade `2..3 s` |
+| 11 | Overdriven roaring metallic creek transformation | Heavy saturation/distortion + wide swept flanger + cavernous reverb + `+31.5 dB` bass boost | sure | new sound effect (`auditory-distortion` + guard) | RMS `+21.8 dB` (`-36.2` to `-14.4 dB`), `40..120 Hz` `+31.5 dB`, heavy swept flanger + wet reverb |
+| 12 | Dim desaturation, progressive darkening, and doorway black-out | Heavy desaturation + `-0.5 EV` ramp + animated feathered black solid over doorway | sure | `colour-suppression` + `brightness-alteration` | `colour-suppression 0.75..0.85`, `brightness -0.25..-0.40`, `meanY 0.114` down to `0.077` |
+| 12 | Concentric staircase ripples + swirling ceiling warp | Localized radial `Ripple` displacement on stairs + strong `Turbulent Displace` on ceiling | sure | `drifting` (needs radial-ripple mode) | ceiling `amount 0.04..0.07`, `size 0.12..0.18`; stairs radial wavelength `0.03..0.04 H` (`6..8` rings) |
+| 12 | Floating dark smoke orbs and rolling pale floor mist | Scrolling pale smoke in `Screen` on floor + bursts of 5 to 8 soft black orbs (`0.04..0.14 H`) | sure | `visual-haze` (moving smoke) + new `shadow-orbs` | floor mist opacity `0.20..0.35`; black orb bursts `0.04..0.14 H`, opacity `0.60..0.85`, lasting `2..3 s` |
+| 12 | Sub-bass rumble and muffled reverberated phantom whispers | `44 Hz` sub-bass drone + muffled/reverbed overlapping phantom voices and whispers | sure | `auditory-hallucination` + `auditory-suppression` + bass drone | rumble `41..56 Hz` (`+75 dB` over median); voices `180..2500 Hz`, `cutoff 1200..2200 Hz`, heavy reverb |
+| 13 | Ketamine horizontal scenery slicing, vignette, and frame stutter | Horizontal strip `Displacement Map` + dark radial vignette + mild desaturation + held frames | sure | `dark-edge` + `colour-suppression` + new `scenery-slicing` & `frame-rate-suppression` | `6..10` bands (`0.08..0.15 H` tall) shifted `0.03..0.06 H`; `dark-edge 0.40..0.55`; brief held frames |
+| 13 | Ketamine flanged birdsong + `47 Hz` hum; shrooms echo + painterly glow | `47 Hz` bass drone + swept phaser/reverb on birdsong; shrooms `Oil Paint` glow + soft echo | sure / likely | `brightness-alteration` + `drifting` + new `auditory-distortion` | ket `47 Hz` `+18 dB` + swept flanger; shrooms `brightness +0.10`, painterly smooth + `-4 dB` echoed birdsong |
+| 14 | Constant-rate global hue rotation + late saturation boost | Linear `Hue/Saturation` Master Hue ramp + `2x` saturation lift + clipped white sky | sure | new effect (`colour-shifting`, global mode) + `colour-enhancement` | linear hue rate `+9.2 deg/s` (`39 s` full cycle), `colour-enhancement 0.30..0.55` after `01:00` |
+| 14 | Broad horizontal sine-wave horizon drifting | Large-wavelength `Wave Warp` (`Sine`) travelling across horizon + finer reed ripple | sure | `drifting` (needs broad wave-drift mode) | vertical amp `0.04..0.06 H`, horizontal wavelength `1.3..1.9 H`, speed `0.3..0.5 Hz` |
+| 14 | Soft motion trails and slow cross-dissolve double exposures | `Echo` / frame-blended trails behind moving shrubs and reeds + `2..4 s` cross-dissolves | likely | `tracers` (discrete echoes) | `2..3` echoes at `-0.08..-0.12 s`, `decay 0.45..0.60`, `mix 0.30..0.45` |
+| 15 | Dark-room chromatic static clouds and faint blur | Pitch-dark bedroom with drifting violet/magenta chroma static clouds and soft blur | sure | `visual-noise` + `visual-acuity-suppression` | `meanY 0.04`, chroma noise `dRG/dBG > dY` (`0.0027` vs `0.0024`), zero added figures |
+| 16 | Subtle oily smoothing, gentle breathing, and golden highlight bloom | Mild `Oil Paint` / bilateral smoothing + faint drift + subtle highlight `Glow` | likely | `drifting` + `visual-haze` (bloom) + optional painterly smooth | `drifting amount 0.008..0.015`, steady `meanY 0.311` and `sat 0.30`, subtle sunset glow |
+| 16 | Rising `55 Hz` harmonic DMT drone | Synthesized `55 Hz` + `110 Hz` harmonic drone with low-pass filter opening upward over `45 s` | sure | new sound effect (`tinnitus` / harmonic drone) | fundamental `55.0 Hz` (`18.19 ms`), `700..3200 Hz` harmonics rising `+24..+27 dB` across `00:01..00:44` |
+| 17 | Feathered bilateral tree mirror, offset foliage ghost, and green boost | Centre-masked vertical `Mirror` + translucent offset duplicate + saturation lift (`00:00..00:22`) | sure | `colour-enhancement` + `tracers` + new masked `mirror` | `LR_sym` ramping `+0.42` to `+0.69`, `sat 0.053` to `0.168`, offset ghost opacity `0.25..0.40` |
+| 17 | Rising `~100 Hz` low bass drone over outdoor breeze | Subtle `97..120 Hz` bass rumble fading in over quiet outdoor wind | sure | new sound effect (`tinnitus` / low drone) | `97..120 Hz` band `+16..+18 dB` at `00:12..00:20` (RMS `-60.5` to `-44.6 dB`) |
+
+---
+
+## Effects that two or more makers built the same way
+
+Across all 17 references (combining videos 1 to 7 with videos 8 to 17), seven techniques recur with near-identical construction across independent makers:
+
+1. **Clear-middle outer chromatic aberration and edge distortion** (3+ makers: Symmetric Vision in video 1, Phosform in video 8, Loka in video 7): shift RGB channels (mostly horizontally or radially) through an inverted feathered ellipse leaving the central third at `~0.000 H`.
+2. **Short swept comb filter / flanger on natural outdoor sound** (4 makers: Symmetric Vision in video 1 lysergamides/ketamine, Phosform in videos 8 and 11, Stas Constantine in video 9, voidmanbg in video 13): `1..8 ms` comb resonance (`1.56 ms` in video 8, `5.50 ms` in video 9, `1..12 ms` in video 1) giving outdoor ambience or room tone a metallic, shimmering, or tube-like colouration.
+3. **Colour shifting via two shared methods** (5 makers):
+   - *Global linear hue rotation:* DonnyDynamic (video 14, `+9.2 deg/s`) and Symmetric Vision (video 1 mescaline).
+   - *Selective surface tinting (leaving sky neutral):* Phosform (videos 8 and 11) and No_Resort_5697 (video 10).
+4. **Bilateral / 4-way mirror symmetry fading over real scenes or full-frame patterns** (4 makers: Symmetric Vision in video 1 DMT, No_Resort_5697 in video 10, Phosform in video 11 canyon peak, brainbutter3 in video 17 tree canopy): folding coordinates across the vertical centreline (and optionally horizontally) so natural clutter locks into crisp architectural symmetry.
+5. **DMT tonal carrier wave / rising harmonic drone over ducked ambience** (4 makers: Symmetric Vision in video 1, No_Resort_5697 in video 10 at `7.38 kHz` + `110 Hz`, Salt-Garlic-2696 in video 16 at `55/110 Hz`, brainbutter3 in video 17 at `97..120 Hz`): either a steady/rising high ringing carrier tone or a rising low harmonic drone layered over muffled outdoor sound.
+6. **Multi-copy horizontal spatial splitting for dissociatives** (2 makers: Symmetric Vision in video 1 ketamine, Stas Constantine in video 9): stacking 2 to 4 discrete translucent horizontally offset copies (`0.02..0.08 H`) rather than smooth Gaussian blur.
+7. **Dim desaturated dark-room palette + drifting smoky/chromatic haze + low bass rumble + muffled phantom whispers for deliriants** (3 makers: Stas Constantine in videos 2 and 4, FEETMAN100 in videos 5 and 12, TwoSetViolaLol in video 15): low brightness (`meanY 0.04..0.11`), low saturation, slow-rolling smoke or dark-room chromatic static, a `40..60 Hz` sub-bass rumble, and reverberated muffled voices.
+8. **Oily painterly texture smoothing on natural scenes** (2 makers: voidmanbg in video 13 shrooms, Salt-Garlic-2696 in video 16 low-intensity DMT): light bilateral / `Oil Paint` smoothing that softens noisy micro-detail into glossy flowing strokes without heavy blur.
+
+---
+
+## What to build first (by how much it changes what a person sees and hears)
+
+Ordered by highest visible/audible impact per unit of engineering effort, balancing quick wins on built effects against the highest-ranked missing staples:
+
+1. **Add `colour-shifting` (new effect, two modes: slow global hue rotation + selective low-saturation/non-sky tint wash).** Six videos across five makers rely on it; adding it immediately transforms every psychedelic draft (`lsd`, `psilocybin`, `dmt`) more visibly than any parameter tweak.
+2. **Build `auditory-distortion` (swept comb/flanger + soft echo/reverb) and wire built `auditory-suppression` into the substance profiles.** Nine videos across seven makers alter sound, yet zero profiles use even the already-built `auditory-suppression` today. A `1..8 ms` swept comb + muffling/reverb immediately gives LSD, psilocybin, ketamine, and deliriants a genuine sound side.
+3. **Fix three built visual effects in one pass (medium effort, huge visual payoff):**
+   - Add a **flat-topped clear central dead zone (`~0.33 H`)** to `chromatic-aberration` and `stepped-copies` (fixing video 1 and video 8 edge fringing without turning sharp centre foliage rainbow);
+   - Add **broad wave-drift (`Wave Warp`) and radial breathing/pinch modes** to `drifting` (covering videos 1, 14, and 16 cleanly without folding into blobs);
+   - Upgrade **`tracers` to 2 to 4 discrete stepped copies** and add them to the psychedelic drafts (and zero them in `web/profiles/ketamine.json`, promoting `ketamine-6.json`), while wiring already-built `visual-acuity-enhancement` (FX-18) into `lsd-1` and low-intensity `psilocybin-3`.
+4. **Build surface-locked `environmental-patterning` (luminance-masked contour maze) + feathered `mirror` / kaleidoscope symmetry.** Luminance-masked band-pass contour ridges (video 8, building on `docs/research/geometry/maze_try.py`) and a centre-feathered bilateral mirror (videos 10, 11, 17) deliver genuine psychedelic geometry on real footage without needing a heavy neural model.
+5. **Rebalance the deliriant draft around dark-room static, rolling smoky haze, and floating dark orbs (`shadow-orbs`), plus a low-intensity DMT draft + held-tone guard for `tinnitus`.** Upgrading `visual-haze` to scrolling fractal smoke, adding coarse/chromatic low-light `visual-noise`, adding a simple particle-like `shadow-orbs` effect (video 12), and building a first DMT draft (subtle `drifting`, `colour-enhancement`, feathered `mirror`, and guarded `tinnitus` / `55..110 Hz` harmonic drone) closes the remaining class-defining gaps across all three substance classes.
