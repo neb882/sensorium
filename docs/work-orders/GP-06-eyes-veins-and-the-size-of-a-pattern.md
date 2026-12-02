@@ -1,6 +1,8 @@
 # GP-06: eyes and veins that stay put, and what sets a pattern's size
 
-> **Status 2026-12-02:** written. It is sent once it has been read.
+> **Status 2026-12-02:** sent to the worker on the owner's computer. Its commands are GP-05's, which was
+> read before it was sent; the orchestrator checked the new layer names, channels and guide sizes against
+> the scripts itself.
 
 **Branch:** `gpu-findings`, brought up to `main` first. **For:** the worker on the owner's computer.
 **Budget:** one sitting. No download.
