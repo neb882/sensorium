@@ -267,3 +267,15 @@ device, and the server would not vouch for this one), so it is written here.
 of the review before the pause (branch `wb-15-test-clip-in-the-page` at 1f199b1, CI passed); the lane has not yet read
 its second round or merged it; WB-16 is written and
 read, not sent; WB-17's read was stopped part-way and is to be run again on resume. Nothing is merged since 12dee0c.
+
+## 2026-12-02: resumed
+
+- Main 737dc45 merged into lane-page (56b332a).
+- **WB-18** (`docs/work-orders/WB-18-guard-page-timing.md`, branch `wb-18-guard-page-timing` at aa38b6e): the three
+  guard-page subtests held to the video's own seconds. The guard was not wrong; each test measured the guard's time with
+  the wall clock or a count of draws. The mends are WB-15's builder's (proved under a slowed processor) plus one of the
+  lane's. CI running; merged into lane-page when it passes.
+- **WB-19** (contrast and widen in the page) is written and being read.
+- **WB-15** goes back for HK-01: `web/photo.png` becomes a 512 by 288 Lanczos resize of the photograph (about 343 KB;
+  the page and the Python must read the same lossless numbers, so it stays a PNG rather than a JPEG), and its report
+  pictures become small JPEGs. Nothing is added to `tests/large_files.json`.
