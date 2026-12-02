@@ -23,7 +23,7 @@ The original is 4391 by 2589. The copy was cut to 16 by 9 about its middle and r
 
 | File | What it shows | Made by |
 |---|---|---|
-| `effects.png` | The photograph unaltered, then through each effect that changes a still picture, one tile each, with the effect's name and the setting used under it. | `uv run python tools/readme_pictures.py` |
+| `effects.jpg` | The photograph unaltered, then through each effect that changes a still picture, one tile each, with the effect's name and the setting used under it. | `uv run python tools/readme_pictures.py` |
 | `profile.png` | The photograph through `web/profiles/ketamine.json` at intensity 0, 0.5 and 1. | `uv run python tools/readme_pictures.py` |
 | `page.png` | The page at 1280 by 800 with the photograph chosen, the effect `chromatic-aberration` picked and its `spread` slider moved. | `node tools/readme_screenshots.mjs` |
 | `phone.png` | The same at 390 by 844. | `node tools/readme_screenshots.mjs` |
@@ -32,5 +32,5 @@ The renders use seed 0, so the first script gives the same bytes each time it is
 page in a browser and is not held to the same bytes. Each picture is a PNG under 1 MB. The two that the first
 script writes are reduced to 256 colours, with a fixed palette and no dithering, to stay under that.
 
-Every picture is an approximation that nobody has rated. The settings in `effects.png` were chosen only to be
+Every picture is an approximation that nobody has rated. The settings in `effects.jpg` were chosen only to be
 plain to see at the size of a tile.

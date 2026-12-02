@@ -147,6 +147,7 @@ def _render(args) -> int:
         if video_out:
             raise SystemExit("error: a single picture cannot be written as a video; give a folder or a video as the input")
         (frame,) = render([io.read_image(source)], profile, args.intensity, **options)
+        target.parent.mkdir(parents=True, exist_ok=True)
         io.write_image(target, frame)
         print(f"written to {target}")
         return 0
@@ -160,6 +161,7 @@ def _render(args) -> int:
         if changed_sound is not None:  # the sound the profile changed, as the guard left it
             sound_from = None
         if video_out:
+            work.parent.mkdir(parents=True, exist_ok=True)
             if changed_sound is None:
                 done = io.write_video(work, frames, fps, sound_from, sound_count)
             else:
@@ -229,10 +231,21 @@ def _params(effect) -> list[dict]:
     ]
 
 
-def _print_params(effect) -> None:
+def _emit_text(text: str, output: str | None) -> None:
+    if output is not None:
+        target = Path(output)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(text.encode("utf-8"))
+    else:
+        print(text, end="")
+
+
+def _format_params(effect) -> list[str]:
+    lines = []
     for p in effect.params:
         kind = ("strength" if p.strength else "character") + (", steady" if p.steady else "")
-        print(f"  {p.name}: {p.low} to {p.high}, default {p.default} ({kind}). {p.does}")
+        lines.append(f"  {p.name}: {p.low} to {p.high}, default {p.default} ({kind}). {p.does}")
+    return lines
 
 
 def _sound_effects(args) -> int:
@@ -240,16 +253,19 @@ def _sound_effects(args) -> int:
     and `web/effects.json` (`sensorium effects --json`) never holds them: the page has no sound yet."""
     listing = all_sound_effects()
     if args.json:
-        print(json.dumps(
+        text = json.dumps(
             [{"name": name, "summary": effect.summary, "built_to": effect.describes(), "params": _params(effect)} for name, effect in listing.items()],
             indent=2, ensure_ascii=False,
-        ))
+        ) + "\n"
+        _emit_text(text, args.output)
         return 0
+    lines = []
     if not listing:
-        print("no sound effects are built yet")
+        lines.append("no sound effects are built yet")
     for name, effect in listing.items():
-        print(f"{name}\n  {effect.summary}\n  built to {effect.describes()}")
-        _print_params(effect)
+        lines.append(f"{name}\n  {effect.summary}\n  built to {effect.describes()}")
+        lines.extend(_format_params(effect))
+    _emit_text("\n".join(lines) + "\n", args.output)
     return 0
 
 
@@ -269,11 +285,14 @@ def _effects(args) -> int:
             }
             for name, effect in sorted(all_effects().items())
         ]
-        print(json.dumps(listing, indent=2, ensure_ascii=False))
+        text = json.dumps(listing, indent=2, ensure_ascii=False) + "\n"
+        _emit_text(text, args.output)
         return 0
+    lines = []
     for name, effect in all_effects().items():
-        print(f"{name}{'  [can flash]' if effect.flicker else ''}\n  {effect.summary}\n  built to {effect.describes()}")
-        _print_params(effect)
+        lines.append(f"{name}{'  [can flash]' if effect.flicker else ''}\n  {effect.summary}\n  built to {effect.describes()}")
+        lines.extend(_format_params(effect))
+    _emit_text("\n".join(lines) + "\n", args.output)
     return 0
 
 
@@ -288,6 +307,7 @@ def _check(args) -> int:
 def _synth(args) -> int:
     target = Path(args.output)
     if args.name in synth.PICTURES:
+        target.parent.mkdir(parents=True, exist_ok=True)
         io.write_image(target, synth.PICTURES[args.name]())
     else:
         target.mkdir(parents=True, exist_ok=True)
@@ -438,6 +458,7 @@ def main(argv: list[str] | None = None) -> int:
     e = commands.add_parser("effects", help="list the effects and their parameters")
     e.add_argument("--json", action="store_true", help="print the list as JSON, as web/effects.json holds it")
     e.add_argument("--sound", action="store_true", help="list the sound effects instead (none are built yet); with --json, as a list of name, summary, built_to and params. They are never in web/effects.json")
+    e.add_argument("-o", "--output", metavar="FILE", help="write the output to FILE in UTF-8 with LF line endings instead of printing it")
     e.set_defaults(run=_effects)
 
     c = commands.add_parser("check", help="check that profile files hold their shape")

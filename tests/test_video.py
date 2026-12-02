@@ -180,7 +180,6 @@ def test_a_file_that_is_not_a_video_ends_with_status_2(tmp_path, capsys):
 def test_without_ffmpeg_the_command_ends_with_status_2_and_names_it(tmp_path, monkeypatch, capsys):
     clip = tmp_path / "disc.mp4"
     io.write_video(clip, synth.disc(frames=4), 24)
-    real_ffmpeg = shutil.which("ffmpeg")
     nothing = tmp_path / "empty"
     nothing.mkdir()
     monkeypatch.setenv("PATH", str(nothing))
@@ -192,11 +191,19 @@ def test_without_ffmpeg_the_command_ends_with_status_2_and_names_it(tmp_path, mo
         assert main(["render", *arguments, "-p", EXAMPLE, "-i", "1"]) == 2
         error = capsys.readouterr().err
         assert error.startswith("error:") and "ffmpeg" in error
-    # With ffmpeg but no ffprobe, the missing tool is named.
+    # With ffmpeg but no ffprobe, the missing tool is named. Write a tiny stub instead of a symlink, since
+    # Windows refuses os.symlink without elevated rights.
     only_ffmpeg = tmp_path / "only"
     only_ffmpeg.mkdir()
-    os.symlink(real_ffmpeg, only_ffmpeg / "ffmpeg")
+    if os.name == "nt":
+        stub = only_ffmpeg / "ffmpeg.cmd"
+        stub.write_text("@echo off\r\nexit /b 0\r\n", encoding="ascii")
+    else:
+        stub = only_ffmpeg / "ffmpeg"
+        stub.write_text("#!/bin/sh\nexit 0\n", encoding="ascii")
+        stub.chmod(0o755)
     monkeypatch.setenv("PATH", str(only_ffmpeg))
+    assert shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is None
     assert main(["render", str(clip), "-o", str(tmp_path / "out"), "-p", EXAMPLE, "-i", "1"]) == 2
     assert "ffprobe" in capsys.readouterr().err
 

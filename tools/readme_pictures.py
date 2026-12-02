@@ -5,7 +5,7 @@ usage: uv run python tools/readme_pictures.py [--out docs/images]
 Reads `docs/images/source.png` (a photograph of a path through moss, CC0, the source in `docs/images/README.md`)
 and writes, beside it:
 
-- `effects.png`: the photograph unaltered, then through each effect that changes a still picture, one tile each,
+- `effects.jpg`: the photograph unaltered, then through each effect that changes a still picture, one tile each,
   four tiles wide, each labelled with the effect's name and the setting used. The effects come from
   `all_effects()`, and `SETTINGS` below gives each one's setting for the picture. An effect with no entry makes
   the script stop. An entry of `None` says that the effect does nothing to a still picture (it needs earlier
@@ -72,7 +72,8 @@ SETTINGS: dict[str, dict[str, float] | MotionOnly | None] = {
 # What an effect that changes a still must change it by, as the mean difference in levels over the picture.
 LEAST_CHANGE = 4.0
 
-TILE = (320, 180)       # one tile of effects.png
+TILE = (320, 180)       # one tile of effects.jpg
+JPEG_QUALITY = 85
 PROFILE_TILE = (400, 225)
 GAP = 8
 LABEL = 38              # the height of the words under a tile
@@ -160,6 +161,13 @@ def save(image: Image.Image, path: Path) -> None:
     reduced.save(path, format="PNG", optimize=True)
 
 
+def save_jpeg(image: Image.Image, path: Path) -> None:
+    """A JPEG under the repository's limit of 400,000 bytes for a new file (tests/test_file_sizes.py): 354,000 bytes
+    at quality 85 with the colour at half size (4:2:0) on 2026-12-02, against 467,000 with the colour at full size.
+    The labels are dark on white, which the colour's size does not touch. The same bytes every time."""
+    image.save(path, format="JPEG", quality=JPEG_QUALITY, subsampling=2, optimize=True)
+
+
 def make_effects(source: np.ndarray, out: Path) -> list[str]:
     effects = all_effects()
     check_table(effects)
@@ -190,7 +198,7 @@ def make_effects(source: np.ndarray, out: Path) -> list[str]:
         if change < LEAST_CHANGE:
             raise SystemExit(f"readme_pictures.py: {name} at {setting_text(setting)} changes the picture by {change:.2f} levels on average, under {LEAST_CHANGE}. Raise its setting.")
         tiles.append((picture, name, setting_text(setting)))
-    save(sheet(tiles, 4, TILE), out / "effects.png")
+    save_jpeg(sheet(tiles, 4, TILE), out / "effects.jpg")
     return video_only
 
 
@@ -211,7 +219,7 @@ def main() -> None:
     source = read_image(out / "source.png")
     video_only = make_effects(source, out)
     make_profile(source, out)
-    print(f"wrote {out / 'effects.png'} and {out / 'profile.png'}")
+    print(f"wrote {out / 'effects.jpg'} and {out / 'profile.png'}")
     print(f"seen in video only: {', '.join(video_only) if video_only else 'none'}")
 
 

@@ -29,7 +29,7 @@ def flat(text):
 def test_the_readme_links_its_pictures():
     # Without this the other checks could pass over nothing.
     targets = {target for _, target in pictures()}
-    assert {"docs/images/effects.png", "docs/images/page.png", "docs/images/phone.png", "docs/images/profile.png"} <= targets
+    assert {"docs/images/effects.jpg", "docs/images/page.png", "docs/images/phone.png", "docs/images/profile.png"} <= targets
 
 
 def test_every_picture_the_readme_links_exists_and_is_under_a_megabyte():
@@ -101,7 +101,7 @@ def make_pictures(script, folder):
     source = script.read_image(folder / "source.png")
     script.make_effects(source, folder)
     script.make_profile(source, folder)
-    return {name: (folder / name).read_bytes() for name in ("effects.png", "profile.png")}
+    return {name: (folder / name).read_bytes() for name in ("effects.jpg", "profile.png")}
 
 
 def test_the_script_gives_the_same_bytes_twice(script, tmp_path):
@@ -109,6 +109,9 @@ def test_the_script_gives_the_same_bytes_twice(script, tmp_path):
     second = make_pictures(script, tmp_path / "two")
     assert first == second
     assert all(len(data) < ONE_MEGABYTE for data in first.values())
+    # The grid is a JPEG under the limit for a new file (tests/test_file_sizes.py), so that a tile more does not
+    # push it over: as a PNG it grew past the size on record when `contrast` was added.
+    assert first["effects.jpg"][:3] == b"\xff\xd8\xff" and len(first["effects.jpg"]) < 400_000
 
 
 def test_an_effect_without_a_setting_stops_the_script_and_is_named(script, settings, tmp_path):
