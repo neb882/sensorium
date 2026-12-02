@@ -94,3 +94,10 @@ device, and the server would not vouch for this one), so it is written here.
   orchestrator's to change.
 - WB-11 was started and stopped after a few minutes to keep to two builders in the lane's container while WB-09's
   second round runs; it is resumed after.
+- **Correction on the flaky waves video test:** the fix of 0d94c08 (wait for the draw of the presented frame) did not
+  stop it: it failed again in CI on 729f869 (run 46809194770), a largest difference of 89 and a mean of 0.38 levels.
+  A mean that small means a narrow strip differs, as the moving square's edge one frame off would. The likelier cause
+  is the test's reference: a second `<video>` sought to a frame's presented time can show the frame next to it (the
+  recorded WebM keeps whole milliseconds). The test now renders the frames at that time and one frame either side,
+  all at the same seconds, and takes the closest; a page drawing at the wrong time still fails it (shown: three of
+  six tests fail with the page's time forced to 0). Not proven: neither cause has been reproduced here.
