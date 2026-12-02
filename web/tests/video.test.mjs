@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT } from './support.mjs';
 import { compare, pageRender } from './pagetools.mjs';
-import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider, messageOf, registerFlasher } from './uitools.mjs';
+import { draws, drawnAfter, openAndWait, openEffects, chooseProfile, choosePicture, setSlider, messageOf, registerFlasher } from './uitools.mjs';
 import { makeClip, chooseClip, loadClip, canvasPixels, pixelAt, frameOf, registerCounter, counterProfile, notePresented, registerFlashCounter, flashProfile } from './videotools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
@@ -201,6 +201,7 @@ pageTest('one Session serves a video while the video, its size and the profile s
   assert.ok(seconds[seconds.length - 1] > seconds[0] + 0.05, 'and they move on');
   // A slider and the intensity do not make a new one.
   await setSlider(page, '#intensity', 0.9);
+  await openEffects(page); // a profile's effects start folded
   await page.locator('#param-0-amount').fill('0.5');
   await draws(page); // every draw that is waiting for its frame has been made
   assert.equal(await page.evaluate(() => window.__creates), 1, 'moving the settings keeps the session');
@@ -444,6 +445,7 @@ pageTest('times never go back across play, pause, a slider moved while paused an
   // A slider moved while paused redraws the frame on show: the same index and time, flagged as a repeat.
   const before = await framesOf(page);
   const shown = before.filter((f) => !f.repeat).pop();
+  await openEffects(page); // a profile's effects start folded
   await page.locator('#param-0-amount').fill('0.5');
   await page.waitForFunction((n) => window.__frames.length > n, before.length);
   await draws(page); // every draw that is waiting for its frame has been made

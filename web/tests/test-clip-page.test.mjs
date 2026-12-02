@@ -376,14 +376,28 @@ pageTest('loading: a picture chosen while the photograph is still being read is 
   assert.equal(await page.evaluate(() => window.__disposed), 1, 'the test video that came late was let go of');
   await loadTestVideo(page); // and the button still works
   assert.equal(await liveClips(page), 1);
-}, { route: (page) => page.route('**/photo.png', async (route) => { await new Promise((resolve) => setTimeout(resolve, 1500)); await route.continue(); }) });
+}, {
+  // Since WB-16 the page reads the photograph itself when it opens, so the first read is made to fail (the page then shows the
+  // sample picture) and the one the press of the button makes is held back 1.5 seconds, as the route held the only read before.
+  init: () => {
+    const real = window.fetch.bind(window);
+    let reads = 0;
+    window.fetch = async (input, ...rest) => {
+      if (String(input?.url ?? input).endsWith('/photo.png')) {
+        reads += 1;
+        if (reads === 1) throw new TypeError('made to fail by a test');
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
+      return real(input, ...rest);
+    };
+  },
+});
 
 // ---- the words ----
 
-pageTest('the words: #test-video-note shows the title, the author, CC0 1.0 and the source address while the test video is loaded, and is hidden otherwise; the photograph is read on the first press, not at the start', async (page, opened) => {
+pageTest('the words: #test-video-note shows the title, the author, CC0 1.0 and the source address while the test video is loaded, and is hidden otherwise; the photograph is read once, by the first load, and not again on a press', async (page, opened) => {
   const photo = () => opened.requests.filter((url) => url.endsWith('/photo.png')).length;
-  await page.waitForTimeout(500);
-  assert.equal(photo(), 0, 'the page started without reading the photograph');
+  assert.equal(photo(), 1, 'the first load read the photograph');
   const note = page.locator('#test-video-note');
   assert.equal(await note.isVisible(), false, 'hidden with the sample picture');
   await loadTestVideo(page);
@@ -393,7 +407,7 @@ pageTest('the words: #test-video-note shows the title, the author, CC0 1.0 and t
     assert.ok(text.includes(words), `the note says ${words}: ${text}`);
   }
   assert.equal(await page.locator('#test-video-note a').count(), 0, 'the address is text, not a link');
-  assert.equal(photo(), 1, 'the photograph was read once');
+  assert.equal(photo(), 1, 'the photograph was read once, and not again for the test video');
   const count = await draws(page);
   await choosePicture(page, SAMPLE);
   await drawnAfter(page, count);

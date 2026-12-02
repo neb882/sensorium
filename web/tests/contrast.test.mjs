@@ -155,7 +155,7 @@ test('k is worked out in script, in 64-bit', () => {
 // ---- the list, and a profile that names it ----
 
 test('the page lists contrast among the effects it has modules for', async () => {
-  const options = await session.page.locator('#effect-list option').allTextContents();
+  const options = await session.page.locator('#effect-list option').evaluateAll((all) => all.map((o) => o.value)); // the names, which are the values (the texts are titles since WB-16)
   assert.ok(options.includes('contrast'));
 });
 

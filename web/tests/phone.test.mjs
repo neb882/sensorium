@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, tempFolder, ROOT, WEB } from './support.mjs';
-import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider, registerFlasher, messageOf } from './uitools.mjs';
+import { draws, drawnAfter, openAndWait, openFirstLoad, openEffects, chooseProfile, choosePicture, setSlider, registerFlasher, messageOf } from './uitools.mjs';
 import { makeClip, loadClip } from './videotools.mjs';
 import { opener, NOT_IN_THE_PAGE, needsNotInThePage } from './extratools.mjs';
 
@@ -114,16 +114,18 @@ test('no sideways scroll at 360 by 640 with the entry that names effects the pag
   }
 });
 
-/** Every button, slider, list and tick box on the page that can be seen, with the box a finger presses. */
+/** Every button, slider, list, tick box and summary (a folded part's heading, WB-16) on the page that can be seen, with the box a finger presses. */
 function pressables(page) {
   return page.evaluate(() => {
     const out = [];
-    const visible = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
-    for (const e of document.querySelectorAll('button, select, input[type="range"], input[type="checkbox"], label.button')) {
+    // A closed <details> keeps its content's boxes but shows none of it (only its own summary): such an element is not seen.
+    const folded = (e) => { for (let d = e.parentElement?.closest('details'); d; d = d.parentElement?.closest('details')) { if (!d.open && !(e.tagName === 'SUMMARY' && e.parentElement === d)) return true; } return false; };
+    const visible = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' && !folded(e); };
+    for (const e of document.querySelectorAll('button, select, input[type="range"], input[type="checkbox"], label.button, summary')) {
       if (!visible(e)) continue;
       // A tick box is pressed through its label, which is the larger box.
       const box = (e.type === 'checkbox' ? e.closest('label') ?? e : e).getBoundingClientRect();
-      const kind = e.tagName === 'BUTTON' || e.classList.contains('button') ? 'button' : e.tagName === 'SELECT' ? 'list' : e.type === 'range' ? 'slider' : 'tick box';
+      const kind = e.tagName === 'BUTTON' || e.classList.contains('button') ? 'button' : e.tagName === 'SELECT' ? 'list' : e.tagName === 'SUMMARY' ? 'summary' : e.type === 'range' ? 'slider' : 'tick box';
       out.push({ kind, what: `${e.tagName.toLowerCase()}#${e.id || e.htmlFor || ''} ${(e.textContent || '').trim().slice(0, 30)}`, height: box.height });
     }
     return out;
@@ -152,12 +154,13 @@ pageTest('controls are large enough at 360 by 640: each button, slider, list and
   await chooseProfile(page, flashing, 'flasher.json');
   await page.locator('#flash-gate').waitFor({ state: 'visible' });
   await check('with the flash box');
-  assert.deepEqual([...seen].sort(), ['button', 'list', 'slider', 'tick box']);
+  assert.deepEqual([...seen].sort(), ['button', 'list', 'slider', 'summary', 'tick box']);
 }, { width: 360, height: 640 });
 
 pageTest('the picture stays in view at 360 by 640: with the page scrolled to its last control the canvas is on the screen and no taller than half of it', async (page) => {
   await chooseProfile(page, example, 'example.json');
   await page.locator('#intensity').waitFor({ state: 'visible' });
+  await openEffects(page); // a profile's effects start folded, and the last control is a slider in one
   const measure = () => page.evaluate(() => {
     const canvas = document.getElementById('picture').getBoundingClientRect();
     const last = [...document.querySelectorAll('#effect-controls input')].pop().getBoundingClientRect();
@@ -321,3 +324,41 @@ pageTest('a file button shows a visible outline when it is tabbed to, and not ot
   const left = await outline('picture-file');
   assert.ok(left.style === 'none' || left.width === 0, 'and the first loses it when the focus moves on');
 }, { width: 360, height: 640 });
+
+// ---- the first load (WB-16) ----
+
+for (const [width, height] of [[390, 844], [360, 640], [320, 568]]) {
+  test(`the first load at ${width} by ${height}: nothing scrolls sideways, every control and summary is at least 40 pixels high (effects folded and open), and the picture stays in view and on top`, async () => {
+    const opened = await openFirstLoad(browser, site, openPage, { width, height });
+    const { page } = opened;
+    try {
+      await assertNoSideways(page, 'the first load');
+      const check = async (what) => {
+        const found = await pressables(page);
+        for (const item of found) assert.ok(item.height >= 40 - 0.01, `${what}: ${item.kind} ${item.what} is ${item.height} pixels high`);
+        return found;
+      };
+      const folded = await check('folded');
+      assert.ok(folded.some((i) => i.kind === 'summary'), 'summaries were measured');
+      assert.ok(folded.some((i) => i.what.includes('original')), 'and the button that shows the original');
+      await openEffects(page);
+      await page.locator('details.figures > summary').evaluateAll((all) => all.forEach((e) => e.click()));
+      const open = await check('open');
+      assert.ok(open.filter((i) => i.kind === 'slider').length > folded.filter((i) => i.kind === 'slider').length, 'sliders were measured once open');
+      await assertNoSideways(page, 'the first load with every effect open');
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await page.waitForTimeout(200);
+      const end = await page.evaluate(() => {
+        const canvas = document.getElementById('picture').getBoundingClientRect();
+        const centre = document.elementFromPoint(canvas.left + canvas.width / 2, canvas.top + canvas.height / 2);
+        return { top: canvas.top, bottom: canvas.bottom, height: canvas.height, screen: window.innerHeight, onTop: centre === document.getElementById('picture') };
+      });
+      assert.ok(end.top >= 0 && end.bottom <= end.screen, `the canvas is within the screen (${end.top} to ${end.bottom} of ${end.screen})`);
+      assert.equal(end.onTop, true, 'on top');
+      assert.ok(end.height <= end.screen / 2 + 0.5, `and no taller than half of it (${end.height} of ${end.screen})`);
+      assert.deepEqual(opened.problems, []);
+    } finally {
+      await page.close();
+    }
+  });
+}

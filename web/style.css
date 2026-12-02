@@ -49,8 +49,9 @@ header, main { max-width: 72rem; margin: 0 auto; }
 #app[hidden] { display: none; }
 #output { display: contents; }
 #stage { order: 0; position: sticky; top: 0; z-index: 2; padding: 8px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
-#about { order: 1; margin: 0; color: var(--muted); font-size: 0.9rem; }
+#notes { order: 1; margin-top: -12px; } /* right under the held part: the column's gap is 16px, so this leaves 4 */
 #controls { order: 2; }
+#about { order: 3; margin: 0; color: var(--muted); font-size: 0.9rem; }
 
 /* Two columns where there is room: the controls on the left, the picture held at the top on the right. */
 @media (min-width: 52rem) {
@@ -58,6 +59,7 @@ header, main { max-width: 72rem; margin: 0 auto; }
   #output { display: block; min-width: 0; position: sticky; top: 16px; }
   #stage { position: static; padding: 0; border-bottom: 0; }
   #about { margin-top: 8px; }
+  #notes { margin-top: 4px; }
   #controls { grid-column: 1; grid-row: 1; }
   #output { grid-column: 2; grid-row: 1; }
 }
@@ -96,19 +98,28 @@ output { min-width: 3.5em; font-variant-numeric: tabular-nums; }
 .gate input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--accent); }
 
 #message { margin: 0; padding: 8px 12px; border-left: 4px solid var(--fault); background: var(--warn-bg); overflow-wrap: anywhere; }
-#message[hidden], #save-note[hidden], #save-video-note[hidden], #flash-gate[hidden], #single[hidden], #intensity-group[hidden], #reset-group[hidden], #transport[hidden] { display: none; }
+#message[hidden], #save-note[hidden], #save-video-note[hidden], #flash-gate[hidden], #single[hidden], #intensity-group[hidden], #reset-group[hidden], #transport[hidden], #original-view[hidden], #photo-credit[hidden], #motion-note[hidden] { display: none; }
 #save-note, #save-video-note, #reset-note { color: var(--muted); font-size: 0.9rem; min-width: 0; overflow-wrap: anywhere; }
 
-fieldset { min-width: 0; margin: 0; padding: 8px 12px 12px; border: 1px solid var(--line); border-radius: 6px; }
-legend { font-weight: 600; padding: 0 6px; overflow-wrap: anywhere; }
-.summary, .figures { margin: 0 0 8px; font-size: 0.9rem; color: var(--muted); overflow-wrap: anywhere; }
+.effect { min-width: 0; margin: 0 0 8px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; }
+.effect[open] { padding-bottom: 8px; }
+summary { display: list-item; list-style-position: inside; min-height: var(--hit); padding: 8px 0; cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
+summary:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.summary, .figures p { margin: 0 0 8px; font-size: 0.9rem; color: var(--muted); overflow-wrap: anywhere; }
+.figures { margin: 0 0 8px; }
+.figures summary { font-weight: 400; font-size: 0.9rem; color: var(--muted); }
+code { font-family: ui-monospace, monospace; font-size: 0.9em; }
 .param { display: grid; gap: 0 8px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; margin-bottom: 12px; }
 .param label { grid-column: 1 / -1; font-weight: 600; overflow-wrap: anywhere; }
 .param input { min-width: 0; }
-.param.fixed label::after { content: " (held)"; font-weight: 400; color: var(--muted); }
+/* A slider the visitor has moved is marked as held only beside a profile, where it overrides the profile's curve. */
+#controls[data-mode="profile"] .param.fixed label::after { content: " (held)"; font-weight: 400; color: var(--muted); }
 .param .does { grid-column: 1 / -1; margin: 0; font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
 
-#picture { display: block; width: 100%; height: auto; max-height: 45vh; object-fit: contain; background: var(--line); border-radius: 6px; }
+#picture-box { position: relative; }
+#picture, #original-view { display: block; width: 100%; height: auto; max-height: 32vh; object-fit: contain; background: var(--line); border-radius: 6px; }
+/* The original lies exactly over the picture while the button is held. */
+#original-view { position: absolute; inset: 0; height: 100%; max-height: none; }
 @media (min-width: 52rem) {
   #picture { max-height: 80vh; }
 }
@@ -119,6 +130,19 @@ body.dropping #picture { outline: 3px dashed var(--accent); outline-offset: -3px
 #guard-note p { margin: 0 0 6px; }
 #guard-note button { margin-bottom: 2px; }
 #guard-note[hidden], #guard-retry[hidden], #video-flash-note[hidden] { display: none; }
+
+/* The intensity, and the button that shows the original while it is held, directly under the picture and its transport. */
+#intensity-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-top: 4px; }
+#intensity-group { flex: 1 1 14rem; flex-wrap: nowrap; gap: 8px; }
+#intensity-group output { min-width: 3em; }
+#original { flex: 1 1 auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#original.held { outline: 2px solid var(--text); outline-offset: 2px; }
+
+/* What the picture is and what needs a moving picture, in a row under the held part. */
+#photo-credit { margin: 4px 0 0; padding: 0 10px; border-left: 4px solid var(--line); color: var(--muted); font-size: 0.8rem; line-height: 1.25; overflow-wrap: anywhere; }
+#photo-credit .address { word-break: break-all; }
+#motion-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 4px 0 0; font-size: 0.9rem; }
+#motion-note span { flex: 1 1 12rem; min-width: 0; }
 
 /* What the test video is, beside the picture while it is loaded. The address has no place to break, so it may break anywhere. */
 #test-video-note { margin: 4px 0 0; padding: 0 10px; border-left: 4px solid var(--line); color: var(--muted); font-size: 0.8rem; line-height: 1.25; overflow-wrap: anywhere; }

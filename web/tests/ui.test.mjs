@@ -7,7 +7,7 @@ import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT, WEB } from './support.mjs';
 import { compare, pageRender, samePixels, differentPixels } from './pagetools.mjs';
 import { NOT_IN_THE_PAGE, needsNotInThePage, opener } from './extratools.mjs';
-import { draws, drawnAfter, openAndWait, lastPicture, chooseProfile, choosePicture, setSlider, messageOf, registerFlasher, registerGrid } from './uitools.mjs';
+import { draws, drawnAfter, openAndWait, openEffects, lastPicture, chooseProfile, choosePicture, setSlider, messageOf, registerFlasher, registerGrid } from './uitools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -52,17 +52,24 @@ pageTest('the page says near the top what the output is, and that it gives no in
   assert.ok(order.indexOf('HEADER#') < order.indexOf('MAIN#app'), 'the notice comes before the controls');
 });
 
-pageTest('it starts with the sample picture, so that it is never empty, and with no profile it offers an effect list and no intensity slider', async (page) => {
+pageTest('with the sample picture and no profile (the start of the page before WB-16, which openAndWait keeps), it offers an effect list and no intensity slider', async (page) => {
   assert.ok((await draws(page)) >= 1);
   assert.equal(await page.locator('#intensity-group').isVisible(), false, 'no intensity slider without a profile');
   assert.equal(await page.locator('#single').isVisible(), true);
-  const options = await page.locator('#effect-list option').allTextContents();
+  // The values are the effects' names and the texts their titles (WB-16).
+  const options = await page.locator('#effect-list option').evaluateAll((all) => all.map((o) => o.value));
   assert.deepEqual(options, ['brightness-alteration', 'chromatic-aberration', 'colour-enhancement', 'colour-suppression', 'contrast', 'dark-edge', 'double-vision', 'drifting', 'magnification', 'nystagmus', 'stepped-copies', 'symmetrical-texture-repetition', 'tracers', 'visual-acuity-suppression', 'visual-haze', 'visual-noise'], 'the effects the page has modules for');
-  await page.locator('#effect-list').selectOption('colour-enhancement');
-  assert.equal(await page.locator('#param-0-vividness').inputValue(), '0', 'sliders start at their defaults');
   const sample = readPng(path.join(WEB, 'sample.png'));
-  const shown = await lastPicture(page);
-  samePixels(shown, sample, 'with every effect at its default the picture is the sample as it is');
+  const before = await draws(page);
+  await page.locator('#effect-list').selectOption('colour-enhancement');
+  await drawnAfter(page, before);
+  assert.equal(await page.locator('#param-0-vividness').inputValue(), '1', 'an effect chosen alone starts at the middle of its strength (WB-16), and something happens');
+  differentPixels(await lastPicture(page), sample);
+  const middle = await draws(page);
+  await setSlider(page, '#param-0-vividness', 0);
+  await drawnAfter(page, middle);
+  assert.equal(await page.locator('#param-0-vividness').inputValue(), '0', 'moved to its default');
+  samePixels(await lastPicture(page), sample, 'with every effect at its default the picture is the sample as it is');
 });
 
 pageTest('without a profile, an effect\'s sliders act directly', async (page) => {
@@ -113,6 +120,7 @@ pageTest('sliders: the intensity slider changes the picture, a parameter slider 
   assert.ok(profilesValue > 0.3, 'the slider shows what the profile gives at 0.9');
 
   // Move the parameter slider: the profile's curve for it is replaced by that value at every intensity.
+  await openEffects(page); // a profile's effects start folded
   let before = await draws(page);
   await page.locator('#param-0-vividness').fill('0.4');
   await drawnAfter(page, before);
