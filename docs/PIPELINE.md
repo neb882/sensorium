@@ -32,6 +32,10 @@ Where this section and a later one differ, this one stands.
   every parameter, odd shapes, 1920 by 1080 and bit-for-bit float checks are written only where a fault was seen.
 - **A test is broken to prove it** only where it guards flashing, loudness, intensity 0 or repeatability.
 - **The orchestrator builds what is quicker built than ordered,** whatever its size.
+- **CI runs the whole suite, not each builder.** Before a commit on a branch a builder runs the tests of what
+  it touched and the quick ones (`CLAUDE.md`, "Checks"), pushes, and reads the run on its head commit. [Four
+  builders each running every test on four shared cores made each run take 10 to 15 minutes, and CI ran the
+  same tests again on a clean machine in under five.]
 
 These did not go:
 - No render reaches a person before its flashing is counted. Changed sound passes the loudness guard.

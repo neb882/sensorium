@@ -124,7 +124,11 @@ What the tests prove:
 
 ## Checks
 
-- `uv run pytest` passes before every commit.
+- On a branch, the tests of what was touched and the quick ones (`tests/test_effects.py`, `test_profile.py`,
+  `test_render.py`, `test_golden.py`, `test_web_manifest.py`, `test_readme.py`, `test_rules.py`, `test_progress.py`) pass before a
+  commit, and CI runs the whole suite on the push. `main` takes only a commit whose whole suite passed in CI.
+  [Since 2026-12-02, `docs/PIPELINE.md`, "Working fast". Before it, the whole suite ran before every commit: with
+  four builders on four shared cores each run took 10 to 15 minutes, and CI ran the same tests again.]
 - **CI is the inspection.** Every push to a branch runs the `tests` workflow on a clean runner: the whole suite
   and the browser tests, except that a branch whose changes since it left `main` are all documents (paths under
   `docs/` but `docs/images/`, Markdown files at the top, `LICENSE`, `LICENSE-DOCS.md`) runs only the tests that read documents
@@ -138,7 +142,7 @@ What the tests prove:
   `PYTHONDONTWRITEBYTECODE=1` set. [Python keeps a compiled copy of each file and trusts it while the file's
   size and its time to the second are unchanged. A break of the same length, restored within the second, left
   the broken copy in use: on 2026-12-01 a full run then showed three failures in code that was right.]
-- A commit follows a passing run in the same command, joined so that a failing run stops it.
+- A commit follows a passing run of those tests in the same command, joined so that a failing run stops it.
 - A hash in `tests/golden/` changes only in a commit that says why, after the new frames were looked at.
   [A hash that moves means pixels moved.]
 - GitHub Actions versions are looked up, not remembered (`git ls-remote --tags
