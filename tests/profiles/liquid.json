@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "name": "liquid",
+  "class": "test",
+  "about": "A profile for the tests: texture liquidation alone, its texture smoothed into patches like paint, at a radius large enough to see on the test pictures. It stands for no substance and its figures mean nothing.",
+  "effects": [
+    {
+      "effect": "texture-liquidation",
+      "standing": "guessed",
+      "source": "Chosen to exercise the effect.",
+      "params": {
+        "amount": [[0, 0], [1, 1]],
+        "radius": [[0, 0.02], [1, 0.02]],
+        "sharpness": [[0, 8], [1, 8]]
+      }
+    }
+  ]
+}

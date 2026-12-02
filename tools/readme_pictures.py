@@ -78,6 +78,7 @@ SETTINGS: dict[str, dict[str, float] | MotionOnly | None] = {
     "scene-mirroring": {"amount": 1.0, "reach": 0.6},
     "stepped-copies": {"reach": 0.1, "angle": 20.0, "solidity": 0.5},
     "symmetrical-texture-repetition": {"solidity": 0.9},
+    "texture-liquidation": {"amount": 1.0, "radius": 0.015},
     "tracers": None,
     "visual-acuity-enhancement": {"amount": 1.0, "radius": 0.003},
     "visual-acuity-suppression": {"blur": 0.015},
