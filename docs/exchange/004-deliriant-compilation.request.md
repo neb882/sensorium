@@ -1,7 +1,7 @@
 # Request 004: the deliriant compilation, the parts not already covered
 
 **Asked:** 2026-12-02. **Media:** the compilation of deliriant replications, about 14 minutes long
-(`docs/REFERENCES.md`, video 5). It includes the two room videos of request 002 and footage from a film and a
+(`docs/REFERENCES.md`, video 5). Its file's name holds `H0K23848ICw`. It includes the two room videos of request 002 and footage from a film and a
 television programme. Do this request after 002 and 003. If the allowance is short, leave it.
 
 ## 0. First, show that you can see it move and hear it

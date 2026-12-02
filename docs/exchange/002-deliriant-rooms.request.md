@@ -1,8 +1,9 @@
 # Request 002: the two deliriant rooms, thing by thing
 
 **Asked:** 2026-12-02. **Media:** two short videos in the media folder, both of a dim room with things added
-to it. One is 1 minute long and is titled as deliriant open-eye visuals (`docs/REFERENCES.md`, video 2). The
-other is 1 minute 30 seconds long and is titled as a deliriant replication (video 4). If either is missing,
+to it. One is 1 minute long and is titled as deliriant open-eye visuals (`docs/REFERENCES.md`, video 2). Its file's name holds `vZ3MS5itfmE`. The
+other is 1 minute 30 seconds long and is titled as a deliriant replication (video 4). Its file's name holds
+`apeH0Cw2H-4`. If either is missing,
 say so and do the other.
 
 **Why.** No deliriant profile exists. The research says this class adds ordinary-looking things to a real
