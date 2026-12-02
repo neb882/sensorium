@@ -9,6 +9,12 @@
 // height (`span` in nystagmus.js). Every pixel of a cell has the same value. The grain is added to the sRGB-encoded
 // values and held to 0 to 1.
 //
+// Static in patches (`patchy`, FX-23): at patchy 0 the grain is everywhere, with the arithmetic it always had. Above
+// 0 the grain's amount at each pixel is multiplied by (1 - patchy + patchy times the cloud), the cloud of
+// lib/cloud-glsl.js with its larger lattice step 0.3 of the fitted height, from the grain's own seed on streams 16
+// and 17, drifting a tenth of the fitted height a second in a direction set by stream 18 and sliding to a new
+// pattern every ten seconds.
+//
 // The effect's seed comes in `create`'s second argument (the page makes one if the caller gave none, see
 // lib/seed.js), and the frame's seconds in `info`. The name, range and default of `amount`, `size`, `rate`
 // and `colour` are in web/effects.json, not here.
@@ -16,8 +22,19 @@
 // The hash and the grain value as shader source live in lib/hash-glsl.js, since drifting uses the hash too. They
 // are re-exported here because the test of the page's arithmetic reads them from this module.
 import { HASH_GLSL } from '../lib/hash-glsl.js';
+import { LATTICE_GLSL } from '../lib/lattice-glsl.js';
+import { CLOUD_GLSL, GRAIN_CUTS, cloudUniforms } from '../lib/cloud-glsl.js';
+import { grainHash } from '../lib/hash.js';
 import { span } from './nystagmus.js';
 export { HASH_GLSL };
+
+// The figures of visual_noise.py: the cloud's streams, the stream of its direction, the larger lattice step as a
+// part of the fitted height, its speed in fitted heights a second and its patterns a second.
+const CLOUD = 16;
+const DIRECTION = 18;
+const PATCH = 0.3;
+const DRIFT = 0.1;
+const RENEW = 0.1;
 
 const FRAGMENT = `
 uniform sampler2D uImage;
@@ -26,8 +43,17 @@ uniform int uStep;
 uniform int uSeed;
 uniform float uAmount;
 uniform float uColour;
+uniform float uPatchy;
+uniform vec2 uSize;
+uniform float uFitted;
+uniform vec2 uShift;
+uniform int uCloudStep;
+uniform float uMixing;
+uniform float uNorm;
 out vec4 outColour;
 ${HASH_GLSL}
+${LATTICE_GLSL}
+${CLOUD_GLSL}
 // grain_field of visual_noise.py for one cell and stream: the sum runs as the Python's does (rows of the 3 by 3 outer,
 // columns inner), then is divided by 9.
 float grainField(ivec2 cell, int k) {
@@ -44,7 +70,12 @@ void main() {
   vec3 grain = vec3(0.0);
   if (uColour < 1.0) grain += (1.0 - uColour) * grainField(cell, 0);
   if (uColour > 0.0) grain += uColour * vec3(grainField(cell, 4), grainField(cell, 8), grainField(cell, 12));
-  outColour = vec4(clamp(srgb + uAmount * grain, 0.0, 1.0), 1.0);
+  float amount = uAmount;
+  if (uPatchy > 0.0) {
+    float cloud = cloudAt(cloudPoint(gl_FragCoord.xy, uSize, uFitted, uShift), ${PATCH}, uCloudStep, uMixing, uNorm, uSeed, ${CLOUD}, vec2(${GRAIN_CUTS[0]}, ${GRAIN_CUTS[1]}));
+    amount = uAmount * ((1.0 - uPatchy) + uPatchy * cloud);
+  }
+  outColour = vec4(clamp(srgb + amount * grain, 0.0, 1.0), 1.0);
 }`;
 
 /** Python's `round` of a number: halves go to the even whole number, where `Math.round` takes them up. */
@@ -67,12 +98,21 @@ export function timeStep(seconds, rate) {
   return Math.floor(seconds * rate + 1e-6);
 }
 
+/** The way the patches drift, as an angle in radians: `lattice_height(0, 0, 0, seed, DIRECTION)` of the Python, a
+ *  number from -0.5 to 0.5, plus a half, as a part of a whole turn. */
+export function driftAngle(seed) {
+  return 2.0 * Math.PI * (grainHash(0, 0, 0, seed, DIRECTION) / 4294967296.0 - 0.5 + 0.5);
+}
+
 export default {
   name: 'visual-noise',
   create(gpu, { seed }) {
     const program = gpu.program('visual-noise', FRAGMENT);
+    const angle = driftAngle(seed);
     return {
       apply({ input, output, values, info, width, height }) {
+        const travel = DRIFT * info.seconds;
+        const cloud = cloudUniforms(RENEW * info.seconds, height, width);
         gpu.pass({
           program,
           inputs: { uImage: input },
@@ -82,6 +122,13 @@ export default {
             uSeed: seed,
             uAmount: values.amount,
             uColour: values.colour,
+            uPatchy: values.patchy,
+            uSize: [width, height],
+            uFitted: cloud.fitted,
+            uShift: [travel * Math.cos(angle), travel * Math.sin(angle)],
+            uCloudStep: cloud.n | 0,
+            uMixing: cloud.mixing,
+            uNorm: cloud.norm,
           },
           target: output,
         });

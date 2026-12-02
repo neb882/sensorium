@@ -51,17 +51,21 @@ def _patchable():
     """The attributes that scripts patch while they work, and what each is when nothing has patched it."""
     from sensorium.effects.colour_shifting import ColourShifting
     from sensorium.effects.drifting import Drifting
+    from sensorium.effects.external_hallucination import ExternalHallucination
     from sensorium.effects.nystagmus import Nystagmus
     from sensorium.effects.symmetrical_texture_repetition import SymmetricalTextureRepetition
+    from sensorium.effects.visual_haze import VisualHaze
     from sensorium.effects.visual_noise import VisualNoise
 
     return {
         "VisualNoise.__init__": (VisualNoise, "__init__"),
+        "VisualHaze.__init__": (VisualHaze, "__init__"),
         "Drifting.__init__": (Drifting, "__init__"),
         "Drifting.fields": (Drifting, "fields"),
         "Nystagmus.__init__": (Nystagmus, "__init__"),
         "SymmetricalTextureRepetition.__init__": (SymmetricalTextureRepetition, "__init__"),
         "ColourShifting.__init__": (ColourShifting, "__init__"),
+        "ExternalHallucination.__init__": (ExternalHallucination, "__init__"),
     }
 
 

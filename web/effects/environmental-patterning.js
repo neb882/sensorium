@@ -1,13 +1,16 @@
 // Environmental patterning, as sensorium/effects/environmental_patterning.py does it: fine ridges that are the level
 // lines of the picture's own lightness (the cube root of luminance), smoothed. The name, range and default of
-// `depth`, `bands`, `radius`, `detail`, `speed` and `tint` are in web/effects.json, not here.
+// `depth`, `bands`, `radius`, `detail`, `speed`, `tint`, `texture` and `ceiling` are in web/effects.json, not here.
 //
 // The passes: the lightness (and the picture in linear light) into 32-bit textures; the lightness blurred down and
 // then across with the standard deviation `radius` times the fitted height (`span` of nystagmus.js), with the blur
 // program of visual acuity suppression, whose kernel and repeated border are those of the Python's `blur_plane`;
 // when `detail` is above 0, that blur blurred again, down and across, with `sqrt(15)` times the standard deviation;
-// then one pass that works out the phase, the slope of the first blur (as numpy's `gradient`: the central difference
-// inside the frame and the one-sided difference at its edges), the two cuts and the tint.
+// when `texture` is above 0, the lightness blurred with a quarter of the standard deviation, the square of the lightness
+// less that blur, and that square blurred with the whole standard deviation (`fine_texture`); then one pass that
+// works out the phase, the slope of the first blur (as numpy's `gradient`: the central difference
+// inside the frame and the one-sided difference at its edges), the cuts (dark, flat, fine texture and the ceiling)
+// and the tint.
 //
 // The cosines take the phase less its whole part first (`fract`), which changes nothing in exact arithmetic and keeps
 // the argument small, where the software renderer's cosine is good.
@@ -22,6 +25,9 @@ const DETAIL_GAIN = 3.0;
 const DARK_FROM = 0.25;
 const DARK_FULL = 0.5;
 const SLOPE_FULL = 3.0;
+const TEXTURE_FROM = 0.008;
+const TEXTURE_FULL = 0.03;
+const CEILING_SPAN = 0.1;
 
 const float = (x) => {
   const text = String(x);
@@ -48,10 +54,25 @@ void main() {
   outColour = vec4(vec3(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).a), 1.0);
 }`;
 
+// The square of the lightness (a of uImage) less its blur at a quarter of the standard deviation (r of uQuarter), in
+// all three channels, for the blur program.
+const DEVIATION = `
+uniform sampler2D uImage;
+uniform sampler2D uQuarter;
+out vec4 outColour;
+void main() {
+  ivec2 here = ivec2(gl_FragCoord.xy);
+  float d = texelFetch(uImage, here, 0).a - texelFetch(uQuarter, here, 0).r;
+  outColour = vec4(vec3(d * d), 1.0);
+}`;
+
 const FRAGMENT = `
 uniform sampler2D uImage;      // linear light (rgb) and lightness (a)
 uniform sampler2D uNear;       // the lightness blurred once (r)
 uniform sampler2D uFar;        // the first blur blurred again (r), read only when uDetail is above 0
+uniform sampler2D uFine;       // the blurred square of the fine deviation (r), read only when uTexture is above 0
+uniform float uTexture;
+uniform float uCeiling;
 uniform float uDepth;
 uniform float uBands;
 uniform float uDetail;
@@ -87,6 +108,15 @@ void main() {
   float slope = length(vec2(down, along)) * uReach;
   float dark = clamp((lightness - ${float(DARK_FROM)}) / ${float(DARK_FULL - DARK_FROM)}, 0.0, 1.0);
   float allowed = dark * dark * (3.0 - 2.0 * dark) * clamp(slope / ${float(SLOPE_FULL)}, 0.0, 1.0);
+  if (uTexture > 0.0) {
+    float spread = sqrt(max(texelFetch(uFine, here, 0).r, 0.0));
+    float fine = clamp((spread - ${float(TEXTURE_FROM)}) / ${float(TEXTURE_FULL - TEXTURE_FROM)}, 0.0, 1.0);
+    allowed *= (1.0 - uTexture) + uTexture * fine * fine * (3.0 - 2.0 * fine);
+  }
+  if (uCeiling < 1.0) {
+    float high = clamp((lightness - uCeiling) / ${float(CEILING_SPAN)}, 0.0, 1.0);
+    allowed *= 1.0 - high * high * (3.0 - 2.0 * high);
+  }
   float wave = cos(${float(2 * Math.PI)} * fract(phase));
   float strength = uDepth * allowed;
   vec3 out3 = linear * (1.0 + strength * wave);
@@ -106,6 +136,7 @@ export default {
     const spread = gpu.program('environmental-patterning/spread', SPREAD);
     // The same key and source as visual acuity suppression's blur that does not encode, so the two share it.
     const blur = gpu.program('visual-acuity-suppression/across', blurPass(false));
+    const deviation = gpu.program('environmental-patterning/deviation', DEVIATION);
     const program = gpu.program('environmental-patterning', FRAGMENT);
 
     /** `source` blurred down and then across, as `blur_plane` does, into `target`, by way of `spare`. */
@@ -127,6 +158,18 @@ export default {
         gpu.pass({ program: lightnessProgram, inputs: { uImage: input }, target: image });
         gpu.pass({ program: spread, inputs: { uImage: image }, target: plane });
         blurPlane(plane, spare, near, sigma);
+        // The fine texture, before the plane is taken for the broader blur: `fine` ends holding the blurred square.
+        let fine = near;
+        const extra = [];
+        if (values.texture > 0) {
+          const quarter = gpu.acquire(width, height, 'rgba32f');
+          const square = gpu.acquire(width, height, 'rgba32f');
+          extra.push(quarter, square);
+          blurPlane(plane, spare, quarter, 0.25 * sigma);
+          gpu.pass({ program: deviation, inputs: { uImage: image, uQuarter: quarter }, target: square });
+          blurPlane(square, spare, quarter, sigma);
+          fine = quarter;
+        }
         let far = near;
         if (values.detail > 0) {
           // The plane is free again: it takes the broader blur.
@@ -135,7 +178,7 @@ export default {
         }
         gpu.pass({
           program,
-          inputs: { uImage: image, uNear: near, uFar: far },
+          inputs: { uImage: image, uNear: near, uFar: far, uFine: fine },
           uniforms: {
             uDepth: values.depth,
             uBands: values.bands,
@@ -143,6 +186,8 @@ export default {
             uShift: values.speed * info.seconds,
             uReach: reach,
             uTint: values.tint,
+            uTexture: values.texture,
+            uCeiling: values.ceiling,
           },
           target: output,
         });
@@ -150,6 +195,7 @@ export default {
         gpu.release(plane);
         gpu.release(spare);
         gpu.release(near);
+        for (const texture of extra) gpu.release(texture);
       },
       dispose() {},
     };

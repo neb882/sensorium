@@ -1,10 +1,11 @@
 // Colour shifting, as sensorium/effects/colour_shifting.py does it, in one pass in linear light: each pixel's colour
 // is split into its luminance and what sets it apart from the grey of that luminance, and that second part is turned
 // round the grey axis by an angle that follows a smooth surface through the whole-number lattice (lib/hash-glsl.js),
-// `amount` turns at its largest. `tint` moves pixels with little colour of their own toward a hue of their patch.
-// The luminance is kept, and a colour the screen cannot show is brought toward its grey until it can. The surfaces
+// `amount` turns at its largest, plus `march` degrees a second for every pixel alike. `tint` moves pixels with little
+// colour of their own toward a hue of their patch, less in the highlights (whole up to an encoded luminance of 0.6,
+// none from 0.85). The luminance is kept, and a colour the screen cannot show is brought toward its grey until it can. The surfaces
 // are replaced `speed` times a second, sliding from one set to the next. The name, range and default of `amount`,
-// `size`, `speed` and `tint` are in web/effects.json, not here.
+// `size`, `speed`, `tint` and `march` are in web/effects.json, not here.
 //
 // The effect's seed is its own, given by the caller (the Python's, in the tests) or made by the page (lib/seed.js).
 // The constants the Python works out in 64-bit floats (the axis, the two directions across it, the cosine and sine of
@@ -22,6 +23,8 @@ const HUE_STREAM = 2;
 const PATCH_FROM = -0.15;
 const PATCH_FULL = 0.25;
 const TINT_GAIN = 1.5;
+const TINT_HIGH_FROM = 0.6;
+const TINT_HIGH_NONE = 0.85;
 const HUE_FIRST = 4.45;
 // The turns of the lattices of the patches and the hues, in radians (`turned` in the Python's calls).
 const TURN_WIDE = 0.6;
@@ -43,6 +46,11 @@ const float = (x) => {
   return /[.e]/.test(text) ? text : `${text}.0`;
 };
 const vec3 = (v) => `vec3(${v.map(float).join(', ')})`;
+
+/** The march's turn in radians, less its whole turns, worked out in 64-bit floats as the Python does. */
+export function marchOf(seconds, march) {
+  return (((march * seconds) % 360.0) * Math.PI) / 180.0;
+}
 
 /** The step of time: the whole step and the smooth mix of the next set into this one, as `turns` works them out. */
 export function stepOf(seconds, speed) {
@@ -81,6 +89,7 @@ uniform vec2 uSize;      // width, height
 uniform float uCell;     // size times the fitted height, in pixels
 uniform float uAmount;
 uniform float uTint;
+uniform float uMarch;    // the march's turn, in radians
 uniform int uSeed;
 uniform int uStep;
 uniform float uMix;
@@ -106,6 +115,7 @@ float turns(float scale, int stream, vec2 turn) {
 void main() {
   vec3 linear = srgbToLinear(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb);
   float angle = ${float(2 * Math.PI)} * uAmount * turns(1.0, ${STREAM}, vec2(1.0, 0.0));
+  if (uMarch != 0.0) angle += uMarch;
   float grey = dot(linear, LUMINANCE);
   vec3 away = linear - grey;
   // The part along the axis stays, and the part across it is turned (Rodrigues' formula).
@@ -122,7 +132,10 @@ void main() {
     float top = max(max(linear.r, linear.g), linear.b);
     float bottom = min(min(linear.r, linear.g), linear.b);
     float coloured = top > 0.0 ? (top - bottom) / max(top, 1e-12) : 0.0;
-    float weight = ${float(TINT_GAIN)} * uTint * inPatch * (1.0 - coloured) * grey;
+    // Off the highlights: whole up to an encoded luminance of TINT_HIGH_FROM, none from TINT_HIGH_NONE.
+    float high = clamp((linearToSrgb(vec3(grey)).r - ${float(TINT_HIGH_FROM)}) / ${float(TINT_HIGH_NONE - TINT_HIGH_FROM)}, 0.0, 1.0);
+    float highlights = 1.0 - high * high * (3.0 - 2.0 * high);
+    float weight = ${float(TINT_GAIN)} * uTint * inPatch * (1.0 - coloured) * grey * highlights;
     turned += weight * (cos(hue) * ACROSS_1 + sin(hue) * ACROSS_2);
   }
   // What is left of the difference along luminance is taken out, so that no light moves.
@@ -153,6 +166,7 @@ export default {
             uCell: values.size * span(height, width),
             uAmount: values.amount,
             uTint: values.tint,
+            uMarch: marchOf(info.seconds, values.march),
             uSeed: seed,
             uStep: n,
             uMix: mix,

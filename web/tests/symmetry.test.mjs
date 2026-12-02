@@ -262,7 +262,7 @@ for (const [label, order] of [['second, after an effect that is off', ['dark-edg
     const place = order.indexOf(EFFECT);
     assert.equal(seeds.length, order.length);
     assert.ok(Number.isInteger(seeds[place]), 'a seed for the effect');
-    assert.deepEqual(seeds.map((value) => value !== null), order.map((effect) => effect === EFFECT), 'a seed for the effect that draws one and nothing for the others');
+    assert.deepEqual(seeds.map((value) => value !== null), order.map((effect) => effect === EFFECT || effect === 'visual-haze'), 'a seed for each effect that draws one (haze since FX-23) and nothing for the others');
     const wanted = referenceRender(pictures.scene.file, file, 1, folder, `places-${order.join('-')}-ref`);
     // The seed given for each place before the effect's is null.
     const got = await pageRender(session.page, pictures.scene, data, 1, undefined, { seeds });
