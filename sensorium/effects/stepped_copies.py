@@ -1,0 +1,146 @@
+"""Stepped copies: the picture is followed by a few see-through copies of itself, stepped one behind another along
+a line.
+
+The Effect Index has no entry for copies of a still thing laid out in steps. Its `double-vision` is two views as
+from crossed eyes, and its `tracers` and `after-images` follow movement and time. So the effect takes a plain name.
+It is built to docs/REFERENCES.md, "What a second model saw and heard in video 1": in the first reference video's
+ketamine state there is no steady doubled picture but short bursts in which part of the picture is followed by
+three to five see-through copies of itself, 30 to 50 percent solid, reaching 0.04 to 0.16 of the frame's height,
+one burst running up and down in the middle of the frame and two running slantwise over the outer parts. The copies
+did not follow anything that moved. Standing: described by a second model, with the sizes by eye. Any strength given
+to this effect is a guess that nobody has rated.
+
+How it works, in linear light. Copy `k` of `n` is the picture shifted along `angle` by `k / n * reach` of the height,
+read with the mirrored edge as `double-vision` reads its copies. The copies' weights fall by the factor
+`1 - fade` from one copy to the next and are scaled to add up to `solidity`. Where in the frame the copies show is
+set by `place`: the weight of the copies at a pixel is a smooth function of how near the pixel is to the centre.
+
+What it leaves out. A burst that comes and goes is not built in: a profile's wave on `reach`, cut off at the
+bottom of the parameter's range, makes the copies swell out and clear back (docs/PROFILES.md, "Waves"). The
+bursts' places in the frame are a weight from the centre to the edges, not a shape that can be drawn anywhere.
+Nothing makes the steps unequal, and nothing tints them.
+"""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+from sensorium.colour import linear_to_srgb, srgb_to_linear
+from sensorium.effects import Effect, FrameInfo, Param, register
+from sensorium.warp import grid, sample
+
+
+def place_weight(height: int, width: int, place: float) -> np.ndarray:
+    """How much of the copies each pixel gets, height by width, 0 to 1.
+
+    `m` is 1 at the frame's centre and 0 on every edge, and `u` its smooth step. For `place` from 0 to 1 the weight
+    is `1 - place * (1 - u)`: 1 at the centre, falling to `1 - place` at the edges. For `place` from -1 to 0 it is
+    `1 + place * u`: 1 at the edges, falling to `1 + place` at the centre. At `place` 0 it is 1 everywhere.
+    An axis one pixel long counts as the centre along that axis.
+    """
+    x, y = grid(height, width)
+    mx = 1.0 - np.abs(2.0 * x / (width - 1) - 1.0) if width > 1 else np.ones_like(x)
+    my = 1.0 - np.abs(2.0 * y / (height - 1) - 1.0) if height > 1 else np.ones_like(y)
+    m = np.minimum(mx, my)
+    u = m * m * (3.0 - 2.0 * m)
+    return 1.0 - place * (1.0 - u) if place >= 0.0 else 1.0 + place * u
+
+
+def copy_count(copies: float) -> int:
+    """The nearest whole number of copies (a half rounds up)."""
+    return int(math.floor(copies + 0.5))
+
+
+@register
+class SteppedCopies(Effect):
+    name = "stepped-copies"
+    index_entry = False
+    built_to = (
+        "docs/REFERENCES.md, 'What a second model saw and heard in video 1': the ketamine state's bursts of "
+        "stepped see-through copies (described by a second model, sizes by eye)"
+    )
+    summary = "The picture is followed by a few see-through copies of itself, stepped one behind another along a line."
+    params = (
+        Param(
+            "reach",
+            0.0,
+            0.2,
+            0.0,
+            "How far the last copy lies from the picture, as a fraction of the picture's height. Raising it "
+            "spreads the copies further along the line.",
+            strength=True,
+        ),
+        Param(
+            "copies",
+            1.0,
+            6.0,
+            4.0,
+            "How many copies follow the picture, read as the nearest whole number. Raising it fills the line "
+            "between the picture and the last copy with more, closer steps.",
+        ),
+        Param(
+            "angle",
+            -180.0,
+            180.0,
+            0.0,
+            "The way the copies step off, in degrees. 0 is to the right and 90 is straight down, as in "
+            "double-vision.",
+        ),
+        Param(
+            "solidity",
+            0.0,
+            0.8,
+            0.4,
+            "The share of the light the copies carry together. The picture itself keeps the rest. Raising it "
+            "makes the copies more solid and the picture fainter.",
+        ),
+        Param(
+            "fade",
+            0.0,
+            1.0,
+            0.5,
+            "How much fainter each copy is than the one before it. At 0 all copies are equal. At 1 only the "
+            "first is seen.",
+        ),
+        Param(
+            "place",
+            -1.0,
+            1.0,
+            0.0,
+            "Where in the frame the copies show. 0 is everywhere, 1 is the middle only and -1 is the outer part "
+            "only.",
+        ),
+    )
+
+    def apply(self, frame: np.ndarray, values: dict[str, float], info: FrameInfo) -> np.ndarray:
+        reach, solidity = values["reach"], values["solidity"]
+        if reach == 0.0 or solidity == 0.0:
+            return frame
+        height, width = frame.shape[:2]
+        n = copy_count(values["copies"])
+        angle = math.radians(values["angle"])
+        cos, sin = math.cos(angle), math.sin(angle)
+        # Copy k has the weight (1 - fade) ** (k - 1), then all are scaled to add up to one. At a fade of 1 the
+        # first copy takes it all, since 0 ** 0 is 1.
+        weights = [(1.0 - values["fade"]) ** k for k in range(n)]
+        total = sum(weights)
+        weights = [w / total for w in weights]
+        place = values["place"]
+        # The share of light the copies carry at each pixel, solidity times the place weight.
+        share = solidity if place == 0.0 else solidity * place_weight(height, width, place)[..., None]
+        x, y = grid(height, width)
+        linear = srgb_to_linear(frame)
+        copies = np.zeros_like(linear)
+        for k in range(1, n + 1):
+            # Copy k is the picture moved by d along the angle, so each of its pixels reads the picture at the
+            # point d back from it. The edge is mirrored, as double-vision does, so that a line at the frame's
+            # edge is not smeared into a band.
+            d = k / n * reach * height
+            copies += weights[k - 1] * sample(linear, x - d * cos, y - d * sin, edge="mirror")
+        out = np.clip(linear_to_srgb((1.0 - share) * linear + share * copies), 0.0, 1.0)
+        if place != 0.0:
+            # Where no copy shows, the input's own numbers come back, not their round trip through linear light.
+            out = np.where(share > 0.0, out, frame)
+        return out
