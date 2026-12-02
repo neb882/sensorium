@@ -89,13 +89,6 @@
       "report": "docs/reports/FX-12.md"
     },
     {
-      "order": "GP-02",
-      "with": "the worker on the owner's computer",
-      "sent": "2026-12-02",
-      "branch": "gpu-findings",
-      "report": "docs/reports/GP-02.md"
-    },
-    {
       "order": "TL-02",
       "with": "a builder (sn-builder) in its own worktree",
       "sent": "2026-12-02",
@@ -108,6 +101,13 @@
       "sent": "2026-12-02",
       "branch": "au-02a-sound-guard-and-render",
       "report": "docs/reports/AU-02a.md"
+    },
+    {
+      "order": "GP-04",
+      "with": "the worker on the owner's computer",
+      "sent": "2026-12-02",
+      "branch": "gpu-findings",
+      "report": "docs/reports/GP-04.md"
     }
   ],
   "next": [
@@ -117,7 +117,7 @@
     "The ketamine profile's second version is drafted: docs/drafts/ketamine-2.json (2026-12-02), from what the second model saw in the reference: bursts of stepped copies made by waves cut off at zero, surges of brightness and colour, the slow enlargement, and a late loss of colour under haze, with colour raised in the middle of the range and drained at its top so that a render with a rise passes through both. On the synthetic scene with a rise it does those things in that order and its worst block makes 0.5 flashes a second (the orchestrator's look and count). Next: GP-04 has the worker render the reference's own unaltered opening through it, and exchange request 011 has the second model set that beside the reference's ketamine state. It replaces web/profiles/ketamine.json once the page reads waves and draws magnification and stepped copies. Every strength stays 'guessed'.",
     "A live guard against flashing in the page, plan first. A visitor's video plays through the effects as it is drawn, so its flashing cannot be counted before a person sees it, which is what the hard rule asks of a render. Today the page leans on each effect's own cap and on the tick box for effects marked as able to flash. Waves and more effects make combinations nobody has counted. The guard would count swings in the picture the page is about to show, on a small copy of it, and soften or hold the picture when the count nears the limit. It must tell what the effects add from what the visitor's own video already does.",
     "Network and brain-model methods: the research the owner asked for is in docs/research/ (report and six notes, 2026-12-01). What it found: DeepDream is supported only for seeing things in things and for objects transforming (one survey of 77 people from memory, one study of 12 viewers), and it cannot make geometry, drifting or tracers. Deliriants add realistic things and dissociatives take structure away, and it fits neither. The report ranks ten proposals. Its first three need no network: eye-movement faults for dissociatives (the best-measured effect in any class, and not built), geometry from a model of the visual cortex driven by the picture (published mathematics, no code found), and tracer strobe, sparse snow and an afterimage. Its recommended first step is a look test: one scene as stills through DeepDream at a low and a high layer (outside the repository), through the cortical patterns, and through the built effects, shown to the owner side by side as a forced choice. Every figure in the research must be checked against its paper before it enters a profile or an order. The orchestrator's own first try of DeepDream, outside the repository: one 640 by 360 frame took 70 to 180 seconds on the cloud machine's four shared cores. A lower layer drew eyes and swirls over everything, and higher layers drew fronds and buildings.",
-    "The owner's card, measured (GP-01, docs/reports/GP-01.md): one 1920 by 1080 frame of DeepDream in 0.5 to 0.8 seconds at 10 steps, so a 10 second clip is minutes. Three things to carry into the next order for the worker: the card repeats its pixels only with PyTorch's deterministic switches set (about a sixth slower, and unknown across cards); the method's sizes must be counted from a fixed smallest size and not from the picture's, or a full-size frame gets a third of the effect; and nothing has yet tried whether a dream holds still from frame to frame. Next for the worker: a clip, dreamed with and without carrying the last frame's dream along the picture's movement, with its flashes counted. That needs a script written and tried in the cloud first.",
+    "Dreaming on the owner's card (GP-01 and GP-02, docs/reports/): one 1920 by 1080 frame takes 0.5 to 0.8 seconds, and a clip can be held steady. With each frame's dream carried along the picture's movement over the whole frame at 0.5 or 0.7, and two steps on later frames, a clip boils 5 to 8 times less than with every frame dreamed alone, keeps half or more of its change, and takes 0.10 to 0.16 seconds a frame at 640 by 360, which is 6 to 10 frames a second. The one published recipe for video builds up until the picture cannot be read. A repeated run gave the same pixels, with PyTorch's deterministic switches on. All of it rests on one photograph, one piece of footage and one seed. 43 clips are in out/exchange/renders/ on the owner's computer for the second model to watch.",
     "Is DeepDream one of a kind? The owner asked on 2026-12-02 and wants it researched and tested without limit of ambition. In hand: TL-02 makes the dreaming scripts able to swap the network (one trained on places, one trained to be robust, one trained without labels), to push chosen channels only, and to push toward a second picture. Then GP-03 for the worker: the same photograph through each, channel sheets to find what draws eyes, veins and scales, and the reference's DMT frame beside them on the owner's computer for the second model to describe. The working idea to test: these methods lie on one scale, from no picture prior (patterns and parts laid over the scene, which people recalling psychedelics chose) to a strong one (whole realistic things, which patients chose), and a profile's class decides where on it to sit.",
     "Training our own networks on the owner's card (the owner asked on 2026-12-02 whether it is worthwhile and feasible). Two are both: a small one-pass network trained to imitate a chosen dream setting, which is the only way a network effect reaches the page; and a recognition network trained only on freely licensed or made-up pictures, which would settle the weights' licence and has not been dreamed on by anyone the research found. Both wait for GP-02 and GP-03, which say which settings are worth imitating. Not worthwhile: any large generative model from nothing. Not to be published: anything trained on the reference videos, which are other artists' work.",
     "The page is the page lane's from 2026-12-02 (decisions_in_force): tracers in the page first, which makes the ketamine profile selectable there, then waves, then modules for drifting, magnification, nystagmus and stepped copies, then faster tests, then a plan for a live flash guard. Not checked on any real phone or graphics card yet.",

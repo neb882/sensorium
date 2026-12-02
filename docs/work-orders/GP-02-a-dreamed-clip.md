@@ -1,6 +1,6 @@
 # GP-02: a dreamed clip on the card, and whether it holds still
 
-> **Status 2026-12-02:** sent to the worker on the owner's computer.
+> **Status 2026-12-02:** done and merged. Report: `docs/reports/GP-02.md`.
 
 **Branch:** `gpu-findings`, brought up to `main` first. **For:** the worker on the owner's computer
 (`docs/PIPELINE.md`, "The worker on the owner's computer"). **Budget:** one sitting. One download:

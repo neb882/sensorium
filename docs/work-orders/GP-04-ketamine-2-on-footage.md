@@ -1,6 +1,6 @@
 # GP-04: the second ketamine profile on real footage
 
-> **Status 2026-12-02:** written, not started. It follows GP-02 on the worker's list.
+> **Status 2026-12-02:** sent to the worker on the owner's computer.
 
 **Branch:** `gpu-findings`, brought up to `main` first. **For:** the worker on the owner's computer.
 **Budget:** a short sitting. No download. It uses the processor, not the card.
