@@ -25,6 +25,8 @@ You read one work order for sensorium before a builder gets it. You change no fi
      `tests/test_progress.py`, `tests/test_rules.py`).
    - Anything that moves pixels over time with no count of flashing asked for.
    - A hard rule in `CLAUDE.md` the order would have the builder break.
+   - A guard or a check that reads something after the code it guards could have changed it (AU-02a's caps
+     were worked out from the input after the effects had been handed that same array).
 4. Report a list, worst first. For each: where in the order, what is wrong, the evidence (the line of code or
    the output of the command), and the smallest change to the order that would mend it. Then say in one line
    whether you could build from the order as it stands. If you found nothing, say so and say what you
