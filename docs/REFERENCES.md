@@ -263,7 +263,7 @@ What this changes:
 - **Two states pulse and the others do not.** The lysergamide state's picture and sound both swell every 2
   seconds. That is the shortest period a wave may have in a profile.
 - **The loud states are the deliriant, DMT and alcohol ones,** by 4 to 12 dB over the opening, and two of
-  them add a high ringing tone. That is what the loudness guard is for (`docs/work-orders/AU-02-sound-foundation.md`).
+  them add a high ringing tone. That is what the loudness guard is for (`docs/work-orders/AU-02a-sound-guard-and-render.md`).
 - **The ketamine state's sound is the plainest to build:** quieter, duller and further off, which is
   `auditory-suppression` (`docs/SOUND.md`).
 

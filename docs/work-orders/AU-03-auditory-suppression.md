@@ -1,18 +1,27 @@
 # AU-03: auditory suppression, the first sound effect
 
-> **Status 2026-12-01:** written, not started. It waits for AU-02 to be merged and to pass on CI.
+> **Status 2026-12-02:** written, not started. It follows AU-02b: the first real sound effect.
 
-**Branch:** `au-03-auditory-suppression`, from `main` after AU-02 is merged. **Worktree:** given in the brief.
-**For:** builder. **Budget:** a short sitting. No download. No new package.
+**Branch:** `au-03-auditory-suppression`, from `main` after AU-02b is merged. **Worktree:** given in the
+brief. **For:** builder. **Budget:** a short sitting. No download. No new package.
 
 ## Decides
 
 Whether one real effect can go the whole way: from a profile, through the sound of a video, under the guard,
 into a file. The effect is the Effect Index's
 [auditory suppression](https://effectindex.com/effects/auditory-suppression): sounds seem farther off,
-quieter and muffled. Its entry names dissociatives first. The first reference video is described with
-muffling in three of its states: ketamine, deliriants and alcohol (`docs/REFERENCES.md`, "The sound of the
-four videos", described and not measured).
+quieter and muffled. Its entry names dissociatives first (`docs/SOUND.md`).
+
+What it is built to. A second model listened to the first reference video (`docs/REFERENCES.md`, "What a
+second model saw and heard in video 1"). Its account of the ketamine state's birdsong is the target, with
+the standing "described by a second model":
+
+| What the reference does to the sound | Where it comes from | This order |
+|---|---|---|
+| Quieter: the state's loudest moment is 4 dB under the opening's | measured from the file by the second model, and the orchestrator's own measurement agreed to a tenth of a decibel | built: `quieting` |
+| Duller from 02:27, heavily muffled from 02:40 | by ear | built: `muffling` and `cutoff` |
+| Hollow, as if through a tube | by ear | not built yet. It is a short swept echo, which belongs to `auditory-distortion`. |
+| Far off | by ear | not built yet. It needs a room's echo. |
 
 It is the first effect because it is the simplest and the safest. It only takes sound away: a filter that
 averages and a gain below 1 cannot make any sample larger than the input's largest.
@@ -24,13 +33,16 @@ person. The order's pictures of the spectrum and its numbers are what the orches
 
 May touch: a new `sensorium/sound/effects/auditory_suppression.py`, a new `tests/test_auditory_suppression.py`,
 a new `tests/test_sound_golden.py`, a new `tests/profiles/muffled.json` with its `tests/golden/muffled.json`
-and a new `tests/golden/sound-muffled.json`, a new `tools/spectrum.py` with its line in `tools/README.md`,
-`docs/PROFILES.md` (only the sentence that says no sound effect is built), `CLAUDE.md` (the table of what the
-tests prove, and the count of effects if it gives one), `docs/reports/AU-03.md` and `docs/reports/AU-03/`.
+(the picture's hashes, which `tests/test_golden.py` asks of every profile), a new
+`tests/golden/sound/muffled.json` (the sound's hashes), a new `tools/spectrum.py` with its line in
+`tools/README.md`, `docs/PROFILES.md` (only the sentence that says no sound effect is built), `CLAUDE.md`
+(the table of what the tests prove, and the first paragraph's count of what is built),
+`docs/reports/AU-03.md` and `docs/reports/AU-03/`.
 
 May not touch: anything else in `sensorium/` (the guard, `render_sound`, `io.py`, the profile loader and the
-command line are AU-02's and stay as they are), anything under `web/`, any existing file in `tests/golden/`
-or `tests/profiles/`, any existing test, `docs/EFFECTS.md`, `docs/PROGRESS.json`.
+command line are AU-02a's and AU-02b's and stay as they are), anything under `web/`, any existing file in
+`tests/golden/` or `tests/profiles/`, any existing test or `tests/soundtools.py`, `docs/EFFECTS.md`,
+`docs/SOUND.md`, `docs/PROGRESS.json`. No file goes straight into `tests/golden/` but `muffled.json`.
 
 If the foundation seems wrong or lacking, stop and report. Do not change it here.
 
@@ -46,10 +58,10 @@ If the foundation seems wrong or lacking, stop and report. Do not change it here
    | `quieting` | 0 to 1 | 0 | strength | Turns the sound down: it is multiplied by `1 - quieting`. At 1 it is silence. |
    | `cutoff` | 200 to 8000, in Hz | 1500 | character, not steady | Lets more high notes through the muffled copy. Above this frequency the copy fades by 12 dB for each doubling. |
 
-   Standing of the ranges and of the default 1500: guessed. The description of the first reference video
-   puts the ketamine state's cut at about 1.5 to 3 kHz and the alcohol state's between about 600 Hz and
-   3 to 5 kHz, with the level 6 to 12 dB lower in the blinks. Those are estimates by ear.
-   `cutoff` is not multiplied by time, so it is not steady and may take waves.
+   Standing of the ranges and of the default 1500: guessed. An earlier description of the same video puts
+   the ketamine state's cut at about 1.5 to 3 kHz, by ear. A `quieting` of 0.369 is the reference's 4 dB: the
+   trial measured 4.0000 dB for it. `cutoff` is not multiplied by time, so it is not steady and may take
+   waves.
 3. The arithmetic, for each channel on its own, with every value read at its own sample `n`:
 
        a[n]  = 1 - exp(-2 * pi * cutoff[n] / rate)
@@ -57,20 +69,23 @@ If the foundation seems wrong or lacking, stop and report. Do not change it here
        s2[n] = s2[n-1] + a[n] * (s1[n] - s2[n-1])        with s2[-1] = 0
        y[n]  = (1 - quieting[n]) * ((1 - muffling[n]) * x[n] + muffling[n] * s2[n])
 
-   Work it sample by sample in float64, in this order. `a` is worked out for the whole clip with
-   `numpy.exp`, and the two running sums in a plain loop over Python floats. [The page's version will be a
-   worklet that runs the same four lines for each sample, so the lines are the definition. The trial ran ten
-   seconds of stereo at 48000 in 0.2 seconds this way.]
-4. With `muffling` and `quieting` both 0 at every sample, `apply` returns `samples` itself.
-5. Say in the effect's own text what it is built to and what it leaves out. The entry also speaks of sound
-   seeming far away: a room's echo that would give that distance is not built yet. The muffled copy is a
-   gentle filter, two averaging steps in a row. A steeper cut is not built yet.
-6. `tests/profiles/muffled.json`, class `test`, with one picture entry and one sound entry, so that it goes
+   Work it sample by sample in float64, in this order. [The page's version will be a worklet that runs the
+   same four lines for each sample, so the lines are the definition.]
+4. Work through the clip in pieces of `CHUNK = 65536` samples, with `s1` and `s2` carried from one piece to
+   the next. In each piece, `a` comes from `numpy.exp` and the two running sums from a plain loop over Python
+   floats. The size of a piece must not change any sample. [A Python list of a whole clip's samples takes
+   about 32 bytes a sample, so three of them for six minutes of sound would hold over 1.5 GB. Measured in the
+   trial: 60 seconds of two-channel sound at 48000 took 0.84 seconds this way, and a render of 360 seconds
+   held 1156 MB at its most, 5 MB more than a stand-in that only multiplies.]
+5. With `muffling` and `quieting` both 0 at every sample, `apply` returns `samples` itself.
+6. Say in the effect's own text what it is built to and what it leaves out: the table under "Decides". The
+   muffled copy is a gentle filter, two averaging steps in a row. A steeper cut is not built yet.
+7. `tests/profiles/muffled.json`, class `test`, with one picture entry and one sound entry, so that it goes
    through both paths: under `effects`, `colour-suppression` with `greyness` on `[[0, 0], [1, 0.4]]`; under
    `sound`, `auditory-suppression` with `muffling` on `[[0, 0], [1, 0.9]]`, `quieting` on `[[0, 0], [1, 0.5]]`
    and `cutoff` on `[[0, 3000], [1, 800]]`. Standing `guessed`, source "Chosen to exercise the renderer."
    Its picture hashes go in `tests/golden/muffled.json`, written as `tests/test_golden.py` says.
-7. `tools/spectrum.py FILE OUT.png [SECONDS]`: a picture of a file's sound, for the report. Time runs left to
+8. `tools/spectrum.py FILE OUT.png [SECONDS]`: a picture of a file's sound, for the report. Time runs left to
    right and frequency bottom to top, from 0 to half the sample rate, with louder as lighter, over a range of
    90 dB. Use `io.read_sound`, the first channel, stretches of 1024 samples taken every 256 under a Hann
    window, `numpy.fft.rfft`, and Pillow. Mark 1, 2, 4 and 8 kHz at the side.
@@ -78,11 +93,27 @@ If the foundation seems wrong or lacking, stop and report. Do not change it here
 ## Measure
 
 - Seconds for `render_sound` through `muffled.json` at intensity 1 on 60 seconds of two-channel `noise` at
-  48000. The trial's loop took about 1.2 seconds for that much sound. Stop and report if it takes over 30.
+  48000. Stop and report if it takes over 30.
 - For `noise` and `sweep` at 48000, at intensities 0, 0.5 and 1 through `muffled.json`: the level under
   500 Hz, from 500 to 2000 Hz and above 2000 Hz, in dB, and the largest sample. The trial measured, for
-  `noise` at intensity 1, 7 dB less under 500 Hz and 26 dB less above 2000 Hz.
-- What the guard did in each of those renders. It should do nothing: `level_gain` and `peak_gain` both 1.0.
+  `noise` at intensity 1, 7.1 dB less under 500 Hz and 26.2 dB less above 2000 Hz.
+- **How near the guard's caps the effect comes.** The guard now allows nothing over the input's own loudest
+  moment, so an effect that takes little away has little room. For `tone`, `sweep`, `clicks` and `noise`
+  with two channels, a `sweep` played backwards, and a `tone` followed by silence, at 44100 and 48000, at
+  intensities 0.01, 0.05, 0.25, 0.5 and 1, through `muffled.json` and through a profile written for the
+  measurement with `muffling` on `[[0, 0], [1, 1]]`, `cutoff` flat at 8000 and no `quieting`: the loudest
+  window, the loudest single channel and the largest sample, each as a part of the input's, and both of the
+  guard's gains. The trial's 140 renders:
+
+  | Profile | Intensity | Loudest window, as a part of the input's | Guard |
+  |---|---|---|---|
+  | `muffled.json` | 1 | at most 0.478 (6.4 dB under) | did nothing |
+  | `muffled.json` | 0.5 | at most 0.745 (2.6 dB under) | did nothing |
+  | `muffled.json` | 0.01 | at most 0.995 (0.04 dB under) | did nothing |
+  | `muffling` alone at 8000 Hz | 0.01 to 1 | at most 0.999993 (0.00006 dB under) | did nothing |
+
+  Report every render in which a gain is below 1, with the gain. Do not leave one out. [The trial found
+  none. A filter can still move a little energy from one window into the next, so one may turn up.]
 
 ## Done when
 
@@ -99,19 +130,30 @@ these new tests in `tests/test_auditory_suppression.py`, each checked by breakin
   taking twice the size of the mean. At 48000 the trial measured 0.500714 for 1000 Hz and 0.060185 for
   4000 Hz at `muffling` 1, and 0.587067 for 1000 Hz at `muffling` 0.5.
 - **Turning down is exact.** `muffling` 0 and `quieting` 0.5 give the input times 0.5, equal to the last bit.
+- **The reference's 4 dB.** `muffling` 0 and `quieting` 0.369 lower the loudest window of a `tone` by 4.0 dB,
+  within 0.01.
 - **Two sample rates agree.** For the same tone and values at 44100 and 48000, the two sizes above differ by
   at most 0.2 dB, for cutoffs of 200, 1000, 4000 and 8000 and tones of 100, 440, 1000, 4000 and 8000 Hz. The
   trial's formula gave at most 0.15 dB. [The two rates cannot agree exactly: the filter's steps are one
   sample long, and a sample is a different length at each rate.]
 - **It never makes a sample larger.** For `noise`, `clicks` and `sweep`, over `muffling` 0.25, 0.5 and 1,
   `cutoff` 200, 1500 and 8000 and `quieting` 0 and 0.5: the largest sample of the result is at most the
-  largest of the input.
+  largest of the input. The trial measured at most 0.99993 of it.
 - **Silence stays silence:** zeros in give zeros out, at any values.
 - **The values are read at each sample.** With `muffling` 0 for the first half of a `noise` and 1 for the
   second, the first half of the result equals the input and the second does not.
+- **The size of a piece changes nothing.** Three seconds of two-channel `noise` with `muffling` and `cutoff`
+  that change along the clip give equal samples with `CHUNK` at 1000 and at 65536.
 - **One and two channels.** Each channel of a two-channel result equals the result for that channel alone.
-- **Under the guard.** Through `render_sound` with `muffled.json` at intensities 0.5 and 1, for every test
-  sound at 44100 and 48000: `level_gain` and `peak_gain` are 1.0 and `not_finite` is 0.
+- **Under the guard, with room to spare.** Through `render_sound` with `muffled.json`, for `tone`, `sweep`,
+  `clicks` and `noise` with two channels at 44100 and 48000: `not_finite` is 0, `level_gain` and `peak_gain`
+  are 1.0, and the loudest window and the loudest single channel are at most 0.76 of the input's at
+  intensity 0.5 and at most 0.49 at intensity 1. [The second half of the check is what makes the first one
+  safe: the gains are 1.0 because the effect is well under the caps, measured above, and not by luck.]
+- **Under the guard, with almost no room.** Through the measurement's second profile, `muffling` alone at
+  8000 Hz, for the same sounds at intensities 0.01 and 1: both gains are at least 0.999. The test's failure
+  message gives the gains. [The trial measured 1.0 in every case. A gain a hair under 1 would be the guard
+  doing its work, so the check allows 0.01 dB and the report states what was found.]
 - **Intensity 0** through `muffled.json` gives the input's samples back, the same object.
 - **Less high than low.** `noise` at 48000 through `muffled.json` at intensity 1 loses at least 20 dB above
   2000 Hz and at most 9 dB under 500 Hz.
@@ -121,9 +163,10 @@ In `tests/test_sound_golden.py`:
 
 - **The changed sound is the same on every machine.** For every profile in `tests/profiles/` that has a
   `sound` list: `tone`, `sweep`, `clicks` and `noise` at 44100 and 48000 with two channels, rendered at
-  intensities 0.5 and 1 with seed 0, have the SHA-256 of `numpy.rint(samples * 32767).astype("<i2").tobytes()`
-  on record in `tests/golden/sound-<profile>.json`. It is written with
-  `SENSORIUM_UPDATE_GOLDEN=sound-<profile>`, one file a profile. The test fails if no profile has a `sound` list.
+  intensities 0.5 and 1 with seed 0, have their `sound_digest` on record in
+  `tests/golden/sound/<profile>.json`, through `check_sound_hashes` of `tests/soundtools.py`. The file is
+  written with `SENSORIUM_UPDATE_GOLDEN=sound/<profile>`, one file a profile. The test fails if no profile
+  has a `sound` list.
 
 Through the command line, in `tests/test_auditory_suppression.py`:
 
@@ -131,12 +174,18 @@ Through the command line, in `tests/test_auditory_suppression.py`:
   `.mkv`: the decoded output equals `render_sound` of the decoded input, as 24-bit numbers, exactly. The
   command prints that the sound was changed by `auditory-suppression`, and does not print the guard's line.
   `sensorium loudness OUT --against IN` ends with status 0.
+- The same to `.mp4`: `sensorium loudness OUT --against IN` ends with status 0, and the line names `aac` and
+  the 0.25 dB.
 - The same at intensity 0: the sound's packet hash equals the input's.
 - `sensorium effects --sound` lists the effect and its three parameters, and `sensorium check` on
   `muffled.json` says `1 effects, 1 sound effects`.
-- `git diff --stat main -- web/` is empty, and `npm test` passes with the count it has on `main`.
 
-Stop and report if the hashes in `tests/golden/sound-muffled.json` differ on CI, and say by how much the
+By hand, and written into the report with its output, since no test on CI can run it:
+`git diff --stat main -- web/` prints nothing; `npm test` passes with the count it has on `main`; and
+`git status` shows `docs/reports/AU-03.md` and the pictures under `docs/reports/AU-03/` as new files before
+they are committed.
+
+Stop and report if the hashes in `tests/golden/sound/muffled.json` differ on CI, and say by how much the
 samples differ.
 
 For the orchestrator's check, which stands where the look check stands for a picture, save under
@@ -147,8 +196,9 @@ go in `out/`, which git ignores. Save no sound file under `docs/` or anywhere el
 ## Report
 
 `docs/reports/AU-03.md`, on the order's branch. A table of each check with its command and last lines of
-output, each break and the test it failed, the measurements, the CI run's result and head commit for both
-jobs, and the pictures by path with what each shows. Verified and not verified are kept apart. Say in the
-report that no rendered sound was played or sent. What the orchestrator compares the pictures with is the
-entry's description: the high notes go, and the level falls. Whether it sounds like the effect is for the
-owner, after the checks of AU-02's step 13.
+output, each break and the test it failed, the measurements with the table of how near the caps the effect
+comes, the CI run's result and head commit for both jobs, the checks by hand, and the pictures by path with
+what each shows. Verified and not verified are kept apart. Say in the report that no rendered sound was
+played or sent. What the orchestrator compares the pictures with is the described target: the high notes go,
+and the level falls. Whether it sounds like the reference's ketamine state is for the owner, after the
+checks of AU-02b's step 7.
