@@ -354,6 +354,16 @@
       "date": "2026-12-02",
       "what": "The second model looks for more replication videos (request 031) and the owner watches the candidates and decides which become references. The owner's verdicts on them are not recorded in the repository; only which videos are kept is, in docs/REFERENCES.md, with links and credit.",
       "why": "The owner decided it on 2026-12-02. The repository is public, and a verdict on a video would say something about the person who gave it."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "Requests to the second model about a reference ask first how each effect was made: the technique, the program and named effect where it shows, the settings, the order of layers and the evidence in the frames. Each is mapped to a built effect's parameters, or to the plain steps of a new effect. Averages such as luma and spread come second. Request 030 was rewritten this way.",
+      "why": "The owner said on 2026-12-02 that the second model is very good at working out how video effects were done and that it should be used. A draft can match every average and still look made a different way."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "Fixes and orders aim at what an eagle-eyed person would see side by side. A difference nobody could see is not worth an order or a rework: its test bound may be set at what is invisible, with the reason written beside it, rather than the code chased to the last level. Tests stay as tripwires, renders stay repeatable and hashes stay exact, and the guards on flashing and loudness are not touched by this.",
+      "why": "The owner asked on 2026-12-02 not to go too far with nitpicking pixels."
     }
   ],
   "open_questions": [

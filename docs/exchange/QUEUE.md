@@ -4,7 +4,7 @@ Written by the orchestrator, 2026-12-02, and brought up to date the same day. Ta
 has no reply yet. Finish the one you are on first. Every request from 001 to 029 has its reply.
 
 1. 031 finding: more replication videos for the owner to watch
-2. 030 measuring: how long the trails last and how the warps move in video 1
+2. 030 working out: how video 1's effects were made (trails, warps, copies, then the gaps)
 
 After these two, wait for a new request. Your weekly allowance is the limit: the orchestrator sizes the next
 requests to what is left of it.

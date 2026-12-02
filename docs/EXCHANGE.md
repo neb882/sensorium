@@ -19,8 +19,10 @@ it on 2026-12-01. It is in use once the owner has started the other side.
 ## What the other model is for
 
 The owner wants it mainly for what it sees and hears: whole clips and their sound. At first its allowance
-was expected to run out long before this project's own. It has not: after three long replies on 2026-12-02
-it had 95 percent of its week left, and the owner said to give it any work that helps. Requests are still
+was expected to run out long before this project's own. Early on 2026-12-02 it had 95 percent of its week
+left, and the owner said to give it any work that helps. By the evening of that day it had a third of its week
+left with six days to go, so its allowance is the limit again: the orchestrator asks the owner for its meter
+before queueing more, and sizes requests to what is left. Requests are still
 packed, because each costs the owner's computer an hour or more:
 
 - One request is one sitting on one clip or one pair of clips, with every question that clip can answer.
@@ -39,6 +41,11 @@ packed, because each costs the owner's computer an hour or more:
   never left to a description.
 - Watching video. The orchestrator sees single frames. A model that takes a whole clip can say what moves,
   how fast, and what changes over a render, and can set a render beside a reference.
+- Working out how a video's effects were made: the technique, the program and its named effect where that
+  shows, the settings and the order of layers, with the evidence in the frames. The owner said on 2026-12-02
+  that it is very good at this and that it should be used. A request about a reference asks how each effect
+  was made, and maps it to built effects' parameters or to the plain steps of a new one, before it asks for
+  averages. [A draft can match every average and still look made a different way.]
 - A second reading of a plan or a diff by a model from another maker.
 - Reading sources. It can open web pages, so it can check a figure against the paper it is said to come
   from. On 2026-12-02 the owner said its allowance was barely touched after the first request and that any
