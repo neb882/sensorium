@@ -1,7 +1,7 @@
 # Working with a second model through the repository
 
-The owner asked on 2026-12-01 whether this project's sessions and the agent in their Antigravity
-installation, which runs another maker's model, could work together without the owner carrying messages. This file is the way that needs no
+The owner asked on 2026-12-01 whether this project's sessions and the Gemini agent in their Antigravity
+installation could work together without the owner carrying messages. This file is the way that needs no
 login of one tool to be used by another: both sides read and write files in the repository. The owner chose
 it on 2026-12-01. It is in use once the owner has started the other side.
 
@@ -27,7 +27,9 @@ long before this project's own does, so requests are few and packed:
   the clip's length and what is seen and heard at a time the request names. A model that reads only a few
   still frames would otherwise answer from guesswork. If it cannot, it says so and stops.
 - Nothing is asked that a script or the orchestrator's own look at frames can settle.
-- At most one request waits at a time, unless the owner says the allowance is free.
+- Requests may wait in a queue. They are numbered in the order of their worth, and the other model takes the
+  lowest number first, so that an allowance that runs out has been spent on the most useful. [At first only
+  one request waited at a time. On 2026-12-02 the owner asked for the other videos to be analysed too.]
 
 
 - Listening. The orchestrator cannot hear. What a reference's sound does, and later what a changed sound has
@@ -50,15 +52,17 @@ nothing it says changes a figure's standing from "guessed".
   owner's computer, in the worker's checkout under `out/exchange/`, which git ignores. A request names them
   by file name only. The other model reads them from that folder.
 - Every rule of the repository binds a reply: no amounts of any substance, no personal details, no computer
-  names or folder paths, no names of the AI models that work on the project, and nothing copied from the
-  Effect Index. `uv run pytest tests/test_rules.py` checks part of that and must pass before a push.
+  names or folder paths, and nothing copied from the Effect Index. `uv run pytest tests/test_rules.py` checks part of that and must pass before a push.
 
 ## What the owner does, once
 
 1. Put the reference videos into `out/exchange/` in the worker's checkout on the computer (the folder may
    need making). They are never committed.
-2. Open that checkout in Antigravity and choose to work in a new worktree made from `main`, not in the
-   checkout itself. [The worker uses the checkout and changes its branch. Two agents in one working folder
+2. Open that checkout in Antigravity, with Gemini 4 Neon at High thinking chosen directly and not through its
+   "Orchestrator" option, and choose to work in a new worktree made from `main`, not in the checkout itself.
+   [High, because requests are few and depth matters more than speed. The level above it uses the allowance
+   fastest. The Orchestrator option hands the work to a faster, weaker model, and here the watching and
+   listening is the work.] [The worker uses the checkout and changes its branch. Two agents in one working folder
    would pull it from under each other.]
 3. Paste this to its agent, with the full path of the checkout's `out/exchange/` folder put where the brief
    says, since a worktree has no `out/` of its own:

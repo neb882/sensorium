@@ -105,8 +105,17 @@ export function frameOf(page, buffer, seconds) {
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
       const context = canvas.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true });
-      context.drawImage(video, 0, 0);
-      const data = context.getImageData(0, 0, canvas.width, canvas.height, { colorSpace: 'srgb' }).data;
+      // 'seeked' is not the moment the frame can be drawn: just after it a draw can still give transparent pixels
+      // (a video that is already at that time most often). Draw again until a frame comes, as an opaque pixel shows.
+      let data;
+      for (let tries = 0; ; tries++) {
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(video, 0, 0);
+        data = context.getImageData(0, 0, canvas.width, canvas.height, { colorSpace: 'srgb' }).data;
+        if (data[3] !== 0) break;
+        if (tries > 200) throw new Error('the clip\'s frame could not be read');
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
       let text = '';
       for (let i = 0; i < data.length; i += 8192) text += String.fromCharCode(...data.subarray(i, i + 8192));
       return { width: canvas.width, height: canvas.height, base64: btoa(text) };
