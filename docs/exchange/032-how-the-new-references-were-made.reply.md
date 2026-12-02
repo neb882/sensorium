@@ -43,4 +43,175 @@ Ranked from largest visible or audible change to what a person experiences to sm
 
 ## Part B: how the new references made them
 
-*(To be appended video by video in separate pushes: videos 8, 9, 10, 12, 14, 11, then 13, 15, 16, and 17, followed by the combined effect table, shared-technique summary, and prioritized build list.)*
+*(Appended video by video in separate pushes; the combined effect table, shared-technique summary, and prioritized build list will follow after video 17.)*
+
+---
+
+### 1. Video 8: *Stone Cold Sober ( LSD )* (Phosform, LSD, 114.4 s, 1280x720 at 30 fps)
+
+A handheld countryside walk along a grassy footpath and dry-stone wall, opening unaltered (`00:00..00:12`), ramping through textured stone patterning (`00:32..00:51`), a selective pink-magenta ground wash (`01:12..01:22`), and heavy outer edge fringing and smearing (`01:36..01:41`), then returning cleanly to unaltered footage (`01:45..01:54`).
+
+#### Effect 8.1: Outer-masked horizontal chromatic aberration and late edge smear (sure)
+- **How it was made:** Red and blue channels are shifted apart mostly horizontally (a small radial component is also present) through a soft inverted radial mask that leaves the middle third completely untouched. In the late peak (`01:36..01:41`), a stepped directional edge smear / chromatic echo stacks on top of the outer fringe along the stone wall top.
+- **Evidence in the frames:** Unaltered opening (`00:05`) and closing (`01:50`) have outer 90th-percentile red-blue offset `|R-B| = 0.0002 H` (measured). Once active, outer `|R-B|` rises to `0.0197 H` at `00:20`, `0.0231 H` at `00:40`, `0.0236 H` at `01:05`, and `0.0275 H` at `01:38`, while the middle third of the frame stays at `0.0001..0.0005 H` throughout (all measured). The offset vector is strongly horizontal (`|cos x| = 0.952..0.968`, mean angle `0` to `+4` deg from horizontal, radial alignment `cos_rad = +0.72..+0.78`, measured). At `01:38`, the upper-left wall top shows multi-step cyan/magenta horizontal edge smearing spanning `0.03..0.06 H` (estimated by eye) while the footpath in the centre remains crisp.
+- **Settings in the technique's own terms:** After Effects `VR Chromatic Aberrations` or three-channel `Shift Channels` + `Transform` (`R` shifted `+0.010..+0.014 H` horizontally, `B` shifted `-0.010..-0.014 H`, `G` anchored) masked by a feathered inverted ellipse with a clear inner radius of `0.33 H` (measured) and soft feather out to the frame corners; plus a late outer-masked directional/radial blur or echo (`0.03..0.06 H`, `01:36..01:41`, estimated by eye).
+- **Order of layers:** Sits near the top of the visual stack, after the surface patterning, drifting, and colour wash, and below the bottom-right Phosform watermark (which never fringes or shifts).
+- **In this project's terms:** `chromatic-aberration` with `spread` `0.020..0.027`, `angle` `0.0` (or `outward` `0.3..0.5`), `place` `outer` (once `chromatic-aberration` has a flat-topped clear central dead zone of radius ~`0.33 H` so the middle third stays at `0.000`). Late outer smear maps to `stepped-copies` (`copies 3..4`, `step 0.012..0.015`, `angle 0.0`, `place outer`, `mix 0.35..0.5`, `chroma 0.6..0.8`) with the same clear-middle mask.
+- **What could not be told:** Whether the small radial component (`cos_rad = 0.72..0.78`) came from a single lens-aberration plugin (such as `VR Chromatic Aberrations` with horizontal bias) or a plain horizontal RGB shift paired with slight corner pincushion warp.
+
+#### Effect 8.2: Surface-locked contour / fingerprint patterning on stones (likely)
+- **How it was made:** Fine wavy concentric ridge and maze lines (similar to Turing / reaction-diffusion or embossed contour lines) are locked onto the stone wall faces and masked by local brightness so the dark shadow mortar gaps between stones cut cleanly through the pattern. Faint pastel pink, violet, and cyan tint flecks shimmer along the bright ridges.
+- **Evidence in the frames:** Clearest at `00:32..00:51` (`00:40` still and `00:36..00:44` motion clip). Spatial FFT on the stone wall shows dominant ripple power at wavelengths `0.013..0.032 H` and `0.059 H` (measured); individual dark/light contour ridges are `0.008..0.013 H` wide (estimated by eye). During handheld camera sway across `00:36..00:44`, the ridges stay glued to each stone rather than sliding across the screen, and vanish cleanly inside every dark crack between stones.
+- **Settings in the technique's own terms:** Either an image-driven stylize/reaction-diffusion pass (or DeepDream / style-transfer texture pass) driven directly by the video's own luminance/edges, or a planar-tracked / optical-flow-warped contour-maze texture blended onto the footage (`Overlay` / `Soft Light` at `0.35..0.55` opacity, estimated by eye) through a luma key / dark-shadow matte that masks out pixels below ~`0.18` luminance (estimated by eye).
+- **Order of layers:** Applied directly to the source footage (underneath the drifting warp, pink colour wash, and outer chromatic aberration).
+- **In this project's terms:** New effect (`environmental-patterning`, surface-locked contour maze): (1) track or flow-warp a 2D coordinate field from frame to frame (or derive ridges directly from the frame's own smoothed luminance gradients so they stay attached to surfaces automatically); (2) generate band-pass relaxed contour ridges at wavelength `0.015..0.035 H` (along the lines of `docs/research/geometry/maze_try.py`); (3) multiply the pattern mask by a smooth luminance threshold so dark crevices stay dark; (4) blend both subtle luminance relief and faint pastel chroma tint along the ridges.
+- **What could not be told:** Whether Phosform generated the contour ridges procedurally inside After Effects (for example feedback `Find Edges` / `Turbulent Displace` / `CC Glass`) or blended a neural / reaction-diffusion texture pass tracked onto the wall.
+
+#### Effect 8.3: Selective pink-magenta colour shifting on ground and stones (sure)
+- **How it was made:** A drifting pink-magenta (with traces of pastel green and warm orange) colour wash is blended onto the neutral dirt path and grey stone stile in colour/chroma mode while masked away from the sky and strong green foliage.
+- **Evidence in the frames:** At `01:12..01:22` (peaking at `01:17`), the path/stone region shifts from unaltered RGB `(0.397, 0.424, 0.125)` (`R/G = 0.94`, `B/G = 0.30` at `00:05`) to `(0.649, 0.478, 0.315)` (`R/G = 1.36`, `B/G = 0.66` at `01:17`, measured), while the sky stays natural blue-white (`(0.806, 0.836, 0.906)` at `01:17` vs `(0.725, 0.739, 0.737)` at `00:05`, measured). Visually at `01:17`, the sandy footpath and grey stone stile carry soft blotchy magenta-pink patches (`0.15..0.35 H` wide, estimated by eye) while surrounding green grass blades keep their green hue.
+- **Settings in the technique's own terms:** Animated low-frequency `Turbulent Noise` colourised via `Colorama` (magenta/pink/warm-amber stops) blended in `Color` or `Overlay` mode at `0.30..0.45` opacity (estimated by eye), masked by a luma/blue-sky key (excluding bright sky) and low-saturation weighting (hitting neutral stone and earth hardest).
+- **Order of layers:** Above the stone patterning and drifting, below the outer chromatic aberration.
+- **In this project's terms:** New effect (`colour-shifting`, partial-scene mode): (1) generate a slowly drifting low-frequency colour field (scale `0.25..0.5 H`, speed `0.1..0.25 Hz`) or slow hue rotation; (2) optionally weight it by a luminance and/or low-saturation mask (leaving bright sky neutral); (3) apply the tint in perceptual chroma space (`Lab` or `Oklab` `a/b` offset) so surface brightness and texture stay intact.
+- **What could not be told:** Whether the sky was protected by a hand-drawn sky mask or a luma/blue-channel key.
+
+#### Effect 8.4: Mild sharpening and gentle surface breathing (likely)
+- **How it was made:** Subtle high-frequency unsharp masking crisps grass blades and stone grain during the ramp-up, paired with low-amplitude slow `Turbulent Displace` breathing across foliage and wall edges.
+- **Evidence in the frames:** Stone grit and foreground grass edges appear crisper at `00:20..00:50` than in the unaltered opening (`00:05`), while rock edges breathe gently by `0.008..0.018 H` (estimated by eye) across `00:36..00:44`.
+- **Settings in the technique's own terms:** `Unsharp Mask` (radius `0.003..0.005 H`, modest amount) plus slow `Turbulent Displace` (displacement `0.010..0.018 H`, scale `0.10..0.18 H`, evolution `0.2..0.4 Hz`, estimated by eye).
+- **Order of layers:** Sharpening right after the footage / stone texture; drifting right after sharpening.
+- **In this project's terms:** `visual-acuity-enhancement` (`amount 0.25..0.40`, `radius 0.004`, `place all`) and `drifting` (`amount 0.012..0.020`, `size 0.12..0.16`, `speed 0.25..0.40`).
+- **What could not be told:** Exact sharpening radius vs YouTube/MP4 compression sharpening because the clip is 720p H.264.
+
+#### Video 8 sound
+- **How the scene sound was changed:** Real outdoor footsteps, rustling grass, and light wind are kept at almost constant overall level (mean RMS `-36.4 dB` unaltered at `00:05`, `-37.1 dB` at `00:40`, `-35.8 dB` at `01:38`, `-35.4 dB` return at `01:50`, all measured) with **no muffling at all**. Instead, the `4..16 kHz` upper bands surge by `+9` to `+15 dB` during the visual peaks (`4 kHz`: `-26.1 dB` unaltered to `-17.4 dB` at `00:40` and `-14.1 dB` at `01:38`; `8 kHz`: `-32.7 dB` to `-21.6 dB` and `-17.6 dB`, while `125..500 Hz` drops `-4` to `-11 dB`, all measured). Cepstral analysis detects a sharp short-delay comb/flanger peak at **`1.56 ms`** (~`640 Hz` harmonic spacing, `37..41x` above median, measured) that sweeps smoothly into a metallic, shimmering flanger/phaser tail.
+- **Project mapping:** `auditory-distortion` (not yet built; `docs/SOUND.md`) with a short swept comb/flanger delay (`1..3 ms`, moderate-to-high feedback `0.45..0.65`, wet mix `0.35..0.55`, estimated) plus a bright high-shelf / `4..12 kHz` resonance boost (the opposite direction of built `auditory-suppression`, which cuts highs).
+
+#### Video 8: same as another reference
+- **Clear-middle outer chromatic aberration** and **mild sharpening** match **video 1 (lysergamides, Symmetric Vision)**, which also leaves the middle third unfringed and boosts edge crispness.
+- **Surface-locked stone contour patterning** matches **video 7 (Woodfield / Phosform mossy-log bark patterns)**, by the same maker.
+- **Metallic sweeping comb-filter shimmer on outdoor ambience** matches **video 1 (lysergamides, Symmetric Vision)**, which applies a similar short swept comb (`1..8 ms`) to outdoor birdsong.
+
+---
+
+### 2. Video 9: *Ketamine Visuals* (Stas Constantine, dissociatives, 120.1 s, 1920x1080 at 29.97 fps)
+
+A locked-off room view facing a pale brick wall with a tall gridded window on the left and dark overhead pipes. It starts nearly unaltered (`00:00..00:15`), builds smoothly through oscillating multi-copy double vision, slow perspective swelling and wall tilt, drifting clouds of coarse coloured static, and a faint late radial streak across the brick wall (`01:45..02:00`).
+
+#### Effect 9.1: Oscillating multi-copy horizontal (and slight vertical) double vision (sure)
+- **How it was made:** Two to four translucent copies of the room layer are shifted horizontally (and slightly vertically) against the base image, with their horizontal offsets drifting slowly back and forth rather than sitting at one fixed distance. Averaging the offset copies also softens fine brick mortar detail while keeping large window mullions doubled or tripled.
+- **Evidence in the frames:** Deconvolving the left window's horizontal edge profile against `00:02` shows one crisp peak at `00:02`, weak early copies at `00:45` (`+0.0074 H` at `w = 0.19`, `+0.1296 H` at `w = 0.17`, measured), strong multi-copy splitting at `01:05..01:20` (`-0.0815 H`, `-0.0231 H`, `+0.0481 H`, `+0.0519 H`, `+0.0602 H`, weights `0.38..0.65`, measured), and wide high-weight splitting at `01:52` (`-0.0481 H` at `w = 1.00`, `+0.0824 H` at `w = 0.91`, `0.000 H` at `w = 0.74`, measured). Visually in the 1080p window crops (`00:45` and `01:52`), 2 to 4 separate dark vertical mullions and a faintly offset horizontal crossbar (`0.005..0.015 H` vertically, estimated by eye) are countable. Global luma standard deviation falls from `0.1812` (`00:02`) to `0.1422` (`01:05..01:20`, measured) as the overlapping copies average out the brick texture.
+- **Settings in the technique's own terms:** 2 to 3 duplicate footage layers set to `0.25..0.45` opacity (estimated by eye) with animated `Position` `x` offsets oscillating slowly (`0.1..0.2 Hz`, amplitude `0.02..0.08 H`, measured/estimated) and slight `y` drift (`0.005..0.015 H`, estimated by eye), or After Effects `CC RepeTile` / `Transform` echo layers blended evenly.
+- **Order of layers:** Runs directly on the room plate together with (or right above) the perspective warp, underneath the drifting coloured static clouds.
+- **In this project's terms:** `double-vision` (`offset 0.025..0.060`, `angle 0.0`, `mix 0.45..0.60`) or `stepped-copies` (`copies 3..4`, `step 0.025..0.045`, `angle 0.0`, `mix 0.55..0.70`, `place all`) with the offset modulated slowly over time.
+- **What could not be told:** Whether all copies are plain translated duplicates or whether one copy is also slightly scaled differently to enhance the depth-splitting feel.
+
+#### Effect 9.2: Slow perspective swelling, inward wall pull, and room tilt (sure)
+- **How it was made:** The locked-off room plate undergoes a slow, continuous zoom and perspective/mesh warp starting after `01:00`: the brick wall expands vertically downward toward the floor and subtly sways left-right as if the camera's focal length and angle are breathing.
+- **Evidence in the frames:** Measuring the horizontal baseboard edge, overhead pipe edge, and left wall-window corner across time shows total stability from `00:02` to `01:00` (`top_pipe_y = 0.108..0.112 H`, `baseboard_y = 0.818..0.819 H`, wall height `0.707..0.710 H`, `corner_x = 0.1557 W`, all measured). From `01:15` to `01:55`, the baseboard drops sharply to `0.868..0.897 H` while the ceiling pipe edges up to `0.100 H`, stretching the far wall's apparent height to `0.756..0.797 H` (`+12.4%`, measured) and rocking `corner_x` across `0.141..0.175 W` (measured). Global `edge/mid` brightness ratio also dips slightly from `0.783` (`00:02`) to `0.732` (`01:20`, measured), consistent with mild edge darkening.
+- **Settings in the technique's own terms:** Animated After Effects `Mesh Warp` / `Bezier Warp` or `Optics Compensation` (expanding vertical scale by `1.07..1.13x` with downward-biased anchor near `y = 0.25 H` and slow horizontal sway `+/- 0.015..0.020 W` at `0.05..0.15 Hz`, measured/estimated) plus faint radial vignette (`-6%` at outer corners, measured).
+- **Order of layers:** Base geometric deformation of the room plate (paired with the offset copies; below the static clouds).
+- **In this project's terms:** Partially approximated by built `magnification` (`zoom` oscillating `+0.06..+0.13`, `widen` `-0.05..+0.05`) + mild `dark-edge` (`amount 0.10..0.15`), but true wall-tilt / non-uniform perspective pull needs a new effect (`perspective-distortion`): apply a slowly oscillating 2D homography (keystoning / tilt) or off-centre radial pincushion/barrel warp (`k1` oscillating between `-0.12` and `+0.12`).
+- **What could not be told:** Whether the maker used 2D `Mesh Warp` / `Corner Pin` on a still photo or animated a 3D camera projection inside Blender/After Effects.
+
+#### Effect 9.3: Drifting patches of coarse coloured static (sure)
+- **How it was made:** Softly masked patches of coarse pastel coloured block/speckle noise (pink, green, cyan, yellow) drift across the ceiling pipes, left wall corner, and lower-right brick wall, shimmering on every frame.
+- **Evidence in the frames:** Visible in the upper pipes and left wall edge by `00:45`, shifting to the window border and lower-right wall at `01:20` and `01:52`. Consecutive-frame differencing on the upper-right ceiling patch shows per-frame RGB RMS rising from `0.008..0.012` at `00:02` to `0.021..0.024` at `01:50`, while chroma temporal jitter surges `7x` (`dRG_std` from `0.0027` to `0.0209`, `dBG_std` from `0.0033` to `0.0220`, all measured), updating on every frame (`diff_rms` ~`0.022` on every consecutive step). Spatial energy sits in mid frequencies (`med_freq` doubles from `0.10` to `0.18`, measured), matching visible colour speckles `0.010..0.025 H` wide (estimated by eye).
+- **Settings in the technique's own terms:** Animated `Noise HLS` / `Fractal Noise` (or downscaled RGB random noise upscaled `8..16x` into `0.01..0.02 H` colour blotches, changing every frame) masked through a slowly drifting feathered `Turbulent Noise` luma matte so only patchy clouds (`0.15..0.35 H` wide, estimated by eye) show at `0.20..0.35` opacity (`Screen` or `Normal` blend, estimated by eye).
+- **Order of layers:** Above the warped and doubled room plate.
+- **In this project's terms:** `visual-noise` at low strength (`amount 0.08..0.15`, `chroma 0.8..1.0`) if given a coarser `size` parameter (`0.010..0.020 H`) and a slowly drifting patchy alpha mask rather than uniform full-frame grain.
+- **What could not be told:** Whether the coloured blotches were generated with After Effects `Noise` + `Mosaic`/`Blur` or overlaid from a pre-rendered coarse chroma-noise stock clip.
+
+#### Effect 9.4: Faint late radial zoom streak (likely)
+- **How it was made:** Near the end (`01:45..02:00`), faint pale streaks radiate outward from just left of the brick wall's centre (`x ~ 0.45 W, y ~ 0.55 H`, estimated by eye), giving a subtle tunnel-pull feel.
+- **Evidence in the frames:** Visible across the middle of the brick wall at `01:52` as pale diagonal rays emanating from a central vanishing point while absent at `00:02` and `00:45`.
+- **Settings in the technique's own terms:** Low-opacity (`0.15..0.25`, estimated by eye) `CC Radial Fast Blur` or `Radial Blur` (`Zoom`, centred near `(0.45 W, 0.55 H)`) blended in `Screen` or `Lighten` mode.
+- **Order of layers:** Near the top of the visual stack, below or alongside the coloured static patches.
+- **In this project's terms:** New effect or radial mode on `visual-acuity-suppression` / `stepped-copies`: radial zoom-blur pass blended at `0.15..0.25` mix.
+- **What could not be told:** Whether the radial streaks come from a `Radial Blur` on the wall itself or a subtle overlaid smoky tunnel texture.
+
+#### Video 9 sound
+- **How the scene sound was changed:** There is no speech or outdoor sound to filter; the entire soundtrack is a single synthesized or layered low-mid hollow resonant drone/room-roar whose overall level fades smoothly up by `+20 dB` from `-53.2 dB` (`00:01..00:07`) to `-38.1 dB` (`00:25..00:35`), `-34.9 dB` (`00:45..00:55`), and peaking at `-33.2 dB` (`01:15..01:25`, `-35.1 dB` at `01:42..01:54`, all measured). Crucially, every octave band from `63 Hz` to `16 kHz` rises by the same `+15..+20 dB` and keeps identical narrow spectral peaks (`52.7 Hz`, `58.6 Hz`, `64.5 Hz`, `82.0 Hz`, `574.2 Hz`) and a fixed cepstral resonance peak at `5.50 ms` (`~182 Hz` spacing, `24..27x` above median, all measured) from start to finish. That proves it is a pre-shaped resonant drone track faded up in gain rather than a live filter sweeping across scene audio.
+- **Project mapping:** Closest to `auditory-distortion` (hollow `5.5 ms` fixed comb resonance) plus an added low room drone (`index_entry = False` in `docs/SOUND.md`), rather than `auditory-suppression` (since nothing gets quieter or progressively more low-passed over time).
+
+#### Video 9: same as another reference
+- **Multi-copy horizontal splitting** echoes **video 1 (ketamine, Symmetric Vision)**, except video 9 runs it continuously and smoothly oscillating across the whole frame while video 1 fires short localized bursts.
+- **Hollow `~5.5 ms` tube-like metallic resonance** matches **video 1 (ketamine, Symmetric Vision)**, which `docs/SOUND.md` estimates at a `2..12 ms` comb resonance.
+- **Drifting patchy visual noise and gloomy low-contrast softness** share Stas Constantine's general compositing style from **videos 2 and 4 (deliriants)**, here shifted to pastel coarse chroma blotches rather than dark smoky shadow clouds.
+
+---
+
+### 3. Video 10: *DMT Simulation* (No_Resort_5697, DMT, 98.6 s, 1280x670 at 30 fps)
+
+A staged four-part DMT arc over a mossy forest stream: subtle real-footage colour shifting and zoom-in (`00:00..00:14`), a brief fade to black (`00:15`) into a recursive spiralling forest tunnel (`00:16..00:23`), a full-frame dark symmetrical geometric chamber replacing the footage completely (`00:24..01:22`), and a dissolve back to the sunlit stream (`01:24..01:38`).
+
+#### Effect 10.1: Early rock colour shifting, colour enhancement, and gradual darkening (likely)
+- **How it was made:** Before the spiral pull, the forest footage gets saturated green boost, subtle slow zoom-in, and soft violet/magenta/amber colour tinting over the neutral wet stream rocks, followed by an overall brightness drop into a `0.5 s` fade to black at `00:15`.
+- **Evidence in the frames:** At `00:08`, the rocks in the lower right and middle show distinct violet-magenta and warm ochre blotches (`0.08..0.18 H` wide, estimated by eye) while mossy foliage stays vivid green (`RGB = (0.122, 0.262, 0.158)`, `sat = 0.155`, measured). Between `00:08` and `00:15`, mean luma drops by more than half (`0.208` to `0.089`, measured) before dipping to black (`00:15`).
+- **Settings in the technique's own terms:** Moderate `Hue/Saturation` boost (`+20..+30%`, estimated by eye), a masked or low-saturation-weighted `Colorama` / tint overlay on the rocks, slow `Scale` ramp (`1.00..1.10x`), and opacity/exposure dip to black at `00:15`.
+- **Order of layers:** Colour enhancement and rock tinting on the stream footage, then exposure dip.
+- **In this project's terms:** `colour-enhancement` (`boost 0.25..0.35`) + `magnification` (`zoom` ramping `0.0..0.10`) + new effect `colour-shifting` (low-saturation rock tint) + `brightness-alteration` dip.
+- **What could not be told:** Whether the rock tint used a hand mask or an automatic colour-key/desaturated-surface matte.
+
+#### Effect 10.2: Recursive zoom-and-rotate spiral tunnel pull (sure)
+- **How it was made:** Immediately after the `00:15` dip to black, the mossy forest image is pulled into a dark spiralling tunnel made by stacking stepped, shrunk, and rotated copies of the frame (recursive feedback / Droste spiral) around an off-centre vanishing hole.
+- **Evidence in the frames:** In the `00:16..00:22` motion clip, discrete stepped frame boundaries are plainly visible rotating and shrinking inward along a spiral arc (each nested copy rotated ~`5..8 deg` and scaled ~`0.92..0.95x`, estimated by eye), while overall luma falls to `0.038` at `00:22` (measured) as the dark vortex swallows the real scene.
+- **Settings in the technique's own terms:** After Effects `Echo` / recursive nested `Transform` feedback loop (or `Polar Coordinates` / `Droste` spiral plugin) with per-step scale `0.92..0.95`, per-step rotation `5..8 deg`, darkened feedback decay (`0.85..0.92`), ramping depth over `6..7 s`.
+- **Order of layers:** Replaces the straight stream footage after `00:15` and cross-fades into the dark geometric chamber around `00:23..00:25`.
+- **In this project's terms:** New effect (`spiral-tunnel` / recursive zoom-rotate feedback): maintain a feedback buffer (or iterate `12..20` composited steps) where each step scales by `0.93`, rotates by `6 deg`, decays brightness slightly, and composites behind or over the warped source frame.
+- **What could not be told:** Whether it was built with a recursive feedback shader / `Echo` plugin or hand-nested precomp copies in After Effects.
+
+#### Effect 10.3: Full-frame dark symmetrical geometric chamber (sure)
+- **How it was made:** From `00:24` to `01:22`, the real forest disappears completely and is replaced by a very dark, morphing 2D symmetrical fractal/domain-warped chamber: curved vaulted rib/arch forms filled with high-frequency swirling green, indigo, crimson, and gold interference bands, mirrored cleanly left-to-right (and later 4-way).
+- **Evidence in the frames:** Left-right mirror correlation jumps from `-0.060` (`00:02` forest) to `+0.898` (`00:35`) and `+0.939` (`00:50`, measured), then shifts to 4-way symmetry at `01:10` (`LR_sym = +0.785`, `TB_sym = +0.543`, measured), before dropping back to `+0.208` on return (`01:35`, measured). The entire chamber stays unusually dark (`meanY = 0.066..0.091` vs `0.205` sunlit forest, measured), with fine repeating mandala cells (`0.03..0.06 H`, estimated by eye) flowing continuously along the curved arch surfaces.
+- **Settings in the technique's own terms:** Procedural domain-warped / fractal or kaleidoscope generator (such as a GLSL shader, `TouchDesigner`, `Milkdrop`, or After Effects `Turbulent Displace` + `Colorama` + `Polar Coordinates` + `Mirror` / `CC Kaleida`), locked to vertical bilateral symmetry (shifting to 4-way mirror around `01:05..01:15`), dimmed to ~`0.07..0.09` average brightness (`Curves`/`Exposure` darkened).
+- **Order of layers:** Full-frame synthetic generator cross-faded in over the spiral tunnel (`00:24`) and cross-faded back out to the real stream (`01:24..01:28`).
+- **In this project's terms:** New effect (`geometry`, full-frame breakthrough mode): (1) fold screen coordinates by bilateral mirror (`|x|`) or `N`-way kaleidoscope; (2) apply polar-log tunnel/arch coordinate warping; (3) drive domain-warped multi-octave sinusoidal/band-pass interference patterns mapped through a rich dark green/indigo/crimson palette; (4) cross-fade smoothly over the footage as intensity peaks.
+- **What could not be told:** Which exact generator produced the raw animated rib/mandala textures (GLSL shader, `Electric Sheep` / fractal flame render, or After Effects `CC Kaleida` + `Colorama` feedback).
+
+#### Video 10 sound
+- **How the scene sound was changed:** Real rushing stream noise (`300..1500 Hz` peaking near `500..720 Hz` at `00:00..00:06`, RMS `-44.2 dB`, measured) is heavily ducked/muffled in the midrange (`300..3200 Hz` falls by `-13` to `-19 dB` across `00:16..00:54`, measured) while a piercing, glassy high-frequency DMT carrier-wave tone fades in at `00:08..00:14` and holds throughout the chamber (`00:16..01:18`). Spectrum measurements pinpoint a sharp narrowband tone cluster centered at **`7.35..7.41 kHz`** (`+37..+42 dB` above spectral median, measured) flanked by AM/FM sidebands at **`6.68 kHz` and `8.05 kHz`** (~`680 Hz` sideband spacing, giving it a shimmering harmonic whine). During `00:56..01:10`, a deep low-end thrum (`108..111 Hz`, `+39..+41 dB` above median, measured) swells underneath, then both fade away as the natural stream returns at `01:20..01:34` (rising back to `-32.0 dB`).
+- **Project mapping:** `auditory-suppression` (`muffling 0.65..0.85`, `cutoff 400..800 Hz`, `quieting 0.5..0.7`) on the stream audio, layered with `tinnitus` (not yet built; `docs/SOUND.md`; requires the held high-tone loudness guard first, here centered at `7.38 kHz` with subtle `~680 Hz` shimmer sidebands, plus a low `~110 Hz` drone during the chamber peak).
+
+#### Video 10: same as another reference
+- **Piercing high-pitched carrier-wave whine replacing muffled outdoor ambience** matches **video 1 (DMT, Symmetric Vision)**, which also muffles outdoor ambience under a steady high ringing/buzzing tone (though video 1 sweeps up from `~1.5 kHz` past `4 kHz`, whereas video 10 locks steadily near `7.38 kHz`).
+- **Early selective magenta/purple tinting on grey stones** uses the same partial-scene surface-tinting approach as **video 8 (LSD, Phosform)**.
+- **Full-frame mirrored dark chamber** shares the bilateral mirror construction of **video 1 (DMT, Symmetric Vision)** and **video 17 (DMT, brainbutter3)**.
+
+---
+
+### 4. Video 12: *Black Hole* (FEETMAN100, deliriants, 59.3 s, 1920x1080 at 29.97 fps)
+
+A dim, nearly colourless hallway still photograph looking toward a pitch-black doorway between an ornate chair/painting on the left and a staircase on the right. Multiple animated distortion, smoke, double-exposure, and dark-orb layers cycle over the still while darkening gradually across the minute.
+
+#### Effect 12.1: Dim desaturation, progressive darkening, and black-hole doorway mask (sure)
+- **How it was made:** The hallway photograph is heavily dimmed and stripped of almost all colour, darkened further over time, and overlaid with a feathered black matte expanding and breathing over the central doorway.
+- **Evidence in the frames:** Global `meanY` starts dark at `0.1138` (`00:02`) and drops smoothly to `0.0767` (`00:56`, `-33%`, measured); colour saturation stays near greyscale (`sat = 0.0290` down to `0.0240`, measured). Because the central doorway is masked nearly pure black (`p10 = 0.012..0.014`, measured), the outer-to-middle brightness ratio stays inverted (`edge/mid = 1.44..1.85`, measured).
+- **Settings in the technique's own terms:** `Hue/Saturation` (`-75..-85%` saturation, estimated by eye), `Exposure`/`Brightness` ramp (`-0.5` EV over `60 s`, measured), and an animated feathered black solid (`Scale` breathing by `15..25%`) centered on the doorway.
+- **Order of layers:** Colour grading on the base plate; animated doorway matte sits above the hallway warp and below the pale floor mist and floating dark orbs.
+- **In this project's terms:** `colour-suppression` (`amount 0.75..0.85`) + `brightness-alteration` (`shift -0.25..-0.40`). The localized doorway black-out is scene-specific (`mask` over a dark opening), not a generic full-frame filter.
+- **What could not be told:** Whether the base hallway photograph was already dimly lit or darkened entirely in grading.
+
+#### Effect 12.2: Concentric ripple rings on the staircase and swirling turbulent warp on the ceiling (sure)
+- **How it was made:** Two separate localized displacement effects run on the hallway plate: pulsing concentric circular ripples radiate across the right staircase balusters, while a strong swirling `Turbulent Displace` warps the upper plaster ceiling and hanging chandelier. A translucent offset duplicate of the chandelier/furniture (`0.25..0.35` opacity, estimated by eye) also sits double-exposed across the lower left.
+- **Evidence in the frames:** At `00:18`, `00:25`, and `00:45`, 6 to 8 concentric circular waves (ring spacing `0.03..0.04 H`, estimated by eye) bow the staircase spindles on the right (`x = 0.72..1.00 W`). In the `00:08..00:22` clip, the chandelier arms and upper wall churn by `0.04..0.08 H` (estimated by eye) with slow boiling twists, while consecutive-frame differencing at `00:20` confirms there is no pixel grain (`dY_std = 0.0025`, `dRG_std = 0.0009`, measured; smooth animation only).
+- **Settings in the technique's own terms:** After Effects `Ripple` / `Radio Waves` feeding a `Displacement Map` (wavelength `0.03..0.04 H`, centre near `(0.92 W, 0.50 H)`, masked to the right staircase), paired with masked `Turbulent Displace` (`Amount 0.04..0.08 H`, `Size 0.10..0.20 H`) on the ceiling/chandelier, plus a softly masked duplicate layer in `Screen`/`Normal` (`0.25..0.35` opacity) on the lower left.
+- **Order of layers:** Displacement effects run directly on the hallway plate, underneath the mist and dark orbs.
+- **In this project's terms:** Built `drifting` (`amount 0.04..0.07`, `size 0.12..0.18`, `speed 0.4..0.7`) covers the swirling ceiling warp; the concentric staircase rings need a radial-wave / ripple mode in `drifting` (`sin(k * r - w * t)` radial displacement around an off-centre point).
+- **What could not be told:** Whether the faint lower-left chandelier ghost is a cropped copy of the same room's chandelier or a second blended photograph.
+
+#### Effect 12.3: Bursts of floating dark smoke orbs and rolling pale floor mist (sure)
+- **How it was made:** Two opposite-polarity smoke/particle overlays run over the warped hallway: a pale cool-grey smoke clip rolls continuously upward across the lower-middle floor, while bursts of 5 to 8 soft-edged black orbs/blotches bloom suddenly around the doorway and drift outward across the walls before fading in `2..3 s`.
+- **Evidence in the frames:** Pale floor mist (`y = 0.65..1.00 H`, `x = 0.40..0.75 W`) drifts upward continuously in both motion clips (`00:08..00:22` and `00:41..00:56`). Sudden dark-orb bursts appear at `00:13..00:17` and `00:44..00:47` (counted 5 to 8 distinct fuzzy black blobs per burst, diameters `0.04..0.14 H`, estimated by eye), sweeping over both the walls and staircase.
+- **Settings in the technique's own terms:** Stock smoke footage or animated `Fractal Noise` tinted cool blue-grey, masked to the floor and blended in `Screen` at `0.20..0.35` opacity (estimated by eye); plus animated feathered black circle/cloud particles (`CC Particle World` or keyframed dark masks, diameter `0.04..0.14 H`, `0.60..0.85` opacity in `Normal`/`Multiply`, bursting every `25..30 s`).
+- **Order of layers:** Top of the visual stack, above the hallway warps and doorway matte.
+- **In this project's terms:** Floor mist maps to `visual-haze` upgraded with scrolling fractal smoke (medium change from Part A); the dark orbs map to a new deliriant added-object effect (`shadow-orbs` / `hallucinations`, spawning feathered drifting dark blobs `0.04..0.14 H` in short bursts).
+- **What could not be told:** Whether the dark orbs were drawn with a particle emitter (`CC Particle World`) or individually keyframed feathered shapes.
+
+#### Video 12 sound
+- **How the scene sound was changed:** No real room sound is present; the track is an authored soundscape built from a heavy, steady sub-bass rumble (`41..56 Hz` peaking `+68..+79 dB` above spectral median, plus a `293..352 Hz` hollow low-mid drone, overall RMS `-23.7` to `-28.3 dB`, measured) layered with overlapping, muffled, heavily reverberated phantom voices, close whispers, sudden deep mumbles, and eerie distant groans (`180..2500 Hz`, sharply rolled off above `3 kHz` with `6..16 kHz` down `-18` to `-25 dB`, measured).
+- **Project mapping:** `auditory-hallucination` (external partly defined voices/whispers, `docs/SOUND.md`, needing source voice recordings) processed through `auditory-suppression` (`muffling 0.65..0.80`, `cutoff 1200..2200 Hz`) and dark hall reverb, sitting over an added `~44 Hz` sub-bass rumble (`index_entry = False`).
+
+#### Video 12: same as another reference
+- **Gloomy desaturated room, rolling smoky haze, dark drifting orbs/shadows, low bass rumble, and muffled phantom whispers** match **videos 4 and 5 (deliriants, Stas Constantine and FEETMAN100)**, with video 5 also by FEETMAN100.
+- **Concentric circular warp rings** are unique to this maker in this batch (not seen in video 1 or Stas Constantine's deliriant videos).
