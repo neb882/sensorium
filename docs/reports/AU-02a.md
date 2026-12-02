@@ -133,3 +133,41 @@ Run 46793095361 on head f204541 (before this report was added): job `test` succe
 hashes of `tests/golden/sound/test-sounds.json` held on the clean runner, so the test sounds are the same on that
 machine as on this one. The run of the commit that adds this report is given in the hand-off message, since a report
 cannot hold its own run.
+
+## Round 2
+
+A reviewer found one hole and three smaller things. `origin/main` (1ec78dd) was merged first, with no rebase.
+
+| Point | What was done |
+|---|---|
+| 1. An effect that writes into its input raised its own caps | Found: `render_sound` worked the caps out inside `guard` after the effects had run, from the array the first effect was handed. Mended two ways. The caps are now worked out from the input before the first effect (`caps(samples, rate)` at the top of `render_sound`) and passed as `guard(result, rate, limits=...)`. `guard` takes `reference` or `limits`, exactly one, and a `ValueError` otherwise (also if `limits` is not a `Caps`). Each effect is handed a view that cannot be written into (every effect, not only the first, so a later effect cannot write into an earlier one's result either), and so are its `values`. A write raises a `ValueError` that names the effect. The caller's array keeps its flag. An effect that is off returns its read-only input and the guard copies it. `SoundEffect.apply`'s text and `render_sound`'s say so. |
+| 2. The check on an effect's result | `_checked_result`: a result must be a NumPy array, float64, of exactly the shape of what the effect was given, or a `ValueError` names the effect. Cases tested: one sample too many, another channel count (fewer and more), a 1-D result, a reshaped result, a transposed one, a list, `None`, complex128, float32, int16. |
+| 3. Both lists' problems in one message | The loader now collects both even when `effects` is not a list. For a profile with no `sound` key the message is the same to the letter as before (a test holds `"format is 3; this renderer reads format 1; effects must be a list"`, and `tests/test_profile.py` passes unchanged). |
+| 4. Short windows | `guard.py`'s text says that below a sample rate of 400 a block is at least one sample, so the window is 80 samples and not 0.4 seconds. |
+
+The second half of point 1's tests: the hole is reached by `monkeypatch`ing `sensorium.sound.render._hand_over` so that
+the effect gets the caller's own writable array and really writes into it
+(`test_the_output_is_held_to_the_true_inputs_caps_even_if_an_effect_could_write_into_it`, for `samples *= 100` and for a
+write through a view). The result is then held to the caps of a clean copy of the input. The guard's two ways in are
+also tested at the level of `guard(mutated, rate, limits=caps(clean))`.
+
+### Broken to test (round 2, `PYTHONDONTWRITEBYTECODE=1`)
+
+| What was broken | The test that failed |
+|---|---|
+| Caps worked out after the effects (`reference=samples` again) | `test_the_output_is_held_to_the_true_inputs_caps_even_if_an_effect_could_write_into_it` |
+| The read-only view taken out | `test_an_effect_that_writes_into_its_input_is_refused_by_name_and_the_callers_array_is_unchanged[in_place]` |
+| Values handed writable | `test_an_effect_that_writes_into_its_values_is_refused_by_name` |
+| The error not naming the effect | the same test as the read-only view, `[in_place]` |
+| Result checked for length only | `test_an_effect_whose_result_is_not_a_float64_array_of_the_same_shape_is_refused_by_name` (a channel-count case) |
+| dtype of a result not checked | the same test (complex case) |
+| A result that is not an array not refused | the same test (list case) |
+| The guard takes both `reference` and `limits` | `test_the_guard_takes_caps_already_worked_out_and_exactly_one_of_the_two` |
+| The guard does not copy | `test_an_effect_that_is_off_may_return_its_read_only_input_and_the_next_effect_and_the_guard_cope` |
+| `effects` not a list raises early | `test_when_effects_is_not_a_list_the_problems_of_both_lists_are_still_listed` |
+
+### Checks (round 2)
+
+`uv run pytest`: `991 passed in 144.58s (0:02:24)`, none skipped; no hash moved (`tests/golden/` is not changed);
+`git diff --stat origin/main -- web/` prints nothing. The branch diff and commit messages were scanned again for
+personal details, model names and dose figures: none.
