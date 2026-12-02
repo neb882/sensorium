@@ -1,7 +1,11 @@
 # Drafts
 
-Profiles that are being worked on and are not offered anywhere yet. A profile here is not listed for the page
-and has no hashes on record. `uv run sensorium check docs/drafts/NAME.json` must pass for each.
+Profiles that are being worked on. A profile here is not listed for the page and has no hashes on record.
+`uv run sensorium check docs/drafts/NAME.json` must pass for each. The newest draft of each substance is copied
+to the page as `web/profiles/<substance>-draft.json`, with its own `name` and an `about` that says it is a draft
+tuned against one artist's video that nobody has rated (2026-12-02, for the page made for first-time visitors).
+Today that is `ketamine-4.json` and `psilocybin-2.json`. When a newer draft is merged, the copy is made again and
+its hashes are written again after its frames are looked at.
 
 | File | What it is | What it waits for |
 |---|---|---|
