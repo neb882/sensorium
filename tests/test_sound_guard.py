@@ -11,6 +11,7 @@ import tracemalloc
 import numpy as np
 import pytest
 
+from soundtools import check_held
 from sensorium.sound import synth
 from sensorium.sound.guard import (
     FULL,
@@ -72,17 +73,6 @@ def loud_cases(rate, channels):
 
 
 CASES = [(rate, channels, name) for rate in RATES for channels in (1, 2) for name in loud_cases(8000, 1)[1]]
-
-
-def check_held(y, reference, rate, found):
-    """Every sample finite and at most `ceiling`, and every window on the lines at most the caps, with rounding
-    only. Returns the caps."""
-    limits = caps(reference, rate)
-    assert found.samples is not None and np.isfinite(y).all()
-    assert np.abs(y).max() <= limits.ceiling
-    assert window_levels(y, rate).max() <= limits.cap * SLACK
-    assert channel_levels(y, rate).max() <= limits.channel_cap * SLACK
-    return limits
 
 
 def test_the_decided_figures_are_those_of_the_order():
@@ -153,7 +143,7 @@ def test_it_holds_against_a_loud_sound(rate, channels, name):
     ref, cases = loud_cases(rate, channels)
     bad = cases[name]
     found = guard(bad, rate, ref)
-    limits = check_held(found.samples, ref, rate, found)
+    limits = check_held(found.samples, ref, rate)
     assert (found.cap, found.channel_cap, found.ceiling) == (limits.cap, limits.channel_cap, limits.ceiling)
     assert found.samples.shape == bad.shape and found.samples.dtype == np.float64
     # A sound that nothing made loud is not turned down: the guard has no reason to touch it.

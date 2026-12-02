@@ -1,0 +1,109 @@
+"""A profile's `sound` list over the sound of a clip, under the loudness guard.
+
+Nothing here reads or writes a sound file: that is not built yet (AU-02b). Nobody listens to what this makes.
+
+A sound effect needs each parameter at every sample. The values are worked out at control points, 0.01 seconds
+apart, and run in straight lines between them. That is the arithmetic of `_render` in `sensorium/render.py`, so
+waves and the rise move the sound as they move the picture, and a steady parameter holds one value.
+"""
+
+from __future__ import annotations
+
+import math
+import zlib
+
+import numpy as np
+
+from sensorium.profile import EffectUse, Profile
+from sensorium.render import _smoothstep
+from sensorium.sound import SoundContext
+from sensorium.sound.guard import Guarded, caps, guard
+
+# Seconds between control points. Guessed. The fastest wave a profile may hold takes 2 seconds, so it gets 200
+# points.
+CONTROL = 0.01
+
+
+def control_times(seconds: float) -> np.ndarray:
+    """Point `k` is at `k / 100` seconds, and there are `ceil(seconds * 100) + 1` points."""
+    return np.arange(math.ceil(seconds * 100) + 1) / 100.0
+
+
+def _at_points(use: EffectUse, intensity: float, times: np.ndarray, rise: float) -> dict[str, np.ndarray]:
+    """One entry's values at each control point: `use.values(now, t, intensity)`, with `now` the intensity
+    that the rise has reached at `t` seconds."""
+    names = [p.name for p in use.effect.params]
+    out = {name: np.empty(len(times)) for name in names}
+    for k, t in enumerate(times):
+        now = intensity * _smoothstep(min(float(t) / rise, 1.0)) if rise > 0 else intensity
+        got = use.values(now, float(t), intensity)
+        for name in names:
+            out[name][k] = got[name]
+    return out
+
+
+def sound_values(profile: Profile, intensity: float, samples: int, rate: int, rise: float = 0.0) -> list[dict[str, np.ndarray]]:
+    """For each entry of `profile.sound`, one float64 array of `samples` values for each parameter. `samples`
+    is the number of samples in the clip. The value at sample `n` is `numpy.interp(n / rate, times, values at
+    the points)`."""
+    times = control_times(samples / rate)
+    at = np.arange(samples) / rate
+    return [
+        {name: np.interp(at, times, points) for name, points in _at_points(use, intensity, times, rise).items()}
+        for use in profile.sound
+    ]
+
+
+def changes_sound(profile: Profile, intensity: float, seconds: float, rise: float = 0.0) -> bool:
+    """False when the profile has no `sound` entries, or when every one of them is off at every control point of
+    `control_times(seconds)`. It needs no samples. [A caller can ask it before it decodes anything.]"""
+    times = control_times(seconds)
+    return any(not use.effect.off(_at_points(use, intensity, times, rise)) for use in profile.sound)
+
+
+def _checked(samples, rate: int, intensity: float, rise: float) -> np.ndarray:
+    if not 0 <= intensity <= 1:
+        raise ValueError(f"intensity runs from 0 to 1, not {intensity}")
+    if not 0 <= rise < float("inf"):
+        raise ValueError(f"rise is a number of seconds from 0 up, not {rise}")
+    if isinstance(rate, bool) or not isinstance(rate, (int, np.integer)) or rate < 1:
+        raise ValueError(f"the sample rate is a whole number of hertz from 1 up, not {rate!r}")
+    samples = np.asarray(samples)
+    if samples.dtype != np.float64 or samples.ndim != 2 or samples.shape[1] < 1:
+        raise ValueError(
+            f"samples must be float64, samples by channels, with at least one channel; got {samples.dtype} {samples.shape}"
+        )
+    return samples
+
+
+def render_sound(samples, rate: int, profile: Profile, intensity: float, *, seed: int = 0, rise: float = 0.0) -> Guarded:
+    """The sound with the profile's `sound` list applied, and held to the loudness guard.
+
+    `samples` is a whole clip: float64, samples by channels, full scale at 1.0. `intensity` runs from 0 (the
+    input unchanged) to 1. With `rise` above 0 the intensity climbs from 0 as `render`'s does.
+
+    When `changes_sound` is false the result's `samples` is the array it was given, the same object, and the
+    guard is not run: its `cap`, `channel_cap` and `ceiling` are still worked out, its gains are 1.0 and
+    `not_finite` is 0. A caller learns whether the sound was changed from the result, `result.samples is
+    samples`, and from nothing else. Otherwise the effects run in the order listed, each on the result of the one
+    before, and the last result goes through `guard(result, rate, reference=samples)`, always. No argument
+    switches the guard off.
+    """
+    samples = _checked(samples, rate, intensity, rise)
+    intensity, rise = float(intensity), float(rise)
+    size, channels = samples.shape
+    if not changes_sound(profile, intensity, size / rate, rise):
+        limits = caps(samples, rate)
+        return Guarded(samples, 0, limits.cap, limits.channel_cap, limits.ceiling, 1.0, 1.0)
+    result = samples
+    for position, (use, values) in enumerate(zip(profile.sound, sound_values(profile, intensity, size, rate, rise))):
+        # Each effect has its own stream, set by the seed, its place in the profile and its name. The last 1 marks
+        # the sound's streams, so that a sound effect never shares one with the picture effect at the same place.
+        stream = np.random.SeedSequence([seed, position, zlib.crc32(use.effect.name.encode()), 1])
+        instance = use.effect(SoundContext(rate, channels, np.random.default_rng(stream)))
+        # An effect that is off is still called.
+        changed = instance.apply(result, values)
+        if getattr(changed, "shape", None) != result.shape:
+            raise ValueError(f"{use.effect.name} changed the sound's shape")
+        result = changed
+    return guard(result, rate, reference=samples)
