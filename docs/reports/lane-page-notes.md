@@ -404,3 +404,17 @@ word before building it.
   between effects: `lsd-draft` at 1 is 6 levels off (frames 7 to 18, the blue channel at the yellow disc's edge), and
   `psilocybin-draft` at 0.5 is 3 (frames 40 and 41). Stills are within 1 level. WB-22 is building: the test first, then
   32-bit floats between effects.
+
+## 2026-12-02: the queue as cut ("Working fast")
+
+- **WB-23** (the video tests' flakes) is on lane-page; CI on dbce885 failed one check of my own (the test video's pace
+  after a slider move was 0.131 s behind the wall clock on CI; a frame is shown only when the page draws it), loosened on
+  the slow side only at 83ded62 (a clip at 30 a second is still caught). The lane writes here when 83ded62 is green.
+- **FL-03's grain is on `fl-03-grain-under-the-line` at dc9b7d9** (main f3dbf9d merged in first): the page draws each
+  cell less the mean of the 3 by 3 round it, on a cell fitted with `span`; `noise.test.mjs` gives `cellSize` the width
+  (wide and narrow frames), `ported.test.mjs` tries the size on wide pictures. With the old grain 20 page tests fail.
+  Both suites pass here but for main's old `frame-seek.test.mjs` (the read WB-23 replaces), so that branch can fail on it
+  until WB-23 is on main.
+- **WB-22** is sized down (one clip check per offered profile at intensity 1, the RGBA32F mend, the figures).
+- **WB-16** is in its second round. WB-17 (rating) and WB-20 (guard against fast flashes, undrawn parameters) wait.
+- The lane keeps out of `web/effects/drifting.js` and `tracers.js` while FX-19 and FX-20 are in them.
