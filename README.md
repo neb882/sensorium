@@ -47,7 +47,7 @@ uv run pytest                # the tests
 ```
 
 `-i` is the intensity, from 0 (the input unchanged) to 1. Input is a picture, a folder of PNG frames or a video file (`.mp4`, `.mov`, `.mkv`, `.webm`), which
-needs `ffmpeg` on the machine. A video's sound is carried to the output unchanged.
+needs `ffmpeg` on the machine. A video's sound is carried to the output unchanged. A clip (a video or a folder of frames) is counted for flashing as it is written and the worst block's figure is printed. If the effects made a block flash more than 3 times in a second, the clip is kept as `NAME.flashing` (not under the name asked for) and the command ends with status 3, unless `--allow-flicker` is given. The count is of the frames rendered, so `uv run sensorium flash FILE` on the written file can differ a little.
 
 ## Documents
 

@@ -14,7 +14,8 @@ saturated red, and nothing here measures it.
 
 The module does three things: `block_luminance` turns a frame into the luminance of each block of a grid,
 `swings` finds the changes in a series of luminance, and `count` turns the series of every block into the
-figures that the limit is judged on. `measure` joins them for a clip of frames.
+figures that the limit is judged on. `measure` joins them for a clip of frames, and `Counter` does the same
+for frames that are handed over one at a time, as the render writes them.
 """
 
 from __future__ import annotations
@@ -167,7 +168,26 @@ def count(luminance: np.ndarray, fps: float | None = None, times: np.ndarray | N
     )
 
 
+class Counter:
+    """The count of a clip whose frames arrive one at a time. `add` takes a frame (as `block_luminance` takes it)
+    and keeps only its block luminance, 18 by 32 numbers of 8 bytes, so a long clip is not held in memory.
+    `result(fps)` is the `FlashCount` of the frames added so far, and is what `count` gives for them. With no
+    frame added it gives zeros, as `measure` does for no frames."""
+
+    def __init__(self) -> None:
+        self._blocks: list[np.ndarray] = []
+
+    def add(self, frame: np.ndarray) -> None:
+        self._blocks.append(block_luminance(frame))
+
+    def result(self, fps: float) -> FlashCount:
+        return count(np.array(self._blocks).reshape(-1, *GRID), fps=fps)
+
+
 def measure(frames: Iterable[np.ndarray], fps: float) -> FlashCount:
     """The count for an iterable of frames (uint8 sRGB, as `block_luminance` takes them) at `fps`. Only the
     luminance of each block is kept, so a long clip is not held in memory."""
-    return count(np.array([block_luminance(frame) for frame in frames]).reshape(-1, *GRID), fps=fps)
+    counter = Counter()
+    for frame in frames:
+        counter.add(frame)
+    return counter.result(fps)
