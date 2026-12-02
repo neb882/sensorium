@@ -292,7 +292,7 @@
     {
       "effect": "colour-shifting",
       "standing": "guessed",
-      "source": "PsychonautWiki lists colour shifting for LSD (docs/SUBSTANCES.md), and the second model saw it in six reference videos from five makers (reply 032, Part A, the first gap). The strengths are guesses.",
+      "source": "PsychonautWiki lists colour shifting for LSD (docs/SUBSTANCES.md), and the second model saw it in six reference videos from five makers (reply 032, Part A, the first gap). The strengths are guesses. The tint on surfaces with little colour follows the same reply's Part B: washes of pink, violet and amber over stone and a sandy path in videos 8 and 10, from two makers. Its strength is a guess.",
       "params": {
         "amount": [
           [
@@ -318,6 +318,20 @@
           [
             0,
             0.12
+          ]
+        ],
+        "tint": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0.1
+          ],
+          [
+            1,
+            0.5
           ]
         ]
       }

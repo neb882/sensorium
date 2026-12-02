@@ -122,6 +122,15 @@
         "does": "How many times a second the pattern of shifts is replaced by a new one, sliding from one to the next. At 0 it stands still. It changes nothing while amount is 0.",
         "strength": false,
         "steady": true
+      },
+      {
+        "name": "tint",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How strongly patches of the picture that have little colour (greys, stone, sand, pale walls) are washed with a hue of their own, each patch a different one. At 0 nothing is washed. Strong colours, black and white are hardly touched. The patches are half of size across and move with speed.",
+        "strength": true,
+        "steady": false
       }
     ]
   },

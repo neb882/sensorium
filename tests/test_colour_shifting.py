@@ -14,9 +14,9 @@ from sensorium.synth import scene
 EFFECT = get_effect("colour-shifting")
 
 
-def shifted(frame, amount, size=0.6, speed=0.15, fps=None, info=INFO, seed=0):
+def shifted(frame, amount, size=0.6, speed=0.15, fps=None, info=INFO, seed=0, tint=0.0):
     height, width = frame.shape[:2]
-    values = {"amount": amount, "size": size, "speed": speed}
+    values = {"amount": amount, "size": size, "speed": speed, "tint": tint}
     return make(EFFECT, width, height, fps=fps, seed=seed).apply(frame, values, info)
 
 
@@ -44,6 +44,21 @@ def test_it_moves_colours_and_keeps_every_pixels_light():
 def test_greys_black_and_white_do_not_move():
     ramp = np.repeat(np.linspace(0.0, 1.0, 64)[None, :, None], 36, axis=0).repeat(3, axis=2)
     assert np.abs(shifted(ramp, 1.0) - ramp).max() < 1e-9
+
+
+def test_tint_washes_patches_of_grey_and_leaves_strong_colour_black_and_white_alone():
+    grey = np.full((90, 160, 3), 0.55)
+    out = shifted(grey, 0.0, tint=0.6)
+    moved = np.abs(out - grey).max(axis=-1)
+    assert 0.15 < (moved > 0.05).mean() < 0.75      # patches, not the whole frame
+    assert np.abs(light(out) - light(grey)).max() < 1e-6
+    blue = np.zeros((90, 160, 3))
+    blue[..., 2] = 0.9
+    assert np.abs(shifted(blue, 0.0, tint=1.0) - blue).max() < 1e-9
+    for level in (0.0, 1.0):
+        flat = np.full((90, 160, 3), level)
+        assert np.abs(shifted(flat, 0.0, tint=1.0) - flat).max() < 1e-9
+    assert shifted(grey, 0.0, tint=0.0) is grey
 
 
 def test_regions_go_different_ways_round_the_loop():
