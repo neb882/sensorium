@@ -1,7 +1,7 @@
 // Shifting colour in the page (WB-25), held to the Python renderer (sensorium/effects/colour_shifting.py) with the
 // Python's own seed given: tests/profiles/shifting.json on both test pictures at three intensities, `tint` at 0.6 on
-// both, and the frames at 0 and 2 seconds of a clip. The bound is the same as everywhere: 2 levels at most in any
-// channel of any pixel, and under 0.5 on average.
+// both, the frames at 0 and 2 seconds of a clip, and `march` (FX-24) at 1 and 2 seconds of a clip. The bound is the
+// same as everywhere: 2 levels at most in any channel of any pixel, and under 0.5 on average.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -76,6 +76,24 @@ test('the frames of a clip match the reference at 0 and 2 seconds', async () => 
   holdsBound(assert, 'shifting at 0 seconds', first, wanted[0]);
   holdsBound(assert, 'shifting at 2 seconds', last, wanted[2]);
   assert.ok(compare(first, last).max > 2, 'the frames at 0 and 2 seconds do not differ');
+});
+
+// FX-24: `march` turns every hue by 20 degrees a second on top of the tinted profile. A still is the frame at 0
+// seconds, so the march is tried on the frames at 1 and 2 seconds of a clip. The tint's roll-off off the highlights is
+// in every tinted render above (the chart's grey ramp and the scene's pale sky reach past it).
+const MARCHED = profileOf('colour-shifting', { ...TINTED.effects[0].params, march: [[0, 0], [1, 20]] });
+
+test('march: the frames of a clip match the reference at 1 and 2 seconds', async () => {
+  const file = writeProfile(folder, MARCHED, 'marched-clip');
+  const seeds = pythonSeeds(file);
+  const wanted = referenceClip(pictures.scene.file, file, 1, folder, 'marched', 3);
+  const one = await pageRender(session.page, pictures.scene, MARCHED, 1, undefined, { seeds, seconds: 1 });
+  const two = await pageRender(session.page, pictures.scene, MARCHED, 1, undefined, { seeds, seconds: 2 });
+  holdsBound(assert, 'march at 1 second', one, wanted[1]);
+  holdsBound(assert, 'march at 2 seconds', two, wanted[2]);
+  // The march moves the page's picture: without it the frame at 2 seconds is another one.
+  const still = await pageRender(session.page, pictures.scene, TINTED, 1, undefined, { seeds: pythonSeeds(file), seconds: 2 });
+  assert.ok(compare(two, still).max > 2, 'march 20 gave the same frame at 2 seconds as march 0');
 });
 
 test('no console errors or failed requests while the effect was rendered', () => {
