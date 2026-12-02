@@ -105,13 +105,27 @@ export const pixelAt = (pixels, x, y) => {
 export async function closestFrame(page, buffer, seconds, shown, compare, toRgb, fps = 30) {
   let best = null;
   for (const step of [0, -1, 1]) {
-    const at = seconds + step / fps;
+    const at = seconds + step / fps + INSIDE;
     if (at < 0) continue;
     const max = compare(shown, toRgb(await frameOf(page, buffer, at))).max;
     if (best === null || max < best.max) best = { max, step };
     if (max === 0) break;
   }
   return best;
+}
+
+/**
+ * How far past a frame's presented time a second <video> is sought to read that frame. Sought to the presented time
+ * itself it shows the frame before about 2 times in 90 (a recorded WebM keeps its times in whole milliseconds, and the
+ * seek lands on the near side of the boundary): measured in `frame-seek.test.mjs`, and the cause of the waves-video
+ * failures in CI ("closest in the clip: frame 1.5 at time 1.47"). 5 ms is past that boundary and well inside a frame,
+ * whose recorded frames lie about 33 ms apart.
+ */
+export const INSIDE = 0.005;
+
+/** The frame the page showed at a presented time `seconds` (a `mediaTime`), read by a second <video>. */
+export function presentedFrameOf(page, buffer, seconds) {
+  return frameOf(page, buffer, seconds + INSIDE);
 }
 
 export function frameOf(page, buffer, seconds) {

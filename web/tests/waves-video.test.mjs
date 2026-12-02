@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
 import { compare, pageRender } from './pagetools.mjs';
 import { draws, drawnAfter, openAndWait, chooseProfile, setSlider } from './uitools.mjs';
-import { makeClip, loadClip, canvasPixels, frameOf, notePresented } from './videotools.mjs';
+import { makeClip, loadClip, canvasPixels, presentedFrameOf, notePresented } from './videotools.mjs';
 import { profileOf, use } from './wavetools.mjs';
 
 // The wave: depth 1 at full intensity and 0.5 at the page's starting intensity of 0.5, so `stops` is 0 at 0 seconds,
@@ -73,9 +73,13 @@ async function open(page, profile, name) {
   await draws(page);
 }
 
-/** The page's own render of the frame of the clip at `at`, through `profile` at the starting intensity, at `seconds`. */
+/**
+ * The page's own render of the frame of the clip presented at `at`, through `profile` at the starting intensity, at
+ * `seconds`. The frame is read just past `at` (`presentedFrameOf`): read at `at` itself it was now and then the frame
+ * before, and the test failed in CI with the canvas right (run on ba23598: "closest in the clip: frame 1.5 at time 1.47").
+ */
 async function renderOf(page, profile, at, seconds, overrides = undefined) {
-  const frame = await frameOf(page, clip, at);
+  const frame = await presentedFrameOf(page, clip, at);
   return pageRender(page, { width: frame.width, height: frame.height, rgb: rgbOfBytes(new Uint8Array(Buffer.from(frame.base64, 'base64'))) }, profile, 0.5, overrides, { seconds });
 }
 
