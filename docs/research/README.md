@@ -18,6 +18,11 @@ question to be followed further, across deliriants and dissociatives as well as 
 | `neural-models/notes/practical_engineering.md` | What can run where: browsers, speed, steadiness on video, repeatable pixels, and the licences of weights. |
 | `neural-models/notes/from_scratch_methods.md` | Methods that need no trained network: cortical field models driven by a picture, filter banks, phase-based breathing, and six proposals. |
 
+**Checked since (2026-12-02):** a second model opened the sources behind the report's unconfirmed figures and
+lists each as confirmed, corrected or not openable, with the corrected figure: `docs/exchange/007-check-the-research-figures.reply.md`.
+Where it corrects the report, it holds. Its fourth part gives the map from the eye's field to the cortex and
+the pattern spacings from Bressloff and others' papers, with their constants, for `docs/research/geometry/`.
+
 How far to trust the notes:
 
 - Six research agents wrote the notes in one sitting, and a seventh wrote the report from them. The notes were written each from some tens of searches and page reads. They are

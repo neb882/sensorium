@@ -10,17 +10,21 @@ from conftest import INFO, make
 from sensorium import synth
 from sensorium.colour import LUMINANCE, linear_to_srgb, srgb_to_linear
 from sensorium.effects import get_effect
-from sensorium.effects.stepped_copies import copy_count, place_weight
+from sensorium.effects.stepped_copies import copy_count, directions, place_weight
 from sensorium.flash import swings
 from sensorium.profile import load_profile
 from sensorium.render import render
+from sensorium.warp import grid, sample
 
 EFFECT = get_effect("stepped-copies")
 
 
-def copied(frame, reach=0.1, copies=4.0, angle=0.0, solidity=0.4, fade=0.0, place=0.0):
+def copied(frame, reach=0.1, copies=4.0, angle=0.0, solidity=0.4, fade=0.0, place=0.0, rays=0.0):
     height, width = frame.shape[:2]
-    values = {"reach": reach, "copies": copies, "angle": angle, "solidity": solidity, "fade": fade, "place": place}
+    values = {
+        "reach": reach, "copies": copies, "angle": angle, "solidity": solidity, "fade": fade, "place": place,
+        "rays": rays,
+    }
     return make(EFFECT, width, height).apply(frame, values, INFO)
 
 
@@ -319,6 +323,285 @@ def test_a_wave_on_reach_makes_the_copies_come_and_go_without_flashing(tmp_path)
             "effect": "stepped-copies", "standing": "guessed", "source": "Chosen to exercise the effect.",
             "params": {"reach": {"curve": [[0, 0]], "waves": [{"period": 2.0, "depth": [[0, 0], [1, 0.2]]}]},
                        "angle": [[0, 30]]},
+        }],
+    }), encoding="utf8")
+    profile = load_profile(path)
+    fps, seconds = 24.0, 6
+    inputs = [synth.scene(640, 360)] * int(fps * seconds)
+    outputs = list(render(inputs, profile, 1.0, fps=fps))
+    assert len(outputs) == len(inputs)
+    for index, out in enumerate(outputs):
+        t = index / fps
+        swing = t % 2.0
+        if 1.0 < swing < 2.0:
+            assert np.array_equal(out, inputs[index]), f"frame {index} at {t:.3f} s is in the low half"
+        elif 0.1 < swing < 0.9:
+            assert not np.array_equal(out, inputs[index]), f"frame {index} at {t:.3f} s should show copies"
+    height, width = 360, 640
+    blocks = []
+    for out in outputs:
+        luminance = srgb_to_linear(floats(out)) @ LUMINANCE
+        blocks.append(luminance.reshape(18, height // 18, 32, width // 32).mean(axis=(1, 3)))
+    series = np.stack(blocks).reshape(len(blocks), -1)
+    worst = max(_flashes_a_second(series[:, block]) / seconds for block in range(series.shape[1]))
+    whole = _flashes_a_second(np.array([b.mean() for b in blocks])) / seconds
+    assert worst < 1.0, worst
+    assert whole < 1.0, whole
+
+
+# Stepped copies along rays from the frame's centre (FX-15).
+
+
+def outward(height, width):
+    """The unit vector from the centre ((width - 1) / 2, (height - 1) / 2) to every pixel, and where a pixel is the
+    centre itself."""
+    x, y = grid(height, width)
+    ex, ey = x - (width - 1) / 2.0, y - (height - 1) / 2.0
+    length = np.hypot(ex, ey)
+    centre = length < 1e-9
+    length = np.where(centre, 1.0, length)
+    return ex / length, ey / length, centre
+
+
+@pytest.mark.parametrize("angle", [0.0, 30.0, 90.0, -135.0, 180.0])
+@pytest.mark.parametrize("rays", [0.0, 0.3, 0.5, 1.0])
+def test_directions_are_unit_vectors_everywhere(angle, rays):
+    for height, width in ((5, 7), (6, 8), (1, 1), (3, 7), (200, 5)):
+        vx, vy = directions(height, width, angle, rays)
+        assert vx.shape == vy.shape == (height, width)
+        assert np.allclose(np.hypot(vx, vy), 1.0, atol=1e-12, rtol=0), (height, width)
+
+
+@pytest.mark.parametrize("angle", [0.0, 37.0, 90.0, 180.0, -60.0])
+def test_at_rays_zero_the_direction_is_the_angle_at_every_pixel(angle):
+    for height, width in ((7, 9), (8, 10), (1, 1)):
+        vx, vy = directions(height, width, angle, 0.0)
+        assert np.allclose(vx, math.cos(math.radians(angle)), atol=1e-12, rtol=0)
+        assert np.allclose(vy, math.sin(math.radians(angle)), atol=1e-12, rtol=0)
+
+
+@pytest.mark.parametrize("shape", [(7, 9), (6, 10), (201, 321), (200, 320)])
+def test_at_rays_one_and_angle_zero_the_directions_point_from_the_centre_to_the_pixel(shape):
+    height, width = shape
+    vx, vy = directions(height, width, 0.0, 1.0)
+    ex, ey, centre = outward(height, width)
+    assert np.allclose(vx[~centre], ex[~centre], atol=1e-12, rtol=0)
+    assert np.allclose(vy[~centre], ey[~centre], atol=1e-12, rtol=0)
+    # A frame with odd sides has one centre pixel, where the direction is the angle's own (to the right).
+    assert centre.sum() == (1 if height % 2 and width % 2 else 0)
+    assert np.all(vx[centre] == 1.0) and np.all(vy[centre] == 0.0)
+
+
+def test_at_the_centre_pixel_of_a_frame_with_odd_sides_the_direction_is_the_angle():
+    for angle in (0.0, 30.0, 90.0, 180.0, -45.0):
+        want = (math.cos(math.radians(angle)), math.sin(math.radians(angle)))
+        for rays in (0.5, 1.0):
+            vx, vy = directions(7, 9, angle, rays)
+            assert (vx[3, 4], vy[3, 4]) == want, (angle, rays)
+
+
+def test_at_rays_one_and_angle_ninety_the_directions_are_the_outward_ones_turned_a_quarter_turn():
+    # With y running down, a quarter turn takes "to the right" to "straight down": (x, y) becomes (-y, x).
+    for height, width in ((7, 9), (6, 10)):
+        vx, vy = directions(height, width, 90.0, 1.0)
+        ex, ey, centre = outward(height, width)
+        assert np.allclose(vx[~centre], -ey[~centre], atol=1e-12, rtol=0)
+        assert np.allclose(vy[~centre], ex[~centre], atol=1e-12, rtol=0)
+    # The pixel to the right of the centre steps straight down, and the one below the centre steps to the left.
+    vx, vy = directions(7, 9, 90.0, 1.0)
+    assert np.allclose((vx[3, 6], vy[3, 6]), (0.0, 1.0), atol=1e-12)
+    assert np.allclose((vx[5, 4], vy[5, 4]), (-1.0, 0.0), atol=1e-12)
+
+
+def test_where_the_two_directions_cancel_the_direction_is_the_angle():
+    # At rays 0.5 and angle 180, `o` is minus the outward direction and `a` is straight left. They cancel where `o`
+    # is straight right, that is at the pixels straight left of the centre: there `(1 - rays) * a + rays * o` is
+    # 0 and the direction is `a`, a unit vector and not a division by nothing. (The order says they cancel at
+    # every pixel; that holds only on that half row, and elsewhere the two differ.)
+    vx, vy = directions(7, 9, 180.0, 0.5)
+    assert np.all(np.isfinite(vx)) and np.all(np.isfinite(vy))
+    assert np.allclose(np.hypot(vx, vy), 1.0, atol=1e-12, rtol=0)
+    for x in range(0, 4):
+        assert (vx[3, x], vy[3, x]) == (-1.0, math.sin(math.pi)), x
+    # Elsewhere they do not cancel: the direction lies between the two and is not `a`.
+    assert not np.allclose((vx[0, 8], vy[0, 8]), (-1.0, 0.0), atol=1e-3)
+    assert not np.allclose((vx[6, 7], vy[6, 7]), (-1.0, 0.0), atol=1e-3)
+
+
+def dot_frame(dx, dy):
+    """A black frame 201 high and 321 wide with one white pixel `dx` right of and `dy` below the centre."""
+    frame = np.zeros((201, 321, 3))
+    frame[100 + dy, 160 + dx] = 1.0
+    return frame
+
+
+def test_along_rays_a_dot_shows_again_at_quarters_of_the_reach_further_out():
+    out = copied(dot_frame(40, 0), reach=40.0 / 201, copies=4.0, angle=0.0, solidity=0.8, fade=0.0, place=0.0, rays=1.0)
+    light = srgb_to_linear(out)[..., 1]
+    row = light[100]
+    spots = [160 + dx for dx in (40, 50, 60, 70, 80)]
+    for spot in spots:
+        assert abs(row[spot] - 0.2) < 1e-9, (spot - 160, row[spot])
+    others = np.ones(321, dtype=bool)
+    others[spots] = False
+    assert row[others].max() == 0.0, row[others].max()
+    # No light further than 2 rows from the centre row, and none 2 rows away above 1e-3.
+    assert light[:98].max() == 0.0 and light[103:].max() == 0.0
+    assert light[98].max() <= 1e-3 and light[102].max() <= 1e-3
+    # The rows beside the centre row hold light beside each copy, more for the further ones (a copy read along
+    # rays is stretched sideways as it moves out, so nothing is asserted about its size).
+    beside = [light[99, s] + light[101, s] for s in spots[1:]]
+    assert all(b > 0.0 for b in beside), beside
+    assert beside == sorted(beside) and beside[0] < beside[-1], beside
+
+
+def test_along_rays_the_same_holds_down_the_centre_column():
+    out = copied(dot_frame(0, 40), reach=40.0 / 201, copies=4.0, angle=0.0, solidity=0.8, fade=0.0, place=0.0, rays=1.0)
+    light = srgb_to_linear(out)[..., 1]
+    column = light[:, 160]
+    spots = [100 + dy for dy in (40, 50, 60, 70, 80)]
+    for spot in spots:
+        assert abs(column[spot] - 0.2) < 1e-9, (spot - 100, column[spot])
+    others = np.ones(201, dtype=bool)
+    others[spots] = False
+    assert column[others].max() == 0.0
+    assert light[:, :158].max() == 0.0 and light[:, 163:].max() == 0.0
+    assert light[:, 158].max() <= 1e-3 and light[:, 162].max() <= 1e-3
+    beside = [light[s, 159] + light[s, 161] for s in spots[1:]]
+    assert all(b > 0.0 for b in beside), beside
+    assert beside == sorted(beside) and beside[0] < beside[-1], beside
+
+
+def test_with_the_angle_at_a_half_turn_the_copies_step_in_and_one_lands_on_the_centre_pixel():
+    # At angle 180 the direction at the dot's row points left, so the copies lie 30, 20 and 10 to the right of
+    # the centre and at the centre pixel itself, where the direction is the angle's own, straight left.
+    out = copied(dot_frame(40, 0), reach=40.0 / 201, copies=4.0, angle=180.0, solidity=0.8, fade=0.0, rays=1.0)
+    row = srgb_to_linear(out)[100, :, 1]
+    spots = [160 + dx for dx in (40, 30, 20, 10, 0)]
+    for spot in spots:
+        assert abs(row[spot] - 0.2) < 1e-9, (spot - 160, row[spot])
+    others = np.ones(321, dtype=bool)
+    others[spots] = False
+    assert row[others].max() == 0.0, row[others].max()
+
+
+def test_a_flat_frame_stays_flat_along_rays():
+    for grey in (0.0, 0.2, 0.5, 1.0):
+        frame = np.full((50, 70, 3), grey)
+        for reach in (0.001, 0.07, 0.2):
+            for copies in (1.0, 3.6, 8.0):
+                for angle in (-180.0, 0.0, 45.0, 90.0):
+                    for solidity, fade, place, rays in ((0.8, 0.0, 0.0, 1.0), (0.4, 0.5, 1.0, 0.6), (0.8, 1.0, -1.0, 1.0)):
+                        out = copied(frame, reach, copies, angle, solidity, fade, place, rays)
+                        assert np.allclose(out, frame, atol=1e-12, rtol=0), (grey, reach, copies, angle, solidity, fade, place, rays)
+
+
+def todays_copies(frame, reach, copies, angle, solidity, fade, place):
+    """The effect as it was before `rays` was added, kept here to compare with."""
+    height, width = frame.shape[:2]
+    if reach == 0.0 or solidity == 0.0:
+        return frame
+    n = copy_count(copies)
+    radians = math.radians(angle)
+    cos, sin = math.cos(radians), math.sin(radians)
+    weights = [(1.0 - fade) ** k for k in range(n)]
+    total = sum(weights)
+    weights = [w / total for w in weights]
+    share = solidity if place == 0.0 else solidity * place_weight(height, width, place)[..., None]
+    x, y = grid(height, width)
+    linear = srgb_to_linear(frame)
+    mixed = np.zeros_like(linear)
+    for k in range(1, n + 1):
+        d = k / n * reach * height
+        mixed += weights[k - 1] * sample(linear, x - d * cos, y - d * sin, edge="mirror")
+    out = np.clip(linear_to_srgb((1.0 - share) * linear + share * mixed), 0.0, 1.0)
+    if place != 0.0:
+        out = np.where(share > 0.0, out, frame)
+    return out
+
+
+@pytest.mark.parametrize(
+    "setting",
+    [
+        dict(reach=0.1, copies=4.0, angle=30.0, solidity=0.4, fade=0.5, place=0.0),
+        dict(reach=0.17, copies=6.0, angle=-100.0, solidity=0.8, fade=0.0, place=0.7),
+        dict(reach=0.05, copies=3.0, angle=77.0, solidity=0.3, fade=0.9, place=-0.6),
+    ],
+)
+def test_at_rays_zero_the_pixels_are_those_of_the_effect_as_it_was(setting):
+    frame = np.random.default_rng(5).random((90, 140, 3))
+    assert np.array_equal(copied(frame, **setting), todays_copies(frame, **setting))
+    assert np.array_equal(copied(frame, rays=0.0, **setting), todays_copies(frame, **setting))
+    assert not np.array_equal(copied(frame, rays=0.5, **setting), todays_copies(frame, **setting))
+
+
+def test_eight_copies_are_made_and_eight_and_four_tenths_is_read_as_eight():
+    param = {p.name: p for p in EFFECT.params}["copies"]
+    assert param.high == 8.0 and param.default == 4.0
+    # 100 high, reach 0.16: the copies step 2 pixels, so eight copies and the picture's dot are nine pixels.
+    frame = np.zeros((100, 200, 3))
+    frame[50, 100] = 1.0
+    out = copied(frame, reach=0.16, copies=8.0, angle=0.0, solidity=0.8, fade=0.0)
+    row = srgb_to_linear(out)[50, :, 1]
+    spots = [100 + 2 * k for k in range(1, 9)]
+    for spot in spots:
+        assert abs(row[spot] - 0.1) < 1e-9, (spot, row[spot])
+    assert abs(row[100] - 0.2) < 1e-9
+    others = np.ones(200, dtype=bool)
+    others[[100, *spots]] = False
+    assert row[others].max() == 0.0
+    assert np.array_equal(out, copied(frame, reach=0.16, copies=8.4, angle=0.0, solidity=0.8, fade=0.0))
+    assert not np.array_equal(out, copied(frame, reach=0.16, copies=7.0, angle=0.0, solidity=0.8, fade=0.0))
+    # Along rays as well.
+    noise = np.random.default_rng(2).random((60, 90, 3))
+    assert np.array_equal(copied(noise, copies=8.4, rays=1.0), copied(noise, copies=8.0, rays=1.0))
+    assert not np.array_equal(copied(noise, copies=8.0, rays=1.0), copied(noise, copies=7.0, rays=1.0))
+
+
+def test_a_bright_line_at_the_edge_is_mirrored_and_not_smeared_along_rays():
+    # Angle 180 turns the rays inward, so a pixel on the centre row reads from further out than itself. A white
+    # line down the left edge is read, past the edge and mirrored, at 12 and 24 pixels in. Filled by repeating the
+    # edge pixel, every pixel from the line to those would be white too.
+    height, width = 61, 121
+    frame = np.zeros((height, width, 3))
+    frame[:, 0] = 1.0
+    out = copied(frame, reach=24.0 / 61, copies=2.0, angle=180.0, fade=0.0, solidity=0.4, rays=1.0)
+    row = out[30, :, 1]
+    assert row[12] > 0.3 and row[24] > 0.3, (row[12], row[24])
+    quiet = np.ones(width, dtype=bool)
+    quiet[[0, 12, 24]] = False
+    assert row[quiet].max() < 1e-9, row[quiet].max()
+    # The same for a line along the top edge, down the centre column.
+    top = np.zeros((121, 61, 3))
+    top[0] = 1.0
+    down = copied(top, reach=24.0 / 121, copies=2.0, angle=180.0, fade=0.0, solidity=0.4, rays=1.0)
+    column = down[:, 30, 1]
+    assert column[12] > 0.3 and column[24] > 0.3, (column[12], column[24])
+    quiet = np.ones(121, dtype=bool)
+    quiet[[0, 12, 24]] = False
+    assert column[quiet].max() < 1e-9, column[quiet].max()
+
+
+@pytest.mark.parametrize("shape", [(1, 1), (7, 3), (5, 200)])
+def test_small_shapes_come_back_with_their_shape_and_finite_values_along_rays(shape):
+    height, width = shape
+    frame = np.random.default_rng(1).random((height, width, 3))
+    for angle in (0.0, 90.0, 180.0):
+        for place in (0.0, 0.5, -0.5):
+            out = copied(frame, reach=0.2, copies=8.0, angle=angle, solidity=0.8, fade=0.0, place=place, rays=1.0)
+            assert out.shape == frame.shape
+            assert np.all(np.isfinite(out))
+            assert out.min() >= 0.0 and out.max() <= 1.0
+
+
+def test_a_wave_on_reach_along_rays_makes_the_copies_come_and_go_without_flashing(tmp_path):
+    path = tmp_path / "burst-rays.json"
+    path.write_text(json.dumps({
+        "format": 1, "name": "burst-rays", "class": "test", "about": "For this test.",
+        "effects": [{
+            "effect": "stepped-copies", "standing": "guessed", "source": "Chosen to exercise the effect.",
+            "params": {"reach": {"curve": [[0, 0]], "waves": [{"period": 2.0, "depth": [[0, 0], [1, 0.2]]}]},
+                       "angle": [[0, 30]], "rays": [[0, 1]]},
         }],
     }), encoding="utf8")
     profile = load_profile(path)

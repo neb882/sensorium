@@ -1,7 +1,7 @@
 # The auditory effects
 
 > **Status 2026-12-01:** drafted by a planning agent and filed by the orchestrator, who checked the table's first
-> rows against the saved pages. No sound effect is built yet. The orders are `docs/work-orders/AU-02a-sound-guard-and-render.md`
+> rows against the saved pages. One sound effect is built, `auditory-suppression` (nobody has listened to it). The orders are `docs/work-orders/AU-02a-sound-guard-and-render.md`
 > and `docs/work-orders/AU-03-auditory-suppression.md`.
 
 What the Effect Index says about each auditory effect, which of them could be built as plain work on a clip's
@@ -69,6 +69,27 @@ Three things the entries say that matter for building:
 | Changes the clip's own sound and adds nothing | `auditory-suppression`, `auditory-distortion`, and the brighter balance of `auditory-enhancement` (guessed) | Filters, delays and gains. Suppression can only take sound away. Distortion can add level, so it leans on the loudness guard. |
 | Adds sound made in code | `tinnitus`, and the tones of `auditory-hallucination` | A tone or noise source with a seed. A high tone held for long is what the loudness rule warns of, so a guard for held tones comes first. That guard is not built yet. |
 | Adds sound that needs material | the voices, music and knocks of `auditory-hallucination`, and `auditory-misinterpretation` | Recordings made for the project or freely licensed, with the source noted beside each, and no speech or music by others. Not planned yet. |
+
+## What is built
+
+One effect, `auditory-suppression` (`sensorium/sound/effects/auditory_suppression.py`, order AU-03). Nobody has listened to what it makes, and it is
+used by no substance profile (`web/profiles/`) yet. Its figures are guessed.
+
+| Parameter | Range | Default | What it does |
+|---|---|---|---|
+| `muffling` | 0 to 1 | 0 | Replaces more of the sound by a copy with its high notes taken out. At 1 only the copy is left. |
+| `quieting` | 0 to 1 | 0 | Multiplies the sound by `1 - quieting`. A value of 0.369 is 4 dB down. |
+| `cutoff` | 200 to 8000 Hz | 1500 | The filter's own corner. It is not steady, so a profile may put waves on it. |
+
+What `cutoff` is, said exactly. The muffled copy is two one-pole averaging steps in a row. It is 6 dB down at `cutoff`, 3 dB down at about 0.64 times
+`cutoff`, and falls by 12 dB for each doubling of frequency above it. The second model's measurements of the reference give "half the
+energy lost above" a frequency (`docs/REFERENCES.md`, "The reference sound, measured by a second model"). That is the 3 dB point, so a profile
+made from those measurements sets `cutoff` to that frequency divided by 0.64, and not to the frequency itself.
+
+What it is built to: the quieter and duller parts of the first reference video's ketamine state, as a second model described them (the state's
+loudest moment 4 dB under the opening's, measured; duller from 02:27 and heavily muffled from 02:40, by ear). Not built yet: the hollow, tube-like
+quality (a short swept echo, which belongs to `auditory-distortion`), the distance (a room's echo) and the longer tail, since the reference's ketamine
+state doubles the time a call takes to die away. This effect adds no echo and no room. A steeper cut than two averaging steps is not built yet.
 
 ## Beside the sound of the reference videos
 

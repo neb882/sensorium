@@ -403,6 +403,43 @@ What it would mean for sensorium, if sound comes into scope:
 - **The description of video 1's sound covers 03:14 to 03:55,** where the owner's copy of the picture is
   damaged. So that stretch has content that the picture file does not show.
 
+## The reference sound, measured by a second model
+
+On 2026-12-02 the second model measured the sound of video 1's states and of video 4 with code of its own
+(band energies, echoes found in the 2 to 6 kHz part, the time a bird's call takes to fall by 15 dB, slow
+swells of loudness, peaks that stand out as tones, levels second by second) and checked each by ear. Its
+reply, with every figure and how it was got, is `docs/exchange/006-sound-measured.reply.md`. Standing:
+measured by a second model from the files. The orchestrator has not repeated the measurements, apart from
+the levels and the swell it checked in reply 001. The unaltered opening is the measure for the rest: no
+echo, a call dying away in 0.63 seconds, a loudest second of -41 dB of full scale.
+
+| State of video 1 | Echoes | A call dies away in | Highs | Slow swell | Added sound | Loudest second |
+|---|---|---|---|---|---|---|
+| Lysergamides | 2 or 3 copies, 178 ms apart, each about 6.5 dB under the last | 0.71 s | half lost above 3.8 kHz | every 2.2 s | a soft airy hum at 240 to 425 Hz, 15 to 19 dB under the birdsong | -45 dB |
+| Psilocybin | 2 or 3 copies, 300 ms apart, about 6 dB a copy, in a wide wash | 1.22 s | half lost above 3.6 kHz | none found | a soft low drone drifting from 673 down to 207 Hz | -46 dB |
+| Mescaline | 3 or 4 ringing copies, the first at 134 ms, 4 to 5 dB a copy | 0.62 s | kept (half lost only above 11 kHz) | a sweeping comb every 2.4 s | a bright sheen near 7 to 8 kHz | -42 dB |
+| Ketamine | none: a smooth cavernous wash | 1.27 s | half lost above 4.5 kHz, more after 02:40 | every 2.6 s | late, a low rumble at 41 to 49 Hz | -43 dB, falling to -59 dB by 02:48 |
+| Deliriants | none clean: the birdsong ducks under bursts | over 1.5 s | half lost above 3.1 kHz | none regular | three ringing bursts of 3 to 4 s at 2.5 to 6.4 kHz, 10 to 19 dB under the birdsong, then whispering voices | |
+| DMT | none | 0.69 s | swamped by what is added | a strong rise | a whine near 3.8 to 4.7 kHz, then a buzzing drone that locks onto 118 Hz and ends 10 to 20 dB louder than the opening | |
+| Alcohol | on the added voice only | | half lost above 2.4 kHz | irregular | a slowed, slurred voice | |
+
+Video 4's sound is a loop of 39 seconds: a growl near 44 Hz, 30 seconds of overlapping voices climbing by
+10 dB, then 6 seconds of harsh static at full scale with its peaks cut off flat.
+
+What this gives the sound effects, all of it not built yet:
+
+- **Suppression has three parts that can be told apart:** the highs rolled off above 3 to 4.5 kHz, the level
+  falling by up to 15 dB over some 20 seconds (ketamine), and a longer dying-away that doubles a call's tail
+  (ketamine, psilocybin). AU-03 is the order for it.
+- **Echo is a thing of its own,** in the three psychedelic states and not in ketamine's: 2 to 4 copies, 130
+  to 300 ms apart, each 4 to 6.5 dB under the last. With mescaline's sweeping comb it belongs to an effect
+  of auditory distortion, not to suppression.
+- **A slow swell of loudness every 2.2 to 2.6 seconds** runs through three states, beside the picture's own
+  swell of about 2 seconds in the lysergamide state.
+- **The added tones are what the loudness guard does not yet cover.** The deliriant bursts ring at 2.5 to
+  6.4 kHz for 3 to 4 seconds, and DMT's drone ends far louder than the footage's own sound. No effect that
+  adds a tone is ordered before a guard for held tones exists (`sensorium/sound/guard.py` says so).
+
 ## The second batch of videos
 
 On 2026-12-01 the owner attached a description of two more videos and shared the files of three. The

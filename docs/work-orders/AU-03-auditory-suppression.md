@@ -1,9 +1,67 @@
 # AU-03: auditory suppression, the first sound effect
 
-> **Status 2026-12-02:** written, not started. It follows AU-02b: the first real sound effect.
+> **Status 2026-12-02:** read against the code as built, mended and sent to a builder.
 
 **Branch:** `au-03-auditory-suppression`, from `main` after AU-02b is merged. **Worktree:** given in the
 brief. **For:** builder. **Budget:** a short sitting. No download. No new package.
+
+## Changes after the read of 2026-12-02
+
+This order was written before any sound code existed. A reader built the effect from the arithmetic below in
+a scratch copy and ran it against `main` as it is now: the arithmetic gives the order's figures (0.500714,
+0.060185 and 0.587067 at 48000, the same at 44100), the effect passes `tests/test_sound_effects.py`, chunk
+sizes of 1000 and 65536 give identical output, and a 360-second two-channel render takes 8.5 seconds. These
+things change. Where the text below differs, this section holds.
+
+- **Four existing tests assert that no sound effect exists, and must change with it.** They may be edited,
+  each to this meaning and no further:
+  - `tests/test_sound_render.py::test_the_stand_ins_are_registered_for_one_test_only`: the registry holds the
+    real effects and nothing else outside the stand-ins' own test.
+  - `tests/test_sound_render.py::test_every_profile_in_the_repository_still_loads_and_does_nothing_to_sound`:
+    every profile but `tests/profiles/muffled.json` has no `sound` entries, and no profile under
+    `web/profiles/` has a `sound` key.
+  - `tests/test_sound_files.py::test_effects_sound_says_so_when_none_is_built`: it becomes a test that
+    `effects --sound` lists `auditory-suppression` with its three parameters.
+  - `tests/test_sound_files.py::test_effects_sound_lists_the_stand_ins_as_effects_lists_the_picture_effects`:
+    the list is the stand-ins and the real effects.
+- **Words that become false are yours to make true,** and the two tests of `tests/test_sound_files.py` that
+  pin such words (the `render --help` text and the README's sentence) change with them: "no sound effect is
+  built yet" in `sensorium/cli.py`'s help, in `README.md` (twice), in the texts of
+  `sensorium/sound/__init__.py` and `sensorium/sound/effects/__init__.py`, in `CLAUDE.md` (its first
+  paragraph, the `sound/` line under "Start here", the line on `docs/SOUND.md`, and the rows of the tests'
+  table for the sound tests), in `docs/SOUND.md` and in `docs/PROFILES.md` (both places). One effect is
+  built; no profile under `web/profiles/` uses it; nobody has listened to it.
+- **The effect is registered with `@register_sound`** and imports `SoundEffect` and `register_sound` from
+  `sensorium.sound`, as the stand-ins in `tests/soundtools.py` do. `apply` reads the module's `CHUNK` when it
+  is called, so that a test can set it.
+- **What `cutoff` is, said exactly,** in the parameter's text and in `docs/SOUND.md`: it is the filter's own
+  corner. The muffled copy is 6 dB down at `cutoff`, 3 dB down at about 0.64 times it, and falls by 12 dB
+  for each doubling above it. [The second model's measurements give "half the energy lost above" a
+  frequency (`docs/REFERENCES.md`, "The reference sound, measured by a second model"), which is the 3 dB
+  point. Someone turning those into a profile needs the two told apart.]
+- **`tests/profiles/muffled.json`** has `"format": 1`, `"name": "muffled"`, `"class": "test"` and an
+  `about`, as every profile does, with an empty `effects` list if the loader allows one and otherwise one
+  picture effect left at its defaults.
+- **The check on an `.mp4`:** it is `sensorium render` that prints the line naming `aac` and the 0.25 dB, and
+  since AU-02b's second round that line also says the largest single sample is not held in that type of
+  file. `sensorium loudness OUT --against IN` then ends with status 0. The `.mkv` render prints the line
+  that the sound was changed by the profile and encoded as `flac`.
+- **A test sound beside a picture is made at the picture's length:** `disc()` is 24 frames, so a 2-second
+  sweep beside it is cut to 1 second.
+- **"Never makes a sample larger"** is held with a relative allowance of 1e-12 for rounding in the mix.
+- **Measures that the text leaves open:** a level "under 500 Hz" (or in any band) is the summed power of the
+  whole clip's spectrum in that band, in decibels against the same sum for the input. The reader got -7.0,
+  -15.2 and -26.2 dB for the three bands at 48000 where the text says 7.1 and 26.2: give what you measure
+  and do not pin a figure a test cannot reach. `tools/spectrum.py`'s `[SECONDS]` is how much to read from
+  the start, the whole file if left out. The clips for it are written with `io.write_video` beside the
+  `disc` frames, under `out/`. The hashes in `tests/golden/sound/muffled.json` are keyed by the test
+  sound's name, one for each sound of `sensorium/sound/synth.py`, each at its table's own length, written
+  with `-n 0`.
+- **Not built here, and to be said in the effect's text:** the longer tail. The reference's ketamine state
+  doubles the time a call takes to die away (the same section of `docs/REFERENCES.md`). This effect makes
+  sound quieter and duller and adds no echo or room.
+- **A sound or video file is never committed.** `tests/test_rules.py` now fails if one is anywhere in the
+  repository, tracked or not: every clip you make goes under `out/` or a temporary folder.
 
 ## Decides
 

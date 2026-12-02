@@ -167,8 +167,8 @@ none. A picture effect's name in `sound`, or a sound effect's name in `effects`,
 ]
 ```
 
-No sound effect is built yet, so the entry above is an example of the shape and no profile in the repository
-holds one. The first, `auditory-suppression`, is ordered in `docs/work-orders/AU-03-auditory-suppression.md`.
+One sound effect is built, `auditory-suppression`, so the entry above is a real shape. Only `tests/profiles/muffled.json`
+holds one; no profile under `web/profiles/` has a `sound` key, and nobody has listened to what it makes.
 
 - `sound` may be left out, and then the profile does nothing to sound. Every file written before it loads and
   means what it did. The format stays `1`.
@@ -196,15 +196,49 @@ eases in and out over 5 milliseconds, as a limiter does, and a sample that is no
 constants are `RELATIVE` 1.0 (decided on 2026-12-02, the owner may loosen it), `QUIET_LEVEL` at 30 dB under full
 scale and `QUIET_PEAK` at 20 dB under full scale (both guessed) and `FULL` 1.0 (by definition). Nothing in a profile and no argument of
 `render_sound` switches the guard off, and a profile key `guard` is refused as unknown. The guard does not
-recognise a held high tone as any different from other sound, and the files that carry changed sound back to a
-listener are not built yet (AU-02b), so a lossy file may read back a little louder than the guard held it.
+recognise a held high tone as any different from other sound (not built yet).
+
+### Sound in files and on the command line
+
+`sensorium render` changes the sound of a video where the profile's `sound` list changes it at this intensity. The
+sound is decoded once (`io.read_sound`), cut to the picture, run through `render_sound` (so through the guard) and
+written from samples (`io.write_video(..., sound_samples=...)`). Nothing is decoded where the profile changes
+nothing, at intensity 0 included: the sound is then copied packet for packet as before. No option of the command line
+switches the guard off, and `sensorium render` prints the guard's turn-down whenever either of its gains is below 1.
+
+| Type | Changed sound is written as | Loses anything |
+|---|---|---|
+| `.mkv` | FLAC, 24 bits, the samples as they are | No: read back exactly, measured once |
+| `.mp4`, `.mov` | AAC, 192 kb/s, the samples 0.25 dB down | Yes |
+| `.webm` | Opus, 128 kb/s, the samples 0.25 dB down, and the rate becomes 48000 | Yes |
+
+The 0.25 dB (`io.LOSSY_MARGIN`, standing: measured once, on one machine with one `ffmpeg`) is there because AAC and
+Opus do not read back exactly: without it the loudest 0.4 seconds came back up to 0.107 dB over from AAC and
+0.038 dB over from Opus, and with it at least 0.164 dB under. A sample of 1.0 is written as 8388607 of 24 bits and
+reads back as 8388607 / 8388608. Where the output has no room for the changed sound it is dropped with a reason,
+as an unchanged sound is: `--no-sound`, a changed `--fps` and a folder of frames as output.
+
+`sensorium loudness FILE --against INPUT` measures every sound stream of a written file against the video it was made from, with the
+guard's own measures (the input cut to the file's picture, at the input's own rate), and ends with status 1 if any stream is louder than the input's caps, or 2 for a stream of more than two channels. A file in AAC or Opus
+can decode to a largest sample above the one it was written with (measured once: up to 5.0 times as large, which a
+player cuts off at full scale), and the level holds there only through the margin. `sensorium render` says so on the line it prints for those types (and `render --help` says it): the level over
+0.4 seconds is held there and the largest single sample is not, while `.mkv` holds both. The first files a person hears
+should be `.mkv`, or be measured as written with `sensorium loudness`. `sensorium effects --sound` lists the sound
+effects, and `sensorium check` counts a profile's sound entries.
+
+Limits, none lifted yet: a sound of more than two channels, and a picture longer than 360 seconds
+(`MAX_SOUND_SECONDS`, because the sound is held in memory whole), end `sensorium render` with status 2 when the
+profile changes sound.
 
 ## What the format does not do yet
 
 None of these is built yet.
 
-- No sound effect and no way to write changed sound to a file are built yet. `render_sound` works on samples in
-  memory.
+- Only one sound effect is built (`auditory-suppression`); the other auditory entries are not built yet
+  (`docs/SOUND.md`). Changed sound is written to a file
+  for `.mp4`, `.mov`, `.mkv` and `.webm` and is not built yet for a folder of frames, for a changed `--fps`, for more
+  than two channels, for a picture longer than 360 seconds, for a silent video that is to be given sound, or with
+  an encoder's lead-in allowed for in a stream that starts late.
 - The page reads a profile's `sound` list and ignores it: it draws no sound, and it refuses only a `sound` that is
   not a list (`sound must be a list`), not what is in one.
 - The page reads waves and does not do a rise yet (`web/README.md`, "Waves and time"). Its copy of the profile loader

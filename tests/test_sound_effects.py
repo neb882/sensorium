@@ -1,7 +1,7 @@
 """What every sound effect in sensorium/sound/effects/ must hold to, whatever it does to the sound.
 
-The test finds every sound effect by itself, as `tests/test_effects.py` finds picture effects. No sound effect is
-built yet, so it also tries `test-quieter`, a stand-in from `tests/soundtools.py`, so that the checks run today.
+The test finds every sound effect by itself, as `tests/test_effects.py` finds picture effects. It also tries
+`test-quieter`, a stand-in from `tests/soundtools.py`, beside the effects that are built.
 """
 
 import numpy as np
