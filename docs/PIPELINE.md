@@ -33,9 +33,13 @@ judgment catches a mistake.]
 | fact-finder | the smallest model | reads a documentation page or an Effect Index entry, looks up a version, reports what it saw with sources, decides nothing | no |
 | worker | a session on the owner's computer | measures what needs the graphics card, one order at a time | reports only |
 
+A second lane was added on 2026-12-02, at the owner's offer: a cloud session of its own for the page in `web/`,
+which writes and runs its own orders and integrates on the branch `lane-page`. This session stays the
+orchestrator: it alone merges into `main` and keeps `docs/PROGRESS.json`.
+
 The models, as set on 2026-12-02 (the owner dropped the rule against naming them that day): the orchestrator
 is configured as Fable 5.2, builders run on Sonnet 5.5, reviewers on Opus 5.5, the worker on the owner's
-computer on Opus 5.5 at high effort, and the second model of `docs/EXCHANGE.md` is Gemini 4 Neon at High
+computer and the page lane's session each on Opus 5.5 at high effort, and the second model of `docs/EXCHANGE.md` is Gemini 4 Neon at High
 thinking. Which model serves a session can change, so a report that depends on it says which it was.
 
 A reviewer was first used on 2026-12-01, for WB-01: an agent on a different model from the builder's, briefed
