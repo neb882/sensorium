@@ -1,6 +1,6 @@
 # FX-15: stepped copies along rays from the centre
 
-> **Status 2026-12-02:** written, not started.
+> **Status 2026-12-02:** read, mended and sent to a builder.
 
 **Branch:** `fx-15-stepped-copies-along-rays`, from `main`. **Worktree:** given in the brief. **For:**
 builder. **Budget:** a short sitting. No download.
@@ -16,10 +16,10 @@ and lets there be eight of them. No profile changes here.
 
 ## Files
 
-May touch: `sensorium/effects/stepped_copies.py`, `tests/test_stepped_copies.py` (new tests only: no
-existing test changes), a new `tests/profiles/rays.json` with its `tests/golden/rays.json`,
+May touch: `sensorium/effects/stepped_copies.py`, `tests/test_stepped_copies.py` (new tests, and the
+helper `copied` may gain a `rays=0.0` argument that it passes on; no line of an existing test changes), a new `tests/profiles/rays.json` with its `tests/golden/rays.json`,
 `web/effects.json` (only by running the command that writes it), `docs/EFFECTS.md` (the effect's own
-section and its row), `CLAUDE.md` (only the row of the tests' table for this file), `docs/reports/FX-15.md`
+section and its row, which say "one to six" copies today), `CLAUDE.md` (only the row of the tests' table for this file), `docs/reports/FX-15.md`
 and `docs/reports/FX-15/`.
 
 May not touch: any other effect, `sensorium/warp.py`, anything under `web/` but `effects.json`, any existing
@@ -39,14 +39,18 @@ file in `tests/golden/` or `tests/profiles/`, `web/profiles/`, `docs/drafts/`, `
    pixel:
    - `a = (cos(angle), sin(angle))`, the same for every pixel.
    - `o` is the unit vector from the frame's centre `((width - 1) / 2, (height - 1) / 2)` to the pixel,
-     turned by `angle`. At the centre itself, where there is no such direction, `o` is `a`.
+     `(e_x, e_y)`, turned by `angle`: `(e_x * cos - e_y * sin, e_x * sin + e_y * cos)`. With `y` running
+     down, as everywhere in this file, an angle of 90 turns "to the right" into "straight down". At the
+     centre itself, where there is no such direction, `o` is `a`.
    - `v = (1 - rays) * a + rays * o`, made a unit vector. Where `v` is shorter than 1e-9, the direction is
      `a`.
    - Copy `k` reads the picture at `(x - d * v_x, y - d * v_y)`, with `sample` and `edge="mirror"` as now.
    With `rays` 1 and `angle` 0 a dot at distance `q` from the centre shows again at distances
    `q + k / n * reach * height` along its own ray, further out.
-4. **At `rays` 0 the code path is today's, to the last bit:** no existing hash moves and no existing test
-   changes. Do not route `rays` 0 through the new arithmetic if that changes a single value.
+4. **At `rays` 0 the code path is today's, to the last bit:** `apply` branches on `rays == 0.0` before
+   `directions` is worked out, and runs the lines it runs now. No existing hash moves and no existing test
+   changes. [The reader of this order found the two paths equal on one try, but a unit vector made by a
+   division is not exact for every angle.]
 5. A test profile `tests/profiles/rays.json` (class `test`): this effect alone with `rays` 1, `copies` 6,
    `reach` rising from 0 to 0.12, the rest at their defaults, and its hashes written with
    `SENSORIUM_UPDATE_GOLDEN=rays uv run pytest -n 0 tests/test_golden.py` after looking at the frames.
@@ -65,12 +69,18 @@ covers (`PYTHONDONTWRITEBYTECODE=1`).
     `angle` 0 they point from the centre to the pixel, for a frame with odd sides and for one with even
     sides; at the centre pixel of a frame with odd sides they are `a`; at `rays` 1 and `angle` 90 they are
     the outward direction turned a quarter turn;
-  - on a black frame 181 high and 321 wide with one white pixel 40 to the right of the centre, `rays` 1,
-    `angle` 0, `copies` 4, `reach` 40 / 181, `fade` 0, `solidity` 0.8, `place` 0: light shows at 50, 60, 70
-    and 80 to the right of the centre on the centre row and nowhere else but the pixel itself, and each
-    copy holds a quarter of the copies' light within 1e-9 in linear light; the same with the pixel 40 below
-    the centre gives copies below it; the same with `angle` 180 gives copies toward the centre, at 30, 20,
-    10 and 0;
+  - at `rays` 0.5 and `angle` 180 the two directions cancel at every pixel, and `directions` gives `a`;
+  - on a black frame 201 high and 321 wide with one white pixel 40 to the right of the centre, `rays` 1,
+    `angle` 0, `copies` 4, `reach` 40 / 201 (inside the range), `fade` 0, `solidity` 0.8, `place` 0, in
+    linear light: on the centre row the pixel itself holds 0.2 and the pixels 50, 60, 70 and 80 to the
+    right of the centre hold 0.2 each within 1e-9, and every other pixel of that row holds 0; no pixel
+    further than 2 rows from the centre row holds any light, and none 2 rows away holds more than 1e-3.
+    The rows next to the centre row do hold light beside each copy, more for the further copies: a copy
+    read along rays is stretched sideways as it moves out, so do not assert that it is one pixel or that
+    it holds a quarter of the light. The same with the pixel 40 below the centre gives the same figures
+    down the centre column. The same with `angle` 180 gives 0.2 at 30, 20, 10 and at the centre pixel
+    itself, which is the case that tries the rule that `o` is `a` at the centre, and nothing else on the
+    row;
   - a flat frame stays flat within 1e-12 at `rays` 1;
   - `rays` 0 gives exactly the pixels of the effect as it was, on seeded noise at three settings (keep a
     copy of today's arithmetic in the test to compare with);
