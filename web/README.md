@@ -61,6 +61,7 @@ channel and under 0.5 on average.
 | `colour-shifting` | `effects/colour-shifting.js` | one pass in linear light: the turn of the colour round the grey axis from a smooth surface through the lattice of `lib/hash-glsl.js` (the Python's `surface`, in the module's own shader text), and with `tint` the patches and their hues from three more surfaces on turned lattices; the axis, the two directions across it and the turns' cosines and sines are worked out in script and written into the shader; the effect's seed is its own, as drifting's is (`web/tests/noise_seed.py` prints the Python's); held to the Python render by `tests/colour-shifting.test.mjs` (`docs/reports/WB-25.md` has the figures) |
 | `environmental-patterning` | `effects/environmental-patterning.js` | a pass that writes the picture in linear light and the cube root of its luminance; that lightness blurred down and across with the blur program of `visual-acuity-suppression` (`radius` times the fitted height), and when `detail` is above 0 blurred again with `sqrt(15)` times that; then one pass: the phase, the slope as numpy's `gradient` gives it, the cuts for dark and flat parts, the ridges and the tint, each cosine taken of the phase less its whole part; held to the Python render by `tests/patterning.test.mjs`. Its cost is in `docs/reports/WB-25.md` (`tests/measure_patterning.mjs`) |
 | `scene-mirroring` | `effects/scene-mirroring.js` | a to-linear pass, then one pass: the side of the upright line that is not kept mixed with the kept side's mirrored read, by a weight that is whole up to half of `reach` and fades to nothing at `reach`; with `four`, the result of the same fold for the row mirrored about the middle mixed in below it; a pixel no fold reaches keeps the input's bytes. The line and the weights' scales are worked out in script. Held to the Python render by `tests/scene-mirroring.test.mjs` |
+| `external-hallucination` | `effects/external-hallucination.js` | the script works out the blobs alive at the frame's seconds in 64-bit, as the Python does, from the lattice's hash in `lib/hash.js`: each blob's centre, radius, strength and place on the lattice; then one pass a blob into an `RGBA32F` texture of what each pixel keeps, each multiplying in one less the blob's share (its outline bent by the lattice's smooth surface read round a circle, `lib/lattice-glsl.js`), and a last pass that darkens the picture in linear light by `darkness` times one less what it keeps; a pixel that keeps all of it is the input's own texel. Held to the Python render by `tests/external-hallucination.test.mjs` |
 
 ### Magnification and drifting
 
@@ -159,10 +160,10 @@ as many times as it takes, read with `texelFetch`. Double vision, chromatic aber
 `window.sensorium.render(image, profile, intensity, overrides, options)` takes two more things in `options`,
 beside `allowFlicker`:
 
-- `seconds`: the time of this frame (default 0). `brightness-alteration`, `visual-noise`, `drifting`, `nystagmus` and `tracers` use it, as the Python
+- `seconds`: the time of this frame (default 0). `brightness-alteration`, `visual-noise`, `drifting`, `nystagmus`, `external-hallucination`, `colour-shifting`, `environmental-patterning` and `tracers` use it, as the Python
   does with `FrameInfo.seconds`; the Python gives frame n of a clip at n / fps seconds.
 - `seeds`: a list with one whole number from 0 to 2**31 - 1, or nothing (`null`), for each effect in the profile.
-  An effect's module gets its seed in `create(gpu, { width, height, seed })`. `visual-noise`, `drifting`, `symmetrical-texture-repetition` and `nystagmus` use it.
+  An effect's module gets its seed in `create(gpu, { width, height, seed })`. `visual-noise`, `drifting`, `symmetrical-texture-repetition`, `nystagmus`, `external-hallucination` and `colour-shifting` use it.
 
 With no seed for an effect, the page makes one of its own: a whole number below 2**31 worked out from the effect's
 place in the profile and its name (`lib/seed.js`), the same on every run. **The Python draws its seed from a
