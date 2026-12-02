@@ -193,3 +193,10 @@ device, and the server would not vouch for this one), so it is written here.
   (`Clip.frameTime` keeps the last presented time until the next presentation), so a profile with a wave draws it
   at the wrong time; if no presentation follows (a jump within the frame on show), that draw stays. If the next
   failure names the right frame at the time before the jump, that is the cause, and it is a fault of the page.
+- **For the orchestrator, from WB-14's read, about the Python's `stepped-copies` with `rays`:** at `rays` 0.5 the step
+  direction on the centre row left of the frame's centre is a sum of 0 at every angle (the turned ray there is the
+  angle's own step reversed), and `directions` falls back to the angle's step. Just below 0.5 those pixels step along
+  the angle, just above against it, and the rows next to the centre row swing by about 90 degrees (the reader measured
+  91.8, 180 and -91.8 degrees at x 10, angle 180). So a profile whose `rays` passes 0.5, or sits near it, may draw a
+  seam along that half-row. The page copies the Python as it is; whether the Python should blend through 0.5 another
+  way is the orchestrator's.
