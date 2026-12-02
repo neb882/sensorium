@@ -1,12 +1,13 @@
-// The test tools read the frame a page showed by seeking a second <video> to the frame's presented time
-// (`presentedFrameOf` in videotools.mjs). Sought to the presented time itself, the second <video> showed the frame
-// before 2 to 5 times in 90 (measured here, 2026-12-02), and waves-video.test.mjs failed in CI with the page's canvas
-// right. This holds the read just past each presented time to the frame read half way to the next presented time, for
-// every frame of a recorded clip played slowly, and checks that the browser presents those frames.
+// The test tools read the frame a page showed by seeking a second <video> (`presentedFrameOf` and `frameOf` in
+// videotools.mjs). Since WB-23 a read is taken only in the `requestVideoFrameCallback` whose `mediaTime` is the frame
+// asked for: before, the tools drew after 'seeked' until a pixel was opaque, and on CI's loaded runners that drew the
+// frame the video held before now and then (WB-21's 5 ms offset alone did not hold: 1 frame in 90 on main's deploy of
+// 2309cb0). This holds the read to every presented frame of a recorded clip, as it is and with the page's processor
+// slowed 8 times (CDP), where the first callback after a seek was the wrong frame 4 times in 89 when measured.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
-import { makeClip, presentedFrameOf, frameOf, INSIDE } from './videotools.mjs';
+import { makeClip, presentedFrameOf } from './videotools.mjs';
 
 let site, browser, session, clip;
 before(async () => {
@@ -26,7 +27,12 @@ const hash = (base64) => {
   return h;
 };
 
-/** Every frame the browser presents while the clip plays at a quarter speed, with its mediaTime and its pixels. */
+/**
+ * Every frame a seek of the clip presents, with its mediaTime and its pixels: the clip is sought every 12 ms, and each
+ * frame is taken in the callback that presents it once its time is at or just before the seek's (the first callback after
+ * a seek can be the frame held before). The times are a seek's, as the page's paused frames are (a playing video can
+ * report times a seek never lands on: 0.609 where every seek near it presented 0.585, on this machine).
+ */
 function presented(page, buffer) {
   return page.evaluate(async (base64) => {
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
@@ -38,44 +44,66 @@ function presented(page, buffer) {
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     const context = canvas.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true });
-    const out = [];
-    await new Promise((resolve) => {
-      const step = (now, meta) => {
-        context.drawImage(video, 0, 0); // in the callback, the frame being presented
-        const data = context.getImageData(0, 0, canvas.width, canvas.height, { colorSpace: 'srgb' }).data;
-        let text = '';
-        for (let i = 0; i < data.length; i += 8192) text += String.fromCharCode(...data.subarray(i, i + 8192));
-        out.push({ seconds: meta.mediaTime, base64: btoa(text) });
-        if (!video.ended) video.requestVideoFrameCallback(step);
-      };
-      video.requestVideoFrameCallback(step);
-      video.addEventListener('ended', resolve);
-      video.playbackRate = 0.25; // slowly, so that every frame is presented
-      video.play();
-    });
+    const out = new Map();
+    for (let at = 0.012; at < video.duration; at += 0.012) {
+      await new Promise((resolve) => {
+        const timer = setTimeout(resolve, 3000);
+        const step = (now, meta) => {
+          if (!(meta.mediaTime <= at + 1e-6 && at - meta.mediaTime < 0.1)) { video.requestVideoFrameCallback(step); return; }
+          clearTimeout(timer);
+          if (!out.has(meta.mediaTime)) {
+            context.drawImage(video, 0, 0);
+            const data = context.getImageData(0, 0, canvas.width, canvas.height, { colorSpace: 'srgb' }).data;
+            let text = '';
+            for (let i = 0; i < data.length; i += 8192) text += String.fromCharCode(...data.subarray(i, i + 8192));
+            out.set(meta.mediaTime, { base64: btoa(text), at });
+          }
+          resolve();
+        };
+        video.requestVideoFrameCallback(step);
+        video.currentTime = at;
+      });
+    }
     URL.revokeObjectURL(url);
-    return out;
+    return [...out].sort((a, b) => a[0] - b[0]).map(([seconds, { base64, at }]) => ({ seconds, base64, at }));
   }, buffer.toString('base64'));
 }
 
-test('the frame read just past each presented time is the frame in the middle of that frame\'s time, for every frame of the clip', async () => {
+/** Reads every presented frame, and checks each is the frame of its own time, with the pixels the scan drew for it. */
+async function readAll(page, frames) {
+  let wrong = 0;
+  let drawnUnlike = 0;
+  for (let i = 0; i < frames.length; i++) {
+    const got = await presentedFrameOf(page, clip, frames[i].seconds, frames[i].at);
+    if (Math.abs(got.mediaTime - frames[i].seconds) > 1e-6) wrong += 1;
+    if (hash(got.base64) !== hash(frames[i].base64)) drawnUnlike += 1;
+  }
+  return { wrong, drawnUnlike };
+}
+
+test('every frame a seek presents is read as the frame of its own time, with the pixels drawn when it was presented', async () => {
   const frames = await presented(session.page, clip);
   assert.ok(frames.length >= 80, `the clip's frames were presented (${frames.length})`);
-  let wrongJustPast = 0;
-  let wrongAtTime = 0;
-  let captureOff = 0;
-  for (let i = 0; i < frames.length; i++) {
-    // The frame's own pixels: read half way to the next presented time, far from either boundary. (The pixels kept in the
-    // callback are not used as the truth: under the load of the whole suite the callback's draw was once another frame.)
-    const middle = i + 1 < frames.length ? (frames[i].seconds + frames[i + 1].seconds) / 2 : frames[i].seconds + 0.015;
-    const truth = hash((await frameOf(session.page, clip, middle)).base64);
-    if (hash((await presentedFrameOf(session.page, clip, frames[i].seconds)).base64) !== truth) wrongJustPast += 1;
-    if (hash((await frameOf(session.page, clip, frames[i].seconds)).base64) !== truth) wrongAtTime += 1;
-    if (hash(frames[i].base64) !== truth) captureOff += 1;
+  const { wrong, drawnUnlike } = await readAll(session.page, frames);
+  console.log(`# ${frames.length} frames: ${wrong} read at another time, ${drawnUnlike} unlike the frame the scan's seek presented`);
+  assert.equal(wrong, 0);
+  assert.equal(drawnUnlike, 0);
+});
+
+test('with the page\'s processor slowed 8 times, the reads still hold, for 30 frames', async () => {
+  const frames = (await presented(session.page, clip)).slice(30, 60);
+  assert.equal(frames.length, 30);
+  const cdp = await session.page.context().newCDPSession(session.page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 8 });
+  try {
+    const { wrong, drawnUnlike } = await readAll(session.page, frames);
+    console.log(`# slowed 8 times, ${frames.length} frames: ${wrong} read at another time, ${drawnUnlike} unlike the frame the scan's seek presented`);
+    assert.equal(wrong, 0);
+      assert.equal(drawnUnlike, 0);
+  } finally {
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    await cdp.detach();
   }
-  console.log(`# ${frames.length} frames: read ${INSIDE} s past the presented time, ${wrongJustPast} wrong; read at the presented time itself, ${wrongAtTime} wrong; the callback's own draw, ${captureOff} not the frame`);
-  assert.equal(wrongJustPast, 0, `${wrongJustPast} of ${frames.length} frames read just past their presented time were not the frame`);
-  assert.ok(captureOff <= 2, `the frame drawn in the callback that presents it is the frame, but for at most 2 under load (${captureOff})`);
 });
 
 test('no console errors', () => {
