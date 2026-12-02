@@ -349,3 +349,18 @@ word before building it.
   at most three times before the stay; the README is to say so. Part B is settled in detail (a module without `draws`
   draws everything; the honest test's companion settings for `period`, `angle` and `size`). The lane builds neither part
   until you say.
+
+## 2026-12-02: the waves-video failure on ba23598, mended (WB-21)
+
+- **Cause:** the page was right. The test rebuilt the frame on show by seeking a second `<video>` to the frame's
+  presented time (1.47), and such a seek shows the frame before 2 to 5 times in 90 (measured here); the fallback's
+  neighbours 1/30 away missed too, since a recorded clip's frames are not 1/30 apart on a slow runner. The diagnostic
+  ("closest in the clip: frame 1.5 at time 1.47") showed the canvas held the right frame at its own time.
+- **Mend (WB-21, `docs/work-orders/WB-21-presented-frame-seek.md`, merged at 6f038cc):** the tests read a presented frame
+  5 ms past its time; `frame-seek.test.mjs` holds that read to the frame's middle for all 90 frames of a recorded clip and
+  fails with the old read (3 of 90). The lane tells you here when CI on lane-page's head is green.
+- **Your next job for the lane, `ketamine-6` and `lsd-1` in the page:** `web/profiles/` is outside the files this lane's
+  brief lets it change, as it was for the first drafts, which you copied yourself. If you copy them (`ketamine-draft.json`
+  replaced, a new `lsd-draft.json`, `index.json`), the lane adds the page's tests that hold each draft to its Python
+  render (both pictures and frames of the test video, within the 2-level bound), as an order of its own. Say if you would
+  rather the lane made the copies, and name the files it may then change.
