@@ -231,6 +231,24 @@ pageTest('paused with d part-way up a climb, the effect\'s strength slider moved
   await pause(page);
 });
 
+pageTest('a jump forward of the position slider keeps d: the first frame drawn after it has the d that the one before it had, not a step of the seconds jumped', async (page) => {
+  await withClip(page);
+  await pickSquare(page);
+  await play(page);
+  await waitFor(page, () => window.__trace.some((r, i, all) => i > 0 && r.damp > 0.3 && r.damp < 0.55 && r.damp > all[i - 1].damp && r.note), null, 30000);
+  const before = await traced(page);
+  const last = before.at(-1);
+  const time = await page.evaluate(() => document.getElementById('position').value);
+  await setSlider(page, '#position', Number(time) + 4);
+  await waitFor(page, (n) => window.__trace.length > n + 5, before.length);
+  const after = (await traced(page)).slice(before.length);
+  // Frames in flight before the jump are drawn with a step or two of the climb (1/60 of d each); the first frame of the new
+  // place must not take a step of the 0.5 seconds that a jump of 4 seconds would otherwise give (0.25 of d).
+  const highest = Math.max(...after.slice(0, 4).map((r) => r.damp));
+  assert.ok(highest - last.damp < 0.1, `d was ${last.damp} before the jump and ${highest} at the most on the first frames after it`);
+  await pause(page);
+});
+
 pageTest('a video that flashes by itself, with no effect acting: the page says that the video itself flashes, and nothing is softened', async (page) => {
   await loadClip(page, flashing);
   await traceDraws(page);

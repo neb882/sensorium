@@ -217,6 +217,25 @@ test('a redraw is counted and moves nothing: d stays, and a redraw cannot act', 
   assert.equal(guard.acts.length, acts + 1);
 });
 
+test('only a quarter of the blocks or more make the line: 143 of 576 blocks flashing do not act, 144 do', () => {
+  for (const [flashing, acts] of [[143, 0], [144, 1]]) {
+    const guard = new Guard();
+    for (let t = 0; t < 1.5; t += 1 / FPS) {
+      const output = flat(0.3);
+      if (Math.floor(t * 8) % 2 === 0) for (let k = 0; k < flashing; k++) output[k] = 0.1; // the blocks that swing, 4 times a second
+      guard.begin(t, false);
+      guard.finish({ input: flat(0.3), output }, t, false);
+    }
+    assert.equal(guard.acts.length, acts, `${flashing} blocks flashing at 4 a second: ${acts} acts`);
+  }
+});
+
+test('the flashing of the input and of the output are told apart: an output that flashes over a steady input is not a video that flashes by itself', () => {
+  const { drawn, guard } = simulate({ hz: 4, seconds: 3 });
+  assert.ok(drawn.some((f) => f.d < 1), 'the output flashed and the guard acted');
+  assert.equal(guard.videoFlash, false, 'the input is steady');
+});
+
 test('the input flashing by itself adds nothing: d stays 1, and the guard says the video itself flashes', () => {
   const guard = new Guard();
   let sawVideo = false;
