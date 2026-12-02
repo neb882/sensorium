@@ -8,10 +8,16 @@ import sys
 
 from sensorium.effects.visual_acuity_suppression import gaussian_kernel
 
-out = {}
-for text in sys.argv[1:]:
-    blur, height = text.split(":")
-    sigma = float(blur) * int(height)
-    weights = gaussian_kernel(sigma)
-    out[text] = {"sigma": sigma, "radius": len(weights) - 1, "norm": 1.0 / float(weights[0])}
-print(json.dumps(out))
+
+def run(argv):
+    out = {}
+    for text in argv:
+        blur, height = text.split(":")
+        sigma = float(blur) * int(height)
+        weights = gaussian_kernel(sigma)
+        out[text] = {"sigma": sigma, "radius": len(weights) - 1, "norm": 1.0 / float(weights[0])}
+    return json.dumps(out) + "\n"
+
+
+if __name__ == "__main__":
+    sys.stdout.write(run(sys.argv[1:]))

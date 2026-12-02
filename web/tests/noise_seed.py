@@ -14,29 +14,38 @@ from sensorium.effects.visual_noise import VisualNoise
 from sensorium.profile import load_profile
 from sensorium.render import render
 
-profile = load_profile(sys.argv[1])
-render_seed = int(sys.argv[2]) if len(sys.argv) > 2 else 0
-
 # The effects that draw a seed of their own from the renderer's stream when they are made.
 DRAWING = (VisualNoise, Drifting)
 
-drawn = []
+
+def run(argv):
+    profile = load_profile(argv[0])
+    render_seed = int(argv[1]) if len(argv) > 1 else 0
+    drawn = []
+    constructors = {effect_class: effect_class.__init__ for effect_class in DRAWING}
+
+    def watch(effect_class):
+        construct = constructors[effect_class]
+
+        def watching(self, context):
+            construct(self, context)
+            drawn.append(self.seed)
+
+        effect_class.__init__ = watching
+
+    # The patch is undone in `finally`, so that a second request in the same process sees the classes as they were.
+    try:
+        for effect_class in DRAWING:
+            watch(effect_class)
+        frame = np.zeros((4, 4, 3), dtype=np.uint8)
+        list(render([frame], profile, 1.0, seed=render_seed))
+    finally:
+        for effect_class, construct in constructors.items():
+            effect_class.__init__ = construct
+    # The renderer makes the effects in the profile's order, so the n-th effect that draws a seed drew the n-th seed.
+    seeds = iter(drawn)
+    return json.dumps([next(seeds) if use.effect in DRAWING else None for use in profile.effects]) + "\n"
 
 
-def watch(effect_class):
-    construct = effect_class.__init__
-
-    def watching(self, context):
-        construct(self, context)
-        drawn.append(self.seed)
-
-    effect_class.__init__ = watching
-
-
-for effect_class in DRAWING:
-    watch(effect_class)
-frame = np.zeros((4, 4, 3), dtype=np.uint8)
-list(render([frame], profile, 1.0, seed=render_seed))
-# The renderer makes the effects in the profile's order, so the n-th effect that draws a seed drew the n-th seed.
-seeds = iter(drawn)
-print(json.dumps([next(seeds) if use.effect in DRAWING else None for use in profile.effects]))
+if __name__ == "__main__":
+    sys.stdout.write(run(sys.argv[1:]))

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
 import { compare } from './pagetools.mjs';
 import { draws, drawnAfter, openAndWait, chooseProfile, setSlider, messageOf } from './uitools.mjs';
-import { makeClip, loadClip, canvasPixels, frameOf, registerCounter, counterProfile } from './videotools.mjs';
+import { makeClip, loadClip, canvasPixels, frameOf, closestFrame, registerCounter, counterProfile } from './videotools.mjs';
 import { profileOf } from './effecttools.mjs';
 
 let site, browser, clip;
@@ -53,10 +53,13 @@ const rgbOfFrame = (frame) => {
   return rgbOf({ width: frame.width, height: frame.height, rgba });
 };
 
-/** The canvas against the clip's own frame at `seconds`: the largest difference in levels. */
+/**
+ * The canvas against the clip's own frame at `seconds`: the largest difference in levels, from the closest of that frame
+ * and its two neighbours (`closestFrame` in videotools.mjs says why).
+ */
 async function againstFrame(page, seconds) {
   const shown = await canvasPixels(page);
-  return compare(rgbOf(shown), rgbOfFrame(await frameOf(page, clip, seconds))).max;
+  return (await closestFrame(page, clip, seconds, rgbOf(shown), compare, rgbOfFrame)).max;
 }
 
 /** Starts the video and waits until it has shown `seconds` more, then pauses it and waits for every draw to be made. */
