@@ -1,9 +1,9 @@
 # AU-02: the sound foundation
 
-> **Status 2026-12-01:** written, not started. It was drafted by a planning agent, with a trial behind its numbers
-> (`ffmpeg` 6.1.1; every figure marked "measured in the trial" comes from it). It changes the shape of a profile
-> file, so an agent on the builders' model reads it before it is sent (`docs/PIPELINE.md`). It also waits for the
-> owner's word on how loud changed sound may get (`docs/PROGRESS.json`, `open_questions`). AU-03 follows it.
+> **Status 2026-12-02:** being read by an agent on the builders' model before it is sent. It was drafted by a planning
+> agent, with a trial behind its numbers (`ffmpeg` 6.1.1; every figure marked "measured in the trial" comes from
+> it). The loudness cap was made stricter on 2026-12-02: changed sound may not be louder than the input's own
+> loudest moment. AU-03 follows it.
 
 **Branch:** `au-02-sound-foundation`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one long sitting. No download. No new package: NumPy, the standard library and `ffmpeg` only.
@@ -214,8 +214,8 @@ In `sensorium/sound/render.py`:
 `sensorium/sound/guard.py`. It runs after every sound effect and before the samples are written. No profile,
 no option of the command line and no argument of `render_sound` switches it off.
 
-What it holds to. The level of a sound over 0.4 seconds, and its largest sample, may pass the input's own by
-3 dB at most. Where the input is quieter than a fixed quiet level, that level is allowed instead. [A listener
+What it holds to. The level of a sound over 0.4 seconds, and its largest sample, may not pass the input's
+own. Where the input is quieter than a fixed quiet level, that level is allowed instead. [A listener
 has set the volume for the input. So the input's own loudest moment is the measure of what is safe at that
 setting. The fixed quiet level lets a later effect add a faint tone to a silent clip.]
 
@@ -223,7 +223,7 @@ The constants, each with this reason beside it in the code. All four values are 
 
 | Name | Value | What it is |
 |---|---|---|
-| `RELATIVE` | `10 ** (3 / 20)`, about 1.4125 | How far over the input's own loudest the output may go: 3 dB. |
+| `RELATIVE` | `1.0` | How far over the input's own loudest the output may go: not at all. The draft had 3 dB (about 1.4125), and the trial's figures were measured with that. The orchestrator took the stricter value on 2026-12-02, under the owner's word not to wait for approval, because the reference videos' loud states run 4 to 12 dB over their openings (`docs/REFERENCES.md`) and nobody has listened to anything yet. The owner may loosen it. |
 | `QUIET_LEVEL` | `10 ** (-30 / 20)`, about 0.0316 | The level always allowed, however quiet the input. |
 | `QUIET_PEAK` | `10 ** (-20 / 20)`, 0.1 | The sample size always allowed, however quiet the input. |
 | `FULL` | 1.0 | No sample passes full scale, whatever the input. |
@@ -425,8 +425,9 @@ it is handed and returns the samples).
   samples each have a level of at most `cap * 10 ** (0.1 / 20)`.
 - **It counts what it silenced:** all `nan` gives `not_finite` equal to samples times channels.
 - **It turns down and does not cut off.** For the reference times 100, the result divided by the reference,
-  over the middle half and where the reference is above 0.05 in size, has a mean between 1.40 and 1.42 and a
-  spread (standard deviation) under 0.001. The trial measured 1.4125 and at most 1.6e-7.
+  over the middle half and where the reference is above 0.05 in size, has a mean between 0.995 and 1.005 and a
+  spread (standard deviation) under 0.001. The trial measured 1.4125 and at most 1.6e-7 when `RELATIVE` was
+  about 1.4125: the same test with `RELATIVE` at 1.0 should give 1.0. Measure it and report the figure.
 - **Attack, hold and release.** The reference with its middle sample set to 5.0 in every channel, which is
   in block `b`: `level_gain` is 1.0. The gain is the result over the input, read where the input is above
   0.001 in size. It is exactly 1 before sample `(b - 1) * block`, within 1e-9 of `ceiling / 5` from sample `b * block` up to

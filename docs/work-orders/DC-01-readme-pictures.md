@@ -1,6 +1,7 @@
 # DC-01: pictures in the README
 
-> **Status 2026-12-02:** sent to a builder.
+> **Status 2026-12-02:** done and merged. Report: `docs/reports/DC-01.md`. A new effect needs a setting in
+> `tools/readme_pictures.py` and the grid made again, or `tests/test_readme.py` fails.
 
 **Branch:** `dc-01-readme-pictures`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one sitting. No download.

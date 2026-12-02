@@ -297,6 +297,68 @@
     ]
   },
   {
+    "name": "stepped-copies",
+    "summary": "The picture is followed by a few see-through copies of itself, stepped one behind another along a line.",
+    "flicker": false,
+    "built_to": "docs/REFERENCES.md, 'What a second model saw and heard in video 1': the ketamine state's bursts of stepped see-through copies (described by a second model, sizes by eye)",
+    "params": [
+      {
+        "name": "reach",
+        "low": 0.0,
+        "high": 0.2,
+        "default": 0.0,
+        "does": "How far the last copy lies from the picture, as a fraction of the picture's height. Raising it spreads the copies further along the line.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "copies",
+        "low": 1.0,
+        "high": 6.0,
+        "default": 4.0,
+        "does": "How many copies follow the picture, read as the nearest whole number. Raising it fills the line between the picture and the last copy with more, closer steps.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "angle",
+        "low": -180.0,
+        "high": 180.0,
+        "default": 0.0,
+        "does": "The way the copies step off, in degrees. 0 is to the right and 90 is straight down, as in double-vision.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "solidity",
+        "low": 0.0,
+        "high": 0.8,
+        "default": 0.4,
+        "does": "The share of the light the copies carry together. The picture itself keeps the rest. Raising it makes the copies more solid and the picture fainter.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "fade",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "How much fainter each copy is than the one before it. At 0 all copies are equal. At 1 only the first is seen.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "place",
+        "low": -1.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "Where in the frame the copies show. 0 is everywhere, 1 is the middle only and -1 is the outer part only.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "tracers",
     "summary": "Things that move leave a fading trail of their own colour behind them.",
     "flicker": false,

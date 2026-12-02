@@ -5,19 +5,51 @@ recreations of the visual effects reported under hallucinogens. The goal is
 phenomenological fidelity, not a "trippy" filter, with selectable profiles for
 psychedelics, dissociatives and deliriants.
 
-**Status:** early. The renderer, the profile format and twelve effects are built. There is one substance
+The output is an approximation: it is built from people's reports, and nobody has rated it. The project gives no
+information on taking anything.
+
+[![A grid of thirteen small pictures of the same photograph of a mossy path in a spruce wood, in four rows of four, the last row holding one. The first is the photograph unaltered. The other twelve each show one effect, named under the picture with its setting: brightness-alteration dims it, chromatic-aberration fringes edges in red and blue, colour-enhancement makes the colours stronger, colour-suppression turns it nearly grey, dark-edge darkens the corners, double-vision shows two shifted copies, drifting bends the moss into short wavy strokes, magnification enlarges the middle, stepped-copies follows it with several see-through copies stepped along a line, visual-acuity-suppression blurs it, visual-haze lays a pale veil over it and visual-noise adds fine speckle.](docs/images/effects.png)](https://neb882.github.io/sensorium/)
+
+Two effects are not in the grid. Tracers does nothing to a still picture. Nystagmus slides the picture over time, and a still picture is only softened by under a pixel. Both are seen in video only.
+
+## What it looks like
+
+The page runs in a browser and is published at <https://neb882.github.io/sensorium/>. Choose a picture or a video,
+pick a profile or one effect, and move the sliders. This is the page with the photograph chosen, the effect
+`chromatic-aberration` picked and its `spread` slider moved, on a computer and on a phone:
+
+![The page on a computer. The title and a short notice are at the top. On the left are the buttons to choose a picture and to save, a profile list set to No profile, a button to load a profile file, an effect list set to chromatic-aberration and its sliders, spread and outward. On the right is the photograph of a mossy path, with red and blue fringes along every edge.](docs/images/page.png)
+
+![The page on a phone. Under the title and notice the photograph of a mossy path sits at the top with red and blue fringes along its edges, and the buttons, the lists and the first slider of chromatic-aberration are stacked below it.](docs/images/phone.png)
+
+The first substance profile is ketamine, which has strengths that are guesses set against one reference video and
+are being reworked. Here is the photograph through it at intensity 0, 0.5 and 1:
+
+![Three copies of the photograph of a mossy path, side by side. The first, at intensity 0, is the photograph unaltered. The second, at 0.5, is slightly darker. The third, at 1, is darker and greyer, with less colour in the moss.](docs/images/profile.png)
+
+The pictures are of one photograph of a path through moss in a spruce wood, which is CC0 and shows no people. Its
+source and author are written in [`docs/images/README.md`](docs/images/README.md). `uv run python tools/readme_pictures.py`
+makes the first and last pictures again, and `node tools/readme_screenshots.mjs` the two of the page (after `npm ci`).
+Each effect's setting in the grid was chosen only to be plain to see at that size.
+
+## Status
+
+Early. The renderer, the profile format and fourteen effects are built. There is one substance
 profile, ketamine, and its strengths are guesses set against one reference video. Output is an approximation:
-nobody has rated it. A page that runs in the browser is published at <https://neb882.github.io/sensorium/>. It
-draws nine of the twelve effects so far.
+nobody has rated it. The page draws nine of the fourteen effects so far.
 
 ```sh
 uv sync --locked
 uv run sensorium synth scene out/scene.png
 uv run sensorium render out/scene.png -p web/profiles/ketamine.json -i 0.5 -o out/scene-0.5.png
+uv run sensorium effects     # the effects, their parameters and ranges
+uv run pytest                # the tests
 ```
 
 `-i` is the intensity, from 0 (the input unchanged) to 1. Input is a picture, a folder of PNG frames or a video file (`.mp4`, `.mov`, `.mkv`, `.webm`), which
 needs `ffmpeg` on the machine. A video's sound is carried to the output unchanged.
+
+## Documents
 
 - [`BRIEF.md`](BRIEF.md): project brief. Goal, prior art, feasibility, proposed
   design, open questions.
@@ -26,6 +58,8 @@ needs `ffmpeg` on the machine. A video's sound is carried to the output unchange
 - [`docs/PIPELINE.md`](docs/PIPELINE.md): how work is run with agents.
 - [`docs/EFFECTS.md`](docs/EFFECTS.md): the effects, what the Effect Index says of each, and which are built.
 - [`docs/PROFILES.md`](docs/PROFILES.md): the shape of a profile file.
+- [`web/README.md`](web/README.md): the page, and how its pixels are held to the Python render.
+- [`docs/images/README.md`](docs/images/README.md): the pictures above, and the photograph's source and licence.
 - [`CLAUDE.md`](CLAUDE.md): the commands, and the rules for sessions working in this repository.
 
 ## Scope
