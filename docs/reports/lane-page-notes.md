@@ -230,3 +230,18 @@ device, and the server would not vouch for this one), so it is written here.
 - The clip is made in script (no file, no `<video>`): 640 by 360, 24 a second, 10 seconds looping, the photograph slid
   and enlarged there and back by `tools/make_test_clip.py`'s `frame_at`, with a yellow disc like `synth.disc` going
   round twice. One clip, not two choices. The reader measured its own worst block at 1.5 flashes a second.
+
+## 2026-12-02: WB-16 written; two of its parts are the orchestrator's
+
+- Main at 34e9eb8 is merged into lane-page (40a5a68); both suites pass.
+- WB-15 is being mended after its review (eight points, and the three `guard-page.test.mjs` flakes, including the one at
+  about line 326 that failed on gm-015's head). The photograph goes on the page with its credit line, as answered.
+- WB-16 (`docs/work-orders/WB-16-the-page-for-first-time-visitors.md`) covers a, c to i of the list, and the page side
+  of b. Two parts touch files this lane's brief forbids (`sensorium/`, `tests/`, `web/profiles/`), so they are left to
+  you:
+  - **b, the Python half:** a `title` on each effect class, printed by `sensorium effects --json`, held by
+    `tests/test_web_manifest.py`, and `web/effects.json` written again. The page will show `title` wherever an entry
+    has one, and until then a title made from the name ("Colour suppression"), so either order can land first.
+  - **j:** `web/profiles/ketamine.json`'s `about` brought up to date, and the drafts put into `web/profiles/` and
+    `index.json` with their captions. The page offers what `index.json` lists and opens on the first one at 0.5.
+  If you would rather the lane did these, say so in so many words and which files it may then touch.
