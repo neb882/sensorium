@@ -16,6 +16,7 @@ from fractions import Fraction
 import numpy as np
 import pytest
 
+from conftest import ROOT
 from sensorium import cli, io, synth
 from sensorium.cli import main
 from sensorium.profile import load_profile
@@ -26,6 +27,7 @@ from soundtools import (
     STAND_INS,
     Notes,
     Recorder,
+    Spike,
     ffmpeg,
     make_aac_clip,
     packet_hash,
@@ -659,3 +661,190 @@ def test_loudness_ends_with_2_for_a_missing_file(tmp_path, capsys):
     sounding = make_input(tmp_path / "sounding.mkv", sounds.tone(48000), 48000)
     status, _, err = run_command(capsys, "loudness", str(tmp_path / "missing.mkv"), "--against", str(sounding))
     assert status == 2 and "no such video file" in err
+
+
+# Round 2
+
+
+def with_longer_sound(tmp_path, samples, rate, frames, name="long.mkv"):
+    """A clip whose picture is `frames` long and whose sound goes on past it: the sound is written under a longer picture and
+    muxed beside a shorter one, since `write_video` cuts the sound to its picture."""
+    whole = make_input(tmp_path / f"whole-{name}", samples, rate, frames=round(len(samples) / rate * FPS))
+    picture = tmp_path / f"picture-{name}.mp4"
+    io.write_video(picture, synth.disc(frames=frames), FPS)
+    target = tmp_path / name
+    ffmpeg("-i", str(picture), "-i", str(whole), "-map", "0:v", "-map", "1:a", "-c", "copy", str(target))
+    assert pictures(target) == frames and len(io.read_sound(target).samples) == len(samples)
+    return target
+
+
+def quiet_then_loud(rate, quiet=0.1, loud=0.5, seconds=2.0):
+    """Half a second of quiet noise, then louder noise: the picture is half a second long."""
+    return np.concatenate([sounds.noise(rate, 0.5, quiet), sounds.noise(rate, seconds - 0.5, loud, seed=1)])
+
+
+def test_the_caps_come_from_the_sound_under_the_picture_and_not_from_what_goes_on_after_it(tmp_path, stand_ins):
+    # A sound that is quiet under the picture and loud after it ends, turned up a hundredfold. The caps are those of the
+    # quiet part: with the whole sound, or one picture too much of it, they would be louder (by 5 dB at one picture over).
+    source = with_longer_sound(tmp_path, quiet_then_loud(48000), 48000, frames=12)
+    target = tmp_path / "out.mkv"
+    assert run_render(source, target, profile_file(tmp_path, sound_use("test-louder", on=ON))) == 0
+    assert pictures(target) == 12
+    before, rate = heard(source)
+    after, _ = heard(target)
+    limits = caps(before[:24000], rate)  # the first half second, which is what the picture covers
+    assert window_levels(after, rate).max() <= limits.cap * (1 + 1e-6)
+    assert channel_levels(after, rate).max() <= limits.channel_cap * (1 + 1e-6)
+    assert np.abs(after).max() <= limits.ceiling * (1 + 1e-6)
+    assert window_levels(after, rate).max() > limits.cap * 0.5  # held at the cap, not turned right down
+
+
+def test_the_guard_says_so_when_only_the_peak_step_turned_the_sound_down(tmp_path, capsys):
+    quiet = sounds.noise(48000, 1.0, 0.01)  # its level is far under the quiet level, so the level step has nothing to do
+    source = make_input(tmp_path / "in.mkv", quiet, 48000)
+    target = tmp_path / "out.mkv"
+    with registered(Spike):
+        profile = profile_file(tmp_path, sound_use("test-spike", on=ON))
+        heard_in, rate = heard(source)
+        result = render_sound(heard_in, rate, load_profile(profile), 1.0)
+        assert result.level_gain == 1.0 and result.peak_gain < 1.0  # the case this test is about
+        assert run_render(source, target, profile) == 0
+    assert f"the loudness guard turned the sound down, by up to {-20 * np.log10(result.peak_gain):.1f} dB" in capsys.readouterr().out
+    assert np.abs(heard(target)[0]).max() <= caps(heard_in, rate).ceiling * (1 + 1e-6)
+
+
+@pytest.mark.parametrize("extension, said", [(".mp4", "aac"), (".mov", "aac"), (".webm", "opus")])
+def test_a_lossy_type_is_told_that_the_largest_sample_is_not_held_and_mkv_is_not(tmp_path, capsys, stand_ins, extension, said):
+    source = make_input(tmp_path / "in.mkv", sounds.noise(48000, 1.0), 48000)
+    profile = profile_file(tmp_path, quieter())
+    assert run_render(source, tmp_path / f"out{extension}", profile) == 0
+    text = " ".join(capsys.readouterr().out.split())
+    assert f"encoded as {said}, 0.25 dB down because {said} does not read back exactly as written. In this type of file the level over 0.4 seconds is held" in text
+    assert "and the largest single sample is not (it can read back louder than the input's largest sample, though not over full scale). A .mkv file holds both." in text
+    assert run_render(source, tmp_path / "out.mkv", profile) == 0
+    assert "largest single sample" not in capsys.readouterr().out
+
+
+def test_render_help_says_what_is_not_held_in_a_lossy_file_and_that_sound_can_change(monkeypatch, capsys):
+    monkeypatch.setenv("COLUMNS", "100000")
+    with pytest.raises(SystemExit) as stopped:
+        main(["render", "--help"])
+    assert stopped.value.code == 0
+    text = " ".join(capsys.readouterr().out.split())
+    assert "unless the profile's `sound` list changes it at this intensity (no sound effect is built yet" in text
+    assert "which no option switches off" in text
+    assert "the level over 0.4 seconds is held to the input's, and the largest single sample is not" in text
+    assert "A .mkv file holds both." in text
+
+
+def test_the_readme_no_longer_says_changing_sound_is_not_built():
+    text = " ".join((ROOT / "README.md").read_text(encoding="utf8").split())
+    assert "Changing a video's sound is not built yet" not in text
+    assert "unless a profile's `sound` list changes it" in text and "loudness guard" in text and "no sound effect is built yet" in text
+    assert "the largest single sample is not" in text and "a `.mkv` file holds both" in text
+
+
+def test_loudness_cuts_the_input_at_the_inputs_own_rate_when_the_file_is_written_at_another(tmp_path, capsys):
+    # The input is at 44100 and the .webm is at 48000. Cut at the file's rate, the input would keep 0.044 seconds too much,
+    # with the loud sound that comes after the picture in it, and the caps would be 10 dB higher.
+    source = with_longer_sound(tmp_path, quiet_then_loud(44100, 0.1, 0.9), 44100, frames=12)
+    file = make_input(tmp_path / "file.webm", sounds.noise(44100, 0.5, 0.1) * 1.5, 44100, frames=12)
+    assert io.read_sound(file).rate == 48000
+    status, text, _ = run_command(capsys, "loudness", str(file), "--against", str(source))
+    assert status == 1 and "dB over the cap" in text
+
+
+def test_loudness_cuts_the_input_to_the_length_of_the_files_sound_when_the_file_has_no_picture(tmp_path, capsys):
+    source = with_longer_sound(tmp_path, quiet_then_loud(44100, 0.1, 0.9), 44100, frames=12)
+    written = make_input(tmp_path / "written.mkv", sounds.noise(48000, 0.5, 0.1) * 1.5, 48000, frames=12)
+    file = tmp_path / "sound-only.mkv"
+    ffmpeg("-i", str(written), "-vn", "-c", "copy", str(file))
+    assert [s["codec_type"] for s in streams(file)] == ["audio"]
+    status, text, _ = run_command(capsys, "loudness", str(file), "--against", str(source))
+    # 0.5 seconds of sound at 48000 is 22050 samples at 44100, not 24000 of them.
+    assert status == 1 and "dB over the cap" in text
+
+
+def two_stream_file(tmp_path, first, second, rate=48000, name="two.mkv"):
+    a, b = make_input(tmp_path / f"a-{name}", first, rate), make_input(tmp_path / f"b-{name}", second, rate)
+    target = tmp_path / name
+    ffmpeg("-i", str(a), "-i", str(b), "-map", "0:v", "-map", "0:a", "-map", "1:a", "-c", "copy", str(target))
+    assert len(io.probe_sounds(target)) == 2
+    return target
+
+
+def test_loudness_measures_every_sound_stream_of_the_file(tmp_path, capsys):
+    made = sounds.noise(48000, 1.0, 0.25)
+    source = make_input(tmp_path / "in.mkv", made, 48000)
+    file = two_stream_file(tmp_path, made, made * 3.9)  # the second is 11.8 dB louder
+    status, text, _ = run_command(capsys, "loudness", str(file), "--against", str(source))
+    assert status == 1
+    assert "sound stream 1: the loudest window of the file is 11.82 dB over the cap" in text
+    assert "sound stream 0: the loudest window" not in text
+    # Two streams that are within the caps pass, and say they were both measured.
+    fine = two_stream_file(tmp_path, made, made * 0.5, name="fine.mkv")
+    status, text, _ = run_command(capsys, "loudness", str(fine), "--against", str(source))
+    assert status == 0 and "sound stream 0" in text and "sound stream 1" in text
+
+
+def test_read_sound_reads_each_sound_stream_with_its_own_number(tmp_path):
+    made = sounds.noise(48000, 1.0, 0.25)
+    file = two_stream_file(tmp_path, made, made * 0.5)
+    assert np.array_equal(io.read_sound(file, 0).samples, written_24(made))
+    assert np.array_equal(io.read_sound(file, 1).samples, written_24(made * 0.5))
+    with pytest.raises(ValueError, match="has 2 sound streams"):
+        io.read_sound(file, 2)
+
+
+@pytest.mark.parametrize("channels", [3, 6])
+def test_loudness_refuses_a_sound_stream_of_more_than_two_channels_with_status_2(tmp_path, capsys, channels):
+    made = sounds.noise(48000, 1.0, 0.25)
+    source = make_input(tmp_path / "in.mkv", made, 48000)
+    many = make_input(tmp_path / "many.mkv", sounds.noise(48000, 1.0, 0.25, channels), 48000)
+    status, _, err = run_command(capsys, "loudness", str(many), "--against", str(source))
+    assert status == 2 and f"error: measuring sound with more than two channels is not built yet ({many}, sound stream 0 has {channels})" in err
+    # A second stream is looked at as well, and so is the input's.
+    second = two_stream_file(tmp_path, made, sounds.noise(48000, 1.0, 0.25, channels), name="second.mkv")
+    status, _, err = run_command(capsys, "loudness", str(second), "--against", str(source))
+    assert status == 2 and f"sound stream 1 has {channels}" in err
+    status, _, err = run_command(capsys, "loudness", str(source), "--against", str(many))
+    assert status == 2 and f"({many}, sound stream 0 has {channels})" in err
+
+
+def test_the_length_limit_is_not_over_at_the_limit_and_is_over_one_picture_past_it(tmp_path, capsys, stand_ins, monkeypatch):
+    profile = profile_file(tmp_path, quieter())
+    monkeypatch.setattr(cli, "MAX_SOUND_SECONDS", 1.0)
+    exactly = make_input(tmp_path / "exactly.mkv", sounds.noise(48000, 1.0), 48000, frames=24)  # 24 pictures at 24 a second
+    assert run_render(exactly, tmp_path / "out.mkv", profile) == 0
+    assert "was changed by the profile" in capsys.readouterr().out
+    over = make_input(tmp_path / "over.mkv", sounds.noise(48000, 25 / 24), 48000, frames=25)
+    assert run_render(over, tmp_path / "over-out.mkv", profile) == 2
+    assert "longer than 1.0 seconds is not built yet" in capsys.readouterr().err
+
+
+def test_picture_samples_uses_the_exact_frame_rate_and_not_one_rounded_to_hundredths():
+    # At 30000/1001 and 24000/1001 frames a second, a rate rounded to hundredths (29.97 and 23.98) gives another count.
+    assert io.picture_samples(100000, 30000 / 1001, 48000) == 160_160_000
+    assert io.picture_samples(100000, 29.97, 48000) != 160_160_000  # the rounded rate is another count
+    assert int(100000 / 29.97 * 48000) != 160_160_000
+    assert io.picture_samples(50000, 24000 / 1001, 48000) == 100_100_000
+    assert int(50000 / 23.98 * 48000) != 100_100_000
+    assert io.picture_samples(50000, 24000 / 1001, 44100) == 91_966_875
+
+
+def test_read_sound_on_a_file_with_a_cover_picture_beside_its_sound(tmp_path):
+    # A cover image is a picture stream that is no picture of the clip. It must not set the picture's start: with the sound at
+    # 0.5 seconds and no clip picture, half a second of silence goes in front. (A picture counted as the clip's would start at
+    # 0.5 too, and no silence would go in.)
+    made = sounds.noise(48000, 1.0, 0.25)
+    source = make_input(tmp_path / "source.mkv", made, 48000)
+    io.write_image(tmp_path / "cover.png", synth.PICTURES["scene"]())
+    target = tmp_path / "cover.mp4"
+    ffmpeg("-itsoffset", "0.5", "-i", str(tmp_path / "cover.png"), "-itsoffset", "0.5", "-i", str(source), "-map", "0:v", "-map", "1:a",
+           "-c:v", "mjpeg", "-c:a", "flac", "-disposition:v:0", "attached_pic", str(target))
+    kinds = [(s["codec_type"], s["disposition"]["attached_pic"]) for s in streams(target)]
+    assert ("video", 1) in kinds and ("audio", 0) in kinds
+    assert start(target, "video") == pytest.approx(0.5) and start(target, "audio") == pytest.approx(0.5)
+    clip = io.read_sound(target)
+    assert clip.samples.shape == (72000, 1) and not clip.samples[:24000].any()
+    assert np.array_equal(clip.samples[24000:], written_24(made))

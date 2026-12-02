@@ -131,6 +131,11 @@ def _sound_info(stream: dict) -> SoundInfo:
     return SoundInfo(str(stream.get("codec_name", "unknown")), int(stream.get("sample_rate") or 0), int(stream.get("channels") or 0))
 
 
+def probe_sounds(path: str | Path) -> list[SoundInfo]:
+    """Every sound stream of a file, in order. An empty list if it has none."""
+    return [_sound_info(s) for s in _streams(path) if s.get("codec_type") == "audio"]
+
+
 def probe_sound(path: str | Path) -> SoundInfo | None:
     """The codec, sample rate and channel count of a file's first sound stream, or None if it has none."""
     stream = _first_sound(_streams(path))
@@ -221,8 +226,9 @@ def _start(stream: dict | None) -> float:
     return value if math.isfinite(value) else 0.0
 
 
-def read_sound(path: str | Path) -> SoundClip | None:
-    """A file's first sound stream, decoded whole, or None if the file has no sound. A missing file is a
+def read_sound(path: str | Path, stream: int = 0) -> SoundClip | None:
+    """A file's first sound stream (or the sound stream numbered `stream`, from 0: `sensorium loudness` measures
+    every one), decoded whole, or None if the file has no sound. A missing file is a
     `ValueError`, as for `probe_sound`.
 
     One `ffmpeg` call decodes the stream, with no `-ar` and no `-ac`, so the rate and the channels are the
@@ -236,16 +242,19 @@ def read_sound(path: str | Path) -> SoundClip | None:
     decodes with its first sound at sample 1, so it would play half a second early. The picture's start is taken
     off because some files start both late.] Not built yet: an encoder's lead-in is not allowed for. Measured
     once, a sound muxed 0.5 seconds late comes out 20 to 22 milliseconds early from AAC and 6 milliseconds early
-    from Opus by this rule. Sound past the first stream is ignored."""
+    from Opus by this rule. Sound past the stream asked for is ignored."""
     streams = _streams(path)
-    stream = _first_sound(streams)
-    if stream is None:
+    sounds = [s for s in streams if s.get("codec_type") == "audio"]
+    if not sounds:
         return None
+    if not 0 <= stream < len(sounds):
+        raise ValueError(f"{path} has {len(sounds)} sound streams, so there is no sound stream {stream}")
+    number, stream = stream, sounds[stream]
     info = _sound_info(stream)
     if info.sample_rate < 1 or info.channels < 1:
         raise ValueError(f"{path}: the sound's sample rate or channel count could not be read")
     done = subprocess.run(
-        [_tool("ffmpeg"), "-v", "error", "-nostdin", "-i", str(path), "-map", "0:a:0", "-f", "f64le", "-c:a", "pcm_f64le", "-"],
+        [_tool("ffmpeg"), "-v", "error", "-nostdin", "-i", str(path), "-map", f"0:a:{number}", "-f", "f64le", "-c:a", "pcm_f64le", "-"],
         capture_output=True,
     )
     if done.returncode != 0:

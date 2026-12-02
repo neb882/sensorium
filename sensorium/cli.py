@@ -76,12 +76,20 @@ def _changed_sound(args, profile, source: Path, fps: float, count: int):
     return None if result.samples is cut else (result, clip.rate)
 
 
+# Said wherever a lossy file is named, so that "0.25 dB down" is not read as covering the largest sample. Measured once:
+# the largest decoded sample came back up to about 8 dB over the input's largest, and not over full scale.
+LOSSY_NOTE = (
+    "In this type of file the level over 0.4 seconds is held to the input's, and the largest single sample is not "
+    "(it can read back louder than the input's largest sample, though not over full scale). A .mkv file holds both."
+)
+
+
 def _changed_sound_lines(profile, written: io.SoundWritten, result) -> str:
     """What is said about sound that the profile changed. `result` is what `render_sound` gave."""
     names = ", ".join(use.effect.name for use in profile.sound)
     line = f"the sound of the input was changed by the profile ({names}) and encoded as {written.codec}"
     if written.codec != "flac":
-        line += f", 0.25 dB down because {written.codec} does not read back exactly as written"
+        line += f", 0.25 dB down because {written.codec} does not read back exactly as written. {LOSSY_NOTE}"
     gain = min(result.level_gain, result.peak_gain)
     if gain < 1.0:
         line += f"\nthe loudness guard turned the sound down, by up to {-20 * math.log10(gain):.1f} dB"
@@ -345,35 +353,43 @@ ROUNDING = 10 ** (0.01 / 20)
 
 def _loudness(args) -> int:
     io.check_ffmpeg()
-    sounds = {}
+    found = {}
     for label, path in (("file", args.file), ("input", args.against)):
-        sound = io.read_sound(path)
-        if sound is None:
+        found[label] = io.probe_sounds(path)
+        if not found[label]:
             raise ValueError(f"{path} has no sound to measure")
-        sounds[label] = sound
-    # The input is cut to the length of the file's picture, as `sensorium render` cuts it before it takes the caps.
-    # A file with no picture is cut to the length of its own sound.
-    written, original = sounds["file"], sounds["input"]
+    # Every sound stream of the file is measured, and the input's first (the one `sensorium render` changes). A stream of
+    # more than two channels is refused, as `render` refuses it.
+    for label, path in (("file", args.file), ("input", args.against)):
+        for number, info in enumerate(found[label][: None if label == "file" else 1]):
+            if info.channels > 2:
+                raise ValueError(f"measuring sound with more than two channels is not built yet ({path}, sound stream {number} has {info.channels})")
+    original = io.read_sound(args.against)
+    files = [io.read_sound(args.file, number) for number in range(len(found["file"]))]
+    # The input is cut to the length of the file's picture, as `sensorium render` cuts it before it takes the caps, at the
+    # input's own rate. A file with no picture is cut to the length of its own first sound stream.
     try:
         length = io.picture_samples(io.count_video_frames(args.file), io.probe_video(args.file).fps, original.rate)
     except ValueError:
-        length = int(len(written.samples) / written.rate * original.rate)
+        length = int(len(files[0].samples) / files[0].rate * original.rate)
     cut = io.SoundClip(original.samples[:length], original.rate)
     limits = caps(cut.samples, cut.rate)
     _measure("input", args.against, cut)
-    window, single, peak = _measure("file", args.file, written)
     print(f"the caps of the input: level {limits.cap:.6f} ({_db(limits.cap)}), one channel {limits.channel_cap:.6f} ({_db(limits.channel_cap)}), "
           f"largest sample {limits.ceiling:.6f} ({_db(limits.ceiling)})")
-    if peak <= limits.ceiling:
-        print("the largest sample of the file is within the ceiling")
-    else:
-        print(f"the largest sample of the file is {_db(peak / limits.ceiling)[:-3]} dB over the ceiling; this does not fail the check, "
-              "since a lossy file can decode above the samples it was made from")
     over = []
-    if window > limits.cap * ROUNDING:
-        over.append(f"the loudest window of the file is {_db(window / limits.cap)[:-3]} dB over the cap")
-    if single > limits.channel_cap * ROUNDING:
-        over.append(f"the loudest single channel of the file is {_db(single / limits.channel_cap)[:-3]} dB over the channel cap")
+    for number, written in enumerate(files):
+        window, single, peak = _measure(f"file (sound stream {number})" if len(files) > 1 else "file", args.file, written)
+        where = f"sound stream {number}: " if len(files) > 1 else ""
+        if peak <= limits.ceiling:
+            print(f"{where}the largest sample of the file is within the ceiling")
+        else:
+            print(f"{where}the largest sample of the file is {_db(peak / limits.ceiling)[:-3]} dB over the ceiling; this does not fail the check, "
+                  "since a lossy file can decode above the samples it was made from")
+        if window > limits.cap * ROUNDING:
+            over.append(f"{where}the loudest window of the file is {_db(window / limits.cap)[:-3]} dB over the cap")
+        if single > limits.channel_cap * ROUNDING:
+            over.append(f"{where}the loudest single channel of the file is {_db(single / limits.channel_cap)[:-3]} dB over the channel cap")
     for line in over:
         print(line)
     if over:
@@ -400,7 +416,11 @@ def main(argv: list[str] | None = None) -> int:
             "in a block and the effects made the worst block flash more than the input's did, the clip is kept as "
             "NAME.flashing.mp4 (or NAME.flashing) and the command ends with status 3, unless --allow-flicker is given. "
             "What is counted is the frames the render made, not the encoded file, so `sensorium flash FILE` on the "
-            "written file can differ a little."
+            "written file can differ a little. A video's sound is carried to a video output unchanged, unless the profile's "
+            "`sound` list changes it at this intensity (no sound effect is built yet, so no profile does today). Changed sound "
+            "goes through the loudness guard, which no option switches off, and is written as FLAC in .mkv, AAC in .mp4 and .mov, "
+            "and Opus in .webm. " + LOSSY_NOTE + " Measure a written file with `sensorium loudness FILE --against INPUT`. "
+            "Changed sound is not built yet for more than two channels, a clip longer than 360 seconds, a changed --fps or a folder of frames."
         ),
     )
     r.add_argument("input", help="a picture, a folder of PNG frames, or a video file (.mp4 .mov .mkv .webm)")

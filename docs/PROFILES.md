@@ -218,10 +218,11 @@ Opus do not read back exactly: without it the loudest 0.4 seconds came back up t
 reads back as 8388607 / 8388608. Where the output has no room for the changed sound it is dropped with a reason,
 as an unchanged sound is: `--no-sound`, a changed `--fps` and a folder of frames as output.
 
-`sensorium loudness FILE --against INPUT` measures a written file against the video it was made from, with the
-guard's own measures, and ends with status 1 if the file is louder than the input's caps. A file in AAC or Opus
+`sensorium loudness FILE --against INPUT` measures every sound stream of a written file against the video it was made from, with the
+guard's own measures (the input cut to the file's picture, at the input's own rate), and ends with status 1 if any stream is louder than the input's caps, or 2 for a stream of more than two channels. A file in AAC or Opus
 can decode to a largest sample above the one it was written with (measured once: up to 5.0 times as large, which a
-player cuts off at full scale), and the level holds there only through the margin. The first files a person hears
+player cuts off at full scale), and the level holds there only through the margin. `sensorium render` says so on the line it prints for those types (and `render --help` says it): the level over
+0.4 seconds is held there and the largest single sample is not, while `.mkv` holds both. The first files a person hears
 should be `.mkv`, or be measured as written with `sensorium loudness`. `sensorium effects --sound` lists the sound
 effects, and `sensorium check` counts a profile's sound entries.
 

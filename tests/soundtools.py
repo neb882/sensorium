@@ -134,6 +134,26 @@ class Notes(SoundEffect):
         return samples
 
 
+class Spike(SoundEffect):
+    """Adds one tall sample to the middle of the sound. It is not in `STAND_INS`: register it with `registered(Spike)` where
+    it is wanted, since the tests that go over `STAND_INS` know each one's strength parameter."""
+
+    name = "test-spike"
+    index_entry = False
+    built_to = "A stand-in for the tests: it puts a single sample of full scale in the middle of the sound."
+    summary = "Adds one tall spike."
+    params = (Param("on", 0.0, 1.0, 0.0, "Where above 0 in the middle of the sound, the spike is added.", strength=True),)
+
+    def apply(self, samples, values):
+        if self.off(values):
+            return samples
+        out = samples.copy()
+        middle = len(samples) // 2
+        if values["on"][middle] > 0.0:
+            out[middle, :] = 1.0
+        return out
+
+
 STAND_INS = (Quieter, Louder, Square, Broken, Left, Dice, Notes)
 
 
