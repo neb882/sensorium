@@ -138,3 +138,42 @@ A locked-off room view facing a pale brick wall with a tall gridded window on th
 - **Multi-copy horizontal splitting** echoes **video 1 (ketamine, Symmetric Vision)**, except video 9 runs it continuously and smoothly oscillating across the whole frame while video 1 fires short localized bursts.
 - **Hollow `~5.5 ms` tube-like metallic resonance** matches **video 1 (ketamine, Symmetric Vision)**, which `docs/SOUND.md` estimates at a `2..12 ms` comb resonance.
 - **Drifting patchy visual noise and gloomy low-contrast softness** share Stas Constantine's general compositing style from **videos 2 and 4 (deliriants)**, here shifted to pastel coarse chroma blotches rather than dark smoky shadow clouds.
+
+---
+
+### 3. Video 10: *DMT Simulation* (No_Resort_5697, DMT, 98.6 s, 1280x670 at 30 fps)
+
+A staged four-part DMT arc over a mossy forest stream: subtle real-footage colour shifting and zoom-in (`00:00..00:14`), a brief fade to black (`00:15`) into a recursive spiralling forest tunnel (`00:16..00:23`), a full-frame dark symmetrical geometric chamber replacing the footage completely (`00:24..01:22`), and a dissolve back to the sunlit stream (`01:24..01:38`).
+
+#### Effect 10.1: Early rock colour shifting, colour enhancement, and gradual darkening (likely)
+- **How it was made:** Before the spiral pull, the forest footage gets saturated green boost, subtle slow zoom-in, and soft violet/magenta/amber colour tinting over the neutral wet stream rocks, followed by an overall brightness drop into a `0.5 s` fade to black at `00:15`.
+- **Evidence in the frames:** At `00:08`, the rocks in the lower right and middle show distinct violet-magenta and warm ochre blotches (`0.08..0.18 H` wide, estimated by eye) while mossy foliage stays vivid green (`RGB = (0.122, 0.262, 0.158)`, `sat = 0.155`, measured). Between `00:08` and `00:15`, mean luma drops by more than half (`0.208` to `0.089`, measured) before dipping to black (`00:15`).
+- **Settings in the technique's own terms:** Moderate `Hue/Saturation` boost (`+20..+30%`, estimated by eye), a masked or low-saturation-weighted `Colorama` / tint overlay on the rocks, slow `Scale` ramp (`1.00..1.10x`), and opacity/exposure dip to black at `00:15`.
+- **Order of layers:** Colour enhancement and rock tinting on the stream footage, then exposure dip.
+- **In this project's terms:** `colour-enhancement` (`boost 0.25..0.35`) + `magnification` (`zoom` ramping `0.0..0.10`) + new effect `colour-shifting` (low-saturation rock tint) + `brightness-alteration` dip.
+- **What could not be told:** Whether the rock tint used a hand mask or an automatic colour-key/desaturated-surface matte.
+
+#### Effect 10.2: Recursive zoom-and-rotate spiral tunnel pull (sure)
+- **How it was made:** Immediately after the `00:15` dip to black, the mossy forest image is pulled into a dark spiralling tunnel made by stacking stepped, shrunk, and rotated copies of the frame (recursive feedback / Droste spiral) around an off-centre vanishing hole.
+- **Evidence in the frames:** In the `00:16..00:22` motion clip, discrete stepped frame boundaries are plainly visible rotating and shrinking inward along a spiral arc (each nested copy rotated ~`5..8 deg` and scaled ~`0.92..0.95x`, estimated by eye), while overall luma falls to `0.038` at `00:22` (measured) as the dark vortex swallows the real scene.
+- **Settings in the technique's own terms:** After Effects `Echo` / recursive nested `Transform` feedback loop (or `Polar Coordinates` / `Droste` spiral plugin) with per-step scale `0.92..0.95`, per-step rotation `5..8 deg`, darkened feedback decay (`0.85..0.92`), ramping depth over `6..7 s`.
+- **Order of layers:** Replaces the straight stream footage after `00:15` and cross-fades into the dark geometric chamber around `00:23..00:25`.
+- **In this project's terms:** New effect (`spiral-tunnel` / recursive zoom-rotate feedback): maintain a feedback buffer (or iterate `12..20` composited steps) where each step scales by `0.93`, rotates by `6 deg`, decays brightness slightly, and composites behind or over the warped source frame.
+- **What could not be told:** Whether it was built with a recursive feedback shader / `Echo` plugin or hand-nested precomp copies in After Effects.
+
+#### Effect 10.3: Full-frame dark symmetrical geometric chamber (sure)
+- **How it was made:** From `00:24` to `01:22`, the real forest disappears completely and is replaced by a very dark, morphing 2D symmetrical fractal/domain-warped chamber: curved vaulted rib/arch forms filled with high-frequency swirling green, indigo, crimson, and gold interference bands, mirrored cleanly left-to-right (and later 4-way).
+- **Evidence in the frames:** Left-right mirror correlation jumps from `-0.060` (`00:02` forest) to `+0.898` (`00:35`) and `+0.939` (`00:50`, measured), then shifts to 4-way symmetry at `01:10` (`LR_sym = +0.785`, `TB_sym = +0.543`, measured), before dropping back to `+0.208` on return (`01:35`, measured). The entire chamber stays unusually dark (`meanY = 0.066..0.091` vs `0.205` sunlit forest, measured), with fine repeating mandala cells (`0.03..0.06 H`, estimated by eye) flowing continuously along the curved arch surfaces.
+- **Settings in the technique's own terms:** Procedural domain-warped / fractal or kaleidoscope generator (such as a GLSL shader, `TouchDesigner`, `Milkdrop`, or After Effects `Turbulent Displace` + `Colorama` + `Polar Coordinates` + `Mirror` / `CC Kaleida`), locked to vertical bilateral symmetry (shifting to 4-way mirror around `01:05..01:15`), dimmed to ~`0.07..0.09` average brightness (`Curves`/`Exposure` darkened).
+- **Order of layers:** Full-frame synthetic generator cross-faded in over the spiral tunnel (`00:24`) and cross-faded back out to the real stream (`01:24..01:28`).
+- **In this project's terms:** New effect (`geometry`, full-frame breakthrough mode): (1) fold screen coordinates by bilateral mirror (`|x|`) or `N`-way kaleidoscope; (2) apply polar-log tunnel/arch coordinate warping; (3) drive domain-warped multi-octave sinusoidal/band-pass interference patterns mapped through a rich dark green/indigo/crimson palette; (4) cross-fade smoothly over the footage as intensity peaks.
+- **What could not be told:** Which exact generator produced the raw animated rib/mandala textures (GLSL shader, `Electric Sheep` / fractal flame render, or After Effects `CC Kaleida` + `Colorama` feedback).
+
+#### Video 10 sound
+- **How the scene sound was changed:** Real rushing stream noise (`300..1500 Hz` peaking near `500..720 Hz` at `00:00..00:06`, RMS `-44.2 dB`, measured) is heavily ducked/muffled in the midrange (`300..3200 Hz` falls by `-13` to `-19 dB` across `00:16..00:54`, measured) while a piercing, glassy high-frequency DMT carrier-wave tone fades in at `00:08..00:14` and holds throughout the chamber (`00:16..01:18`). Spectrum measurements pinpoint a sharp narrowband tone cluster centered at **`7.35..7.41 kHz`** (`+37..+42 dB` above spectral median, measured) flanked by AM/FM sidebands at **`6.68 kHz` and `8.05 kHz`** (~`680 Hz` sideband spacing, giving it a shimmering harmonic whine). During `00:56..01:10`, a deep low-end thrum (`108..111 Hz`, `+39..+41 dB` above median, measured) swells underneath, then both fade away as the natural stream returns at `01:20..01:34` (rising back to `-32.0 dB`).
+- **Project mapping:** `auditory-suppression` (`muffling 0.65..0.85`, `cutoff 400..800 Hz`, `quieting 0.5..0.7`) on the stream audio, layered with `tinnitus` (not yet built; `docs/SOUND.md`; requires the held high-tone loudness guard first, here centered at `7.38 kHz` with subtle `~680 Hz` shimmer sidebands, plus a low `~110 Hz` drone during the chamber peak).
+
+#### Video 10: same as another reference
+- **Piercing high-pitched carrier-wave whine replacing muffled outdoor ambience** matches **video 1 (DMT, Symmetric Vision)**, which also muffles outdoor ambience under a steady high ringing/buzzing tone (though video 1 sweeps up from `~1.5 kHz` past `4 kHz`, whereas video 10 locks steadily near `7.38 kHz`).
+- **Early selective magenta/purple tinting on grey stones** uses the same partial-scene surface-tinting approach as **video 8 (LSD, Phosform)**.
+- **Full-frame mirrored dark chamber** shares the bilateral mirror construction of **video 1 (DMT, Symmetric Vision)** and **video 17 (DMT, brainbutter3)**.
