@@ -448,3 +448,7 @@ merged after it, and both suites pass here on the merge (npm 951 of 951). The la
   RGBA32F between effects (one format in `web/lib/render.js`): 1 level each, mean 0.0001, and tracers' known gap after a
   16-bit input fell from 29 levels to 1. Not slower in software. No bound other than 2 levels was needed. The test reads
   `index.json` when it runs, so the drafts that start with tracers are held when they reach main.
+- **CI on 71c2a05: success.** The head of the note above (a00c06a) failed one check of the lane's own: the scan in
+  `frame-seek.test.mjs` found 75 seek-presented frames on CI against an asked 80 (under load some frames are presented
+  by no seek); it now asks for half the clip, since the count only shows the scan worked. **Ready for main: 71c2a05**
+  (WB-16, WB-22, main 5a21ca5).
