@@ -37,9 +37,9 @@ judgment catches a mistake.]
 |---|---|---|---|
 | owner | the person | sets direction, answers what only they can, rates whether a replication is plausible | |
 | orchestrator (the main session) | Opus 5.5, extra-high effort | plans, writes orders, builds what the next section keeps for it, reads every diff and render, merges, keeps PROGRESS | yes |
-| `sn-builder` (`.claude/agents/`) | a smaller model | builds one order | its branch only |
-| `sn-reader` (`.claude/agents/`) | the builders' model | reads an order before it is sent, against the code it names, and lists what could not be built from it as written | no |
-| `sn-reviewer` (`.claude/agents/`) | a model other than the builder's | reads a builder's whole diff against its order, breaks the code to see which tests notice | no |
+| `sn-builder` (`.claude/agents/`) | Sonnet 5.5; Opus 5.5 at high effort for an order that changes how a picture or a sound is computed, or touches the flash count or the loudness guard | builds one order | its branch only |
+| `sn-reader` (`.claude/agents/`) | Sonnet 5.5 | reads an order before it is sent, against the code it names, and lists what could not be built from it as written | no |
+| `sn-reviewer` (`.claude/agents/`) | Opus 5.5, started fresh: it is given the order and the branch, never the builder's account of them | reads a builder's whole diff against its order, breaks the code to see which tests notice | no |
 | `sn-adviser` (`.claude/agents/`) | Fable 5.2 | gives a recommendation on one hard question, with its evidence | no |
 | fact-finder | the smallest model | reads a documentation page or an Effect Index entry, looks up a version, reports what it saw with sources, decides nothing | no |
 | worker | a session on the owner's computer | measures what needs the graphics card, one order at a time | reports only |
@@ -50,7 +50,7 @@ orchestrator: it alone merges into `main` and keeps `docs/PROGRESS.json`.
 
 The models, as set on 2026-12-02 (the owner dropped the rule against naming them that day): the orchestrator
 ran on Fable 5.2 until the owner moved it to Opus 5.5 at extra-high effort that day, the adviser runs on Fable
-5.2, builders and readers run on Sonnet 5.5, reviewers on Opus 5.5, the worker on the owner's
+5.2, readers run on Sonnet 5.5, builders on Sonnet 5.5 or Opus 5.5 by the kind of order (the table above), reviewers on Opus 5.5, the worker on the owner's
 computer and the page lane's session each on Opus 5.5 at high effort, and the second model of `docs/EXCHANGE.md` is Gemini 4 Neon at High
 thinking. Which model serves a session can change, so a report that depends on it says which it was.
 
