@@ -418,3 +418,13 @@ word before building it.
 - **WB-22** is sized down (one clip check per offered profile at intensity 1, the RGBA32F mend, the figures).
 - **WB-16** is in its second round. WB-17 (rating) and WB-20 (guard against fast flashes, undrawn parameters) wait.
 - The lane keeps out of `web/effects/drifting.js` and `tracers.js` while FX-19 and FX-20 are in them.
+
+## 2026-12-02: WB-23 ready for main
+
+**Ready for main: lane-page at d13ddeb** (CI success: test, browser and result). It holds WB-23 (the video tests compare
+with the frame the page drew; a second video's read is verified by its `mediaTime`; the paused test asks for a quiet
+stretch; the test video's pace check allows a slow page's lag) and main f3dbf9d. Before and after, as asked: the stale
+first callback after a seek was 4 in 89 and 6 in 89 with the processor slowed 8 and 20 times, and two seeks near one time
+presented different frames under the whole suite's load; after, `frame-seek.test.mjs` read every seek-presented frame
+right in every run, slowed 8 times included, and the whole page suite passed here twice under load and on CI.
+WB-16 (the page for first-time visitors, two rounds, reviewed) is merged next, after this note.
