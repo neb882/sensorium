@@ -417,7 +417,7 @@ def main(argv: list[str] | None = None) -> int:
             "NAME.flashing.mp4 (or NAME.flashing) and the command ends with status 3, unless --allow-flicker is given. "
             "What is counted is the frames the render made, not the encoded file, so `sensorium flash FILE` on the "
             "written file can differ a little. A video's sound is carried to a video output unchanged, unless the profile's "
-            "`sound` list changes it at this intensity (no sound effect is built yet, so no profile does today). Changed sound "
+            "`sound` list changes it at this intensity (one sound effect is built, `auditory-suppression`, and no profile under `web/profiles/` uses it). Changed sound "
             "goes through the loudness guard, which no option switches off, and is written as FLAC in .mkv, AAC in .mp4 and .mov, "
             "and Opus in .webm. " + LOSSY_NOTE + " Measure a written file with `sensorium loudness FILE --against INPUT`. "
             "Changed sound is not built yet for more than two channels, a clip longer than 360 seconds, a changed --fps or a folder of frames."
