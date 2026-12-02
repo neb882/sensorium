@@ -1,0 +1,193 @@
+"""What the sound tests share. It is not a test file.
+
+The stand-in sound effects live here and nowhere in the package: `sensorium/sound/effects/` holds no effect yet.
+Each is registered for one test at a time (the `stand_ins` fixture, or `registered`) and removed after it.
+Their names start with `test-`. They exist to probe the loudness guard and the path from a profile to a sound,
+and no profile in the repository uses one.
+
+`sound_digest` and `check_sound_hashes` hold the hashes of sound. A sound is rounded to 16 bits first, so that a
+last-bit difference in a sine between two machines does not move a hash. `tests/test_golden.py` knows nothing of
+these files: they live in `tests/golden/sound/`, which its search does not look into.
+"""
+
+import contextlib
+import hashlib
+import json
+import os
+
+import numpy as np
+import pytest
+
+from conftest import ROOT
+from sensorium.effects import Param
+from sensorium.sound import SoundEffect, register_sound, unregister_sound
+from sensorium.sound.guard import caps, channel_levels, window_levels
+
+SOUND_GOLDEN = ROOT / "tests/golden/sound"
+
+
+def switch(values):
+    """A strength parameter's values as a column that can be laid over the samples."""
+    return np.asarray(values)[:, None]
+
+
+class Quieter(SoundEffect):
+    name = "test-quieter"
+    index_entry = False
+    built_to = "A stand-in for the tests: it turns the sound down by a constant factor."
+    summary = "Turns the sound down."
+    params = (Param("amount", 0.0, 1.0, 0.0, "How far the sound is turned down.", strength=True),)
+
+    def apply(self, samples, values):
+        if self.off(values):
+            return samples
+        return samples * (1.0 - switch(values["amount"]))
+
+
+class Louder(SoundEffect):
+    name = "test-louder"
+    index_entry = False
+    built_to = "A stand-in for the tests: it turns the sound up by 100 times."
+    summary = "Turns the sound up a hundredfold."
+    params = (Param("on", 0.0, 1.0, 0.0, "How far the factor of 100 is applied.", strength=True),)
+
+    def apply(self, samples, values):
+        if self.off(values):
+            return samples
+        return samples * (1.0 + 99.0 * switch(values["on"]))
+
+
+class Square(SoundEffect):
+    name = "test-square"
+    index_entry = False
+    built_to = "A stand-in for the tests: it puts a full-scale square wave of 220 Hz in place of the sound."
+    summary = "Replaces the sound by a loud square wave."
+    params = (Param("on", 0.0, 1.0, 0.0, "Where above 0, the square wave replaces the sound.", strength=True),)
+
+    def apply(self, samples, values):
+        if self.off(values):
+            return samples
+        n = np.arange(len(samples))
+        wave = np.where(np.sin(2.0 * np.pi * 220.0 * n / self.context.rate) >= 0.0, 1.0, -1.0)
+        return np.where(switch(values["on"]) > 0.0, wave[:, None], samples)
+
+
+class Broken(SoundEffect):
+    name = "test-broken"
+    index_entry = False
+    built_to = "A stand-in for the tests: it makes samples that are not numbers."
+    summary = "Replaces the sound by samples that are not numbers."
+    params = (Param("on", 0.0, 1.0, 0.0, "Where above 0, every sample is not a number.", strength=True),)
+
+    def apply(self, samples, values):
+        if self.off(values):
+            return samples
+        return np.where(switch(values["on"]) > 0.0, np.nan, samples)
+
+
+class Left(SoundEffect):
+    name = "test-left"
+    index_entry = False
+    built_to = "A stand-in for the tests: it moves all of the sound into the first channel."
+    summary = "Moves the sound into the first channel, as loud as the whole."
+    params = (Param("on", 0.0, 1.0, 0.0, "Where above 0, the sound is in the first channel alone.", strength=True),)
+
+    def apply(self, samples, values):
+        if self.off(values):
+            return samples
+        moved = np.zeros_like(samples)
+        moved[:, 0] = samples[:, 0] * np.sqrt(samples.shape[1])
+        return np.where(switch(values["on"]) > 0.0, moved, samples)
+
+
+class Dice(SoundEffect):
+    name = "test-dice"
+    index_entry = False
+    built_to = "A stand-in for the tests: it adds a little noise from its own stream."
+    summary = "Adds a little noise."
+    params = (Param("on", 0.0, 1.0, 0.0, "How much of the noise is added.", strength=True),)
+
+    def apply(self, samples, values):
+        if self.off(values):
+            return samples
+        return samples + switch(values["on"]) * self.context.rng.uniform(-0.01, 0.01, samples.shape)
+
+
+class Notes(SoundEffect):
+    """Writes down the values it is handed and returns the samples."""
+
+    name = "test-notes"
+    index_entry = False
+    built_to = "A stand-in for the tests: it writes down what it is handed."
+    summary = "Writes down the values it is handed."
+    params = (
+        Param("swing", 0.0, 10.0, 0.0, "A strength parameter that may take waves.", strength=True),
+        Param("drift", 2.0, 8.0, 5.0, "A character parameter that may take waves."),
+        Param("pace", 1.0, 10.0, 1.0, "A steady parameter: one value for a whole render.", steady=True),
+    )
+    seen = []
+
+    def apply(self, samples, values):
+        Notes.seen.append({name: array.copy() for name, array in values.items()})
+        return samples
+
+
+STAND_INS = (Quieter, Louder, Square, Broken, Left, Dice, Notes)
+
+
+@contextlib.contextmanager
+def registered(*effects):
+    """Registers sound effects for the length of a `with`."""
+    Notes.seen = []
+    for effect in effects:
+        register_sound(effect)
+    try:
+        yield
+    finally:
+        for effect in effects:
+            unregister_sound(effect.name)
+
+
+@pytest.fixture
+def stand_ins():
+    """Registers the stand-in sound effects for one test, and removes them after it."""
+    with registered(*STAND_INS):
+        yield
+
+
+def sound_data(*uses, effects=()):
+    """A profile's data with a `sound` list of these entries."""
+    return {"format": 1, "name": "made-up", "class": "test", "about": "For a test.", "effects": list(effects), "sound": list(uses)}
+
+
+def sound_use(effect, **params):
+    return {"effect": effect, "standing": "guessed", "source": "For a test.", "params": params}
+
+
+def check_held(y, reference, rate):
+    """The guard's first check: every sample finite and at most `ceiling` with no allowance, and every window on
+    the lines between blocks at most the caps, allowing rounding only. Returns the caps."""
+    limits = caps(reference, rate)
+    assert np.isfinite(y).all()
+    assert np.abs(y).max() <= limits.ceiling
+    assert window_levels(y, rate).max() <= limits.cap * (1 + 1e-9)
+    assert channel_levels(y, rate).max() <= limits.channel_cap * (1 + 1e-9)
+    return limits
+
+
+def sound_digest(samples, rate) -> str:
+    """The SHA-256 of the rate, the shape and the samples rounded to 16 bits."""
+    h = hashlib.sha256()
+    h.update(repr((int(rate), tuple(samples.shape))).encode())
+    h.update(np.rint(samples * 32767).astype("<i2").tobytes())
+    return h.hexdigest()
+
+
+def check_sound_hashes(name: str, made: dict[str, str]) -> None:
+    """Holds a dict of digests to `tests/golden/sound/<name>.json`. It writes the file again when
+    `SENSORIUM_UPDATE_GOLDEN` is `sound/<name>`, and only then."""
+    path = SOUND_GOLDEN / f"{name}.json"
+    if os.environ.get("SENSORIUM_UPDATE_GOLDEN") == f"sound/{name}":
+        path.write_text(json.dumps(made, indent=2) + "\n", encoding="utf8")
+    assert path.exists(), f"no hashes on record for sound/{name}: write them with SENSORIUM_UPDATE_GOLDEN=sound/{name}"
+    assert made == json.loads(path.read_text(encoding="utf8"))

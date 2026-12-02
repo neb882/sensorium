@@ -118,5 +118,5 @@ def get_effect(name: str) -> type[Effect]:
 
 
 def effect_index() -> dict:
-    """The Effect Index's visual entries as read on the date the file gives."""
+    """The Effect Index's visual and auditory entries as read on the date the file gives."""
     return json.loads((Path(__file__).parent / "effect_index.json").read_text(encoding="utf8"))
