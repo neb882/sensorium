@@ -275,8 +275,8 @@ are the points taken up. Each says where it comes from.
 
 - **No render reaches a person before its flashing has been counted,** over the whole clip at its final frame
   rate. [pantheon-video: a chorus flashed ten times in a third of a second for a whole revision, because each
-  order measured only its own seconds. `tools/flash_count.py` is the count until the measurement inside
-  sensorium is built.]
+  order measured only its own seconds. `uv run sensorium flash` is the count (`sensorium/flash.py`); the render
+  does not count by itself yet (not built yet).]
 - **A check is tried once before the order that holds it is sent.** [pantheon-video had three orders with a
   check that could not be met. Here, FX-06's check at two sizes could not be met either.]
 - **A moment in time becomes a step with a small allowance,** never `floor(seconds * rate)` alone. [Frame
