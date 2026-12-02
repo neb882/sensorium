@@ -30,7 +30,7 @@ function simulate({ hz, depth = 0.5, seconds = 10, fps = FPS, from = 0, to = Inf
     const d = guard.begin(t, false);
     const out = 0.5 + d * (render - 0.5);
     guard.finish({ input: flat(lum8(0.5)), output: flat(lum8(out)) }, t, false);
-    drawn.push({ t, d, acts: guard.acts.length, stay: guard.stay, mode: guard.mode });
+    drawn.push({ t, d, acts: guard.acts.length, stay: guard.stay, mode: guard.mode, videoFlash: guard.videoFlash });
   }
   return { drawn, guard };
 }
@@ -96,7 +96,9 @@ test('the worst block must stay under one flash for the whole second: a flash th
   }
   // A single dip and its return is one flash (two swings): the worst block is 1, which is not under 1, so the calm starts over.
   assert.ok(began !== null && began < 3, 'the calm began before the flash that came back');
-  assert.ok(t > 3 + 1 - 1 / FPS, `it let go at ${t}, a second after the flash came back at 3`);
+  // The flash that came back stays in the window for a second, with the worst block at 1 (not under it), and then the calm
+  // must hold for a whole second again: it lets go a second and a second after 3, not a second after.
+  assert.ok(t > 3 + 2 - 0.1, `it let go at ${t}: the window of the flash that came back (1 second) and a whole second of calm after 3`);
 });
 
 test('an act during the climb starts a fall from where d is', () => {
@@ -233,7 +235,7 @@ test('only a quarter of the blocks or more make the line: 143 of 576 blocks flas
 test('the flashing of the input and of the output are told apart: an output that flashes over a steady input is not a video that flashes by itself', () => {
   const { drawn, guard } = simulate({ hz: 4, seconds: 3 });
   assert.ok(drawn.some((f) => f.d < 1), 'the output flashed and the guard acted');
-  assert.equal(guard.videoFlash, false, 'the input is steady');
+  assert.ok(drawn.every((f) => !f.videoFlash), 'the input is steady, at every frame: the output\'s flashes are not the video\'s');
 });
 
 test('the input flashing by itself adds nothing: d stays 1, and the guard says the video itself flashes', () => {
