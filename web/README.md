@@ -24,7 +24,8 @@ on taking anything.
 ## How a render is computed
 
 The picture's 8-bit pixels are uploaded as they are. Each effect of the profile that is not off reads the
-texture before it and writes an `RGBA16F` texture of sRGB-encoded values, as the Python frame is. An effect
+texture before it and writes an `RGBA32F` texture of sRGB-encoded values, as the Python frame is (it was `RGBA16F`
+until WB-22, whose test found two listed profiles outside the bound on the test video from that rounding). An effect
 converts to linear light and back inside its own shaders where the Python effect does. The last step draws the
 colour, clamped to 0 to 1 with alpha 1, into an `RGBA8` framebuffer that is not the visible canvas, and reads it
 back. The visible canvas is drawn from the same texture. When every effect is off, the output is a copy of the
@@ -488,14 +489,14 @@ the head of `sensorium/effects/tracers.py`). What is built:
   at the values it is given, and the memory stays as it was. A redraw before any frame was taken in gives the input back.
 - **A still picture** is one first frame, so it comes back unchanged, as the Python's does with no frame rate.
 - **Where it sits in the profile matters.** The page matches the Python within 2 levels while tracers reads the 8-bit
-  picture, that is, while it comes first, as it does in `profiles/ketamine.json`. After another effect it does not:
-  the page hands tracers a 16-bit float texture (each effect writes `RGBA16F`) where the Python hands it 64-bit numbers,
-  and tracers' kept test (is the faded trail further from the ground than the frame?) flips pixels on that small
-  difference, and a flipped pixel is a visible difference. Measured, visual haze then tracers on the pan of the scene
-  at intensity 1 differs from the Python by up to 29 levels (the reviewer measured 21 and 8 for other effects first); the
-  Python itself moves by up to 37 levels when its own input is rounded to 16-bit floats, so this is the effect's
-  sensitivity and not the port's. Making it match would need 32-bit textures between effects, which is not decided. The
-  tests hold tracers-first to the bound and only record the other (`tracers.test.mjs`).
+  picture, that is, while it comes first, as it does in `profiles/ketamine.json`. After another effect it reads what that
+  effect wrote, in 32-bit floats where the Python has 64-bit numbers, and tracers' kept test (is the faded trail further
+  from the ground than the frame?) can flip a pixel on that small difference, and a flipped pixel is a visible
+  difference. Until WB-22 the textures between effects were 16-bit floats, and visual haze then tracers on the pan of
+  the scene at intensity 1 differed from the Python by up to 29 levels (the reviewer measured 21 and 8 for other effects
+  first; the Python itself moves by up to 37 levels when its own input is rounded to 16-bit floats). With 32-bit
+  textures between effects (WB-22) the same case differs by 1 level, measured on the shared machine on 2026-12-02. The
+  tests hold tracers-first to the bound and only record the other (`tracers.test.mjs`), so nothing holds the 1 level.
 
 A new effect with memory follows the same pattern: acquire textures lazily on a first frame, give them up in
 `dispose`, take a frame in only when `info.repeat` is false, and add `observe` if its memory must not depend on

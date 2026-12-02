@@ -103,10 +103,11 @@ for (const [pictureName, profileName, file] of [['chart', 'tracers.json', TRACER
 //
 // Tracers reads the picture before it. When it comes first that is the uploaded 8-bit picture, and the page holds to
 // the Python within the bound (ketamine's order, held above and again here). When another effect comes first, the page
-// hands tracers a 16-bit float texture where the Python hands it 64-bit numbers, and tracers' kept test (is the faded
-// trail further from the ground than the frame?) flips pixels on that difference. The Python itself moves by up to 37
-// levels when its own input is rounded to 16-bit floats, so this is the effect's sensitivity and not the port's. The
-// order does not hold the page to the bound there: this test records the largest difference and asserts none.
+// hands tracers a 32-bit float texture where the Python hands it 64-bit numbers, and tracers' kept test (is the faded
+// trail further from the ground than the frame?) can flip pixels on that difference. Until WB-22 the texture was 16-bit
+// floats and this case differed by up to 29 levels (the Python itself moves by up to 37 levels when its own input is
+// rounded to 16-bit floats); with 32-bit floats it differed by 1 level when WB-22 measured it. The order does not hold
+// the page to the bound there: this test records the largest difference and asserts none.
 
 test('tracers first (ketamine\'s order) is held to the bound; haze then tracers on the pan is recorded and not held to it', async () => {
   const clip = clips.pan;
