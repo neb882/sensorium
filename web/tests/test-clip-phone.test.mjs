@@ -6,8 +6,8 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
-import { draws, drawnAfter, openAndWait, setSlider } from './uitools.mjs';
-import { registerSquare } from './guardtools.mjs';
+import { draws, drawnAfter, openAndWait, openFirstLoad, chooseProfile, setSlider } from './uitools.mjs';
+import { registerSquare, squareProfile } from './guardtools.mjs';
 
 let site, browser;
 before(async () => {
@@ -119,6 +119,42 @@ for (const font of [null, 'DejaVu Sans']) test(`at 320 by 568 with the guard's w
     assert.ok(got.guardShown && got.noteShown, 'both show');
     assert.ok(got.screen - got.stage.bottom >= 120, `the stage ends at ${got.stage.bottom} of ${got.screen}`);
     assert.equal(await page.locator('#test-video-note').evaluate((e) => Boolean(e.closest('#stage'))), false, 'the note is not in the held stage');
+    assert.deepEqual(opened.problems, []);
+  } finally {
+    await page.close();
+  }
+});
+
+// WB-16 round 2: the same 120 pixels with a profile chosen, as after the first load. Then the intensity row holds the slider and
+// the button "Hold to see the original", which wrap to two lines at this width, so the held part is taller than with no profile.
+for (const font of [null, 'DejaVu Sans']) test(`at 320 by 568 with a profile chosen, the test video loaded and the guard's words showing, the held stage leaves at least 120 pixels of the screen for the controls below it, in ${font ?? 'the system\'s font'}`, async () => {
+  // The made-up flashing effect flashes by design; it is played only until the guard's words show, in a browser nobody watches.
+  const opened = await openFirstLoad(browser, site, openPage, { width: 320, height: 568 });
+  const { page } = opened;
+  try {
+    if (font) await page.evaluate((name) => document.body.style.setProperty('font-family', `"${name}"`, 'important'), font);
+    await registerSquare(page);
+    await chooseProfile(page, squareProfile('squarewave'), 'squarewave.json');
+    await page.locator('#flash-gate').waitFor({ state: 'visible' });
+    await page.locator('#flash-ok').check();
+    await setSlider(page, '#intensity', 1);
+    const before = await draws(page);
+    await page.locator('#test-video').click();
+    await page.locator('#transport').waitFor({ state: 'visible' });
+    await drawnAfter(page, before);
+    await page.locator('#play').click();
+    await page.waitForFunction(() => !document.getElementById('guard-note').hidden, null, { timeout: 20000 });
+    await page.locator('#play').click(); // paused: the guard holds its words
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(300);
+    const got = await page.evaluate(() => {
+      const box = (id) => { const r = document.getElementById(id).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, height: r.height }; };
+      return { stage: box('stage'), row: box('intensity-row'), guard: box('guard-note'), screen: window.innerHeight, intensity: !document.getElementById('intensity-group').hidden, guardShown: !document.getElementById('guard-note').hidden };
+    });
+    console.log(`# 320 by 568, ${font ?? 'the system\'s font'}, with a profile: stage ${Math.round(got.stage.top)} to ${Math.round(got.stage.bottom)} (the intensity row ${Math.round(got.row.height)} high, the guard's words ${Math.round(got.guard.height)}), ${Math.round(got.screen - got.stage.bottom)} pixels left below it`);
+    assert.ok(got.intensity && got.guardShown, 'the intensity and the guard\'s words show');
+    assert.ok(got.row.height > 60, `the intensity row holds the slider and the button on two lines (${got.row.height} high)`);
+    assert.ok(got.screen - got.stage.bottom >= 120, `the stage ends at ${got.stage.bottom} of ${got.screen}`);
     assert.deepEqual(opened.problems, []);
   } finally {
     await page.close();

@@ -49,7 +49,7 @@ header, main { max-width: 72rem; margin: 0 auto; }
 #app[hidden] { display: none; }
 #output { display: contents; }
 #stage { order: 0; position: sticky; top: 0; z-index: 2; padding: 8px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
-#notes { order: 1; }
+#notes { order: 1; margin-top: -12px; } /* right under the held part: the column's gap is 16px, so this leaves 4 */
 #controls { order: 2; }
 #about { order: 3; margin: 0; color: var(--muted); font-size: 0.9rem; }
 

@@ -405,13 +405,13 @@ visitor's own act, as a slider moved by hand on a paused frame is (decided 2026-
 ## Motion on a still picture
 
 On a still picture, `#motion-note` (in the row under the held part) says that something shows only in a moving picture, with a
-button, `#motion-try`, "Play the test video", that does what "Try the test video" does. It is on when any of these holds, and
+button, `#motion-try`, "Try the test video", that does what the other button of that name does (it loads the clip paused). It is on when any of these holds, and
 it goes with a video or the test video:
 
 - an effect whose module has `motion: true` is on at the intensity (`isOff` of `lib/profile.js`): `tracers` draws nothing on a
   still, and `nystagmus` only blurs it, since its slide needs time;
-- a parameter named in its module's `motionParams` is not at its default (`swell` of brightness alteration; it is checked on
-  its own, so it shows even while the effect's strength is at its default);
+- a parameter named in its module's `motionParams` is not at its default while the effect is on (`swell` of brightness
+  alteration; with `stops` at its default the effect draws nothing, so nothing comes and goes and there is no notice);
 - a profile gives a wave to a `strength` parameter of an effect that is not off, or whose depth at the intensity is above 0
   (a slider moved by hand on that parameter holds it, so no wave is left to show).
 
@@ -427,7 +427,11 @@ intensity is in the first screen and the picture can be watched while it moves. 
 screen's height. Right under the held part is a row of notes (`#photo-credit`, `#test-video-note`, `#motion-note`). Below
 them come the controls (the picture and test video buttons, the profile and effect lists, the effects' controls), and the
 profile's `about` last. At 320 by 568 in DejaVu Sans (CI's font), with the guard's words showing, the held part leaves at least
-120 pixels of the screen (`tests/test-clip-phone.test.mjs`; 163 were measured). Every button, slider, list, tick box and summary is at least 40
+120 pixels of the screen (`tests/test-clip-phone.test.mjs`). With no profile 163 were measured (the intensity row holds only the
+button, 40 pixels, as there is no intensity to set); with a profile chosen, as after the first load, the slider and
+the button "Hold to see the original" wrap to two lines (80 pixels) and 123 were measured, which is 3 over the line. The notes row
+starts 4 pixels under the held part (`#notes` has a margin of -12 pixels against the column's gap of 16), and under the intensity
+row at 52rem wide or more. Every button, slider, list, tick box and summary is at least 40
 pixels high (`--hit` in `style.css`). The colours follow the device's light or dark setting. The page uses the system's font and
 loads no picture or font of its own, apart from the icon.
 

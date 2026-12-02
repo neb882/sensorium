@@ -91,6 +91,17 @@ pageTest('brightness alteration shows it when its swell is moved off the default
   await move(page, '#param-0-period', 4);
 });
 
+pageTest('brightness alteration with its stops at the default and its swell moved shows no notice, and with its stops moved it does', async (page) => {
+  await alone(page, 'brightness-alteration');
+  await move(page, '#param-0-stops', 0); // the effect is off: nothing is drawn, so nothing can come and go
+  await move(page, '#param-0-swell', 0.6);
+  assert.equal(await note(page).isVisible(), false, 'swell moved while the effect is off');
+  await move(page, '#param-0-stops', -1);
+  assert.equal(await note(page).isVisible(), true, 'and with the stops moved too');
+  await move(page, '#param-0-stops', 0);
+  assert.equal(await note(page).isVisible(), false, 'off again');
+});
+
 pageTest('a profile with a wave on a strength shows it: the wave of phase 0.25 at once, a wave with depth only where the effect is off, and not a wave of no depth', async (page) => {
   // Phase 0.25: the sine is 1 at second 0, so the strength is off its default on the still picture itself.
   await chooseProfile(page, waved('phased', [[0, 0], [1, 0.5]], [{ period: 4, depth: [[0, 0], [1, 0.5]], phase: 0.25 }]), 'phased.json');
@@ -158,8 +169,9 @@ pageTest('the notice is gone on a video and on the test video, and its button pl
   await drawnAfter(page, count);
   assert.equal(await page.locator('#test-video-note').isVisible(), true, 'the test video is on show');
   assert.equal(await note(page).isVisible(), false, 'on the test video');
-  assert.equal(await page.locator('#motion-try').evaluate((e) => e.textContent), 'Play the test video');
-  assert.equal(await page.locator('#motion-try').evaluate((e) => e.getBoundingClientRect().height >= 0), true);
+  assert.equal(await page.locator('#motion-try').evaluate((e) => e.textContent), await page.locator('#test-video').evaluate((e) => e.textContent), 'it is labelled as the other button is: the clip it loads is paused, as that one is');
+  assert.equal(await page.locator('#motion-try').evaluate((e) => e.textContent), 'Try the test video');
+  assert.equal(await page.locator('#play').textContent(), 'Play', 'and the clip it loaded is paused');
 });
 
 test('the first load of the first listed profile shows the notice, in the row under the held part', async () => {

@@ -765,9 +765,7 @@ async function firstLoad(names) {
   let photo = null;
   try {
     photo = await readPhoto();
-  } catch {
-    showMessage('The photograph could not be read.', 'picture');
-  }
+  } catch { /* said below, once the picture that replaces it is on show */ }
   if (profile) {
     state.listValue = first;
     $('profile-list').value = first;
@@ -783,8 +781,10 @@ async function firstLoad(names) {
   }
   try {
     await loadPicture(await (await fetch('sample.png')).blob());
+    // `show` clears the message of a picture, so this is said after it: it stays until the visitor shows another picture.
+    showMessage('The page\'s own photograph could not be read, so this picture is shown in its place.', 'picture');
   } catch {
-    showMessage('The sample picture could not be read.');
+    showMessage('The photograph and the sample picture could not be read.');
   }
 }
 
@@ -850,7 +850,7 @@ function watchOriginal() {
 
 /**
  * True when a still picture is on show and something that shows only over time is on: an effect whose module says it
- * needs motion, a parameter its module names that is off its default, or a wave on a strength of an effect that is not off
+ * needs motion, a parameter its module names that is off its default while the effect is on, or a wave on a strength of an effect that is not off
  * (or whose depth at this intensity is above 0).
  */
 function motionNeeded() {
@@ -869,7 +869,8 @@ function motionNeeded() {
     const now = values[place];
     const off = isOff(use.effect, now);
     if (module?.motion && !off) return true;
-    if ((module?.motionParams ?? []).some((name) => {
+    // A parameter that comes and goes over time shows nothing while the effect itself is off.
+    if (!off && (module?.motionParams ?? []).some((name) => {
       const param = use.effect.params.find((p) => p.name === name);
       return param && now[name] !== param.default;
     })) return true;

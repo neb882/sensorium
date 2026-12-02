@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, readPng, WEB } from './support.mjs';
 import { compare } from './pagetools.mjs';
-import { draws, drawnAfter, openFirstLoad, openAndWait, setSlider } from './uitools.mjs';
+import { draws, drawnAfter, openFirstLoad, openAndWait, setSlider, choosePicture } from './uitools.mjs';
 import { registerSquare } from './guardtools.mjs';
 
 let site, browser;
@@ -260,6 +260,77 @@ test('on the test video through the made-up flashing effect, a hold keeps the dr
     for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) { rgb[j] = rgba[i]; rgb[j + 1] = rgba[i + 1]; rgb[j + 2] = rgba[i + 2]; }
     assert.equal(compare(shown, { width: 640, height: 360, rgb }).max, 0, `the view is test video frame ${index}`);
     await page.keyboard.up('Enter');
+    await view(page).waitFor({ state: 'hidden' });
+    assert.deepEqual(opened.problems, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test('after the source changes size the original is the new source: held on the photograph, released, held on the sample picture, which is smaller', async () => {
+  const opened = await openFirstLoad(browser, site, openPage, { width: 1280, height: 800 });
+  const { page } = opened;
+  try {
+    const sample = readPng(path.join(WEB, 'sample.png'));
+    const original = photo();
+    assert.notDeepEqual([sample.width, sample.height], [original.width, original.height], 'the two pictures have different sizes');
+    await page.locator('#original').focus();
+    await page.keyboard.down('Space');
+    await view(page).waitFor({ state: 'visible' });
+    const first = await viewPixels(page);
+    assert.deepEqual([first.width, first.height], [original.width, original.height]);
+    assert.equal(compare(first, original).max, 0);
+    await page.keyboard.up('Space');
+    await view(page).waitFor({ state: 'hidden' });
+    const count = await draws(page);
+    await choosePicture(page, path.join(WEB, 'sample.png'));
+    await drawnAfter(page, count);
+    await page.locator('#original').focus();
+    await page.keyboard.down('Space');
+    await view(page).waitFor({ state: 'visible' });
+    const second = await viewPixels(page);
+    assert.deepEqual([second.width, second.height], [sample.width, sample.height], 'the view has the new source\'s size');
+    assert.equal(compare(second, sample).max, 0, 'and its pixels, byte for byte');
+    const over = await page.evaluate(() => {
+      const a = document.getElementById('picture').getBoundingClientRect();
+      const b = document.getElementById('original-view').getBoundingClientRect();
+      return [a.left - b.left, a.top - b.top, a.width - b.width, a.height - b.height].map((n) => Math.abs(n));
+    });
+    assert.ok(over.every((n) => n < 0.5), `still laid exactly over the picture (${over})`);
+    await page.keyboard.up('Space');
+    assert.deepEqual(opened.problems, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test('a key held and released while a pointer holds leaves the hold on until the pointer is let go, and the other way round', async () => {
+  const opened = await openFirstLoad(browser, site, openPage, { width: 1280, height: 800 });
+  const { page } = opened;
+  try {
+    const at = await centre(page);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await view(page).waitFor({ state: 'visible' });
+    await page.keyboard.down('Space');
+    await page.keyboard.up('Space');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await page.waitForTimeout(150);
+    assert.equal(await view(page).isVisible(), true, 'the pointer still holds it');
+    assert.equal(await page.locator('#original').evaluate((e) => e.classList.contains('held')), true);
+    await page.mouse.up();
+    await view(page).waitFor({ state: 'hidden' });
+    // A pointer let go while a key holds leaves it on.
+    await page.locator('#original').focus();
+    await page.keyboard.down('Space');
+    await view(page).waitFor({ state: 'visible' });
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+    assert.equal(await view(page).isVisible(), true, 'the key still holds it');
+    await page.keyboard.up('Space');
     await view(page).waitFor({ state: 'hidden' });
     assert.deepEqual(opened.problems, []);
   } finally {

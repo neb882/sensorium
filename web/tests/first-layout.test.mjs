@@ -52,6 +52,12 @@ for (const [width, height] of [[390, 844], [360, 640], [320, 568]]) {
       assert.ok(intensity.bottom <= controls.top, 'and above the effects\' controls');
       assert.ok(intensity.bottom <= buttons.top, 'and above the buttons');
       assert.ok(about.top >= controls.bottom - 0.5, 'the profile\'s words come last on a phone');
+      // The notes row sits right under the held part, and above the controls.
+      const stageBox = await box(page, '#stage');
+      const notesBox = await box(page, '#notes');
+      assert.ok(notesBox.height > 0, 'the notes row shows (the credit and the motion notice)');
+      assert.ok(Math.abs(notesBox.top - stageBox.bottom) <= 8, `the notes row starts ${notesBox.top - stageBox.bottom} pixels under the held part`);
+      assert.ok(notesBox.bottom <= (await box(page, '#controls')).top + 0.5, 'and ends above the controls');
       // The notes are under the held part, not in it.
       for (const id of ['photo-credit', 'motion-note']) {
         assert.equal(await page.locator(`#${id}`).evaluate((e) => Boolean(e.closest('#stage'))), false, `${id} is not in the held part`);
@@ -86,6 +92,9 @@ test('at 1280 by 800 the intensity is under the picture, and the test video butt
     assert.ok(intensity.top >= picture.bottom - 0.5, 'under the picture');
     assert.ok(Math.abs(intensity.left - picture.left) < 200 && intensity.left >= picture.left - 0.5, 'in the picture\'s column');
     assert.ok(intensity.bottom <= screen.height, 'in view');
+    const row = await box(page, '#intensity-row');
+    const notes = await box(page, '#notes');
+    assert.ok(notes.top >= row.bottom - 0.5 && notes.top - row.bottom <= 16, `the notes row is under the intensity row (${notes.top - row.bottom} pixels)`);
     assert.ok(button.top >= 0 && button.bottom <= screen.height, 'the test video button is in view');
     const original = await box(page, '#original');
     assert.ok(Math.abs((original.top + original.bottom) / 2 - (intensity.top + intensity.bottom) / 2) < 30, 'the button is in the intensity\'s row');

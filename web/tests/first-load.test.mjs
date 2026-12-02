@@ -62,8 +62,11 @@ test('the first load: one draw, the photograph through the first listed profile 
     const urls = opened.requests.map((u) => u.slice(site.url.length));
     assert.equal(urls.filter((u) => u === 'photo.png').length, 1, 'the photograph is read once');
     assert.ok(!urls.includes('sample.png'), 'sample.png is not asked for');
-    const read = (name) => urls.indexOf(name);
-    assert.ok(read(`profiles/${listed[0]}.json`) >= 0 && read(`profiles/${listed[0]}.json`) < read('photo.png'), 'the profile is read before the photograph');
+    // The profile is asked for twice: once by the list's check of what each entry needs (`readListed`), and once by the first
+    // load itself. The first load's own read is the last one, and it comes before the photograph's.
+    const profileReads = urls.flatMap((u, i) => (u === `profiles/${listed[0]}.json` ? [i] : []));
+    assert.equal(profileReads.length, 2, 'the first profile was read by the list and by the first load');
+    assert.ok(profileReads[1] < urls.indexOf('photo.png'), 'the first load reads the profile before the photograph');
     assert.deepEqual(opened.problems, []);
     underSite(opened);
   } finally {
@@ -211,9 +214,16 @@ test('the photograph cannot be read: the page says so and shows sample.png inste
     await page.waitForSelector('#status[data-state="ready"]', { state: 'attached' });
     await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1);
     assert.equal(await page.locator('#photo-credit').isVisible(), false);
+    assert.match(await page.locator('#message').textContent(), /photograph could not be read/);
+    assert.equal(await page.locator('#message').isVisible(), true, 'and says so, once the sample is on show');
     assert.equal(await page.locator('#profile-list').inputValue(), listed[0]);
     const shown = await lastPicture(page);
     assert.deepEqual([shown.width, shown.height], [256, 192], 'the sample picture is what is drawn');
+    // The visitor's own picture takes the message away, as it does a message about a picture.
+    const count = await draws(page);
+    await choosePicture(page, SAMPLE);
+    await drawnAfter(page, count);
+    assert.equal(await page.locator('#message').isVisible(), false);
   } finally {
     await page.close();
     await own.close();
