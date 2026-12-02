@@ -5,17 +5,23 @@ Built to https://effectindex.com/effects/geometry (its first level, visual noise
 videos 1 and 5. The Effect Index has no entry of its own for it, so the name is a plain one. The grain is laid
 on the sRGB-encoded values, as a number added to each channel.
 
-Photosensitivity. The grain changes many times a second (`rate`, up to 60). Its grains are small, so that no
-large part of the picture brightens and darkens together. Whether it stays within the limit on flashing has
-not been measured, so `flicker` stays False.
+Photosensitivity. The grain changes many times a second (`rate`, up to 60), and each change is a new pattern.
+Grain whose cells were drawn each on its own flashed: neighbouring cells often leaned the same way, so clumps of
+them moved a block's mean light, and a new pattern moved it again. Each cell here is its own draw less the mean of
+the 3 by 3 cells round it, so a cell that leans one way pulls its neighbours the other way and the clumps go. That
+the grain then stays under the flash line is measured, not proved: the figures are under `MAX_SIZE`. `flicker`
+stays False.
 
 Not built yet: grain that is stronger in dark areas, and grain that drifts or swarms. Here the grain is the
 same strength everywhere and each pattern is new, with nothing carried from the one before.
 
-How it works. The grain is made from whole-number arithmetic alone, so that a shader can later draw the very
-same grain. `grain_hash` turns five whole numbers (a cell's column and row, the time step, the seed and a
-stream number) into one unsigned 32-bit number, with every product wrapping round. A grain value is four of
-those, scaled to a mean of 0 and a spread of 1. Every pixel of a cell has the same value. The time step is
+How it works. The grain is made from whole-number arithmetic alone, so that a shader can draw the very same
+grain. `grain_hash` turns five whole numbers (a cell's column and row, the time step, the seed and a stream
+number) into one unsigned 32-bit number, with every product wrapping round. A cell's draw is four of those,
+scaled to a mean of 0 and a spread of 1 (`grain_value`). A cell's grain is its draw less the mean of the nine
+draws of the 3 by 3 cells centred on it, divided by the square root of 8 / 9 to keep the spread at 1
+(`grain_field`). Every pixel of a cell has the same grain. The cell is a part of the fitted height (`span` in
+`sensorium/effects/nystagmus.py`), so a frame narrower than 16 by 9 gets finer grain. The time step is
 `floor(seconds * rate)`, so the grain is the same for every frame inside one step.
 """
 
@@ -24,6 +30,7 @@ from __future__ import annotations
 import numpy as np
 
 from sensorium.effects import Effect, FrameInfo, Param, register
+from sensorium.effects.nystagmus import span
 from sensorium.lattice import grain_hash
 
 # The streams: the grey grain, then the red, green and blue grain. Each takes four numbers from the hash.
@@ -31,14 +38,34 @@ GREY, RED, GREEN, BLUE = 0, 4, 8, 12
 
 
 def grain_value(cx, cy, n, seed, k) -> np.ndarray:
-    """One grain value for each cell: a mean of 0 and a spread of 1."""
+    """One draw for each cell: a mean of 0 and a spread of 1."""
     total = sum(grain_hash(cx, cy, n, seed, k + j).astype(np.float64) / 2.0**32 for j in range(4))
     return (total - 2.0) * np.sqrt(3.0)
 
 
+def grain_field(columns: int, rows: int, n: int, seed: int, k: int) -> np.ndarray:
+    """The grain of the cells 0 to `columns - 1` and 0 to `rows - 1`, rows by columns: each cell's draw less the
+    mean of the draws of the 3 by 3 cells centred on it, itself included, divided by the square root of 8 / 9 so
+    that the spread stays 1. The draws are read one cell beyond the frame on every side, so the edge needs no
+    padding."""
+    cx, cy = np.arange(-1, columns + 1)[None, :], np.arange(-1, rows + 1)[:, None]
+    v = grain_value(cx, cy, n, seed, k)
+    mean = sum(v[1 + dy : rows + 1 + dy, 1 + dx : columns + 1 + dx] for dy in (-1, 0, 1) for dx in (-1, 0, 1)) / 9.0
+    return (v[1:-1, 1:-1] - mean) / np.sqrt(8.0 / 9.0)
+
+
 # The coarsest grain a profile may ask for. Coarser grain makes whole patches of the picture brighten and darken
-# together: at 0.02 of the height and the strongest amount, nearly every block of a 32 by 18 grid flashed about
-# seven times a second, measured on 2026-12-01. At 0.005 no block reaches three (tests/test_visual_noise.py).
+# together: with each cell drawn on its own, at 0.02 of the height and the strongest amount, nearly every block of
+# a 32 by 18 grid flashed about seven times a second (2026-12-01).
+#
+# Measured with the grain of FL-03 at the top of the ranges (amount 0.3, size 0.005, rate the frame rate), on flat
+# greys, counted as `sensorium.flash` counts (tests/test_visual_noise.py, docs/reports/FL-03.md):
+# - frames of 320 by 180, 535 by 301 and 180 by 320, greys 0.1, 0.5, 0.8 and 0.95, seeds 0 to 7, grey and
+#   coloured grain, 24 and 60 frames a second: the worst block made at most 2.0 flashes a second;
+# - smaller frames hold too few cells in a block. Greys 0.1, 0.5 and 0.8, seeds 0 to 7, grey and coloured grain,
+#   the worst block in flashes a second at 24 and 60 frames a second: 64 by 36, 10.5 and 22.5; 160 by 90, 6.0
+#   and 9.5; 213 by 120, 2.0 and 2.5; 267 by 150, 1.0 and 1.0. `sensorium render` refuses a clip over the limit,
+#   so 64 by 36 and 160 by 90 are refused at these settings.
 MAX_SIZE = 0.005
 
 
@@ -71,8 +98,9 @@ class VisualNoise(Effect):
             0.001,
             MAX_SIZE,
             0.004,
-            "The width of one grain as a fraction of the frame's height, and never under one pixel. A "
-            "higher value gives coarser grain. It changes nothing while amount is 0.",
+            "The width of one grain as a fraction of the frame's fitted height (the height of the largest 16 by 9 "
+            "frame that fits inside it), and never under one pixel. A higher value gives coarser grain. It "
+            "changes nothing while amount is 0.",
         ),
         Param(
             "rate",
@@ -102,14 +130,14 @@ class VisualNoise(Effect):
         if amount == 0.0:
             return frame
         height, width = frame.shape[:2]
-        cell = max(1, round(values["size"] * height))
+        cell = max(1, round(values["size"] * span(height, width)))
         n = time_step(info.seconds, values["rate"])
         # One value per cell, then read out at every pixel. The last cell of a row or column may be cut short.
-        cx, cy = np.arange(-(-width // cell))[None, :], np.arange(-(-height // cell))[:, None]
-        rows, columns = (np.arange(height) // cell)[:, None], (np.arange(width) // cell)[None, :]
+        columns, rows = -(-width // cell), -(-height // cell)
+        cell_row, cell_column = (np.arange(height) // cell)[:, None], (np.arange(width) // cell)[None, :]
 
         def grain_of(k):
-            return grain_value(cx, cy, n, self.seed, k)[rows, columns]
+            return grain_field(columns, rows, n, self.seed, k)[cell_row, cell_column]
 
         colour = values["colour"]
         grain = np.zeros((height, width, 1))
