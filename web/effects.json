@@ -90,6 +90,42 @@
     ]
   },
   {
+    "name": "colour-shifting",
+    "title": "Shifting colour",
+    "summary": "The colours of regions of the picture move slowly round the loop of hues, each region its own way.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/colour-shifting",
+    "params": [
+      {
+        "name": "amount",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How far round the loop of hues a colour can be turned, as a part of a whole turn: at 0.5 red can reach cyan. At 0 no colour moves. Greys, black and white never move.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "size",
+        "low": 0.1,
+        "high": 3.0,
+        "default": 0.6,
+        "does": "How large the regions that shift together are, as a part of the frame's fitted height (the height of the largest 16 by 9 frame that fits inside it). Raising it makes fewer, broader washes of colour. It changes nothing while amount is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "speed",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.15,
+        "does": "How many times a second the pattern of shifts is replaced by a new one, sliding from one to the next. At 0 it stands still. It changes nothing while amount is 0.",
+        "strength": false,
+        "steady": true
+      }
+    ]
+  },
+  {
     "name": "colour-suppression",
     "title": "Faded colour",
     "summary": "Every colour moves toward the grey of the same luminance, and the picture gets darker.",
