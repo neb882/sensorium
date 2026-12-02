@@ -3,7 +3,7 @@
 A tool that renders ordinary images and video as replications: recreations of the visual effects reported under
 hallucinogens, with selectable profiles for psychedelics, dissociatives and deliriants. It is Python: a library
 and a command line that take a picture, a folder of frames or a video file and write the same. The renderer,
-the profile format, fifteen effects (`docs/EFFECTS.md`, "What is built") and the tests are built. The first
+the profile format, the effects listed in `docs/EFFECTS.md` ("What is built") and the tests are built. The first
 substance profile is ketamine (`web/profiles/ketamine.json`); its strengths are guesses set against one
 reference video. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged,
 unless a profile's `sound` list changes it; one sound effect is built (`auditory-suppression`, `docs/SOUND.md`), and no substance profile uses it.
@@ -28,7 +28,7 @@ unless a profile's `sound` list changes it; one sound effect is built (`auditory
   files in the repository. Requests and replies are in `docs/exchange/`.
 - `docs/research/`: reading done for the project. Start with `docs/research/neural-models/report.md`.
 - `web/`: the page, published at <https://neb882.github.io/sensorium/> by every push to `main`. Its foundation
-  is built, with all fifteen effects (`web/README.md`), and substance profiles
+  is built, it draws the effects `web/README.md` lists and marks on the page an effect it does not draw yet, and substance profiles
   live in `web/profiles/`. `web/effects.json` is written by `uv run sensorium effects --json` and by nothing
   else: write it again whenever an effect or a parameter changes, or a test fails.
 - `sensorium/`: the code. `render.py` is the render loop, `profile.py` the profile loader, `effects/` one file
@@ -65,13 +65,14 @@ What the tests prove:
 | File | Proves |
 |---|---|
 | `tests/test_effects.py` | Every effect is named after an Effect Index entry, documents its parameters, returns the picture unchanged at its defaults, renders repeatably and does not write into its input. It finds new effects by itself. |
-| `tests/test_profile.py` | The loader refuses each way a profile can lose its shape, including each way a wave can, and every profile in the repository loads. A value is its curve plus its waves, held to the parameter's range. |
+| `tests/test_profile.py` | The loader refuses each way a profile can lose its shape, including each way a wave can, and every profile in the repository loads, the drafts in `docs/drafts/` included. A value is its curve plus its waves, held to the parameter's range. |
 | `tests/test_render.py` | Intensity 0 gives the input back, seeds and time reach the effects, an effect's memory lasts one render, and a profile that can flash needs the opt-in. The values of each frame are the formula's at that frame's time, a rise climbs as written, a steady parameter holds one value, and two profiles with waves are counted for flashing. |
 | `tests/test_golden.py` | The test pictures, and their renders through every profile in `tests/profiles/`, have the pixels on record in `tests/golden/`, one file a profile. |
 | `tests/test_nystagmus.py`, `tests/test_double_vision_wander.py` | The slide of `nystagmus` follows its waveform (the beat against exact fractions, a white dot's path, the snap, the blur's length, uneven beats, two sizes, the mirrored edge), the travel is a part of the frame's fitted height (the height of the largest 16 by 9 frame inside it), its flash count stays within 2.5 a second at the top of the ranges on frames of seven shapes and within three at a second frame rate, and the copies of `double-vision` wander by a profile's waves alone, with no change to that effect. |
 | `tests/test_warp.py` | Reading a picture at shifted points mixes the four pixels around each point and repeats the edge. |
 | `tests/test_lattice.py`, `tests/test_drifting.py` | The lattice's slope agrees with differences of its surface and five slopes are pinned. Drifting's flow neither squeezes nor stretches, has length 1 at its 99th percentile, carries no dot further than 1.5 times `amount`, leaves the middle alone beyond `reach`, smears a dot into a line about twice `smear` long, changes without a jump, and does not flash. |
-| `tests/test_magnification.py` | A point moves out from the centre in proportion, a flat frame stays flat to the last bit, a zoom of 0.5 gives exact pixels three to the right for two, the mix is of light, two sizes put a disc's edges at the same place as a part of the height, odd shapes keep their centre pixel, the outer part is lost past the frame's edges, and the picture gets softer as it is enlarged. |
+| `tests/test_magnification.py` | A point moves out from the centre in proportion, a flat frame stays flat to the last bit, a zoom of 0.5 gives exact pixels three to the right for two, the mix is of light, two sizes put a disc's edges at the same place as a part of the height, odd shapes keep their centre pixel, the outer part is lost past the frame's edges, and the picture gets softer as it is enlarged. At `widen` 1 the pixels are those of the effect before `widen` (a copy kept in the test) for three zooms on both test pictures, at `zoom` 0.2 and `widen` 1.5 two dots land 1.3 times as far out sideways and 1.2 times up and down, and a flat frame stays flat to the last bit at `widen` 0.5 and 2. |
+| `tests/test_contrast.py` | The contrast curve is the values themselves at `amount` 0 (to the last bit, at four pivots) and the effect then returns the very array, keeps 0, 1 and `pivot` (to 1e-12), has the slope `2 ** amount` at `pivot` from each side (to 1e-4), rises everywhere and stays in 0 to 1, raises no warning at the ends of its range, raises the spread of the photograph's luminance for `amount` above 0 and lowers it below, leaves a flat frame at `pivot` as it is, comes back finite and in range on odd and thin shapes, and is what `tests/profiles/contrast.json` renders. |
 | `tests/test_stepped_copies.py` | Four copies of a dot lie at quarters of `reach` times the height along the angle and nowhere else, the picture keeps `1 - solidity` of the light and the copies share the rest by `fade`, light is kept, the count is the nearest whole number, the place weight is 1 at the centre and `1 - place` at the edges and a pixel where it is 0 keeps its input exactly, a flat frame stays flat, two sizes put a disc's copies at the same parts of the height, a line at the edge is mirrored and not smeared, and a wave on `reach` brings the copies and takes them away again without flashing. Along rays (`rays`): the directions are unit vectors, are the angle at `rays` 0 and at the centre pixel, point out from the centre at `rays` 1 for odd and even frames, a dot's copies lie further out along its own ray (and in along it at an angle of 180, one landing on the centre pixel), a flat frame stays flat, `rays` 0 gives the pixels of the effect as it was, eight copies are made, a line at the edge is mirrored and not smeared, odd shapes come back finite, and a wave on `reach` does not flash. |
 | `tests/test_symmetrical_texture_repetition.py` | The nearest of nine centres is the nearest of forty-nine, a fold keeps the distance and is the same for a point, its mirror image and a turn by a wedge, two folds without spin or scatter read the picture at its own distances from the centre in the middle cell (on both frame shapes), a cell that is off and a line between cells keep the input exactly, the part of cells that are on is the share, the gate leaves a smooth ramp alone and changes noise, `texture` is the mix between everywhere and the gate, `outward` 1 keeps the centre pixel, a flat frame stays flat, two sizes give the same rosettes, nothing depends on the frame's index or seconds, a seed gives its own picture, a line at the edge is mirrored and not smeared, and odd shapes come back finite. |
 | `tests/test_cli.py` | The command line writes what the library renders, and `sensorium flash` prints the count that `flash.measure` gives and ends with 1 when a block flashes over the limit. `sensorium render` counts a clip as it writes it: the clip is written as `NAME.uncounted` and moved to its name when counted, a clip the effects made flash over the limit (a stand-in for the render makes one) is kept as `NAME.flashing` with status 3 and nothing under its name, `--allow-flicker` writes it, a flashing input that the effects do not make worse is written as asked, an old file or folder under the name is left alone by a refused run, nothing `.uncounted` is left after a failure or an interrupt, an input that is or lies inside the `.uncounted` or `.flashing` name is refused, and a picture is not counted. |
@@ -102,13 +103,18 @@ What the tests prove:
 | `web/tests/pyhelper.test.mjs` (`npm test`) | The one Python process each test file starts (`pyhelper.py`, `pyclient.mjs`) gives what the command line gives: a picture and a folder of three frames at `--fps 2` rendered through it and by a separate `uv run sensorium render` have the same bytes, a render after another render is the render of a process of its own, the same request twice gets the same answer and leaves no class patched, a failure is worded as the command words it, and the helper ends when its input closes. It uses no browser. |
 | `tests/test_progress.py` | `docs/PROGRESS.json` holds its shape and names only orders that exist. |
 | `tests/test_rules.py` | No file holds a home-folder path, a computer's name, an email address, a session's identifier or a dose. |
+| `tests/test_file_sizes.py` | No file in the repository (tracked, or new and not ignored) is over 400,000 bytes unless it is on the list in `tests/large_files.json`, a file on the list is still there and has not grown, and the message for a new large file says to make a sheet a JPEG under the limit or the picture smaller. |
+| `tests/test_readme.py` | The README's pictures exist, are under a megabyte and have words for someone who cannot see them, every file it links exists, it still says the output is an approximation that nobody has rated and that changing sound is built, and `tools/readme_pictures.py` makes the same bytes twice. |
 
 `out/` is ignored by git: put inputs and renders there.
 
 ## Checks
 
 - `uv run pytest` passes before every commit.
-- **CI is the inspection.** Every push to a branch runs the `tests` workflow on a clean runner. A push to
+- **CI is the inspection.** Every push to a branch runs the `tests` workflow on a clean runner: the whole suite
+  and the browser tests, except that a branch whose changes since it left `main` are all documents (paths under
+  `docs/` but `docs/images/`, Markdown files at the top, `LICENSE`, `LICENSE-DOCS.md`) runs only the tests that read documents
+  (`.github/workflows/test.yml`). A push to `main` is judged against the push before it. A push to
   `main` runs "Deploy to GitHub Pages", which runs the same tests and publishes the page only if they pass.
   After a push, read the run on the head commit yourself, its conclusion and its head SHA. After a push to
   `main`, open the published page as well: <https://neb882.github.io/sensorium/>. [A local pass says nothing about a fresh
@@ -143,8 +149,10 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   that the effects made flash over the limit (a block flashing more than 3 times in a second, with a worst block
   higher than the input's) is kept as `NAME.flashing` and not written under the name asked for, unless the caller
   gave `--allow-flicker`. `uv run sensorium flash` counts any other clip. Not held: a clip made by the library
-  without the command line is not counted unless its maker counts it, the page does not count (not built yet),
-  and an effect that makes a flash of the input larger without raising the worst block's count is not caught.
+  without the command line is not counted unless its maker counts it, the page counts flashing as it draws and
+  softens what it draws when a block nears the limit (WB-09, WB-10, `web/README.md`, "The flash guard") but does not
+  count a clip whole before it is shown, does not look for saturated red, does not act on a paused frame or a
+  still, and cannot save a video yet (not built yet), and an effect that makes a flash of the input larger without raising the worst block's count is not caught.
   [An effect that is not meant to flash can still do it: the grain did at its coarsest, before it was capped.]
 - **Sound gets a loudness guard** (a cap on how loud the output can get) before anyone listens to processed
   sound. [High ringing tones and bursts of loud static can hurt hearing, as flashing can trigger seizures. The
@@ -191,7 +199,9 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   - No private details of anyone, and no secrets.
   - The page is a static showcase of the project. It sells nothing, collects nothing and sends nothing
     anywhere. Actions only test and publish this project.
-  - Every file is far below 50 MiB and the repository far below 1 GB. The largest file is under 1 MiB.
+  - Every file is far below 50 MiB and the repository far below 1 GB. The largest file is
+    `docs/reports/GP-01/photo-1920x1080-steps30-inception4e-at-960x540.png`, 1,328,303 bytes, and a file over
+    400,000 bytes must be on the list in `tests/large_files.json` (`tests/test_file_sizes.py`).
   Read the policies again before adding anything of a new kind: sound or pictures made by others, pictures of
   people, anything that takes payment, or anything that gathers what visitors do.
 
