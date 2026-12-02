@@ -13,6 +13,7 @@ import { profileOf, writeProfile, pythonSeeds, holdsBound, noisyPicture } from '
 import { opener } from './extratools.mjs';
 import { draws, drawnAfter, openAndWait, lastPicture } from './uitools.mjs';
 import { EFFECT, SOLIDITY, symmetryProfile, bothRenders, madePicture, changedColumns, changedShare, pageGate } from './symmetrytools.mjs';
+import { runEffectOnFloats, randomFloats } from './floattools.mjs';
 import { foldCount, fineBox, coarseBox } from '../effects/symmetrical-texture-repetition.js';
 
 const PICTURES = ['chart', 'scene'];
@@ -112,6 +113,33 @@ test('the texture gate\'s boxes are the Python\'s: kf and kc are max(1, round(pa
   assert.deepEqual([1, 50, 150, 250, 1080].map(coarseBox), [1, 2, 4, 8, 32]);
 });
 
+// ---- the pixels the effect leaves as they are, in 32-bit floats ----
+// In an 8-bit picture the round trip through linear light gives the input's own numbers back, so a pixel that is
+// meant to keep its own numbers cannot be told from one that went the round trip. In floats it can, bit for bit.
+
+const ALL = { solidity: 0.9, cell: 0.15, folds: 6, share: 0.5, scatter: 0.4, spin: 1, texture: 0, outward: 0 };
+
+test('solidity 0, and share 0 where no cell mirrors, give the input\'s floats back, bit for bit', async () => {
+  const floats = randomFloats(61, 37, 5, 0.01, 0.99);
+  for (const off of [{ solidity: 0 }, { share: 0 }]) {
+    const out = await runEffectOnFloats(session.page, EFFECT, 61, 37, floats, { ...ALL, ...off });
+    assert.deepEqual(Array.from(out), Array.from(floats), JSON.stringify(off));
+  }
+  const changed = await runEffectOnFloats(session.page, EFFECT, 61, 37, floats, ALL);
+  assert.notDeepEqual(Array.from(changed), Array.from(floats), 'the same floats at solidity 0.9 are not the input');
+});
+
+test('the pixels of the cells that are off keep their own floats and those of the cells that are on are changed: about half of each at share 0.5', async () => {
+  const [width, height] = [61, 37];
+  const floats = randomFloats(width, height, 9, 0.01, 0.99);
+  const out = await runEffectOnFloats(session.page, EFFECT, width, height, floats, ALL);
+  let same = 0;
+  for (let k = 0; k < width * height; k++) if ([0, 1, 2].every((c) => out[k * 4 + c] === floats[k * 4 + c])) same++;
+  const part = same / (width * height);
+  console.log(`in floats, ${(part * 100).toFixed(1)} percent of the pixels of a noisy 61 by 37 keep their own numbers at share 0.5`);
+  assert.ok(part > 0.3 && part < 0.9, `${part} of the pixels kept their numbers`);
+});
+
 // ---- the texture gate ----
 
 test('the gate keeps the effect to the rough half: a picture half flat grey and half noise, the flat half is the input bit for bit', async () => {
@@ -161,7 +189,7 @@ for (const [width, height] of [[53, 41], [41, 53], [1, 9], [9, 1], [1, 1]]) {
     const picture = noisyPicture(folder, `odd-${width}x${height}`, width, height);
     assert.equal(picture.width, width);
     assert.equal(picture.height, height);
-    const { got, wanted } = await bothRenders(assert, session, folder, picture, symmetryProfile({}), `odd-${width}x${height}`);
+    const { got, wanted } = await bothRenders(assert, session, folder, picture, symmetryProfile({ outward: 0.5 }), `odd-${width}x${height}`);
     const moved = [compare(got, picture).max, compare(wanted, picture).max];
     console.log(`odd ${width}x${height}: the page's picture differs from the input by at most ${moved[0]} levels, the Python's by ${moved[1]}`);
     if (width * height > 100) assert.ok(moved[0] > 2 && moved[1] > 2, `${width} by ${height} was not changed`);
