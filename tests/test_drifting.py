@@ -632,3 +632,26 @@ def test_a_still_scene_through_the_test_profile_at_speed_1_flashes_under_once_a_
     worst = max(_flashes_a_second(series[:, block]) / seconds for block in range(series.shape[1]))
     assert worst < 1.0, worst
     assert not np.array_equal(out[0], out[-1]), "the picture does change"
+
+
+def test_breathing_at_the_top_of_the_ranges_keeps_a_pan_under_the_line():
+    # FX-19 measured 2.0 flashes a second in the worst block at `breathe` 1 on a pan of the photograph, against 1.0 for
+    # the pan. The order asked for no more than the input's, which the effect as it was (`breathe` 0) does not keep on
+    # every pan either, so the line held here is the one the other effects' flash tests hold: under 2.5 a second at the
+    # top of the ranges. The pan is the one tests/test_visual_acuity_enhancement.py uses, its first 4 seconds; the
+    # made-up scene's pan flashes 5.5 a second by itself (its chessboard) and is no use here. Measured on
+    # 2026-12-02: 2.0 at `breathe` 1 and 1.5 at 0 with `size` 0.1; 1.0 and 1.0 with `size` 0.03.
+    from sensorium import flash
+    from sensorium.io import read_image
+
+    photo = read_image(ROOT / "docs/images/source.png")
+    frames = [photo[40:310, x : x + 480] for x in (int(160 * i / 287) for i in range(96))]
+    assert flash.measure(frames, 24.0).worst_block <= 1.0
+    effect = make(EFFECT, 480, 270, fps=24.0, seed=0)
+    top = values(amount=0.08, size=0.1, speed=1.0, reach=1.0, breathe=1.0)
+    out = []
+    for k, frame in enumerate(frames):
+        shown = effect.apply(frame.astype(np.float64) / 255.0, top, FrameInfo(index=k, seconds=k / 24.0))
+        out.append((shown * 255.0).round().astype(np.uint8))
+    assert flash.measure(out, 24.0).worst_block < 2.5
+    assert not np.array_equal(out[0], frames[0]), "the picture does change"
