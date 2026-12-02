@@ -206,3 +206,7 @@ device, and the server would not vouch for this one), so it is written here.
   WB-10 and WB-13 done (reports `docs/reports/WB-10.md`, `WB-13.md`); WB-14 (stepped copies' `rays` and eight copies in
   the page) with a builder; the page's `stepped-copies` lacks `rays` and draws at most six copies until it lands. Open:
   the waves video test's flake (above), and WB-08's point 6 for paused frames.
+- **WB-14 is merged** (the page's stepped copies take `rays` and up to eight copies, as FX-15 made the Python's; report
+  `docs/reports/WB-14.md`). Its picture at `rays` 0.5 (`docs/reports/WB-14/scene-rays-0.5.png`) shows the seam the
+  entry above predicted: a thin horizontal line across the left half of the scene at mid-height, in the page's render
+  and the Python's alike. The page copies the Python; the seam is the Python's to mend if it is to go.
