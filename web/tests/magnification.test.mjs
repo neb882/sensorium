@@ -9,7 +9,7 @@ import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder } from './support.mjs';
 import { referenceRender, pageRender, ready, compare, samePixels } from './pagetools.mjs';
 import { profileOf, writeProfile, holdsBound, noisyPicture } from './effecttools.mjs';
-import { runEffectOnFloats, randomFloats, flatFloats } from './floattools.mjs';
+import { runEffectOnFloats, randomFloats, flatFloats, enlargedPicture } from './floattools.mjs';
 
 const PICTURES = ['chart', 'scene'];
 const INTENSITIES = [0.25, 0.5, 1];
@@ -86,6 +86,14 @@ for (const [width, height] of [[53, 41], [41, 53], [1, 9], [9, 1], [1, 1]]) {
     holdsBound(assert, `magnification ${width}x${height}`, got, wanted);
   });
 }
+
+test('a picture 1920 by 1080 matches the reference', async () => {
+  const picture = enlargedPicture(folder, pictures.scene.file, 1920, 1080, 'scene-1080p');
+  const wanted = referenceRender(picture.file, PROFILE, 1, folder, 'big-ref');
+  const got = await pageRender(session.page, picture, profile, 1);
+  holdsBound(assert, 'magnification 1920x1080', got, wanted);
+  assert.ok(compare(got, picture).max > 2);
+});
 
 // ---- the hold between the input's own pixels ----
 

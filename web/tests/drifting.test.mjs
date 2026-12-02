@@ -8,7 +8,7 @@ import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT } from './support.mjs';
 import { referenceRender, pageRender, ready, compare, samePixels, differentPixels } from './pagetools.mjs';
 import { profileOf, writeProfile, pythonSeeds, referenceClip, holdsBound, noisyPicture } from './effecttools.mjs';
-import { runEffectOnFloats, randomFloats } from './floattools.mjs';
+import { runEffectOnFloats, randomFloats, enlargedPicture } from './floattools.mjs';
 
 const PICTURES = ['chart', 'scene'];
 const INTENSITIES = [0.25, 0.5, 1];
@@ -414,6 +414,20 @@ test('the pixels the flow does not reach keep the input\'s floats, bit for bit, 
     assert.equal(kept, 40 * 32);
     assert.notDeepEqual(Array.from(out), Array.from(floats), 'something at the edge moved');
   }
+});
+
+// At 1920 by 1080 with small eddies the lattice coordinates reach about 130, where a 32-bit float has the least room
+// left for the fraction. The scene enlarged to that size is smooth, with hard edges here and there, so a flow that is off
+// by a few hundredths of a pixel would show.
+test('a picture 1920 by 1080 matches the reference: amount 0.08, no smear, size 0.03', async () => {
+  const picture = enlargedPicture(folder, pictures.scene.file, 1920, 1080, 'scene-1080p');
+  const data = profileOf('drifting', { amount: curve(0.08), size: [[0, 0.03]] });
+  const file = writeProfile(folder, data, 'big-drifting');
+  const [first] = pythonSeeds(file);
+  const wanted = referenceRender(picture.file, file, 1, folder, 'big-drifting-ref');
+  const got = await pageRender(session.page, picture, data, 1, undefined, { seeds: [first] });
+  holdsBound(assert, 'drifting 1920x1080', got, wanted);
+  assert.ok(compare(got, picture).max > 2);
 });
 
 test('no console errors or failed requests while drifting was rendered', () => {
