@@ -1,18 +1,48 @@
-// Visual haze, as sensorium/effects/visual_haze.py does it, in one pass in linear light: one even veil of a
-// single grey laid over the whole picture. The veil's grey is `lightness` read as an sRGB-encoded value, so the
-// script converts it to linear light once, in 64-bit numbers as the Python does, and the shader mixes with it.
-// The name, range and default of both parameters are in web/effects.json, not here.
+// Visual haze, as sensorium/effects/visual_haze.py does it, in one pass in linear light: a veil of a single grey laid
+// over the picture. The veil's grey is `lightness` read as an sRGB-encoded value, so the script converts it to
+// linear light once, in 64-bit numbers as the Python does, and the shader mixes with it.
+//
+// `patchy` and `rise` (FX-23): at patchy 0 the veil is even, with the arithmetic it always had. Above 0 the veil's
+// share at each pixel is density times (1 - patchy + patchy times the cloud), the cloud of lib/cloud-glsl.js with its
+// larger lattice step half the fitted height, moved up the frame by rise times the seconds and sliding to a new
+// pattern each fitted height it travels. The effect's seed comes in `create`'s second argument (the Python's when
+// it is given, see lib/seed.js), and the frame's seconds in `info`. The name, range and default of each parameter
+// are in web/effects.json, not here.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
+import { HASH_GLSL } from '../lib/hash-glsl.js';
+import { LATTICE_GLSL } from '../lib/lattice-glsl.js';
+import { CLOUD_GLSL, HAZE_CUTS, cloudUniforms } from '../lib/cloud-glsl.js';
+
+// The haze's surfaces are streams 0 and 1 of its seed (STREAM in the Python), and the larger lattice step is half
+// the fitted height.
+const STREAM = 0;
+const ACROSS = 0.5;
 
 const FRAGMENT = `
 uniform sampler2D uImage;
 uniform float uDensity;
 uniform float uVeil;
+uniform float uPatchy;
+uniform vec2 uSize;
+uniform float uFitted;
+uniform vec2 uShift;
+uniform int uStep;
+uniform float uMixing;
+uniform float uNorm;
+uniform int uSeed;
 out vec4 outColour;
 ${COLOUR_GLSL}
+${HASH_GLSL}
+${LATTICE_GLSL}
+${CLOUD_GLSL}
 void main() {
   vec3 linear = srgbToLinear(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb);
-  linear = linear * (1.0 - uDensity) + uVeil * uDensity;
+  float share = uDensity;
+  if (uPatchy > 0.0) {
+    float cloud = cloudAt(cloudPoint(gl_FragCoord.xy, uSize, uFitted, uShift), ${ACROSS}, uStep, uMixing, uNorm, uSeed, ${STREAM}, vec2(${HAZE_CUTS[0]}, ${HAZE_CUTS[1]}));
+    share = uDensity * ((1.0 - uPatchy) + uPatchy * cloud);
+  }
+  linear = linear * (1.0 - share) + uVeil * share;
   outColour = vec4(clamp(linearToSrgb(linear), 0.0, 1.0), 1.0);
 }`;
 
@@ -23,11 +53,31 @@ export function srgbToLinear(value) {
 
 export default {
   name: 'visual-haze',
-  create(gpu) {
+  create(gpu, { seed }) {
     const program = gpu.program('visual-haze', FRAGMENT);
     return {
-      apply({ input, output, values }) {
-        gpu.pass({ program, inputs: { uImage: input }, uniforms: { uDensity: values.density, uVeil: srgbToLinear(values.lightness) }, target: output });
+      apply({ input, output, values, info, width, height }) {
+        // The clouds rise `rise` fitted heights a second: the pattern is moved by that much up, and its count of
+        // patterns is how far it has travelled.
+        const travel = values.rise * info.seconds;
+        const cloud = cloudUniforms(Math.abs(travel), height, width);
+        gpu.pass({
+          program,
+          inputs: { uImage: input },
+          uniforms: {
+            uDensity: values.density,
+            uVeil: srgbToLinear(values.lightness),
+            uPatchy: values.patchy,
+            uSize: [width, height],
+            uFitted: cloud.fitted,
+            uShift: [0, -travel],
+            uStep: cloud.n | 0,
+            uMixing: cloud.mixing,
+            uNorm: cloud.norm,
+            uSeed: seed,
+          },
+          target: output,
+        });
       },
       dispose() {},
     };

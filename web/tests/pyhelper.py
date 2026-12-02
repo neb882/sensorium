@@ -52,10 +52,12 @@ def _patchable():
     from sensorium.effects.drifting import Drifting
     from sensorium.effects.nystagmus import Nystagmus
     from sensorium.effects.symmetrical_texture_repetition import SymmetricalTextureRepetition
+    from sensorium.effects.visual_haze import VisualHaze
     from sensorium.effects.visual_noise import VisualNoise
 
     return {
         "VisualNoise.__init__": (VisualNoise, "__init__"),
+        "VisualHaze.__init__": (VisualHaze, "__init__"),
         "Drifting.__init__": (Drifting, "__init__"),
         "Drifting.fields": (Drifting, "fields"),
         "Nystagmus.__init__": (Nystagmus, "__init__"),

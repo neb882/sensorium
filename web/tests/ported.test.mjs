@@ -235,7 +235,7 @@ for (const [label, order] of [['second', ['dark-edge', 'visual-noise']], ['first
     const file = writeProfile(folder, data, `places-${order.join('-')}`);
     const seeds = pythonSeeds(file);
     assert.equal(seeds.length, order.length);
-    assert.deepEqual(seeds.map((seed) => seed !== null), order.map((effect) => effect === 'visual-noise'), 'a seed for each visual noise and nothing for the others');
+    assert.deepEqual(seeds.map((seed) => seed !== null), order.map((effect) => effect === 'visual-noise' || effect === 'visual-haze'), 'a seed for each visual noise and haze (FX-23) and nothing for the others');
     const wanted = referenceRender(pictures.scene.file, file, 1, folder, `places-${order.join('-')}-ref`);
     const got = await pageRender(session.page, pictures.scene, data, 1, undefined, { seeds });
     holdsBound(assert, `visual noise in the ${label} place`, got, wanted);

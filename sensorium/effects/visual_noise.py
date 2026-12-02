@@ -20,8 +20,11 @@ cloud from 0 to 1 (`cloud` in `sensorium/effects/visual_haze.py`), so that the s
 of the fitted height across with clear picture between them. The cloud drifts at a tenth of the fitted height a
 second, in a direction set by the seed, and slides to a new pattern every ten seconds. It is drawn from the
 lattice with the grain's own seed on streams of its own, so it takes no random number the effect did not take
-before. The cloud only ever lowers the grain at a pixel, and it moves slowly, so it adds no flashing
-(`tests/test_visual_noise.py` counts it on flat greys and a pan of the photograph).
+before. The cloud only ever lowers the grain at a pixel, but the grain makes a flat grey's light larger, so a patch
+that drifts onto or off a block moves the block's light slowly, by up to about one swing of the flash count at grey
+0.5. Measured (`tests/test_mist_and_patches.py`, `docs/reports/FX-23.md`): over the grain's own flat-grey clips the
+worst block is no higher than without patches (1.0 a second either way), and on a pan of the photograph the same,
+but a single grey clip can rise from 0 to 1.0.
 
 Not built yet: grain that is stronger in dark areas, and grain that swarms. Each pattern of grain is new, with
 nothing carried from the one before.
