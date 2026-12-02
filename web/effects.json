@@ -227,6 +227,23 @@
     ]
   },
   {
+    "name": "magnification",
+    "summary": "The picture is enlarged about its centre, so that things look closer and the outer part is lost.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/magnification",
+    "params": [
+      {
+        "name": "zoom",
+        "low": 0.0,
+        "high": 0.5,
+        "default": 0.0,
+        "does": "How much larger everything is made, as a fraction of its size: 0.1 makes it 10 percent larger. Raising it enlarges the picture further about its centre, loses more of its outer part past the frame's edges and makes what is left softer.",
+        "strength": true,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "tracers",
     "summary": "Things that move leave a fading trail of their own colour behind them.",
     "flicker": false,

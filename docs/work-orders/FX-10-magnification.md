@@ -1,6 +1,6 @@
 # FX-10: magnification
 
-> **Status 2026-12-01:** sent to a builder.
+> **Status 2026-12-02:** done and merged. Report: `docs/reports/FX-10.md`.
 
 **Branch:** `fx-10-magnification`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** a short sitting. No download.
