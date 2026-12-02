@@ -64,7 +64,8 @@ async function playFor(page, seconds) {
   const start = Number(await position(page).inputValue());
   await playButton(page).click();
   await page.waitForFunction((t) => Number(document.getElementById('position').value) >= t, start + seconds, { timeout: 20000 });
-  await playButton(page).click();
+  // A clip that has ended is already paused, and a click would play it again from 0: pause only a clip that plays.
+  if ((await playButton(page).textContent()) === 'Pause') await playButton(page).click();
   await page.waitForFunction(() => document.getElementById('play').textContent === 'Play');
   await draws(page);
 }
@@ -105,7 +106,7 @@ pageTest('trails are drawn while a clip plays, and a jump of the position slider
   const played = Number(await position(page).inputValue());
   assert.ok(await againstFrame(page, played) > 2, `after playing for a second the canvas differs from the same frame drawn with no profile (time ${played})`);
   // A jump forward, paused: the first frame drawn after it comes out of tracers unchanged.
-  const forward = await jumpTo(page, 1.7);
+  const forward = await jumpTo(page, 1.3);
   assert.ok((await againstFrame(page, forward)) <= 2, `after a jump forward to ${forward} the canvas is the frame, with no trail`);
   // Trails build from there.
   await playFor(page, 0.2);
