@@ -37,7 +37,7 @@ for (const i of SHOWN) {
     return btoa(text);
   }, i);
   const raw = rawOf(`frame-${i}`, bytesOf(base64));
-  uv(['web/tests/testclip_sheet.py', path.join(target, `frame-${name(i)}.png`), '640', '360', `The test video, frame ${i} (${(i / 24).toFixed(3)} s), as the page makes it`, 'page', raw]);
+  uv(['web/tests/testclip_sheet.py', path.join(target, `frame-${name(i)}.jpg`), '640', '360', `The test video, frame ${i} (${(i / 24).toFixed(3)} s), as the page makes it`, 'page', raw]);
 }
 
 // Through ketamine at 0.5, frames 0 to 180 in order, the page beside the Python.
@@ -57,7 +57,7 @@ for (let i = 0; i <= SHOWN.at(-1); i++) {
   if (!SHOWN.includes(i)) continue;
   const mine = rawOf(`page-ketamine-${i}`, bytesOf(base64));
   const theirs = rawOf(`python-ketamine-${i}`, python.rgb[i]);
-  uv(['web/tests/testclip_sheet.py', path.join(target, `ketamine-0.5-frame-${name(i)}.png`), '640', '360',
+  uv(['web/tests/testclip_sheet.py', path.join(target, `ketamine-0.5-frame-${name(i)}.jpg`), '640', '360',
     `The test video through web/profiles/ketamine.json at 0.5, frame ${i} (${(i / 24).toFixed(3)} s), drawn in order from frame 0`,
     'page (window.sensorium.clip)', mine, 'Python (sensorium render FOLDER --fps 24)', theirs]);
 }

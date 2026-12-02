@@ -13,5 +13,8 @@ The photograph is not the project's own work:
 | Source address | <https://commons.wikimedia.org/wiki/File:Path_through_moss_into_Gullmarsskogen_ravine.jpg> |
 | Licence | CC0 1.0, <http://creativecommons.org/publicdomain/zero/1.0/> |
 
-The frames are made from `web/photo.png`, a copy of `docs/images/source.png` (640 by 360; `docs/images/README.md` says how
-that was cut from the original). The renders are approximations that nobody has rated.
+The frames are made from `web/photo.png`: `docs/images/source.png` (640 by 360; `docs/images/README.md` says how that was cut
+from the original) resized with Pillow to 512 by 288 with `Image.LANCZOS` and saved with `optimize=True, icc_profile=None`
+(`web/tests/photo_resize.py`). The test video is 640 by 360, read from it between pixels. The pictures here are JPEG at
+quality 85, so their pixels are near the page's and the Python's and not the same bytes. The renders are approximations that
+nobody has rated.
