@@ -3,6 +3,7 @@ import { createGpu, CannotDraw } from './lib/gpu.js';
 import { createApi, FLASH_WARNING } from './lib/api.js';
 import { decodePicture, encodePng } from './lib/image.js';
 import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
+import { openTestClip } from './lib/test-clip.js';
 import { profileValues } from './lib/profile.js';
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
@@ -14,7 +15,7 @@ const canvas = $('picture');
 
 const state = {
   image: null, // the picture's raw pixels, {width, height, data}; null while a video is loaded
-  clip: null, // the video, as a Clip (lib/video.js), or null
+  clip: null, // the video, as a Clip (lib/video.js) or the test video, a TestClip (lib/test-clip.js), or null
   stopWatching: null, // ends the call for each new frame of the video
   listeners: null, // an AbortController for the listeners on the video element
   last: null, // {index, seconds} of the frame last drawn through the session, to tell a redraw of it from a new frame
@@ -363,6 +364,28 @@ async function loadPicture(blob) {
     }
   }
   if (mine !== state.pictureSeq) { clip?.dispose(); return; } // a later file was chosen while this one was being read
+  show(image, clip, false);
+}
+
+/**
+ * Loads the test video (lib/test-clip.js), as `loadPicture` loads a video: the newest choice wins, whether it is this or
+ * a file chosen while the photograph is read, and what was loaded before is let go of.
+ */
+async function loadTestVideo() {
+  const mine = ++state.pictureSeq;
+  let clip;
+  try {
+    clip = await openTestClip();
+  } catch {
+    if (mine === state.pictureSeq) showMessage('The test video could not be made: its photograph could not be read.', 'picture');
+    return;
+  }
+  if (mine !== state.pictureSeq) { clip.dispose(); return; } // a later choice was made while the photograph was read
+  show(null, clip, true);
+}
+
+/** Shows a picture or a clip that has been read, in place of what was on show. `test` is true for the test video. */
+function show(image, clip, test) {
   releaseClip();
   resetGuard();
   state.image = image;
@@ -370,6 +393,7 @@ async function loadPicture(blob) {
   if (clip) watchClip(clip);
   $('transport').hidden = !clip;
   $('save-video-note').hidden = !clip;
+  $('test-video-note').hidden = !test;
   if (messageFrom === 'picture') showMessage('');
   scheduleDraw();
 }
@@ -400,7 +424,7 @@ function showPosition() {
 }
 
 function watchClip(clip) {
-  const video = clip.video;
+  const events = clip.events; // a video's element, or the test video's own events
   const position = $('position');
   position.max = String(clip.duration || 1);
   position.disabled = !clip.duration;
@@ -421,12 +445,12 @@ function watchClip(clip) {
     }
   });
   const settle = () => { showPosition(); scheduleDraw(); };
-  video.addEventListener('play', showPosition, { signal });
-  video.addEventListener('pause', settle, { signal });
-  video.addEventListener('ended', settle, { signal });
+  events.addEventListener('play', showPosition, { signal });
+  events.addEventListener('pause', settle, { signal });
+  events.addEventListener('ended', settle, { signal }); // the test video never ends
   // A move by the position slider is a jump (`startJump`, from the slider's own event). Playing on from the end is
   // one too, and is told by its first frame's time going back (`renderClipFrame`).
-  video.addEventListener('seeked', () => { showPosition(); landJump(); }, { signal }); // the frame it lands on is drawn when the browser presents it
+  events.addEventListener('seeked', () => { showPosition(); landJump(); }, { signal }); // the frame it lands on is drawn when the browser presents it
   showPosition();
 }
 
@@ -563,6 +587,7 @@ async function start() {
     event.target.value = '';
     if (file) await loadPicture(file);
   });
+  $('test-video').addEventListener('click', () => loadTestVideo());
   $('profile-file').addEventListener('change', async (event) => {
     const [file] = event.target.files;
     event.target.value = '';

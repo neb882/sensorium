@@ -15,9 +15,10 @@ on taking anything.
 | `index.html`, `style.css`, `app.js` | The page, its styles and its controls. |
 | `effects.json` | Every effect's name, range and default, written by `uv run sensorium effects --json > web/effects.json`. Nothing else writes it, and a test (`tests/test_web_manifest.py`) fails when it is out of date. The page defines none of these itself. |
 | `effects/` | One module for each effect the page can draw, named as the effect is, and `index.js` that lists them. An effect in `effects.json` with no module is "not in the page yet". |
-| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter) and `guard.js` (the flash guard's state: the damper). |
+| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `test-clip.js` (the test video, made frame by frame in script from `photo.png`), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter) and `guard.js` (the flash guard's state: the damper). |
 | `profiles/` | The substance profiles. `index.json` lists their names, and the profile for a name is `profiles/<name>.json`. It holds `ketamine.json` and `index.json`. |
 | `sample.png` | The picture the page starts with. It is synthetic: made by the project's own code, it shows no people and copies nothing. Make it again with `uv run sensorium synth scene web/sample.png`. |
+| `photo.png` | The photograph the test video is made from (below, "The test video"): "Path through moss into Gullmarsskogen ravine", from <https://commons.wikimedia.org/wiki/File:Path_through_moss_into_Gullmarsskogen_ravine.jpg>, by W.carter ("Own work", as the Commons page gives it), under CC0 1.0 (<http://creativecommons.org/publicdomain/zero/1.0/>). It shows moss beside a path in a spruce wood and no people. It is a copy of `docs/images/source.png` (640 by 360; `docs/images/README.md` says how that was cut from the original), written again without its colour profile, so that a browser and Pillow read the same numbers: `Image.open("docs/images/source.png").convert("RGB").save("web/photo.png", optimize=True, icc_profile=None)`. The pixels are the same and the file has no `iCCP`, `gAMA`, `cHRM` or `sRGB` chunk (`tests/test-clip.test.mjs` holds both). |
 | `tests/` | The browser tests, run by `npm test`. |
 
 ## How a render is computed
@@ -155,6 +156,9 @@ place in the profile and its name (`lib/seed.js`), the same on every run. **The 
 generator the page does not have** (`SeedSequence([seed, place, crc32(name)])` in `sensorium/render.py`), so the
 page's grain and the Python's grain are different grains unless the seed the Python drew is given. The tests give
 it (`web/tests/noise_seed.py` prints it, by place in the profile). Grain that has to match a Python render is made by giving that seed.
+
+`window.sensorium.testFrame(i)` is a promise of frame `i` (0 to 239) of the test video (below, "The test video"), as an
+ImageData, made by the code the test video plays with. It reads the photograph on its first call.
 
 `window.sensorium.clip(profile, options)` is `render` for a run of frames that an effect remembers from one to the
 next (tracers). It returns `{ frame(image, intensity, overrides, { seconds, repeat }), dispose() }`. `options` takes
@@ -394,6 +398,46 @@ settings of that moment. A slider moved while it plays changes the next frame dr
   of a file is released when another file replaces it, and at once for a file that could not be played.
 - `window.sensorium.lastRender()` is the last picture drawn through the API, not a video's frame. A test reads a
   video's frame from the visible canvas.
+- The page listens for `play`, `pause`, `seeked` and `ended` on the clip's `events`: for a chosen video that is the
+  `<video>` element itself, and for the test video an object of its own (below), so that nothing that is not a video is
+  called one.
+
+## The test video
+
+"Try the test video" (`#test-video`, beside "Choose a picture or a video") plays a clip that the page makes itself, so that
+a visitor can try the effects on something that moves without bringing a file. No video file exists: no video or sound
+file is committed (`tests/test_rules.py` fails if one is). `lib/test-clip.js` makes each frame in script from `photo.png`
+(above, "Files"), by plain arithmetic on its bytes, with no use of the graphics card, and `tests/testclip.py` makes the same
+frames in the Python. The tests hold the two to the same bytes.
+
+- **The clip.** 640 by 360, 24 frames a second, 240 frames, 10 seconds, looping, no sound. Frame `i` is at `i / 24` seconds,
+  which is the `seconds` the effects are given, as `sensorium render FOLDER --fps 24` gives frame `i`. The photograph is slid
+  by 0.1 of the view's height and enlarged by 5 percent, there and back (`frame_at` of `tools/make_test_clip.py` at `u = t /
+  5` up to 5 seconds and `(10 - t) / 5` after, in 64-bit floats, rounded half to even). A yellow disc of soft edge (the
+  colour of `sensorium.synth.disc`'s) goes round over it once every 5 seconds, so that tracers has something to follow. The
+  work order WB-15, "The clip", has every number.
+- **How it is loaded.** As a chosen video is: the newest choice wins (a second press, or a file chosen while the photograph
+  is read, leaves one clip), what was on show before is let go of, the guard and the counts start afresh, the transport and
+  the note about saving a video show, and the clip starts paused at frame 0. Choosing a file afterwards lets it go. The
+  photograph is read once, on the first press, not when the page starts.
+- **The words.** While it is loaded, `#test-video-note` beside the picture says what it is: a test video made in the page
+  from the photograph, its title, its author, CC0 1.0 and its address on Wikimedia Commons. The address is written without
+  its scheme, since no file of the page may name another site with one (`tests/ui.test.mjs`).
+- **Its clock.** `TestClip` has what the page uses of `Clip`, with the same meanings. The frame on show is a whole frame, and
+  its index changes in two places only: the animation-frame step inside `watch`, and `seek`. `frameTime`, `time` and `grab()`
+  read that index, so a frame's pixels and its second always belong together. Playing, the index is `(start + floor(elapsed
+  * 24)) % 240`, from `performance.now()` since `play()` or a seek; a frame the page is too slow to draw is skipped, as a
+  video's is. A seek goes to frame `floor(seconds * 24 + 1e-9)`, held to 0 to 239, exactly: the position slider lands on the
+  frame it names. `grab()` hands out a copy of the kept frame, and the last frame made is kept, so a redraw does not make it
+  again.
+- **The loop.** After frame 239 comes frame 0, and the second goes back. The page takes a second that goes back as playing
+  on from the end of a video (`renderClipFrame` in `app.js`): the session is given up, so tracers' memory starts again at
+  frame 0, as after a chosen video plays on from its end.
+- **Flashing.** The clip's own flashing, counted by `sensorium flash` over its 240 frames at 24 a second, is 1.5 flashes of
+  the worst block in a second (in the second from 0.62 seconds), with no block over the limit and the same over two loops
+  back to back. The effects' frames are counted by the guard as a video's are.
+- **For tests.** `window.sensorium.testFrame(i)` is a promise of frame `i` as an ImageData, made by the code the test video
+  plays with, so that a test can feed `clip(...)` the frames the page plays.
 
 ## Adding an effect
 
@@ -488,6 +532,16 @@ page returned (1e-4), and of the Python render (0.005), on six pictures. `flash-
 from `clip(profile, { blocks: true })`: a clip that flashes by itself adds nothing, a flat grey swung by a wave adds swings
 that the Python's count of its own render agrees with, a time that goes back starts again, and a redraw is counted. These clips
 flash by design. They are counted and never shown.
+
+The test video has three test files. `test-clip.test.mjs` holds `photo.png` to `docs/images/source.png` (the same pixels, no
+colour chunk, and the same bytes read by the page), nine frames of `testFrame` to `tests/testclip.py`'s to the byte, a frame
+to the same bytes however it is reached, frames 0 to 48 through `profiles/ketamine.json` at 1 and three frames through
+`tests/profiles/waves.json` to the Python render (at 0.5 one pixel of frames 10 and 11 is 3 levels off, a near tie in
+tracers' kept test: that case runs and is marked to do, `docs/reports/WB-15.md`), and the clip's own flashing (`tests/testclip_flash.py`) to the page's
+counter. `test-clip-page.test.mjs` drives the button: the waves profile through the page's own sliders against the Python,
+whole frames at rising seconds, redraws, trails, the loop, the guard, loading and the words. `test-clip-phone.test.mjs` holds
+the layout at three phone sizes. The frames show only the photograph and the disc; the made-up flashing effect the guard's
+test plays through it is only counted.
 
 The flash guard has three test files, and the made-up effect and the clips they use flash by design: they are only counted, or
 watched by the test through one pixel of the canvas, and never shown to a person. `guard.test.mjs` holds the guard's rules with no

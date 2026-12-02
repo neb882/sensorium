@@ -120,6 +120,10 @@ body.dropping #picture { outline: 3px dashed var(--accent); outline-offset: -3px
 #guard-note button { margin-bottom: 2px; }
 #guard-note[hidden], #guard-retry[hidden], #video-flash-note[hidden] { display: none; }
 
+/* What the test video is, beside the picture while it is loaded. The address has no place to break, so it may break anywhere. */
+#test-video-note { margin: 8px 0 0; padding: 4px 12px; border-left: 4px solid var(--line); color: var(--muted); font-size: 0.8rem; line-height: 1.4; overflow-wrap: anywhere; }
+#test-video-note[hidden] { display: none; }
+
 #transport { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 #transport button { flex: none; min-width: 5rem; }
 #transport input { flex: 1 1 auto; }

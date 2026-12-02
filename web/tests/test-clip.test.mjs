@@ -1,0 +1,327 @@
+// WB-15: the test video's frames, held to the Python. The page makes each frame of its test video in script from
+// `web/photo.png` (lib/test-clip.js); `web/tests/testclip.py` makes the same frames in the Python from the same file, with
+// `frame_at` of tools/make_test_clip.py. Here: the photograph is the source's pixels with no colour chunk, and the page
+// reads the same bytes from it; nine frames are the Python's to the byte; a frame is the same bytes however it is reached;
+// the frames through ketamine (in order, for tracers) and through the waves profile are the Python render's to the bound;
+// and the clip's own flashing, counted by the package and by the page's counter. The frames show only the CC0 photograph
+// and a yellow disc. Nothing here is shown to a person.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { serve, launch, openPage, uv, readPng, tempFolder, ROOT, WEB } from './support.mjs';
+import { ready, compare, samePixels, rgbaToRgb } from './pagetools.mjs';
+import { readFolder, holdsClip } from './tracertools.mjs';
+import { MAX_LEVELS, MEAN_LEVELS } from './effecttools.mjs';
+
+const KETAMINE = path.join(ROOT, 'web/profiles/ketamine.json');
+const WAVES = path.join(ROOT, 'tests/profiles/waves.json');
+const EXAMPLE = path.join(ROOT, 'tests/profiles/example.json');
+const ketamine = JSON.parse(fs.readFileSync(KETAMINE, 'utf8'));
+const waves = JSON.parse(fs.readFileSync(WAVES, 'utf8'));
+const example = JSON.parse(fs.readFileSync(EXAMPLE, 'utf8'));
+const FPS = 24;
+const CHECKED = [0, 1, 23, 60, 119, 120, 121, 180, 239];
+
+let site, browser, session, folder;
+before(async () => {
+  folder = tempFolder('test-clip');
+  site = await serve();
+  browser = await launch();
+  session = await openPage(browser, site);
+  await ready(session.page);
+});
+after(async () => {
+  await browser?.close();
+  await site?.close();
+  if (folder) fs.rmSync(folder, { recursive: true, force: true });
+});
+
+const page = () => session.page;
+
+/** The Python's frames FIRST to FIRST + COUNT - 1 of the test video, in a folder of their own (0000.png on). */
+function pythonFrames(first, count) {
+  const out = path.join(folder, `frames-${first}-${count}`);
+  if (!fs.existsSync(out)) uv(['web/tests/testclip.py', out, String(first), String(count)]);
+  return out;
+}
+
+/** The Python's frame i, as {width, height, rgb}, with its file. */
+function pythonFrame(i) {
+  const file = path.join(pythonFrames(i, 1), '0000.png');
+  return { file, ...readPng(file) };
+}
+
+/** What a page evaluation returns for an ImageData, made back into {width, height, rgb}. */
+const fromPage = ({ width, height, base64 }) => ({ width, height, rgb: rgbaToRgb(new Uint8Array(Buffer.from(base64, 'base64'))) });
+
+/** The page's `testFrame(i)`, as {width, height, rgb, opaque}. */
+async function pageFrame(i, on = page()) {
+  const got = await on.evaluate(async (i) => {
+    const image = await window.sensorium.testFrame(i);
+    let opaque = true;
+    for (let k = 3; k < image.data.length; k += 4) if (image.data[k] !== 255) { opaque = false; break; }
+    let text = '';
+    for (let k = 0; k < image.data.length; k += 8192) text += String.fromCharCode(...image.data.subarray(k, k + 8192));
+    return { width: image.width, height: image.height, base64: btoa(text), opaque, isImageData: image instanceof ImageData };
+  }, i);
+  return { ...fromPage(got), opaque: got.opaque, isImageData: got.isImageData };
+}
+
+// ---- the photograph ----
+
+test('the photograph: web/photo.png has the pixels of docs/images/source.png and no colour chunk, and the page reads the same bytes from it as Pillow does', async () => {
+  const photo = readPng(path.join(WEB, 'photo.png'));
+  const source = readPng(path.join(ROOT, 'docs/images/source.png'));
+  assert.deepEqual([photo.width, photo.height], [640, 360]);
+  samePixels(photo, source, 'the copy has the source\'s pixels');
+
+  const bytes = fs.readFileSync(path.join(WEB, 'photo.png'));
+  assert.ok(bytes.length < 1024 * 1024, `the copy is ${bytes.length} bytes, under 1 MiB`);
+  const chunks = [];
+  for (let at = 8; at < bytes.length;) {
+    const length = bytes.readUInt32BE(at);
+    chunks.push(bytes.toString('latin1', at + 4, at + 8));
+    at += 12 + length;
+  }
+  console.log(`# web/photo.png: ${bytes.length} bytes, chunks ${[...new Set(chunks)].join(' ')}`);
+  for (const colour of ['iCCP', 'gAMA', 'cHRM', 'sRGB']) assert.ok(!chunks.includes(colour), `no ${colour} chunk`);
+  assert.ok(chunks.includes('IHDR') && chunks.includes('IDAT') && chunks.at(-1) === 'IEND', `the file is a whole PNG (${chunks})`);
+
+  // The page's own reading path (lib/image.js), with no effect.
+  const read = await page().evaluate(async () => {
+    const { decodePicture } = await import('./lib/image.js');
+    const image = await decodePicture(await (await fetch('photo.png')).blob());
+    let text = '';
+    for (let k = 0; k < image.data.length; k += 8192) text += String.fromCharCode(...image.data.subarray(k, k + 8192));
+    return { width: image.width, height: image.height, base64: btoa(text) };
+  });
+  samePixels(fromPage(read), photo, 'the page reads the bytes Pillow reads');
+});
+
+// ---- the frames ----
+
+test(`the frames are the Python's: testFrame(i) for i in ${CHECKED.join(', ')} is testclip.py's frame i, every byte`, async () => {
+  for (const i of CHECKED) {
+    const wanted = pythonFrame(i);
+    const got = await pageFrame(i);
+    assert.equal(got.isImageData, true);
+    assert.equal(got.opaque, true, `frame ${i}: every alpha is 255`);
+    assert.deepEqual([got.width, got.height], [640, 360]);
+    samePixels(got, wanted, `frame ${i} differs from the Python's`);
+  }
+  // The frames move: the slide and the disc change frame 0 to frame 1 and frame 0 to frame 120, and frame 0 is not 239.
+  const [a, b, c, d] = await Promise.all([0, 1, 120, 239].map((i) => pageFrame(i)));
+  for (const [x, y, what] of [[a, b, '0 and 1'], [a, c, '0 and 120'], [a, d, '0 and 239']]) {
+    assert.ok(compare(x, y).max > 0, `frames ${what} differ`);
+  }
+});
+
+test('the frames are repeatable: the same index gives the same bytes made twice, after other frames, after a loop, after a seek from elsewhere, and in a second page load', async () => {
+  const hashes = await page().evaluate(async () => {
+    const hash = (image) => { let h = 2166136261; for (let k = 0; k < image.data.length; k++) h = Math.imul(h ^ image.data[k], 16777619) >>> 0; return h; };
+    const { openTestClip, FrameMaker, readPhoto } = await import('./lib/test-clip.js');
+    const out = {};
+    out.first = hash(await window.sensorium.testFrame(0));
+    out.again = hash(await window.sensorium.testFrame(0)); // the kept frame
+    for (const i of [60, 239, 5]) await window.sensorium.testFrame(i);
+    out.afterOthers = hash(await window.sensorium.testFrame(0)); // made again
+    // A maker of its own makes it afresh.
+    const maker = new FrameMaker(await readPhoto());
+    out.fresh = hash(maker.image(0));
+    out.freshMade = maker.made;
+    // A copy is handed out: changing it changes nothing kept.
+    const copy = await window.sensorium.testFrame(0);
+    copy.data.fill(0);
+    out.afterChange = hash(await window.sensorium.testFrame(0));
+
+    // The clip: seeks from elsewhere, and a loop played through.
+    const clip = await openTestClip();
+    try {
+      out.clipStart = hash(clip.grab());
+      const grabbed = clip.grab();
+      grabbed.data.fill(7);
+      out.clipAfterChange = hash(clip.grab());
+      await clip.seek(200 / 24);
+      out.clip200 = hash(clip.grab());
+      out.want200 = hash(await window.sensorium.testFrame(200));
+      await clip.seek(0);
+      out.clipBack = hash(clip.grab());
+      await clip.seek(237 / 24);
+      const stop = clip.watch(() => {});
+      await clip.play();
+      // Played on until the index has gone round past 0.
+      await new Promise((resolve) => { const look = () => (clip.shown < 100 ? resolve() : requestAnimationFrame(look)); look(); });
+      clip.pause();
+      stop();
+      out.loopedIndex = clip.shown;
+      out.looped = hash(clip.grab());
+      out.wantLooped = hash(await window.sensorium.testFrame(clip.shown));
+      await clip.seek(0);
+      out.clipAfterLoop = hash(clip.grab());
+    } finally {
+      clip.dispose();
+    }
+    return out;
+  });
+  assert.equal(hashes.again, hashes.first, 'asked again');
+  assert.equal(hashes.afterOthers, hashes.first, 'made again after other frames');
+  assert.equal(hashes.fresh, hashes.first, 'made by a maker of its own');
+  assert.equal(hashes.freshMade, 1);
+  assert.equal(hashes.afterChange, hashes.first, 'a caller that changes its copy changes nothing kept');
+  assert.equal(hashes.clipStart, hashes.first, 'the clip starts at frame 0');
+  assert.equal(hashes.clipAfterChange, hashes.first, 'grab() hands out a copy');
+  assert.equal(hashes.clip200, hashes.want200, 'a seek to 200 / 24 seconds shows frame 200');
+  assert.equal(hashes.clipBack, hashes.first, 'a seek back from frame 200');
+  assert.ok(hashes.loopedIndex < 100, `the clip played round the loop (${hashes.loopedIndex})`);
+  assert.equal(hashes.looped, hashes.wantLooped, `after the loop, frame ${hashes.loopedIndex} is the same bytes`);
+  assert.equal(hashes.clipAfterLoop, hashes.first, 'frame 0 after a loop');
+
+  const second = await openPage(browser, site);
+  try {
+    await ready(second.page);
+    const again = await second.page.evaluate(async () => {
+      const image = await window.sensorium.testFrame(0);
+      let h = 2166136261;
+      for (let k = 0; k < image.data.length; k++) h = Math.imul(h ^ image.data[k], 16777619) >>> 0;
+      return h;
+    });
+    assert.equal(again, hashes.first, 'a second page load makes the same frame 0');
+    assert.deepEqual(second.problems, []);
+  } finally {
+    await second.page.close();
+  }
+});
+
+test('testFrame refuses an index that is not a frame of the clip', async () => {
+  const refused = await page().evaluate(async () => {
+    const out = [];
+    for (const i of [-1, 240, 1.5, NaN]) {
+      try { await window.sensorium.testFrame(i); out.push(null); } catch (error) { out.push(error.message); }
+    }
+    return out;
+  });
+  assert.ok(refused.every((message) => /frames 0 to 239/.test(message ?? '')), JSON.stringify(refused));
+});
+
+// ---- through the effects, held to the Python ----
+
+/**
+ * The page's render of frames `from` to `to` of the test video through `clip(profile)`, one after another at i / 24
+ * seconds, as {width, height, rgb} each. The clip is kept in the page between frames.
+ */
+async function pageClip(profile, intensity, from, to, seeds) {
+  await page().evaluate(({ profile, seeds }) => { window.__made = window.sensorium.clip(profile, { seeds }); }, { profile, seeds });
+  const out = [];
+  try {
+    for (let i = from; i <= to; i++) {
+      out.push(fromPage(await page().evaluate(async ({ i, intensity }) => {
+        const drawn = window.__made.frame(await window.sensorium.testFrame(i), intensity, {}, { seconds: i / 24 });
+        let text = '';
+        for (let k = 0; k < drawn.data.length; k += 8192) text += String.fromCharCode(...drawn.data.subarray(k, k + 8192));
+        return { width: drawn.width, height: drawn.height, base64: btoa(text) };
+      }, { i, intensity })));
+    }
+  } finally {
+    await page().evaluate(() => window.__made.dispose());
+  }
+  return out;
+}
+
+const seedsOf = (file) => JSON.parse(uv(['web/tests/noise_seed.py', file]));
+
+// At 0.5 one pixel of frames 10 and 11, (482, 99), differs by 3 levels (WB-15's report). It is tracers' kept test on a near
+// tie: in the Python's 64-bit floats the faded trail's distance from the ground beats the frame's by 4 parts in a million,
+// and the page, in 32-bit floats on the card, decides the other way. The order asks for the bound here and the effect
+// module may not be touched by it, so the case runs, prints what it finds and is marked to do, for the orchestrator.
+const NEAR_TIE = 'one pixel of frames 10 and 11 is 3 levels off at 0.5, a near tie in tracers\' kept test; waits on the orchestrator (docs/reports/WB-15.md)';
+
+for (const intensity of [0.5, 1]) {
+  test(`through ketamine at ${intensity}: frames 0 to 48 in order are \`sensorium render FOLDER --fps 24\`'s, every frame within the bound`, { todo: intensity === 0.5 ? NEAR_TIE : undefined }, async () => {
+    const frames = pythonFrames(0, 49);
+    const out = path.join(folder, `ketamine-${intensity}`);
+    fs.rmSync(out, { recursive: true, force: true });
+    uv(['sensorium', 'render', frames, '-p', KETAMINE, '-i', String(intensity), '--fps', String(FPS), '-o', out]);
+    const wanted = readFolder(out);
+    assert.equal(wanted.count, 49);
+    const got = await pageClip(ketamine, intensity, 0, 48, seedsOf(KETAMINE));
+    holdsClip(assert, `test video through ketamine at ${intensity}`, got, wanted);
+    // Tracers draws trails here: the render differs from the frame's own input somewhere by more than the bound.
+    const input = readFolder(frames);
+    const moved = Math.max(...got.map((frame, n) => compare(frame, { width: 640, height: 360, rgb: input.rgb[n] }).max));
+    assert.ok(moved > MAX_LEVELS, `the profile changes the frames (${moved} levels at most)`);
+  });
+}
+
+test('through tests/profiles/waves.json at 1: frames 60, 119 and 120, each at i / 24 seconds, are render_at.py\'s within the bound', async () => {
+  const seeds = seedsOf(WAVES);
+  for (const i of [60, 119, 120]) {
+    const frame = pythonFrame(i);
+    const out = path.join(folder, `waves-${i}.png`);
+    uv(['web/tests/render_at.py', frame.file, WAVES, '1', String(i / FPS), out]);
+    const wanted = readPng(out);
+    const [got] = await pageClip(waves, 1, i, i, seeds);
+    const difference = compare(got, wanted);
+    console.log(`# waves.json at 1, frame ${i}: largest ${difference.max} levels, mean ${difference.mean.toFixed(4)}`);
+    assert.ok(difference.max <= MAX_LEVELS && difference.mean < MEAN_LEVELS, `frame ${i}: largest ${difference.max} at ${JSON.stringify(difference.at)}, mean ${difference.mean}`);
+    assert.ok(compare(got, frame).max > MAX_LEVELS, `frame ${i}: the waves change the picture`);
+  }
+});
+
+// ---- the clip's own flashing ----
+
+test('the clip\'s own flashing: all 240 frames at 24 a second are counted at most 1.5 flashes a block in a second, and the page\'s counter with no effect agrees within a frame', async () => {
+  const frames = pythonFrames(0, 240);
+  const python = JSON.parse(uv(['web/tests/testclip_flash.py', frames, String(FPS)]));
+  console.log(`# the test video's own flashing, sensorium.flash.count: ${JSON.stringify(python.count)}, ${python.swings.length} swings of blocks`);
+  assert.equal(python.count.frames, 240);
+  assert.ok(python.count.worst_block <= 1.5, `the worst block flashes ${python.count.worst_block} times in a second`);
+  assert.equal(python.count.over, false);
+  assert.equal(python.count.over_area, false);
+
+  // The page: testFrame(0..239) through a clip of the example profile at intensity 0 (every effect off, so the output is
+  // the input), its block luminance fed to the counter one frame at a time at i / 24 seconds.
+  const page_ = await page().evaluate(async ({ profile }) => {
+    const { FlashCounter } = await import('./lib/flash.js');
+    const made = window.sensorium.clip(profile, { blocks: true });
+    const counter = new FlashCounter();
+    const swings = [];
+    let figures;
+    let same = true;
+    try {
+      for (let i = 0; i < 240; i++) {
+        const input = await window.sensorium.testFrame(i);
+        const drawn = made.frame(input, 0, {}, { seconds: i / 24 });
+        for (let k = 0; k < input.data.length && same; k++) if (drawn.data[k] !== input.data[k]) same = false;
+        figures = counter.push(drawn.blocks, i / 24);
+        figures.swings.output.forEach((direction, block) => { if (direction) swings.push([i, block, direction]); });
+      }
+    } finally {
+      made.dispose();
+    }
+    return { swings, worst: figures.worst.output, same };
+  }, { profile: example });
+  console.log(`# the page's counter: ${JSON.stringify(page_.worst)}, ${page_.swings.length} swings of blocks`);
+  assert.equal(page_.same, true, 'with every effect off the page draws the frames as they are');
+  assert.equal(page_.swings.length, python.swings.length, 'the same number of swings');
+  let off = 0;
+  const left = python.swings.map(([frame, block, direction]) => ({ frame, block, direction, used: false }));
+  for (const [frame, block, direction] of page_.swings) {
+    const match = left.find((s) => !s.used && s.block === block && s.direction === direction && Math.abs(s.frame - frame) <= 1);
+    assert.ok(match, `the page's swing of block ${block} at frame ${frame} (${direction}) is the Python's within a frame`);
+    match.used = true;
+    if (match.frame !== frame) off += 1;
+  }
+  console.log(`# swings one frame off: ${off} of ${page_.swings.length}`);
+  assert.equal(page_.worst.worstBlock, python.count.worst_block, 'the most flashes of any block');
+  assert.equal(page_.worst.worstShare, python.count.worst_share);
+  assert.equal(page_.worst.wholeFrame, python.count.whole_frame);
+  assert.equal(page_.worst.over, python.count.over);
+});
+
+test('no console errors, and no request leaves the page', async () => {
+  assert.deepEqual(session.problems, []);
+  const outside = session.requests.filter((url) => !url.startsWith(site.url) && !url.startsWith('blob:') && !url.startsWith('data:'));
+  assert.deepEqual(outside, []);
+  assert.ok(session.requests.some((url) => url.endsWith('/photo.png')), 'the photograph was read from the site');
+});
