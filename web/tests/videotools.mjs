@@ -170,7 +170,13 @@ export const counterProfile = (name = 'counter') => ({
 export function notePresented() {
   const original = HTMLVideoElement.prototype.requestVideoFrameCallback;
   HTMLVideoElement.prototype.requestVideoFrameCallback = function (callback) {
-    return original.call(this, (now, meta) => { window.__presented = meta.mediaTime; return callback(now, meta); });
+    return original.call(this, (now, meta) => {
+      window.__presented = meta.mediaTime;
+      // The draws made before this frame's own draw, so that a test can wait for the draw of this frame and not take an
+      // earlier draw for it (the page draws the frame already on show 300 ms after a jump that brings no new frame).
+      window.__presentedDraws = Number(document.getElementById('picture')?.dataset.draws || 0);
+      return callback(now, meta);
+    });
   };
 }
 

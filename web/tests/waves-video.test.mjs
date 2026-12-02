@@ -55,6 +55,11 @@ async function seekTo(page, seconds) {
   const before = await draws(page);
   await setSlider(page, '#position', seconds);
   await drawnAfter(page, before);
+  // A draw after the jump is not yet the draw of the frame at the jump's place: when the browser is slow to present it,
+  // the page first draws the frame already on show (300 ms after the move), and the new frame when it comes. Wait for
+  // the frame near `seconds` to be presented and for a draw made after that (it failed so in CI once, run 46803411336).
+  await page.waitForFunction((t) => window.__presented !== undefined && Math.abs(window.__presented - t) < 0.15
+    && Number(document.getElementById('picture').dataset.draws || 0) > window.__presentedDraws, seconds, { timeout: 20000 });
   await draws(page); // every draw that is waiting for its frame has been made
   return page.evaluate(() => window.__presented);
 }
