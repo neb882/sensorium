@@ -327,3 +327,17 @@ first; the lane's starting design acts on swings and falls within 2 drawn frames
 part B, each module's `draws` and a mark on a profile that sets a parameter the page does not draw, with a test that
 fails when `effects.json` gains one, for a Sonnet builder after WB-16. It is with a reader now; the lane waits for your
 word before building it.
+
+## 2026-12-02: WB-17 rewritten after its read; two choices for you
+
+- **A clip never skips a frame.** In software two sides take 82 to 112 ms a frame against 41.7 at 24 a second
+  (measured), and `ketamine.json` keeps earlier frames (tracers), so skipped frames would show pixels nobody counted.
+  WB-17 draws every frame in order, once, no faster than 24 a second: on a slow device a clip plays slower than real
+  time, and `rate` records it (about 0.35 to 0.7 on CI and the cloud machine). If you would rather clips keep real time,
+  RATING.md's fallback (clips made ahead by the Python) is the way; the lane did not choose it.
+- **The count before a sitting is about 2 to 3 minutes** in software (9 to 20 seconds a clip of 288 frames, 10 clips),
+  measured by the reader, not the 6 to 12 minutes the lane first guessed, and RATING.md's "7 to 15 seconds for 48
+  frames" did not hold here (1.8 seconds for 48 frames of ketamine-draft).
+- RATING.md lists `answer` and `chosen` both: WB-17 makes `answer` the rater's word and `chosen` the side it points at,
+  and adds `refused` (sides refused before the sitting), which RATING.md has no place for. The set and the saved file
+  now have their shapes in the order.
