@@ -149,6 +149,15 @@
         "does": "How many degrees a second every hue turns round the loop, all together and always the same way, on top of amount's turn. At 0 nothing marches. A still picture is not changed by it. Greys, black and white never move.",
         "strength": true,
         "steady": true
+      },
+      {
+        "name": "spare",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How much the highlights are spared the turn of hue from amount and march. At 1 the turn is whole up to an encoded luminance of 0.6 and gone from 0.85, as the tint is, so a pale sky keeps its colour. At 0 every pixel turns alike. It changes nothing while amount and march are 0.",
+        "strength": false,
+        "steady": false
       }
     ]
   },
@@ -441,7 +450,7 @@
       {
         "name": "size",
         "low": 0.03,
-        "high": 0.15,
+        "high": 0.2,
         "default": 0.08,
         "does": "How wide a blob is, as a part of the frame's fitted height (the height of the largest 16 by 9 frame that fits inside it). Each blob is 0.6 to 1.4 times this. It changes nothing while darkness is 0.",
         "strength": false,
@@ -480,6 +489,15 @@
         "high": 1.0,
         "default": 0.6,
         "does": "How far from a burst's centre its blobs start, as a part of the fitted height. A burst's centre is anywhere in the frame, a new place each burst. It changes nothing while darkness is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "feather",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How smoky a blob's rim is. At 0 a blob is whole within half of its radius and gone at its radius. At 1 it is whole within the same core and fades smoothly to nothing at 1.6 times its radius, a soft halo that keeps the blob's bent outline. It changes nothing while darkness is 0.",
         "strength": false,
         "steady": false
       }
@@ -1058,6 +1076,15 @@
         "does": "How fast the banks of mist move up the frame, in fitted heights a second (down if below 0). They change shape slowly as they go, to a new pattern each fitted height they travel. At 0 they stand still. It changes nothing while patchy is 0.",
         "strength": false,
         "steady": true
+      },
+      {
+        "name": "floor",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How much the veil keeps to the bottom of the frame. At 1 it is whole on the bottom row and fades smoothly to none at the middle of the height, so mist lies on the floor. At 0 it is placed as it would be without this. It changes nothing while density is 0.",
+        "strength": false,
+        "steady": false
       }
     ]
   },

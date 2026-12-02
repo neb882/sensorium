@@ -4,7 +4,7 @@ import numpy as np
 
 from conftest import INFO, ROOT, make
 from sensorium import flash
-from sensorium.colour import LUMINANCE, srgb_to_linear
+from sensorium.colour import LUMINANCE, linear_to_srgb, srgb_to_linear
 from sensorium.effects.colour_shifting import ACROSS_1, ACROSS_2
 from sensorium.effects import FrameInfo, get_effect
 from sensorium.io import read_image
@@ -15,9 +15,9 @@ from sensorium.synth import scene
 EFFECT = get_effect("colour-shifting")
 
 
-def shifted(frame, amount, size=0.6, speed=0.15, fps=None, info=INFO, seed=0, tint=0.0, march=0.0):
+def shifted(frame, amount, size=0.6, speed=0.15, fps=None, info=INFO, seed=0, tint=0.0, march=0.0, spare=0.0):
     height, width = frame.shape[:2]
-    values = {"amount": amount, "size": size, "speed": speed, "tint": tint, "march": march}
+    values = {"amount": amount, "size": size, "speed": speed, "tint": tint, "march": march, "spare": spare}
     return make(EFFECT, width, height, fps=fps, seed=seed).apply(frame, values, info)
 
 
@@ -155,3 +155,41 @@ def test_march_turns_every_hue_by_its_rate_times_the_seconds_and_keeps_the_light
     one = FrameInfo(24, 1.0)
     moved = shifted(frame, 0.3, march=30.0, fps=24.0, info=one) - shifted(frame, 0.3, fps=24.0, info=one)
     assert np.abs(moved).mean() > 0.01
+
+
+# --- FX-27: `spare` keeps the turn of hue off the highlights ------------------------------------------------------
+
+
+def flat(encoded_luminance, direction):
+    """A flat frame whose luminance, encoded as sRGB, is `encoded_luminance`, moved from its grey along
+    `direction` (carrying no luminance) by a fifth of its luminance."""
+    grey = srgb_to_linear(np.float64(encoded_luminance))
+    away = np.asarray(direction, dtype=np.float64)
+    away = away - (away @ LUMINANCE) / LUMINANCE.sum()
+    linear = grey + grey / 5.0 * away / np.abs(away).max()
+    assert (linear > 0.0).all() and (linear < 1.0).all()
+    return np.broadcast_to(linear_to_srgb(linear), (36, 64, 3)).copy()
+
+
+def test_spare_keeps_a_pale_sky_from_marching_and_leaves_a_mid_green_alone():
+    five = FrameInfo(120, 5.0)
+    # A pale blue past the roll-off's end (0.85) does not move with march 20 at 5 seconds; one of 0.8, inside the
+    # roll-off, keeps the share the tint keeps there (about a tenth) of its 100 degrees.
+    for level, kept in ((0.9, 0.0), (0.8, 0.104)):
+        blue = flat(level, [0.0, 0.0, 1.0])
+        unspared = (hue(shifted(blue, 0.0, march=20.0, fps=24.0, info=five)) - hue(blue) + 180.0) % 360.0 - 180.0
+        assert np.abs(unspared - 100.0).max() < 1.0
+        turned = (hue(shifted(blue, 0.0, march=20.0, spare=1.0, fps=24.0, info=five)) - hue(blue) + 180.0) % 360.0 - 180.0
+        print(level, "turned by", turned.max(), "degrees with spare 1")
+        assert np.abs(turned - 100.0 * kept).max() < 1.0, level
+    # A mid green of 0.4 moves as at spare 0, with amount's turn as well.
+    green = flat(0.4, [0.0, 1.0, 0.0])
+    for spare in (0.5, 1.0):
+        assert np.array_equal(
+            shifted(green, 0.3, march=20.0, spare=spare, fps=24.0, info=five),
+            shifted(green, 0.3, march=20.0, fps=24.0, info=five),
+        )
+    # Half way, a pale blue of 0.9 turns half as far.
+    blue = flat(0.9, [0.0, 0.0, 1.0])
+    turned = (hue(shifted(blue, 0.0, march=20.0, spare=0.5, fps=24.0, info=five)) - hue(blue) + 180.0) % 360.0 - 180.0
+    assert np.abs(turned - 50.0).max() < 1.0

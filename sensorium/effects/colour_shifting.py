@@ -31,6 +31,12 @@ are guessed.
 `amount` gives. The same reply measured a steady turn of about 9.2 degrees a second in video 14. A still picture is
 the frame at 0 seconds, so `march` does not change it. It keeps every pixel's light, as the other turn does.
 
+`spare` (FX-27) keeps the turn off the highlights. The second model saw `march` turn a pale blue sky pink within
+seconds, where video 8 keeps its sky (`docs/exchange/034-the-tuned-drafts-with-the-new-code.reply.md`, section 1,
+difference 1). At `spare` 1 the turn from `amount` and from `march` falls away on the highlights as the tint does:
+whole up to an encoded luminance of 0.6 and none from 0.85, with the same smooth step. At a share between 0 and 1
+it falls away by that share. A pixel at 0.8 still keeps about a tenth of its turn.
+
 Not built yet: a shift that follows the things in the picture (it follows smooth regions of the screen), and a
 choice of which hues take part.
 """
@@ -64,6 +70,13 @@ HUE_FIRST = 4.45
 # Two directions across the axis, at right angles: a hue is an angle between them. Neither carries luminance.
 ACROSS_1 = np.cross(AXIS, [1.0, 0.0, 0.0]) / np.linalg.norm(np.cross(AXIS, [1.0, 0.0, 0.0]))
 ACROSS_2 = np.cross(AXIS, ACROSS_1)
+
+
+def highlights(grey: np.ndarray) -> np.ndarray:
+    """1 up to an encoded luminance of TINT_HIGH_FROM, 0 from TINT_HIGH_NONE, and a smooth step between, from each
+    pixel's luminance in linear light."""
+    high = np.clip((linear_to_srgb(grey) - TINT_HIGH_FROM) / (TINT_HIGH_NONE - TINT_HIGH_FROM), 0.0, 1.0)
+    return 1.0 - high * high * (3.0 - 2.0 * high)
 
 
 def surface(u, v, n, seed, k) -> np.ndarray:
@@ -134,6 +147,15 @@ class ColourShifting(Effect):
             strength=True,
             steady=True,
         ),
+        Param(
+            "spare",
+            0.0,
+            1.0,
+            0.0,
+            "How much the highlights are spared the turn of hue from amount and march. At 1 the turn is whole up "
+            "to an encoded luminance of 0.6 and gone from 0.85, as the tint is, so a pale sky keeps its colour. "
+            "At 0 every pixel turns alike. It changes nothing while amount and march are 0.",
+        ),
     )
 
     def __init__(self, context):
@@ -184,6 +206,9 @@ class ColourShifting(Effect):
             angle = angle + march
         linear = srgb_to_linear(frame)
         grey = (linear @ LUMINANCE)[..., None]
+        if values["spare"] > 0.0:
+            # The turn falls away on the highlights, by the share `spare`.
+            angle = angle * (1.0 - values["spare"] * (1.0 - highlights(grey)))
         away = linear - grey
         # The part along the axis stays, and the part across it is turned (Rodrigues' formula).
         along = (away @ AXIS)[..., None] * AXIS
@@ -198,9 +223,7 @@ class ColourShifting(Effect):
             top = linear.max(axis=-1)
             coloured = np.where(top > 0.0, (top - linear.min(axis=-1)) / np.maximum(top, 1e-12), 0.0)
             # Off the highlights: whole up to an encoded luminance of TINT_HIGH_FROM, none from TINT_HIGH_NONE.
-            high = np.clip((linear_to_srgb(grey) - TINT_HIGH_FROM) / (TINT_HIGH_NONE - TINT_HIGH_FROM), 0.0, 1.0)
-            highlights = 1.0 - high * high * (3.0 - 2.0 * high)
-            weight = (TINT_GAIN * tint * patch * (1.0 - coloured))[..., None] * grey * highlights
+            weight = (TINT_GAIN * tint * patch * (1.0 - coloured))[..., None] * grey * highlights(grey)
             turned = turned + weight * (np.cos(hue)[..., None] * ACROSS_1 + np.sin(hue)[..., None] * ACROSS_2)
         # Turning round the luminance direction keeps `turned @ AXIS`, and so the luminance, to rounding. What is
         # left of the difference is taken out exactly, so that no light moves at all.
