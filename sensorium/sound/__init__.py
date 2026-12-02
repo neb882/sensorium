@@ -50,7 +50,11 @@ class SoundEffect:
     def apply(self, samples: np.ndarray, values: dict[str, np.ndarray]) -> np.ndarray:
         """Return the changed sound, of the same shape. `samples` is the whole clip. `values` maps each
         parameter's name to a float64 array with one value for each sample. Never write into `samples` or
-        `values`. Take random numbers only from `self.context.rng`."""
+        `values`. Take random numbers only from `self.context.rng`.
+
+        An effect never writes into what it is given, and `render_sound` hands it views that cannot be written
+        into, so that a write raises a `ValueError` naming the effect. An effect that is off returns `samples`
+        itself, which is then such a view too. The result must be a float64 NumPy array of the same shape."""
         raise NotImplementedError
 
     @classmethod

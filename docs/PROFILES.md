@@ -184,7 +184,10 @@ holds one. The first, `auditory-suppression`, is ordered in `docs/work-orders/AU
 
 ### The guard on sound
 
-Changed sound is held to the input's own loudest moment. After every sound effect, `render_sound` runs the
+Changed sound is held to the input's own loudest moment, which `render_sound` measures before the first effect
+runs. Each effect is handed views of the sound and of its values that cannot be written into, so an effect that
+tries to write into its input is refused by name, and an effect's result must be a float64 array of the input's
+shape. After the last sound effect, `render_sound` runs the
 loudness guard (`sensorium/sound/guard.py`) on the result: no window of 0.4 seconds of all channels together, no
 window of 0.4 seconds of the loudest single channel and no single sample may be louder than the input's own
 loudest, or than a fixed quiet level where the input is quieter. Anything over is turned down with a gain that

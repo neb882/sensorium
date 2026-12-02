@@ -14,14 +14,15 @@ import numpy as np
 import pytest
 
 from conftest import ROOT, substance_profiles
-from sensorium.effects import Effect, all_effects, effect_index, register, unregister
+from sensorium.effects import Effect, Param, all_effects, effect_index, register, unregister
 from sensorium.profile import ProfileError, load_profile, parse_profile
 from sensorium.render import _smoothstep
 from sensorium.sound import SoundEffect, all_sound_effects, register_sound
 from sensorium.sound import synth
-from sensorium.sound.guard import caps
+from sensorium.sound.guard import caps, guard
 from sensorium.sound.render import changes_sound, control_times, render_sound, sound_values
 from soundtools import (
+    Dice,
     Notes,
     STAND_INS,
     check_held,
@@ -631,3 +632,162 @@ def test_the_problems_of_both_lists_come_in_one_message_effects_first(stand_ins)
     parts = ["effects[0]: no effect named 'sparkles'", "sound[0] (test-quieter).amount: a strength parameter starts", "sound[1]: no sound effect named 'tracers'"]
     assert all(part in text for part in parts)
     assert [text.index(part) for part in parts] == sorted(text.index(part) for part in parts)
+
+
+# --- round 2: an effect that writes into its input, and the check on an effect's result ---------------------------
+
+ON1 = (Param("on", 0.0, 1.0, 0.0, "Switches it on.", strength=True),)
+
+
+def stand_in(name, apply):
+    """A sound effect made on the spot, with one strength parameter."""
+    return type(
+        "StandIn",
+        (SoundEffect,),
+        {"name": name, "index_entry": False, "built_to": "A stand-in for the tests.", "summary": "For a test.", "params": ON1, "apply": apply},
+    )
+
+
+def in_place(self, samples, values):
+    samples *= 100.0
+    return samples
+
+
+def through_a_view(self, samples, values):
+    part = samples[:, :]
+    part[:] = part * 100.0
+    return samples
+
+
+def with_name(effect, rate=8000, seconds=2.0, channels=2, intensity=1.0, reference=None):
+    """Renders `reference` (by default a tone) through a profile of this one effect switched on."""
+    reference = synth.tone(rate, seconds, channels=channels) if reference is None else reference
+    with registered(effect):
+        profile = profile_of(sound_use(effect.name, on=[[0, 0], [1, 1]]))
+        return reference, render_sound(reference, rate, profile, intensity)
+
+
+@pytest.mark.parametrize("how", [in_place, through_a_view])
+def test_an_effect_that_writes_into_its_input_is_refused_by_name_and_the_callers_array_is_unchanged(how):
+    effect = stand_in("test-writer", how)
+    reference = synth.tone(8000, 2.0, channels=2)
+    before = reference.copy()
+    with pytest.raises(ValueError, match="test-writer tried to write into"):
+        with_name(effect, reference=reference)
+    assert np.array_equal(reference, before) and reference.flags.writeable
+
+
+def test_an_effect_that_writes_into_its_values_is_refused_by_name():
+    def into_values(self, samples, values):
+        values["on"][:] = 5.0
+        return samples
+
+    with pytest.raises(ValueError, match="test-values tried to write into"):
+        with_name(stand_in("test-values", into_values))
+
+
+def test_the_first_effect_is_handed_a_view_that_cannot_be_written_and_the_callers_flag_is_kept():
+    seen = []
+
+    def peek(self, samples, values):
+        seen.append((samples.flags.writeable, np.shares_memory(samples, reference), samples is reference))
+        return samples
+
+    reference = synth.tone(8000, 1.0)
+    with registered(stand_in("test-peek", peek), Dice):
+        profile = profile_of(sound_use("test-peek", on=[[0, 0], [1, 1]]), switched_on("test-dice"))
+        render_sound(reference, 8000, profile, 1.0)
+    assert seen == [(False, True, False)] and reference.flags.writeable
+
+
+def test_an_effect_that_is_off_may_return_its_read_only_input_and_the_next_effect_and_the_guard_cope(stand_ins):
+    reference = synth.silence(8000, 1.0, 2)
+    # Off first, so that the second effect is handed what the first returned: a view that cannot be written into.
+    profile = profile_of(sound_use("test-quieter", amount=[[0, 0], [1, 0]]), switched_on("test-dice"))
+    found = render_sound(reference, 8000, profile, 1.0, seed=2)
+    assert found.samples.any() and found.samples.flags.writeable and found.samples is not reference
+    # Off last, so that the guard is handed a read-only view.
+    profile = profile_of(switched_on("test-dice"), sound_use("test-quieter", amount=[[0, 0], [1, 0]]))
+    found = render_sound(reference, 8000, profile, 1.0, seed=2)
+    assert found.samples.any() and found.samples.flags.writeable and not np.shares_memory(found.samples, reference)
+    # Every effect off: the sound is not changed, and comes back as the very array.
+    only_off = profile_of(sound_use("test-quieter", amount=[[0, 0], [1, 0]]), sound_use("test-notes", drift=[[0, 3], [1, 7]]))
+    assert render_sound(reference, 8000, only_off, 1.0).samples is reference
+
+
+def test_the_output_is_held_to_the_true_inputs_caps_even_if_an_effect_could_write_into_it(monkeypatch):
+    # The half of the mend that takes the caps before the first effect: the read-only view is taken out here, so
+    # that the effect really writes into the caller's array, and the guard must still hold the result to the
+    # caps of the sound as it was.
+    import sensorium.sound.render as module
+
+    monkeypatch.setattr(module, "_hand_over", lambda array: array)
+    clean = synth.tone(8000, 2.0, channels=2)
+    reference = clean.copy()
+    _, found = with_name(stand_in("test-writer", in_place), reference=reference)
+    assert not np.array_equal(reference, clean)  # the effect did write into the caller's array
+    limits = check_held(found.samples, clean, 8000)
+    assert (found.cap, found.channel_cap, found.ceiling) == (limits.cap, limits.channel_cap, limits.ceiling)
+    assert found.level_gain < 1.0
+    # Through a view, the same.
+    reference = clean.copy()
+    _, found = with_name(stand_in("test-viewer", through_a_view), reference=reference)
+    assert not np.array_equal(reference, clean)
+    check_held(found.samples, clean, 8000)
+
+
+def test_the_guard_takes_caps_already_worked_out_and_exactly_one_of_the_two():
+    clean = synth.tone(8000, 2.0, channels=2)
+    mutated = clean * 100.0
+    limits = caps(clean, 8000)
+    held = guard(mutated, 8000, limits=limits)
+    check_held(held.samples, clean, 8000)
+    assert (held.cap, held.channel_cap, held.ceiling) == (limits.cap, limits.channel_cap, limits.ceiling)
+    assert np.array_equal(held.samples, guard(mutated, 8000, clean).samples)
+    # Caps worked out from the mutated sound would let it through.
+    assert guard(mutated, 8000, mutated).level_gain == 1.0
+    for kwargs in ({}, {"reference": clean, "limits": limits}):
+        with pytest.raises(ValueError, match="exactly one of reference and limits"):
+            guard(clean, 8000, **kwargs)
+    with pytest.raises(ValueError, match="limits is the Caps"):
+        guard(clean, 8000, limits=(0.1, 0.1, 0.1))
+
+
+@pytest.mark.parametrize(
+    "result, says",
+    [
+        (lambda s: np.concatenate([s, s[:1]]), "changed the sound's shape"),
+        (lambda s: s[:, :1], "changed the sound's shape"),
+        (lambda s: np.concatenate([s, s], axis=1), "changed the sound's shape"),
+        (lambda s: s[:, 0], "changed the sound's shape"),
+        (lambda s: s.reshape(-1), "changed the sound's shape"),
+        (lambda s: s.T, "changed the sound's shape"),
+        (lambda s: s.tolist(), "did not return a NumPy array, but list"),
+        (lambda s: None, "did not return a NumPy array, but NoneType"),
+        (lambda s: s.astype(np.complex128), "returned complex128, not float64"),
+        (lambda s: s.astype(np.float32), "returned float32, not float64"),
+        (lambda s: (s * 1000).astype(np.int16), "returned int16, not float64"),
+    ],
+)
+def test_an_effect_whose_result_is_not_a_float64_array_of_the_same_shape_is_refused_by_name(result, says):
+    def returns(self, samples, values):
+        return result(samples)
+
+    with pytest.raises(ValueError, match=f"test-result {says}"):
+        with_name(stand_in("test-result", returns), seconds=0.5)
+
+
+def test_when_effects_is_not_a_list_the_problems_of_both_lists_are_still_listed(stand_ins):
+    data = sound_data(sound_use("test-quieter", amount=[[0, 0.5], [1, 1]]))
+    data["effects"] = {}
+    data["format"] = 3
+    with pytest.raises(ProfileError) as error:
+        parse_profile(data)
+    text = str(error.value)
+    parts = ["format is 3", "effects must be a list", "sound[0] (test-quieter).amount: a strength parameter starts"]
+    assert all(part in text for part in parts) and [text.index(p) for p in parts] == sorted(text.index(p) for p in parts)
+    # A profile with no sound key gets the message it always got.
+    plain = {"format": 3, "name": "made-up", "class": "test", "about": "x", "effects": {}}
+    with pytest.raises(ProfileError) as error:
+        parse_profile(plain)
+    assert str(error.value) == "format is 3; this renderer reads format 1; effects must be a list"

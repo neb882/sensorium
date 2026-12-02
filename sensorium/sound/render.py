@@ -76,6 +76,24 @@ def _checked(samples, rate: int, intensity: float, rise: float) -> np.ndarray:
     return samples
 
 
+def _hand_over(array: np.ndarray) -> np.ndarray:
+    """A view of `array` that cannot be written into. The array itself keeps its own flag."""
+    view = array.view()
+    view.flags.writeable = False
+    return view
+
+
+def _checked_result(name: str, changed, before: np.ndarray) -> np.ndarray:
+    """An effect's result must be a float64 NumPy array of the shape of what it was given."""
+    if not isinstance(changed, np.ndarray):
+        raise ValueError(f"{name} did not return a NumPy array, but {type(changed).__name__}")
+    if changed.dtype != np.float64:
+        raise ValueError(f"{name} returned {changed.dtype}, not float64")
+    if changed.shape != before.shape:
+        raise ValueError(f"{name} changed the sound's shape from {before.shape} to {changed.shape}")
+    return changed
+
+
 def render_sound(samples, rate: int, profile: Profile, intensity: float, *, seed: int = 0, rise: float = 0.0) -> Guarded:
     """The sound with the profile's `sound` list applied, and held to the loudness guard.
 
@@ -85,25 +103,39 @@ def render_sound(samples, rate: int, profile: Profile, intensity: float, *, seed
     When `changes_sound` is false the result's `samples` is the array it was given, the same object, and the
     guard is not run: its `cap`, `channel_cap` and `ceiling` are still worked out, its gains are 1.0 and
     `not_finite` is 0. A caller learns whether the sound was changed from the result, `result.samples is
-    samples`, and from nothing else. Otherwise the effects run in the order listed, each on the result of the one
-    before, and the last result goes through `guard(result, rate, reference=samples)`, always. No argument
-    switches the guard off.
+    samples`, and from nothing else.
+
+    Otherwise the caps are worked out from `samples` before the first effect runs. Then the effects run in the
+    order listed, each on the result of the one before, and the last result goes through `guard(result, rate,
+    limits=those caps)`, always. No argument switches the guard off. [The caps are not worked out after the
+    effects, because an effect that wrote into its input would raise them.]
+
+    An effect never writes into what it is given, and none can: each is handed a view that cannot be written
+    into (and `values` that cannot be), so that a write raises a `ValueError` that names the effect. The
+    caller's own array keeps its flag. An effect that is off returns what it was given, a view that cannot be
+    written into, and the guard copies it. A result that is not a float64 NumPy array of the shape of its input
+    is a `ValueError` that names the effect.
     """
     samples = _checked(samples, rate, intensity, rise)
     intensity, rise = float(intensity), float(rise)
     size, channels = samples.shape
+    limits = caps(samples, rate)
     if not changes_sound(profile, intensity, size / rate, rise):
-        limits = caps(samples, rate)
         return Guarded(samples, 0, limits.cap, limits.channel_cap, limits.ceiling, 1.0, 1.0)
     result = samples
     for position, (use, values) in enumerate(zip(profile.sound, sound_values(profile, intensity, size, rate, rise))):
+        name = use.effect.name
         # Each effect has its own stream, set by the seed, its place in the profile and its name. The last 1 marks
         # the sound's streams, so that a sound effect never shares one with the picture effect at the same place.
-        stream = np.random.SeedSequence([seed, position, zlib.crc32(use.effect.name.encode()), 1])
+        stream = np.random.SeedSequence([seed, position, zlib.crc32(name.encode()), 1])
         instance = use.effect(SoundContext(rate, channels, np.random.default_rng(stream)))
+        values = {key: _hand_over(array) for key, array in values.items()}
         # An effect that is off is still called.
-        changed = instance.apply(result, values)
-        if getattr(changed, "shape", None) != result.shape:
-            raise ValueError(f"{use.effect.name} changed the sound's shape")
-        result = changed
-    return guard(result, rate, reference=samples)
+        try:
+            changed = instance.apply(_hand_over(result), values)
+        except ValueError as error:
+            if "read-only" in str(error):
+                raise ValueError(f"{name} tried to write into the sound or the values it was given: {error}") from error
+            raise
+        result = _checked_result(name, changed, result)
+    return guard(result, rate, limits=limits)

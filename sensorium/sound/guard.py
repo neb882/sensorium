@@ -40,7 +40,8 @@ line over the next 5 milliseconds (the release). For the level step the gain is 
 window that is too loud, with the same 5-millisecond lines at each side.
 
 Blocks are 5 milliseconds (`block_length`), and a level is taken over 80 blocks, 0.4 seconds, in windows that
-start on the lines between blocks.
+start on the lines between blocks. Below a sample rate of 400 a block is still at least one sample, so the window
+is 80 samples and not 0.4 seconds.
 """
 
 from __future__ import annotations
@@ -60,7 +61,7 @@ QUIET_PEAK = 10 ** (-20 / 20)
 # No sample passes full scale, whatever the input. By definition.
 FULL = 1.0
 
-# A level is taken over this many blocks, 0.4 seconds.
+# A level is taken over this many blocks, 0.4 seconds (80 samples where the rate is below 400, as a block is at least one sample).
 WINDOW_BLOCKS = 80
 # A peak's gain holds for this many blocks after the block that holds it, about 0.2 seconds.
 HOLD_BLOCKS = 40
@@ -224,12 +225,17 @@ def _apply_gains(x: np.ndarray, per_block: np.ndarray, rate: int) -> None:
         x[start:stop] *= gain[:, None]
 
 
-def guard(samples, rate: int, reference) -> Guarded:
-    """Holds `samples` to the caps of `reference` and returns the result and what was done.
+def guard(samples, rate: int, reference=None, *, limits: Caps | None = None) -> Guarded:
+    """Holds `samples` to the caps of `reference`, or to `limits`, and returns the result and what was done.
+
+    Exactly one of `reference` and `limits` is given, and a `ValueError` otherwise. `limits` is a `Caps` that
+    `caps` worked out from the input before any effect ran. `render_sound` gives `limits`, so that an effect
+    that writes into the sound it was handed cannot raise the caps it is held to. Given `reference`, the guard
+    works the caps out from it at once.
 
     1. What is not a number becomes silence: a sample that is not finite, or is beyond 1e9 either way, is set
        to 0 and counted.
-    2. The caps come from `reference`, the sound before any effect.
+    2. The caps are `limits`, or come from `reference`: the sound before any effect.
     3. The level step. With `L` the `window_levels` of the samples and `M` the largest of their
        `channel_levels` in each block, the window that ends at block `e` needs the gain `Q[e]`: the smallest of
        1, `cap / L[e]` where `L[e]` is above `cap`, and `channel_cap / M[e]` where `M[e]` is above
@@ -245,10 +251,15 @@ def guard(samples, rate: int, reference) -> Guarded:
     One copy of the samples is made and worked on in place. No second array of the samples' size is made.
     Neither `samples` nor `reference` is written into.
     """
+    if (reference is None) == (limits is None):
+        raise ValueError("give the guard exactly one of reference and limits")
+    if limits is not None and not isinstance(limits, Caps):
+        raise ValueError(f"limits is the Caps that caps() gives, not {type(limits).__name__}")
     _sound(samples, "samples")
+    if limits is None:
+        limits = caps(reference, rate)
     x = np.array(samples, dtype=np.float64, order="C")
     not_finite = _silence_what_is_not_a_number(x)
-    limits = caps(reference, rate)
     level_gain = peak_gain = 1.0
     size, channels = x.shape
     if size:

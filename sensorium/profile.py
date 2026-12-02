@@ -256,10 +256,11 @@ def parse_profile(data, name: str | None = None) -> Profile:
         problems.append(f"class must be one of {', '.join(CLASSES)}")
     if not (isinstance(data["about"], str) and data["about"].strip()):
         problems.append("about must say what the profile is")
-    if not isinstance(data["effects"], list):
-        raise ProfileError("; ".join(problems + ["effects must be a list"]))
-
-    uses = _entries(data["effects"], "effects", all_effects(), "picture", "effect", problems)
+    uses = []
+    if isinstance(data["effects"], list):
+        uses = _entries(data["effects"], "effects", all_effects(), "picture", "effect", problems)
+    else:
+        problems.append("effects must be a list")
     sound = []
     if "sound" in data:
         if isinstance(data["sound"], list):
