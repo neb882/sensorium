@@ -17,21 +17,30 @@ its reason no longer holds.
 
 The owner decided this on 2026-12-01.
 
-- **The main session is the orchestrator and runs on the strongest model.** It plans, writes the work orders,
-  reads every diff, looks at every render, merges and keeps PROGRESS.
+- **The main session is the orchestrator.** It plans, writes the work orders, reads every diff, looks at every
+  render, merges and keeps PROGRESS. Since 2026-12-02 it runs on Opus 5.5 at extra-high effort, the owner's
+  choice. [The strongest model costs twice as much a token, and most of the orchestrator's turns are reading
+  reports and merging, where checks and readers catch what judgment would.]
+- **An adviser on the strongest model is consulted for judgment,** one question at a time (`sn-adviser`, on
+  Fable 5.2): a design that changes how renders are computed (a new family of effects, a tone curve), a root
+  cause still not found after a round, a choice between references that disagree, or the plan for a new kind
+  of work. Not for orders a reader can check, merges, reports or folding replies into the documents.
+  [Anthropic's own guidance, read 2026-12-02: Fable 5.2 is for "ambitious, open-ended technical work ...
+  where judgment and accuracy matter most", and Opus 5.5 is the recommended start for most work.]
 - **Builders run on a smaller model and write the code,** one order each.
 - Each agent's model is in its definition in `.claude/agents/`, and may be set otherwise when it is started.
 
-[The strongest model's price buys least on a build whose checks are written down, and most where nothing but
+[A strong model's price buys least on a build whose checks are written down, and most where nothing but
 judgment catches a mistake.]
 
 | Role | Runs on | Does | Can edit |
 |---|---|---|---|
 | owner | the person | sets direction, answers what only they can, rates whether a replication is plausible | |
-| orchestrator (the main session) | the strongest model | plans, writes orders, builds what the next section keeps for it, reads every diff and render, merges, keeps PROGRESS | yes |
+| orchestrator (the main session) | Opus 5.5, extra-high effort | plans, writes orders, builds what the next section keeps for it, reads every diff and render, merges, keeps PROGRESS | yes |
 | `sn-builder` (`.claude/agents/`) | a smaller model | builds one order | its branch only |
 | `sn-reader` (`.claude/agents/`) | the builders' model | reads an order before it is sent, against the code it names, and lists what could not be built from it as written | no |
 | `sn-reviewer` (`.claude/agents/`) | a model other than the builder's | reads a builder's whole diff against its order, breaks the code to see which tests notice | no |
+| `sn-adviser` (`.claude/agents/`) | Fable 5.2 | gives a recommendation on one hard question, with its evidence | no |
 | fact-finder | the smallest model | reads a documentation page or an Effect Index entry, looks up a version, reports what it saw with sources, decides nothing | no |
 | worker | a session on the owner's computer | measures what needs the graphics card, one order at a time | reports only |
 
@@ -40,7 +49,8 @@ which writes and runs its own orders and integrates on the branch `lane-page`. T
 orchestrator: it alone merges into `main` and keeps `docs/PROGRESS.json`.
 
 The models, as set on 2026-12-02 (the owner dropped the rule against naming them that day): the orchestrator
-is configured as Fable 5.2, builders run on Sonnet 5.5, reviewers on Opus 5.5, the worker on the owner's
+ran on Fable 5.2 until the owner moved it to Opus 5.5 at extra-high effort that day, the adviser runs on Fable
+5.2, builders and readers run on Sonnet 5.5, reviewers on Opus 5.5, the worker on the owner's
 computer and the page lane's session each on Opus 5.5 at high effort, and the second model of `docs/EXCHANGE.md` is Gemini 4 Neon at High
 thinking. Which model serves a session can change, so a report that depends on it says which it was.
 
