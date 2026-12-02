@@ -275,7 +275,7 @@
     },
     {
       "date": "2026-12-01",
-      "what": "A worker session uses the owner's graphics card. It runs on the owner's computer itself, started by the orchestrator in one of that computer's Remote Control folders, with a checkout of its own. The orchestrator directs it through work orders in the repository (docs/PIPELINE.md, 'The worker on the owner's computer'). Its branch is gpu-reports (gpu-findings until 2026-12-02) and its first order is GP-01.",
+      "what": "A worker session uses the owner's graphics card. It runs on the owner's computer itself, started by the orchestrator in one of that computer's Remote Control folders, with a checkout of its own. The orchestrator directs it through work orders in the repository (docs/PIPELINE.md, 'The worker on the owner's computer'). Its branch is gpu-reports. Its first branch, gpu-findings, held a commit with the owner's own identity and was deleted by the owner on 2026-12-02. Its first order was GP-01.",
       "why": "The owner asked for it on 2026-12-01, 'similar to the fitbash project', and said it must be a separate session and not a cloud one. The owner allowed this session, on a trusted device, to start sessions on their computers."
     },
     {
@@ -310,8 +310,8 @@
     },
     {
       "date": "2026-12-02",
-      "what": "No agent of the orchestrator runs on the orchestrator's own model. Builders and readers are started on Sonnet 5.5 and reviewers on Opus 5.5, by name, every time, and an agent resumed after a restart is checked for the model it came back on.",
-      "why": "The owner pointed out on 2026-12-02 that the strongest model costs far more usage. One builder (FX-12) had come back on it after a restart of the session and ran so for about an hour and a half before it was stopped and replaced."
+      "what": "No agent runs on Fable 5.2 but the adviser. Readers run on Sonnet 5.5 and reviewers on Opus 5.5. A builder runs on Sonnet 5.5, or on Opus 5.5 at high effort when its order changes how a picture or a sound is computed or touches the flash count or the loudness guard. The model is named at every start, an agent resumed after a restart is checked for the model it came back on, and each report says how many rounds its order took, so that the split can be judged on what it cost.",
+      "why": "The owner pointed out on 2026-12-02 that the strongest model costs far more usage. One builder (FX-12) had come back on it after a restart of the session and ran so for about an hour and a half before it was stopped and replaced. Opus 5.5 costs twice what Sonnet 5.5 does a token. The orders that needed a second or third round were the ones that changed computation (FX-02, FX-11, FX-12, AU-02a, AU-02b), and each round costs a builder's run again, a reviewer on Opus and the orchestrator's reading. Anthropic's guidance is to judge cost per finished task, not per request. Before 2026-12-02 the rule read 'no agent on the orchestrator's own model'; it stopped fitting when the orchestrator moved to Opus 5.5."
     },
     {
       "date": "2026-12-02",
@@ -325,7 +325,6 @@
     }
   ],
   "open_questions": [
-    "The owner chose on 2026-12-02 to delete the worker's first branch, `gpu-findings`, which holds one merge commit (a919f5b) with the owner's own git name and email. This session cannot delete a branch: the push and the API call were both refused by its own limits. So the deletion is the owner's to do, on GitHub's page of branches for the repository. The worker goes on from a new branch, `gpu-reports`, off `main`; nothing is merged from the old branch and its reports are all in `main`. After the deletion the commit hangs unreferenced until GitHub drops it; GitHub's support removes it sooner if asked.",
     "The ketamine profile: a video-reading model compared it with the reference (docs/reports/PR-01.md, 'A second look') and found intensity 0.5 close on average and intensity 1 too grey, soft and hazy, with none of the reference's slow swings. How does it look to the owner? That is still the only rating that counts.",
     "Which of the seven reference videos does the owner think do a good job, and what does each get right? So far the owner has called the first one good.",
     "The hardware, partly answered on 2026-12-01: the owner has an RTX 5070 that sessions may use when the owner is at home. Still open: whether a rented cloud card is allowed when the owner is away.",
