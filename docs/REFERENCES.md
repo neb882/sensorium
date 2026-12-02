@@ -197,6 +197,69 @@ Not measured yet: the alcohol state by this method (its footage could not be lin
 doubled copies of the ketamine state by this method, how long a trail lasts and how many copies it has, the warps after the first 15 seconds of a
 state, and anything in videos 2 to 4 beyond flashing.
 
+## What a second model saw and heard in video 1
+
+On 2026-12-02 Gemini 4 Neon, at High thinking, watched the first video and listened to it, through the
+exchange of `docs/EXCHANGE.md`. Its full reply is `docs/exchange/001-first-video-late-movement-and-sound.reply.md`.
+Everything in this section is "described by a second model". It watched in clips at one to six frames a second,
+not at the file's thirty, and it marks each figure as counted, estimated by eye or by ear, or measured from the
+file. It passed the check that it could see the picture move and hear the sound. Sizes are parts of the
+frame's height.
+
+**After the first 15 seconds of each state,** which the orchestrator's own method cannot reach:
+
+| State | What moves late in the state | How far, at most | Rhythm |
+|---|---|---|---|
+| Lysergamides | Flowing waves, eddies and painted strokes, strongest in the outer 0.35 and reaching nearly the whole frame by 00:56 | 0.06 to 0.10 at the peaks (by eye) | Swells and relaxes every 2.0 to 2.1 seconds (counted over 7 swells) |
+| Psilocybin | The outer 0.35 to 0.40 stretches away from the centre and fans into rays with colour fringes. The middle third holds still. | 0.10 to 0.15 at the corners (by eye) | One swell, then one long build from 01:26 with no repeat |
+| Mescaline | The foliage curls into packed spirals 0.12 to 0.22 across, from 02:02, over the steady enlargement | 0.08 to 0.14 along a spiral's arm (by eye) | Steady, no repeat |
+| Ketamine | One see-through echo across the centre, then only the slow enlargement under haze and loss of colour | 0.04 to 0.08 for the echo (by eye) | No repeat |
+| Deliriants | Bursts of smear and glare, then a heavy smear straight up and down that spreads in from every edge while the view darkens | 0.10 to 0.18 (by eye) | Two bursts 7 seconds apart, then one long sink |
+| DMT | Nothing slides. Leaves, bark and sky edges are redrawn as eyes 0.04 to 0.12 across and as coloured veins that crawl. | 0.01 to 0.04 of crawling (by eye) | A shimmer every 0.5 to 1 second, no slow swell |
+| Alcohol | The whole frame blurs, doubles, enlarges and rolls by 10 to 25 degrees, with slow blinks to black | 0.15 to 0.25 at the edges from the roll (by eye) | Uneven lurches. Blinks 2 to 5.5 seconds apart, each 0.5 to 3 seconds |
+
+**The ketamine state, 02:20 to 02:49.** The first description on record gave doubled copies of the whole frame
+with trailing copies. The orchestrator found no steady offset. The second model's account settles why:
+
+- There is no doubled picture that holds. There are four short bursts of stepped, see-through copies, three
+  to five of them one behind another and 30 to 50 percent solid (by eye). Each burst swells out and clears
+  back to one sharp picture in 1 to 3.5 seconds (counted). They come at 02:23, 02:27, 02:30 to 02:35 (two
+  waves) and 02:36.5. Their reach is 0.04 to 0.16. One runs up and down in the middle of the frame, two run
+  slantwise over the outer foliage, and the last crosses the centre.
+- The copies are not trails. They do not follow the camera's shake or anything that moves.
+- No slide and snap of the whole picture was seen beyond the hand-held sway. A tremble faster than three
+  times a second could not be ruled out at the speed it watched.
+- Brightness, contrast and colour surge three times, at about 02:29, 02:31.5 and 02:37, which is 2.5 to 5.5
+  seconds apart and not a fixed beat. From 02:40 the colour drains steadily under a milky haze.
+
+**The sound,** beside the unaltered opening, whose loudest moment is -23.3 dB and whose mean is -43.7 dB
+(measured from the file by the second model):
+
+| State | What is done to the birdsong | What is added | Loudest moment beside the opening's |
+|---|---|---|---|
+| Lysergamides | Slightly quieter and duller from 00:47, with short ringing tails and a hollow sweep | A soft breathy swell about every 2 seconds, in step with the picture | 4 dB quieter |
+| Psilocybin | Quieter and warmer from 01:23, in a wide echoing space | A soft low hum from 01:35 | 4 dB quieter |
+| Mescaline | Crisp ringing echoes and a sweeping sheen from 02:00 | A bright shimmer from 02:13 | the same |
+| Ketamine | From 02:27 quieter, duller, hollow as if through a tube, and far off. From 02:40 heavily muffled. | A deep hollow rumble from 02:49 | 4 dB quieter |
+| Deliriants | Muffled and cut down in each burst, then all but gone from 03:17 | Three bursts of a high ringing tone, then layered rasping whispers from 03:17 | 4 dB louder |
+| DMT | Drowned from 03:46 | A rising high whine, then from 04:01 a loud deep buzzing drone | 12 dB louder |
+| Alcohol | Heavily muffled from 04:13 | A slowed, lowered, slurred voice | 6 dB louder |
+
+What this changes:
+
+- **The ketamine profile is built on the wrong picture of its reference.** It has a steady doubled image and
+  steady trails. The reference has bursts of stepped copies that come and go, surges of brightness and
+  colour, a slow enlargement, and a late drain. Waves can make an effect come and go, and the enlargement is
+  built. Stepped copies, several one behind another, are not built yet.
+- **The reference shows no sliding, snapping picture in the ketamine state.** The nystagmus effect
+  (`docs/work-orders/FX-12-nystagmus.md`) rests on clinical papers alone.
+- **Two states pulse and the others do not.** The lysergamide state's picture and sound both swell every 2
+  seconds. That is the shortest period a wave may have in a profile.
+- **The loud states are the deliriant, DMT and alcohol ones,** by 4 to 12 dB over the opening, and two of
+  them add a high ringing tone. That is what the loudness guard is for (`docs/work-orders/AU-02-sound-foundation.md`).
+- **The ketamine state's sound is the plainest to build:** quieter, duller and further off, which is
+  `auditory-suppression` (`docs/SOUND.md`).
+
 ## Where the reference and the written sources differ
 
 | Substance | The video shows, and PsychonautWiki's page does not list (examples) | The page lists, and the video does not show (examples) |
