@@ -73,3 +73,38 @@ Nothing here says whether any render or reference resembles what a person sees; 
 ### Kept copy (`dph-datura-4.json`)
 - **Kept** (will be committed to build branch `gm-033-tuned-drafts` with a `docs/drafts/README.md` row): `dph-datura-4.json` applies the setting-only fixes above (`drifting` `amount 0.005`, `size 0.06`, `speed 0.35`; dim steady `brightness-alteration` `-0.55` with slow `8 s` `0.12` wave; dim smoky `visual-haze` `lightness 0.25`, `density 0.14`; mild round `visual-acuity-suppression` `blur 0.0035`, `across 1.0`; steady `colour-suppression` `0.75`; `dark-edge` `0.65`; `visual-noise` `amount 0.055`, `size 0.003`, `colour 0.45`). Watching `dph-datura-4` at `0.6` and `1.0` removes the swimming-pool doorway wiggle, eliminates the jarring daylight vertical-smear flashes, and replaces blinding TV snow with subtle dark-room gloom at `1.0` flash a second worst block (`0.0` whole frame).
 
+---
+
+## 3. `psilocybin-5.json` beside video 13 (`SHROOMS`, voidmanbg)
+
+### Flash counts (`outdoor_walk.mp4`, 640 by 360, 15 fps, seed 0)
+- **`psilocybin-5.json` at intensity 0.6:** worst block `1.5` flashes a second (from `0.00 s`), whole frame `0.0` (input `1.5`, limit `3`).
+- **`psilocybin-5.json` at intensity 1.0:** worst block `1.5` flashes a second (from `0.40 s`), whole frame `0.0` (input `1.5`, limit `3`).
+- **Tuned `psilocybin-6.json` at intensity 0.6:** worst block `1.5` flashes a second (from `0.00 s`), whole frame `0.0`.
+- **Tuned `psilocybin-6.json` at intensity 1.0:** worst block `1.5` flashes a second (from `0.00 s`), whole frame `0.0`.
+
+### Three differences an eagle-eyed person sees first (most visible first)
+
+1. **Heavy red/cyan radial anaglyph fringing and long radial ray copies smearing the stone wall and right hedgerow every `4.3 s`.**
+   - *Kind:* **Settings** (`chromatic-aberration` `spread`, `stepped-copies` `reach` and `solidity`) plus **change to built effects** (clear central oval dead zone on `chromatic-aberration` and `stepped-copies`).
+   - *Why it happens:* `chromatic-aberration` peaks at `spread 0.014 + 0.010 = 0.024` right before `stepped-copies` (`reach 0.075 + 0.050 = 0.125`, `5` copies, `solidity 0.38`). On every `4.3 s` crest (`00:00`, `00:04`, `00:05`), the left wall and right trees break into bold red/cyan 3D-glasses stripes. Video 13's `SHROOMS` section has almost no rainbow radial fringing or long outward ray stepping: it stays warm, bright, and unified across the autumn woods.
+   - *What mends it:* Pull `chromatic-aberration` `spread` down to `0.005` (`wave 0.002`) and `stepped-copies` `reach` down to `0.025` (`wave 0.012`, `solidity 0.12..0.20`), keeping a gentle `4.3 s` outer swell without breaking the outer two-thirds into red/cyan stripes.
+
+2. **Localized green-to-magenta and blue-to-mint `colour-shifting` blobs turning the right hedgerow neon pink and the upper-right sky cyan-green.**
+   - *Kind:* **Settings** (`colour-shifting`: `amount`, `size`, `speed`) plus **change to a built effect** (optional warm-range / bounded hue shift or whole-frame colour shift).
+   - *Why it happens:* `colour-shifting` (`amount 0.25`, `size 0.7`, `tint 0`) swings green foliage up to `+/- 90 deg` around the hue loop in mid-sized screen-fixed regions, turning the right bushes hot bubblegum-pink while shifting the pale sky above them mint-green. Video 13 (`SHROOMS`) keeps a cohesive warm golden sunlit palette (`meanY` lifting `+14%`) with subtle hue drift rather than neon pink foliage patches.
+   - *What mends it:* Trim `colour-shifting` peak `amount` from `0.25` to `0.10`, widen `size` from `0.7` to `1.8`, and slow `speed` from `0.08` to `0.06` so colour shifts remain broad, gentle, and natural across moving trees.
+
+3. **Crunchy edge sharpening and dark corners (`dark-edge 0.3`) where video 13 (`SHROOMS`) has a bright sunlit lift (`+14%` luma) and smooth oily painterly texture.**
+   - *Kind:* **Settings** (`brightness-alteration`, `visual-acuity-enhancement`, removing `dark-edge`, softening `drifting` and `symmetrical-texture-repetition`) plus **new effect** (bilateral / oily painterly smoothing).
+   - *Why it happens:* `visual-acuity-enhancement` (`amount 0.8`), `dark-edge` (`0.3`), and `symmetrical-texture-repetition` (`solidity 0.40 + 0.10`) make the outer foliage gritty and darken the frame border, opposite to video 13's luminous golden wash (`meanY 0.495` to `0.566`, `edge/mid = 1.218`, measured in reply 032) and smooth glossy `Oil Paint` brushwork.
+   - *What mends it:* Remove `dark-edge`, add a warm `brightness-alteration` lift (`stops 0.06` at `0.3` up to `0.18` at `1.0`), trim `visual-acuity-enhancement` peak `amount` to `0.35`, pull `drifting` peak `amount` to `0.022` (`size 0.20`), and lower `symmetrical-texture-repetition` peak `solidity` to `0.18` (`outward 0.75`). The glossy `Oil Paint` / bilateral smoothing itself is a new effect (shared with video 16).
+
+### Verdict on the two new effects in `psilocybin-5.json`
+- **`colour-shifting`:** **Closer than in `lsd-5` because `tint` is `0` (so no sky polka dots), but `amount 0.25` at `size 0.7` is too strong and too patchy for video 13.** Lowering `amount` to `0.10` and widening `size` to `1.8` removes the neon-pink hedge and mint-green sky while keeping gentle golden-green shimmer.
+- **`environmental-patterning`:** Not used in `psilocybin-5.json` (which avoids the horizon contour halo seen in `lsd-5` and matches video 13, which has painterly smoothing rather than contour maze ridges).
+
+### Kept copy (`psilocybin-6.json`)
+- **Kept** (will be committed to build branch `gm-033-tuned-drafts` with a `docs/drafts/README.md` row): `psilocybin-6.json` applies the setting-only fixes above (`chromatic-aberration` `spread 0.005` + `0.002` wave; `stepped-copies` `reach 0.025` + `0.012` wave, `solidity 0.12..0.20`; `colour-shifting` `amount 0.10`, `size 1.8`, `speed 0.06`; `visual-acuity-enhancement` `amount 0.35`; `drifting` `amount 0.022`, `size 0.20`; `symmetrical-texture-repetition` `solidity 0.18`, `outward 0.75`; `dark-edge` removed; `brightness-alteration` `stops 0.18` added). Watching `psilocybin-6` at `0.6` and `1.0` removes the neon-pink foliage and heavy red/cyan wall stripes, adds video 13's warm bright lift, and stays at `1.5` flashes a second worst block (`0.0` whole frame).
+
+
