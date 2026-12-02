@@ -95,14 +95,18 @@ test('a redraw with the same settings is the same pixels as the draw before it, 
   assert.ok(levels(clips.disc, out[12].rgb, input(clips.disc, 12)) > 2, 'frame 12 has a trail on show, so that the redraw is of a trail');
 });
 
-test('five redraws of frame 12 with opacity changed between them leave frames 13 to 23 matching the Python', async () => {
+test('seven redraws of frame 12, with opacity changed between them, down to 0, and at intensity 0, leave frames 13 to 23 matching the Python', async () => {
   const wanted = pythonRender(clips.disc, TRACERS, 1, FPS, path.join(folder, 'ref-redraw'));
-  const redraws = [0.2, 0.9, 0.05, 0.6, 0.3].map((value) => ({ frames: 'disc', frame: 12, seconds: 12 / FPS, repeat: true, overrides: OPACITY(value) }));
+  // A redraw at opacity 0, or at intensity 0 (every effect off), is observed and not applied: it must take nothing in either.
+  const redraws = [{ overrides: OPACITY(0.2) }, { overrides: OPACITY(0.9) }, { overrides: OPACITY(0) }, { overrides: OPACITY(0.05) }, { intensity: 0 }, { overrides: OPACITY(0.6) }, { overrides: OPACITY(0) }, { overrides: OPACITY(0.3) }]
+    .map((redraw) => ({ frames: 'disc', frame: 12, seconds: 12 / FPS, repeat: true, ...redraw }));
   const steps = [...playSteps('disc', { to: 12 }), ...redraws, ...playSteps('disc', { from: 13, to: 23 })];
   const out = await runSteps(page(), [{ profile: tracersProfile }], steps);
   out.forEach((frame, n) => assert.equal(frame.error, undefined, `step ${n}: ${frame.error}`));
-  holdsClip(assert, 'five redraws of frame 12, then frames 13 to 23', [...out.slice(0, 13), ...out.slice(18)], wanted);
+  holdsClip(assert, 'redraws of frame 12 (opacity 0 and intensity 0 among them), then frames 13 to 23', [...out.slice(0, 13), ...out.slice(13 + redraws.length)], wanted);
   assert.ok(levels(clips.disc, out[13].rgb, out[14].rgb) > 2, 'the redraws at other opacities are other pictures');
+  assert.equal(levels(clips.disc, out[15].rgb, input(clips.disc, 12)), 0, 'a redraw at opacity 0 is the input');
+  assert.equal(levels(clips.disc, out[17].rgb, input(clips.disc, 12)), 0, 'a redraw at intensity 0 is the input');
 });
 
 test('a redraw with a stronger opacity gives a mark at the disc\'s place of frame 9 that is closer to the disc\'s colour', async () => {

@@ -47,6 +47,8 @@ const REFERENCE_CASES = [
   ['tracers.json, inverted disc, 1', 'inverted', TRACERS, tracersProfile, 1, 24],
   ['tracers.json, pan, 1', 'pan', TRACERS, tracersProfile, 1, 24],
   ['tracers.json, disc, 1, 12 a second', 'disc', TRACERS, tracersProfile, 1, 12],
+  // The pan's ground moves with the step of time, which is twice as long at 12 a second: a fixed step in the ground fails here.
+  ['tracers.json, pan, 1, 12 a second', 'pan', TRACERS, tracersProfile, 1, 12],
   ['ketamine, disc, 0.5', 'disc', KETAMINE, ketamineProfile, 0.5, 24],
   ['ketamine, disc, 1', 'disc', KETAMINE, ketamineProfile, 1, 24],
   ['ketamine, pan, 0.5', 'pan', KETAMINE, ketamineProfile, 0.5, 24],
@@ -97,8 +99,35 @@ for (const [pictureName, profileName, file] of [['chart', 'tracers.json', TRACER
   });
 }
 
-test('no console errors or failed requests during the comparisons', () => {
-  assert.deepEqual(session.problems, []);
+// ---- tracers after another effect ----
+//
+// Tracers reads the picture before it. When it comes first that is the uploaded 8-bit picture, and the page holds to
+// the Python within the bound (ketamine's order, held above and again here). When another effect comes first, the page
+// hands tracers a 16-bit float texture where the Python hands it 64-bit numbers, and tracers' kept test (is the faded
+// trail further from the ground than the frame?) flips pixels on that difference. The Python itself moves by up to 37
+// levels when its own input is rounded to 16-bit floats, so this is the effect's sensitivity and not the port's. The
+// order does not hold the page to the bound there: this test records the largest difference and asserts none.
+
+test('tracers first (ketamine\'s order) is held to the bound; haze then tracers on the pan is recorded and not held to it', async () => {
+  const clip = clips.pan;
+  const wantedKetamine = pythonRender(clip, KETAMINE, 1, FPS, path.join(folder, 'ref-order-ketamine'));
+  const ketamine = await runSteps(page(), [{ profile: ketamineProfile }], playSteps('pan', { to: clip.count - 1 }));
+  holdsClip(assert, 'tracers first (ketamine), pan, 1', ketamine, wantedKetamine);
+
+  const tracersUse = tracersProfile.effects[0];
+  const hazeFirst = {
+    ...tracersProfile,
+    name: 'haze-then-tracers',
+    effects: [{ effect: 'visual-haze', standing: 'guessed', source: 'Chosen by a test.', params: { density: [[0, 0], [1, 0.6]] } }, tracersUse],
+  };
+  const file = writeProfile(folder, hazeFirst, 'haze-then-tracers');
+  const wanted = pythonRender(clip, file, 1, FPS, path.join(folder, 'ref-haze-then-tracers'));
+  const out = await runSteps(page(), [{ profile: hazeFirst }], playSteps('pan', { to: clip.count - 1 }));
+  out.forEach((frame, n) => assert.equal(frame.error, undefined, `frame ${n}: ${frame.error}`));
+  let largest = 0;
+  out.forEach((frame, n) => { largest = Math.max(largest, compare({ width: clip.width, height: clip.height, rgb: frame.rgb }, { width: clip.width, height: clip.height, rgb: wanted.rgb[n] }).max); });
+  console.log(`difference RECORDED, NOT HELD TO THE BOUND: visual-haze then tracers, pan, 1: largest ${largest} levels over ${out.length} frames`);
+  assert.ok(Number.isFinite(largest));
 });
 
 test('no console errors or failed requests during the comparisons', () => {

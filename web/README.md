@@ -168,6 +168,15 @@ the head of `sensorium/effects/tracers.py`). What is built:
 - **A redraw** (`info.repeat` true) takes nothing in. It draws the frame it is given over what the effect remembers,
   at the values it is given, and the memory stays as it was. A redraw before any frame was taken in gives the input back.
 - **A still picture** is one first frame, so it comes back unchanged, as the Python's does with no frame rate.
+- **Where it sits in the profile matters.** The page matches the Python within 2 levels while tracers reads the 8-bit
+  picture, that is, while it comes first, as it does in `profiles/ketamine.json`. After another effect it does not:
+  the page hands tracers a 16-bit float texture (each effect writes `RGBA16F`) where the Python hands it 64-bit numbers,
+  and tracers' kept test (is the faded trail further from the ground than the frame?) flips pixels on that small
+  difference, and a flipped pixel is a visible difference. Measured, visual haze then tracers on the pan of the scene
+  at intensity 1 differs from the Python by up to 29 levels (the reviewer measured 21 and 8 for other effects first); the
+  Python itself moves by up to 37 levels when its own input is rounded to 16-bit floats, so this is the effect's
+  sensitivity and not the port's. Making it match would need 32-bit textures between effects, which is not decided. The
+  tests hold tracers-first to the bound and only record the other (`tracers.test.mjs`).
 
 A new effect with memory follows the same pattern: acquire textures lazily on a first frame, give them up in
 `dispose`, take a frame in only when `info.repeat` is false, and add `observe` if its memory must not depend on

@@ -144,6 +144,73 @@ pageTest('paused part-way with a trail on show: moving persistence away and back
   assert.ok(compare(rgbOf(await canvasPixels(page)), rgbOf(before)).max > 2, 'opacity changes the picture');
 });
 
+pageTest('paused with a trail on show: opacity to 0 and back leaves the canvas as it was (a redraw at opacity 0 takes nothing in either)', async (page) => {
+  await chooseProfile(page, TRAILS, 'trails-for-a-test.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadClip(page, clip);
+  await playFor(page, 0.8);
+  const time = Number(await position(page).inputValue());
+  assert.ok((await againstFrame(page, time)) > 2, 'a trail is on show');
+  const before = await canvasPixels(page);
+  for (let i = 0; i < 3; i++) {
+    for (const value of [0, 1]) {
+      const count = await draws(page);
+      await setSlider(page, '#param-0-opacity', value);
+      await drawnAfter(page, count);
+      await draws(page);
+      if (value === 0) assert.ok(compare(rgbOf(await canvasPixels(page)), rgbOf(before)).max > 2, 'at opacity 0 the trail is not drawn');
+    }
+  }
+  assert.ok(compare(rgbOf(await canvasPixels(page)), rgbOf(before)).max <= 2, 'back at opacity 1 the canvas is as it was before: the trail was not wiped');
+});
+
+// ---- the memory is given back ----
+
+/** An init script that counts the page's live textures in `window.__live`: each `createTexture` adds one, each `deleteTexture` takes one off. */
+function countTextures() {
+  const proto = WebGL2RenderingContext.prototype;
+  const create = proto.createTexture;
+  const remove = proto.deleteTexture;
+  window.__live = 0;
+  proto.createTexture = function () { window.__live += 1; return create.call(this); };
+  proto.deleteTexture = function (texture) { if (texture) window.__live -= 1; return remove.call(this, texture); };
+}
+
+pageTest('eight paused jumps do not make the number of live textures climb: a session gives its textures back', async (page) => {
+  await chooseProfile(page, TRAILS, 'trails-for-a-test.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadClip(page, clip);
+  await draws(page);
+  const counts = [];
+  for (let i = 0; i < 10; i++) {
+    await jumpTo(page, i % 2 === 0 ? 1.4 : 0.3 + i * 0.05);
+    counts.push(await page.evaluate(() => window.__live));
+  }
+  // The first two jumps fill the pool; after that a jump gives up one session and makes another, so the count stays.
+  assert.ok(counts.slice(2).every((n) => n <= counts[1]), `the number of live textures after each jump: ${counts}`);
+}, { init: countTextures });
+
+// ---- a jump to where the video already is ----
+
+pageTest('a jump to the time the video is already on, paused, ends: a slider moved afterwards is drawn', async (page) => {
+  await chooseProfile(page, TRAILS, 'trails-for-a-test.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadClip(page, clip);
+  await draws(page);
+  // The move lands on the frame on show, so the browser may present no new frame: the page draws it itself, 300 ms
+  // after `seeked`. A few tries, since a frame is sometimes presented anyway.
+  for (let i = 0; i < 4; i++) {
+    const time = Number(await position(page).inputValue());
+    await setSlider(page, '#position', time);
+    const count = await draws(page);
+    await setSlider(page, '#intensity', 0.5 + i * 0.1);
+    await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, count, { timeout: 3000 });
+  }
+});
+
 // ---- the page does not take a frame from before a jump into the memory after it ----
 
 /**
