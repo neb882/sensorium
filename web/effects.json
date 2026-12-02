@@ -306,6 +306,69 @@
     ]
   },
   {
+    "name": "environmental-patterning",
+    "title": "Patterns on surfaces",
+    "summary": "Fine ridges, like a fingerprint or the grain of wood, form on the surfaces of the scene and stay on them.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/environmental-patterning",
+    "params": [
+      {
+        "name": "depth",
+        "low": 0.0,
+        "high": 0.6,
+        "default": 0.0,
+        "does": "How much lighter the picture is along a ridge and darker between ridges, as a part of its own light. At 0 there are no ridges. Raising it makes the ridges plainer.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "bands",
+        "low": 4.0,
+        "high": 24.0,
+        "default": 10.0,
+        "does": "How many ridges there are between black and white. Raising it gives more, finer ridges on every surface. It changes nothing while depth is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "radius",
+        "low": 0.005,
+        "high": 0.04,
+        "default": 0.02,
+        "does": "How far the picture is smoothed before the ridges are drawn, as a part of the frame's fitted height (the height of the largest 16 by 9 frame that fits inside it). Raising it gives broader, rounder rings that follow the large shapes; lowering it gives ridges that follow small detail. It changes nothing while depth is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "detail",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "How much small bumps count beside large ones. At 0 the ridges only follow the broad light and shade; raising it fills broad surfaces with rings. It changes nothing while depth is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "speed",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.15,
+        "does": "How fast the ridges creep, in ridges a second: at 1 each ridge reaches its neighbour's place in a second. At 0 they stand still on their surfaces. It changes nothing while depth is 0.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "tint",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.3,
+        "does": "How much pastel colour the light side of each ridge takes, a different hue from ridge to ridge. At 0 the ridges are only lighter and darker. It changes nothing while depth is 0.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "magnification",
     "title": "Enlargement",
     "summary": "The picture is enlarged about its centre, so that things look closer and the outer part is lost.",

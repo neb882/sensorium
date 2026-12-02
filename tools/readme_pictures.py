@@ -59,6 +59,7 @@ SETTINGS: dict[str, dict[str, float] | MotionOnly | None] = {
     "dark-edge": {"darkness": 0.9, "reach": 0.7},
     "double-vision": {"separation": 0.05, "angle": 20.0},
     "drifting": {"amount": 0.025, "smear": 0.02},
+    "environmental-patterning": {"depth": 0.5},
     "magnification": {"zoom": 0.3},
     # The slide needs time. At 0 seconds the picture stands in its own place, and `exposure` blurs it by under a pixel.
     "nystagmus": MotionOnly(aside={"exposure": 0.0}),

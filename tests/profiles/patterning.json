@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "name": "patterning",
+  "class": "test",
+  "about": "A profile for the tests: environmental patterning alone. It stands for no substance and its figures mean nothing.",
+  "effects": [
+    {
+      "effect": "environmental-patterning",
+      "standing": "guessed",
+      "source": "Chosen to exercise the effect.",
+      "params": {
+        "depth": [[0, 0], [1, 0.5]],
+        "bands": [[0, 12], [1, 12]],
+        "radius": [[0, 0.02], [1, 0.02]],
+        "detail": [[0, 0.5], [1, 0.5]],
+        "speed": [[0, 0.3], [1, 0.3]],
+        "tint": [[0, 0.4], [1, 0.4]]
+      }
+    }
+  ]
+}
