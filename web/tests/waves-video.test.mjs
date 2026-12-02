@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
 import { compare, pageRender } from './pagetools.mjs';
 import { draws, drawnAfter, openAndWait, chooseProfile, setSlider } from './uitools.mjs';
-import { makeClip, loadClip, canvasPixels, presentedFrameOf, notePresented } from './videotools.mjs';
+import { makeClip, loadClip, canvasPixels, drawnFrame, notePresented } from './videotools.mjs';
 import { profileOf, use } from './wavetools.mjs';
 
 // The wave: depth 1 at full intensity and 0.5 at the page's starting intensity of 0.5, so `stops` is 0 at 0 seconds,
@@ -74,51 +74,13 @@ async function open(page, profile, name) {
 }
 
 /**
- * The page's own render of the frame of the clip presented at `at`, through `profile` at the starting intensity, at
- * `seconds`. The frame is read just past `at` (`presentedFrameOf`): read at `at` itself it was now and then the frame
- * before, and the test failed in CI with the canvas right (run on ba23598: "closest in the clip: frame 1.5 at time 1.47").
+ * The page's own render, at `seconds`, of the frame the page drew its canvas from (`drawnFrame`: the frame its video gave
+ * for that draw). Before WB-23 the frame was read again by seeking a second <video> to the presented time, and on CI's
+ * loaded runners that read now and then gave another frame (the page was right: run on ba23598, "closest in the clip:
+ * frame 1.5 at time 1.47"); under load two seeks near one time did not always present the same frame.
  */
-async function renderOf(page, profile, at, seconds, overrides = undefined) {
-  const frame = await presentedFrameOf(page, clip, at);
-  return pageRender(page, { width: frame.width, height: frame.height, rgb: rgbOfBytes(new Uint8Array(Buffer.from(frame.base64, 'base64'))) }, profile, 0.5, overrides, { seconds });
-}
-
-// One frame of the 30-a-second test clip.
-const FRAME = 1 / 30;
-
-/**
- * The page's render, at `seconds`, of whichever of the frames at `at` and one frame either side is closest to the
- * canvas `shown`, and the step it took (-1, 0 or 1). A second <video> told to seek to a frame's presented time can show
- * the frame next to it (a recorded WebM keeps its times in whole milliseconds): it did so twice in CI, a mean of 0.38
- * levels and a largest of 89, the moving square's edge one frame off. The values under test are the same for all three,
- * since each is rendered at `seconds`; the step is reused for the render a second later.
- */
-async function renderNear(page, profile, at, seconds, shown, overrides = undefined) {
-  let best = null;
-  for (const step of [0, -1, 1]) {
-    const picture = await renderOf(page, profile, Math.max(0, at + step * FRAME), seconds, overrides);
-    const { max } = compare(asPicture(shown), picture);
-    if (best === null || max < best.max) best = { picture, step, max };
-    if (max <= 2) break;
-  }
-  if (best.max > 2) best.found = await whatIsShown(page, profile, shown, seconds, overrides);
-  return best;
-}
-
-/**
- * Only when a canvas matches none of the three frames: which frame of the clip, rendered at which time, it is
- * closest to, so that a failure says whether the page drew another frame (an old one from before the jump, say) or
- * the right frame at another time. It failed so in CI with the three-frame rule in place, and did not fail here.
- */
-async function whatIsShown(page, profile, shown, seconds, overrides) {
-  let best = null;
-  for (let at = 0; at < 3; at += FRAME) {
-    for (const time of [...new Set([seconds, at, 0])]) {
-      const { max, mean } = compare(asPicture(shown), await renderOf(page, profile, at, time, overrides));
-      if (best === null || mean < best.mean) best = { frame: Number(at.toFixed(3)), time: Number(time.toFixed(3)), max, mean: Number(mean.toFixed(3)) };
-    }
-  }
-  return best;
+function renderOf(page, profile, picture, seconds, overrides = undefined) {
+  return pageRender(page, picture, profile, 0.5, overrides, { seconds });
 }
 
 pageTest('paused at 0.5 and at 1.5 seconds, the canvas differs and each is the page\'s own render of the frame on show at that frame\'s time', async (page) => {
@@ -126,20 +88,21 @@ pageTest('paused at 0.5 and at 1.5 seconds, the canvas differs and each is the p
   assert.equal(await page.locator('#play').textContent(), 'Play', 'paused');
   const early = await seekTo(page, 0.5);
   const high = await canvasPixels(page);
+  const frameHigh = await drawnFrame(page);
   const textHigh = await sliderText(page);
   const late = await seekTo(page, 1.5);
   const low = await canvasPixels(page);
+  const frameLow = await drawnFrame(page);
   const textLow = await sliderText(page);
   assert.ok(Math.abs(early - 0.5) < 0.1 && Math.abs(late - 1.5) < 0.1, `the frames on show are at ${early} and ${late} seconds`);
   assert.notEqual(high.hash, low.hash, 'the canvas differs between the two times');
 
-  for (const [what, shown, seconds] of [['0.5', high, early], ['1.5', low, late]]) {
-    const near = await renderNear(page, waving, seconds, seconds, shown);
-    const { max, mean } = compare(asPicture(shown), near.picture);
-    console.log(`# the canvas at ${what} seconds (the frame's time is ${seconds}, reference frame step ${near.step}): largest difference from the page's render ${max}, mean ${mean}`);
-    assert.ok(max <= 2, `at ${what} seconds the canvas differs from the page's render of the frame by ${max}; closest in the clip: ${JSON.stringify(near.found)}`);
+  for (const [what, shown, frame, seconds] of [['0.5', high, frameHigh, early], ['1.5', low, frameLow, late]]) {
+    const { max, mean } = compare(asPicture(shown), await renderOf(page, waving, frame, seconds));
+    console.log(`# the canvas at ${what} seconds (the frame's time is ${seconds}): largest difference from the page's render of the frame it drew ${max}, mean ${mean}`);
+    assert.ok(max <= 2, `at ${what} seconds the canvas differs from the page's render of the frame it drew by ${max}`);
     // and it is not the render at the other time, of the same frame: the wave is what makes the difference
-    const other = await renderOf(page, waving, Math.max(0, seconds + near.step * FRAME), seconds + 1);
+    const other = await renderOf(page, waving, frame, seconds + 1);
     assert.ok(compare(asPicture(shown), other).max > 2, `at ${what} seconds the canvas is not the render at a second later`);
   }
   // The slider of `stops` shows the value of the frame on show.
@@ -153,20 +116,22 @@ pageTest('the same profile without the wave: each canvas is the render of its fr
   await open(page, steady, 'steady');
   const early = await seekTo(page, 0.5);
   const first = await canvasPixels(page);
+  const frameFirst = await drawnFrame(page);
   const textFirst = await sliderText(page);
   const late = await seekTo(page, 1.5);
   const second = await canvasPixels(page);
+  const frameSecond = await drawnFrame(page);
   const textSecond = await sliderText(page);
-  for (const [shown, seconds] of [[first, early], [second, late]]) {
-    const near = await renderNear(page, steady, seconds, seconds, shown);
-    assert.ok(near.max <= 2, `the canvas at ${seconds} seconds is the render of the frame; closest in the clip: ${JSON.stringify(near.found)}`);
+  for (const [shown, frame, seconds] of [[first, frameFirst, early], [second, frameSecond, late]]) {
+    const { max } = compare(asPicture(shown), await renderOf(page, steady, frame, seconds));
+    assert.ok(max <= 2, `the canvas at ${seconds} seconds is the render of the frame it drew (${max})`);
   }
   // The frames differ (a square crosses the picture), and the render is not told the time: the gain is the same.
   assert.notEqual(first.hash, second.hash, 'the frames differ');
   assert.equal(textFirst, textSecond);
   assert.equal(textFirst, '0.5');
-  const a = await renderOf(page, steady, late, 0);
-  const b = await renderOf(page, steady, late, 1.5);
+  const a = await renderOf(page, steady, frameSecond, 0);
+  const b = await renderOf(page, steady, frameSecond, 1.5);
   assert.ok(compare(a, b).max === 0, 'without a wave the time changes nothing');
 });
 
@@ -194,15 +159,17 @@ pageTest('a slider held by hand keeps its value at both times, and the render us
   await draws(page);
   const early = await seekTo(page, 0.5);
   const first = await canvasPixels(page);
+  const frameFirst = await drawnFrame(page);
   const textFirst = await sliderText(page);
   const late = await seekTo(page, 1.5);
   const second = await canvasPixels(page);
+  const frameSecond = await drawnFrame(page);
   const textSecond = await sliderText(page);
   assert.equal(textFirst, '0.2');
   assert.equal(textSecond, '0.2');
-  for (const [shown, seconds] of [[first, early], [second, late]]) {
-    const near = await renderNear(page, waving, seconds, seconds, shown, { 0: { stops: Number(await page.locator('#param-0-stops').inputValue()) } });
-    assert.ok(near.max <= 2, `the canvas at ${seconds} seconds is the render with the held value; closest in the clip: ${JSON.stringify(near.found)}`);
+  for (const [shown, frame, seconds] of [[first, frameFirst, early], [second, frameSecond, late]]) {
+    const { max } = compare(asPicture(shown), await renderOf(page, waving, frame, seconds, { 0: { stops: Number(await page.locator('#param-0-stops').inputValue()) } }));
+    assert.ok(max <= 2, `the canvas at ${seconds} seconds is the render with the held value of the frame it drew (${max})`);
   }
 });
 
