@@ -176,9 +176,18 @@ export function createGpu(canvas) {
     return out;
   }
 
+  /** The 32-bit float texture's texels as RGBA floats, the first row being row 0 of the texture. */
+  function readFloats(texture) {
+    if (!texture.framebuffer) throw new Error('only a texture that has been drawn into can be read back');
+    const out = new Float32Array(texture.width * texture.height * 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, texture.framebuffer);
+    gl.readPixels(0, 0, texture.width, texture.height, gl.RGBA, gl.FLOAT, out);
+    return out;
+  }
+
   function finish() {
     gl.finish();
   }
 
-  return { gl, canvas, program, pass, acquire, release, trim, create, upload, readback, finish };
+  return { gl, canvas, program, pass, acquire, release, trim, create, upload, readback, readFloats, finish };
 }
