@@ -143,3 +143,50 @@ the page. The sound worked in pieces.
 
 The run of the head commit is read after the push and given in the hand-off message, since a report cannot hold its own
 run.
+
+## Round 2
+
+A reviewer on another model rendered 128 files through the command line and measured each: nothing came out louder than the
+input's caps, the guard was on every path, nothing was left behind on a failure. It asked for tests that notice breaks and for
+two things to be said. `origin/main` (641c96d, fifteen effects) was merged first, no rebase. All six points are in one commit
+(`AU-02b round 2`), not one commit a point.
+
+| Point | What was done |
+|---|---|
+| 1. The cut to the picture's span | `test_the_caps_come_from_the_sound_under_the_picture_and_not_from_what_goes_on_after_it`: a clip whose picture is half a second and whose sound goes on for two (quiet under the picture, five times louder after it), through `test-louder`; the decoded output is held to the caps of the first half second. The clip is made by muxing a short picture beside a longer sound, since `write_video` cuts sound to its picture. |
+| 2. The guard's line | `test_the_guard_says_so_when_only_the_peak_step_turned_the_sound_down`: a new stand-in `Spike` in `tests/soundtools.py` (not in `STAND_INS`, which other tests walk) puts one full-scale sample in a quiet sound; `render_sound` is asked first and the test asserts its `level_gain` is 1.0 and `peak_gain` below 1, then that the line is printed with that peak gain in dB. |
+| 3. `loudness` and the rate | The cut is tested with a 44100 input and a `.webm` file (48000), where the wrong rate keeps 0.044 s of loud sound and raises the caps by about 10 dB, and with a file that has no picture (sound only), written at 48000 against a 44100 input. |
+| 4. Say what is not held | The line for `.mp4`, `.mov` and `.webm` now ends with: "In this type of file the level over 0.4 seconds is held to the input's, and the largest single sample is not (it can read back louder than the input's largest sample, though not over full scale). A .mkv file holds both." (`LOSSY_NOTE` in `cli.py`). The `.mkv` line is unchanged and a test holds that it does not carry the note. `render --help` carries the same sentence and says sound can be changed by the profile's `sound` list under the guard, and what is not built yet. `README.md` no longer says that carrying sound unchanged is all there is, or that changing it is not built; it says no sound effect is built, so no profile changes sound today. `docs/PROFILES.md` and `CLAUDE.md` say the same. |
+| 5. `loudness` and streams | Every sound stream of FILE is measured (`io.read_sound(path, stream)` and `io.probe_sounds` are new, the first stream is still the default) and the command ends with 1 if any is over, naming the stream (`sound stream 1: the loudest window of the file is 11.82 dB over the cap` for a second stream at 3.9 times). A stream of more than two channels, in FILE (any stream) or as INPUT's first, ends with status 2 and `measuring sound with more than two channels is not built yet (PATH, sound stream N has C)`. |
+| 6. Three small tests | The limit: a clip of exactly the limit (24 pictures at 24 a second, limit set to 1.0) is changed, one picture over (25) is refused; the order says "one sample over" and the check is by pictures, so one picture is the smallest step. `picture_samples` at 30000/1001 over 100000 pictures is 160,160,000 and a rate rounded to hundredths (29.97) gives another count, and the same at 24000/1001 over 50000 pictures. `read_sound` on an `.mp4` with a cover picture (an `attached_pic` stream) and sound, both at 0.5 s: half a second of silence goes in front and the cover is not taken for the clip's picture. |
+
+### Broken to test (round 2, `PYTHONDONTWRITEBYTECODE=1`)
+
+| What was broken | The test that failed (`tests/test_sound_files.py::`) |
+|---|---|
+| `cut = clip.samples` | `test_the_caps_come_from_the_sound_under_the_picture_and_not_from_what_goes_on_after_it` |
+| the cut one picture too long | the same |
+| `gain = result.level_gain` | `test_the_guard_says_so_when_only_the_peak_step_turned_the_sound_down` |
+| `loudness` cuts at the file's rate | `test_loudness_cuts_the_input_at_the_inputs_own_rate_when_the_file_is_written_at_another` |
+| the no-picture fallback not converted to the input's rate | `test_loudness_cuts_the_input_to_the_length_of_the_files_sound_when_the_file_has_no_picture` |
+| the lossy note gone from the line | `test_a_lossy_type_is_told_that_the_largest_sample_is_not_held_and_mkv_is_not[.mov-aac]` |
+| the note gone from `--help` | `test_render_help_says_what_is_not_held_in_a_lossy_file_and_that_sound_can_change` |
+| `loudness` measures the first stream only | `test_loudness_measures_every_sound_stream_of_the_file` |
+| the channel check gone; the check kept to the first stream of FILE | `test_loudness_refuses_a_sound_stream_of_more_than_two_channels_with_status_2[3]` (two breaks) |
+| the limit `>` as `>=` | `test_the_length_limit_is_not_over_at_the_limit_and_is_over_one_picture_past_it` |
+| the frame rate rounded to hundredths | `test_picture_samples_uses_the_exact_frame_rate_and_not_one_rounded_to_hundredths` |
+| a cover picture counted as the clip's picture | `test_read_sound_on_a_file_with_a_cover_picture_beside_its_sound` |
+| the stream number ignored in the decode | `test_read_sound_reads_each_sound_stream_with_its_own_number` |
+| the README's old sentence put back | `test_the_readme_no_longer_says_changing_sound_is_not_built` |
+
+### Checks (round 2)
+
+| Check | Command | Last line |
+|---|---|---|
+| Whole suite, none skipped | `uv run pytest` | `1428 passed in 145.97s (0:02:25)` |
+| New tests | `uv run pytest tests/test_sound_files.py` | 141 passed |
+| The page | `npm test` | `# tests 451`, `# pass 451`, `# fail 0`, `# skipped 0` |
+
+The figures the reviewer gives for the largest decoded sample over the input's largest (5.9 dB and 8.0 dB) are within the
+2.18 and 2.51 times (6.8 dB and 8.0 dB) measured above in round 1; the line says "can read back louder" without a figure.
+No rendered sound was played or sent to anyone in this round either.
