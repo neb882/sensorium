@@ -15,7 +15,7 @@ the files"). They are not part of the `sensorium` package and have no tests. The
 | `make_test_clip.py PICTURE OUT_FOLDER` | Frames of a slow slide and enlargement across one still picture, for trying `dream_clip.py`. It needs only NumPy and Pillow. |
 | `make_guides.py OUT_FOLDER [--size 224] [--colour]` | Six square pictures made in code for `dream_try.py --guide` to push a dream toward: a honeycomb lattice, a chessboard, a cobweb, a tunnel of rings, a spiral and stripes, in grey or with the hue turning across them. Every figure in them is guessed. It needs only NumPy and Pillow and writes the same bytes each time. |
 
-Flashing is counted by the command `uv run sensorium flash PATH [--fps N]` (`sensorium/flash.py`), which replaced the two scripts that counted it before. It is a first try, and the render does not count by itself yet (not built yet).
+Flashing is counted by the command `uv run sensorium flash PATH [--fps N]` (`sensorium/flash.py`), which replaced the two scripts that counted it before. It is a first try. `sensorium render` counts the clips it writes by itself and keeps one that the effects made flash over the limit under another name; a clip made by the library alone is not counted, and nor is the page (not built yet).
 
 ## The README's pictures
 

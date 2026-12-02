@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "name": "symmetry",
+  "class": "test",
+  "about": "A profile for the tests: symmetrical texture repetition alone. It stands for no substance and its figures mean nothing.",
+  "effects": [
+    {
+      "effect": "symmetrical-texture-repetition",
+      "standing": "guessed",
+      "source": "Chosen to exercise the effect.",
+      "params": {
+        "solidity": [[0, 0], [1, 0.9]]
+      }
+    }
+  ]
+}

@@ -45,6 +45,7 @@ SETTINGS: dict[str, dict[str, float] | None] = {
     "drifting": {"amount": 0.025, "smear": 0.02},
     "magnification": {"zoom": 0.3},
     "stepped-copies": {"reach": 0.1, "angle": 20.0, "solidity": 0.5},
+    "symmetrical-texture-repetition": {"solidity": 0.9},
     "tracers": None,
     "visual-acuity-suppression": {"blur": 0.015},
     "visual-haze": {"density": 0.5},

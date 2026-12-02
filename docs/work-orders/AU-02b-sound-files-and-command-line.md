@@ -1,6 +1,6 @@
 # AU-02b: changed sound in files and on the command line
 
-> **Status 2026-12-02:** written, not started. It follows AU-02a: reading and writing sound, and the command line.
+> **Status 2026-12-02:** read again, mended and sent to a builder. It follows AU-02a and FL-02.
 
 **Branch:** `au-02b-sound-files-and-command-line`, from `main` after AU-02a is merged. **Worktree:** given in
 the brief. **For:** builder. **Budget:** one sitting. No download. No new package: NumPy, the standard library
