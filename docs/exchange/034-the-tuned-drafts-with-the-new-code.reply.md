@@ -27,3 +27,28 @@
 
 3. **Outer chromatic fringes look slightly harsh and diagonal across the foreground stones (`spread 0.02`, `outward 0.8`), and `lsd-8` still lacks video 14's broad horizontal wave drift and discrete stepped trail copies.**
    - *Kind:* **Settings** (`chromatic-aberration`: lower `outward` from `0.8` to `0.35..0.50` with `angle 0.0` and `spread 0.015..0.018` to match video 8's horizontal-dominant shift; turn on built `tracers` `copies 3` from FX-20 and `drifting` `breathe 0.4..0.6` from FX-19) plus **change to a built effect** (a broad horizontal `Wave Warp` mode in `drifting` for video 14's undulating horizon).
+
+---
+
+## 2. `dph-datura-5.json` beside videos 12 (FEETMAN100) and 4 (Stas Constantine)
+
+### Flash count (`dim_room.mp4`, intensity 1.0, seed 0)
+- Worst block: `1.0` flash a second (from `2.20 s`); whole frame: `0.0` (limit `3`).
+
+### Did the new code changes do what reply 033 asked?
+- **`external-hallucination` (FX-22):** Yes; distinct dark shapes bloom in bursts across the left wall (`00:00..00:01`) and near the staircase (`00:05..00:06`), drift across the hallway, and fade away cleanly in `~2.5 s`, giving the render the missing deliriant added-shape layer from videos 12 and 4.
+- **`visual-haze` `patchy` (`1.0`) and `rise` (`0.04`) (FX-23):** Yes; soft smoky banks now drift slowly upward across the dark doorway and floor rather than coating the room in a flat static veil.
+- **`visual-noise` `patchy` (`0.7`) (FX-23):** Yes; faint chromatic grain sits gently in drifting patches instead of uniform television static.
+
+### Three differences an eagle-eyed person sees first (most visible first)
+
+1. **The `external-hallucination` dark shapes look slightly sharp-rimmed and stencil-like on the lit plaster wall (`00:00..00:01`), whereas video 12's dark orbs are deeper-feathered, cloudier black smoke puffs.**
+   - *Kind:* **Change to a built effect** (`external-hallucination`: wider, softer Gaussian feathering so the blob rims melt smoothly into shadows instead of reading like dark grey splats) plus **settings** (`darkness 0.75..0.85`, `size 0.14..0.18`, and `every` raised from `6.0` to `10..14 s` so bursts feel eerie and sparse rather than rhythmic).
+   - *Why it stands out:* On the pale left wall at `00:00.4`, four to five overlapping grey-black blotches (`0.06..0.14 H`) show clearly defined scalloped rims, whereas video 12's bursts (`00:13..00:17`, `00:44..00:47`) have pitch-black cores surrounded by wide smoky halos.
+
+2. **A faint fine serrated wobble still runs down the vertical doorway jamb (`drifting` `amount 0.005`, `size 0.06`, visible on the central doorway's right frame at `00:04..00:07`), whereas video 4 keeps vertical walls straight and video 12 confines its swirl to localized ceiling and stair patches.**
+   - *Kind:* **Settings** (`drifting`: trim `amount` from `0.005` to `0.0025..0.003` or widen `size` to `0.10` and slow `speed` to `0.25`) or **change to a built effect** (localized patch masking / radial ripple mode on `drifting` for video 12's staircase ripples and swirling ceiling).
+
+3. **The rising `visual-haze` bank reads as a very broad, faint uniform mist over the doorway (`lightness 0.25`, `rise 0.04`) rather than video 12's wispy pale floor mist or video 4's darker, swirling turbulent border smoke.**
+   - *Kind:* **Change to a built effect** (`visual-haze`: finer turbulent smoke wisps and optional bottom-floor or outer-border placement) plus **settings** (`rise` raised from `0.04` to `0.06..0.08` so the upward motion is unmistakable within a few seconds, and `lightness 0.35..0.45` if targeting video 12's pale floor mist).
+
