@@ -76,3 +76,12 @@ device, and the server would not vouch for this one), so it is written here.
   be a list", where the Python (AU-02a) goes on and lists "sound must be a list" too. The page ignores the entries of
   a `sound` list, so a sound effect the Python does not have is refused by the Python and taken by the page; the
   Python has no sound effect yet.
+- **A flaky test of WB-06's in CI (run 46803411336, on WB-09's branch):** three tests of `waves-video.test.mjs` found
+  the canvas after the first jump 93 levels from the page's render of the frame on show. One likely cause is fixed
+  in the test helpers: after a jump with no new frame within 300 ms the page draws the frame already on show, and the
+  new frame when it comes; the test took the first of those draws for the second. `seekTo` now waits for a draw made
+  after the frame near its target was presented. Not ruled out: the WB-02b fault (a frame drawn just after a seek can
+  come out blank or stale) is guarded only when a video is opened (`frameReady` in `web/lib/video.js`), not on a
+  later jump. If the flake comes back, that is the next place to look, and it would be a fault of the page (a visitor
+  would see one wrong frame, and tracers would take it in). `video.test.mjs`'s "a seek while paused draws exactly one
+  frame" could also see two draws under the same slow presentation; it has not failed yet.

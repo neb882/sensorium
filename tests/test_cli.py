@@ -211,3 +211,307 @@ def test_flash_on_a_video_without_ffmpeg_ends_with_status_2_and_names_it(tmp_pat
     assert main(["flash", str(clip)]) == 2
     error = capsys.readouterr().err
     assert error.startswith("error:") and "ffmpeg" in error
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# sensorium render counts the flashing of a clip as it writes it
+#
+# No effect that is built can be made to flash over the limit, so these tests put a stand-in in place of the
+# `render` the command calls: a function with `render`'s arguments that gives frames of its own.
+
+import pytest
+
+from sensorium import cli, flash
+from sensorium.cli import FLICKER_WARNING
+
+TARGETS = ["out.mp4", "out"]  # a video out, and a folder of frames out
+
+
+def stand_in(make):
+    """A `render` for the command to call, whose frames come from `make(frames, fps)` (it is given the input's frames)."""
+    def fake(frames, profile, intensity, *, seed=0, fps=None, allow_flicker=False, rise=0.0):
+        return make(frames, fps)
+    return fake
+
+
+def steps_6_times_a_second(frames, fps):
+    """The whole frame goes between greys of 90 and 200 six times a second (6 flashes a second at 24 frames a second)."""
+    for i, frame in enumerate(frames):
+        yield np.full_like(frame, 200 if int(i / fps * 12 + 1e-9) % 2 else 90)
+
+
+def steps_slowly(frames, fps):
+    for i, frame in enumerate(frames):
+        yield np.full_like(frame, 200 if i // 4 % 2 else 90)
+
+
+def gives_the_input_back(frames, fps):
+    yield from frames
+
+
+def one_block_flashes_more(frames, fps):
+    """The input, with the top left block going between 90 and 200 every frame: 12 flashes a second there."""
+    for i, frame in enumerate(frames):
+        frame = frame.copy()
+        frame[:2, :2] = 200 if i % 2 else 90
+        yield frame
+
+
+def breaks_halfway(error):
+    def make(frames, fps):
+        for i, frame in enumerate(frames):
+            if i == 5:
+                raise error
+            yield frame
+    return make
+
+
+def still_clip(folder):
+    write_folder(folder, [np.full((36, 64, 3), 128, np.uint8)] * 48)
+    return folder
+
+
+def run(source, target, *more):
+    return main(["render", str(source), "-o", str(target), "-p", EXAMPLE, "-i", "1", "--fps", "24", *more])
+
+
+def frame_count(path):
+    return io.count_video_frames(path) if io.is_video_path(path) else len(io.frame_paths(path))
+
+
+def leftovers(folder, word):
+    return sorted(p.name for p in folder.iterdir() if word in p.name)
+
+
+def named(tmp_path, name, word):
+    """`out.mp4` as `out.word.mp4`, and `out` as `out.word`."""
+    return tmp_path / (f"out.{word}.mp4" if name.endswith(".mp4") else f"out.{word}")
+
+
+@pytest.mark.parametrize("name", TARGETS)
+def test_a_still_clip_is_written_under_its_name_with_its_count_printed_and_nothing_else_left(tmp_path, capsys, name):
+    source, target = still_clip(tmp_path / "in"), tmp_path / name
+    assert run(source, target) == 0
+    out = capsys.readouterr().out
+    assert f"48 frames written to {target}" in out
+    assert "flashing counted in the frames rendered: the most flashes any one block makes in a second is 0.0" in out
+    assert "the whole frame 0.0" in out and "the limit is 3" in out
+    assert "the input itself" not in out
+    assert frame_count(target) == 48
+    assert leftovers(tmp_path, ".uncounted") == [] and leftovers(tmp_path, ".flashing") == []
+
+
+@pytest.mark.parametrize("name", TARGETS)
+def test_the_figures_printed_are_the_counts_of_the_frames_the_render_made(tmp_path, capsys, monkeypatch, name):
+    source, target = still_clip(tmp_path / "in"), tmp_path / name
+    monkeypatch.setattr(cli, "render", stand_in(steps_slowly))
+    assert run(source, target) == 0
+    written = list(io.read_video(target)) if io.is_video_path(target) else [io.read_image(p) for p in io.frame_paths(target)]
+    expected = flash.measure(written, 24)
+    assert expected.worst_block > 0
+    out = capsys.readouterr().out
+    assert f"is {expected.worst_block:.1f}, in the second from {expected.worst_block_at:.2f} s; the whole frame {expected.whole_frame:.1f}" in out
+
+
+@pytest.mark.parametrize("name", TARGETS)
+def test_a_clip_the_effects_made_flash_over_the_limit_is_kept_under_the_flashing_name_and_the_command_ends_with_3(tmp_path, capsys, monkeypatch, name):
+    source, target = still_clip(tmp_path / "in"), tmp_path / name
+    monkeypatch.setattr(cli, "render", stand_in(steps_6_times_a_second))
+    assert run(source, target) == 3
+    kept = named(tmp_path, name, "flashing")
+    assert not target.exists()
+    assert frame_count(kept) == 48
+    assert leftovers(tmp_path, ".uncounted") == []
+    seen = capsys.readouterr()
+    assert f"48 frames written to {kept}" in seen.out
+    assert "the most flashes any one block makes in a second is 6.0" in seen.out and "(over it)" in seen.out
+    (line,) = [l for l in seen.err.splitlines() if l.startswith("not written to")]
+    assert line.startswith(f"not written to {target}:") and "6.0 times" in line and "limit of 3" in line
+    assert f"kept as {kept}" in line and "--allow-flicker writes it under the name asked for" in line
+    assert FLICKER_WARNING in line
+    assert "error:" not in seen.err
+
+
+@pytest.mark.parametrize("name", TARGETS)
+def test_with_allow_flicker_the_same_clip_is_written_under_its_name_and_the_warning_is_printed(tmp_path, capsys, monkeypatch, name):
+    source, target = still_clip(tmp_path / "in"), tmp_path / name
+    monkeypatch.setattr(cli, "render", stand_in(steps_6_times_a_second))
+    assert run(source, target, "--allow-flicker") == 0
+    assert frame_count(target) == 48
+    assert leftovers(tmp_path, ".uncounted") == [] and leftovers(tmp_path, ".flashing") == []
+    seen = capsys.readouterr()
+    assert FLICKER_WARNING in seen.err and "not written to" not in seen.err
+    assert f"48 frames written to {target}" in seen.out and "(over it)" in seen.out
+
+
+@pytest.mark.parametrize("name", TARGETS)
+def test_an_input_that_flashes_over_the_limit_is_written_as_asked_when_the_effects_do_not_raise_it(tmp_path, capsys, monkeypatch, name):
+    source, target = tmp_path / "in", tmp_path / name
+    write_folder(source, toggling_frames(6))
+    monkeypatch.setattr(cli, "render", stand_in(gives_the_input_back))
+    assert run(source, target) == 0
+    assert frame_count(target) == 48
+    assert leftovers(tmp_path, ".uncounted") == [] and leftovers(tmp_path, ".flashing") == []
+    seen = capsys.readouterr()
+    assert "not written to" not in seen.err
+    (line,) = [l for l in seen.out.splitlines() if l.startswith("the input itself")]
+    assert "is 6.0" in line and "over the limit" in line and "written as asked" in line
+
+
+@pytest.mark.parametrize("name", TARGETS)
+def test_one_block_flashing_more_than_the_inputs_worst_block_is_not_written_as_asked_and_ends_with_3(tmp_path, capsys, monkeypatch, name):
+    source, target = tmp_path / "in", tmp_path / name
+    write_folder(source, toggling_frames(6))
+    monkeypatch.setattr(cli, "render", stand_in(one_block_flashes_more))
+    assert run(source, target) == 3
+    assert not target.exists() and frame_count(named(tmp_path, name, "flashing")) == 48
+    seen = capsys.readouterr()
+    assert "the most flashes any one block makes in a second is 12.0" in seen.out
+    (line,) = [l for l in seen.out.splitlines() if l.startswith("the input itself")]
+    assert "is 6.0" in line and "written as asked" not in line
+    assert "the input's own worst block is 6.0" in seen.err
+
+
+@pytest.mark.parametrize("name", TARGETS)
+def test_what_is_already_under_the_name_asked_for_is_untouched_by_a_run_that_ends_with_3_and_an_old_flashing_name_is_replaced(tmp_path, monkeypatch, name):
+    source, target = still_clip(tmp_path / "in"), tmp_path / name
+    kept = named(tmp_path, name, "flashing")
+    if name.endswith(".mp4"):
+        target.write_bytes(b"an earlier render")
+        kept.write_bytes(b"an earlier flashing clip")
+    else:
+        target.mkdir()
+        (target / "0000.png").write_bytes(b"an earlier render")
+        (target / "other.txt").write_bytes(b"other")
+        kept.mkdir()
+        (kept / "stale.png").write_bytes(b"an earlier flashing clip")
+    monkeypatch.setattr(cli, "render", stand_in(steps_6_times_a_second))
+    assert run(source, target) == 3
+    if name.endswith(".mp4"):
+        assert target.read_bytes() == b"an earlier render"
+    else:
+        assert sorted(p.name for p in target.iterdir()) == ["0000.png", "other.txt"]
+        assert (target / "0000.png").read_bytes() == b"an earlier render"
+        assert not (kept / "stale.png").exists()
+    assert frame_count(kept) == 48
+    assert leftovers(tmp_path, ".uncounted") == []
+
+
+def test_a_folder_out_gets_its_frames_by_name_over_the_ones_there_and_leaves_the_others(tmp_path):
+    source, target = still_clip(tmp_path / "in"), tmp_path / "out"
+    target.mkdir()
+    (target / "0003.png").write_bytes(b"old")
+    (target / "mine.txt").write_bytes(b"mine")
+    assert run(source, target) == 0
+    assert len(io.frame_paths(target)) == 48 and (target / "mine.txt").read_bytes() == b"mine"
+    assert io.read_image(target / "0003.png").shape == (36, 64, 3)
+    assert leftovers(tmp_path, ".uncounted") == []
+
+
+@pytest.mark.parametrize("name", TARGETS)
+def test_an_uncounted_clip_left_by_an_earlier_run_is_removed_first(tmp_path, name):
+    source, target = still_clip(tmp_path / "in"), tmp_path / name
+    left = named(tmp_path, name, "uncounted")
+    if name.endswith(".mp4"):
+        left.write_bytes(b"left over")
+    else:
+        left.mkdir()
+        (left / "stale.png").write_bytes(b"left over")
+    assert run(source, target) == 0
+    assert leftovers(tmp_path, ".uncounted") == []
+    assert frame_count(target) == 48
+    if not name.endswith(".mp4"):
+        assert not (target / "stale.png").exists()
+
+
+@pytest.mark.parametrize("error", [RuntimeError("the stand-in broke"), KeyboardInterrupt()], ids=["error", "interrupt"])
+@pytest.mark.parametrize("name", TARGETS)
+def test_a_render_that_breaks_halfway_raises_its_own_error_and_leaves_nothing_uncounted(tmp_path, monkeypatch, name, error):
+    source, target = still_clip(tmp_path / "in"), tmp_path / name
+    monkeypatch.setattr(cli, "render", stand_in(breaks_halfway(error)))
+    with pytest.raises(type(error)) as raised:
+        run(source, target)
+    assert raised.value is error
+    assert leftovers(tmp_path, ".uncounted") == [] and leftovers(tmp_path, ".flashing") == []
+    assert not target.exists()
+
+
+def test_a_render_that_breaks_leaves_what_was_under_the_name_asked_for(tmp_path, monkeypatch):
+    source, target = still_clip(tmp_path / "in"), tmp_path / "out.mp4"
+    target.write_bytes(b"an earlier render")
+    monkeypatch.setattr(cli, "render", stand_in(breaks_halfway(RuntimeError("broke"))))
+    with pytest.raises(RuntimeError, match="broke"):
+        run(source, target)
+    assert target.read_bytes() == b"an earlier render"
+
+
+@pytest.mark.parametrize("word", ["uncounted", "flashing"])
+@pytest.mark.parametrize("name", TARGETS)
+def test_an_input_that_is_the_uncounted_or_flashing_name_of_the_output_is_refused_and_stays(tmp_path, capsys, name, word):
+    target = tmp_path / name
+    source = named(tmp_path, name, word)
+    if name.endswith(".mp4"):
+        io.write_video(source, iter(toggling_frames(2)), 24)
+        before = source.read_bytes()
+        assert run(source, target) == 2
+        assert source.read_bytes() == before
+    else:
+        still_clip(source)
+        assert run(source, target) == 2
+        assert len(io.frame_paths(source)) == 48
+    error = capsys.readouterr().err
+    assert error.startswith("error: the input") and f"the {word} name of the output" in error
+    assert not target.exists()
+
+
+@pytest.mark.parametrize("word", ["uncounted", "flashing"])
+def test_an_input_that_lies_inside_either_name_is_refused_and_stays(tmp_path, capsys, word):
+    target = tmp_path / "out"
+    folder = named(tmp_path, "out", word)
+    folder.mkdir()
+    inner = still_clip(folder / "inner")
+    assert run(inner, target) == 2
+    assert f"the {word} name of the output" in capsys.readouterr().err
+    assert len(io.frame_paths(inner)) == 48 and not target.exists()
+    clip = folder / "clip.mp4"
+    io.write_video(clip, iter(toggling_frames(2)), 24)
+    assert main(["render", str(clip), "-o", str(target), "-p", EXAMPLE, "-i", "1"]) == 2
+    assert clip.is_file() and not target.exists()
+
+
+def test_a_single_picture_is_not_counted_and_prints_nothing_new(tmp_path, capsys, monkeypatch):
+    source, target = tmp_path / "in.png", tmp_path / "out.png"
+    io.write_image(source, synth.scene())
+
+    def never(*arguments, **keywords):
+        raise AssertionError("a picture was counted")
+
+    monkeypatch.setattr(cli.flash, "Counter", never)
+    assert main(["render", str(source), "-o", str(target), "-p", EXAMPLE, "-i", "0.5"]) == 0
+    assert capsys.readouterr().out == f"written to {target}\n"
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["in.png", "out.png"]
+
+
+@pytest.mark.parametrize("name", TARGETS)
+def test_the_render_is_called_once_and_every_frame_is_counted_before_it_is_handed_on(tmp_path, monkeypatch, name):
+    source, target = still_clip(tmp_path / "in"), tmp_path / name
+    calls, order = [], []
+    real_add = flash.Counter.add
+
+    def watched_add(self, frame):
+        order.append("add")
+        real_add(self, frame)
+
+    def counting(frames, fps):
+        calls.append(1)
+        for frame in frames:
+            order.append("render took a frame")
+            yield frame
+
+    monkeypatch.setattr(flash.Counter, "add", watched_add)
+    monkeypatch.setattr(cli, "render", stand_in(counting))
+    assert run(source, target) == 0
+    assert len(calls) == 1
+    assert order.count("add") == 96 and order.count("render took a frame") == 48
+    # The input frame is counted before the stand-in takes it.
+    assert order[:2] == ["add", "render took a frame"]
