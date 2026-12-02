@@ -31,10 +31,11 @@ input's pixels made without the graphics card.
 
 ## The effects in the page
 
-Thirteen of the fourteen effects in `effects.json` have a module in `effects/`. The one without is
-`symmetrical-texture-repetition`. A profile that names an effect with no module is marked in the profile list as needing an effect
-the page does not have yet, and cannot be chosen; every profile in `profiles/` can be drawn today, `ketamine.json`
-among them. Each module is held to the Python render of the same picture by the tests, to at most 2 levels in any
+An effect in `effects.json` with a module in `effects/` (listed in `effects/index.js`) is in the page; one without is
+not in the page yet. The page's list of effects shows which it has, and `tests/ui.test.mjs` holds that list. This
+sentence names no effect and gives no number, so that it need not change when a module is added. A profile that names
+an effect with no module is marked in the profile list as needing an effect the page does not have yet, and cannot be
+chosen; every profile in `profiles/` can be drawn today, `ketamine.json` among them. Each module is held to the Python render of the same picture by the tests, to at most 2 levels in any
 channel and under 0.5 on average.
 
 | Effect | Module | What the shader does |

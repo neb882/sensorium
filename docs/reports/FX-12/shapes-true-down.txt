@@ -1,0 +1,8 @@
+speed | shape | frame (wide by high) | slide | travel is a part of | pixels a second | most flashes in a second in any block | stripe | rate | unevenness | frame rate
+0.0225 | 16 by 9 | 640 by 360 | down | as the effect is | 8.10 | 2.0 | 3 | 0.5 | 0.0 | 24.000
+0.0225 | 4 by 3 | 480 by 360 | down | as the effect is | 8.10 | 2.0 | 3 | 0.5 | 0.0 | 24.000
+0.0225 | 1 by 1 | 360 by 360 | down | as the effect is | 8.10 | 2.5 | 3 | 2.0 | 0.0 | 24.000
+0.0225 | 4 by 5 | 288 by 360 | down | as the effect is | 6.48 | 2.0 | 3 | 2.0 | 0.0 | 24.000
+0.0225 | 9 by 16 | 202 by 360 | down | as the effect is | 4.54 | 1.5 | 3 | 0.5 | 0.0 | 25.000
+0.0225 | 9 by 21 | 154 by 360 | down | as the effect is | 3.46 | 1.0 | 3 | 0.5 | 0.0 | 24.000
+0.0225 | 21 by 9 | 840 by 360 | down | as the effect is | 8.10 | 2.5 | 3 | 2.0 | 0.0 | 25.000
