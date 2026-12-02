@@ -1,0 +1,95 @@
+{
+  "format": 1,
+  "name": "ketamine-2",
+  "class": "dissociative",
+  "about": "A second try at ketamine, not yet offered on the page. It follows what a second model saw in the one reference video: bursts of stepped copies, surges of brightness and colour, a slow enlargement that comes and goes, and a late loss of colour under haze. Every strength is a guess that nobody has rated.",
+  "effects": [
+    {
+      "effect": "magnification",
+      "standing": "guessed",
+      "source": "The orchestrator measured the reference's ketamine state enlarging to 3.5 percent and back to under 1 percent over about 9 seconds (docs/REFERENCES.md, 'How the footage is moved'). The split between the steady part and the swell is a guess.",
+      "params": {
+        "zoom": {
+          "curve": [[0, 0], [1, 0.018]],
+          "waves": [{"period": 9.0, "depth": [[0, 0], [1, 0.017]], "phase": 0.75}]
+        }
+      }
+    },
+    {
+      "effect": "stepped-copies",
+      "standing": "guessed",
+      "source": "A second model described four bursts of three to five see-through copies, 30 to 50 percent solid, reaching 0.04 to 0.16 of the height and lasting 1 to 3.5 seconds, in the middle of the frame or over its outer part (docs/REFERENCES.md, 'What a second model saw and heard in video 1'). Two waves cut off at zero make the bursts. Their periods and depths are guesses.",
+      "params": {
+        "reach": {
+          "curve": [[0, 0]],
+          "waves": [
+            {"period": 5.0, "depth": [[0, 0], [0.3, 0], [1, 0.07]], "phase": 0.6},
+            {"period": 7.3, "depth": [[0, 0], [0.3, 0], [1, 0.05]], "phase": 0.2}
+          ]
+        },
+        "copies": [[0, 4]],
+        "solidity": [[0, 0.4]],
+        "fade": [[0, 0.3]],
+        "angle": {
+          "curve": [[0, 40]],
+          "waves": [{"period": 11.0, "depth": [[0, 50]], "phase": 0.1}]
+        },
+        "place": {
+          "curve": [[0, 0]],
+          "waves": [{"period": 13.0, "depth": [[0, 0.9]], "phase": 0.4}]
+        }
+      }
+    },
+    {
+      "effect": "brightness-alteration",
+      "standing": "guessed",
+      "source": "The second model counted three surges of brightness and contrast 2.5 to 5.5 seconds apart, not on a fixed beat. Two waves of unlike periods stand in for that. Their depths are guesses.",
+      "params": {
+        "stops": {
+          "curve": [[0, 0]],
+          "waves": [
+            {"period": 4.1, "depth": [[0, 0], [1, 0.3]], "phase": 0.0},
+            {"period": 6.3, "depth": [[0, 0], [1, 0.2]], "phase": 0.35}
+          ]
+        }
+      }
+    },
+    {
+      "effect": "colour-enhancement",
+      "standing": "guessed",
+      "source": "The second model saw colour surge with the brightness early in the state and drain late. So the colour is raised in the middle of the range and let go toward its top, where the loss of colour takes over. A render that rises over a clip then passes through both.",
+      "params": {
+        "vividness": {
+          "curve": [[0, 0], [0.45, 0.3], [0.8, 0]],
+          "waves": [{"period": 4.1, "depth": [[0, 0], [0.45, 0.2], [0.8, 0]], "phase": 0.0}]
+        }
+      }
+    },
+    {
+      "effect": "visual-acuity-suppression",
+      "standing": "guessed",
+      "source": "The orchestrator measured the state at nine tenths of the unaltered shot's sharpness on average. The curve is a guess toward that.",
+      "params": {
+        "blur": [[0, 0], [1, 0.0012]]
+      }
+    },
+    {
+      "effect": "colour-suppression",
+      "standing": "guessed",
+      "source": "The second model saw the colour drain steadily over the last third of the state, and the orchestrator measured 13 percent less colour on average and 44 percent less in the greyest second. It is held off until the upper part of the range.",
+      "params": {
+        "greyness": [[0, 0], [0.6, 0], [1, 0.3]],
+        "darkening": [[0, 0], [0.6, 0], [1, 0.08]]
+      }
+    },
+    {
+      "effect": "visual-haze",
+      "standing": "guessed",
+      "source": "A milky haze late in the state, by the second model's account. Its density is a guess.",
+      "params": {
+        "density": [[0, 0], [0.7, 0], [1, 0.07]],
+        "lightness": [[0, 0.55]]
+      }
+    }
+  ]
+}

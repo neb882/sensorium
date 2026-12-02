@@ -20,7 +20,7 @@ The owner decided this on 2026-12-01.
 - **The main session is the orchestrator and runs on the strongest model.** It plans, writes the work orders,
   reads every diff, looks at every render, merges and keeps PROGRESS.
 - **Builders run on a smaller model and write the code,** one order each.
-- The model is chosen when an agent is started and is never written into this repository.
+- Each agent's model is in its definition in `.claude/agents/`, and may be set otherwise when it is started.
 
 [The strongest model's price buys least on a build whose checks are written down, and most where nothing but
 judgment catches a mistake.]
@@ -30,6 +30,8 @@ judgment catches a mistake.]
 | owner | the person | sets direction, answers what only they can, rates whether a replication is plausible | |
 | orchestrator (the main session) | the strongest model | plans, writes orders, builds what the next section keeps for it, reads every diff and render, merges, keeps PROGRESS | yes |
 | `sn-builder` (`.claude/agents/`) | a smaller model | builds one order | its branch only |
+| `sn-reader` (`.claude/agents/`) | the builders' model | reads an order before it is sent, against the code it names, and lists what could not be built from it as written | no |
+| `sn-reviewer` (`.claude/agents/`) | a model other than the builder's | reads a builder's whole diff against its order, breaks the code to see which tests notice | no |
 | fact-finder | the smallest model | reads a documentation page or an Effect Index entry, looks up a version, reports what it saw with sources, decides nothing | no |
 | worker | a session on the owner's computer | measures what needs the graphics card, one order at a time | reports only |
 
@@ -43,9 +45,9 @@ computer and the page lane's session each on Opus 5.5 at high effort, and the se
 thinking. Which model serves a session can change, so a report that depends on it says which it was.
 
 A reviewer was first used on 2026-12-01, for WB-01: an agent on a different model from the builder's, briefed
-to break the code and see which tests notice, with no leave to commit. A skeptic is not set up yet. Add them, on the pattern of source-VOIP-converter7's
-`.claude/agents/`, when a builder's diff is too large for the orchestrator to read whole, or when a finding
-would change how renders are computed. [A reviewer asked to find problems always finds something, and process
+to break the code and see which tests notice, with no leave to commit. Since 2026-12-02 it has a definition,
+`sn-reviewer`. Use it when a builder's diff is too large for the orchestrator to read whole, or when a change
+alters how renders are computed. A skeptic is not set up yet. [A reviewer asked to find problems always finds something, and process
 nobody needs costs usage.]
 
 ## What the orchestrator builds itself
@@ -142,14 +144,18 @@ improvising.
 - **Verified** and **Not verified**, kept apart. [A report that blurs them is read as all verified.]
 - A report never claims a check that was not run, and says what was not done.
 - The frames for the look check, by path, and anything that surprised.
-- An agent writes its full detail to the file and returns at most about 1,500 words with the file's path.
-  [Long reports fill the orchestrating session's context.]
+- An agent writes its full detail to the file and returns a short summary in a fixed form, which
+  `.claude/agents/sn-builder.md` gives. [Long reports fill the orchestrating session's context, and a fixed
+  form shows at once which line is missing.]
 - No user names, computer names or home-folder paths: write `<home>`. [The repository is public and its
   history keeps everything.]
 
 ## An order, from brief to merge
 
-1. The orchestrator writes the order and adds it to `in_flight`.
+1. The orchestrator writes the order, has `sn-reader` read it, mends what the read finds, and adds it to
+   `in_flight`. [Of the first orders sent without a read, FX-11, FX-12 and FX-13 each came back for a second
+   round over something a read would have found. The reads of PF-01 and AU-02 found faults in both, and AU-02
+   was split in two.]
 2. The builder works on its own branch, and in its own worktree when other agents share the machine. It checks
    its own tests by breaking the code they cover, renders the frames, pushes its branch so CI runs, and writes
    its report.
@@ -159,6 +165,8 @@ improvising.
 5. A fix goes back to the same builder, resumed with its context. An order that fails twice the same way is
    rewritten or taken over by the orchestrator, not sent a third time unchanged.
 6. The merge is local with a merge commit, then pushed. Then PROGRESS is updated and the worktree removed.
+   `tools/land.sh MESSAGE_FILE` lands the working branch on `main`: every test, the pushes and the merge
+   commit, stopping at the first step that fails.
 
 ## Checks
 
@@ -219,6 +227,11 @@ computer, run as fitbash's worker is. In short:
   committed. Pictures in a report are of the synthetic test pictures or of a freely licensed photograph with
   its source and licence written beside it, and show no people.
 - Check-ins are at most 50 minutes apart and never in a tight loop.
+
+The worker does not message the orchestrator. [Since the orchestrator's session was tied to the owner's
+trusted devices on 2026-12-02, it refuses messages from other sessions, and the worker's try at one stopped
+to ask the owner.] The worker pushes its report and ends its turn with one line. The orchestrator reads the
+branch `gpu-findings` and the worker session's last line. An order for the worker says so.
 
 ## Long and unattended runs
 

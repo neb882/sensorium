@@ -263,9 +263,62 @@ What this changes:
 - **Two states pulse and the others do not.** The lysergamide state's picture and sound both swell every 2
   seconds. That is the shortest period a wave may have in a profile.
 - **The loud states are the deliriant, DMT and alcohol ones,** by 4 to 12 dB over the opening, and two of
-  them add a high ringing tone. That is what the loudness guard is for (`docs/work-orders/AU-02-sound-foundation.md`).
+  them add a high ringing tone. That is what the loudness guard is for (`docs/work-orders/AU-02a-sound-guard-and-render.md`).
 - **The ketamine state's sound is the plainest to build:** quieter, duller and further off, which is
   `auditory-suppression` (`docs/SOUND.md`).
+
+## What a second model saw and heard in the two deliriant rooms
+
+On 2026-12-02 the second model watched videos 2 and 4 and listened to them. Its full reply, with every added
+thing as a row of a table, is `docs/exchange/002-deliriant-rooms.reply.md`. Everything here is "described by a
+second model": sizes by eye, times counted, levels measured from the files. It watched at one frame a second,
+and at 6 to 15 around the moments its own scan of frame-to-frame change picked out. Sizes are parts of the
+frame's height.
+
+**The rooms under the additions.**
+
+| | Video 2 | Video 4 |
+|---|---|---|
+| Light and colour | Very dim, a muted brown, steady | Very dim, grey-brown, steady |
+| Moving grain | None: three frames one after another show the same wall | None |
+| Dark edge | Soft and still, 0.12 to 0.20 deep | Thick moving smoke, 0.18 to 0.30 deep, at the top and both sides |
+| Smoke or haze | A low mist along the floor, no loop found | Dark smoke that surges in and pulls back every 10.0 seconds, counted over the whole clip, over pale wisps like cobweb |
+| Do the surfaces move | A gentle sway of 0.005 to 0.015 | The same |
+| Sharpness | Soft all over, softer toward the edges | Soft all over |
+
+**The added things are of two kinds.**
+
+- **Projections that stay.** Scrolling pages of writing, drawings and faces on a wall, 0.5 to 0.85 tall and 15
+  to 65 percent solid, with the wall showing through. They are there from the first frame to the last and are
+  not lit like the room.
+- **Things that come and go.** Each fades in over 0.5 to 1 second, stays 1 to 10 seconds, and fades out as
+  fast. Dark shadow figures are 0.26 to 0.55 tall and 50 to 80 percent solid, and keep to the dark corners and
+  side walls. Pale spiders are 0.12 to 0.18 across and 25 to 45 percent solid, on the dim edges of a wall,
+  five of them in 90 seconds. Small dark insects, 0.015 to 0.035, dart in and out in under half a second,
+  one to four at a time. Small walking figures are 0.14 to 0.20 tall and 70 to 85 percent solid, and walk
+  away toward a wall.
+- Four or five added things are on screen at the busiest moments, and never none. The things that come and
+  go keep to the dark parts of the frame, not its lit middle.
+
+**Sudden events.** Video 2 has five: the whole picture is torn or pinched by 0.25 to more than 0.40 for 0.1 to
+0.4 seconds and snaps back. Each is one jolt with no flicker. Video 4 has none.
+
+**Sound.** Video 2 is composed music that does not follow the picture. Video 4 is a collage on a loop of about
+39 seconds: overlapping distant voices, then bursts of harsh static whose level sits within a decibel of
+full scale with its peaks cut off. Neither sound keeps step with the things appearing.
+
+What this changes:
+
+- **Neither room has moving grain.** `visual-noise` is built to videos 1 and 5. The first description of
+  video 5, the compilation that holds both rooms, reports grain like television static. Watched frame by
+  frame, the two rooms have none. Whether the compilation's other clips have it waits for the second model's
+  reply to request 004. The effect stands as built until then.
+- **A deliriant picture is mostly things added,** as the research says of the class
+  (`docs/research/neural-models/report.md`). What is built covers the room: dimness, loss of colour, a dark
+  edge, softness. The edge as moving smoke, the gentle sway, the jolts and every added thing are not built.
+- **The things that come and go give figures for a first try:** how large, how solid, how long, and where.
+  They would be drawn or generated, placed in the dark parts of the frame, and faded in and out.
+- **The static in video 4 is near full scale.** It is what the loudness guard exists for.
 
 ## Where the reference and the written sources differ
 
@@ -456,6 +509,44 @@ What else the description gives:
   0.05.
 - **Its sound is one piece of music** with nothing done to it and nothing tied to the picture. It says nothing
   for sound effects.
+
+### What a second model saw in video 7
+
+On 2026-12-02 the second model read video 7: contact sheets of the whole length, sixteen clips of 10 to 17
+seconds at one frame a second, the second around each title card, and its own scan for flicker at every
+frame. Its reply, with a table of four clips a level, is `docs/exchange/003-geometry-by-level.reply.md`.
+Everything here is "described by a second model": sizes by eye as parts of the height, times counted.
+
+- **The levels' times,** from the video's own title cards: level 1 from 00:15 to 02:02, level 2 to 16:58,
+  level 3 to 31:42, level 4 to 35:46. Each of the first three ends with a stretch of eyes-closed patterns.
+- **It agrees with the first description** on how solid the patterns are (10 to 30 percent at level 1, 25 to
+  60 at level 2, 45 to 90 at level 3) and on the size of one repeat (0.04 to 0.12 at levels 1 and 2).
+- **Patterns at levels 1 and 2 are fixed to surfaces, seen as the camera moves.** They lie flat on a carpet,
+  a road or a wall in the scene's own perspective, shrink toward the vanishing point, and stay on the thing
+  as the camera walks or zooms. They are on textured things only and absent from plain sky, smooth metal
+  and skin.
+- **Level 1 fades when the camera moves briskly** and comes back when it slows, in two of four clips. Its
+  colours are the surface's own, or pale rainbow bands that shift over 2 to 4 seconds.
+- **The patterns come and go in slow waves.** At level 2 they swell every 3 to 4 seconds in two clips and
+  every 9 to 10 in one, from 40 to 60 percent solid down to nearly nothing. At level 3 one clip swells
+  every 5 to 6 seconds, from 60 to 90 percent solid back to nearly the plain scene.
+- **Level 3 is the first with patterns fixed to the screen over footage:** rings of glowing dots round the
+  vanishing point that grow from 0.15 across to over 0.80 in 2 to 3 seconds, 12 to 18 repeats round, while
+  other patterns in the same clip stay on the road and the hedges. It is also where surfaces are redrawn in
+  relief, as carved rosettes 0.20 to 0.35 across on a path.
+- **Level 4 is a flight down a tunnel.** A feature travels from the centre to the edge in 2 to 3 seconds
+  and is 0.02 to 0.05 across near the centre and 0.20 to 0.35 near the edge. The symmetry round the centre
+  is 2, 5, 6 or 8-fold. One clip brightens over the whole frame every 2.0 seconds.
+- **Flicker:** no whole-frame flicker over three a second anywhere. One level 4 clip, round 34:42 to 34:50,
+  reaches 3.5 to 4.5 flashes a second over 6 to 10 percent of the frame, by its scan on a grid of 8 by 6
+  blocks. The orchestrator's own count of the same file found single blocks at up to 7 a second on a finer
+  grid ("Flashing in the second batch, measured").
+
+What this adds for sensorium: a pattern's strength is a wave, not a level (which the profile format's waves
+now give); a first geometry effect can follow level 1 and 2 with a pattern gated by the picture's own
+texture, low in solidity, 0.04 to 0.12 to a repeat, coloured from the surface under it; and holding it to a
+surface as the camera moves needs the picture's movement between frames, which `tools/dream_clip.py`
+already works out for the carried dream. None of this is built yet.
 
 ### What video 7 changes for sensorium
 
