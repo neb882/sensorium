@@ -95,6 +95,13 @@ output { min-width: 3.5em; font-variant-numeric: tabular-nums; }
 .gate label { display: flex; gap: 12px; align-items: center; min-height: var(--hit); font-weight: 600; }
 .gate input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--accent); }
 
+/* Saving a video (WB-27): its progress, its words, "Stop", and the file once it is counted. */
+#save-video-box[hidden], #save-video[hidden], #save-video-stop[hidden], #save-video-link[hidden], #save-video-warning[hidden] { display: none; }
+#save-video-progress { flex: 1 1 8rem; min-width: 0; height: 1rem; }
+#save-video-status { min-width: 0; overflow-wrap: anywhere; }
+#save-video-link { text-decoration: none; }
+#save-video-warning { flex: 1 1 100%; margin: 0; padding: 6px 12px; border-left: 4px solid var(--warn-line); background: var(--warn-bg); font-size: 0.9rem; overflow-wrap: anywhere; }
+
 #guard-off-warning { margin: 0 0 6px; font-size: 0.9rem; overflow-wrap: anywhere; }
 #guard-off-gate[hidden] { display: none; }
 

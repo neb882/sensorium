@@ -7,6 +7,7 @@ import { openTestClip } from './lib/test-clip.js';
 import { profileValues } from './lib/profile.js';
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
+import { saveVideo, Stopped } from './lib/save-video.js';
 import modules from './effects/index.js';
 
 const $ = (id) => document.getElementById(id);
@@ -34,6 +35,8 @@ const state = {
   pictureSeq: 0, // each load of a picture or a profile takes a number; one that is no longer the latest is dropped
   profileSeq: 0,
   guard: new Guard(), // the flash guard (lib/guard.js): what a video's frames are drawn with, and the words about it
+  saving: null, // the AbortController of a save of the video under way (WB-27), or null
+  saved: null, // the last saved video: what saveVideo gave, with `url`, its object address; kept to be offered
 };
 let api = null;
 let renderer = null; // the renderer a video's sessions are made with (lib/render.js)
@@ -324,6 +327,7 @@ function buildControls() {
 }
 
 function adopt(profile, name) {
+  forgetSave(); // a save under way was of the settings before, and the file made was of them too
   state.token += 1;
   state.profile = profile;
   state.profileName = name;
@@ -386,6 +390,7 @@ async function loadTestVideo() {
 
 /** Shows a picture or a clip that has been read, in place of what was on show. `test` is true for the test video. */
 function show(image, clip, test) {
+  forgetSave();
   releaseClip();
   resetGuard();
   state.image = image;
@@ -394,9 +399,108 @@ function show(image, clip, test) {
   $('transport').hidden = !clip;
   $('guard-off-gate').hidden = !clip; // the guard acts only on a video's frames, so its opt-in shows with one
   $('save-video-note').hidden = !clip;
+  $('save-video').hidden = !clip;
   $('test-video-note').hidden = !test;
   if (messageFrom === 'picture') showMessage('');
   scheduleDraw();
+}
+
+// ---- saving a video (WB-27) ----
+
+const SOUND_WORDS = {
+  kept: 'With the video\'s own sound, unchanged.',
+  none: 'Without sound: no sound could be read from this video.',
+  cannot: 'Without sound: this browser cannot encode sound.',
+  test: 'The test video has no sound.',
+};
+
+/** Shows what the save box says, and its state for a reader of the page: saving, done, flashing, offered, stopped or failed. */
+function saveBox(stateName, words) {
+  const box = $('save-video-box');
+  box.hidden = false;
+  box.dataset.state = stateName;
+  $('save-video-status').textContent = words;
+  $('save-video-stop').hidden = stateName !== 'saving';
+}
+
+/** Stops a save under way and lets go of a file made before: a new video, picture, profile or effect does this. */
+function forgetSave() {
+  if (state.saving) state.saving.abort();
+  state.saving = null;
+  if (state.saved) URL.revokeObjectURL(state.saved.url);
+  state.saved = null;
+  $('save-video-box').hidden = true;
+  $('save-video-link').hidden = true;
+  $('save-video-link').removeAttribute('href');
+  $('save-video-warning').hidden = true;
+  $('save-video').disabled = false;
+}
+
+/**
+ * Offers the saved video, counted: one that does not break the rule as a download; one that does only while the visitor's
+ * opt-in (`#guard-off`, WB-26) is ticked, with the warning beside the link, and otherwise not at all.
+ */
+function offerSaved() {
+  const saved = state.saved;
+  if (!saved) return;
+  const { over } = saved.flash;
+  const allowed = !over || $('guard-off').checked;
+  const link = $('save-video-link');
+  if (allowed) link.href = saved.url; else link.removeAttribute('href');
+  link.hidden = !allowed;
+  $('save-video-warning').hidden = !(allowed && over);
+  const made = `${saved.frames} frames, ${saved.seconds.toFixed(1)} seconds, ${saved.width} by ${saved.height}. ${SOUND_WORDS[saved.soundWords]}`;
+  if (!over) saveBox('done', `The video is ready: ${made}`);
+  else if (allowed) saveBox('offered', `The video is ready, and it flashes: ${made}`);
+  else saveBox('flashing', `This video flashes: a part of it flashes more than three times in a second, more than the video itself does, so the page does not offer it. To save it all the same, tick "Don't turn the effects down when the picture flashes" below, which shows the file with a warning.`);
+}
+
+/** Saves the video on show through what is drawn now: every frame, counted, then offered (lib/save-video.js). */
+async function startSave() {
+  const clip = state.clip;
+  const profile = current();
+  if (!clip || !profile || state.saving) return;
+  if (needsFlashBox(profile) && !$('flash-ok').checked) {
+    saveBox('failed', 'This can flash, so nothing is drawn or saved until you tick the box below.');
+    return;
+  }
+  forgetSave();
+  clip.pause();
+  const controller = new AbortController();
+  state.saving = controller;
+  $('save-video').disabled = true;
+  $('save-video-progress').value = 0;
+  saveBox('saving', 'Saving: starting.');
+  const source = clip.file ? { file: clip.file, width: clip.width, height: clip.height, duration: clip.duration } : { photo: clip.maker.photo };
+  try {
+    const result = await saveVideo({
+      source,
+      renderer,
+      profile,
+      intensity: state.profile ? state.intensity : 0,
+      overrides: structuredClone(state.overrides), // the settings when the button was pressed, whatever moves later
+      signal: controller.signal,
+      onProgress: ({ frames, seconds, duration }) => {
+        if (state.saving !== controller) return;
+        $('save-video-progress').value = duration ? Math.min(1, seconds / duration) : 0;
+        saveBox('saving', `Saving: frame ${frames}, ${seconds.toFixed(1)} of ${duration.toFixed(1)} seconds.`);
+      },
+    });
+    if (state.saving !== controller) return; // given up: something else was loaded meanwhile
+    state.saved = { ...result, soundWords: clip.file ? result.sound : 'test', url: URL.createObjectURL(result.blob) };
+    $('save-video-progress').value = 1;
+    offerSaved();
+  } catch (error) {
+    if (state.saving !== controller) return;
+    if (error instanceof Stopped) saveBox('stopped', error.message);
+    else saveBox('failed', /^This browser|^The browser|^No frame/.test(error.message) ? error.message : `The video could not be saved: ${error.message}.`);
+  } finally {
+    if (state.saving === controller) {
+      state.saving = null;
+      $('save-video').disabled = false;
+      $('save-video-stop').hidden = true;
+    }
+  }
 }
 
 // ---- a video ----
@@ -612,6 +716,7 @@ async function start() {
     }, name, name, name);
   });
   $('effect-list').addEventListener('change', (event) => {
+    forgetSave();
     state.single = event.target.value;
     state.overrides = {};
     $('flash-ok').checked = false;
@@ -631,6 +736,7 @@ async function start() {
   $('guard-off').addEventListener('change', (event) => {
     state.guard.setOff(event.target.checked); // unticked, the guard starts afresh and acts from the next frame
     showGuard();
+    offerSaved(); // a saved video that flashes is offered only while the box is ticked
     scheduleDraw();
   });
   $('guard-retry').addEventListener('click', () => {
@@ -668,6 +774,8 @@ async function start() {
     const [file] = event.dataTransfer.files;
     if (file) await loadPicture(file);
   });
+  $('save-video').addEventListener('click', () => startSave());
+  $('save-video-stop').addEventListener('click', () => state.saving?.abort());
   $('reset').addEventListener('click', () => {
     state.overrides = {};
     updateSliders();
