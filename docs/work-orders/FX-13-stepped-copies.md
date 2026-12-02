@@ -54,12 +54,12 @@ The arithmetic, in linear light, with `n` the whole number of copies and `h` the
   `fade` 1 the first copy has all of it.
 - The mix at a pixel is `(1 - s) * picture + sum of weight[k] * copy[k]`, where `s` is `solidity` times the
   place weight at that pixel.
-- The place weight uses the pixel's distance from the frame's centre as `dark_edge.py` measures it (`rho`:
-  0 at the centre, 1 at the middle of the nearer pair of edges, read that file for the exact form). For
-  `place` 0 it is 1 everywhere. For `place` above 0 it is 1 at the centre and falls smoothly to `1 - place`
-  at `rho` 1 and beyond. For `place` below 0 it is 1 at `rho` 1 and beyond and falls smoothly to
-  `1 + place` at the centre. Use the smooth step `t * t * (3 - 2 * t)`. Write the form you use into the
-  effect's text and test it at the centre, at an edge's middle and at a corner.
+- The place weight uses `m`, which is 1 at the frame's centre and 0 on every edge:
+  `m = min(1 - abs(2 * x / (width - 1) - 1), 1 - abs(2 * y / (height - 1) - 1))`, and its smooth step
+  `u = m * m * (3 - 2 * m)`. For `place` from 0 to 1 the weight is `1 - place * (1 - u)`: 1 at the centre,
+  falling to `1 - place` at the edges. For `place` from -1 to 0 it is `1 + place * u`: 1 at the edges,
+  falling to `1 + place` at the centre. At `place` 0 it is 1 everywhere. Test it at the centre, at an edge's
+  middle and at a corner.
 - A pixel whose place weight is 0 keeps the input's own numbers exactly.
 - With `reach` 0 the frame is returned unchanged, the same object.
 
