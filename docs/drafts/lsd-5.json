@@ -1,0 +1,430 @@
+{
+  "format": 1,
+  "name": "lsd-5",
+  "class": "psychedelic",
+  "about": "LSD, a bolder trial with patterns on surfaces (2026-12-02): lsd-4 with `environmental-patterning` added, fine ridges that ring the lit shapes of the scene and move with them. Set by the orchestrator from the written sources and the second model's review; every figure is guessed.",
+  "effects": [
+    {
+      "effect": "tracers",
+      "standing": "guessed",
+      "source": "That trails belong here: PsychonautWiki's LSD page lists tracers (docs/SUBSTANCES.md). A description of video 7 gives 2 to 4 copies that fade within about a second (docs/REFERENCES.md, 'The second batch of videos'); reply 030 found no motion-following trail in video 1, whose copies are offset in place. Video 1's lysergamide state is one locked-off shot with nothing moving, so the earlier drafts had nothing to set trails against and left them out. The strengths are guesses: half gone in 0.2 to 0.35 seconds. Request 030 asks how video 1's trails were made, and video 8 shows them on a handheld walk.",
+      "params": {
+        "opacity": [
+          [
+            0.1,
+            0
+          ],
+          [
+            1,
+            0.4
+          ]
+        ],
+        "persistence": [
+          [
+            0,
+            0.2
+          ],
+          [
+            1,
+            0.35
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "environmental-patterning",
+      "standing": "guessed",
+      "source": "That it belongs here: the Effect Index lists environmental patterning for psychedelics (docs/EFFECTS.md), and the second model ranked patterning that stays on its surface the second largest gap of the psychedelic drafts, from videos 7 and 8 by one maker (docs/exchange/032-how-the-new-references-were-made.reply.md, Part A and Part B, video 8: ridges 0.008 to 0.013 of the height wide, blended at 0.35 to 0.55). The strengths here are guesses.",
+      "params": {
+        "depth": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0.08
+          ],
+          [
+            1,
+            0.45
+          ]
+        ],
+        "bands": [
+          [
+            0,
+            10
+          ]
+        ],
+        "radius": [
+          [
+            0,
+            0.02
+          ]
+        ],
+        "detail": [
+          [
+            0,
+            0.5
+          ]
+        ],
+        "speed": [
+          [
+            0,
+            0.12
+          ]
+        ],
+        "tint": [
+          [
+            0,
+            0.35
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "visual-acuity-enhancement",
+      "standing": "guessed",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 after the owner found the psychedelic drafts lackluster. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.15,
+            0.3
+          ],
+          [
+            1,
+            1.2
+          ]
+        ],
+        "radius": [
+          [
+            0,
+            0.003
+          ]
+        ],
+        "place": [
+          [
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "drifting",
+      "standing": "guessed",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 after the owner found the psychedelic drafts lackluster. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed.",
+      "params": {
+        "amount": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0.006
+            ],
+            [
+              0.5,
+              0.02
+            ],
+            [
+              1,
+              0.04
+            ]
+          ],
+          "waves": [
+            {
+              "period": 2.1,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0.01
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        },
+        "smear": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0.002
+          ]
+        ],
+        "size": [
+          [
+            0,
+            0.12
+          ]
+        ],
+        "speed": [
+          [
+            0,
+            0.25
+          ]
+        ],
+        "reach": [
+          [
+            0,
+            0.6
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "chromatic-aberration",
+      "standing": "guessed",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 after the owner found the psychedelic drafts lackluster. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed.",
+      "params": {
+        "spread": [
+          [
+            0,
+            0
+          ],
+          [
+            0.35,
+            0
+          ],
+          [
+            1,
+            0.003
+          ]
+        ],
+        "outward": [
+          [
+            0,
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "symmetrical-texture-repetition",
+      "standing": "guessed",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 after the owner found the psychedelic drafts lackluster. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed.",
+      "params": {
+        "solidity": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.08
+            ],
+            [
+              1,
+              0.4
+            ]
+          ],
+          "waves": [
+            {
+              "period": 2.1,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0.12
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        },
+        "cell": [
+          [
+            0,
+            0.06
+          ]
+        ],
+        "folds": [
+          [
+            0,
+            6
+          ]
+        ],
+        "share": [
+          [
+            0,
+            0.75
+          ]
+        ],
+        "texture": [
+          [
+            0,
+            0.85
+          ]
+        ],
+        "outward": [
+          [
+            0,
+            0.5
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "brightness-alteration",
+      "standing": "guessed",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 after the owner found the psychedelic drafts lackluster. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed.",
+      "params": {
+        "stops": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0.12
+            ]
+          ],
+          "waves": [
+            {
+              "period": 2.1,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0.12
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "effect": "contrast",
+      "standing": "guessed",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 after the owner found the psychedelic drafts lackluster. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0.15
+          ]
+        ],
+        "pivot": [
+          [
+            0,
+            0.5
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "colour-shifting",
+      "standing": "guessed",
+      "source": "PsychonautWiki lists colour shifting for LSD (docs/SUBSTANCES.md), and the second model saw it in six reference videos from five makers (reply 032, Part A, the first gap). The strengths are guesses. The tint on surfaces with little colour follows the same reply's Part B: washes of pink, violet and amber over stone and a sandy path in videos 8 and 10, from two makers. Its strength is a guess.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0.04
+          ],
+          [
+            1,
+            0.3
+          ]
+        ],
+        "size": [
+          [
+            0,
+            0.7
+          ]
+        ],
+        "speed": [
+          [
+            0,
+            0.12
+          ]
+        ],
+        "tint": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0.1
+          ],
+          [
+            1,
+            0.5
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "colour-enhancement",
+      "standing": "guessed",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 after the owner found the psychedelic drafts lackluster. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed.",
+      "params": {
+        "vividness": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0.1
+            ],
+            [
+              1,
+              0.5
+            ]
+          ],
+          "waves": [
+            {
+              "period": 2.1,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0.15
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

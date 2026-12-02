@@ -53,11 +53,13 @@ SETTINGS: dict[str, dict[str, float] | MotionOnly | None] = {
     "brightness-alteration": {"stops": -1.5},
     "chromatic-aberration": {"spread": 0.02},
     "colour-enhancement": {"vividness": 1.5},
+    "colour-shifting": {"amount": 0.35},
     "colour-suppression": {"greyness": 0.7, "darkening": 0.2},
     "contrast": {"amount": 1.0},
     "dark-edge": {"darkness": 0.9, "reach": 0.7},
     "double-vision": {"separation": 0.05, "angle": 20.0},
     "drifting": {"amount": 0.025, "smear": 0.02},
+    "environmental-patterning": {"depth": 0.5},
     "magnification": {"zoom": 0.3},
     # The slide needs time. At 0 seconds the picture stands in its own place, and `exposure` blurs it by under a pixel.
     "nystagmus": MotionOnly(aside={"exposure": 0.0}),
@@ -74,7 +76,7 @@ SETTINGS: dict[str, dict[str, float] | MotionOnly | None] = {
 LEAST_CHANGE = 4.0
 
 TILE = (320, 180)       # one tile of effects.jpg
-JPEG_QUALITY = 85
+JPEG_QUALITY = 80
 PROFILE_TILE = (400, 225)
 GAP = 8
 LABEL = 38              # the height of the words under a tile
@@ -164,7 +166,7 @@ def save(image: Image.Image, path: Path) -> None:
 
 def save_jpeg(image: Image.Image, path: Path) -> None:
     """A JPEG under the repository's limit of 400,000 bytes for a new file (tests/test_file_sizes.py): 354,000 bytes
-    at quality 85 with the colour at half size (4:2:0) on 2026-12-02, against 467,000 with the colour at full size.
+    at quality 80 with the colour at half size (4:2:0) on 2026-12-02, with seventeen tiles (417,000 at quality 85).
     The labels are dark on white, which the colour's size does not touch. The same bytes every time."""
     image.save(path, format="JPEG", quality=JPEG_QUALITY, subsampling=2, optimize=True)
 

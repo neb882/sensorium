@@ -103,7 +103,11 @@ def test_the_steady_parameters_are_the_ones_their_effects_multiply_time_by_and_n
     from sensorium.effects import all_effects
 
     steady = {(name, p.name) for name, effect in all_effects().items() for p in effect.params if p.steady}
-    assert steady == {("brightness-alteration", "period"), ("drifting", "speed"), ("nystagmus", "rate"), ("visual-noise", "rate")}
+    assert steady == {
+        ("brightness-alteration", "period"), ("colour-shifting", "speed"), ("drifting", "speed"), ("environmental-patterning", "speed"),
+        ("nystagmus", "rate"),
+        ("visual-noise", "rate"),
+    }
 
 
 # --- waves and the rise --------------------------------------------------------------------------------------
