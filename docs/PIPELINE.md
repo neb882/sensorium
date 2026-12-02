@@ -33,6 +33,11 @@ judgment catches a mistake.]
 | fact-finder | the smallest model | reads a documentation page or an Effect Index entry, looks up a version, reports what it saw with sources, decides nothing | no |
 | worker | a session on the owner's computer | measures what needs the graphics card, one order at a time | reports only |
 
+The models, as set on 2026-12-02 (the owner dropped the rule against naming them that day): the orchestrator
+is configured as Fable 5.2, builders run on Sonnet 5.5, reviewers on Opus 5.5, the worker on the owner's
+computer on Opus 5.5 at high effort, and the second model of `docs/EXCHANGE.md` is Gemini 4 Neon at High
+thinking. Which model serves a session can change, so a report that depends on it says which it was.
+
 A reviewer was first used on 2026-12-01, for WB-01: an agent on a different model from the builder's, briefed
 to break the code and see which tests notice, with no leave to commit. A skeptic is not set up yet. Add them, on the pattern of source-VOIP-converter7's
 `.claude/agents/`, when a builder's diff is too large for the orchestrator to read whole, or when a finding

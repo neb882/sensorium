@@ -142,8 +142,6 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
 - **No personal details:** no names, emails, usernames (the repository's own address aside), computer names or
   home-folder paths. The person the project belongs to is "the owner". [The repository is public and its
   history keeps everything.]
-- **No names or identifiers of the AI assistant models that build this project** in code, documents or commit
-  messages, apart from the attribution trailer the session's instructions require on each commit.
 - **`main` is merged locally and pushed,** never with GitHub's merge button or API. [GitHub signs such a merge
   with the owner's account email.]
 - **Every fix comes with a test that fails without it.**
@@ -163,7 +161,7 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   Read the policies again before adding anything of a new kind: sound or pictures made by others, pictures of
   people, anything that takes payment, or anything that gathers what visitors do.
 
-The four rules from "No personal details" to "Every fix comes with a test" are carried over from the owner's other repositories and wait
+Three rules ("No personal details", "`main` is merged locally" and "Every fix comes with a test") are carried over from the owner's other repositories and wait
 for the owner's confirmation here (`docs/PROGRESS.json`, `open_questions`).
 
 ## Writing the documents
