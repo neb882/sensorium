@@ -25,6 +25,7 @@ from sensorium.warp import grid, sample
 @register
 class ChromaticAberration(Effect):
     name = "chromatic-aberration"
+    title = "Colour fringes"
     summary = "The red and the blue of the picture slide to opposite sides of the green, so that colours fringe."
     params = (
         Param(

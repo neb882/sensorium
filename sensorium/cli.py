@@ -261,6 +261,7 @@ def _effects(args) -> int:
         listing = [
             {
                 "name": name,
+                "title": effect.title,
                 "summary": effect.summary,
                 "flicker": effect.flicker,
                 "built_to": effect.describes(),

@@ -122,6 +122,7 @@ def reads(length_in_pixels: float) -> int:
 @register
 class Nystagmus(Effect):
     name = "nystagmus"
+    title = "Slide and snap back"
     index_entry = False
     built_to = (
         "the nystagmus that clinical sources record under phencyclidine and ketamine: the eye drifts slowly one "

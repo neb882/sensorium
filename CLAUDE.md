@@ -3,9 +3,9 @@
 A tool that renders ordinary images and video as replications: recreations of the visual effects reported under
 hallucinogens, with selectable profiles for psychedelics, dissociatives and deliriants. It is Python: a library
 and a command line that take a picture, a folder of frames or a video file and write the same. The renderer,
-the profile format, the effects listed in `docs/EFFECTS.md` ("What is built") and the tests are built. The first
-substance profile is ketamine (`web/profiles/ketamine.json`); its strengths are guesses set against one
-reference video. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged,
+the profile format, the effects listed in `docs/EFFECTS.md` ("What is built") and the tests are built. The page offers the
+substance profiles `web/profiles/index.json` lists: ketamine, and copies of the newest drafts for psilocybin and
+ketamine (`docs/drafts/`). Their strengths are guesses set against one reference video. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged,
 unless a profile's `sound` list changes it; one sound effect is built (`auditory-suppression`, `docs/SOUND.md`), and no substance profile uses it.
 
 ## Start here
@@ -19,16 +19,19 @@ unless a profile's `sound` list changes it; one sound effect is built (`auditory
   files of theirs to read.
 - `docs/EFFECTS.md`: what the Effect Index says about each visual effect, which are built, and how to add one.
 - `docs/SOUND.md`: what the Effect Index says about each auditory effect. One is built, `auditory-suppression`.
-- `docs/SUBSTANCES.md`: what PsychonautWiki says about the first four substances and its named dose ranges.
+- `docs/SUBSTANCES.md`: what PsychonautWiki says about the first four substances and its named dose ranges, and
+  what it and clinical sources say about diphenhydramine and datura, which share one deliriant profile.
 - `docs/REFERENCES.md`: the reference videos the owner supplied, what a description of each says is on screen
   and in its sound, and what the orchestrator measured from the files.
 - `docs/PROFILES.md`: the shape of a profile file.
+- `docs/RATING.md`: how renders will be rated, blind, in the page (not built yet).
 - `docs/work-orders/` and `docs/reports/`: one file per job and its report.
 - `docs/EXCHANGE.md`: how a second model on the owner's computer is asked to watch video and listen, through
   files in the repository. Requests and replies are in `docs/exchange/`.
 - `docs/research/`: reading done for the project. Start with `docs/research/neural-models/report.md`.
 - `web/`: the page, published at <https://neb882.github.io/sensorium/> by every push to `main`. Its foundation
-  is built, it draws the effects `web/README.md` lists and marks on the page an effect it does not draw yet, and substance profiles
+  is built, it draws the effects `web/README.md` lists, leaves an effect it does not draw yet out of its list and
+  marks a profile that needs one, and substance profiles
   live in `web/profiles/`. `web/effects.json` is written by `uv run sensorium effects --json` and by nothing
   else: write it again whenever an effect or a parameter changes, or a test fails.
 - `sensorium/`: the code. `render.py` is the render loop, `profile.py` the profile loader, `effects/` one file
@@ -64,7 +67,7 @@ What the tests prove:
 
 | File | Proves |
 |---|---|
-| `tests/test_effects.py` | Every effect is named after an Effect Index entry, documents its parameters, returns the picture unchanged at its defaults, renders repeatably and does not write into its input. It finds new effects by itself. |
+| `tests/test_effects.py` | Every effect is named after an Effect Index entry, documents its parameters, has a plain title of a few words that no other effect shares, returns the picture unchanged at its defaults, renders repeatably and does not write into its input. It finds new effects by itself. |
 | `tests/test_profile.py` | The loader refuses each way a profile can lose its shape, including each way a wave can, and every profile in the repository loads, the drafts in `docs/drafts/` included. A value is its curve plus its waves, held to the parameter's range. |
 | `tests/test_render.py` | Intensity 0 gives the input back, seeds and time reach the effects, an effect's memory lasts one render, and a profile that can flash needs the opt-in. The values of each frame are the formula's at that frame's time, a rise climbs as written, a steady parameter holds one value, and two profiles with waves are counted for flashing. |
 | `tests/test_golden.py` | The test pictures, and their renders through every profile in `tests/profiles/`, have the pixels on record in `tests/golden/`, one file a profile. |
@@ -86,7 +89,7 @@ What the tests prove:
 | `tests/test_video.py` | Video files round-trip within what encoding loses (frame count, size, frame rate, under 3 levels of mean difference), an odd size is padded and said so, a video in gives the frames the library renders, and a missing `ffmpeg` ends with status 2. It needs `ffmpeg` and does not skip without it. |
 | `tests/test_sound_files.py` | Changed sound in files and on the command line. `read_sound` gives the 24-bit numbers that were written, exactly (44100 and 48000, one and two channels), `None` for no sound, a sound that starts late keeps its place and the AAC case of `test_sound.py` gets no silence. `write_video(sound_samples=...)` writes each type's codec (the table in `io.py`), reads back exact in `.mkv` and no louder than the samples handed in in the lossy types (0.25 dB margin), cuts to the picture, refuses its bad arguments before a file exists and removes its temporary folder. `sensorium render` changes sound through `render_sound` and the guard to the last bit in `.mkv`, within the caps with no allowance in `.mp4` and `.webm`, says so and prints the guard's turn-down, carries sound the profile leaves alone packet for packet without decoding it, lets `render_sound` have the last word, has no option that switches the guard off, and refuses three channels and a clip over the limit before decoding. `effects --sound`, `check` and `sensorium loudness` (status 0, 1 and 2; every sound stream of the file is measured, a stream of more than two channels is refused, the input is cut to the file's picture at the input's own rate). The caps come from the sound under the picture, not the sound after it; the guard's line is printed when only the peak step acted; the line for `.mp4`, `.mov` and `.webm` says the largest single sample is not held there and `.mkv` holds both. It needs `ffmpeg` with `libopus` and does not skip without it. |
 | `tests/test_sound.py` | A video's sound reaches the output: copied packet for packet (same hash) where the output's type holds its codec, encoded again as Opus for `.webm`, cut to the picture's length, dropped with a reason for `--no-sound`, a changed `--fps` or a folder of frames, and not mentioned when the input has none. Every codec in the table in `io.py` is tried against every type. It needs `ffmpeg` with `libopus` and does not skip without it. |
-| `tests/test_web_manifest.py` | `web/effects.json` is exactly what `sensorium effects --json` prints now, and lists every effect with its parameters in declared order. |
+| `tests/test_web_manifest.py` | `web/effects.json` is exactly what `sensorium effects --json` prints now, and lists every effect with its title and its parameters in declared order. |
 | `web/tests/` (`npm test`, not part of `uv run pytest`) | The page, in a browser with software WebGL 2: its pixels differ from `sensorium render` by at most 2 levels (`reference.test.mjs`, `colour.test.mjs`), its curves give `EffectUse.values` (`profile.test.mjs`), each refusal is a message on the page, the sliders, the flash box, saving, and that no request leaves the page (`ui.test.mjs`). A video plays through the render with each frame's own time, a redraw of a frame is marked as one, and the flash box holds a video back (`video.test.mjs`). At phone widths nothing scrolls sideways, the picture stays in view and on top, and every control is at least 40 pixels high (`phone.test.mjs`). The tests' own draw count waits for a draw that is pending (`tools.test.mjs`). A test fails and does not skip if the browser cannot draw. |
 | `web/tests/ported.test.mjs` (`npm test`) | The seven effects ported in WB-03 (colour suppression, visual haze, dark edge, brightness alteration, double vision, chromatic aberration, visual noise): the page's pixels differ from `sensorium render` by at most 2 levels, and under 0.5 on average, through each test profile on both pictures at three intensities, for every parameter the test profiles leave alone, for the frames of a clip at their seconds, on odd and thin shapes, and a bright line at the edge is mirrored, not smeared. |
 | `web/tests/noise.test.mjs` (`npm test`) | Visual noise's arithmetic in the page: the five hashes pinned in `tests/test_visual_noise.py` and a block of cells come out of the page's own shader text, the grain value is within 1e-5 of the Python's, the time step and grain size are the Python's, the seeds (the Python's, the page's own default, refusals). |

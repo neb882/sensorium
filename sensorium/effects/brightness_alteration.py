@@ -38,6 +38,7 @@ def level(swell: float, period: float, seconds: float) -> float:
 @register
 class BrightnessAlteration(Effect):
     name = "brightness-alteration"
+    title = "Brightness"
     summary = "The whole picture is made dimmer or brighter, steadily or in slow swells."
     params = (
         Param(

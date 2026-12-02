@@ -2,12 +2,12 @@
   "format": 1,
   "name": "ketamine-draft",
   "class": "dissociative",
-  "about": "Ketamine, a draft (docs/drafts/ketamine-4.json, 2026-12-02). A second model tuned it by setting renders beside one artist's video, the first reference video's ketamine state (docs/REFERENCES.md): copies of the picture that come in bursts and are gone between them, a slow enlargement, surges of light and colour, then a loss of colour under haze. Most of what it shows comes and goes over seconds, so a still picture shows little of it: try the test video. Following one video can copy that artist's style, and nobody has rated this draft. It is an approximation.",
+  "about": "Ketamine, a draft (docs/drafts/ketamine-5.json, 2026-12-02). A second model tuned it by setting renders beside one artist's video, the first reference video's ketamine state (docs/REFERENCES.md): copies of the picture that come in bursts and are gone between them, a slow enlargement, surges of light and colour, then a brief loss of colour and a pale haze. Most of what it shows comes and goes over seconds, so a still picture shows little of it: try the test video. Following one video can copy that artist's style, and nobody has rated this draft. It is an approximation.",
   "effects": [
     {
       "effect": "magnification",
       "standing": "guessed",
-      "source": "The orchestrator measured the reference's ketamine state enlarging to 3.5 percent and back to under 1 percent over about 9 seconds (docs/REFERENCES.md, 'How the footage is moved'). The split between the steady part and the swell is a guess. Set beside the reference, the swell's size and its nine seconds agree; the reference stretches more sideways than up and down and leaves its labels alone, which a plain enlargement cannot do (docs/exchange/011-ketamine-2-beside-its-reference.reply.md).",
+      "source": "Size and perspective changes are described outside video 1 (docs/SUBSTANCES.md, perspective-distortion; docs/research/neural-models/report.md, Pomarol-Clotet et al. 2006). The specific 9-second 3.5 percent rhythmic zoom is seen only in video 1 (docs/REFERENCES.md, 'How the footage is moved'). Kept from ketamine-4.json. A guess.",
       "params": {
         "zoom": {
           "curve": [
@@ -42,7 +42,7 @@
     {
       "effect": "stepped-copies",
       "standing": "guessed",
-      "source": "As in ketamine-3 (a second model described four bursts of three to five crisp see-through copies, 30 to 50 percent solid, stepping over 0.05 to 0.16 of the height, none in the late haze; docs/REFERENCES.md, 'What a second model saw and heard in video 1'), changed by item 1 of section 4 of docs/exchange/019-ketamine-3-beside-its-reference.reply.md. (a) `solidity` follows the bursts: its curve is 0 and it has waves with the same two periods and phases as `reach`, with depths of the `reach` depths times 2.52, so that it is 0 exactly where `reach` is cut off at 0 and rises and falls with it; 2.52 is chosen so that the largest burst of the 14 second test clip with a rise has a `solidity` of 0.425, the middle of the reply's 0.40 to 0.45 (the factor and the depths of the second wave are mine; the reply gives only the peak). (b) The bursts start earlier: the first wave's depth is the reply's [0.05, 0], [0.25, 0.13], [0.75, 0.12], [0.90, 0], with the periods 3.1 and 5.3 seconds (the reply's example), and `reach` is 0 from intensity 0.90 up. The second wave's depth has the same shape at 0.055 and 0.05, in the proportion of the third try's two depths (the reply gives only the first). The phases are the third try's. (c) `angle` has a curve of 55 and a wave of depth 40, and `place` a curve of -0.25 and a wave of depth 0.75 (the reply's figures; the periods and phases are the third try's). (d) `fade` is 0.1 with 3 copies. All guessed.",
+      "source": "Double vision and scenery slicing are described outside video 1 (docs/SUBSTANCES.md, PsychonautWiki ketamine; Effect Index double-vision). Short bursts of three stepped copies alternating between an inner vertical band and outer diagonal bands are seen only in video 1 (docs/REFERENCES.md; reply 020 section 4 items 1 to 3). Changed from ketamine-4.json: periods 2.6 s (phase 0.55) and 4.7 s (phase 0.05) pack 3 bursts into 00:01.25 to 00:07.50 with 0 from intensity 0.90 up; solidity waves scale reach by 3.4 so Burst 1 is clearly readable while copies stay strictly 0 between bursts; angle and place share a 7.5 s phase-0.0 wave so Burst 1 lands vertical in the inner band (place +0.50) and Bursts 2 and 3 land diagonal in the outer band. A guess.",
       "params": {
         "reach": {
           "curve": [
@@ -53,22 +53,22 @@
           ],
           "waves": [
             {
-              "period": 3.1,
+              "period": 2.6,
               "depth": [
                 [
                   0,
                   0
                 ],
                 [
-                  0.05,
+                  0.04,
                   0
                 ],
                 [
-                  0.25,
-                  0.13
+                  0.14,
+                  0.125
                 ],
                 [
-                  0.75,
+                  0.72,
                   0.12
                 ],
                 [
@@ -80,25 +80,25 @@
                   0
                 ]
               ],
-              "phase": 0.425
+              "phase": 0.55
             },
             {
-              "period": 5.3,
+              "period": 4.7,
               "depth": [
                 [
                   0,
                   0
                 ],
                 [
-                  0.05,
+                  0.04,
                   0
                 ],
                 [
-                  0.25,
-                  0.055
+                  0.14,
+                  0.045
                 ],
                 [
-                  0.75,
+                  0.72,
                   0.05
                 ],
                 [
@@ -110,7 +110,7 @@
                   0
                 ]
               ],
-              "phase": 0.103
+              "phase": 0.05
             }
           ]
         },
@@ -129,64 +129,64 @@
           ],
           "waves": [
             {
-              "period": 3.1,
+              "period": 2.6,
               "depth": [
                 [
                   0,
-                  0.0
+                  0
                 ],
                 [
-                  0.05,
-                  0.0
+                  0.04,
+                  0
                 ],
                 [
-                  0.25,
-                  0.3276
+                  0.14,
+                  0.425
                 ],
                 [
-                  0.75,
-                  0.3024
+                  0.72,
+                  0.408
                 ],
                 [
                   0.9,
-                  0.0
+                  0
                 ],
                 [
                   1,
-                  0.0
+                  0
                 ]
               ],
-              "phase": 0.425
+              "phase": 0.55
             },
             {
-              "period": 5.3,
+              "period": 4.7,
               "depth": [
                 [
                   0,
-                  0.0
+                  0
                 ],
                 [
-                  0.05,
-                  0.0
+                  0.04,
+                  0
                 ],
                 [
-                  0.25,
-                  0.1386
+                  0.14,
+                  0.153
                 ],
                 [
-                  0.75,
-                  0.126
+                  0.72,
+                  0.17
                 ],
                 [
                   0.9,
-                  0.0
+                  0
                 ],
                 [
                   1,
-                  0.0
+                  0
                 ]
               ],
-              "phase": 0.103
+              "phase": 0.05
             }
           ]
         },
@@ -205,14 +205,14 @@
           ],
           "waves": [
             {
-              "period": 11.0,
+              "period": 7.5,
               "depth": [
                 [
                   0,
                   40
                 ]
               ],
-              "phase": 0.1
+              "phase": 0.0
             }
           ]
         },
@@ -225,14 +225,14 @@
           ],
           "waves": [
             {
-              "period": 13.0,
+              "period": 7.5,
               "depth": [
                 [
                   0,
                   0.75
                 ]
               ],
-              "phase": 0.4
+              "phase": 0.0
             }
           ]
         }
@@ -241,7 +241,7 @@
     {
       "effect": "brightness-alteration",
       "standing": "guessed",
-      "source": "As in ketamine-3 (the reference's surges deepen its shadows; docs/exchange/011-ketamine-2-beside-its-reference.reply.md), changed by item 4 of section 4 of docs/exchange/019-ketamine-3-beside-its-reference.reply.md. The waves now swing from about 0.4 stops darker at the middle of the range of intensity up to no brighter than the footage: the curve is -0.2 at intensity 0.5 and the two depths there are 0.125 and 0.075, so that the highest the sum goes is 0 and the lowest is -0.4 (the middle of the reply's -0.35 to -0.45). At intensity 1 the curve and depths are the third try's, which already reach no higher than 0. The phases are kept: the reply asks for a shift so that the swing up does not land on the second burst, and with the periods of item 1 the bursts moved, so that on the 14 second test clip with a rise the highest the light gets during the second burst is -0.17 stops (worked out, report DR-01). Nothing built raises contrast by itself, so the surges are darker but not harder. Sizes are guesses.",
+      "source": "Brightness alteration is in the Effect Index (several classes) but is not listed on PsychonautWiki's ketamine page; the rhythmic darkening surges are seen only in video 1 (reply 011; reply 020 section 4 item 4). Phases shifted to 0.35 (4.7 s) and 0.05 (6.3 s) so the darkest trough sits in the burst gap around 00:05.25 to 00:06.00 and never lifts brightness above the unaltered footage. A guess.",
       "params": {
         "stops": {
           "curve": [
@@ -251,11 +251,11 @@
             ],
             [
               0.5,
-              -0.2
+              -0.32
             ],
             [
               1,
-              -0.08
+              -0.1
             ]
           ],
           "waves": [
@@ -268,14 +268,14 @@
                 ],
                 [
                   0.5,
-                  0.125
+                  0.2
                 ],
                 [
                   1,
                   0.05
                 ]
               ],
-              "phase": 0.5
+              "phase": 0.35
             },
             {
               "period": 6.3,
@@ -286,14 +286,14 @@
                 ],
                 [
                   0.5,
-                  0.075
+                  0.12
                 ],
                 [
                   1,
                   0.03
                 ]
               ],
-              "phase": 0.1
+              "phase": 0.05
             }
           ]
         }
@@ -302,7 +302,7 @@
     {
       "effect": "colour-enhancement",
       "standing": "guessed",
-      "source": "As in ketamine-3 (the reference has one warm surge of colour about a third above its unaltered footage; docs/exchange/011-ketamine-2-beside-its-reference.reply.md), changed by item 2 of section 4 of docs/exchange/019-ketamine-3-beside-its-reference.reply.md. The weight moves from the steady curve into the wave: the curve's peak is 0.09 (the middle of the reply's 0.08 to 0.10), at intensity 0.55 and no longer at 0.45, and the late 0.05 of the third try is scaled the same way to 0.02 (mine); the wave's depth is 0.22 at intensity 0.55 and 0 from 0.80 up, as the reply gives. The period and phase are the third try's. The reply expects a surge near 0.32 to 0.34 of colourfulness on a rise, and a steady 0.5 near 0.25 to 0.27. Sizes are guesses.",
+      "source": "Some volunteers in controlled ketamine studies reported brighter colours (docs/research/neural-models/report.md line 74), though PsychonautWiki does not list colour enhancement for ketamine. The specific mid-clip warm colour surge (+35 percent chroma) is seen only in video 1 (reply 020 section 4 item 5). Wave phase changed from 0.1 to 0.45 and depth nudged to 0.24 so vividness peaks near 0.32 around 00:05.00 in the rise. A guess.",
       "params": {
         "vividness": {
           "curve": [
@@ -333,14 +333,18 @@
                 ],
                 [
                   0.55,
-                  0.22
+                  0.24
                 ],
                 [
                   0.8,
                   0
+                ],
+                [
+                  1,
+                  0
                 ]
               ],
-              "phase": 0.1
+              "phase": 0.45
             }
           ]
         }
@@ -349,7 +353,7 @@
     {
       "effect": "visual-acuity-suppression",
       "standing": "guessed",
-      "source": "The reference stays crisp for its first two thirds and softens only mildly in its late haze; the second try was a fifth softer overall (docs/exchange/011-ketamine-2-beside-its-reference.reply.md, measured). The blur now starts late and is smaller. A guess. Kept as the third try has it, by item 5 of section 4 of docs/exchange/019-ketamine-3-beside-its-reference.reply.md, which finds the late sharpness already on target.",
+      "source": "Described outside video 1: listed on PsychonautWiki's ketamine page (docs/SUBSTANCES.md) and reported in controlled ketamine interviews as soft edges and indistinct outlines (docs/research/neural-models/report.md, Pomarol-Clotet et al. 2006). Kept from ketamine-4.json at mild late blur 0.0008. A guess.",
       "params": {
         "blur": [
           [
@@ -370,7 +374,7 @@
     {
       "effect": "colour-suppression",
       "standing": "guessed",
-      "source": "As in ketamine-3 (the reference's late haze keeps most of its colour, after one brief dip; docs/exchange/011-ketamine-2-beside-its-reference.reply.md), changed by item 3 of section 4 of docs/exchange/019-ketamine-3-beside-its-reference.reply.md. The loss of colour is 0 up to intensity 0.7, a brief dip of 0.14 at 0.85, and a partial recovery to 0.06 at 1, as the reply gives, which it expects to keep the late colourfulness near 0.21 to 0.23 of the scale it measured. A guess.",
+      "source": "Seen only in video 1: docs/research/neural-models/report.md notes colour loss is not backed by controlled ketamine studies, and docs/SUBSTANCES.md does not list it for ketamine. Kept explicitly to chase video 1's brief pre-haze dip (00:19) followed by pale-green recovery (reply 020 section 4 item 6): greyness dips to 0.24 at intensity 0.85 and recovers to 0.0 at intensity 1 so visual-haze alone holds the late pale-green colourfulness near 0.22. A guess.",
       "params": {
         "greyness": [
           [
@@ -383,11 +387,11 @@
           ],
           [
             0.85,
-            0.14
+            0.24
           ],
           [
             1,
-            0.06
+            0.0
           ]
         ]
       }
@@ -395,7 +399,7 @@
     {
       "effect": "visual-haze",
       "standing": "guessed",
-      "source": "The reference's late haze is soft and pale green at the footage's own brightness; the second try's was chalky and brighter (docs/exchange/011-ketamine-2-beside-its-reference.reply.md). The veil is thinner and darker. A guess. Kept as the third try has it, by item 5 of section 4 of docs/exchange/019-ketamine-3-beside-its-reference.reply.md, which finds the late brightness already on target.",
+      "source": "Visual haze is in the Effect Index (several classes) and clinical reports mention foggy outlines, though PsychonautWiki does not list it for ketamine; the specific late pale-green veil is seen only in video 1. Kept from ketamine-4.json (density 0.045, lightness 0.45). A guess.",
       "params": {
         "density": [
           [

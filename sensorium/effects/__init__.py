@@ -60,6 +60,7 @@ class Effect:
     """Base class. A frame is a float64 array, height by width by 3, sRGB-encoded, 0 to 1."""
 
     name: str = ""  # the Effect Index entry's slug, or a plain name where the Index has no entry
+    title: str = ""  # a plain name for a visitor, a few words; the page shows it where it would show `name`
     index_entry: bool = True  # False for an effect the Effect Index has no entry for
     built_to: str = ""  # for such an effect: the written description or reference it is built to
     summary: str = ""  # what it does to the picture, in one sentence

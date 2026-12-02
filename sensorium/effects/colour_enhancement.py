@@ -16,6 +16,7 @@ from sensorium.effects import Effect, FrameInfo, Param, register
 @register
 class ColourEnhancement(Effect):
     name = "colour-enhancement"
+    title = "Vivid colour"
     summary = "Every colour moves away from the grey of the same luminance."
     params = (
         Param(

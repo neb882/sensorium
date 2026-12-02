@@ -59,6 +59,7 @@ def curve(v: np.ndarray, amount: float, pivot: float) -> np.ndarray:
 @register
 class Contrast(Effect):
     name = "contrast"
+    title = "Contrast"
     index_entry = False
     built_to = (
         "docs/exchange/019-ketamine-3-beside-its-reference.reply.md and 020: the first reference video's ketamine "
