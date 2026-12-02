@@ -18,7 +18,7 @@ on taking anything.
 | `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `test-clip.js` (the test video, made frame by frame in script from `photo.png`), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter) and `guard.js` (the flash guard's state: the damper). |
 | `profiles/` | The substance profiles. `index.json` lists their names, and the profile for a name is `profiles/<name>.json`. It holds `ketamine.json` and `index.json`. |
 | `sample.png` | The picture the page starts with. It is synthetic: made by the project's own code, it shows no people and copies nothing. Make it again with `uv run sensorium synth scene web/sample.png`. |
-| `photo.png` | The photograph the test video is made from (below, "The test video"): "Path through moss into Gullmarsskogen ravine", from <https://commons.wikimedia.org/wiki/File:Path_through_moss_into_Gullmarsskogen_ravine.jpg>, by W.carter ("Own work", as the Commons page gives it), under CC0 1.0 (<http://creativecommons.org/publicdomain/zero/1.0/>). It shows moss beside a path in a spruce wood and no people. It is a copy of `docs/images/source.png` (640 by 360; `docs/images/README.md` says how that was cut from the original), written again without its colour profile, so that a browser and Pillow read the same numbers: `Image.open("docs/images/source.png").convert("RGB").save("web/photo.png", optimize=True, icc_profile=None)`. The pixels are the same and the file has no `iCCP`, `gAMA`, `cHRM` or `sRGB` chunk (`tests/test-clip.test.mjs` holds both). |
+| `photo.png` | The photograph the test video is made from (below, "The test video"): "Path through moss into Gullmarsskogen ravine", from <https://commons.wikimedia.org/wiki/File:Path_through_moss_into_Gullmarsskogen_ravine.jpg>, by W.carter ("Own work", as the Commons page gives it), under CC0 1.0 (<http://creativecommons.org/publicdomain/zero/1.0/>). It shows moss beside a path in a spruce wood and no people. It is `docs/images/source.png` (640 by 360; `docs/images/README.md` says how that was cut from the original) made smaller and written without its colour profile, so that a browser and Pillow read the same numbers and the file is under the repository's 400,000 bytes (`tests/test_file_sizes.py`): `Image.open("docs/images/source.png").convert("RGB").resize((512, 288), Image.LANCZOS).save("web/photo.png", optimize=True, icc_profile=None)`, which `tests/photo_resize.py` does (342,282 bytes). The test video is still 640 by 360: `frame_at` reads a picture of any size. The file has the pixels that call gives with the Pillow on record in `uv.lock`, and no `iCCP`, `gAMA`, `cHRM` or `sRGB` chunk (`tests/test-clip.test.mjs` holds both). |
 | `tests/` | The browser tests, run by `npm test`. |
 
 ## How a render is computed
@@ -536,14 +536,17 @@ from `clip(profile, { blocks: true })`: a clip that flashes by itself adds nothi
 that the Python's count of its own render agrees with, a time that goes back starts again, and a redraw is counted. These clips
 flash by design. They are counted and never shown.
 
-The test video has three test files. `test-clip.test.mjs` holds `photo.png` to `docs/images/source.png` (the same pixels, no
-colour chunk, and the same bytes read by the page), nine frames of `testFrame` to `tests/testclip.py`'s to the byte, a frame
+The test video has three test files. `test-clip.test.mjs` holds `photo.png` to `docs/images/source.png` resized as above (the
+same pixels as `tests/photo_resize.py` writes now, no colour chunk, and the same bytes read by the page), nine frames of `testFrame` to `tests/testclip.py`'s to the byte, a frame
 to the same bytes however it is reached, frames 0 to 48 through `profiles/ketamine.json` at 0.5 and 1 and three frames
 through `tests/profiles/waves.json` to the Python render, and the clip's own flashing (`tests/testclip_flash.py`) to the
 page's counter. Through ketamine one allowance is made, for tracers' kept test on a near tie: where the two sides of the
 test (the faded trail's squared distance from the ground, and the frame's) lie within 1e-5 of each other, the page's 32-bit
 floats can decide the other way from the Python's 64-bit floats, and the pixel's trail then differs while it lasts.
-`tests/tracer_ties.py` runs the real Python render and lists those pixels frame by frame; a pixel over the bound passes only
+`tests/tracer_ties.py` runs the real Python render and lists those pixels frame by frame. A pixel counts as a tie only
+where the larger side is above 0, which the lane confirmed: where both sides are 0, the trail, the frame and the ground are
+one colour, so keeping the trail or not gives the same picture (without this, 19,441 still pixels of the 48 decided frames
+at 0.5 would count). A pixel over the bound passes only
 where it was such a tie in that frame or the 33 before it, by at most 8 levels, at most 2 such pixels a frame in at most 4
 frames, and every other pixel keeps the bound. At 0.5 one pixel of frames 10 and 11 uses it (3 levels; `docs/reports/WB-15.md`). `test-clip-page.test.mjs` drives the button: the waves profile through the page's own sliders against the Python,
 whole frames at rising seconds, redraws, trails, the loop, the guard, loading and the words. `test-clip-phone.test.mjs` holds

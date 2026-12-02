@@ -70,14 +70,17 @@ async function pageFrame(i, on = page()) {
 
 // ---- the photograph ----
 
-test('the photograph: web/photo.png has the pixels of docs/images/source.png and no colour chunk, and the page reads the same bytes from it as Pillow does', async () => {
+test('the photograph: web/photo.png has the pixels of docs/images/source.png resized to 512 by 288 with Lanczos and no colour chunk, and the page reads the same bytes from it as Pillow does', async () => {
   const photo = readPng(path.join(WEB, 'photo.png'));
-  const source = readPng(path.join(ROOT, 'docs/images/source.png'));
-  assert.deepEqual([photo.width, photo.height], [640, 360]);
-  samePixels(photo, source, 'the copy has the source\'s pixels');
+  // What photo_resize.py writes now, with the Pillow on record: source.png made RGB and resized to 512 by 288, Lanczos.
+  const remade = path.join(folder, 'photo-remade.png');
+  uv(['web/tests/photo_resize.py', remade]);
+  const resized = readPng(remade);
+  assert.deepEqual([photo.width, photo.height], [512, 288]);
+  samePixels(photo, resized, 'the copy has the pixels of source.png resized to 512 by 288 with Lanczos');
 
   const bytes = fs.readFileSync(path.join(WEB, 'photo.png'));
-  assert.ok(bytes.length < 1024 * 1024, `the copy is ${bytes.length} bytes, under 1 MiB`);
+  assert.ok(bytes.length < 400000, `the copy is ${bytes.length} bytes, under 400,000 (tests/test_file_sizes.py)`);
   const chunks = [];
   for (let at = 8; at < bytes.length;) {
     const length = bytes.readUInt32BE(at);
@@ -239,6 +242,8 @@ const seedsOf = (file) => JSON.parse(uv(['web/tests/noise_seed.py', file]));
 // is let pass only where it was such a tie in that frame or in the TIE_FRAMES frames before it, and then only to
 // TIE_LEVELS; at most TIE_PER_FRAME such pixels a frame, in at most TIE_FRAMES_IN_CLIP frames. Every other pixel keeps the
 // bound, and the mean bound is over all pixels. A tie is not required to happen.
+// A pixel counts as a tie only where the larger side is above 0 (tracer_ties.py): where both are 0 the trail, the frame and
+// the ground are one colour, and keeping or not gives the same picture. The lane confirmed this in round 3.
 const TIE_MARGIN = 1e-5;
 const TIE_FRAMES = 33;
 const TIE_LEVELS = 8;
