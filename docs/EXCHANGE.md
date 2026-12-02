@@ -27,7 +27,9 @@ long before this project's own does, so requests are few and packed:
   the clip's length and what is seen and heard at a time the request names. A model that reads only a few
   still frames would otherwise answer from guesswork. If it cannot, it says so and stops.
 - Nothing is asked that a script or the orchestrator's own look at frames can settle.
-- At most one request waits at a time, unless the owner says the allowance is free.
+- Requests may wait in a queue. They are numbered in the order of their worth, and the other model takes the
+  lowest number first, so that an allowance that runs out has been spent on the most useful. [At first only
+  one request waited at a time. On 2026-12-02 the owner asked for the other videos to be analysed too.]
 
 
 - Listening. The orchestrator cannot hear. What a reference's sound does, and later what a changed sound has
