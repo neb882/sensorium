@@ -17,45 +17,55 @@ import numpy as np
 
 from sensorium import flash, io, synth
 
-mode, *args = sys.argv[1:]
-if mode == "png":
-    print(json.dumps(flash.block_luminance(io.read_image(args[0])).ravel().tolist()))
-elif mode == "raw":
-    path, width, height = args[0], int(args[1]), int(args[2])
-    rgba = np.fromfile(path, dtype=np.uint8).reshape(height, width, 4)
-    print(json.dumps(flash.block_luminance(np.ascontiguousarray(rgba[..., :3])).ravel().tolist()))
-elif mode == "make":
-    kind, width, height, path = args[0], int(args[1]), int(args[2]), args[3]
-    io.write_image(path, {"chart": synth.chart, "scene": synth.scene}[kind](width, height))
-elif mode == "grey":
-    folder, count, value, width, height = Path(args[0]), int(args[1]), int(args[2]), int(args[3]), int(args[4])
-    folder.mkdir(parents=True, exist_ok=True)
-    for index in range(count):
-        io.write_image(folder / f"{index:04d}.png", np.full((height, width, 3), value, np.uint8))
-elif mode == "series":
-    from flash_series import plain_directions  # the helper beside this one: the direction of each swing
 
-    files = sorted(Path(args[0]).glob("*.png"))
-    fps = float(args[1])
-    luminance = np.array([flash.block_luminance(io.read_image(file)) for file in files])
-    result = flash.count(luminance, fps=fps)
-    first = luminance[:, 0, 0]
-    print(
-        json.dumps(
-            {
-                "luminance0": first.tolist(),
-                "identical": bool((luminance == luminance[:, :1, :1]).all()),
-                "count": {
-                    "frames": result.frames,
-                    "worst_block": result.worst_block,
-                    "worst_share": result.worst_share,
-                    "whole_frame": result.whole_frame,
-                    "over": bool(result.over),
-                    "over_area": bool(result.over_area),
-                },
-                "swings0": [[i, d] for i, d in enumerate(plain_directions(list(first))) if d],
-            }
+def run(argv):
+    """What the command prints for these arguments, as text (the browser tests' one Python process calls it)."""
+    mode, *args = argv
+    if mode == "png":
+        return json.dumps(flash.block_luminance(io.read_image(args[0])).ravel().tolist()) + "\n"
+    elif mode == "raw":
+        path, width, height = args[0], int(args[1]), int(args[2])
+        rgba = np.fromfile(path, dtype=np.uint8).reshape(height, width, 4)
+        return json.dumps(flash.block_luminance(np.ascontiguousarray(rgba[..., :3])).ravel().tolist()) + "\n"
+    elif mode == "make":
+        kind, width, height, path = args[0], int(args[1]), int(args[2]), args[3]
+        io.write_image(path, {"chart": synth.chart, "scene": synth.scene}[kind](width, height))
+        return ""
+    elif mode == "grey":
+        folder, count, value, width, height = Path(args[0]), int(args[1]), int(args[2]), int(args[3]), int(args[4])
+        folder.mkdir(parents=True, exist_ok=True)
+        for index in range(count):
+            io.write_image(folder / f"{index:04d}.png", np.full((height, width, 3), value, np.uint8))
+        return ""
+    elif mode == "series":
+        from flash_series import plain_directions  # the helper beside this one: the direction of each swing
+
+        files = sorted(Path(args[0]).glob("*.png"))
+        fps = float(args[1])
+        luminance = np.array([flash.block_luminance(io.read_image(file)) for file in files])
+        result = flash.count(luminance, fps=fps)
+        first = luminance[:, 0, 0]
+        return (
+            json.dumps(
+                {
+                    "luminance0": first.tolist(),
+                    "identical": bool((luminance == luminance[:, :1, :1]).all()),
+                    "count": {
+                        "frames": result.frames,
+                        "worst_block": result.worst_block,
+                        "worst_share": result.worst_share,
+                        "whole_frame": result.whole_frame,
+                        "over": bool(result.over),
+                        "over_area": bool(result.over_area),
+                    },
+                    "swings0": [[i, d] for i, d in enumerate(plain_directions(list(first))) if d],
+                }
+            )
+            + "\n"
         )
-    )
-else:
-    raise SystemExit(f"unknown mode {mode}")
+    else:
+        raise SystemExit(f"unknown mode {mode}")
+
+
+if __name__ == "__main__":
+    sys.stdout.write(run(sys.argv[1:]))

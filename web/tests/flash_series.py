@@ -23,6 +23,7 @@ case gives K series of n values and a `map` that says which series each of the 5
 """
 
 import json
+import sys
 
 import numpy as np
 
@@ -287,5 +288,10 @@ def constants():
     }
 
 
+def run(argv):
+    """What the command prints, as text (the browser tests' one Python process calls it)."""
+    return json.dumps({"cases": cases(), "means": means(), "constants": constants()}) + "\n"
+
+
 if __name__ == "__main__":
-    print(json.dumps({"cases": cases(), "means": means(), "constants": constants()}))
+    sys.stdout.write(run(sys.argv[1:]))

@@ -156,3 +156,13 @@ test('the helper ends when its input closes, and nothing is left of it', async (
   assert.notEqual(ended, 'still running', 'the helper did not end after its input closed');
   assert.deepEqual(ended, { code: 0, signal: null });
 });
+
+test('every Python helper in web/tests has run(argv), so that the one process can answer for it', () => {
+  // uv() in support.mjs sends every `web/tests/*.py` to the helper process, which calls the script's run(argv). A
+  // script written without it fails there and nowhere else: two of WB-09's did, at the merge with WB-07.
+  const folder = path.join(ROOT, 'web', 'tests');
+  const scripts = fs.readdirSync(folder).filter((name) => name.endsWith('.py') && name !== 'pyhelper.py');
+  assert.ok(scripts.length >= 10, `the helpers found: ${scripts}`);
+  const without = scripts.filter((name) => !/^def run\(argv\)/m.test(fs.readFileSync(path.join(folder, name), 'utf8')));
+  assert.deepEqual(without, [], 'helpers without run(argv)');
+});
