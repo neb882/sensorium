@@ -206,6 +206,13 @@ not at the file's thirty, and it marks each figure as counted, estimated by eye 
 file. It passed the check that it could see the picture move and hear the sound. Sizes are parts of the
 frame's height.
 
+**How far its figures hold.** The orchestrator checked what it could against the same file on 2026-12-02. The
+loudest and mean levels of the opening and of five states came out the same to the tenth of a decibel
+(`ffmpeg`'s `volumedetect`, the tool the second model said it used). The lysergamide state's swell, which it
+counted at 2.0 to 2.1 seconds, came out at 2.13 seconds from the sharpness of each frame at 15 frames a
+second. So its measured and counted figures agree with an independent measurement where one was made. Its
+sizes "by eye" have no such check, and neither has anything faster than it could watch.
+
 **After the first 15 seconds of each state,** which the orchestrator's own method cannot reach:
 
 | State | What moves late in the state | How far, at most | Rhythm |
@@ -256,9 +263,62 @@ What this changes:
 - **Two states pulse and the others do not.** The lysergamide state's picture and sound both swell every 2
   seconds. That is the shortest period a wave may have in a profile.
 - **The loud states are the deliriant, DMT and alcohol ones,** by 4 to 12 dB over the opening, and two of
-  them add a high ringing tone. That is what the loudness guard is for (`docs/work-orders/AU-02-sound-foundation.md`).
+  them add a high ringing tone. That is what the loudness guard is for (`docs/work-orders/AU-02a-sound-guard-and-render.md`).
 - **The ketamine state's sound is the plainest to build:** quieter, duller and further off, which is
   `auditory-suppression` (`docs/SOUND.md`).
+
+## What a second model saw and heard in the two deliriant rooms
+
+On 2026-12-02 the second model watched videos 2 and 4 and listened to them. Its full reply, with every added
+thing as a row of a table, is `docs/exchange/002-deliriant-rooms.reply.md`. Everything here is "described by a
+second model": sizes by eye, times counted, levels measured from the files. It watched at one frame a second,
+and at 6 to 15 around the moments its own scan of frame-to-frame change picked out. Sizes are parts of the
+frame's height.
+
+**The rooms under the additions.**
+
+| | Video 2 | Video 4 |
+|---|---|---|
+| Light and colour | Very dim, a muted brown, steady | Very dim, grey-brown, steady |
+| Moving grain | None: three frames one after another show the same wall | None |
+| Dark edge | Soft and still, 0.12 to 0.20 deep | Thick moving smoke, 0.18 to 0.30 deep, at the top and both sides |
+| Smoke or haze | A low mist along the floor, no loop found | Dark smoke that surges in and pulls back every 10.0 seconds, counted over the whole clip, over pale wisps like cobweb |
+| Do the surfaces move | A gentle sway of 0.005 to 0.015 | The same |
+| Sharpness | Soft all over, softer toward the edges | Soft all over |
+
+**The added things are of two kinds.**
+
+- **Projections that stay.** Scrolling pages of writing, drawings and faces on a wall, 0.5 to 0.85 tall and 15
+  to 65 percent solid, with the wall showing through. They are there from the first frame to the last and are
+  not lit like the room.
+- **Things that come and go.** Each fades in over 0.5 to 1 second, stays 1 to 10 seconds, and fades out as
+  fast. Dark shadow figures are 0.26 to 0.55 tall and 50 to 80 percent solid, and keep to the dark corners and
+  side walls. Pale spiders are 0.12 to 0.18 across and 25 to 45 percent solid, on the dim edges of a wall,
+  five of them in 90 seconds. Small dark insects, 0.015 to 0.035, dart in and out in under half a second,
+  one to four at a time. Small walking figures are 0.14 to 0.20 tall and 70 to 85 percent solid, and walk
+  away toward a wall.
+- Four or five added things are on screen at the busiest moments, and never none. The things that come and
+  go keep to the dark parts of the frame, not its lit middle.
+
+**Sudden events.** Video 2 has five: the whole picture is torn or pinched by 0.25 to more than 0.40 for 0.1 to
+0.4 seconds and snaps back. Each is one jolt with no flicker. Video 4 has none.
+
+**Sound.** Video 2 is composed music that does not follow the picture. Video 4 is a collage on a loop of about
+39 seconds: overlapping distant voices, then bursts of harsh static whose level sits within a decibel of
+full scale with its peaks cut off. Neither sound keeps step with the things appearing.
+
+What this changes:
+
+- **Neither room has moving grain.** `visual-noise` is built to videos 1 and 5. The first description of
+  video 5, the compilation that holds both rooms, reports grain like television static. Watched frame by
+  frame, the two rooms have none. Whether the compilation's other clips have it waits for the second model's
+  reply to request 004. The effect stands as built until then.
+- **A deliriant picture is mostly things added,** as the research says of the class
+  (`docs/research/neural-models/report.md`). What is built covers the room: dimness, loss of colour, a dark
+  edge, softness. The edge as moving smoke, the gentle sway, the jolts and every added thing are not built.
+- **The things that come and go give figures for a first try:** how large, how solid, how long, and where.
+  They would be drawn or generated, placed in the dark parts of the frame, and faded in and out.
+- **The static in video 4 is near full scale.** It is what the loudness guard exists for.
 
 ## Where the reference and the written sources differ
 

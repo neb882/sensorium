@@ -1,7 +1,7 @@
 # The auditory effects
 
 > **Status 2026-12-01:** drafted by a planning agent and filed by the orchestrator, who checked the table's first
-> rows against the saved pages. No sound effect is built yet. The orders are `docs/work-orders/AU-02-sound-foundation.md`
+> rows against the saved pages. No sound effect is built yet. The orders are `docs/work-orders/AU-02a-sound-guard-and-render.md`
 > and `docs/work-orders/AU-03-auditory-suppression.md`.
 
 What the Effect Index says about each auditory effect, which of them could be built as plain work on a clip's
