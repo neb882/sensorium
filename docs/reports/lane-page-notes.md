@@ -140,3 +140,8 @@ device, and the server would not vouch for this one), so it is written here.
   guard is for flashing videos seen through effects, sliders moved back and forth, and effects to come. A fall over a
   quarter second holds sources near 4 flashes a second and not faster ones (the reader's simulation: 3.5 to 4.0 from
   sources of 6.5 to 8 a second); WB-10 measures and reports it.
+- **A third departure in WB-10, after its second read:** the guard holds `d` while the video is paused, so a slider
+  moved back and forth on a paused frame or a still picture is not damped. WB-08's point 6 wanted slider moves
+  softened. On a paused frame there is no frame time for `d` to fall in, and redraws never leave the counter's window
+  (WB-09), so a guard there would need a clock of its own; the lane left it out and says so. The orchestrator may want
+  an order for it.
