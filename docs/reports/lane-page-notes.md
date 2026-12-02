@@ -107,3 +107,16 @@ device, and the server would not vouch for this one), so it is written here.
   PROGRESS: WB-07 and WB-09 done (reports `docs/reports/WB-07.md`, `WB-09.md`); WB-11 (stepped copies in the page)
   with a builder; WB-12 (symmetrical texture repetition in the page) next; WB-10 (the damper) after. At the WB-07
   merge the lane fixed WB-09's two Python helpers to the new form (`run(argv)`), with a test that every helper has it.
+- **The flaky waves video test: cause found** (the orchestrator asked for it on 2026-12-02, after it failed on
+  `au-02b-sound-files-and-command-line` at 5b389e5). Not a fault of the page. The tests rebuild the frame on show by
+  seeking a second `<video>` to the frame's presented time (`frameOf` in `web/tests/videotools.mjs`), and a frame's
+  presented time and the picture drawn at it agree only to within a frame. A probe played the 3-second test clip,
+  kept each presented frame's time and pixels, and sought a second video to each time: in three runs 2, 3 and 4 of 90
+  frames came back as another frame, 76 to 80 levels off at the moving square's edge (CI saw 67 to 93, with a mean
+  under half a level). A nudge of the seek by 1, 5 or 10 ms lowered the count but did not end it. Loading every core
+  with the Python suite beside six runs of the old test did not make it fail here. The mend: `closestFrame` in
+  `videotools.mjs` compares with the frame at the time and its two neighbours and keeps the closest, which makes a
+  check that the canvas is the frame no longer depend on the seek, and a check that it is not the frame stricter
+  (it must differ from all three). `waves-video.test.mjs` (f3c1666) and `tracers-video.test.mjs` use it. The test of
+  the tool, `web/tests/frames.test.mjs`, fails with the neighbours taken out. The earlier entry's first fix (0d94c08,
+  wait for the draw of the presented frame) stays: it is right, but it was not the cause.
