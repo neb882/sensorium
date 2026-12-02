@@ -1,8 +1,9 @@
 # Request 017: the dreamed pictures and clips, beside the references
 
 **Asked:** 2026-12-02. **Media:** on the owner's computer, `out/exchange/renders/gp03/` (46 dreamed stills
-and 20 channel sheets, with `INDEX.txt`) and `out/exchange/renders/gp05/` (fourteen clips, with
-`INDEX.txt`), made by the worker (`docs/reports/GP-03.md`, and `docs/reports/GP-05.md` once it is there).
+and 20 channel sheets, with `INDEX.txt`) and `out/exchange/renders/gp05/` (fifteen clips, with
+`INDEX.txt`: a window that slides across the project's photograph, and the reference's own opening, each
+plain and dreamed several ways), made by the worker (`docs/reports/GP-03.md`, and `docs/reports/GP-05.md` once it is there).
 The references: `WoIkZ9lWRIs` (video 7), `ik8OoyCGeF0` (video 6) and `vHluVgSyNK8` (video 1). **Answer the
 part on GP-03 as soon as you reach this request. If `gp05/` is not there yet, answer that part in a second
 reply file later and say so: do not wait for it.**
@@ -33,9 +34,10 @@ pictures with pictures: do not say whether anything resembles what a person sees
 Watch each at the highest frame rate you can and say what rate. The worker counted every clip's flashing
 before it was put there, and `INDEX.txt` gives the counts.
 
-1. **Does a pattern stay on its surface as the picture slides?** For each dreamed clip: pick three things
-   in the picture, and say for each whether the cells or arcs on it at the start are the same cells at the
-   end, drift across it, or are replaced by others, and how often they change.
+1. **Does a pattern stay on its surface as the picture slides?** In the `pan-*` clips the picture moves
+   left at a steady pace, 256 pixels of a frame 384 wide in eight seconds. For each dreamed clip: pick
+   three things in the picture, and say for each whether the cells or arcs on it move with it, stay where
+   they are on the screen while it moves on, or are replaced by others, and how often they change.
 2. **Boiling:** for each clip, whether the pattern shimmers or crawls from frame to frame, how strongly
    beside the others, and where in the frame. Set the clip made frame by frame (`lattice-alone`) beside the
    carried one.
