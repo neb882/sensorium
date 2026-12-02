@@ -84,12 +84,16 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844]]) {
   });
 }
 
-test('at 320 by 568 with the guard\'s words and the test video\'s note both showing, the held stage leaves at least 120 pixels of the screen for the controls below it', async () => {
+// The page's font is the system's (`system-ui`), and the machines differ: here it is drawn in Inter, and on CI's runner in
+// DejaVu Sans, which is wider and took the note from 5 lines to 7 (CI on 2026-12-02: the stage ended at 487 of 568). So the
+// case is measured in the font the browser gives and again with DejaVu Sans set on the page, which reproduced CI's figures.
+for (const font of [null, 'DejaVu Sans']) test(`at 320 by 568 with the guard's words and the test video's note both showing, the held stage leaves at least 120 pixels of the screen for the controls below it, in ${font ?? 'the system\'s font'}`, async () => {
   // The made-up flashing effect of the guard's tests flashes by design; it is played here only until the guard's words show,
   // in a browser nobody watches.
   const opened = await openAndWait(browser, site, openPage, { width: 320, height: 568 });
   const { page } = opened;
   try {
+    if (font) await page.evaluate((name) => document.body.style.setProperty('font-family', `"${name}"`, 'important'), font);
     await registerSquare(page);
     await page.locator('#effect-list').selectOption('test-square');
     await page.locator('#flash-ok').check();
@@ -107,7 +111,7 @@ test('at 320 by 568 with the guard\'s words and the test video\'s note both show
       const box = (id) => { const r = document.getElementById(id).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, height: r.height }; };
       return { stage: box('stage'), guard: box('guard-note'), note: box('test-video-note'), screen: window.innerHeight, guardShown: !document.getElementById('guard-note').hidden, noteShown: !document.getElementById('test-video-note').hidden };
     });
-    console.log(`# 320 by 568, both showing: stage ${Math.round(got.stage.top)} to ${Math.round(got.stage.bottom)} (guard's words ${Math.round(got.guard.height)} high, the note ${Math.round(got.note.height)}), ${Math.round(got.screen - got.stage.bottom)} pixels left below it`);
+    console.log(`# 320 by 568, ${font ?? 'the system\'s font'}, both showing: stage ${Math.round(got.stage.top)} to ${Math.round(got.stage.bottom)} (guard's words ${Math.round(got.guard.height)} high, the note ${Math.round(got.note.height)}), ${Math.round(got.screen - got.stage.bottom)} pixels left below it`);
     assert.ok(got.guardShown && got.noteShown, 'both show');
     assert.ok(got.screen - got.stage.bottom >= 120, `the stage ends at ${got.stage.bottom} of ${got.screen}`);
     assert.ok(got.note.bottom <= got.screen && got.note.top >= 0, 'the note is inside the screen');
