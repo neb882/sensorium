@@ -2,13 +2,13 @@
 // nothing in, and a jump of the position (the slider, or playing on from the end) starts the memory again with no
 // frame from before the jump taken into the new one. The clips are recorded at test time in the test browser
 // (videotools.mjs). A video's frames come through the browser's own colour handling, so a canvas is compared with
-// the same frame read by a second <video> (`frameOf`), and not with the Python render.
+// the very frame the page drew it from (`drawnFrame`), and not with the Python render.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
 import { compare } from './pagetools.mjs';
 import { draws, drawnAfter, openAndWait, chooseProfile, setSlider, messageOf } from './uitools.mjs';
-import { makeClip, loadClip, canvasPixels, frameOf, closestFrame, registerCounter, counterProfile } from './videotools.mjs';
+import { makeClip, loadClip, canvasPixels, drawnFrame, notePresented, registerCounter, counterProfile } from './videotools.mjs';
 import { profileOf } from './effecttools.mjs';
 
 let site, browser, clip;
@@ -23,7 +23,7 @@ after(async () => {
 });
 
 /** A test with its own page, closed afterwards, that must end with no console errors and no request outside the site. */
-function pageTest(name, body, options) {
+function pageTest(name, body, options = { init: notePresented }) {
   test(name, async () => {
     const opened = await openAndWait(browser, site, openPage, options);
     try {
@@ -48,18 +48,15 @@ const rgbOf = (pixels) => {
   for (let i = 0, j = 0; i < pixels.rgba.length; i += 4, j += 3) { out[j] = pixels.rgba[i]; out[j + 1] = pixels.rgba[i + 1]; out[j + 2] = pixels.rgba[i + 2]; }
   return { width: pixels.width, height: pixels.height, rgb: out };
 };
-const rgbOfFrame = (frame) => {
-  const rgba = new Uint8Array(Buffer.from(frame.base64, 'base64'));
-  return rgbOf({ width: frame.width, height: frame.height, rgba });
-};
 
 /**
- * The canvas against the clip's own frame at `seconds`: the largest difference in levels, from the closest of that frame
- * and its two neighbours (`closestFrame` in videotools.mjs says why).
+ * The canvas against the clip's own frame on show: the largest difference in levels from the very frame the page drew
+ * its canvas from (`drawnFrame`). Before WB-23 the frame was read again by seeking a second <video> to `seconds`, which
+ * on CI's loaded runners now and then gave another frame. `seconds` is kept for the messages that name it.
  */
-async function againstFrame(page, seconds) {
+async function againstFrame(page, seconds) { // eslint-disable-line no-unused-vars -- named in the callers' messages
   const shown = await canvasPixels(page);
-  return (await closestFrame(page, clip, seconds, rgbOf(shown), compare, rgbOfFrame)).max;
+  return compare(rgbOf(shown), await drawnFrame(page)).max;
 }
 
 /** Starts the video and waits until it has shown `seconds` more, then pauses it and waits for every draw to be made. */
