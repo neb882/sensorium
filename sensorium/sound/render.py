@@ -1,6 +1,7 @@
 """A profile's `sound` list over the sound of a clip, under the loudness guard.
 
-Nothing here reads or writes a sound file: that is not built yet (AU-02b). Nobody listens to what this makes.
+Nothing here reads or writes a sound file: `sensorium.io` reads a file's sound (`read_sound`) and writes changed sound
+(`write_video(..., sound_samples=...)`), and `sensorium render` joins them to this. Nobody listens to what this makes.
 
 A sound effect needs each parameter at every sample. The values are worked out at control points, 0.01 seconds
 apart, and run in straight lines between them. That is the arithmetic of `_render` in `sensorium/render.py`, so

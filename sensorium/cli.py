@@ -1,19 +1,33 @@
-"""The command line: `sensorium render`, `sensorium effects`, `sensorium check`, `sensorium synth`, `sensorium flash`."""
+"""The command line: `sensorium render`, `sensorium effects`, `sensorium check`, `sensorium synth`, `sensorium flash`,
+`sensorium loudness`."""
 
 from __future__ import annotations
 
 import argparse
 import itertools
 import json
+import math
 import os
 import shutil
 import sys
 from pathlib import Path
 
+import numpy as np
+
 from sensorium import flash, io, synth
 from sensorium.effects import all_effects
 from sensorium.profile import ProfileError, load_profile
 from sensorium.render import FlickerNotAllowed, render
+from sensorium.sound import all_sound_effects
+from sensorium.sound.guard import caps, channel_levels, window_levels
+from sensorium.sound.render import changes_sound, render_sound
+
+# The longest picture whose sound sensorium changes, in seconds. The sound is held in memory whole, and a render
+# should stay under 2 GB. Measured once (a planning trial of 2026-12-02): one copy of 360 seconds of two-channel
+# sound at 48000 is 264 MB, and a plain version of this path held 1151 MB at its most, 4.4 copies. Working the sound
+# in pieces would lift the limit and is not built yet: the guard looks 0.4 seconds ahead and takes its caps from
+# the whole input.
+MAX_SOUND_SECONDS = 360
 
 FLICKER_WARNING = (
     "warning: this render may flash. Flashing pictures can trigger seizures in people with photosensitive "
@@ -38,6 +52,48 @@ def _remove(path: Path) -> None:
 def _lies_in(path: Path, place: Path) -> bool:
     path, place = path.resolve(), place.resolve()
     return path == place or place in path.parents
+
+
+def _changed_sound(args, profile, source: Path, fps: float, count: int):
+    """The sound of the video `source` with the profile's `sound` list applied and held to the loudness guard, as
+    `(Guarded, rate)`, or None where the sound is to be carried packet for packet. `count` is the picture's frames.
+
+    Nothing is decoded unless the profile changes sound at this intensity. A sound of more than two channels, or a
+    picture of more than `MAX_SOUND_SECONDS`, is refused (status 2) before anything is decoded. `render_sound` has
+    the last word on whether the sound changed: a sound shorter than its picture can be unchanged where
+    `changes_sound`, asked with the picture's length, said otherwise."""
+    if not changes_sound(profile, args.intensity, count / fps, args.rise):
+        return None
+    if io.probe_sound(source).channels > 2:
+        raise ValueError("changing sound with more than two channels is not built yet; give --no-sound to render without sound")
+    if count / fps > MAX_SOUND_SECONDS:
+        raise ValueError(f"changing the sound of a clip longer than {MAX_SOUND_SECONDS} seconds is not built yet; give --no-sound to render without sound")
+    clip = io.read_sound(source)
+    cut = clip.samples[: io.picture_samples(count, fps, clip.rate)]
+    if not len(cut):
+        return None
+    result = render_sound(cut, clip.rate, profile, args.intensity, seed=args.seed, rise=args.rise)
+    return None if result.samples is cut else (result, clip.rate)
+
+
+# Said wherever a lossy file is named, so that "0.25 dB down" is not read as covering the largest sample. Measured once:
+# the largest decoded sample came back up to about 8 dB over the input's largest, and not over full scale.
+LOSSY_NOTE = (
+    "In this type of file the level over 0.4 seconds is held to the input's, and the largest single sample is not "
+    "(it can read back louder than the input's largest sample, though not over full scale). A .mkv file holds both."
+)
+
+
+def _changed_sound_lines(profile, written: io.SoundWritten, result) -> str:
+    """What is said about sound that the profile changed. `result` is what `render_sound` gave."""
+    names = ", ".join(use.effect.name for use in profile.sound)
+    line = f"the sound of the input was changed by the profile ({names}) and encoded as {written.codec}"
+    if written.codec != "flac":
+        line += f", 0.25 dB down because {written.codec} does not read back exactly as written. {LOSSY_NOTE}"
+    gain = min(result.level_gain, result.peak_gain)
+    if gain < 1.0:
+        line += f"\nthe loudness guard turned the sound down, by up to {-20 * math.log10(gain):.1f} dB"
+    return line
 
 
 def _render(args) -> int:
@@ -96,12 +152,18 @@ def _render(args) -> int:
         return 0
     _remove(work)  # left by an earlier run
     counted_in, counted_out = flash.Counter(), flash.Counter()
-    kept = None  # what became of the sound, if the output is a video
+    kept, changed_sound = None, None  # what became of the sound, if the output is a video; and the sound the profile changed
     try:
         # Each frame is counted as it passes: the input's on its way into the render, the output's on its way to the writer.
         frames = _counted(render(_counted(source_frames, counted_in), profile, args.intensity, fps=fps, **options), counted_out)
+        changed_sound = _changed_sound(args, profile, sound_from, fps, sound_count) if sound_from else None
+        if changed_sound is not None:  # the sound the profile changed, as the guard left it
+            sound_from = None
         if video_out:
-            done = io.write_video(work, frames, fps, sound_from, sound_count)
+            if changed_sound is None:
+                done = io.write_video(work, frames, fps, sound_from, sound_count)
+            else:
+                done = io.write_video(work, frames, fps, None, sound_count, sound_samples=changed_sound[0].samples, sample_rate=changed_sound[1])
             kept, written, padded = done.sound, done.frames, (done.width, done.height) if done.padded else None
         else:
             work.mkdir(parents=True, exist_ok=True)
@@ -128,7 +190,11 @@ def _render(args) -> int:
     print(f"{written} frames written to {place}" + (f" ({done.width} by {done.height}, {fps:.5g} frames a second)" if video_out else ""))
     if padded:
         print(f"the picture was padded by one pixel to {padded[0]} by {padded[1]}, because yuv420p needs an even width and height")
-    if kept is not None:
+    if kept is not None and kept.changed:
+        print(_changed_sound_lines(profile, kept, changed_sound[0]))
+        if changed_sound[0].not_finite:
+            print(f"warning: {changed_sound[0].not_finite} samples of the changed sound were not numbers and were written as silence", file=sys.stderr)
+    elif kept is not None:
         sound_note = (
             f"the sound of the input is carried unchanged ({kept.codec})" if kept.copied
             else f"the sound of the input was encoded again as {kept.codec.capitalize()}, because a {target.suffix.lower()} file cannot hold {kept.source_codec}"
@@ -156,7 +222,40 @@ def _render(args) -> int:
     return 0
 
 
+def _params(effect) -> list[dict]:
+    return [
+        {"name": p.name, "low": p.low, "high": p.high, "default": p.default, "does": p.does, "strength": p.strength, "steady": p.steady}
+        for p in effect.params
+    ]
+
+
+def _print_params(effect) -> None:
+    for p in effect.params:
+        kind = ("strength" if p.strength else "character") + (", steady" if p.steady else "")
+        print(f"  {p.name}: {p.low} to {p.high}, default {p.default} ({kind}). {p.does}")
+
+
+def _sound_effects(args) -> int:
+    """The sound effects, listed as the picture effects are, with no `flicker` mark. They have a list of their own,
+    and `web/effects.json` (`sensorium effects --json`) never holds them: the page has no sound yet."""
+    listing = all_sound_effects()
+    if args.json:
+        print(json.dumps(
+            [{"name": name, "summary": effect.summary, "built_to": effect.describes(), "params": _params(effect)} for name, effect in listing.items()],
+            indent=2, ensure_ascii=False,
+        ))
+        return 0
+    if not listing:
+        print("no sound effects are built yet")
+    for name, effect in listing.items():
+        print(f"{name}\n  {effect.summary}\n  built to {effect.describes()}")
+        _print_params(effect)
+    return 0
+
+
 def _effects(args) -> int:
+    if args.sound:
+        return _sound_effects(args)
     if args.json:
         # The page reads this list (web/effects.json), so each parameter is defined once, here.
         listing = [
@@ -165,10 +264,7 @@ def _effects(args) -> int:
                 "summary": effect.summary,
                 "flicker": effect.flicker,
                 "built_to": effect.describes(),
-                "params": [
-                    {"name": p.name, "low": p.low, "high": p.high, "default": p.default, "does": p.does, "strength": p.strength, "steady": p.steady}
-                    for p in effect.params
-                ],
+                "params": _params(effect),
             }
             for name, effect in sorted(all_effects().items())
         ]
@@ -176,16 +272,15 @@ def _effects(args) -> int:
         return 0
     for name, effect in all_effects().items():
         print(f"{name}{'  [can flash]' if effect.flicker else ''}\n  {effect.summary}\n  built to {effect.describes()}")
-        for p in effect.params:
-            kind = ("strength" if p.strength else "character") + (", steady" if p.steady else "")
-            print(f"  {p.name}: {p.low} to {p.high}, default {p.default} ({kind}). {p.does}")
+        _print_params(effect)
     return 0
 
 
 def _check(args) -> int:
     for path in args.profiles:
         profile = load_profile(path)
-        print(f"{path}: ok ({profile.drug_class}, {len(profile.effects)} effects)")
+        sound = f", {len(profile.sound)} sound effects" if profile.sound else ""
+        print(f"{path}: ok ({profile.drug_class}, {len(profile.effects)} effects{sound})")
     return 0
 
 
@@ -231,6 +326,78 @@ def _flash(args) -> int:
     return 0
 
 
+def _db(level: float) -> str:
+    return f"{20 * math.log10(level):.2f} dB" if level > 0 else "-inf dB"
+
+
+def _largest(values: np.ndarray) -> float:
+    return float(values.max()) if values.size else 0.0
+
+
+def _measure(label: str, path: str, sound: io.SoundClip) -> tuple[float, float, float]:
+    """Prints a file's sound as the guard measures it, and returns its loudest window, loudest single channel and
+    largest sample."""
+    samples, rate = sound.samples, sound.rate
+    window, single = _largest(window_levels(samples, rate)), _largest(channel_levels(samples, rate))
+    peak = _largest(np.abs(samples))
+    print(f"{label} {path}: {rate} Hz, {samples.shape[1]} channels, {len(samples) / rate:.3f} s")
+    print(f"  largest sample {peak:.6f} ({_db(peak)})")
+    print(f"  loudest window of 0.4 s, all channels together: {window:.6f} ({_db(window)})")
+    print(f"  loudest window of 0.4 s, one channel: {single:.6f} ({_db(single)})")
+    return window, single, peak
+
+
+# What the 24-bit rounding of a written file can add to a level, and nothing else: 0.01 dB.
+ROUNDING = 10 ** (0.01 / 20)
+
+
+def _loudness(args) -> int:
+    io.check_ffmpeg()
+    found = {}
+    for label, path in (("file", args.file), ("input", args.against)):
+        found[label] = io.probe_sounds(path)
+        if not found[label]:
+            raise ValueError(f"{path} has no sound to measure")
+    # Every sound stream of the file is measured, and the input's first (the one `sensorium render` changes). A stream of
+    # more than two channels is refused, as `render` refuses it.
+    for label, path in (("file", args.file), ("input", args.against)):
+        for number, info in enumerate(found[label][: None if label == "file" else 1]):
+            if info.channels > 2:
+                raise ValueError(f"measuring sound with more than two channels is not built yet ({path}, sound stream {number} has {info.channels})")
+    original = io.read_sound(args.against)
+    files = [io.read_sound(args.file, number) for number in range(len(found["file"]))]
+    # The input is cut to the length of the file's picture, as `sensorium render` cuts it before it takes the caps, at the
+    # input's own rate. A file with no picture is cut to the length of its own first sound stream.
+    try:
+        length = io.picture_samples(io.count_video_frames(args.file), io.probe_video(args.file).fps, original.rate)
+    except ValueError:
+        length = int(len(files[0].samples) / files[0].rate * original.rate)
+    cut = io.SoundClip(original.samples[:length], original.rate)
+    limits = caps(cut.samples, cut.rate)
+    _measure("input", args.against, cut)
+    print(f"the caps of the input: level {limits.cap:.6f} ({_db(limits.cap)}), one channel {limits.channel_cap:.6f} ({_db(limits.channel_cap)}), "
+          f"largest sample {limits.ceiling:.6f} ({_db(limits.ceiling)})")
+    over = []
+    for number, written in enumerate(files):
+        window, single, peak = _measure(f"file (sound stream {number})" if len(files) > 1 else "file", args.file, written)
+        where = f"sound stream {number}: " if len(files) > 1 else ""
+        if peak <= limits.ceiling:
+            print(f"{where}the largest sample of the file is within the ceiling")
+        else:
+            print(f"{where}the largest sample of the file is {_db(peak / limits.ceiling)[:-3]} dB over the ceiling; this does not fail the check, "
+                  "since a lossy file can decode above the samples it was made from")
+        if window > limits.cap * ROUNDING:
+            over.append(f"{where}the loudest window of the file is {_db(window / limits.cap)[:-3]} dB over the cap")
+        if single > limits.channel_cap * ROUNDING:
+            over.append(f"{where}the loudest single channel of the file is {_db(single / limits.channel_cap)[:-3]} dB over the channel cap")
+    for line in over:
+        print(line)
+    if over:
+        return 1
+    print("within the caps of the input (0.01 dB allowed for the rounding to 24 bits)")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="sensorium",
@@ -249,7 +416,11 @@ def main(argv: list[str] | None = None) -> int:
             "in a block and the effects made the worst block flash more than the input's did, the clip is kept as "
             "NAME.flashing.mp4 (or NAME.flashing) and the command ends with status 3, unless --allow-flicker is given. "
             "What is counted is the frames the render made, not the encoded file, so `sensorium flash FILE` on the "
-            "written file can differ a little."
+            "written file can differ a little. A video's sound is carried to a video output unchanged, unless the profile's "
+            "`sound` list changes it at this intensity (no sound effect is built yet, so no profile does today). Changed sound "
+            "goes through the loudness guard, which no option switches off, and is written as FLAC in .mkv, AAC in .mp4 and .mov, "
+            "and Opus in .webm. " + LOSSY_NOTE + " Measure a written file with `sensorium loudness FILE --against INPUT`. "
+            "Changed sound is not built yet for more than two channels, a clip longer than 360 seconds, a changed --fps or a folder of frames."
         ),
     )
     r.add_argument("input", help="a picture, a folder of PNG frames, or a video file (.mp4 .mov .mkv .webm)")
@@ -265,6 +436,7 @@ def main(argv: list[str] | None = None) -> int:
 
     e = commands.add_parser("effects", help="list the effects and their parameters")
     e.add_argument("--json", action="store_true", help="print the list as JSON, as web/effects.json holds it")
+    e.add_argument("--sound", action="store_true", help="list the sound effects instead (none are built yet); with --json, as a list of name, summary, built_to and params. They are never in web/effects.json")
     e.set_defaults(run=_effects)
 
     c = commands.add_parser("check", help="check that profile files hold their shape")
@@ -280,6 +452,20 @@ def main(argv: list[str] | None = None) -> int:
     f.add_argument("path", help="a video file (.mp4 .mov .mkv .webm) or a folder of PNG frames")
     f.add_argument("--fps", type=float, help="frames a second; needed for a folder of frames, and not taken for a video file")
     f.set_defaults(run=_flash)
+
+    ld = commands.add_parser(
+        "loudness",
+        help="measure the sound of a written video against the video it was made from; ends with status 1 if it is louder than the guard allows",
+        description=(
+            "Measure the sound of FILE as the loudness guard measures it, against the caps worked out from the sound of INPUT "
+            "(cut to the length of FILE's picture): no 0.4 seconds of all channels together louder than the loudest of the input, "
+            "none of one channel louder than the input's loudest channel, with 0.01 dB allowed for the rounding to 24 bits. "
+            "The largest sample is reported and does not fail the check. Nothing is played."
+        ),
+    )
+    ld.add_argument("file", help="the written video file (.mp4 .mov .mkv .webm)")
+    ld.add_argument("--against", required=True, metavar="INPUT", help="the video file FILE was made from")
+    ld.set_defaults(run=_loudness)
 
     args = parser.parse_args(argv)
     try:
