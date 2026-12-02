@@ -1,0 +1,343 @@
+{
+  "format": 1,
+  "name": "ketamine-3",
+  "class": "dissociative",
+  "about": "A third try at ketamine, not yet offered on the page. It is the second try changed by what a second model found when it set that try beside the one reference video: wider and fewer copies that step on a slant and stop once the haze comes, surges that deepen the shadows in place of lifting the whole picture, less colour at the peak, and a late drain that keeps most of the colour. Every strength is a guess that nobody has rated.",
+  "effects": [
+    {
+      "effect": "magnification",
+      "standing": "guessed",
+      "source": "The orchestrator measured the reference's ketamine state enlarging to 3.5 percent and back to under 1 percent over about 9 seconds (docs/REFERENCES.md, 'How the footage is moved'). The split between the steady part and the swell is a guess. Set beside the reference, the swell's size and its nine seconds agree; the reference stretches more sideways than up and down and leaves its labels alone, which a plain enlargement cannot do (docs/exchange/011-ketamine-2-beside-its-reference.reply.md).",
+      "params": {
+        "zoom": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0.018
+            ]
+          ],
+          "waves": [
+            {
+              "period": 9.0,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0.017
+                ]
+              ],
+              "phase": 0.75
+            }
+          ]
+        }
+      }
+    },
+    {
+      "effect": "stepped-copies",
+      "standing": "guessed",
+      "source": "A second model described four bursts of three to five crisp see-through copies, 30 to 50 percent solid, stepping on a slant over 0.05 to 0.16 of the height, in the outer part or the inner band, and none in the late hazy stretch (docs/REFERENCES.md, 'What a second model saw and heard in video 1'). Set beside the reference, the second try's four close copies ran together into a blur, stepped sideways over the whole frame and came late, over the haze (docs/exchange/011-ketamine-2-beside-its-reference.reply.md). Here three copies share a longer reach so that each stands apart, the angle stays on a slant, the place leans to the outer part, and the bursts fall away to nothing at full intensity. Periods and depths are guesses.",
+      "params": {
+        "reach": {
+          "curve": [
+            [
+              0,
+              0
+            ]
+          ],
+          "waves": [
+            {
+              "period": 4.0,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.1,
+                  0
+                ],
+                [
+                  0.4,
+                  0.12
+                ],
+                [
+                  0.8,
+                  0.1
+                ],
+                [
+                  1,
+                  0
+                ]
+              ],
+              "phase": 0.425
+            },
+            {
+              "period": 6.1,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.1,
+                  0
+                ],
+                [
+                  0.5,
+                  0.05
+                ],
+                [
+                  1,
+                  0
+                ]
+              ],
+              "phase": 0.103
+            }
+          ]
+        },
+        "copies": [
+          [
+            0,
+            3
+          ]
+        ],
+        "solidity": [
+          [
+            0,
+            0.4
+          ]
+        ],
+        "fade": [
+          [
+            0,
+            0.2
+          ]
+        ],
+        "angle": {
+          "curve": [
+            [
+              0,
+              45
+            ]
+          ],
+          "waves": [
+            {
+              "period": 11.0,
+              "depth": [
+                [
+                  0,
+                  25
+                ]
+              ],
+              "phase": 0.1
+            }
+          ]
+        },
+        "place": {
+          "curve": [
+            [
+              0,
+              -0.5
+            ]
+          ],
+          "waves": [
+            {
+              "period": 13.0,
+              "depth": [
+                [
+                  0,
+                  0.5
+                ]
+              ],
+              "phase": 0.4
+            }
+          ]
+        }
+      }
+    },
+    {
+      "effect": "brightness-alteration",
+      "standing": "guessed",
+      "source": "The reference's surges deepen its shadows: its contrast rises by about a third while its mean light falls by about a quarter, 2.5 to 5.5 seconds apart (docs/exchange/011-ketamine-2-beside-its-reference.reply.md, measured by a second model). The second try lifted the whole picture instead and ended in a pale wash. Here the light leans down and the waves swing mostly darker, and they fade out toward full intensity. Nothing built raises contrast by itself, so the surges are darker but not harder. Sizes are guesses.",
+      "params": {
+        "stops": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.5,
+              -0.15
+            ],
+            [
+              1,
+              -0.08
+            ]
+          ],
+          "waves": [
+            {
+              "period": 4.7,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.25
+                ],
+                [
+                  1,
+                  0.05
+                ]
+              ],
+              "phase": 0.5
+            },
+            {
+              "period": 6.3,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.15
+                ],
+                [
+                  1,
+                  0.03
+                ]
+              ],
+              "phase": 0.1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "effect": "colour-enhancement",
+      "standing": "guessed",
+      "source": "The reference has one warm surge of colour about a third above its unaltered footage; the second try peaked at more than half above, flat and neon (docs/exchange/011-ketamine-2-beside-its-reference.reply.md). The peak is lowered by about a third. Sizes are guesses.",
+      "params": {
+        "vividness": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              0.2
+            ],
+            [
+              0.8,
+              0.05
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "waves": [
+            {
+              "period": 6.3,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.45,
+                  0.12
+                ],
+                [
+                  0.8,
+                  0
+                ]
+              ],
+              "phase": 0.1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "effect": "visual-acuity-suppression",
+      "standing": "guessed",
+      "source": "The reference stays crisp for its first two thirds and softens only mildly in its late haze; the second try was a fifth softer overall (docs/exchange/011-ketamine-2-beside-its-reference.reply.md, measured). The blur now starts late and is smaller. A guess.",
+      "params": {
+        "blur": [
+          [
+            0,
+            0
+          ],
+          [
+            0.8,
+            0
+          ],
+          [
+            1,
+            0.0008
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "colour-suppression",
+      "standing": "guessed",
+      "source": "The reference's late haze keeps most of its colour: about nine tenths of the unaltered footage's, after one brief dip. The second try lost more than half (docs/exchange/011-ketamine-2-beside-its-reference.reply.md, measured). The loss is cut to about a third of what it was, and the darkening is taken out. A guess.",
+      "params": {
+        "greyness": [
+          [
+            0,
+            0
+          ],
+          [
+            0.7,
+            0
+          ],
+          [
+            1,
+            0.12
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "visual-haze",
+      "standing": "guessed",
+      "source": "The reference's late haze is soft and pale green at the footage's own brightness; the second try's was chalky and brighter (docs/exchange/011-ketamine-2-beside-its-reference.reply.md). The veil is thinner and darker. A guess.",
+      "params": {
+        "density": [
+          [
+            0,
+            0
+          ],
+          [
+            0.75,
+            0
+          ],
+          [
+            1,
+            0.045
+          ]
+        ],
+        "lightness": [
+          [
+            0,
+            0.45
+          ]
+        ]
+      }
+    }
+  ]
+}
