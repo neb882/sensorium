@@ -90,6 +90,13 @@
       "sent": "2026-12-02",
       "branch": "gpu-findings",
       "report": "docs/reports/GP-02.md"
+    },
+    {
+      "order": "DC-01",
+      "with": "a builder (sn-builder) in its own worktree",
+      "sent": "2026-12-02",
+      "branch": "dc-01-readme-pictures",
+      "report": "docs/reports/DC-01.md"
     }
   ],
   "next": [
