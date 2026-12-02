@@ -2,7 +2,7 @@
 not run by the test suite.
 
 usage: dream_clip.py FRAMES_IN FRAMES_OUT --layer NAME [--carry 0.9] [--still 0.1] [--flow-threshold 6]
-                     [--no-carry] [--steps 10] [--smallest 130] [--rate 0.01] [--seed 0]
+                     [--no-carry] [--steps 10] [--later-steps N] [--smallest 130] [--rate 0.01] [--seed 0]
                      [--device cuda|cpu] [--repeatable] [--weights-dir DIR]
 
 It needs PyTorch, torchvision AND OpenCV (`opencv-python-headless`), which sensorium itself does not: install
@@ -43,13 +43,13 @@ Decisions the recipe leaves open, and what is done here:
     frame would give every frame the same shifts. That is a different method and is not tried.)
   - The last dream is carried as floats, not as the 8-bit frame written.
 
+--later-steps N is the number of steps for every frame after the first (default: the same as --steps). A frame that
+starts from the carried dream does not need dreaming from nothing again, and fewer steps keep the dream from
+building up. Frame 0 always takes --steps.
+
 Output: for each frame the seconds, a hash of its pixels and (with the carry) the share of the picture inside the
-mask; then, at the end, these figures over the clip, in levels of 0 to 255 averaged over every pixel and
-colour (the mean absolute difference):
-  boil   = mean over pairs of frames one after the other of (difference between the two output frames) less
-           (difference between the two input frames). A steady dream has a small figure.
-  change = mean over frames of the difference between the output frame and its input. A carry that had faded
-           to nothing would be steady and useless: this says it still dreams.
+mask; then, at the end, the boil and change figures of `clip_steadiness.py` (its text says what they are, and it
+measures any other pair of frame folders the same way). It needs `clip_steadiness.py` beside it.
 """
 
 import argparse
@@ -65,6 +65,7 @@ import numpy as np
 import torch
 from PIL import Image
 
+import clip_steadiness
 import dream_try
 
 FARNEBACK = dict(pyr_scale=0.5, levels=3, winsize=15, iterations=3, poly_n=5, poly_sigma=1.2, flags=0)
@@ -98,6 +99,7 @@ def main():
     p.add_argument("--still", type=float, default=0.1, help="how much of the last dream is mixed in where nothing moved")
     p.add_argument("--flow-threshold", type=float, default=6, help="mask: scaled movement (0 to 255) above this")
     p.add_argument("--no-carry", action="store_true", help="dream every frame on its own")
+    p.add_argument("--later-steps", type=int, help="steps for every frame after the first (default: --steps)")
     dream_try.add_dream_options(p)
     args = p.parse_args()
 
@@ -127,7 +129,9 @@ def main():
             start, share = start_picture(previous_in, frame_in, previous_dream, args.carry, args.still,
                                          args.flow_threshold)
         base = torch.from_numpy(start).permute(2, 0, 1)[None].to(device)
-        out = dream_try.dream(net, base, args.layer, args.smallest, args.scale, args.steps, args.rate, shifts)
+        out = dream_try.dream(net, base, args.layer, args.smallest, args.scale,
+                              args.steps if index == 0 or args.later_steps is None else args.later_steps,
+                              args.rate, shifts)
         dreamed = out[0].permute(1, 2, 0).cpu().numpy()
         seconds = time.perf_counter() - begun
         pixels = (dreamed * 255).round().astype(np.uint8)
@@ -138,12 +142,7 @@ def main():
         outputs.append(pixels.astype(np.float32))
         previous_in, previous_dream = frame_in, dreamed
 
-    if len(names) > 1:
-        boil = np.mean([np.abs(outputs[i] - outputs[i - 1]).mean() - np.abs(inputs[i] - inputs[i - 1]).mean()
-                        for i in range(1, len(names))])
-        print(f"boil   (output pairs less input pairs, mean absolute difference, levels): {boil:.3f}")
-    change = np.mean([np.abs(o - i).mean() for o, i in zip(outputs, inputs)])
-    print(f"change (output against its input, levels): {change:.3f}")
+    clip_steadiness.report(inputs, outputs)
 
 
 if __name__ == "__main__":
