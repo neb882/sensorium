@@ -341,3 +341,11 @@ word before building it.
 - RATING.md lists `answer` and `chosen` both: WB-17 makes `answer` the rater's word and `chosen` the side it points at,
   and adds `refused` (sides refused before the sitting), which RATING.md has no place for. The set and the saved file
   now have their shapes in the order.
+- **WB-20 rewritten after its read, for your reading.** The reader modelled the guard with the real counter: the fault
+  is the fall over 0.1 seconds (12 frames at 120 a second), not the act line. WB-20 part A now keeps the act line
+  (2 flashes) and sets `d` to 0 at once on an act; in the reader's sweep the worst second is then 2.5 at every rate and
+  size. The lane's first idea (acting on 3 swings) would have acted on `ketamine-draft` over the test video, whose own
+  worst block is 1.5, so it is dropped. The cut at an act is itself one swing, black to white for a source that large,
+  at most three times before the stay; the README is to say so. Part B is settled in detail (a module without `draws`
+  draws everything; the honest test's companion settings for `period`, `angle` and `size`). The lane builds neither part
+  until you say.
