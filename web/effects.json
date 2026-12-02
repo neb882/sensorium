@@ -314,7 +314,7 @@
       {
         "name": "copies",
         "low": 1.0,
-        "high": 6.0,
+        "high": 8.0,
         "default": 4.0,
         "does": "How many copies follow the picture, read as the nearest whole number. Raising it fills the line between the picture and the last copy with more, closer steps.",
         "strength": false,
@@ -353,6 +353,15 @@
         "high": 1.0,
         "default": 0.0,
         "does": "Where in the frame the copies show. 0 is everywhere, 1 is the middle only and -1 is the outer part only.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "rays",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How far the copies step along rays from the middle of the frame in place of one line. At 0 every copy steps along the angle. At 1 every copy steps straight away from the middle of the frame, and the angle is added to that direction as a turn.",
         "strength": false,
         "steady": false
       }

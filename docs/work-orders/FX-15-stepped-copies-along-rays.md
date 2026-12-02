@@ -1,6 +1,8 @@
 # FX-15: stepped copies along rays from the centre
 
-> **Status 2026-12-02:** read, mended and sent to a builder.
+> **Status 2026-12-02:** done and merged. Report: `docs/reports/FX-15.md`. One sentence below is wrong, as
+> the builder found: at `rays` 0.5 and `angle` 180 the two directions cancel only on the half of the centre
+> row left of the centre, not at every pixel. The test holds what is true.
 
 **Branch:** `fx-15-stepped-copies-along-rays`, from `main`. **Worktree:** given in the brief. **For:**
 builder. **Budget:** a short sitting. No download.
