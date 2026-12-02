@@ -8,8 +8,11 @@
 // A stroke is the mean of an odd number of reads. The number is `max(3, ceil(2 * longest) | 1)` with `longest` the
 // longest stroke anywhere in the frame, so the page works the longest out first: a pass finds the largest stroke
 // in each block of 16 by 16 pixels, passes of the same kind reduce those to one texel, and that one number is read
-// back (`gpu.readFloats`). The card works in 32-bit floats and the Python in 64-bit, so where `2 * longest` lies
-// within 0.001 of a whole number the page's count may differ from the Python's by one. Nowhere else may it.
+// back (`gpu.readFloats`; `reduceLargest` below does the reducing). The card works in 32-bit floats and the Python in
+// 64-bit, so where `2 * longest` lies within 0.001 of a whole number n the page's count may differ from the Python's.
+// Every count is odd (`| 1`). Near an even n the ceiling is n or n + 1 and both give n + 1, so the counts are equal;
+// near an odd n the ceiling is n or n + 1 and they give n or n + 2, so the counts may differ by two. Nowhere else may
+// they differ.
 // The name, range and default of `amount`, `smear`, `size`, `speed` and `reach` are in web/effects.json, not here.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
@@ -23,7 +26,10 @@ const OCTAVES = [[1.0, 1.0], [0.45, 0.5]];
 const OFFSET_U = 17.0;
 const OFFSET_V = 31.0;
 // FLOW_SCALE in drifting.py: the raw flow's length at its 99th percentile.
-const FLOW_SCALE = 1.58;
+export const FLOW_SCALE = 1.58;
+
+/** A number as a shader float literal, as written: JavaScript's own text for it, with a point added to a whole number. */
+export const glslFloat = (value) => (Number.isInteger(value) ? value.toFixed(1) : String(value));
 
 /** The block of pixels one texel of the first reduction covers, along each side. */
 const BLOCK = 16;
@@ -32,7 +38,7 @@ const BLOCK = 16;
 // draws. Everything about an octave comes in as uniforms, worked out in 64-bit floats by the script: its cell, its
 // step of time (a whole step, and the smooth mix of the next set into this one) and the factor that keeps the
 // length while two sets are mixed.
-const FLOW_GLSL = `
+export const FLOW_GLSL = `
 uniform ivec2 uSize;
 uniform int uSeed;
 uniform float uHeight;
@@ -47,7 +53,7 @@ uniform float uMix0, uMix1;
 uniform float uKeep0, uKeep1;
 uniform vec2 uOffset1;
 
-const float FLOW_SCALE = ${FLOW_SCALE.toFixed(2)};
+const float FLOW_SCALE = ${glslFloat(FLOW_SCALE)};
 
 // edge_weight in the Python: 1 at the frame's edge, falling to 0 at the reach in from the nearest edge.
 float edgeWeight(vec2 point) {
@@ -182,29 +188,42 @@ export function stepOf(seconds, speed, rel) {
   return { n: n | 0, mix, keep }; // the Python cuts the step to 32 bits (`& 0xFFFFFFFF`); so does this
 }
 
+/**
+ * The largest of the red numbers of a 32-bit float texture, of any size, read back as one number. Each pass takes the
+ * largest of every BLOCK by BLOCK texels (the last block of a row or a column may be partial) into a texture that is
+ * that much smaller, until one texel is left. There is always at least one pass, so a texture of one texel is also
+ * read from a texture that has been drawn into. `source` is not released; the textures made on the way are.
+ */
+export function reduceLargest(gpu, source) {
+  const reduce = gpu.program('drifting/reduce', REDUCE_FRAGMENT);
+  let current = source;
+  let size = [source.width, source.height];
+  do {
+    size = [Math.ceil(size[0] / BLOCK), Math.ceil(size[1] / BLOCK)];
+    const next = gpu.acquire(size[0], size[1], 'rgba32f');
+    gpu.pass({ program: reduce, inputs: { uImage: current }, target: next });
+    if (current !== source) gpu.release(current);
+    current = next;
+  } while (size[0] > 1 || size[1] > 1);
+  const largest = gpu.readFloats(current)[0];
+  gpu.release(current);
+  return largest;
+}
+
 export default {
   name: 'drifting',
   create(gpu, { seed }) {
     const copy = gpu.program('drifting/copy', COPY_FRAGMENT);
     const toLinear = gpu.program('warp/to-linear', TO_LINEAR_FRAGMENT);
     const longestProgram = gpu.program('drifting/longest', LONGEST_FRAGMENT);
-    const reduce = gpu.program('drifting/reduce', REDUCE_FRAGMENT);
     const program = gpu.program('drifting', FRAGMENT);
 
     /** The longest stroke anywhere in the frame, in pixels, read back from the card as one number. */
     function longestStroke(uniforms, width, height) {
-      let size = [Math.ceil(width / BLOCK), Math.ceil(height / BLOCK)];
-      let current = gpu.acquire(size[0], size[1], 'rgba32f');
-      gpu.pass({ program: longestProgram, uniforms, target: current });
-      while (size[0] > 1 || size[1] > 1) {
-        size = [Math.ceil(size[0] / BLOCK), Math.ceil(size[1] / BLOCK)];
-        const next = gpu.acquire(size[0], size[1], 'rgba32f');
-        gpu.pass({ program: reduce, inputs: { uImage: current }, target: next });
-        gpu.release(current);
-        current = next;
-      }
-      const longest = gpu.readFloats(current)[0];
-      gpu.release(current);
+      const blocks = gpu.acquire(Math.ceil(width / BLOCK), Math.ceil(height / BLOCK), 'rgba32f');
+      gpu.pass({ program: longestProgram, uniforms, target: blocks });
+      const longest = reduceLargest(gpu, blocks);
+      gpu.release(blocks);
       return longest;
     }
 

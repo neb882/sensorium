@@ -65,7 +65,9 @@ in any channel and under 0.5 on average (in the tests' runs the largest differen
   frame, so before it draws it makes a pass that finds the largest stroke in each 16 by 16 block of pixels, passes of
   the same kind that reduce those to one texel, and reads that one number back (`gpu.readFloats`). Nothing is read
   back when `smear` is 0. The card works in 32-bit floats and the Python in 64-bit floats, so where `2 * longest` lies
-  within 0.001 of a whole number the page's count of reads may differ from the Python's by one; nowhere else may it.
+  within 0.001 of a whole number the page's count of reads may differ from the Python's; nowhere else may it. Every
+  count is odd (`| 1`), so near an even whole number the two counts are equal, and near an odd one they may differ by
+  two. The reduction is `reduceLargest` in `effects/drifting.js`, exported so that a test can run it on made-up textures.
   The count of the last frame is in `lastStroke` (exported by `effects/drifting.js`, for the tests and the
   measurements).
 - **Drifting's seed.** Drifting draws one, as visual noise does, so `seeds` in `window.sensorium.render`'s options

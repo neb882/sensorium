@@ -119,6 +119,26 @@ test('the frames of a clip match the reference: speed 0.5 at 0, 0.5, 1 and 3 sec
   }
 });
 
+// A second witness for time. With speed 0.3 the larger eddies' step is 0.3 * seconds and the smaller's is 0.3 * seconds /
+// 0.45, so at 1, 1.5, 2.5 and 4 seconds both are part-way through a mix of one set into the next: the steps are 0.3 and
+// 0.667, 0.45 and 1, 0.75 and 1.667, 1.2 and 2.667. (At 1.5 seconds the smaller eddies are at a whole step, so the
+// mix there is of the larger ones alone.) What the mix does to the length (`keep`) and which set it mixes in (the
+// step after this one, for the same stream) show in the frames.
+test('the frames of a second clip match the reference: speed 0.3 at 1, 1.5, 2.5 and 4 seconds', async () => {
+  const data = profileOf('drifting', { ...strong, speed: [[0, 0.3]], reach: [[0, 0.8]] });
+  const file = writeProfile(folder, data, 'clip-speed-third');
+  const [first] = pythonSeeds(file);
+  // Nine copies at 2 frames a second: frames 2, 3, 5 and 8 are at 1, 1.5, 2.5 and 4 seconds.
+  const wanted = referenceClip(pictures.scene.file, file, 2, folder, 'clip-speed-third', 9);
+  const got = [];
+  for (const [frame, seconds] of [[2, 1], [3, 1.5], [5, 2.5], [8, 4]]) {
+    const picture = await pageRender(session.page, pictures.scene, data, 1, undefined, { seeds: [first], seconds });
+    holdsBound(assert, `drifting speed 0.3 at ${seconds} seconds`, picture, wanted[frame]);
+    got.push(picture);
+  }
+  for (let i = 0; i < got.length; i++) for (let j = i + 1; j < got.length; j++) assert.ok(compare(got[i], got[j]).max > 2, `frames ${i} and ${j} of the second clip do not differ`);
+});
+
 test('speed 0 holds the eddies still across seconds, and agrees with the reference', async () => {
   const data = profileOf('drifting', { ...strong, speed: [[0, 0]] });
   const file = writeProfile(folder, data, 'clip-speed-zero');
@@ -185,6 +205,109 @@ test('with no smear the page makes one read: nothing is counted', async () => {
   const before = await pageStrokes();
   await pageRender(session.page, pictures.scene, data, 1, undefined, withSeed());
   assert.deepEqual(await pageStrokes(), before);
+});
+
+// ---- the reduction, on made-up textures ----
+
+/**
+ * `reduceLargest` on a texture of this size whose red numbers are pseudo-random below 1, with one of 7.25 at (x, y) (and
+ * 100 in the other channels everywhere, which it must not read). Returns what it gives back.
+ */
+const reduced = (width, height, x, y, extra = []) => session.page.evaluate(async (args) => {
+  const { createGpu } = await import('./lib/gpu.js');
+  const { reduceLargest } = await import('./effects/drifting.js');
+  // One context for all the calls: a page that makes many loses its own.
+  const gpu = (window.reductionGpu ??= createGpu(document.createElement('canvas')));
+  const data = new Float32Array(args.width * args.height * 4);
+  let h = args.width * 31 + args.height;
+  for (let i = 0; i < data.length; i += 4) {
+    h = (Math.imul(h, 1664525) + 1013904223) >>> 0;
+    data[i] = h / 4294967296;
+    data[i + 1] = 100;
+    data[i + 2] = 100;
+    data[i + 3] = 1;
+  }
+  data[(args.y * args.width + args.x) * 4] = 7.25;
+  for (const [ex, ey, value] of args.extra) data[(ey * args.width + ex) * 4] = value;
+  const texture = gpu.acquire(args.width, args.height, 'rgba32f');
+  gpu.gl.bindTexture(gpu.gl.TEXTURE_2D, texture.handle);
+  gpu.gl.pixelStorei(gpu.gl.UNPACK_ALIGNMENT, 1);
+  gpu.gl.texSubImage2D(gpu.gl.TEXTURE_2D, 0, 0, 0, args.width, args.height, gpu.gl.RGBA, gpu.gl.FLOAT, data);
+  const largest = reduceLargest(gpu, texture);
+  // The source is not given up by the reduction, and what it holds is not changed.
+  const again = reduceLargest(gpu, texture);
+  gpu.release(texture);
+  gpu.trim();
+  return { largest, again };
+}, { width, height, x, y, extra });
+
+for (const [width, height] of [[300, 5], [1793, 1025], [4100, 1], [1, 4100], [17, 17], [1, 1], [16, 16], [257, 1], [1, 257], [4097, 3], [256, 256], [257, 257]]) {
+  test(`the reduction finds the largest number wherever it is: ${width} by ${height}`, async () => {
+    const lastColumn = width - 1, lastRow = height - 1;
+    // The corners, the last texel, the middle, and the last partial blocks of the second pass (the texels from the first
+    // pass's 256th pixel on, which in the second pass are in a block that is the last of its row or its column).
+    const places = new Set([
+      [0, 0], [lastColumn, 0], [0, lastRow], [lastColumn, lastRow], [width >> 1, height >> 1],
+      [Math.max(0, lastColumn - 1), lastRow], [lastColumn, Math.max(0, lastRow - 1)],
+      [Math.min(lastColumn, 256 * Math.floor(lastColumn / 256)), lastRow], [lastColumn, Math.min(lastRow, 256 * Math.floor(lastRow / 256))],
+      [Math.min(lastColumn, 16 * Math.floor(lastColumn / 16)), Math.min(lastRow, 16 * Math.floor(lastRow / 16))],
+      [(width * 3) >> 2, (height * 3) >> 2],
+    ].map(([x, y]) => `${x},${y}`));
+    for (const place of places) {
+      const [x, y] = place.split(',').map(Number);
+      const got = await reduced(width, height, x, y);
+      assert.equal(got.largest, 7.25, `${width} by ${height}, the largest at (${x}, ${y}): got ${got.largest}`);
+      assert.equal(got.again, 7.25, 'a second reduction of the same texture');
+    }
+  });
+}
+
+test('the reduction gives the largest of the red numbers, and of two big ones the bigger, in different blocks', async () => {
+  const got = await reduced(1793, 1025, 1792, 0, [[0, 1024, 9], [1792, 1024, 8], [800, 500, 8.5]]);
+  assert.equal(got.largest, 9);
+  const other = await reduced(1793, 1025, 1792, 1024, [[0, 1024, 7], [1792, 0, 7.2], [800, 500, 6]]);
+  assert.equal(other.largest, 7.25);
+});
+
+// ---- the count of reads at 1920 by 1080, with the longest stroke in a last partial block ----
+
+// A frame 1920 by 1080 is 120 by 68 blocks of 16 pixels, then 8 by 5 blocks of those, and the last of each is partial: the
+// pixels from x = 1792 across, and from y = 1024 down. `reach` 0.05 puts all the flow within 54 pixels of an edge, so
+// the longest stroke is at an edge. `web/tests/stroke_count.py --fields-only` works out where the Python's longest
+// stroke is, and what the count would be if those pixels were missed: for each seed below the longest is in a last
+// partial block and the count would differ.
+for (const [seedValue, where] of [[15, 'in the last column of blocks (x 1914, y 776)'], [2, 'in the last row of blocks (x 167, y 1079)'], [5, 'in the last row of blocks (x 1778, y 1079)']]) {
+  test(`the page takes the Python's number of reads at 1920 by 1080, with the longest stroke ${where}`, async () => {
+    const data = profileOf('drifting', { amount: curve(0.03), smear: curve(0.03), reach: [[0, 0.05]] });
+    const file = writeProfile(folder, data, `big-count-${seedValue}`);
+    const python = JSON.parse(uv(['web/tests/stroke_count.py', file, '1920', '1080', '--seed', String(seedValue), '--fields-only']));
+    const [x, y] = python.at;
+    assert.ok(x >= 1792 || y >= 1024, `the setup put the longest stroke at (${x}, ${y}), not in a last partial block`);
+    assert.notEqual(python.reads, python.reads_outside_last_blocks, 'a reduction that missed the last blocks would give the same count');
+    const part = (2 * python.longest) % 1;
+    assert.ok(part > 0.01 && part < 0.99, `2 * longest is ${2 * python.longest}, within 0.01 of a whole number`);
+    const picture = { width: 1920, height: 1080, rgb: new Uint8Array(1920 * 1080 * 3).fill(128) };
+    await pageRender(session.page, picture, data, 1, undefined, { seeds: [seedValue] });
+    const got = await pageStrokes();
+    assert.equal(got.reads, python.reads, `reads: the page's longest stroke is ${got.longest}, the Python's ${python.longest}`);
+    assert.ok(Math.abs(got.longest - python.longest) / python.longest < 1e-4, `the longest stroke is ${got.longest}, the Python's is ${python.longest}`);
+    console.log(`reads at 1920x1080, seed ${seedValue}: longest ${got.longest.toFixed(4)} at (${x}, ${y}) (Python ${python.longest.toFixed(4)}), reads ${got.reads} (Python ${python.reads}, ${python.reads_outside_last_blocks} if the last blocks were missed)`);
+  });
+}
+
+// ---- the constants in the shader ----
+
+test('the flow scale in the shader text is the constant as written, and the Python\'s', async () => {
+  const got = await session.page.evaluate(async () => {
+    const { FLOW_SCALE, FLOW_GLSL, glslFloat } = await import('./effects/drifting.js');
+    return { scale: FLOW_SCALE, text: FLOW_GLSL.match(/const float FLOW_SCALE = ([^;]+);/)[1], floats: [1.58, 1.5849, 2, 0.25, 1e-7, 123456.5].map(glslFloat) };
+  });
+  assert.equal(Number(got.text), got.scale, `the shader says ${got.text} and the constant is ${got.scale}`);
+  assert.ok(/\./.test(got.text) || /e/.test(got.text), 'a shader float literal has a point or an exponent');
+  assert.deepEqual(got.floats, ['1.58', '1.5849', '2.0', '0.25', '1e-7', '123456.5']);
+  const python = fs.readFileSync(path.join(ROOT, 'sensorium/effects/drifting.py'), 'utf8').match(/^FLOW_SCALE = ([0-9.]+)$/m);
+  assert.ok(python, 'FLOW_SCALE is found in sensorium/effects/drifting.py');
+  assert.equal(got.scale, Number(python[1]), 'the page\'s constant is the Python\'s');
 });
 
 // ---- the lattice ----
