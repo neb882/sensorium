@@ -167,8 +167,8 @@ none. A picture effect's name in `sound`, or a sound effect's name in `effects`,
 ]
 ```
 
-No sound effect is built yet, so the entry above is an example of the shape and no profile in the repository
-holds one. The first, `auditory-suppression`, is ordered in `docs/work-orders/AU-03-auditory-suppression.md`.
+One sound effect is built, `auditory-suppression`, so the entry above is a real shape. Only `tests/profiles/muffled.json`
+holds one; no profile under `web/profiles/` has a `sound` key, and nobody has listened to what it makes.
 
 - `sound` may be left out, and then the profile does nothing to sound. Every file written before it loads and
   means what it did. The format stays `1`.
@@ -234,7 +234,8 @@ profile changes sound.
 
 None of these is built yet.
 
-- No sound effect is built yet (the first, `auditory-suppression`, is AU-03). Changed sound is written to a file
+- Only one sound effect is built (`auditory-suppression`); the other auditory entries are not built yet
+  (`docs/SOUND.md`). Changed sound is written to a file
   for `.mp4`, `.mov`, `.mkv` and `.webm` and is not built yet for a folder of frames, for a changed `--fps`, for more
   than two channels, for a picture longer than 360 seconds, for a silent video that is to be given sound, or with
   an encoder's lead-in allowed for in a stream that starts late.

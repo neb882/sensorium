@@ -554,9 +554,18 @@ def run_command(capsys, *arguments):
     return status, said.out, said.err
 
 
-def test_effects_sound_says_so_when_none_is_built(capsys):
-    assert run_command(capsys, "effects", "--sound") == (0, "no sound effects are built yet\n", "")
-    assert run_command(capsys, "effects", "--sound", "--json") == (0, "[]\n", "")
+def test_effects_sound_lists_the_one_effect_that_is_built_and_its_three_parameters(capsys):
+    status, text, _ = run_command(capsys, "effects", "--sound")
+    assert status == 0 and "no sound effects are built yet" not in text
+    names = [line for line in text.splitlines() if line and not line.startswith(" ")]
+    assert names == ["auditory-suppression"]
+    for line in ("  muffling: 0.0 to 1.0, default 0.0 (strength). ", "  quieting: 0.0 to 1.0, default 0.0 (strength). ",
+                 "  cutoff: 200.0 to 8000.0, default 1500.0 (character). "):
+        assert line in text
+    status, as_json, _ = run_command(capsys, "effects", "--sound", "--json")
+    (listing,) = json.loads(as_json)
+    assert status == 0 and listing["name"] == "auditory-suppression"
+    assert [p["name"] for p in listing["params"]] == ["muffling", "quieting", "cutoff"]
 
 
 def test_effects_sound_lists_the_stand_ins_as_effects_lists_the_picture_effects(capsys):
@@ -565,7 +574,7 @@ def test_effects_sound_lists_the_stand_ins_as_effects_lists_the_picture_effects(
         _, as_json, _ = run_command(capsys, "effects", "--sound", "--json")
     assert status == 0 and "can flash" not in text
     names = [line for line in text.splitlines() if line and not line.startswith(" ")]
-    assert names == sorted(e.name for e in STAND_INS)
+    assert names == sorted(["auditory-suppression", *(e.name for e in STAND_INS)])
     assert "  Turns the sound down.\n  built to A stand-in for the tests: it turns the sound down by a constant factor." in text
     assert "  amount: 0.0 to 1.0, default 0.0 (strength). How far the sound is turned down." in text
     listing = json.loads(as_json)
@@ -731,7 +740,7 @@ def test_render_help_says_what_is_not_held_in_a_lossy_file_and_that_sound_can_ch
         main(["render", "--help"])
     assert stopped.value.code == 0
     text = " ".join(capsys.readouterr().out.split())
-    assert "unless the profile's `sound` list changes it at this intensity (no sound effect is built yet" in text
+    assert "unless the profile's `sound` list changes it at this intensity (one sound effect is built" in text
     assert "which no option switches off" in text
     assert "the level over 0.4 seconds is held to the input's, and the largest single sample is not" in text
     assert "A .mkv file holds both." in text
@@ -740,7 +749,7 @@ def test_render_help_says_what_is_not_held_in_a_lossy_file_and_that_sound_can_ch
 def test_the_readme_no_longer_says_changing_sound_is_not_built():
     text = " ".join((ROOT / "README.md").read_text(encoding="utf8").split())
     assert "Changing a video's sound is not built yet" not in text
-    assert "unless a profile's `sound` list changes it" in text and "loudness guard" in text and "no sound effect is built yet" in text
+    assert "unless a profile's `sound` list changes it" in text and "loudness guard" in text and "one sound effect is built" in text
     assert "the largest single sample is not" in text and "a `.mkv` file holds both" in text
 
 
