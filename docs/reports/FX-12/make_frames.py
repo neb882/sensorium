@@ -3,7 +3,8 @@
     uv run python docs/reports/FX-12/make_frames.py
 
 Every picture is one of the repository's synthetic test pictures (`sensorium/synth.py`) through the effect or
-through the profiles of the report. Nothing here shows a person.
+through the profiles of the report. Nothing here shows a person. The slide's speed is the top of its range,
+`MAX_SPEED`: the pictures were made again in round 2, when that fell from 0.03 to 0.0225.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ sys.path.insert(0, str(ROOT))
 
 from sensorium import synth  # noqa: E402
 from sensorium.effects import Context, FrameInfo, get_effect  # noqa: E402
-from sensorium.effects.nystagmus import place  # noqa: E402
+from sensorium.effects.nystagmus import MAX_SPEED, place  # noqa: E402
 from sensorium.io import write_image  # noqa: E402
 from sensorium.profile import load_profile, parse_profile  # noqa: E402
 from sensorium.render import render  # noqa: E402
@@ -69,7 +70,7 @@ def strip(name: str, direction: float) -> None:
     top, bottom = [], []
     for index, frame in enumerate(frames):
         seconds = index / 24.0
-        where, own = place(seconds, 0.03, 2.0, 0.0, 0)
+        where, own = place(seconds, MAX_SPEED, 2.0, 0.0, 0)
         top.append(labelled(half(frame), [f"frame {index}", f"{seconds:.4f} s", f"place {where:+.5f} H", f"= {where * 360:+.2f} px"]))
         difference = np.clip(np.abs(frame.astype(np.int32) - scene.astype(np.int32)) * 4, 0, 255).astype(np.uint8)
         bottom.append(half(difference))
@@ -91,7 +92,7 @@ def crop_window(picture: np.ndarray, height: int = 48, width: int = 64) -> tuple
 
 
 def exposures(name: str, picture: np.ndarray) -> None:
-    """The picture, then the effect's frame at 0 seconds, `speed` 0.03, with `exposure` 0, 0.05 and 0.2; whole,
+    """The picture, then the effect's frame at 0 seconds, `speed` at the top of its range, with `exposure` 0, 0.05 and 0.2; whole,
     and one crop enlarged 4 times without smoothing."""
     height, width = picture.shape[:2]
     effect_class = get_effect("nystagmus")
@@ -103,9 +104,9 @@ def exposures(name: str, picture: np.ndarray) -> None:
             out = picture
         else:
             effect = effect_class(Context(width, height, 24.0, np.random.default_rng(0)))
-            values = {"speed": 0.03, "rate": 1.0, "direction": 0.0, "exposure": exposure, "unevenness": 0.0}
+            values = {"speed": MAX_SPEED, "rate": 1.0, "direction": 0.0, "exposure": exposure, "unevenness": 0.0}
             out = np.rint(np.clip(effect.apply(picture.astype(np.float64) / 255.0, values, FrameInfo(0, 0.0)), 0, 1) * 255).astype(np.uint8)
-        wholes.append(labelled(out, [label, "speed 0.03, 0 s" if exposure is not None else "unchanged"]))
+        wholes.append(labelled(out, [label, f"speed {MAX_SPEED:g}, 0 s" if exposure is not None else "unchanged"]))
         crop = out[y0 : y0 + 48, x0 : x0 + 64]
         big = np.repeat(np.repeat(crop, 4, axis=0), 4, axis=1)
         crops.append(labelled(big, [f"{label}: crop x{4}", f"from ({x0}, {y0}), 64 by 48"]))
@@ -128,10 +129,10 @@ def place_table() -> str:
     for index in range(72):
         seconds = index / 24.0
         cells = [
-            place(seconds, 0.03, 0.5, 0.0, 0)[0],
-            place(seconds, 0.03, 1.0, 0.0, 0)[0],
-            place(seconds, 0.03, 2.0, 0.0, 0)[0],
-            place(seconds, 0.03, 1.0, 0.5, seed)[0],
+            place(seconds, MAX_SPEED, 0.5, 0.0, 0)[0],
+            place(seconds, MAX_SPEED, 1.0, 0.0, 0)[0],
+            place(seconds, MAX_SPEED, 2.0, 0.0, 0)[0],
+            place(seconds, MAX_SPEED, 1.0, 0.5, seed)[0],
         ]
         lines.append(f"| {index} | {seconds:.4f} | " + " | ".join(f"{c:+.5f}" for c in cells) + " |")
     return "\n".join(lines) + "\n"

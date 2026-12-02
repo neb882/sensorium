@@ -1,0 +1,9 @@
+The cap on the binding shape, counted more widely: a square frame, sideways, travel a part of the shorter side,
+speed 0.0225, stripes 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15 and 20 pixels, rates 0.5, 1 and 2, unevenness 0 and 0.5, 4 seconds.
+uv run python docs/reports/FX-12/shape_sweep.py --shapes "1 by 1" --rules shorter --directions 0 --speed 0.0225 --sizes 1,2,3,4,5,6,7,8,9,10,12,15,20 --fps <as below>
+
+frame rates 24000/1001, 24, 25:
+0.0225 | 14.40 | 3.0 | 3 | 0.5 | 0.0 | 23.976
+frame rates 30000/1001, 30, 50, 60:
+0.0225 | 14.40 | 3.0 | 3 | 0.5 | 0.0 | 29.970
+(columns: speed | pixels a second | most flashes in a second in any block | stripe | rate | unevenness | frame rate)

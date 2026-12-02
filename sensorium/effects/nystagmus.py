@@ -24,8 +24,8 @@ not hold still, nystagmus that turns the picture about its centre, a slow phase 
 beats that come at uneven times (beats may differ in how far they travel: `unevenness`).
 
 How it works. A beat is one slow slide and one snap. `beat` says which beat a moment is in and how far through the
-slow phase it is. `place` is where the picture stands along the direction, in parts of the height: it runs in a
-straight line through the beat and returns to the start at the next. The snap takes no time, so no frame shows
+slow phase it is. `place` is where the picture stands along the direction, in parts of the frame's shorter side
+(`span`): it runs in a straight line through the beat and returns to the start at the next. The snap takes no time, so no frame shows
 the picture part of the way back, at any frame rate, and nothing is blurred along the snap (vision is damped while
 the eye jumps: recalled, not checked against a source, guessed). The blur is the mean of the picture at the places
 the slow phase carries it through during `exposure` seconds. Everything is additions, multiplications, one `floor`,
@@ -35,12 +35,22 @@ Photosensitivity. The slide brightens and darkens nothing by itself, but the pro
 tell a slide from a flash: it counts a swing of 0.1 in the mean luminance of a block of a 32 by 18 grid. A block
 that holds a strong edge fills with the other side of the edge as the picture slides and empties at the snap, one
 flash a beat, and fine stripes that slide across a block's border swing it by a little for each pair that passes.
-`MAX_RATE` and `MAX_SPEED` are capped for that. What was counted: blocks of a 16 by 9 frame, stripes of 1 to 20
-pixels in 360 rows, at the ranges below (`docs/reports/FX-12.md`), and no block passed three flashes in a second (the
-most was 2.5). Frames that are not 16 by 9 were counted at one setting only: the blocks are then narrower and the
-count is higher (4.0 on a frame 640 high by 360 wide). Nobody has measured what sliding stripes do to a person who is
-sensitive to patterns. So `flicker` stays False, as it does
-for `visual-noise` under its own cap, and a finished render's flashing is still counted before a person sees it.
+`MAX_RATE` and `MAX_SPEED` are capped for that.
+
+What the travel is a part of, and why. The grid is 32 by 18 whatever the frame's shape, so on a tall frame a block
+is narrow, and a slide measured against the height crossed the blocks' borders too fast: at a speed of 0.03 a
+frame of 9 by 16 counted 6.5 flashes a second and one of 9 by 21 counted 8.5. So the travel and the blur are parts
+of the frame's shorter side (`span`), which is the height for every frame wider than it is tall. That alone left 4.5
+on every frame that is square or taller, where a block is a thirty-second of the shorter side, so `MAX_SPEED` was
+also lowered from 0.03 to 0.0225 for every shape.
+
+What was counted (`docs/reports/FX-12.md`, "Round 2"): frames of 16 by 9, 4 by 3, 1 by 1, 4 by 5, 9 by 16, 9 by 21
+and 21 by 9, a slide sideways and a slide down, black and white stripes of 2 to 6 pixels where a block is 20, every
+rate, with and without unevenness, at five frame rates. No block passed three flashes in a second; the most was 3.0,
+which is at the limit and not over it. What was not counted: other shapes, pictures other than stripes, and a slide
+at a slant. Nobody has measured what sliding stripes do to a person who is sensitive to patterns. So `flicker` stays
+False, as it does for `visual-noise` under its own cap, and a finished render's flashing is still counted before a
+person sees it.
 """
 
 from __future__ import annotations
@@ -54,23 +64,33 @@ from sensorium.effects import Effect, FrameInfo, Param, register
 from sensorium.lattice import grain_hash
 from sensorium.warp import grid, sample
 
-# The fastest slide, in heights a second. Guessed. It is set by the flash count and by no source: past it, fine
-# stripes sliding across a block's border swing the block's mean often enough to pass three flashes a second.
-MAX_SPEED = 0.03
+# The fastest slide, in parts of the frame's shorter side a second. Guessed. It is set by the flash count and by no
+# source: past it, fine stripes sliding across a block's border swing the block's mean often enough to pass three
+# flashes a second. Measured on a square frame, where the blocks are narrowest against the travel: 3.0 at 0.021 to
+# 0.0225, and 3.5 at 0.023. It was 0.03 until frames taller than 16 by 9 were counted.
+MAX_SPEED = 0.0225
 
 # The fewest and most beats a second. Guessed. `MAX_RATE` is set by the flash count (the snap is one flash a beat
-# in a block that holds a strong edge). `MIN_RATE` keeps one beat's travel, `speed / rate`, at or under 0.06 of the
-# height.
+# in a block that holds a strong edge). `MIN_RATE` keeps one beat's travel, `speed / rate`, at or under 0.045 of the
+# shorter side.
 MIN_RATE, MAX_RATE = 0.5, 2.0
 
 # How tall the picture looks to the person watching, in degrees. Guessed. It turns the sources' degrees into
 # parts of the height: 1 degree is 0.033 of the height. Nobody knows it for a file on a screen. 30 is about a desk
-# monitor filled by the picture.
+# monitor filled by the picture. For a picture taller than it is wide the travel is a part of the width, and the
+# same figure is read as how wide it looks.
 PICTURE_HEIGHT_DEGREES = 30.0
 
 # The small allowance that puts a frame meant to start a beat into that beat, since frame times are fractions that
 # do not come out exactly (docs/PIPELINE.md, "A moment in time becomes a step with a small allowance").
 ALLOWANCE = 1e-6
+
+
+def span(height: int, width: int) -> float:
+    """The length, in pixels, that the travel and the blur are parts of: the frame's shorter side. For a frame wider
+    than it is tall that is its height. The count of flashes divides every frame into 32 by 18 blocks, so the shorter
+    side holds the same number of blocks or fewer whatever the shape, where the height of a tall frame holds more."""
+    return float(min(height, width))
 
 
 def beat(seconds: float, rate: float) -> tuple[int, float]:
@@ -83,7 +103,7 @@ def beat(seconds: float, rate: float) -> tuple[int, float]:
 
 
 def place(seconds: float, speed: float, rate: float, unevenness: float, seed: int) -> tuple[float, float]:
-    """Where the picture stands along the direction, as a part of the height, and this beat's own speed. Through
+    """Where the picture stands along the direction, as a part of `span`, and this beat's own speed. Through
     one beat the place runs in a straight line from `-own / (2 * rate)` to just under `+own / (2 * rate)`; at the
     next beat's start it is back at `-own / (2 * rate)` with that beat's own speed. That is the snap."""
     n, u = beat(seconds, rate)
@@ -113,11 +133,13 @@ class Nystagmus(Effect):
             0.0,
             MAX_SPEED,
             0.0,
-            "How fast the picture slides in its slow travel, as a fraction of the picture's height a second. "
-            "Raising it makes the slide quicker and each beat travel further: one beat's travel is the speed "
-            f"divided by the rate. At the top of the range the slide is {MAX_SPEED * PICTURE_HEIGHT_DEGREES:.1f} "
-            f"degrees a second for a picture that looks {PICTURE_HEIGHT_DEGREES:.0f} degrees tall. At 0 the "
-            "picture is not moved.",
+            "How fast the picture slides in its slow travel, as a fraction of the picture's shorter side a "
+            "second: its height, or its width if it is taller than it is wide. The shorter side is used so that "
+            "a tall picture does not slide faster across the blocks that flashes are counted in. Raising it "
+            "makes the slide quicker and each beat travel further: one beat's travel is the speed divided by "
+            f"the rate. At the top of the range the slide is about {MAX_SPEED * PICTURE_HEIGHT_DEGREES:.1f} "
+            f"degrees a second for a picture whose shorter side looks {PICTURE_HEIGHT_DEGREES:.0f} degrees. At "
+            "0 the picture is not moved.",
             strength=True,
         ),
         Param(
@@ -143,7 +165,7 @@ class Nystagmus(Effect):
             0.2,
             0.05,
             "The seconds of the slide that are gathered into one frame. The blur along the slide is the speed "
-            "times this long, as a part of the height. At 0 there is no blur. It changes nothing while speed "
+            "times this long, as a part of the shorter side. At 0 there is no blur. It changes nothing while speed "
             "is 0.",
         ),
         Param(
@@ -166,8 +188,9 @@ class Nystagmus(Effect):
             return frame
         height, width = frame.shape[:2]
         where, own = place(info.seconds, speed, values["rate"], values["unevenness"], self.seed)
-        length = own * values["exposure"]  # the blur, a part of the height
-        count = reads(length * height)
+        side = span(height, width)  # the travel and the blur are parts of the shorter side, in pixels
+        length = own * values["exposure"]  # the blur, a part of the shorter side
+        count = reads(length * side)
         angle = math.radians(values["direction"])
         ux, uy = math.cos(angle), math.sin(angle)
         x, y = grid(height, width)
@@ -175,7 +198,7 @@ class Nystagmus(Effect):
         total = np.zeros_like(linear)
         for k in range(count):
             offset = (k / (count - 1) - 0.5) * length if count > 1 else 0.0
-            along = (where + offset) * height
+            along = (where + offset) * side
             # The picture moved by `along` along the direction: each pixel reads the picture from behind its move.
             total += sample(linear, x - along * ux, y - along * uy, edge="mirror")
         return np.clip(linear_to_srgb(total / count), 0.0, 1.0)
