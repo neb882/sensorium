@@ -169,11 +169,13 @@ the caller opts in, and the command line prints a warning (`CLAUDE.md`, the phot
 | `geometry`, level 2 | "sudden flashes and clouds of colour" | Must set `flicker = True` if that level is built. Not built yet. |
 | `frame-rate-suppression` | compares the effect to a strobe light | It holds frames and does not change brightness. Whether it can flash depends on how it is built. |
 | `visual-noise` (built) | level 1 of geometry: "visual noise" | Coarse grain flashed: at a grain of 0.02 of the height and the strongest amount, nearly every block of the picture flashed about seven times a second. The grain's size is capped at 0.005, where a test counts no block over three. |
-| `drifting` (built) | "Textures and shapes warp, melt and flow": it moves the picture and does not brighten or darken it | It carries and smears the picture and changes no brightness except where an edge moves. 6 seconds of the `scene` through the test profile at intensity 1 and `speed` 1, counted with `tools/flash_count.py`: the worst block flashed 0.5 times a second and the whole frame never. It does not set `flicker`. |
+| `drifting` (built) | "Textures and shapes warp, melt and flow": it moves the picture and does not brighten or darken it | It carries and smears the picture and changes no brightness except where an edge moves. 6 seconds of the `scene` through the test profile at intensity 1 and `speed` 1, counted with `sensorium.flash`: the worst block flashed 0.5 times a second and the whole frame never. It does not set `flicker`. |
 | `nystagmus` (built) | No entry: the effect is built to clinical reports of nystagmus. It slides the picture and brightens or darkens nothing by itself | The count cannot tell a slide from a flash: a block fills with the other side of an edge as the picture slides and empties at the snap, and fine stripes sliding across a block's border swing it. The grid is 32 by 18 blocks whatever the frame's shape, so the travel is a part of the frame's fitted height (the height of the largest 16 by 9 frame that fits inside the picture) and `speed` is capped at 0.03. Counted with `sensorium.flash` on frames of 16 by 9, 4 by 3, 1 by 1, 4 by 5, 9 by 16, 9 by 21 and 21 by 9, sideways and down, stripes 1 to 10, 12, 15 and 20 pixels where a block is 20, every `rate` and with and without `unevenness`, seven frame rates: the most any block made was 2.5 flashes a second, against a limit of more than 3. A speed of 0.04 gives 3.0 and one of 0.05 gives 4.0. With the travel measured against the height, as first built, a frame of 9 by 16 gave 6.5 and one of 9 by 21 gave 8.5 (counted the older way). Stripes 3 pixels wide swing a block by exactly 0.1, the count's own threshold, so a count there can turn on the last bit of a number. It does not set `flicker`. Nobody has measured what sliding stripes do to a person who is sensitive to patterns. |
 
-A measurement of flashing in a finished render, whatever effects made it, is not built yet. It would catch
-flashing that an effect causes by accident.
+A measurement of flashing in a finished render, whatever effects made it, is built (FL-01, FL-02):
+`sensorium flash` counts any clip, and `sensorium render` counts every clip it writes and keeps one that its
+effects made flash over the limit as `NAME.flashing`. It catches flashing that an effect causes by accident.
+The page counts as it draws and softens what it draws (WB-09, WB-10).
 
 ## Drifting, the flowing kind
 
@@ -435,7 +437,7 @@ Measured on 2026-12-02 on a shared four-core cloud machine (`docs/reports/FX-13.
 | One frame of 1920 by 1080 at `reach` 0.1 with 4 copies (a noise picture, angle 0, five runs) | 2.2 to 2.5 seconds |
 | One frame at `reach` 0.1 with 6 copies, a noise picture, median of five runs, measured again on 2026-12-02 for FX-15 (`docs/reports/FX-15.md`): 640 by 360 at `rays` 0 and at `rays` 1 | 0.30 and 0.30 seconds |
 | The same at 1920 by 1080 at `rays` 0 and at `rays` 1 | 3.2 and 3.3 seconds |
-| 6 seconds of the `scene` at 640 by 360 and 24 frames a second through a profile with one wave of period 2 on `reach` (curve flat at 0, depth 0.2), counted with `tools/flash_count.py` | the whole frame none; the most any block makes in one second 1.0; each block's count over the whole clip, as a share of the seconds, at most 0.5 a second |
+| 6 seconds of the `scene` at 640 by 360 and 24 frames a second through a profile with one wave of period 2 on `reach` (curve flat at 0, depth 0.2), counted with `sensorium.flash` | the whole frame none; the most any block makes in one second 1.0; each block's count over the whole clip, as a share of the seconds, at most 0.5 a second |
 
 The effect does not set `flicker`: one wave on `reach` is at most one rise and one fall in 2 seconds. A profile that
 puts a wave on `reach` together with waves on other parameters, or `reach` and `solidity` both swelling, was not

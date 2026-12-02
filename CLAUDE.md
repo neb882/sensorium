@@ -107,7 +107,7 @@ What the tests prove:
 | `tests/test_progress.py` | `docs/PROGRESS.json` holds its shape and names only orders that exist. |
 | `tests/test_rules.py` | No file holds a home-folder path, a computer's name, an email address, a session's identifier or a dose. |
 | `tests/test_file_sizes.py` | No file in the repository (tracked, or new and not ignored) is over 400,000 bytes unless it is on the list in `tests/large_files.json`, a file on the list is still there and has not grown, and the message for a new large file says to make a sheet a JPEG under the limit or the picture smaller. |
-| `tests/test_readme.py` | The README's pictures exist, are under a megabyte and have words for someone who cannot see them, every file it links exists, it still says the output is an approximation that nobody has rated and that changing sound is built, and `tools/readme_pictures.py` makes the same bytes twice. |
+| `tests/test_readme.py` | The README's pictures exist, are under a megabyte and have words for someone who cannot see them, the grid of effects is a JPEG under 400,000 bytes, every file it links exists, it still says the output is an approximation that nobody has rated and that changing sound is built, and `tools/readme_pictures.py` makes the same bytes twice. |
 
 `out/` is ignored by git: put inputs and renders there.
 
