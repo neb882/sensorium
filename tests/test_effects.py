@@ -66,6 +66,11 @@ def test_an_effect_is_named_after_an_effect_index_entry_and_documents_itself(nam
     assert naming_problem(effect) is None, naming_problem(effect)
     assert effect.__module__ == f"sensorium.effects.{name.replace('-', '_')}", "the file is named after the effect"
     assert effect.summary.strip().endswith(".")
+    # A plain title for a visitor (the page shows it in place of the name): a few words, a capital first letter, no
+    # full stop and no backticks, and no two effects share one.
+    assert effect.title and effect.title == effect.title.strip() and effect.title[0].isupper(), effect.title
+    assert len(effect.title.split()) <= 4 and not effect.title.endswith(".") and "`" not in effect.title, effect.title
+    assert [other for other in EFFECTS.values() if other.title == effect.title] == [effect]
     assert isinstance(effect.flicker, bool)
     names = [p.name for p in effect.params]
     assert len(set(names)) == len(names)

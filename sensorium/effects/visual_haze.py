@@ -22,6 +22,7 @@ from sensorium.effects import Effect, FrameInfo, Param, register
 @register
 class VisualHaze(Effect):
     name = "visual-haze"
+    title = "Haze"
     summary = "An even grey veil lies over the whole picture, and what is behind it fades and loses contrast."
     params = (
         Param(

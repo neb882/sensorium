@@ -38,6 +38,7 @@ GROUND_HALF_LIFE = 4.0
 @register
 class Tracers(Effect):
     name = "tracers"
+    title = "Trails"
     summary = "Things that move leave a fading trail of their own colour behind them."
     params = (
         Param(

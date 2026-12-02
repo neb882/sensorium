@@ -156,6 +156,7 @@ def fold_count(folds: float) -> int:
 @register
 class SymmetricalTextureRepetition(Effect):
     name = "symmetrical-texture-repetition"
+    title = "Mirrored textures"
     index_entry = True
     flicker = False
     built_to = (

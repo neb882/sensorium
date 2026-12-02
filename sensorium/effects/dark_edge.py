@@ -33,6 +33,7 @@ def weights(width: int, height: int, reach: float) -> np.ndarray:
 @register
 class DarkEdge(Effect):
     name = "dark-edge"
+    title = "Dark edge"
     index_entry = False
     built_to = "docs/REFERENCES.md: the dark edge round the frame in reference videos 1, 2, 4 and 5"
     summary = "The picture darkens toward its edges and corners, and the middle stays as it was."

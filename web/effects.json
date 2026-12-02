@@ -1,6 +1,7 @@
 [
   {
     "name": "brightness-alteration",
+    "title": "Brightness",
     "summary": "The whole picture is made dimmer or brighter, steadily or in slow swells.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/brightness-alteration",
@@ -36,6 +37,7 @@
   },
   {
     "name": "chromatic-aberration",
+    "title": "Colour fringes",
     "summary": "The red and the blue of the picture slide to opposite sides of the green, so that colours fringe.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/chromatic-aberration",
@@ -71,6 +73,7 @@
   },
   {
     "name": "colour-enhancement",
+    "title": "Vivid colour",
     "summary": "Every colour moves away from the grey of the same luminance.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/colour-enhancement",
@@ -88,6 +91,7 @@
   },
   {
     "name": "colour-suppression",
+    "title": "Faded colour",
     "summary": "Every colour moves toward the grey of the same luminance, and the picture gets darker.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/colour-suppression",
@@ -114,6 +118,7 @@
   },
   {
     "name": "contrast",
+    "title": "Contrast",
     "summary": "The tones of the picture are spread further apart about a middle tone, or drawn closer together.",
     "flicker": false,
     "built_to": "docs/exchange/019-ketamine-3-beside-its-reference.reply.md and 020: the first reference video's ketamine state, whose contrast rises as it darkens, as a second model measured it",
@@ -140,6 +145,7 @@
   },
   {
     "name": "dark-edge",
+    "title": "Dark edge",
     "summary": "The picture darkens toward its edges and corners, and the middle stays as it was.",
     "flicker": false,
     "built_to": "docs/REFERENCES.md: the dark edge round the frame in reference videos 1, 2, 4 and 5",
@@ -166,6 +172,7 @@
   },
   {
     "name": "double-vision",
+    "title": "Double vision",
     "summary": "The picture is shown as two copies held apart, as when the eyes are crossed.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/double-vision",
@@ -201,6 +208,7 @@
   },
   {
     "name": "drifting",
+    "title": "Drifting",
     "summary": "Small slow eddies carry the picture along, more toward its edges, and smear it into short strokes.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/drifting",
@@ -254,6 +262,7 @@
   },
   {
     "name": "magnification",
+    "title": "Enlargement",
     "summary": "The picture is enlarged about its centre, so that things look closer and the outer part is lost.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/magnification",
@@ -280,6 +289,7 @@
   },
   {
     "name": "nystagmus",
+    "title": "Slide and snap back",
     "summary": "The whole picture slides slowly one way and snaps back, again and again, as through an eye that drifts and jerks.",
     "flicker": false,
     "built_to": "the nystagmus that clinical sources record under phencyclidine and ketamine: the eye drifts slowly one way and jumps back, mostly sideways (https://pmc.ncbi.nlm.nih.gov/articles/PMC4547967/, https://pubmed.ncbi.nlm.nih.gov/9778665/), drawn as what that does to the picture",
@@ -333,6 +343,7 @@
   },
   {
     "name": "stepped-copies",
+    "title": "Stepped copies",
     "summary": "The picture is followed by a few see-through copies of itself, stepped one behind another along a line.",
     "flicker": false,
     "built_to": "docs/REFERENCES.md, 'What a second model saw and heard in video 1': the ketamine state's bursts of stepped see-through copies (described by a second model, sizes by eye)",
@@ -404,6 +415,7 @@
   },
   {
     "name": "symmetrical-texture-repetition",
+    "title": "Mirrored textures",
     "summary": "Rough textures in the picture are mirrored into rosettes, one round each centre of a loose grid of cells.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/symmetrical-texture-repetition",
@@ -484,6 +496,7 @@
   },
   {
     "name": "tracers",
+    "title": "Trails",
     "summary": "Things that move leave a fading trail of their own colour behind them.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/tracers",
@@ -510,6 +523,7 @@
   },
   {
     "name": "visual-acuity-suppression",
+    "title": "Blur",
     "summary": "The whole picture is blurred, as when looking through an out-of-focus lens.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/visual-acuity-suppression",
@@ -527,6 +541,7 @@
   },
   {
     "name": "visual-haze",
+    "title": "Haze",
     "summary": "An even grey veil lies over the whole picture, and what is behind it fades and loses contrast.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/visual-haze",
@@ -553,6 +568,7 @@
   },
   {
     "name": "visual-noise",
+    "title": "Grain",
     "summary": "Fine grain lies over the whole picture and is new many times a second, like the static of an untuned television.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/geometry (its first level, visual noise) and docs/REFERENCES.md, videos 1 and 5",

@@ -59,6 +59,7 @@ def blur_axis(linear: np.ndarray, weights: np.ndarray, axis: int) -> np.ndarray:
 @register
 class VisualAcuitySuppression(Effect):
     name = "visual-acuity-suppression"
+    title = "Blur"
     summary = "The whole picture is blurred, as when looking through an out-of-focus lens."
     params = (
         Param(
