@@ -15,6 +15,7 @@ from sensorium.profile import load_profile
 from sensorium.render import render
 
 EFFECT = get_effect("tracers")
+SMOOTH = {"copies": 0.0, "gap": 0.1}  # one smooth fade; the separate copies are in test_tracer_copies.py
 CLIPS = {"bright disc": synth.disc(24), "dark disc": [255 - f for f in synth.disc(24)]}
 
 
@@ -31,7 +32,7 @@ def run(frames, fps, opacity, persistence):
     """The effect's output for each frame of a clip, as floats from 0 to 1."""
     height, width = frames[0].shape[:2]
     instance = make(EFFECT, width, height, fps=fps)
-    values = {"opacity": opacity, "persistence": persistence}
+    values = {"opacity": opacity, "persistence": persistence, **SMOOTH}
     return [instance.apply(floats(f), values, FrameInfo(i, i / fps)) for i, f in enumerate(frames)]
 
 
@@ -58,7 +59,7 @@ def test_a_still_picture_has_no_trail_whatever_the_setting(clip):
     # A frame rate of None marks a still. Even handed different frames in turn, the effect passes them on.
     frames = [floats(f) for f in clip[:6]]
     instance = make(EFFECT, frames[0].shape[1], frames[0].shape[0], fps=None)
-    values = {"opacity": 1.0, "persistence": 5.0}
+    values = {"opacity": 1.0, "persistence": 5.0, **SMOOTH}
     assert all(np.array_equal(instance.apply(f, values, FrameInfo(i, 0.0)), f) for i, f in enumerate(frames))
 
 
@@ -129,7 +130,7 @@ def test_a_mark_halves_in_the_persistence_in_seconds_at_any_frame_rate(ground_co
 def run_float(frames, fps, opacity, persistence):
     """Like `run`, for frames that are already floats."""
     instance = make(EFFECT, frames[0].shape[1], frames[0].shape[0], fps=fps)
-    values = {"opacity": opacity, "persistence": persistence}
+    values = {"opacity": opacity, "persistence": persistence, **SMOOTH}
     return [instance.apply(f, values, FrameInfo(i, i / fps)) for i, f in enumerate(frames)]
 
 
