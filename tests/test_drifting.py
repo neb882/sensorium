@@ -13,6 +13,7 @@ from sensorium.colour import LUMINANCE, srgb_to_linear
 from sensorium.effects import Context, FrameInfo, get_effect
 from sensorium.effects import drifting as module
 from sensorium.effects.drifting import FLOW_SCALE, OCTAVES, edge_weight
+from sensorium.flash import swings
 from sensorium.lattice import slope
 from sensorium.profile import load_profile
 from sensorium.render import render
@@ -515,33 +516,15 @@ def test_a_disc_has_its_outline_in_the_same_places_as_parts_of_the_height_at_two
 
 
 def _flashes_a_second(series, threshold=0.1):
-    """Copied from tests/test_visual_noise.py. Flashes a second in one block's luminance: a swing is a rise or
-    fall of the threshold or more with its darker end under 0.8, and two swings make a flash (the limit in WCAG
-    2.x, 2.3.1, is three a second)."""
-    swings, direction, pivot, high, low = 0, 0, series[0], series[0], series[0]
-    for value in series:
-        if direction == 0:
-            high, low = max(high, value), min(low, value)
-            if value - low >= threshold and low < 0.8:
-                direction, pivot, swings = 1, value, swings + 1
-            elif high - value >= threshold and value < 0.8:
-                direction, pivot, swings = -1, value, swings + 1
-        elif direction == 1:
-            if value > pivot:
-                pivot = value
-            elif pivot - value >= threshold and value < 0.8:
-                direction, pivot, swings = -1, value, swings + 1
-        else:
-            if value < pivot:
-                pivot = value
-            elif value - pivot >= threshold and pivot < 0.8:
-                direction, pivot, swings = 1, value, swings + 1
-    return swings / 2
+    """Flashes in one block's luminance, as many as the swings halved (sensorium.flash.swings: a swing is a rise
+    or fall of the threshold or more with its darker end under 0.8, and two swings make a flash; the limit in
+    WCAG 2.x, 2.3.1, is three a second)."""
+    return swings(np.asarray(series, dtype=np.float64), threshold).sum() / 2
 
 
 def test_a_still_scene_through_the_test_profile_at_speed_1_flashes_under_once_a_second_in_every_block(tmp_path):
     # The order's measurement is 6 seconds of a 640 by 360 scene through tests/profiles/drifting.json at
-    # intensity 1 with speed 1, counted with tools/flash_count.py: it gave 0.5 flashes a second in the worst
+    # intensity 1 with speed 1, counted with `sensorium flash` (then the script it replaced): it gave 0.5 flashes a second in the worst
     # block and none in the whole frame. This is the same on a quarter of the pixels and the first 3 seconds.
     import json
 

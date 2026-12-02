@@ -11,6 +11,7 @@ from sensorium import synth
 from sensorium.colour import LUMINANCE, linear_to_srgb, srgb_to_linear
 from sensorium.effects import get_effect
 from sensorium.effects.stepped_copies import copy_count, place_weight
+from sensorium.flash import swings
 from sensorium.profile import load_profile
 from sensorium.render import render
 
@@ -301,29 +302,11 @@ def test_it_does_not_write_into_its_input():
     assert np.array_equal(frame, before)
 
 
-# The count below is the helper of tests/test_visual_noise.py, copied from there.
 def _flashes_a_second(series, threshold=0.1):
-    """Flashes a second in one block's luminance: a swing is a rise or fall of the threshold or more with its
-    darker end under 0.8, and two swings make a flash (the limit in WCAG 2.x, 2.3.1, is three a second)."""
-    swings, direction, pivot, high, low = 0, 0, series[0], series[0], series[0]
-    for value in series:
-        if direction == 0:
-            high, low = max(high, value), min(low, value)
-            if value - low >= threshold and low < 0.8:
-                direction, pivot, swings = 1, value, swings + 1
-            elif high - value >= threshold and value < 0.8:
-                direction, pivot, swings = -1, value, swings + 1
-        elif direction == 1:
-            if value > pivot:
-                pivot = value
-            elif pivot - value >= threshold and value < 0.8:
-                direction, pivot, swings = -1, value, swings + 1
-        else:
-            if value < pivot:
-                pivot = value
-            elif value - pivot >= threshold and pivot < 0.8:
-                direction, pivot, swings = 1, value, swings + 1
-    return swings / 2
+    """Flashes in one block's luminance, as many as the swings halved (sensorium.flash.swings: a swing is a rise
+    or fall of the threshold or more with its darker end under 0.8, and two swings make a flash; the limit in
+    WCAG 2.x, 2.3.1, is three a second)."""
+    return swings(np.asarray(series, dtype=np.float64), threshold).sum() / 2
 
 
 def test_a_wave_on_reach_makes_the_copies_come_and_go_without_flashing(tmp_path):

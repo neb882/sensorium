@@ -20,7 +20,7 @@ nothing. Work in the worktree the brief gives, and leave it as you found it (`gi
    finding. Restore each break before the next (`git checkout -- <file>`).
 4. Try what the order did not: odd and thin shapes, portrait frames, the first frame, the ends of each range,
    another seed, intensity 0. If the change moves pixels over time, count the flashing of a clip at the worst
-   settings you can find (`tools/block_luminance.py`, `tools/flash_count.py`).
+   settings you can find (`uv run sensorium flash`).
 5. Scan the diff and the commit messages for what the hard rules forbid: personal details, amounts of any
    substance, other artists' work, pictures of people, copied Effect Index text.
 6. Report findings worst first, each with its evidence: the file and line, the command and its output. Mark

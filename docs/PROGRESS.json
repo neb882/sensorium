@@ -89,13 +89,6 @@
       "report": "docs/reports/FX-12.md"
     },
     {
-      "order": "FL-01",
-      "with": "a builder (sn-builder) in its own worktree",
-      "sent": "2026-12-02",
-      "branch": "fl-01-flash-count-in-the-package",
-      "report": "docs/reports/FL-01.md"
-    },
-    {
       "order": "GP-03",
       "with": "the worker on the owner's computer",
       "sent": "2026-12-02",
@@ -108,10 +101,25 @@
       "sent": "2026-12-02",
       "branch": "fx-14-symmetrical-texture-repetition",
       "report": "docs/reports/FX-14.md"
+    },
+    {
+      "order": "TS-01",
+      "with": "a builder (sn-builder) in its own worktree",
+      "sent": "2026-12-02",
+      "branch": "ts-01-tests-in-parallel",
+      "report": "docs/reports/TS-01.md"
+    },
+    {
+      "order": "FL-02",
+      "with": "a builder (sn-builder) in its own worktree",
+      "sent": "2026-12-02",
+      "branch": "fl-02-the-render-counts-its-own-flashing",
+      "report": "docs/reports/FL-02.md"
     }
   ],
   "next": [
-    "TL-02 is merged (2026-12-02): the dream scripts take five networks, chosen channels and a guide picture, and on the synthetic scene the five draw plainly different things (docs/reports/TL-02/networks.png; the orchestrator's look, nothing rated). GP-03 has the worker put one photograph through each on the card, with channel sheets and steering toward lattices, cobwebs, tunnels and spirals (tools/make_guides.py). Then an exchange request for the second model to describe GP-03's pictures. Sent after its read: FX-14 (symmetrical texture repetition, the first effect of the geometry family: cells that mirror the surface's own texture round their centres, kept to textured parts by a gate; tried in scratch by the orchestrator on the README photograph and the synthetic scene). Written and read, not sent: TS-01 (the Python tests on every core), which goes to a builder when the machine is quieter. After FL-01: FL-02, the render counting its own flashing as it goes and not writing a clip over the limit without the opt-in; then the page lane's live guard (WB-08 on lane-page, answered 2026-12-02: a damper on intensity that acts at 2 flashes a second and stays down after three trips in a minute, beside the tick box, the Python path stays count first).",
+    "TL-02 is merged (2026-12-02): the dream scripts take five networks, chosen channels and a guide picture, and on the synthetic scene the five draw plainly different things (docs/reports/TL-02/networks.png; the orchestrator's look, nothing rated). GP-03 has the worker put one photograph through each on the card, with channel sheets and steering toward lattices, cobwebs, tunnels and spirals (tools/make_guides.py). Then an exchange request for the second model to describe GP-03's pictures. Sent after its read: FX-14 (symmetrical texture repetition, the first effect of the geometry family: cells that mirror the surface's own texture round their centres, kept to textured parts by a gate; tried in scratch by the orchestrator on the README photograph and the synthetic scene). FL-01 is merged (2026-12-02, one round): `sensorium/flash.py` and `uv run sensorium flash` count flashing, with luminance taken in linear light before the blocks are averaged, and the scripts in tools/ are gone. FL-02 is read, mended and sent: the render counting its own flashing as it goes and keeping a clip that the effects made flash over the limit under another name unless the caller opted in; then the page lane's live guard (WB-08 on lane-page, answered 2026-12-02: a damper on intensity that acts at 2 flashes a second and stays down after three trips in a minute, beside the tick box, the Python path stays count first).",
+    "The page lane (branch lane-page, notes in docs/reports/lane-page-notes.md): WB-04, tracers in the page, is merged into main (2026-12-02), so the page draws ten of the thirteen effects and the first ketamine profile can be chosen there. In the lane: WB-05 (drifting and magnification, second round), WB-06 (the page reads waves; it accepts a profile's `sound` list and ignores it), WB-07 (faster page tests), WB-09 and WB-10 (the live flash guard: the count held to sensorium/flash.py, then the damper). The lane cannot message the orchestrator, whose session refuses messages from other sessions: it writes 'Ready for main' in its notes with the commit, and the orchestrator reads the branch. To port later: stepped-copies and FX-14.",
     "The second model has answered requests 001 (the first video's later movement, ketamine state and sound), 002 (the two deliriant rooms) and 003 (geometry level by level in video 7), all merged and folded into docs/REFERENCES.md. Waiting, in the order it takes them: 004 the rest of the deliriant compilation; 005 each other state of the first video closely; 006 the reference sound measured with tools; 007 the research report's unconfirmed figures checked against their papers; 008 the tunnel and the talk; 009 outside tools and models checked at their sources; 010 the family of methods DeepDream belongs to (asked to come before 008 and 009); 011 the second ketamine profile beside its reference (the worker's clips are there since GP-04); 012 each built effect rendered and watched by the second model itself, still and moving, as a check of each effect against its own text; 013 more references found and listed, for dissociatives and deliriants above all, with written accounts. Replies come on the branch `exchange`: each is read (its opening check first), folded in as 'described by a second model', and merged. It reads a file in clips at one to six frames a second, with more around moments its own scan picks out.",
     "Values that change over time are built in the Python renderer (PF-01, merged 2026-12-01): slow waves on a parameter, and an intensity that rises over a clip. Next: the page's copy of the profile loader reads waves, and the page plays a video's time through them.",
     "Eye movements for dissociatives (FX-12, with a builder): the picture slides one way and snaps back, with a blur along the slide. The check of the research's figures against the papers changed what can be claimed: no source gives the size or rate of either drug's nystagmus in people, ketamine's recorded nystagmus comes on sideways gaze, and the flash count caps the slide at a speed that blurs about one pixel at full size. So the effect is small by construction and every figure in it is guessed. The doubled image's wandering needs no new code: waves on double vision's separation and angle do it. After it: the ketamine profile's second version, with the slow enlargement (magnification with a wave), the wandering doubling, the nystagmus, and the swings of brightness and colour.",
