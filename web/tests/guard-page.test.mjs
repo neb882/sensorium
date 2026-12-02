@@ -334,6 +334,12 @@ pageTest('the page\'s video: a clip through the flashing effect, set to flash on
   await withClip(page);
   await pickSquare(page);
   await setSlider(page, '#param-0-until', 2);
+  // Each draw's words beside the second of the frame drawn (the presented time, noted by `notePresented`).
+  await page.evaluate(() => {
+    window.__timed = [];
+    const canvas = document.getElementById('picture');
+    new MutationObserver(() => window.__timed.push({ note: !document.getElementById('guard-note').hidden, seconds: window.__presented })).observe(canvas, { attributes: true, attributeFilter: ['data-draws'] });
+  });
   await play(page);
   await waitFor(page, () => window.__trace.some((r) => r.note) && window.__trace.some((r, i, all) => !r.note && all.slice(0, i).some((q) => q.note)), null, 30000);
   await page.waitForTimeout(700);
@@ -347,9 +353,16 @@ pageTest('the page\'s video: a clip through the flashing effect, set to flash on
   assert.ok(trace.slice(gone).every((r) => r.damp === 1 && !r.note && !r.retry), 'once it is gone, d is 1 and stays 1 (nothing flashes any more)');
   assert.ok(trace.slice(shown, gone).some((r) => r.damp === 0));
   // From the first act to d back at 1: the window drains (1 second), then 1 second under 1 flash, then 2 seconds of climb.
-  const seconds = (gone - shown) / 30;
-  assert.ok(seconds > 3 && seconds < 7, `it was down for about ${seconds.toFixed(1)} seconds of video`);
-});
+  // The time is the video's own, from the first softened frame drawn to the last: a count of draws at 30 a second read short
+  // on a slow runner that skipped draws (CI, 2026-12-02: "about 3.0 seconds").
+  const timed = await page.evaluate(() => window.__timed.slice());
+  const first = timed.findIndex((r) => r.note);
+  const last = timed.findLastIndex((r) => r.note);
+  assert.ok(first >= 0 && last > first && timed.slice(first, last + 1).every((r) => r.note), 'one softened stretch');
+  const seconds = timed[last].seconds - timed[first].seconds;
+  console.log(`# down for ${seconds.toFixed(3)} seconds of video, in ${last - first + 1} draws`);
+  assert.ok(seconds > 3 && seconds < 7, `it was down for ${seconds.toFixed(3)} seconds of video (${timed[first].seconds} to ${timed[last].seconds})`);
+}, { init: notePresented });
 
 pageTest('on a phone, while the words show, they are inside the screen with the picture, and the button is tall enough to press', async (page) => {
   await withClip(page);
