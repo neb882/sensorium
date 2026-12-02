@@ -3,6 +3,7 @@
 import { parseProfile, profileValues, checkSeconds, ProfileError, isOff } from './profile.js';
 import { createRenderer, Session } from './render.js';
 import { Guard } from './guard.js';
+import { testFrame } from './test-clip.js';
 
 // The words beside the box a visitor ticks before a profile that can flash is drawn.
 export const FLASH_WARNING = 'This can flash. Flashing pictures can trigger seizures in people with photosensitive epilepsy.';
@@ -81,6 +82,10 @@ export function createApi({ effects, modules, gpu }) {
    * repeat }`, where `index` counts the new frames from 0. The values are read at the frame's `seconds`, so a
    * parameter with a wave moves from frame to frame. It refuses what `render` refuses, with the same
    * messages (the profile and the flash rule at once, the picture and the time at each frame).
+   *
+   * `testFrame(i)`, beside it on `window.sensorium`, is a promise of frame `i` (0 to 239) of the page's test video
+   * (lib/test-clip.js) as a new ImageData, made by the code the test video plays with. It reads the photograph on its
+   * first call. A test feeds `clip(...)` these frames at `i / 24` seconds to draw what the test video draws.
    */
   function clip(profile, { allowFlicker = false, seeds, blocks = false, guard = false } = {}) {
     const parsed = parse(profile);
@@ -161,7 +166,7 @@ export function createApi({ effects, modules, gpu }) {
     onRegister: (listener) => listeners.push(listener),
     lastRender: () => last,
     // The part that is put on window.sensorium.
-    public: { render, clip, values, effects: catalogue, register, lastRender: () => last },
+    public: { render, clip, values, effects: catalogue, register, lastRender: () => last, testFrame },
   };
 }
 

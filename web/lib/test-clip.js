@@ -1,0 +1,289 @@
+// The test video (WB-15): a clip the page makes itself, frame by frame, from one photograph, so that a visitor can try the
+// effects on something that moves without bringing a file. No video file exists: each frame is worked out in script from
+// the photograph's bytes, by plain arithmetic, with no use of the graphics card. `web/tests/testclip.py` makes the same
+// frames in the Python, and the tests hold the two to the same bytes.
+//
+// The clip, number for number (docs/work-orders/WB-15-test-clip-in-the-page.md, "The clip"):
+// - 640 by 360, 24 frames a second, 240 frames, 10 seconds, looping. Frame i is at t = i / 24 seconds.
+// - The slide: `frame_at(photo, 640, 360, u)` of tools/make_test_clip.py, with u = t / 5 up to 5 seconds and (10 - t) / 5
+//   after, in 64-bit floats, rounded half to even as NumPy's `rint`.
+// - The disc: centre (320 + 0.3 * 640 * cos a, 180 + 0.3 * 360 * sin a) with a = 2 * pi * t / 5, radius 0.08 * 360, the
+//   colour (255, 217, 76), a soft edge: the cover is min(1, max(0, r + 0.5 - d)) at a pixel d from the centre, and the byte
+//   is rint(f * (1 - c) + colour * c), painted over the slid photograph's bytes.
+//
+// The photograph is `photo.png` (CC0 1.0; web/README.md, "Files", gives its title, author and source).
+import { decodePicture } from './image.js';
+import { roundHalfEven } from '../effects/visual-noise.js';
+
+export const WIDTH = 640;
+export const HEIGHT = 360;
+export const FPS = 24;
+export const FRAMES = 240;
+export const DURATION = FRAMES / FPS; // 10 seconds
+
+const SLIDE = 0.1; // of the view's height, over u from 0 to 1 (tools/make_test_clip.py)
+const ENLARGE = 0.05;
+const COLOUR = [255, 217, 76]; // sensorium.synth.disc's (1.0, 0.85, 0.30) as bytes
+
+const PHOTO = new URL('../photo.png', import.meta.url); // a relative address, as the page's sample picture is read
+
+let reading = null; // the photograph's pixels, a Promise of an ImageData, read on first use and kept
+
+/** The photograph's pixels, read once through the page's reading path (lib/image.js) on first use. */
+export function readPhoto() {
+  if (!reading) {
+    reading = (async () => {
+      const response = await fetch(PHOTO);
+      if (!response.ok) throw new Error(`the photograph could not be read (the answer was ${response.status})`);
+      return decodePicture(await response.blob());
+    })();
+    reading.catch(() => { reading = null; }); // a failed read can be tried again
+  }
+  return reading;
+}
+
+/** The second of frame `i`. */
+export const secondsOf = (i) => i / FPS;
+
+/** The index of the frame on show at `seconds`, as a seek takes it: whole frames, held to the clip. */
+export const indexAt = (seconds) => Math.min(FRAMES - 1, Math.max(0, Math.floor(seconds * FPS + 1e-9)));
+
+/** `u` of the slide at `t` seconds: there and back, so that the loop has no jump. */
+function slideAt(t) {
+  return t <= 5 ? t / 5 : (10 - t) / 5;
+}
+
+/**
+ * Frame `i` (0 to 239) of the clip from the photograph's pixels (an ImageData), as RGBA bytes with alpha 255. It is
+ * `frame_at` of tools/make_test_clip.py, step for step in the same order, and then the disc.
+ */
+export function makeFrame(photo, i) {
+  if (!Number.isInteger(i) || i < 0 || i >= FRAMES) throw new RangeError(`the test video has frames 0 to ${FRAMES - 1}, not ${i}`);
+  const srcW = photo.width;
+  const srcH = photo.height;
+  const src = photo.data;
+  const width = WIDTH;
+  const height = HEIGHT;
+  const t = i / FPS;
+  const u = slideAt(t);
+
+  // The view, as frame_at works it out.
+  const viewH0 = 0.9 * Math.min(srcH, (srcW * height) / width);
+  const viewH = viewH0 / (1 + ENLARGE * u);
+  const viewW = (viewH * width) / height;
+  const centreY = srcH / 2 + (0.5 - u) * SLIDE * viewH0;
+  const centreX = srcW / 2;
+  const rowTop = new Int32Array(height);
+  const rowF = new Float64Array(height);
+  for (let y = 0; y < height; y++) {
+    let ys = centreY + ((y + 0.5) / height - 0.5) * viewH - 0.5;
+    ys = Math.min(Math.max(ys, 0), srcH - 1);
+    const y0 = Math.min(Math.floor(ys), srcH - 2);
+    rowTop[y] = y0;
+    rowF[y] = ys - y0;
+  }
+  const colLeft = new Int32Array(width);
+  const colF = new Float64Array(width);
+  for (let x = 0; x < width; x++) {
+    let xs = centreX + ((x + 0.5) / width - 0.5) * viewW - 0.5;
+    xs = Math.min(Math.max(xs, 0), srcW - 1);
+    const x0 = Math.min(Math.floor(xs), srcW - 2);
+    colLeft[x] = x0;
+    colF[x] = xs - x0;
+  }
+
+  const out = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    const fy = rowF[y];
+    const gy = 1 - fy;
+    const upper = rowTop[y] * srcW;
+    const lower = upper + srcW;
+    for (let x = 0; x < width; x++) {
+      const fx = colF[x];
+      const gx = 1 - fx;
+      const a = (upper + colLeft[x]) * 4;
+      const b = (lower + colLeft[x]) * 4;
+      const o = (y * width + x) * 4;
+      for (let k = 0; k < 3; k++) {
+        const top = src[a + k] * gx + src[a + 4 + k] * fx;
+        const bottom = src[b + k] * gx + src[b + 4 + k] * fx;
+        out[o + k] = Math.min(255, Math.max(0, roundHalfEven(top * gy + bottom * fy)));
+      }
+      out[o + 3] = 255;
+    }
+  }
+
+  // The disc, painted over the slid photograph's bytes. A pixel further than r + 0.5 from the centre has a cover of 0 and
+  // keeps its byte exactly (f * 1 + colour * 0 is f), so only the box round the disc is worked.
+  const angle = 2 * Math.PI * t / 5;
+  const cx = 320 + 0.3 * 640 * Math.cos(angle);
+  const cy = 180 + 0.3 * 360 * Math.sin(angle);
+  const r = 0.08 * 360;
+  const reach = r + 1;
+  const x0 = Math.max(0, Math.floor(cx - reach));
+  const x1 = Math.min(width - 1, Math.ceil(cx + reach));
+  const y0 = Math.max(0, Math.floor(cy - reach));
+  const y1 = Math.min(height - 1, Math.ceil(cy + reach));
+  for (let y = y0; y <= y1; y++) {
+    const dy = y - cy;
+    for (let x = x0; x <= x1; x++) {
+      const dx = x - cx;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      const c = Math.min(1, Math.max(0, r + 0.5 - d));
+      if (c === 0) continue;
+      const o = (y * width + x) * 4;
+      for (let k = 0; k < 3; k++) out[o + k] = roundHalfEven(out[o + k] * (1 - c) + COLOUR[k] * c);
+    }
+  }
+  return out;
+}
+
+/** Makes frames from one photograph and keeps the last one it made, so that asking for it again does not make it again. */
+export class FrameMaker {
+  constructor(photo) {
+    this.photo = photo;
+    this.kept = null; // { index, data }
+    this.made = 0; // how many frames it has worked out, for the tests
+  }
+
+  /** The bytes of frame `i`, kept: a caller must not change them. */
+  bytes(i) {
+    if (this.kept?.index !== i) {
+      this.kept = { index: i, data: makeFrame(this.photo, i) };
+      this.made += 1;
+    }
+    return this.kept.data;
+  }
+
+  /** A new ImageData of frame `i`, a copy of the kept bytes. */
+  image(i) {
+    return new ImageData(new Uint8ClampedArray(this.bytes(i)), WIDTH, HEIGHT);
+  }
+}
+
+/**
+ * The test video, with what the page uses of `Clip` (lib/video.js), in the same meanings: `width`, `height`, `duration`,
+ * `time`, `paused`, `frameTime`, `grab()`, `play()`, `pause()`, `seek(seconds)`, `watch(callback)`, `dispose()`, and
+ * `events`, where `play`, `pause` and `seeked` are fired as a video fires them. It never ends: after frame 239 comes 0.
+ *
+ * Its clock. The frame on show is a whole frame, and its index changes in two places only: the animation-frame step inside
+ * `watch`, and `seek`. `frameTime`, `time` and `grab()` read that index and never the clock, so that a caller that grabs a
+ * frame and then reads `frameTime` gets that frame's own second. Playing, the index is `(start + floor(elapsed * 24)) %
+ * 240`, `elapsed` the seconds of `performance.now()` since `play()` or since a seek while playing, and `start` the index
+ * then. A frame the page is too slow to draw is skipped, as a video's is.
+ */
+export class TestClip {
+  constructor(photo) {
+    this.maker = new FrameMaker(photo);
+    this.events = new EventTarget();
+    this.width = WIDTH;
+    this.height = HEIGHT;
+    this.duration = DURATION;
+    this.shown = 0; // the index of the frame on show
+    this.playing = false;
+    this.start = 0; // the index when the clock was last taken
+    this.began = 0; // performance.now() then
+    this.seeks = 0; // how many seeks there have been, so that `watch` calls back for a seek to the frame on show
+    this.disposed = false;
+    this.maker.bytes(0); // the first frame is ready before the clip is handed over
+  }
+
+  get time() { return secondsOf(this.shown); }
+  get frameTime() { return secondsOf(this.shown); }
+  get paused() { return !this.playing; }
+
+  /** The frame on show, as a new ImageData (a copy: changing it changes nothing kept), with every alpha 255. */
+  grab() { return this.maker.image(this.shown); }
+
+  /** Starts the clock from the frame on show. */
+  async play() {
+    if (this.disposed || this.playing) return;
+    this.playing = true;
+    this.start = this.shown;
+    this.began = performance.now();
+    this.events.dispatchEvent(new Event('play'));
+  }
+
+  /** Stops the clock: the frame on show stays. */
+  pause() {
+    if (!this.playing) return;
+    this.playing = false;
+    this.events.dispatchEvent(new Event('pause'));
+  }
+
+  /**
+   * Moves to the frame at `seconds` (whole frames: `floor(seconds * 24 + 1e-9)`, held to 0 to 239), makes it, and resolves
+   * once `seeked` has been fired, after the frame is ready. While playing, the clock is taken again from there. The next
+   * call of a `watch` callback is for that frame.
+   */
+  seek(seconds) {
+    if (this.disposed) return Promise.resolve();
+    this.shown = indexAt(Number(seconds) || 0);
+    this.seeks += 1;
+    if (this.playing) {
+      this.start = this.shown;
+      this.began = performance.now();
+    }
+    this.maker.bytes(this.shown);
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        if (!this.disposed) this.events.dispatchEvent(new Event('seeked'));
+        resolve();
+      }, 0);
+    });
+  }
+
+  /** The index the clock gives now, while playing. */
+  clockIndex() {
+    const elapsed = (performance.now() - this.began) / 1000;
+    return (this.start + Math.floor(elapsed * FPS)) % FRAMES;
+  }
+
+  /**
+   * Calls `callback()` on an animation frame in which the frame on show has changed, once, for the newest frame, until
+   * `stop()`. It is never called twice in a row for one index unless a seek came between. A callback that throws does not
+   * end the calls.
+   */
+  watch(callback) {
+    let live = true;
+    let called = null; // the index last called for
+    let seen = this.seeks;
+    const step = () => {
+      if (!live || this.disposed) return;
+      try {
+        if (this.playing) this.shown = this.clockIndex();
+        if (this.shown !== called || this.seeks !== seen) {
+          called = this.shown;
+          seen = this.seeks;
+          callback();
+        }
+      } finally {
+        if (live && !this.disposed) requestAnimationFrame(step);
+      }
+    };
+    requestAnimationFrame(step);
+    return () => { live = false; };
+  }
+
+  /** Stops the clip and lets go of its frame. */
+  dispose() {
+    if (this.disposed) return;
+    this.playing = false;
+    this.disposed = true;
+    this.maker.kept = null;
+  }
+}
+
+/** Makes the test video, paused at frame 0, once the photograph has been read. */
+export async function openTestClip() {
+  return new TestClip(await readPhoto());
+}
+
+let testMaker = null;
+
+/** Frame `i` of the test video as a new ImageData, through the code `TestClip` uses (the page's `window.sensorium.testFrame`). */
+export async function testFrame(i) {
+  const photo = await readPhoto();
+  if (!testMaker) testMaker = new FrameMaker(photo);
+  return testMaker.image(i);
+}

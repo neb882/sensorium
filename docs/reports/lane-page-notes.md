@@ -267,3 +267,100 @@ device, and the server would not vouch for this one), so it is written here.
 of the review before the pause (branch `wb-15-test-clip-in-the-page` at 1f199b1, CI passed); the lane has not yet read
 its second round or merged it; WB-16 is written and
 read, not sent; WB-17's read was stopped part-way and is to be run again on resume. Nothing is merged since 12dee0c.
+
+## 2026-12-02: resumed
+
+- Main 737dc45 merged into lane-page (56b332a).
+- **WB-18** (`docs/work-orders/WB-18-guard-page-timing.md`, branch `wb-18-guard-page-timing` at aa38b6e): the three
+  guard-page subtests held to the video's own seconds. The guard was not wrong; each test measured the guard's time with
+  the wall clock or a count of draws. The mends are WB-15's builder's (proved under a slowed processor) plus one of the
+  lane's. CI running; merged into lane-page when it passes.
+- **WB-19** (contrast and widen in the page) is written and being read.
+- **WB-15** goes back for HK-01: `web/photo.png` becomes a 512 by 288 Lanczos resize of the photograph (about 343 KB;
+  the page and the Python must read the same lossless numbers, so it stays a PNG rather than a JPEG), and its report
+  pictures become small JPEGs. Nothing is added to `tests/large_files.json`.
+
+## 2026-12-02: WB-18 ready for main
+
+**Ready for main: lane-page at the commit holding this note** (WB-18 merged at ffccc8f, main e0dc727 merged after).
+CI passed on ca5f8b3 (run 46908771963), which holds WB-18; both suites pass here on the merge of e0dc727 (npm 802 of
+802). WB-18 holds the three guard-page subtests ("Try the effects again", "a jump forward keeps d", the clip that
+flashes for 2 seconds) to the video's own seconds instead of the runner's speed. The failures on main's deploys of
+e02bff6 and e0dc727, and on lane-page at da47baa (2.7 seconds), were all the old versions. The guard itself was not
+wrong. Only `web/tests/guard-page.test.mjs` and the order changed.
+
+Building: WB-15 round 3 (the photograph at 512 by 288, report pictures as JPEG, for HK-01's limit) and WB-19
+(contrast and widen). Then WB-16 and WB-17.
+- WB-18 went to main ahead of the rest (771ec1d); main 771ec1d is merged into lane-page (597af16), both suites pass.
+  If the "Try the effects again" test fails on CI again (it timed out at a slowing of 20 before and after WB-18, cause
+  not found), the lane gives the run id here.
+
+## 2026-12-02: WB-15 and WB-19 ready for main
+
+**Ready for main: lane-page at the commit holding this note** (WB-19 merged at 36343e5, WB-15 at 67733b4). CI passed
+on 67733b4 (run 46919313814); both suites pass here (npm 899 of 899).
+
+- **WB-15, the test video.** A button "Try the test video" plays a clip the page makes frame by frame from
+  `web/photo.png`, the CC0 photograph resized to 512 by 288 (342,282 bytes, under HK-01's limit; it stays a PNG so the
+  page and the Python read the same numbers). 640 by 360, 24 a second, 10 seconds looping, a slide and enlargement there
+  and back with a yellow disc going round twice. It goes through the video's path (controls, guard, counts) as a
+  `TestClip` with `Clip`'s interface; `web/app.js` now listens on `clip.events`. Its frames are the Python helper's to the
+  byte; through ketamine and waves they are the Python render's within 2 levels, except pixels that the Python's
+  tracers decided by a near tie (relative 1e-5, both sides above 0), allowed up to 8 levels, 2 a frame and 4 frames
+  (at 0.5 two pixels use it, 4 levels). Its own worst block flashes 1.5 times a second. Reviewed by an Opus reviewer;
+  its points were mended in round 2. The note beside the clip names the photograph, its author, CC0 1.0 and the address
+  as text. Look at `docs/reports/WB-15/`: through ketamine at frame 60 the trail has a few small dark specks inside it,
+  in the page and in the Python alike (tracers' own).
+- **WB-19, contrast and widen.** `contrast` is drawn in the page (the curve on the encoded values, no linear light),
+  within 1 level of the Python; `magnification`'s `widen` works, its divisors worked out in script so that `widen` 1
+  is the old module bit for bit. Lines outside the lane's files left out of date: `docs/EFFECTS.md` about line 50 ("the
+  page does not draw it yet"), `README.md` about line 39 and `CLAUDE.md` about line 33 (each says an effect is left out
+  of the page; none is now).
+
+Building: WB-16 (the page for first-time visitors). Being read again: WB-17 (the rating page).
+
+## 2026-12-02: WB-20 written for your reading
+
+`docs/work-orders/WB-20-guard-holds-fast-flashes-and-unread-parameters.md`, from your two findings: part A, the guard
+held to 3 flashes in any second at 24, 30, 60 and 120 frames a second and three swing sizes (measured in the browser
+first; the lane's starting design acts on swings and falls within 2 drawn frames), for an Opus builder at high effort;
+part B, each module's `draws` and a mark on a profile that sets a parameter the page does not draw, with a test that
+fails when `effects.json` gains one, for a Sonnet builder after WB-16. It is with a reader now; the lane waits for your
+word before building it.
+
+## 2026-12-02: WB-17 rewritten after its read; two choices for you
+
+- **A clip never skips a frame.** In software two sides take 82 to 112 ms a frame against 41.7 at 24 a second
+  (measured), and `ketamine.json` keeps earlier frames (tracers), so skipped frames would show pixels nobody counted.
+  WB-17 draws every frame in order, once, no faster than 24 a second: on a slow device a clip plays slower than real
+  time, and `rate` records it (about 0.35 to 0.7 on CI and the cloud machine). If you would rather clips keep real time,
+  RATING.md's fallback (clips made ahead by the Python) is the way; the lane did not choose it.
+- **The count before a sitting is about 2 to 3 minutes** in software (9 to 20 seconds a clip of 288 frames, 10 clips),
+  measured by the reader, not the 6 to 12 minutes the lane first guessed, and RATING.md's "7 to 15 seconds for 48
+  frames" did not hold here (1.8 seconds for 48 frames of ketamine-draft).
+- RATING.md lists `answer` and `chosen` both: WB-17 makes `answer` the rater's word and `chosen` the side it points at,
+  and adds `refused` (sides refused before the sitting), which RATING.md has no place for. The set and the saved file
+  now have their shapes in the order.
+- **WB-20 rewritten after its read, for your reading.** The reader modelled the guard with the real counter: the fault
+  is the fall over 0.1 seconds (12 frames at 120 a second), not the act line. WB-20 part A now keeps the act line
+  (2 flashes) and sets `d` to 0 at once on an act; in the reader's sweep the worst second is then 2.5 at every rate and
+  size. The lane's first idea (acting on 3 swings) would have acted on `ketamine-draft` over the test video, whose own
+  worst block is 1.5, so it is dropped. The cut at an act is itself one swing, black to white for a source that large,
+  at most three times before the stay; the README is to say so. Part B is settled in detail (a module without `draws`
+  draws everything; the honest test's companion settings for `period`, `angle` and `size`). The lane builds neither part
+  until you say.
+
+## 2026-12-02: the waves-video failure on ba23598, mended (WB-21)
+
+- **Cause:** the page was right. The test rebuilt the frame on show by seeking a second `<video>` to the frame's
+  presented time (1.47), and such a seek shows the frame before 2 to 5 times in 90 (measured here); the fallback's
+  neighbours 1/30 away missed too, since a recorded clip's frames are not 1/30 apart on a slow runner. The diagnostic
+  ("closest in the clip: frame 1.5 at time 1.47") showed the canvas held the right frame at its own time.
+- **Mend (WB-21, `docs/work-orders/WB-21-presented-frame-seek.md`, merged at 6f038cc):** the tests read a presented frame
+  5 ms past its time; `frame-seek.test.mjs` holds that read to the frame's middle for all 90 frames of a recorded clip and
+  fails with the old read (3 of 90). The lane tells you here when CI on lane-page's head is green.
+- **Your next job for the lane, `ketamine-6` and `lsd-1` in the page:** `web/profiles/` is outside the files this lane's
+  brief lets it change, as it was for the first drafts, which you copied yourself. If you copy them (`ketamine-draft.json`
+  replaced, a new `lsd-draft.json`, `index.json`), the lane adds the page's tests that hold each draft to its Python
+  render (both pictures and frames of the test video, within the 2-level bound), as an order of its own. Say if you would
+  rather the lane made the copies, and name the files it may then change.

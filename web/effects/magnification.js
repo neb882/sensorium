@@ -1,17 +1,21 @@
-// Magnification, as sensorium/effects/magnification.py does it: the picture is enlarged about its centre. The
-// pixel at (x, y) reads the picture at c + ((x, y) - c) / (1 + zoom), where c is the frame's centre, ((width - 1) /
-// 2, (height - 1) / 2), in linear light (lib/warp-glsl.js; the read never leaves the frame, so the mirror there
-// changes nothing). The result is held, in each channel, between the lowest and highest of the four input pixels
-// it was read from, in the input's own sRGB numbers: changing to linear light and back, and mixing, are each off
-// by a rounding, and the hold makes a flat frame stay flat to the last bit and a read that lands on a pixel give
-// that pixel back. The name, range and default of `zoom` are in web/effects.json, not here.
+// Magnification, as sensorium/effects/magnification.py does it: the picture is enlarged about its centre, more
+// sideways than up and down when `widen` is above 1. The pixel at (x, y) reads the picture at
+// cx + (x - cx) / (1 + zoom * widen) across and cy + (y - cy) / (1 + zoom) up and down, where (cx, cy) is the frame's
+// centre, ((width - 1) / 2, (height - 1) / 2), in linear light (lib/warp-glsl.js; the read never leaves the frame, so
+// the mirror there changes nothing). Both divisors are worked out in script, in 64-bit as the Python does, and handed
+// as one vec2: worked out in the shader in 32-bit floats, 1.0 + zoom * widen differs in its last bit from 1.0 + zoom
+// for some zooms (0.18 and 0.251 among them), and the pixels at `widen` 1 would not be those of the module before
+// `widen`. The result is held, in each channel, between the lowest and highest of the four input pixels it was read
+// from, in the input's own sRGB numbers: changing to linear light and back, and mixing, are each off by a rounding,
+// and the hold makes a flat frame stay flat to the last bit and a read that lands on a pixel give that pixel back.
+// The name, range and default of `zoom` and `widen` are in web/effects.json, not here.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { WARP_GLSL, TO_LINEAR_FRAGMENT } from '../lib/warp-glsl.js';
 
 const FRAGMENT = `
 uniform sampler2D uImage;
 uniform sampler2D uLinear;
-uniform float uDivisor;
+uniform vec2 uDivisor;   // (1 + zoom * widen, 1 + zoom)
 out vec4 outColour;
 ${COLOUR_GLSL}
 ${WARP_GLSL}
@@ -36,6 +40,11 @@ void main() {
   outColour = vec4(clamp(encoded, low, high), 1.0);
 }`;
 
+/** The two divisors of the read, across and up and down, in 64-bit: [1 + zoom * widen, 1 + zoom]. */
+export function divisors(zoom, widen) {
+  return [1.0 + zoom * widen, 1.0 + zoom];
+}
+
 export default {
   name: 'magnification',
   create(gpu) {
@@ -48,7 +57,8 @@ export default {
         gpu.pass({
           program,
           inputs: { uImage: input, uLinear: linear },
-          uniforms: { uDivisor: 1.0 + values.zoom }, // worked out in double, as the Python does, then rounded once
+          // Worked out in double, as the Python does, then rounded once. At `widen` 1, zoom * widen is zoom to the last bit.
+          uniforms: { uDivisor: divisors(values.zoom, values.widen) },
           target: output,
         });
         gpu.release(linear);

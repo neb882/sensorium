@@ -59,6 +59,7 @@ async function seek(video, seconds, ms = 3000) {
 export class Clip {
   constructor(video, url) {
     this.video = video;
+    this.events = video; // where `play`, `pause`, `seeked` and `ended` are fired: for a video, the element itself
     this.url = url;
     this.width = video.videoWidth;
     this.height = video.videoHeight;
