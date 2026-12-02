@@ -58,10 +58,22 @@ class FfmpegMissing(RuntimeError):
 
 @dataclass(frozen=True)
 class VideoInfo:
+    """A video file's first picture stream. `fps` is the rate its frames are read at: the file's average rate
+    (`avg_frame_rate`), or `r_frame_rate` where there is no average. `nominal_fps` is `r_frame_rate`, the rate the
+    file says it has, or 0 where it gives none. The two differ when the frames are not evenly spaced, as in many
+    phone recordings."""
     width: int
     height: int
     fps: float
     has_sound: bool
+    nominal_fps: float = 0.0
+
+    @property
+    def uneven(self) -> bool:
+        """True when the average rate differs from the nominal one by more than a part in a thousand: the frames
+        are not evenly spaced. Not seen in `.mkv` and `.webm` files, where ffprobe gives the nominal rate as the
+        average whether or not the frames are even."""
+        return self.nominal_fps > 0 and abs(self.fps - self.nominal_fps) > 1e-3 * self.nominal_fps
 
 
 @dataclass(frozen=True)
@@ -166,7 +178,8 @@ def probe_video(path: str | Path) -> VideoInfo:
     if not pictures:
         raise ValueError(f"{path} has no video stream")
     stream = pictures[0]
-    fps = _fraction(stream.get("avg_frame_rate", "")) or _fraction(stream.get("r_frame_rate", ""))
+    nominal = _fraction(stream.get("r_frame_rate", ""))
+    fps = _fraction(stream.get("avg_frame_rate", "")) or nominal
     if fps is None:
         raise ValueError(f"{path}: the frame rate could not be read; give one with --fps")
     width, height = int(stream["width"]), int(stream["height"])
@@ -174,7 +187,7 @@ def probe_video(path: str | Path) -> VideoInfo:
     turns = [d["rotation"] for d in stream.get("side_data_list", []) if "rotation" in d]
     if turns and round(abs(float(turns[0])) / 90) % 2 == 1:
         width, height = height, width
-    return VideoInfo(width, height, float(fps), any(s.get("codec_type") == "audio" for s in streams))
+    return VideoInfo(width, height, float(fps), any(s.get("codec_type") == "audio" for s in streams), float(nominal or 0))
 
 
 def _stop(process: subprocess.Popen) -> None:
@@ -190,11 +203,19 @@ def _error_text(log) -> str:
 
 
 def read_video(path: str | Path, info: VideoInfo | None = None) -> Iterator[np.ndarray]:
-    """A video file's frames one at a time as uint8 RGB, height by width by 3. Sound is dropped."""
+    """A video file's frames one at a time as uint8 RGB, height by width by 3. Sound is dropped.
+
+    The frames are read at `info.fps`, the file's average rate, through ffmpeg's `fps` filter with its default
+    rounding: output frame `k` is the last frame of the file whose time is below `k + 0.5` steps of that rate.
+    [Without the filter, ffmpeg gives the frames of a file whose frames are not evenly spaced at `r_frame_rate`,
+    repeating frames to fill the gaps: a phone clip of 60 frames over 3.93 seconds came out as 118 frames, twice
+    as long as its sound (IO-02).] A file whose frames are evenly spaced gives the same frames, bit for bit, as
+    it did without the filter (`tests/test_variable_rate.py`)."""
     info = info or probe_video(path)
     size = info.width * info.height * 3
+    rate = Fraction(info.fps).limit_denominator(100000)
     command = [_tool("ffmpeg"), "-v", "error", "-nostdin", "-i", str(path), "-map", "0:v:0",
-               "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+               "-vf", f"fps={rate.numerator}/{rate.denominator}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     with tempfile.TemporaryFile() as log:
         process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=log)
         try:

@@ -96,6 +96,15 @@ def _changed_sound_lines(profile, written: io.SoundWritten, result) -> str:
     return line
 
 
+def _uneven_line(info: io.VideoInfo) -> str:
+    """What is said of a video file whose frames are not evenly spaced. It names no sound, so that a line about
+    sound is printed only where there is one."""
+    return (
+        f"the frames of the input are not evenly spaced (the file says {info.nominal_fps:.5g} frames a second); "
+        f"they were read at its average rate, {info.fps:.5g} frames a second"
+    )
+
+
 def _render(args) -> int:
     profile = load_profile(args.profile)
     source, target = Path(args.input), Path(args.output)
@@ -122,6 +131,8 @@ def _render(args) -> int:
     sound_from, sound_note, sound_count = None, None, None  # the file to take sound from, and what to say about the sound
     if video_in:
         info = io.probe_video(source)
+        if info.uneven:
+            print(_uneven_line(info))
         fps = info.fps if args.fps is None else args.fps
         if info.has_sound:
             changed = args.fps is not None and abs(args.fps - info.fps) > 1e-4 * info.fps
@@ -324,6 +335,8 @@ def _flash(args) -> int:
         if args.fps is not None:
             raise ValueError("a video file has a frame rate of its own, so --fps is not taken for it")
         info = io.probe_video(source)
+        if info.uneven:
+            print(_uneven_line(info))
         fps, frames = info.fps, io.read_video(source, info)
     elif source.is_dir():
         if args.fps is None:
