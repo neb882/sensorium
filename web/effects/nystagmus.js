@@ -63,6 +63,7 @@ void main() {
 
 export default {
   name: 'nystagmus',
+  motion: true, // on a still picture it only blurs: its slide needs time (WB-16)
   create(gpu, { seed }) {
     const toLinear = gpu.program('warp/to-linear', TO_LINEAR_FRAGMENT);
     const program = gpu.program('nystagmus', FRAGMENT);

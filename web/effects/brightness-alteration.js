@@ -22,6 +22,7 @@ export function level(swell, period, seconds) {
 
 export default {
   name: 'brightness-alteration',
+  motionParams: ['swell'], // swell comes and goes over time, so it shows only in a moving picture (WB-16)
   create(gpu) {
     const program = gpu.program('brightness-alteration', FRAGMENT);
     return {

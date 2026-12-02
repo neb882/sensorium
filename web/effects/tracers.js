@@ -98,6 +98,7 @@ void main() {
 
 export default {
   name: 'tracers',
+  motion: true, // draws nothing on a still picture: the page says so (WB-16)
   create(gpu) {
     const start = gpu.program('tracers/start', START);
     const groundStep = gpu.program('tracers/ground', GROUND);

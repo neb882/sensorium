@@ -3,8 +3,9 @@ import { createGpu, CannotDraw } from './lib/gpu.js';
 import { createApi, FLASH_WARNING } from './lib/api.js';
 import { decodePicture, encodePng } from './lib/image.js';
 import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
-import { openTestClip } from './lib/test-clip.js';
-import { profileValues } from './lib/profile.js';
+import { openTestClip, readPhoto } from './lib/test-clip.js';
+import { profileValues, isOff, interpolate } from './lib/profile.js';
+import { title, putText } from './lib/words.js';
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
 import modules from './effects/index.js';
@@ -34,7 +35,13 @@ const state = {
   pictureSeq: 0, // each load of a picture or a profile takes a number; one that is no longer the latest is dropped
   profileSeq: 0,
   guard: new Guard(), // the flash guard (lib/guard.js): what a video's frames are drawn with, and the words about it
+  source: null, // the ImageData that `draw` last drew from (the picture, or the video's frame on show), for "Hold to see the original"
+  holds: new Set(), // what holds the button down: 'pointer' and 'key'
+  credit: false, // the photograph is on show as a still picture, so that its credit is shown
+  pendingMiddle: false, // an effect that can flash was chosen alone: its strengths go to the middle once its box is ticked
 };
+// The effects' modules by name, with any added through `register`.
+const known = new Map(modules.map((m) => [m.name, m]));
 let api = null;
 let renderer = null; // the renderer a video's sessions are made with (lib/render.js)
 
@@ -219,6 +226,7 @@ function dropSession() {
 function draw(fromFrame = false) {
   const profile = current();
   if (!profile) return;
+  showMotion();
   if (jumpHolds(fromFrame)) return; // the video has been moved and its new frame has not come: nothing of the old frame is drawn
   const gate = needsFlashBox(profile);
   $('flash-gate').hidden = !gate;
@@ -226,6 +234,8 @@ function draw(fromFrame = false) {
     // Reading the frame can fail too: that is a message on the page, as a refusal is, and the next frame is still asked for.
     const source = state.clip ? state.clip.grab() : state.image;
     if (!source) return;
+    state.source = source;
+    paintOriginal(); // while the button is held, the frame on show is also the original that it shows
     const seconds = state.clip ? state.clip.frameTime : 0; // a still picture is at 0 seconds
     updateSliders(seconds); // the sliders show the profile in use, drawn or not
     if (gate && !$('flash-ok').checked) {
@@ -260,28 +270,56 @@ function scheduleDraw() {
 
 // ---- the controls for the current profile or effect ----
 
+/** The middle of the range of each strength parameter of an effect, for an effect chosen alone (the visitor's own hand-held values). */
+function middleOf(effect) {
+  const out = {};
+  for (const param of effect.params) if (param.strength) out[param.name] = (param.low + param.high) / 2;
+  return out;
+}
+
+/**
+ * An effect chosen alone starts with each of its strength parameters at the middle of its range, so that something happens
+ * at once. An effect that can flash keeps them at their defaults until its box is ticked.
+ */
+function startSingle() {
+  state.overrides = {};
+  state.pendingMiddle = false;
+  const effect = api.catalogue.find((e) => e.name === state.single);
+  if (!effect) return;
+  if (effect.flicker) state.pendingMiddle = true;
+  else state.overrides = { 0: middleOf(effect) };
+}
+
 function buildControls() {
   const profile = current();
   const holder = $('effect-controls');
   holder.replaceChildren();
+  $('controls').dataset.mode = state.profile ? 'profile' : 'single';
   $('intensity-group').hidden = !state.profile;
   $('single').hidden = Boolean(state.profile);
   $('reset-group').hidden = !state.profile; // with no profile there is nothing to go back to
-  $('about').textContent = state.profile ? state.profile.about : '';
+  putText($('about'), state.profile ? state.profile.about : '');
   if (!profile) return;
   profile.effects.forEach((use, place) => {
-    const set = document.createElement('fieldset');
-    const legend = document.createElement('legend');
-    legend.textContent = use.effect.name;
-    set.append(legend);
+    // A profile's effects start folded; an effect chosen alone shows its sliders.
+    const set = document.createElement('details');
+    set.className = 'effect';
+    set.open = !state.profile;
+    const heading = document.createElement('summary');
+    heading.textContent = title(use.effect);
+    set.append(heading);
     const summary = document.createElement('p');
     summary.className = 'summary';
-    summary.textContent = use.effect.summary;
+    putText(summary, use.effect.summary);
     set.append(summary);
     if (state.profile) {
-      const figures = document.createElement('p');
+      const figures = document.createElement('details');
       figures.className = 'figures';
-      figures.textContent = `Standing of these figures: ${use.standing}. Source: ${use.source}`;
+      const label = document.createElement('summary');
+      label.textContent = 'About these figures';
+      const words = document.createElement('p');
+      putText(words, `Standing of these figures: ${use.standing}. Source: ${use.source}`);
+      figures.append(label, words);
       set.append(figures);
     }
     for (const param of use.effect.params) {
@@ -292,7 +330,7 @@ function buildControls() {
       const id = `param-${place}-${param.name}`;
       const label = document.createElement('label');
       label.htmlFor = id;
-      label.textContent = param.name;
+      label.textContent = title(param);
       const slider = document.createElement('input');
       slider.type = 'range';
       slider.id = id;
@@ -304,7 +342,7 @@ function buildControls() {
       output.htmlFor = id;
       const does = document.createElement('p');
       does.className = 'does';
-      does.textContent = param.does;
+      putText(does, param.does);
       slider.addEventListener('input', () => {
         // The slider moves in hundredths of the span, and a default or an end of the range may lie between two
         // of them. A slider within half a step of one of those three has that exact value.
@@ -328,6 +366,7 @@ function adopt(profile, name) {
   state.profile = profile;
   state.profileName = name;
   state.overrides = {};
+  if (!profile) startSingle();
   $('flash-ok').checked = false;
   $('flash-gate').hidden = !needsFlashBox(current());
   resetGuard();
@@ -384,12 +423,14 @@ async function loadTestVideo() {
   show(null, clip, true);
 }
 
-/** Shows a picture or a clip that has been read, in place of what was on show. `test` is true for the test video. */
-function show(image, clip, test) {
+/** Shows a picture or a clip that has been read, in place of what was on show. `test` is true for the test video, `credit` for the page's own photograph. */
+function show(image, clip, test, credit = false) {
   releaseClip();
   resetGuard();
   state.image = image;
   state.clip = clip;
+  state.credit = credit && !clip;
+  $('photo-credit').hidden = !state.credit;
   if (clip) watchClip(clip);
   $('transport').hidden = !clip;
   $('save-video-note').hidden = !clip;
@@ -540,7 +581,7 @@ function fillEffectList() {
   for (const effect of api.catalogue.filter((e) => api.hasModule(e.name))) {
     const option = document.createElement('option');
     option.value = effect.name;
-    option.textContent = effect.name;
+    option.textContent = title(effect);
     list.append(option);
   }
   if (keep && api.hasModule(keep)) list.value = keep;
@@ -574,7 +615,6 @@ async function start() {
   api = createApi({ effects, modules, gpu });
   // A video's frames go through a Session, which needs the effects' modules by name. The page's own modules
   // are known here, and an effect added through `register` is noted as it goes by.
-  const known = new Map(modules.map((m) => [m.name, m]));
   renderer = createRenderer(gpu, (name) => known.get(name));
   window.sensorium = { ...api.public, register: (entry, module) => { const made = api.public.register(entry, module); known.set(entry.name, module); return made; } };
 
@@ -588,6 +628,8 @@ async function start() {
     if (file) await loadPicture(file);
   });
   $('test-video').addEventListener('click', () => loadTestVideo());
+  $('motion-try').addEventListener('click', () => loadTestVideo());
+  watchOriginal();
   $('profile-file').addEventListener('change', async (event) => {
     const [file] = event.target.files;
     event.target.value = '';
@@ -612,7 +654,7 @@ async function start() {
   });
   $('effect-list').addEventListener('change', (event) => {
     state.single = event.target.value;
-    state.overrides = {};
+    startSingle();
     $('flash-ok').checked = false;
     resetGuard();
     buildControls();
@@ -623,7 +665,15 @@ async function start() {
     $('intensity-value').textContent = state.intensity.toFixed(2);
     scheduleDraw();
   });
-  $('flash-ok').addEventListener('change', scheduleDraw);
+  $('flash-ok').addEventListener('change', () => {
+    // An effect chosen alone that can flash is at its defaults until the box is ticked; then its strengths go to the middle.
+    if (!state.profile && state.pendingMiddle && $('flash-ok').checked) {
+      state.pendingMiddle = false;
+      const effect = api.catalogue.find((e) => e.name === state.single);
+      if (effect) state.overrides = { 0: { ...middleOf(effect), ...(state.overrides[0] ?? {}) } };
+    }
+    scheduleDraw();
+  });
   $('guard-retry').addEventListener('click', () => {
     state.guard.retry(); // `d` climbs from the next new frame of the video
     showGuard();
@@ -673,8 +723,11 @@ async function start() {
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   });
 
+  let names = [];
   try {
-    const names = await (await fetch('profiles/index.json')).json();
+    const listing = await (await fetch('profiles/index.json')).json();
+    if (!Array.isArray(listing)) throw new Error('it is not a list');
+    names = listing.filter((name) => typeof name === 'string');
     for (const name of names) {
       const option = document.createElement('option');
       option.value = name;
@@ -686,15 +739,150 @@ async function start() {
   } catch {
     showMessage('The list of profiles could not be read.');
   }
-
+  await firstLoad(names);
   status.dataset.state = 'ready';
   $('app').hidden = false;
-  buildControls();
+}
+
+/**
+ * What the page opens on (WB-16): the photograph, as a still picture, through the first profile the list names at
+ * intensity 0.5. The profile is read first and the photograph last, and the one draw comes after both. A profile that
+ * cannot be had (not listed, refused, needing an effect the page lacks, or its flash box) is passed over without a word,
+ * and the page opens on the first effect of the list that cannot flash, at the middle of its strength.
+ */
+async function firstLoad(names) {
+  let profile = null;
+  const first = names[0];
+  if (first !== undefined) {
+    try {
+      const response = await fetch(`profiles/${encodeURIComponent(first)}.json`);
+      if (response.ok) {
+        const parsed = api.parse(await response.json(), first);
+        if (!needsFlashBox(parsed)) profile = parsed;
+      }
+    } catch { /* passed over: the page opens with no profile */ }
+  }
+  let photo = null;
+  try {
+    photo = await readPhoto();
+  } catch {
+    showMessage('The photograph could not be read.', 'picture');
+  }
+  if (profile) {
+    state.listValue = first;
+    $('profile-list').value = first;
+    adopt(profile, first);
+  } else {
+    const option = [...$('effect-list').options].find((o) => !api.catalogue.find((e) => e.name === o.value)?.flicker);
+    if (option) { $('effect-list').value = option.value; state.single = option.value; }
+    adopt(null, '');
+  }
+  if (photo) {
+    show(photo, null, false, true);
+    return;
+  }
   try {
     await loadPicture(await (await fetch('sample.png')).blob());
   } catch {
     showMessage('The sample picture could not be read.');
   }
+}
+
+// ---- hold to see the original ----
+
+/** Puts the source of the draw on show (the frame the effects were drawn from) into `#original-view`, while the button is held. */
+function paintOriginal() {
+  const source = state.source;
+  if (!state.holds.size || !source) return;
+  const view = $('original-view');
+  if (view.width !== source.width || view.height !== source.height) {
+    view.width = source.width;
+    view.height = source.height;
+  }
+  const image = source instanceof ImageData ? source : new ImageData(new Uint8ClampedArray(source.data), source.width, source.height);
+  view.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true }).putImageData(image, 0, 0);
+}
+
+function hold(kind) {
+  if (!state.source && state.image) state.source = state.image;
+  state.holds.add(kind);
+  paintOriginal();
+  $('original-view').hidden = !state.source;
+  $('original').classList.add('held');
+}
+
+function release(kind) {
+  state.holds.delete(kind);
+  if (state.holds.size) return;
+  $('original-view').hidden = true;
+  $('original').classList.remove('held');
+}
+
+/** The button is held by a pointer, or by Space or Enter. A press, a release or a hold asks for no draw. */
+function watchOriginal() {
+  const button = $('original');
+  button.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 && event.pointerType === 'mouse') return;
+    try { button.setPointerCapture(event.pointerId); } catch { /* a pointer that is gone */ }
+    hold('pointer');
+  });
+  for (const end of ['pointerup', 'pointercancel']) button.addEventListener(end, () => release('pointer'));
+  button.addEventListener('lostpointercapture', () => release('pointer'));
+  button.addEventListener('contextmenu', (event) => event.preventDefault());
+  button.addEventListener('keydown', (event) => {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    event.preventDefault(); // no click, no scroll
+    if (!event.repeat) hold('key');
+  });
+  button.addEventListener('keyup', (event) => {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    event.preventDefault();
+    release('key');
+  });
+  button.addEventListener('blur', () => release('key'));
+  // A lost key-up or pointer-up must not leave it on.
+  const letGo = () => { release('key'); release('pointer'); };
+  window.addEventListener('blur', letGo);
+  document.addEventListener('visibilitychange', letGo);
+}
+
+// ---- motion on a still picture ----
+
+/**
+ * True when a still picture is on show and something that shows only over time is on: an effect whose module says it
+ * needs motion, a parameter its module names that is off its default, or a wave on a strength of an effect that is not off
+ * (or whose depth at this intensity is above 0).
+ */
+function motionNeeded() {
+  if (state.clip) return false;
+  const profile = current();
+  if (!profile) return false;
+  const intensity = state.profile ? state.intensity : 0;
+  let values;
+  try {
+    values = profileValues(profile, intensity, state.overrides, 0);
+  } catch {
+    return false;
+  }
+  return profile.effects.some((use, place) => {
+    const module = known.get(use.effect.name);
+    const now = values[place];
+    const off = isOff(use.effect, now);
+    if (module?.motion && !off) return true;
+    if ((module?.motionParams ?? []).some((name) => {
+      const param = use.effect.params.find((p) => p.name === name);
+      return param && now[name] !== param.default;
+    })) return true;
+    return Object.entries(use.waves ?? {}).some(([name, waves]) => {
+      const param = use.effect.params.find((p) => p.name === name);
+      if (!param?.strength || state.overrides[place]?.[name] !== undefined) return false; // a held slider is not waved
+      return !off || waves.some((wave) => interpolate(intensity, wave.depth) > 0);
+    });
+  });
+}
+
+function showMotion() {
+  $('motion-note').hidden = !motionNeeded();
 }
 
 start().catch((error) => stop('failed', `This page stopped: ${error.message}`));

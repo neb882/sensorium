@@ -51,12 +51,16 @@ async function withClip(page, bytes = grey) {
   await traceDraws(page);
 }
 
-/** Picks the made-up effect with no profile, ticks the box, and sets its strength slider to its end (the visitor's move). */
+/**
+ * Picks the made-up effect with no profile, sets its strength slider to its end (the visitor's move) and ticks the box. The
+ * slider comes first: ticking the box of an effect chosen alone puts its strength at the middle (WB-16) unless the visitor has
+ * set it, and a draw at the middle between the two would be a draw this test did not mean to trace.
+ */
 async function pickSquare(page, depth = 1) {
   await page.locator('#effect-list').selectOption('test-square');
   await page.locator('#flash-gate').waitFor({ state: 'visible' });
-  await page.locator('#flash-ok').check();
   await setSlider(page, '#param-0-depth', depth);
+  await page.locator('#flash-ok').check();
 }
 
 const play = (page) => page.locator('#play').click();

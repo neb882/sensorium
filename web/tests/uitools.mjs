@@ -1,5 +1,7 @@
 // Helpers for tests that drive the page's own controls.
+import path from 'node:path';
 import { ready, rgbaToRgb } from './pagetools.mjs';
+import { WEB } from './support.mjs';
 
 /** How many times the picture on the page has been drawn. */
 export const draws = (page) => page.evaluate(() => new Promise((resolve) => {
@@ -15,12 +17,43 @@ export async function drawnAfter(page, before) {
   return draws(page);
 }
 
-/** Opens the page's state to the point where the sample picture is on the canvas. */
-export async function openAndWait(browser, site, openPage, options) {
+/** Opens the page and waits for its first draw, which is all the page does by itself (WB-16): the photograph through the first listed profile. */
+export async function openFirstLoad(browser, site, openPage, options) {
   const opened = await openPage(browser, site, options);
   await ready(opened.page);
   await opened.page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+  await draws(opened.page); // a draw that is still waiting is counted
   return opened;
+}
+
+const SAMPLE = path.join(WEB, 'sample.png');
+
+/**
+ * Opens the page to the state it started in before WB-16, so that the tests written for that start keep their meaning: after
+ * the first load it chooses "No profile" and the sample picture, with the effect list's first effect (brightness
+ * alteration) at its defaults (the page sets an effect's strengths to the middle when it is chosen alone, and this puts them
+ * back), and waits for each of those draws.
+ */
+export async function openAndWait(browser, site, openPage, options) {
+  const opened = await openFirstLoad(browser, site, openPage, options);
+  const { page } = opened;
+  let count = await draws(page);
+  await page.locator('#profile-list').selectOption('');
+  count = await drawnAfter(page, count);
+  const strengths = await page.evaluate(() => {
+    const effect = window.sensorium.effects.find((e) => e.name === document.getElementById('effect-list').value);
+    return effect.params.filter((p) => p.strength).map((p) => ({ name: p.name, value: p.default }));
+  });
+  for (const { name, value } of strengths) await setSlider(page, `#param-0-${name}`, value);
+  count = await drawnAfter(page, count);
+  await choosePicture(page, SAMPLE);
+  await drawnAfter(page, count);
+  return opened;
+}
+
+/** Opens every effect of the profile in use (they start folded, WB-16), so that a test can press their sliders as a visitor would after opening them. */
+export function openEffects(page) {
+  return page.locator('details.effect').evaluateAll((all) => all.forEach((d) => { d.open = true; }));
 }
 
 /** The last picture the page drew, as {width, height, rgba, rgb}. */
