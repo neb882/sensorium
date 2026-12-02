@@ -4,7 +4,7 @@ A tool that renders ordinary images and video as replications: recreations of th
 hallucinogens, with selectable profiles for psychedelics, dissociatives and deliriants. It is Python: a library
 and a command line that take a picture, a folder of frames or a video file and write the same. The renderer,
 the profile format, the effects listed in `docs/EFFECTS.md` ("What is built") and the tests are built. The page offers the
-substance profiles `web/profiles/index.json` lists: ketamine, and copies of the newest drafts for psilocybin, LSD and
+substance profiles `web/profiles/index.json` lists: ketamine, and copies of the newest drafts for psilocybin, LSD (both with trails added) and
 ketamine (`docs/drafts/`). Their strengths are guesses set against one reference video. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged,
 unless a profile's `sound` list changes it; one sound effect is built (`auditory-suppression`, `docs/SOUND.md`), and no substance profile uses it.
 
