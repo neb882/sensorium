@@ -149,10 +149,64 @@ from the unaltered shot over 30 to 40 seconds (`docs/REFERENCES.md`, measured). 
 - The waves, the rise and the steady parameters together: a wave's depth is read at the frame's intensity, so
   waves also swell in with the rise.
 
+## Sound
+
+A profile may have one more key, `sound`: a list of entries of exactly the shape of the entries of `effects`,
+applied to the clip's sound in the order listed. The `effect` of an entry is looked up among the sound effects
+only (`sensorium/sound/`), whose names are the Effect Index's auditory entries or plain names marked as having
+none. A picture effect's name in `sound`, or a sound effect's name in `effects`, is refused.
+
+```json
+"sound": [
+  {
+    "effect": "auditory-suppression",
+    "standing": "guessed",
+    "source": "docs/REFERENCES.md, the ketamine state's sound, as a second model described it.",
+    "params": {"muffling": [[0, 0], [1, 0.8]]}
+  }
+]
+```
+
+No sound effect is built yet, so the entry above is an example of the shape and no profile in the repository
+holds one. The first, `auditory-suppression`, is ordered in `docs/work-orders/AU-03-auditory-suppression.md`.
+
+- `sound` may be left out, and then the profile does nothing to sound. Every file written before it loads and
+  means what it did. The format stays `1`.
+- `params` takes everything it takes under `effects`: a curve, or an object of a curve and waves, with the same
+  checks and the same messages, except that a message that ends "leaves the picture unchanged" ends "leaves the
+  sound unchanged" for an entry of `sound`. A place is named as `sound[0]` where `effects` says `effects[0]`.
+- A strength parameter's curve starts at its default, and its waves' depths at 0. That is what makes intensity 0
+  the input's sound unchanged: `render_sound` then gives back the very array it was handed and does not run the
+  guard.
+- Waves, the rise and steady parameters work as they do for the picture. A sound effect is handed one value of
+  each parameter for each sample. The values are worked out every 0.01 seconds, with the formulas of the picture
+  render, and run in straight lines between those points (standing of the 0.01: guessed).
+- The loader lists the problems of both lists in one message, `effects` first.
+
+### The guard on sound
+
+Changed sound is held to the input's own loudest moment, which `render_sound` measures before the first effect
+runs. Each effect is handed views of the sound and of its values that cannot be written into, so an effect that
+tries to write into its input is refused by name, and an effect's result must be a float64 array of the input's
+shape. After the last sound effect, `render_sound` runs the
+loudness guard (`sensorium/sound/guard.py`) on the result: no window of 0.4 seconds of all channels together, no
+window of 0.4 seconds of the loudest single channel and no single sample may be louder than the input's own
+loudest, or than a fixed quiet level where the input is quieter. Anything over is turned down with a gain that
+eases in and out over 5 milliseconds, as a limiter does, and a sample that is not a number is made silent. The
+constants are `RELATIVE` 1.0 (decided on 2026-12-02, the owner may loosen it), `QUIET_LEVEL` at 30 dB under full
+scale and `QUIET_PEAK` at 20 dB under full scale (both guessed) and `FULL` 1.0 (by definition). Nothing in a profile and no argument of
+`render_sound` switches the guard off, and a profile key `guard` is refused as unknown. The guard does not
+recognise a held high tone as any different from other sound, and the files that carry changed sound back to a
+listener are not built yet (AU-02b), so a lossy file may read back a little louder than the guard held it.
+
 ## What the format does not do yet
 
 None of these is built yet.
 
+- No sound effect and no way to write changed sound to a file are built yet. `render_sound` works on samples in
+  memory.
+- The page does not read `sound`. Its copy of the profile loader refuses the key, so a profile with `sound` is for
+  the Python renderer, and no profile in `web/profiles/` may have one.
 - The page does not read waves or a rise yet. Its copy of the profile loader takes curves only, and a profile
   with waves is for the Python renderer.
 - A profile cannot make one effect's strength depend on another's.

@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from sensorium.effects import SLUG, Effect, all_effects
+from sensorium.sound import SoundEffect, all_sound_effects
 
 FORMAT = 1
 CLASSES = ("psychedelic", "dissociative", "deliriant", "test")
@@ -47,7 +48,7 @@ def _read(curve: Curve, at: float) -> float:
 
 @dataclass(frozen=True)
 class EffectUse:
-    effect: type[Effect]
+    effect: type[Effect] | type[SoundEffect]
     standing: str
     source: str
     curves: dict[str, Curve]
@@ -82,6 +83,7 @@ class Profile:
     drug_class: str
     about: str
     effects: tuple[EffectUse, ...]
+    sound: tuple[EffectUse, ...] = ()
 
 
 def _number(value) -> bool:
@@ -107,7 +109,7 @@ def _points(raw, where: str, problems: list[str]) -> Curve | None:
     return tuple(points)
 
 
-def _curve(raw, where: str, param, problems: list[str]) -> Curve | None:
+def _curve(raw, where: str, param, problems: list[str], noun: str = "picture") -> Curve | None:
     points = _points(raw, where, problems)
     if points is None:
         return None
@@ -117,12 +119,12 @@ def _curve(raw, where: str, param, problems: list[str]) -> Curve | None:
     if param.strength and points[0][1] != param.default:
         problems.append(
             f"{where}: a strength parameter starts at its default ({param.default}), "
-            "so that intensity 0 leaves the picture unchanged"
+            f"so that intensity 0 leaves the {noun} unchanged"
         )
     return points
 
 
-def _wave(raw, where: str, param, problems: list[str]) -> Wave | None:
+def _wave(raw, where: str, param, problems: list[str], noun: str = "picture") -> Wave | None:
     if not isinstance(raw, dict):
         problems.append(f"{where}: a wave is an object with period, depth and optionally phase")
         return None
@@ -148,7 +150,7 @@ def _wave(raw, where: str, param, problems: list[str]) -> Wave | None:
                     problems.append(f"{where}.depth: {y} is outside 0 to {width}, the width of the parameter's range")
             if param.strength and depth[0][1] != 0:
                 problems.append(
-                    f"{where}.depth: a strength parameter's depth starts at 0, so that intensity 0 leaves the picture unchanged"
+                    f"{where}.depth: a strength parameter's depth starts at 0, so that intensity 0 leaves the {noun} unchanged"
                 )
     if "phase" in raw:
         if not _number(raw["phase"]):
@@ -162,7 +164,7 @@ def _wave(raw, where: str, param, problems: list[str]) -> Wave | None:
     return Wave(period, depth, phase)
 
 
-def _waves(raw, where: str, param, problems: list[str]) -> tuple[Wave, ...]:
+def _waves(raw, where: str, param, problems: list[str], noun: str = "picture") -> tuple[Wave, ...]:
     if param.steady:
         problems.append(f"{where}: {param.name} is steady (the effect multiplies it by time), so it takes no wave")
     if not isinstance(raw, list) or not raw:
@@ -170,63 +172,38 @@ def _waves(raw, where: str, param, problems: list[str]) -> tuple[Wave, ...]:
         return ()
     if len(raw) > MAX_WAVES:
         problems.append(f"{where}: {len(raw)} waves; at most {MAX_WAVES}")
-    waves = (_wave(item, f"{where}[{n}]", param, problems) for n, item in enumerate(raw))
+    waves = (_wave(item, f"{where}[{n}]", param, problems, noun) for n, item in enumerate(raw))
     return tuple(w for w in waves if w is not None)
 
 
-def _param(raw, where: str, param, problems: list[str]) -> tuple[Curve | None, tuple[Wave, ...]]:
+def _param(raw, where: str, param, problems: list[str], noun: str = "picture") -> tuple[Curve | None, tuple[Wave, ...]]:
     """A parameter's entry: a curve, or an object of a curve and waves."""
     if not isinstance(raw, dict):
-        return _curve(raw, where, param, problems), ()
+        return _curve(raw, where, param, problems, noun), ()
     for key in sorted(set(raw) - {"curve", "waves"}):
         problems.append(f"{where}: unknown key {key!r}")
     if "curve" not in raw:
         problems.append(f"{where}: missing key 'curve'")
-    curve = _curve(raw["curve"], f"{where}.curve", param, problems) if "curve" in raw else None
-    waves = _waves(raw["waves"], f"{where}.waves", param, problems) if "waves" in raw else ()
+    curve = _curve(raw["curve"], f"{where}.curve", param, problems, noun) if "curve" in raw else None
+    waves = _waves(raw["waves"], f"{where}.waves", param, problems, noun) if "waves" in raw else ()
     return curve, waves
 
 
-def parse_profile(data, name: str | None = None) -> Profile:
-    """Check a profile's data and build it. `name` is the file's name without `.json`, if it came from a file."""
-    problems: list[str] = []
-    if not isinstance(data, dict):
-        raise ProfileError("a profile is a JSON object")
-    known = {"format", "name", "class", "about", "effects"}
-    for key in sorted(set(data) - known):
-        problems.append(f"unknown key {key!r}")
-    for key in sorted(known - set(data)):
-        problems.append(f"missing key {key!r}")
-    if problems:
-        raise ProfileError("; ".join(problems))
-
-    # `True == 1` in Python, so the type is checked too: a format of `true` is not format 1.
-    if type(data["format"]) is not int or data["format"] != FORMAT:
-        problems.append(f"format is {data['format']!r}; this renderer reads format {FORMAT}")
-    if not (isinstance(data["name"], str) and SLUG.fullmatch(data["name"])):
-        problems.append("name must be lower-case words joined by hyphens")
-    elif name is not None and data["name"] != name:
-        problems.append(f"name {data['name']!r} does not match the file's name {name!r}")
-    if data["class"] not in CLASSES:
-        problems.append(f"class must be one of {', '.join(CLASSES)}")
-    if not (isinstance(data["about"], str) and data["about"].strip()):
-        problems.append("about must say what the profile is")
-    if not isinstance(data["effects"], list):
-        raise ProfileError("; ".join(problems + ["effects must be a list"]))
-
-    effects = all_effects()
+def _entries(raw_list: list, label: str, registry: dict, noun: str, kind: str, problems: list[str]) -> list[EffectUse]:
+    """The entries of one list of a profile (`effects` or `sound`), checked and built. `label` is the list's key,
+    `registry` the effects it may name, `noun` what intensity 0 leaves unchanged, `kind` what the entries are."""
     uses = []
-    for position, raw in enumerate(data["effects"]):
-        where = f"effects[{position}]"
+    for position, raw in enumerate(raw_list):
+        where = f"{label}[{position}]"
         if not isinstance(raw, dict):
             problems.append(f"{where}: must be an object")
             continue
         for key in sorted(set(raw) - {"effect", "standing", "source", "params"}):
             problems.append(f"{where}: unknown key {key!r}")
         # Only a name can be looked up: a list or an object here would fail the lookup itself.
-        effect = effects.get(raw.get("effect")) if isinstance(raw.get("effect"), str) else None
+        effect = registry.get(raw.get("effect")) if isinstance(raw.get("effect"), str) else None
         if effect is None:
-            problems.append(f"{where}: no effect named {raw.get('effect')!r}")
+            problems.append(f"{where}: no {kind} named {raw.get('effect')!r}")
             continue
         where = f"{where} ({effect.name})"
         if raw.get("standing") not in STANDINGS:
@@ -243,15 +220,56 @@ def parse_profile(data, name: str | None = None) -> Profile:
             if key not in params:
                 problems.append(f"{where}: no parameter named {key!r}")
                 continue
-            curve, these = _param(raw_curve, f"{where}.{key}", params[key], problems)
+            curve, these = _param(raw_curve, f"{where}.{key}", params[key], problems, noun)
             if curve is not None:
                 curves[key] = curve
                 if these:
                     waves[key] = these
         uses.append(EffectUse(effect, raw.get("standing", ""), raw.get("source", ""), curves, waves))
+    return uses
+
+
+def parse_profile(data, name: str | None = None) -> Profile:
+    """Check a profile's data and build it. `name` is the file's name without `.json`, if it came from a file."""
+    problems: list[str] = []
+    if not isinstance(data, dict):
+        raise ProfileError("a profile is a JSON object")
+    # `sound` is allowed and not needed. There is no key that switches the loudness guard off, and an unknown key
+    # is refused.
+    needed = {"format", "name", "class", "about", "effects"}
+    known = needed | {"sound"}
+    for key in sorted(set(data) - known):
+        problems.append(f"unknown key {key!r}")
+    for key in sorted(needed - set(data)):
+        problems.append(f"missing key {key!r}")
     if problems:
         raise ProfileError("; ".join(problems))
-    return Profile(data["name"], data["class"], data["about"], tuple(uses))
+
+    # `True == 1` in Python, so the type is checked too: a format of `true` is not format 1.
+    if type(data["format"]) is not int or data["format"] != FORMAT:
+        problems.append(f"format is {data['format']!r}; this renderer reads format {FORMAT}")
+    if not (isinstance(data["name"], str) and SLUG.fullmatch(data["name"])):
+        problems.append("name must be lower-case words joined by hyphens")
+    elif name is not None and data["name"] != name:
+        problems.append(f"name {data['name']!r} does not match the file's name {name!r}")
+    if data["class"] not in CLASSES:
+        problems.append(f"class must be one of {', '.join(CLASSES)}")
+    if not (isinstance(data["about"], str) and data["about"].strip()):
+        problems.append("about must say what the profile is")
+    uses = []
+    if isinstance(data["effects"], list):
+        uses = _entries(data["effects"], "effects", all_effects(), "picture", "effect", problems)
+    else:
+        problems.append("effects must be a list")
+    sound = []
+    if "sound" in data:
+        if isinstance(data["sound"], list):
+            sound = _entries(data["sound"], "sound", all_sound_effects(), "sound", "sound effect", problems)
+        else:
+            problems.append("sound must be a list")
+    if problems:
+        raise ProfileError("; ".join(problems))
+    return Profile(data["name"], data["class"], data["about"], tuple(uses), tuple(sound))
 
 
 def load_profile(path: str | Path) -> Profile:
