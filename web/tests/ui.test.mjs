@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT, WEB } from './support.mjs';
 import { compare, pageRender, samePixels, differentPixels } from './pagetools.mjs';
+import { NOT_IN_THE_PAGE, needsNotInThePage, opener } from './extratools.mjs';
 import { draws, drawnAfter, openAndWait, lastPicture, chooseProfile, choosePicture, setSlider, messageOf, registerFlasher, registerGrid } from './uitools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
@@ -31,7 +32,7 @@ after(async () => {
 /** A test with its own page, closed afterwards, that must end with no console errors. */
 function pageTest(name, body, options) {
   test(name, async () => {
-    const opened = await openAndWait(browser, site, openPage, options);
+    const opened = await openAndWait(browser, site, options?.opener ?? openPage, options);
     try {
       await body(opened.page, opened);
       assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
@@ -56,7 +57,7 @@ pageTest('it starts with the sample picture, so that it is never empty, and with
   assert.equal(await page.locator('#intensity-group').isVisible(), false, 'no intensity slider without a profile');
   assert.equal(await page.locator('#single').isVisible(), true);
   const options = await page.locator('#effect-list option').allTextContents();
-  assert.deepEqual(options, ['brightness-alteration', 'chromatic-aberration', 'colour-enhancement', 'colour-suppression', 'dark-edge', 'double-vision', 'visual-acuity-suppression', 'visual-haze', 'visual-noise'], 'the effects the page has modules for');
+  assert.deepEqual(options, ['brightness-alteration', 'chromatic-aberration', 'colour-enhancement', 'colour-suppression', 'dark-edge', 'double-vision', 'tracers', 'visual-acuity-suppression', 'visual-haze', 'visual-noise'], 'the effects the page has modules for');
   await page.locator('#effect-list').selectOption('colour-enhancement');
   assert.equal(await page.locator('#param-0-vividness').inputValue(), '0', 'sliders start at their defaults');
   const sample = readPng(path.join(WEB, 'sample.png'));
@@ -235,7 +236,9 @@ const REFUSALS = [
   ['intensities that do not rise', (p) => { p.effects[0].params.vividness = [[0, 0], [0.6, 0.1], [0.5, 0.2]]; }, 'intensities must rise from point to point'],
   ['a value outside the range', (p) => { p.effects[0].params.vividness = [[0, 0], [1, 3]]; }, '3 is outside 0 to 2'],
   ['a strength parameter that does not start at its default', (p) => { p.effects[0].params.vividness = [[0, 0.5], [1, 1]]; }, 'a strength parameter starts at its default (0)'],
-  ['an effect the page has no module for', (p) => { p.effects[0].effect = 'tracers'; p.effects[0].params = { opacity: [[0, 0], [1, 1]] }; }, 'the page does not have tracers yet'],
+  // A made-up effect that the served effects.json lists and no module draws (extratools.mjs), so that this holds
+  // however many real effects the page can draw.
+  ['an effect the page has no module for', (p) => { p.effects[0].effect = NOT_IN_THE_PAGE.name; p.effects[0].params = { amount: [[0, 0], [1, 1]] }; }, `the page does not have ${NOT_IN_THE_PAGE.name} yet`],
 ];
 pageTest('refusals: each shows its message on the page, draws nothing new and leaves the console clean', async (page) => {
   await chooseProfile(page, example, 'example.json');
@@ -259,7 +262,7 @@ pageTest('refusals: each shows its message on the page, draws nothing new and le
   await chooseProfile(page, '{ not json', 'broken.json');
   await page.waitForFunction(() => /not JSON/.test(document.getElementById('message').textContent));
   assert.equal(await draws(page), settled);
-});
+}, { opener: opener({ extraEffects: [NOT_IN_THE_PAGE] }) });
 
 pageTest('Save picture writes the render as a PNG', async (page) => {
   await chooseProfile(page, example, 'example.json');
@@ -332,9 +335,11 @@ function siteWith(listed) {
   for (const [name, data] of Object.entries(listed)) fs.writeFileSync(path.join(copy, `profiles/${name}.json`), JSON.stringify(data));
   return copy;
 }
-const needing = (effect, name) => ({ ...clone(example), name, effects: [{ effect, standing: 'guessed', source: 'For a test.', params: { opacity: [[0, 0], [1, 1]] } }] });
+// A profile that names the made-up effect (extratools.mjs), which the pages here are served in their effects.json.
+const needing = (name) => needsNotInThePage(name);
+const withMadeUpEffect = opener({ extraEffects: [NOT_IN_THE_PAGE] });
 
-pageTest('the profile list marks a profile the page cannot draw yet, and does not offer it, for each profile in profiles/', async (page) => {
+pageTest('the profile list offers each profile in profiles/ that the page can draw, and ketamine is one of them', async (page) => {
   // What the page can draw is the modules in web/effects/. A listed profile that names an effect with none is marked.
   const modules = fs.readdirSync(path.join(WEB, 'effects')).filter((f) => f.endsWith('.js') && f !== 'index.js').map((f) => f.slice(0, -3));
   const names = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles/index.json'), 'utf8'));
@@ -347,17 +352,37 @@ pageTest('the profile list marks a profile the page cannot draw yet, and does no
     const text = await option.textContent();
     assert.equal(text.includes('needs effects this page does not have yet'), missing.length > 0, `${name}: marked in plain words (${text})`);
   }
-  assert.match(await page.locator('#profile-list option[value="ketamine"]').textContent(), /^ketamine \(needs effects this page does not have yet\)$/);
+  // Ketamine names only effects the page can draw (tracers has a module since WB-04): it is listed by its name alone,
+  // can be chosen, and is drawn.
+  const ketamine = page.locator('#profile-list option[value="ketamine"]');
+  assert.equal(await ketamine.textContent(), 'ketamine');
+  assert.equal(await ketamine.isDisabled(), false);
+  assert.equal(await ketamine.getAttribute('title'), '');
+  const before = await draws(page);
+  await page.locator('#profile-list').selectOption('ketamine');
+  await drawnAfter(page, before);
+  assert.equal(await page.locator('#profile-list').inputValue(), 'ketamine');
+  assert.equal(await page.locator('#intensity-group').isVisible(), true);
+  assert.equal(await messageOf(page), '', 'no refusal');
 });
+
+pageTest('the profile list marks a profile that needs an effect the page has no module for, and does not offer it', async (page) => {
+  // The effect and the profile are made up at test time and served through `page.route` (extratools.mjs).
+  const option = page.locator('#profile-list option[value="waiting"]');
+  assert.equal(await option.isDisabled(), true);
+  assert.equal(await option.textContent(), 'waiting (needs effects this page does not have yet)');
+  assert.equal(await option.getAttribute('title'), `Not in the page yet: ${NOT_IN_THE_PAGE.name}`);
+  assert.equal(await page.locator('#profile-list option[value="ketamine"]').isDisabled(), false, 'a profile the page can draw next to it is not marked');
+}, { opener: opener({ extraEffects: [NOT_IN_THE_PAGE], extraProfiles: { waiting: needsNotInThePage('waiting') } }) });
 
 test('selecting a profile the page cannot draw stays refused by name, and the list goes back to the entry in use', async () => {
   const copy = siteWith({
     example: clone(example),
-    wanting: needing('tracers', 'wanting'),
+    wanting: needing('wanting'),
     renamed: { ...clone(example), name: 'not-renamed' },
   });
   const own = await serve(copy);
-  const opened = await openAndWait(browser, own, openPage);
+  const opened = await openAndWait(browser, own, withMadeUpEffect);
   try {
     const { page } = opened;
     const list = page.locator('#profile-list');
@@ -371,7 +396,7 @@ test('selecting a profile the page cannot draw stays refused by name, and the li
     const controls = await page.locator('#effect-controls').innerHTML();
     // A disabled entry cannot be picked by a visitor. A script can, and the refusal names the effect.
     await list.evaluate((select) => { select.value = 'wanting'; select.dispatchEvent(new Event('change', { bubbles: true })); });
-    await page.waitForFunction(() => /does not have tracers yet/.test(document.getElementById('message').textContent));
+    await page.waitForFunction(() => /does not have not-in-the-page yet/.test(document.getElementById('message').textContent));
     assert.equal(await list.inputValue(), 'example', 'the list is back at the profile in use');
     assert.equal(await page.locator('#effect-controls').innerHTML(), controls, 'and the controls are that profile\'s');
     // A profile that is refused for another reason does the same.
@@ -385,13 +410,13 @@ test('selecting a profile the page cannot draw stays refused by name, and the li
     await chooseProfile(page, { ...clone(example), name: 'late' }, 'late.json');
     await page.waitForFunction(() => document.getElementById('profile-list').value === '#file');
     await list.evaluate((select) => { select.value = 'wanting'; select.dispatchEvent(new Event('change', { bubbles: true })); });
-    await page.waitForFunction(() => /does not have tracers yet/.test(document.getElementById('message').textContent));
+    await page.waitForFunction(() => /does not have not-in-the-page yet/.test(document.getElementById('message').textContent));
     assert.equal(await list.inputValue(), '#file');
     // A draw that works afterwards does not wipe the refusal.
     const before = await draws(page);
     await setSlider(page, '#intensity', 0.9);
     await drawnAfter(page, before);
-    assert.match(await messageOf(page), /does not have tracers yet/);
+    assert.match(await messageOf(page), /does not have not-in-the-page yet/);
     assert.deepEqual(opened.problems, []);
   } finally {
     await opened.page.close();

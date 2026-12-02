@@ -2,7 +2,8 @@
 // effect the Python code has). An effect in that list with no module here is "not in the page yet".
 //
 // A module is { name, create(gpu, { width, height, seed }) }. `create` returns { apply({ input, output, values,
-// info, width, height }), dispose() }. `info.seconds` is the frame's time, and `seed` is the effect's seed (only
+// info, width, height }), dispose() }, and may return `observe({ input, values, info, width, height })` as well: the
+// session calls it in place of `apply` for each frame while the effect is off (only tracers has one). `info.seconds` is the frame's time, and `seed` is the effect's seed (only
 // visual-noise uses it). See web/README.md for what `gpu` gives and how an effect keeps pictures from one frame
 // to the next.
 import brightnessAlteration from './brightness-alteration.js';
@@ -11,6 +12,7 @@ import colourEnhancement from './colour-enhancement.js';
 import colourSuppression from './colour-suppression.js';
 import darkEdge from './dark-edge.js';
 import doubleVision from './double-vision.js';
+import tracers from './tracers.js';
 import visualAcuitySuppression from './visual-acuity-suppression.js';
 import visualHaze from './visual-haze.js';
 import visualNoise from './visual-noise.js';
@@ -25,4 +27,5 @@ export default [
   doubleVision,
   chromaticAberration,
   visualNoise,
+  tracers,
 ];
