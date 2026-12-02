@@ -27,7 +27,8 @@ def test_the_list_holds_every_effect_with_its_parameters_in_declared_order(capsy
     assert [item["name"] for item in listed] == sorted(effects)
     for item in listed:
         effect = effects[item["name"]]
-        assert list(item) == ["name", "summary", "flicker", "built_to", "params"]
+        assert list(item) == ["name", "title", "summary", "flicker", "built_to", "params"]
+        assert item["title"] == effect.title
         assert item["summary"] == effect.summary
         assert item["flicker"] is effect.flicker
         assert item["built_to"] == effect.describes()

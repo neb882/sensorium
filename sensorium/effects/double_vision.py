@@ -22,6 +22,7 @@ from sensorium.warp import grid, sample
 @register
 class DoubleVision(Effect):
     name = "double-vision"
+    title = "Double vision"
     summary = "The picture is shown as two copies held apart, as when the eyes are crossed."
     params = (
         Param(

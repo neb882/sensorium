@@ -35,6 +35,7 @@ from sensorium.warp import grid, sample
 @register
 class Magnification(Effect):
     name = "magnification"
+    title = "Enlargement"
     summary = "The picture is enlarged about its centre, so that things look closer and the outer part is lost."
     params = (
         Param(

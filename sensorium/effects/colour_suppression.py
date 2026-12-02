@@ -17,6 +17,7 @@ from sensorium.effects import Effect, FrameInfo, Param, register
 @register
 class ColourSuppression(Effect):
     name = "colour-suppression"
+    title = "Faded colour"
     summary = "Every colour moves toward the grey of the same luminance, and the picture gets darker."
     params = (
         Param(
