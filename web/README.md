@@ -49,7 +49,7 @@ channel and under 0.5 on average.
 | `brightness-alteration` | `effects/brightness-alteration.js` | one pass; the script works out the gain from the frame's seconds |
 | `double-vision` | `effects/double-vision.js` | a to-linear pass, then two mirrored reads of it |
 | `chromatic-aberration` | `effects/chromatic-aberration.js` | a to-linear pass, then mirrored reads of red and blue; green is the input's own |
-| `visual-noise` | `effects/visual-noise.js` | one pass; the Python's whole-number hash on unsigned 32-bit numbers |
+| `visual-noise` | `effects/visual-noise.js` | one pass; the Python's whole-number hash on unsigned 32-bit numbers; since FL-03 each cell's grain is its draw less the mean of the 3 by 3 cells round it (nine draws a stream, one cell past the frame on every side), on a cell fitted to the frame's fitted height (`span` of `nystagmus.js`) |
 | `tracers` | `effects/tracers.js` | keeps the ground and the trail in four `RGBA32F` textures between frames, and has `observe` (below); three passes a frame: the ground, the trail, and the picture drawn over the frame |
 | `magnification` | `effects/magnification.js` | a to-linear pass, then one read of it at the point nearer the centre, by `1 + zoom * widen` across and `1 + zoom` up and down (both worked out in script and passed as one `vec2`); the result is held, per channel, between the lowest and highest of the four input pixels it was read from, in the input's own numbers |
 | `drifting` | `effects/drifting.js` | the lattice flow in two sizes of eddy; a pass that finds the longest stroke in the frame, reduced on the card to one number that is read back; a to-linear pass; then the carry and the strokes |
