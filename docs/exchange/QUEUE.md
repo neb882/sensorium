@@ -1,18 +1,15 @@
 # The order to take the waiting requests in
 
-Written by the orchestrator, 2026-12-02. Take the first in this list that has no reply yet. Finish the one
-you are on first.
+Written by the orchestrator, 2026-12-02, and brought up to date the same day. Take the first in this list that
+has no reply yet. Finish the one you are on first. Every request from 001 to 013 and 017 to 019 has its reply.
 
-1. 019 the third ketamine profile beside its reference (its two new clips come from the worker's GP-09)
-2. 014 build: the reference's ketamine sound, matched by ear
-3. 018 the first psilocybin profile beside its reference (its clips come from the worker's GP-08)
-4. 017 the dreamed pictures and clips beside the references (part 1 at once; part 2 when its clips are there)
-5. 012 each built effect, rendered by you and watched
-6. 015 build: the cortex try, brought nearer the references
-7. 016 build: things that come and go in a dim room
-8. 010 the family of methods DeepDream belongs to
-9. 013 more references, found and listed
-10. 009 outside tools and models, checked at their sources
+1. 014 build: the reference's ketamine sound, matched by ear (started: its tool is on
+   `gm-014-ketamine-sound-by-ear`; the reply is still to come)
+2. 020 the fourth ketamine profile beside its reference (its clips come from the worker's GP-10)
+3. 021 the second psilocybin profile beside its reference (its clips come from the worker's GP-10)
+4. 015 build: the cortex try, brought nearer the references
+5. 016 build: things that come and go in a dim room
 
-[What only this model can do, and what unblocks work that is waiting, comes first. Reading the web comes
-last.]
+A request whose clips are not there yet is skipped and come back to, as each request says.
+
+[What only this model can do, and what unblocks work that is waiting, comes first.]

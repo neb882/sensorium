@@ -1,6 +1,6 @@
 # DR-01: the fourth ketamine draft and the second psilocybin draft
 
-> **Status 2026-12-02:** sent to a builder. It changes data only (two profile files under `docs/drafts/`), so
+> **Status 2026-12-02:** done and merged into `main` (`docs/reports/DR-01.md`). GP-10 renders the drafts on footage. It changes data only (two profile files under `docs/drafts/`), so
 > it was not sent to a reader; `sensorium check` and the render's own flash count are its checks.
 
 **Branch:** `dr-01-drafts`, from `main`. **Worktree:** given in the brief. **For:** builder. **Budget:** a short
