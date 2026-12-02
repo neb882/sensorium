@@ -215,3 +215,40 @@ A dim, nearly colourless hallway still photograph looking toward a pitch-black d
 #### Video 12: same as another reference
 - **Gloomy desaturated room, rolling smoky haze, dark drifting orbs/shadows, low bass rumble, and muffled phantom whispers** match **videos 4 and 5 (deliriants, Stas Constantine and FEETMAN100)**, with video 5 also by FEETMAN100.
 - **Concentric circular warp rings** are unique to this maker in this batch (not seen in video 1 or Stas Constantine's deliriant videos).
+
+---
+
+### 5. Video 14: *Just a walk in the park* (DonnyDynamic, LSD, 164.8 s, 1280x720 at 30 fps)
+
+A continuous walking POV down a wide park path and past reed-lined water, opening nearly natural (`00:00..00:05`), then running a steady full-wheel hue cycle, escalating saturation, broad sinusoidal horizon waves, and soft trailing double-exposure echoes through `02:45`.
+
+#### Effect 14.1: Constant-rate global hue rotation and late saturation boost (sure)
+- **How it was made:** The entire frame's colour wheel rotates linearly at a steady speed around all `360 deg` (`Hue/Saturation` Master Hue ramp), shifting grass smoothly through cyan, violet, magenta, crimson, orange, and back to green, while saturation roughly doubles in the second half (`01:10..02:44`). The blown-out white overcast sky stays neutral because it has zero saturation.
+- **Evidence in the frames:** Saturation-weighted circular mean hue measured every `2 s` across `00:14..00:34` advances monotonically at **`+9.2 deg/s`** (`+8.1` to `+9.8 deg/s`, measured; one full `360 deg` cycle every `~39 s`), shifting green grass (`88.6 deg` at `00:03`) cleanly through violet-magenta (`261.2 deg` at `00:22`) while blue park structures simultaneously rotate to yellow-gold. Global mean saturation rises from `0.16..0.20` (`00:03..00:50`) to `0.33..0.41` (`01:10..02:39`, measured).
+- **Settings in the technique's own terms:** After Effects / Premiere `Hue/Saturation` (`Master Hue` keyframed linearly at `+9.2 deg/s`, `Master Saturation` ramped from `0` to `+40..+55%` after `01:00`), plus lifted exposure/highlights clipping the overcast sky to pure white (`skyTop8Bins = 1.000` across `00:15..00:50`, measured).
+- **Order of layers:** Global colour grading applied across the full frame after geometric warping and temporal echoing (so trailed ghosts shift hue together with the scene).
+- **In this project's terms:** New effect (`colour-shifting`, global rotation mode): rotate hue linearly in HSL/HSV or Oklch (`rate` `5..12 deg/s`, or oscillating `+/- 40..90 deg`) paired with built `colour-enhancement` (`boost 0.30..0.55`).
+- **What could not be told:** Whether the bright blown-out sky was baked into the original smartphone exposure or pushed further with a `Brightness/Contrast` highlight lift.
+
+#### Effect 14.2: Broad horizontal sine-wave drifting (sure)
+- **How it was made:** A single large-wavelength vertical sine wave travels smoothly across the whole frame, undulating the distant horizon line, pond shore, and reed bank like rolling water, layered over finer choppy waving on the foreground reeds.
+- **Evidence in the frames:** At `02:00..02:10` (`02:04` still and motion clip), the flat horizon and opposite shoreline bend into a textbook smooth sine wave spanning roughly one full cycle across the width of the frame (horizontal wavelength `1.3..1.9 H`, vertical crest-to-trough amplitude `0.04..0.06 H`, wave drift speed `0.3..0.5 Hz`, estimated by eye).
+- **Settings in the technique's own terms:** After Effects / Premiere `Wave Warp` (`Wave Type: Sine`, `Direction: 0` or `90 deg` vertical displacement across horizontal `x`, `Wave Height: 0.04..0.06 H`, `Wave Width: 1.3..1.9 H`, `Wave Speed: 0.3..0.5 Hz`, estimated by eye), layered with a smaller-scale `Turbulent Displace` (`Size 0.08..0.15 H`, `Amount 0.015..0.025 H`) on the reeds.
+- **Order of layers:** Runs directly on the camera footage (below or alongside the temporal echo and global hue rotation).
+- **In this project's terms:** Needs a broad wave-drift mode in built `drifting` (`dy = amp * sin(2 * pi * x / wavelength - w * t)` with `amp 0.04..0.06`, `wavelength 1.3..1.9 H`, `speed 0.3..0.5 Hz`), since current curl-only `drifting` produces closed swirls rather than rolling horizon waves.
+- **What could not be told:** Whether the finer reed ripple was a second `Turbulent Displace` pass or an interaction between `Wave Warp` and the temporal echo trails.
+
+#### Effect 14.3: Soft motion trails and slow cross-dissolve double exposures (likely)
+- **How it was made:** Moving roadside shrubs and foreground reeds leave faint, translucent motion ghosts trailing behind them, and scene cuts use multi-second overlapping cross-dissolves that briefly double-expose two viewpoints.
+- **Evidence in the frames:** In the `00:18..00:28` clip, every dark roadside bush casts a soft doubled/tripled trailing edge (`0.02..0.04 H` behind the moving shrub, estimated by eye) as the camera walks forward; in the `02:00..02:10` clip, wind-blown reeds leave pale overlapping motion wisps, and at `02:09` the reed bank slowly double-exposes into the next walking shot.
+- **Settings in the technique's own terms:** After Effects `Echo` (`Echo Time: -0.08..-0.12 s`, `Number of Echoes: 2..3`, `Decay: 0.45..0.60`, `Composite` or `Screen` blend, estimated by eye) or `CC Wide Time` / frame-blended feedback, plus `2..4 s` opacity cross-dissolves between clips.
+- **Order of layers:** Above the camera footage / wave warp, below global hue rotation.
+- **In this project's terms:** Built `tracers` (`mix 0.30..0.45`, `decay 0.50..0.65`) once upgraded to discrete stepped echoes rather than one smooth exponential smear.
+- **What could not be told:** Whether the bush trails used `Echo` (discrete past frames) or `CC Force Motion Blur` / optical-flow frame blending at an artificially long shutter angle.
+
+#### Video 14 sound
+- **How the scene sound was changed:** None. The original park audio is completely replaced by a slow, dreamy ambient synthesizer pad soundtrack (maps to `none`, like videos 2, 6, and 7 in `docs/SOUND.md`).
+
+#### Video 14: same as another reference
+- **Global hue-wheel rotation (`colour-shifting`)** contrasts sharply with **video 8 (Phosform)** (which tints only neutral stones/ground while leaving sky and grass alone), showing the two distinct ways makers build `colour-shifting`: full-frame hue rotation (video 14, plus video 1 mescaline) versus selective surface tinting (videos 8 and 10).
+- **Soft walking-motion trails** echo the psychedelic `tracers` listed in `docs/SUBSTANCES.md` and seen in **video 17 (DMT, brainbutter3)**.
