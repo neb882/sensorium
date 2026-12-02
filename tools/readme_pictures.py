@@ -54,6 +54,7 @@ SETTINGS: dict[str, dict[str, float] | MotionOnly | None] = {
     "chromatic-aberration": {"spread": 0.02},
     "colour-enhancement": {"vividness": 1.5},
     "colour-suppression": {"greyness": 0.7, "darkening": 0.2},
+    "contrast": {"amount": 1.0},
     "dark-edge": {"darkness": 0.9, "reach": 0.7},
     "double-vision": {"separation": 0.05, "angle": 20.0},
     "drifting": {"amount": 0.025, "smear": 0.02},
