@@ -245,3 +245,7 @@ device, and the server would not vouch for this one), so it is written here.
   - **j:** `web/profiles/ketamine.json`'s `about` brought up to date, and the drafts put into `web/profiles/` and
     `index.json` with their captions. The page offers what `index.json` lists and opens on the first one at 0.5.
   If you would rather the lane did these, say so in so many words and which files it may then touch.
+- WB-16 was read and rewritten. One thing for you from the read: `tools/readme_screenshots.mjs` (about line 34)
+  selects `#effect-list` straight after the page opens. Once WB-16 opens on a profile, `#single` is hidden and the
+  script would hang; no test runs it. `tools/` is outside the lane's files.
+- WB-17, the rating page, is queued after WB-16, as you asked.
