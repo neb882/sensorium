@@ -224,9 +224,23 @@ pageTest('paused with d part-way up a climb, the effect\'s strength slider moved
   await withClip(page);
   await pickSquare(page);
   await play(page);
-  // Wait for a draw part-way up a climb: d between 0.3 and 0.7 and rising.
-  await waitFor(page, () => window.__trace.some((r, i, all) => i > 0 && r.damp > 0.56 && r.damp < 0.64 && r.damp > all[i - 1].damp && r.note), null, 30000);
-  await page.locator('#play').click(); // pause
+  // Pause on the first draw part-way up a climb (d between 0.56 and 0.64 and rising), in the page, in the same task as
+  // that draw. Seen by a round trip and paused by a click from here, frames drawn in the meantime had let the made-up
+  // effect act again on a slow runner, and the pause held a d of 0 or 0.1065 (CI on 2026-12-02, twice).
+  await page.evaluate(() => new Promise((resolve) => {
+    const canvas = document.getElementById('picture');
+    // Made after `traceDraws`'s observer, so it runs after that draw's record is pushed.
+    const watch = new MutationObserver(() => {
+      const all = window.__trace;
+      const i = all.length - 1;
+      if (i > 0 && all[i].damp > 0.56 && all[i].damp < 0.64 && all[i].damp > all[i - 1].damp && all[i].note) {
+        watch.disconnect();
+        document.getElementById('play').click(); // pause
+        resolve();
+      }
+    });
+    watch.observe(canvas, { attributes: true, attributeFilter: ['data-draws'] });
+  }));
   await page.waitForTimeout(500);
   const held = Number(await page.locator('#picture').getAttribute('data-damp'));
   assert.ok(held > 0.56 && held < 0.8, `paused part-way up a climb: d is ${held}`);
