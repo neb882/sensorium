@@ -94,22 +94,28 @@ test('the hash and the grain value match the Python on a block of cells, with a 
   console.log(`grain value: the largest difference of the card's 32-bit floats from the Python's 64-bit, over ${cases.length * 64 * 32} cells: ${worst}`);
 });
 
+// Sizes, heights and widths: wide frames (the fitted height is the height), and narrow ones (it is 9 / 16 of the width).
+const CELLS = [[0.004, 192, 256], [0.005, 500, 889], [0.005, 300, 534], [0.001, 100, 178], [0.004, 600, 1067], [0.005, 1080, 1920],
+  [0.005, 500, 40], [0.004, 600, 400], [0.005, 1000, 800], [0.005, 600, 960]];
+
 test('the time step and the grain size are worked out as the Python works them out', async () => {
-  const got = await session.page.evaluate(async () => {
+  const got = await session.page.evaluate(async (CELLS) => {
     const { timeStep, cellSize, roundHalfEven } = await import('./effects/visual-noise.js');
     return {
       steps: [[0, 24], [1, 2], [5 / 30, 30], [123 / 30, 30], [2.5, 0.4 * 10], [100, 60]].map(([s, r]) => timeStep(s, r)),
-      cells: [[0.004, 192], [0.005, 500], [0.005, 300], [0.001, 100], [0.004, 600], [0.005, 1080]].map(([s, h]) => cellSize(s, h)),
+      cells: CELLS.map(([s, h, w]) => cellSize(s, h, w)),
       halves: [0.5, 1.5, 2.5, 3.5, -0.5, 2.4, 2.6].map(roundHalfEven),
     };
-  });
-  // From `time_step` and `max(1, round(size * height))` in the Python.
+  }, CELLS);
+  // From `time_step` and `max(1, round(size * span(height, width)))` in the Python (FL-03: the cell is a part of the
+  // fitted height, so a narrow frame gets a finer grain).
   const wanted = JSON.parse(uv(['python', '-c', `
 import json
 from sensorium.effects.visual_noise import time_step
+from sensorium.effects.nystagmus import span
 print(json.dumps({
   "steps": [time_step(s, r) for s, r in [(0, 24), (1, 2), (5 / 30, 30), (123 / 30, 30), (2.5, 0.4 * 10), (100, 60)]],
-  "cells": [max(1, round(s * h)) for s, h in [(0.004, 192), (0.005, 500), (0.005, 300), (0.001, 100), (0.004, 600), (0.005, 1080)]],
+  "cells": [max(1, round(s * span(h, w))) for s, h, w in ${JSON.stringify(CELLS)}],
   "halves": [round(v) for v in [0.5, 1.5, 2.5, 3.5, -0.5, 2.4, 2.6]],
 }))`]));
   assert.deepEqual(got.steps, wanted.steps);

@@ -3,13 +3,19 @@
 Most checks run on a flat grey frame of 0.5, where whatever the effect adds is the grain alone.
 """
 
+import zlib
+
 import numpy as np
 import pytest
+from PIL import Image
 
-from conftest import make
-from sensorium.effects import Context, FrameInfo, get_effect
-from sensorium.effects.visual_noise import grain_hash
-from sensorium.flash import swings
+from conftest import ROOT, make
+from sensorium import flash
+from sensorium.effects import FrameInfo, get_effect
+from sensorium.effects.nystagmus import span
+from sensorium.effects.visual_noise import BLUE, GREEN, GREY, RED, grain_field, grain_hash, time_step
+from sensorium.profile import parse_profile
+from sensorium.render import render
 
 EFFECT = get_effect("visual-noise")
 
@@ -35,8 +41,14 @@ def plain_hash(cx, cy, n, seed, k):
     return x ^ (x >> 16)
 
 
-def plain_grain(cx, cy, n, seed, k):
+def plain_draw(cx, cy, n, seed, k):
     return (sum(plain_hash(cx, cy, n, seed, k + j) / 2**32 for j in range(4)) - 2) * 3**0.5
+
+
+def plain_grain(cx, cy, n, seed, k):
+    """A cell's draw less the mean of the 3 by 3 draws centred on it, over the square root of 8 / 9."""
+    mean = sum(plain_draw(cx + dx, cy + dy, n, seed, k) for dy in (-1, 0, 1) for dx in (-1, 0, 1)) / 9
+    return (plain_draw(cx, cy, n, seed, k) - mean) / (8 / 9) ** 0.5
 
 
 def grey(width=256, height=192):
@@ -56,6 +68,15 @@ def grain(amount=0.1, size=0.001, rate=24.0, colour=0.0, width=256, height=192, 
 
 def correlation(a, b):
     return abs(np.corrcoef(a.ravel(), b.ravel())[0, 1])
+
+
+def signed_correlation(a, b):
+    return np.corrcoef(a.ravel(), b.ravel())[0, 1]
+
+
+def cell_width(g):
+    """The longest run of one value along the first row and down the first column: the cell, in pixels."""
+    return max(np.diff(np.flatnonzero(np.diff(line) != 0)).max() for line in (g[0, :, 0], g[:, 0, 0]))
 
 
 @pytest.mark.parametrize("inputs, expected", PINNED)
@@ -79,20 +100,56 @@ def test_the_grain_has_a_mean_of_nothing_and_a_spread_of_the_amount(amount):
     assert added.std() == pytest.approx(amount, rel=0.03)
 
 
-def test_every_pixel_of_a_cell_has_the_same_grain_and_neighbouring_cells_are_unrelated():
+def test_every_pixel_of_a_cell_has_the_same_grain_and_neighbouring_cells_lean_apart():
+    # 256 by 256: the fitted height is 144, so a size of 4 / 144 is a cell of 4 pixels, 64 by 64 cells.
     cell = 4
-    size = cell / 192  # worth 4 pixels at a height of 192
-    g = grain(size=size)[..., 0]
-    blocks = g.reshape(192 // cell, cell, 256 // cell, cell)
+    size = cell / span(256, 256)
+    g = grain(size=size, width=256, height=256)[..., 0]
+    blocks = g.reshape(256 // cell, cell, 256 // cell, cell)
     assert (blocks == blocks[:, :1, :, :1]).all(), "a cell holds more than one grain"
     cells = blocks[:, 0, :, 0]
-    assert correlation(cells[:, :-1], cells[:, 1:]) < 0.05, "neighbours along a row"
-    assert correlation(cells[:-1], cells[1:]) < 0.05, "neighbours along a column"
+    assert cells.size == 4096
     assert len(np.unique(cells)) > 0.99 * cells.size, "cells share grains"
+    # A cell less the mean round it. Two neighbours along a row or down a column share 6 of the 9 draws of their
+    # means and each is in the other's mean, which comes to -1/6; two across a diagonal share 4, which comes to
+    # -7/36. Cells two or more apart share 3 draws or fewer and no cell, which comes to 1/24 or less.
+    assert signed_correlation(cells[:, :-1], cells[:, 1:]) == pytest.approx(-1 / 6, abs=0.03), "along a row"
+    assert signed_correlation(cells[:-1], cells[1:]) == pytest.approx(-1 / 6, abs=0.03), "down a column"
+    assert signed_correlation(cells[:-1, :-1], cells[1:, 1:]) == pytest.approx(-7 / 36, abs=0.03), "a diagonal"
+    assert signed_correlation(cells[:-1, 1:], cells[1:, :-1]) == pytest.approx(-7 / 36, abs=0.03), "the other diagonal"
+    for dy in range(5):
+        for dx in range(-4, 5):
+            if max(abs(dx), dy) < 2 or (dy == 0 and dx < 0):
+                continue
+            a = cells[: 64 - dy, max(0, -dx) : 64 - max(0, dx)]
+            b = cells[dy:, max(0, dx) : 64 - max(0, -dx)]
+            assert abs(signed_correlation(a, b)) < 0.1, (dx, dy)
+
+
+def test_the_grain_field_is_the_formula_worked_in_plain_python():
+    for n, seed, k in [(7, 123456789, GREY), (300, 9, BLUE)]:
+        field = grain_field(64, 64, n, seed, k)
+        assert field.shape == (64, 64)
+        # The cells at the edge take the ring of cells at -1 and 64 into their means.
+        expected = np.array([[plain_grain(cx, cy, n, seed, k) for cx in range(64)] for cy in range(64)])
+        assert np.abs(field - expected).max() < 1e-12, (n, seed, k)
+
+
+def test_the_grain_has_no_clumps():
+    field = grain_field(64, 64, 3, 11, GREY)
+    assert field.std() == pytest.approx(1.0, abs=0.03)
+    # The spread of the means of the 8 by 8 blocks of cells. Cells drawn each on its own give about 1/8.
+    means = field.reshape(8, 8, 8, 8).mean(axis=(1, 3))
+    assert means.std() < 0.07, means.std()
+
+
+@pytest.mark.parametrize("width, height, cell", [(180, 320, 1), (1080, 1920, 3), (640, 360, 2)])
+def test_the_cell_is_a_part_of_the_fitted_height(width, height, cell):
+    assert cell_width(grain(size=0.005, width=width, height=height)) == cell
 
 
 def test_a_cell_cut_by_the_frame_edge_still_has_one_grain():
-    g = grain(size=5 / 19, width=23, height=19, amount=0.1)[..., 0]  # cell 5: the last cell is 4 tall and 3 wide
+    g = grain(size=5 / span(19, 23), width=23, height=19, amount=0.1)[..., 0]  # cell 5: the last cell is 4 tall and 3 wide
     assert (g[15:, :5] == g[15, 0]).all() and (g[:5, 20:] == g[0, 20]).all()
 
 
@@ -139,8 +196,9 @@ def test_the_seed_is_one_whole_number_below_2_to_the_31_from_the_effects_own_str
 
 
 def test_the_same_size_gives_the_same_spread_at_twice_the_resolution_with_grains_twice_as_wide():
-    small = grain(size=0.02, width=256, height=192, colour=1.0)
-    large = grain(size=0.02, width=512, height=384, colour=1.0)
+    size = 4 / span(192, 256)  # a cell of 4 pixels at 256 by 192
+    small = grain(size=size, width=256, height=192, colour=1.0)
+    large = grain(size=size, width=512, height=384, colour=1.0)
     assert large.std() == pytest.approx(small.std(), rel=0.05)
 
     def run_length(g):
@@ -180,7 +238,8 @@ def test_a_pixel_gets_its_grain_added_to_its_own_value():
 
 @pytest.mark.parametrize("colour", [0.0, 0.5, 1.0])
 def test_a_pixels_grain_is_the_formula_worked_in_plain_python(colour):
-    width, height, size, amount = 60, 40, 3 / 40, 0.1  # cells of 3 pixels
+    width, height, amount = 60, 40, 0.1
+    size = 3 / span(height, width)  # cells of 3 pixels
     instance = make(EFFECT, width, height, fps=24.0, seed=9)
     seconds = 7 / 24 + 0.001  # step 7 at rate 24
     out = instance.apply(grey(width, height), values(amount, size, 24.0, colour), FrameInfo(0, seconds))
@@ -192,9 +251,9 @@ def test_a_pixels_grain_is_the_formula_worked_in_plain_python(colour):
 
 
 def test_a_grain_is_the_size_rounded_to_the_nearest_pixel():
-    # 192 high: 2.4 pixels is a cell of 2 and 2.6 pixels is a cell of 3.
+    # 256 by 192, whose fitted height is 144: 2.4 pixels is a cell of 2 and 2.6 pixels is a cell of 3.
     for pixels, cell in [(2.4, 2), (2.6, 3)]:
-        g = grain(size=pixels / 192)[..., 0]
+        g = grain(size=pixels / span(192, 256))[..., 0]
         run = np.diff(np.flatnonzero(np.diff(g[0]) != 0))
         assert run.max() == cell, (pixels, cell)
 
@@ -209,29 +268,70 @@ def test_every_frame_gets_its_own_step_when_the_rate_is_the_frame_rate(fps):
     assert [time_step(i / fps, fps / 2) for i in range(3000)] == [i // 2 for i in range(3000)]
 
 
-def _flashes_a_second(series, threshold=0.1):
-    """Flashes in one block's luminance, as many as the swings halved (sensorium.flash.swings: a swing is a rise
-    or fall of the threshold or more with its darker end under 0.8, and two swings make a flash; the limit in
-    WCAG 2.x, 2.3.1, is three a second)."""
-    return swings(np.asarray(series, dtype=np.float64), threshold).sum() / 2
+
+def effect_seed(stream):
+    """The seed the effect draws from a stream made from `stream`, as `Context` hands it one."""
+    return int(np.random.default_rng(stream).integers(0, 2**31))
 
 
-@pytest.mark.parametrize("grey", [0.5, 0.8])
-def test_at_the_top_of_its_ranges_no_part_of_the_picture_flashes_more_than_three_times_a_second(grey):
-    # The guard on this effect is the cap on the size of a grain (MAX_SIZE). At 0.02 this test counts about
-    # seven flashes a second in nearly every block.
-    from sensorium.colour import LUMINANCE, srgb_to_linear
+def straight_blocks(width, height, fps, colour, greys, seed, amount=0.3, size=0.005, seconds=3):
+    """The luminance of each block of `sensorium.flash`'s grid, frame by frame, for flat greys through the grain,
+    worked out from the cells and not the pixels. On a flat grey a pixel's value depends only on its cell, so a
+    cell's light, rounded to 8 bits as `render` rounds and looked up in `flash`'s tables, is weighted by the pixels
+    it covers in each block, as `block_luminance` weights pixels. `greys` are sRGB-encoded and `seed` is the
+    effect's own. One series of frames by rows by columns for each grey."""
+    cell = max(1, round(size * span(height, width)))
+    rows, columns = -(-height // cell), -(-width // cell)
+    down = flash._overlaps(height, flash.GRID[0]) @ (np.arange(height)[:, None] // cell == np.arange(rows)[None, :])
+    across = flash._overlaps(width, flash.GRID[1]) @ (np.arange(width)[:, None] // cell == np.arange(columns)[None, :])
+    series = {g: [] for g in greys}
+    for index in range(int(round(fps * seconds))):
+        n = time_step(index / fps, fps)
+        if colour == 0.0:  # the three channels are equal: one lookup in the three tables' sum
+            fields, tables = [grain_field(columns, rows, n, seed, GREY)], [flash._TABLES.sum(axis=0)]
+        else:
+            fields, tables = [grain_field(columns, rows, n, seed, k) for k in (RED, GREEN, BLUE)], flash._TABLES
+        for g in greys:
+            light = sum(t[np.rint(np.clip(g + amount * f, 0.0, 1.0) * 255.0).astype(np.uint8)] for f, t in zip(fields, tables))
+            series[g].append(down @ light @ across.T / (height * width))
+    return {g: np.array(blocks) for g, blocks in series.items()}
 
-    params = {p.name: p for p in EFFECT.params}
-    height, width, fps, seconds = 360, 640, 24.0, 2
-    instance = EFFECT(Context(width, height, fps, np.random.default_rng(1)))
-    frame = np.full((height, width, 3), grey)
-    values = {"amount": params["amount"].high, "size": params["size"].high, "rate": fps, "colour": 0.0}
-    blocks = []
-    for index in range(int(fps * seconds)):
-        out = instance.apply(frame, values, FrameInfo(index, index / fps))
-        luminance = srgb_to_linear(out) @ LUMINANCE
-        blocks.append(luminance.reshape(18, height // 18, 32, width // 32).mean(axis=(1, 3)))
-    series = np.stack(blocks).reshape(len(blocks), -1)
-    worst = max(_flashes_a_second(series[:, block]) / seconds for block in range(series.shape[1]))
-    assert worst <= 3.0, worst
+
+def grain_profile(fps, colour, amount=0.3, size=0.005):
+    params = {"amount": [[0, 0], [1, amount]], "size": [[0, size]], "rate": [[0, fps]], "colour": [[0, colour]]}
+    effect = {"effect": "visual-noise", "standing": "guessed", "source": "The test.", "params": params}
+    return parse_profile({"format": 1, "name": "grain", "class": "test", "about": "The test.", "effects": [effect]})
+
+
+def test_the_count_straight_from_the_grain_is_the_count_of_the_render():
+    width, height, fps, grey = 320, 180, 24, 242  # 242 is sRGB-encoded 0.95 in 8 bits
+    # The render gives the first effect of a profile the stream of its seed, its place and its name.
+    seed = effect_seed(np.random.SeedSequence([0, 0, zlib.crc32(b"visual-noise")]))
+    straight = straight_blocks(width, height, fps, 0.0, [grey / 255], seed)[grey / 255]
+    frames = [np.full((height, width, 3), grey, np.uint8)] * (fps * 3)
+    rendered = np.array([flash.block_luminance(f) for f in render(frames, grain_profile(fps, 0.0), 1.0, seed=0, fps=fps)])
+    assert np.abs(straight - rendered).max() < 1e-12
+    assert flash.count(straight, fps=fps).worst_block == flash.count(rendered, fps=fps).worst_block
+
+
+@pytest.mark.parametrize("width, height", [(320, 180), (535, 301), (180, 320)])  # 535 by 301: about 70 cells a block
+@pytest.mark.parametrize("colour, fps, seeds", [(0.0, 24, range(4)), (0.0, 60, range(4)), (1.0, 60, range(2))])
+def test_at_the_top_of_its_ranges_no_block_of_a_flat_grey_flashes_more_than_two_and_a_half_times_a_second(
+    width, height, colour, fps, seeds
+):
+    # The worst one-second window of any block, counted as `sensorium.flash` counts a clip, with `rate` the frame
+    # rate. Grain whose cells were drawn each on its own made up to 5.5 a second at 24 frames a second.
+    for s in seeds:
+        for g, blocks in straight_blocks(width, height, fps, colour, (0.1, 0.5, 0.8, 0.95), effect_seed(s)).items():
+            worst = flash.count(blocks, fps=fps).worst_block
+            assert worst <= 2.5, (s, g, worst)
+
+
+@pytest.mark.parametrize("fps", [24, 60])
+@pytest.mark.parametrize("colour", [0.0, 1.0])
+def test_at_the_top_of_its_ranges_no_block_of_the_photograph_flashes_more_than_twice_a_second(fps, colour):
+    photo = np.asarray(Image.open(ROOT / "docs/images/source.png").convert("RGB"))
+    assert photo.shape == (360, 640, 3)
+    frames = render([photo] * (fps * 3), grain_profile(fps, colour), 1.0, seed=0, fps=fps)
+    worst = flash.measure(frames, fps).worst_block
+    assert worst <= 2.0, worst
