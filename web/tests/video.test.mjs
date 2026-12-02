@@ -90,12 +90,19 @@ pageTest('a video plays through the render: the canvas differs between two momen
   assert.notEqual(first.hash, atStart.hash);
   await playButton(page).click(); // pause
   await page.waitForFunction(() => document.getElementById('play').textContent === 'Play');
+  // A pause can still present a frame at the pause's place a little later, and the page draws it, as it should: on a
+  // loaded runner that came after a snapshot taken at once (CI, FX-18's branch). So the test asks that the page goes
+  // quiet: within 10 seconds of the pause there is a stretch of 600 ms in which nothing is drawn and the canvas stays
+  // the same. A page that went on drawing while paused never gets one.
   await draws(page); // every draw that is waiting for its frame has been made
-  const paused = await canvasPixels(page);
-  const drawn = await draws(page);
-  await page.waitForTimeout(600);
-  assert.equal((await canvasPixels(page)).hash, paused.hash, 'paused, the canvas stays the same');
-  assert.equal(await draws(page), drawn, 'and nothing is drawn');
+  let quiet = false;
+  for (let tries = 0; tries < 15 && !quiet; tries++) {
+    const paused = await canvasPixels(page);
+    const drawn = await draws(page);
+    await page.waitForTimeout(600);
+    quiet = (await canvasPixels(page)).hash === paused.hash && (await draws(page)) === drawn;
+  }
+  assert.ok(quiet, 'paused, the canvas stays the same and nothing is drawn');
 });
 
 pageTest('the frame on show is drawn through the effect: with a profile it equals the page\'s own render of that frame', async (page) => {

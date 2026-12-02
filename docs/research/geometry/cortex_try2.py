@@ -1,8 +1,17 @@
 """Second try at cortical form constants: crisp cells, woven tunnels, nested layers, and screen-fixed dot rings.
 
-Built to docs/exchange/015-build-geometry-nearer-the-references.request.md. Uses only NumPy and Pillow
-(and optional ffmpeg if an MP4 is requested alongside a clip folder). Not part of the core `sensorium`
-package; every strength and layout figure is guessed and unrated.
+Built to docs/exchange/015-build-geometry-nearer-the-references.request.md. Uses NumPy and Pillow (and
+ffmpeg if an MP4 is requested alongside a clip folder). Not part of the core `sensorium` package, but it
+imports `sensorium.flash` to count a clip's flashing before it is encoded, so run it with `uv run` from the
+repository (`uv run python docs/research/geometry/cortex_try2.py ...`). Every strength and layout figure is
+guessed and unrated.
+
+Video (--clip FOLDER --mp4 FILE): the frames written to FOLDER are counted for flashing, at --fps, before
+ffmpeg runs, and one line gives the worst block, the whole frame and the limit. A clip over the limit (a block
+flashing more than 3 times in a second, or the area rule broken) is not encoded: the frames stay and the
+script ends with status 3. There is no opt-in. FOLDER must be new or empty, since ffmpeg reads every numbered
+frame there up to the first gap and frames left by a longer run would be encoded without being counted; a
+FOLDER that holds anything, or a file under its name, ends the script with status 2 before anything is drawn.
 
 Like `cortex_try.py`, every mode maps each pixel `(x, y)` to log-polar visual-cortex coordinates
 `(X, Y) = (log(r + r0), theta)` around the frame's centre, then evaluates a periodic pattern on the cortex
@@ -29,10 +38,13 @@ import argparse
 import math
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
+
+from sensorium import flash
 
 
 def _srgb_to_linear(c: np.ndarray) -> np.ndarray:
@@ -443,6 +455,28 @@ def render_frame(
     return np.rint(np.clip(out, 0.0, 1.0) * 255.0).astype(np.uint8)
 
 
+def taken(folder: Path) -> str | None:
+    """Why `folder` cannot take a clip's frames for video (a file, or a folder that holds anything), or None."""
+    if folder.is_symlink() or folder.exists() and not folder.is_dir():
+        return f"{folder} is a file"
+    if folder.is_dir() and any(folder.iterdir()):
+        return f"{folder} is a folder that already holds files"
+    return None
+
+
+def count_flashing(folder: Path, names: list[str], fps: int) -> flash.FlashCount:
+    """The flashing of the frames `names` in `folder`, read back as ffmpeg will read them, at `fps`. One line says
+    what it comes to."""
+    frames = (np.asarray(Image.open(folder / name).convert("RGB"), dtype=np.uint8) for name in names)
+    result = flash.measure(frames, fps)
+    print(
+        f"flashing counted in the {len(names)} frames to be encoded at {fps} a second: the most flashes any one block "
+        f"makes in a second is {result.worst_block:.1f}; the whole frame {result.whole_frame:.1f}; the limit is {flash.LIMIT:g}"
+        + (" (over it)" if result.over or result.over_area else "")
+    )
+    return result
+
+
 def write_sheets(out_dir: Path, source_img: Path, scene_img: Path | None) -> None:
     """Write two 2x2 JPEG comparison sheets (< 1 MiB each) showing Level 4 tunnels and Level 3 overlays."""
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -505,6 +539,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.clip is not None:
+        if args.mp4 is not None and (why := taken(args.clip)):
+            print(f"error: {why}; ffmpeg would encode every numbered frame there, counted or not, so choose another --clip, or empty or move what is there", file=sys.stderr)
+            return 2
         duration = args.seconds if args.seconds > 0.0 else 4.0
         n_frames = max(1, int(round(duration * args.fps)))
         args.clip.mkdir(parents=True, exist_ok=True)
@@ -525,6 +562,10 @@ def main(argv: list[str] | None = None) -> int:
             )
             Image.fromarray(frame, "RGB").save(args.clip / f"frame_{i:04d}.png")
         if args.mp4 is not None:
+            counted = count_flashing(args.clip, [f"frame_{i:04d}.png" for i in range(n_frames)], args.fps)
+            if counted.over or counted.over_area:
+                print(f"not encoded: {args.mp4} is not written, because the clip flashes over the limit; the frames stay in {args.clip}", file=sys.stderr)
+                return 3
             ff = shutil.which("ffmpeg")
             if ff is None:
                 raise RuntimeError("ffmpeg not found on PATH")

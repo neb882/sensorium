@@ -524,7 +524,7 @@
   {
     "name": "visual-acuity-suppression",
     "title": "Blur",
-    "summary": "The whole picture is blurred, as when looking through an out-of-focus lens.",
+    "summary": "The picture is blurred, as when looking through an out-of-focus lens, evenly or stretched along one direction, over the whole frame or only part of it.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/visual-acuity-suppression",
     "params": [
@@ -533,8 +533,35 @@
         "low": 0.0,
         "high": 0.05,
         "default": 0.0,
-        "does": "The standard deviation of the Gaussian blur, as a fraction of the picture's height. Raising it spreads each point of the picture over a wider spot and takes more detail from it.",
+        "does": "The standard deviation of the Gaussian blur along its long axis, as a fraction of the picture's height. Raising it spreads each point of the picture over a wider spot and takes more detail from it.",
         "strength": true,
+        "steady": false
+      },
+      {
+        "name": "across",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 1.0,
+        "does": "The blur across the angle as a part of the blur along it. At 1 the blur is round. Lowering it keeps the detail that runs along the angle sharper, until at 0 each point is smeared into a line.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "angle",
+        "low": 0.0,
+        "high": 180.0,
+        "default": 90.0,
+        "does": "The direction the blur smears the picture in, in degrees, with 0 sideways and 90 straight up and down. 0 and 180 are the same direction. It changes nothing while the blur is round.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "place",
+        "low": -1.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "Where in the frame the blur shows. 0 is everywhere, 1 is the middle only and -1 is the outer part only.",
+        "strength": false,
         "steady": false
       }
     ]

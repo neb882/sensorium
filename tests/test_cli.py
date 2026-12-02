@@ -380,9 +380,9 @@ def test_what_is_already_under_the_name_asked_for_is_untouched_by_a_run_that_end
         target.write_bytes(b"an earlier render")
         kept.write_bytes(b"an earlier flashing clip")
     else:
+        # A folder output may only be an empty folder: one that holds anything is refused before the render (the
+        # test after this one).
         target.mkdir()
-        (target / "0000.png").write_bytes(b"an earlier render")
-        (target / "other.txt").write_bytes(b"other")
         kept.mkdir()
         (kept / "stale.png").write_bytes(b"an earlier flashing clip")
     monkeypatch.setattr(cli, "render", stand_in(steps_6_times_a_second))
@@ -390,22 +390,183 @@ def test_what_is_already_under_the_name_asked_for_is_untouched_by_a_run_that_end
     if name.endswith(".mp4"):
         assert target.read_bytes() == b"an earlier render"
     else:
-        assert sorted(p.name for p in target.iterdir()) == ["0000.png", "other.txt"]
-        assert (target / "0000.png").read_bytes() == b"an earlier render"
+        assert target.is_dir() and list(target.iterdir()) == []
         assert not (kept / "stale.png").exists()
     assert frame_count(kept) == 48
     assert leftovers(tmp_path, ".uncounted") == []
 
 
-def test_a_folder_out_gets_its_frames_by_name_over_the_ones_there_and_leaves_the_others(tmp_path):
+def test_a_folder_that_holds_files_under_the_name_asked_for_is_untouched_and_the_command_ends_with_2(tmp_path, capsys, monkeypatch):
     source, target = still_clip(tmp_path / "in"), tmp_path / "out"
     target.mkdir()
-    (target / "0003.png").write_bytes(b"old")
-    (target / "mine.txt").write_bytes(b"mine")
+    (target / "0000.png").write_bytes(b"an earlier render")
+    (target / "other.txt").write_bytes(b"other")
+    monkeypatch.setattr(cli, "render", stand_in(steps_6_times_a_second))
+    assert run(source, target) == 2
+    assert sorted(p.name for p in target.iterdir()) == ["0000.png", "other.txt"]
+    assert (target / "0000.png").read_bytes() == b"an earlier render"
+    assert leftovers(tmp_path, ".uncounted") == [] and leftovers(tmp_path, ".flashing") == []
+    assert capsys.readouterr().err.startswith(f"error: the output {target} is a folder that already holds files")
+
+
+def frame_bytes(folder):
+    return {p.name: p.read_bytes() for p in sorted(folder.iterdir())}
+
+
+def test_a_short_clip_is_not_merged_into_a_folder_that_holds_a_longer_one_and_the_command_ends_with_2(tmp_path, capsys, monkeypatch):
+    # The case the review found: 48 frames of an earlier render that flash 4 times a second, and a clip of 5 frames
+    # rendered to the same name. Merged, the folder would hold 48 frames that flash over the limit and a count of 0.
+    target = tmp_path / "out"
+    write_folder(target, toggling_frames(4))
+    assert flash.measure([io.read_image(p) for p in io.frame_paths(target)], 24).over
+    before = frame_bytes(target)
+    source = tmp_path / "in"
+    write_folder(source, [np.full((36, 64, 3), 128, np.uint8)] * 5)
+
+    def never(*arguments, **keywords):
+        raise AssertionError("the input was read before the output's name was looked at")
+
+    monkeypatch.setattr(io, "read_frames", never)
+    monkeypatch.setattr(cli, "render", never)
+    assert run(source, target) == 2
+    assert frame_bytes(target) == before
+    error = capsys.readouterr().err
+    assert error.startswith(f"error: the output {target} is a folder that already holds files")
+    assert "choose another name for the output, or empty or move what is there" in error
+    assert leftovers(tmp_path, ".uncounted") == [] and leftovers(tmp_path, ".flashing") == []
+
+
+def test_a_file_under_the_name_of_a_folder_output_is_refused_before_the_render_and_keeps_its_bytes(tmp_path, capsys, monkeypatch):
+    source, target = still_clip(tmp_path / "in"), tmp_path / "out"
+    target.write_bytes(b"a file of mine")
+
+    def never(*arguments, **keywords):
+        raise AssertionError("the clip was rendered")
+
+    monkeypatch.setattr(cli, "render", never)
+    assert run(source, target) == 2
+    assert target.read_bytes() == b"a file of mine"
+    assert leftovers(tmp_path, ".uncounted") == [] and leftovers(tmp_path, ".flashing") == []
+    error = capsys.readouterr().err
+    assert error.startswith(f"error: the output {target} is a file;") and "choose another name" in error
+
+
+def test_a_render_into_its_own_input_folder_is_refused_as_a_folder_that_holds_files(tmp_path, capsys):
+    source = still_clip(tmp_path / "in")
+    before = frame_bytes(source)
+    assert run(source, source) == 2
+    # The input folder holds its frames, so it is a folder that already holds files, and nothing in it changes.
+    assert capsys.readouterr().err.startswith(f"error: the output {source} is a folder that already holds files")
+    assert frame_bytes(source) == before
+    assert leftovers(tmp_path, ".uncounted") == [] and leftovers(tmp_path, ".flashing") == []
+
+
+def test_an_empty_folder_under_the_name_takes_the_frames(tmp_path):
+    source, target = still_clip(tmp_path / "in"), tmp_path / "out"
+    target.mkdir()
     assert run(source, target) == 0
-    assert len(io.frame_paths(target)) == 48 and (target / "mine.txt").read_bytes() == b"mine"
-    assert io.read_image(target / "0003.png").shape == (36, 64, 3)
+    assert [p.name for p in io.frame_paths(target)] == [p.name for p in io.frame_paths(source)]
     assert leftovers(tmp_path, ".uncounted") == []
+
+
+def patch_toggles(frames, fps, rows, cols):
+    """Flat grey 128 frames whose top left `rows` by `cols` pixels go between 90 and 200, 4 times a second at 24."""
+    for i, frame in enumerate(frames):
+        frame = np.full_like(frame, 128)
+        frame[:rows, :cols] = 200 if int(i / fps * 8 + 1e-9) % 2 else 90
+        yield frame
+
+
+def a_quarter_of_the_blocks_toggle(frames, fps):
+    """The input's toggling patch, made larger: the level of the input's patch over 9 by 16 blocks of the 18 by 32,
+    exactly a quarter, at the same rate and in the same phase."""
+    for frame in frames:
+        frame = frame.copy()
+        frame[:18, :32] = frame[0, 0]
+        yield frame
+
+
+def area_input(folder):
+    frames = list(patch_toggles([np.zeros((36, 64, 3), np.uint8)] * 48, 24, 8, 16))  # 4 by 8 blocks, 32 of 576
+    write_folder(folder, frames)
+    return frames
+
+
+@pytest.mark.parametrize("name", TARGETS)
+def test_a_clip_the_effects_made_break_the_area_rule_is_kept_as_flashing_when_its_worst_block_is_the_inputs(tmp_path, capsys, monkeypatch, name):
+    source, target = tmp_path / "in", tmp_path / name
+    frames = area_input(source)
+    inp, out = flash.measure(frames, 24), flash.measure(a_quarter_of_the_blocks_toggle(frames, 24), 24)
+    # The worst block is the input's, so the block rule cannot be what refuses it.
+    assert inp.worst_block == out.worst_block == 4.0 and inp.over and not inp.over_area
+    assert out.over_area and out.worst_share == 0.25 and inp.worst_share == 32 / 576
+    monkeypatch.setattr(cli, "render", stand_in(a_quarter_of_the_blocks_toggle))
+    assert run(source, target) == 3
+    kept = named(tmp_path, name, "flashing")
+    assert not target.exists() and frame_count(kept) == 48
+    assert leftovers(tmp_path, ".uncounted") == []
+    seen = capsys.readouterr()
+    (line,) = [l for l in seen.err.splitlines() if l.startswith("not written to")]
+    assert line.startswith(
+        f"not written to {target}: 25.0% of the blocks flash more than 3 times in the second from {out.worst_share_at:.2f} s, "
+        "which breaks the area rule (a quarter of the blocks or more), and the input's own share is 5.6%."
+    )
+    assert "a block flashes" not in line
+    assert f"kept as {kept}" in line and "--allow-flicker writes it under the name asked for" in line and FLICKER_WARNING in line
+
+
+@pytest.mark.parametrize("name", TARGETS)
+def test_with_allow_flicker_a_clip_that_breaks_the_area_rule_is_written_under_its_name(tmp_path, capsys, monkeypatch, name):
+    source, target = tmp_path / "in", tmp_path / name
+    area_input(source)
+    monkeypatch.setattr(cli, "render", stand_in(a_quarter_of_the_blocks_toggle))
+    assert run(source, target, "--allow-flicker") == 0
+    assert frame_count(target) == 48
+    assert leftovers(tmp_path, ".uncounted") == [] and leftovers(tmp_path, ".flashing") == []
+    assert "not written to" not in capsys.readouterr().err
+
+
+def test_when_both_rules_break_the_block_rules_words_stay_and_one_sentence_gives_the_shares(tmp_path, capsys, monkeypatch):
+    source, target = still_clip(tmp_path / "in"), tmp_path / "out.mp4"
+    monkeypatch.setattr(cli, "render", stand_in(steps_6_times_a_second))
+    assert run(source, target) == 3
+    (line,) = [l for l in capsys.readouterr().err.splitlines() if l.startswith("not written to")]
+    assert line.startswith(
+        f"not written to {target}: a block flashes 6.0 times in the second from 0.04 s, over the limit of 3, and the input's own worst block is 0.0. "
+        "The area rule is broken as well: 100.0% of the blocks flash more than 3 times in the second from 0.00 s, "
+        "which breaks the area rule (a quarter of the blocks or more), and the input's own share is 0.0%. The clip is kept as "
+    )
+
+
+def test_a_profile_that_can_flash_needs_allow_flicker_through_the_real_render(tmp_path, capsys, stand_ins):
+    import json
+
+    from conftest import Flash, profile_data, use
+
+    profile = tmp_path / "made-up.json"
+    profile.write_text(json.dumps(profile_data(use("test-flash"))), encoding="utf8")  # depth 0: the frames come back as they were
+    source, target = still_clip(tmp_path / "in"), tmp_path / "out"
+    command = ["render", str(source), "-o", str(target), "-p", str(profile), "-i", "1", "--fps", "24"]
+    assert main(command) == 2
+    error = capsys.readouterr().err
+    assert error.startswith("error: profile 'made-up' uses test-flash, which can make the picture flash")
+    assert not target.exists()
+    assert leftovers(tmp_path, ".uncounted") == [] and leftovers(tmp_path, ".flashing") == []
+    assert Flash.seen == []
+    assert main([*command, "--allow-flicker"]) == 0
+    assert FLICKER_WARNING in capsys.readouterr().err
+    written = [io.read_image(p) for p in io.frame_paths(target)]
+    assert len(written) == 48 and all(np.array_equal(w, io.read_image(p)) for w, p in zip(written, io.frame_paths(source)))
+    assert Flash.seen != []
+
+
+def test_the_help_for_sound_effects_says_one_is_built(capsys, monkeypatch):
+    monkeypatch.setenv("COLUMNS", "400")  # one line for each option, so that the words are not split at a hyphen
+    with pytest.raises(SystemExit):
+        main(["effects", "--help"])
+    out = " ".join(capsys.readouterr().out.split())
+    assert "none are built" not in out
+    assert "one is built, auditory-suppression" in out
 
 
 @pytest.mark.parametrize("name", TARGETS)

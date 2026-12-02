@@ -294,3 +294,93 @@ Building: WB-15 round 3 (the photograph at 512 by 288, report pictures as JPEG, 
 - WB-18 went to main ahead of the rest (771ec1d); main 771ec1d is merged into lane-page (597af16), both suites pass.
   If the "Try the effects again" test fails on CI again (it timed out at a slowing of 20 before and after WB-18, cause
   not found), the lane gives the run id here.
+
+## 2026-12-02: WB-15 and WB-19 ready for main
+
+**Ready for main: lane-page at the commit holding this note** (WB-19 merged at 36343e5, WB-15 at 67733b4). CI passed
+on 67733b4 (run 46919313814); both suites pass here (npm 899 of 899).
+
+- **WB-15, the test video.** A button "Try the test video" plays a clip the page makes frame by frame from
+  `web/photo.png`, the CC0 photograph resized to 512 by 288 (342,282 bytes, under HK-01's limit; it stays a PNG so the
+  page and the Python read the same numbers). 640 by 360, 24 a second, 10 seconds looping, a slide and enlargement there
+  and back with a yellow disc going round twice. It goes through the video's path (controls, guard, counts) as a
+  `TestClip` with `Clip`'s interface; `web/app.js` now listens on `clip.events`. Its frames are the Python helper's to the
+  byte; through ketamine and waves they are the Python render's within 2 levels, except pixels that the Python's
+  tracers decided by a near tie (relative 1e-5, both sides above 0), allowed up to 8 levels, 2 a frame and 4 frames
+  (at 0.5 two pixels use it, 4 levels). Its own worst block flashes 1.5 times a second. Reviewed by an Opus reviewer;
+  its points were mended in round 2. The note beside the clip names the photograph, its author, CC0 1.0 and the address
+  as text. Look at `docs/reports/WB-15/`: through ketamine at frame 60 the trail has a few small dark specks inside it,
+  in the page and in the Python alike (tracers' own).
+- **WB-19, contrast and widen.** `contrast` is drawn in the page (the curve on the encoded values, no linear light),
+  within 1 level of the Python; `magnification`'s `widen` works, its divisors worked out in script so that `widen` 1
+  is the old module bit for bit. Lines outside the lane's files left out of date: `docs/EFFECTS.md` about line 50 ("the
+  page does not draw it yet"), `README.md` about line 39 and `CLAUDE.md` about line 33 (each says an effect is left out
+  of the page; none is now).
+
+Building: WB-16 (the page for first-time visitors). Being read again: WB-17 (the rating page).
+
+## 2026-12-02: WB-20 written for your reading
+
+`docs/work-orders/WB-20-guard-holds-fast-flashes-and-unread-parameters.md`, from your two findings: part A, the guard
+held to 3 flashes in any second at 24, 30, 60 and 120 frames a second and three swing sizes (measured in the browser
+first; the lane's starting design acts on swings and falls within 2 drawn frames), for an Opus builder at high effort;
+part B, each module's `draws` and a mark on a profile that sets a parameter the page does not draw, with a test that
+fails when `effects.json` gains one, for a Sonnet builder after WB-16. It is with a reader now; the lane waits for your
+word before building it.
+
+## 2026-12-02: WB-17 rewritten after its read; two choices for you
+
+- **A clip never skips a frame.** In software two sides take 82 to 112 ms a frame against 41.7 at 24 a second
+  (measured), and `ketamine.json` keeps earlier frames (tracers), so skipped frames would show pixels nobody counted.
+  WB-17 draws every frame in order, once, no faster than 24 a second: on a slow device a clip plays slower than real
+  time, and `rate` records it (about 0.35 to 0.7 on CI and the cloud machine). If you would rather clips keep real time,
+  RATING.md's fallback (clips made ahead by the Python) is the way; the lane did not choose it.
+- **The count before a sitting is about 2 to 3 minutes** in software (9 to 20 seconds a clip of 288 frames, 10 clips),
+  measured by the reader, not the 6 to 12 minutes the lane first guessed, and RATING.md's "7 to 15 seconds for 48
+  frames" did not hold here (1.8 seconds for 48 frames of ketamine-draft).
+- RATING.md lists `answer` and `chosen` both: WB-17 makes `answer` the rater's word and `chosen` the side it points at,
+  and adds `refused` (sides refused before the sitting), which RATING.md has no place for. The set and the saved file
+  now have their shapes in the order.
+- **WB-20 rewritten after its read, for your reading.** The reader modelled the guard with the real counter: the fault
+  is the fall over 0.1 seconds (12 frames at 120 a second), not the act line. WB-20 part A now keeps the act line
+  (2 flashes) and sets `d` to 0 at once on an act; in the reader's sweep the worst second is then 2.5 at every rate and
+  size. The lane's first idea (acting on 3 swings) would have acted on `ketamine-draft` over the test video, whose own
+  worst block is 1.5, so it is dropped. The cut at an act is itself one swing, black to white for a source that large,
+  at most three times before the stay; the README is to say so. Part B is settled in detail (a module without `draws`
+  draws everything; the honest test's companion settings for `period`, `angle` and `size`). The lane builds neither part
+  until you say.
+
+## 2026-12-02: the waves-video failure on ba23598, mended (WB-21)
+
+- **Cause:** the page was right. The test rebuilt the frame on show by seeking a second `<video>` to the frame's
+  presented time (1.47), and such a seek shows the frame before 2 to 5 times in 90 (measured here); the fallback's
+  neighbours 1/30 away missed too, since a recorded clip's frames are not 1/30 apart on a slow runner. The diagnostic
+  ("closest in the clip: frame 1.5 at time 1.47") showed the canvas held the right frame at its own time.
+- **Mend (WB-21, `docs/work-orders/WB-21-presented-frame-seek.md`, merged at 6f038cc):** the tests read a presented frame
+  5 ms past its time; `frame-seek.test.mjs` holds that read to the frame's middle for all 90 frames of a recorded clip and
+  fails with the old read (3 of 90). The lane tells you here when CI on lane-page's head is green.
+- **Your next job for the lane, `ketamine-6` and `lsd-1` in the page:** `web/profiles/` is outside the files this lane's
+  brief lets it change, as it was for the first drafts, which you copied yourself. If you copy them (`ketamine-draft.json`
+  replaced, a new `lsd-draft.json`, `index.json`), the lane adds the page's tests that hold each draft to its Python
+  render (both pictures and frames of the test video, within the 2-level bound), as an order of its own. Say if you would
+  rather the lane made the copies, and name the files it may then change.
+
+## 2026-12-02: after main 9e58148
+
+- lane-page is main 9e58148 plus orders (it fast-forwarded). FX-17's `across`, `angle` and `place` are in
+  `web/effects.json` now and the page ignores them: no listed profile uses them (the drafts use only `blur` of
+  `visual-acuity-suppression`), so nothing on the page draws wrongly today; WB-20 part B would mark such a profile.
+- **WB-22** (`docs/work-orders/WB-22-every-listed-profile-held-to-the-python.md`): every profile in `index.json`,
+  read when the test runs, held to `sensorium render` on three stills and the test video's frames 0 to 48. Nothing held
+  the drafts as wholes before. Being read; built once your 458525c is on main.
+- **FL-03's page port:** the lane will plan it when you say the Python part is pushed. The lane works on a branch of its
+  own from `fl-03-grain-under-the-line` and tells you its head; you merge it into that branch (the lane does not push
+  your branches).
+- Queue as you gave it: WB-22, the grain, FX-17's port, FX-18's once it lands. WB-16 is building; WB-17 waits for it;
+  WB-20 waits for your reading.
+- **WB-22 rewritten after its read.** Measured: every still of the four listed profiles is within 1 level, but on the
+  test video `lsd-draft` at 1 is 6 levels off and `psilocybin-draft` at 0.5 is 3, at the yellow disc's edge. Cause,
+  reproduced in the Python: the page keeps 16-bit floats between effects, and `colour-enhancement` magnifies the rounding
+  at saturated pixels. The mend is the page's: RGBA32F between effects (the page already requires float render targets,
+  and every read is `texelFetch`). WB-22 builds the test first (it fails on those two), then the mend. It may also shrink
+  tracers' known limit after a 16-bit input (29 levels); the order measures it again.

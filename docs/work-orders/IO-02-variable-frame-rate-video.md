@@ -1,6 +1,6 @@
 # IO-02: video whose frame rate varies
 
-> **Status 2026-12-02:** written, read by `sn-reader` and mended.
+> **Status 2026-12-02:** built and merged (`docs/reports/IO-02.md`).
 
 **Branch:** `io-02-variable-frame-rate`, from `main`. **Worktree:** given in the brief. **For:** builder (the
 smaller model will do: it changes how frames are read, not how a picture is computed). **Budget:** one sitting.

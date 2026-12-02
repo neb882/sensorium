@@ -2,12 +2,12 @@
   "format": 1,
   "name": "ketamine-draft",
   "class": "dissociative",
-  "about": "Ketamine, a draft (docs/drafts/ketamine-5.json, 2026-12-02). A second model tuned it by setting renders beside one artist's video, the first reference video's ketamine state (docs/REFERENCES.md): copies of the picture that come in bursts and are gone between them, a slow enlargement, surges of light and colour, then a brief loss of colour and a pale haze. Most of what it shows comes and goes over seconds, so a still picture shows little of it: try the test video. Following one video can copy that artist's style, and nobody has rated this draft. It is an approximation.",
+  "about": "Ketamine, a draft (docs/drafts/ketamine-6.json, 2026-12-02). A second model tuned it by setting renders beside one artist's video, the first reference video's ketamine state (docs/REFERENCES.md): copies of the picture that come in bursts and are gone between them, a slow enlargement that is wider than it is tall, surges in which the picture darkens while its contrast rises, a warm surge of colour, then a brief loss of colour and a pale haze. Most of what it shows comes and goes over seconds, so a still picture shows little of it: try the test video. Following one video can copy that artist's style, and nobody has rated this draft. It is an approximation.",
   "effects": [
     {
       "effect": "magnification",
       "standing": "guessed",
-      "source": "Size and perspective changes are described outside video 1 (docs/SUBSTANCES.md, perspective-distortion; docs/research/neural-models/report.md, Pomarol-Clotet et al. 2006). The specific 9-second 3.5 percent rhythmic zoom is seen only in video 1 (docs/REFERENCES.md, 'How the footage is moved'). Kept from ketamine-4.json. A guess.",
+      "source": "Size and perspective changes are described outside video 1 (docs/SUBSTANCES.md, perspective-distortion; docs/research/neural-models/report.md, Pomarol-Clotet et al. 2006). The specific 9-second rhythmic stretch wider than it is tall (3.5 percent sideways against 2.6 percent up and down at peak, widen 1.35) is seen only in video 1 (docs/REFERENCES.md, 'How the footage is moved'; FX-16). Zoom peak lowered from 0.035 to 0.026 with widen 1.35 so sideways reaches 3.51 percent and vertical 2.60 percent. A guess.",
       "params": {
         "zoom": {
           "curve": [
@@ -17,7 +17,7 @@
             ],
             [
               1,
-              0.018
+              0.0135
             ]
           ],
           "waves": [
@@ -30,19 +30,25 @@
                 ],
                 [
                   1,
-                  0.017
+                  0.0125
                 ]
               ],
               "phase": 0.75
             }
           ]
-        }
+        },
+        "widen": [
+          [
+            0,
+            1.35
+          ]
+        ]
       }
     },
     {
       "effect": "stepped-copies",
       "standing": "guessed",
-      "source": "Double vision and scenery slicing are described outside video 1 (docs/SUBSTANCES.md, PsychonautWiki ketamine; Effect Index double-vision). Short bursts of three stepped copies alternating between an inner vertical band and outer diagonal bands are seen only in video 1 (docs/REFERENCES.md; reply 020 section 4 items 1 to 3). Changed from ketamine-4.json: periods 2.6 s (phase 0.55) and 4.7 s (phase 0.05) pack 3 bursts into 00:01.25 to 00:07.50 with 0 from intensity 0.90 up; solidity waves scale reach by 3.4 so Burst 1 is clearly readable while copies stay strictly 0 between bursts; angle and place share a 7.5 s phase-0.0 wave so Burst 1 lands vertical in the inner band (place +0.50) and Bursts 2 and 3 land diagonal in the outer band. A guess.",
+      "source": "Double vision and scenery slicing are described outside video 1 (docs/SUBSTANCES.md, PsychonautWiki ketamine; Effect Index double-vision). Short bursts of three stepped copies alternating between an inner vertical band and outer diagonal bands are seen only in video 1 (docs/REFERENCES.md; reply 020 section 4 items 1 to 3). Kept from ketamine-5.json. A guess.",
       "params": {
         "reach": {
           "curve": [
@@ -241,7 +247,7 @@
     {
       "effect": "brightness-alteration",
       "standing": "guessed",
-      "source": "Brightness alteration is in the Effect Index (several classes) but is not listed on PsychonautWiki's ketamine page; the rhythmic darkening surges are seen only in video 1 (reply 011; reply 020 section 4 item 4). Phases shifted to 0.35 (4.7 s) and 0.05 (6.3 s) so the darkest trough sits in the burst gap around 00:05.25 to 00:06.00 and never lifts brightness above the unaltered footage. A guess.",
+      "source": "Brightness alteration is in the Effect Index (several classes) but is not listed on PsychonautWiki's ketamine page; the rhythmic darkening surges are seen only in video 1 (reply 011; reply 020 section 4 item 4). Aligned to reach its deepest trough (-0.18 stops, never above 0) right at 00:05.75 in exact anti-phase with contrast so highlights stay open for the contrast curve to raise luminance spread while darkening. A guess.",
       "params": {
         "stops": {
           "curve": [
@@ -250,8 +256,8 @@
               0
             ],
             [
-              0.5,
-              -0.32
+              0.55,
+              -0.09
             ],
             [
               1,
@@ -267,15 +273,15 @@
                   0
                 ],
                 [
-                  0.5,
-                  0.2
+                  0.55,
+                  0.055
                 ],
                 [
                   1,
                   0.05
                 ]
               ],
-              "phase": 0.35
+              "phase": 0.527
             },
             {
               "period": 6.3,
@@ -285,24 +291,115 @@
                   0
                 ],
                 [
-                  0.5,
-                  0.12
+                  0.55,
+                  0.035
                 ],
                 [
                   1,
                   0.03
                 ]
               ],
-              "phase": 0.05
+              "phase": 0.837
             }
           ]
         }
       }
     },
     {
+      "effect": "contrast",
+      "standing": "guessed",
+      "source": "Seen only in video 1 (built to video 1's ketamine darkening surges in FX-16; not in the Effect Index or on PsychonautWiki's ketamine page). Phases aligned (4.7 s phase 0.027 and 6.3 s phase 0.337) so amount stays at or above 0 everywhere, peaks at 1.00 right at the 00:05.75 darkening trough about pivot 0.58 to raise luminance spread while deepening shadows, and drops to 0 by intensity 0.88 so the late haze stays soft. A guess.",
+      "params": {
+        "amount": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.45,
+              0.5
+            ],
+            [
+              0.7,
+              0.5
+            ],
+            [
+              0.88,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "waves": [
+            {
+              "period": 4.7,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.45,
+                  0.32
+                ],
+                [
+                  0.7,
+                  0.32
+                ],
+                [
+                  0.88,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ]
+              ],
+              "phase": 0.027
+            },
+            {
+              "period": 6.3,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.45,
+                  0.18
+                ],
+                [
+                  0.7,
+                  0.18
+                ],
+                [
+                  0.88,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ]
+              ],
+              "phase": 0.337
+            }
+          ]
+        },
+        "pivot": [
+          [
+            0,
+            0.58
+          ]
+        ]
+      }
+    },
+    {
       "effect": "colour-enhancement",
       "standing": "guessed",
-      "source": "Some volunteers in controlled ketamine studies reported brighter colours (docs/research/neural-models/report.md line 74), though PsychonautWiki does not list colour enhancement for ketamine. The specific mid-clip warm colour surge (+35 percent chroma) is seen only in video 1 (reply 020 section 4 item 5). Wave phase changed from 0.1 to 0.45 and depth nudged to 0.24 so vividness peaks near 0.32 around 00:05.00 in the rise. A guess.",
+      "source": "Some volunteers in controlled ketamine studies reported brighter colours (docs/research/neural-models/report.md line 74), though PsychonautWiki does not list colour enhancement for ketamine. The specific mid-clip warm colour surge (+35 percent chroma) is seen only in video 1 (reply 020 section 4 item 5). Wave depth trimmed from 0.24 to 0.20 so the combined vividness of contrast and colour-enhancement stays right beside video 1's 0.342 chroma peak. A guess.",
       "params": {
         "vividness": {
           "curve": [
@@ -333,7 +430,7 @@
                 ],
                 [
                   0.55,
-                  0.24
+                  0.2
                 ],
                 [
                   0.8,
@@ -353,7 +450,7 @@
     {
       "effect": "visual-acuity-suppression",
       "standing": "guessed",
-      "source": "Described outside video 1: listed on PsychonautWiki's ketamine page (docs/SUBSTANCES.md) and reported in controlled ketamine interviews as soft edges and indistinct outlines (docs/research/neural-models/report.md, Pomarol-Clotet et al. 2006). Kept from ketamine-4.json at mild late blur 0.0008. A guess.",
+      "source": "Described outside video 1: listed on PsychonautWiki's ketamine page (docs/SUBSTANCES.md) and reported in controlled ketamine interviews as soft edges and indistinct outlines (docs/research/neural-models/report.md, Pomarol-Clotet et al. 2006). Kept from ketamine-5.json at mild late blur 0.0008. A guess.",
       "params": {
         "blur": [
           [
@@ -374,7 +471,7 @@
     {
       "effect": "colour-suppression",
       "standing": "guessed",
-      "source": "Seen only in video 1: docs/research/neural-models/report.md notes colour loss is not backed by controlled ketamine studies, and docs/SUBSTANCES.md does not list it for ketamine. Kept explicitly to chase video 1's brief pre-haze dip (00:19) followed by pale-green recovery (reply 020 section 4 item 6): greyness dips to 0.24 at intensity 0.85 and recovers to 0.0 at intensity 1 so visual-haze alone holds the late pale-green colourfulness near 0.22. A guess.",
+      "source": "Seen only in video 1: docs/research/neural-models/report.md notes colour loss is not backed by controlled ketamine studies, and docs/SUBSTANCES.md does not list it for ketamine. Kept from ketamine-5.json (0.24 at 0.85 recovering to 0.0 at 1.0). A guess.",
       "params": {
         "greyness": [
           [
@@ -399,7 +496,7 @@
     {
       "effect": "visual-haze",
       "standing": "guessed",
-      "source": "Visual haze is in the Effect Index (several classes) and clinical reports mention foggy outlines, though PsychonautWiki does not list it for ketamine; the specific late pale-green veil is seen only in video 1. Kept from ketamine-4.json (density 0.045, lightness 0.45). A guess.",
+      "source": "Visual haze is in the Effect Index (several classes) and clinical reports mention foggy outlines, though PsychonautWiki does not list it for ketamine; the specific late pale-green veil is seen only in video 1. Kept from ketamine-5.json (density 0.045, lightness 0.45). A guess.",
       "params": {
         "density": [
           [
