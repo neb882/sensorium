@@ -270,8 +270,13 @@
     },
     {
       "date": "2026-12-01",
-      "what": "A second model, run by the agent in the owner's Antigravity installation, works with the project through files in the repository (docs/EXCHANGE.md). It is used for what it sees and hears: whole clips and their sound. Requests are few and packed, at most one waiting at a time.",
+      "what": "A second model, Gemini 4 Neon at high thinking in the owner's Antigravity installation, works with the project through files in the repository (docs/EXCHANGE.md). It is used for what it sees and hears: whole clips and their sound. Requests are few and packed, at most one waiting at a time.",
       "why": "The owner chose this route on 2026-12-01 over driving that tool's command line or a paid key, and said its allowance runs out long before this project's own."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "The worker on the owner's computer is started in the sensorium checkout's own Remote Control folder, on Opus 5.5 at high effort, not on the orchestrator's model.",
+      "why": "The owner allowed that folder and named the model and effort on 2026-12-02. A worker started in another project's folder asked for permission on every command that reached outside it."
     }
   ],
   "open_questions": [
@@ -281,7 +286,7 @@
     "How plausibility is rated: by the owner, by a community of raters, or not yet? Until someone rates, every profile's figures are 'guessed' and tuning has nothing to aim at.",
     "The licence. The repository is public and has none, so by default nobody else may reuse it. The Effect Index's own text is CC BY-NC-SA 4.0, which matters only if its text were copied here.",
     "The limits for unattended work: fitbash's are the default until the owner sets them (docs/PIPELINE.md, last section).",
-    "The rules carried over from the other repositories (no personal details, no model names, local merges only, a test with every fix): keep each here? A test now holds the part of the first that a pattern can see.",
+    "The rules carried over from the other repositories (no personal details, local merges only, a test with every fix): keep each here? The fourth, no model names, was dropped by the owner on 2026-12-02. A test holds the part of the first that a pattern can see.",
     "PsychonautWiki names the dose ranges but says almost nothing about which effects each range brings for each substance (docs/SUBSTANCES.md, 'What the pages say about strength'). The ranges will be accurate as names, and nearly every figure under them will be 'guessed' until someone tunes it. Is that acceptable for a first version, or should profiles wait for Erowid and Reddit reports and the owner's reference videos?",
     "Sound, how loud: may changed sound pass the input's own loudest moment by 3 dB (the drafted cap in AU-02), or must it never be louder than the input at all?",
     "Sound, what may be added: may sensorium add sound that is not in the input (ringing tones, drones), once a guard for held high tones exists? Voices and knocks would need recordings: would the owner supply or approve freely licensed ones, or are they left out?",
@@ -317,6 +322,7 @@
     "A page test that fails now and then: web/tests/video.test.mjs, 'the settings act on the next frame: raising vividness while paused changes the canvas'. It failed once in CI on 2026-12-02 (run 46775285765, a difference of 223 levels) and passed when the job was run again, on a branch that changed nothing under web/ but effects.json. It compares the canvas with a render of the clip's frame 0, so the likely cause is that the page is sometimes showing another frame when the test reads it. To fix: compare with the frame the page reports it is showing. It is with the builder of WB-02."
   ],
   "retired_rules": [
-    "2026-12-01: 'At most two builders at once' (docs/PIPELINE.md) became three. The owner then said so in their own words: \"Raise the builder cap to 3\"."
+    "2026-12-01: 'At most two builders at once' (docs/PIPELINE.md) became three. The owner then said so in their own words: \"Raise the builder cap to 3\".",
+    "2026-12-02: 'No names or identifiers of the AI assistant models that build this project' (CLAUDE.md, carried over from the owner's other repositories with no reason written down). The owner asked why it was there, saw no issue with naming them, and it is dropped here. The other repositories keep their own copy of the rule. Documents written before this date leave the names out."
   ]
 }
