@@ -5,6 +5,7 @@ import pytest
 
 from conftest import ROOT, profile_data, substance_profiles, use
 from sensorium import synth
+from sensorium.flash import swings
 from sensorium.profile import load_profile, parse_profile
 from sensorium.render import FlickerNotAllowed, render
 
@@ -249,29 +250,11 @@ def test_a_steady_parameter_is_one_value_for_the_whole_render_with_or_without_a_
         assert {v["pace"] for _, _, v in Record.seen} == {3.0}
 
 
-# Copied from tests/test_visual_noise.py (_flashes_a_second), which is not changed here.
 def _flashes_a_second(series, threshold=0.1):
-    """Flashes a second in one block's luminance: a swing is a rise or fall of the threshold or more with its
-    darker end under 0.8, and two swings make a flash (the limit in WCAG 2.x, 2.3.1, is three a second)."""
-    swings, direction, pivot, high, low = 0, 0, series[0], series[0], series[0]
-    for value in series:
-        if direction == 0:
-            high, low = max(high, value), min(low, value)
-            if value - low >= threshold and low < 0.8:
-                direction, pivot, swings = 1, value, swings + 1
-            elif high - value >= threshold and value < 0.8:
-                direction, pivot, swings = -1, value, swings + 1
-        elif direction == 1:
-            if value > pivot:
-                pivot = value
-            elif pivot - value >= threshold and value < 0.8:
-                direction, pivot, swings = -1, value, swings + 1
-        else:
-            if value < pivot:
-                pivot = value
-            elif value - pivot >= threshold and pivot < 0.8:
-                direction, pivot, swings = 1, value, swings + 1
-    return swings / 2
+    """Flashes in one block's luminance, as many as the swings halved (sensorium.flash.swings: a swing is a rise
+    or fall of the threshold or more with its darker end under 0.8, and two swings make a flash; the limit in
+    WCAG 2.x, 2.3.1, is three a second)."""
+    return swings(np.asarray(series, dtype=np.float64), threshold).sum() / 2
 
 
 def _flat_grey_flashes_a_second(params, seconds, fps=24):
