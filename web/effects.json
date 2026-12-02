@@ -486,6 +486,33 @@
     ]
   },
   {
+    "name": "frame-rate-suppression",
+    "title": "Vision stutters",
+    "summary": "Each frame shown is held for a while and the frames in between are dropped, like stop-motion.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/frame-rate-suppression",
+    "params": [
+      {
+        "name": "hold",
+        "low": 0.0,
+        "high": 0.5,
+        "default": 0.0,
+        "does": "How long, in seconds, each frame that is shown is held while the frames after it are dropped. At 0 every frame is shown; at 0.25 the picture changes about four times a second.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "uneven",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How much each hold may be longer or shorter than `hold`, as a share of it, so that the stutter does not beat evenly. At 0 every hold is the same.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "magnification",
     "title": "Enlargement",
     "summary": "The picture is enlarged about its centre, so that things look closer and the outer part is lost.",
@@ -562,6 +589,51 @@
         "default": 0.0,
         "does": "Some beats travel less far than others. At 0.5 a beat travels between half and all of the speed divided by the rate. At 0 every beat is the same. It changes nothing while speed is 0.",
         "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
+    "name": "perspective-distortion",
+    "title": "Room leans and stretches",
+    "summary": "The whole frame is bent by one perspective: stretched up and down about a level line, leant sideways and narrowed at the top.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/perspective-distortion",
+    "params": [
+      {
+        "name": "stretch",
+        "low": -0.15,
+        "high": 0.15,
+        "default": 0.0,
+        "does": "How much taller the picture is made about the level line at `anchor`, as a share of its height: 0.1 makes it 10 percent taller, so that everything below the line moves down and everything above it moves up. Below 0 the picture is made shorter.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "anchor",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.25,
+        "does": "Where the level line that `stretch` works about lies, as a part of the height from the top. It moves nothing on its own.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "lean",
+        "low": -0.03,
+        "high": 0.03,
+        "default": 0.0,
+        "does": "How far the top edge moves sideways against the bottom edge, as a part of the width: to the right above 0 and to the left below it. The rows between move by less the lower they are, and the bottom row stays.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "keystone",
+        "low": -0.1,
+        "high": 0.1,
+        "default": 0.0,
+        "does": "How much narrower the top edge is made than the bottom, as a share of the width, as a wall looks from below. Below 0 the top is made wider than the bottom.",
+        "strength": true,
         "steady": false
       }
     ]

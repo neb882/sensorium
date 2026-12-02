@@ -72,9 +72,12 @@ SETTINGS: dict[str, dict[str, float] | MotionOnly | None] = {
     "environmental-patterning": {"depth": 0.5},
     # A still is the middle of the first burst, when the blobs are at their darkest.
     "external-hallucination": InPlaces({"darkness": 0.85, "count": 8, "size": 0.15, "spread": 1.0}),
+    # The stutter holds frames: a still picture has none to hold.
+    "frame-rate-suppression": None,
     "magnification": {"zoom": 0.3},
     # The slide needs time. At 0 seconds the picture stands in its own place, and `exposure` blurs it by under a pixel.
     "nystagmus": MotionOnly(aside={"exposure": 0.0}),
+    "perspective-distortion": {"stretch": 0.12, "lean": 0.02, "keystone": 0.06},
     "scene-mirroring": {"amount": 1.0, "reach": 0.6},
     "stepped-copies": {"reach": 0.1, "angle": 20.0, "solidity": 0.5},
     "symmetrical-texture-repetition": {"solidity": 0.9},
@@ -92,7 +95,7 @@ LEAST_CHANGE = 4.0
 LEAST_SHARE = 0.02
 
 TILE = (320, 180)       # one tile of effects.jpg
-JPEG_QUALITY = 76
+JPEG_QUALITY = 72
 PROFILE_TILE = (400, 225)
 GAP = 8
 LABEL = 38              # the height of the words under a tile
