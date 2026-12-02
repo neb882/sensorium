@@ -102,7 +102,7 @@ def test_exactly_three_parameters_are_steady_the_period_of_a_swell_the_rate_of_t
     from sensorium.effects import all_effects
 
     steady = {(name, p.name) for name, effect in all_effects().items() for p in effect.params if p.steady}
-    assert steady == {("brightness-alteration", "period"), ("drifting", "speed"), ("visual-noise", "rate")}
+    assert steady == {("brightness-alteration", "period"), ("drifting", "speed"), ("nystagmus", "rate"), ("visual-noise", "rate")}
 
 
 # --- waves and the rise --------------------------------------------------------------------------------------
