@@ -63,6 +63,8 @@ channel and under 0.5 on average.
 | `scene-mirroring` | `effects/scene-mirroring.js` | a to-linear pass, then one pass: the side of the upright line that is not kept mixed with the kept side's mirrored read, by a weight that is whole up to half of `reach` and fades to nothing at `reach`; with `four`, the result of the same fold for the row mirrored about the middle mixed in below it; a pixel no fold reaches keeps the input's bytes. The line and the weights' scales are worked out in script. Held to the Python render by `tests/scene-mirroring.test.mjs` |
 | `external-hallucination` | `effects/external-hallucination.js` | the script works out the blobs alive at the frame's seconds in 64-bit, as the Python does, from the lattice's hash in `lib/hash.js`: each blob's centre, radius, strength and place on the lattice; then one pass a blob into an `RGBA32F` texture of what each pixel keeps, each multiplying in one less the blob's share (its outline bent by the lattice's smooth surface read round a circle, `lib/lattice-glsl.js`), and a last pass that darkens the picture in linear light by `darkness` times one less what it keeps; a pixel that keeps all of it is the input's own texel. Held to the Python render by `tests/external-hallucination.test.mjs` |
 | `texture-liquidation` | `effects/texture-liquidation.js` | a to-linear pass, then one pass: 64 mirrored reads of it round the pixel (four rings of 16 directions, worked out in script in 64-bit and written into the shader as constants) and the pixel itself, summed into eight sectors, each sector's mean weighted by its spread to the power `-sharpness` relative to the smoothest sector, mixed into the pixel by `amount` and encoded. Held to the Python render by `tests/texture-liquidation.test.mjs`; about 1.8 seconds a frame at 1920 by 1080 in the tests' software WebGL (SwiftShader), not timed on a graphics card |
+| `perspective-distortion` | `effects/perspective-distortion.js` | a to-linear pass, then one mirrored read of it at the point the Python's `source` gives (the keystone, the lean and the stretch undone, in parts of the frame, worked out in the shader from two `vec2` uniforms), encoded and clamped; held to the Python render by `tests/perspective-stutter.test.mjs` (largest difference 1 level, FX-26) |
+| `frame-rate-suppression` | `effects/frame-rate-suppression.js` | keeps the frame on show in one `RGBA32F` texture; the script lays the holds on the frames' seconds in 64-bit numbers, each hold's length from the lattice's hash in `lib/hash.js` and the effect's seed, and copies the input into the texture when a hold starts; one pass copies the texture to the output. Memory as below, "Keeping pictures from one frame to the next"; held to the Python render frame by frame by `tests/perspective-stutter.test.mjs` (FX-26) |
 
 ### Magnification and drifting
 
@@ -161,10 +163,10 @@ as many times as it takes, read with `texelFetch`. Double vision, chromatic aber
 `window.sensorium.render(image, profile, intensity, overrides, options)` takes two more things in `options`,
 beside `allowFlicker`:
 
-- `seconds`: the time of this frame (default 0). `brightness-alteration`, `visual-haze`, `visual-noise`, `drifting`, `nystagmus`, `external-hallucination`, `colour-shifting`, `environmental-patterning` and `tracers` use it, as the Python
+- `seconds`: the time of this frame (default 0). `brightness-alteration`, `visual-haze`, `visual-noise`, `drifting`, `nystagmus`, `external-hallucination`, `colour-shifting`, `environmental-patterning`, `tracers` and `frame-rate-suppression` use it, as the Python
   does with `FrameInfo.seconds`; the Python gives frame n of a clip at n / fps seconds.
 - `seeds`: a list with one whole number from 0 to 2**31 - 1, or nothing (`null`), for each effect in the profile.
-  An effect's module gets its seed in `create(gpu, { width, height, seed })`. `visual-noise`, `visual-haze` (since FX-23), `drifting`, `symmetrical-texture-repetition`, `nystagmus`, `external-hallucination` and `colour-shifting` use it.
+  An effect's module gets its seed in `create(gpu, { width, height, seed })`. `visual-noise`, `visual-haze` (since FX-23), `drifting`, `symmetrical-texture-repetition`, `nystagmus`, `external-hallucination`, `colour-shifting` and `frame-rate-suppression` use it.
 
 With no seed for an effect, the page makes one of its own: a whole number below 2**31 worked out from the effect's
 place in the profile and its name (`lib/seed.js`), the same on every run. **The Python draws its seed from a
@@ -481,7 +483,7 @@ the head of `sensorium/effects/tracers.py`). What is built:
 - **`observe`.** An instance may have `observe({ input, values, info, width, height })`. `Session.frame` calls it, in
   place of `apply`, for each effect that is off, with `input` the texture at that effect's place in the chain. It
   draws nothing. It is also called when every effect is off, when the output is still the processor's copy of the
-  input. An instance without it is skipped while off. Only tracers has one: the Python gives an effect every frame,
+  input. An instance without it is skipped while off. Tracers and frame rate suppression have one. Frame rate suppression's lets its memory go, as the Python's does while `hold` is under its least hold, so that the stutter starts afresh when it is switched on again. Tracers': the Python gives an effect every frame,
   off or not (`_render` in `sensorium/render.py`), and tracers' ground and trail do not depend on `opacity`.
 - **The step of time** is the frame's `seconds` minus the `seconds` of the last frame the effect took in. In a Python
   render that is `1 / fps` for every frame; in the page it is the time that really passed, so frames the page skipped
@@ -510,6 +512,13 @@ the head of `sensorium/effects/tracers.py`). What is built:
   Python itself moves by up to 37 levels when its own input is rounded to 16-bit floats, so this is the effect's
   sensitivity and not the port's. Making it match would need 32-bit textures between effects, which is not decided. The
   tests hold tracers-first to the bound and only record the other (`tracers.test.mjs`).
+
+Frame rate suppression (`effects/frame-rate-suppression.js`, FX-26) keeps one `RGBA32F` texture, the frame on show, with
+the start of its hold, the hold's number and the time of the last frame taken in. A new frame whose time is before the
+last one's, or more than a second after it, starts the memory again and is shown; a frame at the same time as the last is
+held as any other. A redraw takes nothing in and draws the frame on show, so that a pause, or a slider moved while paused,
+leaves the picture as it was (a slider of an effect before it changes nothing on show until the next new frame). A redraw
+before any frame was taken in, and a still picture, give the input back.
 
 A new effect with memory follows the same pattern: acquire textures lazily on a first frame, give them up in
 `dispose`, take a frame in only when `info.repeat` is false, and add `observe` if its memory must not depend on
