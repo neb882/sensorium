@@ -56,7 +56,8 @@ and haze, then vignettes and blinks on top.
   10 seconds). Under them the room is drained of colour by half or more and kept dark. Both add mild drifting,
   and video 2 adds sudden violent warps lasting under half a second.
 - **Video 3** has no footage under it. It is a grey, blurred tunnel with fog, one passing triangular frame, a
-  quarter turn, and a corridor split down the middle and mirrored.
+  quarter turn, and a corridor split down the middle and mirrored. A second model's closer reading is in
+  "What a second model saw in video 3, the tunnel".
 
 ## What this changes for sensorium
 
@@ -351,6 +352,57 @@ What this changes:
   They would be drawn or generated, placed in the dark parts of the frame, and faded in and out.
 - **The static in video 4 is near full scale.** It is what the loudness guard exists for.
 
+## What a second model saw in video 3, the tunnel
+
+On 2026-12-02 the second model watched the whole of video 3, again at a quarter speed over three stretches, and
+measured it frame by frame from the decoded pixels and sound. Its reply is
+`docs/exchange/008-tunnel-and-four-levels.reply.md`. Each figure is "measured by a second model" from the file,
+"counted" on the slowed clip, or "described by a second model" when estimated by eye, as the row says. Sizes
+are parts of the frame's height. The file is 50.22 seconds at 30 frames a second, 1920 by 1080.
+
+| What | Figure | Standing |
+|---|---|---|
+| Cross-section | A four-walled square corridor, with four faint dark seams from the corners toward the centre. Not a round tube, and with no rings, tiles or ribs | described |
+| Wall texture | Coarse, soft, irregular light-grey blotches on near-black, like stretched cellular noise laid on the walls in perspective. They boil and change as they move outward | described |
+| Drift of the walls | 0.09 to 0.10 of the height a second outward, at 0.63 of the height from the centre, over the first 9 seconds | measured, by following patches over half-second steps |
+| The far end | A small dark square or cross, 0.06 to 0.08 across, at the centre | described |
+| Fog | A flat murky grey over the middle 0.25 to 0.35 of the height, at a luminance of about 0.085 on a scale of 0 to 1, while the gaps between wall blotches are 0.00 to 0.02. It dims to about 0.06 between 00:29 and 00:31 | luminance measured; the size of the fog described |
+| Colour | None. The mean difference between colour channels is 0.001 on a scale of 0 to 1, and at most 6 levels of 255 anywhere, which is the video's compression | measured |
+| Brightness | A mean luminance of 0.088 over the whole video. Early tunnel 0.084, the late split corridor 0.083, rising to 0.099 in the last second. The darkest moment is 0.059 at 00:38.9 | measured |
+| Sound | None. The file has a stereo track whose samples are all exactly zero over all 50.22 seconds | measured |
+
+What happens, in order:
+
+| Time | What is on screen | Standing |
+|---|---|---|
+| 00:00 to 00:10 | Straight flight down the mottled corridor into the fog | described |
+| 00:10 to 00:14.5 | A hollow triangular frame comes out of the fog about 0.10 across, turns clockwise by 60 to 90 degrees and grows until its edges pass the frame's borders at 00:12.8 to 00:13.0 (2.75 to 3.0 seconds). The camera then passes inside its pale speckled three-walled interior for about 1.5 seconds, and its far rim leaves at 00:14.4 to 00:14.5. The whole frame's mean luminance peaks at 0.342 at 00:13.17 | times counted and luminance measured; the turn by eye |
+| 00:14.5 to 00:30 | Straight flight again. The central opening narrows and dims from about 00:24 | described |
+| 00:30 to 00:33.5 | The corridor turns and pitches until a horizontal seam crosses the middle of the frame, with two dark openings side by side by 00:32.5 to 00:33.5 | counted |
+| 00:33.5 to 00:38.5 | A smooth roll clockwise of about 90 degrees over some 4.5 seconds, turning the seam from horizontal (00:34.0) to about 35 degrees (00:35.5), 60 degrees (00:36.5) and vertical (00:37.5 to 00:38.0) | by eye on the slowed clip |
+| 00:38.6 to 00:39.2 | A short diagonal swoop and darkening that settles into a crisp vertical divider | luminance measured |
+| 00:39.2 to 00:50.2 | Two mirrored corridors side by side, split by a dark wall 0.04 to 0.06 of the frame's width. The left and right halves differ by 0.023 to 0.030 in mean absolute luminance, against 0.045 to 0.050 in the early tunnel, so each side keeps its own noise | wall by eye, difference measured |
+
+Flashing, measured by the second model: no whole-frame flash (a swing of 0.10 or more in light, up and back) in
+all 1503 frames, and the largest step from one frame to the next is 0.066 at 00:50.00. On a grid of 16 by 9
+blocks the worst one-second window holds at most 3 swings, at 00:48.83 on the outer walls, which is at the
+limit and not over it. The orchestrator has not counted this file.
+
+What this changes:
+
+- **The reference's tunnel is made from soft noise streaming outward in perspective, with fog at its centre.**
+  The sections below on video 7 describe level 4 tunnels as many-layered and crisp. This one, titled as a
+  dissociative "hole", has no crisp pattern at all, and it is a different thing from the geometry family.
+- **It is a flight with a few events in it:** a passing frame, a turn, a roll and a split that mirrors. The
+  roll is slow (4.5 seconds) and the divider settles in under a second. None of it is built.
+  `symmetrical-texture-repetition` is a cell effect and does not make a mirrored corridor.
+- **Colourless and dark agree with the ketamine state of video 1,** whose last seconds are "a dark, colourless
+  tunnel". The two are not the same picture: that one is rings nested toward the centre.
+- **It is silent, as the first description said, and now measured.** Its flashing reaches the limit in a few
+  blocks of its outer walls. A tunnel built from it would need its outward speed counted, as the cortex try
+  already says (`docs/research/geometry/README.md`).
+- **Nothing here is rated.** Whether a soft grey corridor looks like the state it is titled as is not known.
+
 ## Where the reference and the written sources differ
 
 | Substance | The video shows, and PsychonautWiki's page does not list (examples) | The page lists, and the video does not show (examples) |
@@ -375,7 +427,7 @@ output unchanged, and changing it is not built yet (`docs/SOUND.md`). This secti
 |---|---|
 | 1 | One woodland recording of birdsong, processed state by state as the picture is. |
 | 2 | A composed dark piece of music with a spoken sample. It does not follow the picture. |
-| 3 | Silent. |
+| 3 | Silent. A second model measured it: every sample of the stereo track is exactly zero over the 50.22 seconds. |
 | 4 | A collage of distant overlapping voices, deep growls and bursts of harsh static, on a loop of about 40 seconds. |
 
 What video 1 does to its birdsong, by state:
@@ -501,6 +553,74 @@ and movement.
 **How the patterns are said to arise.** Four basic forms recur: lattices, cobwebs, tunnels and spirals. One
 account maps plain stripes in the brain's own layout of vision onto tunnels and spirals in the field of view.
 Another makes them from the spot-and-stripe patterns that two spreading, reacting quantities form.
+
+### What a second model saw and heard in video 6
+
+On 2026-12-02 the second model watched and heard all of video 6 in seven slices, looked closely at the clips
+that illustrate the four levels (05:07 to 06:56, at half and quarter speed and at four frames a second for the
+cuts), and measured the file. Its reply is `docs/exchange/008-tunnel-and-four-levels.reply.md`. The file is
+1264.21 seconds, which is 21:04 where the table above says 21:03, at 23.976 frames a second. Sizes are parts of
+the frame's height. Everything below is "described by a second model", by eye, unless it says counted or
+measured. Its table of clips has eleven columns, and the reply has the ones cut here (colours, and how see-through
+each is in words).
+
+The title cards of the four levels come at 05:07, 05:30, 06:01 and 06:30, and the "Types of Geometry" card at
+06:56. The clips the video shows while it describes each level:
+
+| Level | Clip | Form | Repeats round a centre | Size of one repeat | Fixed to | How it moves | How solid | Where strongest |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Peeling painted wall, eyes open | Very faint mottled shimmer, no clear lattice | none | 0.04 to 0.10 | the paint flakes (still camera) | slow breathing, 4 to 6 seconds | 10 to 20 percent | on the flaking paint |
+| 1 | Dark field, eyes closed | Dim blurry clouds and soft broken arcs | none | 0.15 to 0.30 | the screen | slow drift | very dim | scattered |
+| 2 | Stone wall, camera panning, eyes open | Pale and dark concentric circles and scrollwork medallions | 6 to 8 petals each | 0.12 to 0.25 | the stones: it goes with them as the camera pans | slow drift and ripple | 25 to 40 percent | on the stone faces and mortar |
+| 2 | Charred stump on grass, eyes open | Lace and floral curls on the bark, faint arcs over the grass | none | bark 0.05 to 0.12, arcs 0.10 to 0.20 | the wood | slow crawl and breathing | 30 to 45 percent on the stump | on the dark bark |
+| 2 | Dark field, eyes closed | Glowing dotted rosettes in a lattice | 6-fold | 0.08 to 0.18 | the screen | slow zoom and pulse | solid lines, dim | even |
+| 3 | Wooden fence, eyes open | Left-right mirrored etched web with colour fringes | 2-fold mirror | 0.04 to 0.08 centre, 0.08 to 0.15 edge | the plank grain (still camera) | builds and drifts over 8 seconds | 25 rising to 50 to 65 percent | on the wood, fringes at the corners |
+| 3 | Brick street under clouds, eyes open | Painted swirls, eye-like loops and nested whorls over walls and sky | many local centres | 0.04 to 0.10 on brick, 0.06 to 0.15 in cloud | the surfaces, which stay readable | slow crawl and undulation | 60 to 80 percent | everywhere that is textured |
+| 3 | Dark field, eyes closed | Layered glowing kaleidoscope web | mirror plus 6-fold, then 12 to 18 spokes | 0.04 to 0.08 centre, 0.15 to 0.25 edge | the screen | spreads outward, centre to edge in 1.5 to 2 seconds (counted) | solid on black | densest at the centre |
+| 3 | Dark field, rotating sphere of black ribbons with neon glyphs, eyes closed | Four corner conduits round a central sphere | 2-fold mirror, 4-fold corners | sphere 0.75 across | the screen | sphere churns; pulses every 1.7 to 2.0 seconds (luminance peaks measured at 06:27.00, 06:29.00 and 06:30.50) | solid | everywhere |
+| 4 | Mirrored green trees, eyes open to covered | Honeycomb cells from the edges, then a radial lace web of 20 or more spokes | 2-fold mirror, and the web | cells 0.03 to 0.05 early, lace 0.02 centre to 0.06 to 0.08 edge | the screen | closes in over 7 seconds, blooms at 06:39 to 06:40, then shimmers | 35 percent rising to 95 to 100 | begins at the edges |
+| 4 | Branching coral arms, eyes closed | Mirrored cluster of jointed tubes with glowing scales | 2-fold mirror, about 20 limbs | 0.02 to 0.04 centre, 0.06 to 0.10 outside | the screen | writhes and zooms in depth | solid | even |
+| 4 | Vaulted scaly chamber, eyes closed | Honeycomb ceiling, ribbed pillars, glowing central portal | 2-fold mirror | 0.02 to 0.04 far, 0.08 to 0.12 near | the screen | glides forward down the aisle | solid | even |
+| 4 | Woven orange tunnel, eyes closed | Interlocked diamond-tiled ribbons toward a central star | 5-fold | 0.02 to 0.04 centre, 0.12 to 0.35 edge | the screen | flies forward, slow turn, glare every 1.9 to 2.0 seconds (peaks measured at 06:53.00, 06:55.00, 06:56.75 and 06:58.75) | solid | even |
+
+Colours in the clips: the eyes-open clips at levels 1 to 3 keep the surface's own colours, with little change,
+and the brick clip echoes its scene's brick, ochre and slate. The eyes-closed clips glow in magenta, violet,
+teal, gold, green and cyan, changing over 3 to 5 seconds at level 2 and every 1 to 2 seconds at levels 3 and 4.
+
+What the narration says that bears on a profile, in the project's words and not the video's, with the times
+it is said:
+
+- **Substances differ in style, and it varies by person and situation** (07:00 to 07:05, 09:27 to 09:35). DMT
+  tends to the brightest and most vivid colours and psilocybin to more muted, earthy ones (08:39 to 08:48). In
+  the audience's answers LSD is sharper, more angular, more vivid and more synthetic, and psilocybin softer,
+  rounder and more organic (10:00 to 10:58), the shares already in the table above. The answer on synthetic
+  against organic was nearer to unanimous than the others, and the narrator suggests it may reflect what
+  people know of where each substance comes from (10:59 to 11:08). Some people get more colourful geometry on
+  psilocybin than on LSD (19:24 to 19:35). More is still to learn (11:24 to 11:28).
+- **Some geometry cannot be shown.** Complex geometry can layer in ways that make no sense in the physical
+  world and can seem to have four dimensions (07:30 to 07:41, 09:07 to 09:18). A card says it is not yet
+  possible to show geometry of four dimensions or more on a flat screen (09:16 to 09:22, written on screen and
+  not spoken).
+- **Colour is a range,** from unfathomably bright and saturated to dark and desaturated (08:28 to 08:35).
+- **The first minutes' sound** is soft sustained synthesiser pads under a calm female narrator, as the second
+  model heard it.
+
+What this changes:
+
+- **Thirteen clips now say what the pattern is fixed to.** All five eyes-open clips at levels 1 to 3 keep to
+  surfaces, and the stone clip shows it: the camera pans and the scrollwork goes with the stones. The
+  eyes-open clip at level 4 and all seven eyes-closed clips are fixed to the screen. That agrees with the
+  second model's reading of video 7 below.
+- **Repeats round a centre are few in the clips:** 2-fold mirror, 4, 5, 6, or 12 to 20. The cortical papers'
+  30 to 40 repeats (`docs/research/geometry/README.md`) are not what these clips show. The two do not
+  conflict, since the clips are art made for a screen and the papers' figure is about reports. Neither is rated.
+- **Mirror symmetry is on from level 3,** often a 2-fold left-right mirror with other symmetries on it.
+  `symmetrical-texture-repetition` builds cells and not a whole-frame mirror. A whole-frame mirror is not
+  built yet.
+- **Two clips, one at level 3 and one at level 4, pulse every 1.7 to 2.0 seconds,** about 0.5 a second, well
+  under the limit on flashing. Their blocks were not counted.
+- **Eyes-open level 3 is 60 to 80 percent solid with the buildings still readable,** which fits the 45 to 90
+  percent of video 7 below.
 
 ### What the second batch changes for sensorium
 
