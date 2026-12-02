@@ -146,6 +146,9 @@ pageTest('played for 3 seconds through the counting effect, frames are drawn wit
   assert.ok(fresh.at(-1).seconds > 2 && fresh.at(-1).seconds < 4, `the clip moved with the clock (${fresh.at(-1).seconds})`);
   assert.equal(await page.evaluate(() => window.__creates), 0, 'one session for the whole play');
   const last = fresh.at(-1);
+  // While it plays, each frame is drawn once: the test video calls back once for each frame on show, so no redraw comes
+  // between two new frames.
+  assert.ok(frames.slice(0, frames.indexOf(last) + 1).every((f) => !f.repeat), 'no frame was drawn twice while playing');
   // Every draw after the last new frame (the pause's own redraw) is a redraw of it.
   assert.ok(frames.slice(frames.indexOf(last) + 1).every((f) => f.repeat && f.index === last.index && f.seconds === last.seconds));
 
@@ -315,7 +318,10 @@ pageTest('loading: a picture chosen while the photograph is still being read is 
 
 // ---- the words ----
 
-pageTest('the words: #test-video-note shows the title, the author, CC0 1.0 and the source address while the test video is loaded, and is hidden otherwise', async (page) => {
+pageTest('the words: #test-video-note shows the title, the author, CC0 1.0 and the source address while the test video is loaded, and is hidden otherwise; the photograph is read on the first press, not at the start', async (page, opened) => {
+  const photo = () => opened.requests.filter((url) => url.endsWith('/photo.png')).length;
+  await page.waitForTimeout(500);
+  assert.equal(photo(), 0, 'the page started without reading the photograph');
   const note = page.locator('#test-video-note');
   assert.equal(await note.isVisible(), false, 'hidden with the sample picture');
   await loadTestVideo(page);
@@ -325,10 +331,13 @@ pageTest('the words: #test-video-note shows the title, the author, CC0 1.0 and t
     assert.ok(text.includes(words), `the note says ${words}: ${text}`);
   }
   assert.equal(await page.locator('#test-video-note a').count(), 0, 'the address is text, not a link');
+  assert.equal(photo(), 1, 'the photograph was read once');
   const count = await draws(page);
   await choosePicture(page, SAMPLE);
   await drawnAfter(page, count);
   assert.equal(await note.isVisible(), false, 'hidden once a picture is chosen');
+  await loadTestVideo(page);
+  assert.equal(photo(), 1, 'and not read again on a second press');
   const button = await page.locator('#test-video').boundingBox();
   assert.ok(button.height >= 40, `the button is ${button.height} pixels high`);
 });
