@@ -46,6 +46,7 @@ You build one change to sensorium. The orchestrating session wrote your work ord
 
    ```
    Order: <id>, branch <name>, head <short hash>
+   Round: <the round the brief gave, 1 if it gave none>, on <the model this agent runs on>
    CI: <conclusion> on <short hash>, or "not read" with the reason
    Changed: <one line a file or group of files>
    Checks: | check from "Done when" | command | its last line |

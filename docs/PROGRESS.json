@@ -310,8 +310,8 @@
     },
     {
       "date": "2026-12-02",
-      "what": "No agent of the orchestrator runs on the orchestrator's own model. Builders and readers are started on Sonnet 5.5 and reviewers on Opus 5.5, by name, every time, and an agent resumed after a restart is checked for the model it came back on.",
-      "why": "The owner pointed out on 2026-12-02 that the strongest model costs far more usage. One builder (FX-12) had come back on it after a restart of the session and ran so for about an hour and a half before it was stopped and replaced."
+      "what": "No agent runs on Fable 5.2 but the adviser. Readers run on Sonnet 5.5 and reviewers on Opus 5.5. A builder runs on Sonnet 5.5, or on Opus 5.5 at high effort when its order changes how a picture or a sound is computed or touches the flash count or the loudness guard. The model is named at every start, an agent resumed after a restart is checked for the model it came back on, and each report says how many rounds its order took, so that the split can be judged on what it cost.",
+      "why": "The owner pointed out on 2026-12-02 that the strongest model costs far more usage. One builder (FX-12) had come back on it after a restart of the session and ran so for about an hour and a half before it was stopped and replaced. Opus 5.5 costs twice what Sonnet 5.5 does a token. The orders that needed a second or third round were the ones that changed computation (FX-02, FX-11, FX-12, AU-02a, AU-02b), and each round costs a builder's run again, a reviewer on Opus and the orchestrator's reading. Anthropic's guidance is to judge cost per finished task, not per request. Before 2026-12-02 the rule read 'no agent on the orchestrator's own model'; it stopped fitting when the orchestrator moved to Opus 5.5."
     },
     {
       "date": "2026-12-02",
