@@ -20,10 +20,19 @@ A still picture is the frame at 0 seconds.
 pink, violet and amber over grey stones and a sandy path while the sky and green leaves kept their colour
 (the same reply, Part B, videos 8 and 10). A turn of hue cannot do that: a grey has no hue to turn. So patches of
 the frame, half of `size` across, are each given a hue of their own from the loop, and a pixel inside a patch is
-moved toward that hue by `tint`, less the more colour it has already. Its luminance is kept as before.
+moved toward that hue by `tint`, less the more colour it has already. Its luminance is kept as before. The tint
+keeps off the highlights (FX-24): its weight is whole up to an encoded luminance of 0.6 (the pixel's luminance in
+linear light, encoded as sRGB) and falls by a smooth step to nothing at 0.85, so mid-tones take the washes and pale
+sky and white take none. The second model saw the washes on mid-tone stone and earth in video 8, with the sky
+keeping its own colour (`docs/exchange/033-the-new-drafts-beside-the-references.reply.md`, section 1); the two ends
+are guessed.
 
-Not built yet: a shift that follows the things in the picture (it follows smooth regions of the screen), a
-steady march all the way round the loop, and a choice of which hues take part.
+`march` turns every hue round the loop together, steadily, that many degrees a second, on top of the turn that
+`amount` gives. The same reply measured a steady turn of about 9.2 degrees a second in video 14. A still picture is
+the frame at 0 seconds, so `march` does not change it. It keeps every pixel's light, as the other turn does.
+
+Not built yet: a shift that follows the things in the picture (it follows smooth regions of the screen), and a
+choice of which hues take part.
 """
 
 from __future__ import annotations
@@ -47,6 +56,8 @@ STREAM, PATCH_STREAM, HUE_STREAM = 0, 1, 2
 # TINT_GAIN is how far a grey is moved from its grey at `tint` 1, as a part of its luminance.
 PATCH_FROM, PATCH_FULL = -0.15, 0.25
 TINT_GAIN = 1.5
+# The tint is whole up to this encoded luminance and gone from the second up, with a smooth step between.
+TINT_HIGH_FROM, TINT_HIGH_NONE = 0.6, 0.85
 # The hue where the hue surface is 0, as an angle from ACROSS_1: a pink. The references' washes are pink, violet
 # and amber more often than green.
 HUE_FIRST = 4.45
@@ -112,6 +123,17 @@ class ColourShifting(Effect):
             "black and white are hardly touched. The patches are half of size across and move with speed.",
             strength=True,
         ),
+        Param(
+            "march",
+            0.0,
+            30.0,
+            0.0,
+            "How many degrees a second every hue turns round the loop, all together and always the same way, on "
+            "top of amount's turn. At 0 nothing marches. A still picture is not changed by it. Greys, black and "
+            "white never move.",
+            strength=True,
+            steady=True,
+        ),
     )
 
     def __init__(self, context):
@@ -150,12 +172,16 @@ class ColourShifting(Effect):
 
     def apply(self, frame: np.ndarray, values: dict[str, float], info: FrameInfo) -> np.ndarray:
         amount, tint = values["amount"], values["tint"]
-        if amount == 0.0 and tint == 0.0:
+        seconds = 0.0 if self.context.fps is None else info.seconds
+        # The march's turn, in radians, less its whole turns (the same in the page).
+        march = np.deg2rad((values["march"] * seconds) % 360.0)
+        if amount == 0.0 and tint == 0.0 and march == 0.0:
             return frame
         height, width = frame.shape[:2]
         size, speed = values["size"], values["speed"]
-        seconds = 0.0 if self.context.fps is None else info.seconds
         angle = (2.0 * np.pi * amount * self.turns(height, width, size, speed, seconds))[..., None]
+        if march != 0.0:
+            angle = angle + march
         linear = srgb_to_linear(frame)
         grey = (linear @ LUMINANCE)[..., None]
         away = linear - grey
@@ -171,7 +197,10 @@ class ColourShifting(Effect):
             # How much colour a pixel has: 0 for a grey, 1 for a colour with one of its three parts at nothing.
             top = linear.max(axis=-1)
             coloured = np.where(top > 0.0, (top - linear.min(axis=-1)) / np.maximum(top, 1e-12), 0.0)
-            weight = (TINT_GAIN * tint * patch * (1.0 - coloured))[..., None] * grey
+            # Off the highlights: whole up to an encoded luminance of TINT_HIGH_FROM, none from TINT_HIGH_NONE.
+            high = np.clip((linear_to_srgb(grey) - TINT_HIGH_FROM) / (TINT_HIGH_NONE - TINT_HIGH_FROM), 0.0, 1.0)
+            highlights = 1.0 - high * high * (3.0 - 2.0 * high)
+            weight = (TINT_GAIN * tint * patch * (1.0 - coloured))[..., None] * grey * highlights
             turned = turned + weight * (np.cos(hue)[..., None] * ACROSS_1 + np.sin(hue)[..., None] * ACROSS_2)
         # Turning round the luminance direction keeps `turned @ AXIS`, and so the luminance, to rounding. What is
         # left of the difference is taken out exactly, so that no light moves at all.
