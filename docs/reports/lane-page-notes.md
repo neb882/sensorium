@@ -181,3 +181,15 @@ device, and the server would not vouch for this one), so it is written here.
 - **383ad9b** (2026-12-02): `lane-page` holds WB-13 (nystagmus in the page: the page draws all fifteen effects) on top
   of 1786b34, with the frames test fix (4624075). Both suites pass here (674 browser tests); CI success on both jobs, run 46821830598, so it is ready for main. For PROGRESS:
   WB-13 done (report `docs/reports/WB-13.md`).
+- **The waves video test still flakes, so the three-neighbour mend (f3c1666, e3dc8ce) is not the whole cause.** On
+  WB-10's branch, with that mend in, "paused at 0.5 and at 1.5 seconds" failed once in a full run, about 87 levels off,
+  and passed on the next run. A canvas that matches none of the frame at the presented time and its two neighbours,
+  each rendered at the canvas's time, is either another frame (a stale grab after a jump would be the page's fault)
+  or the right frame drawn at another time. Not reproduced here: five runs of the file beside a full `npm test`
+  passed, as did 739 of 739 in that suite. What is done: on such a failure the test now says which frame of the clip,
+  rendered at which time, the canvas is closest to (checked: with the page made to draw every video frame at 0
+  seconds, it names a frame near the right one at 0 seconds). What the lane suspects, unproven: after a jump, a draw
+  made before the browser has presented the new frame (the 300 ms fallback) is labelled with the old frame's time
+  (`Clip.frameTime` keeps the last presented time until the next presentation), so a profile with a wave draws it
+  at the wrong time; if no presentation follows (a jump within the frame on show), that draw stays. If the next
+  failure names the right frame at the time before the jump, that is the cause, and it is a fault of the page.
