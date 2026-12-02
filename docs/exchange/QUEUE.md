@@ -1,12 +1,12 @@
 # The order to take the waiting requests in
 
 Written by the orchestrator, 2026-12-02, and brought up to date the same day. Take the first in this list that
-has no reply yet. Finish the one you are on first. Every request from 001 to 029 has its reply.
+has no reply yet. Finish the one you are on first. Every request from 001 to 029, and 031, has its reply.
 
-1. 031 finding: more replication videos for the owner to watch
-2. 030 working out: how video 1's effects were made (trails, warps, copies, then the gaps)
+1. 030 working out: how video 1's effects were made (trails, warps, copies, then the gaps). It was rewritten on
+   2026-12-02 at the owner's word: read it again even if you read it before.
 
-After these two, wait for a new request. Your weekly allowance is the limit: the orchestrator sizes the next
+After this, wait for a new request. Your weekly allowance is the limit: the orchestrator sizes the next
 requests to what is left of it.
 
 Pictures committed by a build job are JPEG files under 400 KB, as the audit of reply 022 asked.
