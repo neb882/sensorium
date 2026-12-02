@@ -202,11 +202,11 @@ computer, run as fitbash's worker is. In short:
   it may do since the owner allowed it on a trusted device that day. A worker in the cloud that borrows a
   folder was tried first and is a dead end here: the computer offered no folder to cloud sessions. The worker
   keeps its own checkout of this repository, in a folder of its own, and works only there. The owner's card
-  is used only when the owner is at home with Remote Control running. The worker's branch is `gpu-findings`.
+  is used only when the owner is at home with Remote Control running. The worker's branch is `gpu-reports`.
   Its orders are `docs/work-orders/GP-NN-*.md`.
 - **What the worker may run without asking** is listed in `.claude/settings.json`, added on 2026-12-02 at the
   owner's word after the worker kept stopping for permission. It covers reading and listing, `git` short of
-  pushing anything but `gpu-findings`, `uv`, `ffmpeg`, `nvidia-smi`, the Python of the worker's own
+  pushing anything but `gpu-reports`, `uv`, `ffmpeg`, `nvidia-smi`, the Python of the worker's own
   environment under `out/`, and making folders. It does not cover deleting, moving or overwriting files,
   downloads, installs outside that environment, or a push to any other branch: the worker still stops and asks
   for those. The rules are written for PowerShell, which the owner's computer uses. A rule matches one command,
@@ -228,6 +228,10 @@ computer, run as fitbash's worker is. In short:
   its source and licence written beside it, and show no people.
 - Check-ins are at most 50 minutes apart and never in a tight loop.
 
+The worker's branch is `gpu-reports` since 2026-12-02. Its first branch, `gpu-findings`, held one commit with the
+owner's own identity and was given up; its reports are all in `main`. The allow list in `.claude/settings.json`
+lets a merge through unasked only in the form that names the fixed identity.
+
 Every commit the worker makes carries the fixed identity, and that means merges too: `git -c user.name=... -c
 user.email=... merge origin/main`, never a plain `git merge`, which takes the computer's own name and address.
 Before a push it reads `git log -3 --format='%an %ae | %cn %ce'`. [On 2026-12-02 one plain merge on the owner's
@@ -237,7 +241,7 @@ fails on any commit in the history whose address is not a fixed one.]
 The worker does not message the orchestrator. [Since the orchestrator's session was tied to the owner's
 trusted devices on 2026-12-02, it refuses messages from other sessions, and the worker's try at one stopped
 to ask the owner.] The worker pushes its report and ends its turn with one line. The orchestrator reads the
-branch `gpu-findings` and the worker session's last line. An order for the worker says so.
+branch `gpu-reports` and the worker session's last line. An order for the worker says so.
 
 ## Long and unattended runs
 
