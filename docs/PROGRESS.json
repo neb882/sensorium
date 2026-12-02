@@ -100,6 +100,12 @@
   ],
   "in_flight": [
     {
+      "order": "AU-05",
+      "with": "a builder, on au-05-voices: `auditory-hallucination`, its voices: whispers and murmurs with no words, made in code by formant synthesis (no recording), several at once under the clip's own sound, with dph-datura-8 (the owner's ask of 2026-12-02). Python only; the page plays no profile sound yet, and a later order brings sound to the page",
+      "sent": "2026-12-02",
+      "report": "docs/reports/AU-05.md"
+    },
+    {
       "order": "FX-27",
       "with": "a builder, on fx-27-smoke-sky-floor: `feather` for external-hallucination (smoky rims), `spare` for colour-shifting (the turn of hue keeps off the highlights, so a pale sky keeps its colour) and `floor` for visual-haze (mist that lies low), Python and the page, with dph-datura-7 and lsd-10 (reply 034's changes to built effects)",
       "sent": "2026-12-02",
