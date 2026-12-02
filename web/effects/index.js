@@ -19,6 +19,7 @@ import magnification from './magnification.js';
 import nystagmus from './nystagmus.js';
 import steppedCopies from './stepped-copies.js';
 import symmetricalTextureRepetition from './symmetrical-texture-repetition.js';
+import visualAcuityEnhancement from './visual-acuity-enhancement.js';
 import visualAcuitySuppression from './visual-acuity-suppression.js';
 import visualHaze from './visual-haze.js';
 import visualNoise from './visual-noise.js';
@@ -40,4 +41,5 @@ export default [
   steppedCopies,
   symmetricalTextureRepetition,
   contrast,
+  visualAcuityEnhancement,
 ];

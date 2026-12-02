@@ -2,8 +2,35 @@
   "format": 1,
   "name": "lsd-draft",
   "class": "psychedelic",
-  "about": "LSD, a first draft (docs/drafts/lsd-1.json, 2026-12-02). A second model tuned it by setting renders beside one artist's video, the first reference video's state labelled lysergamides (docs/REFERENCES.md): light, contrast and colour that swell and ebb every 2.1 seconds, small flowing drifts at the edges of the frame while the middle stays still, faint colour fringes, and small mirrored patterns in textured parts. Most of what it shows comes and goes over seconds, so a still picture shows little of it: try the test video. Following one video can copy that artist's style, and nobody has rated this draft. It is an approximation.",
+  "about": "LSD, a first draft (docs/drafts/lsd-2.json, 2026-12-02). A second model tuned it by setting renders beside one artist's video, the first reference video's state labelled lysergamides (docs/REFERENCES.md): light, contrast and colour that swell and ebb every 2.1 seconds, small flowing drifts at the edges of the frame while the middle stays still, faint colour fringes, and small mirrored patterns in textured parts. Most of what it shows comes and goes over seconds, so a still picture shows little of it: try the test video. Following one video can copy that artist's style, and nobody has rated this draft. It is an approximation. Trails were added by the orchestrator: the sources list them, but the reference shot has nothing moving, so the tuning could not set them. Their strength is a guess, and they show only on video.",
   "effects": [
+    {
+      "effect": "tracers",
+      "standing": "guessed",
+      "source": "That trails belong here: PsychonautWiki's LSD page lists tracers (docs/SUBSTANCES.md). A description of video 7 gives 2 to 4 copies that fade within about a second (docs/REFERENCES.md, 'The second batch of videos'); reply 030 found no motion-following trail in video 1, whose copies are offset in place. Video 1's lysergamide state is one locked-off shot with nothing moving, so the earlier drafts had nothing to set trails against and left them out. The strengths are guesses: half gone in 0.2 to 0.35 seconds. Request 030 asks how video 1's trails were made, and video 8 shows them on a handheld walk.",
+      "params": {
+        "opacity": [
+          [
+            0.1,
+            0
+          ],
+          [
+            1,
+            0.4
+          ]
+        ],
+        "persistence": [
+          [
+            0,
+            0.2
+          ],
+          [
+            1,
+            0.35
+          ]
+        ]
+      }
+    },
     {
       "effect": "drifting",
       "standing": "guessed",

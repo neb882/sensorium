@@ -13,6 +13,32 @@ projects, which are the references wherever this file is silent:
 Read both before starting agents. Most rules here give their reason in brackets, so a rule can be dropped once
 its reason no longer holds.
 
+## Working fast (the owner's word, 2026-12-02)
+
+The owner asked for the work to move quicker and allowed constraints to go where they slow it. These went.
+Where this section and a later one differ, this one stands.
+
+- **The look comes first.** A new effect or a draft is shown to the owner as a clip as soon as it renders and
+  its flashing has been counted. Its full tests, hashes and documents are written for what the owner keeps.
+- **Orders are short.** An order says what the picture should do, the parameters, and the few checks that must
+  hold. `sn-reader` reads an order only when it touches flashing, loudness, the render loop or the profile
+  format.
+- **A builder builds an effect end to end:** the Python effect, the page's version and one test that holds the
+  page to the Python. The page lane keeps the page's own machinery (video, the guard, the test clip, the visitor's
+  page, the rating page).
+- **Tests are sized to what a person would see.** An effect needs: unchanged at its defaults, repeatable, in
+  range, its flash count on a moving clip, one or two checks of what it does, a hash, and the page within 2
+  levels through its test profile on both pictures at three intensities and on one clip if it moves. Sweeps of
+  every parameter, odd shapes, 1920 by 1080 and bit-for-bit float checks are written only where a fault was seen.
+- **A test is broken to prove it** only where it guards flashing, loudness, intensity 0 or repeatability.
+- **The orchestrator builds what is quicker built than ordered,** whatever its size.
+
+These did not go:
+- No render reaches a person before its flashing is counted. Changed sound passes the loudness guard.
+- Intensity 0 is the input, renders are repeatable, and a hash moves only after the frames were looked at.
+- `main` takes only a commit whose tests passed in CI, and a failed job is not run again for a pass.
+- No dosing content, no personal details, nobody else's work, no faces.
+
 ## Who does what
 
 The owner decided this on 2026-12-01.

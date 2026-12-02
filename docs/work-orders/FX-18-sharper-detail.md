@@ -1,6 +1,6 @@
 # FX-18: sharper detail (visual acuity enhancement)
 
-> **Status 2026-12-02:** written, read by `sn-reader` and mended.
+> **Status 2026-12-02:** built and merged (`docs/reports/FX-18.md`); the page's port is queued with the page lane.
 
 **Branch:** `fx-18-sharper-detail`, from `main`. **Worktree:** given in the brief. **For:** builder at high
 effort: it changes how a picture is computed. **Budget:** one sitting. No download.

@@ -1,0 +1,342 @@
+{
+  "format": 1,
+  "name": "psilocybin-4",
+  "class": "psychedelic",
+  "about": "psilocybin-3 with tracers added first, by the orchestrator on 2026-12-02 at the owner's question; nothing else changed. A third try at psilocybin, tuned render by render against video 1's psilocybin state (request 023, starting from psilocybin-2.json and reply 021 section 3). Chromatic aberration and stepped copies now wave together every 4.3 seconds so peaks keep tri-colour outer rays while troughs relax toward sharp leaves and mid-frame fringing is cut; peak copy reach is capped at 0.125 and solidity lightened to 0.38; drifting is kept nearer the outer border; symmetrical-texture-repetition sits at its 0.04 cell floor with a tighter texture gate; colour enhancement fades out late and is followed by late colour suppression and a wider, deeper dark edge. Video-1-only features are marked in each effect's source. Every strength is a guess that nobody has rated.",
+  "effects": [
+    {
+      "effect": "tracers",
+      "standing": "guessed",
+      "source": "That trails belong here: PsychonautWiki's psilocybin mushrooms page lists tracers (docs/SUBSTANCES.md). A description of video 7 gives 2 to 4 copies that fade within about a second (docs/REFERENCES.md, 'The second batch of videos'); reply 030 found no motion-following trail in video 1, whose copies are offset in place. Video 1's psilocybin state is one locked-off shot with nothing moving, so the earlier drafts had nothing to set trails against and left them out. The strengths are guesses: half gone in 0.2 to 0.35 seconds. Request 030 asks how video 1's trails were made, and video 8 shows them on a handheld walk.",
+      "params": {
+        "opacity": [
+          [
+            0.1,
+            0
+          ],
+          [
+            1,
+            0.4
+          ]
+        ],
+        "persistence": [
+          [
+            0,
+            0.2
+          ],
+          [
+            1,
+            0.35
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "chromatic-aberration",
+      "standing": "guessed",
+      "source": "Chromatic aberration and diffraction are described outside video 1 for psychedelics (docs/EFFECTS.md; docs/SUBSTANCES.md, PsychonautWiki psilocybin lists diffraction). Coupling radial colour parting to a 4.3-second outer swell is seen only in video 1 (reply 021 section 3 item 1). Lowered base spread to 0.014 at intensity 1 with a 4.3 s wave of depth 0.010 so peaks reach 0.024 while troughs relax to 0.004 and mid-frame red/cyan splitting drops roughly in half. A guess.",
+      "params": {
+        "spread": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.5,
+              0.01
+            ],
+            [
+              1,
+              0.014
+            ]
+          ],
+          "waves": [
+            {
+              "period": 4.3,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.006
+                ],
+                [
+                  1,
+                  0.01
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        },
+        "outward": [
+          [
+            0,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "drifting",
+      "standing": "guessed",
+      "source": "Drifting is described outside video 1 (docs/SUBSTANCES.md, PsychonautWiki psilocybin; Effect Index drifting, psychedelics first). Keeping the flow strictly to the outer ring on a 4.3-second swell is seen only in video 1 (docs/REFERENCES.md; reply 021 section 3 item 2). Narrowed reach to 0.30 at 0 and 0.20 at 1 and trimmed amount curve and wave depth to 0.006 each so the central oval stays still. A guess.",
+      "params": {
+        "amount": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0.006
+            ]
+          ],
+          "waves": [
+            {
+              "period": 4.3,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0.006
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        },
+        "size": [
+          [
+            0,
+            0.12
+          ]
+        ],
+        "speed": [
+          [
+            0,
+            0.05
+          ]
+        ],
+        "reach": [
+          [
+            0,
+            0.3
+          ],
+          [
+            1,
+            0.2
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "stepped-copies",
+      "standing": "guessed",
+      "source": "Tracers and after-images are described outside video 1 for psilocybin (docs/SUBSTANCES.md), whereas static outward radial stepped copies round a clear central oval swelling every 4.3 seconds are seen only in video 1 (reply 018; reply 021 section 3 item 3). Changed reach curve to 0.045 at 0.5 and 0.075 at 1 with 4.3 s wave depth 0.035 and 0.050 (peaks at 0.125 instead of hazy 0.17, troughs pull back to 0.025 so the outer band breathes deeply without vanishing completely at intensity 1), and lowered solidity to 0.30 to 0.38. A guess.",
+      "params": {
+        "reach": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.5,
+              0.045
+            ],
+            [
+              1,
+              0.075
+            ]
+          ],
+          "waves": [
+            {
+              "period": 4.3,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.035
+                ],
+                [
+                  1,
+                  0.05
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        },
+        "copies": [
+          [
+            0,
+            5
+          ]
+        ],
+        "solidity": [
+          [
+            0,
+            0.3
+          ],
+          [
+            1,
+            0.38
+          ]
+        ],
+        "fade": [
+          [
+            0,
+            0.2
+          ]
+        ],
+        "place": [
+          [
+            0,
+            -1
+          ]
+        ],
+        "rays": [
+          [
+            0,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "symmetrical-texture-repetition",
+      "standing": "guessed",
+      "source": "Symmetrical texture repetition is described outside video 1 (docs/SUBSTANCES.md, PsychonautWiki psilocybin; Effect Index psychedelics first). Placing faint mirrored cells late at the outer border as a stand-in for a creeping dark-grooved maze is seen only in video 1 (reply 021 section 3 item 4). Lowered cell to the 0.04 range minimum, raised texture gate to 0.90 to keep the upper sky gap clean, and lowered peak solidity to 0.35. A guess.",
+      "params": {
+        "solidity": [
+          [
+            0,
+            0
+          ],
+          [
+            0.75,
+            0
+          ],
+          [
+            1,
+            0.35
+          ]
+        ],
+        "cell": [
+          [
+            0,
+            0.04
+          ]
+        ],
+        "folds": [
+          [
+            0,
+            4
+          ]
+        ],
+        "share": [
+          [
+            0,
+            0.9
+          ]
+        ],
+        "texture": [
+          [
+            0,
+            0.9
+          ]
+        ],
+        "outward": [
+          [
+            0,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "colour-enhancement",
+      "standing": "guessed",
+      "source": "Described outside video 1: PsychonautWiki lists colour enhancement for psilocybin and notes colours may look more saturated (docs/SUBSTANCES.md lines 77 and 126). Trimming it low and fading it to 0 at intensity 1 follows video 1's natural woodland palette and late muting (reply 021 section 3 item 5). A guess.",
+      "params": {
+        "vividness": [
+          [
+            0,
+            0
+          ],
+          [
+            0.65,
+            0.06
+          ],
+          [
+            0.85,
+            0.02
+          ],
+          [
+            1,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "colour-suppression",
+      "standing": "guessed",
+      "source": "Seen only in video 1: neither PsychonautWiki nor the Effect Index lists colour suppression for psilocybin. Added explicitly to chase video 1's late chroma drop (0.257 down to 0.195 to 0.210 at 00:26 to 00:28 as the dark maze closes in; reply 021 section 3 item 5), trimmed to 0.04 after round 1 showed dark-edge already provides most of the late chroma drop. A guess.",
+      "params": {
+        "greyness": [
+          [
+            0,
+            0
+          ],
+          [
+            0.75,
+            0
+          ],
+          [
+            1,
+            0.04
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "dark-edge",
+      "standing": "guessed",
+      "source": "Seen only in video 1 (dark-edge is not an Effect Index entry and chases video 1's late outer-border darkening from luma 0.42 to 0.342 as the maze closes in; reply 021 section 3 item 6). Raised darkness to 0.68 and widened reach to 0.70 so outer-border brightness matches the reference's 0.289 while the central oval stays clear. A guess.",
+      "params": {
+        "darkness": [
+          [
+            0,
+            0
+          ],
+          [
+            0.75,
+            0
+          ],
+          [
+            1,
+            0.68
+          ]
+        ],
+        "reach": [
+          [
+            0,
+            0.7
+          ]
+        ]
+      }
+    }
+  ]
+}

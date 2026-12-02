@@ -2,8 +2,35 @@
   "format": 1,
   "name": "psilocybin-draft",
   "class": "psychedelic",
-  "about": "Psilocybin mushrooms, a draft (docs/drafts/psilocybin-3.json, 2026-12-02). A second model tuned it render by render beside one artist's video, the first reference video's psilocybin state (docs/REFERENCES.md): the outer part of the picture streaked along rays from the middle with colour fringes, a slow flow near the edges, faint mirrored cells, and late a darker edge and less colour, while the middle stays clearer. The maze of fine lines that video shows later is not built yet. Following one video can copy that artist's style, and nobody has rated this draft. It is an approximation.",
+  "about": "Psilocybin mushrooms, a draft (docs/drafts/psilocybin-4.json, 2026-12-02). A second model tuned it render by render beside one artist's video, the first reference video's psilocybin state (docs/REFERENCES.md): the outer part of the picture streaked along rays from the middle with colour fringes, a slow flow near the edges, faint mirrored cells, and late a darker edge and less colour, while the middle stays clearer. The maze of fine lines that video shows later is not built yet. Following one video can copy that artist's style, and nobody has rated this draft. It is an approximation. Trails were added by the orchestrator: the sources list them, but the reference shot has nothing moving, so the tuning could not set them. Their strength is a guess, and they show only on video.",
   "effects": [
+    {
+      "effect": "tracers",
+      "standing": "guessed",
+      "source": "That trails belong here: PsychonautWiki's psilocybin mushrooms page lists tracers (docs/SUBSTANCES.md). A description of video 7 gives 2 to 4 copies that fade within about a second (docs/REFERENCES.md, 'The second batch of videos'); reply 030 found no motion-following trail in video 1, whose copies are offset in place. Video 1's psilocybin state is one locked-off shot with nothing moving, so the earlier drafts had nothing to set trails against and left them out. The strengths are guesses: half gone in 0.2 to 0.35 seconds. Request 030 asks how video 1's trails were made, and video 8 shows them on a handheld walk.",
+      "params": {
+        "opacity": [
+          [
+            0.1,
+            0
+          ],
+          [
+            1,
+            0.4
+          ]
+        ],
+        "persistence": [
+          [
+            0,
+            0.2
+          ],
+          [
+            1,
+            0.35
+          ]
+        ]
+      }
+    },
     {
       "effect": "chromatic-aberration",
       "standing": "guessed",
