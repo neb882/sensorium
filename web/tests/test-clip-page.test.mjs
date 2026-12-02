@@ -220,12 +220,14 @@ pageTest('a move of the position slider while it plays: the next new frames are 
   assert.ok(fresh.length >= 5, `${fresh.length} new frames after the move`);
   assert.ok(fresh[0].seconds >= 7 && fresh[0].seconds < 7.3, `the first new frame is near the slider's second (${fresh[0].seconds})`);
   // Every new frame is from 7 s on and none is after the frame the pause froze on; and the clip kept the clock's pace: the
-  // frozen frame's second is 7 plus the wall time between the move and the pause, within three frames. (A bound of no
-  // frame past 7 plus that wall time failed by one frame under load in the whole suite, 2026-12-02: the move's own
-  // re-take of the clock and the two readings of the wall clock are not one instant.)
+  // frozen frame's second is no more than 7 plus the wall time between the move and the pause, give or take a frame for
+  // the two readings of the wall clock (a clip that ran at 30 a second would be 0.27 seconds ahead here), and no more
+  // than 0.3 seconds behind it: a frame is shown only when the page gets to draw it, so on a slow runner the frame on
+  // show before a pause lags the clock by up to a draw (CI on dbce885: 0.131 seconds behind). (Before, a bound of no
+  // frame past 7 plus that wall time failed by one frame under the whole suite's load, 2026-12-02.)
   const frozen = Number(await page.locator('#position').inputValue());
   assert.ok(fresh.every((f) => f.seconds >= 7 && f.seconds <= frozen + 1e-9), `every new frame after the move is from 7 s to the frozen ${frozen} (${JSON.stringify(fresh.map((f) => f.seconds))})`);
-  assert.ok(Math.abs(frozen - 7 - span) <= 3 / 24, `the clip kept the clock's pace: frozen at ${frozen} after ${span.toFixed(3)} s`);
+  assert.ok(frozen <= 7 + span + 1 / 24 && frozen >= 7 + span - 0.3, `the clip kept the clock's pace: frozen at ${frozen} after ${span.toFixed(3)} s`);
   assert.equal(fresh[0].index, 0, 'numbered from 0');
   assert.ok(fresh.every((f, k) => k === 0 || (f.seconds > fresh[k - 1].seconds && f.index === k)), 'and on from there, the seconds rising');
   assert.equal(await page.evaluate(() => window.__creates), 1, 'the session was made again once');
