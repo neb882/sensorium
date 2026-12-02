@@ -47,7 +47,7 @@ uv run pytest                # the tests
 ```
 
 `-i` is the intensity, from 0 (the input unchanged) to 1. Input is a picture, a folder of PNG frames or a video file (`.mp4`, `.mov`, `.mkv`, `.webm`), which
-needs `ffmpeg` on the machine. A video's sound is carried to the output unchanged, unless a profile's `sound` list changes it, and then it goes through the loudness guard (no sound effect is built yet, so no profile changes sound today). In a `.mp4`, `.mov` or `.webm` file the level over 0.4 seconds is held to the input's and the largest single sample is not; a `.mkv` file holds both. A clip (a video or a folder of frames) is counted for flashing as it is written and the worst block's figure is printed. If the effects made a block flash more than 3 times in a second, the clip is kept as `NAME.flashing` (not under the name asked for) and the command ends with status 3, unless `--allow-flicker` is given. The count is of the frames rendered, so `uv run sensorium flash FILE` on the written file can differ a little.
+needs `ffmpeg` on the machine. A video's sound is carried to the output unchanged, unless a profile's `sound` list changes it, and then it goes through the loudness guard (one sound effect is built, `auditory-suppression`; no substance profile uses it and nobody has listened to it). In a `.mp4`, `.mov` or `.webm` file the level over 0.4 seconds is held to the input's and the largest single sample is not; a `.mkv` file holds both. A clip (a video or a folder of frames) is counted for flashing as it is written and the worst block's figure is printed. If the effects made a block flash more than 3 times in a second, the clip is kept as `NAME.flashing` (not under the name asked for) and the command ends with status 3, unless `--allow-flicker` is given. The count is of the frames rendered, so `uv run sensorium flash FILE` on the written file can differ a little.
 
 ## Documents
 
@@ -64,6 +64,6 @@ needs `ffmpeg` on the machine. A video's sound is carried to the output unchange
 
 ## Scope
 
-sensorium approximates what is seen, and later what is heard. A profile can change a video's sound under the loudness guard, and no sound effect is built yet. It is not a
+sensorium approximates what is seen, and later what is heard. A profile can change a video's sound under the loudness guard, and one sound effect is built (`auditory-suppression`, which nobody has listened to). It is not a
 source of dosing or usage information, and its substance profiles are approximations built from subjective
 reports, not measurements.

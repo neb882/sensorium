@@ -1,7 +1,7 @@
 """The test sounds, a profile's `sound` list, and the path from a profile to a changed sound (`render_sound`).
 
-No sound is played or written, and no sound effect is built yet: the effects here are the stand-ins of
-`tests/soundtools.py`. The guard's own checks are in `tests/test_sound_guard.py`.
+No sound is played or written. One sound effect is built (`auditory-suppression`, tested in
+`tests/test_auditory_suppression.py`); the effects here are the stand-ins of `tests/soundtools.py`. The guard's own checks are in `tests/test_sound_guard.py`.
 """
 
 import copy
@@ -165,11 +165,15 @@ def test_no_effect_name_is_in_both_lists(stand_ins):
     assert set(all_effects()) & set(all_sound_effects()) == set()
 
 
+# The sound effects built so far, apart from the stand-ins of `tests/soundtools.py`.
+BUILT = {"auditory-suppression"}
+
+
 def test_the_stand_ins_are_registered_for_one_test_only():
-    assert all_sound_effects() == {}
+    assert set(all_sound_effects()) == BUILT
     with registered(*STAND_INS):
-        assert set(all_sound_effects()) == {cls.name for cls in STAND_INS}
-    assert all_sound_effects() == {}
+        assert set(all_sound_effects()) == BUILT | {cls.name for cls in STAND_INS}
+    assert set(all_sound_effects()) == BUILT
 
 
 def test_a_sound_effect_is_registered_once_and_under_a_slug():
@@ -606,11 +610,15 @@ def test_a_profile_without_sound_loads_with_none_and_no_missing_key_message():
     assert parse_profile({**data, "sound": []}).sound == ()
 
 
-def test_every_profile_in_the_repository_still_loads_and_does_nothing_to_sound():
+def test_every_profile_in_the_repository_still_loads_and_only_muffled_changes_sound():
     paths = substance_profiles() + sorted((ROOT / "tests/profiles").glob("*.json"))
     assert len(paths) > 10
     for path in paths:
-        assert load_profile(path).sound == (), path
+        sound = load_profile(path).sound
+        if path.name == "muffled.json":
+            assert [use.effect.name for use in sound] == ["auditory-suppression"], path
+        else:
+            assert sound == (), path
 
 
 def test_no_profile_the_page_can_read_has_a_sound_key():
