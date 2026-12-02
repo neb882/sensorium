@@ -1,7 +1,7 @@
 # Measurement scripts
 
 Scripts the orchestrator used to measure the reference videos (`docs/REFERENCES.md`, "What was measured from
-the files"). They are not part of the `sensorium` package and have no tests. They need `ffmpeg` and NumPy. `dream_try.py`, `dream_clip.py` and `dream_channels.py` need PyTorch, and `dream_clip.py` needs OpenCV as well (`opencv-python-headless`), in an environment of their own, not the project's.
+the files"). They are not part of the `sensorium` package and have no tests, apart from `sound_try.py`. They need `ffmpeg` and NumPy. `dream_try.py`, `dream_clip.py` and `dream_channels.py` need PyTorch, and `dream_clip.py` needs OpenCV as well (`opencv-python-headless`), in an environment of their own, not the project's.
 
 | Script | What it writes |
 |---|---|
@@ -14,6 +14,7 @@ the files"). They are not part of the `sensorium` package and have no tests. The
 | `clip_steadiness.py FRAMES_IN FRAMES_OUT` | For any pair of frame folders: how much the output boils (the change between output frames beyond the change between input frames) and how much it still dreams (output against input), in levels, with the second for each third of the clip. It needs only NumPy and Pillow, and `dream_clip.py` prints the same figures. |
 | `make_test_clip.py PICTURE OUT_FOLDER` | Frames of a slow slide and enlargement across one still picture, for trying `dream_clip.py`. It needs only NumPy and Pillow. |
 | `spectrum.py FILE OUT.png [SECONDS]` | A picture of a file's sound for a report: the first channel's spectrum, time left to right and frequency bottom to top up to half the sample rate, louder as lighter over 90 dB, with 1, 2, 4 and 8 kHz marked (`docs/reports/AU-03.md`). Nobody listens to the sound. It needs `ffmpeg`, NumPy and Pillow, and is run as `uv run python tools/spectrum.py` so that it can read the file with `sensorium.io`. |
+| `sound_try.py IN -o OUT.wav` | The second model's chain of plain sound steps (narrowing, a hollow ring, a distant room, a roll-off and a drop in level), with the defaults it matched by ear to the first reference video's ketamine sound (`docs/exchange/014-build-the-ketamine-sound-by-ear.reply.md`; matched by one model's ear and its measures, not rated). Every result goes through the loudness guard, and only a 16-bit WAV is written, so that no encoder touches the sound after the guard. It is held by `tests/test_sound_try.py`. Run it as `uv run python tools/sound_try.py`. |
 | `make_guides.py OUT_FOLDER [--size 224] [--colour]` | Six square pictures made in code for `dream_try.py --guide` to push a dream toward: a honeycomb lattice, a chessboard, a cobweb, a tunnel of rings, a spiral and stripes, in grey or with the hue turning across them. Every figure in them is guessed. It needs only NumPy and Pillow and writes the same bytes each time. |
 
 Flashing is counted by the command `uv run sensorium flash PATH [--fps N]` (`sensorium/flash.py`), which replaced the two scripts that counted it before. It is a first try. `sensorium render` counts the clips it writes by itself and keeps one that the effects made flash over the limit under another name; a clip made by the library alone is not counted, and nor is the page (not built yet).

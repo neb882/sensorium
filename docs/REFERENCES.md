@@ -56,7 +56,8 @@ and haze, then vignettes and blinks on top.
   10 seconds). Under them the room is drained of colour by half or more and kept dark. Both add mild drifting,
   and video 2 adds sudden violent warps lasting under half a second.
 - **Video 3** has no footage under it. It is a grey, blurred tunnel with fog, one passing triangular frame, a
-  quarter turn, and a corridor split down the middle and mirrored.
+  quarter turn, and a corridor split down the middle and mirrored. A second model's closer reading is in
+  "What a second model saw in video 3, the tunnel".
 
 ## What this changes for sensorium
 
@@ -351,6 +352,57 @@ What this changes:
   They would be drawn or generated, placed in the dark parts of the frame, and faded in and out.
 - **The static in video 4 is near full scale.** It is what the loudness guard exists for.
 
+## What a second model saw in video 3, the tunnel
+
+On 2026-12-02 the second model watched the whole of video 3, again at a quarter speed over three stretches, and
+measured it frame by frame from the decoded pixels and sound. Its reply is
+`docs/exchange/008-tunnel-and-four-levels.reply.md`. Each figure is "measured by a second model" from the file,
+"counted" on the slowed clip, or "described by a second model" when estimated by eye, as the row says. Sizes
+are parts of the frame's height. The file is 50.22 seconds at 30 frames a second, 1920 by 1080.
+
+| What | Figure | Standing |
+|---|---|---|
+| Cross-section | A four-walled square corridor, with four faint dark seams from the corners toward the centre. Not a round tube, and with no rings, tiles or ribs | described |
+| Wall texture | Coarse, soft, irregular light-grey blotches on near-black, like stretched cellular noise laid on the walls in perspective. They boil and change as they move outward | described |
+| Drift of the walls | 0.09 to 0.10 of the height a second outward, at 0.63 of the height from the centre, over the first 9 seconds | measured, by following patches over half-second steps |
+| The far end | A small dark square or cross, 0.06 to 0.08 across, at the centre | described |
+| Fog | A flat murky grey over the middle 0.25 to 0.35 of the height, at a luminance of about 0.085 on a scale of 0 to 1, while the gaps between wall blotches are 0.00 to 0.02. It dims to about 0.06 between 00:29 and 00:31 | luminance measured; the size of the fog described |
+| Colour | None. The mean difference between colour channels is 0.001 on a scale of 0 to 1, and at most 6 levels of 255 anywhere, which is the video's compression | measured |
+| Brightness | A mean luminance of 0.088 over the whole video. Early tunnel 0.084, the late split corridor 0.083, rising to 0.099 in the last second. The darkest moment is 0.059 at 00:38.9 | measured |
+| Sound | None. The file has a stereo track whose samples are all exactly zero over all 50.22 seconds | measured |
+
+What happens, in order:
+
+| Time | What is on screen | Standing |
+|---|---|---|
+| 00:00 to 00:10 | Straight flight down the mottled corridor into the fog | described |
+| 00:10 to 00:14.5 | A hollow triangular frame comes out of the fog about 0.10 across, turns clockwise by 60 to 90 degrees and grows until its edges pass the frame's borders at 00:12.8 to 00:13.0 (2.75 to 3.0 seconds). The camera then passes inside its pale speckled three-walled interior for about 1.5 seconds, and its far rim leaves at 00:14.4 to 00:14.5. The whole frame's mean luminance peaks at 0.342 at 00:13.17 | times counted and luminance measured; the turn by eye |
+| 00:14.5 to 00:30 | Straight flight again. The central opening narrows and dims from about 00:24 | described |
+| 00:30 to 00:33.5 | The corridor turns and pitches until a horizontal seam crosses the middle of the frame, with two dark openings side by side by 00:32.5 to 00:33.5 | counted |
+| 00:33.5 to 00:38.5 | A smooth roll clockwise of about 90 degrees over some 4.5 seconds, turning the seam from horizontal (00:34.0) to about 35 degrees (00:35.5), 60 degrees (00:36.5) and vertical (00:37.5 to 00:38.0) | by eye on the slowed clip |
+| 00:38.6 to 00:39.2 | A short diagonal swoop and darkening that settles into a crisp vertical divider | luminance measured |
+| 00:39.2 to 00:50.2 | Two mirrored corridors side by side, split by a dark wall 0.04 to 0.06 of the frame's width. The left and right halves differ by 0.023 to 0.030 in mean absolute luminance, against 0.045 to 0.050 in the early tunnel, so each side keeps its own noise | wall by eye, difference measured |
+
+Flashing, measured by the second model: no whole-frame flash (a swing of 0.10 or more in light, up and back) in
+all 1503 frames, and the largest step from one frame to the next is 0.066 at 00:50.00. On a grid of 16 by 9
+blocks the worst one-second window holds at most 3 swings, at 00:48.83 on the outer walls, which is at the
+limit and not over it. The orchestrator has not counted this file.
+
+What this changes:
+
+- **The reference's tunnel is made from soft noise streaming outward in perspective, with fog at its centre.**
+  The sections below on video 7 describe level 4 tunnels as many-layered and crisp. This one, titled as a
+  dissociative "hole", has no crisp pattern at all, and it is a different thing from the geometry family.
+- **It is a flight with a few events in it:** a passing frame, a turn, a roll and a split that mirrors. The
+  roll is slow (4.5 seconds) and the divider settles in under a second. None of it is built.
+  `symmetrical-texture-repetition` is a cell effect and does not make a mirrored corridor.
+- **Colourless and dark agree with the ketamine state of video 1,** whose last seconds are "a dark, colourless
+  tunnel". The two are not the same picture: that one is rings nested toward the centre.
+- **It is silent, as the first description said, and now measured.** Its flashing reaches the limit in a few
+  blocks of its outer walls. A tunnel built from it would need its outward speed counted, as the cortex try
+  already says (`docs/research/geometry/README.md`).
+- **Nothing here is rated.** Whether a soft grey corridor looks like the state it is titled as is not known.
+
 ## Where the reference and the written sources differ
 
 | Substance | The video shows, and PsychonautWiki's page does not list (examples) | The page lists, and the video does not show (examples) |
@@ -375,7 +427,7 @@ output unchanged, and changing it is not built yet (`docs/SOUND.md`). This secti
 |---|---|
 | 1 | One woodland recording of birdsong, processed state by state as the picture is. |
 | 2 | A composed dark piece of music with a spoken sample. It does not follow the picture. |
-| 3 | Silent. |
+| 3 | Silent. A second model measured it: every sample of the stereo track is exactly zero over the 50.22 seconds. |
 | 4 | A collage of distant overlapping voices, deep growls and bursts of harsh static, on a loop of about 40 seconds. |
 
 What video 1 does to its birdsong, by state:
@@ -501,6 +553,74 @@ and movement.
 **How the patterns are said to arise.** Four basic forms recur: lattices, cobwebs, tunnels and spirals. One
 account maps plain stripes in the brain's own layout of vision onto tunnels and spirals in the field of view.
 Another makes them from the spot-and-stripe patterns that two spreading, reacting quantities form.
+
+### What a second model saw and heard in video 6
+
+On 2026-12-02 the second model watched and heard all of video 6 in seven slices, looked closely at the clips
+that illustrate the four levels (05:07 to 06:56, at half and quarter speed and at four frames a second for the
+cuts), and measured the file. Its reply is `docs/exchange/008-tunnel-and-four-levels.reply.md`. The file is
+1264.21 seconds, which is 21:04 where the table above says 21:03, at 23.976 frames a second. Sizes are parts of
+the frame's height. Everything below is "described by a second model", by eye, unless it says counted or
+measured. Its table of clips has eleven columns, and the reply has the ones cut here (colours, and how see-through
+each is in words).
+
+The title cards of the four levels come at 05:07, 05:30, 06:01 and 06:30, and the "Types of Geometry" card at
+06:56. The clips the video shows while it describes each level:
+
+| Level | Clip | Form | Repeats round a centre | Size of one repeat | Fixed to | How it moves | How solid | Where strongest |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Peeling painted wall, eyes open | Very faint mottled shimmer, no clear lattice | none | 0.04 to 0.10 | the paint flakes (still camera) | slow breathing, 4 to 6 seconds | 10 to 20 percent | on the flaking paint |
+| 1 | Dark field, eyes closed | Dim blurry clouds and soft broken arcs | none | 0.15 to 0.30 | the screen | slow drift | very dim | scattered |
+| 2 | Stone wall, camera panning, eyes open | Pale and dark concentric circles and scrollwork medallions | 6 to 8 petals each | 0.12 to 0.25 | the stones: it goes with them as the camera pans | slow drift and ripple | 25 to 40 percent | on the stone faces and mortar |
+| 2 | Charred stump on grass, eyes open | Lace and floral curls on the bark, faint arcs over the grass | none | bark 0.05 to 0.12, arcs 0.10 to 0.20 | the wood | slow crawl and breathing | 30 to 45 percent on the stump | on the dark bark |
+| 2 | Dark field, eyes closed | Glowing dotted rosettes in a lattice | 6-fold | 0.08 to 0.18 | the screen | slow zoom and pulse | solid lines, dim | even |
+| 3 | Wooden fence, eyes open | Left-right mirrored etched web with colour fringes | 2-fold mirror | 0.04 to 0.08 centre, 0.08 to 0.15 edge | the plank grain (still camera) | builds and drifts over 8 seconds | 25 rising to 50 to 65 percent | on the wood, fringes at the corners |
+| 3 | Brick street under clouds, eyes open | Painted swirls, eye-like loops and nested whorls over walls and sky | many local centres | 0.04 to 0.10 on brick, 0.06 to 0.15 in cloud | the surfaces, which stay readable | slow crawl and undulation | 60 to 80 percent | everywhere that is textured |
+| 3 | Dark field, eyes closed | Layered glowing kaleidoscope web | mirror plus 6-fold, then 12 to 18 spokes | 0.04 to 0.08 centre, 0.15 to 0.25 edge | the screen | spreads outward, centre to edge in 1.5 to 2 seconds (counted) | solid on black | densest at the centre |
+| 3 | Dark field, rotating sphere of black ribbons with neon glyphs, eyes closed | Four corner conduits round a central sphere | 2-fold mirror, 4-fold corners | sphere 0.75 across | the screen | sphere churns; pulses every 1.7 to 2.0 seconds (luminance peaks measured at 06:27.00, 06:29.00 and 06:30.50) | solid | everywhere |
+| 4 | Mirrored green trees, eyes open to covered | Honeycomb cells from the edges, then a radial lace web of 20 or more spokes | 2-fold mirror, and the web | cells 0.03 to 0.05 early, lace 0.02 centre to 0.06 to 0.08 edge | the screen | closes in over 7 seconds, blooms at 06:39 to 06:40, then shimmers | 35 percent rising to 95 to 100 | begins at the edges |
+| 4 | Branching coral arms, eyes closed | Mirrored cluster of jointed tubes with glowing scales | 2-fold mirror, about 20 limbs | 0.02 to 0.04 centre, 0.06 to 0.10 outside | the screen | writhes and zooms in depth | solid | even |
+| 4 | Vaulted scaly chamber, eyes closed | Honeycomb ceiling, ribbed pillars, glowing central portal | 2-fold mirror | 0.02 to 0.04 far, 0.08 to 0.12 near | the screen | glides forward down the aisle | solid | even |
+| 4 | Woven orange tunnel, eyes closed | Interlocked diamond-tiled ribbons toward a central star | 5-fold | 0.02 to 0.04 centre, 0.12 to 0.35 edge | the screen | flies forward, slow turn, glare every 1.9 to 2.0 seconds (peaks measured at 06:53.00, 06:55.00, 06:56.75 and 06:58.75) | solid | even |
+
+Colours in the clips: the eyes-open clips at levels 1 to 3 keep the surface's own colours, with little change,
+and the brick clip echoes its scene's brick, ochre and slate. The eyes-closed clips glow in magenta, violet,
+teal, gold, green and cyan, changing over 3 to 5 seconds at level 2 and every 1 to 2 seconds at levels 3 and 4.
+
+What the narration says that bears on a profile, in the project's words and not the video's, with the times
+it is said:
+
+- **Substances differ in style, and it varies by person and situation** (07:00 to 07:05, 09:27 to 09:35). DMT
+  tends to the brightest and most vivid colours and psilocybin to more muted, earthy ones (08:39 to 08:48). In
+  the audience's answers LSD is sharper, more angular, more vivid and more synthetic, and psilocybin softer,
+  rounder and more organic (10:00 to 10:58), the shares already in the table above. The answer on synthetic
+  against organic was nearer to unanimous than the others, and the narrator suggests it may reflect what
+  people know of where each substance comes from (10:59 to 11:08). Some people get more colourful geometry on
+  psilocybin than on LSD (19:24 to 19:35). More is still to learn (11:24 to 11:28).
+- **Some geometry cannot be shown.** Complex geometry can layer in ways that make no sense in the physical
+  world and can seem to have four dimensions (07:30 to 07:41, 09:07 to 09:18). A card says it is not yet
+  possible to show geometry of four dimensions or more on a flat screen (09:16 to 09:22, written on screen and
+  not spoken).
+- **Colour is a range,** from unfathomably bright and saturated to dark and desaturated (08:28 to 08:35).
+- **The first minutes' sound** is soft sustained synthesiser pads under a calm female narrator, as the second
+  model heard it.
+
+What this changes:
+
+- **Thirteen clips now say what the pattern is fixed to.** All five eyes-open clips at levels 1 to 3 keep to
+  surfaces, and the stone clip shows it: the camera pans and the scrollwork goes with the stones. The
+  eyes-open clip at level 4 and all seven eyes-closed clips are fixed to the screen. That agrees with the
+  second model's reading of video 7 below.
+- **Repeats round a centre are few in the clips:** 2-fold mirror, 4, 5, 6, or 12 to 20. The cortical papers'
+  30 to 40 repeats (`docs/research/geometry/README.md`) are not what these clips show. The two do not
+  conflict, since the clips are art made for a screen and the papers' figure is about reports. Neither is rated.
+- **Mirror symmetry is on from level 3,** often a 2-fold left-right mirror with other symmetries on it.
+  `symmetrical-texture-repetition` builds cells and not a whole-frame mirror. A whole-frame mirror is not
+  built yet.
+- **Two clips, one at level 3 and one at level 4, pulse every 1.7 to 2.0 seconds,** about 0.5 a second, well
+  under the limit on flashing. Their blocks were not counted.
+- **Eyes-open level 3 is 60 to 80 percent solid with the buildings still readable,** which fits the 45 to 90
+  percent of video 7 below.
 
 ### What the second batch changes for sensorium
 
@@ -669,3 +789,182 @@ already works out for the carried dream. None of this is built yet.
 - **The split of the work is confirmed.** Levels 1 and 2 with eyes open are overlays and warps. Level 3 adds
   the redrawing of things, which may need a trained model. Eyes-closed patterns and level 4 are drawn from
   nothing and cross-fade over the footage.
+
+## Dreamed pictures beside the references
+
+On 2026-12-02 the second model looked at everything the dreaming scripts have made so far and set it beside the
+references. Its reply is `docs/exchange/017-dreamed-pictures-and-clips-beside-the-references.reply.md`. It
+looked at the 40 stills of GP-03, the 15 clips of GP-05, the 12 of GP-06 and the 4 of GP-07 (`docs/reports/GP-03.md`
+and the later reports), and at video 1's DMT state and video 7 for the comparisons. The clips are 8 seconds, or
+14 for GP-07, at 24 frames a second, and the second model watched them at 2 frames a second.
+
+Standing: sizes are parts of the frame's height and are "described by a second model", by eye. Mean differences
+from the input picture (`MAD`, on a scale of 0 to 1), the shift in the picture's colourfulness (`d_chroma`), the
+pan-compensated errors and the boil figures are "measured by a second model" from the files. How solid a
+pattern is and which reference a dream is nearest to are by eye. Everything rests on one photograph, one piece
+of footage and one seed (`docs/PROGRESS.json`), and nobody has rated any of it.
+
+### The five networks, three layers each, no guide (GP-03)
+
+| Network | Shallow to deep: what is drawn, and the reference it is nearest to |
+|---|---|
+| `dinov2-small` (trained without labels) | A raised lattice of branching ribs 0.08 to 0.16 across, with one colour-checker flaw (`block3`, 0.059, nearest to level 3); then a very faint diagonal hatch with a pastel sheen (`block7`, 0.058, nearest to level 1); then almost the photograph with blotchy colour along edges (`block11`, 0.054) |
+| `googlenet-imagenet` | Dense small dark eye-spots 0.04 to 0.08 across with neon highlights (`inception3b`, 0.071, level 2 to 3); rounded dark honeycomb pockets 0.06 to 0.12 on the moss in its own colours (`inception4c`, 0.059, level 2); a faint mosaic of tiny tiles and arches in the shadows (`inception4e`, 0.054, level 1 to 2) |
+| `resnet50-imagenet` | Glossy rainbow-fringed eye and feather medallions 0.10 to 0.20 over the whole scene (`layer2.3`, 0.079, level 3); animal faces 0.15 to 0.25 across replacing every mound (`layer3.3`, 0.065, no geometry reference); mostly intact with faint arches and lizard-like stripes (`layer4.1`, 0.051) |
+| `resnet50-places` (trained on places) | Neon magenta and green spiral eddies and rings 0.08 to 0.18 (`layer2.3`, 0.101, level 3 and video 1's lysergamide state); fine comb-like terraces with rib spacing 0.02 to 0.04 (`layer3.3`, 0.072, level 2 to 3); terraced hedge rows 0.06 to 0.12 in natural colours, colourfulness shift -0.001 (`layer4.1`, 0.060, level 3) |
+| `resnet50-robust` (at the default rate; much gentler at a quarter of it, 0.061 to 0.074) | Posterised neon ribbons and zebra stripes that wipe out the photograph (`layer2.3`, 0.214); oversized neon fins (`layer3.3`, 0.201); a sculpted topiary maze and blocky city with a colonnade (`layer4.1`, 0.163, level 3 but far too opaque) |
+
+### The 24 guided dreams (GP-03)
+
+The same photograph steered by a guide picture (cobweb, lattice, spiral or tunnel, in colour or grey) through the
+first network's `inception3b` and `inception4c` and the robust network's `layer2.3` and `layer3.3`. The reply's
+table has one row for each. In short:
+
+| Network and layer | What the guide gives | Colour |
+|---|---|---|
+| `googlenet-imagenet` `inception4c` | Clean forms that lie along the moss ridges and hollows: honeycomb cells 0.06 to 0.10 across, multi-turn spirals 0.10 to 0.22, concentric cobweb medallions 0.25 to 0.45 across with ring spacing 0.02 to 0.04, nested tunnel rings 0.12 to 0.25. Between 45 and 75 percent solid (0.057 to 0.064) | Almost the surface's own. Colourfulness shift +0.004 to +0.014 |
+| `googlenet-imagenet` `inception3b` | Finer and noisier: 0.04 to 0.10 across, breaking into noise in shadows, tunnel and cobweb weak. 35 to 65 percent solid (0.075 to 0.079) | Harsh neon red, magenta and cyan sparks. Shift +0.042 to +0.051 with colour guides, -0.018 to 0.000 with grey guides |
+| `resnet50-robust` `layer2.3` | With a colour cobweb, lattice or tunnel guide, almost no shape (10 to 15 percent) and a broad magenta wash over shadows and path (shift +0.085 to +0.095). A colour spiral guide gives soft flowing lines 0.03 to 0.06 apart with the wash (+0.068). With a grey guide, smooth clay-like lobes 0.10 to 0.25 across (0.067 to 0.068) | The wash with colour guides, the surface's own with grey |
+| `resnet50-robust` `layer3.3` | Fine cracked netting and ribs 0.02 to 0.08 across in dark hollows with a strong orange, magenta and cyan tint (shift +0.042 to +0.078). With a grey guide, large rounded pods and oval whorls 0.08 to 0.35 across (0.062 to 0.066) | The tint with colour guides, the surface's own with grey |
+
+Where a pattern lies: the shapes that lie along the picture's forms are made of the surface's own material.
+
+Five differences between the guided dreams and the references' levels 2 and 3, plainest first:
+
+1. **No large single centre.** Tunnel and cobweb guides give several small circular centres across the hills,
+   where video 7 shows one web or one rooted perspective grid (`17:14`, `24:22` and `27:15`).
+2. **Harsh single-pixel colour sparks, or a flat magenta wash,** where video 7 has clean luminous colour bands
+   along crisp line-work (`04:56` and `10:45`).
+3. **No clean, thin, luminous line-work** of 0.004 to 0.015 across over intact surface grain. The dreams etch
+   fuzzy grooves or build clay-like lobes, where video 7 and video 6 draw continuous scrollwork.
+4. **Even tiling over every surface,** where video 7 keeps a pattern to one textured surface or to dark parts
+   (and video 6 says dark areas first).
+5. **Colour travels further than shape in the robust network,** and the first network's `inception4c` fixes the
+   size of a cell by its own reach and does not shrink it toward the distance as the references' do.
+
+The three dreams the second model would carry on with, and what to change in each (its opinion):
+
+| Dream | Why | Change |
+|---|---|---|
+| `inception4c` with the grey lattice guide | The cleanest natural-coloured surface pattern, nearest to level 2 and the start of level 3 | Cells nearer 0.04 to 0.06 across, 4 to 6 steps or a lower rate for level 2, and try `inception4b` for crisper edges |
+| `inception4c` with the grey spiral guide | The cleanest spirals that follow the contours with no colour noise, nearest to video 1's mescaline state and video 6's painted whorls | A finer guide or `inception4b` to mix scales, and weaker over bright highlights and bare path |
+| `inception4c` with the colour cobweb guide | The only guided dream with real nested concentric webs over mounds | A grey cobweb guide to strip the pink and cyan blotches, 30 to 45 percent solid for level 2, tighter rings |
+
+### Clips carried along the picture's movement (GP-05)
+
+Fifteen clips, each at most 1.5 flashes a second in its worst block and none over in the whole frame, measured. In
+the seven clips of a steady pan to the left (1.333 pixels a frame at 384 by 216), the second model measured, in
+windows of 3 frames, how well the dream's change to the picture follows the surface (`surf_err`) against how well
+it stays on the screen (`scr_err`). A ratio over 1.5 is strong locking to the surface.
+
+| Clip | Ratio of screen error to surface error | What is seen |
+|---|---|---|
+| `pan-spiral` | 1.97 | The best lock. Each spiral rides its mossy bump and barely changes in 3 to 5 seconds |
+| `pan-lattice-swell` | 1.95 | The same hexagons as `pan-lattice`, fading up to a peak at 4 s and out by 8 s |
+| `pan-cobweb` | 1.89 | Large web hubs glide with their mounds and drift only softly inside, over 3 to 5 seconds |
+| `pan-lattice` | 1.74 | Hexagons move steadily with the moss and path. A cluster of 5 or 6 keeps its walls for 4 seconds |
+| `pan-places` | 1.73 | Terraced ribs follow the slopes, and the finer ribs in dark hollows reorganise every 1.5 to 2.5 s |
+| `pan-plain` (no guide) | 1.67 | Dark curled scrollwork in the shaded hollow moves with the moss and rearranges every 1.5 to 2.5 s |
+| `pan-lattice-alone` (`--no-carry`) | 1.27 | Cells follow the moss only roughly, and pop, jitter and are replaced with red and green flecks every 0.25 to 0.5 s |
+
+Boiling, from the 1-frame difference after the pan is taken out (the input's own is 0.0285): the carried clips
+are at 0.032 to 0.038 (`pan-lattice-swell` 0.0316, `pan-lattice` 0.0364, `pan-spiral` 0.0366, `pan-cobweb`
+0.0368, `pan-plain` 0.0373, `pan-places` 0.0377), which is about +0.008 over the input. `pan-lattice-alone` is
+0.0623, which is more than four times the carried lattice's excess. The carried clips look like wallpaper on the
+moss with a soft crawl in the darkest hollows and at the right edge where new picture comes in.
+
+The swell clips fade a finished lattice in and out by flat opacity over 8 seconds. The second model notes that
+this is not how video 7's mossy log (about 9 to 10 seconds a swell) and woodland path (5 to 6 seconds) change:
+there the curls and arches grow into relief out of the surface and melt back. The size, depth and relief of the
+dream stay the same as it fades.
+
+The footage clips (`footage-*`) beside video 1's lysergamide and psilocybin states:
+
+- **What the footage clips have that those two states lack:** surface-mapped redrawing of the bushes as
+  hexagons 0.14 to 0.20, webs 0.40 to 0.70 or spirals 0.14 to 0.25 across, kept on the moving bushes and sparing
+  the sky gap and the path. `footage-spiral` is nearer to video 1's mescaline state than to these two.
+- **What those two states have that the footage clips lack:** flowing liquid eddies that swell every 2 seconds,
+  a radial stretch and stepped rays over the outer 0.35 to 0.40 of the frame, a calm middle window ringed by
+  stronger outer distortion, red-orange and cyan-blue colour fringes along corners and rays, and a pattern that
+  builds, winds or creeps in from the borders. The footage clips tile both banks evenly up to the path's edge,
+  at one size and strength.
+
+The unsteered `footage-plain` draws a small dog's head on the path around 3.5 to 7.5 seconds and arches in the
+treetops, which video 1's two states do not have.
+
+### Eyes and veins (GP-06)
+
+Twelve clips. Their worst block makes 1.5 to 2.0 flashes a second, and the whole frame none, measured.
+
+- **Video 1's DMT state against `footage-eyes` and `footage-eyes-veins`:** `footage-eyes` (channels 13 and 98)
+  places dozens of round peacock-like eyes 0.04 to 0.07 across, evenly over both banks of bushes from the first
+  frame, with no veins and no stages. `footage-eyes-veins` (channels 13, 98 and 130) is a failure on woodland:
+  channel 130 overpowers the other two and redraws every bush as an illustrated branching tree, with neither
+  eyes nor coloured veins. The coarse light and colour are kept in both, more literally than the DMT state, which
+  shifts toward rose, orange-gold and violet.
+- **Eyes stay where they formed.** In `footage-eyes` each eye stays anchored on the moving bushes, though its
+  inside does not morph. On the mossy photograph `pan-eyes` and `pan-eyes-veins` look nearly the same (channel
+  130 does not take over there), with a ratio of screen error to surface error of 1.80 for both, measured. The
+  `pan-veins` clip alone draws fine vertical hair and fibre (ratio 1.50).
+- **Nearest to level 2** (cells 0.04 to 0.12 across and 25 to 55 percent solid, `docs/REFERENCES.md`, video 7):
+
+| Control | Setting nearest | What it gave |
+|---|---|---|
+| Guide size | 112 pixels (`pan-lattice-112`) | Fine diamond cells 0.08 to 0.12 across, crisp and open. The 224-pixel guide gives 0.14 to 0.20, and the 448 gives loose loops 0.22 to 0.35 |
+| Later steps | 2 to 4 | 2 steps: 25 to 40 percent solid (`res_MAD` 0.0258). 4 steps: 45 to 60 percent (0.0378). 8 steps: 70 to 85 percent with rainbow-rimmed cavities, which is level 3 (0.0544) |
+| Layer | `inception4b` | Hexagons 0.10 to 0.15 across hugging the relief. `inception4c` gives 0.14 to 0.20, and `inception4d` gets looser and fuzzier (0.16 to 0.24) |
+
+### Eyes that build over 12 seconds (GP-07)
+
+Four 14-second clips, each brought in over 12 seconds by `s = q * q * (3 - 2 * q)`, against video 1's DMT build
+(03:47 to 04:01), at 3, 6, 9 and 12 seconds into it. The mix is 0.156, 0.500, 0.844 and 1.000 at those times.
+Worst block 1.5 flashes a second in all four, and none in the whole frame.
+
+| Seconds in | The DMT state | `eyes-s4-rise` (4 steps, 640 by 360), the nearest of the four |
+|---|---|---|
+| 3 | Edges sharpen and dark magenta and orange contours wrap the twigs on both banks. 8 to 12 almond eyes 0.03 to 0.08 across are plain in the shade (counted) | Nearly plain woodland, with the faintest dark dots in deep shadow |
+| 6 | Magenta, rose, orange-gold and green veins trace trunks and boughs. 25 to 35 varied almond eyes 0.03 to 0.12 across reshape leaves, and the path and sky gap stay clear (counted) | 30 to 40 translucent round eyes 0.04 to 0.07 across over readable green bushes, with the path and sky gap mostly intact |
+| 9 | An interlocking mosaic of 35 to 45 eyes 0.03 to 0.14 across woven with pink, violet, emerald and gold veins, silhouettes still readable | 80 to 100 round green, yellow and black eyes across both banks, with the sky gap and sunny grass faintly there |
+| 12 | A full tapestry of sculpted eyes and colour-cycling veins with the coarse light and dark masses intact | A full field of round eyes 0.05 to 0.08 across, the sky gap and sunny path just seen through them |
+
+The other three: with 8 steps (`eyes-s8-rise`) the 6-second frame is 60 to 80 bullseye dots and by 9 to 12
+seconds 100 or more that swallow the bushes, path and sky gap. At 960 by 540 (`eyes-s8-540-rise`) the eyes are
+smaller and more uniform, 100 or more at 6 seconds and over 200 at 12, because the network's reach is fixed in
+pixels. With channel 130 (`eyes-veins-s8-rise`) there are no eyes at any time: the woodland becomes a storybook
+forest of forked trees.
+
+Five things the DMT state does that none of the four clips does, plainest first:
+
+1. Almond eyes of varied size, 0.03 to 0.14 across, cut out of real shadow gaps and leaf clusters, and not round
+   dots on a regular grid.
+2. Curving coloured veins 0.006 to 0.018 wide that trace trunks, boughs and the sky gap, in magenta, pink,
+   orange-gold, violet and cyan. No clip makes a coloured outline vein.
+3. A shift of the whole palette away from plain leaf green to rose, amber, violet and emerald, with the coarse
+   masses kept. All four clips stay forest green and yellow-green.
+4. A build in stages: edges and contours at 3 seconds, eyes and lengthening veins at 6, a dense mosaic at 9 to
+   12. The clips are a smooth fade of a finished dream, which is almost bare at 3 seconds and an opacity ramp of
+   the same pattern from 6 to 12.
+5. Large silhouettes kept while the inner eye and contour details keep changing every 0.5 to 1.0 seconds, where
+   `s8` and `s8-540` bury the sky gap and path in even dots and all four carried clips freeze once faded in.
+
+### What this changes for sensorium
+
+- **The dreaming scripts reach the references' second level more nearly than the third, and the DMT state not
+  yet.** The guided dream at `inception4c` with a grey guide is made of the surface's own colour and lies along
+  its forms, and the references' level 2 is that. The DMT state's almond eyes, coloured veins, colour shift and
+  staged build are what none of the four clips do. This is the second model's reading, and nobody has rated it.
+- **The controls that matter, by the second model's reading:** the guide's size sets the cell's size (112, 224
+  and 448 pixels gave 0.08 to 0.12, 0.14 to 0.20 and 0.22 to 0.35), the number of later steps sets the strength
+  (2 steps about 25 to 40 percent solid, 8 steps 70 to 85), and a grey guide keeps the surface's colour where a
+  colour guide stains it. GP-06's own measurements named the guide's size and the later steps as controls too (`docs/PROGRESS.json`).
+- **Surface locking works,** as measured: a carried clip's ratio of screen to surface error is 1.67 to 1.97
+  and the clip without carry is 1.27, with four times the boil. GP-05's own figures are a different
+  measure (`docs/reports/GP-05.md`) and are not compared here.
+- **Three things that need work before the dreamed clips match the references:** a swell that grows out of the
+  surface and not a flat fade (video 7's mossy log and woodland path); a staged build for the DMT state; and a
+  way to keep one pattern to one surface or to the dark parts. A mix over time, a swell and a rise are to be
+  written as TL-03 (`docs/PROGRESS.json`). The staging, the veins and the palette are not built yet.
+- **Channel 130 in `eyes-veins` is a trap on woodland footage:** it takes over from the eye channels. On the
+  mossy photograph it does not.
+- **Everything here is for renders made ahead of time.** The dreams cost seconds a frame and cannot hold exact
+  hashes (`docs/research/neural-models/report.md`), so they are outside the package and the page.
