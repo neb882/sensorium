@@ -31,7 +31,8 @@ input's pixels made without the graphics card.
 
 ## The effects in the page
 
-Nine of the ten effects in `effects.json` have a module in `effects/`. The one without is `tracers`, which needs
+Nine of the fourteen effects in `effects.json` have a module in `effects/`. The five without are `tracers`,
+`drifting`, `magnification`, `stepped-copies` and `symmetrical-texture-repetition`. `tracers` needs
 earlier frames (below), so a profile that names it, such as `profiles/ketamine.json`, is marked in the profile
 list as needing an effect the page does not have yet. Each module is held to the Python render of the same
 picture by the tests, to at most 2 levels in any channel and under 0.5 on average.

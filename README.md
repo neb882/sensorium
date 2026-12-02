@@ -8,7 +8,7 @@ psychedelics, dissociatives and deliriants.
 The output is an approximation: it is built from people's reports, and nobody has rated it. The project gives no
 information on taking anything.
 
-[![A grid of thirteen small pictures of the same photograph of a mossy path in a spruce wood, in four rows of four, the last row holding one. The first is the photograph unaltered. The other twelve each show one effect, named under the picture with its setting: brightness-alteration dims it, chromatic-aberration fringes edges in red and blue, colour-enhancement makes the colours stronger, colour-suppression turns it nearly grey, dark-edge darkens the corners, double-vision shows two shifted copies, drifting bends the moss into short wavy strokes, magnification enlarges the middle, stepped-copies follows it with several see-through copies stepped along a line, visual-acuity-suppression blurs it, visual-haze lays a pale veil over it and visual-noise adds fine speckle.](docs/images/effects.png)](https://neb882.github.io/sensorium/)
+[![A grid of fourteen small pictures of the same photograph of a mossy path in a spruce wood, in four rows of four, the last row holding two. The first is the photograph unaltered. The other thirteen each show one effect, named under the picture with its setting: brightness-alteration dims it, chromatic-aberration fringes edges in red and blue, colour-enhancement makes the colours stronger, colour-suppression turns it nearly grey, dark-edge darkens the corners, double-vision shows two shifted copies, drifting bends the moss into short wavy strokes, magnification enlarges the middle, stepped-copies follows it with several see-through copies stepped along a line, symmetrical-texture-repetition mirrors patches of moss into small rosettes, visual-acuity-suppression blurs it, visual-haze lays a pale veil over it and visual-noise adds fine speckle.](docs/images/effects.png)](https://neb882.github.io/sensorium/)
 
 One effect, tracers, does nothing to a still picture, so it is not in the grid: it is seen in video only.
 
@@ -34,9 +34,9 @@ Each effect's setting in the grid was chosen only to be plain to see at that siz
 
 ## Status
 
-Early. The renderer, the profile format and thirteen effects are built. There is one substance
+Early. The renderer, the profile format and fourteen effects are built. There is one substance
 profile, ketamine, and its strengths are guesses set against one reference video. Output is an approximation:
-nobody has rated it. The page draws nine of the thirteen effects so far.
+nobody has rated it. The page draws nine of the fourteen effects so far.
 
 ```sh
 uv sync --locked

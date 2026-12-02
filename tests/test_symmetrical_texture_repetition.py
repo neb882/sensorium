@@ -288,17 +288,20 @@ def test_the_gate_is_a_number_from_zero_to_one_that_is_zero_on_flat_light_and_on
 
 
 def test_the_texture_weight_is_the_mix_between_everywhere_and_the_gate():
-    # At texture 0.5 a plain part still takes half the effect.
-    frame = noise(90, 160, seed=11)
-    frame[:, :80] = 0.5
-    full = srgb_to_linear(mirrored(frame, solidity=1.0, share=1.0, texture=0.0, scatter=0.0))
-    half = srgb_to_linear(mirrored(frame, solidity=1.0, share=1.0, texture=0.5, scatter=0.0))
+    # On a smooth ramp the gate is 0, so the effect there is (1 - texture) of what it is at texture 0.
+    height, width = 180, 320
+    ramp = np.linspace(0.1, 0.9, 160)
+    left = np.repeat(np.repeat(linear_to_srgb(ramp)[None, :, None], 3, axis=2), height, axis=0)
+    frame = np.concatenate([left, noise(height, 160, seed=8)], axis=1)
     base = srgb_to_linear(frame)
-    # On a flat part a mirrored copy of flat light is flat, so look at the rough half where the gate is 1: the
-    # result is the same as at texture 0 there. Near the seam the gate is partly open.
-    right = slice(110, 160)
-    assert np.allclose(half[:, right], full[:, right], atol=1e-12, rtol=0)
-    assert not np.allclose(full[:, right], base[:, right], atol=1e-3)
+    changes = dict(solidity=1.0, share=1.0, scatter=0.0)
+    full = srgb_to_linear(mirrored(frame, texture=0.0, **changes)) - base
+    assert np.abs(full[:, :140]).max() > 0.05
+    for texture in (0.25, 0.5, 0.8):
+        out = srgb_to_linear(mirrored(frame, texture=texture, **changes)) - base
+        assert np.allclose(out[:, :140], (1.0 - texture) * full[:, :140], atol=1e-9, rtol=0), texture
+        # Where the gate is 1, on the noise, the effect is what it is at texture 0.
+        assert np.allclose(out[:, 190:], full[:, 190:], atol=1e-9, rtol=0), texture
 
 
 # The outward weight, flat frames, the mix
@@ -420,14 +423,15 @@ def test_another_seed_gives_another_picture_and_the_same_seed_the_same():
     assert np.abs(one - other).max() > 0.02
 
 
-def test_it_takes_one_whole_number_from_its_stream_and_nothing_after():
-    rng = np.random.default_rng(5)
+def test_it_takes_one_whole_number_from_its_stream_when_it_is_made_and_nothing_after():
     from sensorium.effects import Context
 
+    rng, twin = np.random.default_rng(5), np.random.default_rng(5)
     instance = EFFECT(Context(32, 18, None, rng))
-    state = rng.bit_generator.state
+    twin.integers(0, 2**31)
+    assert rng.bit_generator.state == twin.bit_generator.state
     instance.apply(noise(18, 32), settings(solidity=1.0), INFO)
-    assert rng.bit_generator.state == state
+    assert rng.bit_generator.state == twin.bit_generator.state
 
 
 def test_a_bright_line_at_the_edge_is_mirrored_and_not_smeared():
