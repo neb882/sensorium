@@ -10,7 +10,7 @@ import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT, WEB } from './support.mjs';
 import { compare, rgbaToRgb } from './pagetools.mjs';
 import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider } from './uitools.mjs';
-import { canvasPixels, registerCounter, counterProfile } from './videotools.mjs';
+import { canvasPixels, registerCounter, counterProfile, makeClip, loadClip } from './videotools.mjs';
 import { registerSquare, traceDraws, traced } from './guardtools.mjs';
 import { MAX_LEVELS, MEAN_LEVELS } from './effecttools.mjs';
 
@@ -22,11 +22,12 @@ const FPS = 24;
 // The address is written without its scheme: no file of the page may name another site with one (ui.test.mjs).
 const ADDRESS = 'commons.wikimedia.org/wiki/File:Path_through_moss_into_Gullmarsskogen_ravine.jpg';
 
-let site, browser, folder;
+let site, browser, folder, recorded;
 before(async () => {
   folder = tempFolder('test-clip-page');
   site = await serve();
   browser = await launch();
+  recorded = await makeClip(browser); // a visitor's video: 160 by 90, 2 seconds, recorded at test time (videotools.mjs)
 });
 after(async () => {
   await browser?.close();
@@ -132,10 +133,10 @@ pageTest('played for 3 seconds through the counting effect, frames are drawn wit
   await chooseProfile(page, counterProfile(), 'counter.json');
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await loadTestVideo(page);
-  await page.evaluate(() => { window.__frames = []; window.__creates = 0; });
-  await play(page);
+  // The play and the pause are pressed inside the page, where the moment of each is read from the page's own clock.
+  const playAt = await page.evaluate(() => { window.__frames = []; window.__creates = 0; const at = performance.now(); document.getElementById('play').click(); return at; });
   await page.waitForTimeout(3000);
-  await page.locator('#play').click();
+  const pauseAt = await page.evaluate(() => { const at = performance.now(); document.getElementById('play').click(); return at; });
   await page.waitForTimeout(400);
   const frames = await page.evaluate(() => window.__frames);
   const fresh = frames.filter((f) => !f.repeat);
@@ -146,11 +147,19 @@ pageTest('played for 3 seconds through the counting effect, frames are drawn wit
   assert.ok(fresh.at(-1).seconds > 2 && fresh.at(-1).seconds < 4, `the clip moved with the clock (${fresh.at(-1).seconds})`);
   assert.equal(await page.evaluate(() => window.__creates), 0, 'one session for the whole play');
   const last = fresh.at(-1);
+  // The clip plays at 24 frames a second of the page's clock: from frame 0 at the press of Play, the second of the last
+  // frame drawn before the pause is the time that passed, less at most 2 frames and what a draw takes (allowed 0.25 s),
+  // and never more than it.
+  const wall = (pauseAt - playAt) / 1000;
+  console.log(`# played ${wall.toFixed(3)} s of the page's clock; the last frame drawn is at ${last.seconds.toFixed(3)} s`);
+  assert.ok(last.seconds <= wall + 1e-9 && last.seconds >= wall - 2 / FPS - 0.25, `the drawn second advanced ${last.seconds} in ${wall} s`);
   // While it plays, each frame is drawn once: the test video calls back once for each frame on show, so no redraw comes
   // between two new frames.
   assert.ok(frames.slice(0, frames.indexOf(last) + 1).every((f) => !f.repeat), 'no frame was drawn twice while playing');
-  // Every draw after the last new frame (the pause's own redraw) is a redraw of it.
-  assert.ok(frames.slice(frames.indexOf(last) + 1).every((f) => f.repeat && f.index === last.index && f.seconds === last.seconds));
+  // Every draw after the last new frame is a redraw of it, and there is one: the pause's own.
+  const after = frames.slice(frames.indexOf(last) + 1);
+  assert.ok(after.length >= 1, 'the pause redrew the frame on show');
+  assert.ok(after.every((f) => f.repeat && f.index === last.index && f.seconds === last.seconds), `the draws after the last new frame are redraws of it (${JSON.stringify(after)})`);
 
   await page.evaluate(() => { window.__frames = []; });
   let count = await draws(page);
@@ -169,6 +178,51 @@ pageTest('played for 3 seconds through the counting effect, frames are drawn wit
   }
   // The slider keeps 15 digits of what it is given (3.0416666666666665 reads back as 3.04166666666667).
   assert.ok(Math.abs(shownAt - last.seconds) < 1e-9, `the slider shows the second of the frame on show (${shownAt}, ${last.seconds})`);
+
+  // A move of the position slider to the frame already on show is a jump all the same: the test video calls back for the
+  // frame after the seek, so it is drawn at once as the first frame of a new session, and not 300 ms later by the page's
+  // wait for a frame that does not come.
+  await page.evaluate(() => { window.__frames = []; });
+  const delay = await page.evaluate(() => new Promise((resolve) => {
+    const canvas = document.getElementById('picture');
+    const began = performance.now();
+    new MutationObserver((_, watcher) => { watcher.disconnect(); resolve(performance.now() - began); }).observe(canvas, { attributes: true, attributeFilter: ['data-draws'] });
+    document.getElementById('position').dispatchEvent(new Event('input', { bubbles: true }));
+  }));
+  await page.waitForTimeout(400);
+  const jumped = await page.evaluate(() => window.__frames);
+  console.log(`# a move to the frame on show was drawn ${delay.toFixed(1)} ms after the slider's input`);
+  assert.ok(delay < 200, `drawn ${delay} ms after the move: the 300 ms wait did it, not the test video's call`);
+  assert.ok(jumped.length >= 1 && jumped[0].repeat === false && jumped[0].index === 0 && jumped[0].seconds === last.seconds, `the frame on show is the first of a new session (${JSON.stringify(jumped)})`);
+});
+
+pageTest('a move of the position slider while it plays: the next new frames are near the slider\'s second, and the session is made again once', async (page) => {
+  await registerCounter(page);
+  await chooseProfile(page, counterProfile(), 'counter.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await loadTestVideo(page);
+  await play(page);
+  await page.waitForTimeout(1000);
+  const movedAt = await page.evaluate(() => {
+    window.__frames = [];
+    window.__creates = 0;
+    const position = document.getElementById('position');
+    position.value = '7';
+    position.dispatchEvent(new Event('input', { bubbles: true }));
+    return performance.now();
+  });
+  await page.waitForTimeout(1000);
+  const pausedAt = await page.evaluate(() => { const at = performance.now(); document.getElementById('play').click(); return at; });
+  await page.waitForTimeout(400);
+  const fresh = (await page.evaluate(() => window.__frames)).filter((f) => !f.repeat);
+  const span = (pausedAt - movedAt) / 1000;
+  console.log(`# moved to 7 s while playing: new frames from ${fresh[0]?.seconds} to ${fresh.at(-1)?.seconds} in ${span.toFixed(3)} s`);
+  assert.ok(fresh.length >= 5, `${fresh.length} new frames after the move`);
+  assert.ok(fresh[0].seconds >= 7 && fresh[0].seconds < 7.3, `the first new frame is near the slider's second (${fresh[0].seconds})`);
+  assert.ok(fresh.every((f) => f.seconds >= 7 && f.seconds <= 7 + span + 1e-9), `every new frame after the move is from 7 s on, at the clock's pace (${JSON.stringify(fresh.map((f) => f.seconds))})`);
+  assert.equal(fresh[0].index, 0, 'numbered from 0');
+  assert.ok(fresh.every((f, k) => k === 0 || (f.seconds > fresh[k - 1].seconds && f.index === k)), 'and on from there, the seconds rising');
+  assert.equal(await page.evaluate(() => window.__creates), 1, 'the session was made again once');
 });
 
 pageTest('played with ketamine, the trails of tracers are drawn: the picture differs from the render of the same frame without tracers', async (page) => {
@@ -327,7 +381,7 @@ pageTest('the words: #test-video-note shows the title, the author, CC0 1.0 and t
   await loadTestVideo(page);
   assert.equal(await note.isVisible(), true);
   const text = await note.textContent();
-  for (const words of ['Path through moss into Gullmarsskogen ravine', 'W.carter', 'CC0 1.0', ADDRESS, 'no sound', '10 seconds']) {
+  for (const words of ['Path through moss into Gullmarsskogen ravine', 'W.carter', 'CC0 1.0', ADDRESS]) {
     assert.ok(text.includes(words), `the note says ${words}: ${text}`);
   }
   assert.equal(await page.locator('#test-video-note a').count(), 0, 'the address is text, not a link');
@@ -340,4 +394,15 @@ pageTest('the words: #test-video-note shows the title, the author, CC0 1.0 and t
   assert.equal(photo(), 1, 'and not read again on a second press');
   const button = await page.locator('#test-video').boundingBox();
   assert.ok(button.height >= 40, `the button is ${button.height} pixels high`);
+});
+
+pageTest('the words are not shown beside a visitor\'s video: a recorded clip alone, and a recorded clip after the test video, leave #test-video-note hidden', async (page) => {
+  const note = page.locator('#test-video-note');
+  await loadClip(page, recorded);
+  assert.equal(await page.locator('#transport').isVisible(), true, 'the recorded clip is loaded');
+  assert.equal(await note.isVisible(), false, 'hidden beside a visitor\'s video alone');
+  await loadTestVideo(page);
+  assert.equal(await note.isVisible(), true, 'shown with the test video');
+  await loadClip(page, recorded);
+  assert.equal(await note.isVisible(), false, 'hidden beside a visitor\'s video after the test video');
 });

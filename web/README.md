@@ -420,9 +420,12 @@ frames in the Python. The tests hold the two to the same bytes.
   is read, leaves one clip), what was on show before is let go of, the guard and the counts start afresh, the transport and
   the note about saving a video show, and the clip starts paused at frame 0. Choosing a file afterwards lets it go. The
   photograph is read once, on the first press, not when the page starts.
-- **The words.** While it is loaded, `#test-video-note` beside the picture says what it is: a test video made in the page
-  from the photograph, its title, its author, CC0 1.0 and its address on Wikimedia Commons. The address is written without
-  its scheme, since no file of the page may name another site with one (`tests/ui.test.mjs`).
+- **The words.** While it is loaded, and only then (not beside a visitor's video), `#test-video-note` beside the picture
+  says that it is a test video made in the page from the photograph, with the photograph's title, its author, CC0 1.0 and
+  its address on Wikimedia Commons, in the page's small text. It is kept that short so that on a phone of 320 by 568, with
+  the guard's words showing too, the held top part leaves at least 120 pixels for the controls (`tests/test-clip-phone.test.mjs`);
+  what the clip does (above, "The clip") is said here and not on the page. The address is written without its scheme, since
+  no file of the page may name another site with one (`tests/ui.test.mjs`).
 - **Its clock.** `TestClip` has what the page uses of `Clip`, with the same meanings. The frame on show is a whole frame, and
   its index changes in two places only: the animation-frame step inside `watch`, and `seek`. `frameTime`, `time` and `grab()`
   read that index, so a frame's pixels and its second always belong together. Playing, the index is `(start + floor(elapsed
@@ -535,10 +538,14 @@ flash by design. They are counted and never shown.
 
 The test video has three test files. `test-clip.test.mjs` holds `photo.png` to `docs/images/source.png` (the same pixels, no
 colour chunk, and the same bytes read by the page), nine frames of `testFrame` to `tests/testclip.py`'s to the byte, a frame
-to the same bytes however it is reached, frames 0 to 48 through `profiles/ketamine.json` at 1 and three frames through
-`tests/profiles/waves.json` to the Python render (at 0.5 one pixel of frames 10 and 11 is 3 levels off, a near tie in
-tracers' kept test: that case runs and is marked to do, `docs/reports/WB-15.md`), and the clip's own flashing (`tests/testclip_flash.py`) to the page's
-counter. `test-clip-page.test.mjs` drives the button: the waves profile through the page's own sliders against the Python,
+to the same bytes however it is reached, frames 0 to 48 through `profiles/ketamine.json` at 0.5 and 1 and three frames
+through `tests/profiles/waves.json` to the Python render, and the clip's own flashing (`tests/testclip_flash.py`) to the
+page's counter. Through ketamine one allowance is made, for tracers' kept test on a near tie: where the two sides of the
+test (the faded trail's squared distance from the ground, and the frame's) lie within 1e-5 of each other, the page's 32-bit
+floats can decide the other way from the Python's 64-bit floats, and the pixel's trail then differs while it lasts.
+`tests/tracer_ties.py` runs the real Python render and lists those pixels frame by frame; a pixel over the bound passes only
+where it was such a tie in that frame or the 33 before it, by at most 8 levels, at most 2 such pixels a frame in at most 4
+frames, and every other pixel keeps the bound. At 0.5 one pixel of frames 10 and 11 uses it (3 levels; `docs/reports/WB-15.md`). `test-clip-page.test.mjs` drives the button: the waves profile through the page's own sliders against the Python,
 whole frames at rising seconds, redraws, trails, the loop, the guard, loading and the words. `test-clip-phone.test.mjs` holds
 the layout at three phone sizes. The frames show only the photograph and the disc; the made-up flashing effect the guard's
 test plays through it is only counted.

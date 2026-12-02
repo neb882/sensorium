@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT, WEB } from './support.mjs';
 import { ready, compare, samePixels, rgbaToRgb } from './pagetools.mjs';
-import { readFolder, holdsClip } from './tracertools.mjs';
+import { readFolder } from './tracertools.mjs';
 import { MAX_LEVELS, MEAN_LEVELS } from './effecttools.mjs';
 
 const KETAMINE = path.join(ROOT, 'web/profiles/ketamine.json');
@@ -230,22 +230,79 @@ async function pageClip(profile, intensity, from, to, seeds) {
 
 const seedsOf = (file) => JSON.parse(uv(['web/tests/noise_seed.py', file]));
 
-// At 0.5 one pixel of frames 10 and 11, (482, 99), differs by 3 levels (WB-15's report). It is tracers' kept test on a near
-// tie: in the Python's 64-bit floats the faded trail's distance from the ground beats the frame's by 4 parts in a million,
-// and the page, in 32-bit floats on the card, decides the other way. The order asks for the bound here and the effect
-// module may not be touched by it, so the case runs, prints what it finds and is marked to do, for the orchestrator.
-const NEAR_TIE = 'one pixel of frames 10 and 11 is 3 levels off at 0.5, a near tie in tracers\' kept test; waits on the orchestrator (docs/reports/WB-15.md)';
+// Tracers' kept test on a near tie. Per pixel, tracers keeps the faded trail where its squared distance from the ground, A,
+// is above the frame's, B. Where A and B lie within a few parts in a million the page, in 32-bit floats on the card, can
+// decide the other way from the Python's 64-bit floats, and the pixel's trail then differs for as long as the trail lasts.
+// At 0.5 this happens once on the test video: (482, 99) in frame 10 is 3 levels off, with A and B 4 parts in a million
+// apart. `tracer_ties.py` runs the real Python render and lists, frame by frame, the pixels whose two sides lie within
+// TIE_MARGIN of each other (and checks that its copy of the test gives the trail the effect stores). A pixel over the bound
+// is let pass only where it was such a tie in that frame or in the TIE_FRAMES frames before it, and then only to
+// TIE_LEVELS; at most TIE_PER_FRAME such pixels a frame, in at most TIE_FRAMES_IN_CLIP frames. Every other pixel keeps the
+// bound, and the mean bound is over all pixels. A tie is not required to happen.
+const TIE_MARGIN = 1e-5;
+const TIE_FRAMES = 33;
+const TIE_LEVELS = 8;
+const TIE_PER_FRAME = 2;
+const TIE_FRAMES_IN_CLIP = 4;
+
+/** Holds `got` to `wanted` frame by frame, with the allowance for near ties of tracers' kept test above. */
+function holdsClipWithTies(label, got, wanted, ties) {
+  const width = wanted.width;
+  const near = ties.frames.map((list) => new Set(list.map(([x, y]) => y * width + x)));
+  const tiedLately = (n, p) => {
+    for (let k = Math.max(0, n - TIE_FRAMES); k <= n; k++) if (near[k]?.has(p)) return true;
+    return false;
+  };
+  let allowed = 0;
+  let framesAllowed = 0;
+  let largest = 0;
+  let largestMean = 0;
+  const used = [];
+  got.forEach((frame, n) => {
+    const a = frame.rgb;
+    const b = wanted.rgb[n];
+    let total = 0;
+    let here = 0;
+    for (let p = 0; p < a.length / 3; p++) {
+      let most = 0;
+      for (let c = 0; c < 3; c++) {
+        const d = Math.abs(a[p * 3 + c] - b[p * 3 + c]);
+        total += d;
+        if (d > most) most = d;
+      }
+      if (most <= MAX_LEVELS) { if (most > largest) largest = most; continue; }
+      const x = p % width;
+      const y = Math.floor(p / width);
+      assert.ok(tiedLately(n, p), `${label}: frame ${n} differs by ${most} levels at x ${x}, y ${y}, which was not a near tie of tracers' kept test in this frame or the ${TIE_FRAMES} before it`);
+      assert.ok(most <= TIE_LEVELS, `${label}: frame ${n} differs by ${most} levels at the near tie x ${x}, y ${y}, more than ${TIE_LEVELS}`);
+      here += 1;
+      used.push(`frame ${n} x ${x} y ${y}: ${most} levels`);
+    }
+    const mean = total / a.length;
+    largestMean = Math.max(largestMean, mean);
+    assert.ok(mean < MEAN_LEVELS, `${label}: frame ${n} differs by ${mean} on average`);
+    assert.ok(here <= TIE_PER_FRAME, `${label}: frame ${n} has ${here} pixels over the bound at near ties, more than ${TIE_PER_FRAME}`);
+    allowed += here;
+    if (here) framesAllowed += 1;
+  });
+  assert.ok(framesAllowed <= TIE_FRAMES_IN_CLIP, `${label}: ${framesAllowed} frames have pixels over the bound at near ties, more than ${TIE_FRAMES_IN_CLIP}`);
+  const tieCount = ties.frames.reduce((n, list) => n + list.length, 0);
+  console.log(`# ${label}: largest ${largest} levels outside the allowance, largest mean of a frame ${largestMean.toFixed(4)}; ${tieCount} near ties of tracers' kept test in the Python render (margin ${ties.margin}); ${allowed} pixels in ${framesAllowed} frames used the allowance${used.length ? ` (${used.join('; ')})` : ''}`);
+}
 
 for (const intensity of [0.5, 1]) {
-  test(`through ketamine at ${intensity}: frames 0 to 48 in order are \`sensorium render FOLDER --fps 24\`'s, every frame within the bound`, { todo: intensity === 0.5 ? NEAR_TIE : undefined }, async () => {
+  test(`through ketamine at ${intensity}: frames 0 to 48 in order are \`sensorium render FOLDER --fps 24\`'s, every frame within the bound but for near ties of tracers' kept test`, async () => {
     const frames = pythonFrames(0, 49);
     const out = path.join(folder, `ketamine-${intensity}`);
     fs.rmSync(out, { recursive: true, force: true });
     uv(['sensorium', 'render', frames, '-p', KETAMINE, '-i', String(intensity), '--fps', String(FPS), '-o', out]);
     const wanted = readFolder(out);
     assert.equal(wanted.count, 49);
+    const ties = JSON.parse(uv(['web/tests/tracer_ties.py', frames, KETAMINE, String(intensity), String(FPS), String(TIE_MARGIN)]));
+    assert.equal(ties.frames.length, 49, 'the Python render gave tracers every frame');
+    assert.equal(ties.decided, 48, 'and its kept test was checked on each frame after the first');
     const got = await pageClip(ketamine, intensity, 0, 48, seedsOf(KETAMINE));
-    holdsClip(assert, `test video through ketamine at ${intensity}`, got, wanted);
+    holdsClipWithTies(`test video through ketamine at ${intensity}`, got, wanted, ties);
     // Tracers draws trails here: the render differs from the frame's own input somewhere by more than the bound.
     const input = readFolder(frames);
     const moved = Math.max(...got.map((frame, n) => compare(frame, { width: 640, height: 360, rgb: input.rgb[n] }).max));

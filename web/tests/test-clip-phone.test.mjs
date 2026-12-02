@@ -5,7 +5,8 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
-import { draws, drawnAfter, openAndWait } from './uitools.mjs';
+import { draws, drawnAfter, openAndWait, setSlider } from './uitools.mjs';
+import { registerSquare } from './guardtools.mjs';
 
 let site, browser;
 before(async () => {
@@ -82,3 +83,36 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844]]) {
     }
   });
 }
+
+test('at 320 by 568 with the guard\'s words and the test video\'s note both showing, the held stage leaves at least 120 pixels of the screen for the controls below it', async () => {
+  // The made-up flashing effect of the guard's tests flashes by design; it is played here only until the guard's words show,
+  // in a browser nobody watches.
+  const opened = await openAndWait(browser, site, openPage, { width: 320, height: 568 });
+  const { page } = opened;
+  try {
+    await registerSquare(page);
+    await page.locator('#effect-list').selectOption('test-square');
+    await page.locator('#flash-ok').check();
+    await setSlider(page, '#param-0-depth', 1);
+    const before = await draws(page);
+    await page.locator('#test-video').click();
+    await page.locator('#transport').waitFor({ state: 'visible' });
+    await drawnAfter(page, before);
+    await page.locator('#play').click();
+    await page.waitForFunction(() => !document.getElementById('guard-note').hidden, null, { timeout: 20000 });
+    await page.locator('#play').click(); // paused: the guard holds its words
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(300);
+    const got = await page.evaluate(() => {
+      const box = (id) => { const r = document.getElementById(id).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, height: r.height }; };
+      return { stage: box('stage'), guard: box('guard-note'), note: box('test-video-note'), screen: window.innerHeight, guardShown: !document.getElementById('guard-note').hidden, noteShown: !document.getElementById('test-video-note').hidden };
+    });
+    console.log(`# 320 by 568, both showing: stage ${Math.round(got.stage.top)} to ${Math.round(got.stage.bottom)} (guard's words ${Math.round(got.guard.height)} high, the note ${Math.round(got.note.height)}), ${Math.round(got.screen - got.stage.bottom)} pixels left below it`);
+    assert.ok(got.guardShown && got.noteShown, 'both show');
+    assert.ok(got.screen - got.stage.bottom >= 120, `the stage ends at ${got.stage.bottom} of ${got.screen}`);
+    assert.ok(got.note.bottom <= got.screen && got.note.top >= 0, 'the note is inside the screen');
+    assert.deepEqual(opened.problems, []);
+  } finally {
+    await page.close();
+  }
+});
