@@ -43,6 +43,7 @@ sensorium does not carry those words into a profile. Intensity is a number from 
 | `visual-noise` (not in the Index) | built, looked at against the references' description (`docs/reports/FX-08.md`) | Fine grain over the whole picture, new many times a second, grey or coloured. | Grain that is stronger in dark areas, and grain that drifts or swarms. |
 | `brightness-alteration` | built, look-checked as "described" (`docs/reports/FX-09.md`) | The picture brightens or dims, steadily or in slow swells no shorter than two seconds. | A change of contrast, a tint, and bursts that come at uneven times. |
 | `drifting` | built, guessed (`docs/reports/FX-11.md`); nobody has rated it | The flowing kind: small slow eddies carry the picture along, strongest at the frame's edges, and smear it into short strokes. | The other three kinds (morphing, breathing, melting), strokes that follow the picture's own edges, and drifting that grows the longer one stares. |
+| `magnification` | built, guessed (`docs/reports/FX-10.md`); nobody has rated it | The picture is enlarged about its centre, so that things look closer and the outer part is lost past the frame's edges. | Detail made up as the view closes in (the enlarged picture is softer, not sharper), moving the centre of the enlargement, and an enlargement that swells and settles by itself (a profile's wave on `zoom` is the only change over time). |
 
 Every other entry is not built yet.
 
@@ -234,6 +235,43 @@ Measured on 2026-12-01 (`docs/reports/FX-11.md` has the commands):
 Not built yet: the other three kinds, strokes that follow the picture's own edges (the strokes here follow the
 flow alone), and drifting that grows the longer one stares. The strength of the strokes in the reference was not
 measured, so `smear` has no figure behind it.
+
+## Magnification
+
+Built to the Effect Index's entry, [magnification](https://effectindex.com/effects/magnification): distant details
+look closer and enlarged. It is also built to the first reference video, where the mescaline state is enlarged
+steadily and the ketamine state swells slowly (`docs/REFERENCES.md`, "How the footage is moved", measured: 9
+percent in 14 seconds, and a swell of up to 3.5 percent). Standing of the range and of the default: guessed.
+Nobody has rated it.
+
+| Parameter | Range | Default | What it does |
+|---|---|---|---|
+| `zoom` (strength) | 0 to 0.5 | 0 | How much larger everything is made, as a part of its size. 0.1 makes it 10 percent larger and loses the outer part of the picture past the frame's edges. |
+
+How it works.
+
+- The pixel at `(x, y)` of the output reads the picture at `c + ((x, y) - c) / (1 + zoom)`, where `c` is the
+  frame's centre, `((width - 1) / 2, (height - 1) / 2)`. The read is in linear light with `sensorium.warp.sample`,
+  so the mix of pixels is a mix of light. An enlargement never reads outside the frame.
+- Changing to linear light and back, and mixing, are each off by a rounding in the last bit or two, so, without
+  more, 266 of 500 flat frames tried came back off by up to 3.3e-16. The result is therefore held between the
+  pixels it was read from, which a mix of them cannot leave. A flat frame stays flat to the last bit, and a read that
+  lands on a pixel gives that pixel back.
+- The size is a part of the height, so the same picture at two sizes is enlarged to the same shape. A test holds
+  the edges of a disc at 320 by 180 and at 640 by 360 to within one pixel of the smaller frame.
+
+What it leaves out. The entry also speaks of detail that is made up as the view closes in. This effect makes up
+nothing, so an enlarged picture is softer. The centre of the enlargement cannot be moved yet (not built yet), and
+there is no swell or drift of its own: a profile can put a slow wave on `zoom`, and that is the only change over
+time.
+
+Measured on 2026-12-01 on a shared four-core cloud machine (`docs/reports/FX-10.md` has the commands):
+
+| What | Figure |
+|---|---|
+| One frame of 1920 by 1080 at `zoom` 0.1 | 1.03 seconds (best of five; the others 1.05 to 1.35) |
+| Sharpness of the `scene` (256 by 192) at `zoom` 0.03, 0.1 and 0.3, as the mean absolute Laplacian of the grey of `tools/frame_stats.py`, as a part of the unchanged picture's | 0.55, 0.50 and 0.36 |
+| The same for the `chart` | 0.75, 0.76 and 0.50 |
 
 ## How to add an effect
 
