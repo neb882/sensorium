@@ -11,6 +11,8 @@ import colourEnhancement from './colour-enhancement.js';
 import colourSuppression from './colour-suppression.js';
 import darkEdge from './dark-edge.js';
 import doubleVision from './double-vision.js';
+import drifting from './drifting.js';
+import magnification from './magnification.js';
 import visualAcuitySuppression from './visual-acuity-suppression.js';
 import visualHaze from './visual-haze.js';
 import visualNoise from './visual-noise.js';
@@ -25,4 +27,6 @@ export default [
   doubleVision,
   chromaticAberration,
   visualNoise,
+  magnification,
+  drifting,
 ];
