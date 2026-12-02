@@ -3,7 +3,7 @@
 A tool that renders ordinary images and video as replications: recreations of the visual effects reported under
 hallucinogens, with selectable profiles for psychedelics, dissociatives and deliriants. It is Python: a library
 and a command line that take a picture, a folder of frames or a video file and write the same. The renderer,
-the profile format, twelve effects (`docs/EFFECTS.md`, "What is built") and the tests are built. The first
+the profile format, thirteen effects (`docs/EFFECTS.md`, "What is built") and the tests are built. The first
 substance profile is ketamine (`web/profiles/ketamine.json`); its strengths are guesses set against one
 reference video. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged;
 changing it is not built yet.
@@ -28,7 +28,7 @@ changing it is not built yet.
   the repository. Not in use yet.
 - `docs/research/`: reading done for the project. Start with `docs/research/neural-models/report.md`.
 - `web/`: the page, published at <https://neb882.github.io/sensorium/> by every push to `main`. Its foundation
-  is built, with nine of the twelve effects, all but tracers, drifting and magnification (`web/README.md`), and substance profiles
+  is built, with nine of the thirteen effects, all but tracers, drifting, magnification and nystagmus (`web/README.md`), and substance profiles
   live in `web/profiles/`. `web/effects.json` is written by `uv run sensorium effects --json` and by nothing
   else: write it again whenever an effect or a parameter changes, or a test fails.
 - `sensorium/`: the code. `render.py` is the render loop, `profile.py` the profile loader, `effects/` one file
@@ -61,6 +61,7 @@ What the tests prove:
 | `tests/test_profile.py` | The loader refuses each way a profile can lose its shape, including each way a wave can, and every profile in the repository loads. A value is its curve plus its waves, held to the parameter's range. |
 | `tests/test_render.py` | Intensity 0 gives the input back, seeds and time reach the effects, an effect's memory lasts one render, and a profile that can flash needs the opt-in. The values of each frame are the formula's at that frame's time, a rise climbs as written, a steady parameter holds one value, and two profiles with waves are counted for flashing. |
 | `tests/test_golden.py` | The test pictures, and their renders through every profile in `tests/profiles/`, have the pixels on record in `tests/golden/`, one file a profile. |
+| `tests/test_nystagmus.py`, `tests/test_double_vision_wander.py` | The slide of `nystagmus` follows its waveform (the beat against exact fractions, a white dot's path, the snap, the blur's length, uneven beats, two sizes, the mirrored edge), its flash count stays within three a second at the capped ranges on a 16 by 9 grid, and the copies of `double-vision` wander by a profile's waves alone, with no change to that effect. |
 | `tests/test_warp.py` | Reading a picture at shifted points mixes the four pixels around each point and repeats the edge. |
 | `tests/test_lattice.py`, `tests/test_drifting.py` | The lattice's slope agrees with differences of its surface and five slopes are pinned. Drifting's flow neither squeezes nor stretches, has length 1 at its 99th percentile, carries no dot further than 1.5 times `amount`, leaves the middle alone beyond `reach`, smears a dot into a line about twice `smear` long, changes without a jump, and does not flash. |
 | `tests/test_magnification.py` | A point moves out from the centre in proportion, a flat frame stays flat to the last bit, a zoom of 0.5 gives exact pixels three to the right for two, the mix is of light, two sizes put a disc's edges at the same place as a part of the height, odd shapes keep their centre pixel, the outer part is lost past the frame's edges, and the picture gets softer as it is enlarged. |
