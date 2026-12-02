@@ -38,3 +38,11 @@ phencyclidine, each checked against its paper by a planning agent, with what was
 and what could not be read. It found no published size or rate for the nystagmus of either drug in people, and
 that ketamine's recorded nystagmus comes when the eyes look sideways. The order built from it is
 `docs/work-orders/FX-12-nystagmus.md`.
+
+## Geometry: two first tries (2026-12-02)
+
+| File | What it holds |
+|---|---|
+| `geometry/README.md` | What the orchestrator tried, what each try shows and what is wrong with it. Read this first. |
+| `geometry/mirrored_cells_try.py`, `geometry/mirrored-cells-try.jpg` | Cells that fold the picture's own texture round their centres. FX-14 was written from it. |
+| `geometry/cortex_try.py`, `geometry/cortex-try.jpg` | Rings, spirals, webs and lattices drawn through the map from the eye's field to the visual cortex. Nothing is ordered from it yet. |
