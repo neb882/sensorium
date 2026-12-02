@@ -15,6 +15,11 @@ read with the mirrored edge as `double-vision` reads its copies. The copies' wei
 `1 - fade` from one copy to the next and are scaled to add up to `solidity`. Where in the frame the copies show is
 set by `place`: the weight of the copies at a pixel is a smooth function of how near the pixel is to the centre.
 
+With `rays` above 0 the line the copies step along is not the same everywhere: it turns toward the line from the
+frame's centre through each pixel, so the copies step straight away from the centre (`directions`). The first
+reference's psilocybin state has its outer part made of such rays (docs/REFERENCES.md, "What a second model saw in
+the other states of video 1"; described by a second model, sizes by eye).
+
 What it leaves out. A burst that comes and goes is not built in: a profile's wave on `reach`, cut off at the
 bottom of the parameter's range, makes the copies swell out and clear back (docs/PROFILES.md, "Waves"). The
 bursts' places in the frame are a weight from the centre to the edges, not a shape that can be drawn anywhere.
@@ -48,6 +53,32 @@ def place_weight(height: int, width: int, place: float) -> np.ndarray:
     return 1.0 - place * (1.0 - u) if place >= 0.0 else 1.0 + place * u
 
 
+def directions(height: int, width: int, angle: float, rays: float) -> tuple[np.ndarray, np.ndarray]:
+    """The way the copies step off at each pixel, as the two parts of a unit vector, each height by width.
+
+    `angle` is in degrees, as the parameter is, with y running down. `a` is (cos, sin) of the angle, the same
+    everywhere. `o` is the unit vector from the frame's centre, `((width - 1) / 2, (height - 1) / 2)`, to the
+    pixel, turned by `angle`; at the centre itself, where there is no such direction, it is `a`. The result is
+    `(1 - rays) * a + rays * o` made a unit vector, and `a` where that is shorter than 1e-9. At `rays` 0 it is
+    `a` everywhere, and at 1 it points straight away from the centre, turned by `angle`.
+    """
+    radians = math.radians(angle)
+    cos, sin = math.cos(radians), math.sin(radians)
+    x, y = grid(height, width)
+    ex, ey = x - (width - 1) / 2.0, y - (height - 1) / 2.0
+    distance = np.hypot(ex, ey)
+    centre = distance < 1e-9
+    safe = np.where(centre, 1.0, distance)
+    ex, ey = ex / safe, ey / safe
+    ox = np.where(centre, cos, ex * cos - ey * sin)
+    oy = np.where(centre, sin, ex * sin + ey * cos)
+    vx, vy = (1.0 - rays) * cos + rays * ox, (1.0 - rays) * sin + rays * oy
+    length = np.hypot(vx, vy)
+    short = length < 1e-9
+    length = np.where(short, 1.0, length)
+    return np.where(short, cos, vx / length), np.where(short, sin, vy / length)
+
+
 def copy_count(copies: float) -> int:
     """The nearest whole number of copies (a half rounds up)."""
     return int(math.floor(copies + 0.5))
@@ -75,7 +106,7 @@ class SteppedCopies(Effect):
         Param(
             "copies",
             1.0,
-            6.0,
+            8.0,
             4.0,
             "How many copies follow the picture, read as the nearest whole number. Raising it fills the line "
             "between the picture and the last copy with more, closer steps.",
@@ -112,6 +143,15 @@ class SteppedCopies(Effect):
             "Where in the frame the copies show. 0 is everywhere, 1 is the middle only and -1 is the outer part "
             "only.",
         ),
+        Param(
+            "rays",
+            0.0,
+            1.0,
+            0.0,
+            "How far the copies step along rays from the middle of the frame in place of one line. At 0 every "
+            "copy steps along the angle. At 1 every copy steps straight away from the middle of the frame, and "
+            "the angle is added to that direction as a turn.",
+        ),
     )
 
     def apply(self, frame: np.ndarray, values: dict[str, float], info: FrameInfo) -> np.ndarray:
@@ -120,8 +160,7 @@ class SteppedCopies(Effect):
             return frame
         height, width = frame.shape[:2]
         n = copy_count(values["copies"])
-        angle = math.radians(values["angle"])
-        cos, sin = math.cos(angle), math.sin(angle)
+        rays = values["rays"]
         # Copy k has the weight (1 - fade) ** (k - 1), then all are scaled to add up to one. At a fade of 1 the
         # first copy takes it all, since 0 ** 0 is 1.
         weights = [(1.0 - values["fade"]) ** k for k in range(n)]
@@ -131,6 +170,11 @@ class SteppedCopies(Effect):
         # The share of light the copies carry at each pixel, solidity times the place weight.
         share = solidity if place == 0.0 else solidity * place_weight(height, width, place)[..., None]
         x, y = grid(height, width)
+        if rays == 0.0:
+            angle = math.radians(values["angle"])
+            cos, sin = math.cos(angle), math.sin(angle)
+        else:
+            vx, vy = directions(height, width, values["angle"], rays)
         linear = srgb_to_linear(frame)
         copies = np.zeros_like(linear)
         for k in range(1, n + 1):
@@ -138,7 +182,11 @@ class SteppedCopies(Effect):
             # point d back from it. The edge is mirrored, as double-vision does, so that a line at the frame's
             # edge is not smeared into a band.
             d = k / n * reach * height
-            copies += weights[k - 1] * sample(linear, x - d * cos, y - d * sin, edge="mirror")
+            if rays == 0.0:
+                copies += weights[k - 1] * sample(linear, x - d * cos, y - d * sin, edge="mirror")
+            else:
+                # Along rays the direction is that of each pixel's own ray from the frame's centre.
+                copies += weights[k - 1] * sample(linear, x - d * vx, y - d * vy, edge="mirror")
         out = np.clip(linear_to_srgb((1.0 - share) * linear + share * copies), 0.0, 1.0)
         if place != 0.0:
             # Where no copy shows, the input's own numbers come back, not their round trip through linear light.
