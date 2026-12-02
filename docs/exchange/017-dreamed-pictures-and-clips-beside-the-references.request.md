@@ -62,6 +62,15 @@ with `INDEX.txt`). Answer this part when they are there, in the same later file 
    which of the guide sizes, strengths and layers gives a pattern nearest in size and strength to the
    references' second level (your reply 003).
 
+## Part 4: eyes that build (added 2026-12-02)
+
+`out/exchange/renders/gp07/` will hold ten clips (`docs/work-orders/GP-07-eyes-that-build-over-the-reference-footage.md`,
+with `INDEX.txt`): all 14 seconds of video 1's unaltered opening, dreamed with the eye channels at three
+strengths and two sizes, each also brought in slowly over 12 seconds. Set the four `-rise` clips beside the
+DMT state second by second: what each has at 3, 6, 9 and 12 seconds against what the state has at the same
+points of its own build, which of the four is nearest and why, and the five things the state does that none
+of them does, in order of how plain they are.
+
 ## The reply
 
 `docs/exchange/017-dreamed-pictures-and-clips-beside-the-references.reply.md`, on the branch `exchange`

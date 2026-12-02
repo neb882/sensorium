@@ -94,6 +94,13 @@
       "sent": "2026-12-02",
       "branch": "fx-15-stepped-copies-along-rays",
       "report": "docs/reports/FX-15.md"
+    },
+    {
+      "order": "GP-07",
+      "with": "the worker on the owner's computer",
+      "sent": "2026-12-02",
+      "branch": "gpu-findings",
+      "report": "docs/reports/GP-07.md"
     }
   ],
   "next": [
