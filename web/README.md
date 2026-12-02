@@ -52,7 +52,7 @@ channel and under 0.5 on average.
 | `tracers` | `effects/tracers.js` | keeps the ground and the trail in four `RGBA32F` textures between frames, and has `observe` (below); three passes a frame: the ground, the trail, and the picture drawn over the frame |
 | `magnification` | `effects/magnification.js` | a to-linear pass, then one read of it at the point nearer the centre; the result is held, per channel, between the lowest and highest of the four input pixels it was read from, in the input's own numbers |
 | `drifting` | `effects/drifting.js` | the lattice flow in two sizes of eddy; a pass that finds the longest stroke in the frame, reduced on the card to one number that is read back; a to-linear pass; then the carry and the strokes |
-| `stepped-copies` | `effects/stepped-copies.js` | a to-linear pass, then up to six mirrored reads of it, each a step further back along the angle, summed with weights the script works out and passed as six single numbers; the share of the copies at a pixel is `solidity` times the place weight, and a pixel with no share keeps the input's own texel; `solidity` 0 is a plain copy of the input |
+| `stepped-copies` | `effects/stepped-copies.js` | a to-linear pass, then up to eight mirrored reads of it, each a step further back along the step's direction (the angle's, the same everywhere, at `rays` 0; at `rays` above 0 each pixel's own, between the angle's and the line out from the frame's centre, turned by the angle), summed with weights the script works out and passed as eight single numbers; the share of the copies at a pixel is `solidity` times the place weight, and a pixel with no share keeps the input's own texel; `solidity` 0 is a plain copy of the input |
 | `nystagmus` | `effects/nystagmus.js` | a to-linear pass, then the mean of an odd number of mirrored reads of it, spread evenly along the blur; the script works out the beat, the picture's place, the blur's length and the number of reads once a frame (the beat's own speed from the lattice's hash in `lib/hash.js`, ported whole) and passes them as one `vec2` for the place, one for the blur and an `int` |
 | `symmetrical-texture-repetition` | `effects/symmetrical-texture-repetition.js` | a to-linear pass; when `texture` is above 0 four passes into `RGBA32F` textures for the gate (the luminance's log boxed across and down, `abs(g - box)` boxed across and down, the last pass writing the gate); then one pass that finds the nearest of nine centres, takes the cell's weight, folds the pixel's angle round the centre, and reads the linear picture there with the mirrored edge; a pixel with no share keeps the input's own texel; `solidity` 0 is a plain copy of the input |
 
@@ -87,12 +87,22 @@ in any channel and under 0.5 on average (in the tests' runs the largest differen
 
 ### Stepped copies
 
-Held to the Python render by `tests/stepped-copies.test.mjs`, at most 2 levels in any channel and under 0.5 on
+Held to the Python render by `tests/stepped-copies.test.mjs` and `tests/stepped-copies-rays.test.mjs`, at most 2 levels in any channel and under 0.5 on
 average (in the tests' runs the largest difference was 1 level; `docs/reports/WB-11.md` has the table).
 
-- **Six numbers, not a list.** `gpu.pass` sets single numbers, `vec2`, `vec3`, `int` and `bool` uniforms, and an array
-  uniform is left at 0 without a word. The weights of the copies are worked out in script (`copyWeights`, exported by
-  `effects/stepped-copies.js`, with `copyCount`) and passed as `uW0` to `uW5`, the unused ones 0, and the count as an `int`.
+- **Eight numbers, not a list.** `gpu.pass` sets single numbers, `vec2`, `vec3`, `int` and `bool` uniforms, and an array
+  uniform is left at 0 without a word, as is a uniform whose name the shader does not have. The weights of the copies
+  are worked out in script (`copyWeights`, exported by `effects/stepped-copies.js`, with `copyCount`) and passed as
+  `uW0` to `uW7`, the unused ones 0, and the count as an `int`. Eight is the most `copies` takes.
+- **Rays.** `rays` 0 is the line: every pixel steps along the angle's `(cos, sin)`, worked out in script, and the pixels
+  are the same floats the module drew before `rays` was added (`tests/stepped-copies-before.mjs` keeps that module, held
+  by its hash, and `tests/stepped-copies-rays.test.mjs` runs both on a context each, since `gpu.program` caches by key).
+  Above 0 the shader works out `directions` of the Python for each pixel in the same steps, with no `normalize()`:
+  `o` the unit vector from the centre `((width - 1) / 2, (height - 1) / 2)` to the pixel, turned by the angle (the
+  angle's own at the centre itself), `(1 - rays) * a + rays * o` made a unit vector, and `a` where that is shorter than
+  1e-9. Both `a` and the `a` inside `o` are the one uniform `uAngle`, so that where they cancel exactly (at `rays` 0.5,
+  the centre row left of the centre) the sum is exactly 0 and the step is along `a`, as in the Python. The tests hold the
+  centre pixel, a frame one pixel big and that row of pixels, and read every float for being finite.
 - **Two ways to give the input back.** `solidity` 0 does not reach the effect's shader: the module copies the input
   with a one-pass `texelFetch` copy, since the page's own off switch judges by `reach`. Where `place` is not 0 and a
   pixel's share is 0, the shader writes the input's own texel, not its round trip through linear light.
@@ -101,7 +111,8 @@ average (in the tests' runs the largest difference was 1 level; `docs/reports/WB
 - **A frame one pixel wide or high.** The place weight divides by `width - 1` and `height - 1` only when they are above
   0; an axis one pixel long counts as the centre. The tests run it on 1 by 9, 9 by 1 and 1 by 1, and read the guard
   from the source as well (the pixels cannot tell on a card that gives the other number for a minimum with a NaN in it).
-- **Cost.** One 1920 by 1080 frame at `reach` 0.1, `copies` 6 and `place` 0.5 is in `docs/reports/WB-11.md`.
+- **Cost.** One 1920 by 1080 frame at `reach` 0.1, `copies` 6 and `place` 0.5 is in `docs/reports/WB-11.md`; at `copies` 8 and
+  `rays` 1 it is in `docs/reports/WB-14.md`.
 
 ### Symmetrical texture repetition
 

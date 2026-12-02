@@ -49,6 +49,9 @@ const CASES = [
   { copies: 7 }, { copies: 7.5 }, { copies: 8 },
   ...[0.5, 1].flatMap((rays) => [0, 45].map((angle) => ({ rays, angle }))),
   { rays: 1, place: 1 }, { rays: 1, place: -1 },
+  // Not in the order's list: equal weights, so that the seventh and eighth copies carry a share that shows (at the
+  // default fade the eighth has under half of one percent of the copies' light), and a `rays` under a half.
+  { copies: 7, fade: 0 }, { copies: 8, fade: 0 }, { copies: 8, fade: 0, rays: 1 }, { rays: 0.25, angle: 30 }, { rays: 0.1 },
 ];
 const label = (settings) => Object.entries(settings).map(([k, v]) => `${k} ${v}`).join(', ');
 
