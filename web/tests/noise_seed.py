@@ -1,6 +1,6 @@
 """Prints the seed of each effect of a profile that draws one, as JSON: noise_seed.py profile.json [seed] prints a
-list with one entry for each effect of the profile, in its order: the seed for a visual-noise, a drifting, a nystagmus, a
-symmetrical-texture-repetition, a colour-shifting or an external-hallucination effect and null for any other, which is the shape of `seeds` in the page's render. The effects are not made here: the
+list with one entry for each effect of the profile, in its order: the seed for a visual-noise, a visual-haze (FX-23), a
+drifting, a nystagmus, a symmetrical-texture-repetition, a colour-shifting or an external-hallucination effect and null for any other, which is the shape of `seeds` in the page's render. The effects are not made here: the
 renderer makes them (sensorium/render.py), and this only watches each constructor give back its seed, so the number
 is the one the reference pictures were made with. The browser tests give it to the page."""
 
@@ -14,12 +14,13 @@ from sensorium.effects.drifting import Drifting
 from sensorium.effects.external_hallucination import ExternalHallucination
 from sensorium.effects.nystagmus import Nystagmus
 from sensorium.effects.symmetrical_texture_repetition import SymmetricalTextureRepetition
+from sensorium.effects.visual_haze import VisualHaze
 from sensorium.effects.visual_noise import VisualNoise
 from sensorium.profile import load_profile
 from sensorium.render import render
 
 # The effects that draw a seed of their own from the renderer's stream when they are made.
-DRAWING = (VisualNoise, Drifting, Nystagmus, SymmetricalTextureRepetition, ColourShifting, ExternalHallucination)
+DRAWING = (VisualNoise, VisualHaze, Drifting, Nystagmus, SymmetricalTextureRepetition, ColourShifting, ExternalHallucination)
 
 
 def run(argv):

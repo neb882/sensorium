@@ -56,7 +56,7 @@ def grey(width=256, height=192):
 
 
 def values(amount=0.1, size=0.001, rate=24.0, colour=0.0):
-    return {"amount": amount, "size": size, "rate": rate, "colour": colour}
+    return {"amount": amount, "size": size, "rate": rate, "colour": colour, "patchy": 0.0}
 
 
 def grain(amount=0.1, size=0.001, rate=24.0, colour=0.0, width=256, height=192, seed=0, index=0, fps=48.0):
