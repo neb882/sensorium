@@ -786,6 +786,12 @@ already works out for the carried dream. None of this is built yet.
 - **Tracers now have two references that agree:** 2 to 4 copies that fade within a second, in videos 1 and 7,
   with dark parts trailing as well as light ones. The built effect does the second. Its trail is one smooth
   fade, not separate copies, and separate copies are not built yet.
+  **Corrected on 2026-12-02 for video 1.** Reply 030 measured video 1's file frame by frame and found no trail
+  that follows motion in its lysergamide, psilocybin or ketamine states: the shot has nothing moving, and the
+  copies do not follow the camera's sway. What the description called trails there are copies of the current
+  frame, offset in place inside soft masks (`stepped-copies`). The description of video 7 has not been checked
+  against its file. Trails still rest on the written sources (`docs/SUBSTANCES.md`) and on video 17 by the
+  second model's eye.
 - **The split of the work is confirmed.** Levels 1 and 2 with eyes open are overlays and warps. Level 3 adds
   the redrawing of things, which may need a trained model. Eyes-closed patterns and level 4 are drawn from
   nothing and cross-fade over the footage.

@@ -93,71 +93,109 @@ export const pixelAt = (pixels, x, y) => {
 };
 
 /** The frame of a clip at `seconds`, read by a second <video> in the test page the way the page reads its own. Returns {width, height, base64}. */
-/**
- * The smallest of the largest differences, in levels, between `shown` (RGB, as `compare` in pagetools.mjs takes it) and
- * the clip's frames at `seconds` and one frame either side, read by a second <video>, with the step that gave it.
- * A frame's presented time and the picture drawn at it agree only to within a frame: sought to a presented time, a
- * second video showed another frame for 1 to 4 of 90 frames, by 76 to 80 levels, and a nudge of up to 10 ms did not
- * cure it (the lane's probe, 2026-12-02). So a test that rebuilds the frame on show takes the closest of the three.
- * A check that the canvas is the frame (`<= 2`) and one that it is not (`> 2`) are then both at least as strict as
- * against one frame. `toRgb` turns a frame as `frameOf` gives it into what `compare` takes.
- */
-export async function closestFrame(page, buffer, seconds, shown, compare, toRgb, fps = 30) {
-  let best = null;
-  for (const step of [0, -1, 1]) {
-    const at = seconds + step / fps + INSIDE;
-    if (at < 0) continue;
-    const max = compare(shown, toRgb(await frameOf(page, buffer, at))).max;
-    if (best === null || max < best.max) best = { max, step };
-    if (max === 0) break;
-  }
-  return best;
-}
 
 /**
- * How far past a frame's presented time a second <video> is sought to read that frame. Sought to the presented time
- * itself it shows the frame before about 2 times in 90 (a recorded WebM keeps its times in whole milliseconds, and the
- * seek lands on the near side of the boundary): measured in `frame-seek.test.mjs`, and the cause of the waves-video
- * failures in CI ("closest in the clip: frame 1.5 at time 1.47"). 5 ms is past that boundary and well inside a frame,
- * whose recorded frames lie about 33 ms apart.
+ * How far past a frame's presented time a second <video> is first sought to read that frame. Sought to the presented time
+ * itself it lands on the frame before now and then (a recorded WebM keeps its times in whole milliseconds, and the seek
+ * lands on the near side of the boundary: 2 to 13 frames in 90 in `frame-seek.test.mjs`'s measures). The read below does
+ * not trust the offset: it takes the frame only when the browser says it is the one (`mediaTime`), and tries smaller
+ * offsets if it is not.
  */
 export const INSIDE = 0.005;
 
-/** The frame the page showed at a presented time `seconds` (a `mediaTime`), read by a second <video>. */
-export function presentedFrameOf(page, buffer, seconds) {
-  return frameOf(page, buffer, seconds + INSIDE);
+/**
+ * The frame the page showed at a presented time `seconds` (a `mediaTime`), read by a second <video>: the frame whose own
+ * `mediaTime` is `seconds`, or an error. Returns {width, height, base64, mediaTime}. `soughtTo`, when given, is the time
+ * the page's own video was sought to when it presented that frame; the second <video> is sought there first, since under
+ * load two seeks near one time do not always present the same frame (a seek to 1.108 presented 1.093 where another had
+ * presented 1.103).
+ */
+export function presentedFrameOf(page, buffer, seconds, soughtTo = undefined) {
+  return readFrame(page, buffer, { presented: seconds, soughtTo });
 }
 
+/**
+ * The frame of the clip on show at `seconds`, read by a second <video>: the frame whose `mediaTime` is at or before
+ * `seconds` and less than 0.1 seconds before it. Returns {width, height, base64, mediaTime}.
+ */
 export function frameOf(page, buffer, seconds) {
-  return page.evaluate(async ({ base64, seconds }) => {
+  return readFrame(page, buffer, { seconds });
+}
+
+/**
+ * Reads one frame of the clip in a second <video>. The frame is drawn inside the `requestVideoFrameCallback` that presents
+ * it, and only when that callback's `mediaTime` is the frame asked for: the first callback after a seek can still be the
+ * frame the video held before (the frame it loaded, or the one before the boundary), and drawing after 'seeked' until a
+ * pixel is opaque, as this did before WB-23, then drew that frame. On CI's loaded runners that read failed now and then
+ * (frames.test.mjs, 80 levels off; frame-seek.test.mjs, 1 frame in 90; waves-video.test.mjs), and with the page's
+ * processor slowed 8 and 20 times here the first callback was the wrong frame 4 and 6 times in 89.
+ */
+function readFrame(page, buffer, want) {
+  return page.evaluate(async ({ base64, want, inside }) => {
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
     const url = URL.createObjectURL(new Blob([bytes], { type: 'video/webm' }));
+    const video = document.createElement('video');
+    video.muted = true;
+    const fits = want.presented !== undefined
+      ? (t) => Math.abs(t - want.presented) < 1e-6
+      : (t) => t <= want.seconds + 1e-6 && want.seconds - t < 0.1;
+    const seen = []; // every presentation's time and the seek it followed, for the message if none fits
+    // Seeks to `at` and resolves with the frame of the first presentation that fits, or null after `ms`.
+    const presentAt = (at, ms = 5000, accept = fits) => new Promise((resolve) => {
+      let done = false;
+      const timer = setTimeout(() => { done = true; resolve(null); }, ms);
+      const step = (now, meta) => {
+        if (done) return;
+        seen.push([Number(at.toFixed(4)), meta.mediaTime]);
+        if (!accept(meta.mediaTime)) { video.requestVideoFrameCallback(step); return; }
+        done = true;
+        clearTimeout(timer);
+        const mediaTime = meta.mediaTime;
+        const canvas = document.createElement('canvas');
+        canvas.__testRead = true; // not the page's own read (notePresented)
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const context = canvas.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true });
+        // Drawn in the callback that presents it: this frame. A draw can still give transparent pixels while the browser is
+        // not ready to draw it; the video is paused on this frame, so draw again until a pixel is opaque.
+        const draw = async () => {
+          let data;
+          for (let tries = 0; ; tries++) {
+            context.clearRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(video, 0, 0);
+            data = context.getImageData(0, 0, canvas.width, canvas.height, { colorSpace: 'srgb' }).data;
+            if (data[3] !== 0) break;
+            if (tries > 200) throw new Error('the clip\'s frame could not be drawn');
+            await new Promise((later) => requestAnimationFrame(later));
+          }
+          let text = '';
+          for (let i = 0; i < data.length; i += 8192) text += String.fromCharCode(...data.subarray(i, i + 8192));
+          return { width: canvas.width, height: canvas.height, base64: btoa(text), mediaTime };
+        };
+        resolve(draw());
+      };
+      video.requestVideoFrameCallback(step);
+      video.currentTime = at;
+    });
     try {
-      const video = document.createElement('video');
       await new Promise((resolve, reject) => { video.addEventListener('loadeddata', resolve); video.addEventListener('error', reject); video.src = url; });
-      await new Promise((resolve) => { video.addEventListener('seeked', resolve, { once: true }); video.currentTime = seconds; });
-      const canvas = document.createElement('canvas');
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      const context = canvas.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true });
-      // 'seeked' is not the moment the frame can be drawn: just after it a draw can still give transparent pixels
-      // (a video that is already at that time most often). Draw again until a frame comes, as an opaque pixel shows.
-      let data;
-      for (let tries = 0; ; tries++) {
-        context.clearRect(0, 0, canvas.width, canvas.height);
-        context.drawImage(video, 0, 0);
-        data = context.getImageData(0, 0, canvas.width, canvas.height, { colorSpace: 'srgb' }).data;
-        if (data[3] !== 0) break;
-        if (tries > 200) throw new Error('the clip\'s frame could not be read');
-        await new Promise((resolve) => requestAnimationFrame(resolve));
+      const target = want.presented !== undefined ? want.presented : want.seconds;
+      const tries = want.presented !== undefined
+        ? [...(want.soughtTo !== undefined ? [want.soughtTo] : []), want.presented + inside, want.presented + inside / 5, want.presented + inside / 50, want.presented]
+        : [want.seconds, want.seconds + 1e-3];
+      for (const at of tries) {
+        // A video already on the frame asked for presents nothing new when sought to it: go elsewhere first.
+        await presentAt(target < 0.5 ? target + 1 : target - 0.5, 2000, () => true);
+        const got = await presentAt(at);
+        if (got) return got;
       }
-      let text = '';
-      for (let i = 0; i < data.length; i += 8192) text += String.fromCharCode(...data.subarray(i, i + 8192));
-      return { width: canvas.width, height: canvas.height, base64: btoa(text) };
+      throw new Error(`no frame of the clip presented at ${JSON.stringify(want)}; seen [seek, mediaTime]: ${JSON.stringify(seen)}`);
     } finally {
+      video.removeAttribute('src');
+      video.load();
       URL.revokeObjectURL(url);
     }
-  }, { base64: buffer.toString('base64'), seconds });
+  }, { base64: buffer.toString('base64'), want, inside: INSIDE });
 }
 
 /** A made-up effect that counts the sessions made for it and notes each frame's number and time. It darkens a little. */
@@ -213,6 +251,19 @@ export function notePresented() {
       return callback(now, meta);
     });
   };
+  // The frame the page itself read from its video for its newest draw (`Clip.grab` reads it with getImageData on a canvas
+  // of its own, asking for sRGB): kept with the count of draws before that draw, so that a test compares the canvas with
+  // the page's render of the very frame it drew (WB-23). Reads by the tests' own canvases are left out: theirs are in the
+  // document, carry no options, or are marked `__testRead`.
+  const read = CanvasRenderingContext2D.prototype.getImageData;
+  CanvasRenderingContext2D.prototype.getImageData = function (...args) {
+    const out = read.apply(this, args);
+    const canvas = this.canvas;
+    if (args.length >= 5 && args[4]?.colorSpace === 'srgb' && !canvas.isConnected && !canvas.__testRead && out.width * out.height >= 64) {
+      window.__grab = { width: out.width, height: out.height, data: new Uint8ClampedArray(out.data), draws: Number(document.getElementById('picture')?.dataset.draws || 0) };
+    }
+    return out;
+  };
 }
 
 /** A made-up effect that can flash, which counts how many times it has been run, in `window.__applied`. */
@@ -242,3 +293,24 @@ export const flashProfile = (name = 'flashcount') => ({
   about: 'A made-up profile for a test.',
   effects: [{ effect: 'test-flash-count', standing: 'guessed', source: 'For a test.', params: { depth: [[0, 0], [1, 0.6]] } }],
 });
+
+/**
+ * The frame the page drew its canvas from, as {width, height, rgb}: the frame its own video gave for its newest draw
+ * (`notePresented` keeps it). It throws if the newest draw did not read a frame of its own, so that a test never compares
+ * the canvas with a frame from an earlier draw.
+ */
+export async function drawnFrame(page) {
+  const got = await page.evaluate(() => {
+    const grab = window.__grab;
+    if (!grab) return null;
+    let text = '';
+    for (let i = 0; i < grab.data.length; i += 8192) text += String.fromCharCode(...grab.data.subarray(i, i + 8192));
+    return { width: grab.width, height: grab.height, base64: btoa(text), draws: grab.draws, now: Number(document.getElementById('picture').dataset.draws || 0) };
+  });
+  if (!got) throw new Error('the page has read no frame of a video (is `notePresented` the page\'s init?)');
+  if (got.draws + 1 !== got.now) throw new Error(`the newest frame read was for draw ${got.draws + 1}, and the canvas is from draw ${got.now}`);
+  const rgba = new Uint8Array(Buffer.from(got.base64, 'base64'));
+  const rgb = new Uint8Array((rgba.length / 4) * 3);
+  for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) { rgb[j] = rgba[i]; rgb[j + 1] = rgba[i + 1]; rgb[j + 2] = rgba[i + 2]; }
+  return { width: got.width, height: got.height, rgb };
+}
