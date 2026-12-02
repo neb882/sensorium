@@ -20,10 +20,37 @@ Known limits, neither of them covered in this build. A thing that stands in the 
 ground, so it leaves no trail from that first place. When the camera moves, everything stands out from the
 ground and everything trails.
 
+Separate copies (`copies` 1 or more, FX-20). The entry's second level, and a description of one of the
+reference videos (`docs/REFERENCES.md`, "The second batch of videos"), give a few separate copies of a moving
+thing and not a band. In this mode the effect keeps whole frames and no running trail:
+
+- A moment is kept every `gap` seconds, counted from the first frame. The frame kept for a moment is the first
+  frame at or after it, so the frame rate moves what is kept by less than one frame. The memory is the newest
+  `copies` kept frames, in linear light, and the ground.
+- A copy's age is the frame's time less the copy's moment (the moment, not the time of the frame that was
+  kept). Its strength is `(1 - age / (copies * gap)) * 0.5 ** (age / persistence)`: a straight fall that
+  reaches nothing `copies` gaps after the moment, times the trail's own halving. The oldest copy is at nothing
+  when a new one is kept, so no copy leaves the memory while it still shows.
+- A copy is laid over the picture by the trail's rule. The copy's distance from the ground is multiplied by its
+  strength. For each pixel, with its three channels taken together, the copy that then stands furthest from the
+  ground is taken, and it shows only if it stands further from the ground than the frame does. There the output
+  is the frame with that faded copy laid over it at `opacity`. Everywhere else it is the input frame itself.
+- A copy does not pop in. The frame it was kept from is the picture itself, so it shows nothing then, and one
+  frame later it lies where the thing just was. It does not pop out, because its strength falls to nothing.
+- `opacity` is what it is for the trail. `persistence` is the seconds a copy takes to lose half of the strength
+  the straight fall leaves it: long, and the copies fade in equal steps; short, and the older copies are fainter
+  still. The ground is the trail's ground.
+
+A change of the whole number `copies` during a render changes every copy's strength in one step, so a profile
+holds it at one value. `gap` may change: the next moment is then one new gap after the last. How many copies,
+how far apart and how they fade are guesses.
+
 A still picture has no movement, so with no frame rate the frame comes back unchanged.
 """
 
 from __future__ import annotations
+
+import math
 
 import numpy as np
 
@@ -33,6 +60,20 @@ from sensorium.effects import Effect, FrameInfo, Param, register
 # The seconds the ground takes to move halfway to what the frames show. A guess: long enough that a moving
 # object is not taken for ground, short enough that a changed scene settles within a few seconds.
 GROUND_HALF_LIFE = 4.0
+
+# A frame this part of a gap before a moment is taken to be at it. Frame times are divisions (9 / 30 is a hair
+# under 0.3), and without this a frame that lies on a moment would be kept one frame late at some frame rates.
+EDGE = 1e-9
+
+
+def copy_count(copies: float) -> int:
+    """The nearest whole number of copies (a half rounds up)."""
+    return int(math.floor(copies + 0.5))
+
+
+def strength(age: float, count: int, gap: float, persistence: float) -> float:
+    """The part of its distance from the ground that a copy keeps, `age` seconds after its moment."""
+    return max(0.0, 1.0 - age / (count * gap)) * 0.5 ** (age / persistence)
 
 
 @register
@@ -56,23 +97,47 @@ class Tracers(Effect):
             0.5,
             "The seconds a trail takes to fade halfway back to the ground.",
         ),
+        Param(
+            "copies",
+            0.0,
+            6.0,
+            0.0,
+            "How many separate copies follow a moving thing, read as the nearest whole number. At 0 the trail is "
+            "one smooth fade. From 1 up it is that many copies, the newest the strongest.",
+        ),
+        Param(
+            "gap",
+            0.03,
+            0.5,
+            0.1,
+            "The seconds between one copy and the next. Raising it puts the copies further apart and lets them "
+            "last longer. It does nothing while `copies` is 0.",
+        ),
     )
 
     def __init__(self, context):
         super().__init__(context)
         self.ground: np.ndarray | None = None  # linear light, the size of the frame
         self.trail: np.ndarray | None = None
+        self.kept: list[tuple[float, np.ndarray]] = []  # separate copies: (moment in seconds, linear light), oldest first
+        self.fresh = False  # the newest copy was kept from the frame in hand
 
     def apply(self, frame: np.ndarray, values: dict[str, float], info: FrameInfo) -> np.ndarray:
         fps = self.context.fps
         if fps is None:
             return frame
+        count = copy_count(values["copies"])
         linear = srgb_to_linear(frame)
         if self.ground is None:
             self.ground, self.trail = linear, linear
+            if count:
+                self.kept, self.fresh = [(info.seconds, linear)], True
             return frame
         seconds = 1.0 / fps
         ground = self.ground + (linear - self.ground) * (1.0 - 0.5 ** (seconds / GROUND_HALF_LIFE))
+        if count:
+            return self._copies(frame, linear, ground, count, values, info)
+        self.kept = []
         faded = ground + (self.trail - ground) * 0.5 ** (seconds / values["persistence"])
         # Per pixel, all three channels together: is the faded trail further from the ground than the frame?
         kept = ((faded - ground) ** 2).sum(axis=-1) > ((linear - ground) ** 2).sum(axis=-1)
@@ -81,4 +146,38 @@ class Tracers(Effect):
         if values["opacity"] == 0.0 or not kept.any():
             return frame
         shown = np.clip(linear + values["opacity"] * (self.trail - linear), 0.0, 1.0)
+        return np.where(kept[..., None], linear_to_srgb(shown), frame)
+
+    def _copies(self, frame, linear, ground, count, values, info) -> np.ndarray:
+        """The trail as separate copies: the module's docstring says how."""
+        # The smooth trail is not kept in this mode. If `copies` goes back to 0 it starts from the frame.
+        self.ground, self.trail = ground, linear
+        gap = values["gap"]
+        self.fresh = not self.kept
+        if self.kept:
+            moments = math.floor((info.seconds - self.kept[-1][0]) / gap + EDGE)
+            if moments >= 1:
+                self.kept.append((self.kept[-1][0] + moments * gap, linear))
+                self.fresh = True
+        else:
+            self.kept.append((info.seconds, linear))
+        del self.kept[:-count]
+        if values["opacity"] == 0.0:
+            return frame
+        stands = ((linear - ground) ** 2).sum(axis=-1)
+        far, trail = stands, linear
+        # The copy kept from this very frame is the frame, so it is left out: it could never stand further out.
+        for moment, copy in self.kept[:-1] if self.fresh else self.kept:
+            left = strength(max(info.seconds - moment, 0.0), count, gap, values["persistence"])
+            if left <= 0.0:
+                continue
+            out = copy - ground
+            away = left * left * (out**2).sum(axis=-1)
+            further = away > far
+            far = np.where(further, away, far)
+            trail = np.where(further[..., None], ground + out * left, trail)
+        kept = far > stands
+        if not kept.any():
+            return frame
+        shown = np.clip(linear + values["opacity"] * (trail - linear), 0.0, 1.0)
         return np.where(kept[..., None], linear_to_srgb(shown), frame)

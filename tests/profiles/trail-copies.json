@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "name": "trail-copies",
+  "class": "test",
+  "about": "A profile for the tests: tracers alone, as three separate copies. It stands for no substance and its figures mean nothing.",
+  "effects": [
+    {
+      "effect": "tracers",
+      "standing": "guessed",
+      "source": "Chosen to exercise the effect: three copies an eighth of a second apart, which is three frames of the disc clip.",
+      "params": {
+        "opacity": [[0, 0], [1, 0.9]],
+        "persistence": [[0, 1], [1, 1]],
+        "copies": [[0, 3], [1, 3]],
+        "gap": [[0, 0.125], [1, 0.125]]
+      }
+    }
+  ]
+}

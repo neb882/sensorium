@@ -680,6 +680,24 @@
         "does": "The seconds a trail takes to fade halfway back to the ground.",
         "strength": false,
         "steady": false
+      },
+      {
+        "name": "copies",
+        "low": 0.0,
+        "high": 6.0,
+        "default": 0.0,
+        "does": "How many separate copies follow a moving thing, read as the nearest whole number. At 0 the trail is one smooth fade. From 1 up it is that many copies, the newest the strongest.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "gap",
+        "low": 0.03,
+        "high": 0.5,
+        "default": 0.1,
+        "does": "The seconds between one copy and the next. Raising it puts the copies further apart and lets them last longer. It does nothing while `copies` is 0.",
+        "strength": false,
+        "steady": false
       }
     ]
   },
