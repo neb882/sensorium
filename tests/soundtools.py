@@ -14,11 +14,13 @@ import contextlib
 import hashlib
 import json
 import os
+import subprocess
 
 import numpy as np
 import pytest
 
 from conftest import ROOT
+from sensorium import io, synth
 from sensorium.effects import Param
 from sensorium.sound import SoundEffect, register_sound, unregister_sound
 from sensorium.sound.guard import caps, channel_levels, window_levels
@@ -191,3 +193,83 @@ def check_sound_hashes(name: str, made: dict[str, str]) -> None:
         path.write_text(json.dumps(made, indent=2) + "\n", encoding="utf8")
     assert path.exists(), f"no hashes on record for sound/{name}: write them with SENSORIUM_UPDATE_GOLDEN=sound/{name}"
     assert made == json.loads(path.read_text(encoding="utf8"))
+
+
+# What the tests of sound files share (AU-02b). They need `ffmpeg` and `ffprobe` and do not skip without them.
+
+
+def ffmpeg(*command):
+    """One `ffmpeg` call with a time limit, so that a call that waits on a pipe ends by itself. Returns its output."""
+    done = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-y", *command], capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stderr
+    return done.stdout
+
+
+def packet_hash(path):
+    """The hash ffmpeg makes of the bytes of the first sound stream's packets, copied and not decoded. A copy of
+    `packet_hash` in `tests/test_sound.py`, which is not changed here."""
+    out = ffmpeg("-i", str(path), "-map", "0:a:0", "-c", "copy", "-f", "hash", "-hash", "sha256", "-")
+    assert out.startswith("SHA256="), out
+    return out.strip()
+
+
+def streams(path):
+    done = subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(path)], capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)["streams"]
+
+
+def plain_decode(path):
+    """The first sound stream of a file as `ffmpeg` decodes it with no help from `sensorium.io`: float64, samples
+    by channels."""
+    (stream,) = [s for s in streams(path) if s["codec_type"] == "audio"]
+    done = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", str(path), "-map", "0:a:0", "-f", "f64le", "-c:a", "pcm_f64le", "-"],
+                          capture_output=True, timeout=60)
+    assert done.returncode == 0, done.stderr
+    return np.frombuffer(done.stdout, dtype="<f8").reshape(-1, int(stream["channels"]))
+
+
+def make_aac_clip(path, seconds=0.8, frames=24, fps=24):
+    """The `disc` frames with a tone from `ffmpeg`'s tone source as AAC, as `make_clip` in `tests/test_sound.py` makes
+    one (a copy of it, since that file is not changed here)."""
+    picture = path.with_name(path.stem + "-picture.mp4")
+    io.write_video(picture, synth.disc(frames=frames), fps)
+    ffmpeg("-i", str(picture), "-f", "lavfi", "-i", f"sine=frequency=440:duration={seconds}", "-map", "0:v", "-map", "1:a",
+           "-c:v", "copy", "-c:a", "aac", str(path))
+    return path
+
+
+def written_24(samples):
+    """The 24-bit whole numbers a sound is written as, read back the way `ffmpeg` reads them: over 8388608."""
+    return np.rint(np.clip(samples, -1.0, 1.0) * 8388607.0) / 8388608.0
+
+
+class Recorder:
+    """Stands in for the `subprocess` module that `sensorium.io` uses, and keeps each command that is started.
+    Everything else (`PIPE`, `CompletedProcess`) is the real module's. `sensorium.io.subprocess` is the module itself,
+    so a replacement of its `run` would also catch the test's own calls: this object is put in `io`'s place instead."""
+
+    def __init__(self):
+        self.commands = []
+
+    def __getattr__(self, name):
+        return getattr(subprocess, name)
+
+    def run(self, command, *arguments, **keywords):
+        self.commands.append([str(part) for part in command])
+        return subprocess.run(command, *arguments, **keywords)
+
+    def Popen(self, command, *arguments, **keywords):  # noqa: N802 (the module's own name)
+        self.commands.append([str(part) for part in command])
+        return subprocess.Popen(command, *arguments, **keywords)
+
+    def decoded(self):
+        """True if any command so far decoded sound into samples: `f64le` is in it."""
+        return any("f64le" in command for command in self.commands)
+
+
+@pytest.fixture
+def recorder(monkeypatch):
+    found = Recorder()
+    monkeypatch.setattr(io, "subprocess", found)
+    return found
