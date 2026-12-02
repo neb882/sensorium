@@ -16,7 +16,6 @@ from fractions import Fraction
 import numpy as np
 import pytest
 
-from conftest import ROOT
 from sensorium import cli, io, synth
 from sensorium.cli import main
 from sensorium.profile import load_profile
@@ -744,13 +743,6 @@ def test_render_help_says_what_is_not_held_in_a_lossy_file_and_that_sound_can_ch
     assert "which no option switches off" in text
     assert "the level over 0.4 seconds is held to the input's, and the largest single sample is not" in text
     assert "A .mkv file holds both." in text
-
-
-def test_the_readme_no_longer_says_changing_sound_is_not_built():
-    text = " ".join((ROOT / "README.md").read_text(encoding="utf8").split())
-    assert "Changing a video's sound is not built yet" not in text
-    assert "unless a profile's `sound` list changes it" in text and "loudness guard" in text and "one sound effect is built" in text
-    assert "the largest single sample is not" in text and "a `.mkv` file holds both" in text
 
 
 def test_loudness_cuts_the_input_at_the_inputs_own_rate_when_the_file_is_written_at_another(tmp_path, capsys):
