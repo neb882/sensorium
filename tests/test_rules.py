@@ -63,3 +63,16 @@ def test_the_check_sees_what_it_is_there_for_and_leaves_placeholders_alone():
     assert caught("https://example.com/home/page and docs/home/index.md") == 0
     assert caught("Co-Authored-By: someone <noreply@anthropic.com>") == 0
     assert caught("actions/checkout@v7 and intensity 0.5, moderate dosages, 12 images") == 0
+
+
+# Sound and video are never committed: a file of sound could be played by anyone before any guard had seen it, and a
+# file of video could hold another artist's footage or a person. Test clips are made in code when a test runs.
+MEDIA = re.compile(r"\.(mkv|mp4|mov|webm|avi|m4v|wav|flac|mp3|m4a|aac|ogg|opus|aiff?)$", re.IGNORECASE)
+
+
+def test_no_sound_or_video_file_is_in_the_repository():
+    # Tracked files, and new ones not yet added and not ignored, as above. Found on 2026-12-02: three scratch files
+    # that an agent had left at the repository's root were added by a commit that added everything.
+    command = ["git", "ls-files", "--cached", "--others", "--exclude-standard"]
+    listed = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    assert [name for name in listed.splitlines() if MEDIA.search(name) and (ROOT / name).exists()] == []
