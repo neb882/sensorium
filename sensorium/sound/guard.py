@@ -27,8 +27,8 @@ What is proven, what is measured, and what is not held:
   reads back a little differently. Measured in the trial of 2026-12-02 over 60 sounds: the loudest window came
   back up to 0.107 dB over what was written from AAC and 0.038 dB from Opus, and a single sample came back up to
   5.0 times as large. So "never louder than the input" holds in such a file only if it is written a little under
-  the cap (AU-02b writes those types 0.25 dB down, not built yet). The largest sample is not held in those
-  types at all, where a player cuts it off at full scale.
+  the cap (`sensorium.io` writes those types 0.25 dB down, `LOSSY_MARGIN`; measured once). The largest sample is
+  not held in those types at all, where a player cuts it off at full scale.
 - Not held, and not built yet: nothing here tells a held high tone from any other sound. A ringing tone at
   6 kHz that stays under the caps passes. A guard for that is not built yet, and no effect that adds a tone is
   ordered before it exists.
