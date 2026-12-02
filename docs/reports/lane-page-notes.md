@@ -22,3 +22,8 @@ orchestrator folds it in when it merges `lane-page`.
   lacks, and the list's marking of a profile with missing effects had only ketamine as a live example. The WB-04
   builder was told to serve a made-up effect and profile at test time instead, so the tests keep holding once
   every effect has a module.
+- **Also written:** WB-07 (faster page tests, sent after WB-04 and WB-05 merge; it measures first and stops if
+  starting Python is under a third of the suite's time) and WB-08, the plan for a live flash guard in the page,
+  with five decisions for the orchestrator at its end. WB-08 is a plan only and waits for those answers.
+- **For `next`:** the orchestrator to read `docs/work-orders/WB-08-live-flash-guard-plan.md` and answer its
+  decisions.
