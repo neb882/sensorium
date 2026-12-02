@@ -223,6 +223,12 @@ def cases():
     edge = np.array([0.0, 0.5, 0.999999999, 1.0, 1.5, 2.0])
     out.append(make_case("a-second-apart", edge, [np.array([0.2, 0.5, 0.2, 0.5, 0.2, 0.5])], everywhere()))
 
+    # The area rule is broken at a quarter of the blocks and not a block short of it.
+    t = steady(24, 3)
+    for name, blocks in (("a-quarter-of-the-blocks", BLOCKS // 4), ("a-block-short-of-a-quarter", BLOCKS // 4 - 1)):
+        part = (np.arange(BLOCKS) < blocks).astype(int)
+        out.append(make_case(name, t, [np.full(len(t), 0.25), toggle(t, 6)], part))
+
     # Every block its own random walk, at uneven times.
     t = np.maximum.accumulate(np.cumsum(rng.uniform(0.01, 0.09, 80)))
     walk = np.clip(0.5 + np.cumsum(rng.normal(0, 0.07, (BLOCKS, len(t))), axis=1), 0, 1)

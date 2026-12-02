@@ -156,6 +156,11 @@ test('the cases the order names give the figures count gives', async () => {
   const lone = final('one-block');
   assert.deepEqual([lone.worstBlock, lone.over, lone.overArea, lone.wholeFrame], [6, true, false, 0]);
   assert.equal(lone.worstShare, 1 / 576);
+  // The area rule is broken at a quarter of the blocks, and not a block short of it; the project's line is over in both.
+  const quarter = final('a-quarter-of-the-blocks');
+  assert.deepEqual([quarter.worstShare, quarter.overArea, quarter.over], [0.25, true, true]);
+  const short = final('a-block-short-of-a-quarter');
+  assert.deepEqual([short.worstShare, short.overArea, short.over], [143 / 576, false, true]);
   // Levels above 0.8: nothing counts for three kinds of block, and the one that dips under counts.
   const above = final('above-0.8');
   assert.equal(above.worstBlock, 6);

@@ -3,10 +3,15 @@
     blocks.py png FILE             the 18 by 32 blocks of a picture file, as a flat list of 576 numbers, rows first
     blocks.py raw FILE W H         the same for raw RGBA bytes (alpha dropped), as the page returns a frame
     blocks.py make KIND W H FILE   writes a synthetic test picture, KIND chart or scene, at that size
+    blocks.py grey FOLDER N V W H  writes N frames of one grey (value V, 0 to 255), W by H, as 0000.png, 0001.png, ...
+    blocks.py series FOLDER FPS    the flashing of a folder of frames at FPS: block 0's luminance in each frame, whether
+                                   every block holds the same series, `flash.count` of the clip, and the frames at which
+                                   block 0 swings, each with its direction
 """
 
 import json
 import sys
+from pathlib import Path
 
 import numpy as np
 
@@ -22,5 +27,35 @@ elif mode == "raw":
 elif mode == "make":
     kind, width, height, path = args[0], int(args[1]), int(args[2]), args[3]
     io.write_image(path, {"chart": synth.chart, "scene": synth.scene}[kind](width, height))
+elif mode == "grey":
+    folder, count, value, width, height = Path(args[0]), int(args[1]), int(args[2]), int(args[3]), int(args[4])
+    folder.mkdir(parents=True, exist_ok=True)
+    for index in range(count):
+        io.write_image(folder / f"{index:04d}.png", np.full((height, width, 3), value, np.uint8))
+elif mode == "series":
+    from flash_series import plain_directions  # the helper beside this one: the direction of each swing
+
+    files = sorted(Path(args[0]).glob("*.png"))
+    fps = float(args[1])
+    luminance = np.array([flash.block_luminance(io.read_image(file)) for file in files])
+    result = flash.count(luminance, fps=fps)
+    first = luminance[:, 0, 0]
+    print(
+        json.dumps(
+            {
+                "luminance0": first.tolist(),
+                "identical": bool((luminance == luminance[:, :1, :1]).all()),
+                "count": {
+                    "frames": result.frames,
+                    "worst_block": result.worst_block,
+                    "worst_share": result.worst_share,
+                    "whole_frame": result.whole_frame,
+                    "over": bool(result.over),
+                    "over_area": bool(result.over_area),
+                },
+                "swings0": [[i, d] for i, d in enumerate(plain_directions(list(first))) if d],
+            }
+        )
+    )
 else:
     raise SystemExit(f"unknown mode {mode}")
