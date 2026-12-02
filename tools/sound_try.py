@@ -66,7 +66,6 @@ import math
 import shutil
 import subprocess
 import sys
-import tempfile
 import wave
 from pathlib import Path
 
@@ -145,27 +144,20 @@ def read_audio(path: Path) -> tuple[np.ndarray, int]:
 
 
 def write_audio(path: Path, samples: np.ndarray, rate: int) -> None:
-    """Write float64 samples (samples, channels) to WAV directly, or to another audio format via ffmpeg."""
+    """Write float64 samples (samples, channels) to a 16-bit WAV file.
+
+    Only WAV is written. A lossy encoder after the loudness guard could put back a peak that the guard took
+    out, so the guarded samples are the last thing that touches the sound.
+    """
+    if path.suffix.lower() != ".wav":
+        raise ValueError(f"{path}: the output must be a .wav file")
     path.parent.mkdir(parents=True, exist_ok=True)
     pcm = np.rint(np.clip(samples, -1.0, 1.0) * 32767.0).astype("<i2")
-    if path.suffix.lower() == ".wav":
-        with wave.open(str(path), "wb") as wav:
-            wav.setnchannels(samples.shape[1])
-            wav.setsampwidth(2)
-            wav.setframerate(rate)
-            wav.writeframes(pcm.tobytes())
-        return
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp_wav = Path(tmp) / "out.wav"
-        with wave.open(str(tmp_wav), "wb") as wav:
-            wav.setnchannels(samples.shape[1])
-            wav.setsampwidth(2)
-            wav.setframerate(rate)
-            wav.writeframes(pcm.tobytes())
-        subprocess.run(
-            [_tool("ffmpeg"), "-v", "error", "-nostdin", "-y", "-i", str(tmp_wav), str(path)],
-            check=True,
-        )
+    with wave.open(str(path), "wb") as wav:
+        wav.setnchannels(samples.shape[1])
+        wav.setsampwidth(2)
+        wav.setframerate(rate)
+        wav.writeframes(pcm.tobytes())
 
 
 def _next_pow2(n: int) -> int:
@@ -358,7 +350,7 @@ def process(
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Apply a chain of plain sound steps and guard loudness.")
     p.add_argument("input", type=Path, help="Input sound or video file.")
-    p.add_argument("-o", "--output", type=Path, required=True, help="Output sound file (e.g. .wav).")
+    p.add_argument("-o", "--output", type=Path, required=True, help="Output sound file, .wav only.")
     p.add_argument("--drop-db", type=float, default=3.6, help="Level drop in dB (0 switches off).")
     p.add_argument("--cutoff-hz", type=float, default=4600.0, help="Low-pass corner in Hz (0 switches off).")
     p.add_argument("--filter-order", type=int, choices=(1, 2), default=1, help="Low-pass order: 1 (RC) or 2 (Butterworth).")
@@ -375,7 +367,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.output.suffix.lower() != ".wav":
+        parser.error(f"{args.output}: the output must be a .wav file, so that nothing encodes the sound after the guard")
     inp, rate = read_audio(args.input)
     result = process(
         inp,
