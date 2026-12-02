@@ -290,3 +290,32 @@ Same maker as video 8 (bottom-right Phosform watermark, handheld outdoor footage
 #### Video 11: same as another reference
 - **DeepDream swirling rock spirals** match **video 7 (Woodfield / Phosform and other psychedelic compilations)**.
 - **Peak canyon tunnel mirror fold** uses the same bilateral/4-way mirroring family as **video 10 (DMT, No_Resort_5697)** and **video 17 (DMT, brainbutter3)**.
+
+---
+
+### 7. Videos 13, 15, 16, and 17 (briefly)
+
+#### Video 13: *SOBER / KETAMINE / SHROOMS* (voidmanbg, ketamine and psilocybin, 40.3 s, 1280x720 at 30 fps)
+- **Ketamine (`~00:13..00:26`):**
+  - *Scenery slicing (sure):* 6 to 10 crisp horizontal strips (`0.08..0.15 H` tall, estimated by eye) across the autumn tree trunks slide sideways (`0.03..0.06 H`) relative to adjacent strips (`Displacement Map` fed by horizontal rectangular bands). Maps to a new effect (`scenery-slicing`: horizontal band shift of `0.03..0.06 H`).
+  - *Dark edge vignette, dimness, and slight choppiness (sure):* Outer-to-middle brightness falls from `0.737` (sober at `00:03`) to `0.498` (ketamine at `00:18`, measured), `meanY` drops `0.495` to `0.364`, and `sat` falls `0.417` to `0.308` (measured), with brief repeated-frame stutters (`MAE = 0.0` on held steps). Maps to `dark-edge` (`amount 0.40..0.55`), `colour-suppression` (`amount 0.25`), `brightness-alteration` (`shift -0.15`), plus new effect `frame-rate-suppression`.
+  - *Sound:* Real woodland birdsong (`4.5..7.2 kHz`) stays audible underneath a sudden **`47 Hz` low bass hum** (`40..120 Hz` band surges `+18.0 dB` from `+0.8 dB` sober to `+18.8 dB`, measured) plus a slow swooshing phaser/flanger and reverb tail (`auditory-distortion` + low rumble).
+- **Shrooms (`~00:27..00:40`):**
+  - *Bright warm glow, oily smoothing, and soft haloed outlines (likely):* `meanY` lifts from `0.495` to `0.566` (measured), and tree trunks and leaves take on a smooth painterly `Oil Paint` / bilateral-smoothed look with soft dark contour halos and gentle drifting. Maps to `brightness-alteration` (`shift +0.10`), mild `drifting`, and a new painterly smoothing / `acuity` pass.
+  - *Sound:* Birdsong turns slightly quieter (`-37.7 dB` vs `-33.9 dB` sober, `3.2..7 kHz` down `-4.8 dB`, measured) with soft reverberant echoes (`auditory-distortion`).
+- **Same as another reference:** Dark edge framing and flanged woodland sound match **video 1 (ketamine, Symmetric Vision)**; oily painterly smoothing matches **video 16 (DMT, Salt-Garlic-2696)**.
+
+#### Video 15: dark-bedroom DPH (TwoSetViolaLol, deliriants, 80.5 s, 472x720 at 30 fps)
+- **Visual (sure):** Pitch-dark phone shot of a bedroom ceiling fan and red digital clock (`meanY = 0.002` opening, `0.039..0.046` at `00:40..01:18`, measured) overlaid with faint drifting **magenta/violet/blue chromatic static clouds** across the dark ceiling (temporal chroma noise exceeds luma noise: `dRG_std = 0.0027`, `dBG_std = 0.0027` vs `dY_std = 0.0024`, measured) and soft blocky blur, with **zero added creatures or figures**. Maps to built `visual-noise` (high `chroma`, low `amount` in dark rooms) + mild `visual-acuity-suppression`.
+- **Sound:** Quiet dark-room floor only (no altered scene sound; maps to `none`).
+- **Same as another reference:** Dim low-light room colour-noise clouds echo **video 9 (Stas Constantine)** (in a darker room) and the gloomy dark-room palette of **videos 2, 4, 5, and 12 (Stas Constantine, FEETMAN100)**.
+
+#### Video 16: low-intensity DMT sunset (Salt-Garlic-2696, DMT, 46.0 s, 720x1280 at 30 fps)
+- **Visual (likely):** A warm orange sunset over lake ripples with very gentle oily/bilateral texture smoothing (`Oil Paint` / soft denoiser), subtle low-amplitude breathing on the horizon and water, and a slowly swelling golden highlight bloom (`Glow`), while global brightness and saturation stay steady (`meanY = 0.310..0.312`, `sat = 0.293..0.304`, measured). Maps to subtle `drifting` (`amount 0.008..0.015`) + mild `visual-haze` / highlight bloom + optional oily smoothing.
+- **Sound (sure):** Synthesized harmonic low drone locked onto **`55 Hz`** (`A1`, peaking `+99..+106 dB` above spectral median; cepstral period `18.19 ms = 1/55.0 Hz`, `30.9x` above median, measured) and its `110 Hz` octave, whose upper harmonics (`700..3200 Hz`) sweep open by **`+24..+27 dB`** across `00:01..00:44` (measured, like opening a low-pass filter on an organ/sawtooth drone). Maps to `tinnitus` / low harmonic drone (`docs/SOUND.md`).
+- **Same as another reference:** Oily painterly water smoothing matches **video 13 (shrooms, voidmanbg)**; rising harmonic drone parallels the DMT carrier tones of **videos 1 and 10 (Symmetric Vision, No_Resort_5697)** at a much lower pitch (`55 Hz` vs `1.5..7.4 kHz`).
+
+#### Video 17: DMT woods (brainbutter3, DMT, 60.2 s, 1280x720 at 30 fps; first 22 s real footage)
+- **Visual (`00:00..00:22`, sure):** Three clean layered tricks over handheld sunlit trees: (1) a **softly masked left-right vertical mirror** fades into the central tree canopy (`LR_sym` climbs from `+0.418` at `00:02` to `+0.551` at `00:10` and `+0.694` at `00:18`, measured) while outer sky stays unmirrored; (2) a **pale translucent offset ghost copy** (`0.25..0.40` opacity, estimated by eye) drifts slightly upward-left behind the moving canopy (`Echo` / offset duplicate); (3) foliage **colour saturation triples** (`sat = 0.053` at `00:02` to `0.168` at `00:18`, measured) as brightness dips (`0.523` to `0.362`). After `00:22`, the clip dissolves into full-frame colourful symmetrical mosaics (any face-like forms in the second half are left out per project rules). Maps to `colour-enhancement` (`boost 0.35..0.50`) + `tracers` (`mix 0.30`) + new feathered-centre `mirror` / `symmetrical-texture-repetition` mode.
+- **Sound (sure):** Quiet outdoor breeze (`-60.5 dB` at `00:01..00:08`, measured) is overlaid with a rising **deep bass hum (`97..120 Hz` surging `+16..+18 dB` at `00:12..00:20`, RMS `-44.6 dB`, measured)** as the canopy symmetry locks in (`tinnitus` / low drone).
+- **Same as another reference:** Masked bilateral symmetry matches **videos 10 (No_Resort_5697) and 11 (Phosform)**; pale offset foliage trails echo **video 14 (DonnyDynamic)**; rising low bass drone (`~100 Hz`) echoes **video 10's `110 Hz` chamber hum** and **video 16's `55/110 Hz` drone**.
