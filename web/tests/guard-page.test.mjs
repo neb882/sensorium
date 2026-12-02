@@ -150,8 +150,10 @@ pageTest('"Try the effects again" lets d climb from the next new frames, and the
   await page.waitForTimeout(2000); // the window of the last swings drains while d is held at 0
   // Each draw's d beside the second of the frame drawn (the presented time, noted by `notePresented`), from here on.
   const before = await page.evaluate(() => {
-    window.__seconds = [];
+    // The record starts with the draw on show (d 0, held there), so that the climb's first step is measured from it even when
+    // no other draw comes before the button (CI, 2026-12-02: the first draw recorded was already the climb's, at 0.017).
     const canvas = document.getElementById('picture');
+    window.__seconds = [{ damp: Number(canvas.dataset.damp), seconds: window.__presented }];
     new MutationObserver(() => window.__seconds.push({ damp: Number(canvas.dataset.damp), seconds: window.__presented })).observe(canvas, { attributes: true, attributeFilter: ['data-draws'] });
     return window.__trace.length;
   });
