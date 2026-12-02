@@ -2,6 +2,7 @@
 // effects and add one. The page's own controls use the same functions, so the tests and the page agree.
 import { parseProfile, profileValues, checkSeconds, ProfileError, isOff } from './profile.js';
 import { createRenderer, Session } from './render.js';
+import { Guard } from './guard.js';
 
 // The words beside the box a visitor ticks before a profile that can flash is drawn.
 export const FLASH_WARNING = 'This can flash. Flashing pictures can trigger seizures in people with photosensitive epilepsy.';
@@ -70,6 +71,10 @@ export function createApi({ effects, modules, gpu }) {
    * `blocks` (false unless given): each frame's ImageData then has `blocks: { input, output }`, the block luminance of
    * the frame's input and of what the page returned, two arrays of 18 by 32 numbers (blocks-glsl.js), for the flash
    * counter (flash.js). Nothing drawn differs.
+   * `guard` (false unless given) runs the flash guard (guard.js) on the clip's frames, as the page runs it on a video:
+   * each frame is drawn with the `d` that the figures up to the frame before it set, and its ImageData carries it as
+   * `damp`, beside `blocks`, which `guard: true` turns on. `clip.guard` is the guard (its `d`, `stay`, `acts`, and
+   * `retry()` for the visitor's button). It is off by default so that `clip` stays the reference path.
    * `frame(image, intensity, overrides, { seconds, repeat })` returns an ImageData; the session is made at the
    * first frame's size, and a frame of another size is refused. `seconds` is the frame's time and `repeat` (false
    * unless given) says the frame is a redraw of the one drawn last: the effects get `info = { index, seconds,
@@ -77,7 +82,7 @@ export function createApi({ effects, modules, gpu }) {
    * parameter with a wave moves from frame to frame. It refuses what `render` refuses, with the same
    * messages (the profile and the flash rule at once, the picture and the time at each frame).
    */
-  function clip(profile, { allowFlicker = false, seeds, blocks = false } = {}) {
+  function clip(profile, { allowFlicker = false, seeds, blocks = false, guard = false } = {}) {
     const parsed = parse(profile);
     checkSeeds(seeds, parsed.effects.length);
     const flash = flashing(parsed);
@@ -88,7 +93,9 @@ export function createApi({ effects, modules, gpu }) {
     let frames = 0; // the new frames taken in so far, which is the index the next one gets
     let index = 0;
     let disposed = false;
+    const guarding = guard ? new Guard() : null;
     return {
+      guard: guarding,
       frame(image, intensity, overrides = {}, { seconds = 0, repeat = false } = {}) {
         if (disposed) throw new ProfileError('this clip has been disposed');
         asImage(image);
@@ -104,9 +111,13 @@ export function createApi({ effects, modules, gpu }) {
           session = new Session(renderer, image.width, image.height, parsed.effects.map((use) => use.effect), seeds ?? undefined);
         }
         if (!repeat) index = frames++;
-        const out = session.frame(image, values, { index, seconds, repeat }, { blocks });
+        const info = { index, seconds, repeat };
+        const damp = guarding ? guarding.begin(seconds, repeat) : 1;
+        const out = session.frame(image, values, info, { blocks: blocks || Boolean(guarding), damp });
+        if (guarding) guarding.finish(out.blocks, seconds, repeat);
         const drawn = new ImageData(out.data, out.width, out.height);
-        if (blocks) drawn.blocks = out.blocks;
+        if (blocks || guarding) drawn.blocks = out.blocks;
+        if (guarding) drawn.damp = damp;
         return drawn;
       },
       dispose() {

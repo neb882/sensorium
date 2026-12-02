@@ -124,3 +124,95 @@ device, and the server would not vouch for this one), so it is written here.
   mend of the flaky video tests (e3dc8ce, cause above), on top of f3c1666. CI success on both jobs, run 46811361771. No
   decision needed. For PROGRESS: WB-11 done (report `docs/reports/WB-11.md`); WB-12 (symmetrical texture repetition)
   next; WB-10 (the damper) after.
+- **WB-10 was rewritten after its read, and departs from the orchestrator's answers to WB-08 in two places**, both for
+  the orchestrator to overrule if it wants:
+  1. Answer 1 said a damper on intensity. Intensity does nothing to a single effect chosen with no profile, or to a
+     slider the visitor moved (an override holds its value at every intensity), so the damper instead blends the
+     drawn picture toward the input frame (`input + d * (render - input)`, a last pass that runs only while `d` is
+     below 1). It turns down everything the guard is for.
+  2. Answer 3 said a visitor's own flashing video is drawn with a warning and the effects may not add to it. The
+     counter's rule leans to counting too much (a smooth flash made steeper or delayed a frame is taken as added), so
+     on such a video the damper can act on effects that add nothing. WB-10 keeps the damper acting (the safe side)
+     but its words then say the picture was flashing, not that the effects made it, beside the warning that the video
+     itself flashes.
+  Also found by the read: no profile or effect the page can load today flashes at 2 a second (the shortest wave is 2
+  seconds; the reader's search found 1.0 at most), so WB-10's tests drive it with a made-up flashing effect, and the
+  guard is for flashing videos seen through effects, sliders moved back and forth, and effects to come. A fall over a
+  quarter second holds sources near 4 flashes a second and not faster ones (the reader's simulation: 3.5 to 4.0 from
+  sources of 6.5 to 8 a second); WB-10 measures and reports it.
+- **A third departure in WB-10, after its second read:** the guard holds `d` while the video is paused, so a slider
+  moved back and forth on a paused frame or a still picture is not damped. WB-08's point 6 wanted slider moves
+  softened. On a paused frame there is no frame time for `d` to fall in, and redraws never leave the counter's window
+  (WB-09), so a guard there would need a clock of its own; the lane left it out and says so. The orchestrator may want
+  an order for it.
+- **1786b34** (2026-12-02): `lane-page` holds WB-12 (symmetrical texture repetition in the page: fourteen of the fifteen
+  effects, all but nystagmus) with the mends from its review, and `main` as of 582ee9c. CI success on both jobs, run
+  46819320180. No decision needed. For PROGRESS: WB-12 done (report `docs/reports/WB-12.md`); WB-10 (the damper) and
+  WB-13 (nystagmus) with builders; an order for FX-15's `rays` when it lands. WB-12's review found nothing wrong in the
+  pixels; the lane added a test that holds the row parity `j & 1` (the test browser's `%` happens to agree for negative
+  rows, so a `j % 2` passed every pixel test) and a fold case in `cosSin`'s fourth quarter turn. Two guards (`atan` at a
+  cell's centre, the place weight on a frame one pixel wide) can be held only by reading the shader's text on this
+  test browser; a graphics card that differs would show them, and none has been run.
+- **WB-10 is built** (the guard; report `docs/reports/WB-10.md` on its branch) and is with a reviewer on Opus before it
+  merges. Measured through `clip` on a flat grey with a made-up effect that halves the picture in turn: the guard
+  holds a source of 4 flashes a second to 2.5 (4 without it), 2 a second to 2.5, and 6.5 and 8 a second to 2.5; at 10 a
+  second it gives 3.5, over the limit. A profile that does not flash, on a video that does not flash, draws the same
+  bytes with it on and off. Its builder asked three things; the lane's answers, for the orchestrator to overrule:
+  1. "Try the effects again" pressed within a second of the last swing acts again at once (the counter's window still
+     holds the swings). Kept: the button lets the effects try, and a source still flashing trips them again.
+  2. A jump forward of the position resets the counter, as a jump back does. Kept: the frames on either side of a
+     jump were not shown one after the other.
+  3. Sources faster than about 8 flashes a second at this swing are not held. Kept for now and written down: no effect
+     or profile the page has comes near (the most found was 1 a second), and a shorter fall would itself be a visible
+     step. If an effect that flashes fast is built, the fall needs looking at again.
+- `web/tests/frames.test.mjs` (the lane's test of the tool that rebuilds a frame from its neighbours) failed once in CI
+  on WB-10's branch: it asked for the exact step at which the frame is found, and the reads it is made of land a frame
+  off now and then. It now asks only that the frame is found among the three, and still fails with the neighbours
+  taken out.
+- **WB-10's review (Opus) found two ways the guard failed open; it is in a second round.** (1) Scrubbing: every jump of
+  the position reset the counter and a jump back restarted it, so a visitor dragging the slider through a flashing
+  passage kept the window near empty (the reviewer's model: up to 7 flashes a second through, no act). The lane's
+  answer 2 above was wrong and is withdrawn: the guard's counter now runs on the guard's own clock, the drawn time a
+  jump does not move, so no seek empties or restarts it. (2) The guard acted only on the area rule (2 flashes in a
+  quarter of the blocks), where the Python refuses a render on any one block over 3; a flashing region under a quarter
+  of the frame was never softened (8 a second, no act). The line is now either. The fall becomes 0.1 seconds (answer
+  3 revised): the reviewer found it then holds every source the test clips can carry, up to 15 a second, at 2.5.
+  Still open, as before: a slider moved on a paused frame or a still picture is not damped (WB-08's point 6).
+- **383ad9b** (2026-12-02): `lane-page` holds WB-13 (nystagmus in the page: the page draws all fifteen effects) on top
+  of 1786b34, with the frames test fix (4624075). Both suites pass here (674 browser tests); CI success on both jobs, run 46821830598, so it is ready for main. For PROGRESS:
+  WB-13 done (report `docs/reports/WB-13.md`).
+- **The waves video test still flakes, so the three-neighbour mend (f3c1666, e3dc8ce) is not the whole cause.** On
+  WB-10's branch, with that mend in, "paused at 0.5 and at 1.5 seconds" failed once in a full run, about 87 levels off,
+  and passed on the next run. A canvas that matches none of the frame at the presented time and its two neighbours,
+  each rendered at the canvas's time, is either another frame (a stale grab after a jump would be the page's fault)
+  or the right frame drawn at another time. Not reproduced here: five runs of the file beside a full `npm test`
+  passed, as did 739 of 739 in that suite. What is done: on such a failure the test now says which frame of the clip,
+  rendered at which time, the canvas is closest to (checked: with the page made to draw every video frame at 0
+  seconds, it names a frame near the right one at 0 seconds). What the lane suspects, unproven: after a jump, a draw
+  made before the browser has presented the new frame (the 300 ms fallback) is labelled with the old frame's time
+  (`Clip.frameTime` keeps the last presented time until the next presentation), so a profile with a wave draws it
+  at the wrong time; if no presentation follows (a jump within the frame on show), that draw stays. If the next
+  failure names the right frame at the time before the jump, that is the cause, and it is a fault of the page.
+- **For the orchestrator, from WB-14's read, about the Python's `stepped-copies` with `rays`:** at `rays` 0.5 the step
+  direction on the centre row left of the frame's centre is a sum of 0 at every angle (the turned ray there is the
+  angle's own step reversed), and `directions` falls back to the angle's step. Just below 0.5 those pixels step along
+  the angle, just above against it, and the rows next to the centre row swing by about 90 degrees (the reader measured
+  91.8, 180 and -91.8 degrees at x 10, angle 180). So a profile whose `rays` passes 0.5, or sits near it, may draw a
+  seam along that half-row. The page copies the Python as it is; whether the Python should blend through 0.5 another
+  way is the orchestrator's.
+- **3552f67** (2026-12-02): `lane-page` holds WB-10 (the page softens effects that flash; reviewed, two fail-open faults
+  mended in its second round) and WB-13 (nystagmus: the page draws all fifteen effects), with `main` as of ec08923
+  (FX-15, AU-03). CI success on both jobs, run 46828491928; both suites pass here (739 browser tests). For PROGRESS:
+  WB-10 and WB-13 done (reports `docs/reports/WB-10.md`, `WB-13.md`); WB-14 (stepped copies' `rays` and eight copies in
+  the page) with a builder; the page's `stepped-copies` lacks `rays` and draws at most six copies until it lands. Open:
+  the waves video test's flake (above), and WB-08's point 6 for paused frames.
+- **WB-14 is merged** (the page's stepped copies take `rays` and up to eight copies, as FX-15 made the Python's; report
+  `docs/reports/WB-14.md`). Its picture at `rays` 0.5 (`docs/reports/WB-14/scene-rays-0.5.png`) shows the seam the
+  entry above predicted: a thin horizontal line across the left half of the scene at mid-height, in the page's render
+  and the Python's alike. The page copies the Python; the seam is the Python's to mend if it is to go.
+- **8de6ce3** (2026-12-02): `lane-page` holds WB-14 on top of 3552f67. CI success on both jobs, run 46832921140; both
+  suites pass here (802 browser tests). Ready for main. The page's queue from the orchestrator's first brief is done:
+  tracers (WB-04), waves (WB-06), the newer effects (WB-05, WB-11, WB-12, WB-13, WB-14), faster tests (WB-07), and the
+  flash guard planned (WB-08) and built (WB-09, WB-10). What the lane has left: the waves video test's flake, which is
+  waiting for its next failure to say what the canvas held; and WB-08's point 6 (a slider moved on a paused frame is
+  not damped), which waits for the orchestrator's word. The lane stops here until it has an order to run.

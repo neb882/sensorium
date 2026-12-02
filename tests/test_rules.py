@@ -76,3 +76,23 @@ def test_no_sound_or_video_file_is_in_the_repository():
     command = ["git", "ls-files", "--cached", "--others", "--exclude-standard"]
     listed = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=True).stdout
     assert [name for name in listed.splitlines() if MEDIA.search(name) and (ROOT / name).exists()] == []
+
+
+# Every commit carries one of the project's fixed identities, never a person's own. A session on the owner's computer
+# commits with `git -c user.name=... -c user.email=...`; a plain `git merge` there takes the computer's own identity
+# instead. Found on 2026-12-02: one such merge commit on a worker's branch, caught before it was merged into main.
+FIXED_ADDRESSES = {"noreply@anthropic.com", "noreply@example.org", "noreply@github.com"}
+
+
+def strangers(revision):
+    """The commits reachable from `revision` whose author's or committer's address is not a fixed one, as short
+    hashes. The addresses themselves are not returned, so that a failure does not print one."""
+    listed = subprocess.run(
+        ["git", "log", revision, "--format=%h %ae %ce"], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout
+    return [line.split()[0] for line in listed.splitlines() if set(line.split()[1:]) - FIXED_ADDRESSES]
+
+
+def test_every_commit_in_the_history_carries_a_fixed_identity():
+    # A checkout with only its last commit (as CI makes) is checked for that commit; a full one for all of them.
+    assert strangers("HEAD") == []

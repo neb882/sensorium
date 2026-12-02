@@ -15,7 +15,7 @@ on taking anything.
 | `index.html`, `style.css`, `app.js` | The page, its styles and its controls. |
 | `effects.json` | Every effect's name, range and default, written by `uv run sensorium effects --json > web/effects.json`. Nothing else writes it, and a test (`tests/test_web_manifest.py`) fails when it is out of date. The page defines none of these itself. |
 | `effects/` | One module for each effect the page can draw, named as the effect is, and `index.js` that lists them. An effect in `effects.json` with no module is "not in the page yet". |
-| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card) and `flash.js` (the flash counter). |
+| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter) and `guard.js` (the flash guard's state: the damper). |
 | `profiles/` | The substance profiles. `index.json` lists their names, and the profile for a name is `profiles/<name>.json`. It holds `ketamine.json` and `index.json`. |
 | `sample.png` | The picture the page starts with. It is synthetic: made by the project's own code, it shows no people and copies nothing. Make it again with `uv run sensorium synth scene web/sample.png`. |
 | `tests/` | The browser tests, run by `npm test`. |
@@ -31,10 +31,11 @@ input's pixels made without the graphics card.
 
 ## The effects in the page
 
-Thirteen of the fifteen effects in `effects.json` have a module in `effects/`. The two without are
-`nystagmus` and `symmetrical-texture-repetition`. A profile that names an effect with no module is marked in the profile list as needing an effect
-the page does not have yet, and cannot be chosen; every profile in `profiles/` can be drawn today, `ketamine.json`
-among them. Each module is held to the Python render of the same picture by the tests, to at most 2 levels in any
+An effect in `effects.json` with a module in `effects/` (listed in `effects/index.js`) is in the page; one without is
+not in the page yet. The page's list of effects shows which it has, and `tests/ui.test.mjs` holds that list. This
+sentence names no effect and gives no number, so that it need not change when a module is added. A profile that names
+an effect with no module is marked in the profile list as needing an effect the page does not have yet, and cannot be
+chosen; every profile in `profiles/` can be drawn today, `ketamine.json` among them. Each module is held to the Python render of the same picture by the tests, to at most 2 levels in any
 channel and under 0.5 on average.
 
 | Effect | Module | What the shader does |
@@ -51,7 +52,9 @@ channel and under 0.5 on average.
 | `tracers` | `effects/tracers.js` | keeps the ground and the trail in four `RGBA32F` textures between frames, and has `observe` (below); three passes a frame: the ground, the trail, and the picture drawn over the frame |
 | `magnification` | `effects/magnification.js` | a to-linear pass, then one read of it at the point nearer the centre; the result is held, per channel, between the lowest and highest of the four input pixels it was read from, in the input's own numbers |
 | `drifting` | `effects/drifting.js` | the lattice flow in two sizes of eddy; a pass that finds the longest stroke in the frame, reduced on the card to one number that is read back; a to-linear pass; then the carry and the strokes |
-| `stepped-copies` | `effects/stepped-copies.js` | a to-linear pass, then up to six mirrored reads of it, each a step further back along the angle, summed with weights the script works out and passed as six single numbers; the share of the copies at a pixel is `solidity` times the place weight, and a pixel with no share keeps the input's own texel; `solidity` 0 is a plain copy of the input |
+| `stepped-copies` | `effects/stepped-copies.js` | a to-linear pass, then up to eight mirrored reads of it, each a step further back along the step's direction (the angle's, the same everywhere, at `rays` 0; at `rays` above 0 each pixel's own, between the angle's and the line out from the frame's centre, turned by the angle), summed with weights the script works out and passed as eight single numbers; the share of the copies at a pixel is `solidity` times the place weight, and a pixel with no share keeps the input's own texel; `solidity` 0 is a plain copy of the input |
+| `nystagmus` | `effects/nystagmus.js` | a to-linear pass, then the mean of an odd number of mirrored reads of it, spread evenly along the blur; the script works out the beat, the picture's place, the blur's length and the number of reads once a frame (the beat's own speed from the lattice's hash in `lib/hash.js`, ported whole) and passes them as one `vec2` for the place, one for the blur and an `int` |
+| `symmetrical-texture-repetition` | `effects/symmetrical-texture-repetition.js` | a to-linear pass; when `texture` is above 0 four passes into `RGBA32F` textures for the gate (the luminance's log boxed across and down, `abs(g - box)` boxed across and down, the last pass writing the gate); then one pass that finds the nearest of nine centres, takes the cell's weight, folds the pixel's angle round the centre, and reads the linear picture there with the mirrored edge; a pixel with no share keeps the input's own texel; `solidity` 0 is a plain copy of the input |
 
 ### Magnification and drifting
 
@@ -84,12 +87,22 @@ in any channel and under 0.5 on average (in the tests' runs the largest differen
 
 ### Stepped copies
 
-Held to the Python render by `tests/stepped-copies.test.mjs`, at most 2 levels in any channel and under 0.5 on
+Held to the Python render by `tests/stepped-copies.test.mjs` and `tests/stepped-copies-rays.test.mjs`, at most 2 levels in any channel and under 0.5 on
 average (in the tests' runs the largest difference was 1 level; `docs/reports/WB-11.md` has the table).
 
-- **Six numbers, not a list.** `gpu.pass` sets single numbers, `vec2`, `vec3`, `int` and `bool` uniforms, and an array
-  uniform is left at 0 without a word. The weights of the copies are worked out in script (`copyWeights`, exported by
-  `effects/stepped-copies.js`, with `copyCount`) and passed as `uW0` to `uW5`, the unused ones 0, and the count as an `int`.
+- **Eight numbers, not a list.** `gpu.pass` sets single numbers, `vec2`, `vec3`, `int` and `bool` uniforms, and an array
+  uniform is left at 0 without a word, as is a uniform whose name the shader does not have. The weights of the copies
+  are worked out in script (`copyWeights`, exported by `effects/stepped-copies.js`, with `copyCount`) and passed as
+  `uW0` to `uW7`, the unused ones 0, and the count as an `int`. Eight is the most `copies` takes.
+- **Rays.** `rays` 0 is the line: every pixel steps along the angle's `(cos, sin)`, worked out in script, and the pixels
+  are the same floats the module drew before `rays` was added (`tests/stepped-copies-before.mjs` keeps that module, held
+  by its hash, and `tests/stepped-copies-rays.test.mjs` runs both on a context each, since `gpu.program` caches by key).
+  Above 0 the shader works out `directions` of the Python for each pixel in the same steps, with no `normalize()`:
+  `o` the unit vector from the centre `((width - 1) / 2, (height - 1) / 2)` to the pixel, turned by the angle (the
+  angle's own at the centre itself), `(1 - rays) * a + rays * o` made a unit vector, and `a` where that is shorter than
+  1e-9. Both `a` and the `a` inside `o` are the one uniform `uAngle`, so that where they cancel exactly (at `rays` 0.5,
+  the centre row left of the centre) the sum is exactly 0 and the step is along `a`, as in the Python. The tests hold the
+  centre pixel, a frame one pixel big and that row of pixels, and read every float for being finite.
 - **Two ways to give the input back.** `solidity` 0 does not reach the effect's shader: the module copies the input
   with a one-pass `texelFetch` copy, since the page's own off switch judges by `reach`. Where `place` is not 0 and a
   pixel's share is 0, the shader writes the input's own texel, not its round trip through linear light.
@@ -98,21 +111,44 @@ average (in the tests' runs the largest difference was 1 level; `docs/reports/WB
 - **A frame one pixel wide or high.** The place weight divides by `width - 1` and `height - 1` only when they are above
   0; an axis one pixel long counts as the centre. The tests run it on 1 by 9, 9 by 1 and 1 by 1, and read the guard
   from the source as well (the pixels cannot tell on a card that gives the other number for a minimum with a NaN in it).
-- **Cost.** One 1920 by 1080 frame at `reach` 0.1, `copies` 6 and `place` 0.5 is in `docs/reports/WB-11.md`.
+- **Cost.** One 1920 by 1080 frame at `reach` 0.1, `copies` 6 and `place` 0.5 is in `docs/reports/WB-11.md`; at `copies` 8 and
+  `rays` 1 it is in `docs/reports/WB-14.md`.
+
+### Symmetrical texture repetition
+
+Held to the Python render by `tests/symmetry.test.mjs` and `tests/symmetry-cells.test.mjs`, at most 2 levels in any
+channel and under 0.5 on average with the Python's seed given (`docs/reports/WB-12.md` has the table).
+
+- **The cells** are in `lib/cells-glsl.js` (the nine candidate centres, the on-or-off, the turn, the weight and the fold),
+  built on `lib/hash-glsl.js` and `lib/lattice-glsl.js`; the tests run that text on blocks of points beside the Python's
+  `centres`. A row's parity is `j & 1`, since `%` of a negative number is undefined in GLSL. The place weight the effect
+  keeps away from the middle with is written again in `lib/place-glsl.js`.
+- **Cosine and sine.** The software renderer the tests run on gives `cos` and `sin` that are out by up to 1.9e-4, which
+  moved the fold by about a quarter of a pixel at a large cell, so the fold takes its own (`cosSin`: whole quarter turns off, then a series), good to
+  about 1e-6 on any card.
+- **The centre itself.** A point that is its cell's centre (`scatter` 0 at the middle pixel of an odd frame) has no angle:
+  the fold gives the centre back without calling `atan`.
+- **The gate** is four passes, as the Python's `texture_gate` is (`kf` and `kc` with Python's `round`, halves to even); the
+  luminance's log is worked out inside the first two passes from the input. Each read's coordinate is held inside the picture,
+  which is the Python's repeated edge. Nothing is run when `texture` is 0.
+- **The seed.** The effect draws one, as visual noise and drifting do; `seeds` reaches it by place in the profile, and
+  `web/tests/noise_seed.py` prints the Python's.
+- **No time.** Nothing in the effect depends on the frame's seconds.
+- **Cost.** One 1920 by 1080 frame with `texture` 1 and with `texture` 0 is in `docs/reports/WB-12.md`.
 
 `lib/warp-glsl.js` is the read of a picture at shifted places, as `sensorium.warp.sample` does it with
 `edge="mirror"`: the mix of the four pixels around the point by closeness, the coordinate folded back at each edge
-as many times as it takes, read with `texelFetch`. Double vision, chromatic aberration, magnification, drifting and stepped copies use it.
+as many times as it takes, read with `texelFetch`. Double vision, chromatic aberration, magnification, drifting, stepped copies, symmetrical texture repetition and nystagmus use it.
 
 ## Seeds and time
 
 `window.sensorium.render(image, profile, intensity, overrides, options)` takes two more things in `options`,
 beside `allowFlicker`:
 
-- `seconds`: the time of this frame (default 0). `brightness-alteration`, `visual-noise`, `drifting` and `tracers` use it, as the Python
+- `seconds`: the time of this frame (default 0). `brightness-alteration`, `visual-noise`, `drifting`, `nystagmus` and `tracers` use it, as the Python
   does with `FrameInfo.seconds`; the Python gives frame n of a clip at n / fps seconds.
 - `seeds`: a list with one whole number from 0 to 2**31 - 1, or nothing (`null`), for each effect in the profile.
-  An effect's module gets its seed in `create(gpu, { width, height, seed })`. `visual-noise` and `drifting` use it.
+  An effect's module gets its seed in `create(gpu, { width, height, seed })`. `visual-noise`, `drifting`, `symmetrical-texture-repetition` and `nystagmus` use it.
 
 With no seed for an effect, the page makes one of its own: a whole number below 2**31 worked out from the effect's
 place in the profile and its name (`lib/seed.js`), the same on every run. **The Python draws its seed from a
@@ -187,8 +223,9 @@ grids and its own second and returns the figures for the window that ends at tha
 - `swings`: what each block did at this frame, +1 for a rise completed, -1 for a fall, 0 for neither, for the `input`, the
   `output`, what was `added` (a swing of the output where the input made none in the same direction in that block at that
   frame) and the `whole` frame (the mean of the output's blocks as one series);
-- `window.output` and `window.added`: `flashes` (each block's swings in the window divided by 2), `worstBlock`, and `share`
-  (the part of the blocks over `LIMIT`); `window.output` also has `wholeFrame`;
+- `window.output`, `window.added` and `window.input` (WB-10: what the input itself does, so that the guard can tell a picture
+  that flashes by itself): `flashes` (each block's swings in the window divided by 2), `worstBlock`, and `share` (the part of
+  the blocks over `LIMIT`); `window.output` also has `wholeFrame`;
 - `worst.output` and `worst.added`: the most of those since the counter started, with `over` (a block over `LIMIT`) and
   `overArea` (`AREA` of the blocks or more over it), in the words of `sensorium.flash.FlashCount`.
 
@@ -216,6 +253,95 @@ changing the frame at which it crosses, is not counted.
 that second never leaves the window while the video stays paused: a slider moved back and forth while paused makes swings that
 all stay in one window, and can trip a guard that reads this count. And the counter has no memory of a window before a restart,
 so the count falls to nothing at a jump back.
+
+## The flash guard
+
+The page softens what it draws when what it draws is flashing (WB-10). The guard is the page's stand-in for the rule that a
+render is counted before a person sees it: the page cannot count a video's whole clip first, because it draws each frame as it
+plays. It is in `lib/guard.js` (the state, in numbers only), `lib/render.js` (the blend), `lib/api.js` (`clip`) and `app.js`
+(the words). It acts on the count of the section above, which is the Python's first try and has not been checked against an
+established flash tester: the guard is as good as that count, and it does not look for saturated red. Every figure below is
+guessed: the orchestrator's answers to WB-08 and WB-10's order set them, and nobody has rated them.
+
+**What it turns down.** `d` runs from 1 to 0. What is drawn is the input frame mixed with the render by `d`: `input + d * (render -
+input)` on the sRGB numbers of each channel, the render clamped to 0 to 1 as the page clamps it, as one last pass in
+`Session.frame(..., { damp: d })`. The blended picture is what is read back, what the canvas shows and what the output's blocks
+are taken from; the input's blocks are the frame's own. With `d` at 1 the pass is not run, so nothing drawn differs from a page
+without the guard, bit for bit. It is a blend toward the input and not a lowering of the intensity, because the intensity does
+nothing to a single effect picked with no profile, and nothing to a slider the visitor moved (an override holds its value at every
+intensity). So it turns down a profile, a single effect and a moved slider alike. The sliders and their numbers show the
+settings, not the damped picture. A frame is drawn with the `d` that the figures up to the frame before it set, and
+`data-damp` on the canvas holds the `d` it was drawn with.
+
+**Its clock.** `d` moves in the frames' own seconds, by the step from the last new frame, held to 0.5 seconds (frames the page
+skipped make large steps). The step is 0 for the first new frame after a jump of the position slider and after the second goes
+back, and at the start. A redraw (`repeat`) is counted, as the counter counts it, and moves `d` by
+nothing; only a new frame can act. So while the video is paused the guard holds `d`, and a slider moved back and forth on a
+paused frame, or on a still picture, is not damped. That leaves WB-08's point 6 open for paused frames: nothing softens a
+slider that is moved while nothing plays. (A window that a paused stretch filled with redraws can make the first new frame
+after it act.) The counter is given the guard's own clock (the sum of the held steps) and not the frame's second. The clock never goes back
+and a jump does not move it, so a jump of the position slider, forward or back, neither empties nor restarts the window: the
+frames on either side of a jump are counted as if one followed the other, which counts on the side of too much. (Round 1 of
+WB-10 started the counter again at each jump. A visitor dragging the slider, with a move every few drawn frames, then kept the
+window near empty and the guard never acted: 4 flashes a second with forward moves of 0.5 seconds counted 4.0 with no act.) A jump
+keeps `d`, the stay and the acts, and the first new frame after it has a step of 0. A time that is no time (NaN, negative, not a
+number) is refused by `Guard.begin` before anything moves.
+
+**When it acts.** On each new frame, from the counter's window figures for what the effects added:
+
+- the line is met when any one block of what was added has made 2 or more flashes in the last second (`added.worstBlock >=
+  2`): one below the 3 that the Python's `over` refuses a render for. That includes the area rule's own line (2 flashes in a
+  quarter of the blocks), so an effect that flashes in a part of the frame, or in one block, is softened too (round 1 acted only
+  on the area rule: 8 flashes a second over 24 percent of the blocks was never softened);
+- an act is the change from being up (`d` is 1) or climbing to falling: the line met on a new frame while `d` is 1 or climbing.
+  The line met while `d` is falling or at 0 is not an act;
+- acting, `d` falls in a straight line to 0 over 0.1 seconds of frame time (3 frames at 30 a second; round 1 had 0.25 seconds,
+  which did not hold sources of 10 flashes a second and over);
+- it lets go when the worst block of what was added has made under 1 flash for 1 second of frame time; then `d` climbs in a
+  straight line to 1 over 2 seconds of frame time. An act during the climb starts a fall from where `d` is;
+- its own fall and climb are drawn frames like any other, and are counted.
+
+**Three times in a minute.** The guard keeps a clock of drawn time, the sum of the steps of new frames, which a jump does not
+move. Three acts within 60 seconds of that clock keep `d` at 0, and the page says so in words with the button "Try the effects
+again" (`#guard-retry`). The button lets `d` climb from the next new frame and forgets the acts. It does not empty the counter's
+window: pressed within a second of the last swing, the line is still met, and the first new frame acts again (the acts then
+number 1). A new video, picture, profile or effect starts the guard afresh: `d` 1, no stay, no acts.
+
+**The video's own flashing.** When the input itself reaches the line (2 flashes in a quarter of the blocks, in `window.input`),
+the page shows `#video-flash-note` beside the picture: the video itself flashes, and it is drawn as it is. The guard still acts on
+what is counted as added, since that count leans to too much (the section above: a flash made steeper or delayed a frame is
+counted as added), and its words (`#guard-note`) say that the picture was flashing, never that the effects made it. A video that
+flashes by itself with nothing acting is drawn unchanged and the guard stays at 1.
+
+**Where the words are.** `#guard-note` (with the button) and `#video-flash-note` are in the picture's stage, under the canvas, so
+that on a phone they are in the held top part with the picture. They show while `d` is below 1, and while the video itself
+flashes. The tick box for effects marked `flicker` stays as it is, beside the guard.
+
+**`clip`.** `clip(profile, { guard: true })` runs the same guard on its frames and turns `blocks` on; each frame's ImageData then
+has `damp`, the `d` it was drawn with, beside `blocks`, and `clip.guard` is the guard (`acts`, `stay`, `retry()`). It is off by
+default so that `clip` stays the reference path. `Session.frame` takes `damp` (default 1).
+
+**What it holds, measured.** A made-up effect (`web/tests/guardtools.mjs`) multiplies a flat grey of 0.5 by 0.5 and by 1 in turn,
+a square wave in the frame's seconds (a swing of about 0.16 of luminance), 10 seconds at 30 frames a second, counted by
+`sensorium.flash.count` on the block luminance the page returned (`docs/reports/WB-10.md` has the tables):
+
+| Flashes a second | Without the guard | With it |
+|---|---|---|
+| 2 | 2 | 2.5 |
+| 4 | 4 | 2.5 |
+| 8 | 8 | 2.5 |
+| 10 | 10 | 2.5 |
+| 15 (the most a clip of 30 frames a second carries) | 15 | 2.5 |
+
+The guard acts after the first swings have been drawn, so the count of a clip of a source over the line is never under about 2.5:
+it keeps the rate under the limit, it does not make one swing impossible. The figures are for this one effect, at its darkest
+setting, on a flat grey, in 10 seconds of drawn time. A source that is not a square wave, or that swings more, can differ. The
+fall over 0.1 seconds is a step of 3 frames in the picture at each act.
+
+**What it does not do.** It does not count saturated red. It does not act on a flash the effects make larger without changing
+the frame at which the picture crosses the threshold. It does not look at a still picture (nothing has a time to flash in) and
+it does not soften a paused frame. It does not count what a screen shows, only the page's own pixels. Saving a video is not built
+yet, and when it is, the file is counted whole before it is offered.
 
 ## The layout
 
@@ -361,3 +487,18 @@ page returned (1e-4), and of the Python render (0.005), on six pictures. `flash-
 from `clip(profile, { blocks: true })`: a clip that flashes by itself adds nothing, a flat grey swung by a wave adds swings
 that the Python's count of its own render agrees with, a time that goes back starts again, and a redraw is counted. These clips
 flash by design. They are counted and never shown.
+
+The flash guard has three test files, and the made-up effect and the clips they use flash by design: they are only counted, or
+watched by the test through one pixel of the canvas, and never shown to a person. `guard.test.mjs` holds the guard's rules with no
+graphics, on flat grids of luminance: the lane's model of the damper (acts at 0.5, 3.9 and 7.13 seconds for a source of 4 flashes a
+second), the straight fall and climb, the calm that must hold a whole second, an act in the middle of a climb, the three acts in a
+minute of the guard's own clock (which a jump does not move), the stay and the button, the step held to half a second and 0 after a
+jump, a redraw that is counted and moves nothing, and the input that flashes by itself. `guard-clip.test.mjs` runs the guard on
+`clip(profile, { guard: true })` and counts the frames it drew with `sensorium.flash.count` (`web/tests/guardcount.py`): the made-up
+source at 4 flashes a second is 4 without the guard and under 3 with it, at 2 a second the guard acts and the clip stays under 3, at
+8 it is measured and not asserted; what is drawn is the formula of the blend to within a level; a profile that does not flash gives
+the same bytes with the guard on and off; a video that flashes by itself is named and not acted on; a visitor who scrubs the position slider (the video moved every 6 drawn frames, forward and back, at 4 and 8 a second) cannot get round it; an effect that flashes in a fifth of the frame is softened; the blend is the formula on every byte of a moving gradient at four sizes, and fails with the input read upside down; the blend pass is counted (none while `d` is 1, one for each frame below it); and a time that is no time is refused before the guard's clock sees it. `guard-page.test.mjs` plays a
+recorded video through the made-up effect in the page (`web/tests/guardtools.mjs`, with a record of each draw's `d`, middle pixel and
+words): a single effect and a slider moved by hand are softened, it stays down and a jump back does not clear it, the button lets
+`d` climb, loading each kind of thing starts it afresh, a paused video holds `d` through twenty redraws, the page's video comes back
+to `d` 1 after a clip that flashes only in its first 2 seconds, and on a phone the words are in the screen with the picture.

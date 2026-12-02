@@ -172,24 +172,24 @@ test('the count is the nearest whole number, a half rounding up', () => {
 
 test('the weights fall by 1 - fade, add up to 1, and the unused ones are 0', () => {
   const sum = (list) => list.reduce((a, b) => a + b, 0);
-  assert.equal(copyWeights(3, 0).length, 6);
-  assert.deepEqual(copyWeights(3, 1), [1, 0, 0, 0, 0, 0], 'at a fade of 1 the first takes it all');
+  assert.equal(copyWeights(3, 0).length, 8);
+  assert.deepEqual(copyWeights(3, 1), [1, 0, 0, 0, 0, 0, 0, 0], 'at a fade of 1 the first takes it all');
   const equal = copyWeights(4, 0);
   assert.deepEqual(equal.slice(0, 4), [0.25, 0.25, 0.25, 0.25]);
-  assert.deepEqual(equal.slice(4), [0, 0]);
+  assert.deepEqual(equal.slice(4), [0, 0, 0, 0]);
   const half = copyWeights(4, 0.5);
   assert.ok(Math.abs(sum(half) - 1) < 1e-15);
   assert.ok(Math.abs(half[0] / half[1] - 2) < 1e-12 && Math.abs(half[2] / half[3] - 2) < 1e-12);
   assert.ok(Math.abs(half[0] - 8 / 15) < 1e-15, `the first of four at fade 0.5 is 8/15, not ${half[0]}`);
-  for (const copies of [1, 2, 2.5, 6]) assert.ok(Math.abs(sum(copyWeights(copies, 0.3)) - 1) < 1e-15);
-  assert.deepEqual(copyWeights(1, 0.7), [1, 0, 0, 0, 0, 0]);
+  for (const copies of [1, 2, 2.5, 6, 8]) assert.ok(Math.abs(sum(copyWeights(copies, 0.3)) - 1) < 1e-15);
+  assert.deepEqual(copyWeights(1, 0.7), [1, 0, 0, 0, 0, 0, 0, 0]);
 });
 
 // ---- the pixels the effect leaves as they are, in 32-bit floats ----
 // In an 8-bit picture the round trip through linear light gives the input's own numbers back, so a pixel that is
 // meant to keep its own numbers cannot be told from one that went the round trip. In floats it can, bit for bit.
 
-const ALL = { reach: 0.1, copies: 4, angle: 30, solidity: 0.4, fade: 0.5, place: 0 };
+const ALL = { reach: 0.1, copies: 4, angle: 30, solidity: 0.4, fade: 0.5, place: 0, rays: 0 };
 
 test('solidity 0 gives the input\'s floats back, bit for bit, at place 0 and at place 0.5', async () => {
   const floats = randomFloats(23, 17, 5, 0.01, 0.99);
