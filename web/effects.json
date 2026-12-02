@@ -650,7 +650,7 @@
         "low": 0.001,
         "high": 0.005,
         "default": 0.004,
-        "does": "The width of one grain as a fraction of the frame's height, and never under one pixel. A higher value gives coarser grain. It changes nothing while amount is 0.",
+        "does": "The width of one grain as a fraction of the frame's fitted height (the height of the largest 16 by 9 frame that fits inside it), and never under one pixel. A higher value gives coarser grain. It changes nothing while amount is 0.",
         "strength": false,
         "steady": false
       },
