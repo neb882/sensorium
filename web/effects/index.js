@@ -15,6 +15,7 @@ import doubleVision from './double-vision.js';
 import tracers from './tracers.js';
 import drifting from './drifting.js';
 import magnification from './magnification.js';
+import nystagmus from './nystagmus.js';
 import steppedCopies from './stepped-copies.js';
 import visualAcuitySuppression from './visual-acuity-suppression.js';
 import visualHaze from './visual-haze.js';
@@ -32,6 +33,7 @@ export default [
   visualNoise,
   tracers,
   magnification,
+  nystagmus,
   drifting,
   steppedCopies,
 ];
