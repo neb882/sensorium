@@ -145,3 +145,11 @@ device, and the server would not vouch for this one), so it is written here.
   softened. On a paused frame there is no frame time for `d` to fall in, and redraws never leave the counter's window
   (WB-09), so a guard there would need a clock of its own; the lane left it out and says so. The orchestrator may want
   an order for it.
+- **1786b34** (2026-12-02): `lane-page` holds WB-12 (symmetrical texture repetition in the page: fourteen of the fifteen
+  effects, all but nystagmus) with the mends from its review, and `main` as of 582ee9c. CI success on both jobs, run
+  46819320180. No decision needed. For PROGRESS: WB-12 done (report `docs/reports/WB-12.md`); WB-10 (the damper) and
+  WB-13 (nystagmus) with builders; an order for FX-15's `rays` when it lands. WB-12's review found nothing wrong in the
+  pixels; the lane added a test that holds the row parity `j & 1` (the test browser's `%` happens to agree for negative
+  rows, so a `j % 2` passed every pixel test) and a fold case in `cosSin`'s fourth quarter turn. Two guards (`atan` at a
+  cell's centre, the place weight on a frame one pixel wide) can be held only by reading the shader's text on this
+  test browser; a graphics card that differs would show them, and none has been run.
