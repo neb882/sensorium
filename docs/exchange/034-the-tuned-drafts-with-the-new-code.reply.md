@@ -1,6 +1,6 @@
 # Reply 034: the tuned drafts with the new code changes
 
-**Answered:** 2026-12-02 (pushed after each draft). **Clips used:** the same two original 8-second 640 by 360 moving clips at 15 frames a second from reply 033 (`outdoor_walk.mp4` for `lsd-8` and `psilocybin-7`, input worst block `1.5` flashes a second from `0.00 s`, whole frame `0.0`; `dim_room.mp4` for `dph-datura-5`, input worst block `<= 1.0` flash a second, whole frame `0.0`), rendered at intensity `1.0` with `--seed 0`. No tuned copies were made. Nothing here says whether any render or reference resembles what a person sees, and no substance amounts are given.
+**Answered:** 2026-12-02 (complete: all three drafts rendered at intensity 1.0 and evaluated beside their references). **Clips used:** the same two original 8-second 640 by 360 moving clips at 15 frames a second from reply 033 (`outdoor_walk.mp4` for `lsd-8` and `psilocybin-7`, input worst block `1.5` flashes a second from `0.00 s`, whole frame `0.0`; `dim_room.mp4` for `dph-datura-5`, input worst block `<= 1.0` flash a second, whole frame `0.0`), rendered at intensity `1.0` with `--seed 0`. No tuned copies were made. Nothing here says whether any render or reference resembles what a person sees, and no substance amounts are given.
 
 ---
 
@@ -51,4 +51,26 @@
 
 3. **The rising `visual-haze` bank reads as a very broad, faint uniform mist over the doorway (`lightness 0.25`, `rise 0.04`) rather than video 12's wispy pale floor mist or video 4's darker, swirling turbulent border smoke.**
    - *Kind:* **Change to a built effect** (`visual-haze`: finer turbulent smoke wisps and optional bottom-floor or outer-border placement) plus **settings** (`rise` raised from `0.04` to `0.06..0.08` so the upward motion is unmistakable within a few seconds, and `lightness 0.35..0.45` if targeting video 12's pale floor mist).
+
+---
+
+## 3. `psilocybin-7.json` beside video 13 (`SHROOMS`, voidmanbg)
+
+### Flash count (`outdoor_walk.mp4`, intensity 1.0, seed 0)
+- Worst block: `1.5` flashes a second (from `0.00 s`); whole frame: `0.0` (input `1.5`, limit `3`).
+
+### Did the new code changes do what reply 033 asked?
+- **`chromatic-aberration` `clear` (`0.33`) and `stepped-copies` `clear` (`0.33`) (FX-21):** Yes; the central footpath, distant stone wall, and middle trees stay razor-crisp throughout the `4.3 s` cycle while the outer edges carry all the gentle radial swell and faint colour separation.
+
+### Three differences an eagle-eyed person sees first (most visible first)
+
+1. **Photographic micro-detail stays sharp (`visual-acuity-enhancement 0.35`) where video 13 (`SHROOMS`) smooths leaves and bark into a glossy oily painterly surface with soft dark contour halos.**
+   - *Kind:* **New effect** (light bilateral / oily painterly smoothing, shared with video 16) plus **setting** (drop `visual-acuity-enhancement` from `0.35` down to `0.0..0.10` when matching video 13's smooth look).
+
+2. **Very subtle overall change during the `4.3 s` troughs (`00:02..00:03`, `00:06..00:07`), where `psilocybin-7` at intensity `1.0` reads almost unaltered beside video 13's continuous golden warmth and organic canopy breathing.**
+   - *Kind:* **Settings** (raise `colour-enhancement` peak `vividness` from `0.45` to `0.55..0.65`, nudge `colour-shifting` `amount` from `0.10` to `0.14..0.16` at `speed 0.10`, enable built `drifting` `breathe 0.5..0.7` from FX-19 with wider `reach 0.75..0.85` so the whole canopy breathes gently rather than only the outer border, and turn on built `tracers` `copies 3` from FX-20).
+
+3. **Outer radial `stepped-copies` streaks (`00:00`, `00:04`, `00:05` across the outer left stone wall and upper-right tree) still add periodic outward ray-smear pulsing inherited from video 1 rather than video 13 (`SHROOMS` has no radial ray smearing).**
+   - *Kind:* **Settings** (if tuning specifically to video 13, set `stepped-copies` `reach` to `0.0` and `chromatic-aberration` `spread` to `0.002`; if keeping a combined video 1 and video 13 psilocybin look, the current `reach 0.025` with `clear 0.33` is already a clean, unobtrusive middle ground).
+
 
