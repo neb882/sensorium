@@ -28,23 +28,40 @@ change which helper they import or how they call it, anything under `sensorium/`
 
 ## Do
 
-1. **Measure first.** Run `npm test` once as it is and write down: the whole time; each file's time (node's test
-   runner prints `duration_ms` per file); how many times Python is started and the seconds spent in those
-   starts, counted by wrapping `uv` in `support.mjs` for the run (not committed). If the Python starts are under a
-   third of the whole time, stop and report the numbers: the order's premise is wrong, and the report says where
-   the time goes instead.
-2. **One Python process.** A helper in `web/tests/` that starts one Python process for a test file (or one for the
-   whole run, if node's runner allows it cleanly) and answers requests over its standard input and output: render a
-   picture or a folder of frames through a profile (the same arguments as `sensorium render`), make a test picture
-   (`sensorium synth`), read a PNG to raw RGB, and the small helpers the tests already have (`noise_seed.py`,
-   `values.py`, `tiny_png.py`, `edge_picture.py`, and any added since). It calls the same library functions that
-   the command line calls, in the same way, so a reference is the same pixels as `uv run sensorium render` gives.
-   A request that fails gives back the Python's message, and the test fails with it. The process ends when the
-   test file ends, also when a test fails.
-3. Keep one test, in a file of its own, that runs `uv run sensorium render` as a separate command for one picture
-   and one clip and checks that the helper's reference is the same bytes: the helper must not drift from the
-   command line.
-4. Nothing else changes: the same tests, with the same names, the same pictures and the same bounds.
+1. **Measure first.** Run `npm test` once as it is and write down: the whole wall time; each file's
+   `duration_ms`; and, for each file, how many Python processes it started and the seconds spent inside them,
+   counted by wrapping `uv` in `support.mjs` for the run (not committed). `uv()` starts two processes a call today
+   (`uvCommand` runs `uv --version` first): count both. If, file by file, the seconds inside Python are under a
+   third of that file's `duration_ms` for the files that hold most of the time, stop and report the numbers: the
+   order's premise is wrong, and the report says where the time goes instead.
+2. **One Python process for each test file.** `node --test` runs each file in a process of its own, so the helper
+   is one per file, not one per run. It starts when a file first asks for it, answers requests over its standard
+   input and output, and ends when the file ends (an `after` hook) and also when its input closes, so a crash or a
+   failing test leaves nothing running. `uvCommand`'s check runs once a process, not once a call.
+   - **Rendering and checking a profile** go through the command line's own entry point, `sensorium.cli.main(argv)`,
+     called in the process with the same arguments as `uv run sensorium ...`, its output captured. A status that is
+     not 0 is turned into an error whose message is the same as `uv()` gives today (`uv run <args> failed with
+     status <n>: <stderr>`). Some paths of `cli.py` raise `SystemExit` with a message (lines 29 to 59 today), which a
+     separate process reports as status 1 with the message on its error output: the helper catches it and does the
+     same. `profile.test.mjs`'s assertion on `failed with status 2` then stands unchanged. No
+     logic of the command line is copied.
+   - **Reading a PNG** (`png_to_raw.py`) and **making a test picture** (`sensorium synth`, through `cli.main` too).
+   - **The helper scripts** (`noise_seed.py`, `stroke_count.py`, `values.py`, `clips.py`, `strip.py`, `kernel.py`,
+     `hash_values.py`, `tiny_png.py`, `edge_picture.py`, and any other `web/tests/*.py`): each becomes a function
+     the process calls, keeping the script usable on its own from the command line. A script that patches a class
+     (`noise_seed.py`, `stroke_count.py` patch constructors and methods) does it inside `try`/`finally` and undoes
+     it, so that a second request in the same process gives the same answer as the first. A test of that: the
+     same request twice gives the same output.
+   - **Other calls** (`uv(['python', '-c', ...])` in `drifting.test.mjs`, `noise.test.mjs` and `floattools.mjs`,
+     and the scripts that are not tests, `make_strips.mjs` and `measure_tracers.mjs`) stay on `uv` as they are.
+     Say in the report which calls are left and what they cost in step 1's count.
+3. **A check that the helper does not drift from the command line.** One new test file,
+   `web/tests/pyhelper.test.mjs`, that renders one picture and one folder of three frames at `--fps 2` through
+   `tests/profiles/example.json` both ways (the helper, and `uv run sensorium render` as a separate command) and
+   holds the two to the same bytes, and that sends the same seed request twice and gets the same answer.
+4. Nothing else changes: the same tests, with the same names, the same pictures and the same bounds. The only
+   test file whose assertions may change is none: if one must, stop and report.
+5. `web/README.md`, "Tests": the time `npm test` takes, and how the helper works.
 
 ## Measure
 
@@ -53,14 +70,15 @@ of before and after once more and give both runs.
 
 ## Done when
 
-- `npm test` passes here and in CI's `browser` job, with the same number of tests as before plus the one of step 3,
-  and every test name that was there before still there (compare the two runs' lists of names).
+- `npm test` passes here and in CI's `browser` job, with the same tests as before plus those of
+  `pyhelper.test.mjs`, and every test name that was there before still there (compare the two runs' lists of
+  names).
 - The whole time is at most two thirds of what step 1 measured, on the same machine. If it is not, report the
   numbers and stop.
-- Break checks: the helper given the wrong intensity, the wrong profile, or a frame rate dropped must each make
-  tests fail; the step-3 test must fail when the helper rounds differently from the command line (for instance a
-  render through `np.floor` in place of `np.rint`, in the helper only). The report lists each break and what
-  caught it.
+- Break checks, each made in the helper only and each failing a test: the intensity passed wrong; the profile's
+  path swapped for another; `--fps` dropped for a folder; the seed request answered from a stale patch (the undo
+  in `finally` removed, so the second request differs); the PNG read with its rows in reverse. The report lists
+  each break and what caught it.
 - `uv run pytest` still passes.
 
 ## Report
