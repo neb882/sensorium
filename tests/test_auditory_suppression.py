@@ -163,7 +163,14 @@ def test_the_size_of_a_piece_changes_nothing(monkeypatch):
     results = []
     for chunk in (1000, 65536):
         monkeypatch.setattr(module, "CHUNK", chunk)
+        pieces = []
+        real = module._filter
+        monkeypatch.setattr(module, "_filter", lambda *args: pieces.append(len(args[0])) or real(*args))
         results.append(make(x, rate, **values))
+        monkeypatch.setattr(module, "_filter", real)
+        # The size that is set is the size that is used: pieces of `chunk` samples, the last one the rest, for each channel.
+        lengths = [chunk] * (n // chunk) + [n % chunk] * (n % chunk > 0)
+        assert pieces == [length for length in lengths for _ in range(2)], (chunk, pieces[:3])
     assert np.array_equal(results[0], results[1])
     # The piece is read when the effect is called, so a piece of one sample gives the same too.
     monkeypatch.setattr(module, "CHUNK", 1)
