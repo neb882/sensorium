@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "name": "perspective",
+  "class": "test",
+  "about": "A profile for the tests: perspective distortion alone. It stands for no substance and its figures mean nothing.",
+  "effects": [
+    {
+      "effect": "perspective-distortion",
+      "standing": "guessed",
+      "source": "Chosen to exercise the effect: every strength rises together, the stretch about the default line.",
+      "params": {
+        "stretch": [[0, 0], [1, 0.12]],
+        "lean": [[0, 0], [1, 0.03]],
+        "keystone": [[0, 0], [1, 0.08]]
+      }
+    }
+  ]
+}
