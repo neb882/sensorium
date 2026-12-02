@@ -53,6 +53,11 @@ def test_each_channel_counts_by_its_own_weight_in_linear_light():
     assert np.abs(block_luminance(frame) - srgb_to_linear(128 / 255) * LUMINANCE[0]).max() < 1e-12
 
 
+def test_the_weights_are_the_srgb_standards_red_green_and_blue_in_that_order():
+    # The test above reads the weights from the same constant the count uses, so a swap of two would pass it.
+    assert LUMINANCE.tolist() == [0.2126, 0.7152, 0.0722]
+
+
 def test_a_chessboard_of_single_pixels_gives_the_light_it_sends_which_is_half_and_not_the_half_grey_value():
     board = ((np.indices((36, 64)).sum(axis=0) % 2) * 255).astype(np.uint8)
     out = block_luminance(np.repeat(board[..., None], 3, axis=2))
