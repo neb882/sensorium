@@ -19,10 +19,18 @@ and `uv run pytest tests/test_profile.py tests/test_rules.py` must pass.
 
 Its `name` is `dph-datura-1`. Its `about` says that it is one profile for diphenhydramine and datura, that it was
 tuned against one artist's video (video 1's state labelled "deliriants", which names no one substance), what
-`docs/SUBSTANCES.md` says the PsychonautWiki pages of the two list, and that nobody has rated it. Read
-`docs/SUBSTANCES.md`, "Diphenhydramine and datura", first: where the pages list an effect a built effect can show
+`docs/SUBSTANCES.md` says the sources on the two give, and that nobody has rated it. Read
+`docs/SUBSTANCES.md`, "Diphenhydramine and datura", first: where a source lists an effect a built effect can show
 and the video does not, say so in the reply, and leave it out of the draft unless you can say why it belongs. Give
 no amounts of any substance anywhere.
+
+**Tune for the look the two share, not for a split between them.** The orchestrator checked on 2026-12-02 that
+clinical sources treat diphenhydramine and datura as one anticholinergic look (`docs/SUBSTANCES.md`): the same
+eye signs (wide pupils, loss of focus, blurred near sight, light hurting the eyes) and the same kind of solid,
+believable added things. Their real differences (memory, sedation, the heart) are not things a render can draw.
+So do not try to make the draft read as datura rather than diphenhydramine; make it read as the deliriant state
+of the video. Chase nothing that only PsychonautWiki's own lists split between the two (vibrating vision, after
+images, dimming), unless the video shows it.
 
 ## What to do
 

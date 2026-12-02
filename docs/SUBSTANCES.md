@@ -184,8 +184,21 @@ after them. The orchestrator has not checked the fact-finder's reading against t
   and sinister or nightmarish scenes. The DPH page says insects are often felt crawling as well as seen.
 - **No page says** how long one apparition lasts, whether eyes are open or closed, or anything about colour.
 - **Differences between the two,** as the pages write them: datura lists vibrating vision, after images and light
-  hurting the eyes; DPH lists dimming and transformations, and calls its drifting very faint. Nothing in the pages
-  separates what the two look like more than that.
+  hurting the eyes; DPH lists dimming and transformations, and calls its drifting very faint. These are
+  PsychonautWiki's own lists; clinical sources (next) do not carry them as real differences in what is seen, so
+  the profile does not chase them.
+- **Clinical sources agree the two share one look** (checked on 2026-12-02 against Wikipedia's Anticholinergic,
+  Diphenhydramine, Datura and Deliriant articles, a Datura alkaloid review and two case reports on Europe PMC,
+  because the pages above rest on anecdote). Both cause delirium by blocking the same muscarinic acetylcholine
+  receptors, so both give the same eye signs (wide pupils, loss of focus, blurred near sight, light hurting the
+  eyes) and the same kind of solid, believable hallucinations (insects, shadow figures, people who are not there,
+  phantom acts such as smoking or picking at the air). The real differences the sources name are not things a
+  renderer can draw: datura (through scopolamine) blots out memory of the episode more than DPH does, and DPH also
+  sedates and acts on the heart. Scopolamine is the same anticholinergic group and is the one with the most case
+  data; this profile stands for that group's look, not for DPH against datura.
+- **How much is visual is itself uncertain.** In one series of 50 datura poisonings, visual hallucinations were
+  recorded in 10 (Europe PMC, PMC12574776). No source counts visual against auditory. That the deliriant state is
+  mostly a thing of the eyes is partly the reference videos' framing.
 
 ### Dose ranges
 
