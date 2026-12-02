@@ -1,16 +1,20 @@
 """Reading and writing pictures and clips. A clip is a folder of PNG frames or a video file.
 
 Video goes through `ffmpeg` and `ffprobe` run as child processes, with raw frames on a pipe, so a clip is never
-held in memory whole and no Python package is needed. Sound is never read into Python: `write_video` asks the
-`ffmpeg` that writes the output to take it straight from another file.
+held in memory whole and no Python package is needed. Sound that nothing changes is never read into Python:
+`write_video` asks the `ffmpeg` that writes the output to take it straight from another file. Sound that
+sensorium changes is read whole by `read_sound` and written by `write_video` from samples (`sound_samples`).
 """
 
 from __future__ import annotations
 
+import contextlib
 import json
+import math
 import shutil
 import subprocess
 import tempfile
+import wave
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from fractions import Fraction
@@ -73,7 +77,8 @@ class SoundWritten:
     """What became of the sound in a written video: copied as it was, or encoded again as `codec`."""
     copied: bool
     codec: str  # the codec of the sound in the output
-    source_codec: str  # the codec of the sound in the file it was taken from
+    source_codec: str  # the codec of the sound in the file it was taken from, or "samples" for sound sensorium changed
+    changed: bool = False  # sensorium changed the sound and wrote it from samples
 
 
 @dataclass(frozen=True)
@@ -118,13 +123,18 @@ def _streams(path: str | Path) -> list[dict]:
     return json.loads(done.stdout).get("streams", [])
 
 
+def _first_sound(streams: list[dict]) -> dict | None:
+    return next((s for s in streams if s.get("codec_type") == "audio"), None)
+
+
+def _sound_info(stream: dict) -> SoundInfo:
+    return SoundInfo(str(stream.get("codec_name", "unknown")), int(stream.get("sample_rate") or 0), int(stream.get("channels") or 0))
+
+
 def probe_sound(path: str | Path) -> SoundInfo | None:
     """The codec, sample rate and channel count of a file's first sound stream, or None if it has none."""
-    for stream in _streams(path):
-        if stream.get("codec_type") == "audio":
-            return SoundInfo(str(stream.get("codec_name", "unknown")), int(stream.get("sample_rate") or 0),
-                             int(stream.get("channels") or 0))
-    return None
+    stream = _first_sound(_streams(path))
+    return None if stream is None else _sound_info(stream)
 
 
 def count_video_frames(path: str | Path) -> int:
@@ -194,6 +204,64 @@ def read_video(path: str | Path, info: VideoInfo | None = None) -> Iterator[np.n
             _stop(process)
 
 
+@dataclass(frozen=True)
+class SoundClip:
+    """A file's sound as sensorium holds it: float64, samples by channels, full scale at 1.0 (the form
+    `sensorium.sound` works on), and its sample rate in Hz."""
+    samples: np.ndarray
+    rate: int
+
+
+def _start(stream: dict | None) -> float:
+    """A stream's `start_time` in seconds. A missing one, or one that is not a finite number, counts as 0."""
+    try:
+        value = float(stream.get("start_time"))
+    except (AttributeError, TypeError, ValueError):
+        return 0.0
+    return value if math.isfinite(value) else 0.0
+
+
+def read_sound(path: str | Path) -> SoundClip | None:
+    """A file's first sound stream, decoded whole, or None if the file has no sound. A missing file is a
+    `ValueError`, as for `probe_sound`.
+
+    One `ffmpeg` call decodes the stream, with no `-ar` and no `-ac`, so the rate and the channels are the
+    stream's own, and the samples are read from its output without a copy (so the array cannot be written
+    into). That array is the timeline: the file's sound is decoded once and never read a second time for the same
+    render. [A second read of a compressed file came out 25 milliseconds late (`docs/PIPELINE.md`, lessons).]
+
+    A sound that starts after the picture keeps its place: `round(max(0, sound start - picture start) *
+    rate)` samples of silence go in front, with the starts as `ffprobe` gives them (a file with no picture counts
+    as a picture start of 0, and a start that is missing or not a number as 0). [A stream muxed 0.5 seconds late
+    decodes with its first sound at sample 1, so it would play half a second early. The picture's start is taken
+    off because some files start both late.] Not built yet: an encoder's lead-in is not allowed for. Measured
+    once, a sound muxed 0.5 seconds late comes out 20 to 22 milliseconds early from AAC and 6 milliseconds early
+    from Opus by this rule. Sound past the first stream is ignored."""
+    streams = _streams(path)
+    stream = _first_sound(streams)
+    if stream is None:
+        return None
+    info = _sound_info(stream)
+    if info.sample_rate < 1 or info.channels < 1:
+        raise ValueError(f"{path}: the sound's sample rate or channel count could not be read")
+    done = subprocess.run(
+        [_tool("ffmpeg"), "-v", "error", "-nostdin", "-i", str(path), "-map", "0:a:0", "-f", "f64le", "-c:a", "pcm_f64le", "-"],
+        capture_output=True,
+    )
+    if done.returncode != 0:
+        lines = done.stderr.decode("utf8", "replace").strip().splitlines()
+        raise ValueError(f"ffmpeg could not read the sound of {path}: {lines[-1] if lines else 'no reason given'}")
+    width = 8 * info.channels
+    if len(done.stdout) % width:
+        raise ValueError(f"ffmpeg gave the sound of {path} as {len(done.stdout)} bytes, which is not a whole number of samples of {info.channels} channels")
+    samples = np.frombuffer(done.stdout, dtype="<f8").reshape(-1, info.channels)
+    pictures = [s for s in streams if s.get("codec_type") == "video" and s.get("disposition", {}).get("attached_pic") != 1]
+    late = round(max(0.0, _start(stream) - _start(pictures[0] if pictures else None)) * info.sample_rate)
+    if late:
+        samples = np.concatenate([np.zeros((late, info.channels)), samples])
+    return SoundClip(samples, info.sample_rate)
+
+
 # Which sound codecs each output type can hold, so that the sound can be copied as it is. A codec not listed for
 # the type is encoded again: as Opus for `.webm` (which holds only Opus and Vorbis), as AAC for the others. The
 # lists name what each type's own standard holds and what `ffmpeg` writes without a flag that marks it
@@ -218,6 +286,61 @@ SOUND_ENCODED = {  # per type: the codec's name as ffprobe says it, and the ffmp
 }
 
 
+# Changed sound is always encoded, and by type. The samples become 24-bit whole numbers once, in `_write_wav`.
+# Lossy types are written 0.25 dB down (`LOSSY_MARGIN`).
+#
+#   type    changed sound is written as    ffmpeg options            loses anything
+#   .mkv    FLAC, 24 bits                  -c:a flac                 no (measured exact, once)
+#   .mp4    AAC                            -c:a aac -b:a 192k        yes
+#   .mov    AAC                            -c:a aac -b:a 192k        yes
+#   .webm   Opus                           -c:a libopus -b:a 128k    yes, and the rate becomes 48000
+SOUND_CHANGED = {  # per type: the codec as ffprobe names it, the ffmpeg options that encode it, and whether it loses anything
+    ".mkv": ("flac", ["-c:a", "flac"], False),
+    ".mp4": ("aac", ["-c:a", "aac", "-b:a", "192k"], True),
+    ".mov": ("aac", ["-c:a", "aac", "-b:a", "192k"], True),
+    ".webm": ("opus", ["-c:a", "libopus", "-b:a", "128k"], True),
+}
+# 0.25 dB down. The guard holds changed sound to the input's own loudest moment with nothing to spare, and AAC and
+# Opus do not read back exactly. Measured once (a planning trial of 2026-12-02, 60 sounds at two rates, with one
+# and two channels, 180 files, one machine and one ffmpeg): without a margin the loudest 0.4 seconds came back up
+# to 0.107 dB over what was written from AAC and 0.038 dB from Opus. With 0.25 dB taken off first, every file came
+# back at least 0.164 dB under. Its standing is "measured, once".
+LOSSY_MARGIN = 10 ** (-0.25 / 20)
+FULL_24 = 8388607.0  # the largest 24-bit whole number; ffmpeg reads one back as the number over 8388608
+WAV_CHUNK = 1 << 16  # rows of samples turned into 24-bit numbers at once, so that no second copy of the sound is made
+
+
+def picture_samples(frame_count: int, fps: float, rate: int) -> int:
+    """How many samples of sound fit under `frame_count` pictures at `fps`: the sound is cut at the picture's end."""
+    return int(Fraction(frame_count) / Fraction(fps).limit_denominator(100000) * rate)
+
+
+def _checked_sound(samples, rate) -> np.ndarray:
+    if rate is None:
+        raise ValueError("sound_samples needs sample_rate")
+    if isinstance(rate, bool) or not isinstance(rate, (int, np.integer)) or rate < 1:
+        raise ValueError(f"the sample rate is a whole number of hertz from 1 up, not {rate!r}")
+    samples = np.asarray(samples)
+    if samples.dtype != np.float64 or samples.ndim != 2 or samples.shape[1] < 1:
+        raise ValueError(f"sound_samples must be float64, samples by channels, with at least one channel; got {samples.dtype} {samples.shape}")
+    for start in range(0, len(samples), WAV_CHUNK):
+        if not np.isfinite(samples[start : start + WAV_CHUNK]).all():
+            raise ValueError("sound_samples holds a sample that is not a finite number")
+    return samples
+
+
+def _write_wav(path: Path, samples: np.ndarray, rate: int, scale: float) -> None:
+    """A 24-bit WAV file of `samples` times `scale`, held to full scale and rounded to whole numbers. This is the
+    one place a sound is held to the range."""
+    with wave.open(str(path), "wb") as out:
+        out.setnchannels(samples.shape[1])
+        out.setsampwidth(3)
+        out.setframerate(int(rate))
+        for start in range(0, len(samples), WAV_CHUNK):
+            part = np.rint(np.clip(samples[start : start + WAV_CHUNK] * scale, -1.0, 1.0) * FULL_24).astype("<i4")
+            out.writeframes(part.reshape(-1).view(np.uint8).reshape(-1, 4)[:, :3].tobytes())
+
+
 def sound_plan(source_codec: str, suffix: str) -> tuple[SoundWritten, list[str]]:
     """What happens to a sound stream of `source_codec` written into a file ending in `suffix`, and the ffmpeg
     options for it. Copying is chosen whenever the type can hold the codec."""
@@ -229,7 +352,8 @@ def sound_plan(source_codec: str, suffix: str) -> tuple[SoundWritten, list[str]]
 
 
 def write_video(path: str | Path, frames: Iterable[np.ndarray], fps: float, sound_from: str | Path | None = None,
-                frame_count: int | None = None) -> VideoWritten:
+                frame_count: int | None = None, *, sound_samples: np.ndarray | None = None,
+                sample_rate: int | None = None) -> VideoWritten:
     """Write frames as a video file: H.264 in yuv420p, which ordinary players open. A `.webm` file cannot hold
     H.264, so it gets VP9 in the same pixel format. yuv420p needs an even width and height, so an odd one is
     padded by one pixel (the last row or column repeated) and `padded` says so.
@@ -240,10 +364,24 @@ def write_video(path: str | Path, frames: Iterable[np.ndarray], fps: float, soun
     above) and encoded again where it cannot, and `sound` in the result says which. A `sound_from` with no sound
     writes none. The sound is cut at the end of the picture, to the packet: its length limit is `frame_count`
     frames at `fps`, and `frame_count` is taken from `len(frames)` when `frames` has one and is needed
-    otherwise. A sound shorter than the picture is left as it is."""
+    otherwise. A sound shorter than the picture is left as it is.
+
+    `sound_samples` is sound that sensorium has changed (float64, samples by channels, full scale at 1.0), with
+    `sample_rate` in Hz. It is always encoded, as `SOUND_CHANGED` says by type, and the result's `sound` is
+    `SoundWritten(False, codec, "samples", changed=True)`. It is cut to the picture as `sound_from` is, to
+    `picture_samples` samples. Lossy types get the samples times `LOSSY_MARGIN`. The samples go to `ffmpeg` as a
+    24-bit WAV file in a temporary folder, removed whether or not the write succeeds. Giving both `sound_from`
+    and `sound_samples`, samples without a rate, or samples that are not float64 samples by channels, finite,
+    and not empty, is a `ValueError` raised before anything is written."""
     path = Path(path)
     if not fps > 0:
         raise ValueError(f"fps must be above 0, not {fps}")
+    if sound_samples is not None:
+        if sound_from is not None:
+            raise ValueError("give sound_from or sound_samples, not both")
+        sound_samples = _checked_sound(sound_samples, sample_rate)
+        if not len(sound_samples):
+            raise ValueError("sound_samples holds no samples")
     rate = Fraction(fps).limit_denominator(100000)
     if path.suffix.lower() == ".webm":
         codec = ["-c:v", "libvpx-vp9", "-crf", "20", "-b:v", "0"]
@@ -251,18 +389,27 @@ def write_video(path: str | Path, frames: Iterable[np.ndarray], fps: float, soun
         codec = ["-c:v", "libx264", "-crf", "16", "-preset", "medium"]
     sound, sound_input, sound_options = None, [], ["-an"]
     found = None if sound_from is None else probe_sound(sound_from)
-    if found is not None:
-        if frame_count is None:
-            try:
-                frame_count = len(frames)
-            except TypeError:
-                raise ValueError("frame_count is needed to cut the sound to the picture when frames has no length") from None
+    if frame_count is None and (found is not None or sound_samples is not None):
+        try:
+            frame_count = len(frames)
+        except TypeError:
+            raise ValueError("frame_count is needed to cut the sound to the picture when frames has no length") from None
+    scale = 1.0
+    if sound_samples is not None:
+        codec_name, options, lossy = SOUND_CHANGED.get(path.suffix.lower(), SOUND_CHANGED[".mp4"])
+        scale = LOSSY_MARGIN if lossy else 1.0
+        sound = SoundWritten(False, codec_name, "samples", changed=True)
+        sound_options = ["-map", "0:v:0", "-map", "1:a:0", *options]
+        sound_samples = sound_samples[: picture_samples(frame_count, fps, sample_rate)]
+    elif found is not None:
         sound, options = sound_plan(found.codec, path.suffix)
         seconds = float(Fraction(frame_count) / rate)
         sound_input = ["-t", f"{seconds:.6f}", "-i", str(sound_from)]  # -t before -i cuts what is read from that file
         sound_options = ["-map", "0:v:0", "-map", "1:a:0", *options]
+    # The samples go to ffmpeg as a file in a folder that is removed whether or not the write succeeds.
+    scratch = tempfile.TemporaryDirectory() if sound_samples is not None else contextlib.nullcontext()
     count, shape, process = 0, None, None
-    with tempfile.TemporaryFile() as log:
+    with tempfile.TemporaryFile() as log, scratch as folder:
         try:
             for frame in frames:
                 frame = np.asarray(frame)
@@ -271,6 +418,9 @@ def write_video(path: str | Path, frames: Iterable[np.ndarray], fps: float, soun
                 if shape is None:
                     shape = frame.shape[:2]
                     size = f"{shape[1] + shape[1] % 2}x{shape[0] + shape[0] % 2}"
+                    if sound_samples is not None:
+                        _write_wav(Path(folder) / "sound.wav", sound_samples, sample_rate, scale)
+                        sound_input = ["-i", str(Path(folder) / "sound.wav")]
                     command = [
                         _tool("ffmpeg"), "-v", "error", "-nostdin", "-y",
                         "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", size, "-framerate", f"{rate.numerator}/{rate.denominator}",
