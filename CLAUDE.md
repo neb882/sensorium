@@ -47,7 +47,7 @@ uv run pytest -n 0        # the same tests on one core: about 125 to 140 seconds
 uv run sensorium effects  # the effects, their parameters and ranges
 uv run sensorium effects --sound   # the sound effects (one built); add --json for the list as JSON. They are never in web/effects.json
 uv run sensorium loudness out.mkv --against in.mkv   # measure a written file's sound against its input's caps; ends with status 1 if it is louder, 2 if either has no sound
-uv run sensorium effects --json > web/effects.json                       # the list the page reads; this command is the only thing that writes the file
+uv run sensorium effects --json --output web/effects.json          # the list the page reads; this command is the only thing that writes the file
 uv run sensorium check tests/profiles/example.json                         # does a profile hold its shape
 uv run sensorium flash out.mp4                                            # count the flashing of a clip: a video file, or a folder of frames with --fps; ends with status 1 if a block flashes more than 3 times in a second (`render` counts a clip it writes by itself, and ends with status 3 and keeps it as out.flashing.mp4 if the effects made it flash over that, unless --allow-flicker)
 uv run sensorium synth scene out/scene.png                                 # a test picture: chart, scene, or the clip disc

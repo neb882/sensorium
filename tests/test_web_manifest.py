@@ -17,8 +17,19 @@ def printed(capsys):
 
 def test_the_committed_list_is_exactly_what_the_command_prints_now(capsys):
     assert MANIFEST.read_text(encoding="utf8") == printed(capsys), (
-        "run: uv run sensorium effects --json > web/effects.json"
+        "run: uv run sensorium effects --json --output web/effects.json"
     )
+
+
+def test_effects_json_output_writes_exact_utf8_lf_bytes_of_printed_json(tmp_path, capsys):
+    expected = printed(capsys).encode("utf-8")
+    target = tmp_path / "nested" / "effects.json"
+    assert main(["effects", "--json", "--output", str(target)]) == 0
+    assert capsys.readouterr().out == ""
+    written = target.read_bytes()
+    assert written == expected
+    assert not written.startswith((b"\xff\xfe", b"\xfe\xff", b"\xef\xbb\xbf"))
+    assert b"\r\n" not in written
 
 
 def test_the_list_holds_every_effect_with_its_parameters_in_declared_order(capsys):

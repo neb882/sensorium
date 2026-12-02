@@ -147,10 +147,12 @@ def test_a_sound_that_starts_after_the_picture_keeps_its_place(tmp_path, picture
 
 
 def test_the_aac_clip_that_test_sound_notes_has_no_silence_added(tmp_path):
-    """An `.mkv` written with AAC sound copied in has its picture at about 0.023 seconds and its sound at 0."""
+    """An `.mkv` with AAC sound at 0 and its picture starting at 0.023 seconds (built explicitly with -itsoffset so
+    it does not depend on an ffmpeg version's AAC muxing habit) has no silence prepended by read_sound."""
     aac = make_aac_clip(tmp_path / "aac.mp4")
     mkv = tmp_path / "copied.mkv"
-    io.write_video(mkv, io.read_video(aac), FPS, aac, 24)
+    ffmpeg("-itsoffset", "0.023", "-i", str(aac), "-itsoffset", "0", "-i", str(aac),
+           "-map", "0:v", "-map", "1:a", "-c", "copy", str(mkv))
     assert start(mkv, "video") > 0 and start(mkv, "audio") == 0
     plain = plain_decode(mkv)
     clip = io.read_sound(mkv)
