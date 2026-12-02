@@ -516,5 +516,68 @@
         }
       }
     }
+  ],
+  "sound": [
+    {
+      "effect": "auditory-distortion",
+      "standing": "guessed",
+      "source": "docs/SOUND.md, 'What is built' and 'Beside the sound of the reference videos', and reply 032's shared-technique list, item 2: four makers put a short comb swept 0.2 to 0.5 times a second, with 40 to 65 percent fed back and 30 to 50 percent mixed, on the scene's own sound in psychedelic states. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them.",
+      "params": {
+        "mix": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0
+          ],
+          [
+            1,
+            0.45
+          ]
+        ],
+        "feedback": [
+          [
+            0,
+            0.5
+          ],
+          [
+            1,
+            0.65
+          ]
+        ],
+        "delay": [
+          [
+            0,
+            3.0
+          ],
+          [
+            1,
+            3.0
+          ]
+        ],
+        "sweep": [
+          [
+            0,
+            0.7
+          ],
+          [
+            1,
+            0.7
+          ]
+        ],
+        "rate": [
+          [
+            0,
+            0.4
+          ],
+          [
+            1,
+            0.4
+          ]
+        ]
+      }
+    }
   ]
 }

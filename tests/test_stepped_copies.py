@@ -19,11 +19,11 @@ from sensorium.warp import grid, sample
 EFFECT = get_effect("stepped-copies")
 
 
-def copied(frame, reach=0.1, copies=4.0, angle=0.0, solidity=0.4, fade=0.0, place=0.0, rays=0.0):
+def copied(frame, reach=0.1, copies=4.0, angle=0.0, solidity=0.4, fade=0.0, place=0.0, rays=0.0, clear=0.0):
     height, width = frame.shape[:2]
     values = {
         "reach": reach, "copies": copies, "angle": angle, "solidity": solidity, "fade": fade, "place": place,
-        "rays": rays,
+        "rays": rays, "clear": clear,
     }
     return make(EFFECT, width, height).apply(frame, values, INFO)
 
@@ -626,3 +626,40 @@ def test_a_wave_on_reach_along_rays_makes_the_copies_come_and_go_without_flashin
     whole = _flashes_a_second(np.array([b.mean() for b in blocks])) / seconds
     assert worst < 1.0, worst
     assert whole < 1.0, whole
+
+
+# ---- a clear middle (FX-21) ----
+
+CLEAR_SHAPES = [(90, 140), (140, 90), (120, 120)]
+
+
+@pytest.mark.parametrize("place", [0.0, 0.5, -0.5])
+@pytest.mark.parametrize("rays", [0.0, 1.0])
+@pytest.mark.parametrize("shape", CLEAR_SHAPES)
+def test_a_clear_middle_keeps_the_input_exactly_near_the_centre_and_is_whole_far_out(shape, rays, place):
+    height, width = shape
+    frame = np.random.default_rng(3).random((height, width, 3))
+    side = min(float(height), 9.0 * width / 16.0)  # the fitted height
+    x, y = grid(height, width)
+    distance = np.hypot(x - (width - 1) / 2.0, y - (height - 1) / 2.0)
+    setting = dict(reach=0.1, copies=4.0, angle=30.0, solidity=0.6, fade=0.3, place=place, rays=rays)
+    plain = copied(frame, **setting)
+    cleared = copied(frame, clear=0.33, **setting)
+    near = distance <= 0.3 * side
+    far = distance >= 0.6 * side
+    assert near.sum() > 100 and far.sum() > 100
+    assert np.array_equal(cleared[near], frame[near]), "a pixel within 0.3 of the fitted height was changed"
+    assert not np.array_equal(plain[near], frame[near]), "the copies reach the middle without a clear middle, so the check says little"
+    assert np.allclose(cleared[far], plain[far], atol=1e-12, rtol=0), "far from the centre the copies are not as strong as before"
+    between = ~near & ~far
+    assert not np.array_equal(cleared[between], plain[between]) and not np.array_equal(cleared[between], frame[between])
+
+
+def test_a_clear_of_zero_is_the_effect_as_it_was_bit_for_bit():
+    frame = np.random.default_rng(5).random((90, 140, 3))
+    for setting in (
+        dict(reach=0.1, copies=4.0, angle=30.0, solidity=0.4, fade=0.5, place=0.0),
+        dict(reach=0.17, copies=6.0, angle=-100.0, solidity=0.8, fade=0.0, place=0.7),
+    ):
+        assert np.array_equal(copied(frame, clear=0.0, **setting), todays_copies(frame, **setting))
+        assert not np.array_equal(copied(frame, clear=0.1, **setting), todays_copies(frame, **setting))

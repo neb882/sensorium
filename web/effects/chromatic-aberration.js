@@ -2,9 +2,16 @@
 // channel is read at shifted places and the blue channel at places shifted the opposite way, each in linear light
 // and mirrored at the frame's edge (lib/warp-glsl.js). A point p of the red moves to c + (p - c) * (1 + grow) +
 // even, and a point of the blue to c + (p - c) * (1 - grow) - even, so each output pixel reads the point that
-// lands on it. The name, range and default of `spread`, `outward` and `angle` are in web/effects.json, not here.
+// lands on it. The name, range and default of `spread`, `outward`, `angle` and `clear` are in web/effects.json, not
+// here.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { WARP_GLSL, TO_LINEAR_FRAGMENT } from '../lib/warp-glsl.js';
+import { span } from './nystagmus.js';
+
+// `clear` is a middle part of the frame that keeps no fringe, as the Python's `clear_weight` has it: a radius of
+// `clear` of the fitted height (`span`), the weight 0 inside it and the smooth step of the distance past it over this
+// part of the fitted height outside it. At `clear` 0 the shader takes the branch it always took.
+export const CLEAR_RAMP = 0.25;
 
 const FRAGMENT = `
 uniform sampler2D uImage;
@@ -12,6 +19,8 @@ uniform sampler2D uLinear;
 uniform vec2 uCentre;
 uniform vec2 uEven;
 uniform float uGrow;
+uniform float uClearRadius; // clear * span, in pixels; 0 for no clear middle
+uniform float uClearRamp;   // CLEAR_RAMP * span, in pixels
 out vec4 outColour;
 ${COLOUR_GLSL}
 ${WARP_GLSL}
@@ -22,7 +31,23 @@ void main() {
   vec3 red = sampleMirrored(uLinear, (point - uCentre - uEven) / (1.0 + uGrow) + uCentre);
   vec3 blue = sampleMirrored(uLinear, (point - uCentre + uEven) / (1.0 - uGrow) + uCentre);
   vec3 encoded = linearToSrgb(vec3(red.r, 0.0, blue.b)); // the middle number is not used: green is the input's own
-  outColour = vec4(clamp(encoded.r, 0.0, 1.0), own.g, clamp(encoded.b, 0.0, 1.0), 1.0);
+  vec2 fringe = vec2(clamp(encoded.r, 0.0, 1.0), clamp(encoded.b, 0.0, 1.0));
+  if (uClearRadius > 0.0) {
+    vec2 away = point - uCentre;
+    float t = clamp((sqrt(away.x * away.x + away.y * away.y) - uClearRadius) / uClearRamp, 0.0, 1.0);
+    float weight = t * t * (3.0 - 2.0 * t);
+    // The input itself where the weight is 0, the shifted channel itself where it is 1, and between them the two
+    // mixed in linear light (fade_in in the Python).
+    if (!(weight > 0.0)) {
+      fringe = vec2(own.r, own.b);
+    } else if (weight < 1.0) {
+      vec3 mine = srgbToLinear(vec3(own.r, 0.0, own.b));
+      vec3 theirs = srgbToLinear(vec3(fringe.x, 0.0, fringe.y));
+      vec3 mixed = linearToSrgb(mine + weight * (theirs - mine));
+      fringe = vec2(clamp(mixed.r, 0.0, 1.0), clamp(mixed.b, 0.0, 1.0));
+    }
+  }
+  outColour = vec4(fringe.x, own.g, fringe.y, 1.0);
 }`;
 
 export default {
@@ -45,7 +70,13 @@ export default {
         gpu.pass({
           program,
           inputs: { uImage: input, uLinear: linear },
-          uniforms: { uCentre: centre, uEven: even, uGrow: (values.outward * reach) / corner },
+          uniforms: {
+            uCentre: centre,
+            uEven: even,
+            uGrow: (values.outward * reach) / corner,
+            uClearRadius: values.clear * span(height, width),
+            uClearRamp: CLEAR_RAMP * span(height, width),
+          },
           target: output,
         });
         gpu.release(linear);
