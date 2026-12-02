@@ -302,6 +302,11 @@
       "date": "2026-12-02",
       "what": "`uv run pytest` runs the tests side by side on every core (pytest-xdist, `-n auto`). `-n 0` runs them on one core, and hashes are written again that way.",
       "why": "TS-01 measured the CI step at 134 seconds on one core and 39 on four, with no test needing a change (docs/reports/TS-01.md)."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "The orchestrating session runs on Opus 5.5 at extra-high effort, with auto-compaction at 400,000 tokens. A Fable 5.2 adviser (`sn-adviser`) is consulted for judgment on hard questions only: designs that change how renders are computed, root causes not found after a round, conflicting references, plans for a new kind of work.",
+      "why": "The owner's choice: Fable 5.2 costs twice as much a token as Opus 5.5, and Anthropic recommends Opus 5.5 for most work and Fable 5.2 for open-ended work where judgment matters most."
     }
   ],
   "open_questions": [
