@@ -294,3 +294,27 @@ Building: WB-15 round 3 (the photograph at 512 by 288, report pictures as JPEG, 
 - WB-18 went to main ahead of the rest (771ec1d); main 771ec1d is merged into lane-page (597af16), both suites pass.
   If the "Try the effects again" test fails on CI again (it timed out at a slowing of 20 before and after WB-18, cause
   not found), the lane gives the run id here.
+
+## 2026-12-02: WB-15 and WB-19 ready for main
+
+**Ready for main: lane-page at the commit holding this note** (WB-19 merged at 36343e5, WB-15 at 67733b4). CI passed
+on 67733b4 (run 46919313814); both suites pass here (npm 899 of 899).
+
+- **WB-15, the test video.** A button "Try the test video" plays a clip the page makes frame by frame from
+  `web/photo.png`, the CC0 photograph resized to 512 by 288 (342,282 bytes, under HK-01's limit; it stays a PNG so the
+  page and the Python read the same numbers). 640 by 360, 24 a second, 10 seconds looping, a slide and enlargement there
+  and back with a yellow disc going round twice. It goes through the video's path (controls, guard, counts) as a
+  `TestClip` with `Clip`'s interface; `web/app.js` now listens on `clip.events`. Its frames are the Python helper's to the
+  byte; through ketamine and waves they are the Python render's within 2 levels, except pixels that the Python's
+  tracers decided by a near tie (relative 1e-5, both sides above 0), allowed up to 8 levels, 2 a frame and 4 frames
+  (at 0.5 two pixels use it, 4 levels). Its own worst block flashes 1.5 times a second. Reviewed by an Opus reviewer;
+  its points were mended in round 2. The note beside the clip names the photograph, its author, CC0 1.0 and the address
+  as text. Look at `docs/reports/WB-15/`: through ketamine at frame 60 the trail has a few small dark specks inside it,
+  in the page and in the Python alike (tracers' own).
+- **WB-19, contrast and widen.** `contrast` is drawn in the page (the curve on the encoded values, no linear light),
+  within 1 level of the Python; `magnification`'s `widen` works, its divisors worked out in script so that `widen` 1
+  is the old module bit for bit. Lines outside the lane's files left out of date: `docs/EFFECTS.md` about line 50 ("the
+  page does not draw it yet"), `README.md` about line 39 and `CLAUDE.md` about line 33 (each says an effect is left out
+  of the page; none is now).
+
+Building: WB-16 (the page for first-time visitors). Being read again: WB-17 (the rating page).
