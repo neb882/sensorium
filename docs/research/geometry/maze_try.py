@@ -1,7 +1,16 @@
 """Creeping dark-grooved wormy maze prototype for the late psilocybin reference state.
 
-Built to docs/exchange/025-a-maze-that-creeps-in.request.md using only NumPy and Pillow
-(plus optional ffmpeg when --mp4 is given). Not part of the sensorium package.
+Built to docs/exchange/025-a-maze-that-creeps-in.request.md using NumPy and Pillow (plus ffmpeg when
+--mp4 is given). Not part of the sensorium package, but it imports `sensorium.flash` to count a clip's
+flashing before it is encoded, so run it with `uv run` from the repository
+(`uv run python docs/research/geometry/maze_try.py ...`).
+
+Video (--clip FOLDER --mp4 FILE): the frames written to FOLDER are counted for flashing, at --fps, before
+ffmpeg runs, and one line gives the worst block, the whole frame and the limit. A clip over the limit (a block
+flashing more than 3 times in a second, or the area rule broken) is not encoded: the frames stay and the
+script ends with status 3. There is no opt-in. FOLDER must be new or empty, since ffmpeg reads every numbered
+frame there up to the first gap and frames left by a longer run would be encoded without being counted; a
+FOLDER that holds anything, or a file under its name, ends the script with status 2 before anything is drawn.
 
 Method:
   1. Iterated band-pass Turing relaxation (Swift-Hohenberg-like DoG/FFT filter + tanh
@@ -23,10 +32,13 @@ from __future__ import annotations
 import argparse
 import math
 import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
+
+from sensorium import flash
 
 
 def srgb_to_linear(c: np.ndarray) -> np.ndarray:
@@ -325,6 +337,28 @@ def apply_maze(
     return out_u8
 
 
+def taken(folder: Path) -> str | None:
+    """Why `folder` cannot take a clip's frames for video (a file, or a folder that holds anything), or None."""
+    if folder.is_symlink() or folder.exists() and not folder.is_dir():
+        return f"{folder} is a file"
+    if folder.is_dir() and any(folder.iterdir()):
+        return f"{folder} is a folder that already holds files"
+    return None
+
+
+def count_flashing(folder: Path, names: list[str], fps: int) -> flash.FlashCount:
+    """The flashing of the frames `names` in `folder`, read back as ffmpeg will read them, at `fps`. One line says
+    what it comes to."""
+    frames = (np.asarray(Image.open(folder / name).convert("RGB"), dtype=np.uint8) for name in names)
+    result = flash.measure(frames, fps)
+    print(
+        f"flashing counted in the {len(names)} frames to be encoded at {fps} a second: the most flashes any one block "
+        f"makes in a second is {result.worst_block:.1f}; the whole frame {result.whole_frame:.1f}; the limit is {flash.LIMIT:g}"
+        + (" (over it)" if result.over or result.over_area else "")
+    )
+    return result
+
+
 def render_progression_clip(
     source_u8: np.ndarray,
     out_folder: Path,
@@ -337,8 +371,10 @@ def render_progression_clip(
     repeat: float = 0.024,
     seed: int = 0,
     mp4_path: Path | None = None,
-) -> int:
-    """Render a clip where the maze creeps inward from all four borders at advance_speed H/s."""
+) -> tuple[int, flash.FlashCount | None]:
+    """Render a clip where the maze creeps inward from all four borders at advance_speed H/s. Returns the number of
+    frames and, when `mp4_path` is given, their count of flashing; the video is written only if that count is
+    within the limit. `out_folder` should be new or empty when `mp4_path` is given (`taken`)."""
     out_folder.mkdir(parents=True, exist_ok=True)
     n_frames = int(round(seconds * fps))
     for i in range(n_frames):
@@ -358,14 +394,19 @@ def render_progression_clip(
             seconds=t,
         )
         Image.fromarray(frame, "RGB").save(out_folder / f"{i:04d}.png")
-    if mp4_path is not None:
-        mp4_path.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.check_call([
-            "ffmpeg", "-y", "-v", "error", "-framerate", str(fps),
-            "-i", str(out_folder / "%04d.png"),
-            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", str(mp4_path),
-        ])
-    return n_frames
+    if mp4_path is None:
+        return n_frames, None
+    counted = count_flashing(out_folder, [f"{i:04d}.png" for i in range(n_frames)], fps)
+    if counted.over or counted.over_area:
+        print(f"not encoded: {mp4_path} is not written, because the clip flashes over the limit; the frames stay in {out_folder}", file=sys.stderr)
+        return n_frames, counted
+    mp4_path.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.check_call([
+        "ffmpeg", "-y", "-v", "error", "-framerate", str(fps),
+        "-i", str(out_folder / "%04d.png"),
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", str(mp4_path),
+    ])
+    return n_frames, counted
 
 
 def make_grid(panels: list[np.ndarray], cols: int = 2, pad: int = 8) -> np.ndarray:
@@ -419,7 +460,7 @@ def build_sheets(source_path: Path, scene_path: Path, out_dir: Path, seed: int =
     print(f"wrote {p1} ({p1.stat().st_size // 1024} KB) and {p2} ({p2.stat().st_size // 1024} KB)")
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Prototype creeping dark-grooved wormy maze.")
     ap.add_argument("input", nargs="?", help="Input picture or folder of PNG frames (omit when using --sheets)")
     ap.add_argument("output", nargs="?", help="Output picture or folder of PNG frames")
@@ -440,7 +481,7 @@ def main() -> int:
     ap.add_argument("--warp", type=float, default=0.28, help="Image warp along ridge normals (in repeat units)")
     ap.add_argument("--image-lock", type=float, default=0.40, help="Strength of scene-luminance guidance (0 to 1)")
     ap.add_argument("--seed", type=int, default=0)
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     if args.sheets:
         if args.scene is None:
@@ -449,14 +490,21 @@ def main() -> int:
         return 0
 
     if args.clip is not None:
+        if args.mp4 is not None and (why := taken(args.clip)):
+            print(f"error: {why}; ffmpeg would encode every numbered frame there, counted or not, so choose another --clip, or empty or move what is there", file=sys.stderr)
+            return 2
         src = np.asarray(Image.open(args.source).convert("RGB"), dtype=np.uint8)
-        n = render_progression_clip(
+        n, counted = render_progression_clip(
             src, args.clip,
             seconds=args.seconds, fps=args.fps,
             advance_speed=args.speed, repeat=args.repeat,
             seed=args.seed, mp4_path=args.mp4,
         )
         print(f"wrote {n} frames to {args.clip}")
+        if counted is not None and (counted.over or counted.over_area):
+            return 3
+        if counted is not None:
+            print(f"wrote {args.mp4}")
         return 0
 
     if not args.input or not args.output:
