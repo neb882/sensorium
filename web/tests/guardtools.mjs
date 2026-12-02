@@ -24,7 +24,7 @@ export function registerSquare(page) {
         params: [
           { name: 'depth', low: 0, high: 1, default: 0, does: 'How dark the dark part is.', strength: true },
           { name: 'hz', low: 0, high: 20, default: 4, does: 'Cycles a second.', strength: false },
-          { name: 'until', low: 0, high: 1000, default: 1000, does: 'The second at which it stops.', strength: false },
+          { name: 'until', low: 0, high: 20, default: 20, does: 'The second at which it stops.', strength: false },
         ],
       },
       {
@@ -45,7 +45,7 @@ export function registerSquare(page) {
 }
 
 /** A profile of the made-up effect at a depth and a rate (and the second it stops, if given). */
-export const squareProfile = (name = 'squarewave', { depth = [[0, 0], [1, 1]], hz = 4, until = 1000 } = {}) => ({
+export const squareProfile = (name = 'squarewave', { depth = [[0, 0], [1, 1]], hz = 4, until = 20 } = {}) => ({
   format: 1,
   name,
   class: 'test',
@@ -101,13 +101,13 @@ export const greyClip = (browser, grey = 0.5, options) => recordClip(browser, (c
   context.fillRect(0, 0, width, height);
 }, { grey }, options);
 
-/** A clip that flashes by itself: greys of 0.25 and 0.75 (sRGB), `cycles` times a second. */
-export const flashingClip = (browser, cycles = 4, options) => recordClip(browser, (context, t, width, height, args) => {
+/** A clip that flashes by itself: greys of `low` and `high` (sRGB, 0.25 and 0.75 unless given), `cycles` times a second. */
+export const flashingClip = (browser, cycles = 4, options, [low, high] = [0.25, 0.75]) => recordClip(browser, (context, t, width, height, args) => {
   const light = Math.floor(t * 2 * args.cycles + 1e-9) % 2 === 1;
-  const grey = Math.round(255 * (light ? 0.75 : 0.25));
+  const grey = Math.round(255 * (light ? args.high : args.low));
   context.fillStyle = `rgb(${grey}, ${grey}, ${grey})`;
   context.fillRect(0, 0, width, height);
-}, { cycles }, options);
+}, { cycles, low, high }, options);
 
 /**
  * Notes, for each draw of the page's picture, what the guard drew it with and what the page said, in `window.__trace`:
