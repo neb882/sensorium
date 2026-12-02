@@ -3,7 +3,7 @@
 A tool that renders ordinary images and video as replications: recreations of the visual effects reported under
 hallucinogens, with selectable profiles for psychedelics, dissociatives and deliriants. It is Python: a library
 and a command line that take a picture, a folder of frames or a video file and write the same. The renderer,
-the profile format, fifteen effects (`docs/EFFECTS.md`, "What is built") and the tests are built. The first
+the profile format, the effects listed in `docs/EFFECTS.md` ("What is built") and the tests are built. The first
 substance profile is ketamine (`web/profiles/ketamine.json`); its strengths are guesses set against one
 reference video. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged,
 unless a profile's `sound` list changes it; one sound effect is built (`auditory-suppression`, `docs/SOUND.md`), and no substance profile uses it.
@@ -28,7 +28,7 @@ unless a profile's `sound` list changes it; one sound effect is built (`auditory
   files in the repository. Requests and replies are in `docs/exchange/`.
 - `docs/research/`: reading done for the project. Start with `docs/research/neural-models/report.md`.
 - `web/`: the page, published at <https://neb882.github.io/sensorium/> by every push to `main`. Its foundation
-  is built, with all fifteen effects (`web/README.md`), and substance profiles
+  is built, it draws the effects `web/README.md` lists and marks on the page an effect it does not draw yet, and substance profiles
   live in `web/profiles/`. `web/effects.json` is written by `uv run sensorium effects --json` and by nothing
   else: write it again whenever an effect or a parameter changes, or a test fails.
 - `sensorium/`: the code. `render.py` is the render loop, `profile.py` the profile loader, `effects/` one file
@@ -65,7 +65,7 @@ What the tests prove:
 | File | Proves |
 |---|---|
 | `tests/test_effects.py` | Every effect is named after an Effect Index entry, documents its parameters, returns the picture unchanged at its defaults, renders repeatably and does not write into its input. It finds new effects by itself. |
-| `tests/test_profile.py` | The loader refuses each way a profile can lose its shape, including each way a wave can, and every profile in the repository loads. A value is its curve plus its waves, held to the parameter's range. |
+| `tests/test_profile.py` | The loader refuses each way a profile can lose its shape, including each way a wave can, and every profile in the repository loads, the drafts in `docs/drafts/` included. A value is its curve plus its waves, held to the parameter's range. |
 | `tests/test_render.py` | Intensity 0 gives the input back, seeds and time reach the effects, an effect's memory lasts one render, and a profile that can flash needs the opt-in. The values of each frame are the formula's at that frame's time, a rise climbs as written, a steady parameter holds one value, and two profiles with waves are counted for flashing. |
 | `tests/test_golden.py` | The test pictures, and their renders through every profile in `tests/profiles/`, have the pixels on record in `tests/golden/`, one file a profile. |
 | `tests/test_nystagmus.py`, `tests/test_double_vision_wander.py` | The slide of `nystagmus` follows its waveform (the beat against exact fractions, a white dot's path, the snap, the blur's length, uneven beats, two sizes, the mirrored edge), the travel is a part of the frame's fitted height (the height of the largest 16 by 9 frame inside it), its flash count stays within 2.5 a second at the top of the ranges on frames of seven shapes and within three at a second frame rate, and the copies of `double-vision` wander by a profile's waves alone, with no change to that effect. |
@@ -103,13 +103,18 @@ What the tests prove:
 | `web/tests/pyhelper.test.mjs` (`npm test`) | The one Python process each test file starts (`pyhelper.py`, `pyclient.mjs`) gives what the command line gives: a picture and a folder of three frames at `--fps 2` rendered through it and by a separate `uv run sensorium render` have the same bytes, a render after another render is the render of a process of its own, the same request twice gets the same answer and leaves no class patched, a failure is worded as the command words it, and the helper ends when its input closes. It uses no browser. |
 | `tests/test_progress.py` | `docs/PROGRESS.json` holds its shape and names only orders that exist. |
 | `tests/test_rules.py` | No file holds a home-folder path, a computer's name, an email address, a session's identifier or a dose. |
+| `tests/test_file_sizes.py` | No file in the repository (tracked, or new and not ignored) is over 400,000 bytes unless it is on the list in `tests/large_files.json`, a file on the list is still there and has not grown, and the message for a new large file says to make a sheet a JPEG under the limit or the picture smaller. |
+| `tests/test_readme.py` | The README's pictures exist, are under a megabyte and have words for someone who cannot see them, every file it links exists, it still says the output is an approximation that nobody has rated and that changing sound is built, and `tools/readme_pictures.py` makes the same bytes twice. |
 
 `out/` is ignored by git: put inputs and renders there.
 
 ## Checks
 
 - `uv run pytest` passes before every commit.
-- **CI is the inspection.** Every push to a branch runs the `tests` workflow on a clean runner. A push to
+- **CI is the inspection.** Every push to a branch runs the `tests` workflow on a clean runner: the whole suite
+  and the browser tests, except that a branch whose changes since it left `main` are all documents (paths under
+  `docs/` but `docs/images/`, Markdown files at the top, `LICENSE`, `LICENSE-DOCS.md`) runs only the tests that read documents
+  (`.github/workflows/test.yml`). A push to `main` is judged against the push before it. A push to
   `main` runs "Deploy to GitHub Pages", which runs the same tests and publishes the page only if they pass.
   After a push, read the run on the head commit yourself, its conclusion and its head SHA. After a push to
   `main`, open the published page as well: <https://neb882.github.io/sensorium/>. [A local pass says nothing about a fresh
@@ -144,8 +149,10 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   that the effects made flash over the limit (a block flashing more than 3 times in a second, with a worst block
   higher than the input's) is kept as `NAME.flashing` and not written under the name asked for, unless the caller
   gave `--allow-flicker`. `uv run sensorium flash` counts any other clip. Not held: a clip made by the library
-  without the command line is not counted unless its maker counts it, the page does not count (not built yet),
-  and an effect that makes a flash of the input larger without raising the worst block's count is not caught.
+  without the command line is not counted unless its maker counts it, the page counts flashing as it draws and
+  softens what it draws when a block nears the limit (WB-09, WB-10, `web/README.md`, "The flash guard") but does not
+  count a clip whole before it is shown, does not look for saturated red, does not act on a paused frame or a
+  still, and cannot save a video yet (not built yet), and an effect that makes a flash of the input larger without raising the worst block's count is not caught.
   [An effect that is not meant to flash can still do it: the grain did at its coarsest, before it was capped.]
 - **Sound gets a loudness guard** (a cap on how loud the output can get) before anyone listens to processed
   sound. [High ringing tones and bursts of loud static can hurt hearing, as flashing can trigger seizures. The
@@ -192,7 +199,9 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   - No private details of anyone, and no secrets.
   - The page is a static showcase of the project. It sells nothing, collects nothing and sends nothing
     anywhere. Actions only test and publish this project.
-  - Every file is far below 50 MiB and the repository far below 1 GB. The largest file is under 1 MiB.
+  - Every file is far below 50 MiB and the repository far below 1 GB. The largest file is
+    `docs/reports/GP-01/photo-1920x1080-steps30-inception4e-at-960x540.png`, 1,328,303 bytes, and a file over
+    400,000 bytes must be on the list in `tests/large_files.json` (`tests/test_file_sizes.py`).
   Read the policies again before adding anything of a new kind: sound or pictures made by others, pictures of
   people, anything that takes payment, or anything that gathers what visitors do.
 

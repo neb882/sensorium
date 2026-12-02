@@ -67,6 +67,15 @@ def test_the_readme_still_says_it_is_an_approximation_that_nobody_has_rated():
     assert "gives no information on taking anything" in text
 
 
+def test_the_readme_no_longer_says_changing_sound_is_not_built():
+    # Moved here from tests/test_sound_files.py, so that the quick path of CI (a change to documents only) runs it
+    # without the tests that need ffmpeg.
+    text = " ".join(README.split())
+    assert "Changing a video's sound is not built yet" not in text
+    assert "unless a profile's `sound` list changes it" in text and "loudness guard" in text and "one sound effect is built" in text
+    assert "the largest single sample is not" in text and "a `.mkv` file holds both" in text
+
+
 # ---- tools/readme_pictures.py ----
 
 

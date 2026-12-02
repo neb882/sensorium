@@ -95,11 +95,16 @@ state doubles the time a call takes to die away. This effect adds no echo and no
 
 How far to trust what follows:
 
-- **Nothing about the sound of any reference video has been measured.** `docs/REFERENCES.md`, "What was
-  measured from the files", covers the picture only.
-- **Every statement about a reference's sound is "described".** It comes from
+- **A second model measured the sound of the reference videos, and the orchestrator has not repeated
+  those measurements,** apart from the levels and the swell it checked in reply 001. The figures are in
+  `docs/REFERENCES.md`, "The reference sound, measured by a second model", and in
+  `docs/exchange/006-sound-measured.reply.md`. Their standing is "measured by a second model from the
+  files". "What was measured from the files" in the same document covers the picture only. Nobody has listened
+  to a render.
+- **Every statement about a reference's sound below is "described".** It comes from
   `docs/references/audio-descriptions-2026-12-01.txt` and the two batch-2 files. A model listened and
-  estimated by ear, and nothing was checked against the files.
+  estimated by ear, and the table below was not checked against the files. The measurements above are the
+  checks that exist.
 - **Which entry a described sound belongs to is "guessed".** It is this draft's reading. The descriptions do
   not use the Effect Index's names.
 
