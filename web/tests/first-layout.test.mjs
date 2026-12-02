@@ -8,6 +8,7 @@ import path from 'node:path';
 import { serve, launch, openPage, readPng, ROOT, WEB } from './support.mjs';
 import { pageRender, samePixels, differentPixels } from './pagetools.mjs';
 import { draws, drawnAfter, openFirstLoad, openAndWait, lastPicture, chooseProfile, setSlider, registerFlasher } from './uitools.mjs';
+import { makeClip, loadClip } from './videotools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 const photo = () => readPng(path.join(WEB, 'photo.png'));
@@ -88,6 +89,25 @@ test('at 1280 by 800 the intensity is under the picture, and the test video butt
     assert.ok(button.top >= 0 && button.bottom <= screen.height, 'the test video button is in view');
     const original = await box(page, '#original');
     assert.ok(Math.abs((original.top + original.bottom) / 2 - (intensity.top + intensity.bottom) / 2) < 30, 'the button is in the intensity\'s row');
+    assert.deepEqual(opened.problems, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test('a tall video, as a phone films one, keeps the held part small: the picture takes at most 32 percent of the screen and the intensity row stays on it', async () => {
+  const tall = await makeClip(browser, { width: 90, height: 160, seconds: 1 });
+  const opened = await openFirstLoad(browser, site, openPage, { width: 360, height: 640 });
+  const { page } = opened;
+  try {
+    await loadClip(page, tall);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(200);
+    const picture = await box(page, '#picture');
+    const intensity = await box(page, '#intensity');
+    const screen = await view(page);
+    assert.ok(picture.height <= 0.32 * screen.height + 0.5, `the picture is ${picture.height} high on a screen ${screen.height} high`);
+    assert.ok(intensity.top >= picture.bottom - 0.5 && intensity.bottom <= screen.height, 'and the intensity is under it, in view, however far the page is scrolled');
     assert.deepEqual(opened.problems, []);
   } finally {
     await page.close();
@@ -246,6 +266,11 @@ test('an effect that can flash and is chosen alone keeps its strength at the def
     await page.locator('#effect-list').selectOption('colour-suppression');
     await page.locator('#effect-list').selectOption('test-flash');
     assert.equal(await page.locator('#param-0-depth').inputValue(), '0');
+    // A value the visitor set before ticking the box is kept when the box is ticked.
+    await setSlider(page, '#param-0-depth', 0.9);
+    await page.locator('#flash-ok').check();
+    await page.waitForTimeout(200);
+    assert.ok(Math.abs(Number(await page.locator('#param-0-depth').inputValue()) - 0.9) < 0.01, 'the value set before ticking is kept');
     assert.deepEqual(opened.problems, []);
   } finally {
     await page.close();

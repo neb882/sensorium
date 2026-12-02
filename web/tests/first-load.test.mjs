@@ -168,9 +168,10 @@ const FALLBACKS = {
 for (const [what, spec] of Object.entries(FALLBACKS)) {
   test(`the fallback with ${what}: the first effect of the list that cannot flash, at the middle of its strength, drawn once`, async () => {
     const own = await serve(siteWith(spec));
-    const opened = await openFirstLoad(browser, own, openPage);
-    const { page } = opened;
+    let page = null;
     try {
+      const opened = await openFirstLoad(browser, own, openPage);
+      page = opened.page;
       await page.waitForTimeout(500);
       assert.equal(await draws(page), 1);
       assert.equal(await page.locator('#profile-list').inputValue(), '', 'no profile');
@@ -195,7 +196,7 @@ for (const [what, spec] of Object.entries(FALLBACKS)) {
       assert.deepEqual(opened.problems.filter((p) => !/profiles\/index\.json|JSON/.test(p)), []);
       underSite(opened, own);
     } finally {
-      await page.close();
+      await page?.close();
       await own.close();
     }
   });

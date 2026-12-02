@@ -59,10 +59,9 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844]]) {
       await page.locator('#play').click();
       await page.waitForTimeout(500);
       for (const where of ['top', 'end']) {
-        if (where === 'end') {
-          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-          await page.waitForTimeout(200);
-        }
+        // Playing and pressing may have scrolled the page, so each place is scrolled to before it is measured.
+        await page.evaluate((to) => window.scrollTo(0, to === 'end' ? document.documentElement.scrollHeight : 0), where);
+        await page.waitForTimeout(200);
         const got = await measure(page);
         const found = await sideways(page);
         assert.ok(found.page <= 0 && found.body <= 0, `${where}: the page scrolls sideways by ${found.page} pixels`);

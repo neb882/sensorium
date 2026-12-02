@@ -114,6 +114,13 @@ pageTest('a profile with a wave on a strength shows it: the wave of phase 0.25 a
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await page.waitForTimeout(300);
   assert.equal(await note(page).isVisible(), false, 'a wave with no depth');
+  // A wave of no depth, but beside an effect that is on at this intensity: it is a wave on a strength of an effect that is not off.
+  await chooseProfile(page, waved('on', [[0, 0], [1, 1]], [{ period: 4, depth: [[0, 0], [1, 0]] }]), 'on.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await move(page, '#intensity', 0.6);
+  await page.waitForFunction(() => !document.getElementById('motion-note').hidden);
+  assert.equal(await note(page).isVisible(), true, 'a wave beside an effect that is on');
+  await move(page, '#intensity', 0);
   // A profile with no wave and an effect that needs no motion.
   await chooseProfile(page, { format: 1, name: 'plain', class: 'test', about: 'Written by a test.', effects: [{ effect: 'colour-enhancement', standing: 'guessed', source: 'For a test.', params: { vividness: [[0, 0], [1, 1]] } }] }, 'plain.json');
   await page.locator('#intensity').waitFor({ state: 'visible' });
