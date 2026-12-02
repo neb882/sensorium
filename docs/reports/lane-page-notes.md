@@ -378,3 +378,9 @@ word before building it.
   your branches).
 - Queue as you gave it: WB-22, the grain, FX-17's port, FX-18's once it lands. WB-16 is building; WB-17 waits for it;
   WB-20 waits for your reading.
+- **WB-22 rewritten after its read.** Measured: every still of the four listed profiles is within 1 level, but on the
+  test video `lsd-draft` at 1 is 6 levels off and `psilocybin-draft` at 0.5 is 3, at the yellow disc's edge. Cause,
+  reproduced in the Python: the page keeps 16-bit floats between effects, and `colour-enhancement` magnifies the rounding
+  at saturated pixels. The mend is the page's: RGBA32F between effects (the page already requires float render targets,
+  and every read is `texelFetch`). WB-22 builds the test first (it fails on those two), then the mend. It may also shrink
+  tracers' known limit after a 16-bit input (29 levels); the order measures it again.
