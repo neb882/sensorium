@@ -252,3 +252,41 @@ A continuous walking POV down a wide park path and past reed-lined water, openin
 #### Video 14: same as another reference
 - **Global hue-wheel rotation (`colour-shifting`)** contrasts sharply with **video 8 (Phosform)** (which tints only neutral stones/ground while leaving sky and grass alone), showing the two distinct ways makers build `colour-shifting`: full-frame hue rotation (video 14, plus video 1 mescaline) versus selective surface tinting (videos 8 and 10).
 - **Soft walking-motion trails** echo the psychedelic `tracers` listed in `docs/SUBSTANCES.md` and seen in **video 17 (DMT, brainbutter3)**.
+
+---
+
+### 6. Video 11: *LSD Trip in Nature* (Phosform, LSD, 65.6 s, 1280x720 at 30 fps)
+
+Same maker as video 8 (bottom-right Phosform watermark, handheld outdoor footage, surface-locked rock texture, gentle drifting, mild sharpening). Listed below are only the four ways video 11 differs from video 8.
+
+#### Difference 11.1: Neural / DeepDream swirling spiral surge on canyon walls (sure)
+- **How it was made:** Rather than video 8's clean fingerprint/contour maze ridges, video 11 fades in a dense neural DeepDream / style-transfer pass across the dark rocky canyon walls, filling them with swirling dark-centred spirals and ornamental eye-like whorls (`0.03..0.06 H` wide, estimated by eye) for ~`5 s` before pulling back.
+- **Evidence in the frames:** At `00:42..00:46` (`00:44` still and `00:38..00:54` clip), dozens of tightly packed dark violet-gold spirals bloom over both shadowed canyon walls while the bright blown-out sky slit in the centre stays plain white, then recede cleanly by `00:47`.
+- **Settings in the technique's own terms:** Pre-rendered DeepDream / neural style-transfer pass of the canyon clip composited over the original footage with animated opacity (`0.0` up to `0.55..0.75` and back down over `5 s`, estimated by eye), luma-masked off the bright sky slit.
+- **Order of layers:** Directly on top of the canyon footage, below the later kaleidoscope/mirror fold and watermark.
+- **In this project's terms:** Hard new effect (needs a trained model, as noted in Part A) or approximated procedurally with multi-scale spiral/rosette Gabor tiling driven by local image gradients and luminance-masked onto mid-dark textured surfaces.
+- **What could not be told:** Which specific DeepDream or style-transfer checkpoint/tool produced the swirl pass.
+
+#### Difference 11.2: Scattered high-frequency crevice colour flecks instead of broad ground wash (sure)
+- **How it was made:** Instead of video 8's large smooth pink patches over the dirt path, video 11 scatters tiny shimmering magenta, violet, and green colour flecks (`0.01..0.03 H` wide, estimated by eye) inside the shadowed rock pores and crevices.
+- **Evidence in the frames:** Plainly visible across both shadowed walls at `00:32` (`sat` rises from `0.067` at `00:18` to `0.082` at `00:32`, measured) as crisp pinpoint colour glints rather than broad washes.
+- **Settings in the technique's own terms:** High-frequency animated `Turbulent Noise` + `Colorama` (magenta/violet/green) blended in `Color`/`Lighten` mode at `0.25..0.40` opacity through a dark-crevice / high-contrast edge matte.
+- **Order of layers:** Above the rock footage, alongside the neural swirl surge.
+- **In this project's terms:** Fine-scale mode of new effect `colour-shifting` (noise scale `0.02..0.04 H`, masked to high-texture mid-dark surfaces).
+- **What could not be told:** Whether the crevice flecks came from a separate procedural layer or from early low-opacity frames of the neural pass.
+
+#### Difference 11.3: Octagonal canyon tunnel mirror / kaleidoscope fold (sure)
+- **How it was made:** Unlike video 8 (which never mirrors the frame), at `00:50..00:57` video 11 folds the narrow vertical canyon gap across both vertical and horizontal mirror axes (and nested tunnel copies), turning the vertical sky slit into a shrinking bright octagonal opening framed by symmetrical dark rock walls.
+- **Evidence in the frames:** At `00:53` (and clip `00:50..00:54`), the canyon slit collapses inward into a centered bright polygon with exact left-right symmetry along the bottom rock bed (`LR_sym = +0.555`, `meanY` drops from `0.287` at `00:44` to `0.179` at `00:53`, measured), before cutting cleanly back to bright natural unmirrored footage at `01:01` (`meanY = 0.383`, `LR_sym = +0.136`, measured).
+- **Settings in the technique's own terms:** Animated `Mirror` (horizontal + vertical) combined with `CC Kaleida` / recursive zoom-out tunnel framing (`00:50..00:57`), cross-faded in over `2..3 s`.
+- **Order of layers:** Near the top of the visual stack, below the bottom-right Phosform watermark (which stays unmirrored).
+- **In this project's terms:** New effect (`kaleidoscope` / `tunnel-mirror` fold) or full-frame mirror mode on `symmetrical-texture-repetition`, cross-faded in during peak moments.
+- **What could not be told:** Whether the octagonal inner rings were built with `CC Kaleida` (`Starlish`/`Octagonal`) or manually mirrored masked strips of the canyon walls.
+
+#### Video 11 sound (where it differs from video 8)
+- **How the scene sound was changed:** Whereas video 8 holds steady overall volume (`-36 dB`) and boosts only `4..12 kHz` metallic comb shimmer, video 11 turns a quiet trickling canyon creek (`-36.2 dB` at `00:01..00:08`, measured) into a massive, roaring, overdriven metallic waterfall/jet-engine swell that climbs **`+21.8 dB`** to `-14.4 dB` by `00:50..00:58` (measured). The `40..120 Hz` low bass surges **`+31.5 dB`** (`+9.8 dB` to `+41.3 dB`, measured) while `3.2..16 kHz` rises `+16..+20 dB`, driven through heavy saturation/distortion, wide sweeping flanger/phaser resonance, and dense cavernous reverb.
+- **Project mapping:** `auditory-distortion` (heavy swept flanger + cavernous reverb + soft-clipping distortion) plus a deep low-end roar boost (`index_entry = False` in `docs/SOUND.md`); note that raising RMS by `+22 dB` would need the project's loudness guard to cap final output level.
+
+#### Video 11: same as another reference
+- **DeepDream swirling rock spirals** match **video 7 (Woodfield / Phosform and other psychedelic compilations)**.
+- **Peak canyon tunnel mirror fold** uses the same bilateral/4-way mirroring family as **video 10 (DMT, No_Resort_5697)** and **video 17 (DMT, brainbutter3)**.
