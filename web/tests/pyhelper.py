@@ -50,12 +50,14 @@ def _script(name):
 def _patchable():
     """The attributes that scripts patch while they work, and what each is when nothing has patched it."""
     from sensorium.effects.drifting import Drifting
+    from sensorium.effects.symmetrical_texture_repetition import SymmetricalTextureRepetition
     from sensorium.effects.visual_noise import VisualNoise
 
     return {
         "VisualNoise.__init__": (VisualNoise, "__init__"),
         "Drifting.__init__": (Drifting, "__init__"),
         "Drifting.fields": (Drifting, "fields"),
+        "SymmetricalTextureRepetition.__init__": (SymmetricalTextureRepetition, "__init__"),
     }
 
 

@@ -53,6 +53,7 @@ channel and under 0.5 on average.
 | `magnification` | `effects/magnification.js` | a to-linear pass, then one read of it at the point nearer the centre; the result is held, per channel, between the lowest and highest of the four input pixels it was read from, in the input's own numbers |
 | `drifting` | `effects/drifting.js` | the lattice flow in two sizes of eddy; a pass that finds the longest stroke in the frame, reduced on the card to one number that is read back; a to-linear pass; then the carry and the strokes |
 | `stepped-copies` | `effects/stepped-copies.js` | a to-linear pass, then up to six mirrored reads of it, each a step further back along the angle, summed with weights the script works out and passed as six single numbers; the share of the copies at a pixel is `solidity` times the place weight, and a pixel with no share keeps the input's own texel; `solidity` 0 is a plain copy of the input |
+| `symmetrical-texture-repetition` | `effects/symmetrical-texture-repetition.js` | a to-linear pass; when `texture` is above 0 four passes into `RGBA32F` textures for the gate (the luminance's log boxed across and down, `abs(g - box)` boxed across and down, the last pass writing the gate); then one pass that finds the nearest of nine centres, takes the cell's weight, folds the pixel's angle round the centre, and reads the linear picture there with the mirrored edge; a pixel with no share keeps the input's own texel; `solidity` 0 is a plain copy of the input |
 
 ### Magnification and drifting
 
@@ -101,9 +102,31 @@ average (in the tests' runs the largest difference was 1 level; `docs/reports/WB
   from the source as well (the pixels cannot tell on a card that gives the other number for a minimum with a NaN in it).
 - **Cost.** One 1920 by 1080 frame at `reach` 0.1, `copies` 6 and `place` 0.5 is in `docs/reports/WB-11.md`.
 
+### Symmetrical texture repetition
+
+Held to the Python render by `tests/symmetry.test.mjs` and `tests/symmetry-cells.test.mjs`, at most 2 levels in any
+channel and under 0.5 on average with the Python's seed given (`docs/reports/WB-12.md` has the table).
+
+- **The cells** are in `lib/cells-glsl.js` (the nine candidate centres, the on-or-off, the turn, the weight and the fold),
+  built on `lib/hash-glsl.js` and `lib/lattice-glsl.js`; the tests run that text on blocks of points beside the Python's
+  `centres`. A row's parity is `j & 1`, since `%` of a negative number is undefined in GLSL. The place weight the effect
+  keeps away from the middle with is written again in `lib/place-glsl.js`.
+- **Cosine and sine.** The software renderer the tests run on gives `cos` and `sin` that are out by up to 1.9e-4, which at
+  a large cell is a tenth of a pixel, so the fold takes its own (`cosSin`: whole quarter turns off, then a series), good to
+  about 1e-6 on any card.
+- **The centre itself.** A point that is its cell's centre (`scatter` 0 at the middle pixel of an odd frame) has no angle:
+  the fold gives the centre back without calling `atan`.
+- **The gate** is four passes, as the Python's `texture_gate` is (`kf` and `kc` with Python's `round`, halves to even); the
+  luminance's log is worked out inside the first two passes from the input. Each read's coordinate is held inside the picture,
+  which is the Python's repeated edge. Nothing is run when `texture` is 0.
+- **The seed.** The effect draws one, as visual noise and drifting do; `seeds` reaches it by place in the profile, and
+  `web/tests/noise_seed.py` prints the Python's.
+- **No time.** Nothing in the effect depends on the frame's seconds.
+- **Cost.** One 1920 by 1080 frame with `texture` 1 and with `texture` 0 is in `docs/reports/WB-12.md`.
+
 `lib/warp-glsl.js` is the read of a picture at shifted places, as `sensorium.warp.sample` does it with
 `edge="mirror"`: the mix of the four pixels around the point by closeness, the coordinate folded back at each edge
-as many times as it takes, read with `texelFetch`. Double vision, chromatic aberration, magnification, drifting and stepped copies use it.
+as many times as it takes, read with `texelFetch`. Double vision, chromatic aberration, magnification, drifting, stepped copies and symmetrical texture repetition use it.
 
 ## Seeds and time
 
@@ -113,7 +136,7 @@ beside `allowFlicker`:
 - `seconds`: the time of this frame (default 0). `brightness-alteration`, `visual-noise`, `drifting` and `tracers` use it, as the Python
   does with `FrameInfo.seconds`; the Python gives frame n of a clip at n / fps seconds.
 - `seeds`: a list with one whole number from 0 to 2**31 - 1, or nothing (`null`), for each effect in the profile.
-  An effect's module gets its seed in `create(gpu, { width, height, seed })`. `visual-noise` and `drifting` use it.
+  An effect's module gets its seed in `create(gpu, { width, height, seed })`. `visual-noise`, `drifting` and `symmetrical-texture-repetition` use it.
 
 With no seed for an effect, the page makes one of its own: a whole number below 2**31 worked out from the effect's
 place in the profile and its name (`lib/seed.js`), the same on every run. **The Python draws its seed from a

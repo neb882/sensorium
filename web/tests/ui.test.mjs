@@ -57,7 +57,7 @@ pageTest('it starts with the sample picture, so that it is never empty, and with
   assert.equal(await page.locator('#intensity-group').isVisible(), false, 'no intensity slider without a profile');
   assert.equal(await page.locator('#single').isVisible(), true);
   const options = await page.locator('#effect-list option').allTextContents();
-  assert.deepEqual(options, ['brightness-alteration', 'chromatic-aberration', 'colour-enhancement', 'colour-suppression', 'dark-edge', 'double-vision', 'drifting', 'magnification', 'stepped-copies', 'tracers', 'visual-acuity-suppression', 'visual-haze', 'visual-noise'], 'the effects the page has modules for');
+  assert.deepEqual(options, ['brightness-alteration', 'chromatic-aberration', 'colour-enhancement', 'colour-suppression', 'dark-edge', 'double-vision', 'drifting', 'magnification', 'stepped-copies', 'symmetrical-texture-repetition', 'tracers', 'visual-acuity-suppression', 'visual-haze', 'visual-noise'], 'the effects the page has modules for');
   await page.locator('#effect-list').selectOption('colour-enhancement');
   assert.equal(await page.locator('#param-0-vividness').inputValue(), '0', 'sliders start at their defaults');
   const sample = readPng(path.join(WEB, 'sample.png'));
