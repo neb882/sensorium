@@ -130,7 +130,8 @@ What the tests prove:
   After a push, read the run on the head commit yourself, its conclusion and its head SHA. After a push to
   `main`, open the published page as well: <https://neb882.github.io/sensorium/>. [A local pass says nothing about a fresh
   checkout, and the hashes on record are only known to hold on the machines that have run them.]
-- Check a new test by breaking the code it covers: the break must fail it. Run such checks with
+- Check a new test by breaking the code it covers, where the test guards flashing, loudness, intensity 0 or
+  repeatability (the owner's word of 2026-12-02; before it, every new test): the break must fail it. Run such checks with
   `PYTHONDONTWRITEBYTECODE=1` set. [Python keeps a compiled copy of each file and trusts it while the file's
   size and its time to the second are unchanged. A break of the same length, restored within the second, left
   the broken copy in use: on 2026-12-01 a full run then showed three failures in code that was right.]
@@ -244,7 +245,9 @@ Its README says how to install it in a new session: a mod is not loaded from the
 
 ## How work is run
 
-`docs/PIPELINE.md` has the process. In short:
+`docs/PIPELINE.md` has the process. Its first section, "Working fast", is the owner's word of 2026-12-02 and
+stands over the rest: the look first, short orders, effects built end to end with the page, and tests sized to
+what a person would see. In short:
 
 - State lives in the repository.
 - The main session plans, writes the work orders, reads every diff, looks at every render and merges. It runs on

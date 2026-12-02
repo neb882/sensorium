@@ -358,6 +358,11 @@
       "date": "2026-12-02",
       "what": "Fixes and orders aim at what an eagle-eyed person would see side by side. A difference nobody could see is not worth an order or a rework: its test bound may be set at what is invisible, with the reason written beside it, rather than the code chased to the last level. Tests stay as tripwires, renders stay repeatable and hashes stay exact, and the guards on flashing and loudness are not touched by this.",
       "why": "The owner asked on 2026-12-02 not to go too far with nitpicking pixels."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "The work runs fast (docs/PIPELINE.md, 'Working fast'): the look is shown to the owner first and full tests follow for what is kept; orders are short and read by sn-reader only where they touch flashing, loudness, the render loop or the profile format; a builder builds an effect end to end, the page's version included; tests are sized to what a person would see; a test is broken to prove it only where it guards flashing, loudness, intensity 0 or repeatability. The flash count before anyone watches, the loudness guard, repeatability, intensity 0, green CI before main and the rules on content stay.",
+      "why": "The owner asked on 2026-12-02 for things to move quicker and allowed constraints to go where they slow the work. An effect took an order, a read, a build, a review and then a second cycle for the page before the owner saw it."
     }
   ],
   "open_questions": [
