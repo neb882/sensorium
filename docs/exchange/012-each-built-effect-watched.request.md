@@ -24,8 +24,7 @@ Everything goes under `out/` in your worktree, which git ignores. Commit none of
 4. Clips: `uv run python tools/make_test_clip.py out/.../photo.png out/.../clip` makes frames of a slow
    slide across the photograph. Render that folder through each profile at intensity 1 at 24 frames a
    second to an MP4 (`uv run sensorium render FOLDER -p FILE -i 1 --fps 24 -o OUT.mp4`), and once more with
-   `--rise 3`. Before you watch a clip, count its flashing: `tools/block_luminance.py` then
-   `tools/flash_count.py`, or `uv run sensorium flash OUT.mp4` if that command exists by then. Give the
+   `--rise 3`. Before you watch a clip, count its flashing with `uv run sensorium flash OUT.mp4`. Give the
    count for every clip. If any clip has a block over 3 flashes a second, say so at the top of the reply.
 
 ## What to answer
