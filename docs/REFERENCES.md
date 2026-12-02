@@ -510,6 +510,45 @@ What else the description gives:
 - **Its sound is one piece of music** with nothing done to it and nothing tied to the picture. It says nothing
   for sound effects.
 
+### What a second model saw in video 7
+
+On 2026-12-02 the second model read video 7: contact sheets of the whole length, sixteen clips of 10 to 17
+seconds at one frame a second, the second around each title card, and its own scan for flicker at every
+frame. Its reply, with a table of four clips a level, is `docs/exchange/003-geometry-by-level.reply.md`.
+Everything here is "described by a second model": sizes by eye as parts of the height, times counted.
+
+- **The levels' times,** from the video's own title cards: level 1 from 00:15 to 02:02, level 2 to 16:58,
+  level 3 to 31:42, level 4 to 35:46. Each of the first three ends with a stretch of eyes-closed patterns.
+- **It agrees with the first description** on how solid the patterns are (10 to 30 percent at level 1, 25 to
+  60 at level 2, 45 to 90 at level 3) and on the size of one repeat (0.04 to 0.12 at levels 1 and 2).
+- **Patterns at levels 1 and 2 are fixed to surfaces, seen as the camera moves.** They lie flat on a carpet,
+  a road or a wall in the scene's own perspective, shrink toward the vanishing point, and stay on the thing
+  as the camera walks or zooms. They are on textured things only and absent from plain sky, smooth metal
+  and skin.
+- **Level 1 fades when the camera moves briskly** and comes back when it slows, in two of four clips. Its
+  colours are the surface's own, or pale rainbow bands that shift over 2 to 4 seconds.
+- **The patterns come and go in slow waves.** At level 2 they swell every 3 to 4 seconds in two clips and
+  every 9 to 10 in one, from 40 to 60 percent solid down to nearly nothing. At level 3 one clip swells
+  every 5 to 6 seconds, from 60 to 90 percent solid back to nearly the plain scene.
+- **Level 3 is the first with patterns fixed to the screen over footage:** rings of glowing dots round the
+  vanishing point that grow from 0.15 across to over 0.80 in 2 to 3 seconds, 12 to 18 repeats round, while
+  other patterns in the same clip stay on the road and the hedges. It is also where surfaces are redrawn in
+  relief, as carved rosettes 0.20 to 0.35 across on a path.
+- **Level 4 is a flight down a tunnel.** A feature travels from the centre to the edge in 2 to 3 seconds
+  and is 0.02 to 0.05 across near the centre and 0.20 to 0.35 near the edge. The symmetry round the centre
+  is 2, 5, 6 or 8-fold. One clip brightens over the whole frame every 2.0 seconds.
+- **Flicker:** no whole-frame flicker over three a second anywhere. One level 4 clip, round 34:42 to 34:50,
+  reaches 3.5 to 4.5 flashes a second over 6 to 10 percent of the frame, by its scan on a grid of 8 by 6
+  blocks. The orchestrator's own count of the same file, on a finer grid, found at most 17 percent of the
+  blocks over three a second in any one second ("Flashing in the second batch, measured"). The two agree
+  that the flicker is local and under a quarter of the frame.
+
+What this adds for sensorium: a pattern's strength is a wave, not a level (which the profile format's waves
+now give); a first geometry effect can follow level 1 and 2 with a pattern gated by the picture's own
+texture, low in solidity, 0.04 to 0.12 to a repeat, coloured from the surface under it; and holding it to a
+surface as the camera moves needs the picture's movement between frames, which `tools/dream_clip.py`
+already works out for the carried dream. None of this is built yet.
+
 ### What video 7 changes for sensorium
 
 - **It gives intensity something to follow.** The table above is four rungs with figures on each: how solid

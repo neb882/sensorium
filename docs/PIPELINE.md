@@ -228,6 +228,11 @@ computer, run as fitbash's worker is. In short:
   its source and licence written beside it, and show no people.
 - Check-ins are at most 50 minutes apart and never in a tight loop.
 
+The worker does not message the orchestrator. [Since the orchestrator's session was tied to the owner's
+trusted devices on 2026-12-02, it refuses messages from other sessions, and the worker's try at one stopped
+to ask the owner.] The worker pushes its report and ends its turn with one line. The orchestrator reads the
+branch `gpu-findings` and the worker session's last line. An order for the worker says so.
+
 ## Long and unattended runs
 
 - **At most three builders at once,** and only on orders whose files do not overlap. It was two until
@@ -270,8 +275,8 @@ are the points taken up. Each says where it comes from.
 
 - **No render reaches a person before its flashing has been counted,** over the whole clip at its final frame
   rate. [pantheon-video: a chorus flashed ten times in a third of a second for a whole revision, because each
-  order measured only its own seconds. `tools/flash_count.py` is the count until the measurement inside
-  sensorium is built.]
+  order measured only its own seconds. `uv run sensorium flash` is the count (`sensorium/flash.py`); the render
+  does not count by itself yet (not built yet).]
 - **A check is tried once before the order that holds it is sent.** [pantheon-video had three orders with a
   check that could not be met. Here, FX-06's check at two sizes could not be met either.]
 - **A moment in time becomes a step with a small allowance,** never `floor(seconds * rate)` alone. [Frame

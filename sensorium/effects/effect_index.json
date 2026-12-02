@@ -1,7 +1,7 @@
 {
   "source": "https://effectindex.com/effects",
   "read": "2026-12-01",
-  "about": "The Effect Index's visual entries: each entry's slug, its name and the group the list puts it in. An effect in sensorium/effects/ takes its name from a slug here.",
+  "about": "The Effect Index's visual and auditory entries: each entry's slug, its name and the group the list puts it in. A picture effect in sensorium/effects/ takes its name from a slug in the visual list, and a sound effect in sensorium/sound/effects/ from one in the auditory list.",
   "visual": [
     {
       "slug": "colour-enhancement",
@@ -242,6 +242,38 @@
       "slug": "unspeakable-horrors",
       "name": "Unspeakable horrors",
       "group": "Hallucinatory States"
+    }
+  ],
+  "auditory": [
+    {
+      "slug": "auditory-distortion",
+      "name": "Auditory distortion",
+      "group": "Auditory"
+    },
+    {
+      "slug": "auditory-hallucination",
+      "name": "Auditory hallucination",
+      "group": "Auditory"
+    },
+    {
+      "slug": "auditory-enhancement",
+      "name": "Auditory enhancement",
+      "group": "Auditory"
+    },
+    {
+      "slug": "auditory-misinterpretation",
+      "name": "Auditory misinterpretation",
+      "group": "Auditory"
+    },
+    {
+      "slug": "auditory-suppression",
+      "name": "Auditory suppression",
+      "group": "Auditory"
+    },
+    {
+      "slug": "tinnitus",
+      "name": "Tinnitus",
+      "group": "Auditory"
     }
   ]
 }

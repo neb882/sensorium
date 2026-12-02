@@ -18,8 +18,10 @@ it on 2026-12-01. It is in use once the owner has started the other side.
 
 ## What the other model is for
 
-The owner wants it mainly for what it sees and hears: whole clips and their sound. Its allowance runs out
-long before this project's own does, so requests are few and packed:
+The owner wants it mainly for what it sees and hears: whole clips and their sound. At first its allowance
+was expected to run out long before this project's own. It has not: after three long replies on 2026-12-02
+it had 95 percent of its week left, and the owner said to give it any work that helps. Requests are still
+packed, because each costs the owner's computer an hour or more:
 
 - One request is one sitting on one clip or one pair of clips, with every question that clip can answer.
 - A request says what is already known, so that nothing is asked twice.

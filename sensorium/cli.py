@@ -1,4 +1,4 @@
-"""The command line: `sensorium render`, `sensorium effects`, `sensorium check`, `sensorium synth`."""
+"""The command line: `sensorium render`, `sensorium effects`, `sensorium check`, `sensorium synth`, `sensorium flash`."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import json
 import sys
 from pathlib import Path
 
-from sensorium import io, synth
+from sensorium import flash, io, synth
 from sensorium.effects import all_effects
 from sensorium.profile import ProfileError, load_profile
 from sensorium.render import FlickerNotAllowed, render
@@ -131,6 +131,36 @@ def _synth(args) -> int:
     return 0
 
 
+def _flash(args) -> int:
+    source = Path(args.path)
+    if io.is_video_path(source):
+        io.check_ffmpeg()
+        if args.fps is not None:
+            raise ValueError("a video file has a frame rate of its own, so --fps is not taken for it")
+        info = io.probe_video(source)
+        fps, frames = info.fps, io.read_video(source, info)
+    elif source.is_dir():
+        if args.fps is None:
+            raise ValueError("a folder of frames is a clip, and a clip needs --fps")
+        paths = io.frame_paths(source)
+        if not paths:
+            raise ValueError(f"no PNG frames in {source}")
+        fps, frames = args.fps, io.read_frames(paths)
+    else:
+        raise ValueError(f"{source} is not a video file or a folder of PNG frames")
+    result = flash.measure(frames, fps)
+    print(f"{result.frames} frames at {fps:.5g} frames a second ({result.frames / fps:.1f} s)")
+    print(f"most flashes any one block makes in a second: {result.worst_block:.1f}, in the second from {result.worst_block_at:.2f} s")
+    print(f"largest share of blocks with more than {flash.LIMIT:g} flashes in one second: {100 * result.worst_share:.1f}%, in the second from {result.worst_share_at:.2f} s")
+    print(f"most flashes of the whole frame in a second: {result.whole_frame:.1f}")
+    print(f"the area rule (a quarter of the blocks or more over {flash.LIMIT:g} flashes a second): {'broken' if result.over_area else 'kept'}")
+    if result.over:
+        print(f"over the limit: a block flashes more than {flash.LIMIT:g} times in a second ({result.worst_block:.1f} flashes in the second from {result.worst_block_at:.2f} s)")
+        return 1
+    print(f"within the limit: no block flashes more than {flash.LIMIT:g} times in a second")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="sensorium",
@@ -162,6 +192,11 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("name", choices=[*synth.PICTURES, *synth.CLIPS])
     s.add_argument("output", help="the picture to write, or the folder for a clip's frames")
     s.set_defaults(run=_synth)
+
+    f = commands.add_parser("flash", help="count the flashing in a video file or a folder of PNG frames; ends with status 1 if a block flashes more than 3 times in a second")
+    f.add_argument("path", help="a video file (.mp4 .mov .mkv .webm) or a folder of PNG frames")
+    f.add_argument("--fps", type=float, help="frames a second; needed for a folder of frames, and not taken for a video file")
+    f.set_defaults(run=_flash)
 
     args = parser.parse_args(argv)
     try:
