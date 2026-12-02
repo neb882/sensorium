@@ -169,3 +169,15 @@ device, and the server would not vouch for this one), so it is written here.
   on WB-10's branch: it asked for the exact step at which the frame is found, and the reads it is made of land a frame
   off now and then. It now asks only that the frame is found among the three, and still fails with the neighbours
   taken out.
+- **WB-10's review (Opus) found two ways the guard failed open; it is in a second round.** (1) Scrubbing: every jump of
+  the position reset the counter and a jump back restarted it, so a visitor dragging the slider through a flashing
+  passage kept the window near empty (the reviewer's model: up to 7 flashes a second through, no act). The lane's
+  answer 2 above was wrong and is withdrawn: the guard's counter now runs on the guard's own clock, the drawn time a
+  jump does not move, so no seek empties or restarts it. (2) The guard acted only on the area rule (2 flashes in a
+  quarter of the blocks), where the Python refuses a render on any one block over 3; a flashing region under a quarter
+  of the frame was never softened (8 a second, no act). The line is now either. The fall becomes 0.1 seconds (answer
+  3 revised): the reviewer found it then holds every source the test clips can carry, up to 15 a second, at 2.5.
+  Still open, as before: a slider moved on a paused frame or a still picture is not damped (WB-08's point 6).
+- **383ad9b** (2026-12-02): `lane-page` holds WB-13 (nystagmus in the page: the page draws all fifteen effects) on top
+  of 1786b34, with the frames test fix (4624075). Both suites pass here (674 browser tests); CI success on both jobs, run 46821830598, so it is ready for main. For PROGRESS:
+  WB-13 done (report `docs/reports/WB-13.md`).
