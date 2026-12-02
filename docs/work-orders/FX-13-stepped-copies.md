@@ -1,6 +1,6 @@
 # FX-13: stepped copies
 
-> **Status 2026-12-02:** sent to a builder.
+> **Status 2026-12-02:** done and merged. Report: `docs/reports/FX-13.md`.
 
 **Branch:** `fx-13-stepped-copies`, from `main`. **Worktree:** given in the brief. **For:** builder.
 **Budget:** one sitting. No download.

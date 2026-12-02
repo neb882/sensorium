@@ -44,6 +44,7 @@ sensorium does not carry those words into a profile. Intensity is a number from 
 | `brightness-alteration` | built, look-checked as "described" (`docs/reports/FX-09.md`) | The picture brightens or dims, steadily or in slow swells no shorter than two seconds. | A change of contrast, a tint, and bursts that come at uneven times. |
 | `drifting` | built, guessed (`docs/reports/FX-11.md`); nobody has rated it | The flowing kind: small slow eddies carry the picture along, strongest at the frame's edges, and smear it into short strokes. | The other three kinds (morphing, breathing, melting), strokes that follow the picture's own edges, and drifting that grows the longer one stares. |
 | `magnification` | built, guessed (`docs/reports/FX-10.md`); nobody has rated it | The picture is enlarged about its centre, so that things look closer and the outer part is lost past the frame's edges. | Detail made up as the view closes in (the enlarged picture is softer, not sharper), moving the centre of the enlargement, and an enlargement that swells and settles by itself (a profile's wave on `zoom` is the only change over time). |
+| `stepped-copies` (not in the Index) | built, described by a second model, sizes by eye (`docs/reports/FX-13.md`); nobody has rated it | The picture is followed by one to six see-through copies of itself, stepped one behind another along a line, with a set share of the light, a fade from one copy to the next, and a weight that keeps them to the middle or to the outer part of the frame. | Bursts of its own (a profile's wave on `reach`, cut off at the bottom of the range, is the only way it comes and goes), copies in a shape that can be drawn anywhere, unequal steps and a tint. |
 
 Every other entry is not built yet.
 
@@ -272,6 +273,66 @@ Measured on 2026-12-01 on a shared four-core cloud machine (`docs/reports/FX-10.
 | One frame of 1920 by 1080 at `zoom` 0.1 | 1.03 seconds (best of five; the others 1.05 to 1.35) |
 | Sharpness of the `scene` (256 by 192) at `zoom` 0.03, 0.1 and 0.3, as the mean absolute Laplacian of the grey of `tools/frame_stats.py`, as a part of the unchanged picture's | 0.55, 0.50 and 0.36 |
 | The same for the `chart` | 0.75, 0.76 and 0.50 |
+
+## Stepped copies
+
+The Effect Index has no entry for copies of a still thing laid out in steps. Its
+[double-vision](https://effectindex.com/effects/double-vision) is two views as from crossed eyes, and its
+[tracers](https://effectindex.com/effects/tracers) and [after-images](https://effectindex.com/effects/after-images)
+follow movement and time. So the effect takes a plain name, `stepped-copies`, and is marked `index_entry = False`.
+It is built to `docs/REFERENCES.md`, "What a second model saw and heard in video 1". Standing of what that
+says: described by a second model, with the sizes by eye and the times counted. In the first video's ketamine state
+there is no steady doubled picture. There are short bursts in which part of the picture is followed by three to
+five see-through copies of itself, stepped one behind another along a line, 30 to 50 percent solid, reaching 0.04 to
+0.16 of the frame's height. Each burst swells out and clears back to one sharp picture in 1 to 3.5 seconds. One
+burst runs up and down in the middle of the frame and two run slantwise over the outer parts. The copies did not
+follow anything that moved, so they are not trails. Standing of every range, default and strength below: guessed.
+Nobody has rated it.
+
+| Parameter | Range | Default | What it does |
+|---|---|---|---|
+| `reach` (strength) | 0 to 0.2 | 0 | How far the last copy lies from the picture, as a part of the height. |
+| `copies` | 1 to 6 | 4 | How many copies follow the picture, read as the nearest whole number (3.5 reads as 4). |
+| `angle` | -180 to 180 | 0 | The way the copies step off, in degrees. 0 is to the right and 90 is straight down, as in `double-vision`. |
+| `solidity` | 0 to 0.8 | 0.4 | The share of the light the copies carry together. The picture itself keeps the rest. |
+| `fade` | 0 to 1 | 0.5 | How much fainter each copy is than the one before it. At 0 all copies are equal. At 1 only the first is seen. |
+| `place` | -1 to 1 | 0 | Where in the frame the copies show. 0 is everywhere, 1 is the middle only, -1 is the outer part only. |
+
+How it works, in linear light, with `n` the whole number of copies and `h` the frame's height.
+
+- Copy `k` (1 to `n`) is the picture moved by `k / n * reach * h` along the angle, so each of its pixels reads the
+  picture at the point that far back from it, with `sensorium.warp.sample` and the mirrored edge, as
+  `double-vision` reads its copies. A bright line at the frame's edge stays a line and is not smeared into a band.
+- Copy `k` has the weight `(1 - fade) ** (k - 1)`. The weights are scaled to add up to the share `s` below.
+- The mix at a pixel is `(1 - s) * picture + sum of weight[k] * copy[k]`, where `s` is `solidity` times the place
+  weight at that pixel. The weights add up to `s` at that pixel, so a pixel with a smaller place weight has fainter
+  copies and a stronger picture, and the light is kept.
+- The place weight uses `m`, which is 1 at the frame's centre and 0 on every edge, the lesser of
+  `1 - abs(2 * x / (width - 1) - 1)` and the same for `y`, and its smooth step `u = m * m * (3 - 2 * m)`. For `place`
+  from 0 to 1 the weight is `1 - place * (1 - u)`: 1 at the centre, falling to `1 - place` at the edges. For
+  `place` from -1 to 0 it is `1 + place * u`: 1 at the edges, falling to `1 + place` at the centre.
+- A pixel whose place weight is 0 keeps the input's own numbers exactly, and with `reach` 0 the frame comes back
+  as the same object.
+- The size is a part of the height, so the same picture at two sizes gets copies in the same places. A test holds
+  the edges of a disc's copies at 320 by 180 and at 640 by 360 to within one pixel of the smaller frame.
+
+What it leaves out. The bursts that come and go are not built into the effect: a profile's wave on `reach`, cut off at
+the bottom of the parameter's range (`docs/PROFILES.md`, "Waves"), makes the copies swell out and clear back, and
+that is the only way it changes over time. The places the reference's bursts held (the middle, and slantwise over
+the outer parts) are a weight from the centre to the edges and a direction, not shapes that can be drawn anywhere
+(not built yet). Steps of unequal length, and a tint on the copies, are not built yet. No profile uses the effect
+yet.
+
+Measured on 2026-12-02 on a shared four-core cloud machine (`docs/reports/FX-13.md` has the commands):
+
+| What | Figure |
+|---|---|
+| One frame of 1920 by 1080 at `reach` 0.1 with 4 copies (a noise picture, angle 0, five runs) | 2.2 to 2.5 seconds |
+| 6 seconds of the `scene` at 640 by 360 and 24 frames a second through a profile with one wave of period 2 on `reach` (curve flat at 0, depth 0.2), counted with `tools/flash_count.py` | the whole frame none; the most any block makes in one second 1.0; each block's count over the whole clip, as a share of the seconds, at most 0.5 a second |
+
+The effect does not set `flicker`: one wave on `reach` is at most one rise and one fall in 2 seconds. A profile that
+puts a wave on `reach` together with waves on other parameters, or `reach` and `solidity` both swelling, was not
+measured.
 
 ## How to add an effect
 

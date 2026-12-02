@@ -94,13 +94,6 @@
       "report": "docs/reports/GP-02.md"
     },
     {
-      "order": "FX-13",
-      "with": "a builder (sn-builder) in its own worktree",
-      "sent": "2026-12-02",
-      "branch": "fx-13-stepped-copies",
-      "report": "docs/reports/FX-13.md"
-    },
-    {
       "order": "TL-02",
       "with": "a builder (sn-builder) in its own worktree",
       "sent": "2026-12-02",
