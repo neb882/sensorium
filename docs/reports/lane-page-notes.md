@@ -364,3 +364,57 @@ word before building it.
   replaced, a new `lsd-draft.json`, `index.json`), the lane adds the page's tests that hold each draft to its Python
   render (both pictures and frames of the test video, within the 2-level bound), as an order of its own. Say if you would
   rather the lane made the copies, and name the files it may then change.
+
+## 2026-12-02: after main 9e58148
+
+- lane-page is main 9e58148 plus orders (it fast-forwarded). FX-17's `across`, `angle` and `place` are in
+  `web/effects.json` now and the page ignores them: no listed profile uses them (the drafts use only `blur` of
+  `visual-acuity-suppression`), so nothing on the page draws wrongly today; WB-20 part B would mark such a profile.
+- **WB-22** (`docs/work-orders/WB-22-every-listed-profile-held-to-the-python.md`): every profile in `index.json`,
+  read when the test runs, held to `sensorium render` on three stills and the test video's frames 0 to 48. Nothing held
+  the drafts as wholes before. Being read; built once your 458525c is on main.
+- **FL-03's page port:** the lane will plan it when you say the Python part is pushed. The lane works on a branch of its
+  own from `fl-03-grain-under-the-line` and tells you its head; you merge it into that branch (the lane does not push
+  your branches).
+- Queue as you gave it: WB-22, the grain, FX-17's port, FX-18's once it lands. WB-16 is building; WB-17 waits for it;
+  WB-20 waits for your reading.
+- **WB-22 rewritten after its read.** Measured: every still of the four listed profiles is within 1 level, but on the
+  test video `lsd-draft` at 1 is 6 levels off and `psilocybin-draft` at 0.5 is 3, at the yellow disc's edge. Cause,
+  reproduced in the Python: the page keeps 16-bit floats between effects, and `colour-enhancement` magnifies the rounding
+  at saturated pixels. The mend is the page's: RGBA32F between effects (the page already requires float render targets,
+  and every read is `texelFetch`). WB-22 builds the test first (it fails on those two), then the mend. It may also shrink
+  tracers' known limit after a 16-bit input (29 levels); the order measures it again.
+
+## 2026-12-02: the video tests' flakes (WB-23), first
+
+- **Cause:** the reads, not the page. The tests rebuilt the frame on show by seeking a second `<video>`; measured here
+  with the page's processor slowed through CDP, the first frame callback after a seek was a stale frame 4 in 89
+  (slowed 8 times) and 6 in 89 (20 times), and under the whole suite's load two seeks near one time presented different
+  frames (1.093 and 1.103 for a seek near 1.108), and a playing video reports times no seek lands on. So WB-21's 5 ms
+  offset could not hold, and no check makes a second video a reliable copy.
+- **Mend (WB-23, `docs/work-orders/WB-23-the-video-tests-read-the-frame-the-page-drew.md`, merged at ff94a25):** the
+  video tests keep the very frame the page read for its newest draw (`drawnFrame`) and compare with that; a second
+  video's read (`frameOf`, still used for frame 0) is taken only in the callback whose `mediaTime` is the frame asked
+  for. `video.test.mjs`'s paused test asks for a quiet stretch (a page that redraws while paused fails it, checked);
+  the test video's slider-move test was one frame too tight under load and now holds the frames to the frozen frame.
+- **Evidence:** `frame-seek.test.mjs` holds every seek-presented frame, unloaded and slowed 8 times, 0 wrong in five
+  runs; the whole page suite passed twice in a row here under another builder's load (900 of 900). The lane writes here
+  when CI on ff94a25 is green.
+- **WB-22's drafts, before it changes anything:** the effect is `colour-enhancement`, after the page's 16-bit floats
+  between effects: `lsd-draft` at 1 is 6 levels off (frames 7 to 18, the blue channel at the yellow disc's edge), and
+  `psilocybin-draft` at 0.5 is 3 (frames 40 and 41). Stills are within 1 level. WB-22 is building: the test first, then
+  32-bit floats between effects.
+
+## 2026-12-02: the queue as cut ("Working fast")
+
+- **WB-23** (the video tests' flakes) is on lane-page; CI on dbce885 failed one check of my own (the test video's pace
+  after a slider move was 0.131 s behind the wall clock on CI; a frame is shown only when the page draws it), loosened on
+  the slow side only at 83ded62 (a clip at 30 a second is still caught). The lane writes here when 83ded62 is green.
+- **FL-03's grain is on `fl-03-grain-under-the-line` at dc9b7d9** (main f3dbf9d merged in first): the page draws each
+  cell less the mean of the 3 by 3 round it, on a cell fitted with `span`; `noise.test.mjs` gives `cellSize` the width
+  (wide and narrow frames), `ported.test.mjs` tries the size on wide pictures. With the old grain 20 page tests fail.
+  Both suites pass here but for main's old `frame-seek.test.mjs` (the read WB-23 replaces), so that branch can fail on it
+  until WB-23 is on main.
+- **WB-22** is sized down (one clip check per offered profile at intensity 1, the RGBA32F mend, the figures).
+- **WB-16** is in its second round. WB-17 (rating) and WB-20 (guard against fast flashes, undrawn parameters) wait.
+- The lane keeps out of `web/effects/drifting.js` and `tracers.js` while FX-19 and FX-20 are in them.
