@@ -263,6 +263,7 @@ device, and the server would not vouch for this one), so it is written here.
 - Intensity 0.5 for the first set; the set names profiles in `web/profiles/` by file and sha256, and the variant
   without colour suppression is the draft with that effect removed.
 
-**Paused here (2026-12-02, at the orchestrator's request):** lane-page at b703c4e; WB-15's builder was mending the
-review's points and has been told to commit and push its branch as work in progress and stop; WB-16 is written and
+**Paused here (2026-12-02, at the orchestrator's request):** lane-page at b703c4e; WB-15's builder finished every point
+of the review before the pause (branch `wb-15-test-clip-in-the-page` at 1f199b1, CI passed); the lane has not yet read
+its second round or merged it; WB-16 is written and
 read, not sent; WB-17's read was stopped part-way and is to be run again on resume. Nothing is merged since 12dee0c.
