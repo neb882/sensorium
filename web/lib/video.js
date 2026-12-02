@@ -30,6 +30,25 @@ function wait(target, good, ms) {
   });
 }
 
+/**
+ * Waits until the video can be drawn, which is not the moment 'seeked' fires: on a video that is already at the
+ * time it is moved to, a draw just after 'seeked' can still give transparent pixels, which the page would show as
+ * black. Gives up quietly after `ms` and lets the caller draw what is there.
+ */
+async function frameReady(video, ms = 3000) {
+  const probe = document.createElement('canvas');
+  probe.width = 1;
+  probe.height = 1;
+  const context = probe.getContext('2d', { willReadFrequently: true });
+  const until = performance.now() + ms;
+  while (performance.now() < until) {
+    context.clearRect(0, 0, 1, 1);
+    context.drawImage(video, 0, 0, 1, 1);
+    if (context.getImageData(0, 0, 1, 1).data[3] !== 0) return;
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
+}
+
 /** Moves to `seconds` and waits for the frame there. Gives up quietly after `ms`: the frame may simply not come. */
 async function seek(video, seconds, ms = 3000) {
   const arrived = wait(video, 'seeked', ms);
@@ -145,6 +164,7 @@ export async function openVideo(blob) {
     // A recorded WebM often reports an endless duration until its end has been visited.
     if (!Number.isFinite(video.duration)) await seek(video, 1e9, 2000);
     await seek(video, 0); // before the first seek, drawing the video gives empty pixels
+    await frameReady(video);
   } catch {
     video.removeAttribute('src');
     video.load();
