@@ -56,6 +56,10 @@ nothing it says changes a figure's standing from "guessed".
 
 ## Build jobs
 
+From 2026-12-02 the owner may switch the agent in Antigravity from Gemini to a Claude model for build jobs that
+need the owner's computer, such as a run on its graphics card. It uses the same files and branches. A request says
+which model it is for; one that says nothing is for Gemini.
+
 On 2026-12-02 the owner said the second model may write code and build things too, wherever that is within
 its powers. A request marked **Kind: build** is such a job. It differs from a question in these ways:
 
