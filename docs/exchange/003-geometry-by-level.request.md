@@ -2,7 +2,7 @@
 
 **Asked:** 2026-12-02. **Media:** the video of about 36 minutes titled as an ultimate psychedelic geometry
 simulation (`docs/REFERENCES.md`, video 7): some 55 clips by eight artists, ordered from level 1 to level 4,
-with eyes open and eyes closed. If it is missing, say so and stop.
+with eyes open and eyes closed. Its file's name holds `WoIkZ9lWRIs`. If it is missing, say so and stop.
 
 **Why.** Geometry is not built. The plan is to make it from a model of the visual cortex, which gives rings,
 rays, spirals and honeycombs whose parts grow toward the edge of the view and which are fixed to the eye, not

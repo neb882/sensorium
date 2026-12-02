@@ -2,7 +2,7 @@
 
 **Asked:** 2026-12-01. **Media:** the first reference video, in `out/exchange/` on the owner's computer. It is
 5 minutes 5 seconds long: one woodland path shown unaltered and then as seven labelled states
-(`docs/REFERENCES.md`, "Video 1, state by state"). Use whatever the file is called there. If it is not there,
+(`docs/REFERENCES.md`, "Video 1, state by state"). It is the file whose name holds `vHluVgSyNK8`. If it is not there,
 write a reply that says so and stop.
 
 **Why this and not more.** The other model's allowance is small, so this is one sitting on one video. Read
