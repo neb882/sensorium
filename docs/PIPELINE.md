@@ -196,6 +196,16 @@ computer, run as fitbash's worker is. In short:
   keeps its own checkout of this repository, in a folder of its own, and works only there. The owner's card
   is used only when the owner is at home with Remote Control running. The worker's branch is `gpu-findings`.
   Its orders are `docs/work-orders/GP-NN-*.md`.
+- **What the worker may run without asking** is listed in `.claude/settings.json`, added on 2026-12-02 at the
+  owner's word after the worker kept stopping for permission. It covers reading and listing, `git` short of
+  pushing anything but `gpu-findings`, `uv`, `ffmpeg`, `nvidia-smi`, the Python of the worker's own
+  environment under `out/`, and making folders. It does not cover deleting, moving or overwriting files,
+  downloads, installs outside that environment, or a push to any other branch: the worker still stops and asks
+  for those. The rules are written for PowerShell, which the owner's computer uses. A rule matches one command,
+  and a line of several commands runs unasked only if every one of them is listed, so the worker writes plain
+  commands with the environment's Python given by its path and not through a variable. Whether a session
+  reached through Remote Control honours these rules is not stated in the tool's documentation (read
+  2026-12-02): the worker's next order is the test.
 - Commits made on the owner's computer carry the same author and committer as the cloud sessions' commits,
   set by hand on each commit, and are checked before a push. [The computer's own git settings hold the
   owner's name and address, and the repository is public.]
