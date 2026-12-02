@@ -3,7 +3,7 @@
 A tool that renders ordinary images and video as replications: recreations of the visual effects reported under
 hallucinogens, with selectable profiles for psychedelics, dissociatives and deliriants. It is Python: a library
 and a command line that take a picture, a folder of frames or a video file and write the same. The renderer,
-the profile format, thirteen effects (`docs/EFFECTS.md`, "What is built") and the tests are built. The first
+the profile format, fourteen effects (`docs/EFFECTS.md`, "What is built") and the tests are built. The first
 substance profile is ketamine (`web/profiles/ketamine.json`); its strengths are guesses set against one
 reference video. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged;
 changing it is not built yet.
@@ -28,13 +28,13 @@ changing it is not built yet.
   files in the repository. Requests and replies are in `docs/exchange/`.
 - `docs/research/`: reading done for the project. Start with `docs/research/neural-models/report.md`.
 - `web/`: the page, published at <https://neb882.github.io/sensorium/> by every push to `main`. Its foundation
-  is built, with twelve of the thirteen effects, all but stepped-copies (`web/README.md`), and substance profiles
+  is built, with twelve of the fourteen effects, all but stepped-copies and symmetrical-texture-repetition (`web/README.md`), and substance profiles
   live in `web/profiles/`. `web/effects.json` is written by `uv run sensorium effects --json` and by nothing
   else: write it again whenever an effect or a parameter changes, or a test fails.
 - `sensorium/`: the code. `render.py` is the render loop, `profile.py` the profile loader, `effects/` one file
   per effect, `warp.py` the read of a picture at shifted points that every pixel-moving effect uses, `synth.py` the test
   pictures, `lattice.py` the whole-number hash and the lattice surfaces that effects draw from, `flash.py` the count of flashing
-  (the luminance of blocks, the swings, the figures a clip comes to), `cli.py` the command line,
+  (the luminance of blocks, the swings, the figures a clip comes to, and `Counter`, which `render` feeds as it writes), `cli.py` the command line,
   `sound/` the sound effect list (none built yet), the loudness guard (`guard.py`), a profile's values over a clip's
   sound with `render_sound` (`render.py`) and test sounds made in code (`synth.py`). Nothing reads or writes a sound file there yet.
 
@@ -42,17 +42,18 @@ changing it is not built yet.
 
 ```sh
 uv sync --locked          # install the versions on record in uv.lock
-uv run pytest             # every test; about a minute (measured on a shared four-core cloud machine, 2026-12-01); needs ffmpeg
+uv run pytest             # every test, side by side on every core (pytest-xdist, `-n auto`); about 42 seconds for the "Tests" step on CI's four cores and about 75 on the shared machine (2026-12-02); needs ffmpeg
+uv run pytest -n 0        # the same tests on one core: about 125 to 140 seconds; use it to read a failure's output in order or to debug
 uv run sensorium effects  # the effects, their parameters and ranges
 uv run sensorium effects --json > web/effects.json                       # the list the page reads; this command is the only thing that writes the file
 uv run sensorium check tests/profiles/example.json                         # does a profile hold its shape
-uv run sensorium flash out.mp4                                            # count the flashing of a clip: a video file, or a folder of frames with --fps; ends with status 1 if a block flashes more than 3 times in a second
+uv run sensorium flash out.mp4                                            # count the flashing of a clip: a video file, or a folder of frames with --fps; ends with status 1 if a block flashes more than 3 times in a second (`render` counts a clip it writes by itself, and ends with status 3 and keeps it as out.flashing.mp4 if the effects made it flash over that, unless --allow-flicker)
 uv run sensorium synth scene out/scene.png                                 # a test picture: chart, scene, or the clip disc
 uv run sensorium render out/scene.png -p tests/profiles/example.json -i 0.5 -o out/scene-0.5.png
 uv run sensorium render in.mp4 -p web/profiles/ketamine.json -i 0.5 -o out.mp4                      # a video file in and out (.mp4 .mov .mkv .webm); needs ffmpeg on PATH
 uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --no-sound -o out.mp4          # the sound of a video is carried to a video output by default; --no-sound drops it
 uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --rise 10 -o out.mp4            # the intensity climbs from 0 to 0.5 over the first 10 seconds; a clip only
-SENSORIUM_UPDATE_GOLDEN=example uv run pytest tests/test_golden.py         # write one profile's hashes again; only after looking at the frames
+SENSORIUM_UPDATE_GOLDEN=example uv run pytest -n 0 tests/test_golden.py   # write one profile's hashes again, on one core; only after looking at the frames
 npm ci && npx playwright install chromium    # once: the page's test tool, at the version on record, and its browser
 npm test                                     # the page's browser tests, against the Python render; about two and a half minutes; needs uv on PATH and `uv sync --locked`
 ```
@@ -69,8 +70,9 @@ What the tests prove:
 | `tests/test_lattice.py`, `tests/test_drifting.py` | The lattice's slope agrees with differences of its surface and five slopes are pinned. Drifting's flow neither squeezes nor stretches, has length 1 at its 99th percentile, carries no dot further than 1.5 times `amount`, leaves the middle alone beyond `reach`, smears a dot into a line about twice `smear` long, changes without a jump, and does not flash. |
 | `tests/test_magnification.py` | A point moves out from the centre in proportion, a flat frame stays flat to the last bit, a zoom of 0.5 gives exact pixels three to the right for two, the mix is of light, two sizes put a disc's edges at the same place as a part of the height, odd shapes keep their centre pixel, the outer part is lost past the frame's edges, and the picture gets softer as it is enlarged. |
 | `tests/test_stepped_copies.py` | Four copies of a dot lie at quarters of `reach` times the height along the angle and nowhere else, the picture keeps `1 - solidity` of the light and the copies share the rest by `fade`, light is kept, the count is the nearest whole number, the place weight is 1 at the centre and `1 - place` at the edges and a pixel where it is 0 keeps its input exactly, a flat frame stays flat, two sizes put a disc's copies at the same parts of the height, a line at the edge is mirrored and not smeared, and a wave on `reach` brings the copies and takes them away again without flashing. |
-| `tests/test_cli.py` | The command line writes what the library renders, and `sensorium flash` prints the count that `flash.measure` gives and ends with 1 when a block flashes over the limit. |
-| `tests/test_flash.py` | The luminance of a block is the mean of its pixels' light (a chessboard of black and white pixels is 0.5, a pixel partly inside counts by the part inside, odd and thin frames keep their mean), a swing counts at exactly the threshold and not a step under it, and the array form equals a plain loop over 200 random series. The count of a flat field that steps 1 to 6 times a second at 24 and 30 frames a second is the rate, a window holds the frames that start inside a second, one block alone is over the project's line and not the area rule, and the same count comes from `fps` and from `times`. |
+| `tests/test_symmetrical_texture_repetition.py` | The nearest of nine centres is the nearest of forty-nine, a fold keeps the distance and is the same for a point, its mirror image and a turn by a wedge, two folds without spin or scatter read the picture at its own distances from the centre in the middle cell (on both frame shapes), a cell that is off and a line between cells keep the input exactly, the part of cells that are on is the share, the gate leaves a smooth ramp alone and changes noise, `texture` is the mix between everywhere and the gate, `outward` 1 keeps the centre pixel, a flat frame stays flat, two sizes give the same rosettes, nothing depends on the frame's index or seconds, a seed gives its own picture, a line at the edge is mirrored and not smeared, and odd shapes come back finite. |
+| `tests/test_cli.py` | The command line writes what the library renders, and `sensorium flash` prints the count that `flash.measure` gives and ends with 1 when a block flashes over the limit. `sensorium render` counts a clip as it writes it: the clip is written as `NAME.uncounted` and moved to its name when counted, a clip the effects made flash over the limit (a stand-in for the render makes one) is kept as `NAME.flashing` with status 3 and nothing under its name, `--allow-flicker` writes it, a flashing input that the effects do not make worse is written as asked, an old file or folder under the name is left alone by a refused run, nothing `.uncounted` is left after a failure or an interrupt, an input that is or lies inside the `.uncounted` or `.flashing` name is refused, and a picture is not counted. |
+| `tests/test_flash.py` | The luminance of a block is the mean of its pixels' light (a chessboard of black and white pixels is 0.5, a pixel partly inside counts by the part inside, odd and thin frames keep their mean), a swing counts at exactly the threshold and not a step under it, and the array form equals a plain loop over 200 random series. The count of a flat field that steps 1 to 6 times a second at 24 and 30 frames a second is the rate, a window holds the frames that start inside a second, one block alone is over the project's line and not the area rule, and the same count comes from `fps` and from `times`. A `Counter` fed frames one at a time gives what `count` gives, for no frames, one and 48. |
 | `tests/test_sound_guard.py` | The loudness guard holds changed sound to the input's own loudest: no window of 0.4 seconds that starts between blocks of 5 milliseconds is louder than the input's loudest by level or by its loudest channel, no sample is above the input's largest, and what is not a number is silenced and counted. It holds against nine kinds of loud sound at three rates, a stretch that starts anywhere stays within the proven bound, a spike gets an attack, a hold and a release, a sound moved into one ear is turned down, a quiet input still gets a cap, sound within the caps comes back to the last bit, odd lengths hold, and the guard makes one copy of the sound. |
 | `tests/test_sound_render.py` | The test sounds have the shapes their table says and the hashes on record (`tests/golden/sound/`); a profile's `sound` list loads and each fault in it has a message that names `sound[0]` (the messages for `effects` are unchanged); the values reach an effect at every sample and agree between sample rates; intensity 0 gives the input back, the same object; `changes_sound` and `render_sound` agree; seeds and places in the list set each effect's stream; the guard runs on every changed sound, nothing in a profile or in `render_sound`'s arguments switches it off, and no profile in `web/profiles/` has a `sound` key. It uses stand-in effects from `tests/soundtools.py`, since no sound effect is built yet. |
 | `tests/test_sound_effects.py` | Every sound effect is named after an auditory Effect Index entry (or says what it is built to), documents its parameters, returns the sound unchanged at its defaults, and switched on is repeatable, writes into nothing and stays finite. It finds new sound effects by itself and tries a stand-in today. |
@@ -123,8 +125,13 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
 - **Flicker and strobe effects get a photosensitivity guard** (a warning, and a cap or an opt-in) before
   anyone watches their output. [They can trigger seizures.]
 - **No render reaches a person before its flashing has been counted** over the whole clip at its final frame
-  rate, counted with `uv run sensorium flash`. The render does not count by itself yet (not built yet). [An effect that
-  is not meant to flash can still do it: the grain did at its coarsest, before it was capped.]
+  rate. Every clip `sensorium render` writes (a video or a folder of frames) is counted as it is written, and one
+  that the effects made flash over the limit (a block flashing more than 3 times in a second, with a worst block
+  higher than the input's) is kept as `NAME.flashing` and not written under the name asked for, unless the caller
+  gave `--allow-flicker`. `uv run sensorium flash` counts any other clip. Not held: a clip made by the library
+  without the command line is not counted unless its maker counts it, the page does not count (not built yet),
+  and an effect that makes a flash of the input larger without raising the worst block's count is not caught.
+  [An effect that is not meant to flash can still do it: the grain did at its coarsest, before it was capped.]
 - **Sound gets a loudness guard** (a cap on how loud the output can get) before anyone listens to processed
   sound. [High ringing tones and bursts of loud static can hurt hearing, as flashing can trigger seizures. The
   reference videos' sound has both.]

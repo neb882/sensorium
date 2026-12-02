@@ -455,6 +455,38 @@ Another makes them from the spot-and-stripe patterns that two spreading, reactin
   shows it throughout its deliriant scenes. The reference and the entry differ, and a deliriant profile would
   follow the reference.
 
+### What a second model saw in video 5
+
+On 2026-12-02 the second model read the compilation end to end, as six clips at one frame a second with
+their sound. Its reply lists the thirty-five parts by maker and has a table of the added things in each:
+`docs/exchange/004-deliriant-compilation.reply.md`. Everything here is "described by a second model": sizes
+by eye, times counted. The compilation's own credits name three makers, and it also holds parts of a film
+and of a television programme.
+
+What recurs across makers, which is the nearest thing these references have to agreement:
+
+| What | In how many of the five sources | Its figures |
+|---|---|---|
+| Dark human shapes, some wearing a hat | all five, twenty appearances | 0.55 to 0.85 tall and 75 to 95 percent solid where they stand in a doorway or in fog; they come out of haze over 2 to 4 seconds |
+| Red points of light for eyes on such a shape | three | |
+| Insects, spiders or swarming dark specks | three | 0.02 to 0.20, 50 to 85 percent solid, crawling out of a wall in under a second |
+| Dark or brown smoke along walls and edges | three | |
+| Writing that shifts or scrolls | two | 0.15 to 0.30 tall, 20 to 40 percent solid, on walls |
+
+What the rooms themselves have under the additions, in the parts of the maker with the most footage: heavy
+softness, a thick dark or brown smoky edge, colour drained toward grey-brown or sepia, walls that breathe
+and smear slowly, and the picture closing to black from the top and the bottom like an eyelid, eight times
+in fourteen minutes. Only that one maker uses the blink.
+
+- **Grain is not in the rooms.** Coarse dark static shows once, in a stretch with eyes closed (03:43 to
+  04:04). So with video 2 and video 4, no reference shows moving grain over a room. The grain effect's
+  place in a deliriant profile is with eyes closed, if anywhere.
+- **Most of the added things are photographs and drawings of people and faces,** laid over the room. This
+  project commits no picture of a person and draws no face. What it can draw of this class is what has no
+  face: dark standing shapes, specks, legs, smoke, and writing.
+- **The sound is one dark piece of music throughout,** with a spoken voice once. It says nothing for sound
+  effects.
+
 ### Flashing in the second batch, measured
 
 Measured from the files on 2026-12-01 in the same way as the first four ("What was measured from the files").

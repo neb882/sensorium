@@ -3,9 +3,9 @@
 Written by the orchestrator, 2026-12-02. Take the first in this list that has no reply yet. Finish the one
 you are on first.
 
-1. 004 the rest of the deliriant compilation
-2. 011 the second ketamine profile beside its reference (its four clips are in `out/exchange/renders/`)
-3. 014 build: the reference's ketamine sound, matched by ear
+1. 011 the second ketamine profile beside its reference (its four clips are in `out/exchange/renders/`)
+2. 014 build: the reference's ketamine sound, matched by ear
+3. 017 the dreamed pictures and clips beside the references (part 1 at once; part 2 when its clips are there)
 4. 005 each other state of the first video, closely
 5. 012 each built effect, rendered by you and watched
 6. 015 build: the cortex try, brought nearer the references
