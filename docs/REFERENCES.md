@@ -790,6 +790,44 @@ already works out for the carried dream. None of this is built yet.
   the redrawing of things, which may need a trained model. Eyes-closed patterns and level 4 are drawn from
   nothing and cross-fade over the footage.
 
+## The third batch of videos
+
+On 2026-12-02 the second model looked for more replications (request 031). Its reply is
+`docs/exchange/031-find-more-reference-videos.reply.md`, on the branch `exchange`. It gave thirteen candidates and
+watched twelve of them, with their sound. The owner watched the candidates and kept the ten below on 2026-12-02.
+This file records which videos are kept. What the owner thought of each one is not recorded here (`docs/PROGRESS.json`,
+`decisions_in_force`).
+
+Everything in the table is "described": what the second model saw and heard, at 2 frames a second, with times
+and sizes by eye. Lengths come from the files. Flashing was counted with this project's method (blocks of 18 by
+32, a swing of 0.1, more than 3 in a second). It is given so that a person can choose before watching. None of
+the ten has strobing. Where a count passes 3, the reply traced it to a camera pan over bright detail.
+
+| | Link | Credit, as the page gives it | Length | Labelled | What it is | Flashing |
+|---|---|---|---|---|---|---|
+| 8 | <https://effectindex.com/replications/stone-cold-sober-lsd-14l00d7> | Phosform | 01:54 | LSD | One uncut walk along a grass path beside a stone wall. It opens and closes unaltered. Between, the reply saw colour fringes, sharpening, patterns that stay on the stones' faces, colour shifting to pink and magenta, and drifting. The sound of wind and footsteps is changed: a metallic, hollow shimmer rises and falls with the picture. | none seen; a pan at 00:52 counts 7 |
+| 9 | <https://effectindex.com/replications/low-moderate-dose-dissociative-dxm-ketamine-mxe-pcp-n20-oevs-replication-simul>, also <https://www.youtube.com/watch?v=bVzzxzR2E_4> | Stas Constantine | 02:00 | dissociatives, ketamine among them | One locked-off shot of an empty loft, unaltered for its first five seconds. The reply saw doubled copies that spread sideways, blur, haze, duller colour, the far wall drawn in while the edges stretch, and faint coloured specks near the end. The room's hum gains a hollow metallic ring. | none seen; specks on 3 percent of blocks count 4 at 01:49 |
+| 10 | <https://effectindex.com/replications/the-dmt-experience-119s9cs> | No_Resort_5697 | 01:39 | DMT | A forest stream that goes into full-frame symmetrical geometry and comes back. The water's sound turns into a ringing tone and back. | none seen; at most 2 |
+| 11 | <https://effectindex.com/replications/lsd-trip-in-nature-1ctl66u> | Phosform | 01:06 | LSD | A shaded canyon wall with patterns on the rock and a four-way mirroring. It opens unaltered and comes back. The water's sound is changed. | none seen; a tilt at 01:01 counts 4.5 |
+| 12 | <https://effectindex.com/replications/black-hole-deliriant-replication-feetman100>, also <https://www.youtube.com/watch?v=mZJP4HUK6d0> | FEETMAN100 | 00:59 | deliriants | One uncut dim room with pale moving haze, faint dark orbs and a brief shadow figure. The sound has garbled voices that are not there. | none seen; at most 0.5 |
+| 13 | <https://effectindex.com/replications/tried-to-compare-high-dose-shroom-effects-to-those-of-high-dose-of-ketamine-can-m466a6> | voidmanbg | 00:40 | sober, then ketamine, then psilocybin | One autumn forest walk shown in three labelled states in turn, with the birdsong changed. The maker's title says they have little experience of either. | none seen; at most 3 |
+| 14 | <https://effectindex.com/replications/just-a-walk-in-the-park-on-lsd-a5saq1> | DonnyDynamic | 02:45 | LSD | Several outdoor scenes, cross-faded, with colour shifting through every hue and wide, wave-like drifting. A music track, not the scene's own sound. A stone statue of a figure is seen from 01:23 to 01:42. | none seen; a pan at 02:11 counts 5.5 on a tenth of the blocks |
+| 15 | <https://effectindex.com/replications/for-anyone-wanting-to-try-dph-cause-you-think-it-ll-be-fun-or-exciting-it-isn-t-1282hnq> | TwoSetViolaLol | 01:20 | DPH | A dark room, uncut, changed only by grain, patches of static and a little blur, with no added things. Upright phone video, silent. | none seen; at most 0.5 |
+| 16 | <https://effectindex.com/replications/low-dose-dmt-at-sunset-1tlrjge> | Salt-Garlic-2696 | 00:46 | DMT, low intensity | A gentle, uncut sunset scene with a resonant drone. Upright video. | none seen; at most 1.5 |
+| 17 | <https://effectindex.com/replications/meeting-a-dmt-entity-in-the-woods-ds9h6k>, also <https://www.youtube.com/watch?v=3on6lnlJdtE> | brainbutter3 (Brain Butter on YouTube) | 01:00 | DMT | Real woodland for the first 22 seconds, then a symmetrical pattern like a mask at the centre. The project draws no faces, so the second half is of less use. The sound is very quiet. | none seen; 3.5 on 0.2 percent of blocks at 00:42 |
+
+What they add, by the reply's reading:
+- LSD: videos 8, 11 and 14, nearly six minutes from two makers, against video 1's 37 seconds.
+- DMT: videos 10, 16 and 17, from three makers.
+- Deliriants: videos 12 and 15. Video 12's maker is among those credited in video 5, but video 12 itself is not
+  in it. Video 15's maker is new to the references.
+- Ketamine and the other dissociatives: videos 9 and 13. Video 9's maker also made video 2. Psilocybin: video 13.
+- The scene's own sound changed rather than replaced by music: videos 8, 9, 10, 11, 12 and 13, by the reply's
+  ear.
+
+Nothing in this section has been measured from the files by the orchestrator. The second model is to be asked
+how each video's effects were made, as request 030 asks for video 1, as far as its allowance goes.
+
 ## Dreamed pictures beside the references
 
 On 2026-12-02 the second model looked at everything the dreaming scripts have made so far and set it beside the
