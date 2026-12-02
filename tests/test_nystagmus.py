@@ -3,9 +3,8 @@
 The beat and the place are checked against sums in exact fractions, the path of one white pixel against the
 waveform, and the flashing against a count of the kind `tools/flash_count.py` makes.
 
-Most checks call the effect directly at a speed of 0.03, the figure the order's checks were written at and the top of
-the range until frames of other shapes were counted. A direct call is not held to the range, and the arithmetic
-is the same at any speed. The flash checks use `MAX_SPEED`.
+Most checks use frames of 16 by 9 or wider, where the length the travel is a part of (`span`, the fitted height) is
+the frame's own height, as the order's numbers were written. The flash checks use `MAX_SPEED`.
 """
 
 import functools
@@ -97,28 +96,34 @@ def test_it_is_named_marked_and_ranged_as_the_order_says():
         "exposure": (0.0, 0.2, 0.05),
         "unevenness": (0.0, 0.5, 0.0),
     }
-    assert (MAX_SPEED, MIN_RATE, MAX_RATE, PICTURE_HEIGHT_DEGREES, ALLOWANCE) == (0.0225, 0.5, 2.0, 30.0, 1e-6)
-    assert abs(MAX_SPEED * PICTURE_HEIGHT_DEGREES - 0.675) < 1e-9
+    assert (MAX_SPEED, MIN_RATE, MAX_RATE, PICTURE_HEIGHT_DEGREES, ALLOWANCE) == (0.03, 0.5, 2.0, 30.0, 1e-6)
+    assert abs(MAX_SPEED * PICTURE_HEIGHT_DEGREES - 0.9) < 1e-9
     speed = EFFECT.params[0].does
-    assert "shorter side" in speed and "0.7 degrees" in speed, "the parameter's text says what the travel is a part of"
+    assert "fitted height" in speed and "0.9 degrees" in speed, "the parameter's text says what the travel is a part of"
 
 
-def test_the_travel_is_a_part_of_the_frames_shorter_side():
-    assert span(360, 640) == 360.0 and span(640, 360) == 360.0 and span(500, 500) == 500.0
-    assert span(1493, 640) == 640.0 and span(274, 640) == 274.0
-    # A white dot on a frame taller than it is wide: at 0.3 seconds, rate 1, it has moved 0.03 * 0.3 of the width,
-    # 1.8 pixels of 200, whichever way it slides. Against the height of 400 it would be 3.6.
-    for direction in (0.0, 90.0):
-        frame, x0, y0 = one_pixel(height=400, width=200, x=100, y=200)
-        found, total = centre(slid(frame, 0.3, direction=direction))
-        moved = np.linalg.norm(found - np.array([x0, y0]))
-        assert abs(moved - 0.03 * 0.3 * 200) < 1e-6, (direction, moved)
-        assert abs(total - 1.0) < 1e-9
-    # And the blur: with an exposure of 0.2 it is 0.03 * 0.2 * 200 = 1.2 pixels long, 3 reads, and against the
-    # height it would be 2.4 pixels and 5 reads.
-    frame, x0, y0 = one_pixel(height=400, width=200, x=100, y=200)
+def test_the_travel_is_a_part_of_the_fitted_height():
+    # The height of the largest 16 by 9 frame that fits inside the picture.
+    assert span(360, 640) == 360.0 and span(1080, 1920) == 1080.0, "a 16 by 9 frame: its own height"
+    assert span(274, 640) == 274.0, "wider than 16 by 9: its own height"
+    assert span(480, 640) == 360.0 and span(640, 640) == 360.0 and span(1138, 640) == 360.0, "narrower: nine sixteenths of the width"
+    assert span(400, 200) == 112.5
+    # A white dot on a frame taller than it is wide (400 by 200) and on one of 4 by 3 (300 by 400): at 0.3 seconds
+    # and rate 1 it has moved 0.03 * 0.3 of the fitted height, whichever way it slides. The fitted heights are
+    # 112.5 and 225, the shorter sides 200 and 300, the heights 400 and 300.
+    for height, width, fitted in ((400, 200, 112.5), (300, 400, 225.0)):
+        for direction in (0.0, 90.0):
+            frame, x0, y0 = one_pixel(height=height, width=width, x=width // 2, y=height // 2)
+            found, total = centre(slid(frame, 0.3, direction=direction))
+            moved = np.linalg.norm(found - np.array([x0, y0]))
+            assert abs(moved - 0.03 * 0.3 * fitted) < 1e-6, (height, width, direction, moved)
+            assert abs(total - 1.0) < 1e-9
+    # And the blur. On a square frame of 1000 the fitted height is 562.5: with an exposure of 0.2 the blur is
+    # 0.03 * 0.2 * 562.5 = 3.375 pixels long, 5 reads over rows 498 to 502. Against the side of 1000 it would be 6
+    # pixels and 7 rows.
+    frame, x0, y0 = one_pixel(height=1000, width=1000, x=20, y=500)
     lit = np.flatnonzero(light(slid(frame, 0.0, direction=90.0, exposure=0.2)).max(axis=1) > 1e-12)
-    assert list(lit) == [199, 200, 201], lit
+    assert list(lit) == [498, 499, 500, 501, 502], lit
 
 
 def test_a_speed_of_zero_gives_the_frame_itself_whatever_the_rest_and_the_time():
@@ -198,8 +203,8 @@ def test_the_blur_is_one_read_a_pixel_and_always_odd():
 
 @pytest.mark.parametrize("speed,lit", [(0.03, 7), (0.02, 5), (0.01, 3)])
 def test_the_blur_lights_one_pixel_a_read_with_an_equal_share_of_the_light(speed, lit):
-    # A square frame, so that 1000 is its shorter side as well as its height.
-    frame, x0, y0 = one_pixel(height=1000, width=1000, x=20, y=500)
+    # 1000 high and 1780 wide, a little wider than 16 by 9, so that the fitted height is the 1000 of the order.
+    frame, x0, y0 = one_pixel(height=1000, width=1780, x=20, y=500)
     out = slid(frame, 0.0, speed=speed, direction=90.0, exposure=0.2)
     weight = light(out)
     rows = np.flatnonzero(weight.max(axis=1) > 1e-12)
@@ -276,15 +281,15 @@ def test_it_keeps_the_light_when_the_border_is_one_colour(direction):
 
 
 def test_the_strip_that_slides_in_at_the_edge_is_the_picture_mirrored():
-    # 400 high and 500 wide: the travel is a part of the 400. The picture stands 11.988 pixels right just before
-    # the snap and 12 pixels left at it.
-    frame = np.zeros((400, 500, 3))
+    # 400 high and 720 wide, a little wider than 16 by 9: the travel is a part of the 400. The picture stands
+    # 11.988 pixels right just before the snap and 12 pixels left at it.
+    frame = np.zeros((400, 720, 3))
     frame[:, 0] = 1.0
     frame[:, -1] = 1.0
     just_before = light(slid(frame, 0.999, rate=0.5, exposure=0.0))
     assert list(np.flatnonzero(just_before.max(axis=0) > 1e-9)) == [11, 12]
     at_the_snap = light(slid(frame, 1.0, rate=0.5, exposure=0.0))
-    assert list(np.flatnonzero(at_the_snap.max(axis=0) > 1e-9)) == [487]
+    assert list(np.flatnonzero(at_the_snap.max(axis=0) > 1e-9)) == [707]
 
 
 # --- flashing ------------------------------------------------------------------------------------------------
@@ -407,27 +412,30 @@ def test_a_stand_in_frame_gives_the_lines_of_the_full_frame(shape, direction, fu
 
 @pytest.mark.parametrize("shape", SHAPES)
 @pytest.mark.parametrize("direction", [SIDEWAYS, DOWN], ids=["sideways", "down"])
-def test_no_block_flashes_more_than_three_times_in_any_second_on_any_of_seven_shapes(shape, direction):
+def test_no_block_makes_more_than_two_and_a_half_flashes_a_second_on_any_of_seven_shapes(shape, direction):
     # At the top of the ranges: the fastest slide, at the slowest, a middle and the fastest rate. Stripes 3 and 4
-    # pixels wide where a block is 20 were the worst of the sweep (docs/reports/FX-12.md, "Round 2").
+    # pixels wide where a block is 20 were the worst of the sweeps (docs/reports/FX-12.md, "Round 3"). The limit
+    # is more than three; 2.5 is what the rule gives on a frame of 16 by 9, and no shape may give more.
     for tall in (3, 4):
         for shift in (0, tall // 2):
             for rate in (MIN_RATE, 1.0, MAX_RATE):
                 worst = worst_flashes(shape, direction, MAX_SPEED, rate, 24.0, tall, shift)
-                assert worst <= 3.0, (shape, direction, tall, shift, rate, worst)
+                assert worst <= 2.5, (shape, direction, tall, shift, rate, worst)
 
 
-def test_the_narrowest_blocks_hold_at_a_second_frame_rate():
-    # A frame that is square or taller has the narrowest blocks against a sideways travel.
-    for shift in (0, 1):
-        for rate in (MIN_RATE, 1.0, MAX_RATE):
-            assert worst_flashes("1 by 1", SIDEWAYS, MAX_SPEED, rate, 30000 / 1001, 3, shift) <= 3.0
+@pytest.mark.parametrize("shape", SHAPES)
+def test_nothing_is_over_three_flashes_a_second_at_a_second_frame_rate(shape):
+    # The plain statement of the limit, on every shape, both ways, at 30000/1001 frames a second.
+    for direction in (SIDEWAYS, DOWN):
+        for shift in (0, 1):
+            for rate in (MIN_RATE, 1.0, MAX_RATE):
+                assert worst_flashes(shape, direction, MAX_SPEED, rate, 30000 / 1001, 3, shift) <= 3.0, (shape, direction, shift, rate)
 
 
-def test_the_speed_the_range_had_before_passes_three_flashes_a_second_on_a_square_frame():
-    # Measured: 4.5 at a speed of 0.03 on a square frame, sideways. So the cap is what holds the count, and this
-    # file's counter can see a slide that passes the limit.
-    worst = max(worst_flashes("1 by 1", SIDEWAYS, 0.03, rate, 30000 / 1001, 3, shift) for rate in (1.0, MAX_RATE) for shift in (0, 1))
+def test_a_speed_past_the_cap_does_pass_three_flashes_a_second_so_the_cap_is_what_holds_it():
+    # Measured: 4.5 at a speed of 0.05 on a frame of 16 by 9, rate 2, stripes 3 pixels tall, 30000/1001 frames a
+    # second. If this file's counter could not see such a slide, the tests above would prove nothing.
+    worst = max(worst_flashes("16 by 9", DOWN, 0.05, 2.0, 30000 / 1001, 3, shift) for shift in (0, 1))
     assert worst > 3.0, worst
 
 

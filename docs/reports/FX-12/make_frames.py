@@ -4,7 +4,9 @@
 
 Every picture is one of the repository's synthetic test pictures (`sensorium/synth.py`) through the effect or
 through the profiles of the report. Nothing here shows a person. The slide's speed is the top of its range,
-`MAX_SPEED`: the pictures were made again in round 2, when that fell from 0.03 to 0.0225.
+`MAX_SPEED`. The pictures were made again in round 2, when that fell to 0.0225, and in round 3, when it went back to
+0.03 and the travel became a part of the fitted height: the strips, on a frame of 16 by 9, are then the bytes of
+round 1.
 """
 
 from __future__ import annotations

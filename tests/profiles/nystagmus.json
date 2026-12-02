@@ -9,7 +9,7 @@
       "standing": "guessed",
       "source": "Chosen to exercise the effect: two beats a second, so that the one-second test clip holds two snaps.",
       "params": {
-        "speed": [[0, 0], [1, 0.0225]],
+        "speed": [[0, 0], [1, 0.03]],
         "rate": [[0, 2]]
       }
     }

@@ -252,9 +252,9 @@
       {
         "name": "speed",
         "low": 0.0,
-        "high": 0.0225,
+        "high": 0.03,
         "default": 0.0,
-        "does": "How fast the picture slides in its slow travel, as a fraction of the picture's shorter side a second: its height, or its width if it is taller than it is wide. The shorter side is used so that a tall picture does not slide faster across the blocks that flashes are counted in. Raising it makes the slide quicker and each beat travel further: one beat's travel is the speed divided by the rate. At the top of the range the slide is about 0.7 degrees a second for a picture whose shorter side looks 30 degrees. At 0 the picture is not moved.",
+        "does": "How fast the picture slides in its slow travel, as a fraction of the picture's fitted height a second. The fitted height is the height of the largest 16 by 9 frame that fits inside the picture: the picture's own height if it is 16 by 9 or wider, and nine sixteenths of its width if it is narrower. It is used so that a picture of any shape slides no faster across the blocks that flashes are counted in than a 16 by 9 picture does. Raising it makes the slide quicker and each beat travel further: one beat's travel is the speed divided by the rate. At the top of the range the slide is 0.9 degrees a second for a 16 by 9 picture that looks 30 degrees tall. At 0 the picture is not moved.",
         "strength": true,
         "steady": false
       },
@@ -281,7 +281,7 @@
         "low": 0.0,
         "high": 0.2,
         "default": 0.05,
-        "does": "The seconds of the slide that are gathered into one frame. The blur along the slide is the speed times this long, as a part of the shorter side. At 0 there is no blur. It changes nothing while speed is 0.",
+        "does": "The seconds of the slide that are gathered into one frame. The blur along the slide is the speed times this long, as a part of the fitted height. At 0 there is no blur. It changes nothing while speed is 0.",
         "strength": false,
         "steady": false
       },
