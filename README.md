@@ -36,7 +36,7 @@ Each effect's setting in the grid was chosen only to be plain to see at that siz
 
 Early. The renderer, the profile format and fifteen effects are built. There is one substance
 profile, ketamine, and its strengths are guesses set against one reference video. Output is an approximation:
-nobody has rated it. The page draws fourteen of the fifteen effects so far, all but nystagmus.
+nobody has rated it. The page draws all fifteen effects.
 
 ```sh
 uv sync --locked
