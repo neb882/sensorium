@@ -1,5 +1,5 @@
 // Not a test (its name does not end in .test.mjs, so `npm test` does not run it): the milliseconds one 1920 by 1080
-// frame takes through stepped copies in the page at `reach` 0.1, `copies` 6 and `place` 0.5, as the median of five
+// frame takes through stepped copies in the page at `reach` 0.1, `copies` 8, `rays` 1 and `place` 0.5, as the median of five
 // runs after two warm-ups, timed from the call to `window.sensorium.render` to the end of `gl.readPixels` and the
 // `ImageData`, as WB-03 timed its effects. It also says which renderer the browser drew with.
 //   node web/tests/measure_copies.mjs
@@ -15,7 +15,7 @@ const result = await page.evaluate(async () => {
   const height = 1080;
   const profile = {
     format: 1, name: 'measured', class: 'test', about: 'Written by a measurement. It means nothing.',
-    effects: [{ effect: 'stepped-copies', standing: 'guessed', source: 'For a measurement.', params: { reach: [[0, 0], [1, 0.1]], copies: [[0, 6]], place: [[0, 0.5]] } }],
+    effects: [{ effect: 'stepped-copies', standing: 'guessed', source: 'For a measurement.', params: { reach: [[0, 0], [1, 0.1]], copies: [[0, 8]], rays: [[0, 1]], place: [[0, 0.5]] } }],
   };
   const data = new Uint8ClampedArray(width * height * 4);
   for (let i = 0; i < data.length; i += 4) { const h = (Math.imul(i, 2654435761) >>> 24); data[i] = h; data[i + 1] = (h * 7) & 255; data[i + 2] = (h * 13) & 255; data[i + 3] = 255; }

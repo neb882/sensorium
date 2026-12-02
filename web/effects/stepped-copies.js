@@ -1,20 +1,30 @@
 // Stepped copies, as sensorium/effects/stepped_copies.py does it: the picture is followed by a few see-through
 // copies of itself, stepped one behind another along a line, in linear light. Copy k of n (k from 1 to n) reads the
-// picture at the point k / n * reach * height back along the angle, with the mirrored edge (lib/warp-glsl.js), and
-// takes the weight with index k - 1. The weights are (1 - fade) ** i for i from 0 to n - 1, scaled in script to add up
-// to 1, and are passed as six single numbers (a list is not a kind of uniform `gpu.pass` sets). The share of the
-// light the copies carry at a pixel is `solidity`, times the place weight when `place` is not 0. Where `place` is not
-// 0 and the share is 0 the pixel is the input's own texel, not its round trip through linear light.
+// picture at the point k / n * reach * height back along the step's direction, with the mirrored edge
+// (lib/warp-glsl.js), and takes the weight with index k - 1. The weights are (1 - fade) ** i for i from 0 to n - 1,
+// scaled in script to add up to 1, and are passed as eight single numbers (a list is not a kind of uniform
+// `gpu.pass` sets). The share of the light the copies carry at a pixel is `solidity`, times the place weight when
+// `place` is not 0. Where `place` is not 0 and the share is 0 the pixel is the input's own texel, not its round trip
+// through linear light.
+// The direction is the angle's (cos, sin), the same at every pixel, when `rays` is 0. When `rays` is above 0 it is
+// the Python's `directions` pixel by pixel: `o` the unit vector from the frame's centre to the pixel, turned by the
+// angle (the angle's own vector at the centre), `(1 - rays) * a + rays * o` made a unit vector, and `a` where that
+// is shorter than 1e-9. The shader works it out step by step, as the Python does, with no `normalize()`, and takes
+// `a` from one uniform for both parts, so that where the two cancel exactly (at `rays` 0.5, in the centre row left
+// of the centre) the sum is exactly 0, as it is in the Python.
 // The name, range and default of each parameter are in web/effects.json, not here.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { WARP_GLSL, TO_LINEAR_FRAGMENT } from '../lib/warp-glsl.js';
 
-const MOST_COPIES = 6; // the top of the `copies` range
+const MOST_COPIES = 8; // the top of the `copies` range
 
 const FRAGMENT = `
 uniform sampler2D uImage;
 uniform sampler2D uLinear;
-uniform vec2 uStep;      // the step from one copy to the next, in pixels: reach * height / n along the angle
+uniform vec2 uStep;      // at rays 0: the step from one copy to the next, in pixels, reach * height / n along the angle
+uniform float uStepLength; // with rays: reach * height / n, along each pixel's own direction
+uniform vec2 uAngle;     // a: (cos, sin) of the angle, worked out in script
+uniform float uRays;
 uniform int uCount;      // n
 uniform float uW0;
 uniform float uW1;
@@ -22,6 +32,8 @@ uniform float uW2;
 uniform float uW3;
 uniform float uW4;
 uniform float uW5;
+uniform float uW6;
+uniform float uW7;
 uniform float uSolidity;
 uniform float uPlace;
 out vec4 outColour;
@@ -40,6 +52,22 @@ float placeWeight(vec2 here, vec2 size) {
   return uPlace >= 0.0 ? 1.0 - uPlace * (1.0 - u) : 1.0 + uPlace * u;
 }
 
+// directions() of the Python for the pixel at (x, y) of a frame width by height, worked out in the same steps.
+vec2 rayDirection(vec2 here, vec2 size) {
+  vec2 e = here - (size - 1.0) / 2.0;
+  float away = sqrt(e.x * e.x + e.y * e.y);
+  bool centre = away < 1e-9;
+  float safe = centre ? 1.0 : away;
+  e = vec2(e.x / safe, e.y / safe);
+  float ox = centre ? uAngle.x : e.x * uAngle.x - e.y * uAngle.y;
+  float oy = centre ? uAngle.y : e.x * uAngle.y + e.y * uAngle.x;
+  float vx = (1.0 - uRays) * uAngle.x + uRays * ox;
+  float vy = (1.0 - uRays) * uAngle.y + uRays * oy;
+  float size2 = sqrt(vx * vx + vy * vy);
+  if (size2 < 1e-9) return uAngle;
+  return vec2(vx / size2, vy / size2);
+}
+
 void main() {
   ivec2 cell = ivec2(gl_FragCoord.xy);
   vec2 here = gl_FragCoord.xy - 0.5;
@@ -52,11 +80,19 @@ void main() {
       return;
     }
   }
-  float weights[${MOST_COPIES}] = float[${MOST_COPIES}](uW0, uW1, uW2, uW3, uW4, uW5);
+  float weights[${MOST_COPIES}] = float[${MOST_COPIES}](uW0, uW1, uW2, uW3, uW4, uW5, uW6, uW7);
   vec3 copies = vec3(0.0);
-  for (int k = 1; k <= ${MOST_COPIES}; k++) {
-    if (k > uCount) break;
-    copies += weights[k - 1] * sampleMirrored(uLinear, here - float(k) * uStep);
+  if (uRays == 0.0) {
+    for (int k = 1; k <= ${MOST_COPIES}; k++) {
+      if (k > uCount) break;
+      copies += weights[k - 1] * sampleMirrored(uLinear, here - float(k) * uStep);
+    }
+  } else {
+    vec2 along = uStepLength * rayDirection(here, vec2(textureSize(uLinear, 0)));
+    for (int k = 1; k <= ${MOST_COPIES}; k++) {
+      if (k > uCount) break;
+      copies += weights[k - 1] * sampleMirrored(uLinear, here - float(k) * along);
+    }
   }
   vec3 linear = texelFetch(uLinear, cell, 0).rgb;
   outColour = vec4(clamp(linearToSrgb((1.0 - share) * linear + share * copies), 0.0, 1.0), 1.0);
@@ -74,7 +110,7 @@ void main() {
 /** The nearest whole number of copies, a half rounding up (copy_count in the Python). */
 export const copyCount = (copies) => Math.floor(copies + 0.5);
 
-/** The six weights, (1 - fade) ** i scaled to add up to 1, the unused ones 0. At a fade of 1 the first takes it all. */
+/** The eight weights, (1 - fade) ** i scaled to add up to 1, the unused ones 0. At a fade of 1 the first takes it all. */
 export function copyWeights(copies, fade) {
   const n = copyCount(copies);
   const raw = Array.from({ length: n }, (_, i) => (1.0 - fade) ** i); // 0 ** 0 is 1
@@ -105,8 +141,11 @@ export default {
           inputs: { uImage: input, uLinear: linear },
           uniforms: {
             uStep: [step * Math.cos(angle), step * Math.sin(angle)],
+            uStepLength: step,
+            uAngle: [Math.cos(angle), Math.sin(angle)],
+            uRays: values.rays,
             uCount: n,
-            uW0: weights[0], uW1: weights[1], uW2: weights[2], uW3: weights[3], uW4: weights[4], uW5: weights[5],
+            uW0: weights[0], uW1: weights[1], uW2: weights[2], uW3: weights[3], uW4: weights[4], uW5: weights[5], uW6: weights[6], uW7: weights[7],
             uSolidity: values.solidity,
             uPlace: values.place,
           },
