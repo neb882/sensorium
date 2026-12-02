@@ -18,7 +18,24 @@ before(async () => {
   folder = tempFolder('guard-clip');
   site = await serve();
   browser = await launch();
-  session = await openPage(browser, site);
+  // The init script counts the blend pass: the shader that has `uDamp` is the guard's blend, and each pass sets that uniform once.
+  session = await openPage(browser, site, {
+    init: () => {
+      const locations = new WeakSet();
+      window.__blendPasses = 0;
+      const find = WebGL2RenderingContext.prototype.getUniformLocation;
+      WebGL2RenderingContext.prototype.getUniformLocation = function (program, name) {
+        const found = find.call(this, program, name);
+        if (found && name === 'uDamp') locations.add(found);
+        return found;
+      };
+      const set = WebGL2RenderingContext.prototype.uniform1f;
+      WebGL2RenderingContext.prototype.uniform1f = function (location, value) {
+        if (location && locations.has(location)) window.__blendPasses += 1;
+        return set.call(this, location, value);
+      };
+    },
+  });
   await ready(session.page);
   await registerSquare(session.page);
   await installGuarded(session.page);
@@ -54,7 +71,18 @@ test('2 flashes a second: d drops below 1 at least once, and the clip stays belo
   assert.ok(count.worst_block < 3, `the clip stays below 3: ${count.worst_block}`);
 });
 
-test('8 flashes a second: measured, and not asserted: a fall over a quarter of a second does not hold fast sources', async () => {
+test('10 and 15 flashes a second (15 is the most a clip of 30 frames a second carries): the clip stays below 3 with the guard', async () => {
+  for (const hz of [10, 15]) {
+    const without = counted(await drive({ profile: wave(hz), times: TEN, guard: false }));
+    const got = await drive({ profile: wave(hz), times: TEN, guard: true });
+    const count = counted(got);
+    console.log(`# ${hz} a second: without ${without.worst_block}, with ${count.worst_block} (at ${count.worst_block_at.toFixed(2)}), acts ${got.acts.map((a) => a.toFixed(2))}`);
+    assert.ok(without.worst_block >= hz - 0.5, `without the guard: ${without.worst_block}`);
+    assert.ok(count.worst_block < 3, `${hz} a second with the guard: ${count.worst_block}`);
+  }
+});
+
+test('8 flashes a second: measured, and not asserted', async () => {
   const without = counted(await drive({ profile: wave(8), times: TEN, guard: false }));
   const got = await drive({ profile: wave(8), times: TEN, guard: true });
   const count = counted(got);
@@ -129,6 +157,110 @@ test('clip is the reference path: without `guard` its frames have no d, and noth
   assert.ok(guarded.frames.every((f) => f.hasBlocks && f.blocks.length === 576), 'the guard turns blocks on');
   // The same render with and without the guard before it acts: the same bytes.
   assert.deepEqual(guarded.frames.map((f) => f.pixel), plain.frames.map((f) => f.pixel));
+});
+
+const countedAt = (got, times) => pythonCount(folder, got.frames.map((f) => f.blocks), times);
+const drawnSeconds = (frames) => Array.from({ length: frames }, (_, i) => i / 30);
+
+// The reviewer's four cases: a visitor drags the position slider, and the page tells the guard (`jump`) at each landed move, which
+// is a new frame whose second is not the last one's plus a frame. Counted on the drawn frames in the order they were drawn.
+for (const [hz, by] of [[4, 0.5], [8, 0.5], [4, -0.4], [8, -0.4]]) {
+  test(`scrubbing does not get round the guard: ${hz} a second, the position moved by ${by} seconds every 6 drawn frames: it acts, and the count of the drawn frames is under 3`, async () => {
+    const start = by < 0 ? 100 : 0;
+    const times = [];
+    const jumps = [];
+    for (let i = 0, t = start; i < 300; i++) {
+      if (i > 0 && i % 6 === 0) { t += by; jumps.push(i); } else if (i > 0) t += 1 / 30;
+      times.push(t);
+    }
+    // The made-up effect's wave runs on the drawn frames here (`drawn`), so that it flashes `hz` times a second of drawn time
+    // whatever the video's seconds do.
+    const profile = squareProfile(`scrub${hz}`, { hz, drawn: 1 });
+    const got = await drive({ profile, times, jumps, guard: true });
+    const without = countedAt(await drive({ profile, times, jumps, guard: false }), drawnSeconds(300));
+    const count = countedAt(got, drawnSeconds(300));
+    console.log(`# scrub ${hz} a second by ${by}: without ${without.worst_block}, with ${count.worst_block}, acts ${got.acts.length}`);
+    assert.ok(without.worst_block >= hz - 0.5, 'the source flashes');
+    assert.ok(got.acts.length >= 1, `${got.acts.length} acts`);
+    assert.ok(count.worst_block < 3, `the count of the drawn frames is ${count.worst_block}`);
+  });
+}
+
+test('an effect that flashes only in a fifth of the frame, 4 times a second, is softened too, and the clip is counted below 3', async () => {
+  const profile = squareProfile('fifth', { hz: 4, part: 0.2 });
+  const without = counted(await drive({ profile, times: TEN, guard: false }));
+  const got = await drive({ profile, times: TEN, guard: true });
+  const count = counted(got);
+  console.log(`# a fifth of the frame at 4 a second: without ${without.worst_block} (share ${without.worst_share}), with ${count.worst_block}, acts ${got.acts.map((a) => a.toFixed(2))}`);
+  assert.ok(without.worst_block >= 3.5, 'a block flashes 4 times a second');
+  assert.ok(without.worst_share < 0.25 && without.worst_share > 0.1, `about a fifth of the blocks: ${without.worst_share}`);
+  assert.ok(got.acts.length >= 1, 'it acts, though the area rule is not met');
+  assert.ok(count.worst_block < 3, `with the guard ${count.worst_block}`);
+});
+
+for (const size of [[64, 36], [17, 61], [1, 9], [33, 1]]) {
+  test(`the blend, every byte, on a moving gradient of ${size.join(' by ')}: input + d * (render - input) within a level`, async () => {
+    const [width, height] = size;
+    const args = { profile: wave(4), times: secondsOf(120), moving: true, size };
+    const plain = await drive({ ...args, guard: false });
+    const guarded = await drive({ ...args, guard: true });
+    let worst = 0;
+    let part = 0;
+    guarded.frames.forEach((f, i) => {
+      if (f.damp > 0 && f.damp < 1) part += 1;
+      for (let p = 0; p < width * height; p++) {
+        const x = p % width;
+        const y = Math.floor(p / width);
+        for (let c = 0; c < 3; c++) {
+          const input = (x * 3 + y * 2 + i * 5 + c * 40) % 256;
+          const render = plain.frames[i].data[p * 4 + c];
+          worst = Math.max(worst, Math.abs(f.data[p * 4 + c] - (input + f.damp * (render - input))));
+        }
+      }
+    });
+    console.log(`# blend ${size}: largest difference ${worst.toFixed(3)} levels over ${part} part-way frames`);
+    assert.ok(part >= 10, `${part} frames part-way`);
+    assert.ok(worst <= 1, `the largest difference from the formula is ${worst}`);
+  });
+}
+
+test('with d at 1 the blend pass is not run, and with d below 1 it is run once a frame', async () => {
+  const passes = () => session.page.evaluate(() => window.__blendPasses);
+  const before = await passes();
+  const quiet = await drive({ profile: ketamine, times: secondsOf(12), guard: true, moving: true, intensity: 0.7 });
+  assert.ok(quiet.frames.every((f) => f.damp === 1));
+  assert.equal(await passes(), before, 'a guard that never acts runs no blend pass');
+  const noGuard = await drive({ profile: wave(4), times: secondsOf(60), guard: false });
+  assert.equal(await passes(), before, 'with no guard, none');
+  assert.ok(noGuard.frames.length === 60);
+  const acting = await drive({ profile: wave(4), times: secondsOf(60), guard: true });
+  const part = acting.frames.filter((f) => f.damp < 1).length;
+  assert.ok(part > 10, `${part} frames drawn with d below 1`);
+  assert.equal(await passes() - before, part, 'one blend pass for each frame drawn with d below 1, and none for the others');
+});
+
+test('a time that is no time is refused by clip before the guard sees it: the guard\'s clock stays a number', async () => {
+  const got = await session.page.evaluate((profile) => {
+    const made = window.sensorium.clip(profile, { allowFlicker: true, guard: true });
+    const image = () => { const b = new Uint8ClampedArray(8 * 8 * 4).fill(128); return new ImageData(b, 8, 8); };
+    const out = { refused: [] };
+    try {
+      made.frame(image(), 1, {}, { seconds: 0 });
+      for (const bad of [NaN, -1, Infinity]) {
+        try { made.frame(image(), 1, {}, { seconds: bad }); out.refused.push(false); } catch (error) { out.refused.push(/seconds/.test(error.message)); }
+      }
+      out.clock = made.guard.clock;
+      const next = made.frame(image(), 1, {}, { seconds: 1 / 30 });
+      out.clockAfter = made.guard.clock;
+      out.damp = next.damp;
+    } finally {
+      made.dispose();
+    }
+    return out;
+  }, wave(4));
+  assert.deepEqual(got.refused, [true, true, true]);
+  assert.equal(got.clock, 0);
+  assert.ok(Number.isFinite(got.clockAfter) && got.damp === 1);
 });
 
 test('no console errors, and no request leaves the page', async () => {

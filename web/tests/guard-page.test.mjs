@@ -249,6 +249,32 @@ pageTest('a jump forward of the position slider keeps d: the first frame drawn a
   await pause(page);
 });
 
+for (const [name, step] of [['forward', 0.45], ['back and forth', null]]) {
+  pageTest(`scrubbing the position slider ${name} while the flashing effect plays does not get round the guard: the words show`, async (page) => {
+    await withClip(page);
+    await pickSquare(page);
+    await play(page);
+    // The visitor drags the slider: a move every 200 ms, so that the video is moved about every 6 or so drawn frames, with the
+    // draws going on between. The moves run on the page's own slider event, as a drag's do.
+    const began = Date.now();
+    let k = 0;
+    while (Date.now() - began < 14000) {
+      const shown = await page.evaluate(() => !document.getElementById('guard-note').hidden);
+      if (shown) break;
+      const at = Number(await page.locator('#position').inputValue());
+      const to = step !== null ? (at + step > 9 ? 0.5 : at + step) : (k % 2 ? at - 0.4 : at + 0.5 > 9 ? 1 : at + 0.5);
+      await setSlider(page, '#position', Math.max(0, to));
+      await page.waitForTimeout(200);
+      k += 1;
+    }
+    assert.equal(await page.locator('#guard-note').isVisible(), true, `the words showed after ${k} moves of the slider`);
+    assert.ok(k >= 1, 'the slider was moved');
+    const trace = await traced(page);
+    assert.ok(trace.some((r) => r.damp < 1));
+    await pause(page);
+  });
+}
+
 pageTest('a video that flashes by itself, with no effect acting: the page says that the video itself flashes, and nothing is softened', async (page) => {
   await loadClip(page, flashing);
   await traceDraws(page);

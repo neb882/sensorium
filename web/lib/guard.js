@@ -12,8 +12,9 @@
 //
 // What decides, on each new frame, from the counter's figures for what the effects added in the last second:
 //
-//   act    the line is met (ACT_AT flashes in ACT_AREA of the blocks, here 2 or more flashes in a quarter of them)
-//          while `d` is 1 or climbing. `d` then falls in a straight line to 0 over FALL seconds. The line met while
+//   act    the line is met (any one block has made ACT_BLOCK or more flashes in the last second: one below the 3 that the
+//          Python's `over` refuses a render for; this holds when a quarter of the blocks do, which is the area rule's own
+//          line) while `d` is 1 or climbing. `d` then falls in a straight line to 0 over FALL seconds. The line met while
 //          `d` is falling or at 0 is not an act.
 //   let go once the worst block has made under CALM_BELOW flashes for CALM seconds, `d` climbs in a straight line to 1
 //          over CLIMB seconds. An act during the climb starts a fall from where `d` is.
@@ -21,17 +22,21 @@
 //          jump does not move) keep `d` at 0 until `retry()`.
 //
 // A step is the time since the last new frame, held to MAX_STEP, and 0 for the first new frame after a jump (`jump()`),
-// after a restart of the counter (the second goes back) and at the start. A redraw (`repeat`) is counted but moves
+// after the second goes back and at the start. The counter is given the guard's own clock (the sum of the steps), not the
+// frame's second: the clock never goes back and a jump does not move it, so a jump, forward or back, neither empties
+// nor restarts the window, and a visitor who scrubs the position slider cannot keep the count near empty. The frames on
+// either side of a jump are counted as if one followed the other, which counts on the side of too much. A redraw (`repeat`) is counted but moves
 // nothing and cannot act: while a video is paused `d` stays where it is, so a slider moved on a paused frame is not
 // damped (WB-08's point 6 is left open for paused frames, and the report says so).
 //
 // The figures (FALL, CLIMB, CALM, STAY) are the orchestrator's answers to WB-08 and WB-10's order. They are guesses
-// that nobody has rated. A fall over a quarter of a second holds a source near 4 flashes a second and not faster ones.
+// that nobody has rated.
 import { FlashCounter, shareOver } from './flash.js';
 
-export const ACT_AT = 1.5; // a block is over the act-at line when its flashes in the window are more than this: 2 or more
-export const ACT_AREA = 0.25; // and the line is met when this part of the blocks or more are over it
-export const FALL = 0.25; // seconds of frame time for `d` to fall from 1 to 0
+export const ACT_BLOCK = 2; // flashes in the window that any one block must make for the line to be met
+export const ACT_AT = 1.5; // the video's own flashing: a block is over this line when its flashes in the window are more than this: 2 or more
+export const ACT_AREA = 0.25; // and the video flashes by itself when this part of the blocks or more are over it
+export const FALL = 0.1; // seconds of frame time for `d` to fall from 1 to 0
 export const CLIMB = 2; // seconds of frame time for `d` to climb from 0 to 1
 export const CALM = 1; // seconds of frame time the worst block must stay under CALM_BELOW before `d` climbs
 export const CALM_BELOW = 1; // flashes in the window
@@ -65,11 +70,10 @@ export class Guard {
   }
 
   /**
-   * The video was moved to another time: the frames before and after are not a run, so the counter starts again and
-   * the next new frame has a step of 0. `d`, the stay and the acts are kept.
+   * The video was moved to another time: the next new frame has a step of 0. `d`, the stay, the acts and the counter's
+   * window are all kept (the counter runs on the guard's clock, which a jump does not move).
    */
   jump() {
-    this.counter.reset();
     this.previous = null;
   }
 
@@ -83,6 +87,8 @@ export class Guard {
 
   /** What the frame about to be drawn at `seconds` is drawn with. A redraw (`repeat`) leaves `d` where it is. */
   begin(seconds, repeat = false) {
+    // A time that is no time is refused before anything moves: a clock that took a NaN would stay NaN for good.
+    if (!(typeof seconds === 'number' && Number.isFinite(seconds) && seconds >= 0)) throw new Error(`seconds is the frame's time, a number from 0 up, not ${seconds}`);
     this.step = 0;
     if (!repeat) {
       this.step = this.previous === null || seconds < this.previous ? 0 : Math.min(seconds - this.previous, MAX_STEP);
@@ -90,9 +96,11 @@ export class Guard {
       this.clock += this.step;
       if (this.mode === 'fall') {
         this.d = Math.max(0, this.d - this.step / FALL);
+        if (this.d < 1e-9) this.d = 0; // a sum of steps that falls short of 0 by rounding is 0
         if (this.d === 0) { this.mode = 'down'; this.calm = null; }
       } else if (this.mode === 'climb') {
         this.d = Math.min(1, this.d + this.step / CLIMB);
+        if (this.d > 1 - 1e-9) this.d = 1;
         if (this.d === 1) this.mode = 'up';
       }
     }
@@ -105,7 +113,8 @@ export class Guard {
    * (`Session.frame` with `blocks`). Returns the counter's figures for the window that ends at the frame.
    */
   finish(blocks, seconds, repeat = false) {
-    const figures = this.counter.push(blocks, seconds);
+    // The counter's time is the guard's clock, which only rises, so that no jump restarts or empties its window.
+    const figures = this.counter.push(blocks, this.clock);
     this.videoFlash = shareOver(figures.window.input.flashes, ACT_AT) >= ACT_AREA;
     if (!repeat) this.decide(figures.window.added);
     return figures;
@@ -113,7 +122,7 @@ export class Guard {
 
   decide(added) {
     if (this.mode === 'up' || this.mode === 'climb') {
-      if (shareOver(added.flashes, ACT_AT) >= ACT_AREA) {
+      if (added.worstBlock >= ACT_BLOCK) {
         this.mode = 'fall';
         this.calm = null;
         this.acts.push(this.clock);

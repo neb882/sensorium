@@ -21,10 +21,13 @@ const lum8 = (v) => {
  * by 1 in turn, `hz` cycles a second, from `from` to `to` seconds, drawn with the guard's `d`: the lane's model of the damper.
  * Returns what each frame was drawn with and the guard.
  */
-function simulate({ hz, depth = 0.5, seconds = 10, fps = FPS, from = 0, to = Infinity, guard = new Guard(), start = 0 }) {
+function simulate({ hz, depth = 0.5, seconds = 10, fps = FPS, from = 0, to = Infinity, guard = new Guard(), start = 0, scrub = null }) {
   const drawn = [];
+  let t = start - 1 / fps;
   for (let i = 0; i < Math.round(seconds * fps); i++) {
-    const t = start + i / fps;
+    // `scrub` { every, by }: the visitor drags the position slider, so every `every` frames the video is moved by `by` seconds
+    // and the page tells the guard (`jump`); the frames in between play on.
+    if (scrub && i > 0 && i % scrub.every === 0) { t += scrub.by; guard.jump(); } else t += 1 / fps;
     const dark = t >= from && t < to && Math.floor(t * 2 * hz + 1e-9) % 2 === 0;
     const render = 0.5 * (dark ? 1 - depth : 1);
     const d = guard.begin(t, false);
@@ -52,13 +55,14 @@ test('a source of 4 flashes a second: the guard acts at 0.5, 3.9 and 7.13 second
   assert.equal(drawn.find((f) => f.d < 1)?.t.toFixed(3), '0.533', 'the first frame drawn with d below 1 is the one after the first act');
 });
 
-test('d falls in a straight line to 0 over a quarter of a second, and the line met while it falls is not another act', () => {
+test('d falls in a straight line to 0 over a tenth of a second, and the line met while it falls is not another act', () => {
   const { drawn } = simulate({ hz: 4, seconds: 3 });
   const first = drawn.findIndex((f) => f.d < 1);
-  for (let k = 0; k < 7; k++) {
-    assert.ok(Math.abs(drawn[first + k].d - (1 - ((k + 1) / FPS) / FALL)) < 1e-9, `frame ${k} of the fall: ${drawn[first + k].d}`);
+  assert.equal(FALL, 0.1);
+  for (let k = 0; k < 2; k++) {
+    assert.ok(Math.abs(drawn[first + k].d - (1 - ((k + 1) / FPS) / 0.1)) < 1e-9, `frame ${k} of the fall: ${drawn[first + k].d}`);
   }
-  assert.equal(drawn[first + 7].d, 0, 'the eighth step reaches 0 and stops there');
+  assert.equal(drawn[first + 2].d, 0, 'the third step reaches 0 and stops there');
   assert.ok(drawn.slice(first, first + 60).every((f) => f.acts === 1), 'one act: the line, met while d falls and while it is 0, is no act');
 });
 
@@ -186,12 +190,15 @@ test('the step is held to half a second, and is 0 for the first frame, after a j
   guard.jump();
   assert.equal(feed(guard, 500, { input: 0.3, output: 0.3 }), d1, 'the frame after a jump is drawn with the d it had');
   assert.ok(feed(guard, 500 + 1 / FPS, { input: 0.3, output: 0.3 }) > d1);
-  // The second goes back (a video played again): the same, and the counter has started again.
+  // The second goes back (a video played again): the same, and the counter is not started again: it runs on the guard's clock.
   const d2 = guard.d;
+  const frames = guard.counter.frames;
+  const clock = guard.clock;
   const back = guard.begin(10, false);
   assert.equal(back, d2, 'the first frame after the second went back does not move d');
   guard.finish({ input: flat(0.3), output: flat(0.3) }, 10, false);
-  assert.equal(guard.counter.frames, 1, 'the counter started again at that frame');
+  assert.equal(guard.counter.frames, frames + 1, 'the counter goes on');
+  assert.equal(guard.clock, clock, 'and the clock did not move');
 });
 
 test('a redraw is counted and moves nothing: d stays, and a redraw cannot act', () => {
@@ -219,16 +226,30 @@ test('a redraw is counted and moves nothing: d stays, and a redraw cannot act', 
   assert.equal(guard.acts.length, acts + 1);
 });
 
-test('only a quarter of the blocks or more make the line: 143 of 576 blocks flashing do not act, 144 do', () => {
-  for (const [flashing, acts] of [[143, 0], [144, 1]]) {
-    const guard = new Guard();
-    for (let t = 0; t < 1.5; t += 1 / FPS) {
-      const output = flat(0.3);
-      if (Math.floor(t * 8) % 2 === 0) for (let k = 0; k < flashing; k++) output[k] = 0.1; // the blocks that swing, 4 times a second
-      guard.begin(t, false);
-      guard.finish({ input: flat(0.3), output }, t, false);
-    }
-    assert.equal(guard.acts.length, acts, `${flashing} blocks flashing at 4 a second: ${acts} acts`);
+/** The guard fed 1.5 seconds of frames in which `blocks` blocks of the output (and of the input, if `both`) flash `hz` times a second. */
+function partial({ blocks, hz = 4, both = false, seconds = 1.5 }) {
+  const guard = new Guard();
+  for (let t = 0; t < seconds; t += 1 / FPS) {
+    const swung = flat(0.3);
+    if (Math.floor(t * 2 * hz + 1e-9) % 2 === 0) for (let k = 0; k < blocks; k++) swung[k] = 0.1;
+    guard.begin(t, false);
+    guard.finish({ input: both ? swung : flat(0.3), output: swung }, t, false);
+  }
+  return guard;
+}
+
+test('one block alone that flashes 2 times a second makes the line (the Python refuses a render for any one block over 3); one flash a second does not', () => {
+  assert.equal(partial({ blocks: 1, hz: 2, seconds: 1.5 }).acts.length, 1, 'one block at 2 a second: an act');
+  assert.equal(partial({ blocks: 1, hz: 1, seconds: 3 }).acts.length, 0, 'one block at 1 a second: none');
+  assert.equal(partial({ blocks: 143, hz: 4 }).acts.length, 1, '143 of 576 blocks (under the area rule) at 4 a second: an act');
+  assert.equal(partial({ blocks: 576, hz: 4 }).acts.length, 1);
+});
+
+test('the video itself flashes when a quarter of the blocks or more of the input are at 2 flashes in the second: 143 of 576 do not, 144 do', () => {
+  for (const [blocks, says] of [[143, false], [144, true]]) {
+    const guard = partial({ blocks, hz: 4, both: true });
+    assert.equal(guard.videoFlash, says, `${blocks} blocks of the input flashing at 4 a second`);
+    assert.equal(guard.acts.length, 0, 'the output is the input: nothing is added');
   }
 });
 
@@ -277,18 +298,76 @@ test('reset: d 1, no stay, no acts, a new counter', () => {
   assert.equal(feed(guard, 3, { input: 0.3, output: 0.3 }), 1);
 });
 
-test('jump keeps d, the stay and the acts, and starts the counter again', () => {
+test('jump keeps d, the stay, the acts and the counter\'s window', () => {
   const { guard } = simulate({ hz: 4, seconds: 9 });
   const { d, acts, stay } = { d: guard.d, acts: [...guard.acts], stay: guard.stay };
+  const window = guard.counter.window.length;
+  assert.ok(window > 0);
   guard.jump();
   assert.equal(guard.d, d);
   assert.deepEqual(guard.acts, acts);
   assert.equal(guard.stay, stay);
-  assert.equal(guard.counter.window.length, 0, 'the counter\'s window is empty');
+  assert.equal(guard.counter.window.length, window, 'the counter\'s window is not emptied');
 });
 
 test('begin and finish take a frame at a time: a frame whose draw throws leaves the guard able to go on', () => {
   const guard = new Guard();
   guard.begin(0, false); // drawn... and the draw failed: finish was never called
   assert.equal(feed(guard, 1 / FPS, { input: 0.3, output: 0.3 }), 1);
+});
+
+// The reviewer's four cases (round 2): a visitor who drags the position slider moves the video every few frames. The page keeps
+// drawing while he drags, so each landed move is a new frame with a step of 0. Before the mend, a jump emptied the counter's window
+// and the guard never acted. The count is the page counter's worst over the drawn frames, on the guard's own clock.
+for (const [hz, by, every] of [[4, 0.5, 6], [8, 0.5, 6], [4, -0.4, 6], [8, -0.4, 6]]) {
+  test(`scrubbing does not get round the guard: ${hz} flashes a second, the video moved by ${by} seconds every ${every} drawn frames: it acts, and the worst block stays under 3`, () => {
+    const { guard } = simulate({ hz, seconds: 10, start: by < 0 ? 100 : 0, scrub: { every, by } });
+    assert.ok(guard.acts.length >= 1, `${guard.acts.length} acts`);
+    assert.ok(guard.counter.worst.output.worstBlock < 3, `the worst block of the drawn frames is ${guard.counter.worst.output.worstBlock}`);
+    assert.ok(guard.counter.frames === 300, 'the counter was never started again');
+  });
+}
+
+test('a jump forward or back is counted as if the frames either side of it followed one another: the window is neither emptied nor restarted', () => {
+  const guard = new Guard();
+  for (let t = 0; t < 0.6; t += 1 / FPS) feed(guard, t, { input: 0.3, output: Math.floor(t * 8) % 2 ? 0.3 : 0.1 });
+  const before = guard.counter.window.length;
+  for (const to of [500, 2]) {
+    guard.jump();
+    feed(guard, to, { input: 0.3, output: 0.3 });
+    assert.ok(guard.counter.window.length > before - 1, 'the window still holds the frames before the jump');
+    assert.equal(guard.counter.lastSeconds, guard.clock, 'the counter runs on the guard\'s clock');
+  }
+  assert.ok(guard.clock < 1, 'a jump does not move the clock');
+});
+
+test('a time that is no time is refused before the guard moves: the clock is never NaN', () => {
+  const guard = new Guard();
+  feed(guard, 1, { input: 0.3, output: 0.3 });
+  for (const bad of [NaN, -1, Infinity, '2', undefined, null]) {
+    assert.throws(() => guard.begin(bad, false), /seconds is the frame's time/);
+  }
+  assert.equal(guard.clock, 0);
+  assert.equal(guard.d, 1);
+  assert.ok(Number.isFinite(feed(guard, 1 + 1 / FPS, { input: 0.3, output: 0.3 })));
+  assert.ok(Number.isFinite(guard.clock));
+});
+
+test('the stay\'s minute is strict: a third act exactly 60 seconds of the clock after the first does not stay, one a little less than 60 does', () => {
+  // 32 frames a second, so that every second here is a sum of exact steps; each burst flashes for 1.5 seconds at 4 a second,
+  // starting at a multiple of a quarter of a second (a whole cycle), so that every burst acts at the same distance from its start.
+  for (const [gap, stays] of [[60, false], [59.75, true]]) {
+    const guard = new Guard();
+    const burst = (start, seconds, flashFor) => simulate({ hz: 4, seconds, fps: 32, guard, start, to: start + flashFor });
+    burst(0, 2, 0); // steady first, so that the first dark half-cycle of each burst is a swing
+    burst(2, 8, 1.5);
+    assert.equal(guard.mode, 'up', 'd is back at 1 before the next burst');
+    burst(10, 8, 1.5);
+    burst(18, 2 + gap - 18, 0); // steady, up to the third burst
+    assert.equal(guard.mode, 'up');
+    burst(2 + gap, 3, 1.5);
+    assert.equal(guard.acts.length, 3, 'three acts');
+    assert.equal(guard.acts[2] - guard.acts[0], gap, `the third act is exactly ${gap} seconds of the clock after the first`);
+    assert.equal(guard.stay, stays, `${gap} seconds apart: stay ${stays}`);
+  }
 });

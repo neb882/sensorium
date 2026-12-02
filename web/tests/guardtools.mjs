@@ -25,16 +25,19 @@ export function registerSquare(page) {
           { name: 'depth', low: 0, high: 1, default: 0, does: 'How dark the dark part is.', strength: true },
           { name: 'hz', low: 0, high: 20, default: 4, does: 'Cycles a second.', strength: false },
           { name: 'until', low: 0, high: 20, default: 20, does: 'The second at which it stops.', strength: false },
+          { name: 'part', low: 0, high: 1, default: 1, does: 'The part of the width, from the left, that it acts on.', strength: false },
+          { name: 'drawn', low: 0, high: 1, default: 0, does: 'At 1 the wave runs on the frames drawn (30 a second), not on the video\'s own seconds, so that a video that is moved about still flashes.', strength: false },
         ],
       },
       {
         create(gpu) {
-          const program = gpu.program('test-square', 'uniform sampler2D uImage; uniform float uFactor; out vec4 outColour; void main() { outColour = vec4(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb * uFactor, 1.0); }');
+          const program = gpu.program('test-square', 'uniform sampler2D uImage; uniform float uFactor; uniform float uPart; out vec4 outColour; void main() { float across = gl_FragCoord.x / float(textureSize(uImage, 0).x); outColour = vec4(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb * (across < uPart ? uFactor : 1.0), 1.0); }');
           return {
             apply({ input, output, values, info }) {
               // The wave is worked out here, in double precision, so that a change falls on the frame it belongs to.
-              const dark = info.seconds < values.until && Math.floor(info.seconds * 2 * values.hz + 1e-9) % 2 === 0;
-              gpu.pass({ program, inputs: { uImage: input }, uniforms: { uFactor: dark ? 1 - values.depth / 2 : 1 }, target: output });
+              const t = values.drawn ? info.index / 30 : info.seconds;
+              const dark = t < values.until && Math.floor(t * 2 * values.hz + 1e-9) % 2 === 0;
+              gpu.pass({ program, inputs: { uImage: input }, uniforms: { uFactor: dark ? 1 - values.depth / 2 : 1, uPart: values.part }, target: output });
             },
             dispose() {},
           };
@@ -45,12 +48,12 @@ export function registerSquare(page) {
 }
 
 /** A profile of the made-up effect at a depth and a rate (and the second it stops, if given). */
-export const squareProfile = (name = 'squarewave', { depth = [[0, 0], [1, 1]], hz = 4, until = 20 } = {}) => ({
+export const squareProfile = (name = 'squarewave', { depth = [[0, 0], [1, 1]], hz = 4, until = 20, part = 1, drawn = 0 } = {}) => ({
   format: 1,
   name,
   class: 'test',
   about: 'A made-up profile for a test.',
-  effects: [{ effect: SQUARE, standing: 'guessed', source: 'For a test.', params: { depth, hz: [[0, hz]], until: [[0, until]] } }],
+  effects: [{ effect: SQUARE, standing: 'guessed', source: 'For a test.', params: { depth, hz: [[0, hz]], until: [[0, until]], part: [[0, part]], drawn: [[0, drawn]] } }],
 });
 
 /**
@@ -166,7 +169,7 @@ export function pythonCount(folder, frames, times) {
  */
 export function installGuarded(page) {
   return page.evaluate(() => {
-    window.__guarded = ({ profile, times, grey = 128, greys = null, moving = false, size = [64, 36], guard, blocks = true, intensity = 1, overrides = {}, repeats = [] }) => {
+    window.__guarded = ({ profile, times, grey = 128, greys = null, moving = false, size = [64, 36], guard, blocks = true, intensity = 1, overrides = {}, repeats = [], jumps = [] }) => {
       const [width, height] = size;
       const made = window.sensorium.clip(profile, { allowFlicker: true, guard, blocks });
       const out = [];
@@ -188,6 +191,7 @@ export function installGuarded(page) {
           out.push({ seconds, repeat, damp: drawn.damp ?? 1, blocks: Array.from(drawn.blocks?.output ?? []), data: moving ? Array.from(drawn.data) : null, pixel: drawn.data[0], inputBlock: drawn.blocks ? drawn.blocks.input[0] : null, videoFlash: made.guard?.videoFlash ?? false, hasBlocks: Boolean(drawn.blocks) });
         };
         times.forEach((seconds, i) => {
+          if (jumps.includes(i)) made.guard?.jump(); // the visitor moved the video: the page tells the guard
           frame(seconds, false, i);
           for (const extra of repeats.filter((r) => r.after === i)) frame(seconds, true, i);
         });
