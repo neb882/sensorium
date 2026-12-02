@@ -127,7 +127,7 @@ What the tests prove:
 Most rules give their reason in brackets, so a rule can be dropped once its reason no longer holds.
 
 - **Check what is decided before building.** `docs/PROGRESS.json`, `decisions_in_force`, lists what is decided
-  and `open_questions` what is not. The licence, the hardware and how plausibility is rated are open. Ask
+  and `open_questions` what is not. The hardware and who rates are open. Ask
   instead of assuming.
 - **Do not claim accuracy the project cannot back.** Describe output as an approximation until a rating
   method exists. [Every source is a subjective report. There is nothing to measure against.]
