@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, tempFolder, WEB, ROOT } from './support.mjs';
 import { openAndWait, chooseProfile, choosePicture, setSlider, drawnAfter, draws } from './uitools.mjs';
-import { loadClip } from './videotools.mjs';
+import { loadClip, notePresented } from './videotools.mjs';
 import { registerSquare, squareProfile, greyClip, flashingClip, traceDraws, traced } from './guardtools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
@@ -148,17 +148,35 @@ pageTest('"Try the effects again" lets d climb from the next new frames, and the
   await pickSquare(page);
   await playUntilStay(page);
   await page.waitForTimeout(2000); // the window of the last swings drains while d is held at 0
-  const before = (await traced(page)).length;
+  // Each draw's d beside the second of the frame drawn (the presented time, noted by `notePresented`), from here on.
+  const before = await page.evaluate(() => {
+    window.__seconds = [];
+    const canvas = document.getElementById('picture');
+    new MutationObserver(() => window.__seconds.push({ damp: Number(canvas.dataset.damp), seconds: window.__presented })).observe(canvas, { attributes: true, attributeFilter: ['data-draws'] });
+    return window.__trace.length;
+  });
   await page.locator('#guard-retry').click();
   assert.equal(await page.locator('#guard-retry').isVisible(), false, 'the button goes at once');
   await waitFor(page, (n) => window.__trace.slice(n).some((r) => r.damp > 0.2), before, 20000);
   const trace = (await traced(page)).slice(before);
   assert.ok(trace.every((r) => !r.retry || r.damp === 0), 'only the draws before the next new frame still show the button');
-  const climb = trace.filter((r) => r.damp > 0);
-  assert.ok(climb.length >= 5 && climb[0].damp < 0.2, `d climbs from 0 in small steps: ${climb.slice(0, 3).map((r) => r.damp)}`);
-  assert.ok(climb[1].damp - climb[0].damp > 0 && climb[1].damp - climb[0].damp < 0.1);
+  // d climbs from 0 in steps of its own frames' time: CLIMB is 2 seconds, so each draw moves d by half the step of the
+  // video's seconds from the draw before, the step held to 0.5 seconds (guard.js, MAX_STEP). So each step is small (at
+  // most 0.25 of d), on a slow page as on a fast one; a fixed bound of 0.1 failed on a slow runner (CI, 2026-12-02, d
+  // 0.049, 0.1155, 0.182 at about 7.5 draws a second).
+  const drawn = await page.evaluate(() => window.__seconds.slice());
+  const start = drawn.findIndex((r, i) => r.damp > 0 && i > 0);
+  assert.ok(start > 0 && drawn[start - 1].damp === 0, `d climbs from 0 (${drawn.slice(0, start + 1).map((r) => r.damp)})`);
+  const end = drawn.findIndex((r) => r.damp > 0.2);
+  const climb = drawn.slice(start - 1, end + 1);
+  assert.ok(climb.length >= 2, `the climb to 0.2 was drawn in steps (${climb.map((r) => r.damp)})`);
+  for (let k = 1; k < climb.length; k++) {
+    const step = Math.min(Math.max(climb[k].seconds - climb[k - 1].seconds, 0), 0.5);
+    const moved = climb[k].damp - climb[k - 1].damp;
+    assert.ok(Math.abs(moved - step / 2) < 1e-9 && moved <= 0.25, `draw ${k} of the climb: d moved ${moved} for a step of ${step} seconds (${JSON.stringify(climb)})`);
+  }
   await pause(page);
-});
+}, { init: notePresented });
 
 pageTest('loading a new video after it has stayed down starts the guard afresh: d is 1 again and the button is gone', async (page) => {
   await withClip(page);
@@ -236,16 +254,23 @@ pageTest('a jump forward of the position slider keeps d: the first frame drawn a
   await pickSquare(page);
   await play(page);
   await waitFor(page, () => window.__trace.some((r, i, all) => i > 0 && r.damp > 0.3 && r.damp < 0.55 && r.damp > all[i - 1].damp && r.note), null, 30000);
-  const before = await traced(page);
-  const last = before.at(-1);
-  const time = await page.evaluate(() => document.getElementById('position').value);
-  await setSlider(page, '#position', Number(time) + 4);
-  await waitFor(page, (n) => window.__trace.length > n + 5, before.length);
-  const after = (await traced(page)).slice(before.length);
-  // Frames in flight before the jump are drawn with a step or two of the climb (1/60 of d each); the first frame of the new
-  // place must not take a step of the 0.5 seconds that a jump of 4 seconds would otherwise give (0.25 of d).
-  const highest = Math.max(...after.slice(0, 4).map((r) => r.damp));
-  assert.ok(highest - last.damp < 0.1, `d was ${last.damp} before the jump and ${highest} at the most on the first frames after it`);
+  // The d of the last draw before the slider's own input event is read in the page, in the same step as the event, so that
+  // no frame is drawn between the two however slow the page is (read before a round trip, frames drawn in the meantime had
+  // climbed further, and on a slow runner the check failed: CI on 2026-12-02, d 0.3165 then 0.4165).
+  const { last, count } = await page.evaluate(() => {
+    const position = document.getElementById('position');
+    const mark = { last: Number(document.getElementById('picture').dataset.damp), count: window.__trace.length };
+    position.value = String(Number(position.value) + 4);
+    position.dispatchEvent(new Event('input', { bubbles: true }));
+    return mark;
+  });
+  await waitFor(page, (n) => window.__trace.length > n + 5, count);
+  const after = (await traced(page)).slice(count);
+  // From the input on, nothing is drawn until the new place's frame has come (the jump holds every draw), and that frame has
+  // a step of 0: its d is the d of the draw before the jump, not that d moved by the 0.5 seconds that a jump of 4 seconds
+  // would otherwise give (0.25 of d).
+  assert.ok(Math.abs(after[0].damp - last) < 1e-9, `d was ${last} before the jump and ${after[0].damp} on the first frame after it`);
+  assert.ok(last > 0.3 && last < 1, `d was climbing when the slider moved (${last})`);
   await pause(page);
 });
 
