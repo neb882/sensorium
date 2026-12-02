@@ -373,22 +373,31 @@ test('"sound" that is not a list is refused with sound must be a list, and a pro
   await assert.rejects(pageRender(session.page, scene, missing, 1), (error) => error.message === "missing key 'about'");
 });
 
-test('the sound list is held against the Python loader where it takes one', async () => {
+test('effects that are not a list do not hide a sound that is not a list: both are listed, in the Python loader\'s order', async () => {
+  // The Python loader (AU-02a) goes on to `sound` after "effects must be a list"; the page stopped at the first.
+  const directory = fs.mkdtempSync(path.join(folder, 'both-lists-'));
+  const profile = { ...clone(wavesProfile), name: 'both-lists', effects: {}, sound: {} };
+  const python = pythonRefusal(writeProfile(directory, profile));
+  assert.ok(python, 'the Python loader refuses it');
+  await assert.rejects(pageRender(session.page, scene, profile, 1), (error) => {
+    assert.equal(alike(error.message), alike(python), 'the same problems, in the same order');
+    assert.ok(error.message.includes('effects must be a list') && error.message.includes('sound must be a list'), error.message);
+    return true;
+  });
+});
+
+test('the sound list is held against the Python loader (AU-02a): an empty list is taken by both, and one that is not a list refused by both alike', async () => {
+  // The Python has no sound effect yet, so it refuses an entry that names one (SOUND_ENTRY); the page ignores the
+  // entries, as decided (docs/work-orders/WB-06-page-reads-waves.md, step 6), so that case is the page's alone.
   const directory = fs.mkdtempSync(path.join(folder, 'sound-'));
-  const accepted = { ...clone(wavesProfile), sound: [SOUND_ENTRY] };
-  const file = writeProfile(directory, accepted);
-  const python = pythonRefusal(file);
-  if (python !== null) {
-    // The Python loader of this checkout has no `sound` yet (AU-02a is not built here): what it says is that the key is unknown.
-    console.log(`# the Python loader here does not take a sound list yet: ${python}`);
-    assert.match(python, /unknown key 'sound'/);
-    return;
-  }
+  const empty = { ...clone(wavesProfile), sound: [] };
+  assert.equal(pythonRefusal(writeProfile(directory, empty)), null, 'the Python takes an empty sound list');
+  await pageRender(session.page, scene, empty, 1);
   const broken = writeProfile(fs.mkdtempSync(path.join(folder, 'sound-')), { ...clone(wavesProfile), sound: {} });
   const refusal = pythonRefusal(broken);
   assert.notEqual(refusal, null, 'the Python refuses sound that is not a list');
   await assert.rejects(pageRender(session.page, scene, { ...clone(wavesProfile), sound: {} }, 1), (error) => alike(error.message) === alike(refusal));
-  await pageRender(session.page, scene, accepted, 1); // and both load the list
+  await pageRender(session.page, scene, { ...clone(wavesProfile), sound: [SOUND_ENTRY] }, 1); // the page takes an entry and ignores it
 });
 
 test('no console errors, and no request leaves the page', () => {

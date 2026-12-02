@@ -136,11 +136,12 @@ export function parseProfile(data, catalogue, inPage = () => true, fileName = nu
   else if (fileName !== null && data.name !== fileName) problems.push(`name ${quote(data.name)} does not match the file's name ${quote(fileName)}`);
   if (!CLASSES.includes(data.class)) problems.push(`class must be one of ${CLASSES.join(', ')}`);
   if (!(typeof data.about === 'string' && data.about.trim())) problems.push('about must say what the profile is');
-  if (!Array.isArray(data.effects)) throw new ProfileError([...problems, 'effects must be a list'].join('; '));
+  // As the Python loader does, "effects must be a list" does not stop the reading: `sound` is still checked after it.
+  if (!Array.isArray(data.effects)) problems.push('effects must be a list');
 
   const byName = new Map(catalogue.map((entry) => [entry.name, entry]));
   const uses = [];
-  data.effects.forEach((raw, position) => {
+  (Array.isArray(data.effects) ? data.effects : []).forEach((raw, position) => {
     let where = `effects[${position}]`;
     if (!isObject(raw)) {
       problems.push(`${where}: must be an object`);
