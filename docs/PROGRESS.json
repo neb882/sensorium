@@ -101,9 +101,17 @@
       "sent": "2026-12-02",
       "branch": "au-02a-sound-guard-and-render",
       "report": "docs/reports/AU-02a.md"
+    },
+    {
+      "order": "FL-01",
+      "with": "a builder (sn-builder) in its own worktree",
+      "sent": "2026-12-02",
+      "branch": "fl-01-flash-count-in-the-package",
+      "report": "docs/reports/FL-01.md"
     }
   ],
   "next": [
+    "Written and read, not sent: GP-03 (one photograph through each network of TL-02, channel sheets, steering by channel and by guide pictures of lattices, cobwebs, tunnels and spirals from tools/make_guides.py), which goes to the worker once TL-02 is on main; TS-01 (the Python tests on every core), which goes to a builder when the machine is quieter. After FL-01: FL-02, the render counting its own flashing as it goes and not writing a clip over the limit without the opt-in; then the page lane's live guard (WB-08 on lane-page, answered 2026-12-02: a damper on intensity that acts at 2 flashes a second and stays down after three trips in a minute, beside the tick box, the Python path stays count first).",
     "The second model has answered requests 001 (the first video's later movement, ketamine state and sound) and 002 (the two deliriant rooms), both merged and folded into docs/REFERENCES.md. Waiting, in the order it takes them: 003 geometry level by level; 004 the rest of the deliriant compilation; 005 each other state of the first video closely; 006 the reference sound measured with tools; 007 the research report's unconfirmed figures checked against their papers; 008 the tunnel and the talk; 009 outside tools and models checked at their sources; 010 the family of methods DeepDream belongs to (asked to come before 008 and 009); 011 the second ketamine profile beside its reference, once the worker's clips are there. Replies come on the branch `exchange`: each is read (its opening check first), folded in as 'described by a second model', and merged. It reads a file in clips at one to six frames a second, with more around moments its own scan picks out.",
     "Values that change over time are built in the Python renderer (PF-01, merged 2026-12-01): slow waves on a parameter, and an intensity that rises over a clip. Next: the page's copy of the profile loader reads waves, and the page plays a video's time through them.",
     "Eye movements for dissociatives (FX-12, with a builder): the picture slides one way and snaps back, with a blur along the slide. The check of the research's figures against the papers changed what can be claimed: no source gives the size or rate of either drug's nystagmus in people, ketamine's recorded nystagmus comes on sideways gaze, and the flash count caps the slide at a speed that blurs about one pixel at full size. So the effect is small by construction and every figure in it is guessed. The doubled image's wandering needs no new code: waves on double vision's separation and angle do it. After it: the ketamine profile's second version, with the slow enlargement (magnification with a wave), the wandering doubling, the nystagmus, and the swings of brightness and colour.",
@@ -129,7 +137,8 @@
     "Geometry drawn by a procedure and faded over the footage, without a trained model: the orchestrator tries it first (docs/PIPELINE.md, 'What the orchestrator builds itself'). In the reference, five states end in a full-frame pattern with none of the footage in it.",
     "Add freely licensed photographs with no people as test inputs, each with its source and licence. The reference video's source is a woodland path; the synthetic pictures have no such texture.",
     "Erowid and Reddit are still unread: they refuse automated reads from the cloud session.",
-    "Write the LSD and psilocybin mushroom profiles, then DMT, as drifting and geometry are built."
+    "Write the LSD and psilocybin mushroom profiles, then DMT, as drifting and geometry are built.",
+    "From the page lane's notes (2026-12-02): tracers' hard threshold makes it fragile after another effect (the page differs from the Python by up to 21 levels with tracers after haze, and the Python itself moves by up to 37 levels when its input is rounded to 16 bits). For now tracers stays first in a profile. A Python order to soften the threshold, which moves hashes, is to be written. Drifting with a smear takes 1.8 to 3.9 seconds a frame at 1920 by 1080 in software in the page: time it on the owner's card once WB-05 is on main."
   ],
   "decisions_in_force": [
     {
@@ -325,7 +334,8 @@
     "Measuring the first reference video's warp against one still picture of its scene (tried 2026-12-01): the shot is hand-held and shakes by up to 0.03 of the height, as much as the warp. What works: every state replays the same footage, so each altered frame is compared with the unaltered frame of the same moment (tools/warp_pair.py). It reaches only the first 15.4 seconds of a state.",
     "A GPU worker as a cloud session that borrows a folder on the owner's computer (tried 2026-12-01): the computer listed its Remote Control folders but offered none to cloud sessions, and the owner wanted a session on the computer itself. What works: the orchestrator starts the worker in one of the computer's Remote Control folders, once the owner has allowed it on a trusted device.",
     "An ignore rule without a leading slash (2026-12-01): `reports/` in .gitignore was meant for the research's working folder and also hid every new file under docs/reports/. The worker on the owner's computer found it when its report did not show in git status. The rules are now `/reports/` and `/research_notes/`.",
-    "Drawing a video straight after its `seeked` or `loadeddata` event (found 2026-12-02, WB-02b): in the test browser 2 to 7 percent of fresh videos gave transparent pixels at that moment, under load. A page test compared the page's picture with such a blank frame and failed once in CI. What works: draw until a pixel is opaque (web/lib/video.js, web/tests/videotools.mjs). Re-running the failed job had made it pass, which is why a re-run is never taken as a fix."
+    "Drawing a video straight after its `seeked` or `loadeddata` event (found 2026-12-02, WB-02b): in the test browser 2 to 7 percent of fresh videos gave transparent pixels at that moment, under load. A page test compared the page's picture with such a blank frame and failed once in CI. What works: draw until a pixel is opaque (web/lib/video.js, web/tests/videotools.mjs). Re-running the failed job had made it pass, which is why a re-run is never taken as a fix.",
+    "Caching ffmpeg in CI (looked at 2026-12-02): installing it takes 16 seconds of a run of about 150. The tests themselves take 123, so the order written is for running them side by side (TS-01)."
   ],
   "deferred": [
     "The blur of visual acuity suppression takes 3.5 to 16 seconds for one 1920 by 1080 frame (measured by the builder on a shared four-core machine, docs/reports/FX-01.md). A faster way that keeps the same pixels on every machine is not built yet. It matters once clips are rendered from video files.",
