@@ -61,6 +61,7 @@ SETTINGS: dict[str, dict[str, float] | MotionOnly | None] = {
     # The slide needs time. At 0 seconds the picture stands in its own place, and `exposure` blurs it by under a pixel.
     "nystagmus": MotionOnly(aside={"exposure": 0.0}),
     "stepped-copies": {"reach": 0.1, "angle": 20.0, "solidity": 0.5},
+    "symmetrical-texture-repetition": {"solidity": 0.9},
     "tracers": None,
     "visual-acuity-suppression": {"blur": 0.015},
     "visual-haze": {"density": 0.5},

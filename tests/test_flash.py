@@ -402,3 +402,41 @@ def test_measure_is_the_count_of_the_blocks_of_each_frame():
     expected = count(np.stack([block_luminance(f) for f in frames]), fps=30)
     assert measure(iter(frames), 30) == expected
     assert flash.measure is measure
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Counter
+
+
+def noisy_frames(number, seed=2):
+    """Frames that swing a lot, so that the counts under test are not all zero."""
+    rng = np.random.default_rng(seed)
+    return [np.full((36, 64, 3), 40 if rng.random() < 0.5 else 220, np.uint8) for _ in range(number)]
+
+
+@pytest.mark.parametrize("number", [0, 1, 48])
+def test_a_counter_gives_what_count_gives_on_the_same_frames(number):
+    frames = noisy_frames(number)
+    counter = flash.Counter()
+    for frame in frames:
+        counter.add(frame)
+    expected = count(np.array([block_luminance(f) for f in frames]).reshape(-1, *GRID), fps=24)
+    assert counter.result(24) == expected
+    assert expected.frames == number
+    if number == 48:
+        assert expected.worst_block > 0, "the 48 frames should swing, or this test says little"
+    if number == 0:
+        assert expected == FlashCount(0, 0.0, 0.0, 0.0, 0.0, 0.0, False, False)
+
+
+def test_a_counter_keeps_the_block_luminance_and_not_the_frame_and_can_be_read_part_way():
+    counter = flash.Counter()
+    frame = np.full((36, 64, 3), 90, np.uint8)
+    counter.add(frame)
+    frame[:] = 200  # a frame changed after it was added changes nothing that was counted
+    counter.add(frame)
+    assert all(isinstance(held, np.ndarray) and held.shape == GRID for held in counter._blocks)
+    assert np.abs(counter._blocks[0] - grey_luminance(90)).max() < 1e-9
+    assert counter.result(24).frames == 2
+    counter.add(frame)
+    assert counter.result(24).frames == 3

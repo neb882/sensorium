@@ -46,6 +46,7 @@ sensorium does not carry those words into a profile. Intensity is a number from 
 | `magnification` | built, guessed (`docs/reports/FX-10.md`); nobody has rated it | The picture is enlarged about its centre, so that things look closer and the outer part is lost past the frame's edges. | Detail made up as the view closes in (the enlarged picture is softer, not sharper), moving the centre of the enlargement, and an enlargement that swells and settles by itself (a profile's wave on `zoom` is the only change over time). |
 | `nystagmus` (not in the Index) | built, guessed (`docs/reports/FX-12.md`); nobody has rated it | The whole picture slides slowly one way and snaps back, again and again, with a short blur along the slide. | See "Nystagmus" below: eye lag behind moving things, a gaze that will not hold still, a turn about the centre, a slow phase that starts fast and slows, and beats at uneven times. |
 | `stepped-copies` (not in the Index) | built, described by a second model, sizes by eye (`docs/reports/FX-13.md`); nobody has rated it | The picture is followed by one to six see-through copies of itself, stepped one behind another along a line, with a set share of the light, a fade from one copy to the next, and a weight that keeps them to the middle or to the outer part of the frame. | Bursts of its own (a profile's wave on `reach`, cut off at the bottom of the range, is the only way it comes and goes), copies in a shape that can be drawn anywhere, unequal steps and a tint. |
+| `symmetrical-texture-repetition` | built, described by a second model, sizes by eye (`docs/reports/FX-14.md`); nobody has rated it | Rough textures in the picture are mirrored into rosettes, one round each centre of a loose grid of cells, in the places where the picture is textured and, if asked, toward its edges. The cells sit still on the screen. | Rosettes held to a surface while the camera moves, cells of other sizes and shapes, rosettes of a pattern other than a mirrored wedge, the Index's levels, and the page's version (the page does not draw it yet). A profile's wave on `solidity` is the only way it comes and goes. |
 
 Every other entry is not built yet.
 
@@ -408,6 +409,66 @@ Measured on 2026-12-02 on a shared four-core cloud machine (`docs/reports/FX-13.
 The effect does not set `flicker`: one wave on `reach` is at most one rise and one fall in 2 seconds. A profile that
 puts a wave on `reach` together with waves on other parameters, or `reach` and `solidity` both swelling, was not
 measured.
+
+## Symmetrical texture repetition
+
+The effect is named after the Effect Index's entry,
+[symmetrical-texture-repetition](https://effectindex.com/effects/symmetrical-texture-repetition): rough textures
+mirror into symmetrical patterns, mostly at the edge of vision. It is built to that entry and to `docs/REFERENCES.md`,
+"What video 7 shows, level by level" and "What a second model saw in video 7": rosettes and medallions made of the
+moss, cloth or gravel themselves, on textured things and absent from plain ones, 25 to 60 percent solid at their second
+level, coming and going over seconds. Standing of what those say: described by a second model, with the sizes by eye.
+Standing of every constant and range below: guessed. Nobody has rated it.
+
+| Parameter | Range | Default | What it does |
+|---|---|---|---|
+| `solidity` (strength) | 0 to 1 | 0 | At the middle of a cell, the part of the picture that its mirrored self replaces. |
+| `cell` | 0.04 to 0.6 | 0.15 | The distance between the centres of neighbouring cells, as a part of the height. |
+| `folds` | 2 to 16 | 6 | How many times a cell repeats round its centre; each repeat is a wedge and its mirror image. Read as the nearest whole number. |
+| `share` | 0 to 1 | 0.5 | The part of the cells that mirror. The others leave the picture alone. |
+| `scatter` | 0 to 0.4 | 0.4 | How far the centres are moved off a regular grid, in cell distances: each coordinate by up to half of this. |
+| `spin` | 0 to 1 | 1 | How far each cell's mirror line is turned by chance. At 0 every cell's first mirror line points right. |
+| `texture` | 0 to 1 | 1 | How far the effect keeps to the textured parts of the picture. At 0 it is everywhere. At 1 a plain part is left alone. |
+| `outward` | 0 to 1 | 0 | How far the effect keeps away from the middle of the frame. At 1 there is none at the centre and all of it at the edges. |
+
+How it works, in linear light, with `h` and `w` the frame's height and width in pixels, `n` the whole number of
+folds and `S = sqrt(3) / 2`. Each piece is a function in `sensorium/effects/symmetrical_texture_repetition.py`.
+
+1. Cell coordinates: `u = (x - (w - 1) / 2) / (cell * h)` and `v` likewise, so the cell's size is a part of the height.
+2. `centres`: the grid is triangular. The centre named `(i, j)` lies at `(i + 0.5 * (j mod 2) + scatter * H(i, j, 1),
+   j * S + scatter * H(i, j, 2))`, where `H` is `sensorium.lattice.height` with the effect's seed (the one whole
+   number it takes from its stream when it is made). A point's nearest centre is looked for among nine, and the
+   distances to the nearest, `d1`, and to the second nearest, `d2`, are kept.
+3. A cell is on when `H(i, j, 3) + 0.5 < share`. Its mirror line is turned by `spin * (H(i, j, 4) + 0.5) * 2 * pi`.
+4. `fold`: the angle of the point round its centre is mirrored into the first half wedge of `2 * pi / n`, keeping
+   its distance from the centre.
+5. Each pixel reads the picture at the folded point, with `sensorium.warp.sample` and the mirrored edge, so a bright
+   line at the frame's edge stays a line.
+6. `cell_weight`: `on * smoothstep((d2 - d1) / 0.35)`, and 0 where `d2 - d1` is under 1e-6, so the weight is 0
+   on the line between two cells and no seam shows.
+7. `texture_gate`: with `g = log(L + 0.02)` of the relative luminance, the measure of texture is
+   `T = box(abs(g - box(g, kf)), kc)`, the mean over a wider square of how far the light is from its mean over a
+   small one (`kf` and `kc` are 0.004 and 0.03 of the height in pixels, at least 1). The gate is
+   `smoothstep((T - 0.03) / 0.07)`, and the weight from it is `1 - texture * (1 - gate)`.
+8. The outward weight is `1 - outward * q`, with `q` the stepped copies' place weight at 1: 1 at the centre, 0 on
+   every edge.
+9. `mix = solidity * cell weight * texture weight * outward weight`, and the result is `(1 - mix) * picture +
+   mix * mirrored`. Where `mix` is 0 the pixel is the input's own value, not its round trip through linear light.
+
+What it leaves out. Nothing here depends on time, so the cells sit still on the screen: a rosette is not held to a
+surface while the camera moves (not built yet). Coming and going is a profile's wave on `solidity`
+(`docs/PROFILES.md`, "Waves"). The cells are all one size and one shape, and each is a mirrored wedge and nothing
+else (other patterns are not built yet). The Index's levels are not built as such. The effect does not set `flicker`.
+The page does not draw it yet (not built yet).
+
+Measured on 2026-12-02 on a shared four-core cloud machine (`docs/reports/FX-14.md` has the commands):
+
+| What | Figure |
+|---|---|
+| One frame at the defaults with `solidity` 0.9, five runs, best to worst | 640 by 360: 0.14 to 0.17 seconds. 1920 by 1080: 1.69 to 1.76 seconds. |
+| The part of the pixels in rows 0 to 140 of `synth.scene(640, 360)` (sky and sun) that change at `solidity` 0.9, over six seeds | At `texture` 1: 0.14 to 1.6 percent (the sun's edge is textured by this measure). At `texture` 0: 30 to 54 percent. |
+| The same blobs picture at 640 by 360 and at 320 by 180, the larger result shrunk by two by two means against the smaller result, at `solidity` 1 and `texture` 0 | 0.054 levels of 255 on average. |
+| 4 seconds of the `scene` sliding sideways at 24 frames a second through `tests/profiles/symmetry.json` at intensity 1, counted with `uv run sensorium flash` | the whole frame none; the most any block makes in one second 1.5 (the input clip alone: 1.0); within the limit. |
 
 ## How to add an effect
 

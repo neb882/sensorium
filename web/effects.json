@@ -359,6 +359,86 @@
     ]
   },
   {
+    "name": "symmetrical-texture-repetition",
+    "summary": "Rough textures in the picture are mirrored into rosettes, one round each centre of a loose grid of cells.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/symmetrical-texture-repetition",
+    "params": [
+      {
+        "name": "solidity",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "At the middle of a cell, the part of the picture that its mirrored self replaces. Raising it makes the rosettes more solid.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "cell",
+        "low": 0.04,
+        "high": 0.6,
+        "default": 0.15,
+        "does": "The distance between the centres of neighbouring cells, as a part of the picture's height. Raising it makes fewer, larger rosettes.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "folds",
+        "low": 2.0,
+        "high": 16.0,
+        "default": 6.0,
+        "does": "How many times a cell repeats round its centre, read as the nearest whole number. Each repeat is a wedge and its mirror image. Raising it makes narrower wedges.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "share",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "The part of the cells that mirror. The others leave the picture alone. Raising it fills more of the picture with rosettes.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "scatter",
+        "low": 0.0,
+        "high": 0.4,
+        "default": 0.4,
+        "does": "How far the centres are moved off a regular grid, in cell distances: each of a centre's two coordinates by up to half of this. Raising it makes the cells less regular.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "spin",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 1.0,
+        "does": "How far each cell's mirror line is turned by chance. At 0 every cell's first mirror line points right. At 1 it may point anywhere.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "texture",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 1.0,
+        "does": "How far the effect keeps to the textured parts of the picture. At 0 it is everywhere. At 1 a plain part is left alone.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "outward",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How far the effect keeps away from the middle of the frame. At 0 it is everywhere. At 1 there is none at the centre and all of it at the edges.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "tracers",
     "summary": "Things that move leave a fading trail of their own colour behind them.",
     "flicker": false,

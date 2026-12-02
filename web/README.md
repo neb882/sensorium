@@ -15,7 +15,7 @@ on taking anything.
 | `index.html`, `style.css`, `app.js` | The page, its styles and its controls. |
 | `effects.json` | Every effect's name, range and default, written by `uv run sensorium effects --json > web/effects.json`. Nothing else writes it, and a test (`tests/test_web_manifest.py`) fails when it is out of date. The page defines none of these itself. |
 | `effects/` | One module for each effect the page can draw, named as the effect is, and `index.js` that lists them. An effect in `effects.json` with no module is "not in the page yet". |
-| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks and the values of a curve), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `seed.js` (the seed the page makes when none is given). |
+| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `seed.js` (the seed the page makes when none is given). |
 | `profiles/` | The substance profiles. `index.json` lists their names, and the profile for a name is `profiles/<name>.json`. It holds `ketamine.json` and `index.json`. |
 | `sample.png` | The picture the page starts with. It is synthetic: made by the project's own code, it shows no people and copies nothing. Make it again with `uv run sensorium synth scene web/sample.png`. |
 | `tests/` | The browser tests, run by `npm test`. |
@@ -31,8 +31,8 @@ input's pixels made without the graphics card.
 
 ## The effects in the page
 
-Ten of the thirteen effects in `effects.json` have a module in `effects/`. The three without are `drifting`,
-`magnification` and `stepped-copies`. A profile that names an effect with no module is marked in the profile list as needing an effect
+Twelve of the fourteen effects in `effects.json` have a module in `effects/`. The two without are
+`stepped-copies` and `symmetrical-texture-repetition`. A profile that names an effect with no module is marked in the profile list as needing an effect
 the page does not have yet, and cannot be chosen; every profile in `profiles/` can be drawn today, `ketamine.json`
 among them. Each module is held to the Python render of the same picture by the tests, to at most 2 levels in any
 channel and under 0.5 on average.
@@ -49,20 +49,51 @@ channel and under 0.5 on average.
 | `chromatic-aberration` | `effects/chromatic-aberration.js` | a to-linear pass, then mirrored reads of red and blue; green is the input's own |
 | `visual-noise` | `effects/visual-noise.js` | one pass; the Python's whole-number hash on unsigned 32-bit numbers |
 | `tracers` | `effects/tracers.js` | keeps the ground and the trail in four `RGBA32F` textures between frames, and has `observe` (below); three passes a frame: the ground, the trail, and the picture drawn over the frame |
+| `magnification` | `effects/magnification.js` | a to-linear pass, then one read of it at the point nearer the centre; the result is held, per channel, between the lowest and highest of the four input pixels it was read from, in the input's own numbers |
+| `drifting` | `effects/drifting.js` | the lattice flow in two sizes of eddy; a pass that finds the longest stroke in the frame, reduced on the card to one number that is read back; a to-linear pass; then the carry and the strokes |
+
+### Magnification and drifting
+
+Both are held to the Python render by `tests/magnification.test.mjs` and `tests/drifting.test.mjs`, at most 2 levels
+in any channel and under 0.5 on average (in the tests' runs the largest difference was 1 level, and the mean under
+0.05; `docs/reports/WB-05.md` has the table).
+
+- **Magnification's hold.** Changing to linear light and back, and mixing, are each off by a rounding, so the result
+  is held between the lowest and highest of the four input pixels, as the Python does. In an 8-bit picture the final
+  rounding hides this step, so `tests/floattools.mjs` runs the effect on 32-bit floats and reads its output as floats:
+  a flat frame is the same numbers, bit for bit, and a read that lands on a pixel gives that pixel back.
+- **Drifting's strokes.** A stroke is the mean of an odd number of reads, `max(3, ceil(2 * longest) | 1)`, where
+  `longest` is the longest stroke anywhere in the frame. The page does not know it until it has looked at the whole
+  frame, so before it draws it makes a pass that finds the largest stroke in each 16 by 16 block of pixels, passes of
+  the same kind that reduce those to one texel, and reads that one number back (`gpu.readFloats`). Nothing is read
+  back when `smear` is 0. The card works in 32-bit floats and the Python in 64-bit floats, so where `2 * longest` lies
+  within 0.001 of a whole number the page's count of reads may differ from the Python's; nowhere else may it. Every
+  count is odd (`| 1`), so near an even whole number the two counts are equal, and near an odd one they may differ by
+  two. The reduction is `reduceLargest` in `effects/drifting.js`, exported so that a test can run it on made-up textures.
+  The count of the last frame is in `lastStroke` (exported by `effects/drifting.js`, for the tests and the
+  measurements).
+- **Drifting's seed.** Drifting draws one, as visual noise does, so `seeds` in `window.sensorium.render`'s options
+  reaches it by place in the profile. With none, the page makes its own (`lib/seed.js`), which is not the number the
+  Python draws. `web/tests/noise_seed.py` prints the Python's seed for each effect that draws one.
+- **Time.** The eddies are replaced `speed` times a second. A still picture is drawn at `options.seconds`, 0 unless
+  given, as every effect that uses time is. (The Python takes 0 seconds for a still picture whatever the caller says;
+  the page's API has no such thing as a still of another time.)
+- **Cost.** A stroke of `smear` reads each pixel as many times as it has reads, so a smear costs in proportion to its
+  length. Measurements are in `docs/reports/WB-05.md`.
 
 `lib/warp-glsl.js` is the read of a picture at shifted places, as `sensorium.warp.sample` does it with
 `edge="mirror"`: the mix of the four pixels around the point by closeness, the coordinate folded back at each edge
-as many times as it takes, read with `texelFetch`. Double vision and chromatic aberration both use it.
+as many times as it takes, read with `texelFetch`. Double vision, chromatic aberration, magnification and drifting use it.
 
 ## Seeds and time
 
 `window.sensorium.render(image, profile, intensity, overrides, options)` takes two more things in `options`,
 beside `allowFlicker`:
 
-- `seconds`: the time of this frame (default 0). `brightness-alteration`, `visual-noise` and `tracers` use it, as the Python
+- `seconds`: the time of this frame (default 0). `brightness-alteration`, `visual-noise`, `drifting` and `tracers` use it, as the Python
   does with `FrameInfo.seconds`; the Python gives frame n of a clip at n / fps seconds.
 - `seeds`: a list with one whole number from 0 to 2**31 - 1, or nothing (`null`), for each effect in the profile.
-  An effect's module gets its seed in `create(gpu, { width, height, seed })`. Only `visual-noise` uses it.
+  An effect's module gets its seed in `create(gpu, { width, height, seed })`. `visual-noise` and `drifting` use it.
 
 With no seed for an effect, the page makes one of its own: a whole number below 2**31 worked out from the effect's
 place in the profile and its name (`lib/seed.js`), the same on every run. **The Python draws its seed from a
@@ -80,6 +111,37 @@ is a redraw of the one drawn last, which the effects are told in `info.repeat`. 
 frame it redraws. The profile and the flash rule are refused when `clip` is called, and the picture, the time, the
 intensity and the overrides at each `frame`, with the words `render` uses. The frames of a clip are not kept as
 `lastRender()`.
+
+## Waves and time
+
+A profile's parameter entry is a curve or an object of a curve and waves, as in `docs/PROFILES.md`, "Waves". The page reads
+both, with the checks of the Python loader (`sensorium/profile.py`, `_param`, `_waves`, `_wave`) in the same order and with
+its words, so that a profile the Python refuses is refused here with the same list of problems, up to how a number, a quote
+and `True` are written. The limits (`MIN_PERIOD` 2, `MAX_PERIOD` 600, `MAX_WAVES` 4) are copied once in `lib/profile.js`, each
+with the name of the Python's. Which parameters are steady is read from `web/effects.json` (`steady`), and the page defines
+none itself.
+
+- **The values at a time.** `valuesOf(use, intensity, fixed, seconds)` and `profileValues(profile, intensity, overrides,
+  seconds)` give what `EffectUse.values(intensity, seconds)` gives: the curve read at the intensity, plus for each wave its
+  depth read at the intensity times `sin(2 * pi * (seconds / period + phase))`, the sum held to the parameter's range. The
+  hold to the range is made only when the parameter has waves, so a parameter with none is its curve's value to the last
+  bit. The page has no rise yet, so a steady parameter is read at the intensity, which is also where the Python reads it
+  when there is no rise.
+- **Overrides.** A parameter the visitor has set by hand ("fixed" on the page) is that value at every time: it replaces the
+  curve and its waves.
+- **The API.** `window.sensorium.values(profile, intensity, seconds)` (`seconds` is 0 if left out) is refused for a time
+  that is not a finite number from 0 up, with the words `render` uses. `render` reads the values at its `seconds` option,
+  and `clip` at each frame's `seconds`.
+- **The page.** A still picture is at 0 seconds. Each frame of a video is drawn with the values at that frame's own time (the
+  `seconds` the session is given, `clip.frameTime`), whether it is a new frame or a redraw of the one on show. **A slider and
+  its number show the value the frame on show has**: for a parameter with a wave they move while the video plays, and a
+  paused video shows the values of the frame it is paused on. A parameter that has been set by hand shows that value.
+- **The flashing of a profile with waves is not counted by the page.** The shortest period (2 seconds) is the only guard, as
+  in the Python (`docs/PROFILES.md`, "The shortest period and flashing").
+- **A profile's `sound` list.** A profile may hold one more key, `sound`, a list of entries shaped like those of `effects`
+  (order AU-02a). The page draws no sound: it accepts the key and ignores its entries, so a profile with a `sound` list
+  loads and draws as the same profile without it. A `sound` that is not a list is refused with `sound must be a list`, and
+  nothing else in it is checked.
 
 ## The layout
 

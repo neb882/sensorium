@@ -8,7 +8,7 @@ psychedelics, dissociatives and deliriants.
 The output is an approximation: it is built from people's reports, and nobody has rated it. The project gives no
 information on taking anything.
 
-[![A grid of thirteen small pictures of the same photograph of a mossy path in a spruce wood, in four rows of four, the last row holding one. The first is the photograph unaltered. The other twelve each show one effect, named under the picture with its setting: brightness-alteration dims it, chromatic-aberration fringes edges in red and blue, colour-enhancement makes the colours stronger, colour-suppression turns it nearly grey, dark-edge darkens the corners, double-vision shows two shifted copies, drifting bends the moss into short wavy strokes, magnification enlarges the middle, stepped-copies follows it with several see-through copies stepped along a line, visual-acuity-suppression blurs it, visual-haze lays a pale veil over it and visual-noise adds fine speckle.](docs/images/effects.png)](https://neb882.github.io/sensorium/)
+[![A grid of fourteen small pictures of the same photograph of a mossy path in a spruce wood, in four rows of four, the last row holding two. The first is the photograph unaltered. The other thirteen each show one effect, named under the picture with its setting: brightness-alteration dims it, chromatic-aberration fringes edges in red and blue, colour-enhancement makes the colours stronger, colour-suppression turns it nearly grey, dark-edge darkens the corners, double-vision shows two shifted copies, drifting bends the moss into short wavy strokes, magnification enlarges the middle, stepped-copies follows it with several see-through copies stepped along a line, symmetrical-texture-repetition mirrors patches of moss into small rosettes, visual-acuity-suppression blurs it, visual-haze lays a pale veil over it and visual-noise adds fine speckle.](docs/images/effects.png)](https://neb882.github.io/sensorium/)
 
 Two effects are not in the grid. Tracers does nothing to a still picture. Nystagmus slides the picture over time, and a still picture is only softened by under a pixel. Both are seen in video only.
 
@@ -34,9 +34,9 @@ Each effect's setting in the grid was chosen only to be plain to see at that siz
 
 ## Status
 
-Early. The renderer, the profile format and fourteen effects are built. There is one substance
+Early. The renderer, the profile format and fifteen effects are built. There is one substance
 profile, ketamine, and its strengths are guesses set against one reference video. Output is an approximation:
-nobody has rated it. The page draws ten of the fourteen effects so far.
+nobody has rated it. The page draws twelve of the fifteen effects so far.
 
 ```sh
 uv sync --locked
@@ -47,7 +47,7 @@ uv run pytest                # the tests
 ```
 
 `-i` is the intensity, from 0 (the input unchanged) to 1. Input is a picture, a folder of PNG frames or a video file (`.mp4`, `.mov`, `.mkv`, `.webm`), which
-needs `ffmpeg` on the machine. A video's sound is carried to the output unchanged.
+needs `ffmpeg` on the machine. A video's sound is carried to the output unchanged. A clip (a video or a folder of frames) is counted for flashing as it is written and the worst block's figure is printed. If the effects made a block flash more than 3 times in a second, the clip is kept as `NAME.flashing` (not under the name asked for) and the command ends with status 3, unless `--allow-flicker` is given. The count is of the frames rendered, so `uv run sensorium flash FILE` on the written file can differ a little.
 
 ## Documents
 
