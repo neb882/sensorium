@@ -42,7 +42,7 @@ fs.writeFileSync(path.join(here, 'series.json'), JSON.stringify(series));
 
 // Each rate, without and with the guard.
 const rates = [];
-for (const hz of [1, 2, 3, 4, 5, 6, 6.5, 7, 8, 10]) {
+for (const hz of [1, 2, 3, 4, 5, 6, 6.5, 7, 8, 10, 12, 15]) {
   const row = { hz };
   for (const guard of [false, true]) {
     const got = await run(hz, guard);

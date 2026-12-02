@@ -163,7 +163,7 @@ function resetGuard() {
  */
 function startJump() {
   if (!state.clip) return;
-  state.guard.jump(); // the frames before and after a move are not one run: the counter starts again, `d` stays
+  state.guard.jump(); // the next new frame has a step of 0; `d`, the stay and the counter's window stay (the counter runs on the guard's clock)
   dropSession();
   if (state.jump) {
     // A jump already waiting for its frame waits again.

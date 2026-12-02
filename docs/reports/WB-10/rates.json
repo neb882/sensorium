@@ -33,7 +33,7 @@
   },
   "with": {
    "worst_block": 2.5,
-   "at": 0.23333333333333334,
+   "at": 0.13333333333333333,
    "over": false,
    "over_area": false,
    "acts": [
@@ -232,14 +232,64 @@
    "lowest_d": 1
   },
   "with": {
-   "worst_block": 3.5,
+   "worst_block": 2.5,
    "at": 0,
-   "over": true,
-   "over_area": true,
+   "over": false,
+   "over_area": false,
    "acts": [
     0.2,
-    3.57,
-    6.67
+    3.37,
+    6.47
+   ],
+   "stay": true,
+   "lowest_d": 0
+  }
+ },
+ {
+  "hz": 12,
+  "without": {
+   "worst_block": 12,
+   "at": 0.03333333333333333,
+   "over": true,
+   "over_area": true,
+   "acts": [],
+   "stay": false,
+   "lowest_d": 1
+  },
+  "with": {
+   "worst_block": 2.5,
+   "at": 0,
+   "over": false,
+   "over_area": false,
+   "acts": [
+    0.17,
+    3.4,
+    6.47
+   ],
+   "stay": true,
+   "lowest_d": 0
+  }
+ },
+ {
+  "hz": 15,
+  "without": {
+   "worst_block": 15,
+   "at": 0.03333333333333333,
+   "over": true,
+   "over_area": true,
+   "acts": [],
+   "stay": false,
+   "lowest_d": 1
+  },
+  "with": {
+   "worst_block": 2.5,
+   "at": 0,
+   "over": false,
+   "over_area": false,
+   "acts": [
+    0.13,
+    3.3,
+    6.43
    ],
    "stay": true,
    "lowest_d": 0
