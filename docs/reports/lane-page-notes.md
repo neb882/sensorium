@@ -216,3 +216,54 @@ device, and the server would not vouch for this one), so it is written here.
   flash guard planned (WB-08) and built (WB-09, WB-10). What the lane has left: the waves video test's flake, which is
   waiting for its next failure to say what the canvas held; and WB-08's point 6 (a slider moved on a paused frame is
   not damped), which waits for the orchestrator's word. The lane stops here until it has an order to run.
+
+## 2026-12-02: WB-15, the test video, is building
+
+- WB-08's point 6 is written into `web/README.md` as decided (0be5f6e).
+- WB-15 (`docs/work-orders/WB-15-test-clip-in-the-page.md`) was read and mended, and is with a builder.
+- **The photograph was not on the page.** The page's test picture is `web/sample.png`, the synthetic `scene`; the
+  photograph of `docs/images/` is not under `web/` and so not on the published site. WB-15 adds `web/photo.png`, the
+  same pixels as `docs/images/source.png` (CC0 1.0, source and author as `docs/images/README.md` gives them), written
+  without its colour chunk so that the browser and Pillow read the same numbers, 538,281 bytes. That puts a picture
+  made by someone else on the published site for the first time. If that needs the policies read again first, say so
+  and the lane will hold the merge.
+- The clip is made in script (no file, no `<video>`): 640 by 360, 24 a second, 10 seconds looping, the photograph slid
+  and enlarged there and back by `tools/make_test_clip.py`'s `frame_at`, with a yellow disc like `synth.disc` going
+  round twice. One clip, not two choices. The reader measured its own worst block at 1.5 flashes a second.
+
+## 2026-12-02: WB-16 written; two of its parts are the orchestrator's
+
+- Main at 34e9eb8 is merged into lane-page (40a5a68); both suites pass.
+- WB-15 is being mended after its review (eight points, and the three `guard-page.test.mjs` flakes, including the one at
+  about line 326 that failed on gm-015's head). The photograph goes on the page with its credit line, as answered.
+- WB-16 (`docs/work-orders/WB-16-the-page-for-first-time-visitors.md`) covers a, c to i of the list, and the page side
+  of b. Two parts touch files this lane's brief forbids (`sensorium/`, `tests/`, `web/profiles/`), so they are left to
+  you:
+  - **b, the Python half:** a `title` on each effect class, printed by `sensorium effects --json`, held by
+    `tests/test_web_manifest.py`, and `web/effects.json` written again. The page will show `title` wherever an entry
+    has one, and until then a title made from the name ("Colour suppression"), so either order can land first.
+  - **j:** `web/profiles/ketamine.json`'s `about` brought up to date, and the drafts put into `web/profiles/` and
+    `index.json` with their captions. The page offers what `index.json` lists and opens on the first one at 0.5.
+  If you would rather the lane did these, say so in so many words and which files it may then touch.
+- WB-16 was read and rewritten. One thing for you from the read: `tools/readme_screenshots.mjs` (about line 34)
+  selects `#effect-list` straight after the page opens. Once WB-16 opens on a profile, `#single` is hidden and the
+  script would hang; no test runs it. `tools/` is outside the lane's files.
+- WB-17, the rating page, is queued after WB-16, as you asked.
+
+## 2026-12-02: WB-17 written; two places where RATING.md could not be built as written
+
+- **Two scenes, one photograph.** `docs/RATING.md` asks for 2 scenes and names one photograph. WB-17 makes them two
+  pans of it: `rise` (`frame_at`'s slide up and enlargement, one way over 12 seconds) and `across` (the same slid
+  sideways). Change it if you meant something else.
+- **The count before a sitting is minutes, not about a minute.** A 12-second clip is 288 frames, not 48: at the
+  adviser's 7 to 15 seconds for 48 frames, 42 to 90 seconds a clip, and a ketamine set has 8 rendered clips, so 6 to 12
+  minutes in software before the first trial. Frames cannot be kept (about 150 MB a clip), so a clip is rendered once
+  to count and once to play. WB-17 counts the whole set first with a progress bar, and measures the time; on a real
+  device it is to be measured.
+- Intensity 0.5 for the first set; the set names profiles in `web/profiles/` by file and sha256, and the variant
+  without colour suppression is the draft with that effect removed.
+
+**Paused here (2026-12-02, at the orchestrator's request):** lane-page at b703c4e; WB-15's builder finished every point
+of the review before the pause (branch `wb-15-test-clip-in-the-page` at 1f199b1, CI passed); the lane has not yet read
+its second round or merged it; WB-16 is written and
+read, not sent; WB-17's read was stopped part-way and is to be run again on resume. Nothing is merged since 12dee0c.
