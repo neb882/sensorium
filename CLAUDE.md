@@ -42,7 +42,8 @@ changing it is not built yet.
 
 ```sh
 uv sync --locked          # install the versions on record in uv.lock
-uv run pytest             # every test; about a minute (measured on a shared four-core cloud machine, 2026-12-01); needs ffmpeg
+uv run pytest             # every test, side by side on every core (pytest-xdist, `-n auto`); about 42 seconds for the "Tests" step on CI's four cores and about 75 on the shared machine (2026-12-02); needs ffmpeg
+uv run pytest -n 0        # the same tests on one core: about 125 to 140 seconds; use it to read a failure's output in order or to debug
 uv run sensorium effects  # the effects, their parameters and ranges
 uv run sensorium effects --json > web/effects.json                       # the list the page reads; this command is the only thing that writes the file
 uv run sensorium check tests/profiles/example.json                         # does a profile hold its shape
@@ -52,7 +53,7 @@ uv run sensorium render out/scene.png -p tests/profiles/example.json -i 0.5 -o o
 uv run sensorium render in.mp4 -p web/profiles/ketamine.json -i 0.5 -o out.mp4                      # a video file in and out (.mp4 .mov .mkv .webm); needs ffmpeg on PATH
 uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --no-sound -o out.mp4          # the sound of a video is carried to a video output by default; --no-sound drops it
 uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --rise 10 -o out.mp4            # the intensity climbs from 0 to 0.5 over the first 10 seconds; a clip only
-SENSORIUM_UPDATE_GOLDEN=example uv run pytest tests/test_golden.py         # write one profile's hashes again; only after looking at the frames
+SENSORIUM_UPDATE_GOLDEN=example uv run pytest -n 0 tests/test_golden.py   # write one profile's hashes again, on one core; only after looking at the frames
 npm ci && npx playwright install chromium    # once: the page's test tool, at the version on record, and its browser
 npm test                                     # the page's browser tests, against the Python render; about two and a half minutes; needs uv on PATH and `uv sync --locked`
 ```
