@@ -384,3 +384,23 @@ word before building it.
   at saturated pixels. The mend is the page's: RGBA32F between effects (the page already requires float render targets,
   and every read is `texelFetch`). WB-22 builds the test first (it fails on those two), then the mend. It may also shrink
   tracers' known limit after a 16-bit input (29 levels); the order measures it again.
+
+## 2026-12-02: the video tests' flakes (WB-23), first
+
+- **Cause:** the reads, not the page. The tests rebuilt the frame on show by seeking a second `<video>`; measured here
+  with the page's processor slowed through CDP, the first frame callback after a seek was a stale frame 4 in 89
+  (slowed 8 times) and 6 in 89 (20 times), and under the whole suite's load two seeks near one time presented different
+  frames (1.093 and 1.103 for a seek near 1.108), and a playing video reports times no seek lands on. So WB-21's 5 ms
+  offset could not hold, and no check makes a second video a reliable copy.
+- **Mend (WB-23, `docs/work-orders/WB-23-the-video-tests-read-the-frame-the-page-drew.md`, merged at ff94a25):** the
+  video tests keep the very frame the page read for its newest draw (`drawnFrame`) and compare with that; a second
+  video's read (`frameOf`, still used for frame 0) is taken only in the callback whose `mediaTime` is the frame asked
+  for. `video.test.mjs`'s paused test asks for a quiet stretch (a page that redraws while paused fails it, checked);
+  the test video's slider-move test was one frame too tight under load and now holds the frames to the frozen frame.
+- **Evidence:** `frame-seek.test.mjs` holds every seek-presented frame, unloaded and slowed 8 times, 0 wrong in five
+  runs; the whole page suite passed twice in a row here under another builder's load (900 of 900). The lane writes here
+  when CI on ff94a25 is green.
+- **WB-22's drafts, before it changes anything:** the effect is `colour-enhancement`, after the page's 16-bit floats
+  between effects: `lsd-draft` at 1 is 6 levels off (frames 7 to 18, the blue channel at the yellow disc's edge), and
+  `psilocybin-draft` at 0.5 is 3 (frames 40 and 41). Stills are within 1 level. WB-22 is building: the test first, then
+  32-bit floats between effects.

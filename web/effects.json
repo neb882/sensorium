@@ -522,6 +522,42 @@
     ]
   },
   {
+    "name": "visual-acuity-enhancement",
+    "title": "Sharper detail",
+    "summary": "Edges and fine detail are made sharper, by adding to the picture more of what sets it apart from a blurred copy of itself, over the whole frame or only part of it.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/visual-acuity-enhancement",
+    "params": [
+      {
+        "name": "amount",
+        "low": 0.0,
+        "high": 2.0,
+        "default": 0.0,
+        "does": "How much of the detail is added again. 0 is the picture unchanged. Raising it makes edges steeper and fine texture stronger, with a light rim on the light side of an edge and a dark rim on its dark side.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "radius",
+        "low": 0.0005,
+        "high": 0.01,
+        "default": 0.002,
+        "does": "The size of the detail that is sharpened, as a part of the frame's height: the standard deviation of the blur the detail is measured against. Raising it sharpens coarser detail and widens the rims beside an edge.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "place",
+        "low": -1.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "Where in the frame the sharpening shows. 0 is everywhere, 1 is the middle only and -1 is the outer part only.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "visual-acuity-suppression",
     "title": "Blur",
     "summary": "The picture is blurred, as when looking through an out-of-focus lens, evenly or stretched along one direction, over the whole frame or only part of it.",
