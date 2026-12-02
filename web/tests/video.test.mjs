@@ -59,7 +59,7 @@ async function seekTo(page, seconds) {
   const before = await draws(page);
   await setSlider(page, '#position', seconds);
   await drawnAfter(page, before);
-  await page.waitForTimeout(150); // a seek that finishes after the first draw draws once more
+  await draws(page); // every draw that is waiting for its frame has been made
 }
 
 pageTest('a clip chosen through the page is shown, with play, pause and a position slider, and the clip is not a picture', async (page) => {
@@ -90,7 +90,7 @@ pageTest('a video plays through the render: the canvas differs between two momen
   assert.notEqual(first.hash, atStart.hash);
   await playButton(page).click(); // pause
   await page.waitForFunction(() => document.getElementById('play').textContent === 'Play');
-  await page.waitForTimeout(300);
+  await draws(page); // every draw that is waiting for its frame has been made
   const paused = await canvasPixels(page);
   const drawn = await draws(page);
   await page.waitForTimeout(600);
@@ -103,7 +103,7 @@ pageTest('the frame on show is drawn through the effect: with a profile it equal
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await setSlider(page, '#intensity', 1);
   await loadClip(page, clip);
-  await page.waitForTimeout(300);
+  await draws(page); // every draw that is waiting for its frame has been made
   const shown = await canvasPixels(page);
   const frame = await frameOf(page, clip, 0);
   const wanted = await pageRender(page, { width: frame.width, height: frame.height, rgb: rgbOf(frame) }, example, 1);
@@ -125,12 +125,12 @@ pageTest('the settings act on the next frame: raising vividness while paused cha
   await loadClip(page, clip);
   // The effect is picked by name: the list is in the order of `effects.json`, and colour enhancement is not first.
   await page.locator('#effect-list').selectOption('colour-enhancement');
-  await page.waitForTimeout(300);
+  await draws(page); // every draw that is waiting for its frame has been made
   const plain = await canvasPixels(page);
   const before = await draws(page);
   await page.locator('#param-0-vividness').fill('0.9');
   await drawnAfter(page, before);
-  await page.waitForTimeout(150);
+  await draws(page); // every draw that is waiting for its frame has been made
   const raised = await canvasPixels(page);
   assert.notEqual(raised.hash, plain.hash, 'the canvas changed');
   const held = Number(await page.locator('#param-0-vividness').inputValue());
@@ -156,7 +156,7 @@ pageTest('the settings act on the next frame while it plays: a slider moved duri
 pageTest('the position slider moves the video: the canvas at the start and near the end differ, with the video paused', async (page) => {
   await loadClip(page, clip);
   const duration = await durationOf(page);
-  await page.waitForTimeout(300);
+  await draws(page); // every draw that is waiting for its frame has been made
   const start = await canvasPixels(page);
   await seekTo(page, duration - 0.15);
   const end = await canvasPixels(page);
@@ -175,13 +175,13 @@ pageTest('one Session serves a video while the video, its size and the profile s
   await chooseProfile(page, counterProfile(), 'counter.json');
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await setSlider(page, '#intensity', 1);
-  await page.waitForTimeout(200);
+  await draws(page); // every draw that is waiting for its frame has been made
   await page.evaluate(() => { window.__creates = 0; window.__frames = []; }); // the sample picture's own render made one: count from here
   await loadClip(page, clip);
   await playButton(page).click();
   await advance(page, 0.2);
   await playButton(page).click();
-  await page.waitForTimeout(300);
+  await draws(page); // every draw that is waiting for its frame has been made
   const frames = await page.evaluate(() => window.__frames);
   assert.ok(frames.length >= 5);
   assert.equal(await page.evaluate(() => window.__creates), 1, 'one instance of the effect for the whole play');
@@ -196,7 +196,7 @@ pageTest('one Session serves a video while the video, its size and the profile s
   await setSlider(page, '#intensity', 0.9);
   await seekTo(page, 1);
   await page.locator('#param-0-amount').fill('0.5');
-  await page.waitForTimeout(300);
+  await draws(page); // every draw that is waiting for its frame has been made
   assert.equal(await page.evaluate(() => window.__creates), 1, 'moving the settings keeps the session');
   // A new profile does, and so does a clip of another size, and the numbering starts again at 0 each time.
   await page.evaluate(() => { window.__frames = []; });
@@ -421,33 +421,33 @@ pageTest('times never go back across play, pause, a slider moved while paused an
   await chooseProfile(page, counterProfile(), 'counter.json');
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await setSlider(page, '#intensity', 1);
-  await page.waitForTimeout(200);
+  await draws(page); // every draw that is waiting for its frame has been made
   await page.evaluate(() => { window.__frames = []; });
   await loadClip(page, clip);
   await playButton(page).click();
   await advance(page, 0.3);
   await playButton(page).click(); // pause
   await page.waitForFunction(() => document.getElementById('play').textContent === 'Play');
-  await page.waitForTimeout(300);
+  await draws(page); // every draw that is waiting for its frame has been made
   assertHanded(await framesOf(page), 'after the first play and a pause');
   // A slider moved while paused redraws the frame on show: the same index and time, flagged as a repeat.
   const before = await framesOf(page);
   const shown = before.filter((f) => !f.repeat).pop();
   await page.locator('#param-0-amount').fill('0.5');
   await page.waitForFunction((n) => window.__frames.length > n, before.length);
-  await page.waitForTimeout(200);
+  await draws(page); // every draw that is waiting for its frame has been made
   const moved = (await framesOf(page)).slice(before.length);
   assert.ok(moved.length >= 1);
   assert.ok(moved.every((f) => f.repeat && f.index === shown.index && f.seconds === shown.seconds), `the redraw is the same frame: ${JSON.stringify(moved)} against ${JSON.stringify(shown)}`);
   await page.locator('#param-0-amount').fill('0.2');
-  await page.waitForTimeout(300);
+  await draws(page); // every draw that is waiting for its frame has been made
   assertHanded(await framesOf(page), 'after sliders moved while paused');
   // Play again, from where it stopped.
   await playButton(page).click();
   await advance(page, 0.3);
   await playButton(page).click();
   await page.waitForFunction(() => document.getElementById('play').textContent === 'Play');
-  await page.waitForTimeout(300);
+  await draws(page); // every draw that is waiting for its frame has been made
   const all = await framesOf(page);
   assertHanded(all, 'after playing again');
   assert.ok(all.filter((f) => !f.repeat).length >= 8, 'a good number of new frames were drawn');
@@ -459,9 +459,9 @@ pageTest('a seek while paused draws exactly one frame, with the time of the fram
   await chooseProfile(page, counterProfile(), 'counter.json');
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await setSlider(page, '#intensity', 1);
-  await page.waitForTimeout(200);
+  await draws(page); // every draw that is waiting for its frame has been made
   await loadClip(page, clip);
-  await page.waitForTimeout(400);
+  await draws(page); // every draw that is waiting for its frame has been made
   for (const t of [0.5, 1.0, 1.5, 0.25]) {
     const count = await draws(page);
     const length = (await framesOf(page)).length;
@@ -576,3 +576,34 @@ pageTest('the listeners on a video are removed when it is replaced', async (page
     };
   },
 });
+
+// ---- a frame that is not ready to be drawn yet ----
+// Just after a video says it has moved, drawing it can still give transparent pixels (measured: about 2 to 7 in 100
+// fresh videos on a busy machine, at the time the video was already at). The hook makes the next few draws of a
+// video do exactly that.
+const notReady = () => {
+  const original = CanvasRenderingContext2D.prototype.drawImage;
+  CanvasRenderingContext2D.prototype.drawImage = function (source, ...rest) {
+    if (source instanceof HTMLVideoElement && window.__notReady > 0) { window.__notReady -= 1; return undefined; }
+    return original.call(this, source, ...rest);
+  };
+};
+
+pageTest('the test\'s own reading of a frame waits for the frame: it never returns a blank one', async (page) => {
+  await page.evaluate(() => { window.__notReady = 5; });
+  const frame = await frameOf(page, clip, 0);
+  const rgba = new Uint8Array(Buffer.from(frame.base64, 'base64'));
+  assert.equal(rgba[3], 255, 'the frame is opaque, so it was drawn');
+  assert.ok(rgba.some((v, i) => i % 4 !== 3 && v !== 0), 'and not black');
+  assert.equal(await page.evaluate(() => window.__notReady), 0, 'the draws that were not ready were made, and waited out');
+}, { init: notReady });
+
+pageTest('the first frame of a clip is never shown blank, however long the browser takes to be ready to draw it', async (page) => {
+  await page.evaluate(() => { window.__notReady = 5; });
+  await loadClip(page, clip);
+  await draws(page);
+  const shown = await canvasPixels(page);
+  assert.notEqual(pixelAt(shown, 2, 2), '0,0,0', 'the first frame is the clip\'s sky, not black');
+  assert.notEqual(pixelAt(shown, 80, 70), '0,0,0');
+  assert.equal(await page.evaluate(() => window.__notReady), 0);
+}, { init: notReady });
