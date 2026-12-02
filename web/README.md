@@ -304,12 +304,22 @@ whether it is on.
 ```sh
 npm ci            # once: installs the browser test tool (Playwright) at the version on record
 npx playwright install chromium   # once: the browser it drives
-npm test          # about 1 minute; needs `uv` on PATH and the project's Python set up (`uv sync --locked`)
+npm test          # about a minute and a quarter (it was about two and a half before WB-07); needs `uv` on PATH and the project's Python set up (`uv sync --locked`)
 ```
 
 The tests serve this folder on a free port and open it in Chromium with software WebGL 2. They make their
 reference pictures at test time by running the Python code (`uv run sensorium synth` and `render`), and commit
-none of them. They make their test videos at test time too, by recording a small drawn canvas with the browser's
+none of them. Each test file starts Python once, not once for every picture (WB-07): `uv(...)` in `tests/support.mjs`
+sends `sensorium ...` commands and the scripts in `tests/` (`png_to_raw.py`, `values.py` and the rest) to one
+process, `tests/pyhelper.py`, which stays up until the file's tests end. It calls `sensorium.cli.main(argv)`, the
+entry point `uv run sensorium` ends in, and each script's `run(argv)`, and it ends when its input closes, so a test
+run that crashes leaves nothing behind. A worker thread (`tests/pyclient.mjs`) holds the process, so the tests keep
+calling `uv(...)` and getting the answer back at once. A failure reads as it did when each call was a process of its
+own (`uv run <args> failed with status <n>: <stderr>`). Commands the helper does not take (`uv run python -c ...`, in
+`drifting.test.mjs`, `noise.test.mjs` and `floattools.mjs`) are still a `uv run` each. The scripts that are not tests
+(`make_strips.mjs`, `measure_tracers.mjs`) call the same `uv(...)`, so `make_strips.mjs` uses the helper too and it ends
+with the script. `pyhelper.test.mjs` holds the helper to the command line: the
+same bytes from both, the same answer to the same request twice, and no class left patched by a script. They make their test videos at test time too, by recording a small drawn canvas with the browser's
 own recorder as WebM (`tests/videotools.mjs`): no `ffmpeg`, and no clip is committed. A video's frames come through
 the browser's own colour handling, so they are compared with the page's own render of the same frame, read by a
 second `<video>`, and not with the Python render. `phone.test.mjs` holds the layout, size and contrast checks,

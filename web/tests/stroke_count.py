@@ -23,64 +23,72 @@ from sensorium.effects.drifting import Drifting
 from sensorium.profile import load_profile
 from sensorium.render import render
 
-args = [a for a in sys.argv[1:] if not a.startswith("--")]
-flags = [a for a in sys.argv[1:] if a.startswith("--")]
-seed_override = None
-if "--seed" in sys.argv:
-    seed_override = int(sys.argv[sys.argv.index("--seed") + 1])
-    args.remove(str(seed_override))
-profile = load_profile(args[0])
-width, height = int(args[1]), int(args[2])
-render_seed = int(args[3]) if len(args) > 3 else 0
-
-seen = {}
-construct, fields = Drifting.__init__, Drifting.fields
-
-
-def watch_init(self, context):
-    construct(self, context)
-    if seed_override is not None:
-        self.seed = seed_override
-    seen.setdefault("seed", self.seed)
-
-
-def watch_fields(self, height, width, values, seconds):
-    out = fields(self, height, width, values, seconds)
-    _, _, sx, sy, weight = out
-    stroke = np.where(weight > 0.0, np.hypot(sx, sy), 0.0)
-    seen["longest"] = float(stroke.max())
-    y, x = np.unravel_index(int(stroke.argmax()), stroke.shape)
-    seen["at"] = [int(x), int(y)]
-    # What a reduction that dropped the last partial block of each pass after the first would still see.
-    keep_x = (-(-width // 16)) // 16 * 256
-    keep_y = (-(-height // 16)) // 16 * 256
-    inside = stroke[: keep_y or height, : keep_x or width]
-    seen["outside"] = float(inside.max())
-    return out
-
-
-Drifting.__init__, Drifting.fields = watch_init, watch_fields
-if "--fields-only" in flags:
-    use = profile.effects[0]
-    effect = use.effect(Context(width, height, None, np.random.default_rng(render_seed)))
-    effect.fields(height, width, use.values(1.0, 0.0, 1.0), 0.0)
-else:
-    list(render([np.zeros((height, width, 3), dtype=np.uint8)], profile, 1.0, seed=render_seed))
-
 
 def reads(longest):
     return max(3, int(np.ceil(2.0 * longest)) | 1)
 
 
-print(
-    json.dumps(
-        {
-            "seed": seen["seed"],
-            "longest": seen["longest"],
-            "reads": reads(seen["longest"]),
-            "at": seen["at"],
-            "longest_outside_last_blocks": seen["outside"],
-            "reads_outside_last_blocks": reads(seen["outside"]),
-        }
+def run(argv):
+    argv = list(argv)
+    args = [a for a in argv if not a.startswith("--")]
+    flags = [a for a in argv if a.startswith("--")]
+    seed_override = None
+    if "--seed" in argv:
+        seed_override = int(argv[argv.index("--seed") + 1])
+        args.remove(str(seed_override))
+    profile = load_profile(args[0])
+    width, height = int(args[1]), int(args[2])
+    render_seed = int(args[3]) if len(args) > 3 else 0
+
+    seen = {}
+    construct, fields = Drifting.__init__, Drifting.fields
+
+    def watch_init(self, context):
+        construct(self, context)
+        if seed_override is not None:
+            self.seed = seed_override
+        seen.setdefault("seed", self.seed)
+
+    def watch_fields(self, height, width, values, seconds):
+        out = fields(self, height, width, values, seconds)
+        _, _, sx, sy, weight = out
+        stroke = np.where(weight > 0.0, np.hypot(sx, sy), 0.0)
+        seen["longest"] = float(stroke.max())
+        y, x = np.unravel_index(int(stroke.argmax()), stroke.shape)
+        seen["at"] = [int(x), int(y)]
+        # What a reduction that dropped the last partial block of each pass after the first would still see.
+        keep_x = (-(-width // 16)) // 16 * 256
+        keep_y = (-(-height // 16)) // 16 * 256
+        inside = stroke[: keep_y or height, : keep_x or width]
+        seen["outside"] = float(inside.max())
+        return out
+
+    # The patch is undone in `finally`, so that a second request in the same process sees the class as it was.
+    try:
+        Drifting.__init__, Drifting.fields = watch_init, watch_fields
+        if "--fields-only" in flags:
+            use = profile.effects[0]
+            effect = use.effect(Context(width, height, None, np.random.default_rng(render_seed)))
+            effect.fields(height, width, use.values(1.0, 0.0, 1.0), 0.0)
+        else:
+            list(render([np.zeros((height, width, 3), dtype=np.uint8)], profile, 1.0, seed=render_seed))
+    finally:
+        Drifting.__init__, Drifting.fields = construct, fields
+
+    return (
+        json.dumps(
+            {
+                "seed": seen["seed"],
+                "longest": seen["longest"],
+                "reads": reads(seen["longest"]),
+                "at": seen["at"],
+                "longest_outside_last_blocks": seen["outside"],
+                "reads_outside_last_blocks": reads(seen["outside"]),
+            }
+        )
+        + "\n"
     )
-)
+
+
+if __name__ == "__main__":
+    sys.stdout.write(run(sys.argv[1:]))
