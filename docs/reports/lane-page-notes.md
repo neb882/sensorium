@@ -145,3 +145,27 @@ device, and the server would not vouch for this one), so it is written here.
   softened. On a paused frame there is no frame time for `d` to fall in, and redraws never leave the counter's window
   (WB-09), so a guard there would need a clock of its own; the lane left it out and says so. The orchestrator may want
   an order for it.
+- **1786b34** (2026-12-02): `lane-page` holds WB-12 (symmetrical texture repetition in the page: fourteen of the fifteen
+  effects, all but nystagmus) with the mends from its review, and `main` as of 582ee9c. CI success on both jobs, run
+  46819320180. No decision needed. For PROGRESS: WB-12 done (report `docs/reports/WB-12.md`); WB-10 (the damper) and
+  WB-13 (nystagmus) with builders; an order for FX-15's `rays` when it lands. WB-12's review found nothing wrong in the
+  pixels; the lane added a test that holds the row parity `j & 1` (the test browser's `%` happens to agree for negative
+  rows, so a `j % 2` passed every pixel test) and a fold case in `cosSin`'s fourth quarter turn. Two guards (`atan` at a
+  cell's centre, the place weight on a frame one pixel wide) can be held only by reading the shader's text on this
+  test browser; a graphics card that differs would show them, and none has been run.
+- **WB-10 is built** (the guard; report `docs/reports/WB-10.md` on its branch) and is with a reviewer on Opus before it
+  merges. Measured through `clip` on a flat grey with a made-up effect that halves the picture in turn: the guard
+  holds a source of 4 flashes a second to 2.5 (4 without it), 2 a second to 2.5, and 6.5 and 8 a second to 2.5; at 10 a
+  second it gives 3.5, over the limit. A profile that does not flash, on a video that does not flash, draws the same
+  bytes with it on and off. Its builder asked three things; the lane's answers, for the orchestrator to overrule:
+  1. "Try the effects again" pressed within a second of the last swing acts again at once (the counter's window still
+     holds the swings). Kept: the button lets the effects try, and a source still flashing trips them again.
+  2. A jump forward of the position resets the counter, as a jump back does. Kept: the frames on either side of a
+     jump were not shown one after the other.
+  3. Sources faster than about 8 flashes a second at this swing are not held. Kept for now and written down: no effect
+     or profile the page has comes near (the most found was 1 a second), and a shorter fall would itself be a visible
+     step. If an effect that flashes fast is built, the fall needs looking at again.
+- `web/tests/frames.test.mjs` (the lane's test of the tool that rebuilds a frame from its neighbours) failed once in CI
+  on WB-10's branch: it asked for the exact step at which the frame is found, and the reads it is made of land a frame
+  off now and then. It now asks only that the frame is found among the three, and still fails with the neighbours
+  taken out.
