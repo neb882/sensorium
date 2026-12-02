@@ -515,3 +515,17 @@ def test_the_render_is_called_once_and_every_frame_is_counted_before_it_is_hande
     assert order.count("add") == 96 and order.count("render took a frame") == 48
     # The input frame is counted before the stand-in takes it.
     assert order[:2] == ["add", "render took a frame"]
+
+
+def test_synth_and_render_create_missing_output_folders(tmp_path):
+    source = tmp_path / "nested" / "in" / "scene.png"
+    assert main(["synth", "scene", str(source)]) == 0
+    assert source.is_file()
+    pic_out = tmp_path / "out_pic" / "deep" / "scene-0.5.png"
+    assert main(["render", str(source), "-o", str(pic_out), "-p", EXAMPLE, "-i", "0.5"]) == 0
+    assert pic_out.is_file()
+    clip_in = tmp_path / "clip_in.mp4"
+    io.write_video(clip_in, synth.disc(frames=4), 24)
+    vid_out = tmp_path / "out_vid" / "deep" / "out.mp4"
+    assert main(["render", str(clip_in), "-o", str(vid_out), "-p", EXAMPLE, "-i", "0.5"]) == 0
+    assert vid_out.is_file() and io.count_video_frames(vid_out) == 4

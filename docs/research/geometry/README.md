@@ -167,3 +167,36 @@ whole number, and the slant sets how fast the arms wind in. This is the "two who
   the try already says.
 - Converting degrees to pixels needs a field of view for the frame, which nothing in this project fixes.
   Not built yet.
+
+## Third geometry try: creeping dark-grooved maze (`maze_try.py`)
+
+Built to `docs/exchange/025-a-maze-that-creeps-in.request.md` using only NumPy and Pillow (plus optional `ffmpeg`
+when `--mp4` is given). Targets the late psilocybin state of video 1 (`00:26` to `00:29` of
+`gp08-reference-psilocybin-state.mp4`), where a continuous dark-grooved wormy maze creeps inward from all four
+borders and redraws the outer rays while leaving the middle clear.
+
+- **How the grooves are made:** iterated band-pass Turing relaxation (`u <- tanh(1.95 * BP(u) + img_bias)` over
+  7 steps with a smooth log-Gaussian radial band-pass filter centred at `--repeat * H`, default `0.024 H`),
+  followed by a gentle divergence-free curl domain warp (`0.52 * repeat_px`) that bends isotropic corridors into
+  flowing fingerprint-like arcs.
+- **How it interacts with the picture:** hybrid (partly on the picture's forms, partly over them). Band-passed
+  input luminance (`--image-lock 0.40`) nudges ridge orientation toward foliage and scene edges; input pixels in
+  the outer band are warped along the ridge gradient (`--warp 0.28`), blended with a local low-pass base so the
+  maze redraws fine clutter, darkened in the grooves in linear light (`--darkness 0.64`), and given a subtle
+  R/G/B phase shift across each ridge (`--iridescence 0.34`). Pixels inside the organically wobbling clear
+  central oval keep their exact input values (`max diff = 0`).
+- **Advancing front:** the clear central oval shrinks inward from all four sides at `--speed` H/s (default
+  `0.10 H/s`, inside the reference's `0.08` to `0.12 H/s`).
+
+Run `uv run python docs/research/geometry/maze_try.py --sheets --source docs/images/source.png --scene OUT/scene.png --out docs/research/geometry`
+to write both JPEG sheets (each under 400 KB):
+
+- `maze-try-progression.jpg` (312 KB), left to right and top to bottom on `docs/images/source.png`: unaltered
+  frame (`t = 0`), then `t = 1.0`, `2.0`, and `3.0` seconds advancing inward at `0.10 H/s`.
+- `maze-try-variants.jpg` (329 KB), left to right and top to bottom: pure ridge/groove field on black, fine
+  repeat (`0.018 H`) on `docs/images/source.png`, coarse repeat (`0.032 H`) on `docs/images/source.png`, and
+  default repeat (`0.024 H`) on the synthetic `scene`.
+
+**Flashing measured on 3-second 30-fps creeping clips (`uv run sensorium flash FOLDER --fps 30`):** both
+`docs/images/source.png` and synthetic `scene` clips measured `0.5` flashes/s in the worst block (`0.0` whole
+frame, `0.0%` of blocks over 3/s, within the limit). Not built yet as an effect of the package.
