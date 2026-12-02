@@ -1,7 +1,8 @@
 # WB-08: a live guard against flashing in the page (plan)
 
-> **Status 2026-12-02:** a plan for the orchestrator to read. Not an order yet: nothing here is to be built until
-> the orchestrator has read it and answered the decisions at its end.
+> **Status 2026-12-02:** read by the orchestrator, who answered its decisions the same day ("The orchestrator's
+> answers", at the end). It is turned into two orders, WB-09 and WB-10, which wait for the Python order FL-01 to
+> reach `main`.
 
 **For:** the orchestrator. **Written by:** the page lane.
 
@@ -100,7 +101,25 @@ reaches the limit.
 
 ## Orders it would make
 
-- **WB-a:** the swing counter in the page's script, held to `tools/flash_count.py`, and the block luminance pass
+- **WB-a** (now WB-09): the swing counter in the page's script, held to `tools/flash_count.py`, and the block luminance pass
   held to the Python's. No change to what is drawn.
-- **WB-b:** the damper and its message in the page's video path and in `clip`, with the tests above.
+- **WB-b** (now WB-10): the damper and its message in the page's video path and in `clip`, with the tests above.
 - If decision 5 is "the same in Python": a Python order first, settled with its hashes, then the page's.
+
+## The orchestrator's answers (2026-12-02)
+
+1. A damper on intensity, as proposed, with one addition: if it acts three times within a minute, it stays down,
+   and the page says so, until the visitor presses a button to try again. [A damper that falls and climbs for
+   ever is itself a slow pulse, and a combination that keeps tripping it should not keep being tried.]
+2. Act at 2 flashes in a second. The damper's own fall and climb are counted like any other change.
+3. A visitor's own video that flashes is drawn, with a warning in words. The effects may not add to it (point 4).
+   Under "What it does not prove": an effect that makes a flash already in the input larger, without adding a
+   swing, is not counted.
+4. Beside the tick box, not in its place.
+5. The Python path stays "count first, then show". The counting moves into the package first: the orchestrator's
+   order FL-01 puts the swing counting of `tools/flash_count.py` and the block luminance of
+   `tools/block_luminance.py` into `sensorium`, with tests. WB-09 is held to the package's function, not to the
+   scripts. WB-09 is not started before FL-01 is on `main`, and WB-10 follows WB-09.
+
+Also under "What it does not prove", from answer 3: an effect that makes a flash already in the input larger,
+without adding a swing of its own, is not counted against the effects.

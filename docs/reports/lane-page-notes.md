@@ -40,3 +40,12 @@ orchestrator folds it in when it merges `lane-page`.
 - **Drifting with a smear is slow in software:** 1.8 to 3.9 seconds a frame at 1920 by 1080 (WB-05), since a stroke
   reads each pixel 97 to 255 times. A graphics card will be much faster, but it is worth measuring on the owner's
   card (a worker order) before a profile with a smear is expected to play as a video.
+- **The orchestrator's answers to WB-08 are recorded in its file,** and the plan is two orders: WB-09 (the count in
+  the page) and WB-10 (the damper). Both wait for FL-01 on `main`.
+- **A difference between AU-02a's text and the orchestrator's later word:** AU-02a (step on documents, and its
+  "Done when") says the page refuses a profile with a `sound` key. The orchestrator's message of 2026-12-02 says the
+  page must read such a profile without failing and may ignore the key. WB-06 follows the later word: the page
+  accepts a `sound` list and ignores it, and refuses only a `sound` that is not a list. `docs/PROFILES.md`'s line
+  about the page will say so after WB-06. AU-02a's own text may need the same change.
+- **`main` was merged into `lane-page` (c14f5a8).** It brought `stepped-copies`, which has no module in the page, so
+  the page has twelve of the thirteen effects once WB-04 and WB-05 are merged.

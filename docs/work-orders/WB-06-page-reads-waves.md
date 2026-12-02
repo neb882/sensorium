@@ -16,7 +16,7 @@ the ketamine profile's planned second version (`docs/PROGRESS.json`, `next`), ca
 ## Files
 
 May touch: `web/lib/profile.js`, `web/lib/api.js`, `web/app.js`, `web/README.md`, `docs/PROFILES.md` (the
-section "What the format does not do yet", and only the line about the page), `web/tests/values.py` (keep its
+section "What the format does not do yet", only the lines about the page), `web/tests/values.py` (keep its
 present output for its present arguments), `web/tests/profile.test.mjs`, new test files and helpers in
 `web/tests/`, `CLAUDE.md` (the table of what the tests prove), `docs/reports/WB-06.md` and `docs/reports/WB-06/`.
 
@@ -46,7 +46,15 @@ The reference is `sensorium/profile.py`: `_param`, `_waves`, `_wave`, `_curve`, 
    the session is given, `clip.frameTime`), whether it is a new frame or a redraw. A still picture is at 0
    seconds. The sliders and their numbers show the values of the frame on show, so a parameter with a wave moves
    while a video plays. Say in `web/README.md` what a slider shows.
-6. **Documents.** `web/README.md` says the page reads waves and how; `docs/PROFILES.md`'s line "The page does
+6. **A profile's `sound` list.** Order AU-02a (on `main` soon, `docs/work-orders/AU-02a-sound-guard-and-render.md`,
+   step 4) lets a profile hold one more top-level key, `sound`, a list of entries shaped like those of `effects`,
+   for sound effects. The page draws no sound. It accepts the key and ignores its entries: a profile with a
+   `sound` list loads and draws exactly as the same profile without it. It refuses `sound` that is not a list,
+   with the Python's words (`sound must be a list`), and refuses nothing else in it. A profile without `sound`
+   gets no new message. If AU-02a is not on `lane-page` when you start, build this step to its order's text and
+   say so in the report; the test of step 6 runs the Python check only if `uv run sensorium check` accepts a
+   `sound` list.
+7. **Documents.** `web/README.md` says the page reads waves and how; `docs/PROFILES.md`'s line "The page does
    not read waves or a rise yet" becomes one that says the page reads waves and does not do a rise yet.
 
 ## Measure
@@ -83,6 +91,8 @@ breaking the code it covers, and the report lists each break and what caught it.
   canvas differs, and each matches the page's own `render` of the frame on show at that frame's time to within 2
   levels. With the same profile without the wave, the two canvases match each other as the frames do. The slider
   of `stops` shows a different number at the two times.
+- **Sound.** A profile with a `sound` list of one entry (AU-02a's example) loads in the page, and its pixels and
+  values are those of the same profile without it. `"sound": {}` is refused with `sound must be a list`.
 - **No console errors** during any test, and no request leaves the page.
 
 ## Report
