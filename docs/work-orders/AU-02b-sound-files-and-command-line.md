@@ -6,6 +6,37 @@
 the brief. **For:** builder. **Budget:** one sitting. No download. No new package: NumPy, the standard library
 and `ffmpeg` only.
 
+## Changes after the read of 2026-12-02
+
+This order was written before `sensorium/sound/` was on `main` and before FL-02. A read against the code as
+it is now found its names and figures right and these things to change. Where the text below differs, this
+section holds.
+
+- **It is built after FL-02 is on `main`.** FL-02 makes `sensorium render` write a clip beside its name
+  first (`NAME.uncounted.mp4`), count its flashing, and move it. This order writes to that same temporary
+  path, keeps `target` for the name and the suffix, moves nothing itself, and prints its lines about the
+  sound after FL-02's move. Its end-to-end tests end with status 0, since their pictures do not flash.
+- **The caps and the guard.** `guard` is now `guard(samples, rate, reference=None, *, limits=None)`, and
+  `render_sound` works the caps out before any effect runs (`docs/reports/AU-02a.md`, "Round 2"). Nothing in
+  this order calls `guard` directly on changed sound: it goes through `render_sound`.
+- **Recording the `ffmpeg` commands in a test.** `sensorium.io.subprocess` is the `subprocess` module
+  itself, so replacing its `run` or `Popen` also catches the test's own calls to `ffmpeg`. Put a stand-in
+  object in place of `io.subprocess` (`monkeypatch.setattr(io, "subprocess", recorder)`, passing on `PIPE`
+  and the rest), or copy the recorded list before the test decodes anything.
+- **Status 2 for the two refusals** is `raise ValueError(message)`, which `main` prints as `error: ...` and
+  turns into 2. A plain `SystemExit(message)` gives 1.
+- **`sensorium loudness INPUT FILE`** cuts the input's samples to the file's length before it takes the
+  caps, as the render does.
+- **`kept`** already names what became of the sound in `_render` (a `SoundWritten`). The samples this order
+  calls `kept` take another name.
+- **`write_video(..., sound_samples=...)`** is passed the frame count that `_render` already holds
+  (`sound_count`): the frames are a generator and have no length.
+- **A stream's `start_time`** that is missing or not a number counts as 0.
+- **Also in "May touch", for their words only:** the texts that say reading and writing sound is not built
+  yet, in `sensorium/sound/render.py`, `sensorium/sound/guard.py`, `docs/PROFILES.md` and `CLAUDE.md`.
+- **The page and a `sound` list** (decided 2026-12-02, after AU-02a's text): the page reads a profile with
+  a `sound` list without failing and ignores it. No profile in `web/profiles/` gets one in this order.
+
 ## Decides
 
 Whether a video's sound can go through `render_sound` and its guard and back into a file. AU-02a built the
