@@ -8,6 +8,7 @@ import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT } from './support.mjs';
 import { referenceRender, pageRender, ready, compare, samePixels, differentPixels } from './pagetools.mjs';
 import { profileOf, writeProfile, pythonSeeds, referenceClip, holdsBound, noisyPicture } from './effecttools.mjs';
+import { runEffectOnFloats, randomFloats } from './floattools.mjs';
 
 const PICTURES = ['chart', 'scene'];
 const INTENSITIES = [0.25, 0.5, 1];
@@ -144,26 +145,29 @@ const pageStrokes = () => session.page.evaluate(async () => {
 });
 
 /** A smear at which 2 * longest is `target` for a picture of this size, with the test profile's other settings. */
-function smearFor(width, height, fraction) {
+function smearFor(width, height, fraction, whole) {
   const probe = 0.03;
   const file = writeProfile(folder, profileOf('drifting', { amount: curve(0.03), smear: curve(probe), reach: [[0, 0.35]] }), 'probe');
   const { longest } = pythonStrokes(file, width, height);
   // The longest stroke is in proportion to `smear`, with the flow and the edge weight the same.
-  const target = Math.floor(2 * longest) + fraction;
+  const target = Math.floor(2 * longest) + whole + fraction;
   return probe * (target / (2 * longest));
 }
 
-for (const [label, width, height, fraction] of [
+// Each is tried with 2 * longest at one whole number past and at the next, so that the count of reads is odd by the
+// ceiling alone in one and by the `| 1` in the other.
+for (const [name, width, height, fraction] of [
   ['scene, 2 * longest a half past a whole number', 256, 192, 0.5],
   ['scene, 2 * longest a fifth past a whole number', 256, 192, 0.2],
   ['scene, 2 * longest four fifths past a whole number', 256, 192, 0.8],
   ['a flat picture 640 by 360, 2 * longest a half past a whole number', 640, 360, 0.5],
   ['a flat picture 200 by 120, 2 * longest a third past a whole number', 200, 120, 0.35],
-]) {
+]) for (const whole of [0, 1]) {
+  const label = `${name}${whole ? ', one whole number up' : ''}`;
   test(`the page takes the Python's number of reads: ${label}`, async () => {
-    const smear = smearFor(width, height, fraction);
+    const smear = smearFor(width, height, fraction, whole);
     const data = profileOf('drifting', { amount: curve(0.03), smear: curve(smear), reach: [[0, 0.35]] });
-    const file = writeProfile(folder, data, `count-${width}x${height}-${fraction}`);
+    const file = writeProfile(folder, data, `count-${width}x${height}-${fraction}-${whole}`);
     const python = pythonStrokes(file, width, height);
     const part = (2 * python.longest) % 1;
     assert.ok(part > 0.01 && part < 0.99, `the setup put 2 * longest at ${2 * python.longest}, within 0.01 of a whole number`);
@@ -391,6 +395,25 @@ test('the pixels the flow does not reach keep the input\'s own numbers', async (
   }
   assert.ok(checked > 10000);
   differentPixels(got, pictures.scene, 'nothing moved at the edge either');
+});
+
+test('the pixels the flow does not reach keep the input\'s floats, bit for bit, with and without strokes', async () => {
+  const [width, height] = [48, 40];
+  const floats = randomFloats(width, height, 3);
+  for (const smear of [0, 0.05]) {
+    // Reach 0.05 of 40 pixels is 2 pixels: a pixel 4 or more in from every edge has no weight at all.
+    const values = { amount: 0.05, smear, size: 0.1, speed: 0.2, reach: 0.05 };
+    const out = await runEffectOnFloats(session.page, 'drifting', width, height, floats, values, { seed });
+    let kept = 0;
+    for (let y = 4; y < height - 4; y++) {
+      for (let x = 4; x < width - 4; x++) {
+        for (let c = 0; c < 3; c++) assert.equal(out[(y * width + x) * 4 + c], floats[(y * width + x) * 4 + c], `smear ${smear}: (${x}, ${y}) channel ${c} changed`);
+        kept++;
+      }
+    }
+    assert.equal(kept, 40 * 32);
+    assert.notDeepEqual(Array.from(out), Array.from(floats), 'something at the edge moved');
+  }
 });
 
 test('no console errors or failed requests while drifting was rendered', () => {

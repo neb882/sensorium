@@ -9,6 +9,7 @@ import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder } from './support.mjs';
 import { referenceRender, pageRender, ready, compare, samePixels } from './pagetools.mjs';
 import { profileOf, writeProfile, holdsBound, noisyPicture } from './effecttools.mjs';
+import { runEffectOnFloats, randomFloats, flatFloats } from './floattools.mjs';
 
 const PICTURES = ['chart', 'scene'];
 const INTENSITIES = [0.25, 0.5, 1];
@@ -119,6 +120,62 @@ test('a read that lands on a pixel gives that pixel back: zoom 0.5 on a picture 
       }
     }
   }
+});
+
+// ---- the same, in 32-bit floats ----
+// In an 8-bit picture the rounding hides what the hold between the input's pixels is for. Here the effect's output is
+// read as floats, so a flat frame must be the very same numbers, and a read that lands on a pixel must give that
+// pixel's numbers back, bit for bit.
+
+for (const [zoom, colour] of [[0.3, [0.1234567, 0.5, 0.7777777]], [0.5, [0.01, 0.2, 0.999]], [0.07, [0.31, 0.62, 0.93]], [0.45, [0.0031, 0.04, 0.9999]]]) {
+  test(`a flat frame of floats comes out the same bit for bit: zoom ${zoom}, colour ${colour}`, async () => {
+    const floats = flatFloats(24, 18, colour);
+    const out = await runEffectOnFloats(session.page, 'magnification', 24, 18, floats, { zoom });
+    assert.deepEqual(Array.from(out), Array.from(floats));
+  });
+}
+
+test("a read that lands on a pixel gives that pixel's floats back, bit for bit: zoom 0.5 on a picture 31 by 31", async () => {
+  const floats = randomFloats(31, 31, 7);
+  const out = await runEffectOnFloats(session.page, 'magnification', 31, 31, floats, { zoom: 0.5 });
+  let exact = 0;
+  // The centre is (15, 15) and a read is at 15 + (x - 15) / 1.5: whole where x - 15 is a multiple of 3.
+  for (let y = 0; y < 31; y += 3) {
+    for (let x = 0; x < 31; x += 3) {
+      const sx = 15 + (x - 15) / 1.5, sy = 15 + (y - 15) / 1.5;
+      for (let c = 0; c < 3; c++) {
+        assert.equal(out[(y * 31 + x) * 4 + c], floats[(sy * 31 + sx) * 4 + c], `pixel (${x}, ${y}) channel ${c} is not the pixel (${sx}, ${sy})`);
+      }
+      exact++;
+    }
+  }
+  assert.equal(exact, 121);
+});
+
+test('every number of the result lies between the lowest and the highest of the four pixels it was read from', async () => {
+  const [width, height, zoom] = [41, 33, 0.3];
+  const floats = randomFloats(width, height, 11, 0.02, 0.98);
+  const out = await runEffectOnFloats(session.page, 'magnification', width, height, floats, { zoom });
+  const cx = (width - 1) / 2, cy = (height - 1) / 2;
+  let checked = 0, strictlyInside = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const px = Math.min(Math.max(cx + (x - cx) / (1 + zoom), 0), width - 1), py = Math.min(Math.max(cy + (y - cy) / (1 + zoom), 0), height - 1);
+      // A read within a hair of a whole number could fall either side of it in 32 bits, so it is left out.
+      const nearWhole = (v) => Math.abs(v - Math.round(v)) < 1e-4;
+      if (nearWhole(px) || nearWhole(py)) continue;
+      const x0 = Math.floor(px), y0 = Math.floor(py);
+      const x1 = Math.min(x0 + 1, width - 1), y1 = Math.min(y0 + 1, height - 1);
+      for (let c = 0; c < 3; c++) {
+        const four = [floats[(y0 * width + x0) * 4 + c], floats[(y0 * width + x1) * 4 + c], floats[(y1 * width + x0) * 4 + c], floats[(y1 * width + x1) * 4 + c]];
+        const value = out[(y * width + x) * 4 + c];
+        assert.ok(value >= Math.min(...four) && value <= Math.max(...four), `(${x}, ${y}) channel ${c}: ${value} outside ${four}`);
+        if (value > Math.min(...four) && value < Math.max(...four)) strictlyInside++;
+        checked++;
+      }
+    }
+  }
+  assert.ok(checked > 3000 && strictlyInside > checked / 2, 'most reads are mixes that lie strictly between their pixels');
 });
 
 test('no console errors or failed requests while magnification was rendered', () => {
