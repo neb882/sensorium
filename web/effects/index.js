@@ -23,6 +23,7 @@ import nystagmus from './nystagmus.js';
 import sceneMirroring from './scene-mirroring.js';
 import steppedCopies from './stepped-copies.js';
 import symmetricalTextureRepetition from './symmetrical-texture-repetition.js';
+import textureLiquidation from './texture-liquidation.js';
 import visualAcuityEnhancement from './visual-acuity-enhancement.js';
 import visualAcuitySuppression from './visual-acuity-suppression.js';
 import visualHaze from './visual-haze.js';
@@ -50,4 +51,5 @@ export default [
   environmentalPatterning,
   sceneMirroring,
   externalHallucination,
+  textureLiquidation,
 ];
