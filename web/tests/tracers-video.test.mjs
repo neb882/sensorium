@@ -1,0 +1,300 @@
+// Tracers in the page's video: ketamine can be chosen and draws, trails are drawn while a clip plays, a redraw takes
+// nothing in, and a jump of the position (the slider, or playing on from the end) starts the memory again with no
+// frame from before the jump taken into the new one. The clips are recorded at test time in the test browser
+// (videotools.mjs). A video's frames come through the browser's own colour handling, so a canvas is compared with
+// the same frame read by a second <video> (`frameOf`), and not with the Python render.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { serve, launch, openPage } from './support.mjs';
+import { compare } from './pagetools.mjs';
+import { draws, drawnAfter, openAndWait, chooseProfile, setSlider, messageOf } from './uitools.mjs';
+import { makeClip, loadClip, canvasPixels, frameOf, registerCounter, counterProfile } from './videotools.mjs';
+import { profileOf } from './effecttools.mjs';
+
+let site, browser, clip;
+before(async () => {
+  site = await serve();
+  browser = await launch();
+  clip = await makeClip(browser); // 160 by 90, 2 seconds
+});
+after(async () => {
+  await browser?.close();
+  await site?.close();
+});
+
+/** A test with its own page, closed afterwards, that must end with no console errors and no request outside the site. */
+function pageTest(name, body, options) {
+  test(name, async () => {
+    const opened = await openAndWait(browser, site, openPage, options);
+    try {
+      await body(opened.page, opened);
+      assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
+      for (const url of opened.requests) {
+        if (url.startsWith('blob:') || url.startsWith('data:')) continue; // not requests: they name bytes already on the device
+        assert.ok(url.startsWith(site.url), `a request for ${url}, which is not under ${site.url}`);
+      }
+    } finally {
+      await opened.page.close();
+    }
+  });
+}
+
+const playButton = (page) => page.locator('#play');
+const position = (page) => page.locator('#position');
+const TRAILS = profileOf('tracers', { opacity: [[0, 0], [1, 1]], persistence: [[0, 5]] }, 'trails-for-a-test');
+
+const rgbOf = (pixels) => {
+  const out = new Uint8Array((pixels.rgba.length / 4) * 3);
+  for (let i = 0, j = 0; i < pixels.rgba.length; i += 4, j += 3) { out[j] = pixels.rgba[i]; out[j + 1] = pixels.rgba[i + 1]; out[j + 2] = pixels.rgba[i + 2]; }
+  return { width: pixels.width, height: pixels.height, rgb: out };
+};
+const rgbOfFrame = (frame) => {
+  const rgba = new Uint8Array(Buffer.from(frame.base64, 'base64'));
+  return rgbOf({ width: frame.width, height: frame.height, rgba });
+};
+
+/** The canvas against the clip's own frame at `seconds`: the largest difference in levels. */
+async function againstFrame(page, seconds) {
+  const shown = await canvasPixels(page);
+  return compare(rgbOf(shown), rgbOfFrame(await frameOf(page, clip, seconds))).max;
+}
+
+/** Starts the video and waits until it has shown `seconds` more, then pauses it and waits for every draw to be made. */
+async function playFor(page, seconds) {
+  const start = Number(await position(page).inputValue());
+  await playButton(page).click();
+  await page.waitForFunction((t) => Number(document.getElementById('position').value) >= t, start + seconds, { timeout: 20000 });
+  // A clip that has ended is already paused, and a click would play it again from 0: pause only a clip that plays.
+  if ((await playButton(page).textContent()) === 'Pause') await playButton(page).click();
+  await page.waitForFunction(() => document.getElementById('play').textContent === 'Play');
+  await draws(page);
+}
+
+/** Moves the position slider as a drag does, and waits for the frame there to be drawn. Returns the time it landed on. */
+async function jumpTo(page, seconds) {
+  const before = await draws(page);
+  await setSlider(page, '#position', seconds);
+  await drawnAfter(page, before);
+  await draws(page); // every draw that is waiting for its frame has been made
+  return Number(await position(page).inputValue());
+}
+
+pageTest('ketamine can be chosen from the list, and a clip plays through it', async (page) => {
+  const option = page.locator('#profile-list option[value="ketamine"]');
+  assert.equal(await option.isDisabled(), false);
+  await loadClip(page, clip);
+  const before = await draws(page);
+  await page.locator('#profile-list').selectOption('ketamine');
+  await drawnAfter(page, before);
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  assert.equal(await messageOf(page), '', 'no refusal');
+  await playFor(page, 0.4);
+  const shown = await canvasPixels(page);
+  assert.deepEqual([shown.width, shown.height], [160, 90]);
+  assert.ok(await againstFrame(page, Number(await position(page).inputValue())) > 2, 'the canvas is not the clip\'s frame as it was');
+});
+
+pageTest('trails are drawn while a clip plays, and a jump of the position slider, paused, gives the frame as it is', async (page) => {
+  await chooseProfile(page, TRAILS, 'trails-for-a-test.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadClip(page, clip);
+  await draws(page);
+  assert.ok((await againstFrame(page, 0)) <= 2, 'the first frame of the clip comes back unchanged');
+  await playFor(page, 1);
+  const played = Number(await position(page).inputValue());
+  assert.ok(await againstFrame(page, played) > 2, `after playing for a second the canvas differs from the same frame drawn with no profile (time ${played})`);
+  // A jump forward, paused: the first frame drawn after it comes out of tracers unchanged.
+  const forward = await jumpTo(page, 1.3);
+  assert.ok((await againstFrame(page, forward)) <= 2, `after a jump forward to ${forward} the canvas is the frame, with no trail`);
+  // Trails build from there.
+  await playFor(page, 0.2);
+  const further = Number(await position(page).inputValue());
+  assert.ok((await againstFrame(page, further)) > 2, `and trails build again from the jump (time ${further})`);
+  // A jump back, paused.
+  const back = await jumpTo(page, 0.4);
+  assert.ok((await againstFrame(page, back)) <= 2, `after a jump back to ${back} the canvas is the frame, with no trail`);
+});
+
+pageTest('paused part-way with a trail on show: moving persistence away and back ten times leaves the canvas as it was (a redraw takes nothing in)', async (page) => {
+  await chooseProfile(page, TRAILS, 'trails-for-a-test.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadClip(page, clip);
+  await playFor(page, 0.8);
+  const time = Number(await position(page).inputValue());
+  assert.ok((await againstFrame(page, time)) > 2, 'a trail is on show');
+  const before = await canvasPixels(page);
+  for (let i = 0; i < 10; i++) {
+    for (const value of [0.1, 5]) {
+      const count = await draws(page);
+      await setSlider(page, '#param-0-persistence', value);
+      await drawnAfter(page, count);
+    }
+  }
+  await draws(page);
+  const after = await canvasPixels(page);
+  assert.ok(compare(rgbOf(after), rgbOf(before)).max <= 2, 'the canvas is as it was');
+  // A stronger or weaker opacity is drawn over the same frame: a redraw does take the new setting.
+  const count = await draws(page);
+  await setSlider(page, '#param-0-opacity', 0.3);
+  await drawnAfter(page, count);
+  await draws(page);
+  assert.ok(compare(rgbOf(await canvasPixels(page)), rgbOf(before)).max > 2, 'opacity changes the picture');
+});
+
+pageTest('paused with a trail on show: opacity to 0 and back leaves the canvas as it was (a redraw at opacity 0 takes nothing in either)', async (page) => {
+  await chooseProfile(page, TRAILS, 'trails-for-a-test.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadClip(page, clip);
+  await playFor(page, 0.8);
+  const time = Number(await position(page).inputValue());
+  assert.ok((await againstFrame(page, time)) > 2, 'a trail is on show');
+  const before = await canvasPixels(page);
+  for (let i = 0; i < 3; i++) {
+    for (const value of [0, 1]) {
+      const count = await draws(page);
+      await setSlider(page, '#param-0-opacity', value);
+      await drawnAfter(page, count);
+      await draws(page);
+      if (value === 0) assert.ok(compare(rgbOf(await canvasPixels(page)), rgbOf(before)).max > 2, 'at opacity 0 the trail is not drawn');
+    }
+  }
+  assert.ok(compare(rgbOf(await canvasPixels(page)), rgbOf(before)).max <= 2, 'back at opacity 1 the canvas is as it was before: the trail was not wiped');
+});
+
+// ---- the memory is given back ----
+
+/** An init script that counts the page's live textures in `window.__live`: each `createTexture` adds one, each `deleteTexture` takes one off. */
+function countTextures() {
+  const proto = WebGL2RenderingContext.prototype;
+  const create = proto.createTexture;
+  const remove = proto.deleteTexture;
+  window.__live = 0;
+  proto.createTexture = function () { window.__live += 1; return create.call(this); };
+  proto.deleteTexture = function (texture) { if (texture) window.__live -= 1; return remove.call(this, texture); };
+}
+
+pageTest('eight paused jumps do not make the number of live textures climb: a session gives its textures back', async (page) => {
+  await chooseProfile(page, TRAILS, 'trails-for-a-test.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadClip(page, clip);
+  await draws(page);
+  const counts = [];
+  for (let i = 0; i < 10; i++) {
+    await jumpTo(page, i % 2 === 0 ? 1.4 : 0.3 + i * 0.05);
+    counts.push(await page.evaluate(() => window.__live));
+  }
+  // The first two jumps fill the pool; after that a jump gives up one session and makes another, so the count stays.
+  assert.ok(counts.slice(2).every((n) => n <= counts[1]), `the number of live textures after each jump: ${counts}`);
+}, { init: countTextures });
+
+// ---- a jump to where the video already is ----
+
+pageTest('a jump to the time the video is already on, paused, ends: a slider moved afterwards is drawn', async (page) => {
+  await chooseProfile(page, TRAILS, 'trails-for-a-test.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadClip(page, clip);
+  await draws(page);
+  // The move lands on the frame on show, so the browser may present no new frame: the page draws it itself, 300 ms
+  // after `seeked`. A few tries, since a frame is sometimes presented anyway.
+  for (let i = 0; i < 4; i++) {
+    const time = Number(await position(page).inputValue());
+    await setSlider(page, '#position', time);
+    const count = await draws(page);
+    await setSlider(page, '#intensity', 0.5 + i * 0.1);
+    await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, count, { timeout: 3000 });
+  }
+});
+
+// ---- the page does not take a frame from before a jump into the memory after it ----
+
+/**
+ * An init script that makes the video start moving 250 ms after the page asks it to (the setting of `currentTime` is
+ * late). A draw that was already asked for then comes round while the video still shows the frame from before the
+ * jump: the case the page holds back. Without it the seek is quicker than an animation frame and the case never arises.
+ */
+function slowSeeked() {
+  const original = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
+  Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', {
+    configurable: true,
+    get() { return original.get.call(this); },
+    set(value) { setTimeout(() => original.set.call(this, value), 250); },
+  });
+}
+
+async function countedPage(page) {
+  await registerCounter(page);
+  await chooseProfile(page, counterProfile(), 'counter.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadClip(page, clip);
+  await draws(page);
+  await page.evaluate(() => { window.__creates = 0; window.__frames = []; });
+}
+
+pageTest('a jump gives up the session, and a draw that was already asked for does not take the frame from before the jump into the new one', async (page) => {
+  await countedPage(page);
+  // A slider moved and the position moved in the same moment: the draw the slider asked for is scheduled when the
+  // jump starts, and the video still shows the frame from before it.
+  await page.evaluate(() => {
+    const amount = document.getElementById('param-0-amount');
+    amount.value = '0.5';
+    amount.dispatchEvent(new Event('input', { bubbles: true }));
+    const position = document.getElementById('position');
+    position.value = '1.5';
+    position.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.waitForFunction(() => window.__frames.length > 0, null, { timeout: 5000 });
+  await page.waitForTimeout(600);
+  const frames = await page.evaluate(() => window.__frames);
+  assert.equal(await page.evaluate(() => window.__creates), 1, 'the jump made one new session');
+  assert.equal(frames[0].index, 0, 'it starts at 0');
+  assert.equal(frames[0].repeat, false);
+  assert.ok(Math.abs(frames[0].seconds - 1.5) < 0.2, `and its first frame is the frame at the jump's place, not the one from before it (${frames[0].seconds})`);
+  // A second draw of the same frame may follow (the move's end asks for one), and it is a redraw. No other frame was taken in.
+  assert.ok(frames.every((f, i) => i === 0 || (f.repeat && f.index === 0 && f.seconds === frames[0].seconds)), `no other frame was taken in (${JSON.stringify(frames)})`);
+}, { init: slowSeeked });
+
+pageTest('a jump in the moment of a pause, with the pause\'s own redraw waiting, does not take the old frame in either', async (page) => {
+  await countedPage(page);
+  await playButton(page).click();
+  await page.waitForFunction(() => Number(document.getElementById('position').value) > 0.4, null, { timeout: 20000 });
+  await page.evaluate(() => { window.__creates = 0; window.__frames = []; });
+  // Pausing asks for a redraw of the frame on show, which comes in an animation frame; the position is moved in the
+  // same moment.
+  await page.evaluate(() => {
+    document.getElementById('play').click();
+    const position = document.getElementById('position');
+    position.value = '1.6';
+    position.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.waitForFunction(() => window.__frames.length > 0, null, { timeout: 5000 });
+  await page.waitForTimeout(600);
+  const frames = await page.evaluate(() => window.__frames);
+  assert.equal(frames[0].index, 0);
+  assert.ok(Math.abs(frames[0].seconds - 1.6) < 0.2, `the first frame after the jump is at the jump's place, not the one from before it (${frames[0].seconds})`);
+}, { init: slowSeeked });
+
+pageTest('playing on from the end starts the video again from 0, which is a jump', async (page) => {
+  await countedPage(page);
+  await playButton(page).click();
+  await page.waitForFunction(() => Number(document.getElementById('position').value) > 1.7, null, { timeout: 20000 });
+  await page.waitForFunction(() => document.getElementById('play').textContent === 'Play', null, { timeout: 20000 }); // it ended
+  await draws(page);
+  const creates = await page.evaluate(() => window.__creates);
+  await page.evaluate(() => { window.__frames = []; });
+  await playButton(page).click();
+  await page.waitForFunction(() => window.__frames.length > 2, null, { timeout: 20000 });
+  await playButton(page).click();
+  const frames = await page.evaluate(() => window.__frames);
+  assert.equal(await page.evaluate(() => window.__creates), creates + 1, 'a new session');
+  assert.equal(frames[0].index, 0, 'numbered from 0');
+  assert.ok(frames[0].seconds < 0.5, `from the start (${frames[0].seconds})`);
+  const fresh = frames.filter((f) => !f.repeat);
+  assert.ok(fresh.every((f, i) => f.index === i && (i === 0 || f.seconds > fresh[i - 1].seconds)), `the new frames are numbered 0, 1, 2 and their times rise (${JSON.stringify(fresh)})`);
+});
