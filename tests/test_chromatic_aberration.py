@@ -9,13 +9,14 @@ from conftest import INFO, make
 from sensorium import synth
 from sensorium.colour import srgb_to_linear
 from sensorium.effects import get_effect
+from sensorium.warp import grid, sample
 
 EFFECT = get_effect("chromatic-aberration")
 
 
-def fringed(frame, spread, outward=1.0, angle=0.0):
+def fringed(frame, spread, outward=1.0, angle=0.0, clear=0.0):
     height, width = frame.shape[:2]
-    values = {"spread": spread, "outward": outward, "angle": angle}
+    values = {"spread": spread, "outward": outward, "angle": angle, "clear": clear}
     return make(EFFECT, width, height).apply(frame, values, INFO)
 
 
@@ -192,6 +193,59 @@ def test_a_bright_line_at_the_edge_is_not_smeared_into_a_band():
     # repeating the edge pixel.
     frame = np.zeros((60, 120, 3))
     frame[:, 0] = 1.0
-    out = make(EFFECT, 120, 60).apply(frame, {"spread": 0.05, "outward": 0.0, "angle": 0.0}, INFO)
+    out = make(EFFECT, 120, 60).apply(frame, {"spread": 0.05, "outward": 0.0, "angle": 0.0, "clear": 0.0}, INFO)
     shift = int(0.05 * 60)  # 3 pixels
     assert out[:, 1:shift, 0].max() < 1e-9 and out[:, 1:shift, 2].max() < 1e-9, "red or blue was smeared in from the edge"
+
+
+# ---- a clear middle (FX-21) ----
+
+
+def todays_fringes(frame, spread, outward, angle):
+    """The effect as it was before `clear` was added, kept here to compare with."""
+    height, width = frame.shape[:2]
+    reach = spread * height
+    radians = math.radians(angle)
+    even_x = (1.0 - outward) * reach * math.cos(radians)
+    even_y = (1.0 - outward) * reach * math.sin(radians)
+    cx, cy = (width - 1) / 2.0, (height - 1) / 2.0
+    corner = max(math.hypot(width - 1, height - 1) / 2.0, 1.0)
+    grow = outward * reach / corner
+    x, y = grid(height, width)
+    out = frame.copy()
+    out[..., 0] = EFFECT.read(frame[..., 0], (x - cx - even_x) / (1.0 + grow) + cx, (y - cy - even_y) / (1.0 + grow) + cy)
+    out[..., 2] = EFFECT.read(frame[..., 2], (x - cx + even_x) / (1.0 - grow) + cx, (y - cy + even_y) / (1.0 - grow) + cy)
+    return out
+
+
+def test_a_clear_of_zero_is_the_effect_as_it_was_bit_for_bit():
+    frame = np.random.default_rng(4).random((90, 140, 3))
+    for spread, outward, angle in ((0.02, 1.0, 0.0), (0.03, 0.4, 40.0), (0.05, 0.0, -60.0)):
+        assert np.array_equal(fringed(frame, spread, outward, angle, clear=0.0), todays_fringes(frame, spread, outward, angle))
+        assert not np.array_equal(fringed(frame, spread, outward, angle, clear=0.1), todays_fringes(frame, spread, outward, angle))
+
+
+@pytest.mark.parametrize("shape", [(90, 140), (140, 90), (120, 120)])
+@pytest.mark.parametrize("outward", [0.0, 1.0])
+def test_a_clear_middle_keeps_the_input_exactly_near_the_centre_and_is_whole_far_out(shape, outward):
+    height, width = shape
+    frame = np.random.default_rng(6).random((height, width, 3))
+    side = min(float(height), 9.0 * width / 16.0)  # the fitted height
+    x, y = grid(height, width)
+    distance = np.hypot(x - (width - 1) / 2.0, y - (height - 1) / 2.0)
+    plain = fringed(frame, 0.05, outward, 20.0)
+    cleared = fringed(frame, 0.05, outward, 20.0, clear=0.33)
+    near = distance <= 0.3 * side
+    far = distance >= 0.6 * side
+    assert near.sum() > 100 and far.sum() > 100
+    assert np.array_equal(cleared[near], frame[near]), "a pixel within 0.3 of the fitted height was changed"
+    assert not np.array_equal(plain[near], frame[near]), "the fringes reach the middle without a clear middle, so the check says little"
+    assert np.allclose(cleared[far], plain[far], atol=1e-12, rtol=0), "far from the centre the fringe is not as strong as before"
+    assert np.array_equal(cleared[..., 1], frame[..., 1])
+    between = ~near & ~far
+    assert not np.array_equal(cleared[between], plain[between]) and not np.array_equal(cleared[between], frame[between])
+    # Between them the input and the fringe are mixed in linear light by the smooth step of the distance.
+    t = np.clip((distance - 0.33 * side) / (0.25 * side), 0.0, 1.0)
+    weight = (t * t * (3.0 - 2.0 * t))[..., None]
+    mixed = srgb_to_linear(frame) + weight * (srgb_to_linear(plain) - srgb_to_linear(frame))
+    assert np.allclose(srgb_to_linear(cleared)[between][..., [0, 2]], mixed[between][..., [0, 2]], atol=1e-9, rtol=0)

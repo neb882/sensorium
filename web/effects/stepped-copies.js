@@ -4,8 +4,9 @@
 // (lib/warp-glsl.js), and takes the weight with index k - 1. The weights are (1 - fade) ** i for i from 0 to n - 1,
 // scaled in script to add up to 1, and are passed as eight single numbers (a list is not a kind of uniform
 // `gpu.pass` sets). The share of the light the copies carry at a pixel is `solidity`, times the place weight when
-// `place` is not 0. Where `place` is not 0 and the share is 0 the pixel is the input's own texel, not its round trip
-// through linear light.
+// `place` is not 0, times the clear middle's weight when `clear` is above 0 (`clear_weight` of the Python, with the
+// ramp of chromatic-aberration.js). Where `place` is not 0 or `clear` is above 0 and the share is 0 the pixel is the
+// input's own texel, not its round trip through linear light.
 // The direction is the angle's (cos, sin), the same at every pixel, when `rays` is 0. When `rays` is above 0 it is
 // the Python's `directions` pixel by pixel: `o` the unit vector from the frame's centre to the pixel, turned by the
 // angle (the angle's own vector at the centre), `(1 - rays) * a + rays * o` made a unit vector, and `a` where that
@@ -15,6 +16,8 @@
 // The name, range and default of each parameter are in web/effects.json, not here.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { WARP_GLSL, TO_LINEAR_FRAGMENT } from '../lib/warp-glsl.js';
+import { span } from './nystagmus.js';
+import { CLEAR_RAMP } from './chromatic-aberration.js';
 
 const MOST_COPIES = 8; // the top of the `copies` range
 
@@ -36,6 +39,8 @@ uniform float uW6;
 uniform float uW7;
 uniform float uSolidity;
 uniform float uPlace;
+uniform float uClearRadius; // clear * span, in pixels; 0 for no clear middle
+uniform float uClearRamp;   // CLEAR_RAMP * span, in pixels
 out vec4 outColour;
 ${COLOUR_GLSL}
 ${WARP_GLSL}
@@ -72,8 +77,14 @@ void main() {
   ivec2 cell = ivec2(gl_FragCoord.xy);
   vec2 here = gl_FragCoord.xy - 0.5;
   float share = uSolidity;
-  if (uPlace != 0.0) {
-    share = uSolidity * placeWeight(here, vec2(textureSize(uLinear, 0)));
+  if (uPlace != 0.0) share = uSolidity * placeWeight(here, vec2(textureSize(uLinear, 0)));
+  if (uClearRadius > 0.0) {
+    // clear_weight of the Python: 0 inside the clear middle, a smooth step over the ramp past it.
+    vec2 away = here - (vec2(textureSize(uLinear, 0)) - 1.0) / 2.0;
+    float t = clamp((sqrt(away.x * away.x + away.y * away.y) - uClearRadius) / uClearRamp, 0.0, 1.0);
+    share = share * (t * t * (3.0 - 2.0 * t));
+  }
+  if (uPlace != 0.0 || uClearRadius > 0.0) {
     // Where no copy shows, the input's own numbers come back.
     if (!(share > 0.0)) {
       outColour = vec4(texelFetch(uImage, cell, 0).rgb, 1.0);
@@ -148,6 +159,8 @@ export default {
             uW0: weights[0], uW1: weights[1], uW2: weights[2], uW3: weights[3], uW4: weights[4], uW5: weights[5], uW6: weights[6], uW7: weights[7],
             uSolidity: values.solidity,
             uPlace: values.place,
+            uClearRadius: values.clear * span(height, width),
+            uClearRamp: CLEAR_RAMP * span(height, width),
           },
           target: output,
         });

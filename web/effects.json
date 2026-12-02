@@ -61,6 +61,15 @@
         "steady": false
       },
       {
+        "name": "clear",
+        "low": 0.0,
+        "high": 0.6,
+        "default": 0.0,
+        "does": "The radius of a middle part of the frame that keeps no fringe, as a fraction of the picture's fitted height (the height of the largest 16 by 9 frame inside it). Inside it the picture is the input, exactly. The fringe comes in smoothly over the next quarter of the fitted height and is whole beyond that. At 0 there is no clear middle.",
+        "strength": false,
+        "steady": false
+      },
+      {
         "name": "angle",
         "low": -90.0,
         "high": 90.0,
@@ -516,6 +525,15 @@
         "high": 1.0,
         "default": 0.0,
         "does": "How far the copies step along rays from the middle of the frame in place of one line. At 0 every copy steps along the angle. At 1 every copy steps straight away from the middle of the frame, and the angle is added to that direction as a turn.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "clear",
+        "low": 0.0,
+        "high": 0.6,
+        "default": 0.0,
+        "does": "The radius of a middle part of the frame that keeps no copies, as a fraction of the picture's fitted height (the height of the largest 16 by 9 frame inside it). It works on top of `place`. Inside it the picture is the input, exactly. The copies come in smoothly over the next quarter of the fitted height and are whole beyond that. At 0 there is no clear middle.",
         "strength": false,
         "steady": false
       }
