@@ -94,6 +94,13 @@
       "sent": "2026-12-02",
       "branch": "fl-02-the-render-counts-its-own-flashing",
       "report": "docs/reports/FL-02.md"
+    },
+    {
+      "order": "GP-05",
+      "with": "the worker on the owner's computer",
+      "sent": "2026-12-02",
+      "branch": "gpu-findings",
+      "report": "docs/reports/GP-05.md"
     }
   ],
   "next": [
