@@ -108,9 +108,11 @@ def test_every_profile_in_the_repository_loads():
 
 
 def test_the_list_the_page_reads_names_every_substance_profile_and_nothing_else():
-    # A static site cannot list a folder, so web/profiles/index.json is the list. It holds the names in order.
+    # A static site cannot list a folder, so web/profiles/index.json is the list. It holds each name once, in the
+    # order the page offers them: the page opens on the first (WB-16), so the order is chosen and not sorted.
     listed = json.loads((ROOT / "web/profiles/index.json").read_text(encoding="utf8"))
-    assert listed == sorted(path.stem for path in substance_profiles())
+    assert len(listed) == len(set(listed)), "a name is listed twice"
+    assert sorted(listed) == sorted(path.stem for path in substance_profiles())
 
 
 # --- waves ---------------------------------------------------------------------------------------------------
