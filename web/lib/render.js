@@ -17,6 +17,23 @@ void main() {
   outColour = vec4(clamp(texelFetch(uImage, here, 0).rgb, 0.0, 1.0), 1.0);
 }`;
 
+// The flash guard's last pass (WB-10): what is drawn is the input frame mixed with the render by `d`, on the sRGB-encoded
+// numbers: input + d * (render - input), the render clamped to 0 to 1 as `present` clamps it. It runs only while `d` is
+// below 1, so with `d` at 1 nothing drawn differs from a page without the guard.
+const BLEND = `
+uniform sampler2D uImage;
+uniform sampler2D uInput;
+uniform float uDamp;
+uniform bool uFlip;
+out vec4 outColour;
+void main() {
+  ivec2 here = ivec2(gl_FragCoord.xy);
+  if (uFlip) here.y = textureSize(uImage, 0).y - 1 - here.y;
+  vec3 render = clamp(texelFetch(uImage, here, 0).rgb, 0.0, 1.0);
+  vec3 base = texelFetch(uInput, here, 0).rgb;
+  outColour = vec4(base + uDamp * (render - base), 1.0);
+}`;
+
 /** A copy of the pixels made without the graphics card, with every alpha set to 255 (alpha in a loaded picture is ignored). */
 export function opaqueCopy(image) {
   const data = new Uint8ClampedArray(image.width * image.height * 4);
@@ -53,8 +70,11 @@ export class Session {
    * `values` has one object of parameter values for each effect. Returns {width, height, data} of RGBA bytes. With
    * `blocks` true the result also has `blocks: { input, output }`, the block luminance of the frame's input and of its
    * output as the page reads them back (blocks-glsl.js), for the flash counter. Nothing drawn differs.
+   * With `damp` below 1 (from 0, the flash guard's `d`, lib/guard.js) what is drawn, read back and counted is the input
+   * mixed with the render by `damp`: input + damp * (render - input), a last pass; the input's blocks are the frame's
+   * own. Without it, or at 1, the pass is not run and nothing drawn differs.
    */
-  frame(image, values, info, { blocks = false } = {}) {
+  frame(image, values, info, { blocks = false, damp = 1 } = {}) {
     info = checkedInfo(info);
     const { gpu } = this.renderer;
     const { width, height } = this;
@@ -94,10 +114,15 @@ export class Session {
     });
 
     const result = gpu.acquire(width, height, 'rgba8');
-    gpu.pass({ program: present, inputs: { uImage: current }, uniforms: { uFlip: false }, target: result });
+    if (damp < 1) {
+      // The blend is drawn once into the 8-bit result, which is what is read back, counted and shown (copied to the canvas).
+      gpu.pass({ program: this.renderer.blend, inputs: { uImage: current, uInput: source }, uniforms: { uDamp: damp, uFlip: false }, target: result });
+    } else {
+      gpu.pass({ program: present, inputs: { uImage: current }, uniforms: { uFlip: false }, target: result });
+    }
     const bytes = gpu.readback(result);
     const outputBlocks = blocks ? blockLuminance(gpu, result) : null;
-    gpu.pass({ program: present, inputs: { uImage: current }, uniforms: { uFlip: true }, target: null });
+    gpu.pass({ program: present, inputs: { uImage: damp < 1 ? result : current }, uniforms: { uFlip: true }, target: null });
     gpu.release(result);
     gpu.release(held);
     gpu.release(source);
@@ -114,10 +139,12 @@ export class Session {
 
 export function createRenderer(gpu, moduleFor) {
   const present = gpu.program('present', PRESENT);
+  const blend = gpu.program('blend', BLEND);
   let lastSize = '';
   return {
     gpu,
     present,
+    blend,
     moduleFor,
     /** One render of one picture. `steps` is [{effect, values}] in the profile's order. */
     render(image, steps, info, seeds) {

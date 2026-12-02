@@ -5,6 +5,7 @@ import { decodePicture, encodePng } from './lib/image.js';
 import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
 import { profileValues } from './lib/profile.js';
 import { createRenderer, Session } from './lib/render.js';
+import { Guard } from './lib/guard.js';
 import modules from './effects/index.js';
 
 const $ = (id) => document.getElementById(id);
@@ -31,6 +32,7 @@ const state = {
   listValue: '', // the entry of the profile list that is in use
   pictureSeq: 0, // each load of a picture or a profile takes a number; one that is no longer the latest is dropped
   profileSeq: 0,
+  guard: new Guard(), // the flash guard (lib/guard.js): what a video's frames are drawn with, and the words about it
 };
 let api = null;
 let renderer = null; // the renderer a video's sessions are made with (lib/render.js)
@@ -115,9 +117,40 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   const repeat = state.last !== null && state.last.seconds === seconds;
   const index = repeat ? state.last.index : state.frames++;
   const values = profileValues(profile, intensity, state.overrides, seconds); // the waves are read at this frame's own time
-  const out = state.session.session.frame(image, values, { index, seconds, repeat });
+  // The flash guard (WB-10): the frame is drawn with the `d` that the frames before it set, and counted once it is drawn.
+  const damp = state.guard.begin(seconds, repeat);
+  const out = state.session.session.frame(image, values, { index, seconds, repeat }, { blocks: true, damp });
+  state.guard.finish(out.blocks, seconds, repeat);
   state.last = { index, seconds };
+  canvas.dataset.damp = String(damp);
+  showGuard();
   return new ImageData(out.data, out.width, out.height);
+}
+
+// ---- the flash guard's words ----
+
+const SOFTENED = 'The picture was flashing, so the effects are turned down for now. They come back by themselves once it has been steady for a moment.';
+const STAYING = 'The picture kept flashing, so the effects stay turned down. They stay so until you press the button.';
+const VIDEO_FLASHES = 'This video itself flashes. It is drawn as it is. Flashing pictures can trigger seizures in people with photosensitive epilepsy.';
+
+/** Shows what the guard has done: beside the picture, while `d` is below 1, and whether the video itself flashes. */
+function showGuard() {
+  const guard = state.guard;
+  const words = guard.stay ? STAYING : SOFTENED;
+  // The text is set only when it changes, so that a reader of the screen is not told the same words each frame.
+  if ($('guard-words').textContent !== words) $('guard-words').textContent = words;
+  $('guard-note').hidden = !guard.softened;
+  $('guard-retry').hidden = !guard.stay;
+  if ($('video-flash-note').textContent !== VIDEO_FLASHES) $('video-flash-note').textContent = VIDEO_FLASHES;
+  $('video-flash-note').hidden = !guard.videoFlash;
+}
+
+/** A new video, picture, profile or effect starts the guard afresh: `d` 1, no stay, no acts. */
+function resetGuard() {
+  state.guard.reset();
+  $('guard-note').hidden = true;
+  $('guard-retry').hidden = true;
+  $('video-flash-note').hidden = true;
 }
 
 /**
@@ -130,6 +163,7 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
  */
 function startJump() {
   if (!state.clip) return;
+  state.guard.jump(); // the frames before and after a move are not one run: the counter starts again, `d` stays
   dropSession();
   if (state.jump) {
     // A jump already waiting for its frame waits again.
@@ -201,6 +235,7 @@ function draw(fromFrame = false) {
     state.shown = state.clip
       ? renderClipFrame(source, profile, intensity, seconds, gate && $('flash-ok').checked)
       : api.renderParsed(source, profile, intensity, state.overrides, { allowFlicker: gate, seconds });
+    if (!state.clip) canvas.dataset.damp = '1'; // a still picture has no time, so nothing can flash and nothing is damped
     canvas.dataset.draws = String(Number(canvas.dataset.draws || 0) + 1);
     $('save').disabled = false;
     $('save-note').hidden = true;
@@ -294,6 +329,7 @@ function adopt(profile, name) {
   state.overrides = {};
   $('flash-ok').checked = false;
   $('flash-gate').hidden = !needsFlashBox(current());
+  resetGuard();
   buildControls();
   scheduleDraw();
 }
@@ -328,6 +364,7 @@ async function loadPicture(blob) {
   }
   if (mine !== state.pictureSeq) { clip?.dispose(); return; } // a later file was chosen while this one was being read
   releaseClip();
+  resetGuard();
   state.image = image;
   state.clip = clip;
   if (clip) watchClip(clip);
@@ -552,6 +589,7 @@ async function start() {
     state.single = event.target.value;
     state.overrides = {};
     $('flash-ok').checked = false;
+    resetGuard();
     buildControls();
     scheduleDraw();
   });
@@ -561,6 +599,11 @@ async function start() {
     scheduleDraw();
   });
   $('flash-ok').addEventListener('change', scheduleDraw);
+  $('guard-retry').addEventListener('click', () => {
+    state.guard.retry(); // `d` climbs from the next new frame of the video
+    showGuard();
+    scheduleDraw();
+  });
   $('play').addEventListener('click', async () => {
     if (!state.clip) return;
     if (state.clip.paused) await state.clip.play(); else state.clip.pause();

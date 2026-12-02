@@ -114,6 +114,12 @@ legend { font-weight: 600; padding: 0 6px; overflow-wrap: anywhere; }
 }
 body.dropping #picture { outline: 3px dashed var(--accent); outline-offset: -3px; }
 
+/* The flash guard's words, beside the picture: in the held stage, so that they are in view on a phone. */
+#guard-note, #video-flash-note { margin: 8px 0 0; padding: 6px 12px; border-left: 4px solid var(--warn-line); background: var(--warn-bg); font-size: 0.9rem; overflow-wrap: anywhere; }
+#guard-note p { margin: 0 0 6px; }
+#guard-note button { margin-bottom: 2px; }
+#guard-note[hidden], #guard-retry[hidden], #video-flash-note[hidden] { display: none; }
+
 #transport { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 #transport button { flex: none; min-width: 5rem; }
 #transport input { flex: 1 1 auto; }

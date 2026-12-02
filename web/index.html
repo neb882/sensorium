@@ -62,6 +62,11 @@
   <section id="output" aria-label="The picture">
     <div id="stage">
       <canvas id="picture" aria-label="The picture, with the profile applied"></canvas>
+      <div id="guard-note" role="status" hidden>
+        <p id="guard-words"></p>
+        <button type="button" id="guard-retry" hidden>Try the effects again</button>
+      </div>
+      <p id="video-flash-note" role="status" hidden></p>
       <div id="transport" hidden>
         <button type="button" id="play">Play</button>
         <input type="range" id="position" min="0" max="1" step="any" value="0" aria-label="Position in the video">
