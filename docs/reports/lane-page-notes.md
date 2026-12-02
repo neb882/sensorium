@@ -249,3 +249,16 @@ device, and the server would not vouch for this one), so it is written here.
   selects `#effect-list` straight after the page opens. Once WB-16 opens on a profile, `#single` is hidden and the
   script would hang; no test runs it. `tools/` is outside the lane's files.
 - WB-17, the rating page, is queued after WB-16, as you asked.
+
+## 2026-12-02: WB-17 written; two places where RATING.md could not be built as written
+
+- **Two scenes, one photograph.** `docs/RATING.md` asks for 2 scenes and names one photograph. WB-17 makes them two
+  pans of it: `rise` (`frame_at`'s slide up and enlargement, one way over 12 seconds) and `across` (the same slid
+  sideways). Change it if you meant something else.
+- **The count before a sitting is minutes, not about a minute.** A 12-second clip is 288 frames, not 48: at the
+  adviser's 7 to 15 seconds for 48 frames, 42 to 90 seconds a clip, and a ketamine set has 8 rendered clips, so 6 to 12
+  minutes in software before the first trial. Frames cannot be kept (about 150 MB a clip), so a clip is rendered once
+  to count and once to play. WB-17 counts the whole set first with a progress bar, and measures the time; on a real
+  device it is to be measured.
+- Intensity 0.5 for the first set; the set names profiles in `web/profiles/` by file and sha256, and the variant
+  without colour suppression is the draft with that effect removed.
