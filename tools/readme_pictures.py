@@ -44,6 +44,7 @@ SETTINGS: dict[str, dict[str, float] | None] = {
     "double-vision": {"separation": 0.05, "angle": 20.0},
     "drifting": {"amount": 0.025, "smear": 0.02},
     "magnification": {"zoom": 0.3},
+    "stepped-copies": {"reach": 0.1, "angle": 20.0, "solidity": 0.5},
     "tracers": None,
     "visual-acuity-suppression": {"blur": 0.015},
     "visual-haze": {"density": 0.5},
