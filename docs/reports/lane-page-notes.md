@@ -59,3 +59,20 @@ device, and the server would not vouch for this one), so it is written here.
   as of c75129a. CI success on both jobs, run 46797919922. No decision needed. A flaky test of WB-04's own failed
   once in CI on f3ad419 and is fixed in 8172489, with the proof in its commit message. WB-05 is in its second
   round after review, WB-06 is with a builder, WB-07 is read and mended, WB-09 and WB-10 wait for FL-01.
+
+## After FL-01 (2026-12-02)
+
+- WB-09 is rewritten against `sensorium/flash.py` as built: luminance per pixel in linear light before the block mean,
+  the 18 by 32 grid, and `count`'s `times`. The page's counter looks back from the newest frame where `count` looks
+  forward; the worst figures over a clip agree either way, and that is what the tests hold.
+- FX-14 (symmetrical texture repetition) will need a page order after WB-05 and WB-06, as the orchestrator asked.
+- **3c8548f** (2026-12-02): `lane-page` holds WB-05 (drifting and magnification in the page) and WB-06 (the page reads
+  waves and accepts a profile's `sound` list), on top of WB-04, and `main` as of 61d50c1. CI success on both jobs,
+  run 46801195072. The page has twelve of the thirteen effects; `stepped-copies` has no module yet. No decision
+  needed. For PROGRESS: WB-05 and WB-06 done (reports `docs/reports/WB-05.md`, `WB-06.md`); WB-07 (faster page
+  tests) and WB-09 (the page counts flashes) are with builders; WB-10 follows WB-09; an order for stepped copies and
+  one for FX-14 come after.
+- At WB-06's merge the lane fixed one thing itself, with a test that failed before: the page stopped at "effects must
+  be a list", where the Python (AU-02a) goes on and lists "sound must be a list" too. The page ignores the entries of
+  a `sound` list, so a sound effect the Python does not have is refused by the Python and taken by the page; the
+  Python has no sound effect yet.

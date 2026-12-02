@@ -204,10 +204,11 @@ None of these is built yet.
 
 - No sound effect and no way to write changed sound to a file are built yet. `render_sound` works on samples in
   memory.
-- The page does not read `sound`. Its copy of the profile loader refuses the key, so a profile with `sound` is for
-  the Python renderer, and no profile in `web/profiles/` may have one.
-- The page does not read waves or a rise yet. Its copy of the profile loader takes curves only, and a profile
-  with waves is for the Python renderer.
+- The page reads a profile's `sound` list and ignores it: it draws no sound, and it refuses only a `sound` that is
+  not a list (`sound must be a list`), not what is in one.
+- The page reads waves and does not do a rise yet (`web/README.md`, "Waves and time"). Its copy of the profile loader
+  makes the Python's checks, and a video's frame is drawn with the values at the frame's own time. The page has no
+  rise, so a steady parameter is read at the intensity there, as it is here when there is no rise.
 - A profile cannot make one effect's strength depend on another's.
 - There is no way to mark a single figure inside an entry with a standing of its own. The standing covers the
   entry.
