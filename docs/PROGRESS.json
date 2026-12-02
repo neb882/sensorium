@@ -96,13 +96,6 @@
       "report": "docs/reports/GP-03.md"
     },
     {
-      "order": "TS-01",
-      "with": "a builder (sn-builder) in its own worktree",
-      "sent": "2026-12-02",
-      "branch": "ts-01-tests-in-parallel",
-      "report": "docs/reports/TS-01.md"
-    },
-    {
       "order": "FL-02",
       "with": "a builder (sn-builder) in its own worktree",
       "sent": "2026-12-02",
@@ -322,6 +315,11 @@
       "date": "2026-12-02",
       "what": "No agent of the orchestrator runs on the orchestrator's own model. Builders and readers are started on Sonnet 5.5 and reviewers on Opus 5.5, by name, every time, and an agent resumed after a restart is checked for the model it came back on.",
       "why": "The owner pointed out on 2026-12-02 that the strongest model costs far more usage. One builder (FX-12) had come back on it after a restart of the session and ran so for about an hour and a half before it was stopped and replaced."
+    },
+    {
+      "date": "2026-12-02",
+      "what": "`uv run pytest` runs the tests side by side on every core (pytest-xdist, `-n auto`). `-n 0` runs them on one core, and hashes are written again that way.",
+      "why": "TS-01 measured the CI step at 134 seconds on one core and 39 on four, with no test needing a change (docs/reports/TS-01.md)."
     }
   ],
   "open_questions": [
