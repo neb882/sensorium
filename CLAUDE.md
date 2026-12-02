@@ -3,7 +3,7 @@
 A tool that renders ordinary images and video as replications: recreations of the visual effects reported under
 hallucinogens, with selectable profiles for psychedelics, dissociatives and deliriants. It is Python: a library
 and a command line that take a picture, a folder of frames or a video file and write the same. The renderer,
-the profile format, ten effects (`docs/EFFECTS.md`, "What is built") and the tests are built. The first
+the profile format, twelve effects (`docs/EFFECTS.md`, "What is built") and the tests are built. The first
 substance profile is ketamine (`web/profiles/ketamine.json`); its strengths are guesses set against one
 reference video. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged;
 changing it is not built yet.
@@ -28,7 +28,7 @@ changing it is not built yet.
   the repository. Not in use yet.
 - `docs/research/`: reading done for the project. Start with `docs/research/neural-models/report.md`.
 - `web/`: the page, published at <https://neb882.github.io/sensorium/> by every push to `main`. Its foundation
-  is built, with nine of the ten effects, all but tracers (`web/README.md`), and substance profiles
+  is built, with nine of the twelve effects, all but tracers, drifting and magnification (`web/README.md`), and substance profiles
   live in `web/profiles/`. `web/effects.json` is written by `uv run sensorium effects --json` and by nothing
   else: write it again whenever an effect or a parameter changes, or a test fails.
 - `sensorium/`: the code. `render.py` is the render loop, `profile.py` the profile loader, `effects/` one file
@@ -63,6 +63,7 @@ What the tests prove:
 | `tests/test_golden.py` | The test pictures, and their renders through every profile in `tests/profiles/`, have the pixels on record in `tests/golden/`, one file a profile. |
 | `tests/test_warp.py` | Reading a picture at shifted points mixes the four pixels around each point and repeats the edge. |
 | `tests/test_lattice.py`, `tests/test_drifting.py` | The lattice's slope agrees with differences of its surface and five slopes are pinned. Drifting's flow neither squeezes nor stretches, has length 1 at its 99th percentile, carries no dot further than 1.5 times `amount`, leaves the middle alone beyond `reach`, smears a dot into a line about twice `smear` long, changes without a jump, and does not flash. |
+| `tests/test_magnification.py` | A point moves out from the centre in proportion, a flat frame stays flat to the last bit, a zoom of 0.5 gives exact pixels three to the right for two, the mix is of light, two sizes put a disc's edges at the same place as a part of the height, odd shapes keep their centre pixel, the outer part is lost past the frame's edges, and the picture gets softer as it is enlarged. |
 | `tests/test_cli.py` | The command line writes what the library renders. |
 | `tests/test_video.py` | Video files round-trip within what encoding loses (frame count, size, frame rate, under 3 levels of mean difference), an odd size is padded and said so, a video in gives the frames the library renders, and a missing `ffmpeg` ends with status 2. It needs `ffmpeg` and does not skip without it. |
 | `tests/test_sound.py` | A video's sound reaches the output: copied packet for packet (same hash) where the output's type holds its codec, encoded again as Opus for `.webm`, cut to the picture's length, dropped with a reason for `--no-sound`, a changed `--fps` or a folder of frames, and not mentioned when the input has none. Every codec in the table in `io.py` is tried against every type. It needs `ffmpeg` with `libopus` and does not skip without it. |
@@ -141,8 +142,6 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
 - **No personal details:** no names, emails, usernames (the repository's own address aside), computer names or
   home-folder paths. The person the project belongs to is "the owner". [The repository is public and its
   history keeps everything.]
-- **No names or identifiers of the AI assistant models that build this project** in code, documents or commit
-  messages, apart from the attribution trailer the session's instructions require on each commit.
 - **`main` is merged locally and pushed,** never with GitHub's merge button or API. [GitHub signs such a merge
   with the owner's account email.]
 - **Every fix comes with a test that fails without it.**
@@ -162,7 +161,7 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   Read the policies again before adding anything of a new kind: sound or pictures made by others, pictures of
   people, anything that takes payment, or anything that gathers what visitors do.
 
-The four rules from "No personal details" to "Every fix comes with a test" are carried over from the owner's other repositories and wait
+Three rules ("No personal details", "`main` is merged locally" and "Every fix comes with a test") are carried over from the owner's other repositories and wait
 for the owner's confirmation here (`docs/PROGRESS.json`, `open_questions`).
 
 ## Writing the documents
