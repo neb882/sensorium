@@ -6,8 +6,6 @@ the files"). They are not part of the `sensorium` package and have no tests. The
 | Script | What it writes |
 |---|---|
 | `frame_stats.py VIDEO OUT.npz` | For every frame: luminance, colourfulness, sharpness and the change from the frame before. |
-| `block_luminance.py VIDEO OUT.npy` | The luminance of every frame on a grid of 32 by 18 blocks. |
-| `flash_count.py BLOCKS.npy FPS` | Flashes counted from that grid, against the limit of three in a second. |
 | `warp_pair.py FRAMES.gray W H LAG FIRST LAST STEP OUT.npz` | How far each patch of an altered frame has moved from the same frame of the unaltered footage, for footage that a video shows twice. |
 | `warp_fine.py UNALTERED.gray ALTERED.gray OUT.npz` | The same for one pair of full-size frames, on a finer grid. |
 | `dream_try.py PICTURE OUT_PREFIX` | A try of DeepDream at chosen layers, with the seconds each took and a hash of the pixels. It needs PyTorch, which sensorium does not, and is for measuring a machine (`docs/work-orders/GP-01-the-card-and-a-first-dream.md`). `--smallest` is the height of the coarsest size, `--repeatable` sets PyTorch's deterministic switches, `--weights-dir` keeps the weights out of the user's cache. |
@@ -16,7 +14,7 @@ the files"). They are not part of the `sensorium` package and have no tests. The
 | `make_test_clip.py PICTURE OUT_FOLDER` | Frames of a slow slide and enlargement across one still picture, for trying `dream_clip.py`. It needs only NumPy and Pillow. |
 | `make_guides.py OUT_FOLDER [--size 224] [--colour]` | Six square pictures made in code for `dream_try.py --guide` to push a dream toward: a honeycomb lattice, a chessboard, a cobweb, a tunnel of rings, a spiral and stripes, in grey or with the hue turning across them. Every figure in them is guessed. It needs only NumPy and Pillow and writes the same bytes each time. |
 
-The flash count here is a first try. The measurement of flashing inside `sensorium` itself is not built yet.
+Flashing is counted by the command `uv run sensorium flash PATH [--fps N]` (`sensorium/flash.py`), which replaced the two scripts that counted it before. It is a first try, and the render does not count by itself yet (not built yet).
 
 ## The README's pictures
 

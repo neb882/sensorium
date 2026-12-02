@@ -33,7 +33,7 @@ changing it is not built yet.
   else: write it again whenever an effect or a parameter changes, or a test fails.
 - `sensorium/`: the code. `render.py` is the render loop, `profile.py` the profile loader, `effects/` one file
   per effect, `warp.py` the read of a picture at shifted points that every pixel-moving effect uses, `synth.py` the test
-  pictures, `lattice.py` the whole-number hash and the lattice surfaces that effects draw from, `cli.py` the command line.
+  pictures, `lattice.py` the whole-number hash and the lattice surfaces that effects draw from, `flash.py` the count of flashing (the luminance of blocks, the swings, the figures a clip comes to), `cli.py` the command line.
 
 ## Commands
 
@@ -43,6 +43,7 @@ uv run pytest             # every test; about a minute (measured on a shared fou
 uv run sensorium effects  # the effects, their parameters and ranges
 uv run sensorium effects --json > web/effects.json                       # the list the page reads; this command is the only thing that writes the file
 uv run sensorium check tests/profiles/example.json                         # does a profile hold its shape
+uv run sensorium flash out.mp4                                            # count the flashing of a clip: a video file, or a folder of frames with --fps; ends with status 1 if a block flashes more than 3 times in a second
 uv run sensorium synth scene out/scene.png                                 # a test picture: chart, scene, or the clip disc
 uv run sensorium render out/scene.png -p tests/profiles/example.json -i 0.5 -o out/scene-0.5.png
 uv run sensorium render in.mp4 -p web/profiles/ketamine.json -i 0.5 -o out.mp4                      # a video file in and out (.mp4 .mov .mkv .webm); needs ffmpeg on PATH
@@ -65,7 +66,8 @@ What the tests prove:
 | `tests/test_lattice.py`, `tests/test_drifting.py` | The lattice's slope agrees with differences of its surface and five slopes are pinned. Drifting's flow neither squeezes nor stretches, has length 1 at its 99th percentile, carries no dot further than 1.5 times `amount`, leaves the middle alone beyond `reach`, smears a dot into a line about twice `smear` long, changes without a jump, and does not flash. |
 | `tests/test_magnification.py` | A point moves out from the centre in proportion, a flat frame stays flat to the last bit, a zoom of 0.5 gives exact pixels three to the right for two, the mix is of light, two sizes put a disc's edges at the same place as a part of the height, odd shapes keep their centre pixel, the outer part is lost past the frame's edges, and the picture gets softer as it is enlarged. |
 | `tests/test_stepped_copies.py` | Four copies of a dot lie at quarters of `reach` times the height along the angle and nowhere else, the picture keeps `1 - solidity` of the light and the copies share the rest by `fade`, light is kept, the count is the nearest whole number, the place weight is 1 at the centre and `1 - place` at the edges and a pixel where it is 0 keeps its input exactly, a flat frame stays flat, two sizes put a disc's copies at the same parts of the height, a line at the edge is mirrored and not smeared, and a wave on `reach` brings the copies and takes them away again without flashing. |
-| `tests/test_cli.py` | The command line writes what the library renders. |
+| `tests/test_cli.py` | The command line writes what the library renders, and `sensorium flash` prints the count that `flash.measure` gives and ends with 1 when a block flashes over the limit. |
+| `tests/test_flash.py` | The luminance of a block is the mean of its pixels' light (a chessboard of black and white pixels is 0.5, a pixel partly inside counts by the part inside, odd and thin frames keep their mean), a swing counts at exactly the threshold and not a step under it, and the array form equals a plain loop over 200 random series. The count of a flat field that steps 1 to 6 times a second at 24 and 30 frames a second is the rate, a window holds the frames that start inside a second, one block alone is over the project's line and not the area rule, and the same count comes from `fps` and from `times`. |
 | `tests/test_video.py` | Video files round-trip within what encoding loses (frame count, size, frame rate, under 3 levels of mean difference), an odd size is padded and said so, a video in gives the frames the library renders, and a missing `ffmpeg` ends with status 2. It needs `ffmpeg` and does not skip without it. |
 | `tests/test_sound.py` | A video's sound reaches the output: copied packet for packet (same hash) where the output's type holds its codec, encoded again as Opus for `.webm`, cut to the picture's length, dropped with a reason for `--no-sound`, a changed `--fps` or a folder of frames, and not mentioned when the input has none. Every codec in the table in `io.py` is tried against every type. It needs `ffmpeg` with `libopus` and does not skip without it. |
 | `tests/test_web_manifest.py` | `web/effects.json` is exactly what `sensorium effects --json` prints now, and lists every effect with its parameters in declared order. |
@@ -111,8 +113,8 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
 - **Flicker and strobe effects get a photosensitivity guard** (a warning, and a cap or an opt-in) before
   anyone watches their output. [They can trigger seizures.]
 - **No render reaches a person before its flashing has been counted** over the whole clip at its final frame
-  rate (`tools/flash_count.py` until the measurement inside sensorium is built). [An effect that is not meant
-  to flash can still do it: the grain did at its coarsest, before it was capped.]
+  rate, counted with `uv run sensorium flash`. The render does not count by itself yet (not built yet). [An effect that
+  is not meant to flash can still do it: the grain did at its coarsest, before it was capped.]
 - **Sound gets a loudness guard** (a cap on how loud the output can get) before anyone listens to processed
   sound. [High ringing tones and bursts of loud static can hurt hearing, as flashing can trigger seizures. The
   reference videos' sound has both.]
