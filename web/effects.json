@@ -61,6 +61,15 @@
         "steady": false
       },
       {
+        "name": "clear",
+        "low": 0.0,
+        "high": 0.6,
+        "default": 0.0,
+        "does": "The radius of a middle part of the frame that keeps no fringe, as a fraction of the picture's fitted height (the height of the largest 16 by 9 frame inside it). Inside it the picture is the input, exactly. The fringe comes in smoothly over the next quarter of the fitted height and is whole beyond that. At 0 there is no clear middle.",
+        "strength": false,
+        "steady": false
+      },
+      {
         "name": "angle",
         "low": -90.0,
         "high": 90.0,
@@ -378,6 +387,78 @@
     ]
   },
   {
+    "name": "external-hallucination",
+    "title": "Dark shapes that drift",
+    "summary": "Soft dark smudges bloom in bursts, drift across the picture, each its own way, and fade.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/external-hallucination",
+    "params": [
+      {
+        "name": "darkness",
+        "low": 0.0,
+        "high": 0.85,
+        "default": 0.0,
+        "does": "How much of the light the middle of a blob takes away at the height of its life, in linear light. Colour is kept and only brightness falls. At 0 nothing is drawn.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "count",
+        "low": 1.0,
+        "high": 8.0,
+        "default": 5.0,
+        "does": "How many blobs a burst has (the nearest whole number). It changes nothing while darkness is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "size",
+        "low": 0.03,
+        "high": 0.15,
+        "default": 0.08,
+        "does": "How wide a blob is, as a part of the frame's fitted height (the height of the largest 16 by 9 frame that fits inside it). Each blob is 0.6 to 1.4 times this. It changes nothing while darkness is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "every",
+        "low": 2.0,
+        "high": 30.0,
+        "default": 8.0,
+        "does": "The seconds from one burst to the next. It changes nothing while darkness is 0.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "life",
+        "low": 1.0,
+        "high": 6.0,
+        "default": 2.5,
+        "does": "How many seconds a burst lasts. A blob comes in over the first fifth of this and goes over the last two fifths. It changes nothing while darkness is 0.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "drift",
+        "low": 0.0,
+        "high": 0.3,
+        "default": 0.06,
+        "does": "How fast a blob moves, each its own way, as a part of the fitted height a second. At 0 the blobs stand still. It changes nothing while darkness is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "spread",
+        "low": 0.1,
+        "high": 1.0,
+        "default": 0.6,
+        "does": "How far from a burst's centre its blobs start, as a part of the fitted height. A burst's centre is anywhere in the frame, a new place each burst. It changes nothing while darkness is 0.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "magnification",
     "title": "Enlargement",
     "summary": "The picture is enlarged about its centre, so that things look closer and the outer part is lost.",
@@ -579,6 +660,15 @@
         "high": 1.0,
         "default": 0.0,
         "does": "How far the copies step along rays from the middle of the frame in place of one line. At 0 every copy steps along the angle. At 1 every copy steps straight away from the middle of the frame, and the angle is added to that direction as a turn.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "clear",
+        "low": 0.0,
+        "high": 0.6,
+        "default": 0.0,
+        "does": "The radius of a middle part of the frame that keeps no copies, as a fraction of the picture's fitted height (the height of the largest 16 by 9 frame inside it). It works on top of `place`. Inside it the picture is the input, exactly. The copies come in smoothly over the next quarter of the fitted height and are whole beyond that. At 0 there is no clear middle.",
         "strength": false,
         "steady": false
       }

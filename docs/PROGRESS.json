@@ -100,39 +100,27 @@
   ],
   "in_flight": [
     {
-      "order": "FX-19",
-      "with": "a builder, on fx-19-drifting-breathes: `breathe` for drifting, Python and the page",
+      "order": "FX-22",
+      "with": "a builder, on fx-22-dark-blobs: soft dark blobs that bloom and drift (`external-hallucination`, its first level), Python and the page, and dph-datura-4",
       "sent": "2026-12-02",
-      "report": "docs/reports/FX-19.md"
+      "report": "docs/reports/FX-22.md"
     },
     {
-      "order": "FX-20",
-      "with": "a builder, on fx-20-trail-copies: trails as separate copies, Python and the page",
+      "order": "FX-23",
+      "with": "a builder, on fx-23-mist-and-patches: `patchy` and `rise` for visual-haze and `patchy` for visual-noise, Python and the page",
       "sent": "2026-12-02",
-      "report": "docs/reports/FX-20.md"
+      "report": "docs/reports/FX-23.md"
     },
     {
-      "order": "WB-25",
-      "with": "a builder, on wb-25-page-shifting-and-patterns: the page's colour-shifting and environmental-patterning, and lsd-5 and psilocybin-5 on the page",
+      "order": "FX-24",
+      "with": "a builder, on fx-24-washes-and-ridges: the tint off the highlights and `march` for colour-shifting, `texture` and `ceiling` for environmental-patterning, Python and the page (reply 033's verdict on lsd-5)",
       "sent": "2026-12-02",
-      "report": "docs/reports/WB-25.md"
-    },
-    {
-      "order": "FX-21",
-      "with": "a builder, on fx-21-clear-middle: `clear` on chromatic-aberration and stepped-copies, Python and the page",
-      "sent": "2026-12-02",
-      "report": "docs/reports/FX-21.md"
-    },
-    {
-      "order": "AU-04",
-      "with": "a builder, on au-04-swept-comb: a swept comb, the first part of auditory-distortion, with a clip for the owner to listen to once the guard has passed it",
-      "sent": "2026-12-02",
-      "report": "docs/reports/AU-04.md"
+      "report": "docs/reports/FX-24.md"
     }
   ],
   "next": [
     "Built by the orchestrator on 2026-12-02 under 'Working fast', the look first: `colour-shifting` (regions turn round the loop of hues with every pixel's light kept, and `tint` washes patches of what has little colour) and `environmental-patterning` (ridges along the level lines of the picture's own smoothed lightness, which ring lit shapes and move with them). Reply 032 ranks these the first and second gaps of the psychedelic drafts; it is complete (Part A, all ten videos, the techniques makers share and what to build first). Drafts that use them: docs/drafts/lsd-4.json, lsd-5.json and psilocybin-5.json; docs/drafts/dph-datura-3.json is the dimmer, grainy deliriant draft. The owner has clips of each and has given no verdict yet. The page draws neither new effect: WB-25 orders both and puts lsd-5 and psilocybin-5 on the page; FX-21 orders a clear middle for fringes and copies. Both are with builders (in_flight). FL-03 (grain under the flash line, with its page version) went to main on 2026-12-02 at 5a21ca5, after the page lane's WB-23 (the video tests read the frame the page drew) at 83e31de. WB-24 (the page's stretched blur and sharpening, dph-datura-draft on the page), both new effects and the drafts went to main at 0ed9379. docs/drafts/dmt-1.json is a first DMT draft from built effects. Request 033 asks the second model to watch lsd-5, dph-datura-3, psilocybin-5 and dmt-1 beside the references and name the three differences a person would see first in each. After them, by reply 032's list: sound in the profiles (a swept comb for `auditory-distortion`, and `auditory-suppression` wired in), a feathered mirror and a first DMT draft, and dark orbs and moving smoke for the deliriants.",
-    "Written on 2026-12-02 and not started, waiting for the shared machine to have room: FX-22 (soft dark blobs that bloom in bursts and drift, the lowest level of `external-hallucination`, with a draft dph-datura-4) and FX-23 (`patchy` and `rise` for `visual-haze`, `patchy` for `visual-noise`: mist that moves and static in patches). Built by the orchestrator the same day, with the page's version: `scene-mirroring`, a soft left-right fold of the scene (and top to bottom with `four`), used by docs/drafts/dmt-2.json. After them, by the second model's list in reply 032: a steady march of hue for `colour-shifting` once WB-25 has merged, `sound` lists in the drafts once AU-04 has merged, and ketamine's perspective distortion.",
+    "Merged into the session branch on 2026-12-02: FX-19 (`breathe` for drifting), FX-20 (trails as separate copies), FX-21 (`clear`, a clear middle for fringes and copies; drafts lsd-6 and psilocybin-6), WB-25 (the page draws colour-shifting and environmental-patterning and offers lsd-5 and psilocybin-5 as lsd-draft and psilocybin-draft), AU-04 (a swept comb, the first part of `auditory-distortion`; no draft has a `sound` list yet), and the orchestrator's `scene-mirroring` with docs/drafts/dmt-2.json. Clips sent to the owner, each counted for flashing: dmt-1 beside dmt-2, the trail copies, and the swept comb (which passed the loudness guard). Reply 033 (on the branch exchange) has its first section, on lsd-5: the tint lands on bright sky and the ridges leak into smooth sky (FX-24 mends both), and the second model keeps a tuned copy it calls lsd-6 on gm-033-tuned-drafts, which takes the next free number when it is merged. Next, by the second model's list in reply 032: `sound` lists in the drafts (the comb), and ketamine's perspective distortion.",
     "The second model (docs/EXCHANGE.md): every request from 001 to 031 has its reply, and 032 has its Part A. Reply 023 and its drafts (docs/drafts/ketamine-5.json, psilocybin-3.json) were merged into main on 2026-12-02. Reply 024 fixes the four faults its audit found on Windows (a symbolic link in a test, an AAC test that relied on an old ffmpeg habit, output folders that were not made, PowerShell writing web/effects.json as UTF-16, now `sensorium effects --json --output`), with a test for each. Reply 025 is a try at the maze that creeps in at the end of the psilocybin reference (docs/research/geometry/maze_try.py and two sheets, research only): ridges from noise relaxed through a band-pass filter and steered a little by the picture, dark grooves, and a clear oval in the middle that the maze closes in on. Re-made here, its sheets differ from the committed ones in a few pixels by at most 5 levels, not to the byte. It proposes an effect of eight parameters; whether to build it is not decided, and the page would need its filter done another way. Reply 026 is the first deliriant draft (below, the deliriant base). Replies 027 (ketamine-6) and 028 (lsd-1) are drafts, merged into main on 2026-12-02 (below, tuning). Reply 029 is dph-datura-2 (below, tuning). Reply 031 found thirteen candidate videos. The owner watched them and kept ten, now videos 8 to 17 of docs/REFERENCES.md, 'The third batch of videos'. Request 032 (the gaps, then how the ten were made) was queued at the owner's word. Reply 030 says how video 1's effects were made (no motion-following trails; the lysergamide warp is a turbulent displacement pulsed every 2.1 s; the ketamine copies are masked offset copies in four bursts; the deliriant glare lifts shadows far more than highlights). Reply 032 Part A ranks fourteen gaps across the classes: colour shifting first, then patterns bound to surfaces, sound in the profiles, fringes only on warped edges, and added things for the deliriants. Its queue (docs/exchange/QUEUE.md): 032 Part B, how the new references made them. Its weekly allowance is the limit (two thirds of a week's went in about a day on 2026-12-02): after 030, no new request that needs it to watch video until the owner has read its meter again. When the queue runs low, queue what only it can do: watch and listen beside the references, run commands on Windows, use the page as a visitor (again once the page lane's work for first-time visitors is merged).",
     "The page lane (branch lane-page, notes in docs/reports/lane-page-notes.md) paused at the owner's word on 2026-12-02 and resumed the same day, with WB-15 (a test video made in the page) built and WB-16 (the page for first-time visitors) and WB-17 (the rating page) written. WB-18 (merged into main on 2026-12-02) holds the three flaky tests of web/tests/guard-page.test.mjs (137, 144, 149) to the video's own seconds instead of the runner's speed: they had failed on CI on branches that do not touch the page and on two deploys of main (e02bff6, e0dc727). The guard was not wrong. WB-15's builder showed the old tests failing under a slowed processor and the new ones passing; at a slowing of 20 the \"Try\" test timed out before and after, cause not found. Watch the next runs. Now: WB-19, the page's versions of `contrast` and of `magnification`'s `widen` (FX-16), then WB-15 to WB-17. WB-15 adds web/photo.png, about 538 KB, which tests/test_file_sizes.py refuses unless it is made smaller or listed. The waves video test is flaky too. The Python's stepped copies have a seam at `rays` near 0.5, which the lane found.",
     "A rating page, beside the tuning (the owner's decision of 2026-12-02), designed in docs/RATING.md: blind pairs of clips made live in the page, counted for flashing first, choices kept in a file on the rater's own device, nothing sent. The page lane builds it as WB-17 after WB-16 and WB-15, since it rests on WB-15's clip made in the page. Before it merges, the orchestrator reads GitHub's Acceptable Use Policies again. Who rates first is open (open_questions); a sitting by the owner is a pilot.",

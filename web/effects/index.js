@@ -9,12 +9,15 @@
 import brightnessAlteration from './brightness-alteration.js';
 import chromaticAberration from './chromatic-aberration.js';
 import colourEnhancement from './colour-enhancement.js';
+import colourShifting from './colour-shifting.js';
 import colourSuppression from './colour-suppression.js';
 import contrast from './contrast.js';
 import darkEdge from './dark-edge.js';
 import doubleVision from './double-vision.js';
 import tracers from './tracers.js';
 import drifting from './drifting.js';
+import externalHallucination from './external-hallucination.js';
+import environmentalPatterning from './environmental-patterning.js';
 import magnification from './magnification.js';
 import nystagmus from './nystagmus.js';
 import sceneMirroring from './scene-mirroring.js';
@@ -43,5 +46,8 @@ export default [
   symmetricalTextureRepetition,
   contrast,
   visualAcuityEnhancement,
+  colourShifting,
+  environmentalPatterning,
   sceneMirroring,
+  externalHallucination,
 ];

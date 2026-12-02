@@ -46,6 +46,16 @@ class MotionOnly:
     def __init__(self, aside: dict[str, float]):
         self.aside = dict(aside)
 
+class InPlaces:
+    """An effect that draws on a few parts of the picture and leaves the rest as it was (shapes over the scene). Its
+    change spread over the whole picture is small however strong it is, so its tile is judged by the pixels it
+    changes: at least `LEAST_SHARE` of the picture must change, and those pixels by `LEAST_CHANGE` levels or more on
+    average. `setting` is the dict of parameter values, as for any other effect. A plain class, as `MotionOnly` is."""
+
+    def __init__(self, setting: dict[str, float]):
+        self.setting = dict(setting)
+
+
 # The setting of each effect for the picture, chosen so that the change is plain at the tile's size and well
 # below the top of the effect's range. A setting only names strength and character parameters; every other
 # parameter keeps its default. `None` marks an effect that does nothing to a still picture.
@@ -60,6 +70,8 @@ SETTINGS: dict[str, dict[str, float] | MotionOnly | None] = {
     "double-vision": {"separation": 0.05, "angle": 20.0},
     "drifting": {"amount": 0.025, "smear": 0.02},
     "environmental-patterning": {"depth": 0.5},
+    # A still is the middle of the first burst, when the blobs are at their darkest.
+    "external-hallucination": InPlaces({"darkness": 0.85, "count": 8, "size": 0.15, "spread": 1.0}),
     "magnification": {"zoom": 0.3},
     # The slide needs time. At 0 seconds the picture stands in its own place, and `exposure` blurs it by under a pixel.
     "nystagmus": MotionOnly(aside={"exposure": 0.0}),
@@ -75,9 +87,11 @@ SETTINGS: dict[str, dict[str, float] | MotionOnly | None] = {
 
 # What an effect that changes a still must change it by, as the mean difference in levels over the picture.
 LEAST_CHANGE = 4.0
+# The part of the picture an effect marked `InPlaces` must change.
+LEAST_SHARE = 0.02
 
 TILE = (320, 180)       # one tile of effects.jpg
-JPEG_QUALITY = 80
+JPEG_QUALITY = 76
 PROFILE_TILE = (400, 225)
 GAP = 8
 LABEL = 38              # the height of the words under a tile
@@ -131,7 +145,8 @@ def check_table(effects: dict) -> None:
         if setting is None:
             continue
         params = {p.name: p for p in effects[name].params}
-        for key, value in (setting.aside if isinstance(setting, MotionOnly) else setting).items():
+        values = setting.aside if isinstance(setting, MotionOnly) else setting.setting if isinstance(setting, InPlaces) else setting
+        for key, value in values.items():
             if key not in params:
                 raise SystemExit(f"readme_pictures.py: {name} has no parameter {key}.")
             if not params[key].low <= value <= params[key].high:
@@ -168,7 +183,8 @@ def save(image: Image.Image, path: Path) -> None:
 def save_jpeg(image: Image.Image, path: Path) -> None:
     """A JPEG under the repository's limit of 400,000 bytes for a new file (tests/test_file_sizes.py): 354,000 bytes
     at quality 80 with the colour at half size (4:2:0) on 2026-12-02, with seventeen tiles (417,000 at quality 85).
-    The labels are dark on white, which the colour's size does not touch. The same bytes every time."""
+    With twenty tiles (FX-22) quality 80 gave 418,000 bytes and 76 gives 375,000. The labels are dark on white,
+    which the colour's size does not touch. The same bytes every time."""
     image.save(path, format="JPEG", quality=JPEG_QUALITY, subsampling=2, optimize=True)
 
 
@@ -196,6 +212,15 @@ def make_effects(source: np.ndarray, out: Path) -> list[str]:
             if change >= LEAST_CHANGE:
                 raise SystemExit(f"readme_pictures.py: {name} is marked as too faint on a still for a tile, and it changes one by {change:.2f} levels on average, {LEAST_CHANGE} or more. Give it a setting.")
             video_only.append(name)
+            continue
+        if isinstance(setting, InPlaces):
+            picture = render_still(source, one_effect_profile(name, setting.setting), 1.0)
+            changed = np.any(picture != source, axis=-1)
+            share = float(changed.mean())
+            change = float(np.abs(picture[changed].astype(np.int16) - source[changed].astype(np.int16)).mean()) if share else 0.0
+            if share < LEAST_SHARE or change < LEAST_CHANGE:
+                raise SystemExit(f"readme_pictures.py: {name} at {setting_text(setting.setting)} changes {share:.3f} of the picture by {change:.2f} levels on average there, under {LEAST_SHARE} or {LEAST_CHANGE}. Raise its setting.")
+            tiles.append((picture, name, setting_text(setting.setting)))
             continue
         picture = render_still(source, one_effect_profile(name, setting), 1.0)
         change = mean_change(source, picture)

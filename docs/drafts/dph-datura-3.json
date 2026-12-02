@@ -451,5 +451,44 @@
         ]
       }
     }
+  ],
+  "sound": [
+    {
+      "effect": "auditory-suppression",
+      "standing": "guessed",
+      "source": "Reply 032, 'Effects that two or more makers built the same way', item 7: the deliriant references dim and muffle the room's sound. The figures are the orchestrator's guesses, and nobody has listened to them.",
+      "params": {
+        "muffling": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0.5
+          ]
+        ],
+        "quieting": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0.2
+          ]
+        ],
+        "cutoff": [
+          [
+            0,
+            1500.0
+          ],
+          [
+            1,
+            1500.0
+          ]
+        ]
+      }
+    }
   ]
 }
