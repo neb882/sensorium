@@ -291,3 +291,6 @@ wrong. Only `web/tests/guard-page.test.mjs` and the order changed.
 
 Building: WB-15 round 3 (the photograph at 512 by 288, report pictures as JPEG, for HK-01's limit) and WB-19
 (contrast and widen). Then WB-16 and WB-17.
+- WB-18 went to main ahead of the rest (771ec1d); main 771ec1d is merged into lane-page (597af16), both suites pass.
+  If the "Try the effects again" test fails on CI again (it timed out at a slowing of 20 before and after WB-18, cause
+  not found), the lane gives the run id here.
