@@ -53,6 +53,7 @@ channel and under 0.5 on average.
 | `magnification` | `effects/magnification.js` | a to-linear pass, then one read of it at the point nearer the centre; the result is held, per channel, between the lowest and highest of the four input pixels it was read from, in the input's own numbers |
 | `drifting` | `effects/drifting.js` | the lattice flow in two sizes of eddy; a pass that finds the longest stroke in the frame, reduced on the card to one number that is read back; a to-linear pass; then the carry and the strokes |
 | `stepped-copies` | `effects/stepped-copies.js` | a to-linear pass, then up to six mirrored reads of it, each a step further back along the angle, summed with weights the script works out and passed as six single numbers; the share of the copies at a pixel is `solidity` times the place weight, and a pixel with no share keeps the input's own texel; `solidity` 0 is a plain copy of the input |
+| `nystagmus` | `effects/nystagmus.js` | a to-linear pass, then the mean of an odd number of mirrored reads of it, spread evenly along the blur; the script works out the beat, the picture's place, the blur's length and the number of reads once a frame (the beat's own speed from the lattice's hash in `lib/hash.js`, ported whole) and passes them as one `vec2` for the place, one for the blur and an `int` |
 
 ### Magnification and drifting
 
@@ -103,17 +104,17 @@ average (in the tests' runs the largest difference was 1 level; `docs/reports/WB
 
 `lib/warp-glsl.js` is the read of a picture at shifted places, as `sensorium.warp.sample` does it with
 `edge="mirror"`: the mix of the four pixels around the point by closeness, the coordinate folded back at each edge
-as many times as it takes, read with `texelFetch`. Double vision, chromatic aberration, magnification, drifting and stepped copies use it.
+as many times as it takes, read with `texelFetch`. Double vision, chromatic aberration, magnification, drifting, stepped copies and nystagmus use it.
 
 ## Seeds and time
 
 `window.sensorium.render(image, profile, intensity, overrides, options)` takes two more things in `options`,
 beside `allowFlicker`:
 
-- `seconds`: the time of this frame (default 0). `brightness-alteration`, `visual-noise`, `drifting` and `tracers` use it, as the Python
+- `seconds`: the time of this frame (default 0). `brightness-alteration`, `visual-noise`, `drifting`, `nystagmus` and `tracers` use it, as the Python
   does with `FrameInfo.seconds`; the Python gives frame n of a clip at n / fps seconds.
 - `seeds`: a list with one whole number from 0 to 2**31 - 1, or nothing (`null`), for each effect in the profile.
-  An effect's module gets its seed in `create(gpu, { width, height, seed })`. `visual-noise` and `drifting` use it.
+  An effect's module gets its seed in `create(gpu, { width, height, seed })`. `visual-noise`, `drifting` and `nystagmus` use it.
 
 With no seed for an effect, the page makes one of its own: a whole number below 2**31 worked out from the effect's
 place in the profile and its name (`lib/seed.js`), the same on every run. **The Python draws its seed from a
