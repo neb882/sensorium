@@ -85,3 +85,12 @@ device, and the server would not vouch for this one), so it is written here.
   later jump. If the flake comes back, that is the next place to look, and it would be a fault of the page (a visitor
   would see one wrong frame, and tracers would take it in). `video.test.mjs`'s "a seek while paused draws exactly one
   frame" could also see two draws under the same slow presentation; it has not failed yet.
+- **For WB-10, from WB-09's review:** the page counts a swing as added by the effects when the input made no swing in
+  the same direction at the same frame. That errs toward counting too much: an effect that makes a smooth flash of
+  the input steeper, or delays it by a frame as tracers does, has the input's swings counted as its own (the
+  reviewer's probe: 24 of 24 and 23 of 23). So the damper will soften a visitor's own smoothly flashing video seen
+  through such effects, as if the effects made the flashes. A slider moved back and forth while paused can trip it
+  too (redraws share one second). The lane takes this as the safe side and will say it in WB-10; it is the
+  orchestrator's to change.
+- WB-11 was started and stopped after a few minutes to keep to two builders in the lane's container while WB-09's
+  second round runs; it is resumed after.
