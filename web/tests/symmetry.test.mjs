@@ -114,11 +114,22 @@ test('the texture gate\'s boxes are the Python\'s: kf and kc are max(1, round(pa
 });
 
 test('a frame one pixel wide or high is never divided by its width less one: the place weight guards each division', () => {
-  // The pixels cannot show it where the card gives a number for a division by 0 (the software renderer does), so the
-  // guard is read from the source as well as run on the one-pixel shapes below with `outward` on.
+  // On a frame one pixel high the pixels do show it (the 9 by 1 shape below fails without the y guard). On a frame one
+  // pixel wide they cannot on the software renderer the tests run on, whose `min(NaN, x)` gives x, so the x guard is
+  // held by the source alone; both are read here (WB-12's review).
   const source = fs.readFileSync(path.join(ROOT, 'web/lib/place-glsl.js'), 'utf8');
   assert.match(source, /if \(size\.x > 1\.0\) mx = [^;]*\(size\.x - 1\.0\)/);
   assert.match(source, /if \(size\.y > 1\.0\) my = [^;]*\(size\.y - 1\.0\)/);
+});
+
+test('a row\'s parity is `j & 1`, not `j % 2`: the source holds it, since this card\'s `%` happens to agree', () => {
+  // GLSL leaves `%` of a negative number undefined. The software renderer the tests run on gives -1 % 2 as 1, as the
+  // Python does, so `j % 2` passes every pixel test here; a card that gives -1 would put every odd negative row half a
+  // cell out. So the text is read (found by WB-12's review).
+  const source = fs.readFileSync(path.join(ROOT, 'web/lib/cells-glsl.js'), 'utf8');
+  assert.match(source, /float parity = float\(j & 1\);/);
+  const code = source.split('\n').filter((line) => !line.trim().startsWith('//')).join('\n'); // the comments may name it
+  assert.doesNotMatch(code, /j\s*%\s*2/);
 });
 
 // ---- the pixels the effect leaves as they are, in 32-bit floats ----

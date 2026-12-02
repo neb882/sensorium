@@ -188,7 +188,8 @@ dv = v0 + np.arange(height)[:, None] * step + 0 * np.arange(width)[None, :]
 fu, fv = fold(du, dv, turn, n)
 print(json.dumps([[float(a), float(b)] for a, b in zip(fu.ravel(), fv.ravel())]))`;
 
-for (const [turn, n] of [[0, 2], [0, 6], [2.5, 3], [5.9, 7], [1.2, 16]]) {
+// 4.5 puts the angle in the fourth quarter turn of `cosSin`, which the others do not reach (WB-12's review).
+for (const [turn, n] of [[0, 2], [0, 6], [2.5, 3], [5.9, 7], [1.2, 16], [4.5, 5]]) {
   test(`the fold matches the Python's, on points in every direction: turn ${turn}, ${n} folds`, async () => {
     const [u0, v0, step, width, height] = [-1.5, -1.5, 3 / 32, 32, 32];
     const got = await pageFolds(u0, v0, step, Math.fround(turn), n, width, height);

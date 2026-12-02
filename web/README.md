@@ -111,8 +111,8 @@ channel and under 0.5 on average with the Python's seed given (`docs/reports/WB-
   built on `lib/hash-glsl.js` and `lib/lattice-glsl.js`; the tests run that text on blocks of points beside the Python's
   `centres`. A row's parity is `j & 1`, since `%` of a negative number is undefined in GLSL. The place weight the effect
   keeps away from the middle with is written again in `lib/place-glsl.js`.
-- **Cosine and sine.** The software renderer the tests run on gives `cos` and `sin` that are out by up to 1.9e-4, which at
-  a large cell is a tenth of a pixel, so the fold takes its own (`cosSin`: whole quarter turns off, then a series), good to
+- **Cosine and sine.** The software renderer the tests run on gives `cos` and `sin` that are out by up to 1.9e-4, which
+  moved the fold by about a quarter of a pixel at a large cell, so the fold takes its own (`cosSin`: whole quarter turns off, then a series), good to
   about 1e-6 on any card.
 - **The centre itself.** A point that is its cell's centre (`scatter` 0 at the middle pixel of an odd frame) has no angle:
   the fold gives the centre back without calling `atan`.

@@ -89,7 +89,8 @@ float cellWeight(float d1, float d2, float on) {
 }
 
 // (cos t, sin t) for t from 0 up to about 10, to 1e-6 whatever card draws it. The cards' own cos and sin are not that
-// close: the software renderer the tests run on is out by up to 1.9e-4, which at a cell of 650 pixels is a tenth of a pixel.
+// close: the software renderer the tests run on is out by up to 1.9e-4, which moved the fold by 3 to 4e-4 of a cell distance,
+// about a quarter of a pixel at a cell of 650 pixels.
 // t is cut into whole quarter turns and a rest within an eighth of a turn either side of 0 (the quarter turn is taken
 // off in three parts, 1.5703125 exactly and two small ones, so that the rest keeps its digits), and the rest's sine and
 // cosine are the first five and four terms of their series, which are good to 2e-9 at an eighth of a turn.
