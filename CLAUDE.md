@@ -5,8 +5,8 @@ hallucinogens, with selectable profiles for psychedelics, dissociatives and deli
 and a command line that take a picture, a folder of frames or a video file and write the same. The renderer,
 the profile format, fourteen effects (`docs/EFFECTS.md`, "What is built") and the tests are built. The first
 substance profile is ketamine (`web/profiles/ketamine.json`); its strengths are guesses set against one
-reference video. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged;
-changing it is not built yet.
+reference video. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged,
+unless a profile's `sound` list changes it; no sound effect is built yet, so no profile does.
 
 ## Start here
 
@@ -36,7 +36,7 @@ changing it is not built yet.
   pictures, `lattice.py` the whole-number hash and the lattice surfaces that effects draw from, `flash.py` the count of flashing
   (the luminance of blocks, the swings, the figures a clip comes to, and `Counter`, which `render` feeds as it writes), `cli.py` the command line,
   `sound/` the sound effect list (none built yet), the loudness guard (`guard.py`), a profile's values over a clip's
-  sound with `render_sound` (`render.py`) and test sounds made in code (`synth.py`). Nothing reads or writes a sound file there yet.
+  sound with `render_sound` (`render.py`) and test sounds made in code (`synth.py`). `io.py` reads a file's sound (`read_sound`) and writes changed sound (`write_video(..., sound_samples=...)`).
 
 ## Commands
 
@@ -45,6 +45,8 @@ uv sync --locked          # install the versions on record in uv.lock
 uv run pytest             # every test, side by side on every core (pytest-xdist, `-n auto`); about 42 seconds for the "Tests" step on CI's four cores and about 75 on the shared machine (2026-12-02); needs ffmpeg
 uv run pytest -n 0        # the same tests on one core: about 125 to 140 seconds; use it to read a failure's output in order or to debug
 uv run sensorium effects  # the effects, their parameters and ranges
+uv run sensorium effects --sound   # the sound effects (none built yet); add --json for the list as JSON. They are never in web/effects.json
+uv run sensorium loudness out.mkv --against in.mkv   # measure a written file's sound against its input's caps; ends with status 1 if it is louder, 2 if either has no sound
 uv run sensorium effects --json > web/effects.json                       # the list the page reads; this command is the only thing that writes the file
 uv run sensorium check tests/profiles/example.json                         # does a profile hold its shape
 uv run sensorium flash out.mp4                                            # count the flashing of a clip: a video file, or a folder of frames with --fps; ends with status 1 if a block flashes more than 3 times in a second (`render` counts a clip it writes by itself, and ends with status 3 and keeps it as out.flashing.mp4 if the effects made it flash over that, unless --allow-flicker)
@@ -77,6 +79,7 @@ What the tests prove:
 | `tests/test_sound_render.py` | The test sounds have the shapes their table says and the hashes on record (`tests/golden/sound/`); a profile's `sound` list loads and each fault in it has a message that names `sound[0]` (the messages for `effects` are unchanged); the values reach an effect at every sample and agree between sample rates; intensity 0 gives the input back, the same object; `changes_sound` and `render_sound` agree; seeds and places in the list set each effect's stream; the guard runs on every changed sound, nothing in a profile or in `render_sound`'s arguments switches it off, and no profile in `web/profiles/` has a `sound` key. It uses stand-in effects from `tests/soundtools.py`, since no sound effect is built yet. |
 | `tests/test_sound_effects.py` | Every sound effect is named after an auditory Effect Index entry (or says what it is built to), documents its parameters, returns the sound unchanged at its defaults, and switched on is repeatable, writes into nothing and stays finite. It finds new sound effects by itself and tries a stand-in today. |
 | `tests/test_video.py` | Video files round-trip within what encoding loses (frame count, size, frame rate, under 3 levels of mean difference), an odd size is padded and said so, a video in gives the frames the library renders, and a missing `ffmpeg` ends with status 2. It needs `ffmpeg` and does not skip without it. |
+| `tests/test_sound_files.py` | Changed sound in files and on the command line. `read_sound` gives the 24-bit numbers that were written, exactly (44100 and 48000, one and two channels), `None` for no sound, a sound that starts late keeps its place and the AAC case of `test_sound.py` gets no silence. `write_video(sound_samples=...)` writes each type's codec (the table in `io.py`), reads back exact in `.mkv` and no louder than the samples handed in in the lossy types (0.25 dB margin), cuts to the picture, refuses its bad arguments before a file exists and removes its temporary folder. `sensorium render` changes sound through `render_sound` and the guard to the last bit in `.mkv`, within the caps with no allowance in `.mp4` and `.webm`, says so and prints the guard's turn-down, carries sound the profile leaves alone packet for packet without decoding it, lets `render_sound` have the last word, has no option that switches the guard off, and refuses three channels and a clip over the limit before decoding. `effects --sound`, `check` and `sensorium loudness` (status 0, 1 and 2). It needs `ffmpeg` with `libopus` and does not skip without it. |
 | `tests/test_sound.py` | A video's sound reaches the output: copied packet for packet (same hash) where the output's type holds its codec, encoded again as Opus for `.webm`, cut to the picture's length, dropped with a reason for `--no-sound`, a changed `--fps` or a folder of frames, and not mentioned when the input has none. Every codec in the table in `io.py` is tried against every type. It needs `ffmpeg` with `libopus` and does not skip without it. |
 | `tests/test_web_manifest.py` | `web/effects.json` is exactly what `sensorium effects --json` prints now, and lists every effect with its parameters in declared order. |
 | `web/tests/` (`npm test`, not part of `uv run pytest`) | The page, in a browser with software WebGL 2: its pixels differ from `sensorium render` by at most 2 levels (`reference.test.mjs`, `colour.test.mjs`), its curves give `EffectUse.values` (`profile.test.mjs`), each refusal is a message on the page, the sliders, the flash box, saving, and that no request leaves the page (`ui.test.mjs`). A video plays through the render with each frame's own time, a redraw of a frame is marked as one, and the flash box holds a video back (`video.test.mjs`). At phone widths nothing scrolls sideways, the picture stays in view and on top, and every control is at least 40 pixels high (`phone.test.mjs`). The tests' own draw count waits for a draw that is pending (`tools.test.mjs`). A test fails and does not skip if the browser cannot draw. |
