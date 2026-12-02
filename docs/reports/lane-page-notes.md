@@ -120,3 +120,7 @@ device, and the server would not vouch for this one), so it is written here.
   (it must differ from all three). `waves-video.test.mjs` (f3c1666) and `tracers-video.test.mjs` use it. The test of
   the tool, `web/tests/frames.test.mjs`, fails with the neighbours taken out. The earlier entry's first fix (0d94c08,
   wait for the draw of the presented frame) stays: it is right, but it was not the cause.
+- **60f0135** (2026-12-02): `lane-page` holds WB-11 (stepped copies in the page: thirteen of fourteen effects) and the
+  mend of the flaky video tests (e3dc8ce, cause above), on top of f3c1666. CI success on both jobs, run 46811361771. No
+  decision needed. For PROGRESS: WB-11 done (report `docs/reports/WB-11.md`); WB-12 (symmetrical texture repetition)
+  next; WB-10 (the damper) after.
