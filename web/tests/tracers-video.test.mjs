@@ -264,10 +264,12 @@ pageTest('a jump in the moment of a pause, with the pause\'s own redraw waiting,
   await countedPage(page);
   await playButton(page).click();
   await page.waitForFunction(() => Number(document.getElementById('position').value) > 0.4, null, { timeout: 20000 });
-  await page.evaluate(() => { window.__creates = 0; window.__frames = []; });
   // Pausing asks for a redraw of the frame on show, which comes in an animation frame; the position is moved in the
-  // same moment.
+  // same moment. The record of frames is cleared in that same step: the video is playing, and a frame drawn between a
+  // clearing and the jump would be a frame from before the jump in the record (it failed so once in CI, index 7).
   await page.evaluate(() => {
+    window.__creates = 0;
+    window.__frames = [];
     document.getElementById('play').click();
     const position = document.getElementById('position');
     position.value = '1.6';
