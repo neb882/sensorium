@@ -257,6 +257,15 @@
         "does": "How far in from the picture's edges the flow goes, as a fraction of the picture's height. At 1 the whole picture flows; lowering it leaves the middle still and keeps the flow at the edges.",
         "strength": false,
         "steady": false
+      },
+      {
+        "name": "breathe",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How much of the flow swells and pinches the picture in place instead of swirling it. At 0 the picture only swirls, at 1 it only swells and pinches, and at 0.5 it does both equally. The flow is turned by this times 90 degrees and is no longer. It changes nothing while amount and smear are 0.",
+        "strength": false,
+        "steady": false
       }
     ]
   },
