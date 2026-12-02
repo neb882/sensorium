@@ -1,14 +1,21 @@
 """Dream a clip of frames and try to keep the dream steady from frame to frame. Not part of the sensorium package, and
 not run by the test suite.
 
-usage: dream_clip.py FRAMES_IN FRAMES_OUT --layer NAME [--carry 0.9] [--still 0.1] [--flow-threshold 6]
+usage: dream_clip.py FRAMES_IN FRAMES_OUT --layer NAME [--network NAME] [--channels 12,40,77] [--guide PICTURE]
+                     [--carry 0.9] [--still 0.1] [--flow-threshold 6]
                      [--no-carry] [--steps 10] [--later-steps N] [--smallest 130] [--rate 0.01] [--seed 0]
                      [--device cuda|cpu] [--repeatable] [--weights-dir DIR]
+       dream_clip.py --list-layers [--network NAME]
 
 It needs PyTorch, torchvision AND OpenCV (`opencv-python-headless`), which sensorium itself does not: install
 them into an environment of their own (`docs/work-orders/GP-01-the-card-and-a-first-dream.md` says how for
 PyTorch). It imports `dream_try.py` from the folder it sits in, so keep the two together. The weights are
-downloaded on the first run (about 50 MB), into DIR if --weights-dir is given.
+downloaded on the first run (about 50 MB for the default network), into DIR if --weights-dir is given.
+
+--network, --channels, --guide and --list-layers are `dream_try.py`'s, and its text says what each does and where each
+network's weights come from. They apply to every frame alike: the same channels are pushed in every frame, and the
+guide's response is worked out once for the whole clip. The carry works on the pictures, not on the network, so it
+is the same for every network. With no new option the output is what this script has always written.
 
 FRAMES_IN is a folder of PNG frames in name order, all of one size. FRAMES_OUT gets one PNG a frame with the same
 names. Frame 0 is dreamed as dream_try.py dreams a picture (the same pixels, for the same options). Every other
@@ -92,16 +99,23 @@ def start_picture(previous_in, current_in, previous_dream, carry, still, thresho
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("frames_in")
-    p.add_argument("frames_out")
-    p.add_argument("--layer", required=True)
+    p.add_argument("frames_in", nargs="?")
+    p.add_argument("frames_out", nargs="?")
+    p.add_argument("--layer", help="a layer name (--list-layers prints them)")
     p.add_argument("--carry", type=float, default=0.9, help="how much of the last dream moves along with the picture")
     p.add_argument("--still", type=float, default=0.1, help="how much of the last dream is mixed in where nothing moved")
     p.add_argument("--flow-threshold", type=float, default=6, help="mask: scaled movement (0 to 255) above this")
     p.add_argument("--no-carry", action="store_true", help="dream every frame on its own")
     p.add_argument("--later-steps", type=int, help="steps for every frame after the first (default: --steps)")
+    dream_try.add_network_options(p)
+    dream_try.add_steering_options(p)
     dream_try.add_dream_options(p)
     args = p.parse_args()
+    if args.list_layers:
+        print(f"{args.network}: " + " ".join(dream_try.list_layers(args.network)))
+        return
+    if not args.frames_in or not args.frames_out or not args.layer:
+        p.error("FRAMES_IN, FRAMES_OUT and --layer are needed (unless --list-layers)")
 
     names = sorted(path.name for path in Path(args.frames_in).glob("*.png"))
     if not names:
@@ -112,8 +126,10 @@ def main():
     dream_try.set_environment(args)
     device = torch.device(args.device)
     print("torch", torch.__version__, "opencv", cv2.__version__, "device", device,
-          "repeatable" if args.repeatable else "", "no carry" if args.no_carry else f"carry {args.carry} still {args.still}")
-    net = dream_try.load_net(device)
+          "repeatable" if args.repeatable else "", "no carry" if args.no_carry else f"carry {args.carry} still {args.still}",
+          "" if args.network == dream_try.DEFAULT_NETWORK else f"network {args.network}")
+    net = dream_try.load_net(device, args.network)
+    channels, guide = dream_try.steering(args, p, net, args.layer)
     shifts = torch.Generator().manual_seed(args.seed)
 
     inputs, outputs, previous_in, previous_dream = [], [], None, None
@@ -131,7 +147,7 @@ def main():
         base = torch.from_numpy(start).permute(2, 0, 1)[None].to(device)
         out = dream_try.dream(net, base, args.layer, args.smallest, args.scale,
                               args.steps if index == 0 or args.later_steps is None else args.later_steps,
-                              args.rate, shifts)
+                              args.rate, shifts, channels, guide)
         dreamed = out[0].permute(1, 2, 0).cpu().numpy()
         seconds = time.perf_counter() - begun
         pixels = (dreamed * 255).round().astype(np.uint8)
