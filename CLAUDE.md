@@ -225,8 +225,9 @@ Its README says how to install it in a new session: a mod is not loaded from the
 `docs/PIPELINE.md` has the process. In short:
 
 - State lives in the repository.
-- The main session runs on the strongest model. It plans, writes the work orders, reads every diff, looks at
-  every render and merges. Builders on a smaller model write the code, one order each (`.claude/agents/`).
+- The main session plans, writes the work orders, reads every diff, looks at every render and merges. It runs on
+  Opus 5.5 and asks an adviser on Fable 5.2 (`sn-adviser`) for judgment on hard questions only. Builders on a
+  smaller model write the code, one order each (`.claude/agents/`).
 - The main session builds three things itself: the foundation (the renderer's skeleton, the profile format,
   the test rig and CI), the generative effects until their checks can be written down, and any change smaller
   than its order.
