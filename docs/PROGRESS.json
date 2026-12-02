@@ -38,22 +38,26 @@
         "GP-02",
         "FX-13",
         "TL-02",
-        "GP-04"
+        "GP-04",
+        "FX-14",
+        "FX-15",
+        "FX-16"
       ],
-      "outcome": "The ketamine profile is written over built effects (docs/reports/PR-01.md), and drafts of a fourth ketamine try and a second psilocybin try are in docs/drafts/, measured against the first reference video by the second model (replies 020 and 021). Whether any reads as its substance is not rated."
+      "outcome": "The ketamine profile is written over built effects (docs/reports/PR-01.md). The newest drafts are docs/drafts/ketamine-5.json and psilocybin-3.json, which the second model tuned itself against the first reference video (reply 023), and ketamine-6 with `contrast` and `widen` is asked of it (request 027). Whether any reads as its substance is not rated."
     },
     {
       "id": "G3",
       "name": "Sound beside the picture",
       "decides": "Whether a profile can change a video's sound as it changes its picture.",
       "status": "open",
-      "rounds": 0,
+      "rounds": 1,
       "orders": [
         "AU-01",
         "AU-02a",
         "AU-02b",
         "AU-03"
-      ]
+      ],
+      "outcome": "Not closed: the loudness guard, a profile's `sound` list, `render_sound`, the handling of sound in files and one effect (`auditory-suppression`) are built (AU-02a, AU-02b, AU-03). No substance profile changes sound, and nobody has listened to anything."
     },
     {
       "id": "G4",
@@ -75,20 +79,23 @@
         "WB-11",
         "WB-12",
         "WB-13",
-        "WB-14"
+        "WB-14",
+        "WB-18"
       ],
-      "outcome": "Not closed: the page is live with all fifteen effects, reads waves, and offers the ketamine profile; it counts and softens flashing as it draws. It is closed when the owner has opened it on their own device and chosen a profile."
+      "outcome": "Not closed: the page is live and draws fifteen of the sixteen effects (all but `contrast`, which the page lane is porting with `widen` in WB-19), reads waves, and offers the ketamine profile and drafts for psilocybin and ketamine; it counts and softens flashing as it draws. It is closed when the owner has opened it on their own device and chosen a profile."
     },
     {
       "id": "G5",
       "name": "The deliriant base",
       "decides": "Whether the plain image changes under the deliriant references' added figures can be built: a dark edge, grain, blinks.",
       "status": "open",
-      "rounds": 0,
+      "rounds": 1,
       "orders": [
         "FX-07",
-        "FX-08"
-      ]
+        "FX-08",
+        "FX-17"
+      ],
+      "outcome": "Not closed: dimness, loss of colour, a still dark edge, grain and softness are built, and the first deliriant draft, docs/drafts/dph-datura-1.json, is tuned over them (reply 026). FX-17, a blur along one direction and of part of the frame, is in build. Blinks are not built yet."
     }
   ],
   "in_flight": [],
@@ -100,7 +107,7 @@
     "Effects the replies say no built effect can reach. Built by FX-16 (docs/reports/FX-16.md, merged 2026-12-02): `contrast`, a tone curve that raises contrast and with `brightness-alteration` beside it can darken as it does (no draft uses it yet), and `magnification`'s `widen`, an enlargement wider than it is tall. Still to order, in this sequence: a flat-topped clear middle for stepped copies and chromatic aberration; copies that stay crisp; two angles at once; cells smaller than 0.04 of the height; the maze (after reply 025). Also not built yet: colour shifting, drifting's breathing kind at the edges.",
     "Reply 012's nine faults are in docs/EFFECTS.md, 'Faults seen by a second model', and none is mended. The cheap ones first, in one order: grain that lifts the shadows because it is cut off at black, haze and acuity blur heavy at a quarter strength (their strength curves), and clipping in brightness alteration and colour enhancement. Then: rosettes fixed to the screen that churn as a picture slides under them, drifting that melts above half strength, mirrored bands at the frame's edges. Tracers and nystagmus show nothing on a still: the page should say so (in the page lane's brief).",
     "Housekeeping from the audit of reply 022 is done (HK-01, docs/reports/HK-01.md, merged 2026-12-02): a light CI path for changes that touch only documents (docs/images/ excepted), a limit of 400,000 bytes on new files with the 49 larger files listed in tests/large_files.json, the drafts loaded by tests/test_profile.py, stale lines mended and the counts of effects taken out of the prose. Left: read the first run of a document-only push to a branch and to main (quick path, and pages.yml still deploys), and this file's goals G2 and G4 and its deferred list, which the order did not touch.",
-    "Sound: the loudness guard, a profile's `sound` list, `render_sound`, file handling and one effect (`auditory-suppression`) are built (AU-02a, AU-02b, AU-03); nobody has listened to anything. The second model's tools/sound_try.py (reply 014) is a chain of narrowing, a hollow ring, a distant room, a roll-off and a drop in level, with defaults it matched by ear to the reference's ketamine sound (each octave from 63 Hz to 4 kHz within -1.5 to +1.1 dB; its measures, not rated); it writes only guarded WAV files. To order from it: a room (reverberation) and a hollow ring as sound effects of the package, then a `sound` entry for a ketamine draft. Also to order: auditory distortion's echoes (2 to 4 copies 130 to 300 ms apart, reply 006), and a guard for held tones before any effect that adds a tone. Before any person listens to a rendered file, the list at the end of AU-03's order is gone through on that very file.",
+    "Sound: the loudness guard, a profile's `sound` list, `render_sound`, file handling and one effect (`auditory-suppression`) are built (AU-02a, AU-02b, AU-03); nobody has listened to anything. The second model's tools/sound_try.py (reply 014) is a chain of narrowing, a hollow ring, a distant room, a roll-off and a drop in level, with defaults it matched by ear to the reference's ketamine sound (each octave from 63 Hz to 4 kHz within -1.5 to +1.1 dB; its measures, not rated); it writes only guarded WAV files. To order from it: a room (reverberation) and a hollow ring as sound effects of the package, then a `sound` entry for a ketamine draft. Also to order: auditory distortion's echoes (2 to 4 copies 130 to 300 ms apart, reply 006), and a guard for held tones before any effect that adds a tone. Before any person listens to a rendered file, the list at the end of AU-03's order is gone through on that very file. The guard's quiet floor (sensorium/sound/guard.py, around line 58) lets changed sound be far louder than a very quiet input: an input at -80 dB of full scale may come out at the floor's cap, about 52 dB louder (found by the review of 2026-12-02). It is meant, so that near silence can be changed, and harmless while the one built effect only turns sound down. Before any effect that adds or raises sound is built, the floor is looked at again.",
     "Geometry: `symmetrical-texture-repetition` (FX-14) is built and drawn by the page; it has no place in a profile yet (a wave on `solidity` in a psychedelic draft). The second model's docs/research/geometry/cortex_try2.py (reply 015) draws the cortex map's four families crisp and layered, as research only. Before a cortex effect is ordered: how a moving pattern is kept under the flash limit (a cap on how many rings pass a point a second, or a pattern that changes hue more than light), counted on a moving clip with `sensorium flash`.",
     "The deliriant base: dimness, loss of colour, a still dark edge and softness are built. To order: the edge as moving smoke on a slow loop, a gentle sway of surfaces (drifting at a very low amount may serve), slow blinks to black, and single jolts of the whole picture (each counted for flashing). The second model's docs/research/deliriant/added_things_try.py (reply 016) draws a dim dark standing shape, pale spider-like shapes and darting specks, as research only; nothing with a face is drawn or committed. The first deliriant draft is docs/drafts/dph-datura-1.json, one profile for DPH and datura together (the owner's decision of 2026-12-02), tuned by the second model over three rounds against video 1's deliriant state before its sink (docs/exchange/026-a-first-deliriant-draft.reply.md): a wider-than-tall enlargement, bursts of glare, straight-down doubling and a smear up and down made of eight close copies under a light blur, thin haze, a dip of colour after each burst and a late dark edge. Counted by the orchestrator on the photograph panned at 24 frames a second: its worst block makes 0.5 flashes a second. Every strength is a guess; it is not on the page yet (it needs `widen`, which the page lane is porting). What reply 026 says no built effect can reach, by how much a watcher sees it: a smear along one direction that spares the middle (ordered as FX-17, docs/work-orders/FX-17-a-blur-stretched-along-an-angle.md), a dark grey cloud field that replaces the footage (the face in it is not drawn), believable added things (the clinical core of the class, not in video 1), dark red-brown lids closing from top and bottom, bursts that are not periodic and a one-way sink (the profile format has only periodic waves), and glare that blooms the highlights more than the shadows.",
     "Networks, for renders made ahead of time and outside the package (GP-01 to GP-07, TL-01, TL-02; docs/research/): on the owner's card a dream carried along the picture's movement holds still on its surface, and a guide picture pulls it toward lattices, cobwebs and tunnels made of the surface's own material. TL-03 (not written yet) puts a mix, a swell, a rise and a guide size into tools/dream_clip.py. Training a small network to imitate a chosen dream, the only way a network effect reaches the page, waits for a setting worth imitating. Nothing trained on the reference videos is published.",
@@ -368,8 +375,7 @@
     "Colour enhancement flattens bright, already vivid areas at high vividness: on a real frame at vividness 0.5 and 1, sunlit grass turned into flat neon patches (a video-reading model's description of a test panel, docs/references/panel-analysis-2026-12-01.txt). Its soft limit moves colours near the screen's edge by less, which squeezes their differences together.",
     "Chromatic aberration over fine foliage gives false-colour speckle from a spread of 0.01 up (the same description). The reference shows fringes mostly along warped edges. A profile should keep the spread under about 0.006 until fringes can follow edges.",
     "The page's blur draws into 32-bit float textures, which some phones cannot do, and the page has only ever been drawn by a test browser in software (docs/reports/WB-01.md). Check on a real phone and graphics card once it is published, and fall back to 16-bit floats if needed.",
-    "Not handled in the page yet: pictures with transparency (their colour is lost where fully transparent), a lost graphics context, drawing off the main thread, and speed in software (docs/reports/WB-01.md).",
-    "One test fails on Windows: tests/test_video.py makes a symbolic link to ffmpeg to build a path without it, and Windows refuses a symbolic link to an account without that privilege (found by the worker, GP-01). Every other test passes there, the hashes among them. The test should build its path another way."
+    "Not handled in the page yet: pictures with transparency (their colour is lost where fully transparent), a lost graphics context, drawing off the main thread, and speed in software (docs/reports/WB-01.md)."
   ],
   "retired_rules": [
     "2026-12-01: 'At most two builders at once' (docs/PIPELINE.md) became three. The owner then said so in their own words: \"Raise the builder cap to 3\".",

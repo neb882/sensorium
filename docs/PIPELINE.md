@@ -285,6 +285,17 @@ fitbash's are the default:
   installed on their computer, any spending.
 - **Never:** a force push, a deleted branch, usage credits.
 
+The owner's decisions of 2026-12-02 narrowed "waits" for the lines they chose (`docs/PROGRESS.json`,
+`decisions_in_force`). These are all three classes in parallel, drafts tuned by the second model, the effects
+the replies say are missing, the page for first-time visitors and the rating page. Later that day the owner said
+"Keep things moving without me". Since then, an order in a line PROGRESS already lists lands without waiting, once
+its checks, CI and the look check pass. Something of a new kind still waits, and so does anything on the
+owner's computer or any spending.
+
+`tools/land.sh` runs the Python suite alone before it pushes `main`. The browser tests run on the branch's CI and
+again in the deploy, which publishes nothing if they fail. So a branch lands only after its own CI run has
+passed, browser tests included, and the run is read on its head commit.
+
 ## Lessons taken from the owner's other projects
 
 On 2026-12-01 the owner pointed to their pantheon-video and song-charting repositories. An agent read both and
