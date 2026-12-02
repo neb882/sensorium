@@ -13,8 +13,18 @@ the grain then stays under the flash line is measured, not proved, and only on f
 smaller frames hold too few cells in a block, and the two smallest measured go over the limit. The figures for
 both are under `MAX_SIZE`, and nowhere else in this file. `flicker` stays False.
 
-Not built yet: grain that is stronger in dark areas, and grain that drifts or swarms. Here the grain is the
-same strength everywhere and each pattern is new, with nothing carried from the one before.
+Static in patches (`patchy`, FX-23). Makers of deliriant videos lay patches of coarse coloured static over a dim
+room (`docs/exchange/032-how-the-new-references-were-made.reply.md`, Part B, videos 9, 12 and 15). At `patchy` 0 the
+grain is everywhere, as it always was. At `patchy` 1 the grain's `amount` at each pixel is multiplied by a smooth
+cloud from 0 to 1 (`cloud` in `sensorium/effects/visual_haze.py`), so that the static gathers in patches about 0.3
+of the fitted height across with clear picture between them. The cloud drifts at a tenth of the fitted height a
+second, in a direction set by the seed, and slides to a new pattern every ten seconds. It is drawn from the
+lattice with the grain's own seed on streams of its own, so it takes no random number the effect did not take
+before. The cloud only ever lowers the grain at a pixel, and it moves slowly, so it adds no flashing
+(`tests/test_visual_noise.py` counts it on flat greys and a pan of the photograph).
+
+Not built yet: grain that is stronger in dark areas, and grain that swarms. Each pattern of grain is new, with
+nothing carried from the one before.
 
 How it works. The grain is made from whole-number arithmetic alone, so that a shader can draw the very same
 grain. `grain_hash` turns five whole numbers (a cell's column and row, the time step, the seed and a stream
@@ -32,10 +42,15 @@ import numpy as np
 
 from sensorium.effects import Effect, FrameInfo, Param, register
 from sensorium.effects.nystagmus import span
-from sensorium.lattice import grain_hash
+from sensorium.effects.visual_haze import GRAIN_CUTS, cloud
+from sensorium.lattice import grain_hash, height as lattice_height
 
 # The streams: the grey grain, then the red, green and blue grain. Each takes four numbers from the hash.
 GREY, RED, GREEN, BLUE = 0, 4, 8, 12
+# The patches: the cloud's two surfaces are streams 16 and 17 of the grain's seed, and stream 18 sets the way it
+# drifts. PATCH is the larger surface's lattice step, DRIFT its speed and RENEW its patterns a second.
+CLOUD, DIRECTION = 16, 18
+PATCH, DRIFT, RENEW = 0.3, 0.1, 0.1
 
 
 def grain_value(cx, cy, n, seed, k) -> np.ndarray:
@@ -120,11 +135,27 @@ class VisualNoise(Effect):
             "At 0 the grain is grey, the same in red, green and blue. At 1 each of the three has grain of "
             "its own and the grain is coloured. It changes nothing while amount is 0.",
         ),
+        Param(
+            "patchy",
+            0.0,
+            1.0,
+            0.0,
+            "How much the grain gathers into patches. At 0 it is everywhere. At 1 its amount at each pixel is "
+            "multiplied by a smooth cloud from 0 to 1 that drifts slowly, so that the static lies in patches about "
+            "0.3 of the fitted height across with clear picture between them. It changes nothing while amount is 0.",
+        ),
     )
 
     def __init__(self, context):
         super().__init__(context)
         self.seed = int(context.rng.integers(0, 2**31))
+
+    def patches(self, height: int, width: int, seconds: float) -> np.ndarray:
+        """Where the grain is, 0 to 1: the cloud, moved DRIFT fitted heights a second in the seed's direction."""
+        angle = 2.0 * np.pi * (float(lattice_height(0, 0, 0, self.seed, DIRECTION)) + 0.5)
+        travel = DRIFT * seconds
+        shift = (travel * np.cos(angle), travel * np.sin(angle))
+        return cloud(height, width, PATCH, shift, RENEW * seconds, self.seed, CLOUD, GRAIN_CUTS)
 
     def apply(self, frame: np.ndarray, values: dict[str, float], info: FrameInfo) -> np.ndarray:
         amount = values["amount"]
@@ -146,4 +177,9 @@ class VisualNoise(Effect):
             grain = grain + (1.0 - colour) * grain_of(GREY)[..., None]
         if colour > 0.0:
             grain = grain + colour * np.stack([grain_of(k) for k in (RED, GREEN, BLUE)], axis=-1)
-        return np.clip(frame + amount * grain, 0.0, 1.0)
+        patchy = values["patchy"]
+        if patchy == 0.0:
+            return np.clip(frame + amount * grain, 0.0, 1.0)
+        seconds = 0.0 if self.context.fps is None else info.seconds
+        local = amount * ((1.0 - patchy) + patchy * self.patches(height, width, seconds))
+        return np.clip(frame + local[..., None] * grain, 0.0, 1.0)

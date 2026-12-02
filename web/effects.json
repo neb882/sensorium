@@ -794,7 +794,7 @@
   {
     "name": "visual-haze",
     "title": "Haze",
-    "summary": "An even grey veil lies over the whole picture, and what is behind it fades and loses contrast.",
+    "summary": "A grey veil lies over the picture, even or in banks of mist that drift up, and what is behind it fades and loses contrast.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/visual-haze",
     "params": [
@@ -815,6 +815,24 @@
         "does": "The veil's grey, as an sRGB-encoded value. A low value is dark smoke and a high one is bright fog. It changes nothing while density is 0.",
         "strength": false,
         "steady": false
+      },
+      {
+        "name": "patchy",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How much the veil gathers into banks of mist. At 0 it is even. At 1 each pixel's share is density times a smooth cloud from 0 to 1, whose larger hills are half the frame's fitted height across, and the picture shows clearly between the banks. It changes nothing while density is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "rise",
+        "low": -0.3,
+        "high": 0.3,
+        "default": 0.0,
+        "does": "How fast the banks of mist move up the frame, in fitted heights a second (down if below 0). They change shape slowly as they go, to a new pattern each fitted height they travel. At 0 they stand still. It changes nothing while patchy is 0.",
+        "strength": false,
+        "steady": true
       }
     ]
   },
@@ -858,6 +876,15 @@
         "high": 1.0,
         "default": 0.0,
         "does": "At 0 the grain is grey, the same in red, green and blue. At 1 each of the three has grain of its own and the grain is coloured. It changes nothing while amount is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "patchy",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How much the grain gathers into patches. At 0 it is everywhere. At 1 its amount at each pixel is multiplied by a smooth cloud from 0 to 1 that drifts slowly, so that the static lies in patches about 0.3 of the fitted height across with clear picture between them. It changes nothing while amount is 0.",
         "strength": false,
         "steady": false
       }
