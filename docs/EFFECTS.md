@@ -44,7 +44,7 @@ sensorium does not carry those words into a profile. Intensity is a number from 
 | `brightness-alteration` | built, look-checked as "described" (`docs/reports/FX-09.md`) | The picture brightens or dims, steadily or in slow swells no shorter than two seconds. | A change of contrast, a tint, and bursts that come at uneven times. |
 | `drifting` | built, guessed (`docs/reports/FX-11.md`); nobody has rated it | The flowing kind: small slow eddies carry the picture along, strongest at the frame's edges, and smear it into short strokes. | The other three kinds (morphing, breathing, melting), strokes that follow the picture's own edges, and drifting that grows the longer one stares. |
 | `magnification` | built, guessed (`docs/reports/FX-10.md`); nobody has rated it | The picture is enlarged about its centre, so that things look closer and the outer part is lost past the frame's edges. | Detail made up as the view closes in (the enlarged picture is softer, not sharper), moving the centre of the enlargement, and an enlargement that swells and settles by itself (a profile's wave on `zoom` is the only change over time). |
-| `stepped-copies` (not in the Index) | built, described by a second model, sizes by eye (`docs/reports/FX-13.md`); nobody has rated it | The picture is followed by one to six see-through copies of itself, stepped one behind another along a line, with a set share of the light, a fade from one copy to the next, and a weight that keeps them to the middle or to the outer part of the frame. | Bursts of its own (a profile's wave on `reach`, cut off at the bottom of the range, is the only way it comes and goes), copies in a shape that can be drawn anywhere, unequal steps and a tint. |
+| `stepped-copies` (not in the Index) | built, described by a second model, sizes by eye (`docs/reports/FX-13.md`); nobody has rated it | The picture is followed by one to eight see-through copies of itself, stepped one behind another along a line or along rays from the middle of the frame (`rays`), with a set share of the light, a fade from one copy to the next, and a weight that keeps them to the middle or to the outer part of the frame. | Bursts of its own (a profile's wave on `reach`, cut off at the bottom of the range, is the only way it comes and goes), copies in a shape that can be drawn anywhere, unequal steps and a tint. |
 | `symmetrical-texture-repetition` | built, described by a second model, sizes by eye (`docs/reports/FX-14.md`); nobody has rated it | Rough textures in the picture are mirrored into rosettes, one round each centre of a loose grid of cells, in the places where the picture is textured and, if asked, toward its edges. The cells sit still on the screen. | Rosettes held to a surface while the camera moves, cells of other sizes and shapes, rosettes of a pattern other than a mirrored wedge, the Index's levels, and the page's version (the page does not draw it yet). A profile's wave on `solidity` is the only way it comes and goes. |
 
 Every other entry is not built yet.
@@ -293,17 +293,34 @@ Nobody has rated it.
 | Parameter | Range | Default | What it does |
 |---|---|---|---|
 | `reach` (strength) | 0 to 0.2 | 0 | How far the last copy lies from the picture, as a part of the height. |
-| `copies` | 1 to 6 | 4 | How many copies follow the picture, read as the nearest whole number (3.5 reads as 4). |
+| `copies` | 1 to 8 | 4 | How many copies follow the picture, read as the nearest whole number (3.5 reads as 4). The range was 1 to 6 until FX-15. |
 | `angle` | -180 to 180 | 0 | The way the copies step off, in degrees. 0 is to the right and 90 is straight down, as in `double-vision`. |
 | `solidity` | 0 to 0.8 | 0.4 | The share of the light the copies carry together. The picture itself keeps the rest. |
 | `fade` | 0 to 1 | 0.5 | How much fainter each copy is than the one before it. At 0 all copies are equal. At 1 only the first is seen. |
 | `place` | -1 to 1 | 0 | Where in the frame the copies show. 0 is everywhere, 1 is the middle only, -1 is the outer part only. |
+| `rays` | 0 to 1 | 0 | How far the copies step along rays from the middle of the frame in place of one line. At 0 every copy steps along `angle`. At 1 every copy steps straight away from the middle of the frame, and `angle` is added to that direction as a turn. |
+
+`rays` was added by FX-15 to let the psilocybin state of the first reference be tried: its outer part is described by
+a second model as rays pointing straight away from the frame's centre, each made of 5 to 8 stepped copies 0.012 to
+0.025 of the height apart and 25 to 45 percent solid (`docs/REFERENCES.md`, "What a second model saw in the other
+states of video 1"; described by a second model, sizes by eye). No profile uses it yet, and its strengths are guesses.
 
 How it works, in linear light, with `n` the whole number of copies and `h` the frame's height.
 
 - Copy `k` (1 to `n`) is the picture moved by `k / n * reach * h` along the angle, so each of its pixels reads the
   picture at the point that far back from it, with `sensorium.warp.sample` and the mirrored edge, as
   `double-vision` reads its copies. A bright line at the frame's edge stays a line and is not smeared into a band.
+- With `rays` above 0 the way a copy is moved is worked out at each pixel by `directions(height, width, angle,
+  rays)`: `a` is `(cos(angle), sin(angle))`, the same at every pixel, and `o` is the unit vector from the frame's
+  centre `((width - 1) / 2, (height - 1) / 2)` to the pixel, turned by `angle` (with y running down, an angle of 90
+  turns "to the right" into "straight down"). At the centre itself `o` is `a`. The direction is `(1 - rays) * a +
+  rays * o` made a unit vector, and `a` where that is shorter than 1e-9. Copy `k` of a pixel reads the picture at
+  that pixel minus `k / n * reach * h` times the direction. `apply` takes the first path, the old one, when `rays`
+  is exactly 0, and a test holds its pixels to a copy of the old arithmetic. At `rays` 1 and `angle` 0 a dot at
+  distance `q` from the centre shows again at `q + k / n * reach * h` further out along its own ray. A copy read
+  along rays is stretched sideways as it moves out, since the rays spread, so the same dot's copy is wider the
+  further out it lies. At `rays` 0.5 and `angle` 180 the two directions cancel only at the pixels straight left of the
+  centre, and there the direction is `a`.
 - Copy `k` has the weight `(1 - fade) ** (k - 1)`. The weights are scaled to add up to the share `s` below.
 - The mix at a pixel is `(1 - s) * picture + sum of weight[k] * copy[k]`, where `s` is `solidity` times the place
   weight at that pixel. The weights add up to `s` at that pixel, so a pixel with a smaller place weight has fainter
@@ -320,8 +337,8 @@ How it works, in linear light, with `n` the whole number of copies and `h` the f
 What it leaves out. The bursts that come and go are not built into the effect: a profile's wave on `reach`, cut off at
 the bottom of the parameter's range (`docs/PROFILES.md`, "Waves"), makes the copies swell out and clear back, and
 that is the only way it changes over time. The places the reference's bursts held (the middle, and slantwise over
-the outer parts) are a weight from the centre to the edges and a direction, not shapes that can be drawn anywhere
-(not built yet). Steps of unequal length, and a tint on the copies, are not built yet. No profile uses the effect
+the outer parts) are a weight from the centre to the edges and a direction or rays, not shapes that can be drawn
+anywhere (not built yet). Steps of unequal length, and a tint on the copies, are not built yet. No profile uses the effect
 yet.
 
 Measured on 2026-12-02 on a shared four-core cloud machine (`docs/reports/FX-13.md` has the commands):
@@ -329,6 +346,8 @@ Measured on 2026-12-02 on a shared four-core cloud machine (`docs/reports/FX-13.
 | What | Figure |
 |---|---|
 | One frame of 1920 by 1080 at `reach` 0.1 with 4 copies (a noise picture, angle 0, five runs) | 2.2 to 2.5 seconds |
+| One frame at `reach` 0.1 with 6 copies, a noise picture, median of five runs, measured again on 2026-12-02 for FX-15 (`docs/reports/FX-15.md`): 640 by 360 at `rays` 0 and at `rays` 1 | 0.30 and 0.30 seconds |
+| The same at 1920 by 1080 at `rays` 0 and at `rays` 1 | 3.2 and 3.3 seconds |
 | 6 seconds of the `scene` at 640 by 360 and 24 frames a second through a profile with one wave of period 2 on `reach` (curve flat at 0, depth 0.2), counted with `tools/flash_count.py` | the whole frame none; the most any block makes in one second 1.0; each block's count over the whole clip, as a share of the seconds, at most 0.5 a second |
 
 The effect does not set `flicker`: one wave on `reach` is at most one rise and one fall in 2 seconds. A profile that
