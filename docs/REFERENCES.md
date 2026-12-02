@@ -539,8 +539,9 @@ Everything here is "described by a second model": sizes by eye as parts of the h
   is 2, 5, 6 or 8-fold. One clip brightens over the whole frame every 2.0 seconds.
 - **Flicker:** no whole-frame flicker over three a second anywhere. One level 4 clip, round 34:42 to 34:50,
   reaches 3.5 to 4.5 flashes a second over 6 to 10 percent of the frame, by its scan on a grid of 8 by 6
-  blocks. The orchestrator's own count of the same file found single blocks at up to 7 a second on a finer
-  grid ("Flashing in the second batch, measured").
+  blocks. The orchestrator's own count of the same file, on a finer grid, found at most 17 percent of the
+  blocks over three a second in any one second ("Flashing in the second batch, measured"). The two agree
+  that the flicker is local and under a quarter of the frame.
 
 What this adds for sensorium: a pattern's strength is a wave, not a level (which the profile format's waves
 now give); a first geometry effect can follow level 1 and 2 with a pattern gated by the picture's own
