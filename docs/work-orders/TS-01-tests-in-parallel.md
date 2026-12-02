@@ -27,8 +27,7 @@ May not touch: anything under `sensorium/` or `web/`, `tests/golden/`, any profi
    whole time.
 2. Add `pytest-xdist` to the `dev` group with `uv add --dev pytest-xdist`, so that `uv.lock` holds its
    version.
-3. Run `uv run pytest -n 4` three times, and `uv run pytest -n 4 -p no:randomly` is not needed (no random
-   order is in use). Any test that fails only side by side shares something: a file, a folder, an
+3. Run `uv run pytest -n 4` three times. Any test that fails only side by side shares something: a file, a folder, an
    environment variable or a cache. Mend the sharing in the test (its own `tmp_path`), never by marking the
    test to run alone, and say what it shared.
 4. If three runs pass and the time falls by a third or more, make it the default in `pyproject.toml`
