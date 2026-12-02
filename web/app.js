@@ -141,7 +141,7 @@ function showGuard() {
   // The text is set only when it changes, so that a reader of the screen is not told the same words each frame.
   if ($('guard-words').textContent !== words) $('guard-words').textContent = words;
   $('guard-note').hidden = !guard.softened;
-  $('guard-retry').hidden = !guard.stay;
+  $('guard-retry').hidden = !guard.stay || guard.off; // the visitor's opt-in (WB-26) hides the guard's words and its button
   if ($('video-flash-note').textContent !== VIDEO_FLASHES) $('video-flash-note').textContent = VIDEO_FLASHES;
   $('video-flash-note').hidden = !guard.videoFlash;
 }
@@ -392,6 +392,7 @@ function show(image, clip, test) {
   state.clip = clip;
   if (clip) watchClip(clip);
   $('transport').hidden = !clip;
+  $('guard-off-gate').hidden = !clip; // the guard acts only on a video's frames, so its opt-in shows with one
   $('save-video-note').hidden = !clip;
   $('test-video-note').hidden = !test;
   if (messageFrom === 'picture') showMessage('');
@@ -624,6 +625,14 @@ async function start() {
     scheduleDraw();
   });
   $('flash-ok').addEventListener('change', scheduleDraw);
+  // The opt-in that stops the softening (WB-26). It is off at every load of the page and never remembered: the box is
+  // unticked here, since a browser may give a tick box back its state on a reload.
+  $('guard-off').checked = false;
+  $('guard-off').addEventListener('change', (event) => {
+    state.guard.setOff(event.target.checked); // unticked, the guard starts afresh and acts from the next frame
+    showGuard();
+    scheduleDraw();
+  });
   $('guard-retry').addEventListener('click', () => {
     state.guard.retry(); // `d` climbs from the next new frame of the video
     showGuard();

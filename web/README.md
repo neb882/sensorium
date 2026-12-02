@@ -337,6 +337,19 @@ flashes by itself with nothing acting is drawn unchanged and the guard stays at 
 that on a phone they are in the held top part with the picture. They show while `d` is below 1, and while the video itself
 flashes. The tick box for effects marked `flicker` stays as it is, beside the guard.
 
+**The visitor's opt-in (WB-26).** The owner asked on 2026-12-02 for a way to switch the softening off, for a video they want
+to watch whole. A tick box, "Don't turn the effects down when the picture flashes." (`#guard-off`), sits under the flash box in
+the controls, in the same warning frame, with its warning beside it: flashing pictures can trigger seizures in people with
+photosensitive epilepsy. It shows while a video or the test video is loaded, since the guard acts only on a video's frames.
+It is off at every load of the page, and nothing remembers it: the page unticks it as it starts, since a browser may give a
+tick box back its state on a reload, and stores nothing. Ticked, the guard (`Guard.setOff(true)`) draws every frame with `d` 1,
+decides nothing and shows none of its words or its button; the counter goes on counting, and the note that the video itself
+flashes still shows. Unticked, the guard starts afresh, as a new load starts it (`d` 1, no stay, no acts, a new counter), and
+acts from the next frame. Being off is kept through a new video, profile or effect. The box does not touch the flash box
+(`#flash-ok`): the flash box lets a profile or effect marked `flicker` be drawn at all, and this one stops the page turning
+down whatever is drawn when it flashes, so a visitor who wants a flashing effect drawn in full ticks both.
+`web/tests/guard-opt-in.test.mjs` holds it.
+
 **`clip`.** `clip(profile, { guard: true })` runs the same guard on its frames and turns `blocks` on; each frame's ImageData then
 has `damp`, the `d` it was drawn with, beside `blocks`, and `clip.guard` is the guard (`acts`, `stay`, `retry()`). It is off by
 default so that `clip` stays the reference path. `Session.frame` takes `damp` (default 1).
