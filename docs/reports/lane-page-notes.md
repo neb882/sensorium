@@ -279,3 +279,15 @@ read, not sent; WB-17's read was stopped part-way and is to be run again on resu
 - **WB-15** goes back for HK-01: `web/photo.png` becomes a 512 by 288 Lanczos resize of the photograph (about 343 KB;
   the page and the Python must read the same lossless numbers, so it stays a PNG rather than a JPEG), and its report
   pictures become small JPEGs. Nothing is added to `tests/large_files.json`.
+
+## 2026-12-02: WB-18 ready for main
+
+**Ready for main: lane-page at the commit holding this note** (WB-18 merged at ffccc8f, main e0dc727 merged after).
+CI passed on ca5f8b3 (run 46908771963), which holds WB-18; both suites pass here on the merge of e0dc727 (npm 802 of
+802). WB-18 holds the three guard-page subtests ("Try the effects again", "a jump forward keeps d", the clip that
+flashes for 2 seconds) to the video's own seconds instead of the runner's speed. The failures on main's deploys of
+e02bff6 and e0dc727, and on lane-page at da47baa (2.7 seconds), were all the old versions. The guard itself was not
+wrong. Only `web/tests/guard-page.test.mjs` and the order changed.
+
+Building: WB-15 round 3 (the photograph at 512 by 288, report pictures as JPEG, for HK-01's limit) and WB-19
+(contrast and widen). Then WB-16 and WB-17.
