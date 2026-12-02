@@ -192,22 +192,26 @@ pageTest('one Session serves a video while the video, its size and the profile s
   const seconds = frames.map((f) => f.seconds);
   assert.ok(seconds.every((s, i) => Number.isFinite(s) && (i === 0 || s >= seconds[i - 1])), `the times do not go back: ${seconds}`);
   assert.ok(seconds[seconds.length - 1] > seconds[0] + 0.05, 'and they move on');
-  // A slider, the intensity and a seek do not make a new one.
+  // A slider and the intensity do not make a new one.
   await setSlider(page, '#intensity', 0.9);
-  await seekTo(page, 1);
   await page.locator('#param-0-amount').fill('0.5');
   await draws(page); // every draw that is waiting for its frame has been made
   assert.equal(await page.evaluate(() => window.__creates), 1, 'moving the settings keeps the session');
+  // A jump of the position slider does (WB-04: an effect that keeps earlier frames starts again), numbered from 0.
+  await page.evaluate(() => { window.__frames = []; });
+  await seekTo(page, 1);
+  await page.waitForFunction(() => window.__creates === 2 && window.__frames.length > 0, null, { timeout: 5000 });
+  assert.equal(await page.evaluate(() => window.__frames[0].index), 0, 'the first frame after a jump is number 0');
   // A new profile does, and so does a clip of another size, and the numbering starts again at 0 each time.
   await page.evaluate(() => { window.__frames = []; });
   await chooseProfile(page, counterProfile('counter'), 'counter.json');
-  await page.waitForFunction(() => window.__creates === 2, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__creates === 3, null, { timeout: 5000 });
   await page.waitForFunction(() => window.__frames.length > 0);
   assert.equal(await page.evaluate(() => window.__frames[0].index), 0, 'the first frame after a new profile is number 0');
   assert.equal(await page.evaluate(() => window.__frames[0].repeat), false);
   await page.evaluate(() => { window.__frames = []; });
   await loadClip(page, other, 'other.webm');
-  await page.waitForFunction(() => window.__creates === 3, null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__creates === 4, null, { timeout: 5000 });
   await page.waitForFunction(() => window.__frames.length > 0);
   assert.equal(await page.evaluate(() => window.__frames[0].index), 0, 'the first frame of a new clip is number 0');
 });

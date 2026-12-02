@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT } from './support.mjs';
 import { referenceRender, compare, pageRender, ready, samePixels } from './pagetools.mjs';
+import { NOT_IN_THE_PAGE, opener } from './extratools.mjs';
 
 const INTENSITIES = [0, 0.1, 0.5, 0.75, 1];
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
@@ -12,12 +13,15 @@ const clone = (value) => JSON.parse(JSON.stringify(value));
 const withParams = (params, extra = {}) => ({ ...clone(example), ...extra, effects: [{ ...clone(example.effects[0]), params }] });
 
 let site, browser, session, folder, scene;
+let extra; // a page served an effects.json with one more entry, an effect that exists nowhere and so has no module
 before(async () => {
   folder = tempFolder('profile');
   site = await serve();
   browser = await launch();
   session = await openPage(browser, site);
   await ready(session.page);
+  extra = await opener({ extraEffects: [NOT_IN_THE_PAGE] })(browser, site);
+  await ready(extra.page);
   const file = path.join(folder, 'scene.png');
   uv(['sensorium', 'synth', 'scene', file]);
   scene = { file, ...readPng(file) };
@@ -116,7 +120,9 @@ const REFUSALS = [
   ['intensities that do not rise', (p) => { p.effects[0].params.vividness = [[0, 0], [0.5, 0.1], [0.5, 0.2]]; }, 'intensities must rise from point to point'],
   ['a value outside the range', (p) => { p.effects[0].params.vividness = [[0, 0], [1, 5]]; }, '5 is outside 0 to 2'],
   ['a strength parameter that does not start at its default', (p) => { p.effects[0].params.vividness = [[0, 0.1], [1, 1]]; }, 'a strength parameter starts at its default (0)'],
-  ['an effect the page does not have yet', (p) => { p.effects[0].effect = 'tracers'; p.effects[0].params = { opacity: [[0, 0], [1, 1]] }; }, 'the page does not have tracers yet'],
+  // The effect is made up and listed by the page's served effects.json only (`extra` below), so that this holds
+  // however many real effects the page can draw.
+  ['an effect the page does not have yet', (p) => { p.effects[0].effect = NOT_IN_THE_PAGE.name; p.effects[0].params = { amount: [[0, 0], [1, 1]] }; }, `the page does not have ${NOT_IN_THE_PAGE.name} yet`],
   ['a missing key', (p) => { delete p.about; }, "missing key 'about'"],
   ['a standing that is not one of the four', (p) => { p.effects[0].standing = 'certain'; }, 'standing must be one of'],
 ];
@@ -125,7 +131,8 @@ for (const [what, break_, message] of REFUSALS) {
   test(`refusal through the API: ${what}`, async () => {
     const profile = clone(example);
     break_(profile);
-    await assert.rejects(pageRender(session.page, scene, profile, 0.5), (error) => {
+    const where = what.includes('does not have yet') ? extra.page : session.page;
+    await assert.rejects(pageRender(where, scene, profile, 0.5), (error) => {
       assert.ok(error.isError, 'the rejection is an Error');
       assert.ok(error.message.includes(message), `the message "${error.message}" says "${message}"`);
       return true;
@@ -135,7 +142,7 @@ for (const [what, break_, message] of REFUSALS) {
 
 test('the Python loader refuses the same profiles, so the port holds the same line', () => {
   for (const [what, break_] of REFUSALS) {
-    if (what.includes('does not have yet')) continue; // Python has tracers; only the page lacks it
+    if (what.includes('does not have yet')) continue; // the effect is made up for the page alone: Python has no such effect either, and refuses for that
     const profile = clone(example);
     break_(profile);
     const directory = fs.mkdtempSync(path.join(folder, 'refused-'));
@@ -234,4 +241,5 @@ test('an effect whose strength parameters are all at their defaults is not run, 
 
 test('no console errors during the profile tests, the refusals included', () => {
   assert.deepEqual(session.problems, []);
+  assert.deepEqual(extra.problems, []);
 });
