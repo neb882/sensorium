@@ -107,10 +107,14 @@ test('the effect list shows each effect\'s title and keeps its name as the value
     assert.deepEqual(options.find(([value]) => value === 'colour-suppression'), ['colour-suppression', 'A title given by a test']);
     assert.deepEqual(options.find(([value]) => value === 'dark-edge'), ['dark-edge', 'Dark edge'], 'made from the name');
     for (const [value] of options) assert.match(value, /^[a-z]+(-[a-z]+)*$/, 'every value is a name');
-    // The page's own list is the file's titles.
-    for (const entry of effects.filter((e) => e.name !== 'colour-suppression' && e.name !== 'dark-edge')) {
-      assert.equal(options.find(([value]) => value === entry.name)?.[1], entry.title ?? title(entry), `${entry.name}`);
+    // The page's own list is the file's titles, for each effect it lists (an effect of `effects.json` with no module yet,
+    // such as one a builder is still porting, is not in the list).
+    for (const [value, text] of options.filter(([value]) => value !== 'colour-suppression' && value !== 'dark-edge')) {
+      const entry = effects.find((e) => e.name === value);
+      assert.ok(entry, `${value} is an effect of effects.json`);
+      assert.equal(text, entry.title ?? title(entry), value);
     }
+    assert.ok(options.length >= 15, `the list holds the effects the page draws (${options.length})`);
     // Chosen alone, an effect's heading and its sliders' labels are titles; the ids are names.
     await page.locator('#profile-list').selectOption('');
     await page.locator('#effect-list').selectOption('dark-edge');
