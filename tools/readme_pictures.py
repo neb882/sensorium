@@ -64,6 +64,7 @@ SETTINGS: dict[str, dict[str, float] | MotionOnly | None] = {
     "stepped-copies": {"reach": 0.1, "angle": 20.0, "solidity": 0.5},
     "symmetrical-texture-repetition": {"solidity": 0.9},
     "tracers": None,
+    "visual-acuity-enhancement": {"amount": 1.0, "radius": 0.003},
     "visual-acuity-suppression": {"blur": 0.015},
     "visual-haze": {"density": 0.5},
     "visual-noise": {"amount": 0.2, "colour": 1.0},
