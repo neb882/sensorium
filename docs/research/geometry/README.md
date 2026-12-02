@@ -59,4 +59,41 @@ What is wrong with it, and what an order would have to settle:
   and many-layered.
 - **The slanted layer has small kinks** where its two finenesses meet, in the spiral.
 
+## Second cortical try: crisp cells, woven tunnels, and dot rings (`cortex_try2.py`)
+
+Built to `docs/exchange/015-build-geometry-nearer-the-references.request.md` using only NumPy and Pillow (plus
+optional `ffmpeg` for MP4 output). Keeps the log-polar map `(log(r + r0), theta)` from `cortex_try.py` and
+replaces the soft sine-and-rainbow overlay with:
+
+- **Conformal proportions and analytic anti-aliasing:** default ring counts follow `symmetry * log((0.92 + r0) / r0) / (2 * pi)`,
+  so cortical squares map to round beads and square vaults instead of stretched ovals, and edges are smoothed
+  against the local cortical pixel footprint so lines stay sharp into the centre with no kinks.
+- **Discrete per-cell and per-band colour:** colours are indexed by integer cortical cell coordinates wrapped to
+  divisors of `symmetry`, avoiding hue seams at the angle wrap line.
+- **Four modes (`--mode`):** `woven` (5-fold spiraling interwoven golden ribbons with over/under shadows and
+  double-row diamond tiles), `terraced` (6-fold multi-stepped architectural cells around glowing central orbs in
+  `ivory` or `jewel` palettes), `filigree` (8-fold nested stained-glass lattice with aligned 2x inner ribs), and
+  `dots` (12-fold or 8-fold screen-fixed rings of crisp 3x3 pinpoint bead clusters round a central vanishing ring).
+- **Flight (`--seconds T`, `--clip FOLDER`):** advances cortical depth outward at `--speed` rings per second.
+
+Run `uv run python docs/research/geometry/cortex_try2.py --mode sheets --source docs/images/source.png --scene OUT/scene.png --out docs/research/geometry`
+to write both JPEG sheets (each under 1 MiB):
+
+- `cortex-try2-tunnels.jpg`, left to right and top to bottom (all on black): 5-fold `woven` tunnel, 6-fold
+  `terraced` ivory tunnel, 6-fold `terraced` jewel tunnel, and 8-fold `filigree` lattice.
+- `cortex-try2-over-scene.jpg`, left to right and top to bottom: 12-fold `dots` over `docs/images/source.png`,
+  8-fold `dots` with stronger dark gate over `docs/images/source.png`, 12-fold `dots` over the synthetic `scene`,
+  and 8-fold `filigree` softly overlaid on `docs/images/source.png`.
+
+**Flashing measured on 3-second 24-fps flight clips (`uv run sensorium flash`):** at `speed = 1.8` rings/s,
+`woven` reached 7.0 flashes/s (28.0% of blocks over 3/s, breaking the area rule); at `speed = 0.35` with
+`pulse = 0.5`, `woven` reached 3.5 flashes/s and `terraced` reached 3.0 flashes/s. Holding flight speed back to
+`0.22` rings/s with `pulse = 0.0`, lifting the dark void in `woven`, and moderating groove darkness in `terraced`
+kept every block at or below 2.5 flashes/s (`woven` 2.5, `filigree` 2.0, `terraced` 1.5, `dots` 1.0; whole-frame
+0.0 and 0.0% of blocks over 3/s in all four).
+
+What still separates this from the Level 4 references: true 3D curved-tube perspective and ray-marched
+self-occlusion (a flat log-polar plane cannot show tubes bending away in 3D space), organic non-periodic
+micro-detail inside cells, and surface-locked 3D relief for Level 3 eyes-open scenes.
+
 Not built yet: all of it.
