@@ -1,8 +1,32 @@
-"""Visual acuity suppression: the whole picture loses sharpness, as through an out-of-focus lens.
+"""Visual acuity suppression: the picture loses sharpness, as through an out-of-focus lens, evenly or stretched
+along one direction, over the whole frame or a part of it.
 
 Built to https://effectindex.com/effects/visual-acuity-suppression. The entry says the blur may cover the whole
-view or only parts of it. Only the whole view is built. Blurring parts of the view is not built yet. The
-entry's companion effects (double vision, visual agnosia) are not built yet either.
+view or only parts of it. The entry's companion effects (double vision, visual agnosia) are not built yet.
+
+`across` and `angle` stretch the blur along one direction. They are built to the first reference video's
+deliriant state, as the second model measured it from the file (docs/exchange/026-a-first-deliriant-draft.reply.md,
+sections 1 and 4): in its bursts the picture smears straight up and down while thin sideways detail stays sharp,
+and the ratio of vertical to horizontal sharpness falls from 1.13 to 0.47. Standing: seen in that video only.
+
+`place` keeps the blur to a part of the frame. It is built to the entry's "only parts of it", with the frame's
+middle and its outer part as the only places: it uses the weight from the centre to the edges of `stepped-copies`.
+Standing: described (the entry). The outer part blurred while the middle stays sharper was seen in the same video's
+sink.
+
+How it works, in linear light. The standard deviation along `angle` is `blur` times the height, and across it
+`across` times that. A round blur over the whole frame (`across` 1, `place` 0) is two passes of one Gaussian, down
+and then across, as it was before the blur could be stretched or placed. A blur at an angle of exactly 0, 90 or
+180 degrees is the same two passes, each with its own standard deviation. At any other angle it is two line passes
+(`blur_line`): the picture moved along the angle by each whole number of pixels within the Gaussian's reach, each
+move read as the mix of the four pixels around the moved point and weighted, then the same across. The line passes
+are about six times slower than the passes down and across (2.0 to 2.5 seconds against 0.3 to 0.4 for a frame of
+960 by 540 at `blur` 0.02 and `across` 0.2, on a shared cloud machine). With `place` other than 0 the blurred picture is
+mixed with the input by the place weight, and where the weight is 0 the input's own numbers come back.
+
+Not built yet: a blur that changes direction across the frame (along rays from the middle, say), a part of the
+frame other than the middle or the outer part, and the disc shape of a real out-of-focus lens (the blur is a
+Gaussian). Nobody has rated it.
 """
 
 from __future__ import annotations
@@ -13,6 +37,7 @@ import numpy as np
 
 from sensorium.colour import linear_to_srgb, srgb_to_linear
 from sensorium.effects import Effect, FrameInfo, Param, register
+from sensorium.effects.stepped_copies import place_weight
 
 # The Gaussian is cut off this many standard deviations from its centre. What lies beyond holds under a
 # thousandth of its weight; the kept weights are scaled to sum to 1.
@@ -56,20 +81,106 @@ def blur_axis(linear: np.ndarray, weights: np.ndarray, axis: int) -> np.ndarray:
     return out.reshape(linear.shape)
 
 
+def blur_line(linear: np.ndarray, weights: np.ndarray, angle: float) -> np.ndarray:
+    """One one-dimensional pass along `angle` (degrees, x to the right and y down) over a height by width by 3
+    picture: the sum over `k` from `-r` to `r` of `weights[|k|]` times the picture moved by `k` pixels along
+    (cos, sin) of the angle, where `r` is the kernel's reach.
+
+    A move by a part of a pixel is the mix of the four pixels around the moved point, by how close each is, as
+    `sensorium.warp.sample` reads. The move is the same for every pixel, so each read is four shifted slices of a
+    padded picture. The border pixels are repeated outward. The pad is `r + 1` pixels: the cosine of 90 degrees is
+    not exactly 0, so a move straight down also moves sideways by a sliver, and its neighbour lies one pixel
+    further out.
+    """
+    radius = len(weights) - 1
+    pad = radius + 1
+    padded = np.pad(linear, [(pad, pad), (pad, pad), (0, 0)], mode="edge")
+    height, width, _ = linear.shape
+    radians = math.radians(angle)
+    cos, sin = math.cos(radians), math.sin(radians)
+
+    def moved(k: int) -> np.ndarray:
+        # The picture read at each pixel plus k pixels along the angle: the four pixels around that point, mixed.
+        dx, dy = k * cos, k * sin
+        x0, y0 = math.floor(dx), math.floor(dy)
+        fx, fy = dx - x0, dy - y0
+        top, left = pad + y0, pad + x0
+        upper = padded[top : top + height, left : left + width] * (1.0 - fx)
+        upper += padded[top : top + height, left + 1 : left + 1 + width] * fx
+        lower = padded[top + 1 : top + 1 + height, left : left + width] * (1.0 - fx)
+        lower += padded[top + 1 : top + 1 + height, left + 1 : left + 1 + width] * fx
+        upper *= 1.0 - fy
+        lower *= fy
+        upper += lower
+        return upper
+
+    out = weights[0] * moved(0)
+    # The two moves at each distance share one weight. Adding in a fixed order, with no library routine, keeps
+    # the pixels the same on every machine.
+    for offset in range(1, radius + 1):
+        both = moved(-offset)
+        both += moved(offset)
+        both *= weights[offset]
+        out += both
+    return out
+
+
+def stretched(linear: np.ndarray, sigma: float, across: float, angle: float) -> np.ndarray:
+    """The picture blurred with the standard deviation `sigma` (pixels) along `angle` and `across * sigma`
+    across it, in the light handed in."""
+    along = gaussian_kernel(sigma)
+    # A standard deviation of 0 is no blur, and the kernel would divide by it: the pass across is skipped.
+    sideways = gaussian_kernel(across * sigma) if across > 0.0 else None
+    if across == 1.0 or angle in (0.0, 90.0, 180.0):
+        # The blur's axes lie on the picture's own: a pass down (axis 0), then one across (axis 1).
+        down, right = (along, sideways) if across == 1.0 or angle == 90.0 else (sideways, along)
+        out = linear if down is None else blur_axis(linear, down, 0)
+        return out if right is None else blur_axis(out, right, 1)
+    out = blur_line(linear, along, angle)
+    return out if sideways is None else blur_line(out, sideways, angle + 90.0)
+
+
 @register
 class VisualAcuitySuppression(Effect):
     name = "visual-acuity-suppression"
     title = "Blur"
-    summary = "The whole picture is blurred, as when looking through an out-of-focus lens."
+    summary = (
+        "The picture is blurred, as when looking through an out-of-focus lens, evenly or stretched along one "
+        "direction, over the whole frame or only part of it."
+    )
     params = (
         Param(
             "blur",
             0.0,
             0.05,
             0.0,
-            "The standard deviation of the Gaussian blur, as a fraction of the picture's height. Raising it "
-            "spreads each point of the picture over a wider spot and takes more detail from it.",
+            "The standard deviation of the Gaussian blur along its long axis, as a fraction of the picture's "
+            "height. Raising it spreads each point of the picture over a wider spot and takes more detail from it.",
             strength=True,
+        ),
+        Param(
+            "across",
+            0.0,
+            1.0,
+            1.0,
+            "The blur across the angle as a part of the blur along it. At 1 the blur is round. Lowering it keeps "
+            "the detail that runs along the angle sharper, until at 0 each point is smeared into a line.",
+        ),
+        Param(
+            "angle",
+            0.0,
+            180.0,
+            90.0,
+            "The direction the blur smears the picture in, in degrees, with 0 sideways and 90 straight up and "
+            "down. 0 and 180 are the same direction. It changes nothing while the blur is round.",
+        ),
+        Param(
+            "place",
+            -1.0,
+            1.0,
+            0.0,
+            "Where in the frame the blur shows. 0 is everywhere, 1 is the middle only and -1 is the outer part "
+            "only.",
         ),
     )
 
@@ -77,8 +188,20 @@ class VisualAcuitySuppression(Effect):
         blur = values["blur"]
         if blur == 0.0:
             return frame
-        sigma = blur * frame.shape[0]  # in pixels; a fraction of the height looks the same at any size
-        weights = gaussian_kernel(sigma)
-        # A lens mixes light, so the mixing is done in linear light.
-        linear = blur_axis(blur_axis(srgb_to_linear(frame), weights, 0), weights, 1)
-        return np.clip(linear_to_srgb(linear), 0.0, 1.0)
+        height, width = frame.shape[:2]
+        sigma = blur * height  # in pixels; a fraction of the height looks the same at any size
+        across, angle, place = values["across"], values["angle"], values["place"]
+        if across == 1.0 and place == 0.0:
+            # The round blur over the whole frame, as it was before it could be stretched or placed.
+            weights = gaussian_kernel(sigma)
+            # A lens mixes light, so the mixing is done in linear light.
+            linear = blur_axis(blur_axis(srgb_to_linear(frame), weights, 0), weights, 1)
+            return np.clip(linear_to_srgb(linear), 0.0, 1.0)
+        linear = srgb_to_linear(frame)
+        blurred = stretched(linear, sigma, across, angle)
+        if place == 0.0:
+            return np.clip(linear_to_srgb(blurred), 0.0, 1.0)
+        weight = place_weight(height, width, place)[..., None]
+        out = np.clip(linear_to_srgb(linear + weight * (blurred - linear)), 0.0, 1.0)
+        # Where the blur does not show, the input's own numbers come back, not their round trip through linear light.
+        return np.where(weight > 0.0, out, frame)

@@ -1,6 +1,6 @@
 # FL-04: what the command line's count of flashing misses
 
-> **Status 2026-12-02:** written, read by `sn-reader` and mended.
+> **Status 2026-12-02:** built and merged (`docs/reports/FL-04.md`).
 
 **Branch:** `fl-04-count-gaps`, from `main`. **Worktree:** given in the brief. **For:** builder at high effort:
 it touches the flash count. **Budget:** one sitting. No download.

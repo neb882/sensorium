@@ -54,6 +54,22 @@ def _lies_in(path: Path, place: Path) -> bool:
     return path == place or place in path.parents
 
 
+def _refuse_taken_folder(target: Path) -> None:
+    """Refuses a folder of frames to be written where something is already: a file, or a folder that holds
+    anything. Frames are never merged into a folder that holds others, since the folder would then hold frames
+    that were not counted with the clip. An empty folder is taken. Nothing is read or changed."""
+    if target.is_symlink() or target.exists() and not target.is_dir():
+        what = "is a file"
+    elif target.is_dir() and any(target.iterdir()):
+        what = "is a folder that already holds files"
+    else:
+        return
+    raise ValueError(
+        f"the output {target} {what}; frames are not written into a folder with something in it, nor over a file, "
+        "so choose another name for the output, or empty or move what is there"
+    )
+
+
 def _changed_sound(args, profile, source: Path, fps: float, count: int):
     """The sound of the video `source` with the profile's `sound` list applied and held to the loudness guard, as
     `(Guarded, rate)`, or None where the sound is to be carried packet for packet. `count` is the picture's frames.
@@ -96,6 +112,15 @@ def _changed_sound_lines(profile, written: io.SoundWritten, result) -> str:
     return line
 
 
+def _uneven_line(info: io.VideoInfo) -> str:
+    """What is said of a video file whose frames are not evenly spaced. It names no sound, so that a line about
+    sound is printed only where there is one."""
+    return (
+        f"the frames of the input are not evenly spaced (the file says {info.nominal_fps:.5g} frames a second); "
+        f"they were read at its average rate, {info.fps:.5g} frames a second"
+    )
+
+
 def _render(args) -> int:
     profile = load_profile(args.profile)
     source, target = Path(args.input), Path(args.output)
@@ -119,9 +144,13 @@ def _render(args) -> int:
         for kind, place in (("uncounted", work), ("flashing", flashing)):
             if _lies_in(source, place):
                 raise ValueError(f"the input {source} is, or lies inside, {place}, the {kind} name of the output {target}; this run removes or replaces it, so give the input another name")
+        if not video_out:
+            _refuse_taken_folder(target)
     sound_from, sound_note, sound_count = None, None, None  # the file to take sound from, and what to say about the sound
     if video_in:
         info = io.probe_video(source)
+        if info.uneven:
+            print(_uneven_line(info))
         fps = info.fps if args.fps is None else args.fps
         if info.has_sound:
             changed = args.fps is not None and abs(args.fps - info.fps) > 1e-4 * info.fps
@@ -175,8 +204,12 @@ def _render(args) -> int:
                 written += 1
             padded = None
         out, inp = counted_out.result(fps), counted_in.result(fps)
-        # Over, and made worse by the effects: what the input already did is not hidden, and is not added to.
-        refused = out.over and out.worst_block > inp.worst_block and not args.allow_flicker
+        # Over, and made worse by the effects: what the input already did is not hidden, and is not added to. Either
+        # rule refuses: the worst block raised over the limit, or a larger share of the blocks than the input's over it
+        # for a quarter of the blocks or more (the area rule).
+        block_raised = out.over and out.worst_block > inp.worst_block
+        area_raised = out.over_area and out.worst_share > inp.worst_share
+        refused = (block_raised or area_raised) and not args.allow_flicker
         place = flashing if refused else target
         if refused:
             _remove(flashing)
@@ -214,9 +247,20 @@ def _render(args) -> int:
             + (f", which is over the limit; the effects do not raise it, so the clip is written as asked" if out.over and not refused and out.worst_block <= inp.worst_block else "")
         )
     if refused:
+        area = (
+            f"{100 * out.worst_share:.1f}% of the blocks flash more than {flash.LIMIT:g} times in the second from {out.worst_share_at:.2f} s, "
+            f"which breaks the area rule (a quarter of the blocks or more), and the input's own share is {100 * inp.worst_share:.1f}%."
+        )
+        if block_raised:
+            reason = (
+                f"a block flashes {out.worst_block:.1f} times in the second from {out.worst_block_at:.2f} s, "
+                f"over the limit of {flash.LIMIT:g}, and the input's own worst block is {inp.worst_block:.1f}."
+                + (f" The area rule is broken as well: {area}" if area_raised else "")
+            )
+        else:
+            reason = area
         print(
-            f"not written to {target}: a block flashes {out.worst_block:.1f} times in the second from {out.worst_block_at:.2f} s, "
-            f"over the limit of {flash.LIMIT:g}, and the input's own worst block is {inp.worst_block:.1f}. The clip is kept as {place}. "
+            f"not written to {target}: {reason} The clip is kept as {place}. "
             f"--allow-flicker writes it under the name asked for. {FLICKER_WARNING}",
             file=sys.stderr,
         )
@@ -324,6 +368,8 @@ def _flash(args) -> int:
         if args.fps is not None:
             raise ValueError("a video file has a frame rate of its own, so --fps is not taken for it")
         info = io.probe_video(source)
+        if info.uneven:
+            print(_uneven_line(info))
         fps, frames = info.fps, io.read_video(source, info)
     elif source.is_dir():
         if args.fps is None:
@@ -434,8 +480,11 @@ def main(argv: list[str] | None = None) -> int:
             "is counted for flashing as it is written: the frames going into the render and the frames coming out of it "
             "are each counted, and the worst block's flashes a second are printed. The clip is written beside its name "
             "first (NAME.uncounted.mp4, or NAME.uncounted for a folder). If the output flashes more than 3 times a second "
-            "in a block and the effects made the worst block flash more than the input's did, the clip is kept as "
+            "in a block and the effects made the worst block flash more than the input's did, or a quarter of the blocks or "
+            "more flash more than 3 times in a second (the area rule) and that share is larger than the input's, the clip is kept as "
             "NAME.flashing.mp4 (or NAME.flashing) and the command ends with status 3, unless --allow-flicker is given. "
+            "A folder of frames is not written into a folder that holds anything, nor over a file: the command ends with "
+            "status 2 before it reads anything. "
             "What is counted is the frames the render made, not the encoded file, so `sensorium flash FILE` on the "
             "written file can differ a little. A video's sound is carried to a video output unchanged, unless the profile's "
             "`sound` list changes it at this intensity (one sound effect is built, `auditory-suppression`, and no profile under `web/profiles/` uses it). Changed sound "
@@ -457,7 +506,7 @@ def main(argv: list[str] | None = None) -> int:
 
     e = commands.add_parser("effects", help="list the effects and their parameters")
     e.add_argument("--json", action="store_true", help="print the list as JSON, as web/effects.json holds it")
-    e.add_argument("--sound", action="store_true", help="list the sound effects instead (none are built yet); with --json, as a list of name, summary, built_to and params. They are never in web/effects.json")
+    e.add_argument("--sound", action="store_true", help="list the sound effects instead (one is built, auditory-suppression); with --json, as a list of name, summary, built_to and params. They are never in web/effects.json")
     e.add_argument("-o", "--output", metavar="FILE", help="write the output to FILE in UTF-8 with LF line endings instead of printing it")
     e.set_defaults(run=_effects)
 
