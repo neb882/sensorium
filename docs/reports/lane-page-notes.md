@@ -210,3 +210,9 @@ device, and the server would not vouch for this one), so it is written here.
   `docs/reports/WB-14.md`). Its picture at `rays` 0.5 (`docs/reports/WB-14/scene-rays-0.5.png`) shows the seam the
   entry above predicted: a thin horizontal line across the left half of the scene at mid-height, in the page's render
   and the Python's alike. The page copies the Python; the seam is the Python's to mend if it is to go.
+- **8de6ce3** (2026-12-02): `lane-page` holds WB-14 on top of 3552f67. CI success on both jobs, run 46832921140; both
+  suites pass here (802 browser tests). Ready for main. The page's queue from the orchestrator's first brief is done:
+  tracers (WB-04), waves (WB-06), the newer effects (WB-05, WB-11, WB-12, WB-13, WB-14), faster tests (WB-07), and the
+  flash guard planned (WB-08) and built (WB-09, WB-10). What the lane has left: the waves video test's flake, which is
+  waiting for its next failure to say what the canvas held; and WB-08's point 6 (a slider moved on a paused frame is
+  not damped), which waits for the orchestrator's word. The lane stops here until it has an order to run.
