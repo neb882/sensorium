@@ -36,7 +36,7 @@ sensorium does not carry those words into a profile. Intensity is a number from 
 | `visual-acuity-suppression` | built, look-checked as "described" (`docs/reports/FX-01.md`) | The whole frame is blurred by a Gaussian in linear light. | Blurring only parts of the view. The blur has a Gaussian's shape, not the disc shape of a real out-of-focus lens. |
 | `tracers` | built, look-checked as "described" (`docs/reports/FX-02.md`) | Things that move leave a fading trail of their own colour, whether brighter or darker than what is behind them. | Trails in a colour of their own. The fourth level's smear of the whole view. A moving camera makes everything trail, which was not looked at. |
 | `colour-suppression` | built, look-checked as "described" (`docs/reports/FX-04.md`) | Colours move toward the grey of their own luminance, up to black and white, and the picture can be darkened. | Nothing the entry describes is missing. |
-| `double-vision` | built, look-checked as "described" (`docs/reports/FX-03.md`) | The picture is shown as two copies held apart in any direction, equal or one fainter. | Copies that sway or wander over time. |
+| `double-vision` | built, look-checked as "described" (`docs/reports/FX-03.md`) | The picture is shown as two copies held apart in any direction, equal or one fainter. A profile's waves on `separation` and on `angle` already make the copies wander apart and together and tilt (`tests/test_double_vision_wander.py`, `docs/PROFILES.md`, "Waves"); the Python renderer reads waves and the page does not yet. | Copies that sway or wander by the effect's own motion, with no profile wave. |
 | `visual-haze` | built, look-checked as "described" (`docs/reports/FX-05.md`) | One even veil of light or dark grey over the whole picture. | Haze that is thicker over far things, and smoke that moves. |
 | `chromatic-aberration` | built, look-checked as "described" (`docs/reports/FX-06.md`) | The red and the blue of the picture sit apart from the green, evenly or more toward the corners. | Fringes that follow the edges of things, and copies in other colours than red, green and blue. |
 | `dark-edge` (not in the Index) | built, looked at against the references' description (`docs/reports/FX-07.md`) | The picture darkens toward its corners, and the middle stays as it was. | A tinted edge, an edge that closes from top and bottom like eyelids, and smoke that rolls in from the borders. |
@@ -44,6 +44,7 @@ sensorium does not carry those words into a profile. Intensity is a number from 
 | `brightness-alteration` | built, look-checked as "described" (`docs/reports/FX-09.md`) | The picture brightens or dims, steadily or in slow swells no shorter than two seconds. | A change of contrast, a tint, and bursts that come at uneven times. |
 | `drifting` | built, guessed (`docs/reports/FX-11.md`); nobody has rated it | The flowing kind: small slow eddies carry the picture along, strongest at the frame's edges, and smear it into short strokes. | The other three kinds (morphing, breathing, melting), strokes that follow the picture's own edges, and drifting that grows the longer one stares. |
 | `magnification` | built, guessed (`docs/reports/FX-10.md`); nobody has rated it | The picture is enlarged about its centre, so that things look closer and the outer part is lost past the frame's edges. | Detail made up as the view closes in (the enlarged picture is softer, not sharper), moving the centre of the enlargement, and an enlargement that swells and settles by itself (a profile's wave on `zoom` is the only change over time). |
+| `nystagmus` (not in the Index) | built, guessed (`docs/reports/FX-12.md`); nobody has rated it | The whole picture slides slowly one way and snaps back, again and again, with a short blur along the slide. | See "Nystagmus" below: eye lag behind moving things, a gaze that will not hold still, a turn about the centre, a slow phase that starts fast and slows, and beats at uneven times. |
 | `stepped-copies` (not in the Index) | built, described by a second model, sizes by eye (`docs/reports/FX-13.md`); nobody has rated it | The picture is followed by one to six see-through copies of itself, stepped one behind another along a line, with a set share of the light, a fade from one copy to the next, and a weight that keeps them to the middle or to the outer part of the frame. | Bursts of its own (a profile's wave on `reach`, cut off at the bottom of the range, is the only way it comes and goes), copies in a shape that can be drawn anywhere, unequal steps and a tint. |
 | `symmetrical-texture-repetition` | built, described by a second model, sizes by eye (`docs/reports/FX-14.md`); nobody has rated it | Rough textures in the picture are mirrored into rosettes, one round each centre of a loose grid of cells, in the places where the picture is textured and, if asked, toward its edges. The cells sit still on the screen. | Rosettes held to a surface while the camera moves, cells of other sizes and shapes, rosettes of a pattern other than a mirrored wedge, the Index's levels, and the page's version (the page does not draw it yet). A profile's wave on `solidity` is the only way it comes and goes. |
 
@@ -168,6 +169,7 @@ the caller opts in, and the command line prints a warning (`CLAUDE.md`, the phot
 | `frame-rate-suppression` | compares the effect to a strobe light | It holds frames and does not change brightness. Whether it can flash depends on how it is built. |
 | `visual-noise` (built) | level 1 of geometry: "visual noise" | Coarse grain flashed: at a grain of 0.02 of the height and the strongest amount, nearly every block of the picture flashed about seven times a second. The grain's size is capped at 0.005, where a test counts no block over three. |
 | `drifting` (built) | "Textures and shapes warp, melt and flow": it moves the picture and does not brighten or darken it | It carries and smears the picture and changes no brightness except where an edge moves. 6 seconds of the `scene` through the test profile at intensity 1 and `speed` 1, counted with `tools/flash_count.py`: the worst block flashed 0.5 times a second and the whole frame never. It does not set `flicker`. |
+| `nystagmus` (built) | No entry: the effect is built to clinical reports of nystagmus. It slides the picture and brightens or darkens nothing by itself | The count cannot tell a slide from a flash: a block fills with the other side of an edge as the picture slides and empties at the snap, and fine stripes sliding across a block's border swing it. The grid is 32 by 18 blocks whatever the frame's shape, so the travel is a part of the frame's fitted height (the height of the largest 16 by 9 frame that fits inside the picture) and `speed` is capped at 0.03. Counted with `sensorium.flash` on frames of 16 by 9, 4 by 3, 1 by 1, 4 by 5, 9 by 16, 9 by 21 and 21 by 9, sideways and down, stripes 1 to 10, 12, 15 and 20 pixels where a block is 20, every `rate` and with and without `unevenness`, seven frame rates: the most any block made was 2.5 flashes a second, against a limit of more than 3. A speed of 0.04 gives 3.0 and one of 0.05 gives 4.0. With the travel measured against the height, as first built, a frame of 9 by 16 gave 6.5 and one of 9 by 21 gave 8.5 (counted the older way). Stripes 3 pixels wide swing a block by exactly 0.1, the count's own threshold, so a count there can turn on the last bit of a number. It does not set `flicker`. Nobody has measured what sliding stripes do to a person who is sensitive to patterns. |
 
 A measurement of flashing in a finished render, whatever effects made it, is not built yet. It would catch
 flashing that an effect causes by accident.
@@ -275,6 +277,79 @@ Measured on 2026-12-01 on a shared four-core cloud machine (`docs/reports/FX-10.
 | Sharpness of the `scene` (256 by 192) at `zoom` 0.03, 0.1 and 0.3, as the mean absolute Laplacian of the grey of `tools/frame_stats.py`, as a part of the unchanged picture's | 0.55, 0.50 and 0.36 |
 | The same for the `chart` | 0.75, 0.76 and 0.50 |
 
+## Nystagmus
+
+Built to the nystagmus that clinical sources record under phencyclidine and ketamine: the eye drifts slowly one way
+and jumps back, and the picture seen through it slides slowly and snaps back. The Effect Index has no entry for it
+(none of its 48 visual entries names a sliding or jerking view, and its `drifting` is a warping of textures, which
+is another thing), so the name is the word every source uses and the effect is marked `index_entry = False`.
+Standing of every figure below: guessed. Nobody has rated it.
+
+What the sources give and what they do not (`docs/research/eye-movements/figures-checked.md` holds the full table).
+
+| Statement | Standing |
+|---|---|
+| In 184 emergency cases of phencyclidine intoxication, nystagmus was seen sideways in 64.1 percent and up and down in 48.9 percent ([Dominici and others 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4547967/)) | confirmed from the paper |
+| In 10 healthy men a sub-anaesthetic ketamine infusion brought "lateral gaze nystagmus" ([Radant and others 1998](https://pubmed.ncbi.nlm.nih.gov/9778665/)) | read from an abstract only |
+| It came late in that infusion, at its higher steps, and not at a brief low exposure ([Weiler and others 2000](https://www.nature.com/articles/1395564)) | confirmed from the papers |
+| Healthy eyes held far to one side drift 0.5 to 1 degree at one beat a second ([Abel and others 1978](https://pubmed.ncbi.nlm.nih.gov/659075/)) | borrowed from another cause, read from an abstract only |
+| How large or how fast the nystagmus of either drug is, in people | no source gives it |
+
+| Parameter | Range | Default | What it does |
+|---|---|---|---|
+| `speed` (strength) | 0 to 0.03 | 0 | How fast the picture slides in its slow travel, as a part of the picture's fitted height a second: the height of the largest 16 by 9 frame that fits inside it, which is its own height if it is 16 by 9 or wider. One beat's travel is `speed / rate`. At the top of the range the slide is 0.9 degrees a second for a 16 by 9 picture that looks 30 degrees tall (`PICTURE_HEIGHT_DEGREES`, guessed). |
+| `rate` (steady) | 0.5 to 2 | 1 | How many beats there are each second. |
+| `direction` | -180 to 180 | 0 | The way the picture slides, in degrees. At 0 it slides right and snaps back left. At 90 it slides down. |
+| `exposure` | 0 to 0.2 | 0.05 | The seconds of the slide gathered into one frame. The blur along the slide is `speed * exposure` of the fitted height long. |
+| `unevenness` | 0 to 0.5 | 0 | Some beats travel less far: at 0.5 a beat travels from half to all of `speed / rate`. |
+
+Every range and default is guessed. `speed` and `rate` are capped by the flash count, and by no source.
+
+What the travel is a part of, and why. The count of flashes divides every frame into 32 by 18 blocks, whatever its
+shape. On a tall frame a block is narrow, so a slide measured against the height crossed the blocks' upright borders
+too fast: at the first cap of 0.03 a frame of 9 by 16 counted 6.5 flashes a second in a block and one of 9 by 21
+counted 8.5, over the limit of 3 (counted the older way). Measured against the shorter side, a frame that is square
+or taller still counted 4.5, and a cap of 0.0225 left 3.0 on them, with no margin. So the travel and the blur are
+parts of the frame's fitted height (`span` in the effect's file): the height of the largest 16 by 9 frame that fits
+inside the picture, `min(height, 9 * width / 16)`. For a frame of 16 by 9 or wider that is its height, and nothing
+changes. Why that length: the blocks a second of a slide measured so can never pass those of a 16 by 9 frame, along
+either side. Standing: measured on stripes, for seven shapes; guessed as a figure for what a person sees.
+
+How it works.
+
+- A beat is one slow slide and one snap. At a moment, `beat(seconds, rate)` gives the beat's number and how far
+  through the slide the moment is, and `place` is where the picture stands along the direction, in parts of the
+  fitted height: a straight line through the beat, back at its start at the next beat. The snap takes no time, so no
+  frame shows the picture part of the way back, at any frame rate, and nothing is blurred along the snap
+  (vision is damped while the eye jumps: recalled, not checked, guessed).
+- The picture is read in linear light at the places the slide carries it through during `exposure` seconds, a
+  read every pixel at most, and the reads are averaged. The edge that slides in is the picture mirrored.
+- The arithmetic is additions, multiplications, one `floor`, one `ceil` and the hash of `sensorium/lattice.py`, so
+  that a shader can make the same numbers. The page does not draw this effect yet.
+
+What it leaves out (not built yet).
+
+| Part | Why |
+|---|---|
+| Moving things smear because the eye lags them | It needs the motion of each part of the picture from frame to frame, and which thing the eye follows. |
+| A gaze that will not hold still | The 1998 abstract says fixation worsened and gives no figure. |
+| Nystagmus that turns the picture about its centre | 3 of the 184 cases. `direction` covers sideways, up and down, and slanted. |
+| A slow phase that starts fast and slows | The slide here has one speed through each beat. |
+| Beats that come at uneven times | Two snaps could then come closer than `MAX_RATE` allows, and the flash count rests on that cap. Beats may differ in length of travel (`unevenness`). |
+
+Two limits. The nystagmus recorded under ketamine comes on sideways gaze, and the effect cannot say how often an eye
+drifts while it looks straight ahead. A drift under 2 degrees a second costs healthy eyes no sharpness (borrowed,
+abstracts only), so at this effect's speeds the blur is meant to be very short.
+
+Measured on 2026-12-02 on a shared four-core cloud machine (`docs/reports/FX-12.md` has the commands and every
+table):
+
+| What | Figure |
+|---|---|
+| One frame of 1920 by 1080 at `speed` 0.03 with `exposure` 0, 0.05 and 0.2 | 0.67, 1.64 and 4.84 seconds (best of five) |
+| Most flashes a second in any block at `speed` 0.03, over seven frame shapes, sideways and down, with `sensorium.flash` | 2.5 or less on every shape |
+| The same on a frame of 16 by 9 at `speed` 0.04 and 0.05 | 3.0 and 4.0 (2.5 at 0.03) |
+| 6 seconds of the `scene` at 640 by 360 through the test profile at intensity 1, with `sensorium.flash` | SCENE |
 ## Stepped copies
 
 The Effect Index has no entry for copies of a still thing laid out in steps. Its

@@ -244,6 +244,59 @@
     ]
   },
   {
+    "name": "nystagmus",
+    "summary": "The whole picture slides slowly one way and snaps back, again and again, as through an eye that drifts and jerks.",
+    "flicker": false,
+    "built_to": "the nystagmus that clinical sources record under phencyclidine and ketamine: the eye drifts slowly one way and jumps back, mostly sideways (https://pmc.ncbi.nlm.nih.gov/articles/PMC4547967/, https://pubmed.ncbi.nlm.nih.gov/9778665/), drawn as what that does to the picture",
+    "params": [
+      {
+        "name": "speed",
+        "low": 0.0,
+        "high": 0.03,
+        "default": 0.0,
+        "does": "How fast the picture slides in its slow travel, as a fraction of the picture's fitted height a second. The fitted height is the height of the largest 16 by 9 frame that fits inside the picture: the picture's own height if it is 16 by 9 or wider, and nine sixteenths of its width if it is narrower. It is used so that a picture of any shape slides no faster across the blocks that flashes are counted in than a 16 by 9 picture does. Raising it makes the slide quicker and each beat travel further: one beat's travel is the speed divided by the rate. At the top of the range the slide is 0.9 degrees a second for a 16 by 9 picture that looks 30 degrees tall. At 0 the picture is not moved.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "rate",
+        "low": 0.5,
+        "high": 2.0,
+        "default": 1.0,
+        "does": "How many beats there are each second. Raising it makes the picture snap back more often and travel less far each time. It changes nothing while speed is 0.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "direction",
+        "low": -180.0,
+        "high": 180.0,
+        "default": 0.0,
+        "does": "The way the picture slides, in degrees. At 0 it slides to the right and snaps back to the left. At 90 it slides down. It changes nothing while speed is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "exposure",
+        "low": 0.0,
+        "high": 0.2,
+        "default": 0.05,
+        "does": "The seconds of the slide that are gathered into one frame. The blur along the slide is the speed times this long, as a part of the fitted height. At 0 there is no blur. It changes nothing while speed is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "unevenness",
+        "low": 0.0,
+        "high": 0.5,
+        "default": 0.0,
+        "does": "Some beats travel less far than others. At 0.5 a beat travels between half and all of the speed divided by the rate. At 0 every beat is the same. It changes nothing while speed is 0.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "stepped-copies",
     "summary": "The picture is followed by a few see-through copies of itself, stepped one behind another along a line.",
     "flicker": false,
