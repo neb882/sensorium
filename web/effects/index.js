@@ -10,6 +10,7 @@ import brightnessAlteration from './brightness-alteration.js';
 import chromaticAberration from './chromatic-aberration.js';
 import colourEnhancement from './colour-enhancement.js';
 import colourSuppression from './colour-suppression.js';
+import contrast from './contrast.js';
 import darkEdge from './dark-edge.js';
 import doubleVision from './double-vision.js';
 import tracers from './tracers.js';
@@ -38,4 +39,5 @@ export default [
   drifting,
   steppedCopies,
   symmetricalTextureRepetition,
+  contrast,
 ];

@@ -138,14 +138,14 @@ test('a read that lands on a pixel gives that pixel back: zoom 0.5 on a picture 
 for (const [zoom, colour] of [[0.3, [0.1234567, 0.5, 0.7777777]], [0.5, [0.01, 0.2, 0.999]], [0.07, [0.31, 0.62, 0.93]], [0.45, [0.0031, 0.04, 0.9999]]]) {
   test(`a flat frame of floats comes out the same bit for bit: zoom ${zoom}, colour ${colour}`, async () => {
     const floats = flatFloats(24, 18, colour);
-    const out = await runEffectOnFloats(session.page, 'magnification', 24, 18, floats, { zoom });
+    const out = await runEffectOnFloats(session.page, 'magnification', 24, 18, floats, { zoom, widen: 1 });
     assert.deepEqual(Array.from(out), Array.from(floats));
   });
 }
 
 test("a read that lands on a pixel gives that pixel's floats back, bit for bit: zoom 0.5 on a picture 31 by 31", async () => {
   const floats = randomFloats(31, 31, 7);
-  const out = await runEffectOnFloats(session.page, 'magnification', 31, 31, floats, { zoom: 0.5 });
+  const out = await runEffectOnFloats(session.page, 'magnification', 31, 31, floats, { zoom: 0.5, widen: 1 });
   let exact = 0;
   // The centre is (15, 15) and a read is at 15 + (x - 15) / 1.5: whole where x - 15 is a multiple of 3.
   for (let y = 0; y < 31; y += 3) {
@@ -163,7 +163,7 @@ test("a read that lands on a pixel gives that pixel's floats back, bit for bit: 
 test('every number of the result lies between the lowest and the highest of the four pixels it was read from', async () => {
   const [width, height, zoom] = [41, 33, 0.3];
   const floats = randomFloats(width, height, 11, 0.02, 0.98);
-  const out = await runEffectOnFloats(session.page, 'magnification', width, height, floats, { zoom });
+  const out = await runEffectOnFloats(session.page, 'magnification', width, height, floats, { zoom, widen: 1 });
   const cx = (width - 1) / 2, cy = (height - 1) / 2;
   let checked = 0, strictlyInside = 0;
   for (let y = 0; y < height; y++) {
