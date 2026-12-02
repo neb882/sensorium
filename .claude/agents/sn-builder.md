@@ -24,6 +24,9 @@ You build one change to sensorium. The orchestrating session wrote your work ord
    - Check your own tests by breaking the code they cover: each break must fail a test. Set
      `PYTHONDONTWRITEBYTECODE=1` for these runs (`CLAUDE.md`, "Checks", says why).
    - After pushing, read your branch's CI run and say in the report whether it passed.
+   - A CI job that fails is never run again to make it pass. Say which test failed and with what message,
+     and whether your change could have caused it. [A test that fails one run in twenty is a fault, and a
+     second run hides it. The orchestrator decides who mends it.]
 5. If your change moves pixels, render the test inputs the order names before and after it, and save the
    frames under `docs/reports/<order>/`. A new profile in `tests/profiles/` gets its own file of hashes in `tests/golden/` (`tests/test_golden.py`
    says how to write it). If an existing
