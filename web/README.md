@@ -13,12 +13,13 @@ on taking anything.
 | File | What it is |
 |---|---|
 | `index.html`, `style.css`, `app.js` | The page, its styles and its controls. |
+| `favicon.svg` | The page's icon (WB-16): four plain circles drawn by hand in SVG, with no text in it and nothing copied. `index.html` links it by a relative address. |
 | `effects.json` | Every effect's name, range and default, written by `uv run sensorium effects --json > web/effects.json`. Nothing else writes it, and a test (`tests/test_web_manifest.py`) fails when it is out of date. The page defines none of these itself. |
 | `effects/` | One module for each effect the page can draw, named as the effect is, and `index.js` that lists them. An effect in `effects.json` with no module is "not in the page yet". |
-| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `test-clip.js` (the test video, made frame by frame in script from `photo.png`), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter) and `guard.js` (the flash guard's state: the damper). |
+| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `test-clip.js` (the test video, made frame by frame in script from `photo.png`), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `seed.js` (the seed the page makes when none is given), `words.js` (an effect's or a parameter's title, and text with `` `code` `` marks put into an element as text and `<code>` elements),  `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter) and `guard.js` (the flash guard's state: the damper). |
 | `profiles/` | The substance profiles. `index.json` lists their names, and the profile for a name is `profiles/<name>.json`. It holds `ketamine.json` and `index.json`. |
-| `sample.png` | The picture the page starts with. It is synthetic: made by the project's own code, it shows no people and copies nothing. Make it again with `uv run sensorium synth scene web/sample.png`. |
-| `photo.png` | The photograph the test video is made from (below, "The test video"): "Path through moss into Gullmarsskogen ravine", from <https://commons.wikimedia.org/wiki/File:Path_through_moss_into_Gullmarsskogen_ravine.jpg>, by W.carter ("Own work", as the Commons page gives it), under CC0 1.0 (<http://creativecommons.org/publicdomain/zero/1.0/>). It shows moss beside a path in a spruce wood and no people. It is `docs/images/source.png` (640 by 360; `docs/images/README.md` says how that was cut from the original) made smaller and written without its colour profile, so that a browser and Pillow read the same numbers and the file is under the repository's 400,000 bytes (`tests/test_file_sizes.py`): `Image.open("docs/images/source.png").convert("RGB").resize((512, 288), Image.LANCZOS).save("web/photo.png", optimize=True, icc_profile=None)`, which `tests/photo_resize.py` does (342,282 bytes). The test video is still 640 by 360: `frame_at` reads a picture of any size. The file has the pixels that call gives with the Pillow on record in `uv.lock`, and no `iCCP`, `gAMA`, `cHRM` or `sRGB` chunk (`tests/test-clip.test.mjs` holds both). |
+| `sample.png` | A synthetic picture, kept for the tests and as the picture the page falls back to if the photograph cannot be read. It is no longer what the page starts with (since WB-16 that is `photo.png`, below). Made by the project's own code, it shows no people and copies nothing. Make it again with `uv run sensorium synth scene web/sample.png`. |
+| `photo.png` | The photograph the page opens on (below, "The first load") and the test video is made from ("The test video"): "Path through moss into Gullmarsskogen ravine", from <https://commons.wikimedia.org/wiki/File:Path_through_moss_into_Gullmarsskogen_ravine.jpg>, by W.carter ("Own work", as the Commons page gives it), under CC0 1.0 (<http://creativecommons.org/publicdomain/zero/1.0/>). It shows moss beside a path in a spruce wood and no people. It is `docs/images/source.png` (640 by 360; `docs/images/README.md` says how that was cut from the original) made smaller and written without its colour profile, so that a browser and Pillow read the same numbers and the file is under the repository's 400,000 bytes (`tests/test_file_sizes.py`): `Image.open("docs/images/source.png").convert("RGB").resize((512, 288), Image.LANCZOS).save("web/photo.png", optimize=True, icc_profile=None)`, which `tests/photo_resize.py` does (342,282 bytes). The test video is still 640 by 360: `frame_at` reads a picture of any size. The file has the pixels that call gives with the Pillow on record in `uv.lock`, and no `iCCP`, `gAMA`, `cHRM` or `sRGB` chunk (`tests/test-clip.test.mjs` holds both). |
 | `tests/` | The browser tests, run by `npm test`. |
 
 ## How a render is computed
@@ -327,8 +328,8 @@ what is counted as added, since that count leans to too much (the section above:
 counted as added), and its words (`#guard-note`) say that the picture was flashing, never that the effects made it. A video that
 flashes by itself with nothing acting is drawn unchanged and the guard stays at 1.
 
-**Where the words are.** `#guard-note` (with the button) and `#video-flash-note` are in the picture's stage, under the canvas, so
-that on a phone they are in the held top part with the picture. They show while `d` is below 1, and while the video itself
+**Where the words are.** `#guard-note` (with the button) and `#video-flash-note` are in the picture's stage, under the canvas, the
+transport and the intensity row, so that on a phone they are in the held top part with the picture. They show while `d` is below 1, and while the video itself
 flashes. The tick box for effects marked `flicker` stays as it is, beside the guard.
 
 **`clip`.** `clip(profile, { guard: true })` runs the same guard on its frames and turns `blocks` on; each frame's ImageData then
@@ -352,19 +353,83 @@ it keeps the rate under the limit, it does not make one swing impossible. The fi
 setting, on a flat grey, in 10 seconds of drawn time. A source that is not a square wave, or that swings more, can differ. The
 fall over 0.1 seconds is a step of 3 frames in the picture at each act.
 
-**What it does not do.** It does not count saturated red. It does not act on a flash the effects make larger without changing
+**What it does not do.** It does not count saturated red. It does not count "Hold to see the original" (above): the original is the input, which is the guard's own lowest picture, and a visitor who presses and releases the button quickly swaps the two pictures at their own pace, which is the visitor's own act, as a slider moved by hand on a paused frame is (decided 2026-12-02). It does not act on a flash the effects make larger without changing
 the frame at which the picture crosses the threshold. It does not look at a still picture (nothing has a time to flash in) and
 it does not soften a paused frame or a slider moved by hand while nothing plays. It does not count what a screen shows, only the page's own pixels. Saving a video is not built
 yet, and when it is, the file is counted whole before it is offered.
 
+## The first load
+
+A visitor who has done nothing sees something happen (WB-16). The page reads the first profile that `profiles/index.json` lists,
+then the photograph (`photo.png`, through `readPhoto()` of `lib/test-clip.js`, which keeps it, so the test video does not read
+it again), and draws once: the photograph, as a still picture, through that profile at intensity 0.5, in the page's own
+pixels (the same as `window.sensorium.render` of the photograph through the profile at 0.5). Nothing of `sample.png` or an
+empty picture is drawn first. While the photograph is on show as a still picture (not a picture or video of the visitor's, not
+the test video), `#photo-credit` says what it is: its title, its author, CC0 1.0 and its address on Wikimedia Commons, written as
+text without its scheme.
+
+If the list cannot be read, is empty, or its first profile is refused, needs an effect the page lacks or needs the flash tick
+box, the page opens with no profile instead, on the first effect of the list that is not marked `flicker`, with each of its
+strengths at the middle of its range (below), and says nothing more. If the photograph cannot be read the page says so and
+shows `sample.png`, with no credit.
+
+An effect chosen alone from the list (no profile) has each of its `strength` parameters set, as a value held by hand, to
+`(low + high) / 2` (brightness alteration's `stops`, from -3 to 2, to -0.5), so that something happens at once; its other
+parameters keep their defaults. An effect marked `flicker` keeps its strength at the default until its tick box is ticked, then
+goes to the middle (a value the visitor had set is kept). With no profile the mark "(held)" is not shown on those rows: the
+`fixed` class stays and `style.css` shows the mark only beside a profile, where a held slider replaces the profile's curve.
+
+Every effect and parameter is shown by its title: `title` from `effects.json` where given, otherwise its name with its hyphens as
+spaces and a capital first letter (`lib/words.js`, `title()`). The names stay the values and ids, so profiles, selectors and
+`window.sensorium` are unchanged. Descriptions and a profile's `about` and `source` are put in with `putText()`, which turns
+`` `word` `` into a `<code>` element and builds only text nodes and elements, never `innerHTML`, so that markup in a profile
+file stays text. A profile's effects are folded (`<details>`, closed, the effect's title as the summary); an effect chosen alone
+shows its sliders. "Standing of these figures ... Source ..." is inside a closed `<details>` with the summary "About these
+figures". Every `<summary>` is at least 40 pixels high.
+
+## Hold to see the original
+
+`#original` ("Hold to see the original", in the intensity row) shows the picture as it was. While it is held a 2D canvas,
+`#original-view`, laid exactly over `#picture`, holds the source `ImageData` that `draw()` last drew from (the picture, or the
+video frame on show); on release it is hidden. Nothing else changes: frames keep being rendered, counted and guarded, the
+WebGL canvas is drawn as before, and a press or a release asks for no draw. A frame of a playing video drawn during the hold also
+puts its source into the view. It is held by a pointer (`pointerdown` to `pointerup` or `pointercancel`) or by Space or Enter
+(key down to key up, ignoring a repeat), and ends on the window's `blur`, on `visibilitychange` and when the button loses focus, so
+that a lost key-up cannot leave it on. The button has `touch-action: none`, `user-select: none`, `-webkit-touch-callout: none`
+and prevents `contextmenu`, so that a long press on a phone holds and does not open a menu.
+
+The original is the input, which is the guard's own lowest picture, so showing it is never more flashing than the guard allows.
+A visitor who presses and releases quickly swaps the two pictures at their own pace, and nothing counts that. That is the
+visitor's own act, as a slider moved by hand on a paused frame is (decided 2026-12-02).
+
+## Motion on a still picture
+
+On a still picture, `#motion-note` (in the row under the held part) says that something shows only in a moving picture, with a
+button, `#motion-try`, "Play the test video", that does what "Try the test video" does. It is on when any of these holds, and
+it goes with a video or the test video:
+
+- an effect whose module has `motion: true` is on at the intensity (`isOff` of `lib/profile.js`): `tracers` draws nothing on a
+  still, and `nystagmus` only blurs it, since its slide needs time;
+- a parameter named in its module's `motionParams` is not at its default (`swell` of brightness alteration; it is checked on
+  its own, so it shows even while the effect's strength is at its default);
+- a profile gives a wave to a `strength` parameter of an effect that is not off, or whose depth at the intensity is above 0
+  (a slider moved by hand on that parameter holds it, so no wave is left to show).
+
 ## The layout
 
-At 52rem wide or more there are two columns: the controls on the left and the picture on the right, held at the
-top of the screen while the controls scroll. Under that width there is one column, with the picture first. It
-is held at the top of the screen while the controls scroll under it, and it takes at most 45 percent of the
-screen's height, so that a slider can be moved and the picture watched at once. Every button, slider, list and
-tick box is at least 40 pixels high (`--hit` in `style.css`). The colours follow the device's light or dark
-setting. The page uses the system's font and loads no picture or font of its own.
+At 52rem wide or more there are two columns: the controls on the left and the picture on the right. In the picture's column,
+under the picture and its transport, is the intensity row (the slider and its number, and "Hold to see the original"), then the
+notes (the photograph's credit, the test video's words, the motion notice) and the profile's words.
+
+Under that width there is one column, with the held part at the top of the screen while the rest scrolls under it. The held part
+is the picture, the transport, the intensity row, `#guard-note` and `#video-flash-note` and nothing else (`#stage`), so that the
+intensity is in the first screen and the picture can be watched while it moves. The picture there takes at most 32 percent of the
+screen's height. Right under the held part is a row of notes (`#photo-credit`, `#test-video-note`, `#motion-note`). Below
+them come the controls (the picture and test video buttons, the profile and effect lists, the effects' controls), and the
+profile's `about` last. At 320 by 568 in DejaVu Sans (CI's font), with the guard's words showing, the held part leaves at least
+120 pixels of the screen (`tests/test-clip-phone.test.mjs`; 163 were measured). Every button, slider, list, tick box and summary is at least 40
+pixels high (`--hit` in `style.css`). The colours follow the device's light or dark setting. The page uses the system's font and
+loads no picture or font of its own, apart from the icon.
 
 ## Video
 
@@ -428,9 +493,9 @@ frames in the Python. The tests hold the two to the same bytes.
 - **How it is loaded.** As a chosen video is: the newest choice wins (a second press, or a file chosen while the photograph
   is read, leaves one clip), what was on show before is let go of, the guard and the counts start afresh, the transport and
   the note about saving a video show, and the clip starts paused at frame 0. Choosing a file afterwards lets it go. The
-  photograph is read once, on the first press, not when the page starts.
-- **The words.** While it is loaded, and only then (not beside a visitor's video), `#test-video-note` beside the picture
-  says that it is a test video made in the page from the photograph, with the photograph's title, its author, CC0 1.0 and
+  photograph is read once, by the page's first load (above), and a press does not read it again.
+- **The words.** While it is loaded, and only then (not beside a visitor's video), `#test-video-note`, in the row under the
+  held part, says that it is a test video made in the page from the photograph, with the photograph's title, its author, CC0 1.0 and
   its address on Wikimedia Commons, in the page's small text. It is kept that short so that on a phone of 320 by 568, with
   the guard's words showing too, the held top part leaves at least 120 pixels for the controls (`tests/test-clip-phone.test.mjs`);
   what the clip does (above, "The clip") is said here and not on the page. The address is written without its scheme, since
@@ -561,6 +626,25 @@ frames, and every other pixel keeps the bound. At 0.5 one pixel each of frames 3
 whole frames at rising seconds, redraws, trails, the loop, the guard, loading and the words. `test-clip-phone.test.mjs` holds
 the layout at three phone sizes. The frames show only the photograph and the disc; the made-up flashing effect the guard's
 test plays through it is only counted.
+
+The page for first-time visitors (WB-16) has five test files. `first-load.test.mjs`: with no action the page draws once, the
+canvas holds `window.sensorium.render` of the photograph through the first listed profile at 0.5 exactly, its mean difference from
+the photograph is at least 2.5 levels (13.2 through `psilocybin-draft`), the profile is read before the photograph, the photograph
+once and `sample.png` not at all; the credit's words, its going after a picture of the visitor's own, a recorded video and the
+test video, and its return only with a new load; the fallback (a list with only a profile that needs an effect the page lacks, an
+empty list, a list that cannot be read, a refused first profile, one that needs the flash box) opening on the first effect that
+cannot flash at the middle of its strength; and the favicon. `words.test.mjs`: `title()` on its own, `putText()` (a closed pair, an
+unclosed backtick, an empty pair and markup), titles through a rewritten `effects.json`, and no backtick on the page for each
+effect in turn. `first-layout.test.mjs`: at 390 by 844, 360 by 640 and 320 by 568 the intensity is in the first screen and above the
+controls, the profile's words and the buttons, and the test video button is a scroll of at most 300 pixels away and below the held
+part; at 1280 by 800 it is under the picture; the folds; the mark "(held)"; an effect chosen alone at the middle (and the one that
+can flash, at its default until ticked). `original.test.mjs`: held by a mouse, by touch (Chromium's `Input.dispatchTouchEvent`,
+since Playwright's touchscreen can only tap), by Space and by Enter, `#original-view` holds the source's bytes exactly, no draw
+is asked for, a repeated key down neither ends nor restarts it, a blur ends it, and on the test video through the guard's made-up
+effect the draws go on and the guard's words come. `motion-note.test.mjs`: the notice for tracers, nystagmus, a moved swell and
+waves, and not for the rest. The tests written for the page's start before WB-16 keep it through `openAndWait` in
+`tests/uitools.mjs`: after the first load it chooses "No profile", puts the strengths of the effect that shows back to their
+defaults and chooses `sample.png`. `openFirstLoad` is the page as it opens.
 
 The flash guard has three test files, and the made-up effect and the clips they use flash by design: they are only counted, or
 watched by the test through one pixel of the canvas, and never shown to a person. `guard.test.mjs` holds the guard's rules with no
