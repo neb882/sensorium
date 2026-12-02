@@ -382,8 +382,8 @@ function watchClip(clip) {
   video.addEventListener('play', showPosition, { signal });
   video.addEventListener('pause', settle, { signal });
   video.addEventListener('ended', settle, { signal });
-  // Every move of the video, by the slider or by playing on from the end, is a jump: the effects' memory starts again.
-  video.addEventListener('seeking', startJump, { signal });
+  // A move by the position slider is a jump (`startJump`, from the slider's own event). Playing on from the end is
+  // one too, and is told by its first frame's time going back (`renderClipFrame`).
   video.addEventListener('seeked', () => { showPosition(); landJump(); }, { signal }); // the frame it lands on is drawn when the browser presents it
   showPosition();
 }

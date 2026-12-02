@@ -145,6 +145,20 @@ pageTest('paused part-way with a trail on show: moving persistence away and back
 
 // ---- the page does not take a frame from before a jump into the memory after it ----
 
+/**
+ * An init script that makes the video start moving 250 ms after the page asks it to (the setting of `currentTime` is
+ * late). A draw that was already asked for then comes round while the video still shows the frame from before the
+ * jump: the case the page holds back. Without it the seek is quicker than an animation frame and the case never arises.
+ */
+function slowSeeked() {
+  const original = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
+  Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', {
+    configurable: true,
+    get() { return original.get.call(this); },
+    set(value) { setTimeout(() => original.set.call(this, value), 250); },
+  });
+}
+
 async function countedPage(page) {
   await registerCounter(page);
   await chooseProfile(page, counterProfile(), 'counter.json');
@@ -176,23 +190,27 @@ pageTest('a jump gives up the session, and a draw that was already asked for doe
   assert.ok(Math.abs(frames[0].seconds - 1.5) < 0.2, `and its first frame is the frame at the jump's place, not the one from before it (${frames[0].seconds})`);
   // A second draw of the same frame may follow (the move's end asks for one), and it is a redraw. No other frame was taken in.
   assert.ok(frames.every((f, i) => i === 0 || (f.repeat && f.index === 0 && f.seconds === frames[0].seconds)), `no other frame was taken in (${JSON.stringify(frames)})`);
-});
+}, { init: slowSeeked });
 
-pageTest('a jump while paused with the pause\'s own redraw waiting does not take the old frame in either', async (page) => {
+pageTest('a jump in the moment of a pause, with the pause\'s own redraw waiting, does not take the old frame in either', async (page) => {
   await countedPage(page);
-  await playFor(page, 0.4); // pausing asks for a redraw of the frame on show
+  await playButton(page).click();
+  await page.waitForFunction(() => Number(document.getElementById('position').value) > 0.4, null, { timeout: 20000 });
   await page.evaluate(() => { window.__creates = 0; window.__frames = []; });
+  // Pausing asks for a redraw of the frame on show, which comes in an animation frame; the position is moved in the
+  // same moment.
   await page.evaluate(() => {
+    document.getElementById('play').click();
     const position = document.getElementById('position');
     position.value = '1.6';
     position.dispatchEvent(new Event('input', { bubbles: true }));
   });
   await page.waitForFunction(() => window.__frames.length > 0, null, { timeout: 5000 });
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(600);
   const frames = await page.evaluate(() => window.__frames);
   assert.equal(frames[0].index, 0);
-  assert.ok(Math.abs(frames[0].seconds - 1.6) < 0.2, `the first frame after the jump is at the jump's place (${frames[0].seconds})`);
-});
+  assert.ok(Math.abs(frames[0].seconds - 1.6) < 0.2, `the first frame after the jump is at the jump's place, not the one from before it (${frames[0].seconds})`);
+}, { init: slowSeeked });
 
 pageTest('playing on from the end starts the video again from 0, which is a jump', async (page) => {
   await countedPage(page);
@@ -206,12 +224,9 @@ pageTest('playing on from the end starts the video again from 0, which is a jump
   await page.waitForFunction(() => window.__frames.length > 2, null, { timeout: 20000 });
   await playButton(page).click();
   const frames = await page.evaluate(() => window.__frames);
-  // The video's own `seeking` can come after the first frame of the new place was presented. The page then
-  // starts the session again for it (a frame whose time goes back is a jump), so there may be two new sessions.
-  assert.ok((await page.evaluate(() => window.__creates)) >= creates + 1, 'a new session');
+  assert.equal(await page.evaluate(() => window.__creates), creates + 1, 'a new session');
   assert.equal(frames[0].index, 0, 'numbered from 0');
   assert.ok(frames[0].seconds < 0.5, `from the start (${frames[0].seconds})`);
-  const last = frames.map((f) => f.index).lastIndexOf(0);
-  const rest = frames.slice(last).filter((f) => !f.repeat);
-  assert.ok(rest.every((f, i) => f.index === i && (i === 0 || f.seconds > rest[i - 1].seconds)), `from the last start the new frames are numbered 0, 1, 2 and their times rise (${JSON.stringify(rest)})`);
+  const fresh = frames.filter((f) => !f.repeat);
+  assert.ok(fresh.every((f, i) => f.index === i && (i === 0 || f.seconds > fresh[i - 1].seconds)), `the new frames are numbered 0, 1, 2 and their times rise (${JSON.stringify(fresh)})`);
 });

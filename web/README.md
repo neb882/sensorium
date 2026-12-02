@@ -101,14 +101,14 @@ settings of that moment. A slider moved while it plays changes the next frame dr
 - One `Session` (`lib/render.js`) serves a video for as long as the video, its size and the profile stay the same.
   A new profile, an effect picked from the list or a clip of another size makes a new session, and the numbering
   starts again at 0. Moving a slider or the intensity does not make one.
-- A jump starts every effect's memory again. The video moving to another time is a jump, whether the position slider
-  did it or playing on from the end did (the video starts again from 0). The page gives up the session, so the next
-  frame drawn is number 0 of a new one: tracers comes out of it unchanged, and trails build from there. No draw is
-  made from the moment the position moves until the move has finished (`seeked`) and the browser has presented a
-  frame, so that a draw that was already asked for (a slider, the pause's redraw) does not take the frame from before
-  the jump into the new session; if no new frame comes, because the move landed on the frame on show, that frame is
-  drawn 300 ms after `seeked`. A frame whose time is before the one drawn last is a jump too: the move's event can
-  come after the first frame of the new place has been presented, and that frame starts the new session.
+- A jump starts every effect's memory again. A move of the position slider is a jump: the page gives up the session
+  when the slider moves, so the next frame drawn is number 0 of a new one, tracers comes out of it unchanged, and
+  trails build from there. No draw is made from that moment until the move has finished (`seeked`) and the browser has
+  presented a frame, so that a draw that was already asked for (a slider, the pause's redraw) does not take the frame
+  from before the jump into the new session. If no new frame comes, because the move landed on the frame on show, that
+  frame is drawn 300 ms after `seeked`. Playing on from the end, which starts the video again from 0, is a jump too: it
+  is told by a new frame whose time is before the one drawn last, and that frame is the first of the new session. (The
+  video's own `seeking` event is not used: it can come after the first frame of the new place has been presented.)
 - What an effect is handed for a frame, `info = { index, seconds, repeat }`:
   - A new frame is one the browser has presented that is not the frame drawn last. Its `seconds` is that frame's own
     presented time (`mediaTime`, from `requestVideoFrameCallback`), never the video element's `currentTime`, which
