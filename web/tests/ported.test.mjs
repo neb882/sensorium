@@ -120,13 +120,15 @@ for (const [effect, label, change] of PARAMETERS) {
   });
 }
 
-// The grain's size is a share of the picture's height, and the two test pictures are too short for it to change
-// the cell (at 192 pixels high, every size the effect allows rounds to one pixel). So the size is tried on tall
-// pictures: 600 high gives cells of 1, 2 and 3 pixels at 0.002, 0.004 and 0.005, and at 500 high 0.005 is 2.5
-// pixels, which Python's `round` takes to 2 and `Math.round` would take to 3.
+// The grain's size is a share of the picture's fitted height (FL-03: the height of the largest 16 by 9 frame inside it),
+// and the two test pictures are too short for it to change the cell (at 192 pixels high, every size the effect allows
+// rounds to one pixel). So the size is tried on large wide pictures, whose fitted height is their height: 600 high
+// gives cells of 1, 2 and 3 pixels at 0.002, 0.004 and 0.005, and at 500 high 0.005 is 2.5 pixels, which Python's
+// `round` takes to 2 and `Math.round` would take to 3. (Pictures 40 wide, as before FL-03, have a fitted height of 22.5
+// and a cell of 1 at every size.)
 for (const [size, height] of [[0.002, 600], [0.004, 600], [0.005, 600], [0.005, 500], [0.003, 500]]) {
-  test(`the grain's size matches the reference: size ${size} on a picture ${height} high`, async () => {
-    const picture = noisyPicture(folder, `tall-${height}`, 40, height);
+  test(`the grain's size matches the reference: size ${size} on a wide picture ${height} high`, async () => {
+    const picture = noisyPicture(folder, `wide-${height}`, Math.ceil((height * 16) / 9), height);
     const data = profileOf('visual-noise', { ...strong['visual-noise'], size: [[0, size]] });
     const file = writeProfile(folder, data, `size-${size}-${height}`);
     const wanted = referenceRender(picture.file, file, 1, folder, `size-${size}-${height}-ref`);

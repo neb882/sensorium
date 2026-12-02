@@ -90,6 +90,51 @@
     ]
   },
   {
+    "name": "colour-shifting",
+    "title": "Shifting colour",
+    "summary": "The colours of regions of the picture move slowly round the loop of hues, each region its own way.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/colour-shifting",
+    "params": [
+      {
+        "name": "amount",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How far round the loop of hues a colour can be turned, as a part of a whole turn: at 0.5 red can reach cyan. At 0 no colour moves. Greys, black and white never move.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "size",
+        "low": 0.1,
+        "high": 3.0,
+        "default": 0.6,
+        "does": "How large the regions that shift together are, as a part of the frame's fitted height (the height of the largest 16 by 9 frame that fits inside it). Raising it makes fewer, broader washes of colour. It changes nothing while amount is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "speed",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.15,
+        "does": "How many times a second the pattern of shifts is replaced by a new one, sliding from one to the next. At 0 it stands still. It changes nothing while amount is 0.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "tint",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How strongly patches of the picture that have little colour (greys, stone, sand, pale walls) are washed with a hue of their own, each patch a different one. At 0 nothing is washed. Strong colours, black and white are hardly touched. The patches are half of size across and move with speed.",
+        "strength": true,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "colour-suppression",
     "title": "Faded colour",
     "summary": "Every colour moves toward the grey of the same luminance, and the picture gets darker.",
@@ -255,6 +300,69 @@
         "high": 1.0,
         "default": 1.0,
         "does": "How far in from the picture's edges the flow goes, as a fraction of the picture's height. At 1 the whole picture flows; lowering it leaves the middle still and keeps the flow at the edges.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
+    "name": "environmental-patterning",
+    "title": "Patterns on surfaces",
+    "summary": "Fine ridges, like a fingerprint or the grain of wood, form on the surfaces of the scene and stay on them.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/environmental-patterning",
+    "params": [
+      {
+        "name": "depth",
+        "low": 0.0,
+        "high": 0.6,
+        "default": 0.0,
+        "does": "How much lighter the picture is along a ridge and darker between ridges, as a part of its own light. At 0 there are no ridges. Raising it makes the ridges plainer.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "bands",
+        "low": 4.0,
+        "high": 24.0,
+        "default": 10.0,
+        "does": "How many ridges there are between black and white. Raising it gives more, finer ridges on every surface. It changes nothing while depth is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "radius",
+        "low": 0.005,
+        "high": 0.04,
+        "default": 0.02,
+        "does": "How far the picture is smoothed before the ridges are drawn, as a part of the frame's fitted height (the height of the largest 16 by 9 frame that fits inside it). Raising it gives broader, rounder rings that follow the large shapes; lowering it gives ridges that follow small detail. It changes nothing while depth is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "detail",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "How much small bumps count beside large ones. At 0 the ridges only follow the broad light and shade; raising it fills broad surfaces with rings. It changes nothing while depth is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "speed",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.15,
+        "does": "How fast the ridges creep, in ridges a second: at 1 each ridge reaches its neighbour's place in a second. At 0 they stand still on their surfaces. It changes nothing while depth is 0.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "tint",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.3,
+        "does": "How much pastel colour the light side of each ridge takes, a different hue from ridge to ridge. At 0 the ridges are only lighter and darker. It changes nothing while depth is 0.",
         "strength": false,
         "steady": false
       }
@@ -668,7 +776,7 @@
         "low": 0.001,
         "high": 0.005,
         "default": 0.004,
-        "does": "The width of one grain as a fraction of the frame's height, and never under one pixel. A higher value gives coarser grain. It changes nothing while amount is 0.",
+        "does": "The width of one grain as a fraction of the frame's fitted height (the height of the largest 16 by 9 frame that fits inside it), and never under one pixel. A higher value gives coarser grain. It changes nothing while amount is 0.",
         "strength": false,
         "steady": false
       },
