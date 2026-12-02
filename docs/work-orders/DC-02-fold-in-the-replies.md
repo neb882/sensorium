@@ -1,6 +1,6 @@
 # DC-02: fold the second model's newer replies into the documents
 
-> **Status 2026-12-02:** sent to a builder. Documents only.
+> **Status 2026-12-02:** done and merged into `main` (`docs/reports/DC-02.md`). Documents only.
 
 **Branch:** `dc-02-fold-replies`, from `main`. **Worktree:** given in the brief. **For:** builder. **Budget:**
 one sitting. No download.
