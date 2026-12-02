@@ -267,6 +267,37 @@ What this changes:
 - **The ketamine state's sound is the plainest to build:** quieter, duller and further off, which is
   `auditory-suppression` (`docs/SOUND.md`).
 
+## What a second model saw in the other states of video 1
+
+On 2026-12-02 the second model watched the busiest ten seconds of each state at four to six frames a second,
+with full-size crops for sizes. Its reply is `docs/exchange/005-first-video-each-state-closely.reply.md`.
+Everything here is "described by a second model": sizes by eye as parts of the height, times counted.
+
+| State | What it adds to the first description and the measurements above |
+|---|---|
+| Lysergamides | The eddies stay where they are and swell and relax in place every 2.0 seconds: they do not travel. They grow from 0.06 to 0.12 across early to 0.14 to 0.28 late. Strokes are 0.05 to 0.14 long and 0.015 to 0.035 wide and follow the eddy's curve. Colour fringes are 0.010 to 0.025 wide, nearly absent on the middle of the path and strongest in the outer quarter. The "tiles" of leaves are the warp pinching foliage into pockets 0.07 to 0.12 across, not copies. |
+| Psilocybin | The outer rays point straight away from the frame's centre, and each is 5 to 8 stepped copies 0.012 to 0.025 apart, 25 to 45 percent solid, with the colours parted along the ray. From 01:34.5 a fine maze of ridges (lines 0.005 to 0.010 wide, one repeat 0.018 to 0.032) creeps in from the borders at about 0.1 of the height a second and redraws the rays. The untouched middle narrows from about 1.0 wide to 0.55 in ten seconds and then closes. |
+| Mescaline | Spirals packed without order, neighbours turning opposite ways so that their flows join, each winding up from a quarter turn to one and three quarters in nine seconds (0.15 to 0.20 turns a second), an arm 0.025 to 0.045 wide. Late, colours run along the ridges and cycle every 1.5 to 2.5 seconds. |
+| Deliriants | Two bursts of 3.5 seconds: an up-and-down smear with a slight doubling, and a milky glare, which arrive in one order in the first burst and the other order in the second. Then a smear 0.10 to 0.18 long over the whole frame, an eyelid closing from the top and the bottom in under half a second, and behind it not fine static but soft grey clouds 0.04 to 0.12 across that churn over a quarter to half a second, with a face fading in and out three times. |
+| DMT | Leaves are redrawn in steps over 14 seconds: edges sharpen and take coloured lines, shaded gaps round into eyes, stems lengthen into veins. Eyes grow from about 10 (0.03 to 0.08 across) to about 40 (up to 0.14) and stay where they formed. Veins are 0.006 to 0.018 wide and follow the footage's own edges. The picture's coarse light and colour stay: the path stays bright, the bushes dark. |
+| Alcohol | A blink closes in half a second, stays shut 1.5 to 3 seconds, opens in half a second, and the picture comes back soft and takes over a second to clear. The roll is 15 to 25 degrees with one sway in about four seconds, and the picture slides and enlarges by a third to a half with it. The doubling is two or three copies 0.03 to 0.08 apart, 35 to 50 percent solid, wider during a roll and just after a blink. |
+
+What this changes:
+
+- **Drifting's eddies should be able to swell in place.** The built effect moves its flow over time. The
+  lysergamide state's flow stays put and its strength swings every two seconds, which a wave on `amount`
+  gives without new code, though two seconds is the shortest period a profile allows.
+- **Stepped copies along rays from the centre** is the psilocybin state's outer part. The built effect steps
+  its copies along one angle for the whole frame. An angle that points away from the centre at each pixel is
+  a small addition to it.
+- **The cloud behind the deliriant state's eyelid is not the grain effect.** It is soft and slow. With the
+  two rooms and the compilation, no reference shows fine moving grain at all.
+- **The DMT state keeps the picture's coarse light and colour and replaces its fine texture,** with shapes
+  that stay on the things they formed on. That is what the guided dream carried along the picture's
+  movement does (`docs/reports/GP-05.md`). Whether the two look alike is for request 017.
+- **A blink that reopens soft, and doubling that widens after it,** are orders of events over seconds: a
+  profile's waves cannot say "after". An effect that blinks would carry that order inside itself.
+
 ## What a second model saw and heard in the two deliriant rooms
 
 On 2026-12-02 the second model watched videos 2 and 4 and listened to them. Its full reply, with every added
