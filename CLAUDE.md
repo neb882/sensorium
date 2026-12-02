@@ -3,7 +3,7 @@
 A tool that renders ordinary images and video as replications: recreations of the visual effects reported under
 hallucinogens, with selectable profiles for psychedelics, dissociatives and deliriants. It is Python: a library
 and a command line that take a picture, a folder of frames or a video file and write the same. The renderer,
-the profile format, fourteen effects (`docs/EFFECTS.md`, "What is built") and the tests are built. The first
+the profile format, fifteen effects (`docs/EFFECTS.md`, "What is built") and the tests are built. The first
 substance profile is ketamine (`web/profiles/ketamine.json`); its strengths are guesses set against one
 reference video. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged,
 unless a profile's `sound` list changes it; no sound effect is built yet, so no profile does.
@@ -28,7 +28,7 @@ unless a profile's `sound` list changes it; no sound effect is built yet, so no 
   files in the repository. Requests and replies are in `docs/exchange/`.
 - `docs/research/`: reading done for the project. Start with `docs/research/neural-models/report.md`.
 - `web/`: the page, published at <https://neb882.github.io/sensorium/> by every push to `main`. Its foundation
-  is built, with twelve of the fourteen effects, all but stepped-copies and symmetrical-texture-repetition (`web/README.md`), and substance profiles
+  is built, with twelve of the fifteen effects, all but nystagmus, stepped-copies and symmetrical-texture-repetition (`web/README.md`), and substance profiles
   live in `web/profiles/`. `web/effects.json` is written by `uv run sensorium effects --json` and by nothing
   else: write it again whenever an effect or a parameter changes, or a test fails.
 - `sensorium/`: the code. `render.py` is the render loop, `profile.py` the profile loader, `effects/` one file
@@ -68,6 +68,7 @@ What the tests prove:
 | `tests/test_profile.py` | The loader refuses each way a profile can lose its shape, including each way a wave can, and every profile in the repository loads. A value is its curve plus its waves, held to the parameter's range. |
 | `tests/test_render.py` | Intensity 0 gives the input back, seeds and time reach the effects, an effect's memory lasts one render, and a profile that can flash needs the opt-in. The values of each frame are the formula's at that frame's time, a rise climbs as written, a steady parameter holds one value, and two profiles with waves are counted for flashing. |
 | `tests/test_golden.py` | The test pictures, and their renders through every profile in `tests/profiles/`, have the pixels on record in `tests/golden/`, one file a profile. |
+| `tests/test_nystagmus.py`, `tests/test_double_vision_wander.py` | The slide of `nystagmus` follows its waveform (the beat against exact fractions, a white dot's path, the snap, the blur's length, uneven beats, two sizes, the mirrored edge), the travel is a part of the frame's fitted height (the height of the largest 16 by 9 frame inside it), its flash count stays within 2.5 a second at the top of the ranges on frames of seven shapes and within three at a second frame rate, and the copies of `double-vision` wander by a profile's waves alone, with no change to that effect. |
 | `tests/test_warp.py` | Reading a picture at shifted points mixes the four pixels around each point and repeats the edge. |
 | `tests/test_lattice.py`, `tests/test_drifting.py` | The lattice's slope agrees with differences of its surface and five slopes are pinned. Drifting's flow neither squeezes nor stretches, has length 1 at its 99th percentile, carries no dot further than 1.5 times `amount`, leaves the middle alone beyond `reach`, smears a dot into a line about twice `smear` long, changes without a jump, and does not flash. |
 | `tests/test_magnification.py` | A point moves out from the centre in proportion, a flat frame stays flat to the last bit, a zoom of 0.5 gives exact pixels three to the right for two, the mix is of light, two sizes put a disc's edges at the same place as a part of the height, odd shapes keep their centre pixel, the outer part is lost past the frame's edges, and the picture gets softer as it is enlarged. |

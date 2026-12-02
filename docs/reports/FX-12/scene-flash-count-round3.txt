@@ -1,0 +1,5 @@
+frames 144, at 24 frames a second
+most flashes any one block makes in a second: 2.0, in the second from 0.25 s
+largest share of blocks with more than 3 flashes in one second: 0.0%, in the second from 0.00 s
+most flashes of the whole frame in a second: 0.0
+the area rule: kept; a block over the limit: no

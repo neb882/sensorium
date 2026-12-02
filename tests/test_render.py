@@ -97,13 +97,13 @@ def test_an_intensity_or_frame_rate_out_of_range_is_refused_at_once(example):
         render([], example, 0.5, fps=0)
 
 
-def test_exactly_three_parameters_are_steady_the_period_of_a_swell_the_rate_of_the_grain_and_the_speed_of_the_eddies():
+def test_the_steady_parameters_are_the_ones_their_effects_multiply_time_by_and_no_others():
     # Each effect multiplies the frame's time by these, so a value that moved during a render would make the
     # effect jump. No other parameter of any effect is steady.
     from sensorium.effects import all_effects
 
     steady = {(name, p.name) for name, effect in all_effects().items() for p in effect.params if p.steady}
-    assert steady == {("brightness-alteration", "period"), ("drifting", "speed"), ("visual-noise", "rate")}
+    assert steady == {("brightness-alteration", "period"), ("drifting", "speed"), ("nystagmus", "rate"), ("visual-noise", "rate")}
 
 
 # --- waves and the rise --------------------------------------------------------------------------------------

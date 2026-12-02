@@ -122,8 +122,9 @@ swell at its shortest period gave 1.0, twice the single wave, because the effect
 
 ## Steady parameters
 
-Two parameters set how fast time runs inside their effect: `period` of `brightness-alteration` and `rate` of
-`visual-noise`. Each effect multiplies the frame's time by them. If such a number changed during a render, the
+Some parameters set how fast time runs inside their effect: `period` of `brightness-alteration`, `rate` of
+`visual-noise`, `speed` of `drifting` and `rate` of `nystagmus` (`tests/test_render.py` holds the list to the
+code). Each effect multiplies the frame's time by them. If such a number changed during a render, the
 effect would jump, and late in a clip a slow change would become a fast one, which could flash. They are marked
 `steady` (`uv run sensorium effects` prints the word, and `web/effects.json` holds it for every parameter).
 
