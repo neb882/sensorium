@@ -33,8 +33,10 @@ function checkedInfo(info) {
 
 /**
  * The effects of one profile at one picture size, with the instances they keep from frame to frame. A still
- * picture makes one and uses it once. An effect that keeps textures between frames (tracers will need two)
- * acquires them in `create` or on its first frame, keeps them on its instance and gives them up in `dispose`.
+ * picture makes one and uses it once. An effect that keeps textures between frames (tracers) acquires them in
+ * `create` or on its first frame, keeps them on its instance and gives them up in `dispose`. An instance may also
+ * have `observe`, which is called for each frame in place of `apply` while the effect is off, so that its memory
+ * is the same whether the effect is on or not (the Python gives an effect every frame: `_render`).
  */
 export class Session {
   constructor(renderer, width, height, effects, seeds = []) {
@@ -63,7 +65,9 @@ export class Session {
     const present = this.renderer.present;
 
     if (!active.some(Boolean)) {
-      // Every effect is off: the output is the input's pixels, copied on the processor.
+      // Every effect is off: the output is the input's pixels, copied on the processor. An effect that watches
+      // the frames while it is off still sees this one.
+      this.instances.forEach((instance, i) => instance.observe?.({ input: source, values: values[i], info, width, height }));
       gpu.pass({ program: present, inputs: { uImage: source }, uniforms: { uFlip: true }, target: null });
       gpu.release(source);
       return opaqueCopy(image);
@@ -72,7 +76,10 @@ export class Session {
     let current = source;
     let held = null; // the 16F texture the next effect reads, to give back once it has
     this.effects.forEach((effect, i) => {
-      if (!active[i]) return;
+      if (!active[i]) {
+        this.instances[i].observe?.({ input: current, values: values[i], info, width, height });
+        return;
+      }
       const output = gpu.acquire(width, height, 'rgba16f');
       this.instances[i].apply({ input: current, output, values: values[i], info, width, height });
       if (held) gpu.release(held);

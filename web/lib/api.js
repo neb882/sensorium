@@ -1,7 +1,7 @@
 // What a script can do with the page: render a picture through a profile, read a profile's values, list the
 // effects and add one. The page's own controls use the same functions, so the tests and the page agree.
 import { parseProfile, profileValues, ProfileError, isOff } from './profile.js';
-import { createRenderer } from './render.js';
+import { createRenderer, Session } from './render.js';
 
 // The words beside the box a visitor ticks before a profile that can flash is drawn.
 export const FLASH_WARNING = 'This can flash. Flashing pictures can trigger seizures in people with photosensitive epilepsy.';
@@ -64,6 +64,53 @@ export function createApi({ effects, modules, gpu }) {
     return renderParsed(image, parse(profile), intensity, overrides, options);
   }
 
+  /**
+   * `clip(profile, options)`: a clip of frames drawn one after another through one session, so that an effect
+   * that remembers earlier frames (tracers) does. `options` takes `allowFlicker` and `seeds`, as `render` does.
+   * `frame(image, intensity, overrides, { seconds, repeat })` returns an ImageData; the session is made at the
+   * first frame's size, and a frame of another size is refused. `seconds` is the frame's time and `repeat` (false
+   * unless given) says the frame is a redraw of the one drawn last: the effects get `info = { index, seconds,
+   * repeat }`, where `index` counts the new frames from 0. It refuses what `render` refuses, with the same
+   * messages (the profile and the flash rule at once, the picture and the time at each frame).
+   */
+  function clip(profile, { allowFlicker = false, seeds } = {}) {
+    const parsed = parse(profile);
+    checkSeeds(seeds, parsed.effects.length);
+    const flash = flashing(parsed);
+    if (flash.length && !allowFlicker) {
+      throw new ProfileError(`${flash.join(', ')} can flash, so nothing is drawn until the visitor has seen this warning and agreed. ${FLASH_WARNING}`);
+    }
+    let session = null;
+    let frames = 0; // the new frames taken in so far, which is the index the next one gets
+    let index = 0;
+    let disposed = false;
+    return {
+      frame(image, intensity, overrides = {}, { seconds = 0, repeat = false } = {}) {
+        if (disposed) throw new ProfileError('this clip has been disposed');
+        asImage(image);
+        if (!(typeof seconds === 'number' && Number.isFinite(seconds) && seconds >= 0)) throw new ProfileError(`seconds is the frame's time, a number from 0 up, not ${seconds}`);
+        const limit = gpu.gl.getParameter(gpu.gl.MAX_TEXTURE_SIZE);
+        if (image.width > limit || image.height > limit) throw new ProfileError(`the picture is larger than this browser's graphics limit of ${limit} pixels on a side`);
+        if (session && (image.width !== session.width || image.height !== session.height)) {
+          throw new ProfileError(`this clip's frames are ${session.width} by ${session.height}, and this one is ${image.width} by ${image.height}`);
+        }
+        const values = profileValues(parsed, intensity, overrides);
+        if (!session) {
+          gpu.trim();
+          session = new Session(renderer, image.width, image.height, parsed.effects.map((use) => use.effect), seeds ?? undefined);
+        }
+        if (!repeat) index = frames++;
+        const out = session.frame(image, values, { index, seconds, repeat });
+        return new ImageData(out.data, out.width, out.height);
+      },
+      dispose() {
+        disposed = true;
+        session?.dispose();
+        session = null;
+      },
+    };
+  }
+
   /** The values a profile gives at an intensity. They need no shader, so this works for every effect in the
    *  list, whether or not the page has a module for it yet. */
   function values(profile, intensity) {
@@ -97,7 +144,7 @@ export function createApi({ effects, modules, gpu }) {
     onRegister: (listener) => listeners.push(listener),
     lastRender: () => last,
     // The part that is put on window.sensorium.
-    public: { render, values, effects: catalogue, register, lastRender: () => last },
+    public: { render, clip, values, effects: catalogue, register, lastRender: () => last },
   };
 }
 
