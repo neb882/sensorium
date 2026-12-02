@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT } from './support.mjs';
-import { compare, pageRender, ready, samePixels, differentPixels } from './pagetools.mjs';
+import { compare, pageRender, ready, samePixels, differentPixels, pictureArgs, rgbaToRgb } from './pagetools.mjs';
 import { readFolder } from './tracertools.mjs';
 import { clone, use, profileOf, writeProfile, pythonValues, pythonRefusal, alike, largestDifference } from './wavetools.mjs';
 
@@ -292,6 +292,28 @@ test('pixels at a time: waves.json on the scene at intensity 1 at 0, 0.5, 1 and 
     frames.push(got);
   }
   for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) differentPixels(frames[a], frames[b], `frames ${a} and ${b} are the same`);
+});
+
+test('pixels at a time through clip: each frame is the render at the frame\'s seconds, and an override holds', async () => {
+  const frames = await session.page.evaluate(({ picture, profile, times }) => {
+    const bytes = Uint8ClampedArray.from(atob(picture.base64), (c) => c.charCodeAt(0));
+    const clip = window.sensorium.clip(profile);
+    const out = [];
+    const grab = (image) => { let text = ''; for (let i = 0; i < image.data.length; i += 8192) text += String.fromCharCode(...image.data.subarray(i, i + 8192)); return btoa(text); };
+    try {
+      for (const seconds of times) out.push(grab(clip.frame(new ImageData(bytes.slice(), picture.width, picture.height), 1, {}, { seconds })));
+      out.push(grab(clip.frame(new ImageData(bytes.slice(), picture.width, picture.height), 1, { 0: { stops: 0.3 } }, { seconds: 1.5 })));
+    } finally {
+      clip.dispose();
+    }
+    return out;
+  }, { picture: pictureArgs(scene), profile: wavesProfile, times: [0, 0.5, 1, 1.5] });
+  const asPicture = (base64) => ({ width: scene.width, height: scene.height, rgb: rgbaToRgb(new Uint8Array(Buffer.from(base64, 'base64'))) });
+  for (const [n, seconds] of [0, 0.5, 1, 1.5].entries()) {
+    samePixels(asPicture(frames[n]), await pageRender(session.page, scene, wavesProfile, 1, undefined, { seconds }), `the clip's frame at ${seconds} seconds is the render at ${seconds}`);
+  }
+  samePixels(asPicture(frames[4]), await pageRender(session.page, scene, wavesProfile, 1, { 0: { stops: 0.3 } }, { seconds: 1.5 }), 'with an override');
+  differentPixels(asPicture(frames[0]), asPicture(frames[3]), 'the clip\'s frames differ');
 });
 
 // ---- overrides ----
