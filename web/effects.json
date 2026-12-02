@@ -783,6 +783,42 @@
     ]
   },
   {
+    "name": "texture-liquidation",
+    "title": "Textures smoothed like paint",
+    "summary": "Fine texture is smoothed into soft, flat patches like daubs of paint, while the edges between the patches stay clean.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/texture-liquidation",
+    "params": [
+      {
+        "name": "amount",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How much of the smoothed picture is mixed into the picture, in linear light. At 1 the picture is all smoothed.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "radius",
+        "low": 0.003,
+        "high": 0.03,
+        "default": 0.01,
+        "does": "The radius of the disc each pixel is smoothed over, as a part of the fitted height. Raising it makes the patches larger and takes coarser texture with them.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "sharpness",
+        "low": 1.0,
+        "high": 16.0,
+        "default": 8.0,
+        "does": "How strongly a part of the disc that holds an edge or rough texture is passed over. Raising it keeps the edges between patches harder and the patches flatter.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "tracers",
     "title": "Trails",
     "summary": "Things that move leave a fading trail of their own colour behind them.",
