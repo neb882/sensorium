@@ -113,6 +113,14 @@ test('the texture gate\'s boxes are the Python\'s: kf and kc are max(1, round(pa
   assert.deepEqual([1, 50, 150, 250, 1080].map(coarseBox), [1, 2, 4, 8, 32]);
 });
 
+test('a frame one pixel wide or high is never divided by its width less one: the place weight guards each division', () => {
+  // The pixels cannot show it where the card gives a number for a division by 0 (the software renderer does), so the
+  // guard is read from the source as well as run on the one-pixel shapes below with `outward` on.
+  const source = fs.readFileSync(path.join(ROOT, 'web/lib/place-glsl.js'), 'utf8');
+  assert.match(source, /if \(size\.x > 1\.0\) mx = [^;]*\(size\.x - 1\.0\)/);
+  assert.match(source, /if \(size\.y > 1\.0\) my = [^;]*\(size\.y - 1\.0\)/);
+});
+
 // ---- the pixels the effect leaves as they are, in 32-bit floats ----
 // In an 8-bit picture the round trip through linear light gives the input's own numbers back, so a pixel that is
 // meant to keep its own numbers cannot be told from one that went the round trip. In floats it can, bit for bit.
