@@ -34,7 +34,8 @@
         "FX-11",
         "GP-01",
         "TL-01",
-        "FX-12"
+        "FX-12",
+        "GP-02"
       ],
       "outcome": "The ketamine profile is written over five built effects and set against the first reference video's measured colourfulness, sharpness and luminance (docs/reports/PR-01.md). Whether it reads as ketamine is the owner's to say. The psychedelic profiles wait for drifting and geometry."
     },
@@ -77,18 +78,18 @@
   ],
   "in_flight": [
     {
-      "order": "TL-01",
-      "with": "a builder (sn-builder) in its own worktree",
-      "sent": "2026-12-02",
-      "branch": "tl-01-dream-clip-script",
-      "report": "docs/reports/TL-01.md"
-    },
-    {
       "order": "FX-12",
       "with": "a builder (sn-builder) in its own worktree",
       "sent": "2026-12-02",
       "branch": "fx-12-nystagmus",
       "report": "docs/reports/FX-12.md"
+    },
+    {
+      "order": "GP-02",
+      "with": "the worker on the owner's computer",
+      "sent": "2026-12-02",
+      "branch": "gpu-findings",
+      "report": "docs/reports/GP-02.md"
     }
   ],
   "next": [
