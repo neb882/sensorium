@@ -59,6 +59,7 @@ channel and under 0.5 on average.
 | `contrast` | `effects/contrast.js` | one pass on the sRGB-encoded values, with no conversion to linear light, as the Python does (the only module without `srgbToLinear`); the curve on each channel, with `k = 2 ** amount - 1` worked out in script; held to the Python render by `tests/contrast.test.mjs`, and its numbers in 32-bit floats to the Python's `curve` within 1e-6 (`docs/reports/WB-19.md`) |
 | `visual-acuity-enhancement` | `effects/visual-acuity-enhancement.js` | the to-linear pass and the blur program of `visual-acuity-suppression`, a pass down and a pass across with the standard deviation `radius` times the height; then one pass: `clamp(linear + amount * (linear - soft), 0, 1)`, mixed with the picture's light by the place weight and encoded, and a pixel with no weight keeps the input's own texel; held to the Python render by `tests/acuity.test.mjs` |
 | `scene-mirroring` | `effects/scene-mirroring.js` | a to-linear pass, then one pass: the side of the upright line that is not kept mixed with the kept side's mirrored read, by a weight that is whole up to half of `reach` and fades to nothing at `reach`; with `four`, the result of the same fold for the row mirrored about the middle mixed in below it; a pixel no fold reaches keeps the input's bytes. The line and the weights' scales are worked out in script. Held to the Python render by `tests/scene-mirroring.test.mjs` |
+| `external-hallucination` | `effects/external-hallucination.js` | the script works out the blobs alive at the frame's seconds in 64-bit, as the Python does, from the lattice's hash in `lib/hash.js`: each blob's centre, radius, strength and place on the lattice; then one pass a blob into an `RGBA32F` texture of what each pixel keeps, each multiplying in one less the blob's share (its outline bent by the lattice's smooth surface read round a circle, `lib/lattice-glsl.js`), and a last pass that darkens the picture in linear light by `darkness` times one less what it keeps; a pixel that keeps all of it is the input's own texel. Held to the Python render by `tests/external-hallucination.test.mjs` |
 
 ### Magnification and drifting
 
@@ -157,10 +158,10 @@ as many times as it takes, read with `texelFetch`. Double vision, chromatic aber
 `window.sensorium.render(image, profile, intensity, overrides, options)` takes two more things in `options`,
 beside `allowFlicker`:
 
-- `seconds`: the time of this frame (default 0). `brightness-alteration`, `visual-noise`, `drifting`, `nystagmus` and `tracers` use it, as the Python
+- `seconds`: the time of this frame (default 0). `brightness-alteration`, `visual-noise`, `drifting`, `nystagmus`, `external-hallucination` and `tracers` use it, as the Python
   does with `FrameInfo.seconds`; the Python gives frame n of a clip at n / fps seconds.
 - `seeds`: a list with one whole number from 0 to 2**31 - 1, or nothing (`null`), for each effect in the profile.
-  An effect's module gets its seed in `create(gpu, { width, height, seed })`. `visual-noise`, `drifting`, `symmetrical-texture-repetition` and `nystagmus` use it.
+  An effect's module gets its seed in `create(gpu, { width, height, seed })`. `visual-noise`, `drifting`, `symmetrical-texture-repetition`, `nystagmus` and `external-hallucination` use it.
 
 With no seed for an effect, the page makes one of its own: a whole number below 2**31 worked out from the effect's
 place in the profile and its name (`lib/seed.js`), the same on every run. **The Python draws its seed from a
