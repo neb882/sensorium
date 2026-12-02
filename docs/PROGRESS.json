@@ -87,6 +87,13 @@
       "sent": "2026-12-02",
       "branch": "gpu-findings",
       "report": "docs/reports/GP-08.md"
+    },
+    {
+      "order": "AU-03",
+      "with": "a builder (sn-builder) in its own worktree",
+      "sent": "2026-12-02",
+      "branch": "au-03-auditory-suppression",
+      "report": "docs/reports/AU-03.md"
     }
   ],
   "next": [
@@ -334,7 +341,8 @@
     "A GPU worker as a cloud session that borrows a folder on the owner's computer (tried 2026-12-01): the computer listed its Remote Control folders but offered none to cloud sessions, and the owner wanted a session on the computer itself. What works: the orchestrator starts the worker in one of the computer's Remote Control folders, once the owner has allowed it on a trusted device.",
     "An ignore rule without a leading slash (2026-12-01): `reports/` in .gitignore was meant for the research's working folder and also hid every new file under docs/reports/. The worker on the owner's computer found it when its report did not show in git status. The rules are now `/reports/` and `/research_notes/`.",
     "Drawing a video straight after its `seeked` or `loadeddata` event (found 2026-12-02, WB-02b): in the test browser 2 to 7 percent of fresh videos gave transparent pixels at that moment, under load. A page test compared the page's picture with such a blank frame and failed once in CI. What works: draw until a pixel is opaque (web/lib/video.js, web/tests/videotools.mjs). Re-running the failed job had made it pass, which is why a re-run is never taken as a fix.",
-    "Caching ffmpeg in CI (looked at 2026-12-02): installing it takes 16 seconds of a run of about 150. The tests themselves take 123, so the order written is for running them side by side (TS-01)."
+    "Caching ffmpeg in CI (looked at 2026-12-02): installing it takes 16 seconds of a run of about 150. The tests themselves take 123, so the order written is for running them side by side (TS-01).",
+    "Committing with `git add -A` while agents share the checkout (found 2026-12-02): a reader had left three scratch files at the repository's root (a second of synthetic noise as a WAV, and two small synthetic clips), and a commit of the orchestrator's that added everything took them in and pushed them. They were made in code and hold nobody's work, and they are removed, but the history keeps them. What holds now: tests/test_rules.py fails if any sound or video file is in the repository, tracked or not, and it runs before every landing."
   ],
   "deferred": [
     "The blur of visual acuity suppression takes 3.5 to 16 seconds for one 1920 by 1080 frame (measured by the builder on a shared four-core machine, docs/reports/FX-01.md). A faster way that keeps the same pixels on every machine is not built yet. It matters once clips are rendered from video files.",
