@@ -2,8 +2,8 @@
 // An effect module is given this object (`gpu`) and nothing else of WebGL's state.
 //
 // Every texture holds one picture, one texel to a pixel, read with `texelFetch` and never filtered. The
-// formats: 'rgba8' (the uploaded picture and the read-back), 'rgba16f' (sRGB-encoded values between effects),
-// 'rgba32f' (a picture in linear light between the passes of one effect).
+// formats: 'rgba8' (the uploaded picture and the read-back), 'rgba32f' (sRGB-encoded values between effects, and a
+// picture in linear light between the passes of one effect) and 'rgba16f' (which the page itself no longer uses).
 
 const FORMATS = {
   rgba8: (gl) => ({ internal: gl.RGBA8, format: gl.RGBA, type: gl.UNSIGNED_BYTE }),

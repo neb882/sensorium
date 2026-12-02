@@ -1,5 +1,7 @@
 // How a render is computed: the uploaded 8-bit picture goes through the profile's effects in order, each
-// writing an RGBA16F texture of sRGB-encoded values from 0 to 1, as the Python frame is. The last step draws
+// writing an RGBA32F texture of sRGB-encoded values from 0 to 1, as the Python frame is. (Until WB-22 these were
+// RGBA16F, and their rounding, made larger by colour enhancement at saturated pixels, put two listed profiles outside
+// the bound on the test video.) The last step draws
 // into an RGBA8 framebuffer that is not the visible canvas, clamped to 0 to 1 with alpha 1, and reads it back.
 // The visible canvas is drawn from the same texture.
 import { isOff, ProfileError } from './profile.js';
@@ -101,13 +103,13 @@ export class Session {
     }
 
     let current = source;
-    let held = null; // the 16F texture the next effect reads, to give back once it has
+    let held = null; // the 32F texture the next effect reads, to give back once it has
     this.effects.forEach((effect, i) => {
       if (!active[i]) {
         this.instances[i].observe?.({ input: current, values: values[i], info, width, height });
         return;
       }
-      const output = gpu.acquire(width, height, 'rgba16f');
+      const output = gpu.acquire(width, height, 'rgba32f');
       this.instances[i].apply({ input: current, output, values: values[i], info, width, height });
       if (held) gpu.release(held);
       held = current = output;
