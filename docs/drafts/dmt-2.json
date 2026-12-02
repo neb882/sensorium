@@ -1,0 +1,480 @@
+{
+  "format": 1,
+  "name": "dmt-2",
+  "class": "psychedelic",
+  "about": "DMT, second low-intensity draft (2026-12-02): tuned from dmt-1 beside video 16 on moving outdoor footage. Pulls back heavy topographic contour stripes, neon patchwork colour shifts, and harsh sharpening/rosette clutter to gentle breathing, subtle fine surface ridges, warm natural colour enhancement, light highlight bloom, and smooth trails. Every figure is guessed.",
+  "effects": [
+    {
+      "effect": "tracers",
+      "standing": "guessed",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses.",
+      "params": {
+        "opacity": [
+          [
+            0.1,
+            0
+          ],
+          [
+            1,
+            0.35
+          ]
+        ],
+        "persistence": [
+          [
+            0,
+            0.2
+          ],
+          [
+            1,
+            0.35
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "magnification",
+      "standing": "guessed",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses.",
+      "params": {
+        "zoom": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0.01
+          ],
+          [
+            1,
+            0.05
+          ]
+        ],
+        "widen": [
+          [
+            0,
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "environmental-patterning",
+      "standing": "guessed",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses.",
+      "params": {
+        "depth": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0.03
+          ],
+          [
+            1,
+            0.1
+          ]
+        ],
+        "bands": [
+          [
+            0,
+            16
+          ]
+        ],
+        "radius": [
+          [
+            0,
+            0.006
+          ]
+        ],
+        "detail": [
+          [
+            0,
+            0.25
+          ]
+        ],
+        "speed": [
+          [
+            0,
+            0.12
+          ]
+        ],
+        "tint": [
+          [
+            0,
+            0.2
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "visual-acuity-enhancement",
+      "standing": "guessed",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0.1
+          ],
+          [
+            1,
+            0.3
+          ]
+        ],
+        "radius": [
+          [
+            0,
+            0.003
+          ]
+        ],
+        "place": [
+          [
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "drifting",
+      "standing": "guessed",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses.",
+      "params": {
+        "amount": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.2,
+              0.004
+            ],
+            [
+              1,
+              0.014
+            ]
+          ],
+          "waves": [
+            {
+              "period": 3.5,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0.004
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        },
+        "smear": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0.002
+          ]
+        ],
+        "size": [
+          [
+            0,
+            0.22
+          ]
+        ],
+        "speed": [
+          [
+            0,
+            0.14
+          ]
+        ],
+        "reach": [
+          [
+            0,
+            0.8
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "chromatic-aberration",
+      "standing": "guessed",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses.",
+      "params": {
+        "spread": [
+          [
+            0,
+            0
+          ],
+          [
+            0.35,
+            0
+          ],
+          [
+            1,
+            0.003
+          ]
+        ],
+        "outward": [
+          [
+            0,
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "symmetrical-texture-repetition",
+      "standing": "guessed",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses.",
+      "params": {
+        "solidity": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.4,
+              0.03
+            ],
+            [
+              1,
+              0.12
+            ]
+          ],
+          "waves": [
+            {
+              "period": 3.5,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0.04
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        },
+        "cell": [
+          [
+            0,
+            0.06
+          ]
+        ],
+        "folds": [
+          [
+            0,
+            8
+          ]
+        ],
+        "share": [
+          [
+            0,
+            0.75
+          ]
+        ],
+        "texture": [
+          [
+            0,
+            0.85
+          ]
+        ],
+        "outward": [
+          [
+            0,
+            0.85
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "brightness-alteration",
+      "standing": "guessed",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses.",
+      "params": {
+        "stops": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0.05
+            ]
+          ],
+          "waves": [
+            {
+              "period": 3.1,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0.06
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "effect": "contrast",
+      "standing": "guessed",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0.15
+          ]
+        ],
+        "pivot": [
+          [
+            0,
+            0.5
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "colour-shifting",
+      "standing": "guessed",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0.02
+          ],
+          [
+            1,
+            0.08
+          ]
+        ],
+        "size": [
+          [
+            0,
+            2.0
+          ]
+        ],
+        "speed": [
+          [
+            0,
+            0.08
+          ]
+        ],
+        "tint": [
+          [
+            0,
+            0
+          ],
+          [
+            0.4,
+            0.02
+          ],
+          [
+            1,
+            0.08
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "colour-enhancement",
+      "standing": "guessed",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses.",
+      "params": {
+        "vividness": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.2,
+              0.08
+            ],
+            [
+              1,
+              0.25
+            ]
+          ],
+          "waves": [
+            {
+              "period": 3.5,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0.06
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "effect": "visual-haze",
+      "standing": "guessed",
+      "source": "Subtle luminous highlight bloom matching video 16 sunset glow.",
+      "params": {
+        "density": [
+          [
+            0,
+            0
+          ],
+          [
+            0.4,
+            0.01
+          ],
+          [
+            1,
+            0.04
+          ]
+        ],
+        "lightness": [
+          [
+            0,
+            0.85
+          ]
+        ]
+      }
+    }
+  ]
+}
