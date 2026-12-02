@@ -318,3 +318,12 @@ on 67733b4 (run 46919313814); both suites pass here (npm 899 of 899).
   of the page; none is now).
 
 Building: WB-16 (the page for first-time visitors). Being read again: WB-17 (the rating page).
+
+## 2026-12-02: WB-20 written for your reading
+
+`docs/work-orders/WB-20-guard-holds-fast-flashes-and-unread-parameters.md`, from your two findings: part A, the guard
+held to 3 flashes in any second at 24, 30, 60 and 120 frames a second and three swing sizes (measured in the browser
+first; the lane's starting design acts on swings and falls within 2 drawn frames), for an Opus builder at high effort;
+part B, each module's `draws` and a mark on a profile that sets a parameter the page does not draw, with a test that
+fails when `effects.json` gains one, for a Sonnet builder after WB-16. It is with a reader now; the lane waits for your
+word before building it.
