@@ -4,6 +4,9 @@
 // `amount` of the height where the flow is strongest, and smeared along the flow into a stroke of `smear` of the
 // height. The flow fades inward from the frame's edges (`reach`); a pixel it does not reach keeps the input's own
 // numbers. The picture is read in linear light and mirrored at the frame's edges (lib/warp-glsl.js).
+// `breathe` turns every flow vector by `breathe` times 90 degrees and keeps its length: at 0 the picture swirls, at 1
+// the flow is the surface's own slope and the picture swells and pinches in place. The script works the turn's
+// cosine and sine out and hands them to the shader, and at 0 the shader leaves the flow as it is.
 //
 // A stroke is the mean of an odd number of reads. The number is `max(3, ceil(2 * longest) | 1)` with `longest` the
 // longest stroke anywhere in the frame, so the page works the longest out first: a pass finds the largest stroke
@@ -13,7 +16,8 @@
 // Every count is odd (`| 1`). Near an even n the ceiling is n or n + 1 and both give n + 1, so the counts are equal;
 // near an odd n the ceiling is n or n + 1 and they give n or n + 2, so the counts may differ by two. Nowhere else may
 // they differ.
-// The name, range and default of `amount`, `smear`, `size`, `speed` and `reach` are in web/effects.json, not here.
+// The name, range and default of `amount`, `smear`, `size`, `speed`, `reach` and `breathe` are in web/effects.json,
+// not here.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { LATTICE_GLSL } from '../lib/lattice-glsl.js';
@@ -52,6 +56,7 @@ uniform int uStep0, uStep1;
 uniform float uMix0, uMix1;
 uniform float uKeep0, uKeep1;
 uniform vec2 uOffset1;
+uniform vec2 uTurn;          // the cosine and sine of breathe times 90 degrees
 
 const float FLOW_SCALE = ${glslFloat(FLOW_SCALE)};
 
@@ -75,11 +80,13 @@ vec2 octaveFlow(vec2 point, float cell, vec2 offset, int step, float mixing, flo
   return vec2(slope.y, -slope.x);
 }
 
-// flow in the Python: a pair of numbers of about 1 at their largest.
+// flow in the Python: a pair of numbers of about 1 at their largest, turned by breathe times 90 degrees.
 vec2 flowAt(vec2 point) {
   vec2 raw = uGain0 * octaveFlow(point, uCell0, vec2(0.0), uStep0, uMix0, uKeep0, 0)
            + uGain1 * octaveFlow(point, uCell1, uOffset1, uStep1, uMix1, uKeep1, 1);
-  return raw / FLOW_SCALE;
+  vec2 flow = raw / FLOW_SCALE;
+  if (uTurn.y == 0.0) return flow;   // breathe 0: the swirl, as it was
+  return vec2(uTurn.x * flow.x - uTurn.y * flow.y, uTurn.y * flow.x + uTurn.x * flow.y);
 }
 `;
 
@@ -188,6 +195,13 @@ export function stepOf(seconds, speed, rel) {
   return { n: n | 0, mix, keep }; // the Python cuts the step to 32 bits (`& 0xFFFFFFFF`); so does this
 }
 
+/** `turn` in the Python: the cosine and sine of `breathe` times 90 degrees, exactly [1, 0] at 0 and [0, 1] at 1. */
+export function turnOf(breathe) {
+  if (breathe === 1) return [0.0, 1.0];
+  const angle = breathe * (Math.PI / 2.0);
+  return [Math.cos(angle), Math.sin(angle)];
+}
+
 /**
  * The largest of the red numbers of a 32-bit float texture, of any size, read back as one number. Each pass takes the
  * largest of every BLOCK by BLOCK texels (the last block of a row or a column may be partial) into a texture that is
@@ -243,6 +257,7 @@ export default {
           uReachRange: Math.min(values.reach, 0.5),
           uReachExtra: values.reach > 0.5 ? (values.reach - 0.5) / 0.5 : 0.0,
           uOffset1: [OFFSET_U, OFFSET_V],
+          uTurn: turnOf(values.breathe),
         };
         octaves.forEach((o, j) => {
           uniforms[`uCell${j}`] = o.cell;
