@@ -52,6 +52,7 @@ def time_step(seconds: float, rate: float) -> int:
 @register
 class VisualNoise(Effect):
     name = "visual-noise"
+    title = "Grain"
     index_entry = False
     built_to = "https://effectindex.com/effects/geometry (its first level, visual noise) and docs/REFERENCES.md, videos 1 and 5"
     summary = "Fine grain lies over the whole picture and is new many times a second, like the static of an untuned television."

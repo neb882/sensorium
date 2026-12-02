@@ -34,8 +34,8 @@ Each effect's setting in the grid was chosen only to be plain to see at that siz
 
 ## Status
 
-Early. The renderer, the profile format and the effects listed in `docs/EFFECTS.md` ("What is built") are built. There is one substance
-profile, ketamine, and its strengths are guesses set against one reference video. Output is an approximation:
+Early. The renderer, the profile format and the effects listed in `docs/EFFECTS.md` ("What is built") are built. The page offers a ketamine
+profile and drafts for psilocybin and ketamine, and their strengths are guesses set against one reference video. Output is an approximation:
 nobody has rated it. The page draws most of them, and says which it does not draw yet.
 
 ```sh

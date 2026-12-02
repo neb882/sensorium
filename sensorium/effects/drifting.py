@@ -65,6 +65,7 @@ def edge_weight(height: int, width: int, reach: float) -> np.ndarray:
 @register
 class Drifting(Effect):
     name = "drifting"
+    title = "Drifting"
     summary = "Small slow eddies carry the picture along, more toward its edges, and smear it into short strokes."
     params = (
         Param(

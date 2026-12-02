@@ -87,6 +87,7 @@ def copy_count(copies: float) -> int:
 @register
 class SteppedCopies(Effect):
     name = "stepped-copies"
+    title = "Stepped copies"
     index_entry = False
     built_to = (
         "docs/REFERENCES.md, 'What a second model saw and heard in video 1': the ketamine state's bursts of "
