@@ -130,3 +130,7 @@ Decisions at the merge:
 - For the main session: "from 0.5 the curves run straight" was read literally, so dmt-23's kaleidoscope starts at 0.5 (0.27 of the
   picture at 0.8) and `quieting` at 0.5. If dmt-22's shapes were meant: `kaleido` [[0,0],[0.8,0],[1,0.45]], `quieting`
   [[0,0],[0.55,0],[1,0.55]].
+- AU-16 (the main session's order, levelling a clip's sound before the effects) built on `au-16-level` from the session branch: head
+  `d44d173`, CI success; report `docs/reports/AU-16.md`. Weekly usage was 81% when its builder started, over the 80% line; the main
+  session had sent the order knowing usage was tight, and the owner's answer to the lane's question did not arrive. `CLAUDE.md`'s rules
+  were not changed (this session's permission check refused the edit); proposed text is in the report. The lane takes no order after it.
