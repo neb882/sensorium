@@ -443,19 +443,52 @@ function soundSettings() {
     fixed: uses.map((_, place) => ({ ...(state.soundOverrides[place] ?? {}) })),
     rise: riseSeconds(), // the come-up, in seconds of the video's own time, which is the sound's (WB-30)
     on: $('sound-on').checked,
+    level: $('sound-level').checked, // "Level the sound" (AU-16)
   };
 }
 
-/** The tick box shows while a video's sound is read and the profile changes it, with a line that says what is done to it. */
+// "Level the sound" (AU-16) is on by default and remembered in this browser. [A remembered volume is a per-viewer
+// convenience: a browser that keeps nothing gets the default, on.]
+const LEVEL_KEY = 'sensorium.level-sound';
+function rememberedLevel() {
+  try {
+    return localStorage.getItem(LEVEL_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+function rememberLevel(on) {
+  try {
+    localStorage.setItem(LEVEL_KEY, on ? 'on' : 'off');
+  } catch {
+    // nothing is remembered
+  }
+}
+
+/**
+ * The tick boxes show while a video's sound is read: "Level the sound" always, and "Change the sound as the profile does"
+ * while the profile changes it, with a line that says what is done to it.
+ */
 function showSoundGate() {
   const uses = state.profile?.sound ?? [];
-  const shown = sound.state === 'ready' && uses.length > 0;
+  const ready = sound.state === 'ready';
+  $('level-gate').hidden = !ready;
+  if (ready) {
+    const gain = sound.levelling;
+    const level = gain > 1
+      ? `Levelling raises this video's sound by ${(20 * Math.log10(gain)).toFixed(1)} dB, to a steady level, as turning up your own volume would.`
+      : 'This video\'s sound is loud enough already: levelling leaves it as it is.';
+    const words = `${level} The changed sound is never louder than the levelled sound's loudest moment while this is ticked, or the video's own while it is not.`;
+    if ($('level-note').textContent !== words) $('level-note').textContent = words;
+  }
+  const shown = ready && uses.length > 0;
   $('sound-gate').hidden = !shown;
   if (!shown) return;
   const what = uses.map((use) => `${use.effect.name} (${use.effect.summary.replace(/\.$/, '').toLowerCase()})`).join(', then ');
   // `voicesNote` says when the recorded readings could not be read (AU-12). It is part of the line here, so that a line
   // written afresh after a slider moves keeps it.
-  const words = `This profile changes the video's sound: ${what}. The changed sound is never louder than the video's own loudest moment. Untick the box to hear the video's own sound.${sound.voicesNote}`;
+  const own = $('sound-level').checked ? 'the levelled sound\'s loudest moment' : 'the video\'s own loudest moment';
+  const words = `This profile changes the video's sound: ${what}. The changed sound is never louder than ${own}. Untick the box to hear the video's own sound${$('sound-level').checked ? ', levelled' : ''}.${sound.voicesNote}`;
   if ($('sound-note').textContent !== words) $('sound-note').textContent = words;
 }
 
@@ -569,6 +602,7 @@ function show(image, clip, test) {
 const SOUND_WORDS = {
   kept: 'With the video\'s own sound, unchanged.',
   changed: 'With the sound the profile gives, under the loudness guard.',
+  levelled: 'With the video\'s own sound, levelled.',
   none: 'Without sound: no sound could be read from this video.',
   cannot: 'Without sound: this browser cannot encode sound.',
   test: 'Without sound: the test video\'s quiet room is played in the page and not saved.',
@@ -868,6 +902,8 @@ async function start() {
     muted: state.clip?.video ? state.clip.video.muted : null,
     playing: Boolean(sound.source),
     rate: sound.rate ?? null,
+    levelling: sound.levelling, // the gain levelling gives this video's sound (AU-16), 1 for none
+    levelled: sound.levelled, // whether the track is made from the levelled sound
   });
   // The track follows another <video> element, with the sound already read (`SoundPlayer.follow`).
   window.sensorium.soundFollow = (video) => sound.follow(video);
@@ -940,6 +976,11 @@ async function start() {
   $('flash-ok').addEventListener('change', scheduleDraw);
   $('sound-on').checked = true;
   $('sound-on').addEventListener('change', () => updateSound());
+  $('sound-level').checked = rememberedLevel();
+  $('sound-level').addEventListener('change', (event) => {
+    rememberLevel(event.target.checked);
+    updateSound();
+  });
   sound.onChange = showSoundGate;
   // The opt-in that stops the softening (WB-26). It is off at every load of the page and never remembered: the box is
   // unticked here, since a browser may give a tick box back its state on a reload.
