@@ -15,11 +15,12 @@ on taking anything.
 | `index.html`, `style.css`, `app.js` | The page, its styles and its controls. |
 | `effects.json` | Every effect's name, range and default, written by `uv run sensorium effects --json --output web/effects.json`. Nothing else writes it, and a test (`tests/test_web_manifest.py`) fails when it is out of date. The page defines none of these itself. |
 | `sound-effects.json` | Every sound effect's name, range and default, written by `uv run sensorium effects --sound --json --output web/sound-effects.json` and by nothing else. A test (`tests/sound.test.mjs`) fails when it is not what the command prints now. |
-| `lib/sound/` | The page's sound (WB-28, below, "Sound"): `guard.js` (the loudness guard), `auditory-suppression.js`, `auditory-distortion.js`, `auditory-hallucination.js`, `tinnitus.js`, `knocks.js` and `heartbeat.js` (the six sound effects, the last two with `modal.js`, their resonators), `render.js` (a profile's `sound` list over a clip's samples), `compose.js` (the crossfade from one track to the next, under the guard), `room.js` (the test video's quiet room), `worker.js` (the worker that makes the tracks) and `player.js` (the track played in step with the video). The first eleven use no Web Audio node, so that the tests run them in node. |
+| `lib/sound/` | The page's sound (WB-28, below, "Sound"): `guard.js` (the loudness guard), `auditory-suppression.js`, `auditory-distortion.js`, `auditory-hallucination.js`, `tinnitus.js`, `knocks.js`, `heartbeat.js` and `auditory-misinterpretation.js` (the seven sound effects, `knocks.js` and `heartbeat.js` with `modal.js`, their resonators), `render.js` (a profile's `sound` list over a clip's samples), `compose.js` (the crossfade from one track to the next, under the guard), `room.js` (the test video's quiet room), `worker.js` (the worker that makes the tracks) and `player.js` (the track played in step with the video). The first twelve use no Web Audio node, so that the tests run them in node. |
 | `effects/` | One module for each effect the page can draw, named as the effect is, and `index.js` that lists them. An effect in `effects.json` with no module is "not in the page yet". |
-| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `settings.js` (a profile with the moved sliders written in, and the link's state after `#`, below, "Keeping your settings"), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `test-clip.js` (the test video, made frame by frame in script from `photo.png`, and `frameAt`, the pans of the rating page), `sitting.js` (the rating page's set and its count), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `cloud-glsl.js` (the smooth cloud of `visual_haze.py` for mist that moves and static in patches), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter), `guard.js` (the flash guard's state: the damper), `save-video.js` (saving a video: every frame drawn, counted and encoded) and `webm.js` (the page's own WebM writer). |
+| `prototypes.json` | The names of the page's prototypes, effects the page draws that have no Python effect yet (below, "Prototypes"). A test (`tests/test_prototypes.py`) holds it equal to the modules in `effects/` that export `prototype = true`. |
+| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `settings.js` (a profile with the moved sliders written in, and the link's state after `#`, below, "Keeping your settings"), `api.js` (`window.sensorium`), `prototypes.js` (the catalogue entries of the modules that are prototypes), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `test-clip.js` (the test video, made frame by frame in script from `photo.png`, and `frameAt`, the pans of the rating page), `sitting.js` (the rating page's set and its count), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `cloud-glsl.js` (the smooth cloud of `visual_haze.py` for mist that moves and static in patches), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter), `guard.js` (the flash guard's state: the damper), `save-video.js` (saving a video: every frame drawn, counted and encoded) and `webm.js` (the page's own WebM writer). |
 | `rate.html`, `rate.css`, `rate.js`, `lib/sitting.js`, `rate/` | The rating page, its count of every clip before one is shown, and its set and parity frame (below, "The rating page"). |
-| `profiles/` | The substance profiles. `index.json` lists their names, and the profile for a name is `profiles/<name>.json`. It holds `ketamine.json` and `index.json`. |
+| `profiles/` | The substance profiles. `index.json` lists their names, and the profile for a name is `profiles/<name>.json`. It holds `ketamine.json` (the first version, which does not change), the page's working drafts, tuned in place and with no numbered copy (HK-02), and `index.json`. |
 | `sample.png` | The picture the page starts with. It is synthetic: made by the project's own code, it shows no people and copies nothing. Make it again with `uv run sensorium synth scene web/sample.png`. |
 | `photo.png` | The photograph the test video is made from (below, "The test video"): "Path through moss into Gullmarsskogen ravine", from <https://commons.wikimedia.org/wiki/File:Path_through_moss_into_Gullmarsskogen_ravine.jpg>, by W.carter ("Own work", as the Commons page gives it), under CC0 1.0 (<http://creativecommons.org/publicdomain/zero/1.0/>). It shows moss beside a path in a spruce wood and no people. It is `docs/images/source.png` (640 by 360; `docs/images/README.md` says how that was cut from the original) made smaller and written without its colour profile, so that a browser and Pillow read the same numbers and the file is under the repository's 400,000 bytes (`tests/test_file_sizes.py`): `Image.open("docs/images/source.png").convert("RGB").resize((512, 288), Image.LANCZOS).save("web/photo.png", optimize=True, icc_profile=None)`, which `tests/photo_resize.py` does (342,282 bytes). The test video is still 640 by 360: `frame_at` reads a picture of any size. The file has the pixels that call gives with the Pillow on record in `uv.lock`, and no `iCCP`, `gAMA`, `cHRM` or `sRGB` chunk (`tests/test-clip.test.mjs` holds both). |
 | `tests/` | The browser tests, run by `npm test`. |
@@ -522,7 +523,7 @@ and on the test video; `ketamine.json` has none.
   can follow the sound since AU-11: they fall back toward nothing over 30 ms when the sound changes or stops and build again,
   by the Python's envelope line for line, within 1e-6 in `tests/sound.test.mjs`), the voices of
   `auditory-hallucination` made in code or cut from recorded readings (below, AU-12), `tinnitus` (a drone or buzz, a wavering whine and a crackle,
-  `lib/sound/tinnitus.js`), and `knocks` and `heartbeat` (AU-10, below). Each is the Python module's arithmetic, line for line, and each has its box. Every draft in
+  `lib/sound/tinnitus.js`), `knocks` and `heartbeat` (AU-10, below), and `auditory-misinterpretation` (AU-14, below). Each is the Python module's arithmetic, line for line, and each has its box. Every draft in
   `docs/drafts/` plays, those that set `recorded` too. Measured largest difference from the Python's
   `render_sound` in `tests/sound.test.mjs`: 8e-15 for `tests/profiles/distortion.json`, 1e-16 for
   `tests/profiles/tinnitus.json`, 2e-14 for the psilocybin-20 draft and 6e-15 for dmt-21.
@@ -574,6 +575,14 @@ and on the test video; `ketamine.json` has none.
   1). With no seed the page's is `defaultSeed(place, name)`, so the page and the command line place the events differently, each the
   same on every run. They need nothing of the page but their entries in `sound-effects.json`, which lists them. Nobody has rated
   either, and every figure of both is guessed. The page's `dph-datura-draft` has both, now as a copy of dph-datura-15 (2026-12-03; AU-12 gave it the recorded voices).
+- **The clip's own sound heard as voices** (`auditory-misinterpretation.js`, AU-14) is the Python's arithmetic
+  (`sensorium/sound/effects/auditory_misinterpretation.py`) in plain loops: now and then, for a phrase of 1 to 3 seconds, the
+  clip's sound above 150 Hz is split into 6 to 24 bands, each given the level of the same band of a phrase of the voices
+  (made in code, or cut from the readings with `recorded`, which `voices.js` now fetches for this effect too), and held block
+  by block to be no louder than what it replaces; where the clip is silent nothing speaks. Given the Python's seed and readings
+  it is the Python's within 2e-14 in the tests (`tests/sound-misinterpretation.test.mjs`: a steady noise and the test video's
+  room through `tests/profiles/misinterpretation.json`, and `docs/drafts/dph-datura-17.json`). No page profile uses it yet: the
+  page's `dph-datura-draft` is still a copy of dph-datura-15. Nobody has listened to it, and every figure is guessed.
 - **How it is played.** While a profile with a `sound` list is in use, the video element is muted and the track plays with Web
   Audio from the video's time. What the track follows is a timeline (`lib/sound/player.js`): any `<video>` element
   (`videoTimeline`), the page's own or another one that plays in its place (`SoundPlayer.follow`, kept for a rendered copy of
@@ -602,10 +611,25 @@ and on the test video; `ketamine.json` has none.
   the hold for a tone of 4 seconds on each side of the change, for an old tone held right up to the change that is under the
   cap alone, and for a clip under 8 seconds, and `tests/sound-page.test.mjs` holds that a change of the profile or of the
   intensity is heard within 2 seconds of the track being made, on a clip and on the looping test video.
+- **Levelling** (AU-16). A box, "Level the sound", shows whenever a video's sound (or the test video's room) has been read. It is
+  ticked by default and remembered in the browser (`localStorage`, read and written inside `try`; a browser that keeps nothing gets
+  it ticked). With it ticked, the worker levels the decoded sound (`level` in `lib/sound/guard.js`, the arithmetic of `level` in
+  `sensorium/sound/guard.py`) before it works out the caps, so every track is made from the levelled sound and held to its caps: one
+  gain for the whole clip that brings its level to -23 dB of full scale, no higher than puts its largest sample at -1 dB, by at most
+  +24 dB, and never down (`docs/SOUND.md`, "Levelling, and what the loudness guard holds to"; the figures are guessed). Levelling is
+  a change of volume, as the listener's own knob is, not an effect: with the box ticked the page plays the levelled sound at every
+  intensity, and intensity 0 gives the levelled input with no effect applied. With a profile that has no `sound` list the levelled
+  sound plays here and the element is muted (`SoundPlayer.active`), except where levelling leaves the sound as it is (a gain of 1),
+  when the element plays its own sound, which is the same. Unticked, the page plays as it did before AU-16. Turning the box on or off
+  makes the track again from the start (the sound, its caps, the track), and the new track comes in whole, with no crossfade: the
+  old one fades out over 5 milliseconds and the new one fades in, as after a move of the position. Save video levels its own cut of
+  the sound at its own rate with the same function, then writes it `LOSSY_MARGIN` down; its gain is not held to the playing
+  track's, since the span and the rate differ. The page's gain is the Python's within 1e-9 on the same samples (measured: 0 to
+  1.4e-14 apart, `tests/sound.test.mjs`; 6.8e-14 on the test clip in the browser, `tests/sound-page.test.mjs`).
 - **The tick box.** "Change the sound as the profile does" shows while a video's sound has been read and the profile has a
   `sound` list. It is ticked whenever a profile is chosen. Unticked, the track is the video's own sound, brought in the same
   way. The line under it names the sound effects, says what each does, and says that the changed sound is never louder than
-  the video's own loudest moment. Once a changed track has been heard, a profile without a `sound` list plays the video's
+  the levelled sound's loudest moment while "Level the sound" is ticked, or the video's own while it is not. Once a changed track has been heard, a profile without a `sound` list plays the video's
   own sound through the same path, so that the change back is under the guard too.
 - **The test video's sound.** The test video has a quiet room made in code (`lib/sound/room.js`): noise from the whole-number
   hash through a running average of 0.5 milliseconds, and five soft knocks of 95 to 120 Hz that die away over about a tenth of
@@ -653,7 +677,10 @@ and on the test video; `ketamine.json` has none.
 - **The test hook.** `window.sensorium.soundState()` says where the sound stands (`state`, `mode`, `position`, `videoTime`,
   `muted`, `playing`, `rate`, what the worker said of the last track made, and `asked` and `done`: how many times the sound
   has been asked for, and the newest of those asks that has come in, so that a test waits for the track it asked for), and `window.sensorium.soundTrack(which)`
-  gives a copy of the last track made (`'made'`) or of the video's own sound (`'input'`), as base64 of 32-bit floats.
+  gives a copy of the last track made (`'made'`), of the sound the effects start from (`'input'`: the video's own sound,
+  levelled while "Level the sound" is ticked) or of the video's own sound as decoded (`'own'`), as base64 of 32-bit floats.
+  `soundState()` also gives `levelling`, the gain levelling gives this video's sound, and `levelled`, whether the track is made
+  from the levelled sound (AU-16).
   `window.sensorium.soundFollow(video)` moves the track to another `<video>` element, and
   `window.sensorium.videoElement()` gives the page's own one, which is not in the document.
 
@@ -878,6 +905,20 @@ relative addresses, and the one thing it writes is the file the rater saves thro
    `gpu.acquire(width, height, format)` and `gpu.release(texture)` lend textures of `rgba8`, `rgba16f` or
    `rgba32f`. The effect reads with `texelFetch` and writes sRGB-encoded colour to `output`.
 3. Add a comparison with the Python render to `web/tests/` that holds it to the same bound as the others.
+
+## Prototypes
+
+A prototype is an effect the page draws and the Python renderer does not build yet (HK-02, `docs/EFFECTS.md`, "A
+prototype: an effect that lands in the page first"). Its module exports `prototype = true` and brings its own entry
+(name, summary, `flicker`, `params`), which `createApi` adds to the catalogue, so a profile that names it is checked
+against the module's ranges and drawn like any other effect. It is held by `tests/prototype.test.mjs` (with
+`prototypetools.mjs`): unchanged at intensity 0, two renders of the same frame equal, and its flash counted on the test
+video at intensity 1 under the limit. Nothing holds it to the Python, which is why every figure of it is guessed until it
+is ported. The Python loader accepts its name in a profile and says the profile is page only.
+
+| Prototype | Module | What it does |
+|---|---|---|
+| none yet | | The first is FX-36 (`docs/PLAN.md`). `web/tests/prototype-fixture.js` is a made-up one for the tests, in neither this list nor `prototypes.json`. |
 
 ## Keeping pictures from one frame to the next
 
