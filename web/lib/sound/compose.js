@@ -199,11 +199,26 @@ export function holdAfter(samples, from, rate, limits, { to = Infinity, passes =
 }
 
 /**
+ * `sound` with `channels` channels: the same list where it has them already, and its one channel copied to each where it
+ * has one, as a browser plays one channel to two speakers. [`orbit` (AU-17) makes a track of one channel into two, so the
+ * track heard and the one that comes in can differ.]
+ */
+export function widened(sound, channels) {
+  if (sound.length === channels) return sound;
+  if (sound.length !== 1) throw new Error(`a sound of ${sound.length} channels cannot be made ${channels}`);
+  return Array.from({ length: channels }, () => sound[0]);
+}
+
+/**
  * The guarded sound heard when `next` comes in after `previous` at the sample `at` (see the top of this file), held to
- * `limits`, the caps of the input. Returns `{ samples, from, to, levelGain, peakGain, heldGain }`: `samples` equals
+ * `limits`, the caps of the input. Where one has one channel and the other two, the one is copied to both first
+ * (`widened`), and the result has two. Returns `{ samples, from, to, levelGain, peakGain, heldGain }`: `samples` equals
  * `previous` before `from`, sample for sample, and `next` from `to` on where the hold did not lower it (`heldGain` is 1).
  */
 export function crossfade(previous, next, at, rate, limits, fade = Math.round(FADE * rate)) {
+  const channels = Math.max(previous.length, next.length);
+  previous = widened(previous, channels);
+  next = widened(next, channels);
   const size = previous[0].length;
   at = Math.min(Math.max(0, Math.round(at)), size);
   const b = blockLength(rate);
