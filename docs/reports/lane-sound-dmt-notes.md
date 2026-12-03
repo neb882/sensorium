@@ -46,6 +46,7 @@ recommendation, measured on scratch runs at 48000 (with SciPy, outside the repos
 | Order | Branch head | CI on the branch | Look and listen |
 |---|---|---|---|
 | AU-06 | `0dcfc9d` | success | `out/au06/parts.mp4` (not committed): loudness status 0 against its input, flashing worst block 1.0 a second. Sent to the owner. |
+| AU-07, part 1 (the guard for held high tones) | `5726d43` | success | No sound changes on any golden render (tone gain 1.0 on all, and on 31 drafts over the four test sounds, measured by the builder). Cost: about 1.3 s for the whole guard on a minute of stereo at 48000 when it acts. |
 | FX-28 | `453c731` | success | Stills `docs/reports/FX-28/*.jpg`, opened by the lane: the stepped, turned, shrinking copies of video 10's description. `dmt-6-clip.jpg` is three frames of dmt-6 at intensity 1 on the pan. |
 
 Decisions at the merge:
@@ -64,5 +65,5 @@ Decisions at the merge:
 - send_message to the main session was refused on 2026-12-03 (the server asked for a trusted device), so the lane hands over through this file
   and the owner.
 - AU-07 part 2 (`tinnitus`) waits for the main session's agreement to the guard's rule above.
-- Suggested for `docs/PROGRESS.json`: AU-06 and FX-28 done (on `lane-sound-dmt`); AU-07 part 1 in flight on `au-07-tone-guard`; drafts
+- Suggested for `docs/PROGRESS.json`: AU-07 part 1 done (the held-tone guard, on `lane-sound-dmt`); FX-29 (a kaleidoscope fold in `scene-mirroring`) in flight on `fx-29-kaleidoscope`; AU-06 and FX-28 done (on `lane-sound-dmt`); drafts
   `lsd-13`, `psilocybin-11`, `ketamine-9`, `dmt-6` new; the page's `dmt-draft` could be copied from dmt-6, since the page draws `recursion`.
