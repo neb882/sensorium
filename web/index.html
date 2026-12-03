@@ -45,6 +45,15 @@
       <label class="button" for="profile-file">Load a profile file</label>
     </div>
 
+    <div class="group" id="keep-group" hidden>
+      <button type="button" id="copy-settings">Copy settings</button>
+      <button type="button" id="save-settings">Save settings</button>
+      <button type="button" id="copy-link">Copy link</button>
+      <span id="keep-note" role="status"></span>
+      <p id="keep-words">Send copied or saved settings to whoever tunes the profiles: each slider you moved is written into the profile. A link keeps them after the "#", which is never sent to the server.</p>
+      <textarea id="keep-text" readonly hidden aria-label="The settings, to copy by hand"></textarea>
+    </div>
+
     <div class="group" id="single" hidden>
       <label for="effect-list">Effect</label>
       <select id="effect-list"></select>

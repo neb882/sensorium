@@ -1,8 +1,8 @@
 # FX-39: tracers with a soft threshold
 
-> **Status 2026-12-03:** written by the main session. For Astra (`AGENTS.md`). It moves tracers' hashes.
+> **Status 2026-12-03:** written by the main session. For a builder. It moves tracers' hashes.
 
-**Branch:** `astra-fx-39`, from `origin/main`.
+**Branch:** `fx-39`, from `ccr-3336c323-o8d9o0`.
 
 **Why.** `tracers` decides with a hard threshold which pixels have moved. A change of one level in its input flips
 pixels in or out of a trail. Measured before 2026-12-03 (`docs/PROGRESS.json`, `next`): the page differs from the
