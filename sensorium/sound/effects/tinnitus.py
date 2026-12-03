@@ -242,7 +242,7 @@ def crackle_sound(seed: int, size: int, rate: int, channels: int, read) -> np.nd
 @register_sound
 class Tinnitus(SoundEffect):
     name = "tinnitus"
-    title = "A drone, a whine and a crackle"
+    title = "Ringing, humming and crackling"
     summary = "Adds a low drone or buzz, a high wavering whine and a crackle of clicks over the sound, each 20 dB under it at most."
     params = (
         Param(

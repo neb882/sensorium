@@ -301,7 +301,10 @@ def _sound_effects(args) -> int:
     listing = all_sound_effects()
     if args.json:
         text = json.dumps(
-            [{"name": name, "summary": effect.summary, "built_to": effect.describes(), "params": _params(effect)} for name, effect in listing.items()],
+            [
+                {"name": name, "title": effect.title, "summary": effect.summary, "built_to": effect.describes(), "params": _params(effect)}
+                for name, effect in listing.items()
+            ],
             indent=2, ensure_ascii=False,
         ) + "\n"
         _emit_text(text, args.output)
@@ -507,7 +510,7 @@ def main(argv: list[str] | None = None) -> int:
             "status 2 before it reads anything. "
             "What is counted is the frames the render made, not the encoded file, so `sensorium flash FILE` on the "
             "written file can differ a little. A video's sound is carried to a video output unchanged, unless the profile's "
-            "`sound` list changes it at this intensity (three sound effects are built, `auditory-suppression`, `auditory-distortion` and `auditory-hallucination`, and no profile under `web/profiles/` uses any of them). Changed sound "
+            "`sound` list changes it at this intensity (four sound effects are built, `auditory-suppression`, `auditory-distortion`, `auditory-hallucination` and `tinnitus`, and the page's copies of the drafts in `web/profiles/` use them). Changed sound "
             "goes through the loudness guard, which no option switches off, and is written as FLAC in .mkv, AAC in .mp4 and .mov, "
             "and Opus in .webm. " + LOSSY_NOTE + " Measure a written file with `sensorium loudness FILE --against INPUT`. "
             "Changed sound is not built yet for more than two channels, a clip longer than 360 seconds, a changed --fps or a folder of frames."

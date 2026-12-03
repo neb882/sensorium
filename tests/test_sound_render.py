@@ -612,9 +612,22 @@ def test_a_profile_without_sound_loads_with_none_and_no_missing_key_message():
     assert parse_profile({**data, "sound": []}).sound == ()
 
 
+# The page's copies of the drafts take the `sound` list of the draft they copy (WB-28, round 2), so that the page's sound
+# can be heard when it lands. Each names that draft at the start of its `about`.
+PAGE_DRAFTS = {
+    "lsd-draft.json": "lsd-12.json",
+    "psilocybin-draft.json": "psilocybin-10.json",
+    "dmt-draft.json": "dmt-5.json",
+    "ketamine-draft.json": "ketamine-8.json",
+    "dph-datura-draft.json": "dph-datura-10.json",
+}
+
+
 def test_every_profile_in_the_repository_still_loads_and_only_muffled_comb_distortion_tinnitus_and_the_drafts_change_sound():
     tests = sorted((ROOT / "tests/profiles").glob("*.json"))
     drafts = sorted((ROOT / "docs/drafts").glob("*.json"))
+    page_drafts = [p for p in substance_profiles() if p.name in PAGE_DRAFTS]
+    drafts = drafts + page_drafts
     paths = substance_profiles() + tests + drafts
     assert len(paths) > 10 and drafts
     for path in paths:
@@ -629,11 +642,20 @@ def test_every_profile_in_the_repository_still_loads_and_only_muffled_comb_disto
             assert sound == (), path
 
 
-def test_no_profile_the_page_can_read_has_a_sound_key():
+def test_only_the_page_drafts_have_a_sound_key_and_each_has_the_sound_list_of_the_draft_it_copies():
     paths = substance_profiles()
-    assert paths
+    assert {p.name for p in paths} >= set(PAGE_DRAFTS)
     for path in paths:
-        assert "sound" not in json.loads(path.read_text(encoding="utf8")), path
+        data = json.loads(path.read_text(encoding="utf8"))
+        if path.name not in PAGE_DRAFTS:
+            assert "sound" not in data, path
+            continue
+        source = PAGE_DRAFTS[path.name]
+        copied = json.loads((ROOT / "docs/drafts" / source).read_text(encoding="utf8"))
+        assert f"docs/drafts/{source}" in data["about"], path
+        assert data["effects"] == copied["effects"], path
+        assert data["sound"] == copied["sound"] and data["sound"], path
+        assert "the page plays its sound" in data["about"], path
 
 
 def test_the_problems_of_both_lists_come_in_one_message_effects_first(stand_ins):

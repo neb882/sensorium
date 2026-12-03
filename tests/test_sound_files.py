@@ -583,7 +583,7 @@ def test_effects_sound_lists_the_stand_ins_as_effects_lists_the_picture_effects(
     assert "  amount: 0.0 to 1.0, default 0.0 (strength). How far the sound is turned down." in text
     listing = json.loads(as_json)
     assert [item["name"] for item in listing] == names
-    assert all(list(item) == ["name", "summary", "built_to", "params"] for item in listing)
+    assert all(list(item) == ["name", "title", "summary", "built_to", "params"] for item in listing)
     (notes,) = [item for item in listing if item["name"] == "test-notes"]
     assert notes["built_to"] == Notes.describes() and notes["summary"] == Notes.summary
     assert [list(p) for p in notes["params"]] == [["name", "low", "high", "default", "does", "strength", "steady"]] * 3
@@ -744,7 +744,7 @@ def test_render_help_says_what_is_not_held_in_a_lossy_file_and_that_sound_can_ch
         main(["render", "--help"])
     assert stopped.value.code == 0
     text = " ".join(capsys.readouterr().out.split())
-    assert "unless the profile's `sound` list changes it at this intensity (three sound effects are built" in text
+    assert "unless the profile's `sound` list changes it at this intensity (four sound effects are built" in text
     assert "which no option switches off" in text
     assert "the level over 0.4 seconds is held to the input's, and the largest single sample is not" in text
     assert "A .mkv file holds both." in text

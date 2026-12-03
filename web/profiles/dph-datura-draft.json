@@ -2,7 +2,7 @@
   "format": 1,
   "name": "dph-datura-draft",
   "class": "deliriant",
-  "about": "Diphenhydramine and datura together, a bold trial (docs/drafts/dph-datura-10.json, 2026-12-03). The orchestrator set it from the second model's tuning against reference videos and the owner's wish that the drafts be bold: a slow enlargement, a restless churn, a soft blur at the edges, a dim grey room in drifting banks of smoke, lower contrast, soft dark shapes that bloom in bursts and drift, a dark edge and static. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation.",
+  "about": "Diphenhydramine and datura together, a bold trial (docs/drafts/dph-datura-10.json, 2026-12-03). The orchestrator set it from the second model's tuning against reference videos and the owner's wish that the drafts be bold: a slow enlargement, a restless churn, a soft blur at the edges, a dim grey room in drifting banks of smoke, lower contrast, soft dark shapes that bloom in bursts and drift, a dark edge and static. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (muffled and quieter and whispers and murmurs with no words), never louder than the video's own loudest moment; nobody has listened to it.",
   "effects": [
     {
       "effect": "magnification",
@@ -433,6 +433,116 @@
         "patchy": [
           [
             0,
+            0.7
+          ]
+        ]
+      }
+    }
+  ],
+  "sound": [
+    {
+      "effect": "auditory-suppression",
+      "standing": "guessed",
+      "source": "Reply 032, 'Effects that two or more makers built the same way', item 7: the deliriant references dim and muffle the room's sound. The figures are the orchestrator's guesses, and nobody has listened to them.",
+      "params": {
+        "muffling": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0.5
+          ]
+        ],
+        "quieting": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0.2
+          ]
+        ],
+        "cutoff": [
+          [
+            0,
+            1500.0
+          ],
+          [
+            1,
+            1500.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "auditory-hallucination",
+      "standing": "guessed",
+      "source": "The owner's request of 2026-12-02 for incoherent whispering and talking, and the voices of the deliriant references in docs/SOUND.md (videos 1, 4, 5 and 12, described). The level is guessed inside the 10 to 19 dB under the scene that docs/REFERENCES.md gives for added sound. Nobody has listened to it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            1,
+            0.25
+          ]
+        ],
+        "voices": [
+          [
+            0,
+            4
+          ],
+          [
+            1,
+            4
+          ]
+        ],
+        "whisper": [
+          [
+            0,
+            0.6
+          ],
+          [
+            1,
+            0.6
+          ]
+        ],
+        "talk": [
+          [
+            0,
+            0.5
+          ],
+          [
+            1,
+            0.5
+          ]
+        ],
+        "near": [
+          [
+            0,
+            0.25
+          ],
+          [
+            1,
+            0.25
+          ]
+        ],
+        "spread": [
+          [
+            0,
+            0.7
+          ],
+          [
+            1,
             0.7
           ]
         ]

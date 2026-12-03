@@ -1,0 +1,182 @@
+// A sitting of the rating page (WB-17, docs/RATING.md): the set of clips it shows, the frames of its two scenes, and the
+// count of every clip's flashing before any clip is shown.
+//
+// The counting draws on a graphics context of its own, on a canvas that is never put into the document, with an api of
+// its own on it (`createCounting`), so that counting draws nothing a rater sees. A clip is a `clip()` session for one
+// side and scene, with the side's seeds, fed the scene's frame `i` at `i / 24` seconds, every frame in order, each once.
+//
+// A set (`web/rate/sets/*.json`, made by `web/tests/make_set.py`) names its profiles by file and by the sha256 of each
+// file's bytes when it was made: any later change to a file, its words included, refuses the set until the helper is run
+// again. The photograph is named the same way. Nothing here sends anything anywhere: every request is for a file of the
+// page's own folder, by a relative address.
+//
+// The words of every error here are generic: they never name a profile, an effect, a file or a side, since the page that
+// shows them must not (docs/work-orders/WB-17-the-rating-page.md, "Blinding").
+import { createGpu } from './gpu.js';
+import { createApi } from './api.js';
+import { FlashCounter, LIMIT } from './flash.js';
+import { decodePicture } from './image.js';
+import { frameAt } from './test-clip.js';
+import modules from '../effects/index.js';
+
+export const YIELD_EVERY = 12; // frames counted between two yields to the page, for the bar
+export const AGREE = 0.5; // the most the page's figure may differ from the Python's: one swing
+
+/** An error whose words are fit to show a rater: they name nothing of what the clips are. */
+export class SittingError extends Error {}
+
+/** The sha256 of some bytes, as 64 lower-case hex characters. */
+export async function sha256Hex(bytes) {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Gives the page a turn without a timer or an animation frame: a message to itself, which a hidden tab does not hold
+ * back as it holds back timers.
+ */
+export function yieldToPage() {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => { channel.port1.close(); resolve(); };
+    channel.port2.postMessage(null);
+  });
+}
+
+/**
+ * The graphics context and the api the counting draws with: a canvas made here and never put into the document, and an
+ * api of its own (`createApi`) on it. Returns `{ canvas, gpu, api }`, where `api` is the part `window.sensorium` has.
+ */
+export async function createCounting(fetcher = fetch) {
+  const canvas = document.createElement('canvas'); // never put into the document
+  const gpu = createGpu(canvas);
+  const response = await fetcher('effects.json');
+  if (!response.ok) throw new SittingError('the list of effects could not be read');
+  const effects = await response.json();
+  const made = createApi({ effects, modules, gpu });
+  return { canvas, gpu, api: made.public };
+}
+
+async function bytesOf(fetcher, address) {
+  const response = await fetcher(address);
+  if (!response.ok) throw new SittingError('a file of the set could not be read');
+  return response.arrayBuffer();
+}
+
+/**
+ * Reads a set and every file it names, and checks each file's bytes against the set's sha256 of them. Returns `{ set,
+ * sha256, profiles, photo, parity }`: the set as parsed, the sha256 of its own bytes, each profile's data by its name,
+ * the photograph and the parity frame as ImageData (the parity frame is a file of `rate/`). Refuses, with generic words,
+ * a set that a file no longer matches.
+ */
+export async function loadSet(address, fetcher = fetch) {
+  const bytes = await bytesOf(fetcher, address);
+  const sha256 = await sha256Hex(bytes);
+  let set;
+  try {
+    set = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    throw new SittingError('the set of clips could not be read');
+  }
+  if (set?.format !== 1) throw new SittingError('the set of clips is of a kind this page does not read');
+  const profiles = {};
+  for (const [name, hash] of Object.entries(set.profiles)) {
+    const profileBytes = await bytesOf(fetcher, `profiles/${encodeURIComponent(name)}.json`);
+    if ((await sha256Hex(profileBytes)) !== hash) throw new SittingError('the set of clips no longer matches the files it was made from, so it must be made again');
+    profiles[name] = JSON.parse(new TextDecoder().decode(profileBytes));
+  }
+  const photoBytes = await bytesOf(fetcher, set.photo.file);
+  if ((await sha256Hex(photoBytes)) !== set.photo.sha256) throw new SittingError('the set of clips no longer matches the photograph it was made from, so it must be made again');
+  const photo = await decodePicture(new Blob([photoBytes], { type: 'image/png' }));
+  const parity = await decodePicture(new Blob([await bytesOf(fetcher, `rate/${set.parity.file}`)], { type: 'image/png' }));
+  return { set, sha256, profiles, photo, parity };
+}
+
+/** The profile a side draws, as data: the named profile with the effects in `without` taken out, or none for the unaltered clip. */
+export function sideProfile(set, side, profiles) {
+  const entry = set.sides[side];
+  if (!entry) throw new SittingError('the set has no such clip');
+  if (entry.profile === null) return { format: 1, name: 'unaltered', class: 'test', about: 'No effects: the clip as it is.', effects: [] };
+  const data = profiles[entry.profile];
+  if (!data) throw new SittingError('a profile the set names was not read');
+  const without = entry.without ?? [];
+  return without.length ? { ...data, effects: data.effects.filter((use) => !without.includes(use.effect)) } : data;
+}
+
+/** The intensity a side is drawn at: its own, or the set's. */
+export const sideIntensity = (set, side) => set.sides[side].intensity ?? set.intensity;
+
+/** Frame `i` of a scene of the set, as an ImageData of the set's size. */
+export function sceneFrame(photo, set, scene, i) {
+  const [width, height] = set.size;
+  return new ImageData(frameAt(photo, width, height, scene, i / set.fps), width, height);
+}
+
+/**
+ * Counts one clip of the set: the side's frames of the scene, rendered in order with `blocks: true` on `api` (the
+ * counting api) and fed to a `FlashCounter`, frame `i` at `i / fps` seconds, as they will be shown. Returns
+ *   { output, input, python, refused, frames, ms, kept }
+ * where `output` is the output's worst block (flashes a second), `input` the input's (the largest `window.input.worstBlock`
+ * over the frames), `python` the set's Python figure for the clip, and `refused` null, `'over-limit'` (the effects made a
+ * block flash more than 3 times in a second, and the worst block is higher than the input's: the rule of
+ * `sensorium/cli.py`) or `'disagrees'` (the output's figure differs from the Python's by more than one swing, 0.5).
+ * Options: `frames` (the set's unless given), `profiles` (each profile's data by name, as `loadSet` gives them),
+ * `allowFlicker`, `keep` (frame numbers whose ImageData to return in `kept`, for the tests) and `progress(done, of)`, called
+ * every YIELD_EVERY frames, when the page is also given a turn.
+ */
+export async function countClip(api, photo, set, scene, side, { frames = set.frames, profiles = {}, allowFlicker = false, keep = [], progress = null } = {}) {
+  const began = performance.now();
+  const profile = sideProfile(set, side, profiles);
+  const intensity = sideIntensity(set, side);
+  const seeds = set.seeds?.[side] ?? null;
+  const made = api.clip(profile, { seeds: seeds && seeds.length ? seeds : null, blocks: true, allowFlicker });
+  const counter = new FlashCounter();
+  let input = 0;
+  const kept = {};
+  try {
+    for (let i = 0; i < frames; i++) {
+      const seconds = i / set.fps;
+      const drawn = made.frame(sceneFrame(photo, set, scene, i), intensity, {}, { seconds });
+      const figures = counter.push(drawn.blocks, seconds);
+      if (figures.window.input.worstBlock > input) input = figures.window.input.worstBlock;
+      if (keep.includes(i)) kept[i] = drawn;
+      if ((i + 1) % YIELD_EVERY === 0 || i === frames - 1) {
+        progress?.(i + 1, frames);
+        await yieldToPage();
+      }
+    }
+  } finally {
+    made.dispose();
+  }
+  const output = counter.worst.output.worstBlock;
+  const python = set.python?.[scene]?.[side] ?? null;
+  let refused = null;
+  if (output > LIMIT && output > input) refused = 'over-limit';
+  else if (!python || !(Math.abs(output - python.output) <= AGREE)) refused = 'disagrees';
+  return { scene, side, output, input, python, refused, frames, ms: performance.now() - began, kept };
+}
+
+/**
+ * The parity frame: the page's render of the set's parity scene at its second through its side, against the Python's
+ * (`parity.png`). Returns `{ max, mean }`, the largest and the mean difference in levels over the red, green and blue
+ * of every pixel.
+ */
+export async function parityOf(api, loaded) {
+  const { set, profiles, photo, parity } = loaded;
+  const { scene, side, seconds } = set.parity;
+  const i = Math.round(seconds * set.fps);
+  const image = sceneFrame(photo, set, scene, i);
+  const seeds = set.seeds?.[side] ?? null;
+  const drawn = await api.render(image, sideProfile(set, side, profiles), sideIntensity(set, side), {}, { seconds: i / set.fps, seeds: seeds && seeds.length ? seeds : null });
+  if (drawn.width !== parity.width || drawn.height !== parity.height) throw new SittingError('the parity frame is not of the set\'s size');
+  let max = 0;
+  let total = 0;
+  for (let p = 0; p < drawn.data.length; p += 4) {
+    for (let k = 0; k < 3; k++) {
+      const d = Math.abs(drawn.data[p + k] - parity.data[p + k]);
+      total += d;
+      if (d > max) max = d;
+    }
+  }
+  return { max, mean: total / ((drawn.data.length / 4) * 3) };
+}

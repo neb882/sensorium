@@ -347,8 +347,8 @@ const SOUND_ENTRY = {
   params: { muffling: [[0, 0], [1, 0.8]] },
 };
 
-test('a profile with a sound list loads and draws exactly as the same profile without it, and the page ignores its entries', async () => {
-  for (const sound of [[SOUND_ENTRY], [], [5, 'x', { effect: 'tracers' }]]) {
+test('a profile with a sound list loads and draws exactly as the same profile without it: the sound changes no pixel', async () => {
+  for (const sound of [[SOUND_ENTRY], []]) {
     const withSound = { ...clone(wavesProfile), sound: clone(sound) };
     const a = await pageValues(wavesProfile, [0.3, 1], [0, 1.7]);
     const b = await pageValues(withSound, [0.3, 1], [0, 1.7]);
@@ -386,9 +386,8 @@ test('effects that are not a list do not hide a sound that is not a list: both a
   });
 });
 
-test('the sound list is held against the Python loader (AU-02a): an empty list is taken by both, and one that is not a list refused by both alike', async () => {
-  // The Python has no sound effect yet, so it refuses an entry that names one (SOUND_ENTRY); the page ignores the
-  // entries, as decided (docs/work-orders/WB-06-page-reads-waves.md, step 6), so that case is the page's alone.
+test('the sound list is held against the Python loader (AU-02a, WB-28): taken and refused by both alike', async () => {
+  // Since WB-28 the page checks a sound list's entries against web/sound-effects.json, as the Python checks them.
   const directory = fs.mkdtempSync(path.join(folder, 'sound-'));
   const empty = { ...clone(wavesProfile), sound: [] };
   assert.equal(pythonRefusal(writeProfile(directory, empty)), null, 'the Python takes an empty sound list');
@@ -397,7 +396,15 @@ test('the sound list is held against the Python loader (AU-02a): an empty list i
   const refusal = pythonRefusal(broken);
   assert.notEqual(refusal, null, 'the Python refuses sound that is not a list');
   await assert.rejects(pageRender(session.page, scene, { ...clone(wavesProfile), sound: {} }, 1), (error) => alike(error.message) === alike(refusal));
-  await pageRender(session.page, scene, { ...clone(wavesProfile), sound: [SOUND_ENTRY] }, 1); // the page takes an entry and ignores it
+  const taken = writeProfile(fs.mkdtempSync(path.join(folder, 'sound-')), { ...clone(wavesProfile), sound: [SOUND_ENTRY] });
+  assert.equal(pythonRefusal(taken), null, 'the Python takes an entry that names a sound effect');
+  await pageRender(session.page, scene, { ...clone(wavesProfile), sound: [SOUND_ENTRY] }, 1);
+  for (const sound of [[5, 'x', { effect: 'tracers' }], [{ ...SOUND_ENTRY, params: { muffling: [[0, 0.5], [1, 0.8]] } }], [{ ...SOUND_ENTRY, standing: 'heard' }]]) {
+    const wrong = writeProfile(fs.mkdtempSync(path.join(folder, 'sound-')), { ...clone(wavesProfile), sound });
+    const python = pythonRefusal(wrong);
+    assert.notEqual(python, null, `the Python refuses ${JSON.stringify(sound)}`);
+    await assert.rejects(pageRender(session.page, scene, { ...clone(wavesProfile), sound }, 1), (error) => alike(error.message) === alike(python), `the page refuses ${JSON.stringify(sound)} with the Python's words`);
+  }
 });
 
 test('no console errors, and no request leaves the page', () => {

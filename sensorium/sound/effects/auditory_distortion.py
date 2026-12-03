@@ -290,6 +290,7 @@ def _roomed(samples: np.ndarray, values: dict[str, np.ndarray], rate: int) -> np
 @register_sound
 class AuditoryDistortion(SoundEffect):
     name = "auditory-distortion"
+    title = "Sound warps and echoes"
     summary = (
         "Makes the pitch waver, puts a hollow, metallic ring over the sound that slides slowly up and down, trails "
         "echoes after it and smears it into the long, dull tail of a distant room."

@@ -74,9 +74,21 @@ export class Session {
    * mixed with the render by `damp`: input + damp * (render - input), a last pass; the input's blocks are the frame's
    * own. Without it, or at 1, the pass is not run and nothing drawn differs.
    * With `show` false (WB-27, saving a video) the visible canvas is neither resized nor drawn on: the frame is only read back.
+   * With `read` false (WB-29, a video's live play) the whole frame is not read back and `data` is null: what was drawn is on
+   * the visible canvas, and the blocks are read back as before. With `timing` (an object) its `draw`, `count` and `read` are
+   * set to the milliseconds of this frame's draw (the upload and the effects, waited for by a read of one pixel), its block
+   * means and its read-back.
    */
-  frame(image, values, info, { blocks = false, damp = 1, show = true } = {}) {
+  frame(image, values, info, { blocks = false, damp = 1, show = true, read = true, timing = null } = {}) {
     info = checkedInfo(info);
+    const began = timing ? performance.now() : 0;
+    let counted = 0;
+    const countBlocks = (texture) => {
+      const start = timing ? performance.now() : 0;
+      const found = blockLuminance(gpu, texture);
+      if (timing) counted += performance.now() - start;
+      return found;
+    };
     const { gpu } = this.renderer;
     const { width, height } = this;
     if (image.width !== width || image.height !== height) throw new Error(`the picture is ${image.width} by ${image.height}, not ${width} by ${height}`);
@@ -89,7 +101,7 @@ export class Session {
       gpu.canvas.height = height;
     }
     const present = this.renderer.present;
-    const inputBlocks = blocks ? blockLuminance(gpu, source) : null;
+    const inputBlocks = blocks ? countBlocks(source) : null;
 
     if (!active.some(Boolean)) {
       // Every effect is off: the output is the input's pixels, copied on the processor. An effect that watches
@@ -97,8 +109,10 @@ export class Session {
       this.instances.forEach((instance, i) => instance.observe?.({ input: source, values: values[i], info, width, height }));
       if (show) gpu.pass({ program: present, inputs: { uImage: source }, uniforms: { uFlip: true }, target: null });
       gpu.release(source);
+      if (timing) Object.assign(timing, { draw: performance.now() - began - counted, count: counted, read: 0 });
       // The output is the input's pixels, so its blocks are the input's.
-      return { ...opaqueCopy(image), ...(blocks ? { blocks: { input: inputBlocks, output: new Float32Array(inputBlocks) } } : {}) };
+      const copy = read ? opaqueCopy(image) : { width, height, data: null };
+      return { ...copy, ...(blocks ? { blocks: { input: inputBlocks, output: new Float32Array(inputBlocks) } } : {}) };
     }
 
     let current = source;
@@ -121,14 +135,18 @@ export class Session {
     } else {
       gpu.pass({ program: present, inputs: { uImage: current }, uniforms: { uFlip: false }, target: result });
     }
-    const bytes = gpu.readback(result);
-    const outputBlocks = blocks ? blockLuminance(gpu, result) : null;
+    if (timing) gpu.readPixel(result); // waits for the effects, so that their time is the draw's and not the count's
+    const drawn = timing ? performance.now() : 0;
+    const bytes = read ? gpu.readback(result) : null;
+    const readTime = timing ? performance.now() - drawn : 0;
+    const outputBlocks = blocks ? countBlocks(result) : null;
     if (show) gpu.pass({ program: present, inputs: { uImage: damp < 1 ? result : current }, uniforms: { uFlip: true }, target: null });
     gpu.release(result);
     gpu.release(held);
     gpu.release(source);
-    const out = { width, height, data: new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.byteLength) };
+    const out = { width, height, data: bytes && new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.byteLength) };
     if (blocks) out.blocks = { input: inputBlocks, output: outputBlocks };
+    if (timing) Object.assign(timing, { draw: drawn - began - counted, count: counted, read: readTime });
     return out;
   }
 

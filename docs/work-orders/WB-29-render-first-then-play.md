@@ -55,3 +55,52 @@ also brings the page under the hard rule that a clip is counted whole before any
 `docs/reports/WB-29.md`, short: the timings of step 6 before and after, how long the pass takes for a 10-second 1280
 by 720 clip in the test browser, which browsers' features it relies on, and what a browser without WebCodecs gets. A
 row in `docs/TESTS.md` for each new test file.
+
+## Added 2026-12-03, the owner's timing
+
+The owner tried Save video on the live page. It works, and the file plays at full frame rate, but a 9-second clip takes
+about 1 to 2 minutes to save, depending on the profile: the pass runs at about a tenth of real time. The orchestrator added
+these to the order on 2026-12-03.
+
+a. **A smaller render for play.** Play renders at half the video's width and height by default: about a quarter of the
+   pixels, so it should be several times faster. Save video stays at full size. A choice beside Play (Full, Half, Quarter)
+   changes it. Report the time for the 10-second 1280 by 720 clip at each size.
+b. **Start early.** The pass starts by itself once a video is loaded and the settings have stood still for about 1.5
+   seconds, so part of the work is done before Play is pressed. A change stops it and starts it again from the settled
+   settings. On a phone (a coarse pointer or a narrow screen), it waits for Play instead.
+c. **Time left on the bar,** from the rate so far.
+d. **Keep a few results:** the last three renders, keyed by video, profile, intensity, every slider and the size, so going
+   back to earlier settings plays at once. Free the oldest.
+e. Step 6 matters more now. Measure the pass's own cost per frame: the play-pause-draw dance of
+   `requestVideoFrameCallback`, the draw, the read-back for the flash count, and the encode. Cut the largest cost if the
+   change is small and the counter's tests still hold. Report before and after.
+
+The rest of the order stands: counted whole before it plays, the opt-in box, Play live, and Save video reusing a result at
+full size when one is kept.
+
+## Re-scoped 2026-12-03
+
+The orchestrator re-scoped the order on 2026-12-03, after an adviser's measurements. Part 1 is built now. Part 2 waits until
+WB-28 (sound in the page) has merged, because both own `app.js`, and their sound paths are settled together. The
+render-first play built before the re-scope (the branch at `bdb02ba`: Play renders first, the sizes, the early start and
+three kept results) is set aside on the branch for part 2.
+
+**Part 1, the live page plays faster.**
+
+a. **Cap the size a video is drawn at** to a long side of 1280 for live play. A choice (Full, 1280, 640) sits beside Play,
+   default 1280. `web/lib/video.js` never reduces a video today. Measured in the test browser: lsd-draft at 1 costs 133 ms
+   a frame at 480 by 270 and 1775 ms at 1280 by 720, and the owner's own videos are likely 1080p or larger. Save video stays
+   at full size.
+b. **Read the whole frame back only when Save picture is pressed,** not on every frame (`web/lib/render.js`, `web/app.js`).
+   The flash count's block means are already made on the card (`web/lib/blocks-glsl.js`), so step 6 above has nothing to do
+   there. The count's read-back of block means stays as it is.
+c. **A `?timing` readout:** with `?timing` in the address, a small line on the page gives the milliseconds a frame for the
+   draw, the count and any read-back, and the frames drawn a second. It is meant for the owner to read on their own device.
+d. Measure before and after at 720p and 1080p, with lsd-draft at 1 and with no effect.
+
+Test: a browser test that the drawn size is capped (the canvas's size for a 1920 by 1080 clip is 1280 by 720 by default),
+that Save picture still saves the full frame, and that `?timing` shows its line. The phone sizes still hold.
+
+**Part 2, render-first play, after WB-28.** Steps 1 to 5 and 7 to 8 above, and the owner's-timing additions, with these
+changes: the pass is bounded to a stretch from the playhead; the preview is encoded with `latencyMode: 'realtime'`; the
+rendered video is muted, with WB-28's sound player following it; and a change of sound remakes only the sound track.

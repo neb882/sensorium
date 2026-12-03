@@ -1,0 +1,105 @@
+/* The rating page's look (WB-17): the main page's colours and font, one column of words, and the two clips side by side
+   where there is room and one above the other on a phone. Every button and choice is at least 40 pixels high. */
+:root {
+  color-scheme: light dark;
+  --bg: #fafafa;
+  --text: #1c1c1e;
+  --muted: #5b5b61;
+  --line: #cfcfd4;
+  --accent: #2a5db0;
+  --accent-text: #ffffff;
+  --warn-bg: #fff3d6;
+  --warn-line: #b27a00;
+  --fault: #a3201a;
+  --hit: 40px; /* the least height of anything a finger presses */
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17171a;
+    --text: #ececef;
+    --muted: #a3a3ab;
+    --line: #3b3b42;
+    --accent: #7aa7f0;
+    --accent-text: #101014;
+    --warn-bg: #3a2f10;
+    --warn-line: #d9a431;
+    --fault: #ff8a80;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  padding: 16px;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+header, main, #status { max-width: 62rem; margin: 0 auto; }
+h1 { margin: 0 0 4px; font-size: 1.5rem; }
+h2 { margin: 0 0 12px; font-size: 1.25rem; overflow-wrap: anywhere; }
+p { overflow-wrap: anywhere; }
+#notice { margin: 0 0 16px; color: var(--muted); max-width: 60ch; }
+#status { margin-bottom: 12px; }
+#status[data-state="ready"] { display: none; }
+#status[data-state="failed"] { font-weight: 600; color: var(--fault); }
+[hidden] { display: none !important; }
+.small { color: var(--muted); font-size: 0.9rem; }
+section { margin: 0 0 16px; }
+#intro, #done { max-width: 44rem; }
+
+button {
+  min-height: var(--hit);
+  padding: 6px 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+button:disabled { opacity: 0.5; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+#begin, #next, #save { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.answer[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+
+.gate { margin: 0 0 16px; padding: 4px 12px; border: 2px solid var(--warn-line); border-radius: 6px; background: var(--warn-bg); }
+.gate label { display: flex; gap: 12px; align-items: center; min-height: var(--hit); font-weight: 600; }
+.gate input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--accent); }
+.gate p { margin: 4px 0 8px; }
+
+fieldset { margin: 0 0 16px; padding: 4px 12px 8px; border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+legend { padding: 0 4px; font-weight: 600; }
+.choice { display: flex; gap: 10px; align-items: center; min-height: var(--hit); cursor: pointer; }
+.choice input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
+#closeness .row { gap: 0 16px; }
+
+.field { margin: 0 0 16px; }
+.field label { display: block; font-weight: 600; }
+.field input { width: 100%; max-width: 24rem; min-height: var(--hit); padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }
+.field p { margin: 4px 0 0; }
+
+.credit { color: var(--muted); font-size: 0.8rem; padding: 0 10px; border-left: 4px solid var(--line); }
+.address { word-break: break-all; }
+
+progress { width: 100%; max-width: 32rem; height: 1rem; accent-color: var(--accent); }
+
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+.row button { flex: 1 1 auto; }
+
+/* The two clips: one above the other on a narrow screen, side by side where both fit. Each is shown at 480 by 270 or
+   smaller, never larger. */
+#clips { display: grid; grid-template-columns: minmax(0, 480px); gap: 8px; margin: 0 0 8px; }
+@media (min-width: 46rem) {
+  #clips { grid-template-columns: repeat(2, minmax(0, 480px)); }
+}
+.clip { margin: 0; min-width: 0; }
+.clip figcaption { text-align: center; font-weight: 600; }
+.frame { position: relative; }
+.frame canvas { display: block; width: 100%; height: auto; max-width: 480px; aspect-ratio: 16 / 9; background: var(--line); border-radius: 6px; }
+/* The original lies exactly over its clip while the button is held. */
+.frame canvas.original { position: absolute; inset: 0; height: 100%; }
+#hold { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#hold.held { outline: 2px solid var(--text); outline-offset: 2px; }
+#guard-note { margin: 0 0 8px; padding: 6px 12px; border-left: 4px solid var(--warn-line); background: var(--warn-bg); font-size: 0.9rem; }
