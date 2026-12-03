@@ -70,7 +70,7 @@ Three things the entries say that matter for building:
 | Kind | Entries | What it needs |
 |---|---|---|
 | Changes the clip's own sound and adds nothing | `auditory-suppression`, `auditory-distortion`, and the brighter balance of `auditory-enhancement` (guessed) | Filters, delays and gains. Suppression can only take sound away. Distortion can add level, so it leans on the loudness guard. |
-| Adds sound made in code | `tinnitus`, the tones of `auditory-hallucination`, and its voices (built: formant synthesis with random syllables) | A tone or noise source with a seed. A high tone held for long is what the loudness rule warns of, so a guard for held tones comes first. That guard is not built yet. |
+| Adds sound made in code | `tinnitus`, the tones of `auditory-hallucination`, and its voices (built: formant synthesis with random syllables) | A tone or noise source with a seed. A high tone held for long is what the loudness rule warns of, so a guard for held tones comes first. That guard is built (order AU-07): the loudness guard's last step holds the band over 1250 Hz of changed sound to the input's loudest 0.4 seconds and 8 seconds of that band, or to 12 dB under the input's loudest 8 seconds weighted above 500 Hz, or to -42 dBFS, whichever is the most (the 12 dB and the floor are guessed; `sensorium/sound/guard.py`, "The tone step", says what it does not hold). No effect that adds a tone is built yet. |
 | Adds sound that needs material | the music and knocks of `auditory-hallucination`, and `auditory-misinterpretation` | Recordings made for the project or freely licensed, with the source noted beside each, and no speech or music by others. Not planned yet. |
 
 ## What is built
@@ -313,7 +313,7 @@ All of this is a proposal. Its standing is "guessed".
    psychedelic and dissociative states of the first reference video are described with it. Echoes fed back can
    add level, so each part is tested against the loudness guard.
 3. **`tinnitus` after a guard for held high tones exists.** The references' deliriant and DMT states have it.
-   It is the case the loudness rule was written for.
+   It is the case the loudness rule was written for. The guard is built (AU-07, part 1); `tinnitus` is not built yet.
 4. **Hallucinated voices last, and only with material that may be used.** The deliriant references rest on
    them, as their pictures rest on added figures. Built in AU-05 with no material at all: the voices are made in
    code by formant synthesis.
