@@ -34,6 +34,7 @@ import visualNoise from './visual-noise.js';
 import blinks from './blinks.js';
 import jolts from './jolts.js';
 import visualDisconnection from './visual-disconnection.js';
+import geometry from './geometry.js';
 
 export default [
   colourEnhancement,
@@ -65,4 +66,5 @@ export default [
   jolts,
   scenerySlicing,
   visualDisconnection,
+  geometry,
 ];

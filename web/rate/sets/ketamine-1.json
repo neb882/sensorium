@@ -17,7 +17,7 @@
   "profiles": {
     "ketamine": "63c1499b2b88d0230df57c7f8a282268099387ea869eb1d26f033a354201e8d0",
     "ketamine-draft": "6f0b322830d59c28778ae417442f38753248a8b862bced162b6a82a1c5b8a302",
-    "psilocybin-draft": "7f8ac57d94d2600ad31269bdd9248ea89dcdb39c86f2b08e378a6a440599907d"
+    "psilocybin-draft": "6f336766322874606ecbfd3bd25da0fbe370a8f265ed2eceaed6b6d0393cac39"
   },
   "scenes": [
     "rise",

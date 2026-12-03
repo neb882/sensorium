@@ -85,8 +85,9 @@ What each test file proves is in `docs/TESTS.md`, one row a file. Read the rows 
   After a push, read the run on the head commit yourself, its conclusion and its head SHA. After a push to
   `main`, open the published page as well: <https://neb882.github.io/sensorium/>. [A local pass says nothing about a fresh
   checkout, and the hashes on record are only known to hold on the machines that have run them.]
-- Check a new test by breaking the code it covers, where the test guards flashing, loudness, intensity 0 or
-  repeatability (the owner's word of 2026-12-02; before it, every new test): the break must fail it. Run such checks with
+- Check a new test by breaking the code it covers, where the test guards loudness, intensity 0 or
+  repeatability (the owner's word of 2026-12-02; before it, every new test; flashing left the list on 2026-12-03): the
+  break must fail it. Run such checks with
   `PYTHONDONTWRITEBYTECODE=1` set. [Python keeps a compiled copy of each file and trusts it while the file's
   size and its time to the second are unchanged. A break of the same length, restored within the second, left
   the broken copy in use: on 2026-12-01 a full run then showed three failures in code that was right.]
@@ -111,6 +112,10 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   anything. The owner chose named ranges on 2026-12-01, "as long as they're accurate".]
 - **Flicker and strobe effects get a photosensitivity guard** (a warning, and a cap or an opt-in) before
   anyone watches their output. [They can trigger seizures.]
+  The guards are held at run time, not by tests of each effect: since 2026-12-03 (the owner's word) an effect is
+  not tested for flashing at the top of every range, and the page's drafts are not run through the counter in the
+  browser tests. A flash test that remains is one short, small clip. [Those tests took two thirds of the browser
+  tests' time; the page's softening and the command line's count stand between a viewer and a flashing render.]
 - **No render reaches a person before its flashing has been counted** over the whole clip at its final frame
   rate. Every clip `sensorium render` writes (a video or a folder of frames) is counted as it is written, and one
   that the effects made flash over the limit (a quarter of a window of 6 by 6 blocks of an 18 by 32 grid flashing more than

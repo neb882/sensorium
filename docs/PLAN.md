@@ -123,10 +123,11 @@ orchestrator reviews and merges. RV-01 is dropped.
 | done | WB-32: keep my settings (on main 2026-12-03) | page lane | |
 | done | WB-31: compare, keys, memory, full screen (session branch 2026-12-03) | builder (Sonnet) | |
 | WB-33 | The camera as the input; on a phone, the compare and full-screen buttons shorter below 480 px and faded while a video plays, still at least 40 px tall (WB-31's buttons cover about a quarter of the picture there) | builder | WB-31 |
-| FX-36 | Hyperspace geometry (page prototype first) | builder session, started 2026-12-03 | |
-| FX-37 | Surfaces redrawn into veins and eyes (page prototype first) | builder | FX-36 |
+| done | FX-36: `geometry`, a page prototype: honeycomb, tunnel, spiral and cobweb lit by the scene's coarse light, at most 1.5 bright passes a second at a point (session branch 2026-12-03) | builder session | |
+| FX-37 | Surfaces redrawn into veins and eyes (page prototype first), from the session branch | builder | |
 | DR-05 | The DMT profile rebuilt on the arc above | builder | FX-36, FX-37, AU-17 |
 | DR-06 | A sound pass over every profile, to the table above | builder | AU-14 to AU-17, FX-35 |
+| HK-03 | The flash tests cut to size: the guards' own tests stay whole, each effect keeps one short, small flash test (the owner's decision of 2026-12-03; the page's three per-draft flash tests are already gone) | builder (Sonnet), first after 00:00 UTC | |
 | FL-06 | The flash count sees patterns smaller than a block | builder session, started 2026-12-03 | |
 | done | FX-38: the oldest faults in the picture. `fx-38a`: a read beyond the frame drops out, grain keeps the mean light, no jolt found at the end of a rise. `fx-38b`: haze and blur in even steps, highlights that roll off, colour within its room; the vivid drafts' vividness doubled after it (session branch 2026-12-03). Carrying a pattern with the picture's movement (faults 1 and 3) is a proposal in `docs/reports/FX-38a.md`, not built yet | two builder sessions | |
 | done | FX-39: tracers with a soft threshold (`soft` 0.5), and fault 9 (session branch 2026-12-03) | builder session | |

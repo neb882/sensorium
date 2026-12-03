@@ -2,7 +2,7 @@
 
 > **Status 2026-12-03:** written by the main session (`docs/PLAN.md`, item 5). A page prototype first (HK-02). The owner allowed drawn eyes on 2026-12-03.
 
-**Branch:** `fx-37`, from `fx-36` until that is merged. **For:** a builder.
+**Branch:** `fx-37`, from `ccr-3336c323-o8d9o0` (FX-36 is merged there). **For:** a builder.
 
 **Why.** Video 1's DMT state redraws the forest in steps over 14 seconds, as measured by the second model
 (`docs/REFERENCES.md`):
@@ -33,5 +33,6 @@ that names this (transformations, or geometry's embedded levels) and link it.
 
 ## Checks
 
-Page tests as FX-36's: unchanged at 0, repeatable, flash counted, and no pixel crossing its mean more than 6 times a
-second. The eyes' count never passes `count`.
+Page tests: unchanged at 0, repeatable, and one short, small clip (at most 2 seconds, 160 by 90) with no pixel crossing
+its mean more than 6 times a second (the owner's decision of 2026-12-03: flashing is held by the guards at run time, and an
+effect keeps one short flash test, not one per family or range). The eyes' count never passes `count`.

@@ -6,6 +6,8 @@ import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT } from './support.mjs';
 import { referenceRender, compare, pageRender, ready, samePixels } from './pagetools.mjs';
 import { NOT_IN_THE_PAGE, opener } from './extratools.mjs';
+import { prototypeEntries } from '../lib/prototypes.js';
+import modules from '../effects/index.js';
 
 const INTENSITIES = [0, 0.1, 0.5, 0.75, 1];
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
@@ -36,7 +38,10 @@ const pageValues = (profile, intensity) => session.page.evaluate(({ profile, int
 
 test('the page reads its effects from web/effects.json and defines none itself', async () => {
   const listed = await session.page.evaluate(() => window.sensorium.effects);
-  assert.deepEqual(listed, JSON.parse(fs.readFileSync(path.join(ROOT, 'web/effects.json'), 'utf8')));
+  // The built effects are effects.json's; after them come the prototypes, whose entries their own modules bring (HK-02).
+  const built = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/effects.json'), 'utf8'));
+  assert.deepEqual(listed, [...built, ...prototypeEntries(modules, built)]);
+  assert.deepEqual(listed.filter((e) => e.prototype).map((e) => e.name).sort(), JSON.parse(fs.readFileSync(path.join(ROOT, 'web/prototypes.json'), 'utf8')).sort());
   const fetched = site.requests.filter((r) => r === '/effects.json');
   assert.ok(fetched.length >= 1, 'the page asked for effects.json');
 });
