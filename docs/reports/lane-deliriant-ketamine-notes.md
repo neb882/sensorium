@@ -197,3 +197,17 @@ The lane's message to the main session was refused (the main session needs a tru
   `render_sound` within 1.3e-13 over the knocks', the heartbeat's and dph-datura-30's sound lists (the test's bound is
   1e-6; two breaks of a resonance's decay failed it). With this, dph-datura-30 can be copied to the page by the main
   session.
+
+## Handover 5 (2026-12-03), for the main session: the lane's orders are done
+
+- **Ready to merge:** lane head `ee815d5`, CI run 47026553048, success (test, browser and result). It holds handovers 1
+  to 4 and AU-10 part 2.
+- **AU-10 part 2:** the page's `knocks` and `heartbeat` (`web/lib/sound/knocks.js`, `heartbeat.js`, `modal.js`), equal
+  to the Python's `render_sound` within 1.3e-13. dph-datura-30 can now be copied to the page as `dph-datura-draft`.
+- **All the lane's orders are built:** FX-30, FX-31, FX-32, FX-33 and AU-10 (both parts). Drafts: dph-datura-11,
+  dph-datura-30, ketamine-10 and ketamine-30.
+- **Left open, for the main session to weigh:** the gentle sway of surfaces in the deliriant base. dph-datura-11 and
+  30 already carry `drifting` (0.02 of the height at 1), and reply 034 asked for less of it, not more, so no sway was
+  added without a new reference or the owner's word. Also open: `lag`'s memory (FX-32), the smoke's rounder rims
+  (FX-31), and `CLAUDE.md`'s count of sound effects.
+- **Meter at the end:** weekly 74%, 5-hour 7%.
