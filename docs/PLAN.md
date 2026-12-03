@@ -101,13 +101,15 @@ the test clip at intensity 1, must be 0.
 ## The queue
 
 Lanes are the cloud sessions of `docs/PROGRESS.json`'s `decisions_in_force`. Each lane is sent its next two
-orders at once, so that it is never idle waiting for the orchestrator. A new lane is started for DMT's picture.
+orders at once, so that it is never idle waiting for the orchestrator. Astra is ChatGPT 6.2 Astra, which the owner
+let onto the project on 2026-12-03 (`AGENTS.md`): it works outside the project's own usage, on branches named
+`astra-ORDER`, and takes DMT's picture and the two orders the orchestrator would have built itself.
 
 | Order | What | Who | After |
 |---|---|---|---|
 | (now) | `dph-datura-15`, `psilocybin-22`, `lsd-21` onto the page (committed with this plan; the page copies, their measures and the owner's clip are left) | orchestrator | |
-| HK-02 | Lighter drafts and page-first prototypes | orchestrator | |
-| TL-04 | `sensorium inspect`: one sheet of frames, spectrograms and level for a render beside its input | orchestrator | |
+| HK-02 | Lighter drafts and page-first prototypes | Astra | |
+| TL-04 | `sensorium inspect`: one sheet of frames, spectrograms and level for a render beside its input | Astra | FX-37 |
 | AU-16 | Level the clip | sound lane | |
 | AU-14 | `auditory-misinterpretation` | sound lane | AU-16 |
 | AU-17 | Sound that moves, pulses and brightens | sound lane | AU-14 |
@@ -117,8 +119,8 @@ orders at once, so that it is never idle waiting for the orchestrator. A new lan
 | WB-32 | Keep my settings | page lane | |
 | WB-31 | Compare, keys, memory, full screen | page lane | |
 | WB-33 | The camera as the input | page lane | WB-31 |
-| FX-36 | Hyperspace geometry (page prototype first) | DMT lane, new | HK-02 |
-| FX-37 | Surfaces redrawn into veins and eyes (page prototype first) | DMT lane, new | FX-36 |
+| FX-36 | Hyperspace geometry (page prototype first) | Astra | HK-02 |
+| FX-37 | Surfaces redrawn into veins and eyes (page prototype first) | Astra | FX-36 |
 | DR-05 | The DMT draft rebuilt on the arc above | orchestrator | FX-36, FX-37, AU-17 |
 | DR-06 | A sound pass over every profile, to the table above | orchestrator | AU-14 to AU-17, FX-35 |
 
@@ -142,11 +144,14 @@ orders at once, so that it is never idle waiting for the orchestrator. A new lan
 - **Use the owner's ears and eyes well.** Send a clip when a profile changes what a person would notice, with
   one line on what to listen and look for, and ask them to tune it in the page and paste the settings back
   (WB-32). Their pasted settings become the profile, marked "matched".
+- **Read Astra's branches as a builder's.** At the start of a session, and when the owner says it has pushed, list
+  `git ls-remote origin 'refs/heads/astra-*'`. Read the whole diff and the report, look at its stills, read CI on
+  its head, then merge it or write what must change into `docs/reports/ID-review.md` for the owner to pass on. It
+  cannot message the sessions, and they cannot message it: the repository carries everything.
 - **Ask the adviser only for designs** (a new family of effects, a change to how renders are computed), one
   question at a time. FX-35 and FX-36 qualify if the lane's design differs from the order.
 
 ## Waiting on the owner
 
-- Whether drawn eyes may go into the DMT and deliriant drafts (FX-37). The plan lifts "no faces" for drawn forms
-  under the owner's word above; the owner may put it back.
+- Nothing new. The owner allowed drawn eyes on 2026-12-03 (FX-37).
 - The earlier questions in `docs/PROGRESS.json`, `open_questions`, still stand.

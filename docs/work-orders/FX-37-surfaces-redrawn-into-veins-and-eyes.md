@@ -1,8 +1,8 @@
 # FX-37: surfaces redrawn into crawling veins and eyes (DMT's middle)
 
-> **Status 2026-12-03:** written by the main session (`docs/PLAN.md`, item 5). A page prototype first (HK-02). Drawn eyes are allowed under the owner's word of 2026-12-03 (`docs/PLAN.md`, "Rules lifted"); the owner may still put the old rule back.
+> **Status 2026-12-03:** written by the main session (`docs/PLAN.md`, item 5). A page prototype first (HK-02). The owner allowed drawn eyes on 2026-12-03.
 
-**Branch:** `fx-37-veins-eyes`, from `ccr-3336c323-o8d9o0`, after FX-36. **For:** the DMT lane.
+**Branch:** `astra-fx-37`, from `astra-fx-36` until that is merged. **For:** Astra (`AGENTS.md`), on `astra-fx-37`.
 
 **Why.** Video 1's DMT state redraws the forest in steps over 14 seconds, as measured by the second model
 (`docs/REFERENCES.md`):

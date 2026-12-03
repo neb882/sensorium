@@ -1,8 +1,8 @@
 # HK-02: lighter drafts, and effects that land in the page first
 
-> **Status 2026-12-03:** written by the main session (`docs/PLAN.md`, "Rules lifted on 2026-12-03"). For the orchestrator itself, or a builder.
+> **Status 2026-12-03:** written by the main session (`docs/PLAN.md`, "Rules lifted on 2026-12-03"). For Astra (`AGENTS.md`).
 
-**Branch:** `hk-02-lighter`, from `ccr-3336c323-o8d9o0`.
+**Branch:** `astra-hk-02`, from `origin/main`.
 
 **Why.** The owner lifted the restrictions the profiles do not need (2026-12-03). A tune of a few numbers now costs
 six files and new hashes. An effect costs two implementations before anyone sees it.
