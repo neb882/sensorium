@@ -555,17 +555,22 @@ and on the test video; `ketamine.json` has none.
   The old track plays until the new one is ready. The new one then comes in at a place 0.75 seconds ahead of the video (at
   the place itself while the video is paused), with a crossfade of 50 milliseconds. What is heard there, the old track, the
   two mixed and the new one, goes through the guard as one sound (`lib/sound/compose.js`). [Two tracks, each under the caps,
-  can be over them mixed: the loud part of one beside the loud part of the other.] The guard is worked over 8.5 seconds before
-  the crossfade and 9 seconds after it: 0.5 and 1 second for the level step and the peak step, and 8 more on each side so
-  that every 8-second window of the tone step that holds the change lies in the stretch whole. That gives the guard of the
-  whole to rounding (tested), so up to there the new track is the old one sample for sample and the page changes the buffer
-  it plays without a seam. [It was 0.5 and 1 second until 2026-12-03. AU-06b found that an 8-second window of the high band
-  that straddles the change was then not seen: two tracks, each a 6 kHz tone on its own side of the change and each under
-  the held cap by itself, came out 1.10 times over it.] The one place the two can differ is the tone step's last constant,
-  which acts where the filter's memory leaves the band a hair over a cap: it falls on the stretch alone, the lower of the two.
-  `tests/sound.test.mjs` holds the crossfade of two such tracks, 4 s of tone on each side of the change at 1.2 times the held
-  cap over the root of 2, to the guard of the whole within 1e-12 and under every cap (measured: 4e-19 from it); with the
-  stretch of 1.5 seconds it is 1.16 times over the held cap.
+  can be over them mixed: the loud part of one beside the loud part of the other.] It is held in two parts. The guard is worked
+  over 0.5 seconds before the crossfade and 1 second after it (the level step, the peak step and the high band's 0.4-second
+  windows), which gives the guard of the whole to rounding for those (tested), and up to there the new track is the old one
+  sample for sample, so the page changes the buffer it plays without a seam. Then the tone step's 8-second windows of the
+  high band are held over the whole sound as heard, by lowering only what comes after the change: where a window that holds
+  a block after the change is over the held cap, the blocks after it are lowered by the gain that brings the window to the cap
+  with what came before it left as it was (`holdAfter`, tested to be under every cap, with every sample before the stretch the
+  old track's). After a change from one held high tone to another, the new sound may come in quieter for up to 8 seconds;
+  nothing heard is ever over a cap. [AU-06b found that an 8-second window of the high band that straddles the change was not
+  seen by a stretch of 0.5 and 1 second: two tracks, each a 6 kHz tone on its own side of the change and each under the held
+  cap by itself, came out 1.10 times over it. The stretch was made 8.5 and 9 seconds on 2026-12-03 to see it, and the new track
+  was then asked to come in 8.75 seconds ahead: on a clip with less than that left it never came in, and on a longer one it was
+  heard 8.75 seconds late. WB-30 put the stretch back and holds those windows forward only.] `tests/sound.test.mjs` holds
+  the hold for a tone of 4 seconds on each side of the change, for an old tone held right up to the change that is under the
+  cap alone, and for a clip under 8 seconds, and `tests/sound-page.test.mjs` holds that a change of the profile or of the
+  intensity is heard within 2 seconds of the track being made, on a clip and on the looping test video.
 - **The tick box.** "Change the sound as the profile does" shows while a video's sound has been read and the profile has a
   `sound` list. It is ticked whenever a profile is chosen. Unticked, the track is the video's own sound, brought in the same
   way. The line under it names the sound effects, says what each does, and says that the changed sound is never louder than

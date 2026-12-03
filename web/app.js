@@ -837,6 +837,7 @@ async function start() {
     asked: soundAsked, // the sound asked for so many times
     done: soundDone, // and the newest of those asks has come in
     made: sound.made,
+    heard: sound.heard, // the track that came in last: {serial, at}; its serial is `made.serial` when the newest track is the one heard
     position: sound.position(),
     videoTime: sound.timeline ? sound.timeline.time : null, // what the track follows: the video's time, or the test video's
     muted: state.clip?.video ? state.clip.video.muted : null,

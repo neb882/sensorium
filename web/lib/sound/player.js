@@ -83,7 +83,8 @@ export class SoundPlayer {
     this.source = null; // {node, gain, offset, when, rate}: the track as it plays
     this.mode = 'element'; // 'element': the video element plays its own sound; 'web': a track plays here
     this.settings = null; // the last settings given: {profile, intensity, fixed, on}
-    this.made = null; // what the worker said of the last track made: {changed, used, took}
+    this.made = null; // what the worker said of the last track made: {serial, changed, used, took}
+    this.heard = null; // the last track that came in (committed): {serial, at}, `at` in seconds of the clip. For the tests
     this.busy = null; // a promise while the worker makes a track or a change
     this.again = false; // the settings changed while the worker was busy
     this.timer = null;
@@ -184,6 +185,7 @@ export class SoundPlayer {
     this.buffer = null;
     this.mode = 'element';
     this.made = null;
+    this.heard = null;
   }
 
   /** True when the profile has a `sound` list. */
@@ -275,6 +277,7 @@ export class SoundPlayer {
       await this.ask({ type: 'commit' });
       if (this.clip !== clip) return;
       this.buffer = buffer;
+      this.heard = { serial: this.made.serial, at: at / this.rate };
       if (this.mode === 'web' && this.source) this.restart(true); else this.toWeb();
       return;
     }

@@ -21,6 +21,7 @@ let limits = null; // the caps of the video's own sound
 let made = null; // the track the last settings gave
 let playing = null; // the track heard
 let proposed = null;
+let serial = 0; // how many tracks have been made: the newest made track's number, so that the page can tell which one it plays
 
 const float32 = (channels) => channels.map((x) => Float32Array.from(x));
 const buffers = (channels) => channels.map((x) => x.buffer);
@@ -40,7 +41,8 @@ self.onmessage = ({ data }) => {
       const start = performance.now();
       const result = renderSound(input, rate, data.profile, data.intensity, { fixed: data.fixed });
       made = data.on && result.changed ? result.samples : input;
-      self.postMessage({ id, type, changed: result.changed, used: made !== input, levelGain: result.levelGain, peakGain: result.peakGain, took: performance.now() - start });
+      serial += 1;
+      self.postMessage({ id, type, serial, changed: result.changed, used: made !== input, levelGain: result.levelGain, peakGain: result.peakGain, took: performance.now() - start });
     } else if (type === 'switch') {
       const change = crossfade(playing, made, data.at, rate, limits);
       proposed = change.samples;
