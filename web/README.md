@@ -17,7 +17,8 @@ on taking anything.
 | `sound-effects.json` | Every sound effect's name, range and default, written by `uv run sensorium effects --sound --json --output web/sound-effects.json` and by nothing else. A test (`tests/sound.test.mjs`) fails when it is not what the command prints now. |
 | `lib/sound/` | The page's sound (WB-28, below, "Sound"): `guard.js` (the loudness guard), `auditory-suppression.js`, `auditory-distortion.js` and `auditory-hallucination.js` (the three sound effects), `render.js` (a profile's `sound` list over a clip's samples), `compose.js` (the crossfade from one track to the next, under the guard), `room.js` (the test video's quiet room), `worker.js` (the worker that makes the tracks) and `player.js` (the track played in step with the video). The first seven use no Web Audio node, so that the tests run them in node. |
 | `effects/` | One module for each effect the page can draw, named as the effect is, and `index.js` that lists them. An effect in `effects.json` with no module is "not in the page yet". |
-| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `test-clip.js` (the test video, made frame by frame in script from `photo.png`), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `cloud-glsl.js` (the smooth cloud of `visual_haze.py` for mist that moves and static in patches), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter), `guard.js` (the flash guard's state: the damper), `save-video.js` (saving a video: every frame drawn, counted and encoded) and `webm.js` (the page's own WebM writer). |
+| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `test-clip.js` (the test video, made frame by frame in script from `photo.png`, and `frameAt`, the pans of the rating page), `sitting.js` (the rating page's set and its count), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `cloud-glsl.js` (the smooth cloud of `visual_haze.py` for mist that moves and static in patches), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter), `guard.js` (the flash guard's state: the damper), `save-video.js` (saving a video: every frame drawn, counted and encoded) and `webm.js` (the page's own WebM writer). |
+| `rate.html`, `rate.css`, `rate.js`, `lib/sitting.js`, `rate/` | The rating page, its count of every clip before one is shown, and its set and parity frame (below, "The rating page"). |
 | `profiles/` | The substance profiles. `index.json` lists their names, and the profile for a name is `profiles/<name>.json`. It holds `ketamine.json` and `index.json`. |
 | `sample.png` | The picture the page starts with. It is synthetic: made by the project's own code, it shows no people and copies nothing. Make it again with `uv run sensorium synth scene web/sample.png`. |
 | `photo.png` | The photograph the test video is made from (below, "The test video"): "Path through moss into Gullmarsskogen ravine", from <https://commons.wikimedia.org/wiki/File:Path_through_moss_into_Gullmarsskogen_ravine.jpg>, by W.carter ("Own work", as the Commons page gives it), under CC0 1.0 (<http://creativecommons.org/publicdomain/zero/1.0/>). It shows moss beside a path in a spruce wood and no people. It is `docs/images/source.png` (640 by 360; `docs/images/README.md` says how that was cut from the original) made smaller and written without its colour profile, so that a browser and Pillow read the same numbers and the file is under the repository's 400,000 bytes (`tests/test_file_sizes.py`): `Image.open("docs/images/source.png").convert("RGB").resize((512, 288), Image.LANCZOS).save("web/photo.png", optimize=True, icc_profile=None)`, which `tests/photo_resize.py` does (342,282 bytes). The test video is still 640 by 360: `frame_at` reads a picture of any size. The file has the pixels that call gives with the Pillow on record in `uv.lock`, and no `iCCP`, `gAMA`, `cHRM` or `sRGB` chunk (`tests/test-clip.test.mjs` holds both). |
@@ -649,6 +650,77 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   the input's within a frame. The made-up flashing effect over the limit is not offered with the box off and is offered with
   the warning when it is ticked; a video that flashes by itself through a profile that adds nothing is offered; a save stopped
   part way offers nothing and the page plays on.
+
+## The rating page
+
+`rate.html` (with `rate.js` and `rate.css`) is a page of its own for one blind sitting (WB-17; `docs/RATING.md` has the
+design). It is not linked from the main page yet: that link waits for the orchestrator. It stands alone, with the main
+page's Content Security Policy word for word, and it sends nothing anywhere and stores nothing: it reads its own files by
+relative addresses, and the one thing it writes is the file the rater saves through the browser's own download.
+
+- **The set.** `rate/sets/ketamine-1.json` says what a sitting shows: two scenes of the photograph, five sides (a profile of
+  `profiles/`, the effects taken out of it, an intensity) under neutral ids, four comparisons of two sides, the seeds of each
+  side, and the Python's count of each clip's flashing. It names each profile, and the photograph, with the sha256 of the
+  file's bytes when the set was made, so any later change to one of those files, its words included, refuses the set until
+  `uv run web/tests/make_set.py` is run again (it writes the set and `rate/parity.png`; 10 to 18.5 minutes on the shared machine on
+  2026-12-03, most of it the Python's render of the clips through the bold drafts). The short set the tests use is made by
+  `uv run web/tests/make_set.py --frames 24 --out web/tests/rate-set-24.json --parity none --name ketamine-1-short`. Both must
+  be made again whenever a profile they name changes. The work order, "The set file", gives the shape.
+- **The scenes.** `rise` and `across`, 480 by 270, 12 seconds at 24 frames a second, frame `i` at `i / 24` seconds. Each is a
+  pan of `photo.png` made by `frameAt` in `lib/test-clip.js`, the arithmetic of the test video's slide with `u = t / 12`:
+  `rise` slides the view up and enlarges it by 5 percent, and `across` slides it to the right. `web/tests/make_set.py` makes
+  the same frames in the Python, and the tests hold the two to the same bytes. There is no disc.
+- **Where the clips are drawn.** `lib/sitting.js` makes a graphics context of its own on a canvas that is never put into the
+  document, and an api of its own on it. Every clip is drawn there, by `clip()`, a session for one side and scene with the
+  side's seeds.
+- **The count before any clip is shown.** After the rater has ticked the flash warning, the page counts every clip of the set
+  (`countClip`): the side's 288 frames of the scene in order, with the block luminance, into a `FlashCounter`. A clip is
+  refused for its scene when the effects made a block flash more than 3 times in a second and its worst block is higher than
+  the input's (the rule of `sensorium render`), or when the page's figure differs from the set's Python figure by more than
+  one swing (0.5): on another graphics card a difference of 2 levels could add a swing, so this refusal can depend on the
+  device. The trials of a refused clip (both showings) are left out, and the saved file lists it in `refused`. The count
+  yields to the page every 12 frames for its progress bar, by a message to itself and not a timer, so that a hidden tab does
+  not stall it. In the tests' Chromium, which draws in software on the shared four-core machine, the set of 10 clips took about 3.4
+  minutes (2026-12-03): a clip of 288 frames took 2.5 seconds unaltered, 8 to 14 seconds through the ketamine profiles and
+  68 seconds through the bold psilocybin draft. Not timed on a real device.
+- **A trial.** Two clips side by side (one above the other under 46rem), each at most 480 by 270, played once together from
+  frame 0, each side by its own `clip()` session on the counting context's api with the flash guard on (`guard: true`), drawn
+  into a visible 2D canvas frame by frame in order: no frame is skipped and none is drawn sooner than its time at 24 a second.
+  A device too slow for that plays the clip slower than real time, and `rate` in the file says by how much. The frames shown
+  are the frames counted, unless the guard softens them, which only blends them toward the input and is marked in `damped`.
+  "Play again" starts both again with new sessions and a new guard. The answers ("Left", "Right", "I see no difference") work
+  once the first play has ended; after "Left" or "Right" an optional closeness from 1 to 4 shows; "Next" goes on. "Hold to
+  see the original" lays the unaltered frame of the scene over both clips while it is held by a pointer, a touch, Space or
+  Enter, and lets go on release and on blur, as the main page's button does in WB-16.
+- **Blinding.** A mulberry32 stream from `order_seed` (`crypto.getRandomValues`) gives, for each comparison and scene, a coin
+  for which side is on the left at the first showing (the second showing swaps them), and then the order of the 16 trials by
+  a Fisher-Yates shuffle. The page's text, attributes, title, console and the saved file's name never name a profile, a
+  draft, an effect, a file, a side or an intensity; the substance's word is the one name it says. Its errors are generic.
+- **The words before the first trial.** The substance asked about; that both clips are approximations and neither is right;
+  the flash warning with the box that must be ticked to go on; that the count is not checked against an established flash
+  tester and does not look for saturated red; that nothing leaves the device; the optional question of what the answers rest
+  on ("rather not say" chosen until changed), after a sentence that "my own memory" in the saved file is a statement about the
+  rater and that the file is theirs to keep or hand on; an optional name or label for the file, which the owner asked for on
+  2026-12-03 so that the files can be told apart; and the photograph's credit.
+- **The parity frame.** After the count the page renders `rise` at 6 seconds through the set's first side and gives the largest
+  and the mean difference from `rate/parity.png`, the Python's render of the same frame.
+- **The saved file.** `rating-<sitting>.json`, through an object address and `<a download>`, with the fields of the work
+  order's table ("The saved file") and `label`, the rater's own label or `null`. No time of day, no browser or graphics
+  card name.
+- **Test hooks.** `window.rating` has `register` (as `window.sensorium.register`, for the counting api), `api` (the counting
+  api) and `trialsFor(orderSeed, comparisons, scenes)`. The tests give the set through `page.route`.
+- **Tests.** `tests/rate-frames.test.mjs` (the scenes against the Python's, byte for byte; the set read and refused when a file
+  changed), `tests/rate-count-rise.test.mjs` and `rate-count-across.test.mjs` (every clip of the set on record counted, its
+  figures the set's Python figures within 0.5, and its frames 0, 1, 2, 47 and 48 within 2 levels of the Python's render;
+  for the bold psilocybin draft, whose ten effects add up past 2 at a few pixels though each alone is within 1, at most
+  0.1% of the values more than 2 levels off and 0.5 on average; with `SENSORIUM_RATE_FULL=1` frames 143 and 287 too, which
+  takes the Python about 14 minutes of one core. They run only with `SENSORIUM_RATE_COUNT=1` or `SENSORIUM_RATE_FULL=1`.
+  On CI they run with the first in a job of their own, `rate-count`, beside the browser job, since with them the browser job
+  ran past its 15 minutes on 2026-12-03, though they passed. Run them locally after a change to a profile of the set, to an
+  effect it uses, or to `lib/sitting.js`), `tests/rate-refuse.test.mjs` (the short set: a made-up side flashing 4 times a second is refused as `over-limit`, a
+  wrong Python figure as `disagrees`; the counting canvas is not in the document and no canvas in it changes while counting;
+  the parity frame within 2 levels) and `tests/rate-page.test.mjs` (two whole sittings driven by the test on the short set).
+  `web/tests/measure_count.mjs` times the count of one clip, and `web/tests/shoot_rate.mjs` makes the report's screenshots.
 
 ## Adding an effect
 

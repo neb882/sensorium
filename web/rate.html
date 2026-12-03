@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'">
+<title>sensorium: a blind comparison</title>
+<link rel="stylesheet" href="rate.css">
+</head>
+<body>
+<header>
+  <h1>A blind comparison</h1>
+  <p id="notice">This page shows pairs of short clips made from one photograph and asks which of each pair is closer to what you remember or know. Both clips of every pair are approximations built from people's reports, and neither is right. It gives no information on taking anything.</p>
+</header>
+
+<p id="status" role="status">Starting.</p>
+
+<main id="rate" hidden>
+  <section id="intro" aria-labelledby="intro-title">
+    <h2 id="intro-title">Which is closer to <span class="substance"></span>?</h2>
+    <p>You will see 16 pairs of clips, each 12 seconds long, side by side (one above the other on a narrow screen). For each pair, choose the clip that is closer to what you remember or know of <span class="substance"></span>, or say that you see no difference. Both clips are approximations, and neither is right. The page does not say what either clip is.</p>
+    <p>Nothing you choose leaves this device: the page sends nothing anywhere and keeps nothing once it is closed. At the end you can save your choices as a file on this device. The file is yours to keep or to hand on.</p>
+
+    <div class="gate">
+      <label for="flash-ok"><input type="checkbox" id="flash-ok" autocomplete="off"> <span>The clips move, and parts of them can grow lighter and darker. Flashing pictures can trigger seizures in people with photosensitive epilepsy. I have read this and want to go on.</span></label>
+      <p class="small">Before any clip is shown, the page draws every clip out of sight and counts how often each part of it flashes, and it leaves out a clip over the limit of 3 flashes a second. While a clip plays, the page also turns it down if it starts to flash. This count is the project's own first try: it has not been checked against an established flash tester, and it does not look for flashing saturated red.</p>
+    </div>
+
+    <fieldset id="basis">
+      <legend>What your answers rest on (you may leave this)</legend>
+      <p class="small">If you choose "My own memory", the saved file says something about you: that you remember what is asked about. The file stays on this device, and it is yours to keep or to hand on.</p>
+      <label class="choice" for="basis-memory"><input type="radio" name="basis" id="basis-memory" value="memory"> My own memory</label>
+      <label class="choice" for="basis-read"><input type="radio" name="basis" id="basis-read" value="read-or-watched"> What I have read or watched</label>
+      <label class="choice" for="basis-none"><input type="radio" name="basis" id="basis-none" value="rather-not-say" checked> Rather not say</label>
+    </fieldset>
+
+    <div class="field">
+      <label for="label">A name or label for your file (you may leave this)</label>
+      <input type="text" id="label" maxlength="60" autocomplete="off" spellcheck="false">
+      <p class="small">It is written into the saved file only, so that whoever gathers the files can tell them apart. It is never sent.</p>
+    </div>
+
+    <p class="credit">The clips are made in this page from "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0, <span class="address">commons.wikimedia.org/wiki/File:Path_through_moss_into_Gullmarsskogen_ravine.jpg</span></p>
+
+    <button type="button" id="begin" disabled>Count the clips and begin</button>
+  </section>
+
+  <section id="counting" aria-labelledby="counting-title" hidden>
+    <h2 id="counting-title">Counting the clips for flashing</h2>
+    <p>Before any clip is shown, the page draws every clip out of sight and counts its flashing. This can take a few minutes.</p>
+    <progress id="count-progress" max="1" value="0"></progress>
+    <p id="count-status" role="status"></p>
+  </section>
+
+  <section id="trial" aria-labelledby="question" hidden>
+    <p id="trial-number" class="small"></p>
+    <h2 id="question">Which of the two is closer to what you remember or know of <span class="substance"></span>?</h2>
+    <div id="clips">
+      <figure class="clip">
+        <div class="frame"><canvas id="left-view" aria-label="The left clip"></canvas><canvas class="original" id="left-original" aria-hidden="true" hidden></canvas></div>
+        <figcaption>Left</figcaption>
+      </figure>
+      <figure class="clip">
+        <div class="frame"><canvas id="right-view" aria-label="The right clip"></canvas><canvas class="original" id="right-original" aria-hidden="true" hidden></canvas></div>
+        <figcaption>Right</figcaption>
+      </figure>
+    </div>
+    <p id="play-note" class="small" role="status"></p>
+    <p id="guard-note" role="status" hidden>A clip began to flash, so the page turned it down for a while.</p>
+    <div class="row">
+      <button type="button" id="play-again" disabled>Play again</button>
+      <button type="button" id="hold">Hold to see the original</button>
+    </div>
+    <div class="row" role="group" aria-label="Your answer">
+      <button type="button" class="answer" id="answer-left" disabled>Left</button>
+      <button type="button" class="answer" id="answer-right" disabled>Right</button>
+      <button type="button" class="answer" id="answer-none" disabled>I see no difference</button>
+    </div>
+    <fieldset id="closeness" hidden>
+      <legend>How close is your choice? (you may leave this)</legend>
+      <div class="row">
+        <label class="choice" for="close-1"><input type="radio" name="close" id="close-1" value="1"> 1, a little</label>
+        <label class="choice" for="close-2"><input type="radio" name="close" id="close-2" value="2"> 2</label>
+        <label class="choice" for="close-3"><input type="radio" name="close" id="close-3" value="3"> 3</label>
+        <label class="choice" for="close-4"><input type="radio" name="close" id="close-4" value="4"> 4, very close</label>
+      </div>
+    </fieldset>
+    <button type="button" id="next" disabled>Next</button>
+  </section>
+
+  <section id="done" aria-labelledby="done-title" hidden>
+    <h2 id="done-title">That is all</h2>
+    <p>Thank you. Save the file of your choices: it is made on this device and saved by your browser, and nothing is sent. The file is yours to keep or to hand on.</p>
+    <p id="left-out" class="small" hidden>Some clips were left out, because the page's count of their flashing was over the limit or did not match the count on record. The file says which.</p>
+    <button type="button" id="save">Save my choices</button>
+    <p id="saved" class="small" role="status" hidden>Saved. You can close this page.</p>
+  </section>
+</main>
+
+<script type="module" src="rate.js"></script>
+</body>
+</html>

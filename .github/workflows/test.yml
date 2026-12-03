@@ -190,10 +190,44 @@ jobs:
       - name: Browser tests
         run: npm test
 
+  rate-count:
+    # The rating page's counts (WB-17): every clip of the set counted for flashing in the page and held to the set's
+    # Python figures. About 7 minutes, so a job of its own beside `browser` rather than more time in it.
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install uv
+        run: python -m pip install uv==0.11.32
+      - name: Install dependencies
+        run: uv sync --locked
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Install the test tool
+        run: npm ci
+      - name: Install the browser
+        timeout-minutes: 5
+        run: npx playwright install chromium
+      - name: Install the browser's system packages
+        timeout-minutes: 5
+        continue-on-error: true
+        run: timeout 180 npx playwright install-deps chromium || echo "::warning::the browser's system packages could not be installed in time"
+      - name: The rating page's counts
+        timeout-minutes: 20
+        env:
+          SENSORIUM_RATE_COUNT: "1"
+        run: node --test web/tests/rate-count-rise.test.mjs web/tests/rate-count-across.test.mjs
+
   result:
     # Always runs. This is the job to read: it passes when the quick path passed or everything passed, and fails
     # otherwise. A job that was skipped does not count as passed, and a failed `changes` leaves the others skipped.
-    needs: [changes, quick, test, browser]
+    needs: [changes, quick, test, browser, rate-count]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -205,12 +239,13 @@ jobs:
           QUICK: ${{ needs.quick.result }}
           TEST: ${{ needs.test.result }}
           BROWSER: ${{ needs.browser.result }}
+          RATE_COUNT: ${{ needs.rate-count.result }}
         run: |
-          echo "changes=$CHANGES (docs_only=$DOCS_ONLY) quick=$QUICK test=$TEST browser=$BROWSER"
+          echo "changes=$CHANGES (docs_only=$DOCS_ONLY) quick=$QUICK test=$TEST browser=$BROWSER rate-count=$RATE_COUNT"
           [ "$CHANGES" = success ] || { echo "::error::the job that reads the changed paths did not pass"; exit 1; }
           if [ "$DOCS_ONLY" = true ]; then
             [ "$QUICK" = success ] || { echo "::error::the quick path did not pass"; exit 1; }
           else
-            [ "$TEST" = success ] && [ "$BROWSER" = success ] || { echo "::error::the tests or the browser tests did not pass"; exit 1; }
+            [ "$TEST" = success ] && [ "$BROWSER" = success ] && [ "$RATE_COUNT" = success ] || { echo "::error::the tests, the browser tests or the rating page's counts did not pass"; exit 1; }
           fi
           echo "Passed."
