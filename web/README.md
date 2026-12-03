@@ -912,14 +912,22 @@ the head of `sensorium/effects/tracers.py`). What is built:
   redraw draws the copies as they stood at the last frame taken in, and a restart lets go of them all.
   `tracers-copies.test.mjs` holds the disc clip through `tests/profiles/trail-copies.json` to the Python frame by
   frame, a still, a redraw and a time that goes back.
+- **The band** (`soft`, FX-39). With `soft` above 0 the trail pass mixes the faded trail toward the frame by the
+  weight of the Python's `weight` (`WEIGHT_GLSL`: distances in sRGB, a smooth step over `soft` times the distance
+  between the two), written out and not with `mix()` so that a weight of 1 gives the frame itself, and the fourth
+  channel is 1 wherever the trail is not the frame. The copies pass takes each copy in turn by the same weight. At
+  `soft` 0 both passes are the hard threshold, as before. `tracers.test.mjs` and `tracers-copies.test.mjs` hold the
+  page to the Python at the default.
 - **Where it sits in the profile matters.** The page matches the Python within 2 levels while tracers reads the 8-bit
   picture, that is, while it comes first, as it does in `profiles/ketamine.json`. After another effect it does not:
-  the page hands tracers a 16-bit float texture (each effect writes `RGBA16F`) where the Python hands it 64-bit numbers,
-  and tracers' kept test (is the faded trail further from the ground than the frame?) flips pixels on that small
-  difference, and a flipped pixel is a visible difference. Measured, visual haze then tracers on the pan of the scene
-  at intensity 1 differs from the Python by up to 29 levels (the reviewer measured 21 and 8 for other effects first); the
-  Python itself moves by up to 37 levels when its own input is rounded to 16-bit floats, so this is the effect's
-  sensitivity and not the port's. Making it match would need 32-bit textures between effects, which is not decided. The
+  the page hands tracers a 16-bit float texture (each effect writes `RGBA16F`) where the Python hands it 64-bit numbers.
+  Before FX-39, tracers' kept test flipped pixels on that small difference: visual haze then tracers on the pan of the
+  scene at intensity 1 differed from the Python by up to 29 levels (the reviewer measured 21 and 8 for other effects
+  first). With the band at its default (FX-39) the same case differs by up to 20 levels, measured, so the band does
+  not settle it: on the pan everything moves and the trail and the frame stand about as far from the ground
+  everywhere, and a small difference there still grows from frame to frame in the trail. The Python itself moves by
+  up to 20 levels when its own input is rounded to 16-bit floats there, so this is the effect's sensitivity and not
+  the port's. Making it match would need 32-bit textures between effects, which is not decided. The
   tests hold tracers-first to the bound and only record the other (`tracers.test.mjs`).
 
 Frame rate suppression (`effects/frame-rate-suppression.js`, FX-26) keeps one `RGBA32F` texture, the frame on show, with
