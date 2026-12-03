@@ -283,7 +283,7 @@ def test_the_draft_adds_voices_after_the_muffling_and_gives_the_input_at_intensi
     draft = load_profile(DRAFT)
     assert [use.effect.name for use in draft.sound] == ["auditory-suppression", "auditory-hallucination"]
     voices = draft.sound[1]
-    assert voices.values(1.0) == {"amount": 0.25, "voices": 4.0, "whisper": 0.6, "talk": 0.5, "near": 0.25, "spread": 0.7, "recorded": 0.0}
+    assert voices.values(1.0) == {"amount": 0.25, "voices": 4.0, "whisper": 0.6, "talk": 0.5, "near": 0.25, "spread": 0.7, "recorded": 0.0, "vary": 0.0, "deep": 5.0}
     assert voices.values(0.3)["amount"] == 0.0
     x = sounds.noise(48000, 4.0, 0.1, channels=2)
     assert render_sound(x, 48000, draft, 0.0, seed=0).samples is x
@@ -314,7 +314,7 @@ def test_recorded_0_gives_au05s_samples():
 
 
 def all_on(name, t):
-    return {"voices": 6, "talk": 1.0, "recorded": 1.0, "whisper": 0.5, "near": 0.3, "spread": 0.7}[name]
+    return {"voices": 6, "talk": 1.0, "recorded": 1.0, "whisper": 0.5, "near": 0.3, "spread": 0.7, "vary": 0.0, "deep": 5.0}[name]
 
 
 def recorded_grains(seeds=range(12), seconds=30.0):
@@ -495,7 +495,88 @@ def test_draft_12_makes_every_phrase_from_recordings_and_gives_the_input_at_inte
     draft = load_profile(DRAFT_12)
     assert [use.effect.name for use in draft.sound] == ["auditory-suppression", "auditory-hallucination"]
     voices = draft.sound[1]
-    assert voices.values(1.0) == {"amount": 0.25, "voices": 4.0, "whisper": 0.6, "talk": 0.5, "near": 0.25, "spread": 0.7, "recorded": 1.0}
+    assert voices.values(1.0) == {"amount": 0.25, "voices": 4.0, "whisper": 0.6, "talk": 0.5, "near": 0.25, "spread": 0.7, "recorded": 1.0, "vary": 0.0, "deep": 5.0}
     x = sounds.noise(48000, 4.0, 0.1, channels=2)
     assert render_sound(x, 48000, draft, 0.0, seed=0).samples is x
     assert make(x, 48000, amount=0.0, recorded=1.0) is x
+
+
+# --- nearer and farther, and deeper (AU-12) ----------------------------------------------------------------------------
+
+
+def with_values(**given):
+    """A `read(name, t)` with the all-on values of `all_on`, and those given."""
+    return lambda name, t: given.get(name, all_on(name, t))
+
+
+def corners(vary, seeds=range(6)):
+    """Each phrase's corner (Hz) for six voices that talk all the time, with the voice's own `near` and its phrases'."""
+    out = []
+    for seed in seeds:
+        voices = module.traits(seed)
+        for phrase in module.schedule(seed, 30.0, with_values(vary=vary)):
+            own = float(np.clip(0.3 + voices[phrase.voice].nearer, 0.0, 1.0))
+            out.append((phrase, 500.0 * 16.0**own))
+    return out
+
+
+def test_vary_0_keeps_each_voices_distance_and_vary_0_4_moves_it_from_phrase_to_phrase():
+    for phrase, own in corners(0.0):
+        assert phrase.corner == own
+    moved = corners(0.4)
+    # Each phrase's nearness is the voice's own within vary: its corner is 500 * 16 ** near, and near moves by up to 0.4.
+    for phrase, own in moved:
+        assert abs(math.log(phrase.corner / 500.0, 16.0) - math.log(own / 500.0, 16.0)) <= 0.4 + 1e-9
+        assert 500.0 - 1e-9 <= phrase.corner <= 8000.0 + 1e-9
+    near = np.array([math.log(phrase.corner / 500.0, 16.0) - math.log(own / 500.0, 16.0) for phrase, own in moved])
+    # One phrase can be at the ear and the next through the wall: the draws spread over the range both ways.
+    assert near.max() > 0.3 and near.min() < -0.3 and near.std() > 0.15
+    # Phrase to phrase: one voice's phrases do not all share a corner.
+    first = [phrase.corner for phrase, _ in moved if phrase.voice == 0 and phrase.number < 6]
+    assert len(set(first)) > 3
+
+
+def test_vary_draws_on_a_stream_of_its_own_so_nothing_else_of_the_schedule_moves():
+    for seed in range(4):
+        plain = module.schedule(seed, 30.0, with_values(vary=0.0))
+        moved = module.schedule(seed, 30.0, with_values(vary=0.4))
+        assert [(p.voice, p.number, p.start, p.lengths, p.whisper, p.side, p.recorded) for p in plain] == [
+            (p.voice, p.number, p.start, p.lengths, p.whisper, p.side, p.recorded) for p in moved
+        ]
+
+
+def test_the_default_of_vary_is_0_so_a_voice_made_before_is_unchanged():
+    assert {p.name: p.default for p in EFFECT.params}["vary"] == 0.0
+    x = sounds.noise(48000, 6.0, 0.1, channels=2)
+    assert np.array_equal(make(x, 48000, seed=2, amount=0.5, talk=0.8), make(x, 48000, seed=2, amount=0.5, talk=0.8, vary=0.0))
+    assert not np.array_equal(make(x, 48000, seed=2, amount=0.5, talk=0.8), make(x, 48000, seed=2, amount=0.5, talk=0.8, vary=0.4))
+
+
+def test_deep_sets_how_far_down_a_deep_murmurs_recorded_phrase_may_be_moved():
+    reached = {}
+    for deep in (5.0, 8.0, 12.0):
+        shifts = []
+        for seed in range(30):
+            voices = module.traits(seed)
+            for phrase in module.schedule(seed, 30.0, with_values(deep=deep)):
+                voice = voices[phrase.voice]
+                shift = module.semitones(phrase, voice, seed)
+                if not phrase.whisper and voice.pitch < 120.0:
+                    assert -deep <= shift <= 0.0
+                    shifts.append(shift)
+                else:
+                    assert -3.0 <= shift <= 3.0
+        reached[deep] = min(shifts)
+    # A larger `deep` is drawn from a wider range: the same draw, scaled.
+    assert reached[5.0] > -5.0 and reached[5.0] < -4.0
+    assert reached[8.0] < -7.0 and reached[12.0] < -11.0
+    x = sounds.noise(48000, 8.0, 0.1, channels=2)
+    assert not np.array_equal(make(x, 48000, seed=4, amount=0.5, talk=0.8, recorded=1.0, deep=5.0), make(x, 48000, seed=4, amount=0.5, talk=0.8, recorded=1.0, deep=8.0))
+
+
+def test_draft_14_sets_vary_and_deep_and_nothing_else_of_draft_13s_voices():
+    one, two = load_profile(ROOT / "docs/drafts/dph-datura-13.json"), load_profile(ROOT / "docs/drafts/dph-datura-14.json")
+    before, after = one.sound[1].values(1.0), two.sound[1].values(1.0)
+    assert (after["vary"], after["deep"]) == (0.4, 7.0)
+    assert {k: v for k, v in after.items() if k not in ("vary", "deep")} == {k: v for k, v in before.items() if k not in ("vary", "deep")}
+    assert two.sound[1].values(0.5) == one.sound[1].values(0.5) | {"vary": 0.4, "deep": 7.0}
