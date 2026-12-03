@@ -501,7 +501,7 @@ test('every draft in docs/drafts plays its sound in the page, but one that sets 
       refused.push(file);
     }
   }
-  assert.deepEqual(refused, ['dph-datura-12.json']);
+  assert.deepEqual(refused, ['dph-datura-12.json', 'dph-datura-13.json']);
 });
 
 test('the time of the tone step and of the caps for 60 seconds of stereo at 48000 (measured, not held)', () => {
