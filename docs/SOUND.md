@@ -1,16 +1,17 @@
 # The auditory effects
 
 > **Status 2026-12-01:** drafted by a planning agent and filed by the orchestrator, who checked the table's first
-> rows against the saved pages. Seven sound effects are built, `auditory-suppression`, `auditory-distortion` in four
+> rows against the saved pages. Ten sound effects are built, `auditory-suppression`, `auditory-distortion` in four
 > parts (a wavering pitch, a swept comb, echoes and a distant room), voices with no words, a part of `auditory-hallucination`, made in code
 > or cut from recordings, `tinnitus` in three parts (a drone or buzz, a wavering whine and a crackle), `knocks` and `heartbeat`, sounds added
-> to the room (AU-10), and `auditory-misinterpretation`, the clip's own sound shaped now and then by the band levels of the voices (AU-14);
+> to the room (AU-10), `auditory-misinterpretation`, the clip's own sound shaped now and then by the band levels of the voices (AU-14),
+> and `auditory-enhancement`, `orbit` and `pulse`, the clip's own sound made clearer and wider, moved round the head and made to throb (AU-17);
 > nobody has listened to any of them. The orders are `docs/work-orders/AU-02a-sound-guard-and-render.md`,
 > `docs/work-orders/AU-03-auditory-suppression.md`, `docs/work-orders/AU-04-a-swept-comb-for-auditory-distortion.md`,
 > `docs/work-orders/AU-05-whispers-and-murmurs-with-no-words.md`, `docs/work-orders/AU-06-the-rest-of-auditory-distortion.md`,
 > `docs/work-orders/AU-07-a-guard-for-held-high-tones-then-tinnitus.md`, `docs/work-orders/AU-07-part-2-tinnitus.md`,
 > `docs/work-orders/AU-08-voices-from-recordings.md`, `docs/work-orders/AU-10-knocks-steps-and-a-slow-heartbeat.md` and
-> `docs/work-orders/AU-14-auditory-misinterpretation.md`.
+> `docs/work-orders/AU-14-auditory-misinterpretation.md` and `docs/work-orders/AU-17-sound-that-moves-pulses-and-brightens.md`.
 
 What the Effect Index says about each auditory effect, which of them could be built as plain work on a clip's
 sound, and how they sit beside the sound of the reference videos. Every statement about an entry is
@@ -75,13 +76,13 @@ Three things the entries say that matter for building:
 
 | Kind | Entries | What it needs |
 |---|---|---|
-| Changes the clip's own sound and adds nothing | `auditory-suppression`, `auditory-distortion`, the brighter balance of `auditory-enhancement` (guessed), and `auditory-misinterpretation` (built, AU-14: the clip's sound shaped by the band levels of the voices, which are not heard themselves) | Filters, delays and gains. Suppression can only take sound away. Distortion can add level, so it leans on the loudness guard. |
+| Changes the clip's own sound and adds nothing | `auditory-suppression`, `auditory-distortion`, the brighter, warmer, wider balance of `auditory-enhancement` (built, AU-17, guessed), `orbit` and `pulse` (built, AU-17, no entry of their own), and `auditory-misinterpretation` (built, AU-14: the clip's sound shaped by the band levels of the voices, which are not heard themselves) | Filters, delays and gains. Suppression can only take sound away. Distortion can add level, so it leans on the loudness guard. |
 | Adds sound made in code | `tinnitus`, the tones of `auditory-hallucination`, and its voices (built: formant synthesis with random syllables) | A tone or noise source with a seed. A high tone held for long is what the loudness rule warns of, so a guard for held tones comes first. That guard is built (order AU-07): the loudness guard's last step holds the band over 1250 Hz of changed sound to the input's loudest 0.4 seconds and 8 seconds of that band, or to 12 dB under the input's loudest 8 seconds weighted above 500 Hz, or to -42 dBFS, whichever is the most (the 12 dB and the floor are guessed; `sensorium/sound/guard.py`, "The tone step", says what it does not hold). `tinnitus` (AU-07) is the first effect that adds a tone, and it keeps its high parts at half of the held cap by itself. |
 | Adds sound that needs material | the music of `auditory-hallucination`; the voices from recordings (built, AU-08), whose band levels `auditory-misinterpretation` also uses; knocks, steps and a heartbeat are made in code instead (`knocks` and `heartbeat`, below) | Recordings made for the project or freely licensed, with the source noted beside each. The voices use four LibriVox readings, public domain and released by their readers (`web/sounds/voices/SOURCES.md`). Music is not planned yet. |
 
 ## What is built
 
-Seven effects. Nobody has listened to what any of them makes. The page's copies of the drafts in `web/profiles/` use them (WB-28, AU-07b). Their figures
+Ten effects. Nobody has listened to what any of them makes. The page's copies of the drafts in `web/profiles/` use them (WB-28, AU-07b). Their figures
 are guessed.
 
 ### Levelling, and what the loudness guard holds to
@@ -543,6 +544,70 @@ follow the speech's (a correlation of their logarithms of at least 0.6 on averag
 above 150 Hz swings by at least 2 dB (its spread over 15-ms blocks) where the noise's is under 0.5 dB; over the four test sounds the shaped
 part is within 0.5 dB of the part it replaces in every 0.4-second window. The page is the Python within 1e-6 over a steady noise and the
 test video's room, in code and from the readings (`web/tests/sound-misinterpretation.test.mjs`). Nobody has listened to what it makes.
+
+### `auditory-enhancement`, `orbit` and `pulse`: the clip's own sound clearer, circling and throbbing
+
+`sensorium/sound/effects/auditory_enhancement.py`, `orbit.py` and `pulse.py`, and the page's `web/lib/sound/auditory-enhancement.js`,
+`orbit.js` and `pulse.js`, order AU-17. Every effect built before these dulls, rings or adds to the scene. These three change the scene's
+own sound the other way: clearer, moving, alive. Each is a separate effect with its own entry in a profile's `sound` list. No draft uses
+them yet (DR-06 is to). Nobody has listened to them, and every figure is guessed.
+
+What the Effect Index says, read on 2026-12-03 (described):
+
+- [`auditory-enhancement`](https://effectindex.com/effects/auditory-enhancement): sounds seem sharper and more detailed, the layers of a
+  scene and where each sound comes from are easier to tell apart, and music is where it is felt most. It names no filter or level. Much of
+  it is attention, which a file cannot carry. The three moves below are the part a file can carry, and are this project's guess.
+- [`auditory-distortion`](https://effectindex.com/effects/auditory-distortion): echoes and murmurs trailing after sounds, reverberation, a
+  wavering speed and pitch. It says nothing of a sound moving round the listener, and nothing of a beat in the level. So `orbit` and `pulse`
+  take plain names, with `index_entry = False`, and live in files of their own rather than as parts of `auditory-distortion`.
+
+`auditory-enhancement`: three steady filters mixed into the sound by `amount`.
+
+| Parameter | Range | Default | What it does | Standing |
+|---|---|---|---|---|
+| `amount` | 0 to 1 | 0 | How far all three moves go. The strength. | guessed |
+| `bright` | 0 to 1 | 1 | The presence lift: a band-pass of two poles at 4 kHz (2 to 8 kHz, Q 2/3) added in, so the band is up to `6 * amount * bright` dB louder at 4 kHz and about 4 dB at 2 and 8 kHz. Nothing at a sample rate of 16000 or below. | guessed |
+| `warm` | 0 to 1 | 1 | The warmth lift: a one-pole low-pass at 250 Hz added in, a shelf up to `4 * amount * warm` dB at the lowest notes and about 2.4 dB at 250 Hz. | guessed |
+| `wide` | 0 to 1 | 1 | The wider image: the side of a stereo sound, half the difference of its channels, made up to `6 * amount * wide` dB louder, the middle kept. Nothing on a mono sound. | guessed |
+
+No frequency comes out quieter: both copies are added in phase at their centres, and neither filter's response has a negative real part.
+Only the mixes follow the parameters, so a parameter that moves over time moves no filter's corner.
+
+`orbit`: the middle of the sound (the one channel of a mono clip, the mean of the two of a stereo clip) moves from ear to ear and back, first
+to the right. The near ear's gain is `sqrt(1 + p)` and the far ear's `sqrt(1 - p)`, so the two ears' powers add to what they were, and
+the far ear hears it up to 0.6 ms later. The side of a stereo clip stays where it was. A mono clip comes out with two channels: `render_sound`
+lets an effect that `widens` return two channels for one, hands every effect after it two, and the guard holds each ear to the one
+channel's caps. The command line writes the two channels, and the page plays and saves them (`web/README.md`, "Sound").
+
+| Parameter | Range | Default | What it does | Standing |
+|---|---|---|---|---|
+| `orbit` | 0 to 1 | 0 | How far it swings: at 1, all of the middle goes into each ear in turn, 3 dB more than it had, and none into the other. The strength. | guessed |
+| `turns` | 0.02 to 0.5 a second | 0.1 | Turns a second. The place follows the sum of this over time, so a pace that changes never jumps it. | guessed |
+
+`pulse`: the level of the whole sound rises and falls smoothly, `pace` times a second, starting at a crest, by `pulse` of the way to
+silence in each trough. With `wah`, a one-pole low-pass swept in step closes from 8 kHz at a crest to 300 Hz in a trough. The place in the
+beat follows the sum of `pace` over time, so a quickening pace never jumps: the level's step from one sample to the next is never more than
+`pi * pulse * pace / rate`. Never louder than the input: the gain is at most 1, and the low-pass mixes past samples with weights that add to
+at most 1. It is built to two things: the swell every 2.2 and 2.6 seconds that a second model heard in the first reference video's
+lysergamide and ketamine states (`docs/REFERENCES.md`, described by a second model), and the plan's quickening pulse for DMT (guessed).
+
+| Parameter | Range | Default | What it does | Standing |
+|---|---|---|---|---|
+| `pulse` | 0 to 1 | 0 | How deep each trough is: the level falls to 1 minus this. A strength. | guessed |
+| `pace` | 0.3 to 30 a second | 2 | Beats a second. Above about 15 the beats merge into a rough buzz over the scene. | guessed |
+| `wah` | 0 to 1 | 0 | How much goes through the swept low-pass. A strength. | guessed |
+
+The pulse does not reach DMT's buzz on 118 Hz (`docs/REFERENCES.md`, video 1's DMT state). That buzz is a drone that locks onto a pitch, which
+`tinnitus` makes; a level beaten at 30 a second is rough, not a pitched buzz. `docs/reports/AU-17.md` says what would change if DR-05 wants
+the scene itself to buzz.
+
+How much of each the loudness guard takes back (measured, `docs/reports/AU-17.md`): `pulse` never passes a cap. `auditory-enhancement` and
+`orbit` do. On a 30-second CC0 forest clip, levelled, at the top of each part: the presence lift raises the whole clip by 2.3 dB and the
+guard leaves 1.0 dB of it in stereo and 0.4 dB in mono; the wider image raises a stereo clip by 2.7 dB and the guard leaves 0.9 dB; all
+three together raise it by 4.9 dB and the guard leaves 1.9 dB. `orbit` on the clip mixed to mono comes out 1.5 dB under it over the whole
+clip, as the guard holds each ear at the end of a swing to the one channel's level. On the steady test noise the guard takes more than the
+lift: the lift raises the largest sample, and the peak step turns the whole sound down by up to 4.5 dB, so the noise comes out quieter
+than it went in. So on steady broadband sound these effects change the balance and not the level.
 
 ## Beside the sound of the reference videos
 
