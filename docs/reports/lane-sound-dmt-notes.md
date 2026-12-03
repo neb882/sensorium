@@ -114,3 +114,19 @@ Decisions at the merge:
      and after a 12 dB step blocks keep counting for 0.15 to 0.21 s, so at `build` 1 the envelope gets back only to 0.54 to 0.57 in `build`.
      Guessed figures; worth tuning once someone listens.
   3. The session branch's `web/README.md` says no page draft has knocks or heartbeat, but `dph-datura-draft.json` has both.
+- Handover, 2026-12-03 about 11:25 UTC: the main session merged the lane at `ca3cf2b` into the session branch (`f0d49b3`); main had not
+  taken it yet when this was written. The lane checked the merge: since `ca3cf2b` the session branch changes nothing under
+  `sensorium/sound/` and only `web/lib/sound/compose.js` under `web/lib/sound/` (the crossfade now guarded 8 seconds either side, the
+  mend for the fault AU-06b found). Nothing looks wrong. The lane stands by and starts nothing until the owner or the main session says so.
+  Open: dmt-draft on the chart at 0.25 and 0.5 (the page lane), AU-11's change detector (to tune after listening).
+- FX-34 (main session's order) merged: lane head `738aeb2`, CI success. `recursion`'s `feather`, dmt-23 (`angle` 90: at 90 every
+  drone still read 0.16 of its kaleidoscope from sky or less, at 0 up to 0.23, at dmt-22's -90 up to 0.58), the page's dmt-draft as
+  dmt-23's copy. The walk clip is on the owner's computer, so GP-11's CC0 postfire drone clip stood in: dmt-23 at 1 over it, worst window
+  0.5 flashes a second (the input's own 0.5), loudness status 0, loudest 0.4 s 8 dB under the input's. Sent to the owner.
+- Item 4 (the chart at 0.25 and 0.5): rounding, not a fault. The page keeps the picture between effects in half floats; colour-shifting at
+  the chart's brightest full-colour row magnifies it (`(1 - grey) / turned` with `1 - grey` small). The Python with half floats between
+  effects gives the same 6 and 4 levels; the page with `rgba32f` between effects (tried, not committed) is within 1 level. That is
+  `web/lib/render.js`, the page lane's: the main session's call.
+- For the main session: "from 0.5 the curves run straight" was read literally, so dmt-23's kaleidoscope starts at 0.5 (0.27 of the
+  picture at 0.8) and `quieting` at 0.5. If dmt-22's shapes were meant: `kaleido` [[0,0],[0.8,0],[1,0.45]], `quieting`
+  [[0,0],[0.55,0],[1,0.55]].

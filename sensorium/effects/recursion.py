@@ -25,6 +25,16 @@ it. A pixel no copy holds shows the frame itself.
   edge is drawn over one pixel of the output just outside that rectangle, smoothly, so that a ring has no jagged
   stair of pixels and a sum done in single precision (the page) gives the same picture. The read just outside the
   rectangle is of the picture as a mirror standing on its edge shows it.
+- `feather` above 0 fades each copy to nothing at its edge (FX-34, built to reply 038, which saw the copies' frame
+  edges step round the frame as hard rectangles). Measured from the centre point, a pixel of the copy lies a part
+  of the way from the centre to the copy's edge, along the width and along the height (1 on the edge). Over the
+  last `feather` of that way the copy fades out: its weight is a smooth step of the depth inside a rectangle with
+  corners rounded by `feather` of the way, so the copy's outline is a rounded rectangle that fades to nothing.
+  With a feather the outermost copy, j = phase - 1, is also laid by its part, `phase` (j + 1): a feathered copy
+  does not cover the frame, so without this the copy one step outside the frame would show at phase 0 and be gone
+  at the end of the step, and the tunnel would jump. A pixel no copy covers whole shows the frame itself, so the
+  frame's border stands still while the copies fade in inside it. At `feather` 0 nothing of this applies, and the
+  tunnel is the one built before FX-34.
 - The phase is `(pull * t) mod 1` at `t` seconds, so the copies flow inward without end. A still picture is the
   frame at phase 0.
 - The tunnel is mixed into the frame by `amount`, in linear light.
@@ -50,20 +60,42 @@ def phase_at(seconds: float, pull: float) -> float:
     return math.fmod(pull * seconds, 1.0)
 
 
-def depths(copies: float, phase: float) -> list[tuple[float, float]]:
-    """The copies laid, outermost first: (j, weight) for j = phase - 1, phase, ... while j is under `copies`."""
+def depths(copies: float, phase: float, feathered: bool = False) -> list[tuple[float, float]]:
+    """The copies laid, outermost first: (j, weight) for j = phase - 1, phase, ... while j is under `copies`.
+
+    The deepest is laid by its part, `copies - j`. Feathered, the outermost is laid by its part too, `phase`."""
     out = []
     k = 0
     while True:
         j = phase - 1.0 + k
         if j >= copies:
             return out
-        out.append((j, min(copies - j, 1.0)))
+        weight = min(copies - j, 1.0)
+        if feathered and k == 0:
+            weight *= phase
+        out.append((j, weight))
         k += 1
 
 
+def feathering(px: np.ndarray, py: np.ndarray, cx: float, cy: float, last_x: float, last_y: float,
+               feather: float) -> np.ndarray:
+    """How much of a copy shows at the points (px, py) of the frame it reads: 1 deep inside, 0 at its edge and out.
+
+    Each point's part of the way from the centre point (cx, cy) to the frame's edge, along the width and along the
+    height, is set in a rectangle of half-size 1 whose corners are rounded by `feather`; the weight is a smooth step
+    of the depth inside it over `feather`."""
+    tiny = 1e-9
+    across = np.abs(px - cx) / np.where(px >= cx, max(last_x - cx, tiny), max(cx, tiny))
+    down = np.abs(py - cy) / np.where(py >= cy, max(last_y - cy, tiny), max(cy, tiny))
+    qx, qy = across - (1.0 - feather), down - (1.0 - feather)
+    # The signed distance to the rounded rectangle, under 0 inside it.
+    edge = np.hypot(np.maximum(qx, 0.0), np.maximum(qy, 0.0)) + np.minimum(np.maximum(qx, qy), 0.0) - feather
+    t = np.clip(-edge / feather, 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
 def tunnel(linear: np.ndarray, copies: float, scale: float, turn: float, fade: float, phase: float, x: float,
-           y: float) -> np.ndarray:
+           y: float, feather: float = 0.0) -> np.ndarray:
     """The nested copies of `linear` (linear light), before the mix by `amount`."""
     height, width = linear.shape[:2]
     last_x, last_y = width - 1.0, height - 1.0
@@ -71,7 +103,9 @@ def tunnel(linear: np.ndarray, copies: float, scale: float, turn: float, fade: f
     gx, gy = grid(height, width)
     dx, dy = gx - cx, gy - cy
     out = linear.copy()
-    for j, weight in depths(copies, phase):
+    for j, weight in depths(copies, phase, feather > 0.0):
+        if weight <= 0.0:
+            continue
         angle = math.radians(j * turn)
         cos, sin = math.cos(angle), math.sin(angle)
         grow = scale ** (-j)  # from the copy back to the frame
@@ -81,6 +115,8 @@ def tunnel(linear: np.ndarray, copies: float, scale: float, turn: float, fade: f
         # How far inside the copy's frame the pixel lies, in pixels of the output; under 0 outside it.
         inside = np.minimum(np.minimum(px, last_x - px), np.minimum(py, last_y - py)) / grow
         cover = np.clip(1.0 + inside, 0.0, 1.0) * weight
+        if feather > 0.0:
+            cover = cover * feathering(px, py, cx, cy, last_x, last_y, feather)
         held = cover > 0.0
         if not held.any():
             continue
@@ -150,6 +186,15 @@ class Recursion(Effect):
             steady=True,
         ),
         Param(
+            "feather",
+            0.0,
+            1.0,
+            0.0,
+            "How far each copy fades out from its edge inward, as a part of the way from its edge to the centre "
+            "point, with corners rounded as far: no copy's rectangle shows. At 0 the copies are whole to their "
+            "edges, which show as stepped rings.",
+        ),
+        Param(
             "x",
             0.0,
             1.0,
@@ -173,6 +218,6 @@ class Recursion(Effect):
         phase = 0.0 if self.context.fps is None else phase_at(info.seconds, values["pull"])
         linear = srgb_to_linear(frame)
         drawn = tunnel(linear, values["copies"], values["scale"], values["turn"], values["fade"], phase, values["x"],
-                       values["y"])
+                       values["y"], values["feather"])
         mixed = linear * (1.0 - amount) + drawn * amount
         return np.clip(linear_to_srgb(mixed), 0.0, 1.0)
