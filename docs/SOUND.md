@@ -208,7 +208,7 @@ mapping of `damping` was chosen by AU-06's builder; the order left it open. Ther
 is `(1 - room) * x + room * r`.
 
 Tested at 44100 and 48000, with `decay` 0.5, 2.5 and 6 and `damping` 0, 0.5 and 1: a click's tail, measured on the level of 50 ms windows, falls by
-60 dB in `decay` seconds within 15 percent. Measured: within 0.3 percent at `damping` 0, and 8 to 9 percent short of `decay` with damping, where
+60 dB in `decay` seconds within 15 percent. Measured: within 0.3 percent at `damping` 0, and 6 to 9 percent short of `decay` with damping, where
 the high notes die first. With `damping` 1 the tail's energy above 4 kHz falls more than 10 dB further than below 1 kHz, from the stretch of 0.1 to 0.3 seconds to that of 0.7 to 0.9
 (tested), and with `damping` 0 the two fall within 3 dB of each other. What it is built to: a reverb that takes 2 to 4 seconds to die in the
 psilocybin state, and a distant room in the ketamine state, of the first reference video (described by ear).

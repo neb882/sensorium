@@ -163,7 +163,7 @@ def test_a_clicks_tail_falls_by_60_db_in_decay_seconds(rate, decay, damping):
     level, t = window_db(y, rate)
     inside = (t > 0.1) & (t < decay)
     slope = np.polyfit(t[inside], level[inside], 1)[0]
-    # Measured: the time is that of `decay` at `damping` 0, and 8 to 9 percent short of it with damping, where the high
+    # Measured: the time is that of `decay` at `damping` 0, and 6 to 9 percent short of it with damping, where the high
     # notes die first.
     assert -60.0 / slope == pytest.approx(decay, rel=0.15), (rate, decay, damping, -60.0 / slope)
 
