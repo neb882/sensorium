@@ -5,12 +5,13 @@ hallucinogens, with selectable profiles for psychedelics, dissociatives and deli
 and a command line that take a picture, a folder of frames or a video file and write the same. The renderer,
 the profile format, the effects listed in `docs/EFFECTS.md` ("What is built") and the tests are built. The page offers the
 substance profiles `web/profiles/index.json` lists: ketamine, and copies of the bold drafts (`docs/drafts/`, DR-03) for psilocybin, LSD,
-DMT, ketamine, and diphenhydramine and datura together. Each draft below 0.5 is its earlier, fainter tuning, and from 0.5 it climbs to a bold
-setting at 1. Every figure of the drafts is a guess that nobody has rated. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged,
+DMT, ketamine, and diphenhydramine and datura together. Until 2026-12-03 each draft kept its earlier, fainter tuning below 0.5; since then each is tuned over its whole slider (`docs/PLAN.md`). Every figure of the drafts is a guess that nobody has rated. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged,
 unless a profile's `sound` list changes it; six sound effects are built (`auditory-suppression`, `auditory-distortion` in four parts: a wavering pitch, a swept comb, echoes and a distant room, voices with no words, a part of `auditory-hallucination`, made in code or, with `recorded`, cut from four public-domain LibriVox readings into grains too short for a word, which the page plays too (AU-12), `tinnitus`: a low drone or buzz, a whine and crackle, and `knocks` and `heartbeat`, sounds added to the room, `docs/SOUND.md`). The newest drafts in `docs/drafts/` use them, and so do the page's copies of five of them in `web/profiles/` (WB-28; the page's `dph-datura-draft` is a copy of `dph-datura-14`, AU-12). The page plays a profile's `sound` list over a chosen video's sound, under the same loudness guard, with a tick box that turns it off, and puts it in a saved video (WB-28, `web/README.md`, "Sound").
 
 ## Start here
 
+- `docs/PLAN.md`: the plan of 2026-12-03 for perfecting the profiles. What is going wrong, the rules lifted, the bar
+  each profile must reach, the queue of orders and how the orchestrator works. It stands over PROGRESS's `next`.
 - `docs/PROGRESS.json`: where things stand, what is next, and the questions waiting on the owner. Read it
   first. Update it when an order, a decision or a dead end lands.
 - `BRIEF.md`: the handoff from the planning conversation of 2026-12-01. The goal, prior art, feasibility, a
@@ -141,7 +142,8 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   known.]
 - **The page is the primary interface, and the Python renderer is the reference.** Each effect is settled in
   Python first, with its tests and hashes. The page's version is checked against the Python render of the same
-  picture. [The owner chose a page on 2026-12-01. Graphics cards do not give the same pixels as one another,
+  picture. Since 2026-12-03 an effect may land in the page first as a prototype, with page tests only, and is
+  ported to Python once the owner keeps its look (HK-02, `docs/PLAN.md`). [The owner chose a page on 2026-12-01. Graphics cards do not give the same pixels as one another,
   so only the Python path can be held to exact hashes.]
 - **Everything under `web/` runs in a browser from a subfolder:** relative URLs only, no build step, no
   framework, no script or font from another site. What a visitor loads into the page stays on their device.

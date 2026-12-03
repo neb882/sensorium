@@ -1,0 +1,164 @@
+# The plan from 2026-12-03: perfect the profiles
+
+Written on 2026-12-03 by the main session while it ran on Fable 5.2, at the owner's ask: look at what can be done
+better, lift the restrictions the profiles do not need, flesh out the sound of every profile, bring DMT up, and
+add what makes the page pleasant to use. The orchestrator on Opus 5.5 carries it out. This file stands over
+`docs/PROGRESS.json`'s `next` list where they differ. Mark each order here as it lands.
+
+## What is going wrong, with the evidence
+
+Each item below was found or measured on 2026-12-03 (`scratchpad` measurements over CC0 clips; the figures are
+measured, the readings of them are the main session's).
+
+1. **The sound is pinned under the clip's own quiet.** The loudness guard holds the output to the input's loudest
+   0.4-second window, with a floor of -30 dB (`sensorium/sound/guard.py`, `caps`). The CC0 clips in `out/clips/`
+   average -41 to -47 dB. Every voice, knock, drone and room is held to the level of quiet wind, and a listener
+   has turned the volume up to hear the clip at all. Order AU-16 levels the clip first.
+2. **The distortion's parts make sound quieter.** The comb, the echo and the room mix copies whose weights add to
+   at most 1, so that no sample can be larger than the input's largest (`auditory_distortion.py`, "No louder by
+   itself"). On broadband sound that costs the average level: on `out/au08/room.mkv`, ketamine-draft at intensity
+   1 came out 13.2 dB under its input (the comb -5.1, the room -4.7, its intended suppression -3.5), and 14.8 to
+   18.6 dB under on two other clips. Video 1's ketamine state is 4 dB under its opening (`docs/REFERENCES.md`). The
+   guard exists to hold peaks; the parts need not. Order AU-15.
+3. **Two profiles never got the sound that was built for them.** The sound lane made `psilocybin-21` (waver,
+   echoes, room, a warm drone, following the sound) and `lsd-20` (echoes and a hum). They waited on "the owner's
+   listen", but the owner listens in the page, and the page kept `psilocybin-10` and `lsd-12`, which have only
+   the comb. Nothing could break that wait. `psilocybin-22` and `lsd-21` (written today) put them on the page.
+4. **The sound below the middle of the slider was barely there.** At intensity 0.5, where the page opens, the
+   deliriant took 1.2 to 4.2 dB off the clip's highs and 0.2 to 2.7 dB off its level: the owner heard "the normal
+   audio just plays". The convention that kept every draft's fainter tuning up to 0.5 (DR-03) was made for the
+   look and had no reason to hold for the sound. It is retired for both (below).
+5. **DMT has none of its signature.** The references' DMT (video 1's DMT state; videos 10, 16 and 17) redraws
+   leaves and bark into eyes and crawling coloured veins in cycling colours, and goes over into full-frame
+   symmetrical geometry: ribbed arches, rows of glowing dots, a tunnel. `dmt-draft` stacks the warps the
+   psychedelics use (mirroring, recursion, patterning, haze, colour). The surface redrawing was left to the
+   neural renders on the owner's card, outside the page, and the geometry waited on an open question about the
+   flash limit that no order answered. Orders FX-36 and FX-37, and the answer to that question, are below.
+6. **The picture and the sound do not know about each other.** Every wave has its own period (3.1, 3.5 and 9
+   seconds in dmt-draft), unrelated to the sound, and nothing in the picture answers what is heard. Synaesthesia
+   is among the most reported psychedelic effects (Effect Index entry `synaesthesia`). Order FX-35 lets any
+   picture parameter follow the sound; AU-13 lets the deliriant's sound follow its blinks.
+7. **Nobody has tuned anything by eye or ear, because nobody can capture it.** The standing "matched" (a rater
+   tuned it against their own experience) is defined in `CLAUDE.md` and has never been used. The second model
+   could not finish request 037. The owner can move every slider in the page, and cannot keep what they set.
+   Order WB-32 makes the page's settings into a profile the owner can paste to the orchestrator. That is the
+   project's rating loop until the rating page has raters.
+8. **The process spends its effort on bookkeeping.** A change of a few numbers in one draft makes a numbered
+   draft, a README row with each figure's standing, a page copy, an entry in `PAGE_DRAFTS`, new golden hashes and
+   a main deploy of about 25 minutes. `docs/PROGRESS.json`'s `next` holds 28 entries, most of them history.
+   Profile `source` fields run to 1,500 characters. The rules below cut this.
+9. **The orchestrator answered asks literally and in small steps.** Asked about the deliriant's own sound, it
+   proposed three cautious steps, the first of which left intensity 0.5 as it was, where the owner had heard the
+   fault. It did not ask why the sound felt thin in every profile, and it did not measure the level of what it
+   shipped. The section "How the orchestrator works" is written against this.
+
+## Rules lifted on 2026-12-03
+
+The owner's word of 2026-12-03: "Remove any restrictions that we might not need in order to perfect the
+profiles." These go, and `docs/PROGRESS.json` (`retired_rules`, `decisions_in_force`) records them.
+
+| Rule | What replaces it | Why it held, and why that no longer holds |
+|---|---|---|
+| A draft keeps its earlier, fainter tuning below intensity 0.5 (DR-03) | Each profile is tuned over its whole slider. 0.5 is a plain, common experience; 1 is as bold as the boldest replications. | It kept the second model's reference tuning somewhere on the slider. That tuning is in `docs/drafts/` and in git, and the page opens at 0.5, where it hid every change. |
+| Every tune is a new numbered draft, a README row and a page copy equal to it (`PAGE_DRAFTS`) | The page's profile in `web/profiles/` is the working draft. A numbered snapshot goes into `docs/drafts/` only when the owner is sent a clip of it. | Git keeps every version. Six files a tune slowed tuning to a crawl (HK-02). |
+| The page's drafts have golden hashes in `tests/golden/` | Only the test profiles of single effects (`tests/profiles/`) are hashed. | Repeatability is a property of the effects, and their hashes guard it. A draft's hash only proved the numbers had not changed, which is the point of tuning (HK-02). |
+| A profile entry's `source` gives every figure's standing and history in prose | `standing` plus one or two sentences of source. The history is the commit log. | The standing rule stays for documents and claims. Repeating it in JSON made 1,500-character fields nobody reads. |
+| Every effect is settled in Python before the page has it | An effect may land in the page first as a prototype, with page tests (unchanged at 0, repeatable in the test browser, its flash counted as the page counts), and is ported to Python once the owner keeps its look. A profile that uses one is page-only until then (HK-02). | Two implementations held within 2 levels doubled the cost of every effect and delayed every look. The exact hashes, the reason for Python first, still come with the port. |
+| No faces (`docs/PIPELINE.md`) | No real people in any input, frame or picture committed. Eyes, masks and figures drawn in code may be drawn: the DMT and deliriant references are made of them. | The rule's reason is privacy and the public history. Drawn forms touch neither. |
+| A sound effect may not make the sound louder by itself | The loudness guard holds every output; an effect may make up its own level (AU-15). | The guard runs on every changed sound and no argument turns it off. |
+
+These stay, because their reasons stand: the flash count before a person sees a render, and the page's flash guard;
+the loudness guard before a person hears one; intensity 0 is the input; renders are repeatable; no dosing content;
+nobody else's work; no personal details; `main` merged locally after CI; GitHub's policies.
+
+## The bar for each profile
+
+What a profile must do before the owner is asked whether it is right. Picture and sound are planned together.
+Every item is guessed until the owner matches it, except where a source is named.
+
+| Profile | Picture: the signature | Sound: the signature |
+|---|---|---|
+| psilocybin | Breathing, flowing surfaces; warm vivid colour; trails; mirrored rosettes in textures. Breathing that swells on the sound (FX-35). | Warmer and clearer at the low end (enhancement, AU-17); a pitch that wavers; soft echoes and a long room; a warm drone; a slow swell locked to the picture's breathing. |
+| LSD | Crisp, sharpened; patterning on surfaces; colour washes that answer each new sound (FX-35); drifting. | Bright and wide (enhancement, AU-17); sounds that move round the head (orbit, AU-17); short metallic echoes that start over on each sound; a sweeping comb; a hum. |
+| DMT | An arc: shimmer and harsh sharpening; surfaces redrawn into crawling veins and eyes (FX-37); geometry growing from the edges; at the top, full-frame geometry that keeps the scene's coarse light (FX-36), pulsing on the sound. | The scene drowned under a rising whine; a pulsing that quickens into a buzz on 118 Hz (pulse, AU-17; video 1, measured by the second model); a rising tear of noise at the top, then a vast bright room. |
+| ketamine | Grey, soft, hazy, slowed; trails; disconnection; slow swings (PR-01's 'A second look'). | Muffled and distant, a tube-like comb, a room, but about 4 dB under the clip at the top, not 13 to 18 (AU-15); a slow pulsing; at the top the scene falls away under a deep drone. |
+| DPH and datura | Dim smoky room, dark shapes, blinks, jolts, static. | The clip's own sound muffled and ducked with each blink (AU-13); wind and hum heard as whispering (AU-14); voices, knocks, a heartbeat, in one dark room. |
+
+The DMT draft's arc, for DR-05 once FX-36 and FX-37 land: up to 0.3, shimmer, sharpening and colour cycling;
+0.3 to 0.6, veins and eyes on the surfaces with patterning; 0.6 to 0.85, geometry grows in from the edges; 0.85
+to 1, the geometry takes the frame. Recursion's peak at 0.9 and fall at 1 in dmt-23 goes.
+
+## The flash question the geometry waited on, answered
+
+A moving pattern flashes when a point's light swings up and down fast. A pattern of period P pixels moving at v
+pixels a second swings each point v / P times a second. So FX-36's rule: no part of the geometry whose light
+contrast is above 0.1 swings any point more than 2 times a second (v / P at most 2, for rotation and zoom as
+well as sliding), and a part that pulses its light does so at most twice a second. The page's flash count
+cannot see stripes finer than its blocks (`CLAUDE.md`, "No render reaches a person"), so FX-36 carries its own
+test: the share of pixels whose light crosses its mean more than 6 times in a second, on the page's render of
+the test clip at intensity 1, must be 0.
+
+## The queue
+
+Lanes are the cloud sessions of `docs/PROGRESS.json`'s `decisions_in_force`. Each lane is sent its next two
+orders at once, so that it is never idle waiting for the orchestrator. Astra is ChatGPT 6.2 Astra, which the owner
+let onto the project on 2026-12-03 (`AGENTS.md`): it works outside the project's own usage, on branches named
+`astra-ORDER`. On the owner's word ("Give astra more to do") it has every order that was not already with a lane,
+and seven more written for it. The lanes finish what they hold and then review.
+
+| Order | What | Who | After |
+|---|---|---|---|
+| (now) | `dph-datura-15`, `psilocybin-22`, `lsd-21` onto the page (committed with this plan; the page copies, their measures and the owner's clip are left) | orchestrator | |
+| HK-02 | Lighter drafts and page-first prototypes | Astra | |
+| TL-04 | `sensorium inspect`: one sheet of frames, spectrograms and level for a render beside its input | Astra | FX-37 |
+| AU-16 | Level the clip | sound lane | |
+| AU-14 | `auditory-misinterpretation` | Astra | |
+| AU-17 | Sound that moves, pulses and brightens | Astra | AU-14 |
+| AU-15 | The distortion keeps the level | deliriant lane | |
+| AU-13 | The deliriant's sound follows its blinks | Astra | |
+| FX-35 | The picture hears the sound | Astra | AU-13 |
+| WB-32 | Keep my settings | page lane | |
+| WB-31 | Compare, keys, memory, full screen | Astra | WB-32 |
+| WB-33 | The camera as the input | Astra | WB-31 |
+| FX-36 | Hyperspace geometry (page prototype first) | Astra | HK-02 |
+| FX-37 | Surfaces redrawn into veins and eyes (page prototype first) | Astra | FX-36 |
+| DR-05 | The DMT profile rebuilt on the arc above | Astra | FX-36, FX-37, AU-17 |
+| DR-06 | A sound pass over every profile, to the table above | Astra | AU-14 to AU-17, FX-35 |
+| RV-01 | A second opinion on the plan and on every profile (a report) | Astra | |
+| FL-06 | The flash count sees patterns smaller than a block | Astra | |
+| FX-38 | The nine oldest faults in the picture (`docs/EFFECTS.md`) | Astra | |
+| FX-39 | Tracers with a soft threshold | Astra | |
+| WB-34 | Half floats between effects, and a saved video one frame short | Astra | WB-32 |
+
+## How the orchestrator works from here
+
+- **Start each session with the bar, not the log.** Read this file, then `docs/PROGRESS.json`. Ask of each
+  profile: which item of its signature is missing? That is the next work.
+- **Answer the cause, not the ask.** When the owner reports a fault in one profile, measure it in all five
+  before proposing anything, and look for the cause they share.
+- **Measure what ships.** Before a profile goes to the page, run `scratchpad`'s level measure or TL-04's sheet
+  on two clips with sound, at 0.25, 0.5 and 1. Look at the sheet. A profile that is 10 dB quieter than its
+  reference, or unchanged at 0.5, does not ship.
+- **Take big steps.** Propose the full fix with its trade-offs, not the smallest safe step. The owner asked for
+  bold, and has said so twice.
+- **Spend the project's own usage on judgment.** Astra builds. The orchestrator and the lanes finish what they
+  hold, then read Astra's diffs, look at its stills and sheets, and merge. Read RV-01 first when it lands: it is
+  another maker's reading of this plan, and where it is right the plan changes.
+- **Merge to `main` at most twice a day,** batching what is green, unless the owner is waiting on one change.
+  Each deploy costs about 25 minutes of CI.
+- **Write less.** A PROGRESS entry is two sentences: what landed and where its report is. Prune `next` to what
+  is next. A profile's `source` is two sentences.
+- **Use the owner's ears and eyes well.** Send a clip when a profile changes what a person would notice, with
+  one line on what to listen and look for, and ask them to tune it in the page and paste the settings back
+  (WB-32). Their pasted settings become the profile, marked "matched".
+- **Read Astra's branches as a builder's.** At the start of a session, and when the owner says it has pushed, list
+  `git ls-remote origin 'refs/heads/astra-*'`. Read the whole diff and the report, look at its stills, read CI on
+  its head, then merge it or write what must change into `docs/reports/ID-review.md` for the owner to pass on. It
+  cannot message the sessions, and they cannot message it: the repository carries everything.
+- **Ask the adviser only for designs** (a new family of effects, a change to how renders are computed), one
+  question at a time. FX-35 and FX-36 qualify if the lane's design differs from the order.
+
+## Waiting on the owner
+
+- Nothing new. The owner allowed drawn eyes on 2026-12-03 (FX-37).
+- The earlier questions in `docs/PROGRESS.json`, `open_questions`, still stand.
