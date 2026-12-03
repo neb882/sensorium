@@ -17,6 +17,7 @@ import * as hallucination from './auditory-hallucination.js';
 import * as tinnitus from './tinnitus.js';
 import * as knocks from './knocks.js';
 import * as heartbeat from './heartbeat.js';
+import * as misinterpretation from './auditory-misinterpretation.js';
 import { defaultSeed } from '../seed.js';
 
 // Most channels changed: the command line changes the sound of one or two channels and refuses more.
@@ -32,7 +33,7 @@ export function useRecordings(list) {
 }
 
 /** The sound effects the page has, by name. */
-export const MODULES = new Map([suppression, distortion, hallucination, tinnitus, knocks, heartbeat].map((module) => [module.name, module]));
+export const MODULES = new Map([suppression, distortion, hallucination, tinnitus, knocks, heartbeat, misinterpretation].map((module) => [module.name, module]));
 
 /** `control_times`: point `k` is at `k / 100` seconds, and there are `ceil(seconds * 100) + 1` points. */
 export function controlTimes(seconds) {
@@ -166,14 +167,15 @@ export function changesSound(profile, intensity, seconds, { rise = 0, fixed = []
  * and the input (`source` in its context, as the Python's `SoundContext.source`, AU-07b), so that one that sets its level
  * by the scene reads the scene before the profile's effects changed it (`tinnitus`). No effect writes into it.
  *
- * An effect that draws random numbers (the voices, tinnitus) is given one whole number, its seed: `seeds[i]` for entry `i` where it
+ * An effect that draws random numbers (the voices, tinnitus, the misheard phrases) is given one whole number, its seed: `seeds[i]` for entry `i` where it
  * is given, and otherwise `defaultSeed(i, name)` of lib/seed.js, as the page seeds its picture effects. The Python draws
  * that number from a stream set by its render seed, the entry's place and its name (`render_sound`); with the Python's
  * number in `seeds` the samples are the Python's. `seed`, the render seed, is not used by the page.
  *
  * `recordings` is the four LibriVox readings the voices cut recorded phrases from (AU-12), each a Float64Array at 24000 a
  * second in the order of `RECORDINGS` in auditory-hallucination.js; with none (the default is what `useRecordings` was given,
- * or null) a phrase that would be recorded is made in code, as `recorded` 0 makes it.
+ * or null) a phrase that would be recorded is made in code, as `recorded` 0 makes it. `auditory-misinterpretation` takes
+ * its speech from the same readings (AU-14).
  */
 export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 0, fixed = [], seeds = [], recordings = readings } = {}) {
   checkArguments(sound, rate, intensity, rise);

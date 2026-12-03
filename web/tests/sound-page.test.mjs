@@ -11,7 +11,8 @@ import { openAndWait, chooseProfile, setSlider } from './uitools.mjs';
 import { loadClip, makeClip } from './videotools.mjs';
 import { saveAndWait, download } from './savetools.mjs';
 import { soundClip, soundState, soundMark, soundSettled, pageTrack, pythonTrack, largestDifference, browserDecode, soundFile } from './soundtools.mjs';
-import { caps, windowLevels, channelLevels } from '../lib/sound/guard.js';
+import { caps, windowLevels, channelLevels, level } from '../lib/sound/guard.js';
+import { ready } from './pagetools.mjs';
 import { renderSound } from '../lib/sound/render.js';
 import { parseProfile } from '../lib/profile.js';
 
@@ -30,7 +31,7 @@ const EFFECTS = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/effects.json'), 
 const SOUND_EFFECTS = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/sound-effects.json'), 'utf8'));
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 
-let site, browser, folder, profileFile, clip, silent;
+let site, browser, folder, profileFile, clip, silent, quiet;
 before(async () => {
   folder = tempFolder('sound-page');
   profileFile = path.join(folder, 'sound-test.json');
@@ -40,6 +41,8 @@ before(async () => {
   const maker = await openPage(browser, site);
   try {
     clip = await soundClip(maker.page, { seconds: 6 });
+    // The same clip turned down by 30 dB: about -45 dB of full scale, which levelling raises (AU-16).
+    quiet = await soundClip(maker.page, { seconds: 4, gain: 10 ** (-30 / 20) });
   } finally {
     await maker.page.close();
   }
@@ -134,7 +137,9 @@ pageTest('the tick box: on for a profile that changes the sound, its line, and o
   const words = await page.locator('#sound-note').textContent();
   assert.match(words, /auditory-suppression/);
   assert.match(words, /auditory-distortion/);
-  assert.match(words, /never louder than the video's own loudest moment/);
+  // With "Level the sound" ticked (the default, AU-16) the measure is the levelled sound; this clip is loud enough that
+  // levelling leaves it as it is.
+  assert.match(words, /never louder than the levelled sound's loudest moment/);
   let mark = await soundMark(page);
   await page.locator('#sound-on').click();
   const state = await soundSettled(page, mark);
@@ -252,7 +257,7 @@ pageTest('a come-up: the page\'s track is the Python\'s render_sound with the ri
   mark = await soundMark(page);
   await setSlider(page, '#intensity', 0);
   state = await soundSettled(page, mark);
-  assert.equal(state.made.used, false, 'intensity 0 leaves the sound as it is, whatever the come-up');
+  assert.equal(state.made.used, false, 'intensity 0 leaves the sound as it is, whatever the come-up: the input, levelled where the box is ticked (this clip is loud enough that levelling leaves it as it is)');
   assert.equal(largestDifference((await pageTrack(page, 'made')).channels, input.channels), 0);
   await setSlider(page, '#intensity', 0.5);
   await soundSettled(page, mark);
@@ -315,11 +320,16 @@ pageTest('the test video plays its quiet room, and a profile\'s sound list chang
   await chooseProfile(page, example, 'example.json');
   let state = await soundSettled(page, mark);
   assert.equal(state.state, 'ready');
-  assert.equal(state.made.used, false, 'with no sound list the room is played as it is');
+  assert.equal(state.made.used, false, 'with no sound list the room is played as it is, levelled');
   assert.equal(await page.locator('#sound-gate').isVisible(), false);
   const input = await pageTrack(page, 'input');
   const room = await roomInNode(input.rate);
-  assert.equal(largestDifference(input.channels, room), 0, 'the room is the room of lib/sound/room.js at the page\'s rate');
+  assert.equal(largestDifference((await pageTrack(page, 'own')).channels, room), 0, 'the room is the room of lib/sound/room.js at the page\'s rate');
+  // "Level the sound" is ticked by default (AU-16): the room, at -40 dB, is raised, and the effects and the caps start
+  // from the levelled room.
+  const levelled = level(f64(room), input.rate);
+  assert.ok(levelled.gain > 5 && Math.abs(state.levelling - levelled.gain) <= 1e-9 * levelled.gain, `the page levels the room by ${state.levelling}, the modules by ${levelled.gain}`);
+  assert.ok(largestDifference(input.channels, levelled.samples) <= 1e-6, 'the sound the effects start from is the levelled room');
   mark = await soundMark(page);
   await chooseProfile(page, SOUND_PROFILE, 'sound-test.json');
   state = await soundSettled(page, mark);
@@ -327,7 +337,7 @@ pageTest('the test video plays its quiet room, and a profile\'s sound list chang
   assert.equal(await page.locator('#sound-gate').isVisible(), true);
   const made = await pageTrack(page, 'made');
   const profile = parseProfile(SOUND_PROFILE, EFFECTS, () => true, null, SOUND_EFFECTS);
-  const mine = renderSound(f64(room), input.rate, profile, 0.5);
+  const mine = renderSound(levelled.samples, input.rate, profile, 0.5);
   assert.ok(largestDifference(made.channels, mine.samples) <= 1e-5, 'the page\'s track is its modules\' own render');
   assertUnderCaps(made.channels, input.channels, input.rate, 'the room through ketamine-7\'s sound list');
   // Played from 8.5 seconds, the track is in step with the clip's clock before and after the loop at 10.
@@ -526,4 +536,116 @@ pageTest('the time to make the track for a 60-second stereo clip in the page (me
   const heard = await soundSettled(page, mark, 120000);
   assert.equal(heard.made.used, true);
   console.log(`# 60 s of stereo sound at ${heard.rate} with the recorded voices of dph-datura-14 at 1: the worker made the track in ${heard.made.took.toFixed(0)} ms; from choosing the profile to the track in place, ${Date.now() - recorded} ms`);
+});
+
+/** The Python's `level` of `channels` at `rate`: { gain, same, channels }. */
+function pythonLevel(channels, rate, name = 'own') {
+  const bytes = uv(['web/tests/sound_values.py', 'level', soundFile(folder, channels, name), rate, channels.length], { encoding: 'buffer' });
+  const end = bytes.indexOf(10);
+  const head = JSON.parse(bytes.subarray(0, end).toString('utf8'));
+  const body = bytes.subarray(end + 1);
+  const all = new Float64Array(body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength));
+  const size = all.length / channels.length;
+  return { ...head, channels: channels.map((_, c) => Float64Array.from({ length: size }, (_, n) => all[n * channels.length + c])) };
+}
+
+pageTest('levelling (AU-16): ticked by default, a quiet video plays levelled at every intensity with the Python\'s gain, intensity 0 is the levelled input, and unticked, remembered, the element plays its own sound', async (page) => {
+  await loadClip(page, quiet, 'quiet.webm');
+  let mark = await soundMark(page);
+  await chooseProfile(page, example, 'example.json');
+  let state = await soundSettled(page, mark);
+  assert.equal(await page.locator('#level-gate').isVisible(), true, 'the box shows for a video with sound');
+  assert.equal(await page.locator('#sound-level').isChecked(), true, 'on by default');
+  assert.equal(await page.locator('#sound-gate').isVisible(), false, 'a profile with no sound list');
+  const box = await page.locator('#level-gate label').boundingBox();
+  assert.ok(box.height >= 40, `the box's row is ${box.height} pixels high`);
+  // With no sound list, the levelled sound plays here and the element is muted.
+  assert.equal(state.levelled, true);
+  assert.equal(state.mode, 'web', 'the page plays the levelled sound');
+  assert.equal(state.muted, true, 'the element is muted');
+  const own = await pageTrack(page, 'own');
+  const input = await pageTrack(page, 'input');
+  const python = pythonLevel(f64(own.channels), own.rate);
+  console.log(`# the quiet clip is levelled by ${(20 * Math.log10(state.levelling)).toFixed(2)} dB in the page and ${(20 * Math.log10(python.gain)).toFixed(2)} dB by the Python (${Math.abs(state.levelling - python.gain).toExponential(1)} apart)`);
+  assert.ok(python.gain > 10, `levelling raises the quiet clip (gain ${python.gain})`);
+  assert.ok(Math.abs(state.levelling - python.gain) <= 1e-9 * python.gain, `the page's gain ${state.levelling} against the Python's ${python.gain}`);
+  assert.ok(largestDifference(input.channels, python.channels) <= 1e-6, 'the sound the effects start from is the Python\'s levelled sound');
+  assert.equal(largestDifference((await pageTrack(page, 'made')).channels, input.channels), 0, 'the track is the levelled sound');
+  assert.match(await page.locator('#level-note').textContent(), /raises this video's sound by \d+\.\d dB/);
+  // Intensity 0 with a sound list: the levelled input, with no effect applied.
+  await setSlider(page, '#intensity', 0);
+  mark = await soundMark(page);
+  await chooseProfile(page, SOUND_PROFILE, 'sound-test.json');
+  state = await soundSettled(page, mark);
+  assert.equal(state.made.used, false, 'intensity 0 applies no effect');
+  const atZero = await pageTrack(page, 'made');
+  assert.equal(largestDifference(atZero.channels, input.channels), 0, 'intensity 0 gives the levelled input');
+  assert.ok(largestDifference(atZero.channels, own.channels) > 1e-3, 'and not the video\'s own sound');
+  assert.equal(state.mode, 'web');
+  // At 0.5 the track is the Python's render of the levelled sound, under the levelled sound's caps.
+  mark = await soundMark(page);
+  await setSlider(page, '#intensity', 0.5);
+  await soundSettled(page, mark);
+  await assertPython(page, 0.5, 'levelled, at 0.5');
+  // Unticked: the track is made again from the video's own sound and its caps.
+  mark = await soundMark(page);
+  await page.locator('#sound-level').click();
+  state = await soundSettled(page, mark);
+  assert.equal(state.levelled, false);
+  assert.equal(largestDifference((await pageTrack(page, 'input')).channels, own.channels), 0, 'unticked, the effects start from the video\'s own sound');
+  assert.equal(state.heard.serial, state.made.serial, 'the new track came in');
+  await assertPython(page, 0.5, 'not levelled, at 0.5');
+  // Remembered: a new visit finds the box unticked, and with no sound list the element plays its own sound, as before.
+  await page.reload();
+  await ready(page);
+  assert.equal(await page.locator('#sound-level').isChecked(), false, 'remembered');
+  await loadClip(page, quiet, 'quiet.webm');
+  mark = await soundMark(page);
+  await chooseProfile(page, example, 'example.json');
+  state = await soundSettled(page, mark);
+  assert.equal(state.mode, 'element', 'the element plays its own sound');
+  assert.equal(state.muted, false);
+  assert.ok(state.levelling > 10, 'levelling would raise it');
+  // Ticked again, the levelled sound plays here.
+  mark = await soundMark(page);
+  await page.locator('#sound-level').click();
+  state = await soundSettled(page, mark);
+  assert.equal(state.mode, 'web');
+  assert.equal(state.levelled, true);
+  assert.ok(largestDifference((await pageTrack(page, 'made')).channels, input.channels) <= 1e-6, 'the levelled sound');
+});
+
+pageTest('Save video levels the sound when the box is ticked (AU-16): the saved sound is within the caps of the levelled input and over those of the input itself', async (page) => {
+  await loadClip(page, quiet, 'quiet.webm');
+  let mark = await soundMark(page);
+  await chooseProfile(page, SOUND_PROFILE, 'sound-test.json');
+  await soundSettled(page, mark);
+  const saved = await saveAndWait(page);
+  assert.equal(saved.state, 'done', saved.words);
+  assert.match(saved.words, /With the sound the profile gives/);
+  const out = path.join(folder, 'saved-levelled.webm');
+  const input = path.join(folder, 'quiet.webm');
+  const bytes = await download(page, out);
+  fs.writeFileSync(input, quiet);
+  const mine = await browserDecode(page, bytes);
+  const theirs = await browserDecode(page, quiet);
+  const files = [soundFile(folder, f64(mine), 'saved-levelled'), soundFile(folder, f64(theirs), 'quiet-input')];
+  const levelled = JSON.parse(uv(['web/tests/sound_values.py', 'loudness', ...files, 48000, 2, 'level']));
+  const plain = JSON.parse(uv(['web/tests/sound_values.py', 'loudness', ...files, 48000, 2]));
+  console.log(`# the saved sound's loudest window ${(20 * Math.log10(levelled.window)).toFixed(2)} dB; the levelled input's cap ${(20 * Math.log10(levelled.cap)).toFixed(2)} dB, the input's ${(20 * Math.log10(plain.cap)).toFixed(2)} dB`);
+  assert.equal(levelled.within, true, `within the caps of the levelled input: ${JSON.stringify(levelled)}`);
+  assert.equal(plain.within, false, `over the caps of the input itself, so the levelling is in the file: ${JSON.stringify(plain)}`);
+  const ffmpeg = spawnSync('ffmpeg', ['-version']);
+  if (process.env.CI) assert.ok(!ffmpeg.error && ffmpeg.status === 0, 'ffmpeg is on PATH in CI, for `sensorium loudness`');
+  if (!ffmpeg.error && ffmpeg.status === 0) {
+    assert.match(uv(['sensorium', 'loudness', out, '--against', input, '--level']), /within the caps of the input/);
+  }
+  // Unticked, the saved sound is the video's own, with no levelling.
+  mark = await soundMark(page);
+  await page.locator('#sound-level').click();
+  await soundSettled(page, mark);
+  await page.locator('#sound-on').click();
+  const again = await saveAndWait(page);
+  assert.equal(again.state, 'done', again.words);
+  assert.match(again.words, /own sound, unchanged/);
 });
