@@ -83,6 +83,8 @@ SETTINGS: dict[str, dict[str, float] | MotionOnly | None] = {
     "nystagmus": MotionOnly(aside={"exposure": 0.0}),
     "perspective-distortion": {"stretch": 0.12, "lean": 0.02, "keystone": 0.06},
     "scene-mirroring": {"amount": 1.0, "reach": 0.6},
+    # A still is the height of the first cycle, when the slices stand furthest apart.
+    "scenery-slicing": {"shift": 0.06},
     "stepped-copies": {"reach": 0.1, "angle": 20.0, "solidity": 0.5},
     "symmetrical-texture-repetition": {"solidity": 0.9},
     "texture-liquidation": {"amount": 1.0, "radius": 0.015},

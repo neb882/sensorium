@@ -111,6 +111,7 @@ def test_the_steady_parameters_are_the_ones_their_effects_multiply_time_by_and_n
         ("dark-edge", "drift"), ("dark-edge", "loop"),
         ("external-hallucination", "every"), ("external-hallucination", "life"),
         ("nystagmus", "rate"),
+        ("scenery-slicing", "cycle"),
         ("visual-haze", "rise"), ("visual-noise", "rate"),
     }
 
