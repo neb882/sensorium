@@ -41,7 +41,16 @@ These did not go:
 - No render reaches a person before its flashing is counted. Changed sound passes the loudness guard.
 - Intensity 0 is the input, renders are repeatable, and a hash moves only after the frames were looked at.
 - `main` takes only a commit whose tests passed in CI, and a failed job is not run again for a pass.
-- No dosing content, no personal details, nobody else's work, no faces.
+- No dosing content, no personal details, nobody else's work, no real people. (Until 2026-12-03 this said "no faces";
+  eyes, masks and figures drawn in code may now be drawn, `docs/PLAN.md`.)
+
+## Lighter still (the owner's word, 2026-12-03)
+
+"Remove any restrictions that we might not need in order to perfect the profiles." `docs/PLAN.md`, "Rules lifted
+on 2026-12-03", lists what went and what stayed: the low half of the slider is no longer kept faint, the page's
+profiles are the working drafts with no numbered copy or hash for each tune, effects may land in the page first as
+prototypes, sound effects may make up their own level under the guard, and drawn eyes and figures are allowed. Its
+section "How the orchestrator works" stands over this file where they differ.
 
 ## Who does what
 
