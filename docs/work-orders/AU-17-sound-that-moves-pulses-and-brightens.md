@@ -2,7 +2,7 @@
 
 > **Status 2026-12-03:** written by the main session (`docs/PLAN.md`, "The bar for each profile"). Not read by `sn-reader`.
 
-**Branch:** `astra-au-17`, from `astra-au-14` until that is merged. **For:** Astra (`AGENTS.md`). AU-15 (a lane) is
+**Branch:** `au-17`, from `au-14-misinterpretation` until that is merged. **For:** a builder. AU-15 (a lane) is
 changing `auditory_distortion.py`: make orbit and pulse files of their own. Three parts, one
 commit each, Python and page held to each other.
 

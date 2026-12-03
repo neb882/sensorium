@@ -1,8 +1,8 @@
 # WB-34: the page's small errors: half floats between effects, and a saved video's frame count
 
-> **Status 2026-12-03:** written by the main session. For Astra (`AGENTS.md`), after WB-32 has merged (it changes `web/app.js`).
+> **Status 2026-12-03:** written by the main session. For a builder, after WB-32 has merged (it changes `web/app.js`).
 
-**Branch:** `astra-wb-34`, from `origin/main`.
+**Branch:** `wb-34`, from `ccr-3336c323-o8d9o0`.
 
 ## Do
 

@@ -1,8 +1,8 @@
 # DR-06: a sound pass over every profile
 
-> **Status 2026-12-03:** written by the main session (`docs/PLAN.md`, "The bar for each profile"). For Astra (`AGENTS.md`), after AU-14 to AU-17 and FX-35. The owner said on 2026-12-03 that the audio of every profile can be fleshed out much more.
+> **Status 2026-12-03:** written by the main session (`docs/PLAN.md`, "The bar for each profile"). For a builder, after AU-14 to AU-17 and FX-35. The owner said on 2026-12-03 that the audio of every profile can be fleshed out much more.
 
-**Branch:** `astra-dr-06`, from the branch that holds those orders, or `origin/main` once they are merged.
+**Branch:** `dr-06`, from the branch that holds those orders, or `ccr-3336c323-o8d9o0` once they are merged.
 
 **Why.** Sound is about half of the experience (the owner's word). Each profile's sound list grew one effect at a
 time, and nobody set a whole soundscape. `docs/PLAN.md`'s table says what each should be. This order sets each one

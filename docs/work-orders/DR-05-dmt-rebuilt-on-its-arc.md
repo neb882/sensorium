@@ -1,8 +1,8 @@
 # DR-05: the DMT profile rebuilt on its arc
 
-> **Status 2026-12-03:** written by the main session (`docs/PLAN.md`, "The bar for each profile"). For Astra (`AGENTS.md`), after FX-36, FX-37 and AU-17. The owner said on 2026-12-03 that the DMT profile is still lacking.
+> **Status 2026-12-03:** written by the main session (`docs/PLAN.md`, "The bar for each profile"). For a builder, after FX-36, FX-37 and AU-17. The owner said on 2026-12-03 that the DMT profile is still lacking.
 
-**Branch:** `astra-dr-05`, from the branch that holds FX-37 and AU-17, or `origin/main` once both are merged.
+**Branch:** `dr-05`, from the branch that holds FX-37 and AU-17, or `ccr-3336c323-o8d9o0` once both are merged.
 
 **Why.** `web/profiles/dmt-draft.json` stacks the warps the psychedelics use. The references' DMT is an arc with
 four stages, and the come-up control in the page (`web/README.md`, "The come-up") plays the intensity from 0 to its

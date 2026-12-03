@@ -2,7 +2,7 @@
 
 > **Status 2026-12-03:** written by the main session (`docs/PLAN.md`, item 6). Changes the profile format and the render loop: where your design differs from this one, say why in the report before building further.
 
-**Branch:** `astra-fx-35`, from `astra-au-13` until that is merged. **For:** Astra (`AGENTS.md`) (AU-13 runs the
+**Branch:** `fx-35`, from `au-13` until that is merged. **For:** a builder (AU-13 runs the
 other way, picture to sound).
 
 **Why.** Synaesthesia (<https://effectindex.com/effects/synaesthesia>) is among the most reported psychedelic

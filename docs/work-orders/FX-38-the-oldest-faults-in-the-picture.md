@@ -1,8 +1,8 @@
 # FX-38: mend the oldest faults in the picture
 
-> **Status 2026-12-03:** written by the main session. For Astra (`AGENTS.md`). It moves hashes: look at the frames before writing any again, and say in each commit why.
+> **Status 2026-12-03:** written by the main session. For a builder. It moves hashes: look at the frames before writing any again, and say in each commit why.
 
-**Branch:** `astra-fx-38`, from `origin/main`.
+**Branch:** `fx-38`, from `ccr-3336c323-o8d9o0`.
 
 **Why.** `docs/EFFECTS.md`, "Faults seen by a second model (2026-12-02)", lists nine faults with measurements. None
 is mended. Every profile stacks these effects, so every profile carries them. Read that section whole first. One

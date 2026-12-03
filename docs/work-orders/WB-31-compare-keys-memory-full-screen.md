@@ -1,8 +1,8 @@
 # WB-31: compare with the original, keys, remembered settings, full screen
 
-> **Status 2026-12-03:** written by the main session (`docs/PLAN.md`). For Astra (`AGENTS.md`), after WB-32 has merged (both change `web/app.js`).
+> **Status 2026-12-03:** written by the main session (`docs/PLAN.md`). For a builder, after WB-32 has merged (both change `web/app.js`).
 
-**Branch:** `astra-wb-31`, from `origin/main`.
+**Branch:** `wb-31`, from `ccr-3336c323-o8d9o0`.
 
 **Why.** Tuning by eye and ear needs a quick before and after. Today a visitor must drag the intensity to 0 and back,
 and the page forgets everything on reload.

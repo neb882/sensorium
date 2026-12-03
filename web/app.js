@@ -9,6 +9,7 @@ import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
 import { saveVideo, Stopped } from './lib/save-video.js';
 import { SoundPlayer } from './lib/sound/player.js';
+import { matchedProfile, matchedName, writeLink, readLink } from './lib/settings.js';
 import modules from './effects/index.js';
 
 const $ = (id) => document.getElementById(id);
@@ -28,6 +29,7 @@ const state = {
   frames: 0, // the frames taken in by the session, which is the number the next new frame is handed; 0 for a new session
   profile: null, // a parsed profile, or null for "no profile"
   profileName: '',
+  raw: null, // the profile's JSON as it was read, which "Copy settings" writes the moved sliders into (WB-32)
   intensity: 0.5,
   rise: 0, // the come-up of a video: the share of its length over which the intensity climbs from 0 to `intensity` (WB-30); 0 for none
   overrides: {}, // {place: {parameter: value}}: sliders the visitor has moved
@@ -346,6 +348,7 @@ function buildControls() {
   showRise();
   $('single').hidden = Boolean(state.profile);
   $('reset-group').hidden = !state.profile; // with no profile there is nothing to go back to
+  $('keep-group').hidden = !state.profile; // what is kept is a profile (WB-32)
   $('about').textContent = state.profile ? state.profile.about : '';
   if (!profile) return;
   const sliderRow = (param, place, kind, onValue) => {
@@ -477,11 +480,13 @@ function updateSound() {
   }, 100);
 }
 
-function adopt(profile, name) {
+function adopt(profile, name, raw = null) {
   forgetSave(); // a save under way was of the settings before, and the file made was of them too
   state.token += 1;
   state.profile = profile;
   state.profileName = name;
+  state.raw = raw;
+  keepNote('');
   state.overrides = {};
   state.soundOverrides = {};
   $('sound-on').checked = true; // on whenever the profile changes the sound
@@ -491,6 +496,124 @@ function adopt(profile, name) {
   buildControls();
   scheduleDraw();
   updateSound();
+}
+
+// ---- keeping the settings (WB-32) ----
+
+/** The line beside the buttons: what was copied or saved, or why not. The box of text shows only when the clipboard refused. */
+function keepNote(words, text = null) {
+  $('keep-note').textContent = words;
+  $('keep-text').hidden = text === null;
+  if (text !== null) {
+    $('keep-text').value = text;
+    $('keep-text').select();
+  }
+}
+
+const moved = () => [state.overrides, state.soundOverrides].some((held) => Object.values(held).some((values) => Object.keys(values).length));
+
+/** The profile in use with the moved sliders written in, as the text of a JSON file, or null with the reason said. */
+function settingsText() {
+  if (!state.profile || !state.raw) return null;
+  if (state.intensity === 0 && moved()) {
+    keepNote('At intensity 0 a profile leaves the picture as it is, so a slider set there cannot be kept. Set the intensity above 0 first.');
+    return null;
+  }
+  const copy = matchedProfile(state.raw, state.profile, { intensity: state.intensity, overrides: state.overrides, soundOverrides: state.soundOverrides });
+  return { name: copy.name, text: `${JSON.stringify(copy, null, 2)}\n` };
+}
+
+/** Puts text on the clipboard; where the browser refuses, shows it in a box to copy by hand. */
+async function toClipboard(text, done) {
+  try {
+    await navigator.clipboard.writeText(text);
+    keepNote(done);
+  } catch {
+    keepNote('This browser did not let the page copy. Copy the text in the box below.', text);
+  }
+}
+
+/** The page's state after `#` for a link, or null with the reason said. A link can name only a profile in the page's list. */
+function linkText() {
+  if (!state.profile) return null;
+  if (state.listValue === '#file') {
+    keepNote('A link can name only a profile from the list, and this one came from a file. Copy or save the settings instead.');
+    return null;
+  }
+  return writeLink({
+    profile: state.listValue,
+    intensity: state.intensity,
+    rise: $('rise').value,
+    soundOn: $('sound-on').checked,
+    overrides: state.overrides,
+    soundOverrides: state.soundOverrides,
+  });
+}
+
+/**
+ * Applies the state after `#` in the page's address (`writeLink`): the profile, the intensity, the come-up, the sound
+ * box and the sliders moved. A state that cannot be read, or that names a profile, a parameter or a value the page does
+ * not have, changes nothing and is said in a line. Gives 'none', 'applied' or 'ignored', which the page also notes on
+ * `#app` as `data-link` for the tests.
+ */
+async function applyLink(hash) {
+  const result = await readAndApply(hash);
+  $('app').dataset.link = result;
+  return result;
+}
+
+async function readAndApply(hash) {
+  const read = readLink(hash, Object.keys(RISES));
+  if (read === null) return 'none';
+  const ignore = (why) => {
+    showMessage(`The settings in this page's address were not used: ${why}.`);
+    return 'ignored';
+  };
+  if (read.problems.length) return ignore(read.problems.join('; '));
+  const option = [...$('profile-list').options].find((o) => o.value === read.profile && o.value !== '' && o.value !== '#file');
+  if (!option) return ignore(`this page has no profile named ${read.profile}`);
+  if (option.disabled) return ignore(`this page cannot draw ${read.profile} yet`);
+  let data;
+  let parsed;
+  try {
+    const response = await fetch(`profiles/${encodeURIComponent(read.profile)}.json`);
+    if (!response.ok) throw new Error(`the answer was ${response.status}`);
+    data = await response.json();
+    parsed = api.parse(data, read.profile);
+  } catch (error) {
+    return ignore(`the profile ${read.profile} could not be read (${error.message})`);
+  }
+  const problems = [];
+  const check = (held, uses, kind) => {
+    for (const [place, values] of Object.entries(held)) {
+      const use = uses[Number(place)];
+      for (const [name, value] of Object.entries(values)) {
+        const param = use?.effect.params.find((p) => p.name === name);
+        if (!param) problems.push(`${read.profile} has no ${kind}parameter ${name} at place ${place}`);
+        else if (!(value >= param.low && value <= param.high)) problems.push(`${name} ${value} is outside ${param.low} to ${param.high}`);
+      }
+    }
+  };
+  check(read.overrides, parsed.effects, '');
+  check(read.soundOverrides, parsed.sound ?? [], 'sound ');
+  if (problems.length) return ignore(problems.join('; '));
+  state.profileSeq += 1; // a profile still being read from the list is dropped
+  state.listValue = read.profile;
+  $('profile-list').value = read.profile;
+  adopt(parsed, read.profile, data);
+  state.intensity = read.intensity;
+  $('intensity').value = String(read.intensity);
+  $('intensity-value').textContent = read.intensity.toFixed(2);
+  $('rise').value = read.rise;
+  state.rise = RISES[read.rise];
+  $('sound-on').checked = read.soundOn;
+  state.overrides = structuredClone(read.overrides);
+  state.soundOverrides = structuredClone(read.soundOverrides);
+  showMessage('');
+  updateSliders();
+  scheduleDraw();
+  updateSound();
+  return 'applied';
 }
 
 // ---- loading things ----
@@ -759,7 +882,7 @@ async function loadProfile(read, fileName, label, entry) {
   if (entry === '#file') showFileEntry(label);
   state.listValue = entry;
   $('profile-list').value = entry;
-  adopt(parsed, label);
+  adopt(parsed, label, data);
   showMessage('');
 }
 
@@ -995,6 +1118,26 @@ async function start() {
     updateSound();
     scheduleDraw();
   });
+  $('copy-settings').addEventListener('click', async () => {
+    const made = settingsText();
+    if (made) await toClipboard(made.text, `Copied the settings as the profile ${made.name}. Send them to whoever tunes the profiles.`);
+  });
+  $('save-settings').addEventListener('click', () => {
+    const made = settingsText();
+    if (!made) return;
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([made.text], { type: 'application/json' }));
+    link.download = `${made.name}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    keepNote(`Saved the settings as ${made.name}.json. Send the file to whoever tunes the profiles.`);
+  });
+  $('copy-link').addEventListener('click', async () => {
+    const hash = linkText();
+    if (hash) await toClipboard(`${location.origin}${location.pathname}${location.search}#${hash}`, 'Copied a link to these settings.');
+  });
+  // A link pasted into the address of a page already open changes only the part after `#`, and is applied too.
+  window.addEventListener('hashchange', () => { applyLink(location.hash); });
   // The size a chosen video is drawn at while it plays (WB-29): a cap on its longer side. A new size starts a new session.
   $('draw-size').addEventListener('change', () => {
     state.clip?.limit?.(Number($('draw-size').value));
@@ -1026,6 +1169,8 @@ async function start() {
   status.dataset.state = 'ready';
   $('app').hidden = false;
   buildControls();
+  // A link's settings are applied before the sample picture is loaded, so that its first draw is drawn with them.
+  await applyLink(location.hash);
   try {
     await loadPicture(await (await fetch('sample.png')).blob());
   } catch {
