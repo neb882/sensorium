@@ -11,6 +11,8 @@
 //   colour (255, 217, 76), a soft edge: the cover is min(1, max(0, r + 0.5 - d)) at a pixel d from the centre, and the byte
 //   is rint(f * (1 - c) + colour * c), painted over the slid photograph's bytes.
 //
+// `frameAt` also makes the rating page's two pans (WB-17), `rise` and `across`, of 12 seconds at u = t / 12.
+//
 // The photograph is `photo.png` (CC0 1.0; web/README.md, "Files", gives its title, author and source).
 import { decodePicture } from './image.js';
 import { roundHalfEven } from '../effects/visual-noise.js';
