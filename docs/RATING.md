@@ -76,6 +76,15 @@ repository. None of this is built yet.
 - Never "accurate" or "validated". The owner has watched video 1 and earlier renders, so a sitting by the owner is a
   pilot and is said to be one.
 
+## A set keeps its own profiles
+
+A set rates the profiles as they were when it was made (WB-35). `make_set.py` writes a copy of each profile it shows,
+byte for byte, beside the set (`web/rate/sets/NAME/PROFILE.json`), and the set names each copy by its sha256. The page
+reads the copies and refuses the set only when a copy or the photograph no longer matches. A profile of `web/profiles/`
+can therefore be tuned without the set being made again; to rate it as it is now, make a new set. [Since HK-02 the
+page's profiles are tuned in place, and a set that named them by their files failed CI after every tune. A rating is of
+the profile as it was rated.]
+
 ## Flashing
 
 No clip reaches the rater before its flashing is counted. Each clip of a set is drawn off screen first, through
