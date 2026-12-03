@@ -79,3 +79,13 @@ Decisions at the merge:
 - The research report's build-and-reset envelope for `auditory-distortion` (distortion starts over when a sound changes) came after AU-06
   had merged. It is not built. It would be a small change to `auditory-distortion` (a strength that follows an onset detector and rebuilds
   over a few seconds); the lane asks the main session for an id before ordering it, since no AU id past AU-07 is the lane's.
+- AU-07 part 2 (`tinnitus`, head `cd27fe9`, CI success) merged: a drone (bed to buzz), a whine and crackle, each 20 dB under the level of the
+  sound it is given at its strength's top, slew-limited to a second, the high parts held to half of `held_cap`; `tone_gain` 1.0 on every new
+  draft. Drafts `lsd-20`, `psilocybin-20`, `ketamine-20` and `dmt-21`. Clips (not committed, checked again by the lane): `out/au07/tinnitus.mp4`
+  (dmt-21 rising to 1) and `out/au07/beds.mp4` (the three beds at 0.8), loudness status 0 against their inputs, flashing within the limit.
+- Questions for the main session from that build:
+  1. A part follows the level of the sound it is given, so in dmt-21 the buzz follows the scene down as `auditory-suppression` ducks it, and
+     the scene is never drowned (at the top the scene falls 21 to 22 dB and the parts sit about 6 dB under it). Tying the parts to the input's
+     level before the profile's effects would keep the buzz 20 dB under the original scene while the scene ducks below it. That changes the
+     condition's reading, so the lane asks before changing it.
+  2. On dmt-21's clip the guard's peak step acted (peak gain 0.818, up to 1.7 dB) where clicks fell on the scene's own peaks.
