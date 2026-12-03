@@ -532,18 +532,23 @@ def test_a_burst_that_moves_the_gain_is_held_under_the_caps(rate):
 
 @pytest.mark.parametrize("rate", TONE_RATES)
 def test_a_tone_held_longer_than_in_the_input_is_held_to_the_held_cap(rate):
-    # The input has the tone for 1 second of 10, the output for all 10. No 0.4 seconds is louder than the input's, but
-    # every 8 seconds is.
-    scene = low_noise(rate, 10.0, 0.05, seed=5)
-    tone = sine(rate, 10.0, 6000.0, 0.1)
+    # The input has the tone for 1 second of 20, the output for the first 10. No 0.4 seconds is louder than the
+    # input's, but every 8 seconds that holds more than 1 second of the tone is.
+    scene = low_noise(rate, 20.0, 0.05, seed=5)
+    tone = sine(rate, 20.0, 6000.0, 0.1)
     brief = scene.copy()
     brief[4 * rate : 5 * rate] += tone[4 * rate : 5 * rate]
     limits = caps(brief, rate)
     assert limits.held_cap < limits.tone_cap * 0.5
-    found = guard(scene + tone, rate, brief)
+    made = scene.copy()
+    made[: 10 * rate] += tone[: 10 * rate]
+    found = guard(made, rate, brief)
     band, held = check_tone_held(found.samples, limits, rate)
     assert held == pytest.approx(limits.held_cap, rel=1e-6)
     assert found.tone_gain < 0.5
+    # The gain is down only where an 8 seconds that is over covers the sound: the last 2 seconds, 8 seconds after the
+    # tone ends, keep their size (to the constant trim's rounding).
+    assert np.allclose(found.samples[18 * rate :], made[18 * rate :], rtol=1e-6, atol=0)
 
 
 @pytest.mark.parametrize("rate", TONE_RATES)
