@@ -146,7 +146,9 @@ body.dropping #picture { outline: 3px dashed var(--accent); outline-offset: -3px
 #test-video-note[hidden] { display: none; }
 #test-video-note .address { word-break: break-all; } /* the address starts on the line it is on, and breaks where the line ends */
 
-#transport { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+#transport { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 #transport button { flex: none; min-width: 5rem; }
-#transport input { flex: 1 1 auto; }
+#transport select { flex: none; }
+#transport select[hidden] { display: none; }
+#transport input { flex: 1 1 4rem; }
 #transport output { flex: none; min-width: 6.5em; text-align: right; }

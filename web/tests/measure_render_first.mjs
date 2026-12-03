@@ -1,7 +1,8 @@
 // Not a test: WB-29's measurements of where a frame's time goes, in the page's live play and in the render pass (Save
 // video's pass, which render-first play runs), for a clip of 1280 by 720 and one of 1920 by 1080, through `ketamine`.
 // The browser is the tests' Chromium, drawing WebGL 2 in software (SwiftShader).
-//   node web/tests/measure_render_first.mjs [seconds of the long pass, default 10] [720 or 1080: one size only]
+//   node web/tests/measure_render_first.mjs [seconds of the long pass, default 10] [720 or 1080: one size only] [the page's folder]
+// The page's folder is web/ by default; another (a copy of an earlier commit's web/) measures that page.
 //
 // Two runs of each: one plain, for the totals (draws a second while playing live, seconds a frame in the pass), and one
 // timed in parts, in which every `readPixels` is made twice (the first waits for the card's work, the second is the read
@@ -17,6 +18,7 @@ import { encodedClip } from './playtools.mjs';
 
 const LONG = Number(process.argv[2] || 10);
 const ONLY = process.argv[3] ?? '';
+const FOLDER = process.argv[4] || undefined;
 
 const INSTRUMENT = () => {
   const t = { on: false, parts: {}, counts: {} };
@@ -73,7 +75,7 @@ const INSTRUMENT = () => {
   };
 };
 
-const site = await serve();
+const site = await serve(FOLDER);
 const browser = await launch();
 console.log(`browser: Chromium ${browser.version()}, WebGL 2 drawn in software (SwiftShader through ANGLE)`);
 
@@ -102,7 +104,8 @@ async function live(page, seconds, instrumented) {
   const began = Date.now();
   await page.locator('#play').click();
   await page.waitForTimeout(seconds * 1000);
-  await page.locator('#play').click();
+  // A clip that has ended is paused already, and a click would play it again: pause only one that plays.
+  if ((await page.locator('#play').textContent()) === 'Pause') await page.locator('#play').click();
   const elapsed = (Date.now() - began) / 1000;
   const drawn = (await page.evaluate(() => Number(document.getElementById('picture').dataset.draws || 0))) - start;
   const timing = await page.evaluate(() => { window.__timing.on = false; return window.__timing; });
@@ -160,9 +163,9 @@ for (const [width, height, passSeconds] of [[1280, 720, LONG], [1920, 1080, 3]].
   await maker.page.close();
 
   const page = await pageWith(short, 'clip.webm');
-  const plain = await live(page, 4, false);
+  const plain = await live(page, 3, false);
   console.log(`  live play, plain: ${plain.drawn} draws in ${plain.elapsed.toFixed(1)} s, ${(plain.drawn / plain.elapsed).toFixed(1)} a second (the clip has 30)`);
-  const timed = await live(page, 4, true);
+  const timed = await live(page, 3, true);
   showParts(`live play, timed in parts (${(timed.drawn / timed.elapsed).toFixed(1)} draws a second)`, timed.timing, timed.drawn);
   const partsPass = await pass(page, true);
   showParts(`the pass, timed in parts (${(partsPass.seconds / partsPass.frames * 1000).toFixed(0)} ms a frame in all)`, partsPass.timing, partsPass.frames);

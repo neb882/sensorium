@@ -55,3 +55,25 @@ also brings the page under the hard rule that a clip is counted whole before any
 `docs/reports/WB-29.md`, short: the timings of step 6 before and after, how long the pass takes for a 10-second 1280
 by 720 clip in the test browser, which browsers' features it relies on, and what a browser without WebCodecs gets. A
 row in `docs/TESTS.md` for each new test file.
+
+## Added 2026-12-03, the owner's timing
+
+The owner tried Save video on the live page. It works, and the file plays at full frame rate, but a 9-second clip takes
+about 1 to 2 minutes to save, depending on the profile: the pass runs at about a tenth of real time. The orchestrator added
+these to the order on 2026-12-03.
+
+a. **A smaller render for play.** Play renders at half the video's width and height by default: about a quarter of the
+   pixels, so it should be several times faster. Save video stays at full size. A choice beside Play (Full, Half, Quarter)
+   changes it. Report the time for the 10-second 1280 by 720 clip at each size.
+b. **Start early.** The pass starts by itself once a video is loaded and the settings have stood still for about 1.5
+   seconds, so part of the work is done before Play is pressed. A change stops it and starts it again from the settled
+   settings. On a phone (a coarse pointer or a narrow screen), it waits for Play instead.
+c. **Time left on the bar,** from the rate so far.
+d. **Keep a few results:** the last three renders, keyed by video, profile, intensity, every slider and the size, so going
+   back to earlier settings plays at once. Free the oldest.
+e. Step 6 matters more now. Measure the pass's own cost per frame: the play-pause-draw dance of
+   `requestVideoFrameCallback`, the draw, the read-back for the flash count, and the encode. Cut the largest cost if the
+   change is small and the counter's tests still hold. Report before and after.
+
+The rest of the order stands: counted whole before it plays, the opt-in box, Play live, and Save video reusing a result at
+full size when one is kept.

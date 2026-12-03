@@ -91,6 +91,11 @@
       <p id="test-video-note" hidden>Made in this page from "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0, <span class="address">commons.wikimedia.org/wiki/File:Path_through_moss_into_Gullmarsskogen_ravine.jpg</span></p>
       <div id="transport" hidden>
         <button type="button" id="play">Play</button>
+        <select id="render-size" aria-label="The size Play renders the video at" hidden>
+          <option value="1">Full</option>
+          <option value="0.5" selected>Half</option>
+          <option value="0.25">Quarter</option>
+        </select>
         <input type="range" id="position" min="0" max="1" step="any" value="0" aria-label="Position in the video">
         <output id="time" for="position">0:00 / 0:00</output>
       </div>
