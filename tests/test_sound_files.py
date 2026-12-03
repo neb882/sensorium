@@ -558,7 +558,7 @@ def run_command(capsys, *arguments):
     return status, said.out, said.err
 
 
-def test_effects_sound_lists_the_effects_that_are_built_and_suppressions_three_parameters(capsys):
+def test_effects_sound_lists_the_effects_that_are_built_and_suppressions_five_parameters(capsys):
     status, text, _ = run_command(capsys, "effects", "--sound")
     assert status == 0 and "no sound effects are built yet" not in text
     names = [line for line in text.splitlines() if line and not line.startswith(" ")]
@@ -571,7 +571,7 @@ def test_effects_sound_lists_the_effects_that_are_built_and_suppressions_three_p
     assert status == 0 and listing["name"] == "auditory-suppression" and distortion["name"] == "auditory-distortion"
     assert voices["name"] == "auditory-hallucination" and heartbeat["name"] == "heartbeat" and knocks["name"] == "knocks"
     assert tinnitus["name"] == "tinnitus" and misheard["name"] == "auditory-misinterpretation"
-    assert [p["name"] for p in listing["params"]] == ["muffling", "quieting", "cutoff"]
+    assert [p["name"] for p in listing["params"]] == ["muffling", "quieting", "cutoff", "blinks", "dip"]
 
 
 def test_effects_sound_lists_the_stand_ins_as_effects_lists_the_picture_effects(capsys):

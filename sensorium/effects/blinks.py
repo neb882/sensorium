@@ -44,7 +44,7 @@ import bisect
 import numpy as np
 
 from sensorium.colour import linear_to_srgb, srgb_to_linear
-from sensorium.effects import Effect, FrameInfo, Param, register
+from sensorium.effects import Context, Effect, FrameInfo, Param, register
 from sensorium.lattice import grain_hash
 
 # The shortest time from one blink's start to the next, in seconds, whatever the other values: one blink is one dark
@@ -113,6 +113,55 @@ def closedness(since: float, close: float, shut: float) -> float:
     if since <= close + shut:
         return 1.0
     return 1.0 - smooth((since - close - shut) / close)
+
+
+def closedness_many(since: np.ndarray, close: float, shut: float) -> np.ndarray:
+    """`closedness` at many moments at once, with the same arithmetic, so that each number is the one `closedness`
+    gives for it."""
+    since = np.asarray(since, dtype=np.float64)
+    out = np.zeros_like(since)
+    closing = (since >= 0.0) & (since < close)
+    x = np.clip(since / close, 0.0, 1.0)
+    out[closing] = (x * x * (3.0 - 2.0 * x))[closing]
+    out[(since >= close) & (since <= close + shut) & (since < 2.0 * close + shut)] = 1.0
+    opening = (since > close + shut) & (since < 2.0 * close + shut)
+    y = np.clip((since - close - shut) / close, 0.0, 1.0)
+    out[opening] = (1.0 - y * y * (3.0 - 2.0 * y))[opening]
+    return out
+
+
+def view_closed(profile, intensity: float, seconds, *, seed: int = 0, rise: float = 0.0) -> np.ndarray | None:
+    """How closed the picture's blinks hold the view at each of `seconds`: the closedness of the profile's first
+    `blinks` effect times its `closed` value, from 0 (open) to 1 (black). None when the profile has no `blinks` effect.
+
+    The blinks are the picture's own: the effect is made from the stream `render` gives the effect at that place
+    (`sensorium.render.effect_stream`), so that its first draw, its seed, is the picture's. The closedness is exact at
+    every moment. `closed` follows the rise and its waves as the picture's does, worked out at points 0.01 seconds
+    apart and run in straight lines between, as every sound value is (`sensorium.sound.render`): at a moment on a
+    point, or with a `closed` that does not change, it is the picture's own number. The sound effects read it
+    (`auditory-suppression`'s `blinks` and `dip`, order AU-13)."""
+    from sensorium.render import _smoothstep, effect_stream
+
+    found = [(place, use) for place, use in enumerate(profile.effects) if use.effect.name == Blinks.name]
+    if not found:
+        return None
+    place, use = found[0]
+    seconds = np.asarray(seconds, dtype=np.float64)
+    instance = Blinks(Context(1, 1, 1.0, np.random.default_rng(effect_stream(seed, place, Blinks.name))))
+    steady = use.values(intensity, 0.0, intensity)  # every, uneven, close and shut are steady: one value a render
+    close, shut = steady["close"], steady["shut"]
+    least = floor_gap(close, shut)
+    last = float(seconds.max()) if seconds.size else 0.0
+    instance.schedule.event(last, steady["every"], steady["uneven"], least, -(close + shut))
+    starts = np.array(instance.schedule.starts)
+    which = np.maximum(np.searchsorted(starts, seconds + ALLOWANCE, side="right") - 1, 0)
+    shut_now = closedness_many(seconds - starts[which], close, shut)
+    points = np.arange(int(np.ceil(last * 100)) + 1) / 100.0
+    closed = np.empty(len(points))
+    for k, t in enumerate(points):
+        now = intensity * _smoothstep(min(float(t) / rise, 1.0)) if rise > 0 else intensity
+        closed[k] = use.values(now, float(t), intensity)["closed"]
+    return np.interp(seconds, points, closed) * shut_now
 
 
 def shade(c: float, lids: float, height: int) -> np.ndarray:

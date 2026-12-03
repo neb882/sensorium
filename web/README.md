@@ -527,7 +527,11 @@ and on the test video; `ketamine.json` has none.
   can follow the sound since AU-11: they fall back toward nothing over 30 ms when the sound changes or stops and build again,
   by the Python's envelope line for line, within 1e-6 in `tests/sound.test.mjs`), the voices of
   `auditory-hallucination` made in code or cut from recorded readings (below, AU-12), `tinnitus` (a drone or buzz, a wavering whine and a crackle,
-  `lib/sound/tinnitus.js`), `knocks` and `heartbeat` (AU-10, below), and `auditory-misinterpretation` (AU-14, below). Each is the Python module's arithmetic, line for line, and each has its box. Every draft in
+  `lib/sound/tinnitus.js`), `knocks` and `heartbeat` (AU-10, below), and `auditory-misinterpretation` (AU-14, below). Each is the Python module's arithmetic, line for line, and each has its box.
+  `auditory-suppression`'s `blinks` and `dip` (AU-13) dull and dip the sound while the picture's blinks close the view: the worker
+  is handed the profile's picture effects and the picture's hand-set values, finds the `blinks` effect and lays its blinks from the
+  seed the page gives the picture's blinks (`defaultSeed` of its place), so the sound closes with the picture (`viewClosed` in
+  `lib/sound/render.js`). Moving a slider of the picture's blinks makes the track again. Every draft in
   `docs/drafts/` plays, those that set `recorded` too. Measured largest difference from the Python's
   `render_sound` in `tests/sound.test.mjs`: 8e-15 for `tests/profiles/distortion.json`, 1e-16 for
   `tests/profiles/tinnitus.json`, 2e-14 for the psilocybin-20 draft and 6e-15 for dmt-21.

@@ -113,6 +113,19 @@ sound, so its promise stands: the output is never louder than the levelled clip.
 | `muffling` | 0 to 1 | 0 | Replaces more of the sound by a copy with its high notes taken out. At 1 only the copy is left. |
 | `quieting` | 0 to 1 | 0 | Multiplies the sound by `1 - quieting`. A value of 0.369 is 4 dB down. |
 | `cutoff` | 200 to 8000 Hz | 1500 | The filter's own corner. It is not steady, so a profile may put waves on it. |
+| `blinks` | 0 to 1 | 0 | While the picture's blinks close the view, the muffling moves toward full by `blinks` times how closed the view is (AU-13). |
+| `dip` | 0 to 1 | 0 | While the picture's blinks close the view, the sound is multiplied by `1 - dip` times how closed the view is: at 0.75 a fully closed view is 12 dB down (AU-13). |
+
+The sound follows the blinks (order AU-13). How closed the view is, from 0 to 1, is the closedness of the profile's picture `blinks` effect
+(`docs/EFFECTS.md`, FX-30) times its `closed` value, at each sample's time. The sound reads the picture's own blinks: one function,
+`view_closed` in `sensorium/effects/blinks.py`, makes the effect from the stream `render` gives it at its place
+(`sensorium/render.py`, `effect_stream`), so its seed and its starts are the picture's. The closedness is exact at every sample and equals the
+picture's at every frame's time (`tests/test_auditory_suppression.py`). `closed` follows the rise and its waves, worked out at points 0.01 seconds
+apart and run in straight lines between, as every sound value is. In a profile with no `blinks` effect, `blinks` and `dip` change nothing. Both
+only take sound away: the muffling stays from 0 to 1 and the gain from 0 to 1, and the loudness guard runs after them as before. The page does the
+same (`web/lib/sound/render.js`, `viewClosed`), from the seed the page gives the picture's blinks. Built to the first reference video, as a second
+model described it: its deliriant state muffles suddenly in its bursts, and its alcohol state drops 6 to 12 dB while the view is dark. The figures
+of `docs/drafts/dph-datura-16.json` (`blinks` 0.6 and `dip` 0.6 from intensity 0.3, 0.9 and 0.75 at 1) are guessed, and nobody has listened to them.
 
 What `cutoff` is, said exactly. The muffled copy is two one-pole averaging steps in a row. It is 6 dB down at `cutoff`, 3 dB down at about 0.64 times
 `cutoff`, and falls by 12 dB for each doubling of frequency above it. The second model's measurements of the reference give "half the

@@ -93,7 +93,7 @@ export class SoundPlayer {
     this.kept = null; // a track that came in while comparing, to be heard when the visitor lets go
     this.source = null; // {node, gain, offset, when, rate}: the track as it plays
     this.mode = 'element'; // 'element': the video element plays its own sound; 'web': a track plays here
-    this.settings = null; // the last settings given: {profile, intensity, fixed, rise, on, level}
+    this.settings = null; // the last settings given: {profile, intensity, fixed, rise, on, level, pictureFixed}
     this.levelling = 1; // the gain levelling gives the video's sound (guard.js, `level`; AU-16), 1 for none
     this.levelled = false; // whether the worker's sound is levelled now
     this.made = null; // what the worker said of the last track made: {serial, changed, used, took}
@@ -294,7 +294,7 @@ export class SoundPlayer {
   async remake() {
     do {
       this.again = false;
-      const { profile, intensity, fixed, on, rise = 0 } = this.settings;
+      const { profile, intensity, fixed, on, rise = 0, pictureFixed = [] } = this.settings;
       const clip = this.clip;
       // A change of the levelling box makes the track again from the start: the sound the effects start from, its caps, and
       // the track, which then comes in whole, with no crossfade across the change (AU-16).
@@ -315,7 +315,7 @@ export class SoundPlayer {
         }
       }
       await this.readVoices(profile, fixed, on && this.changing);
-      this.made = await this.ask({ type: 'render', profile: { sound: profile?.sound ?? [] }, intensity, fixed, rise, on: on && this.changing });
+      this.made = await this.ask({ type: 'render', profile: { sound: profile?.sound ?? [], effects: profile?.effects ?? [] }, intensity, fixed, rise, pictureFixed, on: on && this.changing });
       if (this.clip !== clip) return;
       if (this.again && !whole) continue;
       await this.bringIn(whole);

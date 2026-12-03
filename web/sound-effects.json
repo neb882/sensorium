@@ -325,6 +325,24 @@
         "does": "In Hz. Lets more high notes through the muffled copy. It is the filter's own corner: the copy is 6 dB down at this frequency, 3 dB down at about 0.64 times it, and falls by 12 dB for each doubling above it. It changes nothing while `muffling` is 0. An earlier description of the same video puts the ketamine state's cut at about 1.5 to 3 kHz, by ear. Standing: guessed.",
         "strength": false,
         "steady": false
+      },
+      {
+        "name": "blinks",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "While the picture's blinks close the view, the muffling moves toward full by this times how closed the view is (the blink's closedness times its `closed`). It does nothing in a profile with no `blinks` effect. Built to the first reference video's deliriant state, which muffles suddenly in its bursts (docs/SOUND.md, described). Standing: guessed.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "dip",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "While the picture's blinks close the view, the sound is turned down by this times how closed the view is: at 0.5 a fully closed view is 6 dB down, at 0.75 12 dB. It does nothing in a profile with no `blinks` effect. Built to the first reference video's alcohol state, which drops 6 to 12 dB while the view is dark (docs/SOUND.md, described). Standing: guessed.",
+        "strength": true,
+        "steady": false
       }
     ]
   },

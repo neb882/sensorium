@@ -52,6 +52,16 @@ def _seeds(profile, seed=0):
     return out
 
 
+def _blinks_seed(profile, seed=0):
+    """The seed the picture's blinks draws (its first draw from the stream `render` gives it), or None (AU-13)."""
+    from sensorium.render import effect_stream
+
+    for position, use in enumerate(profile.effects):
+        if use.effect.name == "blinks":
+            return int(np.random.default_rng(effect_stream(seed, position, "blinks")).integers(0, 2**31))
+    return None
+
+
 def _number(value):
     """A cap as JSON can hold it: null for infinity."""
     return value if math.isfinite(value) else None
@@ -85,7 +95,7 @@ def run(argv):
         samples = _read(path, channels)
         loaded = load_profile(profile)
         result = render_sound(samples, int(rate), loaded, float(intensity), rise=float(rise[0]) if rise else 0.0)
-        return _answer(result, result.samples is not samples, seeds=_seeds(loaded))
+        return _answer(result, result.samples is not samples, seeds=_seeds(loaded), blinks_seed=_blinks_seed(loaded))
     if op == "recordings":
         from sensorium.sound.effects import auditory_hallucination as voices
 

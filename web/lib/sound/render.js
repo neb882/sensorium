@@ -19,6 +19,7 @@ import * as knocks from './knocks.js';
 import * as heartbeat from './heartbeat.js';
 import * as misinterpretation from './auditory-misinterpretation.js';
 import { defaultSeed } from '../seed.js';
+import { ALLOWANCE, Schedule, closedness, floorGap } from '../../effects/blinks.js';
 
 // Most channels changed: the command line changes the sound of one or two channels and refuses more.
 export const MOST_CHANNELS = 2;
@@ -89,6 +90,45 @@ function interpolateSamples(points, times, start, stop, rate) {
     while (j > 0 && times[j] > x) j -= 1;
     if (j === last || x === times[j]) out[i] = points[j];
     else out[i] = ((points[j + 1] - points[j]) / (times[j + 1] - times[j])) * (x - times[j]) + points[j];
+  }
+  return out;
+}
+
+/**
+ * `view_closed` of sensorium/effects/blinks.py (order AU-13): how closed the picture's blinks hold the view at each sample
+ * of a clip of `size` samples at `rate`, from 0 (open) to 1 (black), as a Float64Array, or null when the profile has no
+ * `blinks` effect. It is the closedness of the profile's first `blinks` effect times its `closed`. The closedness is the
+ * picture's own at every sample: the same starts (`Schedule` of effects/blinks.js) from `seed`, the seed the page gave
+ * the picture's blinks (`defaultSeed` of its place, unless given). `closed` follows the rise and its waves, worked out at
+ * points 0.01 seconds apart and run in straight lines between, as the Python's is. `fixed` maps a parameter of the
+ * picture's blinks to a value held at every time (its sliders set by hand).
+ */
+export function viewClosed(effects, intensity, size, rate, { seed = null, rise = 0, fixed = {} } = {}) {
+  const place = (effects ?? []).findIndex((use) => use.effect.name === 'blinks');
+  if (place < 0) return null;
+  const use = effects[place];
+  const steady = valuesOf(use, intensity, fixed, 0, intensity);
+  const { close, shut } = steady;
+  const least = floorGap(close, shut);
+  const schedule = new Schedule(seed ?? defaultSeed(place, 'blinks'));
+  const lastSeconds = size ? (size - 1) / rate : 0;
+  schedule.event(lastSeconds, steady.every, steady.uneven, least, -(close + shut));
+  const starts = schedule.starts;
+  const count = Math.ceil(lastSeconds * 100) + 1;
+  const times = new Float64Array(count);
+  const closed = new Float64Array(count);
+  for (let k = 0; k < count; k++) {
+    const t = k / 100.0;
+    times[k] = t;
+    const now = rise > 0 ? intensity * smoothstep(Math.min(t / rise, 1.0)) : intensity;
+    closed[k] = valuesOf(use, now, fixed, t, intensity).closed;
+  }
+  const out = interpolateSamples(closed, times, 0, size, rate);
+  let j = 0;
+  for (let n = 0; n < size; n++) {
+    const t = n / rate;
+    while (j + 1 < starts.length && starts[j + 1] <= t + ALLOWANCE) j += 1;
+    out[n] *= closedness(t - starts[j], close, shut);
   }
   return out;
 }
@@ -172,12 +212,17 @@ export function changesSound(profile, intensity, seconds, { rise = 0, fixed = []
  * that number from a stream set by its render seed, the entry's place and its name (`render_sound`); with the Python's
  * number in `seeds` the samples are the Python's. `seed`, the render seed, is not used by the page.
  *
+ * `profile.effects`, the picture's list, is read for its `blinks` effect: every effect is handed how closed the picture's
+ * blinks hold the view at each sample (`view` in its context, as the Python's `SoundContext.view`, AU-13), or null where
+ * the profile has none. `blinksSeed` is the seed the page gave the picture's blinks (`defaultSeed` of its place where none
+ * is given, as the page's picture does), and `pictureFixed` one object for each picture effect, its sliders set by hand.
+ *
  * `recordings` is the four LibriVox readings the voices cut recorded phrases from (AU-12), each a Float64Array at 24000 a
  * second in the order of `RECORDINGS` in auditory-hallucination.js; with none (the default is what `useRecordings` was given,
  * or null) a phrase that would be recorded is made in code, as `recorded` 0 makes it. `auditory-misinterpretation` takes
  * its speech from the same readings (AU-14).
  */
-export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 0, fixed = [], seeds = [], recordings = readings } = {}) {
+export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 0, fixed = [], seeds = [], recordings = readings, blinksSeed = null, pictureFixed = [] } = {}) {
   checkArguments(sound, rate, intensity, rise);
   const size = sound[0].length;
   const limits = caps(sound, rate);
@@ -186,6 +231,9 @@ export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 
   if (!entries.some(({ use, points }) => !isOffAt(use.effect, points))) {
     return { samples: sound, changed: false, notFinite: 0, ...limits, levelGain: 1.0, peakGain: 1.0, toneGain: 1.0 };
   }
+  // How closed the picture's blinks hold the view at each sample (AU-13), from the seed the page gave the picture's blinks.
+  const place = (profile.effects ?? []).findIndex((use) => use.effect.name === 'blinks');
+  const view = viewClosed(profile.effects, intensity, size, rate, { seed: blinksSeed, rise, fixed: pictureFixed[place] ?? {} });
   let result = sound;
   for (const [i, { use, points }] of entries.entries()) {
     const module = MODULES.get(use.effect.name);
@@ -194,7 +242,7 @@ export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 
     // An effect that is off returns what it was given, as the Python's do.
     if (values.off()) continue;
     const own = seeds[i] ?? defaultSeed(i, use.effect.name);
-    result = module.apply(result, values, { rate, channels: sound.length, seed: own, caps: limits, source: sound, recordings });
+    result = module.apply(result, values, { rate, channels: sound.length, seed: own, caps: limits, source: sound, recordings, view });
   }
   const guarded = guard(result, rate, { limits });
   return { ...guarded, changed: true };

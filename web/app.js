@@ -446,6 +446,7 @@ function buildControls() {
       set.append(sliderRow(param, place, 'picture', (value) => {
         (state.overrides[place] ??= {})[param.name] = value;
         scheduleDraw();
+        if (use.effect.name === 'blinks') updateSound(); // the sound follows the picture's blinks (AU-13)
       }));
     }
     holder.append(set);
@@ -490,6 +491,8 @@ function soundSettings() {
     rise: riseSeconds(), // the come-up, in seconds of the video's own time, which is the sound's (WB-30)
     on: $('sound-on').checked,
     level: $('sound-level').checked, // "Level the sound" (AU-16)
+    // The picture's hand-set values, for its blinks, which the sound follows (AU-13).
+    pictureFixed: (state.profile?.effects ?? []).map((_, place) => ({ ...(state.overrides[place] ?? {}) })),
   };
 }
 
@@ -957,7 +960,7 @@ async function startSave() {
       profile,
       intensity: state.profile ? state.intensity : 0,
       rise: riseSeconds(), // the come-up as it is now: the picture and the sound of the file climb as they do here (WB-30)
-      sound: { ...soundSettings(), fixed: structuredClone(soundSettings().fixed) }, // the sound as it is heard now (WB-28)
+      sound: { ...soundSettings(), fixed: structuredClone(soundSettings().fixed), pictureFixed: structuredClone(soundSettings().pictureFixed) }, // the sound as it is heard now (WB-28)
       overrides: structuredClone(state.overrides), // the settings when the button was pressed, whatever moves later
       signal: controller.signal,
       onProgress: ({ frames, seconds, duration }) => {
