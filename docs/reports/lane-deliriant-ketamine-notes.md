@@ -120,3 +120,23 @@ The lane's message to the main session was refused (the main session needs a tru
   68, to stay under 400,000 bytes).
 - `docs/drafts/ketamine-30.json`: ketamine-10 with the disconnection. Worst block 1.0 a second on the pan at 1, as
   ketamine-10's.
+
+## Handover 3 (2026-12-03), for the main session
+
+- **Ready to merge:** lane head `94924cd`, CI run 47017948713, success (test, browser and result). It holds handovers 1
+  and 2, the rename of ketamine-9 to ketamine-10, and these.
+- **FX-33** (`docs/reports/FX-33.md`): `visual-disconnection`, an Effect Index entry. The whole picture draws back into
+  a smaller window (rounded by `round`, rimmed by `soft`) with a void round it, flatter by `dim`; the rounding and rim
+  grow from nothing as `distance` rises from 0 to 0.25. An exact area-averaged read in linear light. The page is within
+  1 level. `README.md`'s grid words name twenty-four pictures; the grid's JPEG quality is 68.
+- **`docs/drafts/ketamine-30.json`**: ketamine-10 with the disconnection (from intensity 0.4; 0.35 of the way at 1,
+  breathing over 11 seconds). Not copied to the page.
+- **Stills:** `docs/reports/FX-33/look.jpg`, `docs/reports/FX-33/growing.jpg`,
+  `docs/reports/lane-drafts/ketamine-10-and-30.jpg`.
+- **Flash counts** (the pan, 24 frames a second, intensity 1): FX-33's look 0.5 a second for the worst block (the pan
+  1.0); ketamine-30 1.0 (ketamine-10 1.0). The whole frame 0.0. Measured, not held: a full swing of `distance` from 0
+  to 1 every 2 seconds counts 3.5 at the defaults, over the limit; every 3 or 4 seconds 2.0. No cap; the renderer
+  counts it and refuses such a clip.
+- **For `docs/PROGRESS.json`:** visual disconnection built; ketamine-30 is the newest ketamine draft. AU-10 part 1
+  (knocks, steps, a heartbeat) is in its second round with a builder: the knocks' `amount` is set by their peak so the
+  guard does not pump, and their helpers are copied out of `auditory_hallucination.py` so AU-08 cannot move their hashes.
