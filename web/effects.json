@@ -281,7 +281,7 @@
   {
     "name": "dark-edge",
     "title": "Dark edge",
-    "summary": "The picture darkens toward its edges and corners, and the middle stays as it was.",
+    "summary": "The picture darkens toward its edges and corners, smoothly or in banks of smoke that move and surge, and the middle stays as it was.",
     "flicker": false,
     "built_to": "docs/REFERENCES.md: the dark edge round the frame in reference videos 1, 2, 4 and 5",
     "params": [
@@ -300,6 +300,51 @@
         "high": 1.0,
         "default": 0.5,
         "does": "How far the darkening reaches in from the corners, as a share of the way to the centre. At 1 the darkening starts at the centre.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "smoke",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How far the edge's inner boundary is broken up into banks of smoke. At 1 the place where the darkening starts moves in and out by up to a quarter of the way to the centre, by a smooth cloud whose larger hills are 0.3 of the fitted height across, and the darkening is half as dark where the cloud is thin. At 0 the edge is a smooth ring. It changes nothing while darkness is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "drift",
+        "low": 0.0,
+        "high": 0.2,
+        "default": 0.03,
+        "does": "How fast the smoke moves up the frame, in fitted heights a second. It changes shape slowly as it goes, to a new pattern each fitted height it travels. It changes nothing while smoke is 0.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "surge",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How far the edge surges in and pulls back. At 1 the reach grows by half of itself at the height of each surge and comes back smoothly, once every loop. It changes nothing while darkness is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "loop",
+        "low": 4.0,
+        "high": 30.0,
+        "default": 10.0,
+        "does": "The time of one surge, in seconds. It changes nothing while surge is 0.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "spare",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How much the middle of the bottom edge is spared, so the darkening keeps to the top and the sides. At 1 there is none on the bottom row's middle, and it comes back smoothly toward the sides and the middle of the height. It changes nothing while darkness is 0.",
         "strength": false,
         "steady": false
       }
