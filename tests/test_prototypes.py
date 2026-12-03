@@ -139,3 +139,10 @@ def test_a_page_profile_that_uses_a_prototype_is_listed_in_the_list_and_loads(pa
     listed = set(json.loads((ROOT / "web/prototypes.json").read_text(encoding="utf8")))
     used = {use["effect"] for use in json.loads(path.read_text(encoding="utf8"))["effects"]} & listed
     assert set(load_profile(path).prototypes) == used
+
+
+def test_the_command_refuses_before_it_reads_the_input(prototypes, tmp_path, capsys):
+    path = write(tmp_path, with_prototype(entry("test-warp")))
+    assert main(["render", str(tmp_path / "no-such-picture.png"), "-p", str(path), "-i", "0.5", "-o", str(tmp_path / "out.png")]) == 2
+    err = capsys.readouterr().err
+    assert "test-warp" in err and "no-such-picture" not in err
