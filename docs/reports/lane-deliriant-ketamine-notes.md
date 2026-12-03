@@ -10,7 +10,7 @@ FX-33 and hands finished pieces to the main session, which merges them. Branch `
 | FX-31 the dark edge as moving smoke | `fx-31-smoky-edge` | 2026-12-03 | merged into the lane (`docs/reports/FX-31.md`); CI green on its head `4a7796e` |
 | FX-32 scenery slicing | `fx-32-scenery-slicing` | 2026-12-03 | merged into the lane (`docs/reports/FX-32.md`); CI green on its head `81c2921` |
 | FX-33 visual disconnection | `fx-33-visual-disconnection` | 2026-12-03 | merged into the lane after a second round (`docs/reports/FX-33.md`); CI green on its head `e88124e` |
-| AU-10 knocks, steps and a heartbeat (part 1, Python) | `au-10-knocks-and-heartbeat` | 2026-12-03 | merged into the lane after a second round (`docs/reports/AU-10.md`); CI green on its head `249fedb`. Part 2 (the page) waits for WB-28 |
+| AU-10 knocks, steps and a heartbeat (part 1, Python) | `au-10-knocks-and-heartbeat` | 2026-12-03 | merged into the lane after a second round (`docs/reports/AU-10.md`); CI green on its head `249fedb`. Part 2 (the page, `au-10-page`, head `6d30b24`, CI green) merged too |
 
 ## Decisions of the lane
 
@@ -190,3 +190,10 @@ The lane's message to the main session was refused (the main session needs a tru
 - **For `docs/PROGRESS.json`:** knocks, steps and a heartbeat built in Python; dph-datura-30 is the newest deliriant
   draft (with sound). For `CLAUDE.md`: lines 10, 22, 42 and 52 count three sound effects; there are five.
 - **Listen:** `out/lane/dph-30-room.mp4` in the lane's container was sent to the owner; nobody has reported listening.
+
+## AU-10 part 2 (2026-12-03)
+
+- `web/lib/sound/knocks.js`, `heartbeat.js` and `modal.js`: the page's knocks and heartbeat, equal to the Python's
+  `render_sound` within 1.3e-13 over the knocks', the heartbeat's and dph-datura-30's sound lists (the test's bound is
+  1e-6; two breaks of a resonance's decay failed it). With this, dph-datura-30 can be copied to the page by the main
+  session.
