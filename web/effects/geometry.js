@@ -250,7 +250,8 @@ void main() {
   vec3 light = coarse(pixel);
   vec3 base = mix(scene, light, uTakeover) * mix(1.0, 0.35, uTakeover);
   // The lines take the coarse light's colour turned by the tint, at the coarse light's own luminance.
-  vec3 lit = lumaOf(light * tint, light);
+  // Half of it is the tint alone at that luminance, so the turning hue shows on a scene of one colour.
+  vec3 lit = mix(lumaOf(light * tint, light), lumaOf(tint, light), 0.5);
   vec3 gap = lumaOf(base * mix(vec3(1.0), tint, 0.5 * uTakeover), base);
   vec3 drawn = gap + uGlow * g * lit * 1.4;
   vec3 linear = intoGamut(mix(scene, drawn, share));
