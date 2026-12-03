@@ -123,8 +123,8 @@ orchestrator reviews and merges. RV-01 is dropped.
 | done | WB-32: keep my settings (on main 2026-12-03) | page lane | |
 | done | WB-31: compare, keys, memory, full screen (session branch 2026-12-03) | builder (Sonnet) | |
 | WB-33 | The camera as the input; on a phone, the compare and full-screen buttons shorter below 480 px and faded while a video plays, still at least 40 px tall (WB-31's buttons cover about a quarter of the picture there) | builder | WB-31 |
-| FX-36 | Hyperspace geometry (page prototype first) | builder session, started 2026-12-03 | |
-| FX-37 | Surfaces redrawn into veins and eyes (page prototype first) | builder | FX-36 |
+| done | FX-36: `geometry`, a page prototype: honeycomb, tunnel, spiral and cobweb lit by the scene's coarse light, at most 1.5 bright passes a second at a point (session branch 2026-12-03) | builder session | |
+| FX-37 | Surfaces redrawn into veins and eyes (page prototype first), from the session branch | builder | |
 | DR-05 | The DMT profile rebuilt on the arc above | builder | FX-36, FX-37, AU-17 |
 | DR-06 | A sound pass over every profile, to the table above | builder | AU-14 to AU-17, FX-35 |
 | FL-06 | The flash count sees patterns smaller than a block | builder session, started 2026-12-03 | |
