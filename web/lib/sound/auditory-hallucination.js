@@ -1,6 +1,9 @@
 // Auditory hallucination, its voices: whispers and murmurs that nobody is speaking, with no words in them. The arithmetic
 // of sensorium/sound/effects/auditory_hallucination.py in 64-bit numbers; its text says what the effect is built to, how a
-// voice is made and what is left out. No recording of anyone is used: every voice is made here from numbers.
+// voice is made and what is left out. A phrase is made here from numbers, or, with `recorded` above 0 and the readings
+// handed to `apply` (`recordings`), cut from the LibriVox readings of sounds/voices/ (AU-08, AU-12): the page reads and
+// decodes them (`voices.js`), and this file only makes sound from the samples it is given. Without them a phrase that would
+// be recorded is made in code, as `recorded` 0 would make it.
 //
 // The effect takes one number, its seed (`seed` below), and draws every other number from the repository's whole-number
 // hash (lib/hash.js, the hash of sensorium/lattice.py). The Python draws that seed from the stream the renderer gives it;
@@ -13,6 +16,7 @@
 
 import { grainHash } from '../hash.js';
 import { QUIET_LEVEL, blockEnergies, blockLength, meanOverChannels } from './guard.js';
+import { fft, rfft, irfft } from './fft.js';
 
 export const name = 'auditory-hallucination';
 
@@ -29,6 +33,23 @@ export const BREATH = 0.12;
 export const WIDTHS = [80.0, 130.0, 200.0, 280.0];
 export const WHISPER_WIDTHS = [200.0, 250.0, 300.0, 350.0];
 const TRAIT = 1, TURN = 2, SYLLABLE = 16, NOISE = 64;
+const RECORDED = 128, GRAIN = 160, NEAR = 130;
+
+// Voices from recordings (AU-08). The readings of sounds/voices/ by file name, each with its reader's median pitch in Hz.
+export const RECORDINGS = [
+  ['lucretius-rerum-natura.flac', 93.0],
+  ['poe-alone.flac', 118.0],
+  ['rossetti-dream-land.flac', 182.0],
+  ['noyes-drake.flac', 207.0],
+];
+export const FILE_RATE = 24000;
+export const SHORTEST_GRAIN = 0.06, LONGEST_GRAIN = 0.15;
+export const SPACING = 1.0;
+export const FADE = 0.008;
+export const REVERSED = 1.0 / 3.0, MURMUR_REVERSED = 0.5;
+export const SHIFT = 3.0, DEEP_SHIFT = 5.0;
+export const DEEP = 120.0;
+export const LPC_ORDER = 24, LPC_FRAME = 480, LPC_HOP = 240, LPC_FFT = 2048;
 
 /** A number from 0 up to 1 from the hash: `height(a, b, n, seed, kind) + 0.5`, which is the hash over 2**32. */
 export const u = (a, b, n, seed, kind) => grainHash(a, b, n, seed, kind) / 2 ** 32 - 0.5 + 0.5;
@@ -160,7 +181,9 @@ export function schedule(seed, seconds, read) {
       if (heard) {
         const ranks = voices.slice(0, many).map((v) => v.rank).sort((a, b) => a - b);
         const whispering = pyRound(read('whisper', t) * many);
-        const near = clip(read('near', t) + voice.nearer, 0.0, 1.0);
+        const swing = read('vary', t) * (2.0 * u(0, k, number, seed, NEAR) - 1.0);
+        const near = clip(read('near', t) + voice.nearer + swing, 0.0, 1.0);
+        const recorded = u(0, k, number, seed, RECORDED) < read('recorded', t);
         out.push({
           voice: k,
           number,
@@ -169,6 +192,8 @@ export function schedule(seed, seconds, read) {
           whisper: ranks.indexOf(voice.rank) < whispering,
           corner: 500.0 * 16.0 ** near,
           side: voice.side * read('spread', t),
+          recorded,
+          deep: read('deep', t),
         });
       }
       t += npSum(lengths) + pause;
@@ -404,6 +429,171 @@ export function phraseSound(phrase, voice, seed, rate) {
   return sound;
 }
 
+// --- voices from recordings (AU-08, AU-12) -----------------------------------------------------------------------------
+
+/** The recording voice `k` speaks from, as `recording_for`: an index into `RECORDINGS`. */
+export function recordingFor(k, voices) {
+  const first = RECORDINGS.length;
+  if (k < first) {
+    const order = Array.from({ length: first }, (_, j) => j).sort((a, b) => voices[a].pitch - voices[b].pitch || a - b);
+    return order.indexOf(k);
+  }
+  let best = 0, nearest = Infinity;
+  RECORDINGS.forEach(([, pitch], j) => {
+    const apart = Math.abs(Math.log(pitch / voices[k].pitch));
+    if (apart < nearest) { nearest = apart; best = j; }
+  });
+  return best;
+}
+
+/** How far a recorded phrase's pitch is moved, in semitones, as `semitones`. */
+export function semitones(phrase, voice, seed) {
+  const draw = u(1, phrase.voice, phrase.number, seed, RECORDED);
+  if (!phrase.whisper && voice.pitch < DEEP) return between(-phrase.deep, 0.0, draw);
+  return between(-SHIFT, SHIFT, draw);
+}
+
+/** The grains of a recorded phrase, as `grains`: { start, length, backwards, at, size }, in samples at `FILE_RATE`. */
+export function grains(phrase, voice, seed, recording) {
+  const room = recording.length - pyRound(LONGEST_GRAIN * FILE_RATE);
+  const step = pyRound(SPACING * FILE_RATE);
+  if (room <= 2 * step) throw new Error(`a reading of ${recording.length} samples is too short to take grains ${SPACING} seconds apart`);
+  const f = 2.0 ** (semitones(phrase, voice, seed) / 12.0);
+  const fade = pyRound(FADE * FILE_RATE);
+  const backwards = phrase.whisper ? REVERSED : MURMUR_REVERSED;
+  const total = pyRound(pySum(phrase.lengths) * FILE_RATE);
+  const out = [];
+  let at = 0, g = 0, previous = null;
+  while (at < total) {
+    const where = u(g, phrase.voice, phrase.number, seed, GRAIN);
+    const long = u(g, phrase.voice, phrase.number, seed, GRAIN + 1);
+    const back = u(g, phrase.voice, phrase.number, seed, GRAIN + 2);
+    const first = previous === null ? Math.floor(where * room) : (previous + Math.floor(between(step, room - step, where))) % room;
+    const length = pyRound(FILE_RATE * between(SHORTEST_GRAIN, LONGEST_GRAIN, long));
+    const size = Math.max(2 * fade + 1, pyRound(length / f));
+    out.push({ start: first, length, backwards: back < backwards, at, size });
+    at += size - fade;
+    previous = first;
+    g += 1;
+  }
+  return out;
+}
+
+/** A recorded phrase at `FILE_RATE`, as recorded, as `assemble`. `recording` is a reading's samples. */
+export function assemble(phrase, voices, seed, recording) {
+  const voice = voices[phrase.voice];
+  const f = 2.0 ** (semitones(phrase, voice, seed) / 12.0);
+  const total = pyRound(pySum(phrase.lengths) * FILE_RATE);
+  const out = new Float64Array(total + pyRound(LONGEST_GRAIN * FILE_RATE * 2) + 1);
+  const fade = pyRound(FADE * FILE_RATE);
+  const rise = Float64Array.from({ length: fade }, (_, i) => 0.5 - 0.5 * Math.cos(Math.PI * (i + 0.5) / fade));
+  for (const grain of grains(phrase, voice, seed, recording)) {
+    const { start, length, size } = grain;
+    for (let i = 0; i < size; i++) {
+      let x = Math.min(i * f, length - 1);
+      if (grain.backwards) x = (length - 1) - x;
+      // np.interp over the samples of the grain, which are 0, 1, 2 ...: a straight line between two
+      const j = Math.min(Math.trunc(x), length - 1);
+      const value = j === length - 1 || x === j ? recording[start + j] : (recording[start + j + 1] - recording[start + j]) * (x - j) + recording[start + j];
+      let w = 1.0;
+      if (i < fade) w = rise[i];
+      if (i >= size - fade) w = rise[size - 1 - i];
+      out[grain.at + i] += value * w;
+    }
+  }
+  return out.subarray(0, total);
+}
+
+/** Linear prediction of each row of `frames` (rows of `width`), as `predict`: { a: coefficients with a[0] = 1, error }. */
+function predict(frames, count, width, order) {
+  const size = 1 << Math.ceil(Math.log2(2 * width));
+  const a = Array.from({ length: count }, () => new Float64Array(order + 1));
+  const error = new Float64Array(count);
+  const re = new Float64Array(size), im = new Float64Array(size);
+  const r = new Float64Array(order + 1);
+  const terms = new Float64Array(order);
+  for (let m = 0; m < count; m++) {
+    re.fill(0); im.fill(0);
+    re.set(frames.subarray(m * width, (m + 1) * width));
+    fft(re, im);
+    for (let k = 0; k < size; k++) { re[k] = re[k] * re[k] + im[k] * im[k]; im[k] = 0; }
+    fft(re, im, true);
+    for (let i = 0; i <= order; i++) r[i] = re[i] / size;
+    r[0] = r[0] * (1.0 + 1e-9) + 1e-12;
+    const row = a[m];
+    row[0] = 1.0;
+    let e = r[0];
+    for (let i = 1; i <= order; i++) {
+      for (let j = 1; j < i; j++) terms[j - 1] = row[j] * r[i - j];
+      const k = -(r[i] + npSum(terms, 0, i - 1)) / e;
+      const old = row.slice(1, i);
+      for (let j = 1; j < i; j++) row[j] = old[j - 1] + k * old[i - 1 - j];
+      row[i] = k;
+      e *= 1.0 - k * k;
+    }
+    error[m] = e;
+  }
+  return { a, error };
+}
+
+/** The phrase made into a whisper, as `whisper`: its spectral shape found by linear prediction, laid on white noise. */
+export function whisper(y, phrase, seed) {
+  const size = y.length;
+  const hop = LPC_HOP, width = LPC_FRAME;
+  const window = Float64Array.from({ length: width }, (_, n) => 0.5 - 0.5 * Math.cos(2.0 * Math.PI * n / width));
+  const count = Math.ceil(size / hop) + 1;
+  const padded = new Float64Array(hop + size + width + hop);
+  padded.set(y, hop);
+  const frames = new Float64Array(count * width);
+  for (let m = 0; m < count; m++) for (let n = 0; n < width; n++) frames[m * width + n] = padded[m * hop + n] * window[n];
+  const { a, error } = predict(frames, count, width, LPC_ORDER);
+  const squares = window.map((w) => w * w);
+  const energy = npSum(squares);
+  const root3 = Math.sqrt(3.0);
+  const hiss = new Float64Array(padded.length);
+  for (let s = 0; s < hiss.length; s++) hiss[s] = root3 * (2.0 * u(s, phrase.voice, phrase.number, seed, NOISE + 2) - 1.0);
+  const out = new Float64Array((count - 1) * hop + LPC_FFT);
+  const noiseFrame = new Float64Array(width);
+  for (let m = 0; m < count; m++) {
+    for (let n = 0; n < width; n++) noiseFrame[n] = hiss[m * hop + n] * window[n];
+    const noise = rfft(noiseFrame, LPC_FFT);
+    const shape = rfft(a[m], LPC_FFT);
+    const gain = Math.sqrt(Math.max(error[m], 0.0) / energy);
+    const bins = LPC_FFT / 2 + 1;
+    const sr = new Float64Array(bins), si = new Float64Array(bins);
+    for (let k = 0; k < bins; k++) {
+      const [qr, qi] = divide(gain, 0.0, shape.re[k], shape.im[k]);
+      sr[k] = noise.re[k] * qr - noise.im[k] * qi;
+      si[k] = noise.re[k] * qi + noise.im[k] * qr;
+    }
+    const piece = irfft(sr, si, LPC_FFT);
+    const at = m * hop;
+    for (let n = 0; n < LPC_FFT; n++) out[at + n] += piece[n];
+  }
+  return out.subarray(hop, hop + size);
+}
+
+/** One phrase from a recording, alone, at a level of 1 over its length and fading at its ends (`recorded_sound`). */
+export function recordedSound(phrase, voices, seed, rate, recording) {
+  let y = assemble(phrase, voices, seed, recording);
+  if (phrase.whisper) y = whisper(y, phrase, seed);
+  const size = Math.max(1, pyRound(pySum(phrase.lengths) * rate));
+  const sound = new Float64Array(size);
+  const last = y.length - 1;
+  for (let n = 0; n < size; n++) {
+    const x = n * (FILE_RATE / rate);
+    if (x >= last) { sound[n] = y[last]; continue; }
+    const j = Math.trunc(x);
+    sound[n] = x === j ? y[j] : (y[j + 1] - y[j]) * (x - j) + y[j];
+  }
+  const walled = wall(sound, phrase.corner, rate);
+  const l = level(walled);
+  if (l > 0) for (let n = 0; n < size; n++) walled[n] /= l;
+  const total = size / rate;
+  for (let n = 0; n < size; n++) walled[n] *= edge(n / rate, total);
+  return walled;
+}
+
 /** For each sample, the clip's level over the `BEFORE` seconds up to it (`clip_level`). */
 export function clipLevel(sound, rate) {
   const energies = meanOverChannels(blockEnergies(sound, rate));
@@ -427,8 +617,10 @@ export function clipLevel(sound, rate) {
  * The sound with the voices added: one new Float64Array for each channel. `sound` is never written into.
  * `values.one(name, start, stop)` gives one parameter's values at those samples and `values.at(name, n)` at one sample.
  * `seed` is the effect's own number, a whole number below 2**32. `render.js` does not call this for an entry that is off.
+ * `recordings` is the four readings of `RECORDINGS`, in that order, each a Float64Array at `FILE_RATE` (`voices.js`), or
+ * null or absent where they could not be read: a phrase that would be recorded is then made in code.
  */
-export function apply(sound, values, { rate, seed }) {
+export function apply(sound, values, { rate, seed, recordings = null }) {
   if (!(Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32)) throw new Error(`${name} takes a whole number below 2**32 as its seed, not ${seed}`);
   const size = sound[0].length;
   const channels = sound.length;
@@ -439,7 +631,9 @@ export function apply(sound, values, { rate, seed }) {
   for (const phrase of schedule(seed, size / rate, read)) {
     const start = pyRound(phrase.start * rate);
     if (start >= size) continue;
-    const made = phraseSound(phrase, voices[phrase.voice], seed, rate);
+    const made = phrase.recorded && recordings
+      ? recordedSound(phrase, voices, seed, rate, recordings[recordingFor(phrase.voice, voices)])
+      : phraseSound(phrase, voices[phrase.voice], seed, rate);
     const length = Math.min(made.length, size - start);
     const total = pySum(phrase.lengths);
     for (let i = 0; i < length; i++) {

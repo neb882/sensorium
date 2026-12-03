@@ -9,10 +9,13 @@
 //   { type: 'switch', at }                                     the track heard when the one made last comes in at sample `at`,
 //                                                               under the guard (compose.js); kept as proposed
 //   { type: 'commit' }                                         the proposed track is now the one playing
+//   { type: 'voices', samples }                                the four readings the voices' recorded phrases are cut from, decoded
+//                                                               (Float32Array each), or null where they could not be read; kept for
+//                                                               every render after (AU-12)
 //   { type: 'track', which }                                   a 32-bit copy of 'made' (the last track made) or 'input'
 
 import { caps } from './guard.js';
-import { renderSound } from './render.js';
+import { renderSound, useRecordings } from './render.js';
 import { crossfade } from './compose.js';
 
 let input = null; // the video's own sound
@@ -51,6 +54,9 @@ self.onmessage = ({ data }) => {
     } else if (type === 'commit') {
       if (proposed) playing = proposed;
       proposed = null;
+      self.postMessage({ id, type });
+    } else if (type === 'voices') {
+      useRecordings(data.samples ? data.samples.map((x) => Float64Array.from(x)) : null);
       self.postMessage({ id, type });
     } else if (type === 'track') {
       const samples = float32(data.which === 'input' ? input : made);

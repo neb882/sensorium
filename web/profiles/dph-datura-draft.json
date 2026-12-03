@@ -2,7 +2,7 @@
   "format": 1,
   "name": "dph-datura-draft",
   "class": "deliriant",
-  "about": "Diphenhydramine and datura together, a bold trial (docs/drafts/dph-datura-30.json, 2026-12-03). The orchestrator and the deliriant lane set it from the second model's tuning against reference videos and the owner's wish that the drafts be bold: a slow enlargement, a restless churn, a soft blur at the edges, a dim grey room in drifting banks of smoke, lower contrast, soft dark shapes that bloom in bursts and drift, a dark edge that moves like smoke and surges in every 10 seconds, slow blinks to black, small jolts of the whole picture, and static. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (muffled and quieter, whispers and murmurs with no words, rare knocks and footsteps somewhere in the room, and a slow heartbeat), never louder than the video's own loudest moment; nobody has rated it.",
+  "about": "Diphenhydramine and datura together, a bold trial (docs/drafts/dph-datura-14.json, 2026-12-03). The orchestrator and the deliriant lane set it from the second model's tuning against reference videos and the owner's wish that the drafts be bold: a slow enlargement, a restless churn, a soft blur at the edges, a dim grey room in drifting banks of smoke, lower contrast, soft dark shapes that bloom in bursts and drift, a dark edge that moves like smoke and surges in every 10 seconds, slow blinks to black, small jolts of the whole picture, and static. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (muffled and quieter, whispers and murmurs cut from public-domain LibriVox readings into pieces too short to hold a word, some nearer and some farther, fading into a dark room, rare knocks and footsteps somewhere in the room, and a slow heartbeat), never louder than the video's own loudest moment; nobody has rated it. The page reads the four readings the first time it needs them.",
   "effects": [
     {
       "effect": "magnification",
@@ -81,7 +81,7 @@
     {
       "effect": "drifting",
       "standing": "guessed",
-      "source": "Lowered from dph-datura-3 (0.02 at size 0.12 bent doorways into S-curves) to subtle fine jitter matching videos 4 and 12. Reply 034, section 2, difference 2: amount 0.003 at 1, size 0.1, speed 0.25, so door jambs stay nearly straight. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.02 (was 0.003), size 0.15 (was 0.1). Reply 032 (Part B, effect 12.2) gives 0.04 to 0.07 at a size of 0.12 to 0.18 for the churning ceiling of video 12. Guessed; nobody has rated it.",
+      "source": "Lowered from dph-datura-3 (0.02 at size 0.12 bent doorways into S-curves) to subtle fine jitter matching videos 4 and 12. Reply 034, section 2, difference 2: amount 0.003 at 1, size 0.1, speed 0.25, so door jambs stay nearly straight. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.02 (was 0.003), size 0.15 (was 0.1). Reply 032 (Part B, effect 12.2) gives 0.04 to 0.07 at a size of 0.12 to 0.18 for the churning ceiling of video 12. Guessed; nobody has rated it. Draft 14, after reply 038 (part 2, difference 1: the drifting bends straight door frames into S-curves): at intensity 1 amount 0.006 (was 0.02) and size 0.08 (was 0.15); below 0.5 as before, and between 0.5 and 1 straight to these. Guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
@@ -98,7 +98,7 @@
           ],
           [
             1,
-            0.02
+            0.006
           ]
         ],
         "size": [
@@ -112,7 +112,7 @@
           ],
           [
             1,
-            0.15
+            0.08
           ]
         ],
         "speed": [
@@ -534,7 +534,7 @@
     {
       "effect": "blinks",
       "standing": "guessed",
-      "source": "docs/REFERENCES.md: videos 1 and 5 blink, and video 1's deliriant state closes an eyelid from the top and the bottom in under half a second; reply 032, Part A, gap 10. FX-30's blinks with lids, last so that the shut covers everything: none below intensity 0.3, half closed at 0.5 and black at 1, about every 7 seconds at 0.5 and every 4 at 1 (video 1's blinks come 2 to 5.5 seconds apart), closing over 0.35 seconds and shut for 0.6. The figures are guessed; nobody has rated them.",
+      "source": "docs/REFERENCES.md: videos 1 and 5 blink, and video 1's deliriant state closes an eyelid from the top and the bottom in under half a second; reply 032, Part A, gap 10. FX-30's blinks with lids, last so that the shut covers everything: none below intensity 0.3, half closed at 0.5 and black at 1, about every 7 seconds at 0.5 and every 4 at 1 (video 1's blinks come 2 to 5.5 seconds apart), closing over 0.35 seconds and shut for 0.6. The figures are guessed; nobody has rated them. Draft 14, after reply 038 (part 2, difference 3: the blinks come too often and stay shut too long): at intensity 1 one blink about every 7.5 seconds (was 4.0) shut for 0.35 seconds (was 0.6); below 0.5 as before, and between 0.5 and 1 straight to these. Guessed; nobody has rated it.",
       "params": {
         "closed": [
           [
@@ -565,7 +565,7 @@
           ],
           [
             1,
-            4.0
+            7.5
           ]
         ],
         "uneven": [
@@ -584,6 +584,14 @@
           [
             0,
             0.6
+          ],
+          [
+            0.5,
+            0.6
+          ],
+          [
+            1,
+            0.35
           ]
         ],
         "lids": [
@@ -636,7 +644,7 @@
     {
       "effect": "auditory-hallucination",
       "standing": "guessed",
-      "source": "The owner's request of 2026-12-02 for incoherent whispering and talking, and the voices of the deliriant references in docs/SOUND.md (videos 1, 4, 5 and 12, described). The level is guessed inside the 10 to 19 dB under the scene that docs/REFERENCES.md gives for added sound. Nobody has listened to it.",
+      "source": "The owner's request of 2026-12-02 for incoherent whispering and talking, and the voices of the deliriant references in docs/SOUND.md (videos 1, 4, 5 and 12, described). Its level was first guessed inside the 10 to 19 dB under the scene that docs/REFERENCES.md gives for video 1's added ringing. AU-08 (2026-12-03): every phrase from the recordings in web/sounds/voices/ (`recorded` 1), which the owner liked in dph-datura-12. Reply 036 (difference 2 and 3): three voices (was 4), speaking 0.3 of the time (was 0.5), spread 0.9 (was 0.7), and 0.4 at intensity 1 (was 0.25, about 8 dB under the clip's own sound), inside the ranges the reply gives. Guessed. AU-12 (2026-12-03): `vary` 0.4, so that a phrase's nearness moves from its voice's own by up to 0.4 either way (reply 036, difference 2: the references' voices swing from at the ear to through a wall), and `deep` 7, a deep murmur's recorded phrase moved down by up to 7 semitones (was 5; reply 036, difference 3, asked for 4 to 8), both held at every intensity. Guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
@@ -649,17 +657,17 @@
           ],
           [
             1,
-            0.25
+            0.4
           ]
         ],
         "voices": [
           [
             0,
-            4
+            3
           ],
           [
             1,
-            4
+            3
           ]
         ],
         "whisper": [
@@ -675,11 +683,11 @@
         "talk": [
           [
             0,
-            0.5
+            0.3
           ],
           [
             1,
-            0.5
+            0.3
           ]
         ],
         "near": [
@@ -695,11 +703,41 @@
         "spread": [
           [
             0,
-            0.7
+            0.9
           ],
           [
             1,
-            0.7
+            0.9
+          ]
+        ],
+        "recorded": [
+          [
+            0,
+            1.0
+          ],
+          [
+            1,
+            1.0
+          ]
+        ],
+        "vary": [
+          [
+            0,
+            0.4
+          ],
+          [
+            1,
+            0.4
+          ]
+        ],
+        "deep": [
+          [
+            0,
+            7.0
+          ],
+          [
+            1,
+            7.0
           ]
         ]
       }
@@ -747,6 +785,47 @@
           [
             0,
             0.4
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "auditory-distortion",
+      "standing": "guessed",
+      "source": "Reply 036, difference 1: the voices of videos 4, 5 and 12 trail into a dark room's tail of 1.5 to 3 seconds, where dph-datura-12's stop dry. The room alone (no ring, waver or echo), after the voices and the knocks and before the heartbeat, so that the voices and the knocks are in one room: none below intensity 0.3, 0.35 of the output at 1, a tail of 2.5 seconds with its high notes dying early (damping 0.7). Guessed; nobody has listened to it.",
+      "params": {
+        "room": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            1,
+            0.35
+          ]
+        ],
+        "decay": [
+          [
+            0,
+            2.5
+          ],
+          [
+            1,
+            2.5
+          ]
+        ],
+        "damping": [
+          [
+            0,
+            0.7
+          ],
+          [
+            1,
+            0.7
           ]
         ]
       }

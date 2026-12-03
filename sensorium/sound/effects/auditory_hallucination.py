@@ -21,7 +21,8 @@ recorded phrase is meant to keep no word, and nobody here has checked by ear tha
   previous grain's start in the same reading.
 - A third of a whisper's grains and half of a murmur's are played backwards.
 - The phrase is moved in pitch by resampling, by up to 3 semitones either way, drawn for the phrase; a deep murmur
-  (its voice's drawn pitch under 120 Hz) by up to 5 down. Its length in seconds is the length AU-05's schedule gives it.
+  (its voice's drawn pitch under 120 Hz) by up to `deep` down (AU-12; 5 at its default). Its length in seconds is the
+  length AU-05's schedule gives it.
 - Each grain fades in and out over 8 ms (raised cosine), and the next starts as it fades out.
 - A murmur plays the grains as recorded. A whisper is the same grains with their pitch taken away: over frames of
   20 ms every 10 ms, the spectral shape found by linear prediction (order 24 at 24000 a second) is laid on white
@@ -32,6 +33,13 @@ recorded phrase is meant to keep no word, and nobody here has checked by ear tha
 A recorded phrase's draws: `u(0, voice, phrase, 128)` makes it recorded when under `recorded`, `u(1, voice, phrase,
 128)` its shift in pitch, `u(g, voice, phrase, 160 + j)` grain `g`'s place, length and direction, and `u(s, voice,
 phrase, 66)` its whisper's noise at sample `s` (at 24000 a second). `recorded` 0 gives AU-05's samples exactly.
+
+Nearer and farther, phrase to phrase (AU-12, after reply 036's second difference: the references' voices swing from at
+the ear to through a wall, where each voice here keeps one distance). With `vary` above 0, a phrase's nearness is its
+voice's own, `near` plus the voice's `nearer`, plus `vary` times a draw from -1 to 1 made for the phrase, held to 0 to 1:
+the draw is `2 * u(0, voice, phrase, 130) - 1`, on a stream that no other draw uses. At 0.4 one phrase can be at the
+ear and the next through the wall. At `vary` 0 the sum is the same number as before, so every sound made before is
+unchanged. Grains stay 60 to 150 ms: longer ones may let a word through, and nobody here can listen.
 
 How a voice is made, as formant synthesis makes speech:
 
@@ -88,7 +96,8 @@ y[n-2]` with `A = 1 - 2 r cos(t) + r**2`: 1 at no frequency and about `F / B` at
 the complex `z` carries on. NumPy works each recurrence block by block in closed form, `z[n] = p**(n+1) * z0 + p**n *
 cumsum(x / p**n)`, which gives the loop's numbers to about 1 part in 10**10; a loop in JavaScript gives the same.
 
-What each parameter does is read at the start of each phrase, except `amount`, which is read at every sample.
+What each parameter does is read at the start of each phrase, except `amount`, which is read at every sample. `vary`
+and `deep` are read there too.
 """
 
 from __future__ import annotations
@@ -130,7 +139,7 @@ WHISPER_WIDTHS = (200.0, 250.0, 300.0, 350.0)
 CHUNK = 16384
 # The kinds of draw (the hash's last number). A whisper made from a recording takes its noise from `NOISE + 2`.
 TRAIT, TURN, SYLLABLE, NOISE = 1, 2, 16, 64
-RECORDED, GRAIN = 128, 160
+RECORDED, GRAIN, NEAR = 128, 160, 130
 
 # Voices from recordings (AU-08). The LibriVox readings of `web/sounds/voices/` (credited in its `SOURCES.md`), each
 # with its reader's median pitch in Hz, measured. A voice speaks from the one whose pitch is nearest its own.
@@ -153,7 +162,8 @@ SPACING = 1.0
 FADE = 0.008
 # The share of the grains played backwards, in a whisper and in a murmur.
 REVERSED, MURMUR_REVERSED = 1.0 / 3.0, 0.5
-# A phrase's pitch is moved by up to this many semitones either way; a deep murmur's by up to `DEEP_SHIFT` down.
+# A phrase's pitch is moved by up to this many semitones either way; a deep murmur's by up to `deep` down, which is
+# `DEEP_SHIFT` where the profile does not set it.
 SHIFT, DEEP_SHIFT = 3.0, 5.0
 # A murmur whose voice's drawn pitch is under this (Hz) is a deep voice.
 DEEP = 120.0
@@ -249,6 +259,7 @@ class Phrase:
     corner: float  # Hz, the corner of its wall
     side: float  # from -1 to 1, after `spread`
     recorded: bool = False  # made from a recording, not in code
+    deep: float = DEEP_SHIFT  # semitones a deep murmur's recorded phrase may be moved down, at most
 
     @property
     def stop(self) -> float:
@@ -307,7 +318,8 @@ def schedule(seed: int, seconds: float, read) -> list[Phrase]:
             if heard:
                 ranks = sorted(v.rank for v in voices[:many])
                 whispering = round(float(read("whisper", t)) * many)
-                near = float(np.clip(float(read("near", t)) + voice.nearer, 0.0, 1.0))
+                swing = float(read("vary", t)) * (2.0 * float(u(0, k, number, seed, NEAR)) - 1.0)
+                near = float(np.clip(float(read("near", t)) + voice.nearer + swing, 0.0, 1.0))
                 recorded = float(u(0, k, number, seed, RECORDED)) < float(read("recorded", t))
                 out.append(
                     Phrase(
@@ -319,6 +331,7 @@ def schedule(seed: int, seconds: float, read) -> list[Phrase]:
                         corner=500.0 * 16.0**near,
                         side=voice.side * float(read("spread", t)),
                         recorded=recorded,
+                        deep=float(read("deep", t)),
                     )
                 )
             t += float(np.sum(lengths)) + pause
@@ -500,11 +513,11 @@ def recording_for(k: int, voices: list[Traits]) -> int:
 
 
 def semitones(phrase: Phrase, voice: Traits, seed: int) -> float:
-    """How far a recorded phrase's pitch is moved: up to `SHIFT` either way, or for a deep murmur up to `DEEP_SHIFT`
-    down."""
+    """How far a recorded phrase's pitch is moved: up to `SHIFT` either way, or for a deep murmur up to the phrase's
+    `deep` down."""
     draw = float(u(1, phrase.voice, phrase.number, seed, RECORDED))
     if not phrase.whisper and voice.pitch < DEEP:
-        return between(-DEEP_SHIFT, 0.0, draw)
+        return between(-phrase.deep, 0.0, draw)
     return between(-SHIFT, SHIFT, draw)
 
 
@@ -716,6 +729,22 @@ class AuditoryHallucination(SoundEffect):
             "The share of the phrases made from recorded readings (cut into grains shorter than a word, shuffled, some "
             "played backwards, moved in pitch, and whispered over noise where the phrase is a whisper); the rest are "
             "made in code. Standing: guessed.",
+        ),
+        Param(
+            "vary",
+            0.0,
+            1.0,
+            0.0,
+            "How far each phrase's nearness moves from its voice's own, phrase to phrase: at 0 a voice keeps its "
+            "distance, at 0.4 one phrase can be at the ear and the next through the wall. Standing: guessed.",
+        ),
+        Param(
+            "deep",
+            0.0,
+            12.0,
+            5.0,
+            "How many semitones a deep voice's recorded murmur may be moved down, at most (a phrase is moved by a "
+            "draw from none up to this); it changes recorded phrases only. Standing: guessed.",
         ),
     )
 
