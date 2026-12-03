@@ -561,15 +561,15 @@ def test_effects_sound_lists_the_effects_that_are_built_and_suppressions_three_p
     status, text, _ = run_command(capsys, "effects", "--sound")
     assert status == 0 and "no sound effects are built yet" not in text
     names = [line for line in text.splitlines() if line and not line.startswith(" ")]
-    assert names == ["auditory-distortion", "auditory-hallucination", "auditory-suppression", "heartbeat", "knocks", "tinnitus"]
+    assert names == ["auditory-distortion", "auditory-hallucination", "auditory-misinterpretation", "auditory-suppression", "heartbeat", "knocks", "tinnitus"]
     for line in ("  muffling: 0.0 to 1.0, default 0.0 (strength). ", "  quieting: 0.0 to 1.0, default 0.0 (strength). ",
                  "  cutoff: 200.0 to 8000.0, default 1500.0 (character). "):
         assert line in text
     status, as_json, _ = run_command(capsys, "effects", "--sound", "--json")
-    distortion, voices, listing, heartbeat, knocks, tinnitus = json.loads(as_json)
+    distortion, voices, misheard, listing, heartbeat, knocks, tinnitus = json.loads(as_json)
     assert status == 0 and listing["name"] == "auditory-suppression" and distortion["name"] == "auditory-distortion"
     assert voices["name"] == "auditory-hallucination" and heartbeat["name"] == "heartbeat" and knocks["name"] == "knocks"
-    assert tinnitus["name"] == "tinnitus"
+    assert tinnitus["name"] == "tinnitus" and misheard["name"] == "auditory-misinterpretation"
     assert [p["name"] for p in listing["params"]] == ["muffling", "quieting", "cutoff"]
 
 
@@ -579,7 +579,7 @@ def test_effects_sound_lists_the_stand_ins_as_effects_lists_the_picture_effects(
         _, as_json, _ = run_command(capsys, "effects", "--sound", "--json")
     assert status == 0 and "can flash" not in text
     names = [line for line in text.splitlines() if line and not line.startswith(" ")]
-    assert names == sorted(["auditory-distortion", "auditory-hallucination", "auditory-suppression", "heartbeat", "knocks", "tinnitus", *(e.name for e in STAND_INS)])
+    assert names == sorted(["auditory-distortion", "auditory-hallucination", "auditory-misinterpretation", "auditory-suppression", "heartbeat", "knocks", "tinnitus", *(e.name for e in STAND_INS)])
     assert "  Turns the sound down.\n  built to A stand-in for the tests: it turns the sound down by a constant factor." in text
     assert "  amount: 0.0 to 1.0, default 0.0 (strength). How far the sound is turned down." in text
     listing = json.loads(as_json)
@@ -745,7 +745,7 @@ def test_render_help_says_what_is_not_held_in_a_lossy_file_and_that_sound_can_ch
         main(["render", "--help"])
     assert stopped.value.code == 0
     text = " ".join(capsys.readouterr().out.split())
-    assert "unless the profile's `sound` list changes it at this intensity (six sound effects are built, `auditory-suppression`, `auditory-distortion`, `auditory-hallucination`, `tinnitus`, `knocks` and `heartbeat`" in text
+    assert "unless the profile's `sound` list changes it at this intensity (seven sound effects are built, `auditory-suppression`, `auditory-distortion`, `auditory-hallucination`, `tinnitus`, `knocks`, `heartbeat` and `auditory-misinterpretation`" in text
     assert "which no option switches off" in text
     assert "the level over 0.4 seconds is held to the input's, and the largest single sample is not" in text
     assert "A .mkv file holds both." in text
