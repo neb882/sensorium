@@ -272,6 +272,83 @@ test('the voices through the page are the Python\'s render_sound within 1e-6 wit
   assert.equal(compared, 3 * 2 * 3);
 });
 
+// AU-10 part 2: the knocks and the heartbeat. Each profile is long enough for a run of knocks or steps and for beats to fall
+// inside it with the Python's seeds (events at 0.49, 4.49 and 8.49 seconds for knocks.json; at 12.4 seconds at intensity 0.5
+// and at 8.27 and 14.98 seconds at 1 for the draft's knocks, a run of knocks and a run of steps; a beat about a second).
+const KNOCK_PROFILES = [
+  { file: 'tests/profiles/knocks.json', seconds: 10 },
+  { file: 'tests/profiles/heartbeat.json', seconds: 10 },
+  { file: 'docs/drafts/dph-datura-30.json', seconds: 16 },
+];
+
+test('the knocks and the heartbeat through the page are the Python\'s render_sound within 1e-6 with the Python\'s seed, under the caps, and are the input at intensity 0', () => {
+  const sounds = [
+    { name: 'sweep', rate: 44100, channels: 2 },
+    { name: 'noise', rate: 48000, channels: 2 },
+    { name: 'clicks', rate: 44100, channels: 1 },
+  ];
+  let compared = 0;
+  let worstOverall = 0;
+  for (const { file: relative, seconds } of KNOCK_PROFILES) {
+    const file = path.join(ROOT, relative);
+    const profile = profileOf(file);
+    for (const { name, rate, channels } of sounds) {
+      const sound = synth(name, rate, seconds, channels);
+      for (const intensity of [0, 0.5, 1]) {
+        const what = `${name} at ${rate} through ${path.basename(file)} at ${intensity}`;
+        const theirs = pythonRender(sound, rate, file, intensity);
+        const mine = renderSound(sound, rate, profile, intensity, { seeds: theirs.seeds });
+        assert.equal(mine.changed, theirs.changed, `${what}: changed`);
+        if (intensity === 0) {
+          assert.equal(mine.changed, false, `${what}: nothing changes at 0`);
+          assert.equal(mine.samples, sound, `${what}: the input itself comes back`);
+        } else {
+          const worst = largestDifference(mine.samples, theirs.samples);
+          worstOverall = Math.max(worstOverall, worst);
+          assert.ok(worst <= 1e-6, `${what}: the page is ${worst} from the Python`);
+          assert.ok(Math.abs(mine.levelGain - theirs.level_gain) <= 1e-9 && Math.abs(mine.peakGain - theirs.peak_gain) <= 1e-9, `${what}: gains`);
+          assertUnderCaps(mine, rate, what);
+          assert.ok(largestDifference(mine.samples, sound) > 1e-3, `${what}: something is added`);
+        }
+        compared += 1;
+      }
+    }
+  }
+  assert.equal(compared, 3 * 3 * 3);
+  console.log(`# AU-10: the largest difference of the page from the Python, over every comparison: ${worstOverall}`);
+});
+
+test('the draft\'s knocks and its heartbeat are each heard: the page without either entry differs, in the stretch where they fall', () => {
+  const file = path.join(ROOT, 'docs/drafts/dph-datura-30.json');
+  const source = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const sound = synth('noise', 48000, 16, 2);
+  const seeds = [3025973463, 1098786188, 1113233527, 5295090]; // the Python's, for the four entries (sound_values.py's _seeds)
+  const whole = renderSound(sound, 48000, profileOf(file), 1, { seeds }).samples;
+  assert.equal(source.sound.length, 4);
+  for (const [kept, what, from, to] of [[[0, 1, 3], 'knocks', 8.0, 11.0], [[0, 1, 2], 'heartbeat', 0.0, 4.0]]) {
+    const cut = path.join(folder, `sound-without-${what}.json`);
+    fs.writeFileSync(cut, JSON.stringify({ ...source, sound: kept.map((i) => source.sound[i]) }));
+    const without = renderSound(sound, 48000, profileOf(cut), 1, { seeds: kept.map((i) => seeds[i]) }).samples;
+    let worst = 0;
+    for (let c = 0; c < 2; c++) for (let n = Math.round(from * 48000); n < Math.round(to * 48000); n++) worst = Math.max(worst, Math.abs(whole[c][n] - without[c][n]));
+    assert.ok(worst > 1e-3, `${what}: the largest difference in ${from} to ${to} seconds is only ${worst}`);
+  }
+});
+
+test('the knocks and the heartbeat are the same for the same seed and differ for another, and the page seeds them as it seeds a picture effect', () => {
+  const sound = synth('noise', 44100, 10, 2);
+  for (const relative of ['tests/profiles/knocks.json', 'tests/profiles/heartbeat.json']) {
+    const profile = profileOf(path.join(ROOT, relative));
+    const a = renderSound(sound, 44100, profile, 1, { seeds: [12345] });
+    const b = renderSound(sound, 44100, profile, 1, { seeds: [12345] });
+    const c = renderSound(sound, 44100, profile, 1, { seeds: [54321] });
+    assert.equal(largestDifference(a.samples, b.samples), 0, `${relative}: the same seed`);
+    assert.ok(largestDifference(a.samples, c.samples) > 1e-3, `${relative}: another seed`);
+    const given = renderSound(sound, 44100, profile, 1, { seeds: [defaultSeed(0, profile.sound[0].effect.name)] });
+    assert.equal(largestDifference(given.samples, renderSound(sound, 44100, profile, 1).samples), 0, `${relative}: no seed given`);
+  }
+});
+
 test('a profile that sets `recorded` above 0 is refused with words, and one that holds it at 0 is taken (AU-08)', () => {
   const withRecorded = (recorded) => {
     const data = structuredClone(VOICES);
