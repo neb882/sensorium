@@ -194,7 +194,7 @@ test('the page stands alone: its own script and style, the main page\'s policy w
   assert.ok(fs.readFileSync(path.join(WEB, 'index.html'), 'utf8').includes(`<meta http-equiv="Content-Security-Policy" content="${CSP}">`), 'the same line as index.html');
   assert.equal(/\sstyle\s*=/.test(html), false);
   assert.deepEqual([...html.matchAll(/<script[^>]*>/g)].map((m) => m[0]), ['<script type="module" src="rate.js">']);
-  assert.deepEqual([...html.matchAll(/<link[^>]*>/g)].map((m) => m[0]), ['<link rel="stylesheet" href="rate.css">']);
+  assert.deepEqual([...html.matchAll(/<link[^>]*>/g)].map((m) => m[0]), ['<link rel="icon" href="data:,">', '<link rel="stylesheet" href="rate.css">']);
   assert.equal(/(?:src|href)="(?:https?:)?\//.test(html), false);
 });
 
