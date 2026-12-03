@@ -100,6 +100,12 @@
   ],
   "in_flight": [
     {
+      "order": "WB-28",
+      "with": "a builder, on wb-28-sound: the page changes the sound. The loudness guard and the two built sound effects in pure JavaScript, held to the Python within 1e-6; the changed track made in a worker and played in step with the video; sound sliders, a tick box to hear the video's own sound, and the changed track in Save video; the voices when AU-05 is merged (the owner's ask of 2026-12-03: the page is the primary way the tool is to be used)",
+      "sent": "2026-12-03",
+      "report": "docs/reports/WB-28.md"
+    },
+    {
       "order": "DR-03",
       "with": "a builder, on dr-03-bold: the bold line, lsd-11, psilocybin-10, dmt-5, ketamine-8 and dph-datura-9, each the old draft squeezed below 0.5 and bold at 1, copied to the page with dmt-draft added (the owner's decision of 2026-12-02)",
       "sent": "2026-12-02",
@@ -409,6 +415,11 @@
       "date": "2026-12-02",
       "what": "The drafts aim bold. At intensity 1 a profile is as bold as the bolder replications, with every effect in it plain at a glance; the fainter settings that the second model tuned against the references sit lower on the slider, near 0.5. The page offers the bold drafts.",
       "why": "The owner said on 2026-12-02 that most replications they see are bold. It settles the open question of fainter or bolder that reply 033's tuning raised."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "Sound comes to the page: it plays a profile's changed sound, under a loudness guard that repeats the Python's, and saves it with the video. Each sound effect is settled in Python first, as the picture effects are.",
+      "why": "The owner said on 2026-12-03 that the page is the primary way they mean the tool to be used, and asked for sound hooked into it."
     }
   ],
   "open_questions": [
