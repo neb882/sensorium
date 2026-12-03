@@ -736,3 +736,25 @@ encoding difference of the video itself is about 0.012.
 8. `tests/test_effects.py` then checks the effect without being told about it. Add a test file of its own for
    the numbers behind its summary, and check each test by breaking the code it covers.
 9. Render the test pictures before and after into `docs/reports/<order>/` for the look check.
+
+### A prototype: an effect that lands in the page first (HK-02, 2026-12-03)
+
+The steps above put the Python first, so an effect costs two implementations before anyone sees it. An effect may
+land in the page alone, as a prototype, and be ported once the owner keeps its look.
+
+1. Write `web/effects/<name>.js` with `export const prototype = true;` and a default export that carries its own entry,
+   because `web/effects.json` is written from the Python effects and has none: `{ name, prototype, title, summary,
+   flicker, built_to, params: [{ name, low, high, default, does, strength, steady }], create }`. `create` is as in
+   `web/README.md`, "Adding an effect". List the module in `web/effects/index.js` and its name in `web/prototypes.json`
+   (a test holds the file equal to the modules that export the flag). The name follows the Effect Index as an effect's
+   does; the rules for `index_entry` and `built_to` apply to its entry.
+2. Its tests are the page's (`web/tests/prototypetools.mjs`, run by `web/tests/prototype.test.mjs` for every name in
+   `web/prototypes.json`): unchanged at intensity 0, two renders of the same frame equal, and its flash counted on the
+   test video at intensity 1 under the limit. Nothing is held to the Python, because there is none.
+3. A profile may name it. The Python loader checks the entry's shape (standing, source, curves and waves) but cannot
+   check the ranges of its parameters, which are the page's; `sensorium check` says `page only: NAME`, and
+   `sensorium render` refuses the profile in one line naming the prototype. The tests that render every profile in
+   Python skip such a profile and say so.
+4. It is ported when the owner keeps its look: build the Python effect with its tests and hashes as the steps above
+   say, write `web/effects.json` again, take the flag off the module and the name off `web/prototypes.json`, and add the
+   comparison with the Python render to `web/tests/`. Until then every figure of it is guessed.

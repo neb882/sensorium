@@ -1,5 +1,7 @@
-"""The hashes of the test pictures, and of renders of them through every profile in tests/profiles/ and every
-substance profile in web/profiles/.
+"""The hashes of the test pictures, and of renders of them through every profile in tests/profiles/ and through
+web/profiles/ketamine.json, the first version of the ketamine profile, which does not change. The page's drafts in
+web/profiles/ are tuned in place and have no hashes (HK-02, `docs/PLAN.md`): repeatability is a property of the
+effects, and their hashes guard it.
 
 Each profile has its own file of hashes, `tests/golden/<profile>.json`, so that two orders adding two profiles
 never edit the same file. A hash that moves means pixels moved. If that was meant, look at the new frames,
@@ -18,13 +20,14 @@ import os
 import numpy as np
 import pytest
 
-from conftest import ROOT, substance_profiles
+from conftest import ROOT
 from sensorium import synth
 from sensorium.profile import load_profile
 from sensorium.render import render
 
 GOLDEN = ROOT / "tests/golden"
-PROFILE_PATHS = {path.stem: path for path in [*sorted((ROOT / "tests/profiles").glob("*.json")), *substance_profiles()]}
+HASHED_SUBSTANCES = [ROOT / "web/profiles/ketamine.json"]
+PROFILE_PATHS = {path.stem: path for path in [*sorted((ROOT / "tests/profiles").glob("*.json")), *HASHED_SUBSTANCES]}
 PROFILES = sorted(PROFILE_PATHS)
 UPDATE = os.environ.get("SENSORIUM_UPDATE_GOLDEN")
 
@@ -68,5 +71,5 @@ def test_every_file_of_hashes_belongs_to_a_profile():
 
 def test_no_two_profiles_share_a_name():
     # A test profile and a substance profile of one name would share one file of hashes.
-    paths = [*(ROOT / "tests/profiles").glob("*.json"), *substance_profiles()]
+    paths = [*(ROOT / "tests/profiles").glob("*.json"), *HASHED_SUBSTANCES]
     assert len(PROFILE_PATHS) == len(paths)

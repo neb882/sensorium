@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from sensorium.effects import SLUG, Effect, all_effects
+from sensorium.effects import SLUG, Effect, Param, all_effects
 from sensorium.sound import SoundEffect, all_sound_effects
 
 FORMAT = 1
@@ -18,6 +18,11 @@ CLASSES = ("psychedelic", "dissociative", "deliriant", "test")
 STANDINGS = ("described", "matched", "rated", "guessed")
 
 Curve = tuple[tuple[float, float], ...]
+
+# The page's prototypes: effects that the page draws and the Python does not build yet (HK-02, `docs/EFFECTS.md`, "How
+# to add an effect"). `web/prototypes.json` lists their names. A profile may name one; the loader checks the entry's shape
+# and cannot check its parameters, whose ranges live in the page's module, so a profile that names one is page-only.
+PROTOTYPES_FILE = Path(__file__).resolve().parent.parent / "web" / "prototypes.json"
 
 # The shortest time one wave takes to swing, in seconds. At 2 seconds one wave makes at most one rise and one
 # fall in 2 seconds, which is half a flash a second against the limit of three (WCAG 2.x, 2.3.1). That is a
@@ -30,6 +35,16 @@ MAX_WAVES = 4
 
 class ProfileError(ValueError):
     """A profile file that does not hold its shape. The message lists every problem found."""
+
+
+def prototype_names() -> tuple[str, ...]:
+    """The names in `web/prototypes.json`: the page's effects that have no Python effect yet. None when the file is
+    not there (a copy of the package without the page)."""
+    try:
+        names = json.loads(PROTOTYPES_FILE.read_text(encoding="utf8"))
+    except FileNotFoundError:
+        return ()
+    return tuple(name for name in names if name not in all_effects())
 
 
 @dataclass(frozen=True)
@@ -84,6 +99,8 @@ class Profile:
     about: str
     effects: tuple[EffectUse, ...]
     sound: tuple[EffectUse, ...] = ()
+    # The prototypes the profile names, in their order. They are not in `effects`: the page draws them, the renderer cannot.
+    prototypes: tuple[str, ...] = ()
 
 
 def _number(value) -> bool:
@@ -189,9 +206,18 @@ def _param(raw, where: str, param, problems: list[str], noun: str = "picture") -
     return curve, waves
 
 
-def _entries(raw_list: list, label: str, registry: dict, noun: str, kind: str, problems: list[str]) -> list[EffectUse]:
+# A prototype's parameter, as far as the Python knows it: any number. Its range and its strength are the page's to check.
+def _unknown_param(name: str) -> Param:
+    return Param(name, -math.inf, math.inf, 0.0, "a prototype's parameter, checked by the page")
+
+
+def _entries(
+    raw_list: list, label: str, registry: dict, noun: str, kind: str, problems: list[str], prototypes: list[str] | None = None
+) -> list[EffectUse]:
     """The entries of one list of a profile (`effects` or `sound`), checked and built. `label` is the list's key,
-    `registry` the effects it may name, `noun` what intensity 0 leaves unchanged, `kind` what the entries are."""
+    `registry` the effects it may name, `noun` what intensity 0 leaves unchanged, `kind` what the entries are.
+    `prototypes`, given, collects the names of prototypes the list uses: an entry that names one is checked for its shape
+    only and is not built."""
     uses = []
     for position, raw in enumerate(raw_list):
         where = f"{label}[{position}]"
@@ -202,29 +228,42 @@ def _entries(raw_list: list, label: str, registry: dict, noun: str, kind: str, p
             problems.append(f"{where}: unknown key {key!r}")
         # Only a name can be looked up: a list or an object here would fail the lookup itself.
         effect = registry.get(raw.get("effect")) if isinstance(raw.get("effect"), str) else None
-        if effect is None:
+        prototype = effect is None and prototypes is not None and raw.get("effect") in prototype_names()
+        if effect is None and not prototype:
             problems.append(f"{where}: no {kind} named {raw.get('effect')!r}")
             continue
-        where = f"{where} ({effect.name})"
+        where = f"{where} ({raw['effect'] if prototype else effect.name})"
         if raw.get("standing") not in STANDINGS:
             problems.append(f"{where}: standing must be one of {', '.join(STANDINGS)}")
         if not (isinstance(raw.get("source"), str) and raw["source"].strip()):
             problems.append(f"{where}: source must say where the figures come from")
-        params = {p.name: p for p in effect.params}
+        params = {} if prototype else {p.name: p for p in effect.params}
         curves, waves = {}, {}
         raw_params = raw.get("params")
         if not isinstance(raw_params, dict):
             problems.append(f"{where}: params must be an object")
             raw_params = {}
         for key, raw_curve in raw_params.items():
-            if key not in params:
+            if prototype:
+                if not (isinstance(key, str) and SLUG.fullmatch(key)):
+                    problems.append(f"{where}: a parameter's name is lower-case words joined by hyphens, not {key!r}")
+                    continue
+                param = _unknown_param(key)
+            elif key not in params:
                 problems.append(f"{where}: no parameter named {key!r}")
                 continue
-            curve, these = _param(raw_curve, f"{where}.{key}", params[key], problems, noun)
+            else:
+                param = params[key]
+            curve, these = _param(raw_curve, f"{where}.{key}", param, problems, noun)
+            if prototype:
+                continue
             if curve is not None:
                 curves[key] = curve
                 if these:
                     waves[key] = these
+        if prototype:
+            prototypes.append(raw["effect"])
+            continue
         uses.append(EffectUse(effect, raw.get("standing", ""), raw.get("source", ""), curves, waves))
     return uses
 
@@ -257,8 +296,9 @@ def parse_profile(data, name: str | None = None) -> Profile:
     if not (isinstance(data["about"], str) and data["about"].strip()):
         problems.append("about must say what the profile is")
     uses = []
+    prototypes: list[str] = []
     if isinstance(data["effects"], list):
-        uses = _entries(data["effects"], "effects", all_effects(), "picture", "effect", problems)
+        uses = _entries(data["effects"], "effects", all_effects(), "picture", "effect", problems, prototypes)
     else:
         problems.append("effects must be a list")
     sound = []
@@ -269,7 +309,7 @@ def parse_profile(data, name: str | None = None) -> Profile:
             problems.append("sound must be a list")
     if problems:
         raise ProfileError("; ".join(problems))
-    return Profile(data["name"], data["class"], data["about"], tuple(uses), tuple(sound))
+    return Profile(data["name"], data["class"], data["about"], tuple(uses), tuple(sound), tuple(prototypes))
 
 
 def load_profile(path: str | Path) -> Profile:

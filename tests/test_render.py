@@ -10,16 +10,20 @@ from sensorium.profile import load_profile, parse_profile
 from sensorium.render import FlickerNotAllowed, render
 
 
-def test_intensity_0_gives_the_input_back_for_every_profile_in_the_repository():
-    paths = substance_profiles() + sorted((ROOT / "tests/profiles").glob("*.json"))
-    assert paths
-    for path in paths:
-        profile = load_profile(path)
-        for picture in (synth.chart(), synth.scene()):
-            (out,) = render([picture], profile, 0, allow_flicker=True)
-            assert np.array_equal(out, picture), path
-        clip = synth.disc(5)
-        assert all(np.array_equal(a, b) for a, b in zip(render(clip, profile, 0, fps=24, allow_flicker=True), clip)), path
+ALL_PROFILES = substance_profiles() + sorted((ROOT / "tests/profiles").glob("*.json"))
+
+
+@pytest.mark.parametrize("path", ALL_PROFILES, ids=lambda p: p.stem)
+def test_intensity_0_gives_the_input_back_for_every_profile_in_the_repository(path):
+    profile = load_profile(path)
+    if profile.prototypes:
+        # The page draws a prototype and the renderer cannot (HK-02): the page's tests hold intensity 0 for it.
+        pytest.skip(f"{path.stem} uses the page-only prototype {', '.join(profile.prototypes)}")
+    for picture in (synth.chart(), synth.scene()):
+        (out,) = render([picture], profile, 0, allow_flicker=True)
+        assert np.array_equal(out, picture), path
+    clip = synth.disc(5)
+    assert all(np.array_equal(a, b) for a, b in zip(render(clip, profile, 0, fps=24, allow_flicker=True), clip)), path
 
 
 def test_a_render_changes_the_picture_and_two_renders_agree(example):
