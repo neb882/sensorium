@@ -272,7 +272,10 @@ async function encodeSound(file, seconds, signal, change = null) {
   }
   if (signal?.aborted) throw new Stopped();
   if (typeof AudioEncoder !== 'function' || typeof AudioData !== 'function') return { reason: 'cannot' };
-  const channels = Math.min(2, buffer.numberOfChannels);
+  const length = Math.min(buffer.length, Math.round(seconds * SOUND_RATE));
+  const { planes, changed } = soundToWrite(buffer, length, change);
+  // The planes to write, not the decoded buffer, say how many channels: `orbit` (AU-17) makes a mono sound two.
+  const channels = planes.length;
   const config = { codec: 'opus', sampleRate: SOUND_RATE, numberOfChannels: channels, bitrate: 128000 * channels };
   try {
     if (!(await AudioEncoder.isConfigSupported(config)).supported) return { reason: 'cannot' };
@@ -290,8 +293,6 @@ async function encodeSound(file, seconds, signal, change = null) {
     error: (error) => { failure = error; },
   });
   encoder.configure(config);
-  const length = Math.min(buffer.length, Math.round(seconds * SOUND_RATE));
-  const { planes, changed } = soundToWrite(buffer, length, change);
   const piece = SOUND_RATE / 10;
   for (let start = 0; start < length; start += piece) {
     if (signal?.aborted) { encoder.close(); throw new Stopped(); }

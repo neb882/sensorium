@@ -17,6 +17,7 @@ from sensorium.profile import load_profile, parse_profile
 from sensorium.render import render
 
 EFFECT = get_effect("tracers")
+SOFT = next(p.default for p in EFFECT.params if p.name == "soft")
 PROFILE = ROOT / "tests/profiles/trail-copies.json"  # three copies, an eighth of a second apart: three frames at 24 a second
 CLIPS = {"bright disc": synth.disc(24), "dark disc": [255 - f for f in synth.disc(24)]}
 FPS = 24.0
@@ -77,7 +78,7 @@ def test_the_frame_holds_the_disc_and_three_fainter_discs_with_the_ground_betwee
 def test_a_copy_fades_in_small_steps_and_is_gone_after_three_gaps_with_no_pop():
     frames = [f.astype(np.float64) / 255.0 for f in CLIPS["bright disc"]]
     instance = make(EFFECT, 160, 120, fps=FPS)
-    values = {"opacity": 1.0, "persistence": 1.0, "copies": 3.0, "gap": 0.125}
+    values = {"opacity": 1.0, "persistence": 1.0, "copies": 3.0, "gap": 0.125, "soft": SOFT}
     out = [instance.apply(f, values, FrameInfo(i, i / FPS)) for i, f in enumerate(frames)]
     place = disc_centre(3)  # the disc's place at a kept moment
     full = np.linalg.norm(srgb_to_linear(frames[3][place]) - srgb_to_linear(frames[4][place]))
@@ -97,7 +98,7 @@ def test_a_moment_is_kept_from_the_first_frame_at_or_after_it_at_any_frame_rate_
     count = int(2 * fps)
     greys = [np.full((2, 2, 3), (20 + n) / 255.0) for n in range(count)]
     instance = make(EFFECT, 2, 2, fps=fps)
-    values = {"opacity": 1.0, "persistence": 0.5, "copies": 3.0, "gap": 0.1}
+    values = {"opacity": 1.0, "persistence": 0.5, "copies": 3.0, "gap": 0.1, "soft": SOFT}
     kept = {}
     for n, grey in enumerate(greys):
         instance.apply(grey, values, FrameInfo(n, n / fps))

@@ -8,11 +8,12 @@
 // it (`beat`), the beat's own speed from the hash (`place`, with `grainHash` of lib/hash.js and the effect's seed),
 // where the picture stands, the length of the blur and the number of reads (`reads`: always odd, never more than a
 // pixel apart). The shader gets them as three numbers and an int, and takes the mean, in linear light, of that many
-// reads of the picture at points spread evenly along the blur, each read with the mirrored edge (lib/warp-glsl.js).
+// reads of the picture at points spread evenly along the blur. A read beyond the frame counts by insideWeight
+// (lib/warp-glsl.js) and the pixel's own light makes up what it lacks (FX-38).
 // The name, range and default of `speed`, `rate`, `direction`, `exposure` and `unevenness` are in web/effects.json.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { grainHash } from '../lib/hash.js';
-import { WARP_GLSL, TO_LINEAR_FRAGMENT } from '../lib/warp-glsl.js';
+import { WARP_GLSL, TO_LINEAR_FRAGMENT, FEATHER } from '../lib/warp-glsl.js';
 
 // ALLOWANCE in nystagmus.py: the small allowance that puts a frame meant to start a beat into that beat.
 export const ALLOWANCE = 1e-6;
@@ -46,18 +47,25 @@ uniform sampler2D uLinear;
 uniform vec2 uBase;   // where the picture stands, in pixels, along the direction (x, y)
 uniform vec2 uBlur;   // the blur's length, in pixels, along the direction (x, y)
 uniform int uReads;
+uniform float uFeather; // FEATHER * span, in pixels, never under 1
 out vec4 outColour;
 ${COLOUR_GLSL}
 ${WARP_GLSL}
 void main() {
   vec2 here = gl_FragCoord.xy - 0.5;
   vec3 total = vec3(0.0);
+  float kept = 0.0;
+  vec2 size = vec2(textureSize(uLinear, 0));
   for (int k = 0; k < uReads; k++) {
     // offset runs evenly from -length / 2 to +length / 2, and is 0 for a single read.
     float offset = uReads > 1 ? float(k) / float(uReads - 1) - 0.5 : 0.0;
     // The picture moved by that far along the direction: each pixel reads the picture from behind its move.
-    total += sampleMirrored(uLinear, here - (uBase + offset * uBlur));
+    vec2 point = here - (uBase + offset * uBlur);
+    float w = insideWeight(point, size, uFeather);
+    total += w * sampleMirrored(uLinear, point);
+    kept += w;
   }
+  total += (float(uReads) - kept) * texelFetch(uLinear, ivec2(gl_FragCoord.xy), 0).rgb;
   outColour = vec4(clamp(linearToSrgb(total / float(uReads)), 0.0, 1.0), 1.0);
 }`;
 
@@ -82,7 +90,12 @@ export default {
         gpu.pass({
           program,
           inputs: { uLinear: linear },
-          uniforms: { uBase: [base * ux, base * uy], uBlur: [blur * ux, blur * uy], uReads: count },
+          uniforms: {
+            uBase: [base * ux, base * uy],
+            uBlur: [blur * ux, blur * uy],
+            uReads: count,
+            uFeather: Math.max(FEATHER * side, 1.0),
+          },
           target: output,
         });
         gpu.release(linear);

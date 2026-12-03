@@ -24,6 +24,13 @@ are about six times slower than the passes down and across (2.0 to 2.5 seconds a
 960 by 540 at `blur` 0.02 and `across` 0.2, on a shared cloud machine). With `place` other than 0 the blurred picture is
 mixed with the input by the place weight, and where the weight is 0 the input's own numbers come back.
 
+How `blur` is read (FX-38). The standard deviation grows faster as `blur` rises: it is `spread(blur)` of the
+height, 0 at 0, 0.05 at 0.05, and in between `0.05 * (exp(3.5 * blur / 0.05) - 1) / (exp(3.5) - 1)`. Before, it was
+`blur` itself, and a quarter of the range already made 69 percent of the mean change to the photograph that the top
+makes (`docs/EFFECTS.md`, "Faults seen by a second model", fault 6). With the bend, a quarter, a half and three
+quarters of the range make 25, 59 and 78 percent of it on the photograph (`web/photo.png`). The bend 3.5 was fitted to
+that photograph alone, and is guessed for any other picture.
+
 Not built yet: a blur that changes direction across the frame (along rays from the middle, say), a part of the
 frame other than the middle or the outer part, and the disc shape of a real out-of-focus lens (the blur is a
 Gaussian). Nobody has rated it.
@@ -38,10 +45,18 @@ import numpy as np
 from sensorium.colour import linear_to_srgb, srgb_to_linear
 from sensorium.effects import Effect, FrameInfo, Param, register
 from sensorium.effects.stepped_copies import place_weight
+from sensorium.effects.visual_haze import even_steps
 
 # The Gaussian is cut off this many standard deviations from its centre. What lies beyond holds under a
 # thousandth of its weight; the kept weights are scaled to sum to 1.
 REACH = 4.0
+# How much the blur's size bends up as `blur` rises (`even_steps` in visual_haze.py). Fitted on the photograph, FX-38.
+BLUR_BEND = 3.5
+
+
+def spread(blur: float) -> float:
+    """The standard deviation, as a part of the height, that the parameter `blur` asks for."""
+    return even_steps(blur, 0.05, BLUR_BEND)
 
 
 def gaussian_kernel(sigma: float) -> np.ndarray:
@@ -154,8 +169,10 @@ class VisualAcuitySuppression(Effect):
             0.0,
             0.05,
             0.0,
-            "The standard deviation of the Gaussian blur along its long axis, as a fraction of the picture's "
-            "height. Raising it spreads each point of the picture over a wider spot and takes more detail from it.",
+            "How much the picture is blurred. At 0.05 the standard deviation of the Gaussian blur along its long "
+            "axis is 0.05 of the picture's height. Below it the blur's size grows slowly at first and faster near "
+            "the top, so that equal steps make near-equal changes to a photograph. Raising it spreads each point "
+            "of the picture over a wider spot and takes more detail from it.",
             strength=True,
         ),
         Param(
@@ -185,9 +202,9 @@ class VisualAcuitySuppression(Effect):
     )
 
     def apply(self, frame: np.ndarray, values: dict[str, float], info: FrameInfo) -> np.ndarray:
-        blur = values["blur"]
-        if blur == 0.0:
+        if values["blur"] == 0.0:
             return frame
+        blur = spread(values["blur"])
         height, width = frame.shape[:2]
         sigma = blur * height  # in pixels; a fraction of the height looks the same at any size
         across, angle, place = values["across"], values["angle"], values["place"]

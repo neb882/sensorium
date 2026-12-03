@@ -74,7 +74,7 @@
         "low": -3.0,
         "high": 2.0,
         "default": 0.0,
-        "does": "The change at its fullest, in doublings of the light: 1 doubles it, -1 halves it, in linear light. Anything that would pass white stays at white.",
+        "does": "The change at its fullest, in doublings of the light: 1 doubles it, -1 halves it, in linear light. Above 0 the brightest parts roll off smoothly toward white and keep their colour.",
         "strength": true,
         "steady": false
       },
@@ -155,7 +155,7 @@
         "low": 0.0,
         "high": 2.0,
         "default": 0.0,
-        "does": "A colour far from the most vivid the screen can show moves 1 + vividness times as far from grey. One nearer to it moves by less, and one already there does not move.",
+        "does": "A colour far from the most vivid the screen can show moves 1 + vividness times as far from grey. One nearer to it moves by less: at most vividness / (1 + vividness) of the way that is left, so none is pushed to the edge. One already there does not move.",
         "strength": true,
         "steady": false
       }
@@ -1280,7 +1280,7 @@
   {
     "name": "tracers",
     "title": "Trails",
-    "summary": "Things that move leave a fading trail of their own colour behind them.",
+    "summary": "Things that move leave a fading trail of their own colour behind them. Only movement makes a trail: a still picture, and anything that stands still in a clip, comes back unchanged.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/tracers",
     "params": [
@@ -1317,6 +1317,15 @@
         "high": 0.5,
         "default": 0.1,
         "does": "The seconds between one copy and the next. Raising it puts the copies further apart and lets them last longer. It does nothing while `copies` is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "soft",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "How gently a trail gives way to the frame. At 0 a pixel shows the trail while the trail stands further from the ground than the frame does, and not at all otherwise, so a change of one level can switch it. Above 0 the trail still shows whole there, and where the frame stands a little further out it fades out over this share of the distance between the two (in sRGB), so a small change moves it a little.",
         "strength": false,
         "steady": false
       }
@@ -1370,7 +1379,7 @@
         "low": 0.0,
         "high": 0.05,
         "default": 0.0,
-        "does": "The standard deviation of the Gaussian blur along its long axis, as a fraction of the picture's height. Raising it spreads each point of the picture over a wider spot and takes more detail from it.",
+        "does": "How much the picture is blurred. At 0.05 the standard deviation of the Gaussian blur along its long axis is 0.05 of the picture's height. Below it the blur's size grows slowly at first and faster near the top, so that equal steps make near-equal changes to a photograph. Raising it spreads each point of the picture over a wider spot and takes more detail from it.",
         "strength": true,
         "steady": false
       },
@@ -1469,7 +1478,7 @@
         "low": 0.0,
         "high": 0.9,
         "default": 0.0,
-        "does": "The share of every pixel that is veil, in linear light. At 0 there is none. At 0.9 the picture is a tenth of what it was, with its contrast cut by the same amount.",
+        "does": "How thick the veil is. At 0 there is none. At 0.9 every pixel is nine tenths veil, in linear light, and the picture is a tenth of what it was, with its contrast cut by the same amount. Between them the veil's share grows slowly at first and faster near the top, so that equal steps take near-equal steps of colour from a photograph.",
         "strength": true,
         "steady": false
       },
@@ -1523,7 +1532,7 @@
         "low": 0.0,
         "high": 0.3,
         "default": 0.0,
-        "does": "The spread of the grain, in sRGB-encoded units. At 0 there is none. At 0.1 a flat grey of 0.5 varies by about a tenth of the way from black to white.",
+        "does": "The spread of the grain, in sRGB-encoded units at a pixel's own level, laid on in linear light so that it adds as much light as it takes. At 0 there is none. At 0.05 a flat grey of 0.5 varies by about a twentieth of the way from black to white. Near black and near white the grain is held fainter, so that it neither lifts the shadows nor dims the highlights.",
         "strength": true,
         "steady": false
       },
