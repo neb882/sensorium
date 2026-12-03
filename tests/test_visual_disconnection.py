@@ -80,6 +80,34 @@ def test_dim_flattens_the_window_of_the_chart():
     assert spread(0.5) < spread(0.0)
 
 
+def test_the_window_grows_out_of_the_whole_frame():
+    # As distance leaves 0 the corners and the rim come in gradually, and do not turn to the void at once. On a flat
+    # frame, where the shrink itself moves nothing, at distance 0.001 with the roundest window and the widest rim every
+    # pixel is within 2 levels of the input; at 0.01 every pixel more than one pixel in from the frame's edge is (the
+    # outer pixels lose what the shrink of 0.6 percent leaves of them, about three quarters of a pixel).
+    grey = np.full((192, 256, 3), 0.6)
+    level = np.round(grey * 255)
+    tiny = np.round(drawn(grey, distance=0.001, round=1.0, soft=0.2) * 255)
+    assert np.abs(tiny - level).max() <= 2, np.abs(tiny - level).max()
+    small = np.round(drawn(grey, distance=0.01, round=1.0, soft=0.2) * 255)
+    assert np.abs(small - level)[1:-1, 1:-1].max() <= 2, np.abs(small - level)[1:-1, 1:-1].max()
+
+
+def test_the_scene_changes_smoothly_with_distance():
+    # With the roundest window and the widest rim, the scene through distances 0, 0.01, 0.02 ... 1 changes by little in
+    # each step: under 6 levels on average over the picture (4.5 at most, measured), and the first step, from the input,
+    # under 5 (3.2, measured; with the window's shape at its set values from the first step, 45.5).
+    scene = synth.scene() / 255.0
+    before = np.round(scene * 255)
+    steps = []
+    for distance in np.arange(1, 101) / 100.0:
+        out = np.round(drawn(scene, distance=float(distance), round=1.0, soft=0.2) * 255)
+        steps.append(np.abs(out - before).mean())
+        before = out
+    print("mean change a step of 0.01: first", steps[0], "largest", max(steps))
+    assert steps[0] < 5.0 and max(steps) < 6.0, (steps[0], max(steps))
+
+
 def test_off_it_returns_the_very_array():
     frame = np.random.default_rng(1).random((20, 30, 3))
     assert drawn(frame) is frame

@@ -10,15 +10,28 @@
 //     linear light. That mean is summed on the card, 16 by 16 texels a pass, to one texel (`sumToOne`), and the last pass
 //     reads it there: nothing is read back.
 //   - The window is the frame's rectangle made s times its size, its corners rounded by `round` (quarter circles of
-//     radius `round` in parts of the half-size, an ellipse at 1). How far a pixel is inside its edge, in pixels, is the
-//     Python's `inside`, and the picture fades into the void along its `window`: a smooth step from half a pixel outside
-//     the edge to `soft` times the fitted height (`span` of nystagmus) plus half a pixel inside it.
+//     radius `round` in parts of the half-size, an ellipse at 1). Below distance GROW, `round` and `soft` are scaled
+//     by `grown(distance)`, so that the window's shape grows out of the whole frame. How far a pixel is inside its
+//     edge, in pixels, is the Python's `inside`, and the picture fades into the void along its `window`: a smooth step
+//     from half a pixel outside the edge to `soft` times the fitted height (`span` of nystagmus) plus half a pixel
+//     inside it.
 // It holds no state. The name, range and default of each parameter are in web/effects.json, not here.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { TO_LINEAR_FRAGMENT } from '../lib/warp-glsl.js';
 import { span } from './nystagmus.js';
 
 const BLOCK = 16;
+
+// The distance by which the window's shape has grown out of the whole frame: below it `round` and `soft` are their set
+// values times a smooth step from 0 at distance 0 to 1 here, as `GROW` and `grown` in the Python. The one-pixel edge is
+// not scaled.
+export const GROW = 0.25;
+
+/** `grown` in the Python: how far the window's shape has grown, from 0 at distance 0 to 1 at GROW and above. */
+export function grown(distance) {
+  const t = Math.min(distance / GROW, 1);
+  return t * t * (3 - 2 * t);
+}
 
 // The sum of the light in each BLOCK by BLOCK texels, in the red: of the relative luminance on the first pass
 // (uLuminance true), of the red numbers after.
@@ -156,6 +169,7 @@ export default {
       apply({ input, output, values, width, height }) {
         const scale = 1 - 0.6 * values.distance;
         const keep = 1 - values.dim * values.distance;
+        const grow = grown(values.distance);
         const linear = gpu.acquire(width, height, 'rgba32f');
         const columns = gpu.acquire(width, height, 'rgba32f');
         gpu.pass({ program: toLinear, inputs: { uImage: input }, target: linear });
@@ -165,7 +179,11 @@ export default {
           program,
           inputs: { uDown: columns, uSum: sum ?? columns },
           uniforms: {
-            uScale: scale, uKeep: keep, uRound: values.round, uFade: values.soft * span(height, width), uVoid: values.void,
+            uScale: scale,
+            uKeep: keep,
+            uRound: values.round * grow,
+            uFade: values.soft * span(height, width) * grow,
+            uVoid: values.void,
           },
           target: output,
         });

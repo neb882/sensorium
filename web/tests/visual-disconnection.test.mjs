@@ -2,6 +2,7 @@
 // and under 0.5 on average.
 //   - Through `tests/profiles/disconnection.json` on both pictures at three intensities, and on two odd shapes.
 //   - Every parameter at the top of its range but `soft` (0, the sharpest edge), on the scene.
+//   - The roundest window and the widest rim at distances 0.01 and 0.2, where the window's shape is still growing.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -60,6 +61,17 @@ test('the tops of the ranges with a sharp edge match the reference', async () =>
     const wanted = referenceRender(pictures.scene.file, file, intensity, folder, `tops-${intensity}`);
     const got = await pageRender(page(), pictures.scene, data, intensity);
     holdsBound(assert, `tops ${intensity}`, got, wanted);
+  }
+});
+
+test('a window still growing out of the whole frame matches the reference', async () => {
+  const flat = (v) => [[0, v], [1, v]];
+  const data = profileOf('visual-disconnection', { distance: [[0, 0], [1, 0.2]], soft: flat(0.2), round: flat(1) });
+  const file = writeProfile(folder, data, 'growing');
+  for (const intensity of [0.05, 1]) {
+    const wanted = referenceRender(pictures.scene.file, file, intensity, folder, `growing-${intensity}`);
+    const got = await pageRender(page(), pictures.scene, data, intensity);
+    holdsBound(assert, `growing ${intensity}`, got, wanted);
   }
 });
 

@@ -39,9 +39,11 @@ linear light, goes to g + (1 - d * distance) * (value - g), where g is the mean 
 frame in linear light. The void is the grey `void`, given sRGB-encoded, mixed in linear light. The effect holds no
 state; a profile's waves can make it breathe. At `distance` 0 it returns the very array.
 
-Not continuous at `distance` 0: at any distance above 0 the window's rim fades over `soft` and its corners are rounded
-by `round`, so at a distance a hair above 0 the frame's edge and corners are already the void's, and at 0 they are the
-picture. A wave that touches 0 on a frame shows the corners and the rim for that one frame (docs/reports/FX-33.md).
+The window's shape grows out of the whole frame. Below `distance` `GROW` (0.25) the roundness and the rim are their
+set values times a smooth step of `distance` from 0 to `GROW` (`grown`), so that as `distance` leaves 0 the corners
+and the rim come in gradually and the picture changes by little more than its own slight shrink. The one-pixel edge is
+not scaled: at `distance` 0 every pixel is wholly inside the window, and as the picture shrinks the outer pixels lose
+the part of them that the window leaves, which is the shrink itself (docs/reports/FX-33.md, "Round 2").
 """
 
 from __future__ import annotations
@@ -61,6 +63,12 @@ SHRINK = 0.6
 # The most picture pixels one output pixel's square can touch along one side: the square is at most 1 / 0.4 = 2.5
 # pixels long, which spans at most 4 pixels.
 CELLS = 5
+
+# The `distance` by which the window's shape has grown out of the whole frame: below it the window's roundness and its
+# rim are their set values times a smooth step from 0 at `distance` 0 to 1 here (`grown`), so that the corners and the
+# rim do not turn to the void at once as `distance` leaves 0. Guessed. The one-pixel edge is not scaled: it stands for
+# the part of a pixel the window covers, which is whole at `distance` 0 and falls with the shrink by itself.
+GROW = 0.25
 
 
 def scale(distance: float) -> float:
@@ -116,6 +124,13 @@ def inside(height: int, width: int, s: float, roundness: float) -> np.ndarray:
     return -beyond / np.sqrt((nx / ax) ** 2 + (ny / ay) ** 2)
 
 
+def grown(distance: float) -> float:
+    """How far the window's shape has grown out of the whole frame, from 0 at `distance` 0 to 1 at `GROW` and above,
+    along a smooth step. The window's roundness and its rim are their set values times this."""
+    t = min(distance / GROW, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
 def window(depth: np.ndarray, fade: float) -> np.ndarray:
     """How much of the picture each pixel shows, from how far it is inside the edge (`inside`): 0 from half a pixel
     outside the edge, rising along a smooth step to 1 at `fade` plus half a pixel inside it."""
@@ -153,7 +168,8 @@ class VisualDisconnection(Effect):
             0.03,
             "How far in from its edge the far picture fades into the void, as a part of the frame's fitted height "
             "(the height of the largest 16 by 9 frame that fits inside it). At 0 the edge is sharp, drawn over one "
-            "pixel. It changes nothing while distance is 0.",
+            "pixel. Below a distance of 0.25 the fade is narrower, growing from none at distance 0. It changes "
+            "nothing while distance is 0.",
         ),
         Param(
             "round",
@@ -161,8 +177,9 @@ class VisualDisconnection(Effect):
             1.0,
             0.0,
             "How round the far picture's window is: at 0 it is the frame's own rectangle, and raising it rounds the "
-            "corners until at 1 the window is the ellipse inscribed in that rectangle, the mouth of a tunnel. It "
-            "changes nothing while distance is 0.",
+            "corners until at 1 the window is the ellipse inscribed in that rectangle, the mouth of a tunnel. Below a "
+            "distance of 0.25 the window is less round, growing from the rectangle at distance 0. It changes nothing "
+            "while distance is 0.",
         ),
         Param(
             "dim",
@@ -186,6 +203,8 @@ class VisualDisconnection(Effect):
         if keep != 1.0:
             grey = float((linear[..., 0] * LUMINANCE[0] + linear[..., 1] * LUMINANCE[1] + linear[..., 2] * LUMINANCE[2]).mean())
             far = grey + keep * (far - grey)
-        shown = window(inside(height, width, s, values["round"]), values["soft"] * span(height, width))[..., None]
+        grow = grown(distance)
+        depth = inside(height, width, s, values["round"] * grow)
+        shown = window(depth, values["soft"] * span(height, width) * grow)[..., None]
         void = float(srgb_to_linear(np.array(values["void"])))
         return np.clip(linear_to_srgb(shown * far + (1.0 - shown) * void), 0.0, 1.0)
