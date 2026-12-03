@@ -26,6 +26,19 @@ set; these are the stages it must show, and what `docs/REFERENCES.md` gives for 
 - No `scene-mirroring`, its kaleidoscope included. On 2026-12-03 the owner found the fold of the whole scene tacky and
   unlike what is reported, and it was taken out of the page's draft (`tests/test_profile.py` keeps it out of every page
   profile). The symmetry DMT is reported to show belongs to the geometry and to textures (`symmetrical-texture-repetition`).
+- **A further reference (2026-12-03).** The owner shared a DMT replication by Symmetric Vision and called its maker
+  among the most accurate (`docs/REFERENCES.md`, "A Symmetric Vision DMT replication"). The main session looked at
+  a frame a second. Where it and the table above differ, it wins:
+  - The come-up is carried by the surfaces: a fine mesh like scales grows over the bark and follows it, with thin
+    lines of pink, green and cyan, while the scene stays sharp and readable for about 15 seconds.
+  - The light swings between a dark, high-contrast picture and a bright one from second to second. Build it as a
+    slow swing, at most once in two seconds, so that it does not flash.
+  - The scene is never mirrored. It leaves by streaking outward from the centre and blooming to white.
+  - Symmetry comes only after the scene has gone: the geometry is the same left and right.
+  - A middle stage the table lacks: a white field of yellow cells, between the scene and the geometry and again on
+    the way back.
+  - Its peak is a face with eyes in a golden mandala on black. Not built here without the owner's word
+    (`docs/PROGRESS.json`, `open_questions`).
 - Where FX-35 has merged, let the geometry's glow and the colour's cycling hear the sound (`level`, `onset`).
 - Flashing: the references flash. This profile must not. Count every render.
 
