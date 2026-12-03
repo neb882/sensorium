@@ -15,13 +15,14 @@ import { registerSquare, greyClip } from './guardtools.mjs';
 const LIST = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/index.json'), 'utf8'));
 const SOUND_PROFILE = 'ketamine-draft'; // has sound effects, and none of its picture effects can flash
 
-let site, browser, sound, grey;
+let site, browser, sound, quiet, grey;
 before(async () => {
   site = await serve();
   browser = await launch();
   const maker = await openPage(browser, site);
   try {
     sound = await soundClip(maker.page, { seconds: 12 });
+    quiet = await soundClip(maker.page, { seconds: 4, gain: 10 ** (-30 / 20) }); // levelling raises it
   } finally {
     await maker.page.close();
   }
@@ -117,7 +118,7 @@ pageTest('compare on a video draws no frame through the effects or the guard, an
   assert.ok(await compareDraws(page) >= 1);
   state = await soundState(page);
   assert.equal(state.comparing, true);
-  assert.equal(state.hearing, 'own', 'the clip\'s own sound is heard');
+  assert.equal(state.hearing, 'start', 'the sound the effects start from is heard');
   assert.equal(largestDifference((await pageTrack(page, 'playing')).channels, input.channels), 0, 'and it is the input\'s, sample for sample');
   await page.keyboard.up('c');
   await drawnAfter(page, drawsBefore);
@@ -195,6 +196,52 @@ pageTest('with the sound box unticked, compare plays the same sound the page pla
   assert.equal(largestDifference(tail(off), tail(input)), 0, 'with the box unticked the page plays the input\'s sound');
 });
 
+// ---- compare and levelling (AU-16) ----
+
+pageTest('compare plays the levelled input while "Level the sound" is ticked, the clip\'s own sound while it is not, and a change of the box during a hold is heard at once', async (page) => {
+  await chooseProfileByList(page, SOUND_PROFILE);
+  await setSlider(page, '#intensity', 0.6);
+  let mark = await soundMark(page);
+  await loadClip(page, quiet, 'quiet.webm');
+  let state = await soundSettled(page, mark);
+  assert.equal(await page.locator('#sound-level').isChecked(), true, 'levelling is on by default');
+  assert.ok(state.levelling > 10, `levelling raises the quiet clip (gain ${state.levelling})`);
+  await page.waitForTimeout(300);
+  const own = await pageTrack(page, 'own');
+  const input = await pageTrack(page, 'input');
+  assert.ok(largestDifference(input.channels, own.channels) > 1e-3, 'the levelled input is not the clip\'s own sound');
+  const heardBefore = await pageTrack(page, 'playing');
+  await loose(page);
+
+  // Ticked: the levelled input.
+  await page.keyboard.down('c');
+  state = await soundState(page);
+  assert.equal(state.hearing, 'start');
+  assert.equal(largestDifference((await pageTrack(page, 'playing')).channels, input.channels), 0, 'held, ticked: the levelled input, sample for sample');
+  await page.keyboard.up('c');
+  assert.equal(largestDifference((await pageTrack(page, 'playing')).channels, heardBefore.channels), 0, 'let go: the sound heard before');
+
+  // Unticked while held: the clip's own sound, at once, and the track comes back on release.
+  await page.keyboard.down('c');
+  mark = await soundMark(page);
+  await page.locator('#sound-level').uncheck();
+  state = await soundSettled(page, mark);
+  assert.equal(state.levelled, false);
+  assert.equal(state.hearing, 'start');
+  assert.equal(largestDifference((await pageTrack(page, 'playing')).channels, own.channels), 0, 'held, unticked: the clip\'s own sound, sample for sample');
+  assert.equal(largestDifference((await pageTrack(page, 'input')).channels, own.channels), 0, 'and the effects start from it');
+  await page.keyboard.up('c');
+  state = await soundState(page);
+  assert.equal(state.hearing, 'made');
+  assert.equal(largestDifference((await pageTrack(page, 'playing')).channels, (await pageTrack(page, 'made')).channels), 0, 'let go: the track made from the clip\'s own sound');
+
+  // Unticked and not held: compare plays the clip's own sound.
+  await loose(page);
+  await page.keyboard.down('c');
+  assert.equal(largestDifference((await pageTrack(page, 'playing')).channels, own.channels), 0, 'held, unticked: the clip\'s own sound');
+  await page.keyboard.up('c');
+});
+
 // ---- keys ----
 
 pageTest('each key does its action, and none does while a field is typed in', async (page) => {
@@ -243,7 +290,9 @@ pageTest('each key does its action, and none does while a field is typed in', as
   assert.equal(await page.locator('#sound-on').isChecked(), true);
   await page.keyboard.press('m');
   assert.equal(await page.locator('#sound-on').isChecked(), false);
+  assert.equal(await page.locator('#sound-level').isChecked(), true);
   await page.keyboard.press('m');
+  assert.equal(await page.locator('#sound-level').isChecked(), true, 'M leaves the levelling box alone');
   assert.equal(await page.locator('#sound-on').isChecked(), true);
 
   // F: full screen on the stage, and out again.
@@ -292,12 +341,13 @@ pageTest('a reload restores the profile, intensity, come-up, sound box and draw 
   await setSlider(page, '#intensity', 0.7);
   await page.locator('#rise').evaluate((list) => { list.value = 'third'; list.dispatchEvent(new Event('change')); });
   await page.locator('#sound-on').evaluate((box) => { box.checked = false; box.dispatchEvent(new Event('change')); });
+  await page.locator('#sound-level').evaluate((box) => { box.checked = false; box.dispatchEvent(new Event('change')); });
   await page.locator('#draw-size').evaluate((list) => { list.value = '640'; list.dispatchEvent(new Event('change')); });
   // The boxes that let flashing through are ticked, in the page.
   await page.locator('#flash-ok').evaluate((box) => { box.checked = true; box.dispatchEvent(new Event('change')); });
   await page.locator('#guard-off').evaluate((box) => { box.checked = true; box.dispatchEvent(new Event('change')); });
   const text = await stored(page);
-  assert.deepEqual(Object.keys(JSON.parse(text)).sort(), ['intensity', 'profile', 'rise', 'size', 'soundOn'], 'only these are kept');
+  assert.deepEqual(Object.keys(JSON.parse(text)).sort(), ['intensity', 'level', 'profile', 'rise', 'size', 'soundOn'], 'only these are kept');
   assert.ok(!/flash|guard/i.test(text), 'no word of the flashing boxes is kept');
 
   await page.reload();
@@ -307,6 +357,7 @@ pageTest('a reload restores the profile, intensity, come-up, sound box and draw 
   assert.equal(await page.locator('#intensity').inputValue(), '0.7');
   assert.equal(await page.locator('#rise').inputValue(), 'third');
   assert.equal(await page.locator('#sound-on').isChecked(), false);
+  assert.equal(await page.locator('#sound-level').isChecked(), false);
   assert.equal(await page.locator('#draw-size').inputValue(), '640');
   assert.equal(await page.locator('#flash-ok').isChecked(), false, 'the flash box is asked again');
   assert.equal(await page.locator('#guard-off').isChecked(), false, 'and so is the guard\'s');
@@ -320,7 +371,22 @@ pageTest('a reload restores the profile, intensity, come-up, sound box and draw 
   assert.equal(await page.locator('#intensity').inputValue(), '0.2');
   assert.equal(await page.locator('#rise').inputValue(), 'none');
   assert.equal(await page.locator('#sound-on').isChecked(), true);
+  assert.equal(await page.locator('#sound-level').isChecked(), false, 'the levelling box, which a link does not carry, stays as it was left');
   assert.equal(await page.locator('#draw-size').inputValue(), '640');
+});
+
+pageTest('AU-16\'s own key is read once into the page\'s one memory and dropped, and the memory wins where both hold a value', async (page) => {
+  await page.evaluate(() => localStorage.setItem('sensorium.level-sound', 'off'));
+  await page.reload();
+  await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+  assert.equal(await page.locator('#sound-level').isChecked(), false, 'the old key is read');
+  assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.level-sound')), null, 'and dropped');
+  assert.equal(JSON.parse(await stored(page)).level, false, 'it is in the one memory now');
+  await page.evaluate(([key, value]) => { localStorage.setItem(key, value); localStorage.setItem('sensorium.level-sound', 'off'); }, [KEPT, JSON.stringify({ level: true })]);
+  await page.reload();
+  await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+  assert.equal(await page.locator('#sound-level').isChecked(), true, 'the memory wins');
+  assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.level-sound')), null);
 });
 
 pageTest('a remembered state that cannot be read, or names a profile the page does not have, is passed over without a word', async (page) => {

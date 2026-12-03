@@ -6,7 +6,7 @@ and a command line that take a picture, a folder of frames or a video file and w
 the profile format, the effects listed in `docs/EFFECTS.md` ("What is built") and the tests are built. The page offers the
 substance profiles `web/profiles/index.json` lists: ketamine, and working drafts (tuned in place since 2026-12-03, HK-02; a numbered snapshot goes into `docs/drafts/` only when the owner is sent a clip of one) for psilocybin, LSD,
 DMT, ketamine, and diphenhydramine and datura together. Until 2026-12-03 each draft kept its earlier, fainter tuning below 0.5; since then each is tuned over its whole slider (`docs/PLAN.md`). Every figure of the drafts is a guess that nobody has rated. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged,
-unless a profile's `sound` list changes it; six sound effects are built (`auditory-suppression`, `auditory-distortion` in four parts: a wavering pitch, a swept comb, echoes and a distant room, voices with no words, a part of `auditory-hallucination`, made in code or, with `recorded`, cut from four public-domain LibriVox readings into grains too short for a word, which the page plays too (AU-12), `tinnitus`: a low drone or buzz, a whine and crackle, and `knocks` and `heartbeat`, sounds added to the room, `docs/SOUND.md`). The newest drafts in `docs/drafts/` use them, and so do the page's five drafts in `web/profiles/` (WB-28), which are tuned in place and equal no numbered draft since HK-02. The page plays a profile's `sound` list over a chosen video's sound, under the same loudness guard, with a tick box that turns it off, and puts it in a saved video (WB-28, `web/README.md`, "Sound").
+unless a profile's `sound` list changes it; seven sound effects are built (`auditory-suppression`, `auditory-distortion` in four parts: a wavering pitch, a swept comb, echoes and a distant room, voices with no words, a part of `auditory-hallucination`, made in code or, with `recorded`, cut from four public-domain LibriVox readings into grains too short for a word, which the page plays too (AU-12), the clip's own sound shaped into the rhythm and bands of speech with no words, `auditory-misinterpretation` (AU-14), `tinnitus`: a low drone or buzz, a whine and crackle, and `knocks` and `heartbeat`, sounds added to the room, `docs/SOUND.md`). The newest drafts in `docs/drafts/` use them, and so do the page's five drafts in `web/profiles/` (WB-28), which are tuned in place and equal no numbered draft since HK-02. The page plays a profile's `sound` list over a chosen video's sound, under the same loudness guard, with a tick box that turns it off, and puts it in a saved video (WB-28, `web/README.md`, "Sound").
 
 ## Start here
 
@@ -20,7 +20,7 @@ unless a profile's `sound` list changes it; six sound effects are built (`audito
   agents. It is adapted from the owner's source-VOIP-converter7 and fitbash repositories, and it says which
   files of theirs to read.
 - `docs/EFFECTS.md`: what the Effect Index says about each visual effect, which are built, and how to add one.
-- `docs/SOUND.md`: what the Effect Index says about each auditory effect. Six are built, `auditory-suppression`, `auditory-distortion` (a wavering pitch, a swept comb, echoes and a distant room), voices with no words (`auditory-hallucination`), `tinnitus` (a drone, a whine and crackle), and `knocks` and `heartbeat`.
+- `docs/SOUND.md`: what the Effect Index says about each auditory effect. Seven are built, `auditory-suppression`, `auditory-distortion` (a wavering pitch, a swept comb, echoes and a distant room), voices with no words (`auditory-hallucination`), the clip's own sound heard as wordless speech (`auditory-misinterpretation`), `tinnitus` (a drone, a whine and crackle), and `knocks` and `heartbeat`.
 - `docs/SUBSTANCES.md`: what PsychonautWiki says about the first four substances and its named dose ranges, and
   what it and clinical sources say about diphenhydramine and datura, which share one deliriant profile.
 - `docs/REFERENCES.md`: the reference videos the owner supplied, what a description of each says is on screen
@@ -40,7 +40,7 @@ unless a profile's `sound` list changes it; six sound effects are built (`audito
   per effect, `warp.py` the read of a picture at shifted points that every pixel-moving effect uses, `synth.py` the test
   pictures, `lattice.py` the whole-number hash and the lattice surfaces that effects draw from, `flash.py` the count of flashing
   (the luminance of blocks, the swings, the figures a clip comes to, and `Counter`, which `render` feeds as it writes), `cli.py` the command line,
-  `sound/` the sound effect list (six built, one file each in `effects/`: `auditory_suppression.py`, `auditory_distortion.py`, in four parts, `auditory_hallucination.py`, `tinnitus.py`, `knocks.py` and `heartbeat.py`), the loudness guard (`guard.py`, with its step for held high tones), a profile's values over a clip's
+  `sound/` the sound effect list (seven built, one file each in `effects/`: `auditory_suppression.py`, `auditory_distortion.py`, in four parts, `auditory_hallucination.py`, `auditory_misinterpretation.py`, `tinnitus.py`, `knocks.py` and `heartbeat.py`), the loudness guard (`guard.py`, with its step for held high tones), a profile's values over a clip's
   sound with `render_sound` (`render.py`) and test sounds made in code (`synth.py`). `io.py` reads a file's sound (`read_sound`) and writes changed sound (`write_video(..., sound_samples=...)`).
 
 ## Commands
@@ -50,7 +50,7 @@ uv sync --locked          # install the versions on record in uv.lock
 uv run pytest             # every test, side by side on every core (pytest-xdist, `-n auto`); about 42 seconds for the "Tests" step on CI's four cores and about 75 on the shared machine (2026-12-02); needs ffmpeg
 uv run pytest -n 0        # the same tests on one core: about 125 to 140 seconds; use it to read a failure's output in order or to debug
 uv run sensorium effects  # the effects, their parameters and ranges
-uv run sensorium effects --sound   # the sound effects (six built); add --json for the list as JSON. They are never in web/effects.json
+uv run sensorium effects --sound   # the sound effects (seven built); add --json for the list as JSON. They are never in web/effects.json
 uv run sensorium loudness out.mkv --against in.mkv   # measure a written file's sound against its input's caps; ends with status 1 if it is louder, 2 if either has no sound
 uv run sensorium effects --json --output web/effects.json          # the list the page reads; this command is the only thing that writes the file
 uv run sensorium check tests/profiles/example.json                         # does a profile hold its shape; says `page only: NAME` for a prototype (an effect only the page draws)
@@ -128,7 +128,10 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   [An effect that is not meant to flash can still do it: the grain did at its coarsest, before it was capped.]
 - **Sound gets a loudness guard** (a cap on how loud the output can get) before anyone listens to processed
   sound. [High ringing tones and bursts of loud static can hurt hearing, as flashing can trigger seizures. The
-  reference videos' sound has both.]
+  reference videos' sound has both.] Changed sound is never louder than the loudest moment of the sound before the
+  effects: the levelled input where levelling is on (the page's "Level the sound" box, on by default, and
+  `render --level`, off by default; AU-16, `docs/SOUND.md`), the input where it is off. [Levelling is a change of
+  volume, as the listener's own knob is, so the listener sets the volume for the levelled sound.]
 - **Effect names follow the Effect Index** (effectindex.com), so the code, the profiles and the documents
   share one vocabulary. Where the Index has no entry for something the references show (grain, a dark edge
   round the frame, blinks), the effect takes a plain name, is marked `index_entry = False`, and says what it
@@ -139,7 +142,9 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   An effect takes random numbers only from the stream the renderer gives it. [The hashes on record depend on
   it.]
 - **Intensity 0 is the input unchanged,** for every profile. [It is the one render whose right answer is
-  known.]
+  known.] The rule is for the effects. Levelling a clip's sound (AU-16) is a change of volume, not an effect: with it
+  off the page and the command line give the input itself at intensity 0, and with the page's box on (the default)
+  intensity 0 gives the levelled input, with no effect applied.
 - **The page is the primary interface, and the Python renderer is the reference.** Each effect is settled in
   Python first, with its tests and hashes. The page's version is checked against the Python render of the same
   picture. Since 2026-12-03 an effect may land in the page first as a prototype, with page tests only, and is

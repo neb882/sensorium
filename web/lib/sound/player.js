@@ -5,6 +5,12 @@
 // settings give, made in a worker (`worker.js`) through the effects and the loudness guard (`render.js`, `guard.js`). With
 // no `sound` list the element plays its own sound, as it always did, and nothing here runs.
 //
+// Levelling (AU-16). With the page's "Level the sound" box ticked (`settings.level`, on unless it says false), the worker
+// levels the decoded sound (`guard.js`, `level`) before it works out the caps, and every track is made from the levelled
+// sound: at every intensity, with or without a `sound` list, the levelled sound plays here and the element is muted. Where
+// levelling would leave the sound as it is (a gain of 1), the element plays its own sound as before. A change of the box
+// makes the track again from the start and brings it in whole (`bringIn`).
+//
 // One track plays at a time, from the place the video is at. When the settings change, the new track is made while the
 // old one plays on. It then comes in at a place a little ahead of the video, `LEAD` seconds, with a crossfade of
 // `compose.js`, and what is heard there goes through the guard as a whole (`compose.js` says why). A paused video takes
@@ -82,11 +88,14 @@ export class SoundPlayer {
     this.why = ''; // why a video's sound is not changed, when it is not
     this.buffer = null; // the AudioBuffer playing, or to play
     this.own = null; // the clip's own sound as an AudioBuffer, which never changes while the clip is attached
-    this.comparing = false; // the visitor holds "compare" (WB-31): `own` is heard, whatever the settings make
+    this.start = null; // the sound the effects start from as an AudioBuffer: the clip's own, or that levelled while the box is ticked (AU-16)
+    this.comparing = false; // the visitor holds "compare" (WB-31): `start` is heard, whatever the settings make
     this.kept = null; // a track that came in while comparing, to be heard when the visitor lets go
     this.source = null; // {node, gain, offset, when, rate}: the track as it plays
     this.mode = 'element'; // 'element': the video element plays its own sound; 'web': a track plays here
-    this.settings = null; // the last settings given: {profile, intensity, fixed, rise, on}
+    this.settings = null; // the last settings given: {profile, intensity, fixed, rise, on, level}
+    this.levelling = 1; // the gain levelling gives the video's sound (guard.js, `level`; AU-16), 1 for none
+    this.levelled = false; // whether the worker's sound is levelled now
     this.made = null; // what the worker said of the last track made: {serial, changed, used, took}
     this.heard = null; // the last track that came in (committed): {serial, at}, `at` in seconds of the clip. For the tests
     this.voices = 'unread'; // the readings of recorded phrases (voices.js): 'unread', 'reading', 'ready' or 'failed', once a page
@@ -185,13 +194,16 @@ export class SoundPlayer {
       sound.channels.forEach((x, c) => buffer.copyToChannel(x, c));
       this.startWorker();
       const channels = sound.channels.map((x) => x.slice());
-      await this.ask({ type: 'load', channels, rate }, channels.map((x) => x.buffer));
+      const loaded = await this.ask({ type: 'load', channels, rate }, channels.map((x) => x.buffer));
       if (this.clip !== mine) return;
+      this.levelling = loaded.levelling;
+      this.levelled = false;
       this.rate = rate;
       this.channels = channels.length;
       this.length = length;
       this.buffer = buffer;
       this.own = buffer;
+      this.start = buffer;
       this.state = 'ready';
       this.listen();
     }
@@ -210,11 +222,19 @@ export class SoundPlayer {
     this.why = '';
     this.buffer = null;
     this.own = null;
+    this.start = null;
     this.comparing = false;
     this.kept = null;
     this.mode = 'element';
     this.made = null;
     this.heard = null;
+    this.levelling = 1;
+    this.levelled = false;
+  }
+
+  /** True when the "Level the sound" box is ticked (AU-16): on unless the settings say otherwise. */
+  get levelOn() {
+    return this.settings?.level ?? true;
   }
 
   /** True when the profile has a `sound` list. */
@@ -225,10 +245,12 @@ export class SoundPlayer {
   /**
    * True when the track here is what is heard: the video's sound has been read and the profile has a `sound` list, or had
    * one earlier for this video. [Once a changed track has been heard, a change back to the video's own sound is a
-   * crossfade here under the guard too, and not a jump to the element's own sound.]
+   * crossfade here under the guard too, and not a jump to the element's own sound.] Levelling (AU-16) makes it true as well:
+   * with the box ticked and a sound that levelling raises, the levelled sound plays here, at every intensity. [Where
+   * levelling would leave the sound as it is, the element's own sound is the levelled sound.]
    */
   get active() {
-    return this.state === 'ready' && (this.changing || this.mode === 'web' || !this.timeline.own);
+    return this.state === 'ready' && (this.changing || this.mode === 'web' || !this.timeline.own || (this.levelOn && this.levelling > 1));
   }
 
   /**
@@ -274,11 +296,29 @@ export class SoundPlayer {
       this.again = false;
       const { profile, intensity, fixed, on, rise = 0 } = this.settings;
       const clip = this.clip;
+      // A change of the levelling box makes the track again from the start: the sound the effects start from, its caps, and
+      // the track, which then comes in whole, with no crossfade across the change (AU-16).
+      const level = this.levelOn;
+      const whole = level !== this.levelled;
+      if (whole) {
+        await this.ask({ type: 'level', on: level });
+        if (this.clip !== clip) return;
+        this.levelled = level;
+        // What compare plays (WB-31): the sound the effects start from, which is the levelled sound while the box is ticked and
+        // levelling raises it, and the clip's own otherwise.
+        const start = level && this.levelling > 1 ? await this.ask({ type: 'track', which: 'input' }) : null;
+        if (this.clip !== clip) return;
+        this.start = this.own;
+        if (start) {
+          this.start = this.context.createBuffer(this.channels, this.length, this.rate);
+          start.samples.forEach((x, c) => this.start.copyToChannel(x, c));
+        }
+      }
       await this.readVoices(profile, fixed, on && this.changing);
       this.made = await this.ask({ type: 'render', profile: { sound: profile?.sound ?? [] }, intensity, fixed, rise, on: on && this.changing });
       if (this.clip !== clip) return;
-      if (this.again) continue;
-      await this.bringIn();
+      if (this.again && !whole) continue;
+      await this.bringIn(whole);
       this.onChange();
     } while (this.again && this.active);
   }
@@ -309,9 +349,32 @@ export class SoundPlayer {
     return this.voices === 'failed' ? ` The recorded readings that some voices are cut from could not be read (${this.voicesWhy}), so those voices are made in code instead.` : '';
   }
 
-  /** The track made last comes in: ahead of the video while it plays, at its place while it is paused. */
-  async bringIn() {
+  /**
+   * The track made last comes in: ahead of the video while it plays, at its place while it is paused. With `whole` (after a
+   * change of levelling, AU-16) it comes in as it is, at once, with no crossfade: the old track fades out over `EDGE` and
+   * the new one fades in from the video's time, as after a move of the position. [The old track and the new were made from
+   * sound at two levels and held to two sets of caps, so no stretch of the two mixed is put under one guard.]
+   */
+  async bringIn(whole = false) {
     const clip = this.clip;
+    if (whole) {
+      const answer = await this.ask({ type: 'switch', at: 0, whole: true });
+      if (this.clip !== clip) return;
+      const buffer = this.context.createBuffer(this.channels, this.length, this.rate);
+      answer.samples.forEach((x, c) => buffer.copyToChannel(x, c));
+      await this.ask({ type: 'commit' });
+      if (this.clip !== clip) return;
+      this.heard = { serial: this.made.serial, at: this.timeline.time };
+      if (this.comparing) {
+        // Held while the box was ticked or unticked: the sound the effects now start from is heard, and the track waits for the release.
+        this.kept = buffer;
+        this.buffer = this.start;
+      } else {
+        this.buffer = buffer;
+      }
+      if (this.mode === 'web') this.restart(false); else this.toWeb();
+      return;
+    }
     for (let attempt = 0; attempt < 8; attempt++) {
       const timeline = this.timeline;
       const paused = timeline.paused;
@@ -336,7 +399,7 @@ export class SoundPlayer {
       if (this.comparing) {
         // Held: the track is kept for the release, and the clip's own sound goes on. Nothing is heard of it until then.
         this.kept = buffer;
-        if (this.mode !== 'web') { this.buffer = this.own; this.toWeb(); }
+        if (this.mode !== 'web') { this.buffer = this.start; this.toWeb(); }
         return;
       }
       this.buffer = buffer;
@@ -346,7 +409,8 @@ export class SoundPlayer {
   }
 
   /**
-   * Compare with the original (WB-31): while `on`, the clip's own sound is heard, as it is with the profile's sound off.
+   * Compare with the original (WB-31): while `on`, the sound the effects start from is heard, as it is with the profile's sound off:
+   * the levelled sound while "Level the sound" is ticked and levelling raises it, the clip's own sound otherwise.
    * Nothing is made again: the track that was heard is kept, and let go of is heard again as it was (a track that came in
    * meanwhile is the one heard then). Where the element plays its own sound already, nothing changes.
    */
@@ -361,7 +425,7 @@ export class SoundPlayer {
     }
     if (this.mode !== 'web' || this.state !== 'ready') return;
     this.kept = this.buffer;
-    this.buffer = this.own;
+    this.buffer = this.start;
     this.restart(false);
   }
 
