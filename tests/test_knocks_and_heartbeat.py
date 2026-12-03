@@ -20,6 +20,7 @@ from sensorium.sound import SoundContext, get_sound_effect
 from sensorium.sound import synth as sounds
 from sensorium.sound.effects import heartbeat as heart_module
 from sensorium.sound.effects import knocks as knock_module
+from sensorium.sound import modal
 from sensorium.sound.guard import caps, channel_levels, window_levels
 from sensorium.sound.render import render_sound
 
@@ -111,8 +112,8 @@ def test_each_knock_and_step_falls_by_60_db_within_1_second():
     for ev in events:
         assert all(fall < 1.0 for _, fall, _ in ev.modes)
         struck = np.zeros(2 * rate)
-        struck[: len(knock_module.pulse(ev.impulse, rate))] = knock_module.pulse(ev.impulse, rate)
-        once = knock_module.wall(knock_module.ring(struck, ev.modes, rate), 500.0 * 16.0**ev.near, rate)
+        struck[: len(modal.pulse(ev.impulse, rate))] = modal.pulse(ev.impulse, rate)
+        once = modal.wall(modal.ring(struck, ev.modes, rate), 500.0 * 16.0**ev.near, rate)
         energy = (once[: (len(once) // w) * w] ** 2).reshape(-1, w).mean(axis=1)
         assert energy[100:].max() <= 1e-6 * energy.max(), (ev.number, 10 * math.log10(energy[100:].max() / energy.max()))
         # The event's own sound after its last hit.
@@ -165,6 +166,44 @@ def test_nothing_above_250_hz_comes_within_40_db_of_the_thumps():
     assert centres[bands.argmax()] < 100
     high = bands[centres * 2 ** (-1 / 6) >= 250.0]
     assert 10 * math.log10(high.max() / peak) <= -40.0
+
+
+# --- how loud: by the largest sample ---------------------------------------------------------------------------------
+
+
+def test_the_clips_largest_sample_is_taken_over_the_3_seconds_before():
+    rate = 8000
+    x = np.zeros((10 * rate, 2))
+    x[2 * rate + 7, 1] = -0.4
+    x[6 * rate, 0] = 0.1
+    peak = modal.clip_peak(x, rate)
+    block = rate // 200
+    first = (2 * rate + 7) // block * block
+    assert np.all(peak[:first] == 0.0)
+    assert np.all(peak[first : first + 3 * rate - block] == 0.4)
+    assert np.all(peak[first + 3 * rate + block : 6 * rate] == 0.0)
+    assert np.all(peak[6 * rate : 9 * rate - block] == 0.1) and np.all(peak[9 * rate + block :] == 0.0)
+    assert np.array_equal(modal.reference(x, rate), 0.5 * np.maximum(peak, modal.QUIET_PEAK))
+
+
+@pytest.mark.parametrize("effect", [KNOCKS, HEARTBEAT], ids=["knocks", "heartbeat"])
+@pytest.mark.parametrize("rate", [44100, 48000])
+def test_at_amount_1_the_largest_added_sample_is_half_the_clips_largest(effect, rate):
+    """Over noise whose largest sample is 0.2, at `amount` 1 and `near` 1 (an event 0.8 to 1 near: 0.9 to 1 of full
+    size), and beats at 0.9 to 1 of the heart's strength: the added sound's largest sample is 0.09 to 0.1."""
+    x = sounds.noise(rate, 30.0, 0.2, channels=2)
+    given = {"amount": 1.0, "near": 1.0, "every": 4.0} if effect is KNOCKS else {"amount": 1.0}
+    added = make(effect, x, rate, seed=2, **given) - x
+    assert np.abs(x).max() > 0.199
+    assert 0.089 <= np.abs(added).max() <= 0.1 * (1 + 1e-9)
+
+
+@pytest.mark.parametrize("name", ["knocks", "heartbeat"])
+def test_over_silence_at_amount_1_the_guard_does_nothing(name):
+    x = sounds.silence(48000, 20.0, 2)
+    result = render_sound(x, 48000, load_profile(ROOT / f"tests/profiles/{name}.json"), 1.0, seed=0)
+    assert np.abs(result.samples).max() > 0.03
+    assert result.level_gain == 1.0 and result.peak_gain == 1.0
 
 
 # --- under the guard ------------------------------------------------------------------------------------------------

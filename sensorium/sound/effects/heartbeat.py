@@ -15,7 +15,7 @@ How a beat is made:
   into one resonance between 50 and 72 Hz that falls by 60 dB in 0.08 to 0.14 seconds.
 - These are drawn once for a render, from the hash: one heart. Each beat has its own strength, 0.9 to 1 of the
   heart's.
-- The whole is then low-passed by the voices' wall (`auditory_hallucination.wall`) at 150 Hz. With the raised sines,
+- The whole is then low-passed by the voices' wall (`modal.wall`, a copy of `auditory_hallucination.wall`) at 150 Hz. With the raised sines,
   which have little above 100 Hz, and the resonances, which fall above their own frequency, nothing is left above
   about 200 Hz that is within 40 dB of the thumps (tested at 250 Hz).
 
@@ -24,10 +24,12 @@ No held tone. Every resonance falls by 60 dB in at most 0.2 seconds, well before
 When. The first beat is at `u * 60 / rate` seconds. After a beat at `t` the next is `60 / rate * (1 + 0.04 *
 (2 * u - 1))` seconds later, with `rate` read at `t`: it wavers by up to 4 percent beat to beat.
 
-How loud. A beat alone at the heart's full strength is set so that its loudest 0.4 seconds (the guard's window) are at
-a level of 1. Each beat is then at its own strength times `amount` times the clip's own level over the 3 seconds before
-(`auditory_hallucination.clip_level`), or times the guard's quiet level (`QUIET_LEVEL`, -30 dB of full scale) where the
-clip is quieter. It is the same in both ears. The loudness guard runs after this effect, as after every sound effect.
+How loud, set by the largest sample. A beat alone at the heart's full strength is set so that its largest sample is
+1. Each beat is then at its own strength times `amount` times `modal.reference`: half the clip's own largest sample over
+the 3 seconds before, or half the guard's quiet peak (`QUIET_PEAK`, -20 dB of full scale) where the clip's is smaller.
+So at `amount` 1 a beat's largest sample is about half the clip's largest nearby, and the guard, whose ceiling is never
+below the clip's largest sample, seldom has to turn the sound down around it. It is the same in both ears. The loudness
+guard runs after this effect, as after every sound effect.
 
 Repeatable, and made to be repeated in JavaScript. The effect takes one number, `seed`, from the stream the renderer
 gives it, and nothing else from it. Every other number comes from the repository's whole-number hash: `u(a, b, n,
@@ -35,24 +37,21 @@ kind)` is `height(a, b, n, seed, kind) + 0.5`. The heart's draws are `u(j, 0, 0,
 `u(0, 0, 0, 2)`, beat `k`'s strength `u(0, k, 1, 2)` and its waver `u(1, k, 1, 2)`. Everything is drawn in seconds and
 nothing at the rate's own samples, so a clip at 44100 and one at 48000 have the same beats.
 
-Each resonance is the classic two-pole resonator of `knocks.ring` (`auditory_hallucination.resonate` with its pole held
-still), fed `weight / F` of the impulse train, with the width `B = log(1000) / (pi * fall)`.
+Each resonance is the classic two-pole resonator of `modal.ring` (`modal.resonate`, a copy of the voices', with its
+pole held still), fed `weight / F` of the impulse train, with the width `B = log(1000) / (pi * fall)`.
 
 `rate` is read at each beat. `amount` is read at every sample.
 """
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass
 
 import numpy as np
 
 from sensorium.effects import Param
 from sensorium.sound import SoundEffect, register_sound
-from sensorium.sound.effects.auditory_hallucination import between, clip_level, u, wall
-from sensorium.sound.effects.knocks import loudest, pulse, ring
-from sensorium.sound.guard import QUIET_LEVEL
+from sensorium.sound.modal import between, largest, pulse, reference, ring, u, wall
 
 # The lub's and the dub's impulses, in seconds.
 LUB_PULSE, DUB_PULSE = 0.025, 0.018
@@ -111,8 +110,8 @@ def track(one: Heart, times: list[tuple[float, float]], size: int, rate: int) ->
 
 
 def unit(one: Heart, rate: int) -> float:
-    """The level over the loudest 0.4 seconds of one beat alone at full strength."""
-    return loudest(track(one, [(0.0, 1.0)], round((one.gap + 1.0) * rate), rate), rate)
+    """The largest sample of one beat alone at full strength."""
+    return largest(track(one, [(0.0, 1.0)], round((one.gap + 1.0) * rate), rate))
 
 
 @register_sound
@@ -128,9 +127,9 @@ class Heartbeat(SoundEffect):
             0.0,
             1.0,
             0.0,
-            "How loud the heartbeat is against the clip's own sound over the 3 seconds before: at 1 a beat's loudest "
-            "0.4 seconds are about as loud as it. Over a clip quieter than the guard's quiet level (-30 dB of full "
-            "scale) it is this times that level. Standing: guessed.",
+            "How loud the heartbeat is, by its largest sample: at 1 a beat's largest sample is about half the clip's own "
+            "largest over the 3 seconds before, or half of -20 dB of full scale where the clip's is smaller. "
+            "Standing: guessed.",
             strength=True,
         ),
         Param(
@@ -154,7 +153,7 @@ class Heartbeat(SoundEffect):
 
         one = heart(seed)
         sound = track(one, beats(seed, size / rate, read), size, rate) / unit(one, rate)
-        level = np.asarray(values["amount"]) * np.maximum(clip_level(samples, rate), QUIET_LEVEL)
+        level = np.asarray(values["amount"]) * reference(samples, rate)
         out = np.array(samples, dtype=np.float64)
         out += (sound * level)[:, None]  # the same in every channel
         return out

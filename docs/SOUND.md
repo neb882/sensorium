@@ -179,7 +179,7 @@ synthesis: a short impulse into a few damped resonances. No recording is used. A
 
 | Parameter | Range | Default | What it does |
 |---|---|---|---|
-| `amount` | 0 to 1 | 0 | How loud, against the clip's own level over the 3 seconds before: at 1 a near event's loudest 0.4 seconds are as loud as it. Over a clip quieter than the guard's quiet level (-30 dB of full scale) it is this times that level. The strength. |
+| `amount` | 0 to 1 | 0 | How loud, by the largest sample: at 1 a near event's largest sample is half the clip's own largest sample over the 3 seconds before, or half of the guard's quiet peak (-20 dB of full scale) where the clip's is smaller. The strength. |
 | `every` | 4 to 60 s | 15 | The mean time between events, uneven from one to the next, never under 4 seconds. |
 | `steps` | 0 to 1 | 0.3 | The share of events that are footsteps; the rest are knocks. |
 | `near` | 0 to 1 | 0.3 | 0 far off, muffled (cut from 500 Hz) and 6 dB quieter; 1 close (cut from 8000 Hz). |
@@ -187,7 +187,8 @@ synthesis: a short impulse into a few damped resonances. No recording is used. A
 How an event is made. A knock is an impulse of 2 to 4 milliseconds (shaped noise that pushes one way, as a blow does) into 3 to 8 resonances
 between 80 and 900 Hz, each falling by 60 dB in 0.08 to 0.5 seconds; a run is 2 to 4 knocks 0.15 to 0.35 seconds apart. A step is duller: an
 impulse of 8 to 15 milliseconds into 3 to 5 resonances between 50 and 300 Hz, each falling by 60 dB in 0.03 to 0.12 seconds; a run is 3 to 6 steps
-0.42 to 0.6 seconds apart. Each resonance is the two-pole recurrence of the voices, with its pole held still. Each event's door or floor, its place
+0.42 to 0.6 seconds apart. Each resonance is the two-pole recurrence of the voices, with its pole held still, from a copy of the voices' helpers in
+`sensorium/sound/modal.py` made on 2026-12-03, so that the voices can change without moving these. Each event's door or floor, its place
 between the ears and its distance come from the hash. Far is low-passed by the voices' wall.
 
 When. Events start on average `every` seconds apart: each gap is 4 seconds plus `every - 4` times a draw of mean 1. Over 120 seconds at `every` 4
@@ -197,10 +198,12 @@ No held tone. Every resonance falls by 60 dB within 0.5 seconds, and each knock 
 events). Repeatable: one number from the renderer's stream, every other number from the repository's whole-number hash, drawn in seconds, so the
 events at 44100 and 48000 start at the same seconds, within a millisecond (tested).
 
-How loud, measured. A knock's largest sample is about 22 dB over its level over 0.4 seconds, so at `amount` 1 the guard's peak step turns the whole
-sound down around each event: through `render_sound` with `tests/profiles/knocks.json` at intensity 1 over the test sounds, its smallest gain was
-0.25 to 0.29 over the tone, the sweep and the noise, and 0.43 to 0.57 over silence (measured, `docs/reports/AU-10.md`). The loudness guard runs on
-it as on every changed sound. Nobody has listened to what it makes.
+How loud, measured. The amount is set by the largest sample, not by the level over 0.4 seconds, so that the guard seldom has to turn the
+sound down around an event: the guard's ceiling is never below the clip's own largest sample, and an event adds at most half of it. Through
+`render_sound` with `tests/profiles/knocks.json` at intensity 1, the guard's smallest peak gain was 0.72 to 0.80 (2.0 to 2.9 dB down, for about
+0.2 seconds around an event) over the tone, the sweep and the noise, whose largest samples are near their level, and 1.0 over silence; its level
+gain was 0.996 or more over those (measured, `docs/reports/AU-10.md`). The loudness guard runs on it as on every changed sound. Nobody has
+listened to what it makes.
 
 ### `heartbeat`: a slow heartbeat
 
@@ -210,7 +213,7 @@ synthesis, as the knocks are. All of its figures are guessed.
 
 | Parameter | Range | Default | What it does |
 |---|---|---|---|
-| `amount` | 0 to 1 | 0 | How loud, against the clip's own level over the 3 seconds before: at 1 a beat's loudest 0.4 seconds are as loud as it. Over a clip quieter than the guard's quiet level it is this times that level. The strength. |
+| `amount` | 0 to 1 | 0 | How loud, by the largest sample: at 1 a beat's largest sample is about half the clip's own largest sample over the 3 seconds before, or half of the guard's quiet peak where the clip's is smaller. The strength. |
 | `rate` | 40 to 90 a minute | 55 | Beats a minute, wavering by up to 4 percent from one beat to the next. |
 
 How a beat is made. The lub is a raised sine of 25 milliseconds into two resonances, one between 38 and 55 Hz and one 1.3 to 1.45 times it, each
@@ -219,9 +222,10 @@ between 50 and 72 Hz that falls by 60 dB in 0.08 to 0.14 seconds. These are draw
 is the same in both ears.
 
 Measured by the tests: at `rate` 60 over 30 seconds there are 30 lub-dub pairs, within one, and over 30 seconds at `rate` 90 no third-octave band
-from 250 Hz up comes within 40 dB of the loudest band, which is under 100 Hz. Through `render_sound` with `tests/profiles/heartbeat.json` at
-intensity 1 the guard's smallest gain was about 0.31 over the tone, the sweep and the noise, and 0.51 over silence (measured). Nobody has listened
-to what it makes.
+from 250 Hz up comes within 40 dB of the loudest band, which is under 100 Hz. How loud is set by the largest sample, as for the knocks. Through
+`render_sound` with `tests/profiles/heartbeat.json` at intensity 1 the guard's smallest peak gain was 0.67 to 0.69 (3.2 to 3.5 dB down around a
+beat) over the tone, the sweep and the noise, and 1.0 over silence; over the clicks, single samples with almost no level, its level gain was 0.80
+(measured). Nobody has listened to what it makes.
 
 ## Beside the sound of the reference videos
 

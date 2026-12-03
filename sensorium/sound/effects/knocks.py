@@ -17,9 +17,9 @@ How an event is made:
 - The impulse is shaped noise: a raised sine over its length, times `1 + 0.5 * (2 * u - 1)` with `u` from the hash, so
   it pushes one way, as a blow does, and no two are the same. Each hit of a run strikes the same door or floor, at its
   own strength.
-- Far is low-passed by the voices' wall (`auditory_hallucination.wall`): two averaging steps whose corner runs from
-  500 Hz (`near` 0) to 8000 Hz (`near` 1). Each event is up to 0.2 nearer or farther than `near`, and has its own place
-  between the ears.
+- Far is low-passed by the voices' wall (`modal.wall`, a copy of `auditory_hallucination.wall`): two averaging steps
+  whose corner runs from 500 Hz (`near` 0) to 8000 Hz (`near` 1). Each event is up to 0.2 nearer or farther than
+  `near`, and has its own place between the ears (equal power, the nearer ear at full size, `modal.pan`).
 
 No held tone. Every resonance falls by 60 dB in at most 0.5 seconds, so an event's sound is over 1 second after its
 last hit, where it is cut off. Events start at least 4 seconds apart and a run lasts at most about 3 seconds, so two
@@ -29,13 +29,12 @@ When. The first event starts at `u * every` seconds. After event `k` at `t`, the
 `t + 4 + (every - 4) * g`, with `g` half the sum of two waits drawn from an exponential (a gamma of shape 2 and mean
 1), and `every` read at `t`. So events are on average `every` seconds apart and never under 4.
 
-How loud. Each event is set so that its loudest 0.4 seconds (the guard's window) are at a level of 1, then multiplied
-by `0.5 + 0.5 * near` (6 dB down when far off), by `amount` and by the clip's own level over the 3 seconds before
-(`auditory_hallucination.clip_level`, the level of the guard: the root of the mean square over all channels), or by
-the guard's quiet level (`QUIET_LEVEL`, -30 dB of full scale) where the clip is quieter. So at `amount` 1 a near
-event's loudest 0.4 seconds are as loud as the clip. A knock's largest sample is well over its level, so the guard's
-peak step can turn the whole sound down around it. The loudness guard runs after this effect, as after every sound
-effect (`sensorium/sound/render.py`).
+How loud, set by the largest sample. Each event is set so that its largest sample, in the nearer ear, is
+`0.5 + 0.5 * near` (6 dB down when far off), times `amount`, times `modal.reference`: half the clip's own largest
+sample over the 3 seconds before, or half the guard's quiet peak (`QUIET_PEAK`, -20 dB of full scale) where the clip's
+is smaller. So at `amount` 1 a near event's largest sample is half the clip's largest nearby, and the guard, whose
+ceiling is never below the clip's largest sample, seldom has to turn the sound down around it. The loudness guard runs
+after this effect, as after every sound effect (`sensorium/sound/render.py`).
 
 Repeatable, and made to be repeated in JavaScript. The effect takes one number, `seed`, from the stream the renderer
 gives it, and nothing else from that stream. Every other number comes from the repository's whole-number hash
@@ -46,9 +45,9 @@ frequency, fall and weight `u(j, k, 0, 3)`, `u(j, k, 1, 3)` and `u(j, k, 2, 3)`,
 `u(s, k, i, 64)`. Everything but the impulse's samples is drawn in seconds, so a clip at 44100 and one at 48000 have
 events at the same seconds, of the same doors and floors.
 
-Each resonance is the two-pole recurrence of `auditory_hallucination.resonate`, written out in that module's text,
-with its pole held still: the classic resonator `y[n] = A x[n] + 2 r cos(t) y[n-1] - r**2 y[n-2]`, with
-`r = exp(-pi * B / rate)`, `t = 2 * pi * F / rate` and `A = 1 - 2 r cos(t) + r**2`. Its sound falls by 60 dB in
+Each resonance is the two-pole recurrence of `modal.resonate` (a copy of the voices' `resonate`, written out in
+`auditory_hallucination.py`'s text) with its pole held still: the classic resonator
+`y[n] = A x[n] + 2 r cos(t) y[n-1] - r**2 y[n-2]`, with `r = exp(-pi * B / rate)`, `t = 2 * pi * F / rate` and `A = 1 - 2 r cos(t) + r**2`. Its sound falls by 60 dB in
 `log(1000) / (pi * B)` seconds, so `B = log(1000) / (pi * fall)`. Resonance `j` is fed the impulse times
 `weight / F`, which makes its ring about `weight` times the same size whatever its frequency.
 
@@ -64,15 +63,12 @@ import numpy as np
 
 from sensorium.effects import Param
 from sensorium.sound import SoundEffect, register_sound
-from sensorium.sound.effects.auditory_hallucination import between, clip_level, resonate, u, wall
-from sensorium.sound.guard import QUIET_LEVEL, block_length
+from sensorium.sound.modal import between, largest, pan, pulse, reference, ring, u, wall
 
 # The shortest time between the starts of two events, in seconds.
 SHORTEST = 4.0
 # An event's sound runs this many seconds after its last hit, and is cut off there.
 TAIL = 1.0
-# An event's level is taken over its loudest window of this many seconds: the guard's.
-WINDOW = 0.4
 # An event's level at `near` 0, against `near` 1: 6 dB down.
 FAR = 0.5
 # How rough the impulse is: the share of noise in it.
@@ -152,39 +148,8 @@ def schedule(seed: int, seconds: float, read) -> list[Event]:
     return out
 
 
-def width(fall: float) -> float:
-    """The width in Hz of a resonance whose sound falls by 60 dB in `fall` seconds."""
-    return math.log(1000.0) / (math.pi * fall)
-
-
-def ring(x: np.ndarray, modes, rate: int) -> np.ndarray:
-    """`x` through each resonance `(frequency, fall, weight)` side by side, each fed `weight / frequency` of it."""
-    size = block_length(rate)
-    blocks = -(-len(x) // size)
-    out = np.zeros(len(x))
-    for frequency, fall, weight in modes:
-        out += resonate(x * (weight / frequency), np.full(blocks, frequency), width(fall), size, rate)
-    return out
-
-
-def loudest(x: np.ndarray, rate: int) -> float:
-    """The level of `x` over its loudest `WINDOW` seconds, with silence counted before and after it."""
-    w = max(1, round(WINDOW * rate))
-    total = np.concatenate([[0.0], np.cumsum(x * x)])
-    if len(x) <= w:
-        return math.sqrt(total[-1] / w)
-    return math.sqrt(max(0.0, float(np.max(total[w:] - total[:-w]))) / w)
-
-
-def pulse(seconds: float, rate: int) -> np.ndarray:
-    """A raised sine over `seconds`: the shape of an impulse."""
-    n = max(2, round(seconds * rate))
-    return np.sin(math.pi * (np.arange(n) + 0.5) / n) ** 2
-
-
 def event_sound(ev: Event, seed: int, rate: int) -> np.ndarray:
-    """One event alone, its loudest 0.4 seconds at a level of `0.5 + 0.5 * near`, from its start to `TAIL` seconds
-    after its last hit."""
+    """One event alone, its largest sample `0.5 + 0.5 * near`, from its start to `TAIL` seconds after its last hit."""
     size = round((ev.hits[-1] + TAIL) * rate)
     x = np.zeros(size)
     shape = pulse(ev.impulse, rate)
@@ -194,9 +159,9 @@ def event_sound(ev: Event, seed: int, rate: int) -> np.ndarray:
         rough = 1.0 + ROUGH * (2.0 * u(np.arange(n), ev.number, i, seed, NOISE) - 1.0)
         x[first : first + n] += (strength * shape * rough)[: size - first]
     sound = wall(ring(x, ev.modes, rate), 500.0 * 16.0**ev.near, rate)
-    level = loudest(sound, rate)
-    if level > 0:
-        sound = sound * ((FAR + (1.0 - FAR) * ev.near) / level)
+    top = largest(sound)
+    if top > 0:
+        sound = sound * ((FAR + (1.0 - FAR) * ev.near) / top)
     return sound
 
 
@@ -217,9 +182,9 @@ class Knocks(SoundEffect):
             0.0,
             1.0,
             0.0,
-            "How loud the knocks and steps are against the clip's own sound over the 3 seconds before: at 1 a near "
-            "event's loudest 0.4 seconds are about as loud as it. Over a clip quieter than the guard's quiet level "
-            "(-30 dB of full scale) they are this times that level. Standing: guessed.",
+            "How loud the knocks and steps are, by their largest sample: at 1 a near event's largest sample is half the "
+            "clip's own largest over the 3 seconds before, or half of -20 dB of full scale where the clip's is smaller. "
+            "Standing: guessed.",
             strength=True,
         ),
         Param(
@@ -265,12 +230,12 @@ class Knocks(SoundEffect):
             sound = event_sound(ev, seed, rate)[: size - start]
             stop = start + len(sound)
             if bus.shape[1] == 2:
-                angle = (ev.side + 1.0) * math.pi / 4.0
-                bus[start:stop, 0] += math.sqrt(2.0) * math.cos(angle) * sound
-                bus[start:stop, 1] += math.sqrt(2.0) * math.sin(angle) * sound
+                left, right = pan(ev.side)
+                bus[start:stop, 0] += left * sound
+                bus[start:stop, 1] += right * sound
             else:
                 bus[start:stop, 0] += sound
-        level = np.asarray(values["amount"]) * np.maximum(clip_level(samples, rate), QUIET_LEVEL)
+        level = np.asarray(values["amount"]) * reference(samples, rate)
         out = np.array(samples, dtype=np.float64)
         out += bus * level[:, None]  # one column is added to every channel
         return out
