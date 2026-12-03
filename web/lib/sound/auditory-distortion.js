@@ -1,29 +1,87 @@
-// Auditory distortion, its first part: a swept comb. The arithmetic of sensorium/sound/effects/auditory_distortion.py,
-// sample for sample in 64-bit numbers; its text says what the effect is built to and why it is no louder by itself.
-// For each channel on its own, with every value read at its own sample `n` of a clip at `rate` samples a second:
+// Auditory distortion in four parts: a wavering pitch, a swept comb, trailing echoes and a distant room. The arithmetic of
+// sensorium/sound/effects/auditory_distortion.py, line for line in 64-bit numbers; its text says what the effect is built
+// to and why no part is louder by itself. The parts run in the Python's order, the waver, then the comb, then the echo,
+// then the room, each on what the one before gave, and a part whose strength is 0 at every sample is skipped. For each
+// channel on its own, with every value read at its own sample `n` of a clip at `rate` samples a second, `x` a part's
+// input, `y` its output, and every sample before the clip 0:
 //
+//     read(s, d) = (1 - f) * s[n - k] + f * s[n - k - 1]          k = floor(d), f = d - k
+//
+// The waver (`waver` in cents, `pace` swings a second):
+//     depth[n] = (2 ** (waver[n] / 1200) - 1) / (2 * pi * pace[n])
+//     d[n]     = depth[n] * rate * (1 + sin(2 * pi * pace[n] * n / rate)),   y[n] = read(x, d[n])
+// The comb (`mix`, `feedback`, `delay` in milliseconds, `sweep`, and `rate` as `speed`, sweeps a second):
 //     d[n] = max(1, delay[n] / 1000 * rate * (1 + sweep[n] * sin(2 * pi * speed[n] * n / rate)))
-//     k    = floor(d[n]),  f = d[n] - k
-//     back = (1 - f) * c[n - k] + f * c[n - k - 1]                with c[m] = 0 before the clip
-//     c[n] = (1 - feedback[n]) * x[n] + feedback[n] * back
-//     y[n] = (1 - mix[n]) * x[n] + mix[n] * c[n]
+//     c[n] = (1 - feedback[n]) * x[n] + feedback[n] * read(c, d[n]),   y[n] = (1 - mix[n]) * x[n] + mix[n] * c[n]
+// The echo (`echo`, `gap` in milliseconds, `repeats`):
+//     d[n] = max(1, gap[n] / 1000 * rate)
+//     e[n] = (1 - repeats[n]) * read(x, d[n]) + repeats[n] * read(e, d[n]),   y[n] = (1 - echo[n]) * x[n] + echo[n] * e[n]
+// The room (`room`, `decay` in seconds, `damping`): eight feedback combs side by side, each with a one-pole average in
+// its loop, and their mean:
+//     D    = max(1, floor(ms * rate / 1000 + 0.5))                  ms from ROOM_DELAYS, ROOM_SPREAD longer for channel 1
+//     g[n] = 10 ** (-3 * D / (decay[n] * rate)),   a[n] = (0.4 * damping[n]) ** (44100 / rate)
+//     l[n] = (1 - a[n]) * c[n - D] + a[n] * l[n - 1],   c[n] = (1 - g[n]) * x[n] + g[n] * l[n]
+//     r[n] = (c_0[n] + ... + c_7[n]) / 8,   y[n] = (1 - room[n]) * x[n] + room[n] * r[n]
 //
-// `speed` is the parameter `rate` (sweeps a second). The Python keeps only the combed samples a delay can reach; this
-// keeps the whole combed copy of a channel, which reads the same samples.
+// The Python keeps only the samples a delay can reach from one piece to the next; this keeps the whole of each copy, which
+// reads the same samples.
 
 export const name = 'auditory-distortion';
 
 // Samples worked at once, as the Python's `CHUNK`. It changes no sample.
 export const CHUNK = 65536;
 
-/**
- * The changed sound: one new Float64Array for each channel. `sound` is never written into. `values.chunk(start, stop)`
- * gives each parameter's values at those samples. `render.js` does not call this for an entry that is off.
- */
-export function apply(sound, values, { rate }) {
+// The room's comb delays for the first channel, in milliseconds, and how much longer each is for the second channel.
+export const ROOM_DELAYS = [25.3, 26.9, 29.0, 30.7, 32.2, 33.8, 35.3, 36.7];
+export const ROOM_SPREAD = 0.52;
+
+/** `room_delays`: the room's eight comb delays in whole samples for a channel. */
+export function roomDelays(rate, channel) {
+  const extra = channel % 2 ? ROOM_SPREAD : 0.0;
+  return ROOM_DELAYS.map((ms) => Math.max(1, Math.floor((ms + extra) * rate / 1000.0 + 0.5)));
+}
+
+/** `read(s, d)` at sample `n`: a straight-line mix of the two samples `d` back, with samples before the clip 0. */
+function read(s, n, d) {
+  const k = Math.floor(d);
+  const f = d - k;
+  const at = n - k;
+  const near = at >= 0 ? s[at] : 0.0;
+  const far = at >= 1 ? s[at - 1] : 0.0;
+  return (1.0 - f) * near + f * far;
+}
+
+/** `_on`: a part runs unless its strength is 0 at every sample. */
+function on(values, strength, size) {
+  for (let start = 0; start < size; start += CHUNK) {
+    const stop = Math.min(start + CHUNK, size);
+    if (values.one(strength, start, stop).some((v) => v !== 0.0)) return true;
+  }
+  return false;
+}
+
+/** `_waver`: the sound read through a delay that swings slowly. */
+function waver(sound, values, rate) {
   const size = sound[0].length;
   const out = sound.map(() => new Float64Array(size));
-  const combed = sound.map(() => new Float64Array(size));
+  for (let start = 0; start < size; start += CHUNK) {
+    const stop = Math.min(start + CHUNK, size);
+    const w = values.one('waver', start, stop);
+    const pace = values.one('pace', start, stop);
+    for (let i = 0, n = start; n < stop; i++, n++) {
+      const depth = (2.0 ** (w[i] / 1200.0) - 1.0) / (2.0 * Math.PI * pace[i]);
+      const d = depth * rate * (1.0 + Math.sin(2.0 * Math.PI * pace[i] * n / rate));
+      sound.forEach((x, c) => { out[c][n] = read(x, n, d); });
+    }
+  }
+  return out;
+}
+
+/** `_combed`: the sound mixed with a copy of itself fed back through a short delay that sweeps. */
+function combed(sound, values, rate) {
+  const size = sound[0].length;
+  const out = sound.map(() => new Float64Array(size));
+  const copies = sound.map(() => new Float64Array(size));
   for (let start = 0; start < size; start += CHUNK) {
     const stop = Math.min(start + CHUNK, size);
     const v = values.chunk(start, stop);
@@ -32,20 +90,94 @@ export function apply(sound, values, { rate }) {
       d[i] = Math.max(v.delay[i] / 1000.0 * rate * (1.0 + v.sweep[i] * Math.sin(2.0 * Math.PI * v.rate[i] * n / rate)), 1.0);
     }
     sound.forEach((x, ch) => {
-      const c = combed[ch];
+      const c = copies[ch];
       const y = out[ch];
       for (let i = 0, n = start; n < stop; i++, n++) {
-        const dn = d[i];
-        const k = Math.floor(dn);
-        const f = dn - k;
-        const j = n - k;
-        const back = (1.0 - f) * (j >= 0 ? c[j] : 0.0) + f * (j >= 1 ? c[j - 1] : 0.0);
         const g = v.feedback[i];
-        c[n] = (1.0 - g) * x[n] + g * back;
+        c[n] = (1.0 - g) * x[n] + g * read(c, n, d[i]);
         const m = v.mix[i];
         y[n] = (1.0 - m) * x[n] + m * c[n];
       }
     });
+  }
+  return out;
+}
+
+/** `_echoed`: copies of the sound trail after it, `gap` apart, each `repeats` times the one before. */
+function echoed(sound, values, rate) {
+  const size = sound[0].length;
+  const out = sound.map(() => new Float64Array(size));
+  const copies = sound.map(() => new Float64Array(size));
+  for (let start = 0; start < size; start += CHUNK) {
+    const stop = Math.min(start + CHUNK, size);
+    const gap = values.one('gap', start, stop);
+    const repeats = values.one('repeats', start, stop);
+    const echo = values.one('echo', start, stop);
+    sound.forEach((x, ch) => {
+      const e = copies[ch];
+      const y = out[ch];
+      for (let i = 0, n = start; n < stop; i++, n++) {
+        const d = Math.max(gap[i] / 1000.0 * rate, 1.0);
+        const r = repeats[i];
+        e[n] = (1.0 - r) * read(x, n, d) + r * read(e, n, d);
+        const m = echo[i];
+        y[n] = (1.0 - m) * x[n] + m * e[n];
+      }
+    });
+  }
+  return out;
+}
+
+/** `_roomed`: the sound smeared into a long, dull tail by eight damped feedback combs side by side. */
+function roomed(sound, values, rate) {
+  const size = sound[0].length;
+  const sets = sound.map((_, c) => roomDelays(rate, c));
+  const combs = sets.map((set) => set.map(() => new Float64Array(size)));
+  const lasts = sets.map((set) => set.map(() => 0.0));
+  const out = sound.map(() => new Float64Array(size));
+  for (let start = 0; start < size; start += CHUNK) {
+    const stop = Math.min(start + CHUNK, size);
+    const decay = values.one('decay', start, stop);
+    const damping = values.one('damping', start, stop);
+    const room = values.one('room', start, stop);
+    const a = damping.map((v) => (0.4 * v) ** (44100.0 / rate));
+    const gains = new Map();
+    for (const delay of new Set(sets.flat())) gains.set(delay, decay.map((v) => 10.0 ** (-3.0 * delay / (v * rate))));
+    sound.forEach((x, ch) => {
+      const total = new Float64Array(stop - start);
+      sets[ch].forEach((delay, j) => {
+        const c = combs[ch][j];
+        const g = gains.get(delay);
+        let last = lasts[ch][j];
+        for (let i = 0, n = start; n < stop; i++, n++) {
+          last = (1.0 - a[i]) * (n >= delay ? c[n - delay] : 0.0) + a[i] * last;
+          c[n] = (1.0 - g[i]) * x[n] + g[i] * last;
+        }
+        lasts[ch][j] = last;
+        // The combs are added in order, the first on its own, as the Python adds them.
+        if (j === 0) total.set(c.subarray(start, stop));
+        else for (let i = 0, n = start; n < stop; i++, n++) total[i] += c[n];
+      });
+      const y = out[ch];
+      for (let i = 0, n = start; n < stop; i++, n++) {
+        const m = room[i];
+        y[n] = (1.0 - m) * x[n] + m * (total[i] / ROOM_DELAYS.length);
+      }
+    });
+  }
+  return out;
+}
+
+/**
+ * The changed sound: new Float64Arrays, one for each channel, or `sound` itself where every part is skipped. `sound` is
+ * never written into. `values.chunk(start, stop)` gives each parameter's values at those samples and `values.one(name,
+ * start, stop)` one parameter's. `render.js` does not call this for an entry that is off.
+ */
+export function apply(sound, values, { rate }) {
+  const size = sound[0].length;
+  let out = sound;
+  for (const [strength, part] of [['waver', waver], ['mix', combed], ['echo', echoed], ['room', roomed]]) {
+    if (on(values, strength, size)) out = part(out, values, rate);
   }
   return out;
 }
