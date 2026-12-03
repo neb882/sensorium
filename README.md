@@ -35,7 +35,7 @@ Each effect's setting in the grid was chosen only to be plain to see at that siz
 ## Status
 
 Early. The renderer, the profile format and the effects listed in `docs/EFFECTS.md` ("What is built") are built. The page offers a ketamine
-profile and drafts for psilocybin and ketamine, and their strengths are guesses set against one reference video. Output is an approximation:
+profile and bold drafts for psilocybin, LSD, DMT, ketamine, and diphenhydramine and datura together, and their strengths are guesses. Output is an approximation:
 nobody has rated it. The page draws most of them; one it does not draw yet is left out of its list of effects.
 
 ```sh
@@ -47,7 +47,7 @@ uv run pytest                # the tests
 ```
 
 `-i` is the intensity, from 0 (the input unchanged) to 1. Input is a picture, a folder of PNG frames or a video file (`.mp4`, `.mov`, `.mkv`, `.webm`), which
-needs `ffmpeg` on the machine. A video's sound is carried to the output unchanged, unless a profile's `sound` list changes it, and then it goes through the loudness guard (two sound effects are built, `auditory-suppression` and a swept comb, the first part of `auditory-distortion`; no substance profile uses either and nobody has listened to them). In a `.mp4`, `.mov` or `.webm` file the level over 0.4 seconds is held to the input's and the largest single sample is not; a `.mkv` file holds both. A clip (a video or a folder of frames) is counted for flashing as it is written and the worst window's figure is printed: a window is 6 by 11 blocks of an 18 by 32 grid, a ninth of the frame, and it flashes as often as its 17th most-flashing block, so that at least a quarter of it flashes that often. The window follows [WCAG 2.2's general flash threshold](https://www.w3.org/TR/WCAG22/#dfn-general-flash-and-red-flash-thresholds), for a frame that fills the screen, and the count has not been checked against an established flash tester. If the effects made a window flash more than 3 times in a second, more than the input's worst window did, or made a quarter of all the blocks or more do so, a larger share than the input's, the clip is kept as `NAME.flashing` (not under the name asked for) and the command ends with status 3, unless `--allow-flicker` is given. A folder of frames is written only to a new or empty folder. The count is of the frames rendered, so `uv run sensorium flash FILE` on the written file can differ a little.
+needs `ffmpeg` on the machine. A video's sound is carried to the output unchanged, unless a profile's `sound` list changes it, and then it goes through the loudness guard (three sound effects are built, `auditory-suppression`, a swept comb, the first part of `auditory-distortion`, and voices with no words, a part of `auditory-hallucination`; no substance profile uses any of them and nobody has listened to them). In a `.mp4`, `.mov` or `.webm` file the level over 0.4 seconds is held to the input's and the largest single sample is not; a `.mkv` file holds both. A clip (a video or a folder of frames) is counted for flashing as it is written and the worst window's figure is printed: a window is 6 by 11 blocks of an 18 by 32 grid, a ninth of the frame, and it flashes as often as its 17th most-flashing block, so that at least a quarter of it flashes that often. The window follows [WCAG 2.2's general flash threshold](https://www.w3.org/TR/WCAG22/#dfn-general-flash-and-red-flash-thresholds), for a frame that fills the screen, and the count has not been checked against an established flash tester. If the effects made a window flash more than 3 times in a second, more than the input's worst window did, or made a quarter of all the blocks or more do so, a larger share than the input's, the clip is kept as `NAME.flashing` (not under the name asked for) and the command ends with status 3, unless `--allow-flicker` is given. A folder of frames is written only to a new or empty folder. The count is of the frames rendered, so `uv run sensorium flash FILE` on the written file can differ a little.
 
 ## Documents
 
@@ -64,7 +64,7 @@ needs `ffmpeg` on the machine. A video's sound is carried to the output unchange
 
 ## Scope
 
-sensorium approximates what is seen, and later what is heard. A profile can change a video's sound under the loudness guard, and two sound effects are built (`auditory-suppression` and the first part of `auditory-distortion`, which nobody has listened to). It is not a
+sensorium approximates what is seen, and later what is heard. A profile can change a video's sound under the loudness guard, and three sound effects are built (`auditory-suppression`, the first part of `auditory-distortion` and the voices of `auditory-hallucination`, which nobody has listened to). It is not a
 source of dosing or usage information, and its substance profiles are approximations built from subjective
 reports, not measurements.
 
