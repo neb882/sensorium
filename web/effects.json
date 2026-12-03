@@ -155,7 +155,7 @@
         "low": 0.0,
         "high": 2.0,
         "default": 0.0,
-        "does": "A colour far from the most vivid the screen can show moves 1 + vividness times as far from grey. One nearer to it moves by less, and one already there does not move.",
+        "does": "A colour far from the most vivid the screen can show moves 1 + vividness times as far from grey. One nearer to it moves by less: at most vividness / (1 + vividness) of the way that is left, so none is pushed to the edge. One already there does not move.",
         "strength": true,
         "steady": false
       }
