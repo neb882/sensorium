@@ -711,6 +711,69 @@
     ]
   },
   {
+    "name": "scenery-slicing",
+    "title": "Scenery slices",
+    "summary": "The view is cut by straight lines into slices that slide apart slowly and come back together, cut in other places each time.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/scenery-slicing",
+    "params": [
+      {
+        "name": "shift",
+        "low": 0.0,
+        "high": 0.1,
+        "default": 0.0,
+        "does": "How far a slice slides at most, as a part of the picture's fitted height (the height of the largest 16 by 9 frame that fits inside it). Each slice slides its own share of it, either way. At 0 nothing slides.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "slices",
+        "low": 2.0,
+        "high": 20.0,
+        "default": 8.0,
+        "does": "How many slices the frame is cut into across the cuts. Raising it makes the slices narrower.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "uneven",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "How far each cut may lie from even spacing, as a share of half a slice. At 0 every slice is as wide as the others.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "angle",
+        "low": 0.0,
+        "high": 180.0,
+        "default": 0.0,
+        "does": "The direction of the cuts, in degrees. At 0 they are level and the slices slide sideways; at 90 they are upright and the slices slide up and down.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "cycle",
+        "low": 2.0,
+        "high": 20.0,
+        "default": 6.0,
+        "does": "The seconds of one drift apart and back together. At the start and end of each the picture is whole, and the cuts then move to new places.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "lag",
+        "low": 0.0,
+        "high": 0.5,
+        "default": 0.0,
+        "does": "How far behind, in seconds, a slice may show the picture: each slice lags by its own share of it at the height of a cycle, so slices show different moments. At 0 every slice shows the frame in hand.",
+        "strength": true,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "stepped-copies",
     "title": "Stepped copies",
     "summary": "The picture is followed by a few see-through copies of itself, stepped one behind another along a line.",

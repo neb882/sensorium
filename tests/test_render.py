@@ -107,6 +107,7 @@ def test_the_steady_parameters_are_the_ones_their_effects_multiply_time_by_and_n
         ("brightness-alteration", "period"), ("colour-shifting", "speed"), ("colour-shifting", "march"), ("drifting", "speed"), ("environmental-patterning", "speed"),
         ("external-hallucination", "every"), ("external-hallucination", "life"),
         ("nystagmus", "rate"),
+        ("scenery-slicing", "cycle"),
         ("visual-haze", "rise"), ("visual-noise", "rate"),
     }
 
