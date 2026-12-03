@@ -7,9 +7,9 @@ muffled. Two of those are built: the sound is turned down (`quieting`) and its h
 rated by anyone: the state's loudest moment is 4 dB under the opening's (measured from the file), the sound
 turns duller from 02:27 and heavily muffled from 02:40 (by ear).
 
-What it leaves out, not built yet. The hollow, tube-like quality in the same account is a short swept echo and
-belongs to `auditory-distortion`. The distance needs a room's echo. The reference's ketamine state also doubles the
-time a call takes to die away: this effect makes sound quieter and duller and adds no echo and no room. Nothing
+What it leaves out. The hollow, tube-like quality in the same account is a short swept echo, and the distance and
+the longer time a call takes to die away in the reference's ketamine state are a room's echo: both are parts of
+`auditory-distortion` (the comb and the room). This effect makes sound quieter and duller and adds no echo and no room. Nothing
 here is louder than its input: a gain below 1 and an average of neighbouring samples cannot make any sample
 larger than the input's largest.
 
