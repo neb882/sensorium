@@ -2,9 +2,9 @@
 
 A sound effect is a class, as a picture effect is. It takes the samples of a whole clip and, for each parameter,
 one value for each sample, and returns changed samples. `sensorium.sound.render.render_sound` runs the effects of
-a profile's `sound` list and then the loudness guard (`sensorium.sound.guard`). Two sound effects are built:
-`auditory-suppression` and a swept comb, the first part of `auditory-distortion`. No profile under `web/profiles/` uses
-either, and nobody has listened to them.
+a profile's `sound` list and then the loudness guard (`sensorium.sound.guard`). Three sound effects are built:
+`auditory-suppression`, a swept comb, the first part of `auditory-distortion`, and voices with no words, a part of
+`auditory-hallucination`. No profile under `web/profiles/` uses any of them, and nobody has listened to them.
 
 Sound effects have a list of their own. [A sound effect takes samples and a picture effect takes a frame. The
 tests of picture effects hand every effect in `sensorium.effects` a frame, and the page builds its sliders from

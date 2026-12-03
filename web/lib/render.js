@@ -73,8 +73,9 @@ export class Session {
    * With `damp` below 1 (from 0, the flash guard's `d`, lib/guard.js) what is drawn, read back and counted is the input
    * mixed with the render by `damp`: input + damp * (render - input), a last pass; the input's blocks are the frame's
    * own. Without it, or at 1, the pass is not run and nothing drawn differs.
+   * With `show` false (WB-27, saving a video) the visible canvas is neither resized nor drawn on: the frame is only read back.
    */
-  frame(image, values, info, { blocks = false, damp = 1 } = {}) {
+  frame(image, values, info, { blocks = false, damp = 1, show = true } = {}) {
     info = checkedInfo(info);
     const { gpu } = this.renderer;
     const { width, height } = this;
@@ -83,7 +84,7 @@ export class Session {
 
     const source = gpu.acquire(width, height, 'rgba8');
     gpu.upload(source, width, height, image.data);
-    if (gpu.canvas.width !== width || gpu.canvas.height !== height) {
+    if (show && (gpu.canvas.width !== width || gpu.canvas.height !== height)) {
       gpu.canvas.width = width;
       gpu.canvas.height = height;
     }
@@ -94,7 +95,7 @@ export class Session {
       // Every effect is off: the output is the input's pixels, copied on the processor. An effect that watches
       // the frames while it is off still sees this one.
       this.instances.forEach((instance, i) => instance.observe?.({ input: source, values: values[i], info, width, height }));
-      gpu.pass({ program: present, inputs: { uImage: source }, uniforms: { uFlip: true }, target: null });
+      if (show) gpu.pass({ program: present, inputs: { uImage: source }, uniforms: { uFlip: true }, target: null });
       gpu.release(source);
       // The output is the input's pixels, so its blocks are the input's.
       return { ...opaqueCopy(image), ...(blocks ? { blocks: { input: inputBlocks, output: new Float32Array(inputBlocks) } } : {}) };
@@ -122,7 +123,7 @@ export class Session {
     }
     const bytes = gpu.readback(result);
     const outputBlocks = blocks ? blockLuminance(gpu, result) : null;
-    gpu.pass({ program: present, inputs: { uImage: damp < 1 ? result : current }, uniforms: { uFlip: true }, target: null });
+    if (show) gpu.pass({ program: present, inputs: { uImage: damp < 1 ? result : current }, uniforms: { uFlip: true }, target: null });
     gpu.release(result);
     gpu.release(held);
     gpu.release(source);

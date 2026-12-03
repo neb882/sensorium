@@ -60,6 +60,8 @@ class InPlaces:
 # below the top of the effect's range. A setting only names strength and character parameters; every other
 # parameter keeps its default. `None` marks an effect that does nothing to a still picture.
 SETTINGS: dict[str, dict[str, float] | MotionOnly | None] = {
+    # A blink needs a clip: a still picture is open.
+    "blinks": None,
     "brightness-alteration": {"stops": -1.5},
     "chromatic-aberration": {"spread": 0.02},
     "colour-enhancement": {"vividness": 1.5},
@@ -74,6 +76,8 @@ SETTINGS: dict[str, dict[str, float] | MotionOnly | None] = {
     "external-hallucination": InPlaces({"darkness": 0.85, "count": 8, "size": 0.15, "spread": 1.0}),
     # The stutter holds frames: a still picture has none to hold.
     "frame-rate-suppression": None,
+    # A jolt needs a clip: a still picture stands in its own place.
+    "jolts": None,
     "magnification": {"zoom": 0.3},
     # The slide needs time. At 0 seconds the picture stands in its own place, and `exposure` blurs it by under a pixel.
     "nystagmus": MotionOnly(aside={"exposure": 0.0}),
