@@ -7,8 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, WEB, uv, tempFolder } from './support.mjs';
 import { parseProfile } from '../lib/profile.js';
-import { caps, guard, windowLevels, channelLevels } from '../lib/sound/guard.js';
-import { renderSound, changesSound } from '../lib/sound/render.js';
+import { caps, guard, windowLevels, channelLevels, toneLevels } from '../lib/sound/guard.js';
+import { renderSound, changesSound, MODULES } from '../lib/sound/render.js';
 import { crossfade, joined, FADE } from '../lib/sound/compose.js';
 import { defaultSeed } from '../lib/seed.js';
 import { room, LEVEL as ROOM_LEVEL } from '../lib/sound/room.js';
@@ -103,6 +103,11 @@ test('the caps are the Python\'s for every test sound, at three rates and one an
         for (const [key, python] of [['cap', 'cap'], ['channelCap', 'channel_cap'], ['ceiling', 'ceiling']]) {
           assert.ok(Math.abs(mine[key] - theirs[python]) <= 1e-12 * theirs[python], `${name} at ${rate}, ${channels} channels: ${key} ${mine[key]} against ${theirs[python]}`);
         }
+        // The tone step's caps (AU-06b): infinity at a rate of 2500 or below, which the Python's answer gives as null.
+        for (const [key, python] of [['toneCap', 'tone_cap'], ['heldCap', 'held_cap']]) {
+          if (theirs[python] === null) assert.equal(mine[key], Infinity, `${name} at ${rate}: ${key}`);
+          else assert.ok(Math.abs(mine[key] - theirs[python]) <= 1e-12 * theirs[python], `${name} at ${rate}, ${channels} channels: ${key} ${mine[key]} against ${theirs[python]}`);
+        }
       }
     }
   }
@@ -143,6 +148,67 @@ test('the guard is the Python\'s within 1e-6 on sound that passes each cap, and 
   }
   assert.equal(guard(broken, rate, { reference: noise }).notFinite, 3);
   assert.ok(Number.isNaN(broken[0][100]), 'the guard does not write into what it is given');
+});
+
+/** A sound of `seconds` at `rate`, two channels, from `f(n, c)`. */
+const made = (rate, seconds, f) => [0, 1].map((c) => Float64Array.from({ length: Math.round(seconds * rate) }, (_, n) => f(n, c)));
+
+/** The high band of `result` is at or under the tone step's caps, rounding allowed. */
+function assertUnderToneCaps(result, limits, rate, what) {
+  const slack = 1 + 1e-12;
+  const { short, held } = toneLevels(result.samples, rate);
+  assert.ok(short <= limits.toneCap * slack, `${what}: the high band's 0.4 s level ${short} is over the tone cap ${limits.toneCap}`);
+  assert.ok(held <= limits.heldCap * slack, `${what}: the high band's 8 s level ${held} is over the held cap ${limits.heldCap}`);
+  return { short, held };
+}
+
+test('the guard\'s tone step is the Python\'s within 1e-6 where it acts, and holds the high band to the caps of the input (AU-06b)', () => {
+  // The reference: a low tone at 110 Hz and quiet noise from the test sounds. Its high band is quiet, and its weighted
+  // level puts the tone caps at R minus 12 dB, near -36 dB of full scale. Each case is made in this file and handed to the
+  // Python as the same 64-bit numbers.
+  for (const rate of [48000, 44100]) {
+    const noise = synth('noise', rate, 10, 2, 0.02);
+    const low = (n) => 0.4 * Math.sin(2 * Math.PI * 110 * n / rate);
+    const short = (sound) => sound.map((x) => x.subarray(0, 2 * rate));
+    const reference = made(rate, 10, (n, c) => low(n) + noise[c][n]);
+    // A burst of high noise 0.4 s long at 1 s: it raises the 0.4 s tone cap far over the 8 s one.
+    const burst = (n, c) => (n >= rate && n < 1.4 * rate ? 4 * noise[1 - c][n] : 0);
+    const raised = made(rate, 10, (n, c) => reference[c][n] + burst(n, c));
+    const six = (n) => Math.sin(2 * Math.PI * 6000 * n / rate);
+    const cases = [
+      // A held 6 kHz tone over the noise and the low tone a little quieter than the reference's: under the level caps and the
+      // ceiling, so the tone step alone acts.
+      { what: '6 kHz tone over low noise', sound: made(rate, 2, (n, c) => 0.75 * low(n) + noise[c][n] + 0.04 * six(n)), reference: short(reference) },
+      // 10 seconds: a 6 kHz tone under the 0.4 s tone cap that the burst raised, and over the 8 s held cap.
+      { what: 'a 6 kHz tone held over 8 seconds', sound: made(rate, 10, (n, c) => raised[c][n] + 0.05 * six(n)), reference: raised, held: true },
+      // The quiet noise alone, and a burst of it 16 times as loud for 240 samples at 1 s: the filter has memory, so the gain
+      // line leaves the band a hair over the cap and the constant trim acts (measured: by about 3e-7 at 48000 and 2e-8 at
+      // 44100). A break of the trim fails the tone gain and the band's level here.
+      { what: 'a burst of high noise', sound: made(rate, 2, (n, c) => (n >= rate && n < rate + 240 ? 16 : 1) * noise[c][n]), reference: short(noise) },
+    ];
+    for (const { what, sound, reference: against, held } of cases) {
+      const limits = caps(against, rate);
+      const mine = guard(sound, rate, { reference: against });
+      const theirs = pythonGuard(sound, against, rate);
+      const worst = largestDifference(mine.samples, theirs.samples);
+      assert.ok(worst <= 1e-6, `${what} at ${rate}: the page's guard is ${worst} from the Python's`);
+      console.log(`# ${what} at ${rate}: the page's guard at most ${worst.toExponential(2)} from the Python's, tone gain ${mine.toneGain} against ${theirs.tone_gain}`);
+      assert.ok(Math.abs(mine.toneGain - theirs.tone_gain) <= 1e-12 * theirs.tone_gain, `${what} at ${rate}: tone gain ${mine.toneGain} against ${theirs.tone_gain}`);
+      assert.ok(Math.abs(mine.levelGain - theirs.level_gain) <= 1e-9 && Math.abs(mine.peakGain - theirs.peak_gain) <= 1e-9, `${what} at ${rate}: gains`);
+      assert.ok(mine.toneGain < 0.9, `${what} at ${rate}: the tone step acts (${mine.toneGain})`);
+      if (what.startsWith('6 kHz')) assert.ok(mine.levelGain === 1 && mine.peakGain === 1, `${what} at ${rate}: the tone step alone acts`);
+      assertUnderCaps(mine, rate, what);
+      const levels = assertUnderToneCaps(mine, limits, rate, `${what} at ${rate}`);
+      if (held) {
+        // The held cap is the one that binds: the 0.4 s level stays well under its own cap.
+        assert.ok(limits.toneCap > 2 * limits.heldCap, `${what}: the burst raises the tone cap (${limits.toneCap} against ${limits.heldCap})`);
+        assert.ok(levels.held >= limits.heldCap * (1 - 1e-6) && levels.short < 0.8 * limits.toneCap, `${what}: held to the held cap`);
+      } else {
+        const at = levels.short >= limits.toneCap * (1 - 1e-6) || levels.held >= limits.heldCap * (1 - 1e-6);
+        assert.ok(at, `${what}: the high band is brought to a tone cap, ${levels.short} against ${limits.toneCap} and ${levels.held} against ${limits.heldCap}`);
+      }
+    }
+  }
 });
 
 // A profile with waves on both effects, written at test time: the control points and the waves are held to the Python's.
@@ -270,6 +336,94 @@ test('the voices through the page are the Python\'s render_sound within 1e-6 wit
     }
   }
   assert.equal(compared, 3 * 2 * 3);
+});
+
+test('the lane\'s sound (the waver, echo and room, and tinnitus) through the page is the Python\'s render_sound within 1e-6, under the caps (AU-06b)', () => {
+  const profiles = [
+    path.join(ROOT, 'tests/profiles/distortion.json'),
+    path.join(ROOT, 'tests/profiles/tinnitus.json'),
+    path.join(ROOT, 'docs/drafts/psilocybin-20.json'),
+    path.join(ROOT, 'docs/drafts/dmt-21.json'),
+  ];
+  // The sweep at 48000 is 144,000 samples: more than two pieces of 65,536. Silence gives tinnitus the quiet level, where
+  // its hold on the high parts acts.
+  const sounds = [
+    { name: 'sweep', rate: 48000, seconds: 3, channels: 2 },
+    { name: 'noise', rate: 44100, seconds: 2.5, channels: 2 },
+    { name: 'clicks', rate: 44100, seconds: 2, channels: 1 },
+    { name: 'silence', rate: 48000, seconds: 2.5, channels: 2 },
+  ];
+  let compared = 0;
+  const largest = {};
+  for (const { name, rate, seconds, channels } of sounds) {
+    const sound = synth(name, rate, seconds, channels);
+    for (const file of profiles) {
+      const profile = profileOf(file);
+      for (const intensity of [0.5, 1]) {
+        const what = `${name} at ${rate} through ${path.basename(file)} at ${intensity}`;
+        const theirs = pythonRender(sound, rate, file, intensity);
+        const mine = renderSound(sound, rate, profile, intensity, { seeds: theirs.seeds });
+        assert.equal(mine.changed, theirs.changed, `${what}: changed`);
+        if (!mine.changed) {
+          assert.equal(mine.samples, sound, `${what}: the very array it was given`);
+          continue;
+        }
+        const worst = largestDifference(mine.samples, theirs.samples);
+        largest[path.basename(file)] = Math.max(largest[path.basename(file)] ?? 0, worst);
+        if (mine.toneGain < 1) console.log(`# ${what}: the tone step acts, gain ${mine.toneGain}`);
+        assert.ok(worst <= 1e-6, `${what}: the page is ${worst} from the Python`);
+        assert.ok(Math.abs(mine.levelGain - theirs.level_gain) <= 1e-9 && Math.abs(mine.peakGain - theirs.peak_gain) <= 1e-9 && Math.abs(mine.toneGain - theirs.tone_gain) <= 1e-9, `${what}: gains`);
+        assertUnderCaps(mine, rate, what);
+        compared += 1;
+      }
+    }
+  }
+  assert.ok(compared >= 24, `compared ${compared}`);
+  for (const [file, worst] of Object.entries(largest)) console.log(`# ${file}: the page at most ${worst.toExponential(2)} from the Python`);
+});
+
+test('tinnitus is the same for the same seed and differs for another, and every sound effect of the list has the page\'s module', () => {
+  for (const { name } of SOUND_EFFECTS) assert.ok(MODULES.has(name), `the page has ${name}`);
+  const rate = 44100;
+  const sound = synth('noise', rate, 3, 2);
+  const profile = profileOf(path.join(ROOT, 'tests/profiles/tinnitus.json'));
+  const once = renderSound(sound, rate, profile, 1);
+  assert.equal(largestDifference(once.samples, renderSound(sound, rate, profile, 1).samples), 0, 'the same samples twice');
+  assert.ok(largestDifference(once.samples, renderSound(sound, rate, profile, 1, { seeds: [12345] }).samples) > 1e-4, 'another seed, other clicks');
+});
+
+test('every draft in docs/drafts plays its sound in the page, but one that sets `recorded` above 0', () => {
+  const folder = path.join(ROOT, 'docs/drafts');
+  const refused = [];
+  for (const file of fs.readdirSync(folder).filter((f) => f.endsWith('.json')).sort()) {
+    const data = JSON.parse(fs.readFileSync(path.join(folder, file), 'utf8'));
+    try {
+      const profile = parseProfile(data, EFFECTS, () => true, null, SOUND_EFFECTS);
+      for (const use of profile.sound) assert.ok(MODULES.has(use.effect.name), `${file}: the page has ${use.effect.name}`);
+    } catch (error) {
+      if (!(error.message ?? '').includes('the page does not play recorded voices yet')) throw error;
+      refused.push(file);
+    }
+  }
+  assert.deepEqual(refused, ['dph-datura-12.json']);
+});
+
+test('the time of the tone step and of the caps for 60 seconds of stereo at 48000 (measured, not held)', () => {
+  const rate = 48000;
+  const sound = synth('noise', rate, 60, 2, 0.02);
+  const tone = sound.map((x) => x.map((v, n) => v + 0.1 * Math.sin(2 * Math.PI * 6000 * n / rate)));
+  let start = performance.now();
+  const limits = caps(sound, rate);
+  const capsTook = performance.now() - start;
+  start = performance.now();
+  const quiet = guard(sound, rate, { limits });
+  const quietTook = performance.now() - start;
+  start = performance.now();
+  const loud = guard(tone, rate, { limits });
+  const loudTook = performance.now() - start;
+  assert.equal(quiet.toneGain, 1);
+  assert.ok(loud.toneGain < 1);
+  console.log(`# 60 s of stereo at 48000 in node: the caps ${capsTook.toFixed(0)} ms; the guard ${quietTook.toFixed(0)} ms where the tone step finds nothing to do, ${loudTook.toFixed(0)} ms where it acts`);
 });
 
 test('a profile that sets `recorded` above 0 is refused with words, and one that holds it at 0 is taken (AU-08)', () => {
