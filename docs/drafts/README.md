@@ -6,8 +6,8 @@ to the page as `web/profiles/<substance>-draft.json`, with its own `name`, no `s
 sound), and an `about` that says what it shows and that nobody has rated it (2026-12-02, for the page made for
 first-time visitors). Since DR-03 (2026-12-02) the drafts aim bold, the owner's decision: a draft runs from the
 fainter tuning near intensity 0.5 to a look at 1 in which every effect can be seen at a glance, and its copy's
-`about` says it is a bold trial set by the orchestrator. Today the copies are `lsd-11.json`, `psilocybin-10.json`,
-`dmt-23.json` (`dmt-draft`, new in DR-03 as dmt-5's copy; dmt-21's from AU-07b, dmt-23's since FX-34), `ketamine-31.json` (since DR-04) and `dph-datura-14.json` (AU-12, with its sound list). When a newer draft is merged,
+`about` says it is a bold trial set by the orchestrator. Today the copies are `lsd-21.json` (since 2026-12-03, `docs/PLAN.md`), `psilocybin-22.json` (the same),
+`dmt-23.json` (`dmt-draft`, new in DR-03 as dmt-5's copy; dmt-21's from AU-07b, dmt-23's since FX-34), `ketamine-31.json` (since DR-04) and `dph-datura-15.json` (2026-12-03, the clip's own sound plainly muffled from 0.5). When a newer draft is merged,
 the copy is made again and its hashes are written again after its frames are looked at.
 
 | File | What it is | What it waits for |

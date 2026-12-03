@@ -573,7 +573,7 @@ and on the test video; `ketamine.json` has none.
   the noise and the clicks through `tests/profiles/knocks.json`, `heartbeat.json` and `docs/drafts/dph-datura-30.json` at 0, 0.5 and
   1). With no seed the page's is `defaultSeed(place, name)`, so the page and the command line place the events differently, each the
   same on every run. They need nothing of the page but their entries in `sound-effects.json`, which lists them. Nobody has rated
-  either, and every figure of both is guessed. The page's `dph-datura-draft` has both, now as a copy of dph-datura-14 (AU-12).
+  either, and every figure of both is guessed. The page's `dph-datura-draft` has both, now as a copy of dph-datura-15 (2026-12-03; AU-12 gave it the recorded voices).
 - **How it is played.** While a profile with a `sound` list is in use, the video element is muted and the track plays with Web
   Audio from the video's time. What the track follows is a timeline (`lib/sound/player.js`): any `<video>` element
   (`videoTimeline`), the page's own or another one that plays in its place (`SoundPlayer.follow`, kept for a rendered copy of

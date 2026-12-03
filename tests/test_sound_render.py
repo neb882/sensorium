@@ -616,11 +616,11 @@ def test_a_profile_without_sound_loads_with_none_and_no_missing_key_message():
 # The page's copies of the drafts take the `sound` list of the draft they copy (WB-28, round 2), so that the page's sound
 # can be heard when it lands. Each names that draft at the start of its `about`.
 PAGE_DRAFTS = {
-    "lsd-draft.json": "lsd-12.json",
-    "psilocybin-draft.json": "psilocybin-10.json",
+    "lsd-draft.json": "lsd-21.json",
+    "psilocybin-draft.json": "psilocybin-22.json",
     "dmt-draft.json": "dmt-23.json",
     "ketamine-draft.json": "ketamine-31.json",
-    "dph-datura-draft.json": "dph-datura-14.json",
+    "dph-datura-draft.json": "dph-datura-15.json",
 }
 
 
