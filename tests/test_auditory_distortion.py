@@ -1,9 +1,9 @@
-"""Auditory distortion's first part (AU-04), a swept comb: `sensorium/sound/effects/auditory_distortion.py`.
+"""Auditory distortion's swept comb (AU-04), one of its four parts: `sensorium/sound/effects/auditory_distortion.py`.
 
 The tests hand the effect one array for each parameter, as `render_sound` does, and check a tone's size at a peak of the
 comb and half way between two peaks against the formula in the module, that two sample rates give the same comb, that it
-is no louder by itself, and then the effect under the loudness guard through `tests/profiles/comb.json`. **Nobody
-listens to anything here.**
+is no louder by itself, and then the effect under the loudness guard through `tests/profiles/comb.json`. The other three
+parts (AU-06) are tested in `tests/test_auditory_distortion_parts.py`. **Nobody listens to anything here.**
 
 The tests of `tests/test_sound_effects.py` find the effect by itself (unchanged at its defaults, repeatable, finite,
 writes into nothing). The hashes of what it makes are in `tests/test_sound_golden.py`.
@@ -199,15 +199,16 @@ def test_it_returns_the_very_array_it_is_given_when_it_is_off():
     assert make(x, 48000, mix=0.01) is not x
 
 
-def test_the_effect_says_what_it_is_built_to_and_what_it_leaves_out():
+def test_the_effect_says_what_it_is_built_to_and_that_the_comb_is_one_of_four_parts():
     assert EFFECT.describes() == "https://effectindex.com/effects/auditory-distortion"
-    assert [(p.name, p.low, p.high, p.default, p.strength, p.steady) for p in EFFECT.params] == [
+    assert [(p.name, p.low, p.high, p.default, p.strength, p.steady) for p in EFFECT.params][:5] == [
         ("mix", 0.0, 1.0, 0.0, True, False),
         ("feedback", 0.0, 0.9, 0.55, False, False),
         ("delay", 0.5, 15.0, 4.0, False, False),
         ("sweep", 0.0, 0.9, 0.6, False, False),
         ("rate", 0.0, 2.0, 0.3, False, True),
     ]
-    assert "Echoes, reverb and wavering pitch are not built yet." in module.__doc__
+    # The other three parts (AU-06) are tested in `tests/test_auditory_distortion_parts.py`.
+    assert "built in four parts" in module.__doc__
     (use,) = load_profile(COMB).sound
-    assert use.effect is EFFECT and set(use.curves) == {p.name for p in EFFECT.params}
+    assert use.effect is EFFECT and set(use.curves) == {"mix", "feedback", "delay", "sweep", "rate"}

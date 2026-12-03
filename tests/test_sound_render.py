@@ -610,7 +610,7 @@ def test_a_profile_without_sound_loads_with_none_and_no_missing_key_message():
     assert parse_profile({**data, "sound": []}).sound == ()
 
 
-def test_every_profile_in_the_repository_still_loads_and_only_muffled_comb_and_the_drafts_change_sound():
+def test_every_profile_in_the_repository_still_loads_and_only_muffled_comb_distortion_and_the_drafts_change_sound():
     tests = sorted((ROOT / "tests/profiles").glob("*.json"))
     drafts = sorted((ROOT / "docs/drafts").glob("*.json"))
     paths = substance_profiles() + tests + drafts
@@ -619,7 +619,7 @@ def test_every_profile_in_the_repository_still_loads_and_only_muffled_comb_and_t
         sound = load_profile(path).sound
         if path in tests and path.name == "muffled.json":
             assert [use.effect.name for use in sound] == ["auditory-suppression"], path
-        elif path in tests and path.name == "comb.json":
+        elif path in tests and path.name in ("comb.json", "distortion.json"):
             assert [use.effect.name for use in sound] == ["auditory-distortion"], path
         elif path not in drafts:
             assert sound == (), path
