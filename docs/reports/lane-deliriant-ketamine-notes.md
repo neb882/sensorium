@@ -8,7 +8,7 @@ FX-33 and hands finished pieces to the main session, which merges them. Branch `
 |---|---|---|---|
 | FX-30 slow blinks and jolts | `fx-30-blinks-and-jolts` | 2026-12-03 | merged into the lane (`docs/reports/FX-30.md`) |
 | FX-31 the dark edge as moving smoke | `fx-31-smoky-edge` | 2026-12-03 | merged into the lane (`docs/reports/FX-31.md`); CI green on its head `4a7796e` |
-| FX-32 scenery slicing | `fx-32-scenery-slicing` | 2026-12-03 | with a builder |
+| FX-32 scenery slicing | `fx-32-scenery-slicing` | 2026-12-03 | merged into the lane (`docs/reports/FX-32.md`); CI green on its head `81c2921` |
 | FX-33 visual disconnection | `fx-33-visual-disconnection` | 2026-12-03 | with a builder |
 
 ## Decisions of the lane
@@ -65,3 +65,14 @@ The lane's message to the main session was refused (the main session needs a tru
 - **For `docs/PROGRESS.json`:** in the deliriant base, blinks, jolts and the moving smoky edge are built; the sway is
   left (perhaps a tuning of `drifting`). dph-datura-11 is the newest deliriant draft. FX-32 and FX-33 are with
   builders on the lane. `docs/REFERENCES.md` (near line 350) still says the moving edge is not built.
+
+## FX-32 and ketamine-9 (2026-12-03)
+
+- FX-32 looked at: on the chart the colour patches are cut into level slices slid apart; on the pan the cuts show
+  along the path's edge and the mound's outline. `out/fx32/look.mp4`: worst block 1.0 a second (the pan 1.0). A snap
+  of the slide is caught by a test that follows one slice frame by frame, not by the flash count (FX-32's report).
+- Open from FX-32: `lag` keeps past frames. At 1080 lines and 60 frames a second with `lag` 0.5 the page keeps about
+  31 textures of 33 MB, and the Python about 1.5 GB. ketamine-9 keeps `lag` at 0.1. A cap on the memory, or a lag
+  drawn from frames kept at a lower size, would be a later order.
+- `docs/drafts/ketamine-9.json`: ketamine-8 with the slicing. Worst block 1.0 a second on the pan at 1, as
+  ketamine-8's.
