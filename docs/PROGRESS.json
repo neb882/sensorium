@@ -116,6 +116,24 @@
       "with": "a builder, on au-05-voices: `auditory-hallucination`, its voices: whispers and murmurs with no words, made in code by formant synthesis (no recording), several at once under the clip's own sound, with dph-datura-8 (the owner's ask of 2026-12-02). Python only; the page plays no profile sound yet, and a later order brings sound to the page",
       "sent": "2026-12-02",
       "report": "docs/reports/AU-05.md"
+    },
+    {
+      "order": "FL-05",
+      "with": "a builder, on fl-04-area (the branch keeps the first id given in error): the flash count in Python and in the page counts windows a third by a third of the frame, a flash counting where a quarter of a window flashes (WCAG 2.2's area), and the guard and `render` act on the worst window (the owner's word of 2026-12-03 that the guard trips too easily)",
+      "sent": "2026-12-03",
+      "report": "docs/reports/FL-05.md"
+    },
+    {
+      "order": "WB-17",
+      "with": "a builder, on wb-17-the-rating-page: the rating page, blind pairs, choices saved to a file on the rater's device; the first set at intensity 1 (the bold line)",
+      "sent": "2026-12-03",
+      "report": "docs/reports/WB-17.md"
+    },
+    {
+      "order": "WB-29",
+      "with": "a builder, on wb-29-render-first: Play renders a loaded video first through Save video's pass, counted whole, then plays the result at full rate; Play live stays as a tick box (the owner's word of 2026-12-03 that a real video plays at 5 to 10 frames a second)",
+      "sent": "2026-12-03",
+      "report": "docs/reports/WB-29.md"
     }
   ],
   "next": [
@@ -408,17 +426,36 @@
       "date": "2026-12-03",
       "what": "Work runs in three cloud sessions: the main session (the page, the bold drafts, the voices, merging) and two lanes, sound and DMT, and deliriant and ketamine. Each lane writes its own orders under ids the main session reserved, runs at most two builders, starts none when the weekly usage meter is above 80%, and never pushes to main or the session branch.",
       "why": "The owner asked on 2026-12-03 for more agents in other sessions, and to move fast for two hours. A second machine adds cores the builders were short of."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "Raters: the owner and people the owner picks, both from the first set. The rating page (WB-17) saves each rater's choices to a file on their own device and sends nothing; the owner gathers the files.",
+      "why": "The owner's answer of 2026-12-03 to the open question of who rates first."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "The flash count takes the standard's area (FL-05): a flash counts where a quarter of some part of the frame a third wide and a third high flashes, as WCAG 2.2's general flash threshold has it, instead of any one block of 576. The page acts at 2 such flashes in a second and the command line refuses over 3, as before.",
+      "why": "The owner said on 2026-12-03 that the page's guard trips far too easily. One block is 1/576 of the frame; the standard's area is 1/36. Grain, a pattern's edge or a small blink made one block swing with no such area flashing."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "The page renders a loaded video whole before playing it (WB-29): the pass of Save video, counted for flashing over the whole clip, played back at the video's own rate. Live play stays behind a tick box.",
+      "why": "The owner said on 2026-12-03 that a real video plays live at about 5 to 10 frames a second and asked for the whole clip to be rendered first. It also brings the page under the rule that a clip is counted whole before anyone sees it."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "Voices may come from recordings made by others when they are CC0 or public domain, released by the people who speak in them (a performer recording themselves, or a LibriVox reader), never strangers recorded in public. They are cut into pieces shorter than a word, shuffled, partly reversed and shifted, so that no word survives, and each file is credited with its page and licence beside it. The voices made in code (AU-05) stay. The order is AU-08, once the owner has downloaded the files (Freesound gives originals only to signed-in users).",
+      "why": "The owner asked on 2026-12-03 for freely licensed recordings of people talking and whispering in place of voices made in code. A search the same day found CC0 whispers, walla and a mumble on Freesound and a CC0 reading on LibriVox."
     }
   ],
   "open_questions": [
     "The ketamine profile: a video-reading model compared it with the reference (docs/reports/PR-01.md, 'A second look') and found intensity 0.5 close on average and intensity 1 too grey, soft and hazy, with none of the reference's slow swings. How does it look to the owner? That is still the only rating that counts.",
     "Which of the seven reference videos does the owner think do a good job, and what does each get right? So far the owner has called the first one good.",
     "The hardware, partly answered on 2026-12-01: the owner has an RTX 5070 that sessions may use when the owner is at home. Still open: whether a rented cloud card is allowed when the owner is away.",
-    "Who rates first, through the rating page the owner asked for on 2026-12-02: the owner, people the owner picks, or both? The page saves a rater's choices to a file on their own device and sends nothing.",
     "The limits for unattended work: fitbash's are the default until the owner sets them (docs/PIPELINE.md, last section).",
     "The rules carried over from the other repositories (no personal details, local merges only, a test with every fix): keep each here? The fourth, no model names, was dropped by the owner on 2026-12-02. A test holds the part of the first that a pattern can see.",
     "PsychonautWiki names the dose ranges but says almost nothing about which effects each range brings for each substance (docs/SUBSTANCES.md, 'What the pages say about strength'). The ranges will be accurate as names, and nearly every figure under them will be 'guessed' until someone tunes it. Is that acceptable for a first version, or should profiles wait for Erowid and Reddit reports and the owner's reference videos?",
-    "Sound, what may be added: may sensorium add sound that is not in the input (ringing tones, drones), once a guard for held high tones exists? Voices and knocks would need recordings: would the owner supply or approve freely licensed ones, or are they left out?",
+    "Sound, what may be added: may sensorium add sound that is not in the input (ringing tones, drones), once a guard for held high tones exists? (Voices are answered: decisions_in_force, 2026-12-03.)",
     "Sound, how the owner will listen (headphones or speakers, which player): it decides whether .mkv with FLAC is acceptable for the first files.",
     "Alcohol's muffled sound is the clearest described match for auditory suppression, and the first reference video has an alcohol state, but alcohol is outside the three classes the project names. Is it in scope?",
     "From the research: two patents cover phase-based motion processing, which one proposal for breathing surfaces would use. The project's own licences (MIT for code, CC BY 4.0 for documents) grant nothing about patents held by others. Is such a method off limits?"
