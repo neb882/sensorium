@@ -133,7 +133,7 @@
     {
       "effect": "stepped-copies",
       "standing": "guessed",
-      "source": "Double vision and scenery slicing are described outside video 1 (docs/SUBSTANCES.md, PsychonautWiki ketamine; Effect Index double-vision). Short bursts of three stepped copies alternating between an inner vertical band and outer diagonal bands are seen only in video 1 (docs/REFERENCES.md; reply 020 section 4 items 1 to 3). Kept from ketamine-5.json. A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: reach 0.03 (was 0), the depth of reach's 2.6-second wave 0.12 (was 0), the depth of reach's 4.7-second wave 0.05 (was 0), solidity 0.2 (was 0), the depth of solidity's 2.6-second wave 0.35 (was 0), the depth of solidity's 4.7-second wave 0.15 (was 0). Reply 032 (Part B, effect 9.1) measured copies up to 0.082 of the height away, mixed at 0.45 to 0.65, in video 9. Guessed; nobody has rated it.",
+      "source": "Double vision and scenery slicing are described outside video 1 (docs/SUBSTANCES.md, PsychonautWiki ketamine; Effect Index double-vision). Short bursts of three stepped copies alternating between an inner vertical band and outer diagonal bands are seen only in video 1 (docs/REFERENCES.md; reply 020 section 4 items 1 to 3). Kept from ketamine-5.json. A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: reach 0.05 (was 0), the depth of reach's 2.6-second wave 0.12 (was 0), the depth of reach's 4.7-second wave 0.04 (was 0), solidity 0.3 (was 0), the depth of solidity's 2.6-second wave 0.3 (was 0), the depth of solidity's 4.7-second wave 0.15 (was 0). Reply 032 (Part B, effect 9.1) measured copies up to 0.082 of the height away, mixed at 0.45 to 0.65, in video 9. Guessed; nobody has rated it.",
       "params": {
         "reach": {
           "curve": [
@@ -147,7 +147,7 @@
             ],
             [
               1,
-              0.03
+              0.05
             ]
           ],
           "waves": [
@@ -214,7 +214,7 @@
                 ],
                 [
                   1,
-                  0.05
+                  0.04
                 ]
               ],
               "phase": 0.05
@@ -239,7 +239,7 @@
             ],
             [
               1,
-              0.2
+              0.3
             ]
           ],
           "waves": [
@@ -272,7 +272,7 @@
                 ],
                 [
                   1,
-                  0.35
+                  0.3
                 ]
               ],
               "phase": 0.55
