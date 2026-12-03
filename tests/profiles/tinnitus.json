@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "name": "tinnitus",
+  "class": "test",
+  "about": "A profile for the tests. It changes the sound alone and leaves the picture as it is, stands for no substance and its figures mean nothing. Every part of tinnitus (the drone, the whine and the crackle) rises over intensity.",
+  "effects": [],
+  "sound": [
+    {
+      "effect": "tinnitus",
+      "standing": "guessed",
+      "source": "Chosen to exercise every part of the effect.",
+      "params": {
+        "drone": [[0, 0], [1, 1]],
+        "hum": [[0, 60], [1, 118]],
+        "edge": [[0, 0], [1, 1]],
+        "beat": [[0, 0.5], [1, 1.5]],
+        "whine": [[0, 0], [1, 1]],
+        "pitch": [[0, 1500], [1, 4300]],
+        "wobble": [[0, 30], [1, 60]],
+        "trill": [[0, 6], [1, 8]],
+        "crackle": [[0, 0], [1, 1]],
+        "rate": [[0, 15], [1, 40]]
+      }
+    }
+  ]
+}

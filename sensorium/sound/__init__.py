@@ -22,10 +22,14 @@ from __future__ import annotations
 import importlib
 import pkgutil
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
 
 from sensorium.effects import SLUG, Param, all_effects
+
+if TYPE_CHECKING:
+    from sensorium.sound.guard import Caps
 
 
 @dataclass(frozen=True)
@@ -35,6 +39,10 @@ class SoundContext:
     rate: int
     channels: int
     rng: np.random.Generator  # this effect's own seeded stream
+    # The loudness guard's caps on this render, worked out from the input before the first effect ran: `render_sound`
+    # gives them, and they are `None` when an effect is run alone. An effect that adds sound reads them to stay under
+    # them (`tinnitus` holds its high parts to half of `held_cap`).
+    caps: Caps | None = None
 
 
 class SoundEffect:

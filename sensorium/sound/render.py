@@ -129,7 +129,7 @@ def render_sound(samples, rate: int, profile: Profile, intensity: float, *, seed
         # Each effect has its own stream, set by the seed, its place in the profile and its name. The last 1 marks
         # the sound's streams, so that a sound effect never shares one with the picture effect at the same place.
         stream = np.random.SeedSequence([seed, position, zlib.crc32(name.encode()), 1])
-        instance = use.effect(SoundContext(rate, channels, np.random.default_rng(stream)))
+        instance = use.effect(SoundContext(rate, channels, np.random.default_rng(stream), caps=limits))
         values = {key: _hand_over(array) for key, array in values.items()}
         # An effect that is off is still called.
         try:
