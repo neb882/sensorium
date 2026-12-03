@@ -13,7 +13,7 @@ Nobody has rated any picture here. Every figure is measured unless it says other
 | Grain laid on in linear light (fault 5) | `sensorium/effects/visual_noise.py` (`lay`, `srgb_slope`, `REACH`, `KEEP`), `web/effects/visual-noise.js`, `web/effects.json` written again by the command (the text of `amount`) |
 | A read beyond the frame drops out (fault 4) | `sensorium/warp.py` (`inside`, `FEATHER`), `web/lib/warp-glsl.js` (`insideWeight`, `FEATHER`); used by `double_vision.py`, `stepped_copies.py`, `chromatic_aberration.py`, `nystagmus.py` and their four page modules |
 | Tests | `tests/test_frame_edge.py` (new), `tests/test_visual_noise.py` (three new tests, the formula tests rewritten to the new rule), and tests rewritten where they pinned the old edge or the old grain: `test_mist_and_patches.py`, `test_stepped_copies.py`, `test_chromatic_aberration.py`, `test_nystagmus.py`, `test_double_vision.py`, `web/tests/ported.test.mjs`, `web/tests/stepped-copies-rays.test.mjs` |
-| Hashes written again | `noise`, `dph-datura-draft` (grain); `clear-copies`, `clear-fringes`, `copies`, `fringes`, `double`, `nystagmus`, `dmt-draft`, `ketamine-draft`, `lsd-draft`, `psilocybin-draft` (edge) |
+| Hashes written again | `noise` (grain); `clear-copies`, `clear-fringes`, `copies`, `fringes`, `double`, `nystagmus` (edge). The drafts' hashes (`dph-datura-draft`, `dmt-draft`, `ketamine-draft`, `lsd-draft`, `psilocybin-draft`) were written again in the two commits and then deleted by the merge of the base, which dropped them (HK-02) |
 | Documents | `docs/EFFECTS.md` (the effects' rows and sections, faults 4, 5 and 8 in the table), `docs/TESTS.md`, `web/README.md` |
 | Frames | `docs/reports/FX-38a/` |
 
@@ -197,6 +197,11 @@ no pictures of people. All committed pictures are renders of the repository's ow
 400,000 bytes each.
 
 ## Not done or not verified
+
+- The rating page's full set (`web/rate/sets/ketamine-1.json`, `web/rate/parity.png`) was not made again. Its sides
+  render `ketamine-draft` and `psilocybin-draft`, whose borders this order changed. The short set made again with this
+  branch's code has the same Python flash figures as the one on record, and the page's rating tests pass against the
+  full set's parity frame (within 2 levels).
 
 - Nobody has looked at the new grain or the new edges in motion. I looked at still frames only.
 - The page's grain at `amount` 0.3 on a dark picture is now faint. Whether the owner wants grain that stays strong in
