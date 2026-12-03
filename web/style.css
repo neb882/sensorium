@@ -105,6 +105,16 @@ output { min-width: 3.5em; font-variant-numeric: tabular-nums; }
 #guard-off-warning { margin: 0 0 6px; font-size: 0.9rem; overflow-wrap: anywhere; }
 #guard-off-gate[hidden] { display: none; }
 
+/* Render-first play (WB-29): the tick box for live play, and the render's bar beside the picture. */
+#play-live-note { margin: 0 0 6px; font-size: 0.9rem; overflow-wrap: anywhere; }
+#play-live-gate[hidden] { display: none; }
+#render-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 8px; }
+#render-bar[hidden], #render-progress[hidden], #render-stop[hidden] { display: none; }
+#render-progress { flex: 1 1 6rem; min-width: 0; height: var(--hit); margin: 0; }
+#render-words { flex: 1 1 12rem; min-width: 0; font-size: 0.9rem; overflow-wrap: anywhere; }
+#render-stop { flex: none; }
+#render-bar[data-state="flashing"] #render-words, #render-bar[data-state="warned"] #render-words { padding: 6px 12px; border-left: 4px solid var(--warn-line); background: var(--warn-bg); }
+
 #message { margin: 0; padding: 8px 12px; border-left: 4px solid var(--fault); background: var(--warn-bg); overflow-wrap: anywhere; }
 #message[hidden], #save-note[hidden], #save-video-note[hidden], #flash-gate[hidden], #single[hidden], #intensity-group[hidden], #reset-group[hidden], #transport[hidden] { display: none; }
 #save-note, #save-video-note, #reset-note { color: var(--muted); font-size: 0.9rem; min-width: 0; overflow-wrap: anywhere; }
@@ -118,10 +128,11 @@ legend { font-weight: 600; padding: 0 6px; overflow-wrap: anywhere; }
 .param.fixed label::after { content: " (held)"; font-weight: 400; color: var(--muted); }
 .param .does { grid-column: 1 / -1; margin: 0; font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
 
-#picture { display: block; width: 100%; height: auto; max-height: 45vh; object-fit: contain; background: var(--line); border-radius: 6px; }
+#picture, #rendered { display: block; width: 100%; height: auto; max-height: 45vh; object-fit: contain; background: var(--line); border-radius: 6px; }
 @media (min-width: 52rem) {
-  #picture { max-height: 80vh; }
+  #picture, #rendered { max-height: 80vh; }
 }
+#picture[hidden], #rendered[hidden] { display: none; }
 body.dropping #picture { outline: 3px dashed var(--accent); outline-offset: -3px; }
 
 /* The flash guard's words, beside the picture: in the held stage, so that they are in view on a phone. */

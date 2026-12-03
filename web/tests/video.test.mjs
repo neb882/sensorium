@@ -496,6 +496,7 @@ pageTest('a video loaded while a profile that can flash is already chosen draws 
   const width = await page.evaluate(() => document.getElementById('picture').width);
   await chooseClip(page, clip);
   await page.locator('#transport').waitFor({ state: 'visible' });
+  await page.locator('#play-live').check(); // Play draws each frame as it plays (WB-29)
   await page.waitForTimeout(700);
   assert.equal(await page.evaluate(() => window.__applied), 0, 'the effect that can flash was not run for any frame of the clip');
   assert.equal(await page.evaluate(() => document.getElementById('picture').width), width, 'the canvas is still what it was: no frame of the clip was drawn');

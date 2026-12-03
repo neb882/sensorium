@@ -35,8 +35,10 @@ const state = {
   pictureSeq: 0, // each load of a picture or a profile takes a number; one that is no longer the latest is dropped
   profileSeq: 0,
   guard: new Guard(), // the flash guard (lib/guard.js): what a video's frames are drawn with, and the words about it
-  saving: null, // the AbortController of a save of the video under way (WB-27), or null
-  saved: null, // the last saved video: what saveVideo gave, with `url`, its object address; kept to be offered
+  clipId: 0, // the number of the load that brought the video on show, so that a result of another load is never taken for it
+  pass: null, // the render pass under way (WB-27, WB-29): { controller, play, save, signature }, or null
+  kept: null, // the last rendered video: what saveVideo gave, with `url`, its object address, and `signature`, the settings it was drawn with
+  view: 'live', // what is in the picture's place: 'live' (the canvas, drawn frame by frame) or 'rendered' (the kept video playing)
 };
 let api = null;
 let renderer = null; // the renderer a video's sessions are made with (lib/render.js)
@@ -222,6 +224,7 @@ function dropSession() {
 function draw(fromFrame = false) {
   const profile = current();
   if (!profile) return;
+  if (state.view === 'rendered') return; // the rendered video is on show (WB-29): a change of settings leaves it before it draws
   if (jumpHolds(fromFrame)) return; // the video has been moved and its new frame has not come: nothing of the old frame is drawn
   const gate = needsFlashBox(profile);
   $('flash-gate').hidden = !gate;
@@ -316,6 +319,7 @@ function buildControls() {
         const nearest = [param.default, param.low, param.high].reduce((a, b) => (Math.abs(b - value) < Math.abs(a - value) ? b : a));
         if (Math.abs(value - nearest) <= half) value = nearest;
         (state.overrides[place] ??= {})[param.name] = value;
+        changed();
         scheduleDraw();
       });
       row.append(label, slider, output, does);
@@ -327,7 +331,7 @@ function buildControls() {
 }
 
 function adopt(profile, name) {
-  forgetSave(); // a save under way was of the settings before, and the file made was of them too
+  forgetKept(); // a pass under way was of the settings before, and the video rendered was of them too
   state.token += 1;
   state.profile = profile;
   state.profileName = name;
@@ -390,22 +394,28 @@ async function loadTestVideo() {
 
 /** Shows a picture or a clip that has been read, in place of what was on show. `test` is true for the test video. */
 function show(image, clip, test) {
-  forgetSave();
+  forgetKept(false);
   releaseClip();
   resetGuard();
   state.image = image;
   state.clip = clip;
+  state.clipId = state.pictureSeq;
   if (clip) watchClip(clip);
   $('transport').hidden = !clip;
   $('guard-off-gate').hidden = !clip; // the guard acts only on a video's frames, so its opt-in shows with one
   $('save-video-note').hidden = !clip;
   $('save-video').hidden = !clip;
+  $('play-live-gate').hidden = !clip?.file; // the test video always plays live
   $('test-video-note').hidden = !test;
   if (messageFrom === 'picture') showMessage('');
   scheduleDraw();
 }
 
-// ---- saving a video (WB-27) ----
+// ---- the render pass: saving a video (WB-27) and render-first play (WB-29) ----
+//
+// One pass goes through every frame of the video, draws and counts it, and encodes the file (lib/save-video.js). Its result
+// is kept with the settings it was drawn with: Play plays it and "Save video" offers it, each without a second pass while
+// nothing has changed. Pressing either while a pass runs adds its want to that pass.
 
 const SOUND_WORDS = {
   kept: 'With the video\'s own sound, unchanged.',
@@ -413,6 +423,23 @@ const SOUND_WORDS = {
   cannot: 'Without sound: this browser cannot encode sound.',
   test: 'The test video has no sound.',
 };
+
+const FLASHES = 'This video flashes: a part of it flashes more than three times in a second, more than the video itself does';
+const WARNING = 'This video flashes: a part of it flashes more than three times in a second. Flashing pictures can trigger seizures in people with photosensitive epilepsy.';
+
+/** The settings a render is drawn with, as one string: the video, the profile or the single effect, the intensity and the sliders. */
+function signature() {
+  return JSON.stringify([state.clipId, state.profile ? `p${state.token}` : `e${state.single}`, state.profile ? state.intensity : 0, state.overrides]);
+}
+
+/** Whether the kept video was rendered with the settings as they are now. */
+const fresh = () => Boolean(state.kept) && state.kept.signature === signature();
+
+/** Whether the kept video may be shown: under the command line's rule, or over it with the opt-in (`#guard-off`, WB-26) ticked. */
+const allowed = () => Boolean(state.kept) && (!state.kept.flash.over || $('guard-off').checked);
+
+/** Whether Play renders first: a chosen video, with "Play live" unticked. The test video always plays live. */
+const renderFirst = () => Boolean(state.clip?.file) && !$('play-live').checked;
 
 /** Shows what the save box says, and its state for a reader of the page: saving, done, flashing, offered, stopped or failed. */
 function saveBox(stateName, words) {
@@ -423,83 +450,230 @@ function saveBox(stateName, words) {
   $('save-video-stop').hidden = stateName !== 'saving';
 }
 
-/** Stops a save under way and lets go of a file made before: a new video, picture, profile or effect does this. */
-function forgetSave() {
-  if (state.saving) state.saving.abort();
-  state.saving = null;
-  if (state.saved) URL.revokeObjectURL(state.saved.url);
-  state.saved = null;
+/** Shows the render bar beside the picture: rendering (with its progress and "Stop"), flashing, warned, stopped or failed. */
+function renderBar(stateName, words) {
+  const bar = $('render-bar');
+  bar.hidden = false;
+  bar.dataset.state = stateName;
+  if ($('render-words').textContent !== words) $('render-words').textContent = words;
+  $('render-progress').hidden = stateName !== 'rendering';
+  $('render-stop').hidden = stateName !== 'rendering';
+}
+
+function hideRenderBar() {
+  $('render-bar').hidden = true;
+  $('render-bar').dataset.state = '';
+}
+
+/** Takes the kept video's file away from the download link and the save box. */
+function withdrawFile() {
   $('save-video-box').hidden = true;
   $('save-video-link').hidden = true;
   $('save-video-link').removeAttribute('href');
   $('save-video-warning').hidden = true;
+}
+
+/**
+ * Stops a pass under way and lets go of the video rendered before: a new video, picture, profile or effect does this. With
+ * `keepPlace`, a rendered video on show gives its place back to the canvas at the time it was at.
+ */
+function forgetKept(keepPlace = true) {
+  if (state.pass) state.pass.controller.abort();
+  state.pass = null;
+  leaveRendered(keepPlace);
+  if (state.kept) URL.revokeObjectURL(state.kept.url);
+  state.kept = null;
+  $('rendered').removeAttribute('src');
+  $('rendered').load();
+  $('stage').dataset.fresh = 'false';
+  hideRenderBar();
+  withdrawFile();
   $('save-video').disabled = false;
 }
 
 /**
- * Offers the saved video, counted: one that does not break the rule as a download; one that does only while the visitor's
+ * A setting changed (a slider, the intensity, "Reset"): the kept video is out of date. A pass under way stops, a rendered video
+ * on show gives its place to the canvas at its time, drawn live with the new settings, and the file is no longer offered. The
+ * kept video stays: if the settings come back to what it was drawn with, it is up to date again.
+ */
+function changed() {
+  if (state.pass) state.pass.controller.abort();
+  leaveRendered(true);
+  if (state.kept && !fresh()) {
+    withdrawFile();
+    if (['flashing', 'warned'].includes($('render-bar').dataset.state)) hideRenderBar();
+  }
+  $('stage').dataset.fresh = String(fresh());
+}
+
+/**
+ * Offers the kept video, counted: one that does not break the rule as a download; one that does only while the visitor's
  * opt-in (`#guard-off`, WB-26) is ticked, with the warning beside the link, and otherwise not at all.
  */
 function offerSaved() {
-  const saved = state.saved;
-  if (!saved) return;
+  const saved = state.kept;
+  if (!saved || !fresh() || $('save-video-box').hidden) return;
   const { over } = saved.flash;
-  const allowed = !over || $('guard-off').checked;
+  const may = allowed();
   const link = $('save-video-link');
-  if (allowed) link.href = saved.url; else link.removeAttribute('href');
-  link.hidden = !allowed;
-  $('save-video-warning').hidden = !(allowed && over);
+  if (may) link.href = saved.url; else link.removeAttribute('href');
+  link.hidden = !may;
+  $('save-video-warning').hidden = !(may && over);
   const made = `${saved.frames} frames, ${saved.seconds.toFixed(1)} seconds, ${saved.width} by ${saved.height}. ${SOUND_WORDS[saved.soundWords]}`;
   if (!over) saveBox('done', `The video is ready: ${made}`);
-  else if (allowed) saveBox('offered', `The video is ready, and it flashes: ${made}`);
-  else saveBox('flashing', `This video flashes: a part of it flashes more than three times in a second, more than the video itself does, so the page does not offer it. To save it all the same, tick "Don't turn the effects down when the picture flashes" below, which shows the file with a warning.`);
+  else if (may) saveBox('offered', `The video is ready, and it flashes: ${made}`);
+  else saveBox('flashing', `${FLASHES}, so the page does not offer it. To save it all the same, tick "Don't turn the effects down when the picture flashes" below, which shows the file with a warning.`);
 }
 
-/** Saves the video on show through what is drawn now: every frame, counted, then offered (lib/save-video.js). */
-async function startSave() {
-  const clip = state.clip;
-  const profile = current();
-  if (!clip || !profile || state.saving) return;
-  if (needsFlashBox(profile) && !$('flash-ok').checked) {
-    saveBox('failed', 'This can flash, so nothing is drawn or saved until you tick the box below.');
+/** "Save video": the kept video at once when it is up to date, or a pass that makes it. */
+function startSave() {
+  if (!state.clip || !current()) return;
+  if (state.pass) {
+    state.pass.save = true;
+    saveBox('saving', 'Saving: rendering.');
     return;
   }
-  forgetSave();
+  if (fresh()) {
+    saveBox('done', '');
+    offerSaved();
+    return;
+  }
+  runPass({ save: true, play: false });
+}
+
+/** The render bar's words while a pass runs: the frame reached out of about how many, and about how long is left. */
+function progressWords(frames, seconds, duration, began, first) {
+  const rate = frames > 1 && seconds > first ? (frames - 1) / (seconds - first) : 0;
+  const all = rate ? Math.max(frames, Math.round(duration * rate)) : 0;
+  const spent = (performance.now() - began) / 1000;
+  const left = seconds > 0 && duration > seconds ? (spent * (duration - seconds)) / seconds : 0;
+  return `Rendering: frame ${frames}${all ? ` of about ${all}` : ''}${left ? `, about ${clock(left)} left` : ''}.`;
+}
+
+/** The pass: every frame drawn, counted and encoded (lib/save-video.js), then kept, offered if "Save video" asked, played if Play did. */
+async function runPass(want) {
+  const clip = state.clip;
+  const profile = current();
+  if (!clip || !profile) return;
+  if (needsFlashBox(profile) && !$('flash-ok').checked) {
+    const words = 'This can flash, so nothing is drawn or saved until you tick the box below.';
+    if (want.save) saveBox('failed', words);
+    if (want.play) renderBar('failed', words);
+    return;
+  }
+  if (state.kept) URL.revokeObjectURL(state.kept.url);
+  state.kept = null;
+  withdrawFile();
+  leaveRendered(true);
   clip.pause();
   const controller = new AbortController();
-  state.saving = controller;
+  const pass = { controller, play: want.play, save: want.save, signature: signature() };
+  state.pass = pass;
+  $('stage').dataset.passes = String(Number($('stage').dataset.passes || 0) + 1); // a test hook: the passes run since the page loaded
+  $('stage').dataset.fresh = 'false';
   $('save-video').disabled = true;
   $('save-video-progress').value = 0;
-  saveBox('saving', 'Saving: starting.');
+  $('render-progress').value = 0;
+  if (pass.save) saveBox('saving', 'Saving: starting.');
+  if (pass.play) renderBar('rendering', 'Rendering: starting.');
   const source = clip.file ? { file: clip.file, width: clip.width, height: clip.height, duration: clip.duration } : { photo: clip.maker.photo };
+  const began = performance.now();
+  let first = null;
   try {
     const result = await saveVideo({
       source,
       renderer,
       profile,
       intensity: state.profile ? state.intensity : 0,
-      overrides: structuredClone(state.overrides), // the settings when the button was pressed, whatever moves later
+      overrides: structuredClone(state.overrides), // the settings when the pass started; a change stops it
       signal: controller.signal,
       onProgress: ({ frames, seconds, duration }) => {
-        if (state.saving !== controller) return;
-        $('save-video-progress').value = duration ? Math.min(1, seconds / duration) : 0;
-        saveBox('saving', `Saving: frame ${frames}, ${seconds.toFixed(1)} of ${duration.toFixed(1)} seconds.`);
+        if (state.pass !== pass) return;
+        first ??= seconds;
+        const part = duration ? Math.min(1, seconds / duration) : 0;
+        $('save-video-progress').value = part;
+        $('render-progress').value = part;
+        if (pass.save) saveBox('saving', `Saving: frame ${frames}, ${seconds.toFixed(1)} of ${duration.toFixed(1)} seconds.`);
+        if (pass.play) renderBar('rendering', progressWords(frames, seconds, duration, began, first));
       },
     });
-    if (state.saving !== controller) return; // given up: something else was loaded meanwhile
-    state.saved = { ...result, soundWords: clip.file ? result.sound : 'test', url: URL.createObjectURL(result.blob) };
+    if (state.pass !== pass) return; // given up: something else was loaded or changed meanwhile
+    state.kept = { ...result, soundWords: clip.file ? result.sound : 'test', url: URL.createObjectURL(result.blob), signature: pass.signature };
+    $('stage').dataset.fresh = String(fresh());
     $('save-video-progress').value = 1;
-    offerSaved();
+    hideRenderBar();
+    if (pass.save) {
+      saveBox('done', '');
+      offerSaved();
+    }
+    if (pass.play) playKept();
   } catch (error) {
-    if (state.saving !== controller) return;
-    if (error instanceof Stopped) saveBox('stopped', error.message);
-    else saveBox('failed', /^This browser|^The browser|^No frame/.test(error.message) ? error.message : `The video could not be saved: ${error.message}.`);
+    if (state.pass !== pass) return;
+    const stopped = error instanceof Stopped;
+    const plain = /^This browser|^The browser|^No frame/.test(error.message);
+    if (pass.save) saveBox(stopped ? 'stopped' : 'failed', stopped || plain ? error.message : `The video could not be saved: ${error.message}.`);
+    if (pass.play) renderBar(stopped ? 'stopped' : 'failed', stopped ? 'Rendering was stopped. Press Play to render again.' : plain ? error.message : `The video could not be rendered: ${error.message}.`);
   } finally {
-    if (state.saving === controller) {
-      state.saving = null;
+    if (state.pass === pass) {
+      state.pass = null;
       $('save-video').disabled = false;
       $('save-video-stop').hidden = true;
+      $('render-stop').hidden = true;
     }
+    showPosition();
+  }
+}
+
+// ---- the rendered video (WB-29) ----
+
+/**
+ * Plays the kept video in the picture's place, from where the video on show is, on the save's terms: under the rule, or
+ * over it with the opt-in ticked and the warning beside it. Over it with the box unticked, nothing plays and the bar says why.
+ */
+function playKept() {
+  const kept = state.kept;
+  if (!kept || !fresh()) return;
+  if (!allowed()) {
+    renderBar('flashing', `${FLASHES}, so the page does not play it. To play it all the same, tick "Don't turn the effects down when the picture flashes" below, which plays it with a warning.`);
+    return;
+  }
+  if (kept.flash.over) renderBar('warned', WARNING); else hideRenderBar();
+  const video = $('rendered');
+  if (video.getAttribute('src') !== kept.url) video.src = kept.url;
+  if (state.view !== 'rendered') {
+    const at = state.clip?.time ?? 0;
+    video.currentTime = at < kept.seconds - 0.05 ? at : 0;
+  }
+  showView('rendered');
+  video.play().catch(() => {}).finally(showPosition);
+}
+
+/** Puts the canvas or the rendered video in the picture's place. The guard's words are of the live draw, so they go with it. */
+function showView(view) {
+  state.view = view;
+  $('stage').dataset.view = view;
+  $('rendered').hidden = view !== 'rendered';
+  canvas.hidden = view === 'rendered';
+  if (view === 'rendered') {
+    $('guard-note').hidden = true;
+    $('video-flash-note').hidden = true;
+  }
+  showPosition();
+}
+
+/**
+ * The rendered video gives its place back to the canvas. With `keepPlace`, the video on show is moved to the time the
+ * rendered one was at and that frame is drawn live, with the settings as they are.
+ */
+function leaveRendered(keepPlace) {
+  if (state.view !== 'rendered') return;
+  const video = $('rendered');
+  video.pause();
+  const at = video.currentTime;
+  showView('live');
+  if (keepPlace && state.clip) {
+    startJump();
+    state.clip.seek(at);
   }
 }
 
@@ -523,9 +697,23 @@ function releaseClip() {
 function showPosition() {
   const clip = state.clip;
   if (!clip) return;
-  if (!state.scrubbing) $('position').value = String(clip.time);
-  $('time').textContent = `${clock(clip.time)} / ${clock(clip.duration)}`;
-  $('play').textContent = clip.paused ? 'Play' : 'Pause';
+  // While the rendered video is on show (WB-29), the transport is its.
+  const shown = state.view === 'rendered' ? { time: $('rendered').currentTime, paused: $('rendered').paused } : clip;
+  if (!state.scrubbing) $('position').value = String(shown.time);
+  $('time').textContent = `${clock(shown.time)} / ${clock(clip.duration)}`;
+  $('play').textContent = shown.paused ? 'Play' : 'Pause';
+}
+
+/** The rendered video's frame on show, as an ImageData, for "Save picture". */
+function renderedFrame() {
+  const video = $('rendered');
+  if (!video.videoWidth) return null;
+  const reader = document.createElement('canvas');
+  reader.width = video.videoWidth;
+  reader.height = video.videoHeight;
+  const context = reader.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true });
+  context.drawImage(video, 0, 0);
+  return context.getImageData(0, 0, reader.width, reader.height, { colorSpace: 'srgb' });
 }
 
 function watchClip(clip) {
@@ -716,7 +904,7 @@ async function start() {
     }, name, name, name);
   });
   $('effect-list').addEventListener('change', (event) => {
-    forgetSave();
+    forgetKept();
     state.single = event.target.value;
     state.overrides = {};
     $('flash-ok').checked = false;
@@ -727,16 +915,28 @@ async function start() {
   $('intensity').addEventListener('input', (event) => {
     state.intensity = Number(event.target.value);
     $('intensity-value').textContent = state.intensity.toFixed(2);
+    changed();
     scheduleDraw();
   });
-  $('flash-ok').addEventListener('change', scheduleDraw);
+  $('flash-ok').addEventListener('change', () => {
+    if (!$('flash-ok').checked) leaveRendered(true); // unticked, nothing that can flash is shown, the rendered video included
+    scheduleDraw();
+  });
   // The opt-in that stops the softening (WB-26). It is off at every load of the page and never remembered: the box is
   // unticked here, since a browser may give a tick box back its state on a reload.
   $('guard-off').checked = false;
   $('guard-off').addEventListener('change', (event) => {
     state.guard.setOff(event.target.checked); // unticked, the guard starts afresh and acts from the next frame
     showGuard();
-    offerSaved(); // a saved video that flashes is offered only while the box is ticked
+    offerSaved(); // a saved video that flashes is offered only while the box is ticked, and played only then (WB-29)
+    if (state.kept?.flash.over) {
+      if (!event.target.checked) {
+        leaveRendered(true);
+        if ($('render-bar').dataset.state === 'warned') hideRenderBar();
+      } else if ($('render-bar').dataset.state === 'flashing') {
+        hideRenderBar();
+      }
+    }
     scheduleDraw();
   });
   $('guard-retry').addEventListener('click', () => {
@@ -746,15 +946,45 @@ async function start() {
   });
   $('play').addEventListener('click', async () => {
     if (!state.clip) return;
-    if (state.clip.paused) await state.clip.play(); else state.clip.pause();
+    if (state.view === 'rendered') {
+      const video = $('rendered');
+      if (video.paused) await video.play().catch(() => {}); else video.pause();
+    } else if (renderFirst()) {
+      // Render first (WB-29): the kept video plays at once when it is up to date; otherwise a pass makes it, then it plays.
+      if (state.pass) state.pass.play = true;
+      else if (fresh()) playKept();
+      else runPass({ play: true, save: false });
+    } else if (state.clip.paused) {
+      await state.clip.play();
+    } else {
+      state.clip.pause();
+    }
     showPosition();
   });
+  // "Play live" (WB-29): ticked, Play draws each frame as the video plays, as before render-first play. A rendered video on
+  // show gives its place to the canvas at its time.
+  $('play-live').checked = false;
+  $('play-live').addEventListener('change', () => {
+    leaveRendered(true);
+    if (['flashing', 'warned', 'stopped', 'failed'].includes($('render-bar').dataset.state)) hideRenderBar();
+    showPosition();
+  });
+  // The rendered video's own element stays for the page's life, so its handlers are set once, as properties.
+  const rendered = $('rendered');
+  rendered.onplay = rendered.onpause = rendered.onseeked = showPosition;
+  rendered.ontimeupdate = () => { if (state.view === 'rendered') showPosition(); };
+  $('render-stop').addEventListener('click', () => state.pass?.controller.abort());
   const position = $('position');
   position.addEventListener('pointerdown', () => { state.scrubbing = true; });
   position.addEventListener('keydown', () => { state.scrubbing = true; });
   for (const end of ['pointerup', 'pointercancel', 'keyup', 'blur']) position.addEventListener(end, () => { state.scrubbing = false; });
   position.addEventListener('input', () => {
     if (!state.clip) return;
+    if (state.view === 'rendered') {
+      $('rendered').currentTime = Number(position.value); // the rendered video was counted whole: moving in it is only a seek
+      showPosition();
+      return;
+    }
     $('time').textContent = `${clock(Number(position.value))} / ${clock(state.clip.duration)}`;
     startJump(); // at once: a draw that was already asked for must not take the frame from before the jump in
     state.clip.seek(Number(position.value));
@@ -775,16 +1005,18 @@ async function start() {
     if (file) await loadPicture(file);
   });
   $('save-video').addEventListener('click', () => startSave());
-  $('save-video-stop').addEventListener('click', () => state.saving?.abort());
+  $('save-video-stop').addEventListener('click', () => state.pass?.controller.abort());
   $('reset').addEventListener('click', () => {
     state.overrides = {};
     updateSliders();
+    changed();
     scheduleDraw();
   });
   $('save').addEventListener('click', async () => {
-    if (!state.shown) { showMessage('There is no picture to save yet.'); return; }
+    const shown = state.view === 'rendered' ? renderedFrame() : state.shown;
+    if (!shown) { showMessage('There is no picture to save yet.'); return; }
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(await encodePng(state.shown));
+    link.href = URL.createObjectURL(await encodePng(shown));
     link.download = 'sensorium.png';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
