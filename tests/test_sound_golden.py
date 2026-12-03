@@ -37,6 +37,7 @@ def test_the_changed_sound_is_the_same_on_every_machine(name):
             samples = make(rate, channels=2)
             for intensity in (0.5, 1.0):
                 result = render_sound(samples, rate, profile, intensity, seed=0)
+                assert result.tone_gain == 1.0, "the tone step acted on a golden render (order AU-07: it must not)"
                 made[f"{sound}, {rate}, 2 channels, {intensity}"] = sound_digest(result.samples, rate)
     # Sounds that the profile changes differ from their inputs and from one another.
     assert len(set(made.values())) > 8

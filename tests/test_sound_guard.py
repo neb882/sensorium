@@ -15,17 +15,30 @@ from soundtools import check_held
 from sensorium.sound import synth
 from sensorium.sound.guard import (
     FULL,
+    HELD_BLOCKS,
     HOLD_BLOCKS,
+    PIECE,
     QUIET_LEVEL,
     QUIET_PEAK,
     RELATIVE,
+    SEGMENT,
+    TONE_CORNER,
+    TONE_QUIET,
+    TONE_UNDER,
+    WEIGHT_CORNER,
     WINDOW_BLOCKS,
     Caps,
+    _loudness,
+    _silence_what_is_not_a_number,
+    band_energies,
     block_energies,
     block_length,
     caps,
     channel_levels,
     guard,
+    high_band_coefficients,
+    tone_levels,
+    weight_coefficients,
     window_levels,
 )
 
@@ -147,7 +160,7 @@ def test_it_holds_against_a_loud_sound(rate, channels, name):
     assert (found.cap, found.channel_cap, found.ceiling) == (limits.cap, limits.channel_cap, limits.ceiling)
     assert found.samples.shape == bad.shape and found.samples.dtype == np.float64
     # A sound that nothing made loud is not turned down: the guard has no reason to touch it.
-    assert found.level_gain <= 1.0 and found.peak_gain <= 1.0
+    assert found.level_gain <= 1.0 and found.peak_gain <= 1.0 and found.tone_gain <= 1.0
 
 
 @pytest.mark.parametrize("rate, channels, name", CASES)
@@ -256,7 +269,7 @@ def test_sound_within_the_caps_comes_back_as_it_was(rate, channels):
     for name, sound in sounds.items():
         found = guard(sound, rate, sound)
         assert np.array_equal(found.samples, sound), name
-        assert (found.level_gain, found.peak_gain, found.not_finite) == (1.0, 1.0, 0), name
+        assert (found.level_gain, found.peak_gain, found.tone_gain, found.not_finite) == (1.0, 1.0, 1.0, 0), name
         assert found.samples is not sound
 
 
@@ -305,4 +318,257 @@ def test_it_makes_one_copy_of_the_sound_and_no_second_array_of_its_size():
     finally:
         tracemalloc.stop()
     assert found.level_gain < 1.0
+    assert peak < 1.25 * loud.nbytes, f"the guard held {peak / loud.nbytes:.2f} copies of the sound"
+
+
+# The tone step (order AU-07, `docs/work-orders/AU-07-a-guard-for-held-high-tones-then-tinnitus.md`). It holds the high
+# band of the output to caps taken from the input. Each check named in the order has a break that fails it
+# (`docs/reports/AU-07.md`, "Breaks").
+
+TONE_RATES = (44100, 48000)
+# The tone checks allow rounding only. The gain line alone, without the constant trim, leaves the burst's band about
+# 1e-9 over its cap (measured at both rates), so a looser allowance would not see the trim go.
+TIGHT = 1 + 1e-12
+
+
+def db(level):
+    return 20 * math.log10(level)
+
+
+def low_noise(rate, seconds, level, top=600.0, channels=1, seed=0):
+    """Noise with nothing over `top` hertz, at the level `level` in each channel (the root of the mean square). Made
+    by zeroing the spectrum of white noise over `top`."""
+    n = int(round(rate * seconds))
+    rng = np.random.default_rng(seed)
+    out = np.empty((n, channels))
+    for c in range(channels):
+        spectrum = np.fft.rfft(rng.standard_normal(n))
+        spectrum[np.fft.rfftfreq(n, 1 / rate) > top] = 0.0
+        x = np.fft.irfft(spectrum, n)
+        out[:, c] = x / np.sqrt(np.mean(x**2)) * level
+    return out
+
+
+def sine(rate, seconds, hertz, level):
+    """A sine with the level `level` (the root of the mean square), one channel."""
+    n = int(round(rate * seconds))
+    return (math.sqrt(2) * level * np.sin(2 * np.pi * hertz * np.arange(n) / rate))[:, None]
+
+
+def plain_filter(x, coefficients):
+    """The filter of `coefficients` run one sample at a time down each channel, from silence: the recurrence of the
+    module's text and nothing else."""
+    b0, b1, b2, a1, a2 = coefficients
+    out = np.empty(x.shape)
+    for c in range(x.shape[1]):
+        x1 = x2 = y1 = y2 = 0.0
+        column = []
+        for v in x[:, c].tolist():
+            y = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
+            column.append(y)
+            x2, x1, y2, y1 = x1, v, y1, y
+        out[:, c] = column
+    return out
+
+
+def held_levels(y, rate):
+    """The level of each channel over every 8-second window on the block lines, from a running sum of the block
+    energies; over the whole clip where it is shorter than 8 seconds."""
+    energies = block_energies(y, rate)
+    if len(y) < HELD_BLOCKS * block_length(rate):
+        return np.sqrt(energies.sum(axis=0) * block_length(rate) / len(y))[None]
+    running = np.concatenate([np.zeros((1, y.shape[1])), np.cumsum(energies, axis=0)])
+    return np.sqrt(np.maximum((running[HELD_BLOCKS:] - running[:-HELD_BLOCKS]) / HELD_BLOCKS, 0.0))
+
+
+def tone_level(y, rate, hertz, start, stop):
+    """The level (root of the mean square) of the sine of `hertz` in one channel `y` between `start` and `stop`
+    seconds, by fitting a sine and a cosine to it."""
+    n = np.arange(int(start * rate), int(stop * rate))
+    basis = np.stack([np.sin(2 * np.pi * hertz * n / rate), np.cos(2 * np.pi * hertz * n / rate)], axis=1)
+    (a, b), *_ = np.linalg.lstsq(basis, y[n], rcond=None)
+    return math.hypot(a, b) / math.sqrt(2)
+
+
+def response(coefficients, hertz, rate):
+    """The filter's gain at `hertz`, in decibels."""
+    b0, b1, b2, a1, a2 = coefficients
+    z = np.exp(-2j * np.pi * hertz / rate)
+    return db(abs((b0 + b1 * z + b2 * z * z) / (1 + a1 * z + a2 * z * z)))
+
+
+def check_tone_held(y, limits, rate):
+    band, held = tone_levels(y, rate)
+    assert band <= limits.tone_cap * TIGHT, f"the high band is {db(band / limits.tone_cap):.3g} dB over the tone cap"
+    assert held <= limits.held_cap * TIGHT, f"the high band is {db(held / limits.held_cap):.3g} dB over the held cap"
+    return band, held
+
+
+def test_the_tone_steps_figures_are_those_of_the_order():
+    assert (TONE_CORNER, WEIGHT_CORNER, HELD_BLOCKS) == (1250.0, 500.0, 1600)
+    assert TONE_UNDER == 10 ** (-12 / 20)
+    assert TONE_QUIET == pytest.approx(10 ** (-42 / 20), rel=1e-12)
+    for rate in TONE_RATES:
+        high = high_band_coefficients(rate)
+        assert response(high, 110, rate) == pytest.approx(-42, abs=0.3)
+        assert response(high, 1000, rate) == pytest.approx(-5.4, abs=0.1)
+        assert response(high, 1250, rate) == pytest.approx(-3.01, abs=0.01)
+        assert response(high, 1500, rate) == pytest.approx(-1.7, abs=0.1)
+        assert response(high, 6000, rate) == pytest.approx(-0.01, abs=0.01)
+        weight = weight_coefficients(rate)
+        assert response(weight, 80, rate) == pytest.approx(-16, abs=0.1)
+        assert response(weight, 500, rate) == pytest.approx(-3.01, abs=0.01)
+
+
+@pytest.mark.parametrize("rate", (3000, 8000, 44100, 48000))
+def test_the_filters_are_their_recurrence_run_one_sample_at_a_time(rate):
+    # The step works the recurrence in segments side by side and in pieces with the state carried. That is the same
+    # recurrence: every block energy agrees with the plain loop's within 1e-12 of the loudest.
+    rng = np.random.default_rng(rate)
+    b = block_length(rate)
+    rows = b * max(1, PIECE // b)
+    for n in (1, 2, SEGMENT - 1, SEGMENT, SEGMENT + 1, rows - 1, rows, rows + 1, 2 * rows + SEGMENT + 3):
+        x = rng.standard_normal((n, 2))
+        for coefficients in (high_band_coefficients(rate), weight_coefficients(rate)):
+            want = block_energies(plain_filter(x, coefficients), rate)
+            got = band_energies(x, rate, coefficients)
+            assert got.shape == want.shape
+            assert np.abs(got - want).max() <= 1e-12 * want.max(), (n, coefficients)
+
+
+@pytest.mark.parametrize("seconds", [3.0, 9.0])
+def test_the_tone_caps_are_the_inputs_high_band_or_its_weighted_level_under_12_db(seconds):
+    rate = 8000
+    loud_highs = low_noise(rate, seconds, 0.2, top=3900.0, channels=2, seed=1)
+    lows = low_noise(rate, seconds, 0.3, top=400.0, channels=2, seed=2)
+    which = []
+    for ref in (loud_highs, lows, lows + 0.05 * loud_highs, lows * 0.01):
+        found = caps(ref, rate)
+        band = plain_filter(ref, high_band_coefficients(rate))
+        reach = held_levels(plain_filter(ref, weight_coefficients(rate)), rate).max()
+        floor = max(reach * TONE_UNDER, TONE_QUIET)
+        short, held = channel_levels(band, rate).max(), held_levels(band, rate).max()
+        assert found.tone_cap == pytest.approx(max(short, floor), rel=1e-9)
+        assert found.held_cap == pytest.approx(max(held, floor), rel=1e-9)
+        which.append("band" if short > floor else "weighted" if reach * TONE_UNDER > TONE_QUIET else "quiet")
+    # Noise with highs of its own sets the caps from them, noise under 400 Hz from its weighted level, and quiet
+    # noise from the floor.
+    assert which[0] == "band" and which[1] == "weighted" and which[3] == "quiet"
+
+
+def test_at_a_rate_of_2500_or_below_the_tone_step_does_nothing():
+    for rate in (400, 2000, 2500):
+        ref = synth.noise(rate, 2.0, channels=2)
+        limits = caps(ref, rate)
+        assert (limits.tone_cap, limits.held_cap) == (math.inf, math.inf)
+        assert tone_levels(ref, rate) == (0.0, 0.0)
+        found = guard(ref * 0.5 + sine(rate, 2.0, 1200.0, 0.1), rate, ref)
+        assert found.tone_gain == 1.0
+    assert caps(synth.noise(2501, 2.0), 2501).tone_cap < math.inf
+
+
+@pytest.mark.parametrize("rate", TONE_RATES)
+def test_a_high_tone_added_to_a_low_scene_is_held_under_both_caps(rate):
+    scene = low_noise(rate, 10.0, 0.1)  # under 600 Hz at -20 dBFS
+    found = guard(scene + sine(rate, 10.0, 6000.0, 0.1), rate, scene)  # a 6 kHz tone at -20 dBFS added
+    limits = check_held(found.samples, scene, rate)
+    assert found.tone_gain < 0.5
+    band, held = check_tone_held(found.samples, limits, rate)
+    assert band == pytest.approx(limits.tone_cap, rel=1e-6)  # held at the cap, not turned right down
+    # Without the tone the same scene passes untouched.
+    assert np.array_equal(guard(scene, rate, scene).samples, scene)
+
+
+@pytest.mark.parametrize("rate", TONE_RATES)
+def test_low_sines_come_back_as_the_loudness_guard_alone_leaves_them(rate):
+    ref = sine(rate, 10.0, 110.0, 0.2) + sine(rate, 10.0, 250.0, 0.2)
+    for made in (ref, ref * 4.0, np.repeat(ref, 2, axis=1)):
+        reference = ref if made.shape[1] == 1 else made
+        limits = caps(reference, rate)
+        found = guard(made, rate, reference)
+        alone = np.array(made, dtype=np.float64)
+        _silence_what_is_not_a_number(alone)
+        _loudness(alone, rate, limits)
+        assert found.tone_gain == 1.0
+        assert np.array_equal(found.samples, alone)
+    assert guard(ref * 4.0, rate, ref).level_gain < 1.0  # the loudness guard acted, and the tone step did not
+
+
+@pytest.mark.parametrize("rate", TONE_RATES)
+def test_a_loud_low_rumble_licenses_no_loud_high_tone(rate):
+    seconds = 9.0
+    rumble = sine(rate, seconds, 80.0, 10 ** (-8 / 20))
+    scene = low_noise(rate, seconds, 10 ** (-24 / 20), seed=3)
+    ref = rumble + scene
+    found = guard(ref + sine(rate, seconds, 6000.0, 0.1), rate, ref)
+    reach = held_levels(plain_filter(ref, weight_coefficients(rate)), rate).max()  # R, worked out here from W
+    tone = tone_level(found.samples[:, 0], rate, 6000.0, 1.0, seconds - 1.0)
+    assert db(tone / (reach * TONE_UNDER)) == pytest.approx(0.0, abs=0.5)
+    assert db(tone) < -8 - 20  # far under the rumble's level in the input
+    check_tone_held(found.samples, caps(ref, rate), rate)
+
+
+@pytest.mark.parametrize("rate", TONE_RATES)
+def test_a_tone_over_silence_comes_out_at_the_quiet_floor(rate):
+    quiet = np.zeros((int(rate * 10.0), 2))
+    found = guard(np.repeat(sine(rate, 10.0, 6000.0, 0.1), 2, axis=1), rate, quiet)
+    for c in range(2):
+        assert db(tone_level(found.samples[:, c], rate, 6000.0, 1.0, 9.0)) == pytest.approx(db(TONE_QUIET), abs=0.1)
+    check_tone_held(found.samples, caps(quiet, rate), rate)
+
+
+@pytest.mark.parametrize("rate", TONE_RATES)
+def test_a_burst_that_moves_the_gain_is_held_under_the_caps(rate):
+    # A 6 kHz tone 0.5 s on and 0.5 s off over low noise. The gain falls and rises with it and the band rings, so the
+    # gain line alone leaves the band a little over: the constant trim brings it under.
+    scene = low_noise(rate, 10.0, 0.05, seed=4)
+    gate = ((np.arange(len(scene)) / rate) % 1.0 < 0.5)[:, None]
+    found = guard(scene + sine(rate, 10.0, 6000.0, 0.1) * gate, rate, scene)
+    limits = caps(scene, rate)
+    assert found.tone_gain < 0.5
+    check_tone_held(found.samples, limits, rate)
+    check_held(found.samples, scene, rate)
+
+
+@pytest.mark.parametrize("rate", TONE_RATES)
+def test_a_tone_held_longer_than_in_the_input_is_held_to_the_held_cap(rate):
+    # The input has the tone for 1 second of 10, the output for all 10. No 0.4 seconds is louder than the input's, but
+    # every 8 seconds is.
+    scene = low_noise(rate, 10.0, 0.05, seed=5)
+    tone = sine(rate, 10.0, 6000.0, 0.1)
+    brief = scene.copy()
+    brief[4 * rate : 5 * rate] += tone[4 * rate : 5 * rate]
+    limits = caps(brief, rate)
+    assert limits.held_cap < limits.tone_cap * 0.5
+    found = guard(scene + tone, rate, brief)
+    band, held = check_tone_held(found.samples, limits, rate)
+    assert held == pytest.approx(limits.held_cap, rel=1e-6)
+    assert found.tone_gain < 0.5
+
+
+@pytest.mark.parametrize("rate", TONE_RATES)
+def test_a_tone_in_one_channel_is_held_in_that_channel(rate):
+    scene = low_noise(rate, 10.0, 0.1, channels=2, seed=6)
+    made = scene.copy()
+    made[:, :1] += sine(rate, 10.0, 6000.0, 0.1)
+    found = guard(made, rate, scene)
+    limits = check_held(found.samples, scene, rate)
+    band = plain_filter(found.samples[: 2 * rate], high_band_coefficients(rate))
+    left, right = channel_levels(band, rate)[WINDOW_BLOCKS:].max(axis=0)
+    assert left <= limits.tone_cap * TIGHT and left == pytest.approx(limits.tone_cap, rel=1e-3)
+    assert right < 0.2 * limits.tone_cap  # the scene's own band, far under the cap
+    check_tone_held(found.samples, limits, rate)
+
+
+def test_the_tone_step_makes_no_second_array_of_the_sounds_size():
+    rate = 48000
+    ref = low_noise(rate, 10.0, 0.1, channels=2, seed=7)
+    loud = ref + np.repeat(sine(rate, 10.0, 6000.0, 0.1), 2, axis=1)
+    tracemalloc.start()
+    try:
+        found = guard(loud, rate, ref)
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert found.tone_gain < 1.0
     assert peak < 1.25 * loud.nbytes, f"the guard held {peak / loud.nbytes:.2f} copies of the sound"

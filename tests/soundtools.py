@@ -23,7 +23,7 @@ from conftest import ROOT
 from sensorium import io, synth
 from sensorium.effects import Param
 from sensorium.sound import SoundEffect, register_sound, unregister_sound
-from sensorium.sound.guard import caps, channel_levels, window_levels
+from sensorium.sound.guard import caps, channel_levels, tone_levels, window_levels
 
 SOUND_GOLDEN = ROOT / "tests/golden/sound"
 
@@ -188,12 +188,15 @@ def sound_use(effect, **params):
 
 def check_held(y, reference, rate):
     """The guard's first check: every sample finite and at most `ceiling` with no allowance, and every window on
-    the lines between blocks at most the caps, allowing rounding only. Returns the caps."""
+    the lines between blocks at most the caps, allowing rounding only: the level, the loudest single channel, and the
+    high band's 0.4-second and 8-second levels (the tone step). Returns the caps."""
     limits = caps(reference, rate)
     assert np.isfinite(y).all()
     assert np.abs(y).max() <= limits.ceiling
     assert window_levels(y, rate).max() <= limits.cap * (1 + 1e-9)
     assert channel_levels(y, rate).max() <= limits.channel_cap * (1 + 1e-9)
+    band, held = tone_levels(y, rate)
+    assert band <= limits.tone_cap * (1 + 1e-9) and held <= limits.held_cap * (1 + 1e-9)
     return limits
 
 

@@ -19,7 +19,7 @@ from sensorium.effects import all_effects
 from sensorium.profile import ProfileError, load_profile
 from sensorium.render import FlickerNotAllowed, render
 from sensorium.sound import all_sound_effects
-from sensorium.sound.guard import caps, channel_levels, window_levels
+from sensorium.sound.guard import TONE_CORNER, caps, channel_levels, tone_levels, window_levels
 from sensorium.sound.render import changes_sound, render_sound
 
 # The longest picture whose sound sensorium changes, in seconds. The sound is held in memory whole, and a render
@@ -106,8 +106,11 @@ def _changed_sound_lines(profile, written: io.SoundWritten, result) -> str:
     line = f"the sound of the input was changed by the profile ({names}) and encoded as {written.codec}"
     if written.codec != "flac":
         line += f", 0.25 dB down because {written.codec} does not read back exactly as written. {LOSSY_NOTE}"
-    gain = min(result.level_gain, result.peak_gain)
-    if gain < 1.0:
+    gain = min(result.level_gain, result.peak_gain, result.tone_gain)
+    if gain < 1.0 and result.tone_gain < min(result.level_gain, result.peak_gain):
+        line += (f"\nthe loudness guard turned the sound down to hold its high band (over {TONE_CORNER:.0f} Hz, where a held "
+                 f"high tone is) to the input's, by up to {-20 * math.log10(gain):.1f} dB")
+    elif gain < 1.0:
         line += f"\nthe loudness guard turned the sound down, by up to {-20 * math.log10(gain):.1f} dB"
     return line
 
@@ -401,17 +404,19 @@ def _largest(values: np.ndarray) -> float:
     return float(values.max()) if values.size else 0.0
 
 
-def _measure(label: str, path: str, sound: io.SoundClip) -> tuple[float, float, float]:
-    """Prints a file's sound as the guard measures it, and returns its loudest window, loudest single channel and
-    largest sample."""
+def _measure(label: str, path: str, sound: io.SoundClip) -> tuple[float, float, float, float, float]:
+    """Prints a file's sound as the guard measures it, and returns its loudest window, loudest single channel,
+    largest sample, and the loudest 0.4-second and 8-second level of its high band, one channel."""
     samples, rate = sound.samples, sound.rate
     window, single = _largest(window_levels(samples, rate)), _largest(channel_levels(samples, rate))
     peak = _largest(np.abs(samples))
+    band, held = tone_levels(samples, rate)
     print(f"{label} {path}: {rate} Hz, {samples.shape[1]} channels, {len(samples) / rate:.3f} s")
     print(f"  largest sample {peak:.6f} ({_db(peak)})")
     print(f"  loudest window of 0.4 s, all channels together: {window:.6f} ({_db(window)})")
     print(f"  loudest window of 0.4 s, one channel: {single:.6f} ({_db(single)})")
-    return window, single, peak
+    print(f"  high band over {TONE_CORNER:.0f} Hz, one channel: loudest 0.4 s {band:.6f} ({_db(band)}), loudest 8 s {held:.6f} ({_db(held)})")
+    return window, single, peak, band, held
 
 
 # What the 24-bit rounding of a written file can add to a level, and nothing else: 0.01 dB.
@@ -443,10 +448,11 @@ def _loudness(args) -> int:
     limits = caps(cut.samples, cut.rate)
     _measure("input", args.against, cut)
     print(f"the caps of the input: level {limits.cap:.6f} ({_db(limits.cap)}), one channel {limits.channel_cap:.6f} ({_db(limits.channel_cap)}), "
-          f"largest sample {limits.ceiling:.6f} ({_db(limits.ceiling)})")
+          f"largest sample {limits.ceiling:.6f} ({_db(limits.ceiling)}), high band over 0.4 s {limits.tone_cap:.6f} ({_db(limits.tone_cap)}), "
+          f"high band over 8 s {limits.held_cap:.6f} ({_db(limits.held_cap)})")
     over = []
     for number, written in enumerate(files):
-        window, single, peak = _measure(f"file (sound stream {number})" if len(files) > 1 else "file", args.file, written)
+        window, single, peak, band, held = _measure(f"file (sound stream {number})" if len(files) > 1 else "file", args.file, written)
         where = f"sound stream {number}: " if len(files) > 1 else ""
         if peak <= limits.ceiling:
             print(f"{where}the largest sample of the file is within the ceiling")
@@ -457,6 +463,10 @@ def _loudness(args) -> int:
             over.append(f"{where}the loudest window of the file is {_db(window / limits.cap)[:-3]} dB over the cap")
         if single > limits.channel_cap * ROUNDING:
             over.append(f"{where}the loudest single channel of the file is {_db(single / limits.channel_cap)[:-3]} dB over the channel cap")
+        if band > limits.tone_cap * ROUNDING:
+            over.append(f"{where}the loudest 0.4 s of the file's high band is {_db(band / limits.tone_cap)[:-3]} dB over the tone cap")
+        if held > limits.held_cap * ROUNDING:
+            over.append(f"{where}the loudest 8 s of the file's high band is {_db(held / limits.held_cap)[:-3]} dB over the held cap")
     for line in over:
         print(line)
     if over:
@@ -530,7 +540,9 @@ def main(argv: list[str] | None = None) -> int:
         description=(
             "Measure the sound of FILE as the loudness guard measures it, against the caps worked out from the sound of INPUT "
             "(cut to the length of FILE's picture): no 0.4 seconds of all channels together louder than the loudest of the input, "
-            "none of one channel louder than the input's loudest channel, with 0.01 dB allowed for the rounding to 24 bits. "
+            "none of one channel louder than the input's loudest channel, and no 0.4 seconds or 8 seconds of the high band over "
+            "1250 Hz, one channel, over the input's tone cap or held cap (`sensorium/sound/guard.py`, \"The tone step\"), "
+            "with 0.01 dB allowed for the rounding to 24 bits. "
             "The largest sample is reported and does not fail the check. Nothing is played."
         ),
     )
