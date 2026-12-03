@@ -1,0 +1,164 @@
+{
+  "format": 1,
+  "name": "ketamine-1-short",
+  "substance": "ketamine",
+  "intensity": 1.0,
+  "seed": 0,
+  "frames": 24,
+  "fps": 24,
+  "size": [
+    480,
+    270
+  ],
+  "photo": {
+    "file": "photo.png",
+    "sha256": "713c96499eaffd2390b5c7dbf4e30be3c2fa7ab6a0f8f0c2e92543d5ba70edc2"
+  },
+  "profiles": {
+    "ketamine": "3c0e8977aa413d3a49ce488b292bc9eaf2da59bc490c75c73a92d64247578b0e",
+    "ketamine-draft": "34d8fa11a96e4934dc7db60db63f2e55a115dfd772088a42ab0610814a2365e8",
+    "psilocybin-draft": "de4e8668592422aeead33043f71dca6317ec4f0f6568fe8995b503f3d012221a"
+  },
+  "scenes": [
+    "rise",
+    "across"
+  ],
+  "sides": {
+    "s1": {
+      "profile": "ketamine-draft",
+      "without": []
+    },
+    "s2": {
+      "profile": "ketamine",
+      "without": []
+    },
+    "s3": {
+      "profile": null,
+      "without": []
+    },
+    "s4": {
+      "profile": "ketamine-draft",
+      "without": [],
+      "intensity": 0.5
+    },
+    "s5": {
+      "profile": "psilocybin-draft",
+      "without": []
+    }
+  },
+  "seeds": {
+    "s1": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      315629314
+    ],
+    "s2": [
+      null,
+      null,
+      null,
+      null,
+      2092295806
+    ],
+    "s3": [],
+    "s4": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      315629314
+    ],
+    "s5": [
+      null,
+      null,
+      null,
+      1387230932,
+      null,
+      1705964130,
+      1166761916,
+      null,
+      null
+    ]
+  },
+  "python": {
+    "rise": {
+      "s1": {
+        "output": 0.0,
+        "input": 0.0
+      },
+      "s2": {
+        "output": 0.0,
+        "input": 0.0
+      },
+      "s3": {
+        "output": 0.0,
+        "input": 0.0
+      },
+      "s4": {
+        "output": 0.0,
+        "input": 0.0
+      },
+      "s5": {
+        "output": 0.0,
+        "input": 0.0
+      }
+    },
+    "across": {
+      "s1": {
+        "output": 0.0,
+        "input": 0.0
+      },
+      "s2": {
+        "output": 0.0,
+        "input": 0.0
+      },
+      "s3": {
+        "output": 0.0,
+        "input": 0.0
+      },
+      "s4": {
+        "output": 0.0,
+        "input": 0.0
+      },
+      "s5": {
+        "output": 0.0,
+        "input": 0.0
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "id": "c1",
+      "a": "s1",
+      "b": "s2"
+    },
+    {
+      "id": "c2",
+      "a": "s1",
+      "b": "s3"
+    },
+    {
+      "id": "c3",
+      "a": "s1",
+      "b": "s4"
+    },
+    {
+      "id": "c4",
+      "a": "s1",
+      "b": "s5"
+    }
+  ],
+  "parity": {
+    "file": "parity.png",
+    "scene": "rise",
+    "side": "s1",
+    "seconds": 6
+  }
+}

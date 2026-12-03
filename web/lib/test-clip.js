@@ -53,26 +53,36 @@ function slideAt(t) {
   return t <= 5 ? t / 5 : (10 - t) / 5;
 }
 
+// The scenes `frameAt` makes. `u` is where the slide is at `t` seconds, from 0 to 1, and `across` moves the view to the right
+// in place of up. `test-video` is this clip's own slide; `rise` and `across` are the rating page's two pans of 12 seconds
+// (WB-17; docs/work-orders/WB-17-the-rating-page.md, "Where this order chose"), with u = t / 12.
+export const RATE_SECONDS = 12;
+const SCENES = {
+  'test-video': { u: slideAt, across: false },
+  rise: { u: (t) => t / RATE_SECONDS, across: false },
+  across: { u: (t) => t / RATE_SECONDS, across: true },
+};
+
 /**
- * Frame `i` (0 to 239) of the clip from the photograph's pixels (an ImageData), as RGBA bytes with alpha 255. It is
- * `frame_at` of tools/make_test_clip.py, step for step in the same order, and then the disc.
+ * The photograph (an ImageData) seen through a scene's view at `t` seconds, `width` by `height`, as RGBA bytes with alpha
+ * 255. It is `frame_at` of tools/make_test_clip.py, step for step in the same order, in 64-bit floats rounded half to even.
+ * In `across` the centre is `srcW / 2 + (u - 0.5) * SLIDE * viewH0` across and `srcH / 2` down, by the same arithmetic in the
+ * same order (`web/tests/make_set.py` makes the same frames in the Python).
  */
-export function makeFrame(photo, i) {
-  if (!Number.isInteger(i) || i < 0 || i >= FRAMES) throw new RangeError(`the test video has frames 0 to ${FRAMES - 1}, not ${i}`);
+export function frameAt(photo, width, height, scene, t) {
+  const kind = SCENES[scene];
+  if (!kind) throw new RangeError(`there is no scene ${scene}`);
   const srcW = photo.width;
   const srcH = photo.height;
   const src = photo.data;
-  const width = WIDTH;
-  const height = HEIGHT;
-  const t = i / FPS;
-  const u = slideAt(t);
+  const u = kind.u(t);
 
   // The view, as frame_at works it out.
   const viewH0 = 0.9 * Math.min(srcH, (srcW * height) / width);
   const viewH = viewH0 / (1 + ENLARGE * u);
   const viewW = (viewH * width) / height;
-  const centreY = srcH / 2 + (0.5 - u) * SLIDE * viewH0;
-  const centreX = srcW / 2;
+  const centreY = kind.across ? srcH / 2 : srcH / 2 + (0.5 - u) * SLIDE * viewH0;
+  const centreX = kind.across ? srcW / 2 + (u - 0.5) * SLIDE * viewH0 : srcW / 2;
   const rowTop = new Int32Array(height);
   const rowF = new Float64Array(height);
   for (let y = 0; y < height; y++) {
@@ -112,6 +122,19 @@ export function makeFrame(photo, i) {
       out[o + 3] = 255;
     }
   }
+  return out;
+}
+
+/**
+ * Frame `i` (0 to 239) of the clip from the photograph's pixels (an ImageData), as RGBA bytes with alpha 255: the
+ * photograph through `frameAt` at the clip's own slide, and then the disc.
+ */
+export function makeFrame(photo, i) {
+  if (!Number.isInteger(i) || i < 0 || i >= FRAMES) throw new RangeError(`the test video has frames 0 to ${FRAMES - 1}, not ${i}`);
+  const width = WIDTH;
+  const height = HEIGHT;
+  const t = i / FPS;
+  const out = frameAt(photo, width, height, 'test-video', t);
 
   // The disc, painted over the slid photograph's bytes. A pixel further than r + 0.5 from the centre has a cover of 0 and
   // keeps its byte exactly (f * 1 + colour * 0 is f), so only the box round the disc is worked.
