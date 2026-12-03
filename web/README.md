@@ -482,6 +482,13 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
 `profiles/` have the `sound` lists of the drafts in `docs/drafts/` they copy, so their sound is heard on any video with sound
 and on the test video; `ketamine.json` has none.
 
+- **What it plays.** Every sound effect of `sound-effects.json` (AU-06b): `auditory-suppression`, `auditory-distortion` in its
+  four parts (a wavering pitch, a swept comb, echoes and a distant room, `lib/sound/auditory-distortion.js`), the voices of
+  `auditory-hallucination` made in code, and `tinnitus` (a drone or buzz, a wavering whine and a crackle,
+  `lib/sound/tinnitus.js`). Each is the Python module's arithmetic, line for line, and each has its box. Every draft in
+  `docs/drafts/` plays, but `dph-datura-12`, which sets `recorded` (below). Measured largest difference from the Python's
+  `render_sound` in `tests/sound.test.mjs`: 8e-15 for `tests/profiles/distortion.json`, 1e-16 for
+  `tests/profiles/tinnitus.json`, 2e-14 for the psilocybin-20 draft and 6e-15 for dmt-21.
 - **How the track is made.** The chosen file's sound is decoded once with `decodeAudioData`, at the rate of the page's
   `AudioContext` (44,100 in the tests' Chromium), and handed to a worker (`lib/sound/worker.js`, a module worker loaded by a
   relative address). There `lib/sound/render.js` runs the profile's `sound` list over the whole clip in 64-bit numbers, as
@@ -504,6 +511,18 @@ and on the test video; `ketamine.json` has none.
   this module to the Python's in `tests/sound.test.mjs`. Given the Python's seed (`seeds` in `renderSound`), they are the Python's within
   1e-12 in the tests. The track heard and the sound saved are made at different rates (the page's and 48,000), so their
   phrases and pitches are the same and their noise is not, as between two rates in the Python.
+- **Tinnitus** (`tinnitus.js`, AU-06b) takes its seed as the voices do, and draws every other number from the hash. Its whine
+  and crackle hold themselves to half of the guard's held cap: `render.js` hands every effect the guard's caps (`caps` in its
+  context, as the Python's `SoundContext.caps`). Its clicks are drawn in seconds, so the heard and the saved track have
+  clicks at the same times and noise that differs.
+- **The tone step** (AU-06b) is in the page's guard, last, as in `sensorium/sound/guard.py`: the high band over 1250 Hz of the
+  sound is held to `toneCap` over 0.4 seconds and `heldCap` over 8 seconds, both worked out from the video's own sound, by a
+  gain line and then one constant over the whole track. Its two filters run straight through, one sample at a time (the
+  Python works the same recurrences in pieces, equal within 1e-12). Within 1e-16 of the Python's samples where it acts, in
+  the tests. Measured in a module worker of the tests' Chromium on the shared four-core machine, for 60 seconds of stereo
+  at 48,000: the caps take about 105 ms (about 40 without the tone step) and the guard about 160 ms where the tone step finds
+  nothing to do and 225 to 265 ms where it acts (about 95 to 130 without it). The tone step acts on none of the lane's profiles
+  over the test sounds that `tests/sound.test.mjs` runs (distortion, tinnitus, psilocybin-20 and dmt-21).
 - **How it is played.** While a profile with a `sound` list is in use, the video element is muted and the track plays with Web
   Audio from the video's time. What the track follows is a timeline (`lib/sound/player.js`): any `<video>` element
   (`videoTimeline`), the page's own or another one that plays in its place (`SoundPlayer.follow`, kept for a rendered copy of
@@ -517,8 +536,14 @@ and on the test video; `ketamine.json` has none.
   the place itself while the video is paused), with a crossfade of 50 milliseconds. What is heard there, the old track, the
   two mixed and the new one, goes through the guard as one sound (`lib/sound/compose.js`). [Two tracks, each under the caps,
   can be over them mixed: the loud part of one beside the loud part of the other.] The guard is worked over 0.5 seconds before
-  the crossfade and 1 second after it, which gives the guard of the whole to rounding (tested), so up to there the new track
-  is the old one sample for sample and the page changes the buffer it plays without a seam.
+  the crossfade and 1 second after it, which gives the level step and the peak step of the guard of the whole to rounding
+  (tested), so up to there the new track is the old one sample for sample and the page changes the buffer it plays without
+  a seam. It does not give the tone step of the whole (found in AU-06b, not mended): an 8-second window of the high band
+  that straddles the change is not seen by a stretch of 1.5 seconds, and the tone step's constant would fall on the stretch
+  alone. Measured once in node: two tracks, each a 6 kHz tone on its own side of the change and each under the held cap by
+  itself, came out of the crossfade with an 8-second window of the high band 1.10 times the held cap (0.8 dB over), where
+  the guard of the whole would have held it. The crossfades of `tests/sound.test.mjs` still equal the guard of the whole within
+  1e-12.
 - **The tick box.** "Change the sound as the profile does" shows while a video's sound has been read and the profile has a
   `sound` list. It is ticked whenever a profile is chosen. Unticked, the track is the video's own sound, brought in the same
   way. The line under it names the sound effects, says what each does, and says that the changed sound is never louder than
@@ -542,8 +567,10 @@ and on the test video; `ketamine.json` has none.
   `sound` list (while no changed track has been heard for this video): the element plays its own sound, as before, and the
   tick box does not show. A sound of more than two channels is not changed (the Python refuses it too).
 - **Not held.** A move of the position puts two places of the track side by side, as the video's own sound does: a stretch of
-  0.4 seconds across a move is not held to the caps. The 32-bit buffer that plays rounds the guard's 64-bit samples. Nothing
-  here tells a held high tone from other sound, as in the Python.
+  0.4 seconds across a move is not held to the caps. The 32-bit buffer that plays rounds the guard's 64-bit samples. The tone
+  step leaves unheld what the Python's text says it leaves (a tone is not told from noise, one bright burst raises the held
+  cap for the whole clip, nothing knows the listener's volume), and across a change of track its 8-second windows are not
+  held (above).
 - **What it relies on.** `decodeAudioData`, `AudioBufferSourceNode` with sample-timed `start` and `stop`, `GainNode`, module
   workers, and `requestVideoFrameCallback` for the picture as before. The browser starts sound only after a visitor's press:
   the Play button resumes the `AudioContext`.
