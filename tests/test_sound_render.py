@@ -167,7 +167,7 @@ def test_no_effect_name_is_in_both_lists(stand_ins):
 
 
 # The sound effects built so far, apart from the stand-ins of `tests/soundtools.py`.
-BUILT = {"auditory-distortion", "auditory-hallucination", "auditory-suppression"}
+BUILT = {"auditory-distortion", "auditory-hallucination", "auditory-suppression", "heartbeat", "knocks"}
 
 
 def test_the_stand_ins_are_registered_for_one_test_only():
@@ -622,6 +622,8 @@ def test_every_profile_in_the_repository_still_loads_and_only_muffled_comb_and_t
             assert [use.effect.name for use in sound] == ["auditory-suppression"], path
         elif path in tests and path.name == "comb.json":
             assert [use.effect.name for use in sound] == ["auditory-distortion"], path
+        elif path in tests and path.name in ("knocks.json", "heartbeat.json"):
+            assert [use.effect.name for use in sound] == [path.stem], path
         elif path not in drafts:
             assert sound == (), path
 

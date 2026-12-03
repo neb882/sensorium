@@ -559,14 +559,14 @@ def test_effects_sound_lists_the_effects_that_are_built_and_suppressions_three_p
     status, text, _ = run_command(capsys, "effects", "--sound")
     assert status == 0 and "no sound effects are built yet" not in text
     names = [line for line in text.splitlines() if line and not line.startswith(" ")]
-    assert names == ["auditory-distortion", "auditory-hallucination", "auditory-suppression"]
+    assert names == ["auditory-distortion", "auditory-hallucination", "auditory-suppression", "heartbeat", "knocks"]
     for line in ("  muffling: 0.0 to 1.0, default 0.0 (strength). ", "  quieting: 0.0 to 1.0, default 0.0 (strength). ",
                  "  cutoff: 200.0 to 8000.0, default 1500.0 (character). "):
         assert line in text
     status, as_json, _ = run_command(capsys, "effects", "--sound", "--json")
-    distortion, voices, listing = json.loads(as_json)
+    distortion, voices, listing, heartbeat, knocks = json.loads(as_json)
     assert status == 0 and listing["name"] == "auditory-suppression" and distortion["name"] == "auditory-distortion"
-    assert voices["name"] == "auditory-hallucination"
+    assert voices["name"] == "auditory-hallucination" and heartbeat["name"] == "heartbeat" and knocks["name"] == "knocks"
     assert [p["name"] for p in listing["params"]] == ["muffling", "quieting", "cutoff"]
 
 
@@ -576,7 +576,7 @@ def test_effects_sound_lists_the_stand_ins_as_effects_lists_the_picture_effects(
         _, as_json, _ = run_command(capsys, "effects", "--sound", "--json")
     assert status == 0 and "can flash" not in text
     names = [line for line in text.splitlines() if line and not line.startswith(" ")]
-    assert names == sorted(["auditory-distortion", "auditory-hallucination", "auditory-suppression", *(e.name for e in STAND_INS)])
+    assert names == sorted(["auditory-distortion", "auditory-hallucination", "auditory-suppression", "heartbeat", "knocks", *(e.name for e in STAND_INS)])
     assert "  Turns the sound down.\n  built to A stand-in for the tests: it turns the sound down by a constant factor." in text
     assert "  amount: 0.0 to 1.0, default 0.0 (strength). How far the sound is turned down." in text
     listing = json.loads(as_json)
