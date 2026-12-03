@@ -14,6 +14,8 @@ on taking anything.
 |---|---|
 | `index.html`, `style.css`, `app.js` | The page, its styles and its controls. |
 | `effects.json` | Every effect's name, range and default, written by `uv run sensorium effects --json --output web/effects.json`. Nothing else writes it, and a test (`tests/test_web_manifest.py`) fails when it is out of date. The page defines none of these itself. |
+| `sound-effects.json` | Every sound effect's name, range and default, written by `uv run sensorium effects --sound --json --output web/sound-effects.json` and by nothing else. A test (`tests/sound.test.mjs`) fails when it is not what the command prints now. |
+| `lib/sound/` | The page's sound (WB-28, below, "Sound"): `guard.js` (the loudness guard), `auditory-suppression.js` and `auditory-distortion.js` (the two sound effects), `render.js` (a profile's `sound` list over a clip's samples), `compose.js` (the crossfade from one track to the next, under the guard), `worker.js` (the worker that makes the tracks) and `player.js` (the track played in step with the video). The first five use no Web Audio node, so that the tests run them in node. |
 | `effects/` | One module for each effect the page can draw, named as the effect is, and `index.js` that lists them. An effect in `effects.json` with no module is "not in the page yet". |
 | `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `test-clip.js` (the test video, made frame by frame in script from `photo.png`), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `cloud-glsl.js` (the smooth cloud of `visual_haze.py` for mist that moves and static in patches), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter), `guard.js` (the flash guard's state: the damper), `save-video.js` (saving a video: every frame drawn, counted and encoded) and `webm.js` (the page's own WebM writer). |
 | `profiles/` | The substance profiles. `index.json` lists their names, and the profile for a name is `profiles/<name>.json`. It holds `ketamine.json` and `index.json`. |
@@ -215,9 +217,9 @@ none itself.
 - **The flashing of a profile with waves is not counted by the page.** The shortest period (2 seconds) is the only guard, as
   in the Python (`docs/PROFILES.md`, "The shortest period and flashing").
 - **A profile's `sound` list.** A profile may hold one more key, `sound`, a list of entries shaped like those of `effects`
-  (order AU-02a). The page draws no sound: it accepts the key and ignores its entries, so a profile with a `sound` list
-  loads and draws as the same profile without it. A `sound` that is not a list is refused with `sound must be a list`, and
-  nothing else in it is checked.
+  (order AU-02a). Since WB-28 the page checks its entries against `sound-effects.json` as the Python loader checks them,
+  with the Python's words, and plays them over a video's sound (below, "Sound"). The list changes no pixel: a profile with
+  a `sound` list draws as the same profile without it. A `sound` that is not a list is refused with `sound must be a list`.
 
 ## Counting flashes
 
@@ -422,7 +424,7 @@ settings of that moment. A slider moved while it plays changes the next frame dr
 - A video whose size changes while it plays is not handled: the page reads the size when the file is opened.
 - If drawing takes longer than a frame, the frames that were presented meanwhile are not drawn: the next draw is
   of the newest. Nothing queues.
-- The video's sound plays as it is. Changing sound is not built yet.
+- The video's sound plays as it is, unless the profile has a `sound` list (below, "Sound").
 - "Save picture" saves the frame on show. "Save video" saves the whole video (below, "Saving a video").
 - A file the browser cannot play is refused with a message that names MP4 with H.264 and WebM. The object address
   of a file is released when another file replaces it, and at once for a file that could not be played.
@@ -431,6 +433,55 @@ settings of that moment. A slider moved while it plays changes the next frame dr
 - The page listens for `play`, `pause`, `seeked` and `ended` on the clip's `events`: for a chosen video that is the
   `<video>` element itself, and for the test video an object of its own (below), so that nothing that is not a video is
   called one.
+
+## Sound
+
+The page changes a chosen video's sound when the profile has a `sound` list (WB-28). It is built to the Python's
+`render_sound` (`sensorium/sound/render.py`) and nobody has listened to what it makes.
+
+- **How the track is made.** The chosen file's sound is decoded once with `decodeAudioData`, at the rate of the page's
+  `AudioContext` (44,100 in the tests' Chromium), and handed to a worker (`lib/sound/worker.js`, a module worker loaded by a
+  relative address). There `lib/sound/render.js` runs the profile's `sound` list over the whole clip in 64-bit numbers, as
+  `render_sound` does: each value is read from its curve and waves at control points 0.01 seconds apart and runs in straight
+  lines between them, the effects run in the profile's order, and the result goes through the loudness guard
+  (`lib/sound/guard.js`, the arithmetic of `sensorium/sound/guard.py`) with the caps of the video's own sound, always.
+  Nothing in the page switches the guard off. A sound slider set by hand is held at that value at every time; with none set
+  the track is the Python's within 1e-6 (`tests/sound.test.mjs`), and within 1e-5 as the 32-bit buffer the page plays
+  (`tests/sound-page.test.mjs`). Measured in the tests' Chromium on the shared machine: 0.8 seconds for a 60-second stereo
+  clip through both effects, and about 1.1 seconds from choosing the profile to the track in place.
+- **How it is played.** While a profile with a `sound` list is in use, the video element is muted and the track plays with Web
+  Audio from the video's time. It starts on play, stops on pause and at the end, starts again at the new place after a move of
+  the position or a loop, follows the playback rate, and starts again at the video's time whenever it has drifted more than
+  30 milliseconds from it (looked at ten times a second). Each start and stop fades over 5 milliseconds, one after the
+  other. At a rate other than 1 the pitch moves with the speed, while the element's own sound keeps its pitch (not handled
+  yet).
+- **When the settings change.** The profile, the intensity, a sound slider or the tick box makes the track again in the worker.
+  The old track plays until the new one is ready. The new one then comes in at a place 0.75 seconds ahead of the video (at
+  the place itself while the video is paused), with a crossfade of 50 milliseconds. What is heard there, the old track, the
+  two mixed and the new one, goes through the guard as one sound (`lib/sound/compose.js`). [Two tracks, each under the caps,
+  can be over them mixed: the loud part of one beside the loud part of the other.] The guard is worked over 0.5 seconds before
+  the crossfade and 1 second after it, which gives the guard of the whole to rounding (tested), so up to there the new track
+  is the old one sample for sample and the page changes the buffer it plays without a seam.
+- **The tick box.** "Change the sound as the profile does" shows while a video's sound has been read and the profile has a
+  `sound` list. It is ticked whenever a profile is chosen. Unticked, the track is the video's own sound, brought in the same
+  way. The line under it names the sound effects, says what each does, and says that the changed sound is never louder than
+  the video's own loudest moment. Once a changed track has been heard, a profile without a `sound` list plays the video's
+  own sound through the same path, so that the change back is under the guard too.
+- **The sliders.** Each entry of the `sound` list has a box of its own after the picture's, named `<effect> (sound)`, with a
+  slider for each parameter in the page's own style (`.sound-param`, ids `sound-<place>-<parameter>`). They show the value at
+  the video's time, as the picture's do. Reset puts them back too.
+- **What is left alone.** A picture, the test video, a video with no sound the browser can read, and a profile without a
+  `sound` list (while no changed track has been heard for this video): the element plays its own sound, as before, and the
+  tick box does not show. A sound of more than two channels is not changed (the Python refuses it too).
+- **Not held.** A move of the position puts two places of the track side by side, as the video's own sound does: a stretch of
+  0.4 seconds across a move is not held to the caps. The 32-bit buffer that plays rounds the guard's 64-bit samples. Nothing
+  here tells a held high tone from other sound, as in the Python.
+- **What it relies on.** `decodeAudioData`, `AudioBufferSourceNode` with sample-timed `start` and `stop`, `GainNode`, module
+  workers, and `requestVideoFrameCallback` for the picture as before. The browser starts sound only after a visitor's press:
+  the Play button resumes the `AudioContext`.
+- **The test hook.** `window.sensorium.soundState()` says where the sound stands (`state`, `mode`, `position`, `videoTime`,
+  `muted`, `playing`, `rate`, and what the worker said of the last track made), and `window.sensorium.soundTrack(which)`
+  gives a copy of the last track made (`'made'`) or of the video's own sound (`'input'`), as base64 of 32-bit floats.
 
 ## The test video
 
@@ -497,8 +548,10 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   23.976, 24, 25, 29.97, 30, 48, 50, 59.94 or 60 when it is within 0.2 percent of one.
 - **The sound.** The chosen file is read again with `decodeAudioData` at 48,000 a second, cut to the picture's length (the
   last frame's time plus one frame) and encoded as Opus with `AudioEncoder`, at most two channels; the encoder's own
-  `OpusHead` goes into the file. It is the video's sound, unchanged in time. A profile's `sound` list is not applied: the page
-  changes no sound, and the words beside the button say so. Where the file has no sound the browser can read, or the browser
+  `OpusHead` goes into the file. It is in time with the picture. Where the profile changes the sound and its tick box is on
+  (below, "Sound"), it is the changed sound: the cut sound through the same modules as the sound that is heard, at 48,000 a
+  second, written 0.25 dB down as the command line writes Opus (`LOSSY_MARGIN`), and the words when it is ready say so.
+  Otherwise it is the video's own sound, unchanged. Where the file has no sound the browser can read, or the browser
   cannot encode Opus, the file has none and the words when it is ready say which. A sound that starts later than the picture
   is not kept in its place: `decodeAudioData` gives it from 0 (not handled yet).
 - **The file.** `lib/webm.js` writes it in memory: the EBML header, then a Segment of a SeekHead, Info (milliseconds), Tracks
@@ -654,6 +707,16 @@ frames, and every other pixel keeps the bound. At 0.5 one pixel each of frames 3
 whole frames at rising seconds, redraws, trails, the loop, the guard, loading and the words. `test-clip-phone.test.mjs` holds
 the layout at three phone sizes. The frames show only the photograph and the disc; the made-up flashing effect the guard's
 test plays through it is only counted.
+
+The sound has two test files (WB-28). `sound.test.mjs` runs in node with no browser: the modules of `lib/sound/` against the
+Python (`tests/sound_values.py`, on the test sounds of `sensorium/sound/synth.py`), the guard's caps and both of its steps, a
+profile's `sound` list over three sounds at three intensities and under a rise, a slider set by hand, the crossfade against
+the guard of the whole, and the time for 60 seconds of stereo sound. `sound-page.test.mjs` plays a clip with stereo Opus sound
+made in the test (`tests/soundtools.mjs`) through a profile with the `sound` list of the ketamine-7 draft: the track the page
+made against the Python, the tick box and its line, the track in step with the video within 50 milliseconds after play, a
+move and a change, what is left alone, the saved file's sound within the caps of the input (measured by the Python on the
+sound the browser decodes, and by `uv run sensorium loudness` where `ffmpeg` is on PATH), the phone sizes, and the time
+for a 60-second clip.
 
 The flash guard has three test files, and the made-up effect and the clips they use flash by design: they are only counted, or
 watched by the test through one pixel of the canvas, and never shown to a person. `guard.test.mjs` holds the guard's rules with no
