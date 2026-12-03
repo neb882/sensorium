@@ -111,6 +111,9 @@ def render_sound(samples, rate: int, profile: Profile, intensity: float, *, seed
     limits=those caps)`, always. No argument switches the guard off. [The caps are not worked out after the
     effects, because an effect that wrote into its input would raise them.]
 
+    Every effect is handed the caps in its `SoundContext` (`caps`), so that an effect that adds sound can stay under
+    them by itself (`tinnitus` holds its high parts to half of `held_cap`). The guard holds the result all the same.
+
     An effect never writes into what it is given, and none can: each is handed a view that cannot be written
     into (and `values` that cannot be), so that a write raises a `ValueError` that names the effect. The
     caller's own array keeps its flag. An effect that is off returns what it was given, a view that cannot be

@@ -1,12 +1,13 @@
 # The auditory effects
 
 > **Status 2026-12-01:** drafted by a planning agent and filed by the orchestrator, who checked the table's first
-> rows against the saved pages. Three sound effects are built, `auditory-suppression`, `auditory-distortion` in four
-> parts (a wavering pitch, a swept comb, echoes and a distant room), and voices with no words, a part of `auditory-hallucination`, made in code
-> or cut from recordings (nobody has listened to any of them). The orders are `docs/work-orders/AU-02a-sound-guard-and-render.md`,
+> rows against the saved pages. Four sound effects are built, `auditory-suppression`, `auditory-distortion` in four
+> parts (a wavering pitch, a swept comb, echoes and a distant room), voices with no words, a part of `auditory-hallucination`, made in code
+> or cut from recordings, and `tinnitus` in three parts (a drone or buzz, a wavering whine and a crackle); nobody has listened to any of them. The orders are `docs/work-orders/AU-02a-sound-guard-and-render.md`,
 > `docs/work-orders/AU-03-auditory-suppression.md`, `docs/work-orders/AU-04-a-swept-comb-for-auditory-distortion.md`,
 > `docs/work-orders/AU-05-whispers-and-murmurs-with-no-words.md`, `docs/work-orders/AU-06-the-rest-of-auditory-distortion.md`,
-> `docs/work-orders/AU-07-a-guard-for-held-high-tones-then-tinnitus.md` and `docs/work-orders/AU-08-voices-from-recordings.md`.
+> `docs/work-orders/AU-07-a-guard-for-held-high-tones-then-tinnitus.md`, `docs/work-orders/AU-07-part-2-tinnitus.md` and
+> `docs/work-orders/AU-08-voices-from-recordings.md`.
 
 What the Effect Index says about each auditory effect, which of them could be built as plain work on a clip's
 sound, and how they sit beside the sound of the reference videos. Every statement about an entry is
@@ -76,7 +77,7 @@ Three things the entries say that matter for building:
 
 ## What is built
 
-Three effects. Nobody has listened to what any of them makes, and no substance profile (`web/profiles/`) uses any of them yet. Their figures
+Four effects. Nobody has listened to what any of them makes, and no substance profile (`web/profiles/`) uses any of them yet. Their figures
 are guessed.
 
 ### `auditory-suppression`
@@ -282,6 +283,77 @@ are meant to leave no word whole, and **nobody here has checked by ear that none
 The loudness guard runs after it as after every sound effect. The draft `docs/drafts/dph-datura-12.json` makes every phrase from the
 recordings.
 
+### `tinnitus`, three parts: a drone or buzz, a wavering whine and a crackle
+
+`sensorium/sound/effects/tinnitus.py`, order AU-07 part 2, built to <https://effectindex.com/effects/tinnitus> (a ringing, humming, buzzing,
+roaring, hissing or clicking with no outside source, described). Sound made in code is added to the clip's own. Hissing, a tone in one ear only
+and the deliriant reference's ringing bursts are not built yet. Every figure is guessed, and nobody has listened to any of it.
+
+The drone, a low bed or a buzz. Built to the low beds of the table below (a hum under video 1's lysergamide pattern, psilocybin's warm low
+drone, ketamine's deep hollow rumble, video 5's low drone, described by a second model) and to the DMT reference's buzz locked on 118 Hz
+(measured by a second model).
+
+| Parameter | Range | Default | What it does | Standing |
+|---|---|---|---|---|
+| `drone` | 0 to 1 | 0 | The strength: at 1, 20 dB under the clip's level; at 0.5, 26 dB under. | guessed |
+| `hum` | 40 to 160 Hz | 60 | The fundamental. | guessed |
+| `edge` | 0 to 1 | 0 | 0: the fundamental and two weak overtones (weights 1, 0.3 and 0.1). 1: every harmonic at 1 over its number, faded out from 3400 Hz, none at 4000 Hz or above. | guessed |
+| `beat` | 0 to 3 Hz | 0.5 | A second copy this much higher, so the two beat. | guessed |
+
+The whine. Built to DMT's onset whine (`docs/research/sound/report.md`, `tinnitus` and DMT: Lawrence et al. 2022; Strassman et al. 1994 as
+cited there) and the DMT reference's whine near 3.8 to 4.7 kHz (measured by a second model), which rose from about 1.5 kHz and wavered 4 to 10
+times a second (by ear). It is a sine, with no band of noise round it.
+
+| Parameter | Range | Default | What it does | Standing |
+|---|---|---|---|---|
+| `whine` | 0 to 1 | 0 | The strength, as `drone`'s, and held under the tone step's caps with the crackle (below). | guessed |
+| `pitch` | 1000 to 8000 Hz | 1500 | Where it is. A profile makes it rise with a curve over intensity, and with `--rise` it climbs over the clip. | guessed |
+| `wobble` | 0 to 100 cents | 30 | How far the pitch swings either way of `pitch`. | guessed |
+| `trill` | 2 to 12 a second | 6 | How often it swings. | guessed |
+
+The crackle. Built to the clicking of the Effect Index entry and the crackling of the DMT reports (1.8 percent, Lawrence et al. 2022).
+
+| Parameter | Range | Default | What it does | Standing |
+|---|---|---|---|---|
+| `crackle` | 0 to 1 | 0 | The strength, as `drone`'s, for its level over a long stretch, and held under the tone step's caps with the whine. | guessed |
+| `rate` | 1 to 60 a second | 15 | Clicks a second on average, at random times (gaps drawn as for a Poisson process). Each click is 2 to 6 ms of noise high-passed at 2000 Hz by one pole, shaped by a squared sine, of a random size over 18 dB and a random place between the ears. | guessed |
+
+How loud, and how the main session's conditions of 2026-12-03 are held:
+
+- At its strength's top each part is 20 dB under the clip's own level over the 3 seconds before (`clip_level` of `auditory_hallucination.py`),
+  and over a clip quieter than the guard's quiet level 20 dB under that level (-50 dB of full scale). Tested within 1 dB over steady noise and
+  over silence, at 44100 and 48000, for a soft drone, a buzz, the whine and the crackle; measured within 0.3 dB. The level is the mean over a
+  long stretch: the drone's two copies beat, so over 0.4 seconds it swings up to 3 dB over its mean, and the crackle's level over a short stretch
+  depends on how many clicks fall in it.
+- Each strength is slew-limited before use, so it moves by at most 1 a second, from 0 before the clip: a part rises from silence over a second
+  and falls to silence over a second (tested).
+- `render_sound` hands every sound effect the guard's caps (`SoundContext.caps`, new; `None` when an effect is run alone). The whine and the
+  crackle together are held, before they are mixed in, to half of the tone step's `held_cap`, 6 dB under it. For the hold the crackle's level is
+  counted as that of 0.4 seconds holding one click of the largest size where that is over its mean (at a few clicks a second one click fills a
+  window). Over a loud 80 Hz rumble, whose held cap is far under its level, the whine and the crackle together stay at or under half the held
+  cap (tested). Not held: a stretch with more clicks than that, and a channel that a click's side makes louder than the two together.
+- The tone step's gain is exactly 1.0 for the four drafts and the test profile over the test sounds and the rumble, at 44100 and 48000, at
+  intensities 0.5 and 1 (tested; with the hold taken away the rumble moves it for dmt-21 and the test profile).
+- The drone is not held so: it rests on the loudness guard.
+
+Measured, not held by a test: the clicks have peaks far over their mean (a 2 ms click carries a fifteenth of a second's share of the level at 15
+a second), so over a scene with peaks near its own ceiling the guard's peak step acts. On the listening input of AU-06 through dmt-21 with a rise
+of 18 seconds to intensity 1 it turned the sound down by up to 1.7 dB (a peak gain of 0.818), where dmt-21 without `tinnitus` gave 1.0. Its level
+step and its tone step gave 1.0.
+
+Repeatable and portable. The effect takes one number from the renderer's stream; the crackle's times, lengths, sizes, sides and noise come from
+the repository's whole-number hash, and the drone and the whine draw nothing. The phases are running sums from 0 at the first sample, so a clip
+at 44100 and one at 48000 give the same tones in seconds (tested: the same whine cycles within 2 microseconds and the same levels over 0.05 seconds
+within 0.05 dB) and clicks at the same times. The module's text writes out every recurrence, with no Fourier transform, so that the page can
+repeat them. The clip is worked in pieces, and the size of a piece changes no sample (tested). Cost, measured once: about 4.4 seconds for a minute
+of stereo at 48000 with every part on and the buzz at 118 Hz, 2.9 seconds for a soft drone alone (most of it the slew loop and the harmonics).
+
+The drafts `docs/drafts/lsd-20.json`, `psilocybin-20.json` and `ketamine-20.json` add a low bed; `dmt-21.json` adds the whine into the buzz with a
+crackle, and turns the scene down (`auditory-suppression`'s `quieting`, up to 0.8 from intensity 0.55) before the tinnitus. Since each part follows
+the level of the sound it is given, the buzz stays 20 dB under the turned-down scene, or 20 dB under the quiet level once the scene is under it: the
+turning down does not put the scene under the buzz. Measured on the listening input at the top: the scene alone 21 to 22 dB under the input (14 dB of it
+`quieting`, the rest `auditory-distortion`'s comb and room), under the quiet level, and the parts together about 6 dB under the scene.
+
 ## Beside the sound of the reference videos
 
 How far to trust what follows:
@@ -339,14 +411,16 @@ All of this is a proposal. Its standing is "guessed".
    psychedelic and dissociative states of the first reference video are described with it. Echoes fed back can
    add level, so each part is tested against the loudness guard.
 3. **`tinnitus` after a guard for held high tones exists.** The references' deliriant and DMT states have it.
-   It is the case the loudness rule was written for. The guard is built (AU-07, part 1); `tinnitus` is not built yet.
+   It is the case the loudness rule was written for. The guard is built (AU-07, part 1), and `tinnitus` in three parts after it
+   (AU-07, part 2).
 4. **Hallucinated voices last, and only with material that may be used.** The deliriant references rest on
    them, as their pictures rest on added figures. Built in AU-05 with no material at all: the voices are made in
    code by formant synthesis. AU-08 adds voices cut from LibriVox readings, which are public domain.
 
 Things the references have that no auditory entry names: low drones and rumbles under the final patterns, and
 bursts of static. If they are built, each takes a plain name, is marked `index_entry = False` and says what it
-is built to (`CLAUDE.md`, "Effect names follow the Effect Index").
+is built to (`CLAUDE.md`, "Effect names follow the Effect Index"). The low drones are built as `tinnitus`'s drone
+(AU-07 part 2), since the entry's humming and roaring cover them.
 
 ## Not done
 
