@@ -119,3 +119,14 @@ Decisions at the merge:
   `sensorium/sound/` and only `web/lib/sound/compose.js` under `web/lib/sound/` (the crossfade now guarded 8 seconds either side, the
   mend for the fault AU-06b found). Nothing looks wrong. The lane stands by and starts nothing until the owner or the main session says so.
   Open: dmt-draft on the chart at 0.25 and 0.5 (the page lane), AU-11's change detector (to tune after listening).
+- FX-34 (main session's order) merged: lane head `738aeb2`, CI success. `recursion`'s `feather`, dmt-23 (`angle` 90: at 90 every
+  drone still read 0.16 of its kaleidoscope from sky or less, at 0 up to 0.23, at dmt-22's -90 up to 0.58), the page's dmt-draft as
+  dmt-23's copy. The walk clip is on the owner's computer, so GP-11's CC0 postfire drone clip stood in: dmt-23 at 1 over it, worst window
+  0.5 flashes a second (the input's own 0.5), loudness status 0, loudest 0.4 s 8 dB under the input's. Sent to the owner.
+- Item 4 (the chart at 0.25 and 0.5): rounding, not a fault. The page keeps the picture between effects in half floats; colour-shifting at
+  the chart's brightest full-colour row magnifies it (`(1 - grey) / turned` with `1 - grey` small). The Python with half floats between
+  effects gives the same 6 and 4 levels; the page with `rgba32f` between effects (tried, not committed) is within 1 level. That is
+  `web/lib/render.js`, the page lane's: the main session's call.
+- For the main session: "from 0.5 the curves run straight" was read literally, so dmt-23's kaleidoscope starts at 0.5 (0.27 of the
+  picture at 0.8) and `quieting` at 0.5. If dmt-22's shapes were meant: `kaleido` [[0,0],[0.8,0],[1,0.45]], `quieting`
+  [[0,0],[0.55,0],[1,0.55]].
