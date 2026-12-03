@@ -81,3 +81,7 @@ cases run in `web/tests/draft-dmt.test.mjs` and print their difference, marked t
 
 - Nobody has listened to anything. Whether the buzz over the ducked scene sounds like video 1's DMT state is not known.
 - The browser tests other than `draft-dmt.test.mjs` and `sound.test.mjs` were not run here; CI runs them.
+
+## CI
+
+`tests` on `3a8c280` (this order's commit): success, every job (test, browser, rate-count). On `7a77c1a` (with AU-11): success.
