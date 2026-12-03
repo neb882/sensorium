@@ -528,6 +528,70 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   the warning when it is ticked; a video that flashes by itself through a profile that adds nothing is offered; a save stopped
   part way offers nothing and the page plays on.
 
+## The rating page
+
+`rate.html` (with `rate.js` and `rate.css`) is a page of its own for one blind sitting (WB-17; `docs/RATING.md` has the
+design). It is not linked from the main page yet: that link waits for the orchestrator. It stands alone, with the main
+page's Content Security Policy word for word, and it sends nothing anywhere and stores nothing: it reads its own files by
+relative addresses, and the one thing it writes is the file the rater saves through the browser's own download.
+
+- **The set.** `rate/sets/ketamine-1.json` says what a sitting shows: two scenes of the photograph, five sides (a profile of
+  `profiles/`, the effects taken out of it, an intensity) under neutral ids, four comparisons of two sides, the seeds of each
+  side, and the Python's count of each clip's flashing. It names each profile, and the photograph, with the sha256 of the
+  file's bytes when the set was made, so any later change to one of those files, its words included, refuses the set until
+  `uv run web/tests/make_set.py` is run again (it writes the set and `rate/parity.png`; about 10 minutes on the shared machine,
+  most of it the Python's render of the clips through `psilocybin-draft`). The short set the tests use is made by
+  `uv run web/tests/make_set.py --frames 24 --out web/tests/rate-set-24.json --parity none --name ketamine-1-short`. Both must
+  be made again whenever a profile they name changes. The work order, "The set file", gives the shape.
+- **The scenes.** `rise` and `across`, 480 by 270, 12 seconds at 24 frames a second, frame `i` at `i / 24` seconds. Each is a
+  pan of `photo.png` made by `frameAt` in `lib/test-clip.js`, the arithmetic of the test video's slide with `u = t / 12`:
+  `rise` slides the view up and enlarges it by 5 percent, and `across` slides it to the right. `web/tests/make_set.py` makes
+  the same frames in the Python, and the tests hold the two to the same bytes. There is no disc.
+- **Where the clips are drawn.** `lib/sitting.js` makes a graphics context of its own on a canvas that is never put into the
+  document, and an api of its own on it. Every clip is drawn there, by `clip()`, a session for one side and scene with the
+  side's seeds.
+- **The count before any clip is shown.** After the rater has ticked the flash warning, the page counts every clip of the set
+  (`countClip`): the side's 288 frames of the scene in order, with the block luminance, into a `FlashCounter`. A clip is
+  refused for its scene when the effects made a block flash more than 3 times in a second and its worst block is higher than
+  the input's (the rule of `sensorium render`), or when the page's figure differs from the set's Python figure by more than
+  one swing (0.5): on another graphics card a difference of 2 levels could add a swing, so this refusal can depend on the
+  device. The trials of a refused clip (both showings) are left out, and the saved file lists it in `refused`. The count
+  yields to the page every 12 frames for its progress bar, by a message to itself and not a timer, so that a hidden tab does
+  not stall it. In the tests' Chromium, which draws in software, it takes MEASURED for the set of 10 clips.
+- **A trial.** Two clips side by side (one above the other under 46rem), each at most 480 by 270, played once together from
+  frame 0, each side by its own `clip()` session on the counting context's api with the flash guard on (`guard: true`), drawn
+  into a visible 2D canvas frame by frame in order: no frame is skipped and none is drawn sooner than its time at 24 a second.
+  A device too slow for that plays the clip slower than real time, and `rate` in the file says by how much. The frames shown
+  are the frames counted, unless the guard softens them, which only blends them toward the input and is marked in `damped`.
+  "Play again" starts both again with new sessions and a new guard. The answers ("Left", "Right", "I see no difference") work
+  once the first play has ended; after "Left" or "Right" an optional closeness from 1 to 4 shows; "Next" goes on. "Hold to
+  see the original" lays the unaltered frame of the scene over both clips while it is held by a pointer, a touch, Space or
+  Enter, and lets go on release and on blur, as the main page's button does in WB-16.
+- **Blinding.** A mulberry32 stream from `order_seed` (`crypto.getRandomValues`) gives, for each comparison and scene, a coin
+  for which side is on the left at the first showing (the second showing swaps them), and then the order of the 16 trials by
+  a Fisher-Yates shuffle. The page's text, attributes, title, console and the saved file's name never name a profile, a
+  draft, an effect, a file, a side or an intensity; the substance's word is the one name it says. Its errors are generic.
+- **The words before the first trial.** The substance asked about; that both clips are approximations and neither is right;
+  the flash warning with the box that must be ticked to go on; that the count is not checked against an established flash
+  tester and does not look for saturated red; that nothing leaves the device; the optional question of what the answers rest
+  on ("rather not say" chosen until changed), after a sentence that "my own memory" in the saved file is a statement about the
+  rater and that the file is theirs to keep or hand on; an optional name or label for the file, which the owner asked for on
+  2026-12-03 so that the files can be told apart; and the photograph's credit.
+- **The parity frame.** After the count the page renders `rise` at 6 seconds through the set's first side and gives the largest
+  and the mean difference from `rate/parity.png`, the Python's render of the same frame.
+- **The saved file.** `rating-<sitting>.json`, through an object address and `<a download>`, with the fields of the work
+  order's table ("The saved file") and `label`, the rater's own label or `null`. No time of day, no browser or graphics
+  card name.
+- **Test hooks.** `window.rating` has `register` (as `window.sensorium.register`, for the counting api), `api` (the counting
+  api) and `trialsFor(orderSeed, comparisons, scenes)`. The tests give the set through `page.route`.
+- **Tests.** `tests/rate-frames.test.mjs` (the scenes against the Python's, byte for byte; the set read and refused when a file
+  changed), `tests/rate-count-rise.test.mjs` and `rate-count-across.test.mjs` (every clip of the set on record counted, its
+  figures the set's Python figures within 0.5 and its frames 0, 1, 2, 47, 48, 143 and 287 within 2 levels of the Python's
+  render), `tests/rate-refuse.test.mjs` (the short set: a made-up side flashing 4 times a second is refused as `over-limit`, a
+  wrong Python figure as `disagrees`; the counting canvas is not in the document and no canvas in it changes while counting;
+  the parity frame within 2 levels) and `tests/rate-page.test.mjs` (two whole sittings driven by the test on the short set).
+  `web/tests/measure_count.mjs` times the count of one clip, and `web/tests/shoot_rate.mjs` makes the report's screenshots.
+
 ## Adding an effect
 
 1. Add it to the Python code first (`docs/EFFECTS.md`, "How to add an effect") and write `web/effects.json` again.
