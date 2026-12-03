@@ -1523,7 +1523,7 @@
         "low": 0.0,
         "high": 0.3,
         "default": 0.0,
-        "does": "The spread of the grain, in sRGB-encoded units. At 0 there is none. At 0.1 a flat grey of 0.5 varies by about a tenth of the way from black to white.",
+        "does": "The spread of the grain, in sRGB-encoded units at a pixel's own level, laid on in linear light so that it adds as much light as it takes. At 0 there is none. At 0.05 a flat grey of 0.5 varies by about a twentieth of the way from black to white. Near black and near white the grain is held fainter, so that it neither lifts the shadows nor dims the highlights.",
         "strength": true,
         "steady": false
       },
