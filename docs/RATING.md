@@ -33,7 +33,7 @@ Ketamine first, then the same four for psilocybin.
 |---|---|
 | The newest draft against `web/profiles/ketamine.json` | The drafts dropped tracers and double vision for effects taken from video 1. If the old profile wins, tuning against one video stops. If the draft wins, it is published. |
 | The newest draft against the unaltered clip | If the unaltered clip wins or ties, tuning detail does not matter yet and the method is in question. |
-| The newest draft against the same draft without `colour-suppression` | The research (`docs/research/neural-models/report.md`) finds that the controlled study does not support colour loss, and video 1 shows it. This decides whether it stays. |
+| The newest draft at intensity 1 against the same draft at 0.5 | The owner chose on 2026-12-03 that the drafts aim bold, with the fainter tuning against the references near 0.5 (`docs/PROGRESS.json`, `decisions_in_force`). If raters choose 0.5, the top of the slider comes down. (Until 2026-12-03 this row asked whether `colour-suppression` stays; that question waits.) |
 | The ketamine draft against the psilocybin draft, asked about ketamine | If raters cannot tell them apart, work on each class comes before work on each substance. |
 
 Intensities in order wait until the named dose ranges are tied to intensities.
