@@ -488,20 +488,16 @@ test('tinnitus is the same for the same seed and differs for another, and every 
   assert.ok(largestDifference(once.samples, renderSound(sound, rate, profile, 1, { seeds: [12345] }).samples) > 1e-4, 'another seed, other clicks');
 });
 
-test('every draft in docs/drafts plays its sound in the page, but one that sets `recorded` above 0', () => {
+test('every draft in docs/drafts plays its sound in the page, those that set `recorded` above 0 too (AU-12)', () => {
   const folder = path.join(ROOT, 'docs/drafts');
-  const refused = [];
+  let recorded = 0;
   for (const file of fs.readdirSync(folder).filter((f) => f.endsWith('.json')).sort()) {
     const data = JSON.parse(fs.readFileSync(path.join(folder, file), 'utf8'));
-    try {
-      const profile = parseProfile(data, EFFECTS, () => true, null, SOUND_EFFECTS);
-      for (const use of profile.sound) assert.ok(MODULES.has(use.effect.name), `${file}: the page has ${use.effect.name}`);
-    } catch (error) {
-      if (!(error.message ?? '').includes('the page does not play recorded voices yet')) throw error;
-      refused.push(file);
-    }
+    const profile = parseProfile(data, EFFECTS, () => true, null, SOUND_EFFECTS);
+    for (const use of profile.sound) assert.ok(MODULES.has(use.effect.name), `${file}: the page has ${use.effect.name}`);
+    if (profile.sound.some((use) => use.curves.recorded?.some(([, y]) => y > 0))) recorded += 1;
   }
-  assert.deepEqual(refused, ['dph-datura-12.json']);
+  assert.ok(recorded >= 2, `${recorded} drafts set recorded above 0`);
 });
 
 test('the time of the tone step and of the caps for 60 seconds of stereo at 48000 (measured, not held)', () => {
@@ -596,29 +592,6 @@ test('the knocks and the heartbeat are the same for the same seed and differ for
     assert.ok(largestDifference(a.samples, c.samples) > 1e-3, `${relative}: another seed`);
     const given = renderSound(sound, 44100, profile, 1, { seeds: [defaultSeed(0, profile.sound[0].effect.name)] });
     assert.equal(largestDifference(given.samples, renderSound(sound, 44100, profile, 1).samples), 0, `${relative}: no seed given`);
-  }
-});
-
-test('a profile that sets `recorded` above 0 is refused with words, and one that holds it at 0 is taken (AU-08)', () => {
-  const withRecorded = (recorded) => {
-    const data = structuredClone(VOICES);
-    data.sound[0].params.recorded = recorded;
-    return data;
-  };
-  const refused = [
-    [[0, 0], [1, 0.5]],
-    [[0, 0], [0.5, 0.2], [1, 0]],
-    { curve: [[0, 0], [1, 0]], waves: [{ period: 4, depth: [[0, 0], [1, 0.2]] }] },
-  ];
-  for (const recorded of refused) {
-    assert.throws(
-      () => parseProfile(withRecorded(recorded), EFFECTS, () => true, null, SOUND_EFFECTS),
-      (error) => error.message.includes("sound[0] (auditory-hallucination).recorded: the page does not play recorded voices yet, so it cannot play this profile's sound"),
-      JSON.stringify(recorded),
-    );
-  }
-  for (const recorded of [[[0, 0], [1, 0]], { curve: [[0, 0], [1, 0]], waves: [{ period: 4, depth: [[0, 0], [1, 0]] }] }]) {
-    assert.equal(parseProfile(withRecorded(recorded), EFFECTS, () => true, null, SOUND_EFFECTS).sound.length, 1, JSON.stringify(recorded));
   }
 });
 
