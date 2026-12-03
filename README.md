@@ -64,7 +64,7 @@ needs `ffmpeg` on the machine. A video's sound is carried to the output unchange
 
 ## Scope
 
-sensorium approximates what is seen, and later what is heard. A profile can change a video's sound under the loudness guard, and three sound effects are built (`auditory-suppression`, the first part of `auditory-distortion` and the voices of `auditory-hallucination`, which nobody has listened to). It is not a
+sensorium approximates what is seen, and later what is heard. A profile can change a video's sound under the loudness guard, and three sound effects are built (`auditory-suppression`, the first part of `auditory-distortion` and the voices of `auditory-hallucination`, which nobody has listened to). Those voices are made in code, or, where a profile asks, cut from four LibriVox readings into grains shorter than a word (`web/sounds/voices/SOURCES.md` credits them). It is not a
 source of dosing or usage information, and its substance profiles are approximations built from subjective
 reports, not measurements.
 
