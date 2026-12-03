@@ -4,7 +4,7 @@
 // `amount` turns at its largest, plus `march` degrees a second for every pixel alike. `tint` moves pixels with little
 // colour of their own toward a hue of their patch, less in the highlights (whole up to an encoded luminance of 0.6,
 // none from 0.85). `spare` (FX-27) lets the turn from `amount` and `march` fall away on the highlights by the same
-// step, by its share. The luminance is kept, and a colour the screen cannot show is brought toward its grey until it can. The surfaces
+// step with its own ends (whole to 0.5, none from 0.8), by its share. The luminance is kept, and a colour the screen cannot show is brought toward its grey until it can. The surfaces
 // are replaced `speed` times a second, sliding from one set to the next. The name, range and default of `amount`,
 // `size`, `speed`, `tint`, `march` and `spare` are in web/effects.json, not here.
 //
@@ -26,6 +26,8 @@ const PATCH_FULL = 0.25;
 const TINT_GAIN = 1.5;
 const TINT_HIGH_FROM = 0.6;
 const TINT_HIGH_NONE = 0.85;
+const SPARE_FROM = 0.5;
+const SPARE_NONE = 0.8;
 const HUE_FIRST = 4.45;
 // The turns of the lattices of the patches and the hues, in radians (`turned` in the Python's calls).
 const TURN_WIDE = 0.6;
@@ -114,9 +116,9 @@ float turns(float scale, int stream, vec2 turn) {
   return ${float(SURFACE_GAIN)} * s;
 }
 
-// 1 up to an encoded luminance of TINT_HIGH_FROM, 0 from TINT_HIGH_NONE, a smooth step between (\`highlights\`).
-float highlights(float grey) {
-  float high = clamp((linearToSrgb(vec3(grey)).r - ${float(TINT_HIGH_FROM)}) / ${float(TINT_HIGH_NONE - TINT_HIGH_FROM)}, 0.0, 1.0);
+// 1 up to an encoded luminance of \`start\`, 0 from \`end\`, a smooth step between (\`highlights\` in the Python).
+float highlights(float grey, float start, float end) {
+  float high = clamp((linearToSrgb(vec3(grey)).r - start) / (end - start), 0.0, 1.0);
   return 1.0 - high * high * (3.0 - 2.0 * high);
 }
 
@@ -126,7 +128,7 @@ void main() {
   if (uMarch != 0.0) angle += uMarch;
   float grey = dot(linear, LUMINANCE);
   // The turn falls away on the highlights, by the share uSpare.
-  if (uSpare > 0.0) angle *= 1.0 - uSpare * (1.0 - highlights(grey));
+  if (uSpare > 0.0) angle *= 1.0 - uSpare * (1.0 - highlights(grey, ${float(SPARE_FROM)}, ${float(SPARE_NONE)}));
   vec3 away = linear - grey;
   // The part along the axis stays, and the part across it is turned (Rodrigues' formula).
   vec3 along = dot(away, AXIS) * AXIS;
@@ -143,7 +145,7 @@ void main() {
     float bottom = min(min(linear.r, linear.g), linear.b);
     float coloured = top > 0.0 ? (top - bottom) / max(top, 1e-12) : 0.0;
     // Off the highlights: whole up to an encoded luminance of TINT_HIGH_FROM, none from TINT_HIGH_NONE.
-    float weight = ${float(TINT_GAIN)} * uTint * inPatch * (1.0 - coloured) * grey * highlights(grey);
+    float weight = ${float(TINT_GAIN)} * uTint * inPatch * (1.0 - coloured) * grey * highlights(grey, ${float(TINT_HIGH_FROM)}, ${float(TINT_HIGH_NONE)});
     turned += weight * (cos(hue) * ACROSS_1 + sin(hue) * ACROSS_2);
   }
   // What is left of the difference along luminance is taken out, so that no light moves.

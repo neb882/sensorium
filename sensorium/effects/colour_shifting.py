@@ -33,9 +33,10 @@ the frame at 0 seconds, so `march` does not change it. It keeps every pixel's li
 
 `spare` (FX-27) keeps the turn off the highlights. The second model saw `march` turn a pale blue sky pink within
 seconds, where video 8 keeps its sky (`docs/exchange/034-the-tuned-drafts-with-the-new-code.reply.md`, section 1,
-difference 1). At `spare` 1 the turn from `amount` and from `march` falls away on the highlights as the tint does:
-whole up to an encoded luminance of 0.6 and none from 0.85, with the same smooth step. At a share between 0 and 1
-it falls away by that share. A pixel at 0.8 still keeps about a tenth of its turn.
+difference 1). At `spare` 1 the turn from `amount` and from `march` falls away on the highlights, with the tint's
+smooth step but its own ends: whole up to an encoded luminance of 0.5 and none from 0.8, so that a pale blue sky,
+near 0.75 to 0.8, keeps its colour and a deeper blue, near 0.6, keeps most of it (the orchestrator's choice of
+2026-12-03; the ends are guessed). At a share between 0 and 1 it falls away by that share.
 
 Not built yet: a shift that follows the things in the picture (it follows smooth regions of the screen), and a
 choice of which hues take part.
@@ -64,6 +65,8 @@ PATCH_FROM, PATCH_FULL = -0.15, 0.25
 TINT_GAIN = 1.5
 # The tint is whole up to this encoded luminance and gone from the second up, with a smooth step between.
 TINT_HIGH_FROM, TINT_HIGH_NONE = 0.6, 0.85
+# The turn of `spare` 1 is whole up to this encoded luminance and gone from the second up, with the same step.
+SPARE_FROM, SPARE_NONE = 0.5, 0.8
 # The hue where the hue surface is 0, as an angle from ACROSS_1: a pink. The references' washes are pink, violet
 # and amber more often than green.
 HUE_FIRST = 4.45
@@ -72,10 +75,10 @@ ACROSS_1 = np.cross(AXIS, [1.0, 0.0, 0.0]) / np.linalg.norm(np.cross(AXIS, [1.0,
 ACROSS_2 = np.cross(AXIS, ACROSS_1)
 
 
-def highlights(grey: np.ndarray) -> np.ndarray:
-    """1 up to an encoded luminance of TINT_HIGH_FROM, 0 from TINT_HIGH_NONE, and a smooth step between, from each
-    pixel's luminance in linear light."""
-    high = np.clip((linear_to_srgb(grey) - TINT_HIGH_FROM) / (TINT_HIGH_NONE - TINT_HIGH_FROM), 0.0, 1.0)
+def highlights(grey: np.ndarray, start: float = TINT_HIGH_FROM, end: float = TINT_HIGH_NONE) -> np.ndarray:
+    """1 up to an encoded luminance of `start`, 0 from `end`, and a smooth step between, from each pixel's
+    luminance in linear light. The tint's ends are the defaults."""
+    high = np.clip((linear_to_srgb(grey) - start) / (end - start), 0.0, 1.0)
     return 1.0 - high * high * (3.0 - 2.0 * high)
 
 
@@ -153,7 +156,8 @@ class ColourShifting(Effect):
             1.0,
             0.0,
             "How much the highlights are spared the turn of hue from amount and march. At 1 the turn is whole up "
-            "to an encoded luminance of 0.6 and gone from 0.85, as the tint is, so a pale sky keeps its colour. "
+            "to an encoded luminance of 0.5 and gone from 0.8, with a smooth step between, so a pale sky keeps its "
+            "colour. "
             "At 0 every pixel turns alike. It changes nothing while amount and march are 0.",
         ),
     )
@@ -208,7 +212,7 @@ class ColourShifting(Effect):
         grey = (linear @ LUMINANCE)[..., None]
         if values["spare"] > 0.0:
             # The turn falls away on the highlights, by the share `spare`.
-            angle = angle * (1.0 - values["spare"] * (1.0 - highlights(grey)))
+            angle = angle * (1.0 - values["spare"] * (1.0 - highlights(grey, SPARE_FROM, SPARE_NONE)))
         away = linear - grey
         # The part along the axis stays, and the part across it is turned (Rodrigues' formula).
         along = (away @ AXIS)[..., None] * AXIS

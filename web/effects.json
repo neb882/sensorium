@@ -155,7 +155,7 @@
         "low": 0.0,
         "high": 1.0,
         "default": 0.0,
-        "does": "How much the highlights are spared the turn of hue from amount and march. At 1 the turn is whole up to an encoded luminance of 0.6 and gone from 0.85, as the tint is, so a pale sky keeps its colour. At 0 every pixel turns alike. It changes nothing while amount and march are 0.",
+        "does": "How much the highlights are spared the turn of hue from amount and march. At 1 the turn is whole up to an encoded luminance of 0.5 and gone from 0.8, with a smooth step between, so a pale sky keeps its colour. At 0 every pixel turns alike. It changes nothing while amount and march are 0.",
         "strength": false,
         "steady": false
       }

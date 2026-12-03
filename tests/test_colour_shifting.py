@@ -173,23 +173,25 @@ def flat(encoded_luminance, direction):
 
 def test_spare_keeps_a_pale_sky_from_marching_and_leaves_a_mid_green_alone():
     five = FrameInfo(120, 5.0)
-    # A pale blue past the roll-off's end (0.85) does not move with march 20 at 5 seconds; one of 0.8, inside the
-    # roll-off, keeps the share the tint keeps there (about a tenth) of its 100 degrees.
-    for level, kept in ((0.9, 0.0), (0.8, 0.104)):
+
+    def turn(frame, spare):
+        out = shifted(frame, 0.0, march=20.0, spare=spare, fps=24.0, info=five)
+        return (hue(out) - hue(frame) + 180.0) % 360.0 - 180.0
+
+    # With march 20 at 5 seconds every hue turns 100 degrees at spare 0. At spare 1 a pale blue at the roll-off's
+    # end (0.8) and past it (0.9) does not move, and one half way between its ends (0.65) turns half as far.
+    for level, kept in ((0.9, 0.0), (0.8, 0.0), (0.65, 0.5)):
         blue = flat(level, [0.0, 0.0, 1.0])
-        unspared = (hue(shifted(blue, 0.0, march=20.0, fps=24.0, info=five)) - hue(blue) + 180.0) % 360.0 - 180.0
-        assert np.abs(unspared - 100.0).max() < 1.0
-        turned = (hue(shifted(blue, 0.0, march=20.0, spare=1.0, fps=24.0, info=five)) - hue(blue) + 180.0) % 360.0 - 180.0
+        assert np.abs(turn(blue, 0.0) - 100.0).max() < 1.0
+        turned = turn(blue, 1.0)
         print(level, "turned by", turned.max(), "degrees with spare 1")
-        assert np.abs(turned - 100.0 * kept).max() < 1.0, level
-    # A mid green of 0.4 moves as at spare 0, with amount's turn as well.
+        assert np.abs(turned - 100.0 * kept).max() < 0.5, level
+    # At spare 0.5 the pale blue of 0.8 turns half as far.
+    assert np.abs(turn(flat(0.8, [0.0, 0.0, 1.0]), 0.5) - 50.0).max() < 0.5
+    # A mid green of 0.4, under the roll-off's start (0.5), moves as at spare 0, with amount's turn as well.
     green = flat(0.4, [0.0, 1.0, 0.0])
     for spare in (0.5, 1.0):
         assert np.array_equal(
             shifted(green, 0.3, march=20.0, spare=spare, fps=24.0, info=five),
             shifted(green, 0.3, march=20.0, fps=24.0, info=five),
         )
-    # Half way, a pale blue of 0.9 turns half as far.
-    blue = flat(0.9, [0.0, 0.0, 1.0])
-    turned = (hue(shifted(blue, 0.0, march=20.0, spare=0.5, fps=24.0, info=five)) - hue(blue) + 180.0) % 360.0 - 180.0
-    assert np.abs(turned - 50.0).max() < 1.0
