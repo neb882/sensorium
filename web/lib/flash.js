@@ -2,10 +2,13 @@
 // script, fed one frame's block luminance at a time. It reads numbers and nothing else: no graphics, no page.
 //
 // What it counts is the Python's: a swing is a rise or a fall of THRESHOLD or more in a block's luminance whose
-// darker end is under DARK; two opposite swings make one flash; the limit is LIMIT flashes in one second in a block,
-// and the picture is over the area rule when AREA of the blocks or more are over it. The grid is GRID blocks, made by
-// blocks-glsl.js. This is the same first try the Python is: it has not been checked against an established flash
-// tester, and it does not count saturated red.
+// darker end is under DARK; two opposite swings make one flash. The area follows WCAG 2.2's general flash threshold
+// (FL-05): a window is AREA_WINDOW blocks (6 by 11 of the 18 by 32, a third of the frame each way, rounded up) at every
+// position on the grid, one block apart, and a window's flashes in a second are those of its AREA_RANK-th most-flashing
+// block (a quarter of its 66 blocks, rounded up). The limit is LIMIT flashes in one second in a window. Beside it is the
+// share rule: AREA of all the blocks or more over the limit. The one-block figure is kept and decides nothing. The grid is
+// GRID blocks, made by blocks-glsl.js. This is the same first try the Python is: it has not been checked against an
+// established flash tester, it takes the frame to fill the screen, and it does not count saturated red.
 //
 // Two things differ from `count`, and the figures over a whole clip are the same either way:
 //
@@ -24,8 +27,10 @@
 export const GRID = [18, 32]; // sensorium/flash.py GRID: blocks, rows then columns
 export const THRESHOLD = 0.1; // sensorium/flash.py THRESHOLD: the smallest change in relative luminance that is a swing
 export const DARK = 0.8; // sensorium/flash.py DARK: a swing counts only if its darker end is under this
-export const LIMIT = 3; // sensorium/flash.py LIMIT: flashes in one second that a block may not exceed
-export const AREA = 0.25; // sensorium/flash.py AREA: the part of the blocks that, over the limit, breaks the area rule
+export const LIMIT = 3; // sensorium/flash.py LIMIT: flashes in one second that a window may not exceed
+export const AREA = 0.25; // sensorium/flash.py AREA: the part of all the blocks that, over the limit, breaks the share rule
+export const AREA_WINDOW = [6, 11]; // sensorium/flash.py AREA_WINDOW: blocks, rows then columns
+export const AREA_RANK = 17; // sensorium/flash.py AREA_RANK: a window's flashes are those of its 17th most-flashing block
 export const WINDOW = 1; // seconds: the length of a window, as in `count`
 export const EDGE = 1e-9; // seconds: the billionth `count` takes off the window so that a frame exactly a second away is out
 
@@ -127,8 +132,44 @@ export function shareOver(flashes, limit = LIMIT) {
   return over / flashes.length;
 }
 
+/**
+ * The most swings that AREA_RANK blocks of any one window make, from each block's count of swings (GRID, rows first,
+ * whole numbers): the largest k for which some window of AREA_WINDOW blocks, at any position one block apart, holds
+ * AREA_RANK or more blocks with k swings or more. That is the largest, over the windows, of each one's AREA_RANK-th
+ * largest count: `_areas` in sensorium/flash.py, done the same way, in whole numbers.
+ */
+export function areaOf(swingCounts) {
+  const [rows, cols] = GRID;
+  const [high, wide] = AREA_WINDOW;
+  const across = cols + 1;
+  let most = 0;
+  for (let b = 0; b < BLOCKS; b++) if (swingCounts[b] > most) most = swingCounts[b];
+  const sums = new Int32Array((rows + 1) * across);
+  let found = 0;
+  for (let k = 1; k <= most; k++) {
+    // The number of blocks with k swings or more above and to the left of each corner, then in every window.
+    for (let r = 0; r < rows; r++) {
+      let inRow = 0;
+      for (let c = 0; c < cols; c++) {
+        if (swingCounts[r * cols + c] >= k) inRow += 1;
+        sums[(r + 1) * across + c + 1] = sums[r * across + c + 1] + inRow;
+      }
+    }
+    let reached = false;
+    for (let r = 0; r + high <= rows && !reached; r++) {
+      for (let c = 0; c + wide <= cols; c++) {
+        const inside = sums[(r + high) * across + c + wide] - sums[r * across + c + wide] - sums[(r + high) * across + c] + sums[r * across + c];
+        if (inside >= AREA_RANK) { reached = true; break; }
+      }
+    }
+    if (!reached) break;
+    found = k;
+  }
+  return found;
+}
+
 function noneYet() {
-  return { worstBlock: 0, worstBlockAt: 0, worstShare: 0, worstShareAt: 0, wholeFrame: 0, over: false, overArea: false };
+  return { worstArea: 0, worstAreaAt: 0, worstBlock: 0, worstBlockAt: 0, worstShare: 0, worstShareAt: 0, wholeFrame: 0, over: false, overArea: false };
 }
 
 export class FlashCounter {
@@ -215,15 +256,19 @@ export class FlashCounter {
   note(which, window, seconds) {
     const worst = this.worst[which];
     // Strictly more, so that the window that first holds the most is the one named, as `argmax` names it.
+    if (window.worstArea > worst.worstArea) { worst.worstArea = window.worstArea; worst.worstAreaAt = seconds; }
     if (window.worstBlock > worst.worstBlock) { worst.worstBlock = window.worstBlock; worst.worstBlockAt = seconds; }
     if (window.share > worst.worstShare) { worst.worstShare = window.share; worst.worstShareAt = seconds; }
     if (window.wholeFrame !== undefined && window.wholeFrame > worst.wholeFrame) worst.wholeFrame = window.wholeFrame;
-    worst.over = worst.worstBlock > LIMIT;
+    worst.over = worst.worstArea > LIMIT;
     worst.overArea = worst.worstShare >= AREA;
   }
 }
 
-/** The figures of one window from each block's count of swings in it: a block's flashes are its swings divided by 2. */
+/**
+ * The figures of one second from each block's count of swings in it: a block's flashes are its swings divided by 2, and
+ * `worstArea` is the most flashes of any area window (`areaOf`).
+ */
 function windowOf(swingCounts) {
   const flashes = new Float64Array(BLOCKS);
   let worstBlock = 0;
@@ -231,5 +276,5 @@ function windowOf(swingCounts) {
     flashes[k] = swingCounts[k] / 2;
     if (flashes[k] > worstBlock) worstBlock = flashes[k];
   }
-  return { flashes, worstBlock, share: shareOver(flashes) };
+  return { flashes, worstArea: areaOf(swingCounts) / 2, worstBlock, share: shareOver(flashes) };
 }

@@ -64,20 +64,24 @@ before(async () => {
           same('whole frame swing', f, figures.swings.whole, c.whole[f]);
           if (c.whole[f] !== 0) seen.whole += 1;
           const window = c.window[f];
+          same('window: most flashes of an area window', f, figures.window.output.worstArea, window.output.worst_area);
           same('window: most flashes of a block', f, figures.window.output.worstBlock, window.output.worst_block);
           same('window: part of the blocks over the limit', f, figures.window.output.share, window.output.share);
           same('window: flashes of the whole frame', f, figures.window.output.wholeFrame, window.output.whole_frame);
+          same('window added: most flashes of an area window', f, figures.window.added.worstArea, window.added.worst_area);
           same('window added: most flashes of a block', f, figures.window.added.worstBlock, window.added.worst_block);
           same('window added: part of the blocks over the limit', f, figures.window.added.share, window.added.share);
           {
             const prefix = c.prefix[f];
             const worst = figures.worst.output;
             same('frames', f, figures.frames, prefix.frames);
+            same('worst: most flashes of an area window', f, worst.worstArea, prefix.worst_area);
             same('worst: most flashes of a block', f, worst.worstBlock, prefix.worst_block);
             same('worst: part of the blocks over the limit', f, worst.worstShare, prefix.worst_share);
             same('worst: flashes of the whole frame', f, worst.wholeFrame, prefix.whole_frame);
             same('worst: over', f, worst.over, prefix.over);
             same('worst: over the area rule', f, worst.overArea, prefix.over_area);
+            same('worst added: most flashes of an area window', f, figures.worst.added.worstArea, c.added_prefix[f].worst_area);
             same('worst added: most flashes of a block', f, figures.worst.added.worstBlock, c.added_prefix[f].worst_block);
             same('worst added: part of the blocks over the limit', f, figures.worst.added.worstShare, c.added_prefix[f].worst_share);
           }
@@ -108,7 +112,7 @@ function swingsOf(c, key) {
 test('the constants are the Python\'s', async () => {
   const got = await session.page.evaluate(async () => {
     const flash = await import('./lib/flash.js');
-    return { GRID: flash.GRID, THRESHOLD: flash.THRESHOLD, DARK: flash.DARK, LIMIT: flash.LIMIT, AREA: flash.AREA };
+    return { GRID: flash.GRID, THRESHOLD: flash.THRESHOLD, DARK: flash.DARK, LIMIT: flash.LIMIT, AREA: flash.AREA, AREA_WINDOW: flash.AREA_WINDOW, AREA_RANK: flash.AREA_RANK };
   });
   assert.deepEqual(got, data.constants);
 });
@@ -147,16 +151,25 @@ test('the cases the order names give the figures count gives', async () => {
   for (const cycles of [1, 2, 4, 6]) {
     const f = final(`flat-${cycles}`);
     assert.equal(f.worstBlock, cycles, `a flat field at ${cycles} a second flashes ${cycles} times a second`);
+    assert.equal(f.worstArea, cycles);
     assert.equal(f.wholeFrame, cycles);
     assert.equal(f.over, cycles > 3);
     assert.equal(f.overArea, cycles > 3);
     assert.equal(f.worstShare, cycles > 3 ? 1 : 0);
   }
-  // One block alone is over the project's line and not over the area rule.
+  // One block alone is over neither rule (FL-05): its figure is kept and decides nothing.
   const lone = final('one-block');
-  assert.deepEqual([lone.worstBlock, lone.over, lone.overArea, lone.wholeFrame], [6, true, false, 0]);
+  assert.deepEqual([lone.worstArea, lone.worstBlock, lone.over, lone.overArea, lone.wholeFrame], [0, 6, false, false, 0]);
   assert.equal(lone.worstShare, 1 / 576);
-  // The area rule is broken at a quarter of the blocks, and not a block short of it; the project's line is over in both.
+  // The area: a window of 6 by 11 blocks flashes as often as its 17th most-flashing block.
+  const area = (name) => { const f = final(name); return [f.worstArea, f.worstBlock, f.over]; };
+  assert.deepEqual(area('area-one-block'), [0, 5, false], 'one block at 5 a second');
+  assert.deepEqual(area('area-17-in-a-window'), [5, 5, true], '17 blocks inside one window at 5 a second');
+  assert.deepEqual(area('area-16-in-a-window'), [0, 5, false], '16 blocks inside one window');
+  assert.deepEqual(area('area-17-spread'), [0, 5, false], '17 blocks that no window holds together');
+  assert.deepEqual(area('area-17-in-the-corner'), [5, 5, true], 'the windows reach the bottom right corner');
+  assert.deepEqual(area('area-16-and-a-17th-slower'), [2, 5, false], 'the 17th block flashes twice a second: so does the window');
+  // The share rule is broken at a quarter of the blocks, and not a block short of it; the window is over in both.
   const quarter = final('a-quarter-of-the-blocks');
   assert.deepEqual([quarter.worstShare, quarter.overArea, quarter.over], [0.25, true, true]);
   const short = final('a-block-short-of-a-quarter');
@@ -197,7 +210,7 @@ test('what the effects added: a swing of the output that the input did not make 
   assert.ok(flat.input > 0 && flat.output === 0 && flat.added === 0, 'a flat output over a flashing input adds nothing');
   const lone = seen('added-one-block');
   assert.equal(lone.added, lone.output, 'a block that flashes over a flat input is all added');
-  assert.deepEqual([lone.final.added.worstBlock, lone.final.added.worstShare, lone.final.added.over, lone.final.added.overArea], [6, 1 / 576, true, false]);
+  assert.deepEqual([lone.final.added.worstArea, lone.final.added.worstBlock, lone.final.added.worstShare, lone.final.added.over, lone.final.added.overArea], [0, 6, 1 / 576, false, false]);
 });
 
 test('a frame whose second is below the last one\'s starts the counter again, and a frame at the same second does not', async () => {

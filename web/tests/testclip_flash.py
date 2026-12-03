@@ -33,6 +33,8 @@ def run(argv):
             {
                 "count": {
                     "frames": result.frames,
+                    "worst_area": result.worst_area,
+                    "worst_area_at": result.worst_area_at,
                     "worst_block": result.worst_block,
                     "worst_block_at": result.worst_block_at,
                     "worst_share": result.worst_share,
