@@ -108,7 +108,7 @@ and seven more written for it. The lanes finish what they hold and then review.
 
 | Order | What | Who | After |
 |---|---|---|---|
-| (now) | `dph-datura-15`, `psilocybin-22`, `lsd-21` onto the page (committed with this plan; the page copies, their measures and the owner's clip are left) | orchestrator | |
+| done | `dph-datura-15`, `psilocybin-22`, `lsd-21` onto the page (measured 2026-12-03: at 0.5 the deliriant's highs -10 dB, psilocybin's level -4 dB, LSD's change 11 dB under the signal; guard gains 1.0) | orchestrator | |
 | HK-02 | Lighter drafts and page-first prototypes | Astra | |
 | TL-04 | `sensorium inspect`: one sheet of frames, spectrograms and level for a render beside its input | Astra | FX-37 |
 | AU-16 | Level the clip | sound lane | |
