@@ -23,8 +23,8 @@ HAZE = get_effect("visual-haze")
 NOISE = get_effect("visual-noise")
 
 
-def haze_values(density=0.9, lightness=0.0, patchy=1.0, rise=0.0):
-    return {"density": density, "lightness": lightness, "patchy": patchy, "rise": rise}
+def haze_values(density=0.9, lightness=0.0, patchy=1.0, rise=0.0, floor=0.0):
+    return {"density": density, "lightness": lightness, "patchy": patchy, "rise": rise, "floor": floor}
 
 
 def noise_values(amount=0.2, size=0.005, rate=24.0, colour=0.0, patchy=1.0):
