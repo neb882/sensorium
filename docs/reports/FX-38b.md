@@ -183,6 +183,15 @@ seconds, the shortest period; and `colour-top`, vividness 2.
 
 The limit is 3 a second. Nothing went over it. No clip has sound, so there is no loudness to measure.
 
+## The rating sets
+
+Both sets were made again after the merge of the base branch: `uv run web/tests/make_set.py`, and the short set with
+`--frames 24 --out web/tests/rate-set-24.json --parity none --name ketamine-1-short`. **The Python's flash figures did
+not move:** the `python` field of each set is equal to the one before. Only the sha256 of the profiles changed.
+`web/rate/parity.png` was looked at: the ketamine draft's dim, hazed photograph inside the dark edge. Here
+`rate-frames`, `rate-count-across`, `rate-count-rise` and `rate-page` gave 9 passes and 2 skipped. The two counts run
+only with `SENSORIUM_RATE_COUNT=1`, as CI's `rate-count` job runs them.
+
 ## Checks run
 
 Verified:
