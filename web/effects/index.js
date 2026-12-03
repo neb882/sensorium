@@ -3,7 +3,7 @@
 //
 // A module is { name, create(gpu, { width, height, seed }) }. `create` returns { apply({ input, output, values,
 // info, width, height }), dispose() }, and may return `observe({ input, values, info, width, height })` as well: the
-// session calls it in place of `apply` for each frame while the effect is off (tracers and frame-rate-suppression have one). `info.seconds` is the frame's time, and `seed` is the effect's seed. See web/README.md for what `gpu` gives and how an effect keeps pictures from one frame
+// session calls it in place of `apply` for each frame while the effect is off (tracers, frame-rate-suppression and scenery-slicing have one). `info.seconds` is the frame's time, and `seed` is the effect's seed. See web/README.md for what `gpu` gives and how an effect keeps pictures from one frame
 // to the next.
 import brightnessAlteration from './brightness-alteration.js';
 import chromaticAberration from './chromatic-aberration.js';
@@ -22,6 +22,7 @@ import magnification from './magnification.js';
 import nystagmus from './nystagmus.js';
 import perspectiveDistortion from './perspective-distortion.js';
 import sceneMirroring from './scene-mirroring.js';
+import scenerySlicing from './scenery-slicing.js';
 import steppedCopies from './stepped-copies.js';
 import symmetricalTextureRepetition from './symmetrical-texture-repetition.js';
 import textureLiquidation from './texture-liquidation.js';
@@ -60,5 +61,6 @@ export default [
   frameRateSuppression,
   blinks,
   jolts,
+  scenerySlicing,
   visualDisconnection,
 ];
