@@ -89,6 +89,7 @@ SETTINGS: dict[str, dict[str, float] | MotionOnly | None] = {
     "tracers": None,
     "visual-acuity-enhancement": {"amount": 1.0, "radius": 0.003},
     "visual-acuity-suppression": {"blur": 0.015},
+    "visual-disconnection": {"distance": 0.5, "round": 0.6, "void": 0.06},
     "visual-haze": {"density": 0.5},
     "visual-noise": {"amount": 0.2, "colour": 1.0},
 }
