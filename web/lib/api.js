@@ -4,6 +4,7 @@ import { parseProfile, profileValues, checkSeconds, ProfileError, isOff } from '
 import { createRenderer, Session } from './render.js';
 import { Guard } from './guard.js';
 import { testFrame } from './test-clip.js';
+import { prototypeEntries } from './prototypes.js';
 
 // The words beside the box a visitor ticks before a profile that can flash is drawn.
 export const FLASH_WARNING = 'This can flash. Flashing pictures can trigger seizures in people with photosensitive epilepsy.';
@@ -30,7 +31,8 @@ function asImage(image) {
 }
 
 export function createApi({ effects, modules, gpu, soundEffects = null }) {
-  const catalogue = [...effects];
+  // The page's prototypes (lib/prototypes.js) have no entry in effects.json, so their modules bring their own.
+  const catalogue = [...effects, ...prototypeEntries(modules, effects)];
   const moduleMap = new Map(modules.map((m) => [m.name, m]));
   const renderer = createRenderer(gpu, (name) => moduleMap.get(name));
   const listeners = [];

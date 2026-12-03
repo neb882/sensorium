@@ -17,7 +17,7 @@ import numpy as np
 from sensorium import flash, io, synth
 from sensorium.effects import all_effects
 from sensorium.profile import ProfileError, load_profile
-from sensorium.render import FlickerNotAllowed, render
+from sensorium.render import FlickerNotAllowed, refuse_prototypes, render
 from sensorium.sound import all_sound_effects
 from sensorium.sound.guard import TONE_CORNER, caps, channel_levels, tone_levels, window_levels
 from sensorium.sound.render import changes_sound, render_sound
@@ -126,6 +126,7 @@ def _uneven_line(info: io.VideoInfo) -> str:
 
 def _render(args) -> int:
     profile = load_profile(args.profile)
+    refuse_prototypes(profile)  # before any file is read or written
     source, target = Path(args.input), Path(args.output)
     video_in, video_out = io.is_video_path(source), io.is_video_path(target)
     if video_in or video_out:
@@ -350,7 +351,8 @@ def _check(args) -> int:
     for path in args.profiles:
         profile = load_profile(path)
         sound = f", {len(profile.sound)} sound effects" if profile.sound else ""
-        print(f"{path}: ok ({profile.drug_class}, {len(profile.effects)} effects{sound})")
+        page_only = f", page only: {', '.join(dict.fromkeys(profile.prototypes))}" if profile.prototypes else ""
+        print(f"{path}: ok ({profile.drug_class}, {len(profile.effects)} effects{sound}{page_only})")
     return 0
 
 
