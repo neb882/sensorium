@@ -274,17 +274,48 @@ its 36 blocks): at least a quarter of the window flashes that often. By visual a
 the frame, which they are not, and asked for twice the area.) The blocks need not flash together, which counts on the side of too much. The limit is more than 3 such flashes in a
 second. One block flashing alone, a grain or a small blink, does not meet it: before FL-05 the page acted on any one block, and
 the owner found it tripped far too easily (2026-12-03). The frame is taken to fill the screen; shown smaller, the same flash covers
-less of the field of view. The share rule stays beside it: a quarter of all the blocks or more over the limit. The count misses
-fine patterns: a block's light is the mean of its pixels, so stripes 4 pixels wide that reverse every frame count 0.0 flashes on
-the 18 by 32 grid, where a grid of 2-pixel blocks counts 12 a second (measured by the orchestrator's adviser, 2026-12-03). A finer
-grid is not built yet.
+less of the field of view. The share rule stays beside it: a quarter of all the blocks or more over the limit.
+
+**The fine count (FL-06).** A block's light is the mean of its pixels, so stripes 4 pixels wide that reverse every frame count
+0.0 flashes on the 18 by 32 grid, where a grid of 2-pixel blocks counts 12 a second (measured by the orchestrator's adviser,
+2026-12-03). WCAG excuses only "flashing that is a fine, balanced, pattern such as white noise or an alternating checkerboard
+pattern" whose "squares" are smaller than 0.1 degree on a side (the exception under [its definition of the
+thresholds](https://www.w3.org/TR/WCAG22/#dfn-general-flash-and-red-flash-thresholds)). At 60 cm, 0.1 degree is 1.05 mm: 3.8
+pixels of a 1080-line frame that fills a 24-inch 16:9 screen, and 3.4 on a 27-inch one. So a second count runs beside the first,
+in `sensorium/flash.py` (`FineCount`) and in `lib/flash.js` (`FineCount`, the same in numbers):
+
+- cells of a 270th of the frame's height (4 pixels at 1080 lines), with columns enough to make them square rounded up to a
+  whole number of 32 (`fineGrid`: 270 by 480 on a 16:9 frame, square; on another shape a cell is a little narrower than tall);
+- a fine block of 2 by 2 cells (8 pixels at 1080 lines, about 0.2 degree), one at every cell, its swings found by the same
+  machine as a block's;
+- a window of 90 by 90 cells (a third of the height, the coarse window's height), at every cell, whose flashes in a second are
+  counted as a coarse window's are: the most flashes that a quarter of its fine blocks make (`area`). The fine count is over
+  when that is more than 3, and a clip is refused, or a saved video not offered, when it is over and its worst fine window
+  makes more flashes than the input's, as the coarse count compares them.
+
+A balanced pattern whose elements are 4 pixels or less at 1080 lines holds as much light as dark in every fine block and is not
+seen: stripes 2 pixels wide, which WCAG excuses, and stripes 4 pixels wide, which at 0.106 to 0.119 degree are just over its
+line. Stripes 8 pixels wide swing half the fine blocks or more at any phase, so they are seen, and so are wider ones. The blocks
+are 0.2 degree and not 0.1 so that white noise of single pixels, WCAG's own example, averages out: full-range grey noise that
+changes every frame puts 96% of 4-pixel blocks over the limit and 6% of 8-pixel ones (measured for FL-06). Noise with grains
+of 2 pixels or more at 1080 lines does not average out, and is counted as a pattern. The cells are made on the card by the same
+two passes the blocks are made from (`lib/blocks-glsl.js`, `fineCells`), and carried as `blocks.fine: { input, output }` beside
+the grids, each `{ rows, columns, values }`. `counter.push` feeds them to a `FineCount` for the output and one
+for the input when they are there, and then gives `window.output.fine` and `window.input.fine`: `share`, the largest part of a
+window's fine blocks over the limit, `atLeast(flashes)`, the part at that many flashes or more, and `area`, the most flashes a
+quarter of a window makes, each worked out when it is read; `worst.output` gains `fineArea`, `fineAreaAt`, `fineShare`,
+`fineShareAt` (where the window ends) and `fineOver`. The guard acts on it (below), and a saved video is offered
+only under it, as the command line refuses on it.
 
 **The blocks.** `lib/blocks-glsl.js` turns a picture into the grid of `block_luminance`: the relative luminance of each pixel
 in linear light (the weights of `sensorium/colour.py`), then each block's value the mean of that over the block's area, on
 18 rows by 32 columns. A block covers rows `r * h / 18` to `(r + 1) * h / 18` and columns `c * w / 32` to `(c + 1) * w / 32`
-as real numbers, and a pixel partly inside counts by the part inside, worked out in whole numbers as the Python does. It is
-two passes (a mean along each row of a block, then down) into small `RGBA32F` textures, read back as 576 floats, rows first,
-the first row being the picture's top. `Session.frame(image, values, info, { blocks: true })` returns its result with
+as real numbers, and a pixel partly inside counts by the part inside, worked out in whole numbers as the Python does. Since
+FL-06 the two passes (a mean along each row of a cell, then down, four cells to a texel) make the fine count's cells, below, into
+small `RGBA32F` textures read back rows first, the first row being the picture's top, and each block is the mean of the cells
+inside it: a block's edges are cells' edges (270 rows are 15 to a block, and the cells' columns are a whole number of 32), and
+the cells are of one area, so the mean is the same. The picture is read once on the card, not twice: a pass over every pixel
+costs about 17 milliseconds at 1920 by 1080 in the tests' software WebGL. `Session.frame(image, values, info, { blocks: true })` returns its result with
 `blocks: { input, output }`: the input's grid is taken from the uploaded 8-bit picture and the output's from the 8-bit result,
 which is what is shown (and what is read back, where the whole frame is: a video's live play does not read it, below, "Video"). When every effect is off the output's grid is a copy of the input's. Without
 `blocks` nothing is added, so the grids cost nothing. `window.sensorium.clip(profile, { blocks: true })` puts the same
@@ -375,12 +406,19 @@ number) is refused by `Guard.begin` before anything moves.
   block, and each block of such a video looked added). Before FL-05 any one block at 2 flashes met the line, and the guard
   tripped on grain; round 1 of WB-10 acted only on the share of all the blocks: 8 flashes a second over 24 percent of the blocks
   was never softened;
+- the line is met, too, by the fine count (FL-06, "Counting flashes" above): a quarter or more of the fine blocks of one fine
+  window of the output at 2 or more flashes in the last second (`atLeast(ACT_FLASHES) >= FINE_AREA`), and the output's worst
+  fine window making more flashes than the input's (`area`). Stripes or checks too fine for the blocks, which the effects made flash, are softened as a
+  flashing block is. The tick box that stops the softening (WB-26) stops this too. Measured for FL-06 on a slow pan of the
+  synthetic scene at 960 by 540, 24 frames a second: lsd-draft at 1 puts 56% of a fine window at 2 flashes or more (27% over
+  3), in the textured field, so the guard softens it; psilocybin-draft at 1 puts 14% there and ketamine-draft at 1 under 1%;
 - an act is the change from being up (`d` is 1) or climbing to falling: the line met on a new frame while `d` is 1 or climbing.
   The line met while `d` is falling or at 0 is not an act;
 - acting, `d` falls in a straight line to 0 over 0.1 seconds of frame time (3 frames at 30 a second; round 1 had 0.25 seconds,
   which did not hold sources of 10 flashes a second and over);
 - it lets go when, for 1 second of frame time, the output's worst window has made under 1 flash (`CALM_BELOW`) or no more
-  than the input's; then `d` climbs in a
+  than the input's (and, FL-06, no fine window has a quarter of its fine blocks at 1 flash or more, or the worst makes no more
+  flashes than the input's); then `d` climbs in a
   straight line to 1 over 2 seconds of frame time. An act during the climb starts a fall from where `d` is;
 - its own fall and climb are drawn frames like any other, and are counted.
 

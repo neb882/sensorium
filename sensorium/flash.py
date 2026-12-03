@@ -28,15 +28,16 @@ are under 0.1 degree: "flashing that is a fine, balanced, pattern such as white 
 pattern with "squares" smaller than 0.1 degree (of visual field at typical viewing distance) on a side does not violate
 the thresholds" (the definition of the thresholds, above). At 60 cm, 0.1 degree is 1.05 mm, which on a 1080-line frame
 that fills a 24-inch 16:9 screen is 3.8 pixels, and on a 27-inch screen 3.4. So the fine count cuts the frame into
-cells of a 270th of its height (4 pixels at 1080 lines, about 0.1 degree) and a fine block is 2 by 2 cells (8 pixels,
+cells of a 270th of its height (4 pixels at 1080 lines, about 0.1 degree; `fine_grid`) and a fine block is 2 by 2 cells (8 pixels,
 about 0.2 degree), one at every cell. A balanced pattern whose elements are 4 pixels or less at 1080 lines (0.1 degree
 or less) holds as much light as dark in every fine block and does not swing it; one with larger elements swings some
 fine blocks: stripes 8 pixels wide swing half of them at the worst phase. Blocks of 0.2 degree and not 0.1 are chosen
 so that white noise of single pixels averages out (WCAG's own example): a 4-pixel block of full-range grey noise swings
 more than 3 times a second in 96% of the blocks, an 8-pixel one in 6% (measured for FL-06). A fine block's swings are
-found by the same machine as a block's, and the rule is the share rule held to a window: the fine count is over
-(`fine_over`) when, in some window of FINE_WINDOW cells each way (90, the height of the coarse count's window), at every
-cell, a quarter or more of the fine blocks flash more than three times in one second. Noise of grains 2 pixels or more
+found by the same machine as a block's, and a window's flashes are counted as the coarse count counts them: the most
+flashes that a quarter of the fine blocks of a window of FINE_WINDOW cells each way (90, the height of the coarse count's
+window), at every cell, make in one second (`fine_area`). The fine count is over (`fine_over`) when that is more than three:
+a quarter or more of a window's fine blocks flash more than three times in one second. Noise of grains 2 pixels or more
 at 1080 lines is not averaged out, and is counted as a pattern.
 
 The module does three things: `block_luminance` turns a frame into the luminance of each block of a grid,
@@ -115,9 +116,11 @@ def _grid_mean(luminance: np.ndarray, grid: tuple[int, int]) -> np.ndarray:
 
 
 def fine_grid(height: int, width: int) -> tuple[int, int]:
-    """The cells of the fine count on a frame of `height` by `width` pixels: FINE_ROWS rows, and as many columns as
-    make the cells square, at least FINE_BLOCK. The cells scale with the frame's height."""
-    return FINE_ROWS, max(FINE_BLOCK, round(width * FINE_ROWS / height))
+    """The cells of the fine count on a frame of `height` by `width` pixels: FINE_ROWS rows, and columns enough to make
+    the cells square, rounded up to a whole number of the grid's 32 columns (480 on a 16:9 frame, where the cells are
+    square; elsewhere a cell is as wide as its height or a little narrower). The cells scale with the frame's height,
+    and each block of GRID is a whole number of them, so that the page takes its blocks from its cells."""
+    return FINE_ROWS, GRID[1] * max(1, -(-width * FINE_ROWS // (height * GRID[1])))  # whole numbers: a ceiling
 
 
 def fine_blocks(frame: np.ndarray) -> np.ndarray:
@@ -196,9 +199,11 @@ class FlashCount:
     over: bool  # worst_area > LIMIT: WCAG's line, with its area
     over_area: bool  # worst_share >= AREA: the share rule
     # The fine count (FL-06), from `Counter` and `measure`; `count` alone does not make it and leaves these at 0.
+    fine_area: float = 0.0  # the most flashes that a quarter of the fine blocks of any fine window make in one second
+    fine_area_at: float = 0.0  # the second at which that window starts
     fine_share: float = 0.0  # the largest part, 0 to 1, of the fine blocks of any fine window that make more than LIMIT flashes in one second
     fine_share_at: float = 0.0  # the second at which that window starts
-    fine_over: bool = False  # fine_share >= AREA
+    fine_over: bool = False  # fine_area > LIMIT, which is fine_share >= AREA
 
 
 class FineCount:
@@ -206,14 +211,17 @@ class FineCount:
     seconds)` takes a frame's `fine_blocks`. Only the swings of the last second are kept. The window of one second
     ends at each frame and holds the frames after its second less 1, plus a billionth; the most it holds is the most
     that `count`'s windows, which start at each frame, hold (any run of frames inside one second lies in one window
-    of each kind). `share` is the largest part of the fine blocks of a FINE_WINDOW window, at every cell, that make
-    more than LIMIT flashes, and `share_at` the second of the first frame of the window of time it was found in."""
+    of each kind). `area` is the most flashes that AREA of the fine blocks of some FINE_WINDOW window, at every cell, make
+    in one second (the fine count's `worst_area`); `share` is the largest part of a window's fine blocks that make more than
+    LIMIT flashes; each `_at` is the second of the first frame of the window of time it was found in."""
 
     def __init__(self) -> None:
         self._machine = _Swings()
         self._held: deque[tuple[float, np.ndarray]] = deque()
         self._sums: np.ndarray | None = None
         self.share, self.share_at = 0.0, 0.0
+        self._swings = 0  # the most swings that AREA of some window's fine blocks have made in one second
+        self.area, self.area_at = 0.0, 0.0
 
     def add(self, blocks: np.ndarray, seconds: float) -> None:
         found = self._machine.step(np.asarray(blocks, dtype=np.float64))
@@ -226,6 +234,10 @@ class FineCount:
         share = window_share(self._sums, 2 * int(LIMIT) + 1)
         if share > self.share:
             self.share, self.share_at = share, self._held[0][0]
+        # The most only rises: one more swing is tried until it is not reached, so a frame costs one sum or two.
+        while window_share(self._sums, self._swings + 1) >= AREA:
+            self._swings += 1
+            self.area, self.area_at = self._swings / 2, self._held[0][0]
 
 
 def window_share(swing_counts: np.ndarray, least: int) -> float:
@@ -339,7 +351,9 @@ class Counter:
     def result(self) -> FlashCount:
         coarse = count(np.array(self._blocks).reshape(-1, *GRID), fps=self.fps)
         fine = self._fine
-        return replace(coarse, fine_share=fine.share, fine_share_at=fine.share_at, fine_over=fine.share >= AREA)
+        return replace(
+            coarse, fine_area=fine.area, fine_area_at=fine.area_at, fine_share=fine.share, fine_share_at=fine.share_at, fine_over=fine.area > LIMIT
+        )
 
 
 def measure(frames: Iterable[np.ndarray], fps: float) -> FlashCount:

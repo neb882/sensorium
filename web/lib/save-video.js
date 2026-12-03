@@ -306,7 +306,7 @@ async function drawAll({ frames, renderer, profile, intensity, rise, overrides, 
   await frames.open();
   const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect));
   const counter = new FlashCounter();
-  const input = { worstArea: 0, worstBlock: 0, worstShare: 0 }; // the input's own worst, as the command line counts it
+  const input = { worstArea: 0, worstBlock: 0, worstShare: 0, fineArea: 0 }; // the input's own worst, as the command line counts it
   const chunks = [];
   const times = [];
   let failure = null;
@@ -336,6 +336,7 @@ async function drawAll({ frames, renderer, profile, intensity, rise, overrides, 
       input.worstArea = Math.max(input.worstArea, figures.window.input.worstArea);
       input.worstBlock = Math.max(input.worstBlock, figures.window.input.worstBlock);
       input.worstShare = Math.max(input.worstShare, shareOver(figures.window.input.flashes));
+      input.fineArea = Math.max(input.fineArea, figures.window.input.fine?.area ?? 0); // the fine count (FL-06)
       onFrame?.(out, seconds, index);
       const microseconds = Math.round(seconds * 1e6);
       const picture = new VideoFrame(toI420(out.data, width, height), { format: 'I420', codedWidth: width, codedHeight: height, timestamp: microseconds, colorSpace: COLOUR });
@@ -367,7 +368,8 @@ async function drawAll({ frames, renderer, profile, intensity, rise, overrides, 
  * over } }: `sound` is 'changed' (the profile's changed sound, WB-28), 'kept', 'none' (the file has no sound the browser
  * could read) or 'cannot' (it cannot encode Opus); `over` is true when the clip breaks the command line's rule (a quarter
  * of a window over LIMIT flashes in a second with a worst window higher than the input's, or AREA of all the blocks or
- * more over it, a larger share than the input's).
+ * more over it, a larger share than the input's, or a quarter of a fine window over LIMIT with more flashes than the input's
+ * worst fine window: the fine count, FL-06).
  */
 export async function saveVideo({ source, renderer, profile, intensity, rise = 0, overrides, signal, onProgress, onFrame, sound: soundChange = null }) {
   if (!canSave()) throw new Error('This browser cannot save a video: it has no WebCodecs video encoder.');
@@ -410,7 +412,8 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
   const blob = writer.finish(seconds);
 
   const output = drawn.worst;
-  const over = (output.worstArea > LIMIT && output.worstArea > drawn.input.worstArea) || (output.worstShare >= AREA && output.worstShare > drawn.input.worstShare);
+  const over = (output.worstArea > LIMIT && output.worstArea > drawn.input.worstArea) || (output.worstShare >= AREA && output.worstShare > drawn.input.worstShare)
+    || (output.fineArea > LIMIT && output.fineArea > drawn.input.fineArea); // the fine count (FL-06), as the command line refuses on it
   return {
     blob,
     frames: drawn.times.length,
@@ -419,6 +422,6 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
     width,
     height,
     sound: sound.chunks ? (sound.changed ? 'changed' : 'kept') : sound.reason,
-    flash: { output: { worstArea: output.worstArea, worstBlock: output.worstBlock, worstShare: output.worstShare }, input: drawn.input, over },
+    flash: { output: { worstArea: output.worstArea, worstBlock: output.worstBlock, worstShare: output.worstShare, fineArea: output.fineArea }, input: drawn.input, over },
   };
 }

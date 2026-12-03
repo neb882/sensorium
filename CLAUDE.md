@@ -124,7 +124,7 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   as the command line counts one and offered only under the limit or with that box ticked (WB-27), but does not
   count a clip whole before it is shown, does not look for saturated red, does not act on a paused frame or a
   still, an effect that makes a flash of the input larger without raising the worst window's count is not caught, and
-  fine patterns are missed: stripes 4 pixels wide that reverse every frame count 0.0 flashes on the 18 by 32 grid, where a grid of 2-pixel blocks counts 12 a second (measured by the orchestrator's adviser, 2026-12-03), and a finer grid is not built yet.
+  patterns finer than a block are seen only down to WCAG's 0.1 degree: a second, fine count (FL-06, in `render`, `flash` and the page's guard and saved video) refuses a clip when a quarter of a window's fine blocks (8 pixels at 1080 lines, one every 4) flash more than 3 times in a second and its worst fine window makes more flashes than the input's, and so sees stripes 8 pixels wide or more, but not stripes 4 pixels wide (0.106 to 0.119 degree on the screens above, just over WCAG's line), which balance in every fine block, and it counts noise of grains 2 pixels or more at 1080 lines as a pattern; noise of single pixels is excused, as WCAG excuses it.
   [An effect that is not meant to flash can still do it: the grain did at its coarsest, before it was capped.]
 - **Sound gets a loudness guard** (a cap on how loud the output can get) before anyone listens to processed
   sound. [High ringing tones and bursts of loud static can hurt hearing, as flashing can trigger seizures. The

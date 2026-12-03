@@ -7,6 +7,9 @@
     blocks.py series FOLDER FPS    the flashing of a folder of frames at FPS: block 0's luminance in each frame, whether
                                    every block holds the same series, `flash.count` of the clip, and the frames at which
                                    block 0 swings, each with its direction
+    blocks.py fine FILE            the fine count's cells of a picture file (FL-06): {rows, columns, values}, rows first
+    blocks.py stripes W PHASE      the fine count (`flash.measure`) of upright stripes W pixels wide, shifted by PHASE, on a
+                                   frame 1080 by 512, reversing every frame for 31 frames at 30 a second: {share, area, over}
 """
 
 import json
@@ -65,6 +68,17 @@ def run(argv):
             )
             + "\n"
         )
+    elif mode == "fine":
+        image = io.read_image(args[0])
+        rows, columns = flash.fine_grid(*image.shape[:2])
+        cells = flash._grid_mean(flash._luminance(image), (rows, columns))
+        return json.dumps({"rows": rows, "columns": columns, "values": cells.ravel().tolist()}) + "\n"
+    elif mode == "stripes":
+        width, phase = int(args[0]), int(args[1])
+        lit = (np.arange(512)[None, :] + phase) // width % 2 == 1
+        white = np.broadcast_to(np.where(lit[..., None], np.uint8(255), np.uint8(0)), (1080, 512, 3))
+        result = flash.measure((white if i % 2 else 255 - white for i in range(31)), 30)
+        return json.dumps({"share": result.fine_share, "area": result.fine_area, "over": bool(result.fine_over)}) + "\n"
     else:
         raise SystemExit(f"unknown mode {mode}")
 

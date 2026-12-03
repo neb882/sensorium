@@ -20,7 +20,11 @@
 //          block at 2 flashes did, and the guard tripped on grain and small blinks). A video that flashes by itself,
 //          drawn a frame late or moved a little, does not meet it: before, the guard compared block by block, and each
 //          block of such a video looked added.
-//   let go once, for CALM seconds, the output's worst window has made under CALM_BELOW flashes or no more than the input's, `d` climbs in a straight line to 1
+//          The fine count (FL-06) meets the line too: a quarter or more of the fine blocks of one fine window (flash.js,
+//          `FineCount`) at ACT_FLASHES or more flashes in the last second, and the output's worst fine window above the
+//          input's (`area`, in flashes); so stripes and checks too fine for the blocks soften what is drawn as a block does.
+//   let go once, for CALM seconds, the output's worst window has made under CALM_BELOW flashes or no more than the input's (and its worst fine window has
+//          under a quarter of its fine blocks at CALM_BELOW or more, or makes no more flashes than the input's), `d` climbs in a straight line to 1
 //          over CLIMB seconds. An act during the climb starts a fall from where `d` is.
 //   stay   three acts within STAY_WITHIN seconds of the guard's own clock (the sum of the new frames' steps, which a
 //          jump does not move) keep `d` at 0 until `retry()`.
@@ -49,6 +53,7 @@ export const FALL = 0.1; // seconds of frame time for `d` to fall from 1 to 0
 export const CLIMB = 2; // seconds of frame time for `d` to climb from 0 to 1
 export const CALM = 1; // seconds of frame time the output's worst window must stay under CALM_BELOW (or at the input's) before `d` climbs
 export const CALM_BELOW = 1; // flashes in the last second, of the output's worst window
+export const FINE_AREA = 0.25; // the fine count (FL-06): the line is met, too, when this part or more of the fine blocks of one fine window make ACT_FLASHES or more flashes in the last second, and the output's worst fine window makes more than the input's
 export const MAX_STEP = 0.5; // seconds: the most a step moves `d` (frames that the page skipped make large steps)
 export const STAY_ACTS = 3; // acts within STAY_WITHIN seconds keep `d` at 0 ...
 export const STAY_WITHIN = 60; // ... of the guard's own clock
@@ -142,15 +147,24 @@ export class Guard {
   /** `output` and `input` are the counter's figures for the last second (flash.js, `window`). */
   decide(output, input) {
     const above = output.worstArea > input.worstArea;
+    // The fine count (FL-06), when the blocks brought cells: the part of the fine blocks of the worst fine window at
+    // `flashes` flashes or more in the last second, the output's and the input's.
+    // A quarter of a fine window at `flashes` or more, and the output's worst fine window above the input's, in flashes as
+    // the coarse line compares them. The windows' flashes are worked out only when the output is at the line.
+    const fineAbove = (flashes) => {
+      if (!output.fine || output.fine.atLeast(flashes) < FINE_AREA) return false;
+      return output.fine.area > (input.fine?.area ?? 0);
+    };
+    const fineMet = fineAbove(ACT_FLASHES);
     if (this.mode === 'up' || this.mode === 'climb') {
-      if (above && output.worstArea >= ACT_FLASHES) {
+      if ((above && output.worstArea >= ACT_FLASHES) || fineMet) {
         this.mode = 'fall';
         this.calm = null;
         this.acts.push(this.clock);
         if (this.acts.filter((at) => at > this.clock - STAY_WITHIN).length >= STAY_ACTS) this.stay = true;
       }
     } else if (this.mode === 'down' && !this.stay) {
-      if (!above || output.worstArea < CALM_BELOW) {
+      if ((!above || output.worstArea < CALM_BELOW) && !fineAbove(CALM_BELOW)) {
         this.calm = this.calm === null ? 0 : this.calm + this.step;
         if (this.calm >= CALM) { this.mode = 'climb'; this.calm = null; }
       } else {

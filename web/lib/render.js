@@ -112,7 +112,7 @@ export class Session {
       if (timing) Object.assign(timing, { draw: performance.now() - began - counted, count: counted, read: 0 });
       // The output is the input's pixels, so its blocks are the input's.
       const copy = read ? opaqueCopy(image) : { width, height, data: null };
-      return { ...copy, ...(blocks ? { blocks: { input: inputBlocks, output: new Float32Array(inputBlocks) } } : {}) };
+      return { ...copy, ...(blocks ? { blocks: { input: inputBlocks, output: new Float32Array(inputBlocks), fine: { input: inputBlocks.fine, output: inputBlocks.fine } } } : {}) };
     }
 
     let current = source;
@@ -145,7 +145,7 @@ export class Session {
     gpu.release(held);
     gpu.release(source);
     const out = { width, height, data: bytes && new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.byteLength) };
-    if (blocks) out.blocks = { input: inputBlocks, output: outputBlocks };
+    if (blocks) out.blocks = { input: inputBlocks, output: outputBlocks, fine: { input: inputBlocks.fine, output: outputBlocks.fine } };
     if (timing) Object.assign(timing, { draw: drawn - began - counted, count: counted, read: readTime });
     return out;
   }

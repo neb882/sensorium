@@ -791,7 +791,8 @@ def test_a_clip_whose_fine_pattern_the_effects_made_flash_is_kept_as_flashing_th
     assert "the most flashes a quarter of any window makes in a second is 0.0" in seen.out
     assert not target.exists() and frame_count(named(tmp_path, name, "flashing")) == 48
     (line,) = [l for l in seen.err.splitlines() if l.startswith("not written to")]
-    assert "% of the fine blocks of a window" in line and "the input's own worst fine window is 0.0%" in line
+    assert "a quarter of a fine window (fine blocks of 2 by 2 cells of a 270th of the height) flashes 12.0 times" in line
+    assert "the input's own worst fine window is 0.0." in line
     assert run(source, target, "--allow-flicker") == 0 and frame_count(target) == 48
 
 
@@ -807,4 +808,4 @@ def test_flash_ends_with_1_and_names_the_fine_count_when_only_a_fine_pattern_fla
     write_folder(source, list(stripes_of_one_pixel([np.full((36, 64, 3), 128, np.uint8)] * 48, 24)))
     assert main(["flash", str(source), "--fps", "24"]) == 1
     last = capsys.readouterr().out.strip().splitlines()[-1]
-    assert last.startswith("over the limit: ") and "% of the fine blocks of a window flash more than 3 times" in last
+    assert last.startswith("over the limit: a quarter of a fine window flashes more than 3 times in a second (12.0 flashes")

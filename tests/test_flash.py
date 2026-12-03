@@ -509,7 +509,7 @@ def test_measure_is_the_count_of_the_blocks_of_each_frame():
     rng = np.random.default_rng(1)
     frames = [rng.integers(0, 256, (36, 64, 3), dtype=np.uint8) for _ in range(30)]
     expected = count(np.stack([block_luminance(f) for f in frames]), fps=30)
-    assert replace(measure(iter(frames), 30), fine_share=0.0, fine_share_at=0.0, fine_over=False) == expected
+    assert replace(measure(iter(frames), 30), fine_area=0.0, fine_area_at=0.0, fine_share=0.0, fine_share_at=0.0, fine_over=False) == expected
     assert flash.measure is measure
 
 
@@ -531,7 +531,7 @@ def test_a_counter_gives_what_count_gives_on_the_same_frames(number):
         counter.add(frame)
     expected = count(np.array([block_luminance(f) for f in frames]).reshape(-1, *GRID), fps=24)
     # The coarse figures are count's; the fine ones (FL-06) are the fine count's, which count leaves at 0.
-    assert replace(counter.result(), fine_share=0.0, fine_share_at=0.0, fine_over=False) == expected
+    assert replace(counter.result(), fine_area=0.0, fine_area_at=0.0, fine_share=0.0, fine_share_at=0.0, fine_over=False) == expected
     assert expected.frames == number
     if number == 48:
         assert expected.worst_block > 0, "the 48 frames should swing, or this test says little"
@@ -554,7 +554,8 @@ def test_a_counter_keeps_the_block_luminance_and_not_the_frame_and_can_be_read_p
 
 # ---------------------------------------------------------------------------------------------------------------
 # The fine count (FL-06): patterns smaller than a block. The frames are 1080 lines high, so that a cell is 4 pixels,
-# and 480 wide, which holds a whole fine window (90 cells) and keeps the test quick: the cells scale with the height.
+# and 512 wide (128 cells, square), which holds a whole fine window (90 cells) and keeps the test quick: the cells scale
+# with the height.
 
 
 def reversing(pattern, frames=31, fps=30):
@@ -565,7 +566,7 @@ def reversing(pattern, frames=31, fps=30):
     return measure((white if i % 2 else black for i in range(frames)), fps)
 
 
-def stripes(width, phase=0, across=True, size=(1080, 480)):
+def stripes(width, phase=0, across=True, size=(1080, 512)):
     """Stripes `width` pixels wide, shifted by `phase` pixels: upright if `across`, else lying."""
     rows, cols = np.indices(size)
     place = cols if across else rows
@@ -575,12 +576,12 @@ def stripes(width, phase=0, across=True, size=(1080, 480)):
 @pytest.mark.parametrize("width, phase", [(8, 0), (8, 2), (8, 4), (8, 5), (16, 0), (16, 6), (30, 0), (30, 13)])
 def test_stripes_8_16_and_30_pixels_wide_at_1080_lines_that_reverse_every_frame_are_over_the_fine_count(width, phase):
     result = reversing(stripes(width, phase))
-    assert result.fine_over and result.fine_share >= AREA
+    assert result.fine_over and result.fine_share >= AREA and result.fine_area == 15.0
 
 
 def test_lying_stripes_and_a_chessboard_of_8_pixel_squares_are_over_the_fine_count_too():
     assert reversing(stripes(8, 4, across=False)).fine_over
-    rows, cols = np.indices((1080, 480))
+    rows, cols = np.indices((1080, 512))
     assert reversing((rows // 8 + cols // 8) % 2 == 1).fine_over
 
 
@@ -595,7 +596,7 @@ def test_stripes_of_0_1_degree_or_less_are_not_seen_as_the_standard_excuses_them
 
 def test_white_noise_that_changes_every_frame_is_not_refused_by_the_fine_count():
     rng = np.random.default_rng(6)
-    frames = (np.repeat(rng.integers(0, 256, (1080, 480, 1), dtype=np.uint8), 3, axis=2) for _ in range(31))
+    frames = (np.repeat(rng.integers(0, 256, (1080, 512, 1), dtype=np.uint8), 3, axis=2) for _ in range(31))
     result = measure(frames, 30)
     assert not result.fine_over and result.fine_share < AREA / 2, result
     assert not result.over and not result.over_area
@@ -605,7 +606,7 @@ def test_the_fine_count_is_a_window_s_share_and_only_the_last_second_counts():
     # A patch of 8-pixel stripes on a still grey frame: reversing every frame over 90 cells square (a window) it is
     # over; over a third of a window's width it is not; reversing at 3 flashes a second it is not.
     def clip(rows, cols, every=1, frames=31):
-        grey = np.full((1080, 480, 3), 128, np.uint8)
+        grey = np.full((1080, 512, 3), 128, np.uint8)
         out = []
         for i in range(frames):
             frame = grey.copy()
@@ -615,13 +616,17 @@ def test_the_fine_count_is_a_window_s_share_and_only_the_last_second_counts():
         return measure(out, 30)
     assert clip(360, 360).fine_over
     assert clip(360, 112).fine_share < AREA  # under a third of the window's width: under a third of its blocks
-    assert not clip(360, 360, every=5, frames=60).fine_over  # 3 flashes a second at 30 frames a second
+    slow = clip(360, 360, every=5, frames=60)  # 3 flashes a second at 30 frames a second
+    assert not slow.fine_over and slow.fine_area == 3.0
 
 
 def test_the_fine_grid_scales_with_the_height_and_keeps_cells_square():
     assert flash.fine_grid(1080, 1920) == (270, 480)
     assert flash.fine_grid(540, 960) == (270, 480)
-    assert flash.fine_grid(1080, 480) == (270, 120)
+    assert flash.fine_grid(1080, 512) == (270, 128)
+    assert flash.fine_grid(1080, 480) == (270, 128)  # rounded up to a whole number of the 32 columns: cells a little narrower
+    assert flash.fine_grid(1080, 1440) == (270, 384)  # 4:3, 360 square cells
+    assert flash.fine_grid(36, 64) == (270, 480)
     assert flash.fine_blocks(np.zeros((1080, 1920, 3), np.uint8)).shape == (269, 479)
     grey = flash.fine_blocks(np.full((36, 64, 3), 128, np.uint8))
     assert np.abs(grey - grey_luminance(128)).max() < 1e-9
