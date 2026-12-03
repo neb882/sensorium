@@ -585,14 +585,16 @@ rated it.
 
 | Parameter | Range | Default | What it does | Built to |
 |---|---|---|---|---|
-| `blur` (strength) | 0 to 0.05 | 0 | The standard deviation of the Gaussian along its long axis, as a part of the height. | The entry (described). |
+| `blur` (strength) | 0 to 0.05 | 0 | How much the picture is blurred. At 0.05 the standard deviation of the Gaussian along its long axis is 0.05 of the height. Below it the standard deviation is `spread(blur)`, which grows slowly at first and faster near the top (FX-38, below). | The entry (described). The bend is guessed. |
 | `across` | 0 to 1 | 1 | The blur across `angle` as a part of the blur along it. At 1 the blur is round, as before FX-17. At 0 each point is smeared into a line along `angle`. | The first reference video's deliriant state, as the second model measured it from the file (`docs/exchange/026-a-first-deliriant-draft.reply.md`, sections 1 and 4): in each burst the picture smears straight up and down while thin sideways detail stays sharp, and the ratio of vertical to horizontal sharpness falls from 1.13 to 0.47. Seen in video 1 only. |
 | `angle` | 0 to 180 | 90 | The direction of the blur's long axis, in degrees, with x running right and y running down, as `stepped-copies`' `angle`. 90 is up and down. 0 and 180 are the same direction. It changes nothing while `across` is 1. | The same (seen in video 1 only). |
 | `place` | -1 to 1 | 0 | Where in the frame the blur shows. 0 is everywhere, 1 is the middle only and -1 is the outer part only. | The entry's "only parts of it" (described), with the frame's middle and its outer part as the only places. In the same video's sink the edges smear while the middle stays sharper until about 03:19 (reply 026, section 1; seen in video 1 only). |
 
 How it works, in linear light, with `h` the frame's height.
 
-- The standard deviation along `angle` is `blur * h` pixels, and across it `across` times that. The weights of each
+- The standard deviation along `angle` is `spread(blur) * h` pixels, and across it `across` times that. Since FX-38,
+  `spread(blur) = 0.05 * (exp(3.5 * blur / 0.05) - 1) / (exp(3.5) - 1)`, so that equal steps of `blur` make
+  near-equal changes to the photograph (fault 6 of "Faults seen by a second model"). Before, it was `blur` itself. The weights of each
   pass are `gaussian_kernel` of its standard deviation, cut off at 4 standard deviations.
 - At `blur` 0 the effect returns the very array it was handed.
 - At `across` 1 and `place` 0 the effect takes the path it had before FX-17: one pass down and one across, with the
@@ -711,6 +713,24 @@ encoding difference of the video itself is about 0.012.
   zoom's size frame by frame to settle. Nobody has made one.
 - **Nothing in these 30 clips flashes over the limit,** which agrees with the tests named in `CLAUDE.md`. The
   clips are one picture sliding slowly and one seed, so they say little about other footage.
+
+### Mended by FX-38b (2026-12-03)
+
+Standing of every figure here: measured by the builder on `web/photo.png`, with the curves' bends and the knee
+guessed. Nobody has rated any of it. `docs/reports/FX-38b.md` has the commands and the frames.
+
+| Fault | What changed | On the photograph |
+|---|---|---|
+| 2, `visual-haze` | The veil's share is `0.9 * (exp(3.2 * density / 0.9) - 1) / (exp(3.2) - 1)`, not `density` itself. The top is where it was. | A quarter, a half and three quarters of the range take 28, 50 and 73 percent of the colourfulness the top takes (59, 78 and 90 before). |
+| 6, `visual-acuity-suppression` | The standard deviation is `0.05 * (exp(3.5 * blur / 0.05) - 1) / (exp(3.5) - 1)` of the height, not `blur` itself. The top is where it was. | A quarter, a half and three quarters make 25, 59 and 78 percent of the mean change the top makes (69, 83 and 93 before). |
+| 7, `brightness-alteration` | Above a gain of 1, a pixel whose brightest channel passes the knee `1 / sqrt(gain)` is scaled down so that channel climbs smoothly toward 1, all three channels by one number. | At +2 stops no pixel has a channel at 1 (18 percent did), and each keeps its colour. |
+| 7, `colour-enhancement` | A colour spends at most `vividness / (1 + vividness)` of its room before a channel reaches 0 or 1, not all of it. | At vividness 2 the tan litter's chroma rises 1.64 times (1.95 before) and the moss's 1.07 (1.10). The moss has almost no room at its lightness, so the two still move unevenly. |
+
+Every profile in `web/profiles/` and `tests/profiles/` that uses haze or blur, and the drafts the page's profiles
+copy, had its curve rescaled so that its look at intensities 0.5 and 1 moved by at most 1 level on the scene, the
+chart and the photograph. Older drafts in `docs/drafts/` were not rescaled, and their haze and blur are now lighter
+below the top of their curves. No profile was rescaled for fault 7: every profile that brightens or uses
+`colour-enhancement` now has softer highlights or less vivid colour.
 
 ## How to add an effect
 
