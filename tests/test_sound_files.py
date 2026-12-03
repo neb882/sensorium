@@ -581,7 +581,7 @@ def test_effects_sound_lists_the_stand_ins_as_effects_lists_the_picture_effects(
     assert "  amount: 0.0 to 1.0, default 0.0 (strength). How far the sound is turned down." in text
     listing = json.loads(as_json)
     assert [item["name"] for item in listing] == names
-    assert all(list(item) == ["name", "summary", "built_to", "params"] for item in listing)
+    assert all(list(item) == ["name", "title", "summary", "built_to", "params"] for item in listing)
     (notes,) = [item for item in listing if item["name"] == "test-notes"]
     assert notes["built_to"] == Notes.describes() and notes["summary"] == Notes.summary
     assert [list(p) for p in notes["params"]] == [["name", "low", "high", "default", "does", "strength", "steady"]] * 3

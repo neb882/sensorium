@@ -103,6 +103,15 @@ def test_switched_on_a_sound_effect_is_repeatable_writes_into_nothing_and_stays_
             assert all(np.array_equal(values[key], values_before[key]) for key in values)
 
 
+@pytest.mark.parametrize("name", sorted(all_sound_effects()))
+def test_every_built_sound_effect_has_a_plain_title_of_its_own(name):
+    # The page names a sound effect's box by its title (WB-28): a few words, a capital first letter, no full stop.
+    effect = all_sound_effects()[name]
+    assert effect.title and effect.title == effect.title.strip() and effect.title[0].isupper(), effect.title
+    assert len(effect.title.split()) <= 5 and not effect.title.endswith(".") and "`" not in effect.title, effect.title
+    assert [other for other in all_sound_effects().values() if other.title == effect.title] == [effect]
+
+
 def test_the_effects_found_by_this_file_include_the_stand_in_and_every_registered_sound_effect():
     assert Quieter.name in CANDIDATES
     assert set(all_sound_effects()) <= set(CANDIDATES)

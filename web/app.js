@@ -349,7 +349,7 @@ function buildControls() {
     const set = document.createElement('fieldset');
     set.className = 'sound';
     const legend = document.createElement('legend');
-    legend.textContent = `${use.effect.name} (sound)`;
+    legend.textContent = `${use.effect.title || use.effect.name} (sound)`; // the title of web/sound-effects.json
     set.append(legend);
     const summary = document.createElement('p');
     summary.className = 'summary';

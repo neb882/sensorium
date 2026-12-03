@@ -298,7 +298,10 @@ def _sound_effects(args) -> int:
     listing = all_sound_effects()
     if args.json:
         text = json.dumps(
-            [{"name": name, "summary": effect.summary, "built_to": effect.describes(), "params": _params(effect)} for name, effect in listing.items()],
+            [
+                {"name": name, "title": effect.title, "summary": effect.summary, "built_to": effect.describes(), "params": _params(effect)}
+                for name, effect in listing.items()
+            ],
             indent=2, ensure_ascii=False,
         ) + "\n"
         _emit_text(text, args.output)

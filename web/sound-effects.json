@@ -1,6 +1,7 @@
 [
   {
     "name": "auditory-distortion",
+    "title": "A sweeping metallic ring",
     "summary": "Puts a hollow, metallic ring over the sound that slides slowly up and down.",
     "built_to": "https://effectindex.com/effects/auditory-distortion",
     "params": [
@@ -53,6 +54,7 @@
   },
   {
     "name": "auditory-hallucination",
+    "title": "Voices that nobody is speaking",
     "summary": "Adds whispers and murmurs of several voices with no words in them over the sound.",
     "built_to": "https://effectindex.com/effects/auditory-hallucination",
     "params": [
@@ -114,6 +116,7 @@
   },
   {
     "name": "auditory-suppression",
+    "title": "Muffled, quieter sound",
     "summary": "Takes out the high notes and turns the sound down.",
     "built_to": "https://effectindex.com/effects/auditory-suppression",
     "params": [
