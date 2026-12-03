@@ -4,9 +4,9 @@ A tool that renders ordinary images and video as replications: recreations of th
 hallucinogens, with selectable profiles for psychedelics, dissociatives and deliriants. It is Python: a library
 and a command line that take a picture, a folder of frames or a video file and write the same. The renderer,
 the profile format, the effects listed in `docs/EFFECTS.md` ("What is built") and the tests are built. The page offers the
-substance profiles `web/profiles/index.json` lists: ketamine, and copies of the newest drafts (`docs/drafts/`) for psilocybin and LSD (bolder trials
-set from the written sources, with shifting colour, and for LSD patterns on surfaces), diphenhydramine and datura together, and ketamine. The
-strengths of the last two are guesses set against one reference video, and every figure of the first two is a guess. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged,
+substance profiles `web/profiles/index.json` lists: ketamine, and copies of the bold drafts (`docs/drafts/`, DR-03) for psilocybin, LSD,
+DMT, ketamine, and diphenhydramine and datura together. Each draft below 0.5 is its earlier, fainter tuning, and from 0.5 it climbs to a bold
+setting at 1. Every figure of the drafts is a guess that nobody has rated. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged,
 unless a profile's `sound` list changes it; three sound effects are built (`auditory-suppression`, a swept comb, the first part of `auditory-distortion`, and voices with no words, a part of `auditory-hallucination`, `docs/SOUND.md`). The newest drafts in `docs/drafts/` use them, and no profile the page offers does. The page plays a profile's `sound` list over a chosen video's sound, under the same loudness guard, with a tick box that turns it off, and puts it in a saved video (WB-28, `web/README.md`, "Sound").
 
 ## Start here
