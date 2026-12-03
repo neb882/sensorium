@@ -893,12 +893,15 @@ relative addresses, and the one thing it writes is the file the rater saves thro
 
 - **The set.** `rate/sets/ketamine-1.json` says what a sitting shows: two scenes of the photograph, five sides (a profile of
   `profiles/`, the effects taken out of it, an intensity) under neutral ids, four comparisons of two sides, the seeds of each
-  side, and the Python's count of each clip's flashing. It names each profile, and the photograph, with the sha256 of the
-  file's bytes when the set was made, so any later change to one of those files, its words included, refuses the set until
-  `uv run web/tests/make_set.py` is run again (it writes the set and `rate/parity.png`; 10 to 18.5 minutes on the shared machine on
-  2026-12-03, most of it the Python's render of the clips through the bold drafts). The short set the tests use is made by
-  `uv run web/tests/make_set.py --frames 24 --out web/tests/rate-set-24.json --parity none --name ketamine-1-short`. Both must
-  be made again whenever a profile they name changes. The work order, "The set file", gives the shape.
+  side, and the Python's count of each clip's flashing. It keeps its own copy of each profile it shows, exactly as the file of `profiles/` was when the set was made
+  (`rate/sets/ketamine-1/PROFILE.json` for `rate/sets/ketamine-1.json`, WB-35), and names each copy, and the photograph, with
+  the sha256 of the file's bytes. The page reads the copies: a set rates the profiles as they were when it was made, so a
+  profile of `profiles/` can be tuned without the set being made again, and the set is refused only when one of its own
+  copies or the photograph no longer matches. Making the set again (`uv run web/tests/make_set.py`, which writes the set,
+  the copies and `rate/parity.png`; 10 to 18.5 minutes on the shared machine on 2026-12-03, most of it the Python's render of
+  the clips through the bold drafts) is needed only to rate a profile as it is now. The short set the tests use is made by
+  `uv run web/tests/make_set.py --frames 24 --out web/tests/rate-set-24.json --parity none --name ketamine-1-short`, with its
+  copies in `web/tests/rate-set-24/`. The work order, "The set file", gives the shape.
 - **The scenes.** `rise` and `across`, 480 by 270, 12 seconds at 24 frames a second, frame `i` at `i / 24` seconds. Each is a
   pan of `photo.png` made by `frameAt` in `lib/test-clip.js`, the arithmetic of the test video's slide with `u = t / 12`:
   `rise` slides the view up and enlarges it by 5 percent, and `across` slides it to the right. `web/tests/make_set.py` makes

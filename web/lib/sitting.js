@@ -64,7 +64,7 @@ async function bytesOf(fetcher, address) {
 }
 
 /**
- * Reads a set and every file it names, and checks each file's bytes against the set's sha256 of them. Returns `{ set,
+ * Reads a set and every file it names (each profile from the set's own copies, `sets/NAME/PROFILE.json` for `sets/NAME.json`, WB-35), and checks each file's bytes against the set's sha256 of them. Returns `{ set,
  * sha256, profiles, photo, parity }`: the set as parsed, the sha256 of its own bytes, each profile's data by its name,
  * the photograph and the parity frame as ImageData (the parity frame is a file of `rate/`). Refuses, with generic words,
  * a set that a file no longer matches.
@@ -81,7 +81,8 @@ export async function loadSet(address, fetcher = fetch) {
   if (set?.format !== 1) throw new SittingError('the set of clips is of a kind this page does not read');
   const profiles = {};
   for (const [name, hash] of Object.entries(set.profiles)) {
-    const profileBytes = await bytesOf(fetcher, `profiles/${encodeURIComponent(name)}.json`);
+    // The set's own frozen copy of the profile, in the folder beside the set that has the set's name (WB-35).
+    const profileBytes = await bytesOf(fetcher, `${address.replace(/\.json$/, '')}/${encodeURIComponent(name)}.json`);
     if ((await sha256Hex(profileBytes)) !== hash) throw new SittingError('the set of clips no longer matches the files it was made from, so it must be made again');
     profiles[name] = JSON.parse(new TextDecoder().decode(profileBytes));
   }
