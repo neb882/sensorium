@@ -922,8 +922,8 @@ the head of `sensorium/effects/tracers.py`). What is built:
   difference, and a flipped pixel is a visible difference. Measured, visual haze then tracers on the pan of the scene
   at intensity 1 differs from the Python by up to 29 levels (the reviewer measured 21 and 8 for other effects first); the
   Python itself moves by up to 37 levels when its own input is rounded to 16-bit floats, so this is the effect's
-  sensitivity and not the port's. Making it match would need 32-bit textures between effects, which is not decided. The
-  tests hold tracers-first to the bound and only record the other (`tracers.test.mjs`).
+  sensitivity and not the port's. Since WB-34 the page keeps 32-bit textures between effects, and the same run records 1
+  level. The tests hold tracers-first to the bound and still only record the other (`tracers.test.mjs`).
 
 Frame rate suppression (`effects/frame-rate-suppression.js`, FX-26) keeps one `RGBA32F` texture, the frame on show, with
 the start of its hold, the hold's number and the time of the last frame taken in. A new frame whose time is before the
