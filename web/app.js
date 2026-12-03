@@ -4,7 +4,7 @@ import { createApi, FLASH_WARNING } from './lib/api.js';
 import { decodePicture, encodePng } from './lib/image.js';
 import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
 import { openTestClip } from './lib/test-clip.js';
-import { profileValues, valuesOf } from './lib/profile.js';
+import { profileValues, valuesOf, soundParamInPage } from './lib/profile.js';
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
 import { saveVideo, Stopped } from './lib/save-video.js';
@@ -359,7 +359,8 @@ function buildControls() {
     figures.className = 'figures';
     figures.textContent = `Standing of these figures: ${use.standing}. Source: ${use.source}`;
     set.append(figures);
-    for (const param of use.effect.params) {
+    // A parameter the page does not make yet (recorded voices) has no slider: it is at 0, where it does nothing.
+    for (const param of use.effect.params.filter((p) => soundParamInPage(use.effect.name, p.name))) {
       set.append(sliderRow(param, place, 'sound', (value) => {
         (state.soundOverrides[place] ??= {})[param.name] = value;
         updateSliders();

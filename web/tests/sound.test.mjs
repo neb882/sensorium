@@ -233,6 +233,7 @@ const VOICES = {
         talk: { curve: [[0, 0.6], [1, 0.9]], waves: [{ period: 3, depth: [[0, 0.1], [1, 0.1]] }] },
         near: [[0, 0], [1, 1]],
         spread: [[0, 0.3], [1, 1]],
+        recorded: [[0, 0], [1, 0]], // set, at 0: every phrase made in code, as the page makes them
       },
     },
   ],
@@ -269,6 +270,29 @@ test('the voices through the page are the Python\'s render_sound within 1e-6 wit
     }
   }
   assert.equal(compared, 3 * 2 * 3);
+});
+
+test('a profile that sets `recorded` above 0 is refused with words, and one that holds it at 0 is taken (AU-08)', () => {
+  const withRecorded = (recorded) => {
+    const data = structuredClone(VOICES);
+    data.sound[0].params.recorded = recorded;
+    return data;
+  };
+  const refused = [
+    [[0, 0], [1, 0.5]],
+    [[0, 0], [0.5, 0.2], [1, 0]],
+    { curve: [[0, 0], [1, 0]], waves: [{ period: 4, depth: [[0, 0], [1, 0.2]] }] },
+  ];
+  for (const recorded of refused) {
+    assert.throws(
+      () => parseProfile(withRecorded(recorded), EFFECTS, () => true, null, SOUND_EFFECTS),
+      (error) => error.message.includes("sound[0] (auditory-hallucination).recorded: the page does not play recorded voices yet, so it cannot play this profile's sound"),
+      JSON.stringify(recorded),
+    );
+  }
+  for (const recorded of [[[0, 0], [1, 0]], { curve: [[0, 0], [1, 0]], waves: [{ period: 4, depth: [[0, 0], [1, 0]] }] }]) {
+    assert.equal(parseProfile(withRecorded(recorded), EFFECTS, () => true, null, SOUND_EFFECTS).sound.length, 1, JSON.stringify(recorded));
+  }
 });
 
 test('the voices are the same for the same seed and differ for another, and the page seeds them as it seeds a picture effect', () => {

@@ -357,5 +357,8 @@ pageTest('the time to make the track for a 60-second stereo clip in the page (me
   await setSlider(page, '#intensity', 1);
   const voiced = await soundSettled(page, 120000);
   assert.equal(voiced.made.used, true);
+  // The voices' sliders, but none for `recorded`: the page does not play recorded voices yet (AU-08).
+  assert.equal(await page.locator('.sound-param[data-param="voices"]').count(), 1, 'a slider for voices');
+  assert.equal(await page.locator('.sound-param[data-param="recorded"]').count(), 0, 'no slider for recorded');
   console.log(`# 60 s of stereo sound at ${voiced.rate} with the voices at 1: the worker made the track in ${voiced.made.took.toFixed(0)} ms; from choosing the profile to the track in place, ${Date.now() - again} ms`);
 });

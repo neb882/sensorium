@@ -515,6 +515,11 @@ and on the test video; `ketamine.json` has none.
   `sound-effects.json` and "(sound)", with a
   slider for each parameter in the page's own style (`.sound-param`, ids `sound-<place>-<parameter>`). They show the value at
   the video's time, as the picture's do. Reset puts them back too.
+- **Recorded voices are not played yet.** The Python's voices can make a share of their phrases from the LibriVox readings
+  in `sounds/voices/` (`recorded`, AU-08). The page does not play recorded voices yet: it has no slider for `recorded`, its
+  voices are all made in code (`recorded` at 0, where the Python's are the same), and it refuses a profile that sets
+  `recorded` above 0 at any intensity, with words, as it refuses one that names an effect it lacks (`lib/profile.js`,
+  `SOUND_PARAMS_LACKING`). The page's drafts set no `recorded`.
 - **What is left alone.** A picture, a video with no sound the browser can read, and a profile without a
   `sound` list (while no changed track has been heard for this video): the element plays its own sound, as before, and the
   tick box does not show. A sound of more than two channels is not changed (the Python refuses it too).
@@ -533,8 +538,8 @@ and on the test video; `ketamine.json` has none.
 ## The test video
 
 "Try the test video" (`#test-video`, beside "Choose a picture or a video") plays a clip that the page makes itself, so that
-a visitor can try the effects on something that moves without bringing a file. No video file exists: no video or sound
-file is committed (`tests/test_rules.py` fails if one is). `lib/test-clip.js` makes each frame in script from `photo.png`
+a visitor can try the effects on something that moves without bringing a file. No video file exists: no video file is
+committed, and no sound file but the readings of `sounds/voices/` (`tests/test_rules.py` fails if one is). `lib/test-clip.js` makes each frame in script from `photo.png`
 (above, "Files"), by plain arithmetic on its bytes, with no use of the graphics card, and `tests/testclip.py` makes the same
 frames in the Python. The tests hold the two to the same bytes. Its sound is a quiet room, made in script too (above,
 "Sound").

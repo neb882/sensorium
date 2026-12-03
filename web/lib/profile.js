@@ -116,11 +116,27 @@ function checkParam(raw, where, param, problems, noun = 'picture') {
 }
 
 /**
+ * The parameters of a sound effect that the page does not make yet, by effect, each with what it would do in words. A
+ * profile that sets one above 0 at any intensity (by a point of its curve or of a wave's depth) is refused, as one that
+ * names an effect the page lacks is; at 0 the parameter does nothing, and the page leaves it out of its sliders.
+ * [AU-08 made phrases from recorded readings in the Python; the page does not play recorded voices yet.]
+ */
+export const SOUND_PARAMS_LACKING = {
+  'auditory-hallucination': { recorded: 'recorded voices' },
+};
+
+/** Whether the page has a slider for this parameter of this sound effect. */
+export function soundParamInPage(effectName, paramName) {
+  return !(SOUND_PARAMS_LACKING[effectName] && paramName in SOUND_PARAMS_LACKING[effectName]);
+}
+
+/**
  * The entries of one list of a profile (`effects` or `sound`), checked and built: `_entries` of the Python. `label` is
  * the list's key, `byName` the effects it may name, `noun` what intensity 0 leaves unchanged and `kind` what the
- * entries are. `inPage` says whether the page has a module for an effect.
+ * entries are. `inPage` says whether the page has a module for an effect. `lacks` names parameters the page does not
+ * make yet (`SOUND_PARAMS_LACKING`).
  */
-function checkEntries(rawList, label, byName, noun, kind, problems, inPage = () => true) {
+function checkEntries(rawList, label, byName, noun, kind, problems, inPage = () => true, lacks = {}) {
   const uses = [];
   rawList.forEach((raw, position) => {
     let where = `${label}[${position}]`;
@@ -157,6 +173,10 @@ function checkEntries(rawList, label, byName, noun, kind, problems, inPage = () 
         continue;
       }
       const { curve, waves: these } = checkParam(rawCurve, `${where}.${key}`, params.get(key), problems, noun);
+      const lacking = lacks[effect.name]?.[key];
+      if (lacking && curve && (curve.some(([, y]) => y > 0) || these.some((wave) => wave.depth.some(([, y]) => y > 0)))) {
+        problems.push(`${where}.${key}: the page does not play ${lacking} yet, so it cannot play this profile's sound`);
+      }
       if (curve) {
         curves[key] = curve;
         if (these.length) waves[key] = these;
@@ -175,7 +195,8 @@ function checkEntries(rawList, label, byName, noun, kind, problems, inPage = () 
  *
  * `soundCatalogue` is the list read from web/sound-effects.json. Given it, the entries of a `sound` list are checked
  * as the Python loader checks them and built into `sound`; without it they are taken and ignored, and `sound` is
- * empty. A `sound` that is not a list is refused either way.
+ * empty. A sound parameter the page does not make yet (`SOUND_PARAMS_LACKING`) set above 0 is refused, though the
+ * Python takes it. A `sound` that is not a list is refused either way.
  */
 export function parseProfile(data, catalogue, inPage = () => true, fileName = null, soundCatalogue = null) {
   const problems = [];
@@ -200,7 +221,7 @@ export function parseProfile(data, catalogue, inPage = () => true, fileName = nu
   let sound = [];
   if ('sound' in data && !Array.isArray(data.sound)) problems.push('sound must be a list');
   else if (Array.isArray(data.sound) && soundCatalogue !== null) {
-    sound = checkEntries(data.sound, 'sound', new Map(soundCatalogue.map((entry) => [entry.name, entry])), 'sound', 'sound effect', problems);
+    sound = checkEntries(data.sound, 'sound', new Map(soundCatalogue.map((entry) => [entry.name, entry])), 'sound', 'sound effect', problems, () => true, SOUND_PARAMS_LACKING);
   }
   if (problems.length) throw new ProfileError(problems.join('; '));
   return { name: data.name, class: data.class, about: data.about, effects: uses, sound };

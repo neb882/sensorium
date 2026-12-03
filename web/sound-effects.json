@@ -111,6 +111,15 @@
         "does": "How far apart the voices sit between the ears. At 0 all are in the middle. Standing: guessed.",
         "strength": false,
         "steady": false
+      },
+      {
+        "name": "recorded",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "The share of the phrases made from recorded readings (cut into grains shorter than a word, shuffled, some played backwards, moved in pitch, and whispered over noise where the phrase is a whisper); the rest are made in code. Standing: guessed.",
+        "strength": false,
+        "steady": false
       }
     ]
   },
