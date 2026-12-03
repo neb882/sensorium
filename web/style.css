@@ -104,12 +104,12 @@ output { min-width: 3.5em; font-variant-numeric: tabular-nums; }
 
 #guard-off-warning { margin: 0 0 6px; font-size: 0.9rem; overflow-wrap: anywhere; }
 #guard-off-gate[hidden] { display: none; }
-/* The tick box that turns the profile's sound off (WB-28): not a warning, so in the page's plain colours. */
-#sound-gate { padding: 4px 12px; border: 1px solid var(--line); border-radius: 6px; }
-#sound-gate label { display: flex; gap: 12px; align-items: center; min-height: var(--hit); font-weight: 600; }
-#sound-gate input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--accent); }
-#sound-gate[hidden] { display: none; }
-#sound-note { margin: 4px 0; overflow-wrap: anywhere; }
+/* The tick boxes of the sound, that turn the profile's sound off (WB-28) and level it (AU-16): not warnings, so in the page's plain colours. */
+.sound-box { padding: 4px 12px; border: 1px solid var(--line); border-radius: 6px; }
+.sound-box label { display: flex; gap: 12px; align-items: center; min-height: var(--hit); font-weight: 600; }
+.sound-box input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--accent); }
+.sound-box[hidden] { display: none; }
+#sound-note, #level-note { margin: 4px 0; overflow-wrap: anywhere; }
 #rise-note { margin: 0; flex: 1 1 100%; overflow-wrap: anywhere; }
 
 #message { margin: 0; padding: 8px 12px; border-left: 4px solid var(--fault); background: var(--warn-bg); overflow-wrap: anywhere; }

@@ -241,6 +241,59 @@
     ]
   },
   {
+    "name": "auditory-misinterpretation",
+    "title": "Sound heard as voices",
+    "summary": "Now and then, for a phrase of 1 to 3 seconds, shapes the clip's own sound by the band levels of speech, so that wind or hum takes on its rhythm and vowels; where the clip is silent, nothing speaks.",
+    "built_to": "https://effectindex.com/effects/auditory-misinterpretation",
+    "params": [
+      {
+        "name": "amount",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How much of a phrase replaces the clip's own sound above 150 Hz: at 1 all of it is the shaped sound, which is never louder than what it replaces, block by block. Standing: guessed.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "every",
+        "low": 3.0,
+        "high": 60.0,
+        "default": 12.0,
+        "does": "The mean time between the starts of phrases, in seconds, uneven from one to the next; each phrase is followed by at least 1 second of the clip as it is. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "length",
+        "low": 1.0,
+        "high": 3.0,
+        "default": 2.0,
+        "does": "How long a phrase lasts, in seconds, each 0.85 to 1.15 times this and held to 1 to 3. It fades in and out over 80 ms. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "bands",
+        "low": 6.0,
+        "high": 24.0,
+        "default": 16.0,
+        "does": "How many bands, from 150 to 6000 Hz, the clip's sound is split into and each given the level of the same band of the speech (the nearest whole number). More bands give clearer vowels. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "recorded",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "The share of the phrases whose speech is cut from the recorded readings (grains of 60 to 150 ms, shuffled, so that no word survives); the rest are made in code. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "auditory-suppression",
     "title": "Muffled, quieter sound",
     "summary": "Takes out the high notes and turns the sound down.",
