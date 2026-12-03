@@ -13,11 +13,12 @@ from sensorium.render import render
 from sensorium.synth import scene
 
 EFFECT = get_effect("scene-mirroring")
+DEFAULTS = {p.name: p.default for p in EFFECT.params}
 
 
 def mirrored(frame, amount, reach=0.5, centre=0.0, side=0.0, four=0.0):
     height, width = frame.shape[:2]
-    values = {"amount": amount, "reach": reach, "centre": centre, "side": side, "four": four}
+    values = {**DEFAULTS, "amount": amount, "reach": reach, "centre": centre, "side": side, "four": four}
     return make(EFFECT, width, height).apply(frame, values, INFO)
 
 
