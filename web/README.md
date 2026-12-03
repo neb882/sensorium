@@ -232,8 +232,8 @@ in linear light (the weights of `sensorium/colour.py`), then each block's value 
 as real numbers, and a pixel partly inside counts by the part inside, worked out in whole numbers as the Python does. It is
 two passes (a mean along each row of a block, then down) into small `RGBA32F` textures, read back as 576 floats, rows first,
 the first row being the picture's top. `Session.frame(image, values, info, { blocks: true })` returns its result with
-`blocks: { input, output }`: the input's grid is taken from the uploaded 8-bit picture and the output's from the 8-bit result
-that is read back, which is what is shown. When every effect is off the output's grid is a copy of the input's. Without
+`blocks: { input, output }`: the input's grid is taken from the uploaded 8-bit picture and the output's from the 8-bit result,
+which is what is shown (and what is read back, where the whole frame is: a video's live play does not read it, below, "Video"). When every effect is off the output's grid is a copy of the input's. Without
 `blocks` nothing is added, so the grids cost nothing. `window.sensorium.clip(profile, { blocks: true })` puts the same
 `blocks` on each frame's `ImageData`.
 
@@ -286,8 +286,8 @@ guessed: the orchestrator's answers to WB-08 and WB-10's order set them, and nob
 
 **What it turns down.** `d` runs from 1 to 0. What is drawn is the input frame mixed with the render by `d`: `input + d * (render -
 input)` on the sRGB numbers of each channel, the render clamped to 0 to 1 as the page clamps it, as one last pass in
-`Session.frame(..., { damp: d })`. The blended picture is what is read back, what the canvas shows and what the output's blocks
-are taken from; the input's blocks are the frame's own. With `d` at 1 the pass is not run, so nothing drawn differs from a page
+`Session.frame(..., { damp: d })`. The blended picture is what the canvas shows, what "Save picture" saves and what the output's
+blocks are taken from; the input's blocks are the frame's own. With `d` at 1 the pass is not run, so nothing drawn differs from a page
 without the guard, bit for bit. It is a blend toward the input and not a lowering of the intensity, because the intensity does
 nothing to a single effect picked with no profile, and nothing to a slider the visitor moved (an override holds its value at every
 intensity). So it turns down a profile, a single effect and a moved slider alike. The sliders and their numbers show the
@@ -419,11 +419,27 @@ settings of that moment. A slider moved while it plays changes the next frame dr
     brightness alteration and visual noise read.
   - In a browser without `requestVideoFrameCallback` the time is `currentTime`, read when the animation frame
     notices that it has moved.
+- **The size it is drawn at** (WB-29). A chosen video is drawn with its longer side capped at 1280 pixels by default, the other
+  side in proportion and rounded: a video of 1920 by 1080 is drawn at 1280 by 720. A choice beside Play (`#draw-size`) gives
+  Full (the video's own size), 1280 or 640. The frame is made smaller by the browser's own scaling as it is read through the 2D
+  canvas (`Clip.limit`, `lib/video.js`), so the effects, the flash count and "Save picture" all work at the drawn size. A new
+  size makes a new session, as a clip of another size does. A video already within the cap is drawn at its own size, and the
+  test video (512 by 288) has no choice. "Save video" draws at the video's own size, whatever is chosen. In the tests' Chromium,
+  which draws WebGL in software, lsd-draft at 1 on a 1920 by 1080 clip drew 0.12 new frames a second before the cap and 0.52
+  at 1280 by 720 (`web/tests/measure_live_play.mjs`, on a machine other work shared, 2026-12-03; `docs/reports/WB-29.md`).
+- **No whole frame is read back** while a video plays (WB-29). `Session.frame(..., { read: false })` draws the frame onto the
+  canvas and reads back only the flash count's 576 block means; "Save picture" reads the frame from the canvas when it is
+  pressed. A still picture is still read back whole, as `window.sensorium.render` gives its pixels.
+- **The timing line** (WB-29). With `?timing` at the end of the page's address, a line under the picture (`#timing`) gives,
+  over the last 5 seconds of a video's play, the mean milliseconds a frame takes to read from the video, to draw (the upload and
+  the effects, waited for by a read of one pixel of the result), to count (the block means and their read-back) and to read back
+  whole (0 in live play), with the new frames drawn a second and the size drawn at. It is for reading on one's own device.
 - A video whose size changes while it plays is not handled: the page reads the size when the file is opened.
 - If drawing takes longer than a frame, the frames that were presented meanwhile are not drawn: the next draw is
   of the newest. Nothing queues.
 - The video's sound plays as it is. Changing sound is not built yet.
-- "Save picture" saves the frame on show. "Save video" saves the whole video (below, "Saving a video").
+- "Save picture" saves the frame on show, at the size it is drawn at. "Save video" saves the whole video at its own size
+  (below, "Saving a video").
 - A file the browser cannot play is refused with a message that names MP4 with H.264 and WebM. The object address
   of a file is released when another file replaces it, and at once for a file that could not be played.
 - `window.sensorium.lastRender()` is the last picture drawn through the API, not a video's frame. A test reads a
@@ -618,7 +634,9 @@ own recorder as WebM (`tests/videotools.mjs`): no `ffmpeg`, and no clip is commi
 file that runs `ffmpeg`, to decode a file the page saved (above, "Saving a video"). A video's frames come through
 the browser's own colour handling, so they are compared with the page's own render of the same frame, read by a
 second `<video>`, and not with the Python render. `phone.test.mjs` holds the layout, size and contrast checks,
-and `video.test.mjs` the video ones.
+and `video.test.mjs` the video ones. `draw-size.test.mjs` holds the cap on the drawn size, "Save picture" with no read-back and
+the timing line; its 1920 by 1080 clip is made in the browser with WebCodecs at an exact rate (`tests/playtools.mjs`).
+`measure_live_play.mjs` is not a test: it measures the frames drawn a second and their parts.
 
 Tracers has four test files of its own, all against the Python render of the same frames
 (`uv run sensorium render <folder of frames> --fps ...`): `tracers.test.mjs` (the disc, the inverted disc and a pan of

@@ -146,21 +146,27 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
 
 // ---- the timing line (WB-29): with `?timing` in the address, the milliseconds of a video's frame and the frames a second ----
 
+const TIMING_WINDOW = 5000; // milliseconds of frames the line is worked out over
 const timings = new URLSearchParams(location.search).has('timing') ? { frames: [], shown: 0 } : null;
 
-/** Notes a frame's milliseconds (`grab`, from reading the video, is set before the draw) and shows the last second's means. */
+/**
+ * Notes a frame's milliseconds (`grab`, from reading the video, is set before the draw) and shows their means over the last
+ * TIMING_WINDOW, with the new frames drawn a second over the same time.
+ */
 function noteTiming(timing, repeat) {
   const now = performance.now();
   timings.frames.push({ at: now, repeat, grab: timings.grab ?? 0, ...timing });
-  while (timings.frames.length && timings.frames[0].at < now - 1000) timings.frames.shift();
+  while (timings.frames.length && timings.frames[0].at < now - TIMING_WINDOW) timings.frames.shift();
   if (now - timings.shown < 250) return; // the line is written at most four times a second
   timings.shown = now;
   const all = timings.frames;
   const mean = (key) => all.reduce((sum, frame) => sum + frame[key], 0) / all.length;
-  const fresh = all.filter((frame) => !frame.repeat).length;
+  const fresh = all.filter((frame) => !frame.repeat);
+  const span = fresh.length > 1 ? (fresh.at(-1).at - fresh[0].at) / 1000 : 0;
+  const rate = span > 0 ? `${((fresh.length - 1) / span).toFixed(2)} new frames drawn a second` : 'fewer than two new frames drawn';
   const line = $('timing');
   line.hidden = false;
-  line.textContent = `A frame, in milliseconds: reading the video ${mean('grab').toFixed(1)}, the draw ${mean('draw').toFixed(1)}, the flash count ${mean('count').toFixed(1)}, the read-back ${mean('read').toFixed(1)}. ${fresh} new frames drawn in the last second, at ${canvas.width} by ${canvas.height}.`;
+  line.textContent = `A frame, in milliseconds: reading the video ${mean('grab').toFixed(1)}, the draw ${mean('draw').toFixed(1)}, the flash count ${mean('count').toFixed(1)}, the read-back ${mean('read').toFixed(1)}. ${rate} over the last ${TIMING_WINDOW / 1000} seconds, at ${canvas.width} by ${canvas.height}.`;
 }
 
 // ---- the flash guard's words ----

@@ -141,5 +141,5 @@ pageTest('with ?timing in the address a line gives the milliseconds of a frame a
   await page.locator('#play').click();
   const line = await page.locator('#timing').textContent();
   console.log(`# ${line}`);
-  assert.match(line, /reading the video [\d.]+, the draw [\d.]+, the flash count [\d.]+, the read-back [\d.]+\. \d+ new frames drawn in the last second, at 1280 by 720/);
+  assert.match(line, /reading the video [\d.]+, the draw [\d.]+, the flash count [\d.]+, the read-back [\d.]+\. [\d.]+ new frames drawn a second over the last 5 seconds, at 1280 by 720/);
 });
