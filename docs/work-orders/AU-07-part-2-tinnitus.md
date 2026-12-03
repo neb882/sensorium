@@ -1,4 +1,4 @@
-# AU-07, part 2: `tinnitus` (low beds, then DMT's whine into a beating buzz, with crackle)
+# AU-07: part 2, `tinnitus` (low beds, then DMT's whine into a beating buzz, with crackle)
 
 > **Status 2026-12-03:** written by the lane `lane-sound-dmt`. The main session agreed to the held-tone guard's rule
 > and approved this part on 2026-12-03, with the conditions below; the owner said yes to added sound ("Whatever we need
