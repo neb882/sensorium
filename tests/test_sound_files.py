@@ -742,7 +742,7 @@ def test_render_help_says_what_is_not_held_in_a_lossy_file_and_that_sound_can_ch
         main(["render", "--help"])
     assert stopped.value.code == 0
     text = " ".join(capsys.readouterr().out.split())
-    assert "unless the profile's `sound` list changes it at this intensity (three sound effects are built" in text
+    assert "unless the profile's `sound` list changes it at this intensity (five sound effects are built, `auditory-suppression`, `auditory-distortion`, `auditory-hallucination`, `knocks` and `heartbeat`" in text
     assert "which no option switches off" in text
     assert "the level over 0.4 seconds is held to the input's, and the largest single sample is not" in text
     assert "A .mkv file holds both." in text

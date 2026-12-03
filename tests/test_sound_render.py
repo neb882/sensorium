@@ -1,8 +1,8 @@
 """The test sounds, a profile's `sound` list, and the path from a profile to a changed sound (`render_sound`).
 
-No sound is played or written. Three sound effects are built (`auditory-suppression`, `auditory-distortion` and
-`auditory-hallucination`, tested in `tests/test_auditory_suppression.py`, `tests/test_auditory_distortion.py` and
-`tests/test_auditory_hallucination.py`); the effects here are the stand-ins of `tests/soundtools.py`. The guard's own checks are in `tests/test_sound_guard.py`.
+No sound is played or written. Five sound effects are built (`auditory-suppression`, `auditory-distortion`,
+`auditory-hallucination`, `knocks` and `heartbeat`, tested in `tests/test_auditory_suppression.py`,
+`tests/test_auditory_distortion.py`, `tests/test_auditory_hallucination.py` and `tests/test_knocks_and_heartbeat.py`); the effects here are the stand-ins of `tests/soundtools.py`. The guard's own checks are in `tests/test_sound_guard.py`.
 """
 
 import copy
