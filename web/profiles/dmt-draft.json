@@ -2,7 +2,7 @@
   "format": 1,
   "name": "dmt-draft",
   "class": "psychedelic",
-  "about": "DMT, a bold trial (docs/drafts/dmt-21.json, 2026-12-03). The orchestrator and the sound lane set it from the written sources, what the second model saw in reference videos and the owner's wish that the drafts be bold, and did not fit it to a video: trails, a slow enlargement, the scene mirrored about a line down the middle and, near the top, about a level line too, fine ridges on textured surfaces, sharper detail, eddies, texture smoothed like paint, colour fringes, mirrored rosettes, washes of hue, and vivid colour under a thin pale haze; past the middle the scene is pulled into a spiralling tunnel of nested copies of itself, which at the top gives way to a turning kaleidoscope. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (a slowly sweeping ring, a wavering pitch and a distant room; a high whine that rises and fades, then a low buzz with a crackle while the video's own sound is turned down under it), never louder than the video's own loudest moment; nobody has listened to it.",
+  "about": "DMT, a bold trial (docs/drafts/dmt-23.json, 2026-12-03). The orchestrator and the sound lane set it from the written sources, what the second model saw in reference videos and the owner's wish that the drafts be bold, and did not fit it to a video: trails, a slow enlargement, the scene mirrored about a line down the middle and, near the top, about a level line too, fine ridges on textured surfaces, sharper detail, eddies, texture smoothed like paint, colour fringes, mirrored rosettes, washes of hue, and vivid colour under a thin pale haze; past the middle the scene is pulled into a spiralling tunnel of soft-edged nested copies of itself, and a turning kaleidoscope of the ground below the middle grows over it. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (a slowly sweeping ring, a wavering pitch and a distant room; a high whine that rises and fades to a thin thread, then a low buzz with a crackle while the video's own sound is turned down under it), never louder than the video's own loudest moment; nobody has listened to it.",
   "effects": [
     {
       "effect": "tracers",
@@ -69,7 +69,7 @@
     {
       "effect": "scene-mirroring",
       "standing": "guessed",
-      "source": "docs/exchange/032-how-the-new-references-were-made.reply.md, Part B, videos 10, 11 and 17: a soft left-right fold of the real scene that fades in, and in two of them a top-to-bottom fold at the peak. The figures are the orchestrator's guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.9 (was 0.8). Reply 032 (Part B, effect 10.3) measured a left-right likeness of 0.90 to 0.94 in video 10. The second fold (four) is not raised: at 0.6 it greyed the picture into a pattern in which the scene could not be read. The 9-second wave keeps dmt-4's depth of 0.15 from 0.5 up; at 1 its top is held at the range's edge. Guessed; nobody has rated it. FX-29 (2026-12-03): the kaleidoscope, built to reply 032, Part B, effects 10.3 and 11.3 (video 10's chamber goes from left-right to four-way symmetry; video 11 folds its canyon into an octagonal opening, cross-faded in over 2 to 3 seconds): 8 wedges, the kept one straight up, turning at 4 degrees a second about the middle, from intensity 0.8 to 0.7 of the picture at 1. The figures are the lane's guesses; nobody has rated them.",
+      "source": "docs/exchange/032-how-the-new-references-were-made.reply.md, Part B, videos 10, 11 and 17: a soft left-right fold of the real scene that fades in, and in two of them a top-to-bottom fold at the peak. The figures are the orchestrator's guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.9 (was 0.8). Reply 032 (Part B, effect 10.3) measured a left-right likeness of 0.90 to 0.94 in video 10. The second fold (four) is not raised: at 0.6 it greyed the picture into a pattern in which the scene could not be read. The 9-second wave keeps dmt-4's depth of 0.15 from 0.5 up; at 1 its top is held at the range's edge. Guessed; nobody has rated it. FX-29 (2026-12-03): the kaleidoscope, built to reply 032, Part B, effects 10.3 and 11.3 (video 10's chamber goes from left-right to four-way symmetry; video 11 folds its canyon into an octagonal opening, cross-faded in over 2 to 3 seconds): 8 wedges, the kept one straight up, turning at 4 degrees a second about the middle, from intensity 0.8 to 0.7 of the picture at 1. The figures are the lane's guesses; nobody has rated them. FX-34 (2026-12-03), from reply 038 (part 1, difference 1: with the kept wedge straight up the sky filled the frame and the scene shrank to a dot): `angle` 90 keeps the part of the frame below the centre, and the kaleidoscope runs straight from 0 at intensity 0.5 to 0.45 at 1. Chosen over 0 on GP-11's two CC0 drone clips (docs/reports/FX-34.md); the outdoor walk clip of the reply was not at hand. Guessed; nobody has rated it.",
       "params": {
         "amount": {
           "curve": [
@@ -141,12 +141,12 @@
             0
           ],
           [
-            0.8,
+            0.5,
             0
           ],
           [
             1,
-            0.85
+            0.45
           ]
         ],
         "segments": [
@@ -162,11 +162,11 @@
         "angle": [
           [
             0,
-            -90
+            90.0
           ],
           [
             1,
-            -90
+            90.0
           ]
         ],
         "spin": [
@@ -702,7 +702,7 @@
     {
       "effect": "recursion",
       "standing": "guessed",
-      "source": "docs/exchange/032-how-the-new-references-were-made.reply.md, Part B, effect 10.2: reference video 10 pulls its forest into a spiralling tunnel of 12 to 20 nested copies of the frame, each scaled by 0.92 to 0.95, turned 5 to 8 degrees and darkened by 0.85 to 0.92 a step (estimated by eye). The figures here are guesses inside those ranges, and the rise from intensity 0.55 is a guess.",
+      "source": "docs/exchange/032-how-the-new-references-were-made.reply.md, Part B, effect 10.2: reference video 10 pulls its forest into a spiralling tunnel of 12 to 20 nested copies of the frame, each scaled by 0.92 to 0.95, turned 5 to 8 degrees and darkened by 0.85 to 0.92 a step (estimated by eye). The figures here are guesses inside those ranges, and the rise from intensity 0.55 is a guess. FX-34 (2026-12-03), from reply 038 (part 1, difference 2: the copies' rectangular edges stepped round the frame): each copy fades out over the last 0.3 of the way from its edge at intensity 1 (`feather`, from 0 at 0.5), and the turn a step runs from 6 degrees at 0.5 to 3 at 1. Guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
@@ -748,8 +748,12 @@
             6
           ],
           [
-            1,
+            0.5,
             6
+          ],
+          [
+            1,
+            3
           ]
         ],
         "fade": [
@@ -791,6 +795,20 @@
             1,
             0.5
           ]
+        ],
+        "feather": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            0
+          ],
+          [
+            1,
+            0.3
+          ]
         ]
       }
     },
@@ -830,7 +848,7 @@
     {
       "effect": "auditory-distortion",
       "standing": "guessed",
-      "source": "docs/SOUND.md, 'What is built' and 'Beside the sound of the reference videos', and reply 032's shared-technique list, item 2: four makers put a short comb swept 0.2 to 0.5 times a second, with 40 to 65 percent fed back and 30 to 50 percent mixed, on the scene's own sound in psychedelic states. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them. AU-06 parts: docs/SOUND.md, 'Figures the description gives for video 1' (by ear: the psilocybin state's pitch wavering 15 to 40 cents 0.3 to 0.8 times a second, echoes 150 to 350 ms apart fed back 35 to 50 percent and a reverb 2 to 4 seconds long; the ketamine state's distant-room reverb; the lysergamide state's short metallic echoes), and docs/reports/AU-06.md. The figures here are the lane's guesses inside those ranges, and nobody has listened to them.",
+      "source": "docs/SOUND.md, 'What is built' and 'Beside the sound of the reference videos', and reply 032's shared-technique list, item 2: four makers put a short comb swept 0.2 to 0.5 times a second, with 40 to 65 percent fed back and 30 to 50 percent mixed, on the scene's own sound in psychedelic states. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them. AU-06 parts: docs/SOUND.md, 'Figures the description gives for video 1' (by ear: the psilocybin state's pitch wavering 15 to 40 cents 0.3 to 0.8 times a second, echoes 150 to 350 ms apart fed back 35 to 50 percent and a reverb 2 to 4 seconds long; the ketamine state's distant-room reverb; the lysergamide state's short metallic echoes), and docs/reports/AU-06.md. The figures here are the lane's guesses inside those ranges, and nobody has listened to them. AU-11 (2026-12-03): every part follows the sound, falling back toward nothing over 30 ms when a sound changes or stops and building again over 3 seconds (`follow` from 0 at intensity 0.3 to 0.8 at 1, `build` 3, `jump` 8), built to the Effect Index entry's account of distortion that starts over (docs/SOUND.md, 'Distortion starts over'). The figures are the lane's guesses, and nobody has listened to them.",
       "params": {
         "mix": [
           [
@@ -943,13 +961,47 @@
             1,
             0.5
           ]
+        ],
+        "follow": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            1,
+            0.8
+          ]
+        ],
+        "build": [
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "jump": [
+          [
+            0,
+            8
+          ],
+          [
+            1,
+            8
+          ]
         ]
       }
     },
     {
       "effect": "auditory-suppression",
       "standing": "guessed",
-      "source": "docs/research/sound/report.md, DMT, order 4: the reference's scene sound is drowned, and video 10 ducks it by 13 to 19 dB (measured by a second model). The figure is the lane's guess inside that (order AU-07 part 2), and nobody has listened to it.",
+      "source": "docs/research/sound/report.md, DMT, order 4: the reference's scene sound is drowned, and video 10 ducks it by 13 to 19 dB (measured by a second model). The figure is the lane's guess inside that (order AU-07 part 2), and nobody has listened to it. FX-34 (2026-12-03), from reply 038 (part 1, difference 3: the output sat 17 dB under the input): `quieting` runs straight from 0 at intensity 0.5 to 0.55 at 1 (was 0.8). Guessed; nobody has listened to it.",
       "params": {
         "quieting": [
           [
@@ -957,12 +1009,12 @@
             0
           ],
           [
-            0.55,
+            0.5,
             0
           ],
           [
             1,
-            0.8
+            0.55
           ]
         ]
       }
@@ -970,7 +1022,7 @@
     {
       "effect": "tinnitus",
       "standing": "guessed",
-      "source": "docs/research/sound/report.md, `tinnitus` and DMT: an onset whine that rises and turns into a beating buzz, with crackle (ringing or buzzing in about one report in six, Lawrence et al. 2022; a whine at onset in about half of early clinical subjects, Strassman et al. 1994 as cited there). The DMT reference: a whine near 3.8 to 4.7 kHz, then a buzz locked on 118 Hz (measured by a second model); the whine rose from about 1.5 kHz and wavered 4 to 10 times a second (by ear). The figures are the lane's guesses inside those (order AU-07 part 2), and nobody has listened to them.",
+      "source": "docs/research/sound/report.md, `tinnitus` and DMT: an onset whine that rises and turns into a beating buzz, with crackle (ringing or buzzing in about one report in six, Lawrence et al. 2022; a whine at onset in about half of early clinical subjects, Strassman et al. 1994 as cited there). The DMT reference: a whine near 3.8 to 4.7 kHz, then a buzz locked on 118 Hz (measured by a second model); the whine rose from about 1.5 kHz and wavered 4 to 10 times a second (by ear). The figures are the lane's guesses inside those (order AU-07 part 2), and nobody has listened to them. FX-34 (2026-12-03), from reply 038 (part 1, difference 3: the whine was gone above intensity 0.8): the whine keeps 0.2 at intensity 0.8 and 1. Guessed; nobody has listened to it.",
       "params": {
         "whine": [
           [
@@ -991,7 +1043,11 @@
           ],
           [
             0.8,
-            0
+            0.2
+          ],
+          [
+            1,
+            0.2
           ]
         ],
         "pitch": [
