@@ -714,9 +714,10 @@ relative addresses, and the one thing it writes is the file the rater saves thro
   figures the set's Python figures within 0.5, and its frames 0, 1, 2, 47 and 48 within 2 levels of the Python's render;
   for the bold psilocybin draft, whose ten effects add up past 2 at a few pixels though each alone is within 1, at most
   0.1% of the values more than 2 levels off and 0.5 on average; with `SENSORIUM_RATE_FULL=1` frames 143 and 287 too, which
-  takes the Python about 14 minutes of one core. They run only with `SENSORIUM_RATE_COUNT=1` or `SENSORIUM_RATE_FULL=1`,
-  and not on CI: with them the browser job ran past its 15 minutes on 2026-12-03, though they passed. Run them after a
-  change to a profile of the set, to an effect it uses, or to `lib/sitting.js`), `tests/rate-refuse.test.mjs` (the short set: a made-up side flashing 4 times a second is refused as `over-limit`, a
+  takes the Python about 14 minutes of one core. They run only with `SENSORIUM_RATE_COUNT=1` or `SENSORIUM_RATE_FULL=1`.
+  On CI they run with the first in a job of their own, `rate-count`, beside the browser job, since with them the browser job
+  ran past its 15 minutes on 2026-12-03, though they passed. Run them locally after a change to a profile of the set, to an
+  effect it uses, or to `lib/sitting.js`), `tests/rate-refuse.test.mjs` (the short set: a made-up side flashing 4 times a second is refused as `over-limit`, a
   wrong Python figure as `disagrees`; the counting canvas is not in the document and no canvas in it changes while counting;
   the parity frame within 2 levels) and `tests/rate-page.test.mjs` (two whole sittings driven by the test on the short set).
   `web/tests/measure_count.mjs` times the count of one clip, and `web/tests/shoot_rate.mjs` makes the report's screenshots.
