@@ -164,12 +164,12 @@ test('the seed of the second effect in a profile is the second one in the list',
   const data = profileOf('visual-noise', { amount: [[0, 0], [1, 0.2]] });
   data.effects.unshift({ effect: 'dark-edge', standing: 'guessed', source: 'For a test.', params: { darkness: [[0, 0], [1, 0.5]] } });
   const file = writeProfile(folder, data, 'edge-then-noise');
-  const [none, seed] = pythonSeeds(file);
-  assert.equal(none, null, 'the seeds are by place: nothing for dark edge');
+  const [edge, seed] = pythonSeeds(file);
+  assert.ok(Number.isInteger(edge), 'the seeds are by place: dark edge draws its own first (FX-31)');
   const first = pythonSeeds(path.join(ROOT, 'tests/profiles/noise.json'))[0];
   assert.notEqual(seed, first, 'the place in the profile changes the Python seed');
   const withSeeds = await pageRender(session.page, scene, data, 1, undefined, { seeds: [null, seed] });
-  const wrong = await pageRender(session.page, scene, data, 1, undefined, { seeds: [seed] }); // the seed given to dark-edge, which ignores it
+  const wrong = await pageRender(session.page, scene, data, 1, undefined, { seeds: [seed] }); // the seed given to dark-edge, which ignores it without smoke
   assert.ok(compare(withSeeds, wrong).max > 2, 'a seed in the second place reaches the second effect');
 });
 

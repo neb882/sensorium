@@ -14,13 +14,15 @@ import { caps, checkSound, guard } from './guard.js';
 import * as suppression from './auditory-suppression.js';
 import * as distortion from './auditory-distortion.js';
 import * as hallucination from './auditory-hallucination.js';
+import * as knocks from './knocks.js';
+import * as heartbeat from './heartbeat.js';
 import { defaultSeed } from '../seed.js';
 
 // Most channels changed: the command line changes the sound of one or two channels and refuses more.
 export const MOST_CHANNELS = 2;
 
 /** The sound effects the page has, by name. */
-export const MODULES = new Map([suppression, distortion, hallucination].map((module) => [module.name, module]));
+export const MODULES = new Map([suppression, distortion, hallucination, knocks, heartbeat].map((module) => [module.name, module]));
 
 /** `control_times`: point `k` is at `k / 100` seconds, and there are `ceil(seconds * 100) + 1` points. */
 export function controlTimes(seconds) {
