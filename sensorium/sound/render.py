@@ -122,7 +122,7 @@ def render_sound(samples, rate: int, profile: Profile, intensity: float, *, seed
     size, channels = samples.shape
     limits = caps(samples, rate)
     if not changes_sound(profile, intensity, size / rate, rise):
-        return Guarded(samples, 0, limits.cap, limits.channel_cap, limits.ceiling, 1.0, 1.0)
+        return Guarded(samples, 0, limits.cap, limits.channel_cap, limits.ceiling, 1.0, 1.0, tone_gain=1.0)
     result = samples
     for position, (use, values) in enumerate(zip(profile.sound, sound_values(profile, intensity, size, rate, rise))):
         name = use.effect.name

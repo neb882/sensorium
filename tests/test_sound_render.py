@@ -206,7 +206,8 @@ def test_a_profile_without_sound_changes_no_sound(example):
     tone = synth.tone(8000, 1.0)
     found = render_sound(tone, 8000, example, 1.0)
     assert found.samples is tone and (found.level_gain, found.peak_gain, found.not_finite) == (1.0, 1.0, 0)
-    assert (found.cap, found.channel_cap, found.ceiling) == tuple(vars(caps(tone, 8000)).values())
+    assert found.tone_gain == 1.0
+    assert (found.cap, found.channel_cap, found.ceiling) == tuple(vars(caps(tone, 8000)).values())[:3]
 
 
 NOTES = dict(
