@@ -52,9 +52,10 @@ recorded here so it can be changed.
 Each curve value `v` became `0.9 / 3.2 * log(1 + v / 0.9 * (exp(3.2) - 1))` for density and the same with 0.05 and 3.5
 for blur, rounded to 6 places. A point at intensity 0.5 was added where a curve had none. This was done for every
 profile in `web/profiles/` and `tests/profiles/` that uses them (`dmt-draft`, `dph-datura-draft`, `ketamine-draft`,
-`ketamine`, `acuity`, `haze`, `smear`) and for the drafts the page's profiles copy (`dmt-23`, `ketamine-31`,
-`dph-datura-15`). The page profiles and their drafts are still equal in their picture effects:
-`tests/test_sound_render.py` passes.
+`ketamine`, `acuity`, `haze`, `smear`). The first commit also rescaled the numbered drafts the page's profiles copied
+(`dmt-23`, `ketamine-31`, `dph-datura-15`), as the order asked. HK-02 then dropped the test that held them equal, and
+the orchestrator asked for `docs/drafts/` to be left as it is, so the merge of the base branch puts those three back as
+they are there. Like every other numbered draft, their haze and blur are now lighter below the tops of their curves.
 
 The change in the render at intensities 0.5 and 1, against the code and profiles before, on the scene, the chart and
 the photograph: at most **1 level** for every one of these profiles, which is within the order's 2. At 0.25 the
@@ -144,13 +145,16 @@ The frames were looked at before each file was written again.
 
 | Commit | Profiles | Why |
 |---|---|---|
-| haze and blur | `acuity`, `haze`, `smear`, `ketamine`, `ketamine-draft`, `dmt-draft`, `dph-datura-draft` | At 0.25 the haze and blur are lighter. At 0.5 and 1 they move by at most 1 level, from the rounding of the rescaled curve values. `haze`'s 0.5 and 1 hashes did not move. |
-| brightness | `lsd-draft`, `dmt-draft`, `psilocybin-draft`, `waves` | They brighten. Their highlights keep detail and colour, by up to 83 levels at a pixel on the photograph, but by at most 1.4 levels on average outside `waves`. |
-| colour | `example`, `ketamine-draft`, `dmt-draft`, `lsd-draft`, `psilocybin-draft` | Colour is less vivid at every intensity (a mean of 2 to 6 levels on the photograph), and the path stays brown. |
+| haze and blur | `acuity`, `haze`, `smear`, `ketamine`, and on the branch before the merge `ketamine-draft`, `dmt-draft`, `dph-datura-draft` | At 0.25 the haze and blur are lighter. At 0.5 and 1 they move by at most 1 level, from the rounding of the rescaled curve values. `haze`'s 0.5 and 1 hashes did not move. |
+| brightness | `waves`, and before the merge `lsd-draft`, `dmt-draft`, `psilocybin-draft` | They brighten. Their highlights keep detail and colour, by up to 83 levels at a pixel on the photograph, but by at most 1.4 levels on average outside `waves`. |
+| colour | `example`, and before the merge `ketamine-draft`, `dmt-draft`, `lsd-draft`, `psilocybin-draft` | Colour is less vivid at every intensity (a mean of 2 to 6 levels on the photograph), and the path stays brown. |
 
 **For the orchestrator:** the page's vivid drafts (lsd, psilocybin, dmt) are visibly less colourful at every intensity
 after the third commit (`docs/reports/FX-38b/colour-profiles.jpg`). The order asked for a rescale only for haze and
 blur, so their `vividness` curves were left as they were. Retuning them is a choice about the look.
+
+HK-02 removed the hash files of the page's drafts on the base branch. The merge takes that removal, so on the final
+head only `acuity`, `haze`, `smear`, `ketamine`, `waves` and `example` have hashes that this branch moved.
 
 ## Frames
 
@@ -195,9 +199,17 @@ Verified:
 - I scanned the diff and the commit messages for personal details, dosing figures, other people's work and pictures
   of people, and found none.
 
+CI: the first run of the whole branch (47187292791, on `7072715`) failed in two jobs.
+
+- `browser` stopped at "Install ffmpeg": apt could not get the package lock, because another apt process on the
+  runner held it. That is the runner, not this change, and it was not run again.
+- `rate-count` refused the rating sets, because this branch changes `ketamine.json`, `ketamine-draft.json` and
+  `psilocybin-draft.json`, which the sets name by sha256. After merging the base branch, both sets were made again
+  (`web/rate/sets/ketamine-1.json` with `web/rate/parity.png`, and `web/tests/rate-set-24.json`). The section "The
+  rating sets" below says whether the Python's flash figures moved.
+
 Not verified:
 
 - The CI run on the final head. It is read after the last push and given in the message to the orchestrator.
 - The whole browser suite was not run here. CI runs it.
-- The other drafts in `docs/drafts/` were not rescaled. Their haze and blur are lighter below the tops of their
-  curves.
+- The drafts in `docs/drafts/` were not rescaled. Their haze and blur are lighter below the tops of their curves.

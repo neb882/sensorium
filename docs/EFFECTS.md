@@ -726,10 +726,9 @@ guessed. Nobody has rated any of it. `docs/reports/FX-38b.md` has the commands a
 | 7, `brightness-alteration` | Above a gain of 1, a pixel whose brightest channel passes the knee `1 / sqrt(gain)` is scaled down so that channel climbs smoothly toward 1, all three channels by one number. | At +2 stops no pixel has a channel at 1 (18 percent did), and each keeps its colour. |
 | 7, `colour-enhancement` | A colour spends at most `vividness / (1 + vividness)` of its room before a channel reaches 0 or 1, not all of it. | At vividness 2 the tan litter's chroma rises 1.64 times (1.95 before) and the moss's 1.07 (1.10). The moss has almost no room at its lightness, so the two still move unevenly. |
 
-Every profile in `web/profiles/` and `tests/profiles/` that uses haze or blur, and the drafts the page's profiles
-copy, had its curve rescaled so that its look at intensities 0.5 and 1 moved by at most 1 level on the scene, the
-chart and the photograph. Older drafts in `docs/drafts/` were not rescaled, and their haze and blur are now lighter
-below the top of their curves. No profile was rescaled for fault 7: every profile that brightens or uses
+Every profile in `web/profiles/` and `tests/profiles/` that uses haze or blur had its curve rescaled so that its look
+at intensities 0.5 and 1 moved by at most 1 level on the scene, the chart and the photograph. The drafts in
+`docs/drafts/` were not rescaled, and their haze and blur are now lighter below the top of their curves. No profile was rescaled for fault 7: every profile that brightens or uses
 `colour-enhancement` now has softer highlights or less vivid colour.
 
 ## How to add an effect
