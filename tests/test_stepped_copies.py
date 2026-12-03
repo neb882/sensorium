@@ -14,7 +14,8 @@ from sensorium.effects.stepped_copies import copy_count, directions, place_weigh
 from sensorium.flash import swings
 from sensorium.profile import load_profile
 from sensorium.render import render
-from sensorium.warp import grid, sample
+from sensorium.effects.nystagmus import span
+from sensorium.warp import FEATHER, grid, inside, sample
 
 EFFECT = get_effect("stepped-copies")
 
@@ -197,8 +198,9 @@ def test_with_place_minus_one_the_reverse_holds():
     # under 0.0005 of the light, where without place it carries 0.1.
     assert srgb_to_linear(out)[..., 1][101:105, 200].max() < 0.0005
     assert copied(frame, reach=4.0 / 201, angle=90.0, place=0.0)[101:105, 200].min() > 0.3
-    # A dot at an edge's middle with copies stepping down the edge gets them at full strength.
-    frame, x0, y0 = one_pixel(height=201, width=401, x=0, y=20)
+    # A dot at an edge's middle with copies stepping down the edge gets them at full strength. It stands 25 pixels
+    # down, so that the last copy's read at its own place (20.1 pixels up) lies inside the frame (FX-38).
+    frame, x0, y0 = one_pixel(height=201, width=401, x=0, y=25)
     reach = 0.1
     found, elsewhere = copy_spots(copied(frame, reach=reach, angle=90.0, place=-1.0), x0, y0, 90.0, 4, reach, 201)
     for k in range(1, 5):
@@ -279,7 +281,8 @@ def test_the_same_reach_looks_the_same_at_two_sizes(angle):
 
 def test_a_bright_line_at_the_edge_is_not_smeared_into_a_band():
     # Filled by repeating the edge pixel, a copy shifted past the edge would draw a white band from the edge to
-    # the shifted line. Filled from a mirror of the picture, a white line at the very edge stays a line.
+    # the shifted line. Dropped where it reads beyond the frame (FX-38; until then filled from a mirror of the
+    # picture), a white line at the very edge stays a line.
     frame = np.zeros((60, 120, 3))
     frame[:, 0] = 1.0
     frame[:, -1] = 1.0
@@ -497,7 +500,8 @@ def test_a_flat_frame_stays_flat_along_rays():
 
 
 def todays_copies(frame, reach, copies, angle, solidity, fade, place):
-    """The effect as it was before `rays` was added, kept here to compare with."""
+    """The effect as it was before `rays` was added, kept here to compare with, with the frame's edge of FX-38: a
+    copy whose read lies beyond the frame drops out, and its light stays with the picture."""
     height, width = frame.shape[:2]
     if reach == 0.0 or solidity == 0.0:
         return frame
@@ -511,10 +515,14 @@ def todays_copies(frame, reach, copies, angle, solidity, fade, place):
     x, y = grid(height, width)
     linear = srgb_to_linear(frame)
     mixed = np.zeros_like(linear)
+    lost = np.zeros(linear.shape[:2])
+    feather = max(FEATHER * span(height, width), 1.0)
     for k in range(1, n + 1):
         d = k / n * reach * height
-        mixed += weights[k - 1] * sample(linear, x - d * cos, y - d * sin, edge="mirror")
-    out = np.clip(linear_to_srgb((1.0 - share) * linear + share * mixed), 0.0, 1.0)
+        counts = inside(x - d * cos, y - d * sin, height, width, feather)
+        mixed += (weights[k - 1] * counts)[..., None] * sample(linear, x - d * cos, y - d * sin, edge="mirror")
+        lost += weights[k - 1] * (1.0 - counts)
+    out = np.clip(linear_to_srgb((1.0 - share) * linear + share * (mixed + lost[..., None] * linear)), 0.0, 1.0)
     if place != 0.0:
         out = np.where(share > 0.0, out, frame)
     return out
@@ -558,10 +566,10 @@ def test_eight_copies_are_made_and_eight_and_four_tenths_is_read_as_eight():
     assert not np.array_equal(copied(noise, copies=8.0, rays=1.0), copied(noise, copies=7.0, rays=1.0))
 
 
-def test_a_bright_line_at_the_edge_is_mirrored_and_not_smeared_along_rays():
+def test_a_bright_line_at_the_edge_is_not_smeared_along_rays():
     # Angle 180 turns the rays inward, so a pixel on the centre row reads from further out than itself. A white
-    # line down the left edge is read, past the edge and mirrored, at 12 and 24 pixels in. Filled by repeating the
-    # edge pixel, every pixel from the line to those would be white too.
+    # line down the left edge is read, at the edge pixel itself, at 12 and 24 pixels in. Filled by repeating the
+    # edge pixel, every pixel from the line to those would be white too; reads past the edge drop out (FX-38).
     height, width = 61, 121
     frame = np.zeros((height, width, 3))
     frame[:, 0] = 1.0

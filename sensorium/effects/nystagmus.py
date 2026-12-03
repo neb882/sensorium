@@ -31,6 +31,14 @@ the eye jumps: recalled, not checked against a source, guessed). The blur is the
 the slow phase carries it through during `exposure` seconds. Everything is additions, multiplications, one `floor`,
 one `ceil` and the hash of `sensorium/lattice.py`, so that a shader can make the same numbers.
 
+At the frame's edge (FX-38, fault 4). Where the slide would read beyond the frame there is no picture to show, so that
+read drops out and the input's own pixel takes its place: each read of the blur counts in full inside the frame and less
+the further beyond it it lies (`inside` in `sensorium/warp.py`, to nothing at `FEATHER` of the fitted height), and what it lacks is made up from
+the pixel as it stands. So a strip as wide as the slide along the trailing edge shows the picture unmoved, fading into
+the slid picture over the feather. Until FX-38 the read was mirrored at the edge, which showed a folded strip 0.03 of
+the height wide there before each snap. Enlarging the picture by just what the slide needs was tried and not kept: it
+softened the whole picture on every frame, a still included, to hide a strip at one edge (`docs/reports/FX-38a.md`).
+
 Photosensitivity. The slide brightens and darkens nothing by itself, but the project's count of flashes cannot
 tell a slide from a flash: it counts a swing of 0.1 in the mean luminance of a block of a 32 by 18 grid. A block
 that holds a strong edge fills with the other side of the edge as the picture slides and empties at the snap, one
@@ -64,7 +72,7 @@ import numpy as np
 from sensorium.colour import linear_to_srgb, srgb_to_linear
 from sensorium.effects import Effect, FrameInfo, Param, register
 from sensorium.lattice import grain_hash
-from sensorium.warp import grid, sample
+from sensorium.warp import FEATHER, grid, inside, sample
 
 # The fastest slide, in parts of the frame's fitted height (`span`) a second. Guessed. It is set by the flash count
 # and by no source: past it, fine stripes sliding across a block's border swing the block's mean often enough to
@@ -201,9 +209,16 @@ class Nystagmus(Effect):
         x, y = grid(height, width)
         linear = srgb_to_linear(frame)
         total = np.zeros_like(linear)
+        kept = np.zeros(linear.shape[:2])
+        feather = max(FEATHER * side, 1.0)
         for k in range(count):
             offset = (k / (count - 1) - 0.5) * length if count > 1 else 0.0
             along = (where + offset) * side
             # The picture moved by `along` along the direction: each pixel reads the picture from behind its move.
-            total += sample(linear, x - along * ux, y - along * uy, edge="mirror")
+            # A read beyond the frame drops out, softly over the feather, and the pixel's own light makes it up.
+            px, py = x - along * ux, y - along * uy
+            w = inside(px, py, height, width, feather)
+            total += w[..., None] * sample(linear, px, py, edge="mirror")
+            kept += w
+        total += (count - kept)[..., None] * linear
         return np.clip(linear_to_srgb(total / count), 0.0, 1.0)

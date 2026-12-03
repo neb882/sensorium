@@ -280,16 +280,19 @@ def test_it_keeps_the_light_when_the_border_is_one_colour(direction):
     assert not np.allclose(slid(frame, 0.3, direction=direction), frame, atol=1e-3), "the frame was not moved at all"
 
 
-def test_the_strip_that_slides_in_at_the_edge_is_the_picture_mirrored():
+def test_the_strip_that_slides_in_at_the_edge_is_the_picture_unmoved():
     # 400 high and 720 wide, a little wider than 16 by 9: the travel is a part of the 400. The picture stands
-    # 11.988 pixels right just before the snap and 12 pixels left at it.
+    # 11.988 pixels right just before the snap and 12 pixels left at it. Where the slide would read beyond the frame,
+    # the pixel keeps its own light (FX-38): the line at column 0 stays where it is, the line at 719 at the snap.
+    # Until FX-38 the strip was the picture mirrored on its edge.
     frame = np.zeros((400, 720, 3))
     frame[:, 0] = 1.0
     frame[:, -1] = 1.0
     just_before = light(slid(frame, 0.999, rate=0.5, exposure=0.0))
-    assert list(np.flatnonzero(just_before.max(axis=0) > 1e-9)) == [11, 12]
+    assert list(np.flatnonzero(just_before.max(axis=0) > 1e-9)) == [0, 11, 12]
+    assert just_before[:, 0].min() == pytest.approx(1.0, abs=1e-12)
     at_the_snap = light(slid(frame, 1.0, rate=0.5, exposure=0.0))
-    assert list(np.flatnonzero(at_the_snap.max(axis=0) > 1e-9)) == [707]
+    assert list(np.flatnonzero(at_the_snap.max(axis=0) > 1e-9)) == [707, 719]
 
 
 # --- flashing ------------------------------------------------------------------------------------------------
