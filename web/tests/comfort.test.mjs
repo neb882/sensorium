@@ -144,9 +144,10 @@ pageTest('compare while a flashing video plays leaves the guard as it was: no fr
   assert.equal(await note(), true);
 
   // Playing: held for half a second, the page draws the original, and the guard is not fed.
+  await page.keyboard.down('c');
+  await page.waitForTimeout(150); // a draw that was already on its way when the key went down may still land
   const before = await draws0(page);
   const compared = await compareDraws(page);
-  await page.keyboard.down('c');
   await page.waitForTimeout(500);
   assert.equal(await draws0(page), before, 'no frame was drawn through the effects or counted while held');
   assert.ok(await compareDraws(page) > compared + 3, 'the original was drawn on frames as the video played');
@@ -356,12 +357,13 @@ pageTest('the full-screen button puts the stage alone on screen and its bar come
   await page.waitForFunction(() => document.fullscreenElement?.id === 'stage', null, { timeout: 5000 });
   await page.mouse.move(5, 5); // off the bar, which stays while the pointer is on it
   await page.waitForTimeout(2800); // the bar goes after a moment
-  const opacity = () => page.locator('#stage-bar').evaluate((bar) => Number(getComputedStyle(bar).opacity));
-  await page.waitForFunction(() => Number(getComputedStyle(document.getElementById('stage-bar')).opacity) === 0, null, { timeout: 5000 });
+  const opacity = (id) => page.locator(`#${id}`).evaluate((bar) => Number(getComputedStyle(bar).opacity));
+  await page.waitForFunction(() => ['stage-bar', 'stage-tools'].every((id) => Number(getComputedStyle(document.getElementById(id)).opacity) === 0), null, { timeout: 5000 });
   await page.mouse.move(300, 300);
   await page.mouse.move(320, 320);
-  await page.waitForFunction(() => Number(getComputedStyle(document.getElementById('stage-bar')).opacity) === 1, null, { timeout: 5000 });
-  assert.equal(await opacity(), 1);
+  await page.waitForFunction(() => ['stage-bar', 'stage-tools'].every((id) => Number(getComputedStyle(document.getElementById(id)).opacity) === 1), null, { timeout: 5000 });
+  assert.equal(await opacity('stage-bar'), 1);
+  assert.equal(await opacity('stage-tools'), 1);
   const picture = await page.locator('#picture').boundingBox();
   const screen = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
   assert.ok(picture.width <= screen.width + 1 && picture.height <= screen.height + 1 && picture.width >= screen.width * 0.5, 'the picture fills the screen');
@@ -383,5 +385,8 @@ for (const [width, height] of [[360, 640], [320, 568]]) {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'nothing scrolls sideways');
     const stage = await page.locator('#stage').boundingBox();
     assert.ok(stage.height <= height * 0.75, `the held stage is ${stage.height} pixels of ${height}`);
+    const picture = await page.locator('#picture').boundingBox();
+    const hold = await page.locator('#compare').boundingBox();
+    assert.ok(hold.y >= picture.y && hold.y + hold.height <= picture.y + picture.height + 1, 'the buttons sit on the picture and add nothing to the stage\'s height');
   }, { width, height });
 }

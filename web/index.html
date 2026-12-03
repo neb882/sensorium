@@ -102,7 +102,13 @@
 
   <section id="output" aria-label="The picture">
     <div id="stage">
-      <canvas id="picture" aria-label="The picture, with the profile applied"></canvas>
+      <div id="frame">
+        <canvas id="picture" aria-label="The picture, with the profile applied"></canvas>
+        <div id="stage-tools">
+          <button type="button" id="compare" aria-pressed="false" aria-label="Hold to compare with the original" title="Hold to see the picture as it was, and to hear its own sound. The C key does the same.">Hold to compare</button>
+          <button type="button" id="full-screen" hidden>Full screen</button>
+        </div>
+      </div>
       <div id="guard-note" role="status" hidden>
         <p id="guard-words"></p>
         <button type="button" id="guard-retry" hidden>Try the effects again</button>
@@ -111,10 +117,6 @@
       <p id="timing" hidden></p>
       <p id="test-video-note" hidden>Made in this page from "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0, <span class="address">commons.wikimedia.org/wiki/File:Path_through_moss_into_Gullmarsskogen_ravine.jpg</span></p>
       <div id="stage-bar">
-        <div id="stage-tools">
-          <button type="button" id="compare" aria-pressed="false" title="Hold to see the picture as it was, and to hear its own sound. The C key does the same.">Hold to compare with the original</button>
-          <button type="button" id="full-screen" hidden>Full screen</button>
-        </div>
         <div id="transport" hidden>
           <button type="button" id="play">Play</button>
           <select id="draw-size" aria-label="The size the video is drawn at" hidden>

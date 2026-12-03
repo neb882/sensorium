@@ -802,7 +802,8 @@ fails (checked).
 
 WB-31. Tuning by eye and ear needs a quick before and after, and a page that does not forget everything on a reload.
 
-- **Compare with the original.** A button under the picture, "Hold to compare with the original", or the `C` key, while
+- **Compare with the original.** A button on the picture's bottom left corner, "Hold to compare" (its name for a reader of
+  the screen is "Hold to compare with the original"), or the `C` key, while
   held, shows the input picture (the video's frame on show, for a video) as it is, and plays the input's own sound, the
   sound the page plays with the profile's sound off. On release the effects are drawn again at once and the sound that
   was heard before is heard again. While held, nothing goes through the effects or the flash guard: no frame is fed to the
@@ -836,8 +837,11 @@ WB-31. Tuning by eye and ear needs a quick before and after, and a page that doe
   Where a link (`#p=...`, "Keeping your settings") and the remembered settings disagree the link wins, in everything it
   carries; the draw size, which a link does not carry, is put back either way. A link opened is not written to memory: only
   what is chosen by hand is. `#app` carries `data-memory` (`none` or `applied`) for the tests.
-- **Full screen.** The "Full screen" button on the stage (or `F`) puts the stage alone on screen, on black, with the picture
-  as large as the screen allows. The compare button, the transport and the buttons come up while the pointer moves over the
+- **Full screen.** The "Full screen" button on the picture's bottom right corner (or `F`) puts the stage alone on screen,
+  on black, with the picture as large as the screen allows. The two buttons sit on the picture and not in a row of their own
+  because on a phone at 320 by 568 the held stage, with the guard's words and the test video's note both showing, may leave
+  no more than 120 pixels for the controls (`tests/test-clip-phone.test.mjs`), and a row of 40 pixels more broke that. In full
+  screen the compare button, the full-screen button and the transport come up while the pointer moves over the
   picture or a control has keyboard focus, and go after about 2.5 seconds. The flash guard's words and the note that the
   video itself flashes stay on the picture. The button is hidden where the browser has no full screen.
 
@@ -847,7 +851,7 @@ while held (the draw count does not move), the sound heard is the input's, sampl
 heard is the one heard before with no new ask and no new track; on a flashing video the guard's words and `d` are as they
 were after a hold, playing and paused; each key does its action and none does while a field is typed in; a reload restores
 what is remembered and not `#flash-ok` or `#guard-off`, with only five keys stored; a link wins; storage that throws leaves
-a working page; full screen and its bar; and the new buttons are at least 40 pixels high at 360 by 640 and 320 by 568.
+a working page; full screen and its bar; and the new buttons are at least 40 pixels high and sit on the picture at 360 by 640 and 320 by 568.
 Break check: letting `#guard-off` be written to memory fails the reload test.
 
 ## The rating page
