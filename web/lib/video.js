@@ -57,8 +57,9 @@ async function seek(video, seconds, ms = 3000) {
 }
 
 export class Clip {
-  constructor(video, url) {
+  constructor(video, url, file = null) {
     this.video = video;
+    this.file = file; // the chosen file itself, which saving a video reads again (lib/save-video.js)
     this.events = video; // where `play`, `pause`, `seeked` and `ended` are fired: for a video, the element itself
     this.url = url;
     this.width = video.videoWidth;
@@ -172,7 +173,7 @@ export async function openVideo(blob) {
     URL.revokeObjectURL(url);
     throw new CannotPlay();
   }
-  return new Clip(video, url);
+  return new Clip(video, url, blob);
 }
 
 /** A time as m:ss. */
