@@ -118,10 +118,10 @@
       "report": "docs/reports/AU-05.md"
     },
     {
-      "order": "FL-04",
-      "with": "a builder, on fl-04-area: the flash count in Python and in the page counts windows a third by a third of the frame, a flash counting where a quarter of a window flashes (WCAG 2.2's area), and the guard and `render` act on the worst window (the owner's word of 2026-12-03 that the guard trips too easily)",
+      "order": "FL-05",
+      "with": "a builder, on fl-04-area (the branch keeps the first id given in error): the flash count in Python and in the page counts windows a third by a third of the frame, a flash counting where a quarter of a window flashes (WCAG 2.2's area), and the guard and `render` act on the worst window (the owner's word of 2026-12-03 that the guard trips too easily)",
       "sent": "2026-12-03",
-      "report": "docs/reports/FL-04.md"
+      "report": "docs/reports/FL-05.md"
     },
     {
       "order": "WB-17",
@@ -428,7 +428,7 @@
     },
     {
       "date": "2026-12-03",
-      "what": "The flash count takes the standard's area (FL-04): a flash counts where a quarter of some part of the frame a third wide and a third high flashes, as WCAG 2.2's general flash threshold has it, instead of any one block of 576. The page acts at 2 such flashes in a second and the command line refuses over 3, as before.",
+      "what": "The flash count takes the standard's area (FL-05): a flash counts where a quarter of some part of the frame a third wide and a third high flashes, as WCAG 2.2's general flash threshold has it, instead of any one block of 576. The page acts at 2 such flashes in a second and the command line refuses over 3, as before.",
       "why": "The owner said on 2026-12-03 that the page's guard trips far too easily. One block is 1/576 of the frame; the standard's area is 1/36. Grain, a pattern's edge or a small blink made one block swing with no such area flashing."
     }
   ],

@@ -1,4 +1,4 @@
-# FL-04: the flash count takes the standard's area
+# FL-05: the flash count takes the standard's area
 
 > **Status 2026-12-03:** written under `docs/PIPELINE.md`, "Working fast". Not read by `sn-reader`.
 
@@ -56,5 +56,5 @@ without any of that area flashing.
 
 ## Report
 
-`docs/reports/FL-04.md`, short: the rule in one paragraph, the table for the pan, what broke what, and anything the
+`docs/reports/FL-05.md`, short: the rule in one paragraph, the table for the pan, what broke what, and anything the
 standard asks that the count still does not do (saturated red, and the size of the screen the frame is shown on).
