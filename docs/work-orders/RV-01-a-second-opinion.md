@@ -1,8 +1,8 @@
 # RV-01: a second opinion on the plan and on every profile
 
-> **Status 2026-12-03:** written by the main session. For Astra (`AGENTS.md`), first, beside HK-02. A report only: it changes no code.
+> **Status 2026-12-03:** written by the main session. Dropped on 2026-12-03: it was for another maker's eyes, and that maker has left. A report only: it changes no code.
 
-**Branch:** `astra-rv-01`, from `origin/main`.
+**Branch:** `rv-01`, from `ccr-3336c323-o8d9o0`.
 
 **Why.** One model family has planned, built and reviewed this project. `docs/PLAN.md` is one session's reading of
 what is wrong. A model from another maker will see what that reading missed. This is also the cheapest way for the
