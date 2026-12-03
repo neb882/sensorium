@@ -82,6 +82,26 @@ Three things the entries say that matter for building:
 Six effects. Nobody has listened to what any of them makes. The page's copies of the drafts in `web/profiles/` use them (WB-28, AU-07b). Their figures
 are guessed.
 
+### Levelling, and what the loudness guard holds to
+
+The loudness guard (`sensorium/sound/guard.py`) holds changed sound to the loudest 0.4 seconds of the sound before the effects, with a floor
+of -30 dB of full scale. The listener sets the volume for the levelled input where levelling is on, and for the input where it is off, so that
+sound's own loudest moment is the measure of what is safe at that setting. The CC0 clips the project tries sounds on average -41 to -47 dB, so
+before levelling every added sound was held near the level of quiet wind (`docs/PLAN.md`, item 1).
+
+Levelling (order AU-16, `level` in `sensorium/sound/guard.py` and `web/lib/sound/guard.js`) is a change of volume, the same as the listener
+turning their own knob, and not an effect. One gain serves the whole clip: the gain that brings its level to -23 dB of full scale, but no higher
+than puts its largest sample at -1 dB, no more than +24 dB, and never below 1. The level is the mean power of the clip's blocks of 0.4 seconds
+that are above -70 dB, so that silence does not count. All four figures are guessed. The guard's caps are then worked out from the levelled
+sound, so its promise stands: the output is never louder than the levelled clip.
+
+- The command line levels only with `--level` on `render` (off by default, so that intensity 0 is the input). It cuts the sound to the picture,
+  levels it, works out the caps and runs the effects; with `--level` the sound is written as changed sound at any intensity.
+  `sensorium loudness --level` measures a file against the levelled input.
+- The page levels with its "Level the sound" box, on by default and remembered in the browser. With it ticked, the page plays the levelled
+  sound at every intensity, and intensity 0 gives the levelled input with no effect applied. Save video levels its own cut of the sound the
+  same way. The page's gain is the Python's within 1e-9 on the same samples (tested).
+
 ### `auditory-suppression`
 
 `sensorium/sound/effects/auditory_suppression.py`, order AU-03.
