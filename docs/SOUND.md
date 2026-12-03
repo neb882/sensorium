@@ -1,10 +1,14 @@
 # The auditory effects
 
 > **Status 2026-12-01:** drafted by a planning agent and filed by the orchestrator, who checked the table's first
-> rows against the saved pages. Five sound effects are built, `auditory-suppression`, a swept comb, the first part
-> of `auditory-distortion`, voices with no words, a part of `auditory-hallucination`, made in code or cut from recordings, and `knocks` and `heartbeat`, sounds added to the room (AU-10; nobody has rated any of them). The orders
-> are `docs/work-orders/AU-02a-sound-guard-and-render.md`, `docs/work-orders/AU-03-auditory-suppression.md`,
-> `docs/work-orders/AU-04-a-swept-comb-for-auditory-distortion.md`, `docs/work-orders/AU-05-whispers-and-murmurs-with-no-words.md` and `docs/work-orders/AU-08-voices-from-recordings.md`.
+> rows against the saved pages. Six sound effects are built, `auditory-suppression`, `auditory-distortion` in four
+> parts (a wavering pitch, a swept comb, echoes and a distant room), voices with no words, a part of `auditory-hallucination`, made in code
+> or cut from recordings, `tinnitus` in three parts (a drone or buzz, a wavering whine and a crackle), and `knocks` and `heartbeat`, sounds added
+> to the room (AU-10); nobody has listened to any of them. The orders are `docs/work-orders/AU-02a-sound-guard-and-render.md`,
+> `docs/work-orders/AU-03-auditory-suppression.md`, `docs/work-orders/AU-04-a-swept-comb-for-auditory-distortion.md`,
+> `docs/work-orders/AU-05-whispers-and-murmurs-with-no-words.md`, `docs/work-orders/AU-06-the-rest-of-auditory-distortion.md`,
+> `docs/work-orders/AU-07-a-guard-for-held-high-tones-then-tinnitus.md`, `docs/work-orders/AU-07-part-2-tinnitus.md`,
+> `docs/work-orders/AU-08-voices-from-recordings.md` and `docs/work-orders/AU-10-knocks-steps-and-a-slow-heartbeat.md`.
 
 What the Effect Index says about each auditory effect, which of them could be built as plain work on a clip's
 sound, and how they sit beside the sound of the reference videos. Every statement about an entry is
@@ -56,8 +60,9 @@ groups. The sound examples are other people's work. They may be linked and descr
 Three things the entries say that matter for building:
 
 - **Distortion starts over.** The entry says the distortion falls back to nothing when the source of a sound
-  stops or changes, and then builds again. An echo that grows while a sound lasts would follow that. Not built
-  yet.
+  stops or changes, and then builds again. An echo that grows while a sound lasts would follow that. Built for
+  `auditory-distortion` (order AU-11): its four parts follow one envelope that falls on a change and builds again
+  ("What is built", `auditory-distortion`, "The distortion starts over").
 - **Hallucinated sounds are often expected ones.** The entry's example is a knock at the door while waiting
   for a visitor. The deliriant references use knocks.
 - **One of the sound examples under `auditory-hallucination` is a high tone,** given as what is heard at the
@@ -69,12 +74,12 @@ Three things the entries say that matter for building:
 | Kind | Entries | What it needs |
 |---|---|---|
 | Changes the clip's own sound and adds nothing | `auditory-suppression`, `auditory-distortion`, and the brighter balance of `auditory-enhancement` (guessed) | Filters, delays and gains. Suppression can only take sound away. Distortion can add level, so it leans on the loudness guard. |
-| Adds sound made in code | `tinnitus`, the tones of `auditory-hallucination`, and its voices (built: formant synthesis with random syllables) | A tone or noise source with a seed. A high tone held for long is what the loudness rule warns of, so a guard for held tones comes first. That guard is not built yet. |
+| Adds sound made in code | `tinnitus`, the tones of `auditory-hallucination`, and its voices (built: formant synthesis with random syllables) | A tone or noise source with a seed. A high tone held for long is what the loudness rule warns of, so a guard for held tones comes first. That guard is built (order AU-07): the loudness guard's last step holds the band over 1250 Hz of changed sound to the input's loudest 0.4 seconds and 8 seconds of that band, or to 12 dB under the input's loudest 8 seconds weighted above 500 Hz, or to -42 dBFS, whichever is the most (the 12 dB and the floor are guessed; `sensorium/sound/guard.py`, "The tone step", says what it does not hold). `tinnitus` (AU-07) is the first effect that adds a tone, and it keeps its high parts at half of the held cap by itself. |
 | Adds sound that needs material | the music of `auditory-hallucination`, and `auditory-misinterpretation`; the voices from recordings (built, AU-08); knocks, steps and a heartbeat are made in code instead (`knocks` and `heartbeat`, below) | Recordings made for the project or freely licensed, with the source noted beside each. The voices use four LibriVox readings, public domain and released by their readers (`web/sounds/voices/SOURCES.md`). Music is not planned yet. |
 
 ## What is built
 
-Five effects. Nobody has listened to what any of them makes, and no substance profile (`web/profiles/`) uses any of them yet. Their figures
+Six effects. Nobody has listened to what any of them makes. The page's copies of the drafts in `web/profiles/` use them (WB-28, AU-07b). Their figures
 are guessed.
 
 ### `auditory-suppression`
@@ -93,19 +98,64 @@ energy lost above" a frequency (`docs/REFERENCES.md`, "The reference sound, meas
 made from those measurements sets `cutoff` to that frequency divided by 0.64, and not to the frequency itself.
 
 What it is built to: the quieter and duller parts of the first reference video's ketamine state, as a second model described them (the state's
-loudest moment 4 dB under the opening's, measured; duller from 02:27 and heavily muffled from 02:40, by ear). Not built yet: the hollow, tube-like
-quality (a short swept echo, which belongs to `auditory-distortion`), the distance (a room's echo) and the longer tail, since the reference's ketamine
-state doubles the time a call takes to die away. This effect adds no echo and no room. A steeper cut than two averaging steps is not built yet.
+loudest moment 4 dB under the opening's, measured; duller from 02:27 and heavily muffled from 02:40, by ear). Not built in this effect: the hollow, tube-like
+quality (a short swept echo), the distance (a room's echo) and the longer tail, since the reference's ketamine state doubles the time a call takes
+to die away. Those belong to `auditory-distortion`, whose comb and room are built (below). This effect adds no echo and no room. A steeper cut than two averaging steps is not built yet.
 
-### `auditory-distortion`, its first part: a swept comb
+### `auditory-distortion`, in four parts
 
-`sensorium/sound/effects/auditory_distortion.py`, order AU-04. The sound is mixed with a copy of itself that is fed back through a short delay,
-and the delay sweeps slowly, so that a ring of evenly spaced notes slides up and down over whatever is heard. Echoes, reverb and wavering pitch, the
-other parts of the entry, are not built yet.
+`sensorium/sound/effects/auditory_distortion.py`, orders AU-04 (the comb) and AU-06 (the waver, the echo and the room). One effect, one Effect
+Index entry, four parts, each with its own strength. On each channel the parts are worked in a fixed order: the waver, the comb, the echo, the room,
+each on what the one before it gave. A part whose strength is 0 at every sample is skipped and changes no bit, so a profile that sets only the comb,
+as `tests/profiles/comb.json` does, gets the comb's sound to the bit. No part takes random numbers. Every figure of every part is guessed, and
+nobody has listened to any of it. The module's text gives each part's arithmetic, sample by sample. Every line of it is a plain recurrence, so that
+the page can run the same lines (the page does not play sound yet).
+
+No louder by itself, what is proven and what is measured. In the comb, the echo and the room, each changed sample is a mix of past input samples
+with weights none below 0 that add up to at most 1, and the waver's output is a straight-line read between two input samples, so no sample of the
+output is larger than the input's largest (tested before the guard, with a break of the echo's `1 - repeats` and of the room's `1 - g`). That no
+window of 0.4 seconds is louder than the input's loudest is not proven: the waver moves a tone's pitch, so that a window no longer holds whole cycles
+of it, and a part with steady settings mixes moved copies of the input whose windows can start between the guard's lines. Measured on the four test
+sounds at the top of each part, the loudest window came out at most 0.0026 dB over the input's (the waver at 60 cents with `pace` 0.1, on the sweep
+at 44100). Through `render_sound` at intensity 1 (`docs/reports/AU-06.md`), on the four test sounds at 44100 and 48000:
+
+| Part, at the top of its strength, the rest at defaults | Least level gain of the guard | Least peak gain | Loudest window, against the input's |
+|---|---|---|---|
+| waver, 60 cents | 0.99984 (the tone at 48000; 0.99998 on the sweep at 44100; 1.0 on the rest) | 1.0 | 0.79 to 1.00 |
+| echo, 1 | 1.0 | 1.0 | 0.65 to 0.90 |
+| room, 1 | 1.0 | 1.0 | 0.08 to 0.11 |
+| all four, `mix` 1 | 1.0 | 1.0 | 0.02 to 0.04 |
+| `tests/profiles/distortion.json` at intensity 1 (0.5) | 1.0 (1.0) | 1.0 (1.0) | 0.22 to 0.28 (0.47 to 0.58) |
+
+Measured, not held by a test: the room at 1 is 19 to 25 dB under the input on the sweep, since each comb takes only `1 - g` of the input (about
+0.07 for a comb of 30 ms with `decay` 3) and the eight combs' echoes do not fall together. The bound that keeps the room from being louder than its
+input is the same that makes it this quiet.
+
+#### The waver: wavering pitch
+
+The sound is read through a delay that swings slowly, so that its pitch rises and falls. The output is that read alone, not mixed with the input: a
+mix would be a chorus, not a waver.
 
 | Parameter | Range | Default | What it does |
 |---|---|---|---|
-| `mix` | 0 to 1 | 0 | The share of the combed copy in the output: the strength. At 0 the effect returns the very array it was given. |
+| `waver` | 0 to 60 cents | 0 | The strength: the largest rise of pitch. The fall is a little larger (below). Guessed. |
+| `pace` | 0.1 to 2 a second | 0.5 | Swings a second. Steady: one value for a render, and no wave on it. Guessed. |
+
+The delay in seconds is `depth * (1 + sin(2 * pi * pace * t))` at `t` seconds, with `depth = (2 ** (waver / 1200) - 1) / (2 * pi * pace)`, read by
+a straight-line mix of the two samples beside it, with silence before the clip. A steady tone then comes out at its own frequency times `1 - depth *
+2 * pi * pace * cos(2 * pi * pace * t)`: its largest rise is `waver` cents, and its largest fall is `1200 * log2(2 - 2 ** (waver / 1200))` cents,
+about 62.2 at 60. Tested at 44100 and 48000, at 15, 30 and 60 cents and 0.5 and 2 swings a second: a tone of 997 Hz rises by `waver` cents and falls
+by the formula's amount, each within 1 cent (measured within 0.05). What it is built to: pitch that wavers 15 to 40 cents either way, 0.3 to 0.8
+times a second, in the psilocybin state of the first reference video (the table below, described by ear).
+
+#### The comb: a swept comb
+
+The sound is mixed with a copy of itself that is fed back through a short delay, and the delay sweeps slowly, so that a ring of evenly spaced notes
+slides up and down over whatever is heard.
+
+| Parameter | Range | Default | What it does |
+|---|---|---|---|
+| `mix` | 0 to 1 | 0 | The share of the combed copy in the output: the strength. At 0 the comb is skipped, and with every strength at 0 the effect returns the very array it was given. |
 | `feedback` | 0 to 0.9 | 0.55 | How much of the delayed copy goes round the loop again. Higher rings longer, with narrower notes. |
 | `delay` | 0.5 to 15 ms | 4 | The middle of the sweep. The ring's notes are `1000 / delay` Hz apart. |
 | `sweep` | 0 to 0.9 | 0.6 | How far the delay moves each way, as a part of `delay`. |
@@ -129,6 +179,92 @@ the comb of the first reference video in the table below, described by ear. The 
 rates differ: on 20 seconds of noise, third-octave bands from 200 Hz to 8 kHz agree within 0.5 dB at `feedback` 0.55 and 0.7 (tested); at
 `feedback` 0.9 they differed by up to 0.9 dB, and with a steady delay of 4 ms the 8 kHz band by up to 0.51 dB, since the straight-line read takes a
 little off the high notes where the delay falls between samples (measured, not held by a test).
+
+#### The echo: echoes that trail after sounds
+
+Copies of the sound trail after it, each quieter than the one before.
+
+| Parameter | Range | Default | What it does |
+|---|---|---|---|
+| `echo` | 0 to 1 | 0 | The strength: the share of the echoed copy in the output. At 1 only the echoes are heard. Guessed. |
+| `gap` | 50 to 600 ms | 250 | The time between one echo and the next. Guessed. |
+| `repeats` | 0 to 0.8 | 0.4 | How much of each echo comes round again: each echo is this times the one before. Guessed. |
+
+The echoed copy is `e[n] = (1 - repeats) * x[n - D] + repeats * e[n - D]`, with `D` the gap in samples read by a straight-line mix between samples,
+and the output is `(1 - echo) * x + echo * e`. So a click comes out followed by clicks `gap` apart, the first `echo * (1 - repeats)` of the click
+and each after it `repeats` times the one before (tested within 1 part in 1000, at 44100 and 48000, with a gap of a whole number of samples and one
+between samples). What it is built to: echoes 150 to 350 ms apart with 35 to 50 percent fed back, in the psilocybin state of the first reference
+video (described by ear), and the entry's echoes that trail after sounds.
+
+#### The room: a distant room
+
+The sound is smeared into a long, dull tail, as heard from across a hall.
+
+| Parameter | Range | Default | What it does |
+|---|---|---|---|
+| `room` | 0 to 1 | 0 | The strength: the share of the room's sound in the output. At 1 only the room's tail is heard. Guessed. |
+| `decay` | 0.5 to 6 s | 2.5 | The time the tail takes to fall by 60 dB, for the low notes. Guessed. |
+| `damping` | 0 to 1 | 0.5 | How much sooner the high notes die than the low. At 0 all die together. Guessed. |
+
+Eight feedback combs side by side, their mean. Their delays are fixed: 25.3, 26.9, 29.0, 30.7, 32.2, 33.8, 35.3 and 36.7 ms (Freeverb's, a
+public-domain reverb), the second channel's each 0.52 ms longer, rounded to whole samples. A mono clip has the first channel's, and a clip of more
+than two channels repeats the pair. Each comb's loop gain is `g = 10 ** (-3 * D / (decay * rate))` for a delay of `D` samples, so that the low notes
+fall by 60 dB in `decay` seconds, and each comb takes `1 - g` of the input. Inside each loop a one-pole average takes `a = (0.4 * damping) ** (44100 /
+rate)` of its own last value and `1 - a` of the delayed sample: Freeverb's damping at 44100, put at the same corner in hertz at other rates. That
+mapping of `damping` was chosen by AU-06's builder; the order left it open. There is no all-pass stage, which would break the bound above. The output
+is `(1 - room) * x + room * r`.
+
+Tested at 44100 and 48000, with `decay` 0.5, 2.5 and 6 and `damping` 0, 0.5 and 1: a click's tail, measured on the level of 50 ms windows, falls by
+60 dB in `decay` seconds within 15 percent. Measured: within 0.3 percent at `damping` 0, and 6 to 9 percent short of `decay` with damping, where
+the high notes die first. With `damping` 1 the tail's energy above 4 kHz falls more than 10 dB further than below 1 kHz, from the stretch of 0.1 to 0.3 seconds to that of 0.7 to 0.9
+(tested), and with `damping` 0 the two fall within 3 dB of each other. What it is built to: a reverb that takes 2 to 4 seconds to die in the
+psilocybin state, and a distant room in the ketamine state, of the first reference video (described by ear).
+
+#### The distortion starts over: one envelope for the four parts
+
+Order AU-11, built to the entry's account of distortion that falls back to nothing when the source of a sound stops or changes, and then builds
+again (described; "Distortion starts over", above). One envelope `e`, from 0 to 1, is shared by the comb, the echo and the room. Each one's strength
+(`mix`, `echo`, `room`) is multiplied by `1 - follow + follow * e`, which lies from `1 - follow` to 1, so every part stays a mix with weights none
+below 0 that add up to at most 1. The waver does not follow it (below). Every figure is guessed, and nobody
+has listened to it.
+
+| Parameter | Range | Default | What it does |
+|---|---|---|---|
+| `follow` | 0 to 1 | 0 | How much the parts follow the envelope. At 0 the envelope is not worked out and no bit changes (the hashes of `comb.json` and `distortion.json` hold). Not a strength: it switches nothing on. Guessed. |
+| `build` | 0.5 to 10 s | 3 | After a change the envelope rises from 0 as `1 - exp(-t / build)`. Guessed. |
+| `jump` | 3 to 20 dB | 8 | What counts as a change. Guessed. |
+
+How a change is found. The envelope is worked on the effect's input, before the waver, over the guard's blocks of 5 ms. The sound of every
+channel is split by one-pole low-passes at 300 and 2500 Hz into three bands, and the mean square of each band and of the whole sound, all channels
+together, is taken over each block. Each of the four is compared with its own slow average, a one-pole over 1 second started at the first block's
+level. A block is a change when a band's level is over its average by more than `jump` dB, or when the whole level is under its average by more than
+`jump` dB (the source stopped). From the block after a change the envelope falls to 0 in a straight line, by 1 in 30 ms, and then builds again; a
+change while it falls keeps it falling. The clip starts at 0 and builds. The module's text writes out every line, and the page's version runs the
+same lines (`web/lib/sound/auditory-distortion.js`, within 1e-6 of the Python in `web/tests/sound.test.mjs`; measured at most 3.5e-10).
+
+Tested (`tests/test_distortion_envelope.py`), at 44100 and 48000:
+
+- Over steady noise that steps up 12 dB, the envelope is at 0 within 35 ms of the step (measured: 28 to 30 ms from about 0.81), never falls by
+  more than 1 in 30 ms a sample, and is back to 63 percent `build` seconds after the step within 5 percent at `build` 3 and 10 (measured 0.605 to
+  0.626).
+- Over steady noise with no step it never falls and reaches 1. Over 100 seconds of steady noise, one channel or two, no block counted as a change
+  at `jump` 8 (measured).
+- With `follow` 1, through `render_sound` over the five test sounds and over noise that steps 12 dB every second, at intensities 0.5 and 1, the
+  guard's level, peak and tone gains are all 1.0, for `tests/profiles/distortion.json` and for every part at its top.
+
+Measured, not held by a test:
+
+- After a step up the blocks keep counting as changes until the slow average has risen to within `jump` dB of the new level, 0.15 to 0.21 seconds
+  after a 12 dB step, and the envelope is held at 0 meanwhile. So at `build` 1 it is back to only 0.54 to 0.57 a second after the step.
+- At `jump` 3 the low band of steady noise, over blocks of 5 ms, now and then rises more than 3 dB over its average, so steady noise counts as
+  changing every so often. The clicks among the test sounds count as a change at almost every block (the whole level falls between clicks), so
+  with `follow` 1 the distortion of clicks stays near nothing.
+- As AU-11 built it, the waver followed the envelope too, and its delay shrank with its depth over the 30 ms fall, so the read ran fast: through
+  `dmt-22` and `psilocybin-21` at intensity 1, up to 1.37 times as fast as the input plays, a rise of about 540 cents for a few milliseconds,
+  where the waver alone rises by 30 or 35 cents (worked out from the delay, not heard). The lane took the waver out of the envelope on
+  2026-12-03 (`docs/reports/lane-sound-dmt-notes.md`).
+
+The drafts `docs/drafts/psilocybin-21.json` and `dmt-22.json` set `follow` from 0 at intensity 0.3 to 0.8 at 1, `build` 3 and `jump` 8.
 
 ### `auditory-hallucination`, one part: voices with no words
 
@@ -194,6 +330,85 @@ All its draws come from the hash with the effect's one seed, so renders are repe
 are meant to leave no word whole, and **nobody here has checked by ear that none survives**: the owner and the second model will listen.
 The loudness guard runs after it as after every sound effect. The draft `docs/drafts/dph-datura-12.json` makes every phrase from the
 recordings.
+
+### `tinnitus`, three parts: a drone or buzz, a wavering whine and a crackle
+
+`sensorium/sound/effects/tinnitus.py`, order AU-07 part 2, built to <https://effectindex.com/effects/tinnitus> (a ringing, humming, buzzing,
+roaring, hissing or clicking with no outside source, described). Sound made in code is added to the clip's own. Hissing, a tone in one ear only
+and the deliriant reference's ringing bursts are not built yet. Every figure is guessed, and nobody has listened to any of it.
+
+The drone, a low bed or a buzz. Built to the low beds of the table below (a hum under video 1's lysergamide pattern, psilocybin's warm low
+drone, ketamine's deep hollow rumble, video 5's low drone, described by a second model) and to the DMT reference's buzz locked on 118 Hz
+(measured by a second model).
+
+| Parameter | Range | Default | What it does | Standing |
+|---|---|---|---|---|
+| `drone` | 0 to 1 | 0 | The strength: at 1, 20 dB under the clip's level; at 0.5, 26 dB under. | guessed |
+| `hum` | 40 to 160 Hz | 60 | The fundamental. | guessed |
+| `edge` | 0 to 1 | 0 | 0: the fundamental and two weak overtones (weights 1, 0.3 and 0.1). 1: every harmonic at 1 over its number, faded out from 3400 Hz, none at 4000 Hz or above. | guessed |
+| `beat` | 0 to 3 Hz | 0.5 | A second copy this much higher, so the two beat. | guessed |
+
+The whine. Built to DMT's onset whine (`docs/research/sound/report.md`, `tinnitus` and DMT: Lawrence et al. 2022; Strassman et al. 1994 as
+cited there) and the DMT reference's whine near 3.8 to 4.7 kHz (measured by a second model), which rose from about 1.5 kHz and wavered 4 to 10
+times a second (by ear). It is a sine, with no band of noise round it.
+
+| Parameter | Range | Default | What it does | Standing |
+|---|---|---|---|---|
+| `whine` | 0 to 1 | 0 | The strength, as `drone`'s, and held under the tone step's caps with the crackle (below). | guessed |
+| `pitch` | 1000 to 8000 Hz | 1500 | Where it is. A profile makes it rise with a curve over intensity, and with `--rise` it climbs over the clip. | guessed |
+| `wobble` | 0 to 100 cents | 30 | How far the pitch swings either way of `pitch`. | guessed |
+| `trill` | 2 to 12 a second | 6 | How often it swings. | guessed |
+
+The crackle. Built to the clicking of the Effect Index entry and the crackling of the DMT reports (1.8 percent, Lawrence et al. 2022).
+
+| Parameter | Range | Default | What it does | Standing |
+|---|---|---|---|---|
+| `crackle` | 0 to 1 | 0 | The strength, as `drone`'s, for its level over a long stretch, and held under the tone step's caps with the whine. | guessed |
+| `rate` | 1 to 60 a second | 15 | Clicks a second on average, at random times (gaps drawn as for a Poisson process). Each click is 2 to 6 ms of noise high-passed at 2000 Hz by one pole, shaped by a squared sine, of a random size over 18 dB and a random place between the ears. | guessed |
+
+How loud, and how the main session's conditions of 2026-12-03 are held:
+
+- At its strength's top each part is 20 dB under the clip's own level over the 3 seconds before (`clip_level` of `auditory_hallucination.py`),
+  and over a clip quieter than the guard's quiet level 20 dB under that level (-50 dB of full scale). Tested within 1 dB over steady noise and
+  over silence, at 44100 and 48000, for a soft drone, a buzz, the whine and the crackle; measured within 0.3 dB. The level is the mean over a
+  long stretch: the drone's two copies beat, so over 0.4 seconds it swings up to 3 dB over its mean, and the crackle's level over a short stretch
+  depends on how many clicks fall in it.
+- The clip's level is read from the input, the sound before the profile's first sound effect, not from the sound `tinnitus` is handed
+  (order AU-07b, the main session's choice of 2026-12-03). `render_sound` hands every sound effect the input as `SoundContext.source`, a view
+  that cannot be written into (`None` when an effect is run alone, where the sound handed in stands for it). Why: in dmt-21
+  `auditory-suppression` turns the scene down before `tinnitus`, and with the level read from the sound handed in the buzz followed the scene
+  down and stayed 20 dB under it. Read from the input, the buzz stays 20 dB under the scene as it was, and the scene is turned down under it, as
+  in video 1's DMT state. With `quieting` 0.8 (14 dB) before `drone` 1, the drone is 20 dB under the input within 1 dB (tested; measured 20.0
+  dB, and 6.0 dB under the ducked scene). Every cap is unchanged: the loudness guard and the tone step hold the result.
+- Each strength is slew-limited before use, so it moves by at most 1 a second, from 0 before the clip: a part rises from silence over a second
+  and falls to silence over a second (tested).
+- `render_sound` hands every sound effect the guard's caps (`SoundContext.caps`, new; `None` when an effect is run alone). The whine and the
+  crackle together are held, before they are mixed in, to half of the tone step's `held_cap`, 6 dB under it. For the hold the crackle's level is
+  counted as that of 0.4 seconds holding one click of the largest size where that is over its mean (at a few clicks a second one click fills a
+  window). Over a loud 80 Hz rumble, whose held cap is far under its level, the whine and the crackle together stay at or under half the held
+  cap (tested). Not held: a stretch with more clicks than that, and a channel that a click's side makes louder than the two together.
+- The tone step's gain is exactly 1.0 for the four drafts and the test profile over the test sounds and the rumble, at 44100 and 48000, at
+  intensities 0.5 and 1 (tested; with the hold taken away the rumble moves it for dmt-21 and the test profile).
+- The drone is not held so: it rests on the loudness guard.
+
+Measured, not held by a test: the clicks have peaks far over their mean (a 2 ms click carries a fifteenth of a second's share of the level at 15
+a second), so over a scene with peaks near its own ceiling the guard's peak step acts. On the listening input of AU-06 through dmt-21 with a rise
+of 18 seconds to intensity 1 it turned the sound down by up to 1.7 dB (a peak gain of 0.818), where dmt-21 without `tinnitus` gave 1.0. Its level
+step and its tone step gave 1.0.
+
+Repeatable and portable. The effect takes one number from the renderer's stream; the crackle's times, lengths, sizes, sides and noise come from
+the repository's whole-number hash, and the drone and the whine draw nothing. The phases are running sums from 0 at the first sample, so a clip
+at 44100 and one at 48000 give the same tones in seconds (tested: the same whine cycles within 2 microseconds and the same levels over 0.05 seconds
+within 0.05 dB) and clicks at the same times. The module's text writes out every recurrence, with no Fourier transform, so that the page can
+repeat them. The clip is worked in pieces, and the size of a piece changes no sample (tested). Cost, measured once: about 4.4 seconds for a minute
+of stereo at 48000 with every part on and the buzz at 118 Hz, 2.9 seconds for a soft drone alone (most of it the slew loop and the harmonics).
+
+The drafts `docs/drafts/lsd-20.json`, `psilocybin-20.json` and `ketamine-20.json` add a low bed; `dmt-21.json` adds the whine into the buzz with a
+crackle, and turns the scene down (`auditory-suppression`'s `quieting`, up to 0.8 from intensity 0.55) before the tinnitus. Since AU-07b each part
+follows the input's level, so the buzz stays 20 dB under the scene as it was before the turning down, and at the top the scene is turned down under
+the buzz. Before AU-07b each part followed the level of the sound it was handed, and on the listening input at the top the scene alone was 21 to 22
+dB under the input (14 dB of it `quieting`, the rest `auditory-distortion`'s comb and room), under the quiet level, and the parts together about 6 dB
+under the scene (measured, AU-07 part 2). `docs/reports/AU-07b.md` gives the levels measured on the same input since.
 
 ### `knocks`: knocks and steps that nobody makes
 
@@ -309,14 +524,16 @@ All of this is a proposal. Its standing is "guessed".
    psychedelic and dissociative states of the first reference video are described with it. Echoes fed back can
    add level, so each part is tested against the loudness guard.
 3. **`tinnitus` after a guard for held high tones exists.** The references' deliriant and DMT states have it.
-   It is the case the loudness rule was written for.
+   It is the case the loudness rule was written for. The guard is built (AU-07, part 1), and `tinnitus` in three parts after it
+   (AU-07, part 2).
 4. **Hallucinated voices last, and only with material that may be used.** The deliriant references rest on
    them, as their pictures rest on added figures. Built in AU-05 with no material at all: the voices are made in
    code by formant synthesis. AU-08 adds voices cut from LibriVox readings, which are public domain.
 
 Things the references have that no auditory entry names: low drones and rumbles under the final patterns, and
 bursts of static. If they are built, each takes a plain name, is marked `index_entry = False` and says what it
-is built to (`CLAUDE.md`, "Effect names follow the Effect Index").
+is built to (`CLAUDE.md`, "Effect names follow the Effect Index"). The low drones are built as `tinnitus`'s drone
+(AU-07 part 2), since the entry's humming and roaring cover them.
 
 ## Not done
 

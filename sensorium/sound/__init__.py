@@ -2,10 +2,12 @@
 
 A sound effect is a class, as a picture effect is. It takes the samples of a whole clip and, for each parameter,
 one value for each sample, and returns changed samples. `sensorium.sound.render.render_sound` runs the effects of
-a profile's `sound` list and then the loudness guard (`sensorium.sound.guard`). Five sound effects are built:
-`auditory-suppression`, a swept comb, the first part of `auditory-distortion`, voices with no words, a part of
-`auditory-hallucination`, and two made by modal synthesis (`sensorium.sound.modal`) with no Effect Index entry of their
-own: `knocks` (knocks and steps that nobody makes) and `heartbeat` (a slow heartbeat). No profile under `web/profiles/` uses any of them, and nobody has listened to them.
+a profile's `sound` list and then the loudness guard (`sensorium.sound.guard`). Six sound effects are built:
+`auditory-suppression`, `auditory-distortion` in four parts (a wavering pitch, a swept comb, echoes and a distant
+room), voices with no words, a part of `auditory-hallucination`, `tinnitus` in three parts (a drone or buzz, a
+wavering whine and a crackle), and two made by modal synthesis (`sensorium.sound.modal`) with no Effect Index entry of
+their own: `knocks` (knocks and steps that nobody makes) and `heartbeat` (a slow heartbeat). The page's copies of
+the drafts under `web/profiles/` use them, and nobody has listened to them.
 
 Sound effects have a list of their own. [A sound effect takes samples and a picture effect takes a frame. The
 tests of picture effects hand every effect in `sensorium.effects` a frame, and the page builds its sliders from
@@ -22,10 +24,14 @@ from __future__ import annotations
 import importlib
 import pkgutil
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
 
 from sensorium.effects import SLUG, Param, all_effects
+
+if TYPE_CHECKING:
+    from sensorium.sound.guard import Caps
 
 
 @dataclass(frozen=True)
@@ -35,6 +41,15 @@ class SoundContext:
     rate: int
     channels: int
     rng: np.random.Generator  # this effect's own seeded stream
+    # The loudness guard's caps on this render, worked out from the input before the first effect ran: `render_sound`
+    # gives them, and they are `None` when an effect is run alone. An effect that adds sound reads them to stay under
+    # them (`tinnitus` holds its high parts to half of `held_cap`).
+    caps: Caps | None = None
+    # The clip's sound before the profile's first sound effect ran, a view that cannot be written into: `render_sound`
+    # gives it, and it is `None` when an effect is run alone, where the `samples` it is handed stand for it. An effect
+    # that sets its level by the scene reads it, so that an effect before it that turns the scene down does not turn it
+    # down too (`tinnitus`, the main session's choice of 2026-12-03).
+    source: np.ndarray | None = None
 
 
 class SoundEffect:
