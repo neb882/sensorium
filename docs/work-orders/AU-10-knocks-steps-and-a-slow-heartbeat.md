@@ -72,3 +72,26 @@ out/au10/listen.mkv --against <input>`. Give both results in the report. Nobody 
 ## Report
 
 `docs/reports/AU-10.md`, short. No draft: the lane orchestrator makes it.
+
+## Part 2: the page (sent 2026-12-03, after WB-28 was merged into the lane)
+
+**Branch:** `au-10-page`, from `lane-deliriant-ketamine`. **For:** builder (the smaller builder model; the checks are
+written down). Python unchanged.
+
+1. `web/lib/sound/knocks.js` and `web/lib/sound/heartbeat.js`, ports of `sensorium/sound/effects/knocks.py`,
+   `heartbeat.py` and `sensorium/sound/modal.py`, in 64-bit numbers, as `web/lib/sound/auditory-hallucination.js`
+   ports the voices (the same hash, `web/lib/hash.js`; the seed from the Python's stream as the voices' tests take it).
+   Add both to `MODULES` in `web/lib/sound/render.js`. Nothing else in the page changes: the boxes come from
+   `web/sound-effects.json`, which lists both already.
+2. Tests in `web/tests/sound.test.mjs` (keep the rows together): `tests/profiles/knocks.json`,
+   `tests/profiles/heartbeat.json` and `docs/drafts/dph-datura-30.json` through the page's `renderSound` equal the
+   Python's `render_sound` within 1e-6 and stay under the caps, on the sweep, the noise and the clicks at the rates the
+   file uses now and at intensities 0, 0.5 and 1 (seconds long enough that at least one knock run and two beats fall
+   inside: use `every` 4 in a copy if needed). At intensity 0 the page's sound is the input's.
+3. Rows in `web/README.md` ("Sound") and `docs/TESTS.md`. Do not copy any draft to `web/profiles/`: that is the main
+   session's.
+
+**Checks:** the new tests pass (`node --test web/tests/sound.test.mjs`), the module list and the quick tests pass, and
+CI on the head is green. Break the port of one resonance's decay and see the 1e-6 test fail; say so.
+
+**Report:** a section "Part 2" in `docs/reports/AU-10.md`.
