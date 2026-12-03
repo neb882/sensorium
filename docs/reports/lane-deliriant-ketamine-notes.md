@@ -9,7 +9,7 @@ FX-33 and hands finished pieces to the main session, which merges them. Branch `
 | FX-30 slow blinks and jolts | `fx-30-blinks-and-jolts` | 2026-12-03 | merged into the lane (`docs/reports/FX-30.md`) |
 | FX-31 the dark edge as moving smoke | `fx-31-smoky-edge` | 2026-12-03 | merged into the lane (`docs/reports/FX-31.md`); CI green on its head `4a7796e` |
 | FX-32 scenery slicing | `fx-32-scenery-slicing` | 2026-12-03 | with a builder |
-| FX-33 | | | to choose after the others |
+| FX-33 visual disconnection | `fx-33-visual-disconnection` | 2026-12-03 | with a builder |
 
 ## Decisions of the lane
 
