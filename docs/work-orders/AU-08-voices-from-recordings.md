@@ -38,13 +38,16 @@ public-domain mark. Put nobody else's recording in: no Freesound file, no music 
    (order 24 at 24000 a second, over 20 ms frames) and played back over white noise from the lattice hash, so the voice
    keeps its vowels and loses its pitch. Phrases, pauses, the share of time spoken (`talk`), distance (the wall), place between
    the ears and level are as AU-05 makes them.
-3. **Scrambled past words.** A recorded phrase is a run of grains, each 80 to 220 ms long, cut where the file's short-time
-   energy is low, with 10 ms raised-cosine fades. Each grain comes from a place drawn at random in a file of its kind.
-   No grain lies within 1 second of the previous grain's place in the same file. A third of the grains are reversed.
+3. **Scrambled past words.** A recorded phrase is a run of grains, each 60 to 150 ms long, cut at points drawn at random
+   (not at dips in the energy), with 8 to 10 ms raised-cosine fades. Each grain comes from a place drawn at random in a
+   file of its kind. No grain lies within 1 second of the previous grain's place in the same file. A third of a
+   whisper's grains are reversed, and half of a murmur's. [Changed on 2026-12-03, during the build, from 80 to 220 ms
+   cut where the file's short-time energy is low, after an adviser's review: dips fall between words, so cuts at dips
+   isolate short words ("and", "the", "of") whole. Most grains of 60 to 150 ms cut at random hold part of a syllable.]
    Each phrase is shifted in pitch by resampling, by up to 3 semitones either way, drawn per phrase, and a deep voice
    (the effect's murmurs whose drawn pitch is under 120 Hz in AU-05's terms) by up to 5 semitones down. All draws come from
    the lattice hash with the effect's one seed, as AU-05 does, so renders are repeatable and the page can repeat them.
-4. **Defaults.** `recorded` 0, so nothing that exists changes. `docs/drafts/dph-datura-11.json`: dph-datura-10 with
+4. **Defaults.** `recorded` 0, so nothing that exists changes. `docs/drafts/dph-datura-12.json`: dph-datura-10 with
    `recorded` 1. Its values are guessed.
 5. **Documents.** `docs/SOUND.md`: the entry's row and "What is built". `CLAUDE.md`: in "Nothing here conflicts with
    GitHub's policies", the bullet "Nobody else's work" gains: except LibriVox readings, which are public domain and
@@ -55,11 +58,11 @@ public-domain mark. Put nobody else's recording in: no Freesound file, no music 
 ## Checks (few)
 
 - Repeatable: the same seed gives the same samples. `recorded` 0 gives AU-05's samples exactly.
-- No grain longer than 220 ms of the source, and no two grains in a row within 1 second of each other in a file
-  (read through a test hook). Break each rule and see a test fail.
+- No grain longer than 150 ms of the source, no two grains in a row within 1 second of each other in a file, and cut
+  points not tied to the energy (read through a test hook). Break each rule and see a test fail.
 - Over silence and over a quiet room clip, the guard holds the caps (`sensorium loudness`), as AU-05's tests do.
 - The draft at intensity 0 gives the input.
-- For the look-and-listen check: `out/au08/room.mkv` (the AU-05 room clip through dph-datura-11 at 1) and
+- For the look-and-listen check: `out/au08/room.mkv` (the AU-05 room clip through dph-datura-12 at 1) and
   `out/au08/voices-alone.wav`, each measured with `sensorium loudness` against its input, and the clip counted with
   `sensorium flash`.
 

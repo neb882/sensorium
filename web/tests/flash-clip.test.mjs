@@ -141,6 +141,7 @@ test('added, not owned: a flat grey through brightness alteration with a wave an
   });
   console.log(`# swings that landed one frame off: ${off} of ${found.length}`);
   console.log(`# page: ${JSON.stringify(page.output)}; Python count: ${JSON.stringify(python.count)}`);
+  assert.equal(page.output.worstArea, python.count.worst_area, 'the most flashes of any window');
   assert.equal(page.output.worstBlock, python.count.worst_block, 'the most flashes of any block');
   assert.equal(page.output.worstShare, python.count.worst_share, 'the part of the blocks over the limit');
   assert.equal(page.output.wholeFrame, python.count.whole_frame, 'the whole frame\'s flashes');

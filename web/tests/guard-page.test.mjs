@@ -35,6 +35,7 @@ function pageTest(name, body, options) {
   test(name, async () => {
     const opened = await openAndWait(browser, site, openPage, options);
     try {
+      await noteVideos(opened.page);
       await body(opened.page, opened);
       assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
     } finally {
@@ -60,7 +61,34 @@ async function pickSquare(page, depth = 1) {
 }
 
 const play = (page) => page.locator('#play').click();
-const waitFor = (page, fn, arg, timeout = 30000) => page.waitForFunction(fn, arg, { timeout });
+/** Keeps each <video> the page plays in `window.__videos`, so that a wait that times out can say where the video was. */
+const noteVideos = (page) => page.evaluate(() => {
+  window.__videos = [];
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function (...args) {
+    if (!window.__videos.includes(this)) window.__videos.push(this);
+    return play.apply(this, args);
+  };
+});
+
+/**
+ * Waits for `fn` to hold in the page. On a time-out it prints the trace's last ten draws and each played video's
+ * `currentTime`, `paused` and `readyState` before the error (FL-05: on 2026-12-03 a run on CI stalled here for 15 seconds
+ * in a test that takes about 1, and said nothing about why).
+ */
+async function waitFor(page, fn, arg, timeout = 30000) {
+  try {
+    return await page.waitForFunction(fn, arg, { timeout });
+  } catch (error) {
+    const seen = await page.evaluate(() => ({
+      trace: (window.__trace ?? []).slice(-10),
+      videos: (window.__videos ?? []).map((v) => ({ currentTime: v.currentTime, paused: v.paused, readyState: v.readyState })),
+    })).catch((failure) => ({ unreadable: String(failure) }));
+    console.log(`# the wait timed out after ${timeout} ms. The trace's last ten draws: ${JSON.stringify(seen.trace ?? seen.unreadable)}`);
+    console.log(`# the video${(seen.videos ?? []).length === 1 ? '' : 's'}: ${JSON.stringify(seen.videos ?? seen.unreadable)}`);
+    throw error;
+  }
+}
 const pause = async (page) => {
   if ((await page.locator('#play').textContent()) === 'Pause') await page.locator('#play').click();
   await page.waitForTimeout(400); // the redraw that a pause asks for has been made

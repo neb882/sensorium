@@ -3,7 +3,7 @@
     uv run web/tests/guardcount.py FILE
 
 FILE holds JSON: {"times": [the second of each frame], "frames": [[576 numbers, rows first] for each frame]}. Prints, as
-JSON, `sensorium.flash.count` of them: frames, worst_block, worst_block_at, worst_share, whole_frame, over, over_area.
+JSON, `sensorium.flash.count` of them: frames, worst_area, worst_area_at, worst_block, worst_block_at, worst_share, whole_frame, over, over_area.
 """
 
 import json
@@ -25,6 +25,8 @@ def run(argv):
         json.dumps(
             {
                 "frames": result.frames,
+                "worst_area": result.worst_area,
+                "worst_area_at": result.worst_area_at,
                 "worst_block": result.worst_block,
                 "worst_block_at": result.worst_block_at,
                 "worst_share": result.worst_share,

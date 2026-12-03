@@ -47,7 +47,7 @@ recommendation, measured on scratch runs at 48000 (with SciPy, outside the repos
 |---|---|---|---|
 | AU-06 | `0dcfc9d` | success | `out/au06/parts.mp4` (not committed): loudness status 0 against its input, flashing worst block 1.0 a second. Sent to the owner. |
 | AU-07, part 1 (the guard for held high tones) | `5726d43` | success | No sound changes on any golden render (tone gain 1.0 on all, and on 31 drafts over the four test sounds, measured by the builder). Cost: about 1.3 s for the whole guard on a minute of stereo at 48000 when it acts. |
-| FX-29 (a kaleidoscope in `scene-mirroring`) | `cbe5749` | success | Stills `docs/reports/FX-29/*.jpg`, opened by the lane: mirrored wedges about the centre, a sixteen-pointed star at 16. `dmt-7-0.9-and-1.jpg`: the tunnel at 0.9 and the octagonal chamber at 1. |
+| FX-29 (a kaleidoscope in `scene-mirroring`) | `cbe5749` | success | Stills `docs/reports/FX-29/*.jpg`, opened by the lane: mirrored wedges about the centre, a sixteen-pointed star at 16. `dmt-20-0.9-and-1.jpg`: the tunnel at 0.9 and the octagonal chamber at 1. |
 | FX-28 | `453c731` | success | Stills `docs/reports/FX-28/*.jpg`, opened by the lane: the stepped, turned, shrinking copies of video 10's description. `dmt-6-clip.jpg` is three frames of dmt-6 at intensity 1 on the pan. |
 
 Decisions at the merge:
@@ -66,9 +66,12 @@ Decisions at the merge:
 - send_message to the main session was refused on 2026-12-03 (the server asked for a trusted device), so the lane hands over through this file
   and the owner.
 - AU-07 part 2 (`tinnitus`) waits for the main session's agreement to the guard's rule above.
-- Suggested for `docs/PROGRESS.json`: AU-07 part 1 done (the held-tone guard, on `lane-sound-dmt`); FX-29 done (a kaleidoscope in `scene-mirroring`, the lane's pick over `visual-twisting`), with draft `dmt-7`; AU-06 and FX-28 done (on `lane-sound-dmt`); drafts
+- Suggested for `docs/PROGRESS.json`: AU-07 part 1 done (the held-tone guard, on `lane-sound-dmt`); FX-29 done (a kaleidoscope in `scene-mirroring`, the lane's pick over `visual-twisting`), with draft `dmt-20`; AU-06 and FX-28 done (on `lane-sound-dmt`); drafts
   `lsd-13`, `psilocybin-11`, `ketamine-9`, `dmt-6` new; the page's `dmt-draft` could be copied from dmt-6, since the page draws `recursion`.
 
-- FX-29's builder noted that 8 wedges give the symmetry of a square, and 16 that of an octagon; dmt-7 uses 16. The kaleidoscope sits inside
-  `scene-mirroring`, before `recursion`, so at the top the tunnel would swallow it: dmt-7 lets the tunnel peak at intensity 0.9 and fall back at 1.
-- The page's `dmt-draft` could be copied from dmt-7: the page draws `recursion` and the kaleidoscope (FX-28, FX-29).
+- FX-29's builder noted that 8 wedges give the symmetry of a square, and 16 that of an octagon; dmt-20 uses 16. The kaleidoscope sits inside
+  `scene-mirroring`, before `recursion`, so at the top the tunnel would swallow it: dmt-20 lets the tunnel peak at intensity 0.9 and fall back at 1.
+- The page's `dmt-draft` could be copied from dmt-20: the page draws `recursion` and the kaleidoscope (FX-28, FX-29).
+- The main session's messages of 01:04 to 01:54 UTC reached the lane only at 02:18. They put sound first, approve AU-07 part 2 (low beds,
+  then the DMT onset whine into a beating buzz with crackle, under the tone step, at least 20 dB under the clip's own level, fading over at
+  least a second), and number the lane's new drafts from 20. dmt-7 was made after that rule, so it is renamed `dmt-20`.
