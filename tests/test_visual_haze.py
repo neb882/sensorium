@@ -1,5 +1,7 @@
 """Visual haze: the numbers behind its one-line summary."""
 
+import math
+
 import numpy as np
 import pytest
 
@@ -11,6 +13,12 @@ from sensorium.effects import FrameInfo, get_effect
 EFFECT = get_effect("visual-haze")
 PICTURES = [synth.chart(), synth.scene()]
 IDS = ["chart", "scene"]
+
+
+def share(density):
+    """The share of veil that a `density` asks for, written out here from the effect's text (FX-38) and not taken
+    from the code under test."""
+    return 0.9 * (math.expm1(3.2 * density / 0.9) / math.expm1(3.2))
 
 
 def run(picture, density, lightness=0.7):
@@ -25,7 +33,8 @@ def run(picture, density, lightness=0.7):
 def test_every_pixel_is_the_frame_times_one_minus_density_plus_the_veil_times_density(picture, density, lightness):
     before, after = run(picture, density, lightness)
     veil = srgb_to_linear(np.float64(lightness))
-    assert np.allclose(after, before * (1 - density) + veil * density, atol=1e-9, rtol=0)
+    part = share(density)
+    assert np.allclose(after, before * (1 - part) + veil * part, atol=1e-9, rtol=0)
 
 
 @pytest.mark.parametrize("density", [0.0, 0.3, 0.9])
@@ -43,7 +52,7 @@ def test_the_gap_between_brightest_and_darkest_is_the_inputs_times_one_minus_den
     gap_before = before.max() - before.min()
     # The test is only worth something if the picture has a gap to shrink.
     assert gap_before > 0.9
-    assert abs((after.max() - after.min()) - gap_before * (1 - density)) < 1e-9
+    assert abs((after.max() - after.min()) - gap_before * (1 - share(density))) < 1e-9
 
 
 @pytest.mark.parametrize("picture", PICTURES, ids=IDS)
@@ -105,3 +114,35 @@ def test_with_floor_at_one_the_top_row_is_the_input_and_the_bottom_row_is_veiled
     rows = make(EFFECT, width, height, fps=24.0).apply(flat, dict(setting, patchy=0.0, floor=1.0), second)
     below = rows[height // 2 :, 0, 0]
     assert (np.diff(below) < 0).all() and rows[-1, 0, 0] < 0.8
+
+
+# --- FX-38: equal steps of density are near-equal steps of what is seen ---------------------------------------------
+
+
+def _photo():
+    from PIL import Image
+
+    from conftest import ROOT
+
+    return np.asarray(Image.open(ROOT / "web/photo.png").convert("RGB"), dtype=np.float64) / 255.0
+
+
+def _colourfulness(frame):
+    return float((frame.max(axis=-1) - frame.min(axis=-1)).mean())
+
+
+def test_equal_steps_of_density_take_near_equal_steps_of_colour_from_the_photograph():
+    # Fault 2 of "Faults seen by a second model": a quarter of the range took 59 percent of the fall the top makes.
+    photo = _photo()
+    height, width = photo.shape[:2]
+    before = _colourfulness(photo)
+
+    def lost(density):
+        values = {"density": density, "lightness": 0.7, "patchy": 0.0, "rise": 0.0, "floor": 0.0}
+        return before - _colourfulness(make(EFFECT, width, height).apply(photo, values, INFO))
+
+    top = lost(0.9)
+    assert top > 0.9 * before, "the top of the range is no longer a near-flat grey"
+    for step in (1, 2, 3):
+        part = lost(0.9 * step / 4) / top
+        assert abs(part - step / 4) <= 0.06, (step, part)

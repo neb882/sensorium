@@ -11,9 +11,15 @@
 // picture's by the place weight and encodes it; where the weight is 0 it writes the input's own texel.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { PLACE_GLSL } from '../lib/place-glsl.js';
+import { evenSteps } from './visual-haze.js';
 
 // The Gaussian is cut off this many standard deviations from its centre (REACH in the Python file).
 const REACH = 4.0;
+// How much the blur's size bends up as `blur` rises (BLUR_BEND in the Python, FX-38).
+export const BLUR_BEND = 3.5;
+
+/** The standard deviation, as a part of the height, that the parameter `blur` asks for (`spread` in the Python). */
+export const spread = (blur) => evenSteps(blur, 0.05, BLUR_BEND);
 
 // The sRGB picture becomes linear light in a texture of its own, so that the blur's many reads are plain
 // reads. Without it every one of a pixel's hundreds of neighbours would be converted again.
@@ -121,8 +127,8 @@ export function kernelOf(sigma) {
   return { sigma, radius, norm: sum };
 }
 
-/** sigma and radius as the Python works them out, and the sum its weights are divided by. */
-export const kernel = (blur, height) => kernelOf(blur * height);
+/** sigma and radius as the Python works them out from the parameter `blur`, and the sum its weights are divided by. */
+export const kernel = (blur, height) => kernelOf(spread(blur) * height);
 
 /**
  * The passes of a stretched blur, in the Python's order (`stretched`): each is { sigma, step } for a pass along one

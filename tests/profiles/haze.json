@@ -9,7 +9,7 @@
       "standing": "guessed",
       "source": "Chosen to exercise the effect from unchanged to a thick veil.",
       "params": {
-        "density": [[0, 0], [1, 0.6]]
+        "density": [[0, 0], [0.5, 0.613057], [1, 0.791637]]
       }
     }
   ]
