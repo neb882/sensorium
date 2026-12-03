@@ -58,16 +58,12 @@ export function chooseClip(page, buffer, name = 'clip.webm') {
   return page.locator('#picture-file').setInputFiles({ name, mimeType: 'video/webm', buffer });
 }
 
-/**
- * Chooses a clip and waits until its first frame has been drawn. With `live` (the default) it ticks "Play live", so that Play
- * draws each frame as the clip plays, as the tests of the live draw need; render-first play (WB-29) is tested with it false.
- */
-export async function loadClip(page, buffer, name, { live = true } = {}) {
+/** Chooses a clip and waits until its first frame has been drawn. */
+export async function loadClip(page, buffer, name) {
   const before = await draws(page);
   await chooseClip(page, buffer, name);
   await page.locator('#transport').waitFor({ state: 'visible' });
   await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, before, { timeout: 20000 });
-  if (live) await page.locator('#play-live').check();
 }
 
 /** The page's visible canvas as {width, height, rgba} (base64 decoded) and a short hash of its pixels. */

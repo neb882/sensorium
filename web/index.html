@@ -24,12 +24,7 @@
       <button type="button" id="save" disabled>Save picture</button>
       <button type="button" id="save-video" hidden>Save video</button>
       <span id="save-note" hidden></span>
-      <span id="save-video-note" hidden>"Save picture" saves the frame on show. "Save video" draws every frame of the video through the effects and makes a WebM file with the video's own sound, unchanged: the page does not change sound, so a profile's sound is not applied. The file is counted for flashing before it is offered. It is the file that Play renders first, so a video already rendered with these settings is saved at once.</span>
-    </div>
-
-    <div id="play-live-gate" class="gate" hidden>
-      <label for="play-live"><input type="checkbox" id="play-live" autocomplete="off"> Play live: draw each frame as the video plays.</label>
-      <p id="play-live-note">Unticked, Play first renders the whole video, counts it for flashing and then plays it at its own speed. Ticked, it starts at once but plays only as fast as this device draws, and the effects are turned down when the picture flashes.</p>
+      <span id="save-video-note" hidden>"Save picture" saves the frame on show. "Save video" draws every frame of the video through the effects and makes a WebM file with the video's own sound, unchanged: the page does not change sound, so a profile's sound is not applied. The file is counted for flashing before it is offered.</span>
     </div>
 
     <div id="save-video-box" class="group" hidden>
@@ -80,29 +75,24 @@
   </section>
 
   <section id="output" aria-label="The picture">
-    <div id="stage" data-view="live" data-passes="0">
+    <div id="stage">
       <canvas id="picture" aria-label="The picture, with the profile applied"></canvas>
-      <video id="rendered" hidden playsinline loop aria-label="The video, rendered with the profile applied"></video>
       <div id="guard-note" role="status" hidden>
         <p id="guard-words"></p>
         <button type="button" id="guard-retry" hidden>Try the effects again</button>
       </div>
       <p id="video-flash-note" role="status" hidden></p>
+      <p id="timing" hidden></p>
       <p id="test-video-note" hidden>Made in this page from "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0, <span class="address">commons.wikimedia.org/wiki/File:Path_through_moss_into_Gullmarsskogen_ravine.jpg</span></p>
       <div id="transport" hidden>
         <button type="button" id="play">Play</button>
-        <select id="render-size" aria-label="The size Play renders the video at" hidden>
-          <option value="1">Full</option>
-          <option value="0.5" selected>Half</option>
-          <option value="0.25">Quarter</option>
+        <select id="draw-size" aria-label="The size the video is drawn at" hidden>
+          <option value="0">Full</option>
+          <option value="1280" selected>1280</option>
+          <option value="640">640</option>
         </select>
         <input type="range" id="position" min="0" max="1" step="any" value="0" aria-label="Position in the video">
         <output id="time" for="position">0:00 / 0:00</output>
-      </div>
-      <div id="render-bar" hidden>
-        <progress id="render-progress" max="1" value="0"></progress>
-        <span id="render-words" role="status"></span>
-        <button type="button" id="render-stop">Stop</button>
       </div>
     </div>
     <p id="about"></p>
