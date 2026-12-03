@@ -1,7 +1,8 @@
 """The test sounds, a profile's `sound` list, and the path from a profile to a changed sound (`render_sound`).
 
-No sound is played or written. Two sound effects are built (`auditory-suppression` and `auditory-distortion`, tested
-in `tests/test_auditory_suppression.py` and `tests/test_auditory_distortion.py`); the effects here are the stand-ins of `tests/soundtools.py`. The guard's own checks are in `tests/test_sound_guard.py`.
+No sound is played or written. Three sound effects are built (`auditory-suppression`, `auditory-distortion` and
+`auditory-hallucination`, tested in `tests/test_auditory_suppression.py`, `tests/test_auditory_distortion.py` and
+`tests/test_auditory_hallucination.py`); the effects here are the stand-ins of `tests/soundtools.py`. The guard's own checks are in `tests/test_sound_guard.py`.
 """
 
 import copy
@@ -166,7 +167,7 @@ def test_no_effect_name_is_in_both_lists(stand_ins):
 
 
 # The sound effects built so far, apart from the stand-ins of `tests/soundtools.py`.
-BUILT = {"auditory-distortion", "auditory-suppression"}
+BUILT = {"auditory-distortion", "auditory-hallucination", "auditory-suppression"}
 
 
 def test_the_stand_ins_are_registered_for_one_test_only():

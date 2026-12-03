@@ -1,9 +1,11 @@
 # The auditory effects
 
 > **Status 2026-12-01:** drafted by a planning agent and filed by the orchestrator, who checked the table's first
-> rows against the saved pages. Two sound effects are built, `auditory-suppression` and a swept comb, the first part
-> of `auditory-distortion` (nobody has listened to either). The orders are `docs/work-orders/AU-02a-sound-guard-and-render.md`,
-> `docs/work-orders/AU-03-auditory-suppression.md` and `docs/work-orders/AU-04-a-swept-comb-for-auditory-distortion.md`.
+> rows against the saved pages. Three sound effects are built, `auditory-suppression`, `auditory-distortion` in four
+> parts (a wavering pitch, a swept comb, echoes and a distant room), and voices with no words, a part of `auditory-hallucination` (nobody has
+> listened to any of them). The orders are `docs/work-orders/AU-02a-sound-guard-and-render.md`, `docs/work-orders/AU-03-auditory-suppression.md`,
+> `docs/work-orders/AU-04-a-swept-comb-for-auditory-distortion.md`, `docs/work-orders/AU-05-whispers-and-murmurs-with-no-words.md` and
+> `docs/work-orders/AU-06-the-rest-of-auditory-distortion.md`.
 
 What the Effect Index says about each auditory effect, which of them could be built as plain work on a clip's
 sound, and how they sit beside the sound of the reference videos. Every statement about an entry is
@@ -31,7 +33,7 @@ text adds after that. A dash means the entry does not say.
 | Entry | What a person hears | Classes named first | Also named | Levels and sub-types the entry defines | How it could be built |
 |---|---|---|---|---|---|
 | [`auditory-distortion`](https://effectindex.com/effects/auditory-distortion) | Real sounds come altered: echoes and murmurs trail after them, and their speed and pitch waver. | psychedelics | less commonly dissociatives | 3: mild, distinct, all-encompassing. At the top the original sound can no longer be made out. | A plain signal operation: echo, reverb, a short swept delay, wavering pitch. |
-| [`auditory-hallucination`](https://effectindex.com/effects/auditory-hallucination) | Sounds that nothing made: voices, music, tones, pops, scraping. | psychedelics, deliriants and dissociatives, named together | less commonly stimulant psychosis, cannabinoids, sleep deprivation | 2 sub-types, each with 3 levels. Internal, heard inside the head: fleeting, partially defined, fully defined. External, placed in the surroundings: partially defined and heard inside real sounds, partially defined on a layer of its own, fully defined. | Sound has to be made up. A tone can be made in code. Voices and music need material, made here or freely licensed. |
+| [`auditory-hallucination`](https://effectindex.com/effects/auditory-hallucination) | Sounds that nothing made: voices, music, tones, pops, scraping. | psychedelics, deliriants and dissociatives, named together | less commonly stimulant psychosis, cannabinoids, sleep deprivation | 2 sub-types, each with 3 levels. Internal, heard inside the head: fleeting, partially defined, fully defined. External, placed in the surroundings: partially defined and heard inside real sounds, partially defined on a layer of its own, fully defined. | Sound has to be made up. A tone can be made in code. Voices are made in code by formant synthesis, with no words (built, AU-05). Music needs material, made here or freely licensed. |
 | [`auditory-enhancement`](https://effectindex.com/effects/auditory-enhancement) | Sounds seem clearer and more detailed, and their layers and directions are easier to tell apart. Music is where it is felt most. | psychedelics | less commonly stimulants, cannabinoids, dissociatives | none | Partly a plain signal operation (a brighter balance, a wider stereo picture): guessed, the entry names no such thing. Much of it is attention, which a file cannot carry. |
 | [`auditory-misinterpretation`](https://effectindex.com/effects/auditory-misinterpretation) | A real sound is taken for a different one for a moment, for instance noise heard as voices or music. It ends when the person notices. | deliriants | psychedelics, dissociatives, heavy or paranoid cannabis experiences | none | Sound would have to be made up and put in place of a real one. It is a mistake of recognition, as `peripheral-information-misinterpretation` is for sight, so it may not be showable at all. |
 | [`auditory-suppression`](https://effectindex.com/effects/auditory-suppression) | Sounds seem farther off, quieter and muffled, and are harder to follow. | dissociatives | less commonly depressants and antipsychotics; the entry names alcohol | none | A plain signal operation: turn the level down and take out the high notes. A room's echo could add the distance. |
@@ -68,12 +70,13 @@ Three things the entries say that matter for building:
 | Kind | Entries | What it needs |
 |---|---|---|
 | Changes the clip's own sound and adds nothing | `auditory-suppression`, `auditory-distortion`, and the brighter balance of `auditory-enhancement` (guessed) | Filters, delays and gains. Suppression can only take sound away. Distortion can add level, so it leans on the loudness guard. |
-| Adds sound made in code | `tinnitus`, and the tones of `auditory-hallucination` | A tone or noise source with a seed. A high tone held for long is what the loudness rule warns of, so a guard for held tones comes first. That guard is not built yet. |
-| Adds sound that needs material | the voices, music and knocks of `auditory-hallucination`, and `auditory-misinterpretation` | Recordings made for the project or freely licensed, with the source noted beside each, and no speech or music by others. Not planned yet. |
+| Adds sound made in code | `tinnitus`, the tones of `auditory-hallucination`, and its voices (built: formant synthesis with random syllables) | A tone or noise source with a seed. A high tone held for long is what the loudness rule warns of, so a guard for held tones comes first. That guard is not built yet. |
+| Adds sound that needs material | the music and knocks of `auditory-hallucination`, and `auditory-misinterpretation` | Recordings made for the project or freely licensed, with the source noted beside each, and no speech or music by others. Not planned yet. |
 
 ## What is built
 
-Two effects. Nobody has listened to what either makes, and no substance profile (`web/profiles/`) uses either yet. Their figures are guessed.
+Three effects. Nobody has listened to what any of them makes, and no substance profile (`web/profiles/`) uses any of them yet. Their figures
+are guessed.
 
 ### `auditory-suppression`
 
@@ -213,6 +216,46 @@ the high notes die first. With `damping` 1 the tail's energy above 4 kHz falls m
 (tested), and with `damping` 0 the two fall within 3 dB of each other. What it is built to: a reverb that takes 2 to 4 seconds to die in the
 psilocybin state, and a distant room in the ketamine state, of the first reference video (described by ear).
 
+### `auditory-hallucination`, one part: voices with no words
+
+`sensorium/sound/effects/auditory_hallucination.py`, order AU-05. Whispers and murmurs of several voices are added over the clip's own sound.
+Music, knocks, pops and tones, the other parts of the entry, are not built yet. Every voice is made in code: no recording of anyone, no word
+list and no text-to-speech. The syllables are drawn at random, so they form no language.
+
+| Parameter | Range | Default | What it does |
+|---|---|---|---|
+| `amount` | 0 to 1 | 0 | How loud the voices are against the clip's own level over the 3 seconds before: at 1 about as loud, at 0.2 about 14 dB under. Over a clip quieter than the guard's quiet level (-30 dB of full scale) it is this times that level. The strength. |
+| `voices` | 1 to 6 | 3 | How many voices can speak at once (the nearest whole number). |
+| `whisper` | 0 to 1 | 0.5 | The share of the voices that whisper; the rest murmur. |
+| `talk` | 0 to 1 | 0.5 | The part of the time somebody is speaking. |
+| `near` | 0 to 1 | 0.3 | 0 far off and muffled, as through a wall; 1 close and clear. |
+| `spread` | 0 to 1 | 0.7 | How far apart the voices sit between the ears. |
+
+How a voice is made, as formant synthesis makes speech. A whisper's source is noise. A murmur's is a pulse train at a low pitch, each voice its
+own between 85 and 220 Hz, with a little breath noise in it: a sum of harmonics with none above 4000 Hz. The pitch glides over each phrase, rises
+or falls with each syllable and wavers. Four formant resonators in a row (two-pole recurrences, their coefficients worked out every 5
+milliseconds) shape the source. The formants move between vowel-like targets drawn at random, one a syllable, at 3 to 6 syllables a second, and
+glide between them. A short burst of band-passed noise like an s, a sh or a t falls between about a third of the syllables. Phrases of 1 to 4
+seconds are parted by pauses set so that somebody speaks for about `talk` of the time. A far voice passes through two averaging steps whose corner
+runs from 500 Hz (far) to 8000 Hz (near). Each voice has its own pitch, timbre, pace, distance and place between the ears. All of these figures
+are guessed. The module's text writes out the recurrences, so that the page can repeat them.
+
+Repeatable. The effect takes one number from the renderer's stream, and every other number, the noise included, comes from the repository's
+whole-number hash (`sensorium/lattice.py`). Phrases, syllables and pitches are drawn in seconds, so a clip at 44100 and one at 48000 have the same
+voices: their levels over windows of 0.1 seconds differ by a median under 0.6 dB (tested).
+
+No held tone. Over 30 seconds at `amount` 1 and `voices` 6, no third-octave band from 2 kHz up holds more than 3 dB over its neighbours for more
+than 0.6 seconds (tested; the longest was 0.45 seconds over 16 trials). With one voice's pitch held at 3 kHz, the test fails. The voiced sound
+has nothing above 4 kHz (tested). This is not the guard for held high tones, which is not built yet.
+
+How loud, measured. Over steady noise at `amount` 0.2, the voices while speaking are 12 to 16 dB under the noise (tested). Over silence at
+`amount` 1 they are at the guard's quiet level over a phrase and louder over its loudest 0.4 seconds, so the guard turns those down, by about 6 dB
+at most (a gain of 0.50, measured). The loudness guard runs on it as on every changed sound. Nobody has listened to what it makes, and whether it
+sounds like the references is not known.
+
+What it is built to: the voices of the deliriant references in the table below (videos 1, 4, 5 and 12), described by a second model, and the
+owner's request of 2026-12-02 for incoherent whispering and talking in the deliriant profiles. The draft `docs/drafts/dph-datura-8.json` uses it.
+
 ## Beside the sound of the reference videos
 
 How far to trust what follows:
@@ -272,7 +315,8 @@ All of this is a proposal. Its standing is "guessed".
 3. **`tinnitus` after a guard for held high tones exists.** The references' deliriant and DMT states have it.
    It is the case the loudness rule was written for.
 4. **Hallucinated voices last, and only with material that may be used.** The deliriant references rest on
-   them, as their pictures rest on added figures.
+   them, as their pictures rest on added figures. Built in AU-05 with no material at all: the voices are made in
+   code by formant synthesis.
 
 Things the references have that no auditory entry names: low drones and rumbles under the final patterns, and
 bursts of static. If they are built, each takes a plain name, is marked `index_entry = False` and says what it

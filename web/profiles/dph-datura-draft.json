@@ -2,12 +2,12 @@
   "format": 1,
   "name": "dph-datura-draft",
   "class": "deliriant",
-  "about": "Diphenhydramine and datura together, a draft (docs/drafts/dph-datura-2.json, 2026-12-02). A second model tuned it by setting renders beside one artist's video, the first reference video's state labelled deliriants, which names no one substance (docs/REFERENCES.md): bursts in which the picture is smeared straight up and down and doubled a little way down, glares under a thin pale haze and then loses some of its colour, with a slow enlargement that is wider than it is tall and, late, a slightly darker edge. Most of what it shows comes and goes over seconds, so a still picture shows little of it: try the test video. The things people report seeing that are not there are not built yet. Following one video can copy that artist's style, and nobody has rated this draft. It is an approximation.",
+  "about": "Diphenhydramine and datura together, a bold trial (docs/drafts/dph-datura-10.json, 2026-12-03). The orchestrator set it from the second model's tuning against reference videos and the owner's wish that the drafts be bold: a slow enlargement, a restless churn, a soft blur at the edges, a dim grey room in drifting banks of smoke, lower contrast, soft dark shapes that bloom in bursts and drift, a dark edge and static. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation.",
   "effects": [
     {
       "effect": "magnification",
       "standing": "guessed",
-      "source": "Seen only in video 1 (not on PsychonautWiki's deliriant pages in docs/SUBSTANCES.md). docs/REFERENCES.md ('How the footage is moved') measured video 1's deliriant state enlarging from 6 seconds in, more sideways than up and down, to 5.6 percent sideways and 3.7 percent up and down at 14 seconds (zoom 0.037, widen 1.51). Kept from dph-datura-1.json. Guessed.",
+      "source": "Kept mild from dph-datura-3. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: zoom 0.05 (was 0.02). Guessed; nobody has rated it.",
       "params": {
         "zoom": [
           [
@@ -15,85 +15,73 @@
             0
           ],
           [
-            0.5,
+            0.25,
             0
           ],
           [
+            0.5,
+            0.02
+          ],
+          [
             1,
-            0.037
+            0.05
           ]
         ],
         "widen": [
           [
             0,
-            1.51
+            1.0
           ]
         ]
       }
     },
     {
-      "effect": "double-vision",
+      "effect": "drifting",
       "standing": "guessed",
-      "source": "Described outside video 1: listed on all three PsychonautWiki pages in docs/SUBSTANCES.md (Diphenhydramine, Datura, Deliriant) and in docs/research/neural-models/report.md. Kept alongside the stretched blur because docs/REFERENCES.md ('Doubled copies') measured an offset of 0.013 of the height straight down (angle 90) during video 1's bursts. Two harmonic waves (6.0 s and 3.0 s, 88/12 mix) clip cleanly to 0 between bursts. Guessed.",
+      "source": "Lowered from dph-datura-3 (0.02 at size 0.12 bent doorways into S-curves) to subtle fine jitter matching videos 4 and 12. Reply 034, section 2, difference 2: amount 0.003 at 1, size 0.1, speed 0.25, so door jambs stay nearly straight. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.02 (was 0.003), size 0.15 (was 0.1). Reply 032 (Part B, effect 12.2) gives 0.04 to 0.07 at a size of 0.12 to 0.18 for the churning ceiling of video 12. Guessed; nobody has rated it.",
       "params": {
-        "separation": {
-          "curve": [
-            [
-              0,
-              0
-            ]
-          ],
-          "waves": [
-            {
-              "period": 6.0,
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.4,
-                  0
-                ],
-                [
-                  0.7,
-                  0.0114
-                ],
-                [
-                  1,
-                  0.0114
-                ]
-              ],
-              "phase": 0.975
-            },
-            {
-              "period": 3.0,
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.4,
-                  0
-                ],
-                [
-                  0.7,
-                  0.0016
-                ],
-                [
-                  1,
-                  0.0016
-                ]
-              ],
-              "phase": 0.7
-            }
-          ]
-        },
-        "angle": [
+        "amount": [
           [
             0,
-            90
+            0
+          ],
+          [
+            0.15,
+            0.0015
+          ],
+          [
+            0.5,
+            0.003
+          ],
+          [
+            1,
+            0.02
+          ]
+        ],
+        "size": [
+          [
+            0,
+            0.1
+          ],
+          [
+            0.5,
+            0.1
+          ],
+          [
+            1,
+            0.15
+          ]
+        ],
+        "speed": [
+          [
+            0,
+            0.25
+          ]
+        ],
+        "reach": [
+          [
+            0,
+            1.0
           ]
         ]
       }
@@ -101,74 +89,30 @@
     {
       "effect": "visual-acuity-suppression",
       "standing": "guessed",
-      "source": "Blur itself is described outside video 1 (clinical anticholinergic blurred vision in docs/SUBSTANCES.md and Amini et al. 2012 in docs/research/neural-models/report.md; all three PsychonautWiki pages); stretching it straight up and down (across 0.08, angle 90, FX-17) is seen only in video 1. Tightened across from 0.14 to 0.08 with blur peaking at 0.0110 so thin vertical twigs stay sharp horizontally while foliage streaks smoothly straight up and down with zero copy beading. place stays at 0 because video 1 smears the full frame during both bursts and the 14-second clip with --rise 10 ends at 03:10, before the centre-sparing sink begins at 03:13. Guessed.",
+      "source": "Replaced video 1 vertical-smear daylight bursts with steady mild blur matching videos 4 and 12. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: blur 0.0045 (was 0.0035). Guessed; nobody has rated it.",
       "params": {
-        "blur": {
-          "curve": [
-            [
-              0,
-              0
-            ],
-            [
-              0.9,
-              0
-            ],
-            [
-              1,
-              0.0005
-            ]
+        "blur": [
+          [
+            0,
+            0
           ],
-          "waves": [
-            {
-              "period": 6.0,
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.4,
-                  0
-                ],
-                [
-                  0.7,
-                  0.0097
-                ],
-                [
-                  1,
-                  0.0097
-                ]
-              ],
-              "phase": 0.975
-            },
-            {
-              "period": 3.0,
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.4,
-                  0
-                ],
-                [
-                  0.7,
-                  0.0013
-                ],
-                [
-                  1,
-                  0.0013
-                ]
-              ],
-              "phase": 0.7
-            }
+          [
+            0.2,
+            0.0015
+          ],
+          [
+            0.5,
+            0.0035
+          ],
+          [
+            1,
+            0.0045
           ]
-        },
+        ],
         "across": [
           [
             0,
-            0.08
+            1.0
           ]
         ],
         "angle": [
@@ -180,7 +124,7 @@
         "place": [
           [
             0,
-            0
+            -0.4
           ]
         ]
       }
@@ -188,7 +132,7 @@
     {
       "effect": "brightness-alteration",
       "standing": "guessed",
-      "source": "Partly described outside video 1: dislike of light and glare from wide pupils appear in clinical anticholinergic cases (docs/SUBSTANCES.md; Amini et al. 2012 in docs/research/neural-models/report.md), while the rhythmic overexposure bursts are from video 1. Trimmed slightly (-0.04 stops at peak) to hold Burst 1 peak luminance at 0.673 alongside the fuller burst veil, well below the flash limit. Guessed.",
+      "source": "Removed periodic bright glare flashes and darkened base gloom with a slow dim swell matching videos 4 and 12. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stops -0.7 (was -0.55), the depth of stops's 8.0-second wave 0.18 (was 0.12). Guessed; nobody has rated it.",
       "params": {
         "stops": {
           "curve": [
@@ -197,62 +141,36 @@
               0
             ],
             [
-              0.35,
-              0
+              0.175,
+              -0.25
             ],
             [
-              0.7,
-              0.32
+              0.5,
+              -0.55
             ],
             [
               1,
-              0.35
+              -0.7
             ]
           ],
           "waves": [
             {
-              "period": 6.0,
+              "period": 8.0,
               "depth": [
                 [
                   0,
                   0
                 ],
                 [
-                  0.35,
-                  0
-                ],
-                [
-                  0.7,
-                  0.56
+                  0.5,
+                  0.12
                 ],
                 [
                   1,
-                  0.59
+                  0.18
                 ]
               ],
-              "phase": 0.0
-            },
-            {
-              "period": 3.0,
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.35,
-                  0
-                ],
-                [
-                  0.7,
-                  0.27
-                ],
-                [
-                  1,
-                  0.29
-                ]
-              ],
-              "phase": 0.75
+              "phase": 0.5
             }
           ]
         }
@@ -261,74 +179,56 @@
     {
       "effect": "visual-haze",
       "standing": "guessed",
-      "source": "Described outside video 1: listed on all three PsychonautWiki pages in docs/SUBSTANCES.md and in docs/research/neural-models/report.md. Burst veil raised to peak ~0.075 (lightness 0.72) so burst luminance spread and chroma sit nearer video 1's 0.145 and 0.270 while calm interludes stay clear. Guessed.",
+      "source": "Replaced bright 0.72 burst fog with steady dim smoky veil matching videos 4 and 12. dph-datura-5 gathers this dim haze into banks of smoke that drift slowly up (patchy 1, rise to 0.04 of the fitted height a second, FX-23), and thickens it to 0.25 where the banks lie, for the slow-rolling smoke of reference videos 4 and 12 (reply 033, section 2, difference 3); the thickness, the banks and the rate are guessed. Reply 034, section 2, difference 3: rise 0.07 at 1 and lightness 0.35. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: density 0.32 (was 0.25). Reply 032 (Part B, effect 12.3) gives the floor mist 0.20 to 0.35 thick. Guessed; nobody has rated it.",
       "params": {
-        "density": {
-          "curve": [
-            [
-              0,
-              0
-            ],
-            [
-              0.9,
-              0
-            ],
-            [
-              1,
-              0.012
-            ]
+        "density": [
+          [
+            0,
+            0
           ],
-          "waves": [
-            {
-              "period": 6.0,
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.4,
-                  0
-                ],
-                [
-                  0.7,
-                  0.054
-                ],
-                [
-                  1,
-                  0.056
-                ]
-              ],
-              "phase": 0.0
-            },
-            {
-              "period": 3.0,
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.4,
-                  0
-                ],
-                [
-                  0.7,
-                  0.022
-                ],
-                [
-                  1,
-                  0.023
-                ]
-              ],
-              "phase": 0.75
-            }
+          [
+            0.175,
+            0.06
+          ],
+          [
+            0.5,
+            0.25
+          ],
+          [
+            1,
+            0.32
           ]
-        },
+        ],
         "lightness": [
           [
             0,
-            0.72
+            0.35
+          ]
+        ],
+        "patchy": [
+          [
+            0,
+            1.0
+          ]
+        ],
+        "rise": [
+          [
+            0,
+            0
+          ],
+          [
+            0.15,
+            0
+          ],
+          [
+            0.5,
+            0.07
+          ]
+        ],
+        "floor": [
+          [
+            0,
+            0.6
           ]
         ]
       }
@@ -336,76 +236,59 @@
     {
       "effect": "colour-suppression",
       "standing": "guessed",
-      "source": "Seen only in video 1 (not on PsychonautWiki's deliriant pages in docs/SUBSTANCES.md). Chases video 1's brief desaturated dip right after Burst 1 clears (chroma falling to 0.153 at 03:05.25 before recovering by 03:07). Kept from Round 1 (0.195 and 0.085, giving 0.149 at 9.25 s). Guessed.",
+      "source": "Steady heavy desaturation matching video 12 (sat 0.025) and video 4. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: greyness 0.85 (was 0.75). Reply 032 (Part B, effect 12.1) gives 0.75 to 0.85. Guessed; nobody has rated it.",
       "params": {
-        "greyness": {
-          "curve": [
-            [
-              0,
-              0
-            ],
-            [
-              0.92,
-              0
-            ],
-            [
-              1,
-              0.03
-            ]
+        "greyness": [
+          [
+            0,
+            0
           ],
-          "waves": [
-            {
-              "period": 6.0,
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.55,
-                  0
-                ],
-                [
-                  0.85,
-                  0.195
-                ],
-                [
-                  1,
-                  0.195
-                ]
-              ],
-              "phase": 0.675
-            },
-            {
-              "period": 3.0,
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.55,
-                  0
-                ],
-                [
-                  0.85,
-                  0.085
-                ],
-                [
-                  1,
-                  0.085
-                ]
-              ],
-              "phase": 0.1
-            }
+          [
+            0.15,
+            0.25
+          ],
+          [
+            0.5,
+            0.75
+          ],
+          [
+            1,
+            0.85
           ]
-        }
+        ]
       }
     },
     {
-      "effect": "dark-edge",
+      "effect": "contrast",
       "standing": "guessed",
-      "source": "Seen only in video 1 (not on PsychonautWiki's deliriant pages in docs/SUBSTANCES.md). Kept from dph-datura-1.json (0.08 from intensity 0.95, reach 0.45) because video 1's corners stay open through Burst 1 and begin darkening only near the end of Burst 2. Guessed.",
+      "source": "Kept gentle shadow/midtone flattening from dph-datura-3. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount -0.25 (was -0.2). Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            -0.2
+          ],
+          [
+            1,
+            -0.25
+          ]
+        ],
+        "pivot": [
+          [
+            0,
+            0.4
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "external-hallucination",
+      "standing": "guessed",
+      "source": "Two makers of the reference videos show soft black blobs that bloom in bursts and drift across the room (docs/exchange/032-how-the-new-references-were-made.reply.md, Part B, video 12, effect 12.3: 5 to 8 blobs a burst, 0.04 to 0.14 of the height across, gone in 2 to 3 seconds, and the likeness to videos 4 and 5 the reply finds after it; and the list of shared techniques, item 7, dark deliriant rooms with drifting smoke). PsychonautWiki lists hallucinations of things that are not there for the deliriants (docs/SUBSTANCES.md). The darkness, 8 blobs a burst, 0.15 of the height across (the top of both ranges) and a burst every 6 seconds are guessed (raised by the orchestrator on 2026-12-02 after the first look clip, where the blobs at the defaults were hard to pick out); the life of 2.5 seconds is the effect's default. Reply 034, section 2, difference 1: a burst every 12 seconds, sparse rather than rhythmic. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: every 6.0 (was 12). darkness is already at the top of its range. From 0.5 a burst lasts longer, up to 3 seconds at 1 from the default 2.5 (reply 032, Part B, effect 12.3: 2 to 3 seconds), and with a burst every 6 seconds the photograph pan of 8 seconds shows two. Guessed; nobody has rated it.",
       "params": {
         "darkness": [
           [
@@ -413,18 +296,144 @@
             0
           ],
           [
-            0.95,
+            0.1,
             0
           ],
           [
+            0.35,
+            0.6
+          ],
+          [
+            0.5,
+            0.85
+          ]
+        ],
+        "count": [
+          [
+            0,
+            8
+          ],
+          [
+            0.5,
+            8
+          ]
+        ],
+        "size": [
+          [
+            0,
+            0.18
+          ],
+          [
             1,
-            0.08
+            0.18
+          ]
+        ],
+        "every": [
+          [
+            0,
+            12.0
+          ],
+          [
+            0.5,
+            12.0
+          ],
+          [
+            1,
+            6.0
+          ]
+        ],
+        "life": [
+          [
+            0,
+            2.5
+          ],
+          [
+            0.5,
+            2.5
+          ],
+          [
+            1,
+            3.0
+          ]
+        ],
+        "feather": [
+          [
+            0,
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "dark-edge",
+      "standing": "guessed",
+      "source": "Deepened dark border framing matching videos 4 and 12. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: darkness 0.85 (was 0.65). Guessed; nobody has rated it.",
+      "params": {
+        "darkness": [
+          [
+            0,
+            0
+          ],
+          [
+            0.15,
+            0.2
+          ],
+          [
+            0.5,
+            0.65
+          ],
+          [
+            1,
+            0.85
           ]
         ],
         "reach": [
           [
             0,
+            0.65
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "visual-noise",
+      "standing": "guessed",
+      "source": "Lowered from heavy TV snow (0.14) to subtle dark-room chromatic grain (0.055) matching videos 4 and 15. dph-datura-5 keeps much of the grain to drifting patches (patchy 0.7, FX-23), for the dark-room chromatic static of the deliriant references (reply 032, the list of shared techniques, item 7); guessed. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.09 (was 0.055). Reply 032 (Part B, effect 9.3) gives 0.08 to 0.15. Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.1,
+            0.02
+          ],
+          [
+            0.5,
+            0.055
+          ],
+          [
+            1,
+            0.09
+          ]
+        ],
+        "size": [
+          [
+            0,
+            0.003
+          ]
+        ],
+        "colour": [
+          [
+            0,
             0.45
+          ]
+        ],
+        "patchy": [
+          [
+            0,
+            0.7
           ]
         ]
       }

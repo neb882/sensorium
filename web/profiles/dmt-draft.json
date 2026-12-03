@@ -1,0 +1,670 @@
+{
+  "format": 1,
+  "name": "dmt-draft",
+  "class": "psychedelic",
+  "about": "DMT, a bold trial (docs/drafts/dmt-5.json, 2026-12-02). The orchestrator set it from the written sources, what the second model saw in reference videos and the owner's wish that the drafts be bold, and did not fit it to a video: trails, a slow enlargement, the scene mirrored about a line down the middle and, near the top, about a level line too, fine ridges on textured surfaces, sharper detail, eddies, texture smoothed like paint, colour fringes, mirrored rosettes, washes of hue, and vivid colour under a thin pale haze. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation.",
+  "effects": [
+    {
+      "effect": "tracers",
+      "standing": "guessed",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: opacity 0.6 (was 0.35). Guessed; nobody has rated it.",
+      "params": {
+        "opacity": [
+          [
+            0.05,
+            0
+          ],
+          [
+            0.5,
+            0.35
+          ],
+          [
+            1,
+            0.6
+          ]
+        ],
+        "persistence": [
+          [
+            0,
+            0.2
+          ],
+          [
+            0.5,
+            0.35
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "magnification",
+      "standing": "guessed",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: zoom 0.1 (was 0.05). Reply 032 (Part B, effect 10.1) gives a zoom that ramps 0.0 to 0.10 in video 10. Guessed; nobody has rated it.",
+      "params": {
+        "zoom": [
+          [
+            0,
+            0
+          ],
+          [
+            0.15,
+            0.01
+          ],
+          [
+            0.5,
+            0.05
+          ],
+          [
+            1,
+            0.1
+          ]
+        ],
+        "widen": [
+          [
+            0,
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "scene-mirroring",
+      "standing": "guessed",
+      "source": "docs/exchange/032-how-the-new-references-were-made.reply.md, Part B, videos 10, 11 and 17: a soft left-right fold of the real scene that fades in, and in two of them a top-to-bottom fold at the peak. The figures are the orchestrator's guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.9 (was 0.8). Reply 032 (Part B, effect 10.3) measured a left-right likeness of 0.90 to 0.94 in video 10. The second fold (four) is not raised: at 0.6 it greyed the picture into a pattern in which the scene could not be read. The 9-second wave keeps dmt-4's depth of 0.15 from 0.5 up; at 1 its top is held at the range's edge. Guessed; nobody has rated it.",
+      "params": {
+        "amount": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0
+            ],
+            [
+              0.3,
+              0.45
+            ],
+            [
+              0.5,
+              0.8
+            ],
+            [
+              1,
+              0.9
+            ]
+          ],
+          "waves": [
+            {
+              "period": 9.0,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.15,
+                  0
+                ],
+                [
+                  0.5,
+                  0.15
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        },
+        "reach": [
+          [
+            0,
+            0.7
+          ]
+        ],
+        "four": [
+          [
+            0,
+            0
+          ],
+          [
+            0.35,
+            0
+          ],
+          [
+            0.5,
+            0.35
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "environmental-patterning",
+      "standing": "guessed",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. dmt-3 keeps the ridges to textured surfaces and off the brightest parts (texture 1, ceiling 0.8, FX-24), the code change reply 033 asked for; both values are guessed. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: depth 0.35 (was 0.1). Guessed; nobody has rated it.",
+      "params": {
+        "depth": [
+          [
+            0,
+            0
+          ],
+          [
+            0.15,
+            0.03
+          ],
+          [
+            0.5,
+            0.1
+          ],
+          [
+            1,
+            0.35
+          ]
+        ],
+        "bands": [
+          [
+            0,
+            16
+          ]
+        ],
+        "radius": [
+          [
+            0,
+            0.006
+          ]
+        ],
+        "detail": [
+          [
+            0,
+            0.25
+          ]
+        ],
+        "speed": [
+          [
+            0,
+            0.12
+          ]
+        ],
+        "tint": [
+          [
+            0,
+            0.2
+          ]
+        ],
+        "texture": [
+          [
+            0,
+            1.0
+          ]
+        ],
+        "ceiling": [
+          [
+            0,
+            0.8
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "visual-acuity-enhancement",
+      "standing": "guessed",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.7 (was 0.3). Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.1,
+            0.1
+          ],
+          [
+            0.5,
+            0.3
+          ],
+          [
+            1,
+            0.7
+          ]
+        ],
+        "radius": [
+          [
+            0,
+            0.003
+          ]
+        ],
+        "place": [
+          [
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "drifting",
+      "standing": "guessed",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.026 (was 0.014), the depth of amount's 3.5-second wave 0.006 (was 0.004), smear 0.004 (was 0.002). Guessed; nobody has rated it.",
+      "params": {
+        "amount": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              0.004
+            ],
+            [
+              0.5,
+              0.014
+            ],
+            [
+              1,
+              0.026
+            ]
+          ],
+          "waves": [
+            {
+              "period": 3.5,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.004
+                ],
+                [
+                  1,
+                  0.006
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        },
+        "smear": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            0.002
+          ],
+          [
+            1,
+            0.004
+          ]
+        ],
+        "size": [
+          [
+            0,
+            0.22
+          ]
+        ],
+        "speed": [
+          [
+            0,
+            0.14
+          ]
+        ],
+        "reach": [
+          [
+            0,
+            0.8
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "texture-liquidation",
+      "standing": "guessed",
+      "source": "Texture liquidation is the Effect Index's entry for textures that smudge and simplify like a painting (docs/EFFECTS.md). Reply 033 (section 4, difference 3) and reply 032 (videos 13 and 16) found the reference video smoothing fine texture into soft, glossy patches with clean edges, as an oil-paint filter does, where the drafts sharpened it (FX-25). Coming in from intensity 0.3, the radius and the strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.6 (was 0.5). Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.15,
+            0
+          ],
+          [
+            0.5,
+            0.5
+          ],
+          [
+            1,
+            0.6
+          ]
+        ],
+        "radius": [
+          [
+            0,
+            0.01
+          ],
+          [
+            0.5,
+            0.01
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "chromatic-aberration",
+      "standing": "guessed",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: spread 0.015 (was 0.003). Guessed; nobody has rated it.",
+      "params": {
+        "spread": [
+          [
+            0,
+            0
+          ],
+          [
+            0.175,
+            0
+          ],
+          [
+            0.5,
+            0.003
+          ],
+          [
+            1,
+            0.015
+          ]
+        ],
+        "outward": [
+          [
+            0,
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "symmetrical-texture-repetition",
+      "standing": "guessed",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: solidity 0.4 (was 0.12), the depth of solidity's 3.5-second wave 0.1 (was 0.04). Guessed; nobody has rated it.",
+      "params": {
+        "solidity": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.2,
+              0.03
+            ],
+            [
+              0.5,
+              0.12
+            ],
+            [
+              1,
+              0.4
+            ]
+          ],
+          "waves": [
+            {
+              "period": 3.5,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.04
+                ],
+                [
+                  1,
+                  0.1
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        },
+        "cell": [
+          [
+            0,
+            0.06
+          ]
+        ],
+        "folds": [
+          [
+            0,
+            8
+          ]
+        ],
+        "share": [
+          [
+            0,
+            0.75
+          ]
+        ],
+        "texture": [
+          [
+            0,
+            0.85
+          ]
+        ],
+        "outward": [
+          [
+            0,
+            0.85
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "brightness-alteration",
+      "standing": "guessed",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stops 0.1 (was 0.05), the depth of stops's 3.1-second wave 0.12 (was 0.06). Guessed; nobody has rated it.",
+      "params": {
+        "stops": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.5,
+              0.05
+            ],
+            [
+              1,
+              0.1
+            ]
+          ],
+          "waves": [
+            {
+              "period": 3.1,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.06
+                ],
+                [
+                  1,
+                  0.12
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "effect": "contrast",
+      "standing": "guessed",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.3 (was 0.15). Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            0.15
+          ],
+          [
+            1,
+            0.3
+          ]
+        ],
+        "pivot": [
+          [
+            0,
+            0.5
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "colour-shifting",
+      "standing": "guessed",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.2 (was 0.08), tint 0.15 (was 0.08). Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.15,
+            0.02
+          ],
+          [
+            0.5,
+            0.08
+          ],
+          [
+            1,
+            0.2
+          ]
+        ],
+        "size": [
+          [
+            0,
+            2.0
+          ]
+        ],
+        "speed": [
+          [
+            0,
+            0.08
+          ]
+        ],
+        "tint": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0.02
+          ],
+          [
+            0.5,
+            0.08
+          ],
+          [
+            1,
+            0.15
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "colour-enhancement",
+      "standing": "guessed",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: vividness 0.6 (was 0.25), the depth of vividness's 3.5-second wave 0.15 (was 0.06). Reply 032 (Part B) gives 0.25 to 0.35 for video 10 and 0.35 to 0.50 for video 17, whose saturation triples. Guessed; nobody has rated it.",
+      "params": {
+        "vividness": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              0.08
+            ],
+            [
+              0.5,
+              0.25
+            ],
+            [
+              1,
+              0.6
+            ]
+          ],
+          "waves": [
+            {
+              "period": 3.5,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.06
+                ],
+                [
+                  1,
+                  0.15
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "effect": "visual-haze",
+      "standing": "guessed",
+      "source": "Subtle luminous highlight bloom matching video 16 sunset glow. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: density 0.05 (was 0.04). Guessed; nobody has rated it.",
+      "params": {
+        "density": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0.01
+          ],
+          [
+            0.5,
+            0.04
+          ],
+          [
+            1,
+            0.05
+          ]
+        ],
+        "lightness": [
+          [
+            0,
+            0.85
+          ]
+        ]
+      }
+    }
+  ]
+}
