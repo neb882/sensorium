@@ -60,8 +60,9 @@ groups. The sound examples are other people's work. They may be linked and descr
 Three things the entries say that matter for building:
 
 - **Distortion starts over.** The entry says the distortion falls back to nothing when the source of a sound
-  stops or changes, and then builds again. An echo that grows while a sound lasts would follow that. Not built
-  yet.
+  stops or changes, and then builds again. An echo that grows while a sound lasts would follow that. Built for
+  `auditory-distortion` (order AU-11): its four parts follow one envelope that falls on a change and builds again
+  ("What is built", `auditory-distortion`, "The distortion starts over").
 - **Hallucinated sounds are often expected ones.** The entry's example is a knock at the door while waiting
   for a visitor. The deliriant references use knocks.
 - **One of the sound examples under `auditory-hallucination` is a high tone,** given as what is heard at the
@@ -219,6 +220,51 @@ the high notes die first. With `damping` 1 the tail's energy above 4 kHz falls m
 (tested), and with `damping` 0 the two fall within 3 dB of each other. What it is built to: a reverb that takes 2 to 4 seconds to die in the
 psilocybin state, and a distant room in the ketamine state, of the first reference video (described by ear).
 
+#### The distortion starts over: one envelope for the four parts
+
+Order AU-11, built to the entry's account of distortion that falls back to nothing when the source of a sound stops or changes, and then builds
+again (described; "Distortion starts over", above). One envelope `e`, from 0 to 1, is shared by the four parts. Each part's strength (`mix`,
+`echo`, `room`, and `waver` in cents) is multiplied by `1 - follow + follow * e`, which lies from `1 - follow` to 1, so every part stays a mix with
+weights none below 0 that add up to at most 1, and the waver stays a straight-line read between two input samples. Every figure is guessed, and nobody
+has listened to it.
+
+| Parameter | Range | Default | What it does |
+|---|---|---|---|
+| `follow` | 0 to 1 | 0 | How much the parts follow the envelope. At 0 the envelope is not worked out and no bit changes (the hashes of `comb.json` and `distortion.json` hold). Not a strength: it switches nothing on. Guessed. |
+| `build` | 0.5 to 10 s | 3 | After a change the envelope rises from 0 as `1 - exp(-t / build)`. Guessed. |
+| `jump` | 3 to 20 dB | 8 | What counts as a change. Guessed. |
+
+How a change is found. The envelope is worked on the effect's input, before the waver, over the guard's blocks of 5 ms. The sound of every
+channel is split by one-pole low-passes at 300 and 2500 Hz into three bands, and the mean square of each band and of the whole sound, all channels
+together, is taken over each block. Each of the four is compared with its own slow average, a one-pole over 1 second started at the first block's
+level. A block is a change when a band's level is over its average by more than `jump` dB, or when the whole level is under its average by more than
+`jump` dB (the source stopped). From the block after a change the envelope falls to 0 in a straight line, by 1 in 30 ms, and then builds again; a
+change while it falls keeps it falling. The clip starts at 0 and builds. The module's text writes out every line, and the page's version runs the
+same lines (`web/lib/sound/auditory-distortion.js`, within 1e-6 of the Python in `web/tests/sound.test.mjs`; measured at most 3.5e-10).
+
+Tested (`tests/test_distortion_envelope.py`), at 44100 and 48000:
+
+- Over steady noise that steps up 12 dB, the envelope is at 0 within 35 ms of the step (measured: 28 to 30 ms from about 0.81), never falls by
+  more than 1 in 30 ms a sample, and is back to 63 percent `build` seconds after the step within 5 percent at `build` 3 and 10 (measured 0.605 to
+  0.626).
+- Over steady noise with no step it never falls and reaches 1. Over 100 seconds of steady noise, one channel or two, no block counted as a change
+  at `jump` 8 (measured).
+- With `follow` 1, through `render_sound` over the five test sounds and over noise that steps 12 dB every second, at intensities 0.5 and 1, the
+  guard's level, peak and tone gains are all 1.0, for `tests/profiles/distortion.json` and for every part at its top.
+
+Measured, not held by a test:
+
+- After a step up the blocks keep counting as changes until the slow average has risen to within `jump` dB of the new level, 0.15 to 0.21 seconds
+  after a 12 dB step, and the envelope is held at 0 meanwhile. So at `build` 1 it is back to only 0.54 to 0.57 a second after the step.
+- At `jump` 3 the low band of steady noise, over blocks of 5 ms, now and then rises more than 3 dB over its average, so steady noise counts as
+  changing every so often. The clicks among the test sounds count as a change at almost every block (the whole level falls between clicks), so
+  with `follow` 1 the distortion of clicks stays near nothing.
+- The waver's depth falls with the envelope over 30 ms, and its delay shrinks with it, so the read runs fast for that moment: through the drafts
+  `dmt-22` and `psilocybin-21` at intensity 1, a fall near the top of the swing reads the input up to 1.37 times as fast as it plays, a rise of
+  about 540 cents for a few milliseconds, where the waver alone rises by 30 or 35 cents (worked out from the delay, not heard).
+
+The drafts `docs/drafts/psilocybin-21.json` and `dmt-22.json` set `follow` from 0 at intensity 0.3 to 0.8 at 1, `build` 3 and `jump` 8.
+
 ### `auditory-hallucination`, one part: voices with no words
 
 `sensorium/sound/effects/auditory_hallucination.py`, order AU-05. Whispers and murmurs of several voices are added over the clip's own sound.
@@ -326,6 +372,13 @@ How loud, and how the main session's conditions of 2026-12-03 are held:
   over silence, at 44100 and 48000, for a soft drone, a buzz, the whine and the crackle; measured within 0.3 dB. The level is the mean over a
   long stretch: the drone's two copies beat, so over 0.4 seconds it swings up to 3 dB over its mean, and the crackle's level over a short stretch
   depends on how many clicks fall in it.
+- The clip's level is read from the input, the sound before the profile's first sound effect, not from the sound `tinnitus` is handed
+  (order AU-07b, the main session's choice of 2026-12-03). `render_sound` hands every sound effect the input as `SoundContext.source`, a view
+  that cannot be written into (`None` when an effect is run alone, where the sound handed in stands for it). Why: in dmt-21
+  `auditory-suppression` turns the scene down before `tinnitus`, and with the level read from the sound handed in the buzz followed the scene
+  down and stayed 20 dB under it. Read from the input, the buzz stays 20 dB under the scene as it was, and the scene is turned down under it, as
+  in video 1's DMT state. With `quieting` 0.8 (14 dB) before `drone` 1, the drone is 20 dB under the input within 1 dB (tested; measured 20.0
+  dB, and 6.0 dB under the ducked scene). Every cap is unchanged: the loudness guard and the tone step hold the result.
 - Each strength is slew-limited before use, so it moves by at most 1 a second, from 0 before the clip: a part rises from silence over a second
   and falls to silence over a second (tested).
 - `render_sound` hands every sound effect the guard's caps (`SoundContext.caps`, new; `None` when an effect is run alone). The whine and the
@@ -350,10 +403,11 @@ repeat them. The clip is worked in pieces, and the size of a piece changes no sa
 of stereo at 48000 with every part on and the buzz at 118 Hz, 2.9 seconds for a soft drone alone (most of it the slew loop and the harmonics).
 
 The drafts `docs/drafts/lsd-20.json`, `psilocybin-20.json` and `ketamine-20.json` add a low bed; `dmt-21.json` adds the whine into the buzz with a
-crackle, and turns the scene down (`auditory-suppression`'s `quieting`, up to 0.8 from intensity 0.55) before the tinnitus. Since each part follows
-the level of the sound it is given, the buzz stays 20 dB under the turned-down scene, or 20 dB under the quiet level once the scene is under it: the
-turning down does not put the scene under the buzz. Measured on the listening input at the top: the scene alone 21 to 22 dB under the input (14 dB of it
-`quieting`, the rest `auditory-distortion`'s comb and room), under the quiet level, and the parts together about 6 dB under the scene.
+crackle, and turns the scene down (`auditory-suppression`'s `quieting`, up to 0.8 from intensity 0.55) before the tinnitus. Since AU-07b each part
+follows the input's level, so the buzz stays 20 dB under the scene as it was before the turning down, and at the top the scene is turned down under
+the buzz. Before AU-07b each part followed the level of the sound it was handed, and on the listening input at the top the scene alone was 21 to 22
+dB under the input (14 dB of it `quieting`, the rest `auditory-distortion`'s comb and room), under the quiet level, and the parts together about 6 dB
+under the scene (measured, AU-07 part 2). `docs/reports/AU-07b.md` gives the levels measured on the same input since.
 
 ### `knocks`: knocks and steps that nobody makes
 

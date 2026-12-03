@@ -45,6 +45,11 @@ class SoundContext:
     # gives them, and they are `None` when an effect is run alone. An effect that adds sound reads them to stay under
     # them (`tinnitus` holds its high parts to half of `held_cap`).
     caps: Caps | None = None
+    # The clip's sound before the profile's first sound effect ran, a view that cannot be written into: `render_sound`
+    # gives it, and it is `None` when an effect is run alone, where the `samples` it is handed stand for it. An effect
+    # that sets its level by the scene reads it, so that an effect before it that turns the scene down does not turn it
+    # down too (`tinnitus`, the main session's choice of 2026-12-03).
+    source: np.ndarray | None = None
 
 
 class SoundEffect:

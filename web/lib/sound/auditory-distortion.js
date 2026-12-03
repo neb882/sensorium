@@ -25,6 +25,11 @@
 //
 // The Python keeps only the samples a delay can reach from one piece to the next; this keeps the whole of each copy, which
 // reads the same samples.
+//
+// The distortion starts over (AU-11): one envelope `e`, from 0 to 1, worked on the effect's input, scales the strengths
+// `waver`, `mix`, `echo` and `room` by `1 - follow + follow * e` before the parts run. It falls to 0 in a straight line
+// over 30 ms when a band of the sound (split at 300 and 2500 Hz) rises `jump` dB over its average of about a second, or
+// the whole sound falls as far under it, and then builds as `1 - exp(-t / build)`. At `follow` 0 nothing changes.
 
 export const name = 'auditory-distortion';
 
@@ -168,6 +173,116 @@ function roomed(sound, values, rate) {
   return out;
 }
 
+// The envelope (AU-11): the distortion starts over when a sound changes. The Python module's text writes out every line;
+// these are the same lines, with the block sums added in the same order (sample by sample, channel by channel within
+// each), so that the same blocks count as changes.
+export const LOW_CORNER = 300.0;
+export const HIGH_CORNER = 2500.0;
+export const SLOW = 1.0;
+export const FALL = 0.03;
+export const FOLLOWING = ['waver', 'mix', 'echo', 'room'];
+
+/** The guard's block: 5 milliseconds, at least 1 sample (`block_length` of sensorium/sound/guard.py). */
+const blockLength = (rate) => Math.max(1, Math.floor(rate / 200));
+
+/** `changes`: for each block of the guard's length, true where the block holds a change. Block 0 never does. */
+export function changes(sound, jump, rate) {
+  const size = sound[0].length;
+  const channels = sound.length;
+  const length = blockLength(rate);
+  const count = Math.ceil(size / length);
+  const aLow = 1.0 - Math.exp(-2.0 * Math.PI * LOW_CORNER / rate);
+  const aHigh = 1.0 - Math.exp(-2.0 * Math.PI * HIGH_CORNER / rate);
+  const c = 1.0 - Math.exp(-length / (rate * SLOW));
+  const p = new Float64Array(channels);
+  const q = new Float64Array(channels);
+  const found = new Uint8Array(count);
+  let averages = null;
+  for (let k = 0; k < count; k++) {
+    const start = k * length;
+    const stop = Math.min(start + length, size);
+    let low = 0.0, middle = 0.0, high = 0.0, whole = 0.0;
+    for (let n = start; n < stop; n++) {
+      for (let ch = 0; ch < channels; ch++) {
+        const x = sound[ch][n];
+        const pc = p[ch] + aLow * (x - p[ch]);
+        const qc = q[ch] + aHigh * (x - q[ch]);
+        p[ch] = pc;
+        q[ch] = qc;
+        const b = qc - pc;
+        const h = x - qc;
+        low += pc * pc;
+        middle += b * b;
+        high += h * h;
+        whole += x * x;
+      }
+    }
+    const n = (stop - start) * channels;
+    const levels = [low / n, middle / n, high / n, whole / n];
+    if (averages === null) {
+      averages = levels;
+      continue;
+    }
+    const j = 10.0 ** (jump[stop - 1] / 10.0);
+    const rose = levels[0] > j * averages[0] || levels[1] > j * averages[1] || levels[2] > j * averages[2];
+    found[k] = rose || levels[3] < averages[3] / j ? 1 : 0;
+    averages = averages.map((a, i) => a + c * (levels[i] - a));
+  }
+  return found;
+}
+
+/** `envelope`: `e[n]` of the Python module's text, from 0 to 1, one for each sample. */
+export function envelope(sound, values, rate) {
+  const size = sound[0].length;
+  const length = blockLength(rate);
+  const found = changes(sound, values.one('jump', 0, size), rate);
+  const build = values.one('build', 0, size);
+  const step = 1.0 / (FALL * rate);
+  const out = new Float64Array(size);
+  let e = 0.0;
+  let falling = false;
+  for (let n = 0; n < size; n++) {
+    if (n % length === 0 && n > 0 && found[n / length - 1]) falling = true;
+    if (falling) {
+      e -= step;
+      if (e <= 0.0) {
+        e = 0.0;
+        falling = false;
+      }
+    } else {
+      e += (1.0 - e) * (1.0 - Math.exp(-1.0 / (build[n] * rate)));
+    }
+    out[n] = e;
+  }
+  return out;
+}
+
+/**
+ * `followed`: the values with each part's strength multiplied by `1 - follow + follow * e`, or `values` itself where
+ * `follow` is 0 at every sample. The result answers `one` and `chunk` as `values` does.
+ */
+export function followed(sound, values, rate) {
+  const size = sound[0].length;
+  const follow = values.one('follow', 0, size);
+  if (follow.every((v) => v === 0.0)) return values;
+  const e = envelope(sound, values, rate);
+  const factor = new Float64Array(size);
+  for (let n = 0; n < size; n++) factor[n] = 1.0 - follow[n] + follow[n] * e[n];
+  const scale = (name, got, start) => {
+    if (!FOLLOWING.includes(name)) return got;
+    for (let i = 0; i < got.length; i++) got[i] = got[i] * factor[start + i];
+    return got;
+  };
+  return {
+    one: (name, start, stop) => scale(name, values.one(name, start, stop), start),
+    chunk: (start, stop) => {
+      const out = values.chunk(start, stop);
+      for (const name of FOLLOWING) if (name in out) scale(name, out[name], start);
+      return out;
+    },
+  };
+}
+
 /**
  * The changed sound: new Float64Arrays, one for each channel, or `sound` itself where every part is skipped. `sound` is
  * never written into. `values.chunk(start, stop)` gives each parameter's values at those samples and `values.one(name,
@@ -175,6 +290,7 @@ function roomed(sound, values, rate) {
  */
 export function apply(sound, values, { rate }) {
   const size = sound[0].length;
+  values = followed(sound, values, rate);
   let out = sound;
   for (const [strength, part] of [['waver', waver], ['mix', combed], ['echo', echoed], ['room', roomed]]) {
     if (on(values, strength, size)) out = part(out, values, rate);

@@ -91,6 +91,40 @@ at 44100; the power `44100 / rate` puts the average's corner at the same frequen
 `1 - g` of the input, so each comb and their mean is a mix of past input samples with weights none below 0 that add up
 to at most 1. There is no all-pass stage, which would break that bound.
 
+The distortion starts over (order AU-11). The entry says the distortion falls back to nothing when the source of a
+sound stops or changes, and then builds again. One envelope `e[n]`, from 0 to 1, is shared by the four parts, and
+each part's strength is scaled by it:
+
+    strength_used[n] = strength[n] * (1 - follow[n] + follow[n] * e[n])
+
+for `mix`, `echo` and `room`, and for the waver `waver` in cents. At `follow` 0 the factor is exactly 1 and nothing
+changes; at a `follow` of 0 at every sample the envelope is not worked out at all. The factor lies from `1 - follow`
+to 1, so every part's mix keeps weights none below 0 that add up to at most 1, and the waver's read stays a
+straight-line read between two input samples. `follow`, `build` and `jump` are guessed.
+
+The envelope is worked on the effect's input `x` (the sound handed to the effect, before the waver), for every
+channel, in blocks of the guard's length `L` (`block_length`: 5 ms). With `C` channels, a block `k` of `m` samples
+(`L`, or fewer for the last), and `a(f) = 1 - exp(-2 * pi * f / rate)`:
+
+    bands         p[n] = p[n-1] + a(300) * (x[n] - p[n-1]),  q[n] = q[n-1] + a(2500) * (x[n] - q[n-1])
+                  (each channel its own, from p[-1] = q[-1] = 0)
+                  low = p,  middle = q - p,  high = x - q
+    levels        E_low[k] = (sum of low[n] ** 2 over the block's samples, and over the channels for each sample, added
+                  in that order: sample by sample, channel by channel within each) / (m * C); the same for middle,
+                  high, and the whole level W[k] from x itself
+    slow average  A[k] = A[k-1] + c * (E[k] - A[k-1]),  c = 1 - exp(-L / rate)  (a one-pole over 1 second)
+                  for each of the four, with A[0] = E[0]
+    change        block k, from k = 1: J = 10 ** (jump / 10) with `jump` at the block's last sample;
+                  a change if E_b[k] > J * A_b[k-1] for any band b, or W[k] < A_W[k-1] / J (the source stopped)
+    envelope      from the first sample of the block after a block with a change, e falls:
+                  e[n] = max(0, e[n-1] - 1 / (FALL * rate))                        FALL = 0.03 seconds
+                  until it reaches 0 (that sample is 0), and then builds:
+                  e[n] = e[n-1] + (1 - e[n-1]) * (1 - exp(-1 / (build[n] * rate)))     with e[-1] = 0
+
+So from 0 the envelope is `1 - exp(-t / build)` after `t` seconds, and on a change it falls to 0 in a straight line
+over at most 30 ms, never by a step. A change while it falls keeps it falling. The clip starts at 0 and builds: the
+first block is the start of a sound. The sums are added in a fixed order, so that the page adds the same numbers.
+
 It is worked sample by sample in float64, in that order, so that the page's version can run the same lines: plain
 recurrences, no filter routine and no transform. A read of the input alone (the waver, and the input's half of the echo)
 is worked a piece at a time with NumPy, sample by sample by the same lines. The clip is worked in pieces of `CHUNK`
@@ -106,6 +140,7 @@ import numpy as np
 
 from sensorium.effects import Param
 from sensorium.sound import SoundEffect, register_sound
+from sensorium.sound.guard import block_length
 
 # Samples worked at once. `apply` reads it when it is called, so that a test can set it. It changes no sample.
 CHUNK = 65536
@@ -119,6 +154,90 @@ LONGEST_GAP = 600.0 / 1000.0
 # The room's comb delays for the first channel, in milliseconds, and how much longer each is for the second channel.
 ROOM_DELAYS = (25.3, 26.9, 29.0, 30.7, 32.2, 33.8, 35.3, 36.7)
 ROOM_SPREAD = 0.52
+
+
+# The envelope (AU-11): the corners of the three bands in Hz, the slow average's time in seconds, and the fall's time.
+LOW_CORNER, HIGH_CORNER = 300.0, 2500.0
+SLOW = 1.0
+FALL = 0.03
+# The parts' strengths that the envelope scales.
+FOLLOWING = ("waver", "mix", "echo", "room")
+
+
+def changes(samples: np.ndarray, jump: np.ndarray, rate: int) -> np.ndarray:
+    """For each block of the guard's length, True where the block holds a change: a band's level over its slow
+    average by `jump` dB, or the whole level under its own by as much. Block 0 is never a change."""
+    size, channels = samples.shape
+    length = block_length(rate)
+    count = -(-size // length)
+    a_low = 1.0 - math.exp(-2.0 * math.pi * LOW_CORNER / rate)
+    a_high = 1.0 - math.exp(-2.0 * math.pi * HIGH_CORNER / rate)
+    c = 1.0 - math.exp(-length / (rate * SLOW))
+    p = [0.0] * channels
+    q = [0.0] * channels
+    found = np.zeros(count, dtype=bool)
+    averages = None
+    rows = samples.tolist()
+    for k in range(count):
+        start = k * length
+        stop = min(start + length, size)
+        low = middle = high = whole = 0.0
+        for row in rows[start:stop]:
+            for ch, x in enumerate(row):
+                pc = p[ch] + a_low * (x - p[ch])
+                qc = q[ch] + a_high * (x - q[ch])
+                p[ch], q[ch] = pc, qc
+                b = qc - pc
+                h = x - qc
+                low += pc * pc
+                middle += b * b
+                high += h * h
+                whole += x * x
+        n = (stop - start) * channels
+        levels = (low / n, middle / n, high / n, whole / n)
+        if averages is None:
+            averages = list(levels)
+            continue
+        j = 10.0 ** (float(jump[stop - 1]) / 10.0)
+        rose = any(levels[i] > j * averages[i] for i in range(3))
+        found[k] = rose or levels[3] < averages[3] / j
+        averages = [averages[i] + c * (levels[i] - averages[i]) for i in range(4)]
+    return found
+
+
+def envelope(samples: np.ndarray, values: dict[str, np.ndarray], rate: int) -> np.ndarray:
+    """`e[n]` of the module's text, from 0 to 1, one for each sample."""
+    size = len(samples)
+    length = block_length(rate)
+    found = changes(samples, values["jump"], rate)
+    grow = (1.0 - np.exp(-1.0 / (values["build"] * rate))).tolist()
+    step = 1.0 / (FALL * rate)
+    out = [0.0] * size
+    e = 0.0
+    falling = False
+    for n in range(size):
+        if n % length == 0 and n > 0 and found[n // length - 1]:
+            falling = True
+        if falling:
+            e -= step
+            if e <= 0.0:
+                e = 0.0
+                falling = False
+        else:
+            e += (1.0 - e) * grow[n]
+        out[n] = e
+    return np.array(out, dtype=np.float64)
+
+
+def followed(samples: np.ndarray, values: dict[str, np.ndarray], rate: int) -> dict[str, np.ndarray]:
+    """The values with each part's strength scaled by the envelope, or `values` itself where `follow` is 0 at every
+    sample."""
+    follow = values["follow"]
+    if not np.any(follow != 0.0):
+        return values
+    e = envelope(samples, values, rate)
+    factor = 1.0 - follow + follow * e
+    return {**values, **{name: values[name] * factor for name in FOLLOWING}}
 
 
 def delays(delay: np.ndarray, sweep: np.ndarray, speed: np.ndarray, start: int, rate: int) -> np.ndarray:
@@ -408,12 +527,41 @@ class AuditoryDistortion(SoundEffect):
             "How much sooner the room's high notes die than its low ones. At 0 all die together. It changes nothing "
             "while `room` is 0. Standing: guessed.",
         ),
+        Param(
+            "follow",
+            0.0,
+            1.0,
+            0.0,
+            "How much every part's strength follows the sound: it falls back toward nothing over 30 ms when a sound "
+            "changes or stops, and then builds again. Each strength is multiplied by 1 - follow + follow times the "
+            "envelope, which runs from 0 to 1. At 0 nothing changes. It switches nothing on by itself. "
+            "Standing: guessed.",
+        ),
+        Param(
+            "build",
+            0.5,
+            10.0,
+            3.0,
+            "In seconds: after a change the envelope rises from 0 as 1 - exp(-t / build), so it is at 63 percent "
+            "this long after. It changes nothing while `follow` is 0. Standing: guessed.",
+        ),
+        Param(
+            "jump",
+            3.0,
+            20.0,
+            8.0,
+            "In dB: what counts as a change. The level of the sound in three bands (split at 300 and 2500 Hz), over "
+            "blocks of 5 ms, is compared with its own average over about a second: a band that rises this far over it, "
+            "or the whole sound falling this far under it, is a change. It changes nothing while `follow` is 0. "
+            "Standing: guessed.",
+        ),
     )
 
     def apply(self, samples, values):
         if self.off(values):
             return samples
         rate = self.context.rate
+        values = followed(samples, values, rate)
         out = samples
         for strength, part in (("waver", _waver), ("mix", _combed), ("echo", _echoed), ("room", _roomed)):
             if _on(values[strength]):

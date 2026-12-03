@@ -487,7 +487,9 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
 and on the test video; `ketamine.json` has none.
 
 - **What it plays.** Every sound effect of `sound-effects.json` (AU-06b): `auditory-suppression`, `auditory-distortion` in its
-  four parts (a wavering pitch, a swept comb, echoes and a distant room, `lib/sound/auditory-distortion.js`), the voices of
+  four parts (a wavering pitch, a swept comb, echoes and a distant room, `lib/sound/auditory-distortion.js`, whose parts
+  can follow the sound since AU-11: they fall back toward nothing over 30 ms when the sound changes or stops and build again,
+  by the Python's envelope line for line, within 1e-6 in `tests/sound.test.mjs`), the voices of
   `auditory-hallucination` made in code, `tinnitus` (a drone or buzz, a wavering whine and a crackle,
   `lib/sound/tinnitus.js`), and `knocks` and `heartbeat` (AU-10, below). Each is the Python module's arithmetic, line for line, and each has its box. Every draft in
   `docs/drafts/` plays, but `dph-datura-12`, which sets `recorded` (below). Measured largest difference from the Python's
@@ -518,7 +520,10 @@ and on the test video; `ketamine.json` has none.
 - **Tinnitus** (`tinnitus.js`, AU-06b) takes its seed as the voices do, and draws every other number from the hash. Its whine
   and crackle hold themselves to half of the guard's held cap: `render.js` hands every effect the guard's caps (`caps` in its
   context, as the Python's `SoundContext.caps`). Its clicks are drawn in seconds, so the heard and the saved track have
-  clicks at the same times and noise that differs.
+  clicks at the same times and noise that differs. Each part's level follows the input's level, the sound before the
+  profile's first sound effect, which `render.js` hands every effect (`source` in its context, as the Python's
+  `SoundContext.source`), not the sound it is handed: the main session's choice of 2026-12-03 (AU-07b), so that the DMT
+  draft's ducking of the scene before it turns the scene down under the buzz and not the buzz with it.
 - **The tone step** (AU-06b) is in the page's guard, last, as in `sensorium/sound/guard.py`: the high band over 1250 Hz of the
   sound is held to `toneCap` over 0.4 seconds and `heldCap` over 8 seconds, both worked out from the video's own sound, by a
   gain line and then one constant over the whole track. Its two filters run straight through, one sample at a time (the

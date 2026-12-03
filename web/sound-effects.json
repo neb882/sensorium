@@ -121,6 +121,33 @@
         "does": "How much sooner the room's high notes die than its low ones. At 0 all die together. It changes nothing while `room` is 0. Standing: guessed.",
         "strength": false,
         "steady": false
+      },
+      {
+        "name": "follow",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How much every part's strength follows the sound: it falls back toward nothing over 30 ms when a sound changes or stops, and then builds again. Each strength is multiplied by 1 - follow + follow times the envelope, which runs from 0 to 1. At 0 nothing changes. It switches nothing on by itself. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "build",
+        "low": 0.5,
+        "high": 10.0,
+        "default": 3.0,
+        "does": "In seconds: after a change the envelope rises from 0 as 1 - exp(-t / build), so it is at 63 percent this long after. It changes nothing while `follow` is 0. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "jump",
+        "low": 3.0,
+        "high": 20.0,
+        "default": 8.0,
+        "does": "In dB: what counts as a change. The level of the sound in three bands (split at 300 and 2500 Hz), over blocks of 5 ms, is compared with its own average over about a second: a band that rises this far over it, or the whole sound falling this far under it, is a change. It changes nothing while `follow` is 0. Standing: guessed.",
+        "strength": false,
+        "steady": false
       }
     ]
   },

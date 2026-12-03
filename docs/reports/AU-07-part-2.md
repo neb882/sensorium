@@ -71,6 +71,12 @@ Levels over 2 s windows of the same render: the parts together come in from 4 s,
 the top (16 to 20 s) the scene alone is 21 to 22 dB under the input, below the guard's quiet level, so the parts follow the quiet level and sit
 about 6 dB under the scene.
 
+**The peak step on dmt-21's clip, accepted (the main session, 2026-12-03, recorded by AU-07b).** On `tinnitus.mp4`'s sound the guard's
+peak step acted, with a peak gain of 0.818 (up to 1.7 dB down), where clicks of the crackle fell on the scene's own peaks, over a scene whose
+peaks are near its own ceiling. This is the guard doing its job: the clicks would have taken those samples over the input's ceiling, and the peak
+step held them to it. No cap was changed for it. After AU-07b the parts follow the input's level, not the ducked scene's; AU-07b's report gives
+the guard's gains on the same clip again.
+
 ## Choices the order left open
 
 - The whine is a pure sine, with no band of noise.
@@ -91,7 +97,7 @@ about 6 dB under the scene.
 - **The ducking cannot put the scene under the buzz.** The order asks dmt-21 to raise `quieting` "so the scene is ducked under the buzz". Under the
   binding condition each part is 20 dB under the clip's level as the effect is given it, so the buzz follows the turned-down scene, and stays 20 dB
   under it (or 20 dB under the quiet level once the scene is below that). Built as asked; the main session decides whether the parts should follow
-  the input's level before the profile's effects instead.
+  the input's level before the profile's effects instead. It decided so on 2026-12-03, and AU-07b built it (`docs/reports/AU-07b.md`).
 - **`CLAUDE.md`'s count** of built sound effects (three) is not corrected: the builder does not edit `CLAUDE.md` on an agent's word. Two places:
   the overview and the `sensorium effects --sound` line.
 - The order speaks of "the four test sounds"; `sensorium/sound/synth.py` has five (silence among them). The tests use all five and the rumble.

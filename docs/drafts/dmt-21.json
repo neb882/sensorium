@@ -2,7 +2,7 @@
   "format": 1,
   "name": "dmt-21",
   "class": "psychedelic",
-  "about": "dmt-20 with tinnitus (AU-07 part 2, 2026-12-03): the onset whine from intensity 0.2, its pitch rising from 1500 Hz to 4300 Hz by 0.6, at its top from 0.45 to 0.6 and gone by 0.8; a buzz at 118 Hz rich in harmonics (edge 1), its two copies beating 1.5 times a second, rising from 0.55 to its top at 1; a crackle from 0.3, at 0.8 of its strength at 0.6 and 0.3 at 1. The scene is turned down from 0.55 (auditory-suppression's quieting, up to 0.8 at 1, 14 dB), before the tinnitus, whose level follows the scene's own: so the buzz stays 20 dB under the turned-down scene. Every figure is guessed; nobody has rated it or listened to it.",
+  "about": "dmt-20 with tinnitus (AU-07 part 2, 2026-12-03): the onset whine from intensity 0.2, its pitch rising from 1500 Hz to 4300 Hz by 0.6, at its top from 0.45 to 0.6 and gone by 0.8; a buzz at 118 Hz rich in harmonics (edge 1), its two copies beating 1.5 times a second, rising from 0.55 to its top at 1; a crackle from 0.3, at 0.8 of its strength at 0.6 and 0.3 at 1. The scene is turned down from 0.55 (auditory-suppression's quieting, up to 0.8 at 1, 14 dB), before the tinnitus. Since AU-07b (2026-12-03) the tinnitus follows the level of the input before any sound effect, so the buzz stays 20 dB under the scene as it was and the scene is turned down under it (before AU-07b it followed the turned-down scene). Every figure is guessed; nobody has rated it or listened to it.",
   "effects": [
     {
       "effect": "tracers",

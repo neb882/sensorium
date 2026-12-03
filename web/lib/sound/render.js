@@ -153,7 +153,9 @@ export function changesSound(profile, intensity, seconds, { rise = 0, fixed = []
  * not run: its caps are still worked out and its gains are 1. Otherwise the caps are worked out from `sound` before the
  * first effect runs, the effects run in the order listed, each on the result of the one before, and the last result goes
  * through the guard, always. No argument switches the guard off. Every effect is handed those caps (`caps` in its
- * context, as the Python's `SoundContext.caps`), so that one that adds sound can stay under them by itself (`tinnitus`).
+ * context, as the Python's `SoundContext.caps`), so that one that adds sound can stay under them by itself (`tinnitus`),
+ * and the input (`source` in its context, as the Python's `SoundContext.source`, AU-07b), so that one that sets its level
+ * by the scene reads the scene before the profile's effects changed it (`tinnitus`). No effect writes into it.
  *
  * An effect that draws random numbers (the voices, tinnitus) is given one whole number, its seed: `seeds[i]` for entry `i` where it
  * is given, and otherwise `defaultSeed(i, name)` of lib/seed.js, as the page seeds its picture effects. The Python draws
@@ -177,7 +179,7 @@ export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 
     // An effect that is off returns what it was given, as the Python's do.
     if (values.off()) continue;
     const own = seeds[i] ?? defaultSeed(i, use.effect.name);
-    result = module.apply(result, values, { rate, channels: sound.length, seed: own, caps: limits });
+    result = module.apply(result, values, { rate, channels: sound.length, seed: own, caps: limits, source: sound });
   }
   const guarded = guard(result, rate, { limits });
   return { ...guarded, changed: true };
