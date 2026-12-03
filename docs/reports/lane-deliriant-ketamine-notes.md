@@ -9,7 +9,8 @@ FX-33 and hands finished pieces to the main session, which merges them. Branch `
 | FX-30 slow blinks and jolts | `fx-30-blinks-and-jolts` | 2026-12-03 | merged into the lane (`docs/reports/FX-30.md`) |
 | FX-31 the dark edge as moving smoke | `fx-31-smoky-edge` | 2026-12-03 | merged into the lane (`docs/reports/FX-31.md`); CI green on its head `4a7796e` |
 | FX-32 scenery slicing | `fx-32-scenery-slicing` | 2026-12-03 | merged into the lane (`docs/reports/FX-32.md`); CI green on its head `81c2921` |
-| FX-33 visual disconnection | `fx-33-visual-disconnection` | 2026-12-03 | with a builder |
+| FX-33 visual disconnection | `fx-33-visual-disconnection` | 2026-12-03 | merged into the lane after a second round (`docs/reports/FX-33.md`); CI green on its head `e88124e` |
+| AU-10 knocks, steps and a heartbeat (part 1, Python) | `au-10-knocks-and-heartbeat` | 2026-12-03 | with a builder |
 
 ## Decisions of the lane
 
@@ -105,3 +106,17 @@ The lane's message to the main session was refused (the main session needs a tru
   `dph-datura-11` stands.
 - AU-10 is reserved for this lane: knocks, steps and a slow heartbeat made in code by modal synthesis, rare, for the
   deliriant drafts, with the page's version once WB-28 is merged. To write after FX-33, sized small.
+
+## FX-33 and ketamine-30 (2026-12-03)
+
+- FX-33, round 1: the window's rounding and rim showed at full size as soon as `distance` left 0, a pop in a slow
+  breath. Round 2 grows both from nothing over `distance` 0 to 0.25 (`GROW`). The lane's two thresholds were wrong
+  (the shrink alone moves edge pixels by up to 0.77 of a pixel a step); the builder held the same thing in two tests on
+  a flat grey and on the scene's mean change a step, each proven by a break. Looked at:
+  `docs/reports/FX-33/growing.jpg` and `look.jpg`.
+- A full swing of `distance` from 0 to 1 every 2 seconds counts 3.5 at the defaults (over the limit); every 3 or 4
+  seconds 2.0. No cap: the renderer counts it, and the drafts swing slowly.
+- `README.md`'s grid words name twenty-four pictures and the visual-disconnection tile (the grid's JPEG quality is now
+  68, to stay under 400,000 bytes).
+- `docs/drafts/ketamine-30.json`: ketamine-10 with the disconnection. Worst block 1.0 a second on the pan at 1, as
+  ketamine-10's.
