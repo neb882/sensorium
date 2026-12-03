@@ -4,10 +4,10 @@ A tool that renders ordinary images and video as replications: recreations of th
 hallucinogens, with selectable profiles for psychedelics, dissociatives and deliriants. It is Python: a library
 and a command line that take a picture, a folder of frames or a video file and write the same. The renderer,
 the profile format, the effects listed in `docs/EFFECTS.md` ("What is built") and the tests are built. The page offers the
-substance profiles `web/profiles/index.json` lists: ketamine, and copies of the newest drafts (`docs/drafts/`) for psilocybin and LSD (bolder trials
-set from the written sources, with shifting colour, and for LSD patterns on surfaces), diphenhydramine and datura together, and ketamine. The
-strengths of the last two are guesses set against one reference video, and every figure of the first two is a guess. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged,
-unless a profile's `sound` list changes it; two sound effects are built (`auditory-suppression` and a swept comb, the first part of `auditory-distortion`, `docs/SOUND.md`). The newest drafts in `docs/drafts/` use them, and no profile the page offers does.
+substance profiles `web/profiles/index.json` lists: ketamine, and copies of the bold drafts (`docs/drafts/`, DR-03) for psilocybin, LSD,
+DMT, ketamine, and diphenhydramine and datura together. Each draft below 0.5 is its earlier, fainter tuning, and from 0.5 it climbs to a bold
+setting at 1. Every figure of the drafts is a guess that nobody has rated. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged,
+unless a profile's `sound` list changes it; three sound effects are built (`auditory-suppression`, a swept comb, the first part of `auditory-distortion`, and voices with no words, a part of `auditory-hallucination`, `docs/SOUND.md`). The newest drafts in `docs/drafts/` use them, and no profile the page offers does.
 
 ## Start here
 
@@ -19,7 +19,7 @@ unless a profile's `sound` list changes it; two sound effects are built (`audito
   agents. It is adapted from the owner's source-VOIP-converter7 and fitbash repositories, and it says which
   files of theirs to read.
 - `docs/EFFECTS.md`: what the Effect Index says about each visual effect, which are built, and how to add one.
-- `docs/SOUND.md`: what the Effect Index says about each auditory effect. Two are built, `auditory-suppression` and a swept comb (`auditory-distortion`).
+- `docs/SOUND.md`: what the Effect Index says about each auditory effect. Three are built, `auditory-suppression`, a swept comb (`auditory-distortion`) and voices with no words (`auditory-hallucination`).
 - `docs/SUBSTANCES.md`: what PsychonautWiki says about the first four substances and its named dose ranges, and
   what it and clinical sources say about diphenhydramine and datura, which share one deliriant profile.
 - `docs/REFERENCES.md`: the reference videos the owner supplied, what a description of each says is on screen
@@ -39,7 +39,7 @@ unless a profile's `sound` list changes it; two sound effects are built (`audito
   per effect, `warp.py` the read of a picture at shifted points that every pixel-moving effect uses, `synth.py` the test
   pictures, `lattice.py` the whole-number hash and the lattice surfaces that effects draw from, `flash.py` the count of flashing
   (the luminance of blocks, the swings, the figures a clip comes to, and `Counter`, which `render` feeds as it writes), `cli.py` the command line,
-  `sound/` the sound effect list (two built, `effects/auditory_suppression.py` and `effects/auditory_distortion.py`), the loudness guard (`guard.py`), a profile's values over a clip's
+  `sound/` the sound effect list (three built, `effects/auditory_suppression.py`, `effects/auditory_distortion.py` and `effects/auditory_hallucination.py`), the loudness guard (`guard.py`), a profile's values over a clip's
   sound with `render_sound` (`render.py`) and test sounds made in code (`synth.py`). `io.py` reads a file's sound (`read_sound`) and writes changed sound (`write_video(..., sound_samples=...)`).
 
 ## Commands
@@ -49,7 +49,7 @@ uv sync --locked          # install the versions on record in uv.lock
 uv run pytest             # every test, side by side on every core (pytest-xdist, `-n auto`); about 42 seconds for the "Tests" step on CI's four cores and about 75 on the shared machine (2026-12-02); needs ffmpeg
 uv run pytest -n 0        # the same tests on one core: about 125 to 140 seconds; use it to read a failure's output in order or to debug
 uv run sensorium effects  # the effects, their parameters and ranges
-uv run sensorium effects --sound   # the sound effects (two built); add --json for the list as JSON. They are never in web/effects.json
+uv run sensorium effects --sound   # the sound effects (three built); add --json for the list as JSON. They are never in web/effects.json
 uv run sensorium loudness out.mkv --against in.mkv   # measure a written file's sound against its input's caps; ends with status 1 if it is louder, 2 if either has no sound
 uv run sensorium effects --json --output web/effects.json          # the list the page reads; this command is the only thing that writes the file
 uv run sensorium check tests/profiles/example.json                         # does a profile hold its shape

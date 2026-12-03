@@ -287,7 +287,11 @@ def test_the_test_profile_goes_through_both_paths():
 def test_effects_sound_lists_the_effect_and_its_three_parameters_and_check_counts_it(capsys):
     assert main(["effects", "--sound"]) == 0
     text = capsys.readouterr().out
-    assert [line for line in text.splitlines() if line and not line.startswith(" ")] == ["auditory-distortion", "auditory-suppression"]
+    assert [line for line in text.splitlines() if line and not line.startswith(" ")] == [
+        "auditory-distortion",
+        "auditory-hallucination",
+        "auditory-suppression",
+    ]
     for name in ("muffling", "quieting", "cutoff"):
         assert f"  {name}: " in text
     assert main(["check", str(MUFFLED)]) == 0
