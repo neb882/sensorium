@@ -42,3 +42,26 @@ FX-33 and hands finished pieces to the main session, which merges them. Branch `
   `docs/EFFECTS.md` (FX-31's row, with FX-30's note that eyelids are `blinks` with `lids`).
 - Left open from FX-31: the reach under `surge` is not capped, so at `reach` 0.8 the darkening reaches the centre at
   each surge; `docs/REFERENCES.md` still says the moving edge is not built (the main session keeps that file's rows).
+
+## Handover 1 (2026-12-03), for the main session
+
+The lane's message to the main session was refused (the main session needs a trusted device), so it is here.
+
+- **Ready to merge:** lane head `f6dff0d`, CI run 47009641269, success (test, browser and result). It holds a merge of
+  `ccr-3336c323-o8d9o0` as of `12e4ee9` (DR-03 included); a conflict in `docs/TESTS.md` joined by hand.
+- **FX-30** (`docs/reports/FX-30.md`): `blinks` and `jolts`, both `index_entry = False` and not `flicker`. The floor on
+  the gap (`MIN_GAP` 1 second, and never under the event's own length plus 0.5 seconds) holds them under the limit;
+  breaking it failed the gap and flash tests (worst block 6.5 and 6.0 a second). Their timing parameters are
+  `steady`. The page is within 1 level.
+- **FX-31** (`docs/reports/FX-31.md`): `dark-edge` gains `smoke`, `drift`, `surge`, `loop` and `spare`; every hash on
+  record kept; `dark-edge` now draws a seed from its own stream. The page is within 1 level.
+- **`docs/drafts/dph-datura-11.json`**: dph-datura-10 with the smoky edge, blinks with lids and jolts. Not copied to the
+  page: the copy and its hashes are the main session's.
+- **Stills:** `docs/reports/FX-30/look.jpg`, `docs/reports/FX-30/disc-strip.jpg`, `docs/reports/FX-31/look.jpg`,
+  `docs/reports/lane-drafts/dph-datura-10-and-11.jpg`.
+- **Flash counts** (the photograph pan, 24 frames a second, intensity 1): FX-30's look 1.5 a second for the worst block
+  (the pan 1.0; the jolts alone 2.0 at the least gap, exactly the pan's plus 1); FX-31's look 0.5; dph-datura-11 1.5
+  (dph-datura-10 0.5). The whole frame 0.0 in each.
+- **For `docs/PROGRESS.json`:** in the deliriant base, blinks, jolts and the moving smoky edge are built; the sway is
+  left (perhaps a tuning of `drifting`). dph-datura-11 is the newest deliriant draft. FX-32 and FX-33 are with
+  builders on the lane. `docs/REFERENCES.md` (near line 350) still says the moving edge is not built.
