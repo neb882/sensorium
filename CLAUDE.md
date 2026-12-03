@@ -4,9 +4,9 @@ A tool that renders ordinary images and video as replications: recreations of th
 hallucinogens, with selectable profiles for psychedelics, dissociatives and deliriants. It is Python: a library
 and a command line that take a picture, a folder of frames or a video file and write the same. The renderer,
 the profile format, the effects listed in `docs/EFFECTS.md` ("What is built") and the tests are built. The page offers the
-substance profiles `web/profiles/index.json` lists: ketamine, and copies of the bold drafts (`docs/drafts/`, DR-03) for psilocybin, LSD,
+substance profiles `web/profiles/index.json` lists: ketamine, and working drafts (tuned in place since 2026-12-03, HK-02; a numbered snapshot goes into `docs/drafts/` only when the owner is sent a clip of one) for psilocybin, LSD,
 DMT, ketamine, and diphenhydramine and datura together. Until 2026-12-03 each draft kept its earlier, fainter tuning below 0.5; since then each is tuned over its whole slider (`docs/PLAN.md`). Every figure of the drafts is a guess that nobody has rated. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged,
-unless a profile's `sound` list changes it; six sound effects are built (`auditory-suppression`, `auditory-distortion` in four parts: a wavering pitch, a swept comb, echoes and a distant room, voices with no words, a part of `auditory-hallucination`, made in code or, with `recorded`, cut from four public-domain LibriVox readings into grains too short for a word, which the page plays too (AU-12), `tinnitus`: a low drone or buzz, a whine and crackle, and `knocks` and `heartbeat`, sounds added to the room, `docs/SOUND.md`). The newest drafts in `docs/drafts/` use them, and so do the page's copies of five of them in `web/profiles/` (WB-28; the page's `dph-datura-draft` is a copy of `dph-datura-14`, AU-12). The page plays a profile's `sound` list over a chosen video's sound, under the same loudness guard, with a tick box that turns it off, and puts it in a saved video (WB-28, `web/README.md`, "Sound").
+unless a profile's `sound` list changes it; six sound effects are built (`auditory-suppression`, `auditory-distortion` in four parts: a wavering pitch, a swept comb, echoes and a distant room, voices with no words, a part of `auditory-hallucination`, made in code or, with `recorded`, cut from four public-domain LibriVox readings into grains too short for a word, which the page plays too (AU-12), `tinnitus`: a low drone or buzz, a whine and crackle, and `knocks` and `heartbeat`, sounds added to the room, `docs/SOUND.md`). The newest drafts in `docs/drafts/` use them, and so do the page's five drafts in `web/profiles/` (WB-28), which are tuned in place and equal no numbered draft since HK-02. The page plays a profile's `sound` list over a chosen video's sound, under the same loudness guard, with a tick box that turns it off, and puts it in a saved video (WB-28, `web/README.md`, "Sound").
 
 ## Start here
 
@@ -35,7 +35,7 @@ unless a profile's `sound` list changes it; six sound effects are built (`audito
   is built, it draws the effects `web/README.md` lists, leaves an effect it does not draw yet out of its list and
   marks a profile that needs one, and substance profiles
   live in `web/profiles/`. `web/effects.json` is written by `uv run sensorium effects --json` and by nothing
-  else: write it again whenever an effect or a parameter changes, or a test fails.
+  else: write it again whenever an effect or a parameter changes, or a test fails. `web/prototypes.json` lists the page's prototypes, effects with no Python effect yet (HK-02, `docs/EFFECTS.md`).
 - `sensorium/`: the code. `render.py` is the render loop, `profile.py` the profile loader, `effects/` one file
   per effect, `warp.py` the read of a picture at shifted points that every pixel-moving effect uses, `synth.py` the test
   pictures, `lattice.py` the whole-number hash and the lattice surfaces that effects draw from, `flash.py` the count of flashing
@@ -53,7 +53,7 @@ uv run sensorium effects  # the effects, their parameters and ranges
 uv run sensorium effects --sound   # the sound effects (six built); add --json for the list as JSON. They are never in web/effects.json
 uv run sensorium loudness out.mkv --against in.mkv   # measure a written file's sound against its input's caps; ends with status 1 if it is louder, 2 if either has no sound
 uv run sensorium effects --json --output web/effects.json          # the list the page reads; this command is the only thing that writes the file
-uv run sensorium check tests/profiles/example.json                         # does a profile hold its shape
+uv run sensorium check tests/profiles/example.json                         # does a profile hold its shape; says `page only: NAME` for a prototype (an effect only the page draws)
 uv run sensorium flash out.mp4                                            # count the flashing of a clip: a video file, or a folder of frames with --fps; ends with status 1 if a quarter of a window (6 by 6 blocks of 18 by 32, counted by its 9th most-flashing block) flashes more than 3 times in a second, or a quarter of all the blocks do (`render` counts a clip it writes by itself, and ends with status 3 and keeps it as out.flashing.mp4 if the effects made a window flash over that more than the input's worst window, or made a quarter of all the blocks or more do so, a larger share than the input's, unless --allow-flicker; a folder of frames is written only to a new or empty folder)
 uv run sensorium synth scene out/scene.png                                 # a test picture: chart, scene, or the clip disc
 uv run sensorium render out/scene.png -p tests/profiles/example.json -i 0.5 -o out/scene-0.5.png

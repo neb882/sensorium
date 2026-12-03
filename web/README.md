@@ -17,9 +17,10 @@ on taking anything.
 | `sound-effects.json` | Every sound effect's name, range and default, written by `uv run sensorium effects --sound --json --output web/sound-effects.json` and by nothing else. A test (`tests/sound.test.mjs`) fails when it is not what the command prints now. |
 | `lib/sound/` | The page's sound (WB-28, below, "Sound"): `guard.js` (the loudness guard), `auditory-suppression.js`, `auditory-distortion.js`, `auditory-hallucination.js`, `tinnitus.js`, `knocks.js` and `heartbeat.js` (the six sound effects, the last two with `modal.js`, their resonators), `render.js` (a profile's `sound` list over a clip's samples), `compose.js` (the crossfade from one track to the next, under the guard), `room.js` (the test video's quiet room), `worker.js` (the worker that makes the tracks) and `player.js` (the track played in step with the video). The first eleven use no Web Audio node, so that the tests run them in node. |
 | `effects/` | One module for each effect the page can draw, named as the effect is, and `index.js` that lists them. An effect in `effects.json` with no module is "not in the page yet". |
-| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `test-clip.js` (the test video, made frame by frame in script from `photo.png`, and `frameAt`, the pans of the rating page), `sitting.js` (the rating page's set and its count), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `cloud-glsl.js` (the smooth cloud of `visual_haze.py` for mist that moves and static in patches), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter), `guard.js` (the flash guard's state: the damper), `save-video.js` (saving a video: every frame drawn, counted and encoded) and `webm.js` (the page's own WebM writer). |
+| `prototypes.json` | The names of the page's prototypes, effects the page draws that have no Python effect yet (below, "Prototypes"). A test (`tests/test_prototypes.py`) holds it equal to the modules in `effects/` that export `prototype = true`. |
+| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `settings.js` (a profile with the moved sliders written in, and the link's state after `#`, below, "Keeping your settings"), `api.js` (`window.sensorium`), `prototypes.js` (the catalogue entries of the modules that are prototypes), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `test-clip.js` (the test video, made frame by frame in script from `photo.png`, and `frameAt`, the pans of the rating page), `sitting.js` (the rating page's set and its count), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `cloud-glsl.js` (the smooth cloud of `visual_haze.py` for mist that moves and static in patches), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter), `guard.js` (the flash guard's state: the damper), `save-video.js` (saving a video: every frame drawn, counted and encoded) and `webm.js` (the page's own WebM writer). |
 | `rate.html`, `rate.css`, `rate.js`, `lib/sitting.js`, `rate/` | The rating page, its count of every clip before one is shown, and its set and parity frame (below, "The rating page"). |
-| `profiles/` | The substance profiles. `index.json` lists their names, and the profile for a name is `profiles/<name>.json`. It holds `ketamine.json` and `index.json`. |
+| `profiles/` | The substance profiles. `index.json` lists their names, and the profile for a name is `profiles/<name>.json`. It holds `ketamine.json` (the first version, which does not change), the page's working drafts, tuned in place and with no numbered copy (HK-02), and `index.json`. |
 | `sample.png` | The picture the page starts with. It is synthetic: made by the project's own code, it shows no people and copies nothing. Make it again with `uv run sensorium synth scene web/sample.png`. |
 | `photo.png` | The photograph the test video is made from (below, "The test video"): "Path through moss into Gullmarsskogen ravine", from <https://commons.wikimedia.org/wiki/File:Path_through_moss_into_Gullmarsskogen_ravine.jpg>, by W.carter ("Own work", as the Commons page gives it), under CC0 1.0 (<http://creativecommons.org/publicdomain/zero/1.0/>). It shows moss beside a path in a spruce wood and no people. It is `docs/images/source.png` (640 by 360; `docs/images/README.md` says how that was cut from the original) made smaller and written without its colour profile, so that a browser and Pillow read the same numbers and the file is under the repository's 400,000 bytes (`tests/test_file_sizes.py`): `Image.open("docs/images/source.png").convert("RGB").resize((512, 288), Image.LANCZOS).save("web/photo.png", optimize=True, icc_profile=None)`, which `tests/photo_resize.py` does (342,282 bytes). The test video is still 640 by 360: `frame_at` reads a picture of any size. The file has the pixels that call gives with the Pillow on record in `uv.lock`, and no `iCCP`, `gAMA`, `cHRM` or `sRGB` chunk (`tests/test-clip.test.mjs` holds both). |
 | `tests/` | The browser tests, run by `npm test`. |
@@ -573,7 +574,7 @@ and on the test video; `ketamine.json` has none.
   the noise and the clicks through `tests/profiles/knocks.json`, `heartbeat.json` and `docs/drafts/dph-datura-30.json` at 0, 0.5 and
   1). With no seed the page's is `defaultSeed(place, name)`, so the page and the command line place the events differently, each the
   same on every run. They need nothing of the page but their entries in `sound-effects.json`, which lists them. Nobody has rated
-  either, and every figure of both is guessed. The page's `dph-datura-draft` has both, now as a copy of dph-datura-14 (AU-12).
+  either, and every figure of both is guessed. The page's `dph-datura-draft` has both, now as a copy of dph-datura-15 (2026-12-03; AU-12 gave it the recorded voices).
 - **How it is played.** While a profile with a `sound` list is in use, the video element is muted and the track plays with Web
   Audio from the video's time. What the track follows is a timeline (`lib/sound/player.js`): any `<video>` element
   (`videoTimeline`), the page's own or another one that plays in its place (`SoundPlayer.follow`, kept for a rendered copy of
@@ -756,6 +757,47 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   the warning when it is ticked; a video that flashes by itself through a profile that adds nothing is offered; a save stopped
   part way offers nothing and the page plays on.
 
+## Keeping your settings
+
+WB-32. With a profile chosen, three buttons sit under the profile list. Nothing they make is sent anywhere.
+
+- **Copy settings** puts the profile in use on the clipboard as JSON, with every picture and sound slider the visitor
+  moved written into it. **Save settings** downloads the same text as `NAME-matched.json`. A line beside them says to
+  send the settings to whoever tunes the profiles. Where the browser does not let the page copy, the text is shown in a
+  box to copy by hand.
+- **Copy link** copies the page's address with its state after `#`: the profile's name, the intensity, the come-up, the
+  sound box and each moved slider (`p=ketamine-draft&i=0.63&up=third&sound=off&e1.zoom=0.3&s0.muffling=0.5`, where
+  `e1.zoom` is `zoom` of the picture effect at place 1 and `s0` a sound effect). The part of an address after `#` is
+  never sent to the server. A link can name only a profile from the list: for a profile loaded from a file the button
+  says so and copies nothing.
+
+**How a moved slider is written** (`scaledCurve` in `lib/settings.js`). A slider moved in the page holds its value at
+every intensity and every time. In the copy, the parameter's curve passes through the set value at the intensity set,
+exactly (a point is put there), and keeps its shape elsewhere: it is scaled about its base, which is the default for a
+strength parameter and 0 for any other, and each point is held to the parameter's range. A curve at its base at that
+intensity cannot be scaled: it keeps its points below the intensity, rises straight from the last of them to the set
+value, and its points above are raised by as much. A wave on a moved parameter is taken away, since the slider held it
+still. Each entry with a moved parameter gets `standing: "matched"` and a `source` that starts "Set in the page by a rater
+at intensity N, DATE" (the date as the visitor's computer gives it), followed by the source it had. The profile's `about`
+says it was matched in the page, and its name gains `-matched`, so that the saved file loads through "Load a profile
+file" (a profile's name must be its file's). At intensity 0 a moved slider cannot be kept, and the buttons say so.
+
+Loaded back through "Load a profile file" at the same intensity, the copy draws the same frame and makes the same sound,
+and no slider is held. Under a come-up the copy gives the set value only at the intensity set, where the held slider gave
+it all the way up: a come-up of a copy climbs through the scaled curve.
+
+**A link opened.** The page applies the state after `#` before it draws its first picture, and again when only that part
+of the address changes. A state that cannot be read, or that names a profile the list does not have (or one the page
+cannot draw yet), a parameter or a place the profile does not have, a value outside its range, an intensity outside 0 to
+1, an unknown part or no intensity, changes nothing, and a line on the page says why.
+
+**Tests** (`tests/keep-settings.test.mjs`): `ketamine-draft` at 0.63 with a strength parameter whose curve is scaled, one
+the profile leaves at its default and a sound parameter moved; the copy passes `sensorium check`, is the file "Save
+settings" downloads, and loaded back gives the same sound sample for sample on a clip and the same frame byte for byte,
+with every slider showing what it showed; a link opened in a new page gives the same profile, intensity, come-up, sound
+box, held sliders and frame; nine malformed states change nothing. Without the scaling of a moved curve the first test
+fails (checked).
+
 ## The rating page
 
 `rate.html` (with `rate.js` and `rate.css`) is a page of its own for one blind sitting (WB-17; `docs/RATING.md` has the
@@ -837,6 +879,20 @@ relative addresses, and the one thing it writes is the file the rater saves thro
    `gpu.acquire(width, height, format)` and `gpu.release(texture)` lend textures of `rgba8`, `rgba16f` or
    `rgba32f`. The effect reads with `texelFetch` and writes sRGB-encoded colour to `output`.
 3. Add a comparison with the Python render to `web/tests/` that holds it to the same bound as the others.
+
+## Prototypes
+
+A prototype is an effect the page draws and the Python renderer does not build yet (HK-02, `docs/EFFECTS.md`, "A
+prototype: an effect that lands in the page first"). Its module exports `prototype = true` and brings its own entry
+(name, summary, `flicker`, `params`), which `createApi` adds to the catalogue, so a profile that names it is checked
+against the module's ranges and drawn like any other effect. It is held by `tests/prototype.test.mjs` (with
+`prototypetools.mjs`): unchanged at intensity 0, two renders of the same frame equal, and its flash counted on the test
+video at intensity 1 under the limit. Nothing holds it to the Python, which is why every figure of it is guessed until it
+is ported. The Python loader accepts its name in a profile and says the profile is page only.
+
+| Prototype | Module | What it does |
+|---|---|---|
+| none yet | | The first is FX-36 (`docs/PLAN.md`). `web/tests/prototype-fixture.js` is a made-up one for the tests, in neither this list nor `prototypes.json`. |
 
 ## Keeping pictures from one frame to the next
 

@@ -1,8 +1,8 @@
 # FL-06: the flash count sees flashing patterns smaller than a block
 
-> **Status 2026-12-03:** written by the main session. For Astra (`AGENTS.md`). It changes the flash count: build it as an added check that can only refuse more, never less.
+> **Status 2026-12-03:** written by the main session. For a builder. It changes the flash count: build it as an added check that can only refuse more, never less.
 
-**Branch:** `astra-fl-06`, from `origin/main`.
+**Branch:** `fl-06`, from `ccr-3336c323-o8d9o0`.
 
 **Why.** `CLAUDE.md` records the hole: the count averages light over blocks of an 18 by 32 grid, so stripes 4 pixels
 wide that reverse every frame count 0 flashes. On a 1080-line frame a block is 60 pixels. A pattern of 8 to 30

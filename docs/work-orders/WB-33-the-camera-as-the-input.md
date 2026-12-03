@@ -1,8 +1,8 @@
 # WB-33: the camera as the input
 
-> **Status 2026-12-03:** written by the main session (`docs/PLAN.md`). For Astra (`AGENTS.md`), after WB-31. Touches the flash guard's input: the guard must run on every camera frame drawn.
+> **Status 2026-12-03:** written by the main session (`docs/PLAN.md`). For a builder, after WB-31. Touches the flash guard's input: the guard must run on every camera frame drawn.
 
-**Branch:** `astra-wb-33`, from `astra-wb-31` until that is merged.
+**Branch:** `wb-33`, from `wb-31` until that is merged.
 
 **Why.** A replication of the room you are sitting in is the most direct way to show what the effects do, and it
 needs no file. What the camera sees stays on the device, as every picture does.

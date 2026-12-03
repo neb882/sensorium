@@ -2,7 +2,7 @@
 
 > **Status 2026-12-03:** written by the main session (`docs/PLAN.md`, item 5). A page prototype first (HK-02). The owner allowed drawn eyes on 2026-12-03.
 
-**Branch:** `astra-fx-37`, from `astra-fx-36` until that is merged. **For:** Astra (`AGENTS.md`), on `astra-fx-37`.
+**Branch:** `fx-37`, from `fx-36` until that is merged. **For:** a builder.
 
 **Why.** Video 1's DMT state redraws the forest in steps over 14 seconds, as measured by the second model
 (`docs/REFERENCES.md`):

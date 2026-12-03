@@ -1,5 +1,9 @@
 # For an agent that is not one of the project's own sessions
 
+> **2026-12-03:** ChatGPT 6.2 Astra left the same day without pushing anything, and its orders went back to the
+> project's own builders (`docs/PLAN.md`). The rules below still hold for any outside agent the owner brings; the queue
+> below is not current.
+
 The owner let ChatGPT 6.2 Astra work on sensorium on 2026-12-03. This file is for it, and for any other outside
 agent the owner brings. The project's own sessions (an orchestrator and its lanes) work from `CLAUDE.md`.
 

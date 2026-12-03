@@ -101,34 +101,36 @@ the test clip at intensity 1, must be 0.
 ## The queue
 
 Lanes are the cloud sessions of `docs/PROGRESS.json`'s `decisions_in_force`. Each lane is sent its next two
-orders at once, so that it is never idle waiting for the orchestrator. Astra is ChatGPT 6.2 Astra, which the owner
-let onto the project on 2026-12-03 (`AGENTS.md`): it works outside the project's own usage, on branches named
-`astra-ORDER`. On the owner's word ("Give astra more to do") it has every order that was not already with a lane,
-and seven more written for it. The lanes finish what they hold and then review.
+orders at once, so that it is never idle waiting for the orchestrator. Astra (ChatGPT 6.2 Astra) was let onto the project on 2026-12-03 and left the same day without pushing; its orders
+went back to the project's builders. The lanes finish what they hold and take nothing more, since each carries a large
+context. New orders go to fresh `sn-builder` agents started by the orchestrator, on Sonnet for mechanical orders and
+on Opus for orders that change how a picture or a sound is computed, paced against the weekly usage. The owner
+renewed the week's usage on 2026-12-03 and lifted the limit on how many run at once: from then, each order whose
+work it builds on has landed runs at once, in a cloud session of its own (each has its own machine), and the
+orchestrator reviews and merges. RV-01 is dropped.
 
 | Order | What | Who | After |
 |---|---|---|---|
-| (now) | `dph-datura-15`, `psilocybin-22`, `lsd-21` onto the page (committed with this plan; the page copies, their measures and the owner's clip are left) | orchestrator | |
-| HK-02 | Lighter drafts and page-first prototypes | Astra | |
-| TL-04 | `sensorium inspect`: one sheet of frames, spectrograms and level for a render beside its input | Astra | FX-37 |
+| done | `dph-datura-15`, `psilocybin-22`, `lsd-21` onto the page (measured 2026-12-03: at 0.5 the deliriant's highs -10 dB, psilocybin's level -4 dB, LSD's change 11 dB under the signal; guard gains 1.0) | orchestrator | |
+| HK-02 | Lighter drafts and page-first prototypes | builder (Sonnet), started 2026-12-03 | |
+| TL-04 | `sensorium inspect`: one sheet of frames, spectrograms and level for a render beside its input | builder session (Sonnet), started 2026-12-03 | |
 | AU-16 | Level the clip | sound lane | |
-| AU-14 | `auditory-misinterpretation` | Astra | |
-| AU-17 | Sound that moves, pulses and brightens | Astra | AU-14 |
+| AU-14 | `auditory-misinterpretation` | builder (Opus), started 2026-12-03 | |
+| AU-17 | Sound that moves, pulses and brightens | builder | AU-14 |
 | AU-15 | The distortion keeps the level | deliriant lane | |
-| AU-13 | The deliriant's sound follows its blinks | Astra | |
-| FX-35 | The picture hears the sound | Astra | AU-13 |
+| AU-13 | The deliriant's sound follows its blinks | builder session, started 2026-12-03 | |
+| FX-35 | The picture hears the sound | builder | AU-13 |
 | WB-32 | Keep my settings | page lane | |
-| WB-31 | Compare, keys, memory, full screen | Astra | WB-32 |
-| WB-33 | The camera as the input | Astra | WB-31 |
-| FX-36 | Hyperspace geometry (page prototype first) | Astra | HK-02 |
-| FX-37 | Surfaces redrawn into veins and eyes (page prototype first) | Astra | FX-36 |
-| DR-05 | The DMT profile rebuilt on the arc above | Astra | FX-36, FX-37, AU-17 |
-| DR-06 | A sound pass over every profile, to the table above | Astra | AU-14 to AU-17, FX-35 |
-| RV-01 | A second opinion on the plan and on every profile (a report) | Astra | |
-| FL-06 | The flash count sees patterns smaller than a block | Astra | |
-| FX-38 | The nine oldest faults in the picture (`docs/EFFECTS.md`) | Astra | |
-| FX-39 | Tracers with a soft threshold | Astra | |
-| WB-34 | Half floats between effects, and a saved video one frame short | Astra | WB-32 |
+| WB-31 | Compare, keys, memory, full screen | builder (Sonnet), started 2026-12-03 | |
+| WB-33 | The camera as the input | builder | WB-31 |
+| FX-36 | Hyperspace geometry (page prototype first) | builder | HK-02 |
+| FX-37 | Surfaces redrawn into veins and eyes (page prototype first) | builder | FX-36 |
+| DR-05 | The DMT profile rebuilt on the arc above | builder | FX-36, FX-37, AU-17 |
+| DR-06 | A sound pass over every profile, to the table above | builder | AU-14 to AU-17, FX-35 |
+| FL-06 | The flash count sees patterns smaller than a block | builder session, started 2026-12-03 | |
+| FX-38 | The nine oldest faults in the picture (`docs/EFFECTS.md`), split: `fx-38a` borders, grain, the rise's jolt; `fx-38b` haze and blur response, clipping; fault 9 to FX-39 | two builder sessions, started 2026-12-03 | |
+| FX-39 | Tracers with a soft threshold, and fault 9 (tracers on a still) | builder session, started 2026-12-03 | |
+| WB-34 | Half floats between effects, and a saved video one frame short | builder session, started 2026-12-03 | |
 
 ## How the orchestrator works from here
 
@@ -141,9 +143,9 @@ and seven more written for it. The lanes finish what they hold and then review.
   reference, or unchanged at 0.5, does not ship.
 - **Take big steps.** Propose the full fix with its trade-offs, not the smallest safe step. The owner asked for
   bold, and has said so twice.
-- **Spend the project's own usage on judgment.** Astra builds. The orchestrator and the lanes finish what they
-  hold, then read Astra's diffs, look at its stills and sheets, and merge. Read RV-01 first when it lands: it is
-  another maker's reading of this plan, and where it is right the plan changes.
+- **Pace the builders against the meter.** Read it before starting each builder. Since the owner renewed the week's
+  usage on 2026-12-03, as many at a time as have work ready, each in its own cloud session; hold the rest when the
+  week's usage passes 95 percent, so that what is built can still be read and merged.
 - **Merge to `main` at most twice a day,** batching what is green, unless the owner is waiting on one change.
   Each deploy costs about 25 minutes of CI.
 - **Write less.** A PROGRESS entry is two sentences: what landed and where its report is. Prune `next` to what
@@ -151,10 +153,6 @@ and seven more written for it. The lanes finish what they hold and then review.
 - **Use the owner's ears and eyes well.** Send a clip when a profile changes what a person would notice, with
   one line on what to listen and look for, and ask them to tune it in the page and paste the settings back
   (WB-32). Their pasted settings become the profile, marked "matched".
-- **Read Astra's branches as a builder's.** At the start of a session, and when the owner says it has pushed, list
-  `git ls-remote origin 'refs/heads/astra-*'`. Read the whole diff and the report, look at its stills, read CI on
-  its head, then merge it or write what must change into `docs/reports/ID-review.md` for the owner to pass on. It
-  cannot message the sessions, and they cannot message it: the repository carries everything.
 - **Ask the adviser only for designs** (a new family of effects, a change to how renders are computed), one
   question at a time. FX-35 and FX-36 qualify if the lane's design differs from the order.
 

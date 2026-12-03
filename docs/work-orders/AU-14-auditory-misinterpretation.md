@@ -2,7 +2,7 @@
 
 > **Status 2026-12-03:** written by the main session (`docs/PLAN.md`). Not read by `sn-reader`.
 
-**Branch:** `astra-au-14`, from `origin/main`. **For:** Astra (`AGENTS.md`).
+**Branch:** `au-14-misinterpretation`, from `ccr-3336c323-o8d9o0`. **For:** a builder.
 
 **Why.** Deliriant reports hear voices in fans, wind and running water. The Effect Index has an entry,
 <https://effectindex.com/effects/auditory-misinterpretation>: read it, link it, describe it in our own words. Today
