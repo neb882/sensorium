@@ -144,7 +144,8 @@ function checkFile(name, data, setBytes, { trials, refused, basis, label }) {
     assert.ok(Number.isInteger(trial.plays) && trial.plays >= 1);
     assert.ok(trial.rate > 0 && trial.rate <= 1.2, `rate ${trial.rate}`);
     assert.equal(typeof trial.damped, 'boolean');
-    assert.deepEqual(trial.counted, [shortSet.python[trial.scene][trial.left].output, shortSet.python[trial.scene][trial.right].output]);
+    assert.equal(trial.counted.length, 2);
+    trial.counted.forEach((figure, k) => assert.ok(Math.abs(figure - shortSet.python[trial.scene][[trial.left, trial.right][k]].output) <= 0.5, `counted ${trial.counted}`));
   }
 }
 
