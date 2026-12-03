@@ -22,6 +22,13 @@ with it, so that it reads as a smudge of smoke and not as a disc. Where blobs ov
 chances are (one less the product of what each leaves), so that no pixel loses more than `darkness` of its light.
 The light is multiplied in linear light, so colour is kept and only brightness falls.
 
+`feather` (FX-27) softens the rim into a smoky halo. The second model saw the blobs as dark grey splats with clear
+rims, where video 12's have black cores in wide smoky halos
+(`docs/exchange/034-the-tuned-drafts-with-the-new-code.reply.md`, section 2, difference 1). At 0 a blob is drawn as
+before: whole within half of its bent radius and gone at the bent radius. At 1 it is whole within the same core and
+falls smoothly to nothing at 1.6 times the bent radius, so the bend of the outline is kept in the halo's shape; in
+between, the outer end lies that share of the way. The 1.6 is guessed.
+
 Everything is a function of the frame's seconds, the effect's seed and the burst's number: nothing is remembered
 from frame to frame, so a seek and a render agree. Places and sizes are parts of the frame's fitted height (`span`
 in `sensorium/effects/nystagmus.py`), so two sizes of frame show the same blobs.
@@ -58,6 +65,8 @@ SIZE_LOW, SIZE_SPAN = 0.6, 0.8
 # surface runs from -0.5 to 0.5). The bend so depends on the direction alone, and the outline is a smooth wavy loop.
 OUTLINE_SCALE = 1.3
 BEND = 0.35
+# The bent radius at which a blob is gone, at `feather` 1, as a part of the bent radius (it is 1 at `feather` 0).
+FEATHER_REACH = 0.6
 # Each blob reads its own part of the lattice: this many steps along u and along v for each blob of a burst.
 OFFSET_U, OFFSET_V = 17.0, 31.0
 
@@ -147,17 +156,24 @@ def blobs(seed: int, seconds: float, values: dict[str, float], width: int, heigh
     return found
 
 
-def shape(dx: np.ndarray, dy: np.ndarray, radius: float, seed: int, n: int, j: int) -> np.ndarray:
+def shape(
+    dx: np.ndarray, dy: np.ndarray, radius: float, seed: int, n: int, j: int, feather: float = 0.0
+) -> np.ndarray:
     """How much of a blob each point holds, 0 to 1, from its offset from the blob's centre (parts of the fitted
-    height): whole within half of the bent radius, falling smoothly to nothing at the bent radius. The bent radius
-    in a direction is the radius moved by the outline surface read at that direction on a circle."""
+    height): whole within half of the bent radius, falling smoothly to nothing at the bent radius times
+    1 + FEATHER_REACH * `feather`. The bent radius in a direction is the radius moved by the outline surface read at
+    that direction on a circle."""
     distance = np.hypot(dx, dy)
     with np.errstate(divide="ignore", invalid="ignore"):
         across, down = np.where(distance > 0.0, dx / distance, 0.0), np.where(distance > 0.0, dy / distance, 0.0)
     bend = surface(across * OUTLINE_SCALE + OFFSET_U * j, down * OUTLINE_SCALE + OFFSET_V * j, n, seed,
                    OUTLINE_STREAM)
     edge = radius * (1.0 + 2.0 * BEND * bend)
-    s = np.clip((edge - distance) / (0.5 * edge), 0.0, 1.0)
+    if feather == 0.0:
+        s = np.clip((edge - distance) / (0.5 * edge), 0.0, 1.0)
+    else:
+        out = 1.0 + FEATHER_REACH * feather
+        s = np.clip((out * edge - distance) / ((out - 0.5) * edge), 0.0, 1.0)
     return s * s * (3.0 - 2.0 * s)
 
 
@@ -165,9 +181,11 @@ def keeps(seed: int, seconds: float, values: dict[str, float], width: int, heigh
     """What part of the darkening each pixel escapes, height by width: 1 where no blob is, down to 0 in the middle
     of a blob at the height of its life. A pixel's darkening is `darkness` times one less this."""
     unit = span(height, width)
+    feather = values["feather"]
     keep = np.ones((height, width))
     for blob in blobs(seed, seconds, values, width, height):
-        reach = blob["radius"] * (1.0 + BEND) * unit  # the farthest a bent outline reaches, in pixels
+        # The farthest a bent outline, or its halo, reaches, in pixels.
+        reach = blob["radius"] * (1.0 + BEND) * (1.0 + FEATHER_REACH * feather) * unit
         px = blob["x"] * unit + (width - 1) / 2.0
         py = blob["y"] * unit + (height - 1) / 2.0
         x0, x1 = max(int(math.floor(px - reach)), 0), min(int(math.ceil(px + reach)) + 1, width)
@@ -176,7 +194,7 @@ def keeps(seed: int, seconds: float, values: dict[str, float], width: int, heigh
             continue
         dx = (np.arange(x0, x1, dtype=np.float64)[None, :] - px) / unit
         dy = (np.arange(y0, y1, dtype=np.float64)[:, None] - py) / unit
-        held = shape(dx, dy, blob["radius"], seed, blob["n"], blob["j"])
+        held = shape(dx, dy, blob["radius"], seed, blob["n"], blob["j"], feather)
         keep[y0:y1, x0:x1] *= 1.0 - blob["cover"] * held
     return keep
 
@@ -206,7 +224,7 @@ class ExternalHallucination(Effect):
         Param(
             "size",
             0.03,
-            0.15,
+            0.2,
             0.08,
             "How wide a blob is, as a part of the frame's fitted height (the height of the largest 16 by 9 frame "
             "that fits inside it). Each blob is 0.6 to 1.4 times this. It changes nothing while darkness is 0.",
@@ -243,6 +261,15 @@ class ExternalHallucination(Effect):
             0.6,
             "How far from a burst's centre its blobs start, as a part of the fitted height. A burst's centre is "
             "anywhere in the frame, a new place each burst. It changes nothing while darkness is 0.",
+        ),
+        Param(
+            "feather",
+            0.0,
+            1.0,
+            0.0,
+            "How smoky a blob's rim is. At 0 a blob is whole within half of its radius and gone at its radius. At "
+            "1 it is whole within the same core and fades smoothly to nothing at 1.6 times its radius, a soft halo "
+            "that keeps the blob's bent outline. It changes nothing while darkness is 0.",
         ),
     )
 

@@ -1,6 +1,7 @@
 // External hallucination's dark shapes in the page (FX-22), held to the Python renderer through
 // tests/profiles/dark-shapes.json with the seed the Python drew: both test pictures at three intensities, and the
-// frames of a clip at four times as the blobs drift and fade. The bound is the same as everywhere: 2 levels at most
+// frames of a clip at four times as the blobs drift and fade, and `feather` 1 with `size` 0.18 (FX-27) on both pictures
+// at three intensities. The bound is the same as everywhere: 2 levels at most
 // in any channel of any pixel, and under 0.5 on average. Sized to what a person would see (docs/PIPELINE.md,
 // "Working fast").
 import { test, before, after } from 'node:test';
@@ -9,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT } from './support.mjs';
 import { referenceRender, pageRender, ready, compare } from './pagetools.mjs';
-import { pythonSeeds, referenceClip, holdsBound } from './effecttools.mjs';
+import { profileOf, writeProfile, pythonSeeds, referenceClip, holdsBound } from './effecttools.mjs';
 
 const PICTURES = ['chart', 'scene'];
 const INTENSITIES = [0.25, 0.5, 1];
@@ -49,6 +50,33 @@ for (const pictureName of PICTURES) {
     });
   }
 }
+
+// FX-27: the test profile with smoky rims and larger blobs.
+const FEATHERED = profileOf('external-hallucination', {
+  ...JSON.parse(fs.readFileSync(PROFILE, 'utf8')).effects[0].params,
+  size: [[0, 0.18]],
+  feather: [[0, 1]],
+});
+
+test('feather 1 and size 0.18 match the reference on both pictures at three intensities', async () => {
+  const file = writeProfile(folder, FEATHERED, 'feathered');
+  const featheredSeeds = pythonSeeds(file);
+  const plain = profileOf('external-hallucination', { ...FEATHERED.effects[0].params, feather: [[0, 0]] });
+  for (const pictureName of PICTURES) {
+    for (const intensity of INTENSITIES) {
+      const picture = pictures[pictureName];
+      const label = `feathered-${pictureName}-${intensity}`;
+      const wanted = referenceRender(picture.file, file, intensity, folder, label);
+      const got = await pageRender(session.page, picture, FEATHERED, intensity, undefined, { seeds: featheredSeeds });
+      holdsBound(assert, label, got, wanted);
+      if (intensity === 1) {
+        // The halo moves the page's picture: without it the picture is another one.
+        const unfeathered = await pageRender(session.page, picture, plain, 1, undefined, { seeds: featheredSeeds });
+        assert.ok(compare(got, unfeathered).max > 2, `${label}: feather 1 gave the same picture as feather 0`);
+      }
+    }
+  }
+});
 
 test('the frames of a clip match the reference at 0, 0.25, 0.5 and 0.75 seconds', async () => {
   // Four copies of the scene at 4 frames a second: the first burst from its middle to well into its fade.

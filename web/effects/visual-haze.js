@@ -6,7 +6,9 @@
 // share at each pixel is density times (1 - patchy + patchy times the cloud), the cloud of lib/cloud-glsl.js with its
 // larger lattice step half the fitted height, moved up the frame by rise times the seconds and sliding to a new
 // pattern each fitted height it travels. The effect's seed comes in `create`'s second argument (the Python's when
-// it is given, see lib/seed.js), and the frame's seconds in `info`. The name, range and default of each parameter
+// it is given, see lib/seed.js), and the frame's seconds in `info`. `floor` (FX-27) multiplies the share by what each
+// row keeps: at 1, all of it on the bottom row, falling by a smooth step to none at the middle of the height and
+// above; at a share between, it falls by that share. A pixel the veil does not reach is the input's own texel. The name, range and default of each parameter
 // are in web/effects.json, not here.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
@@ -23,6 +25,7 @@ uniform sampler2D uImage;
 uniform float uDensity;
 uniform float uVeil;
 uniform float uPatchy;
+uniform float uFloor;
 uniform vec2 uSize;
 uniform float uFitted;
 uniform vec2 uShift;
@@ -36,11 +39,23 @@ ${HASH_GLSL}
 ${LATTICE_GLSL}
 ${CLOUD_GLSL}
 void main() {
-  vec3 linear = srgbToLinear(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb);
+  vec3 texel = texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb;
+  vec3 linear = srgbToLinear(texel);
   float share = uDensity;
   if (uPatchy > 0.0) {
     float cloud = cloudAt(cloudPoint(gl_FragCoord.xy, uSize, uFitted, uShift), ${ACROSS}, uStep, uMixing, uNorm, uSeed, ${STREAM}, vec2(${HAZE_CUTS[0]}, ${HAZE_CUTS[1]}));
     share = uDensity * ((1.0 - uPatchy) + uPatchy * cloud);
+  }
+  if (uFloor > 0.0) {
+    // \`floored\` in the Python: the row, from 0 at the top, against the middle of the height.
+    float middle = (uSize.y - 1.0) / 2.0;
+    float p = middle > 0.0 ? clamp((gl_FragCoord.y - 0.5 - middle) / middle, 0.0, 1.0) : 1.0;
+    float ramp = p * p * (3.0 - 2.0 * p);
+    share *= 1.0 - uFloor * (1.0 - ramp);
+    if (share == 0.0) {
+      outColour = vec4(texel, 1.0);
+      return;
+    }
   }
   linear = linear * (1.0 - share) + uVeil * share;
   outColour = vec4(clamp(linearToSrgb(linear), 0.0, 1.0), 1.0);
@@ -68,6 +83,7 @@ export default {
             uDensity: values.density,
             uVeil: srgbToLinear(values.lightness),
             uPatchy: values.patchy,
+            uFloor: values.floor,
             uSize: [width, height],
             uFitted: cloud.fitted,
             uShift: [0, -travel],

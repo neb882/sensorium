@@ -6,7 +6,7 @@ import pytest
 from conftest import INFO, make
 from sensorium import synth
 from sensorium.colour import srgb_to_linear
-from sensorium.effects import get_effect
+from sensorium.effects import FrameInfo, get_effect
 
 EFFECT = get_effect("visual-haze")
 PICTURES = [synth.chart(), synth.scene()]
@@ -15,7 +15,7 @@ IDS = ["chart", "scene"]
 
 def run(picture, density, lightness=0.7):
     frame = picture.astype(np.float64) / 255.0
-    out = make(EFFECT).apply(frame, {"density": density, "lightness": lightness, "patchy": 0.0, "rise": 0.0}, INFO)
+    out = make(EFFECT).apply(frame, {"density": density, "lightness": lightness, "patchy": 0.0, "rise": 0.0, "floor": 0.0}, INFO)
     return srgb_to_linear(frame), srgb_to_linear(out)
 
 
@@ -32,7 +32,7 @@ def test_every_pixel_is_the_frame_times_one_minus_density_plus_the_veil_times_de
 @pytest.mark.parametrize("lightness", [0.2, 0.7])
 def test_a_flat_frame_of_the_veils_own_grey_comes_back_unchanged(density, lightness):
     frame = np.full((6, 8, 3), lightness)
-    out = make(EFFECT).apply(frame, {"density": density, "lightness": lightness, "patchy": 0.0, "rise": 0.0}, INFO)
+    out = make(EFFECT).apply(frame, {"density": density, "lightness": lightness, "patchy": 0.0, "rise": 0.0, "floor": 0.0}, INFO)
     assert np.allclose(srgb_to_linear(out), srgb_to_linear(frame), atol=1e-9, rtol=0)
 
 
@@ -60,7 +60,7 @@ def test_more_density_never_leaves_a_pixel_further_from_the_veils_grey(picture):
 @pytest.mark.parametrize("lightness", [0.2, 0.5, 0.7, 1.0])
 def test_the_veils_grey_is_lightness_read_as_an_srgb_value(lightness):
     black = np.zeros((6, 8, 3))
-    out = make(EFFECT).apply(black, {"density": 0.9, "lightness": lightness, "patchy": 0.0, "rise": 0.0}, INFO)
+    out = make(EFFECT).apply(black, {"density": 0.9, "lightness": lightness, "patchy": 0.0, "rise": 0.0, "floor": 0.0}, INFO)
     # The sRGB standard's own curve, written out here and not taken from the code under test.
     veil = ((lightness + 0.055) / 1.055) ** 2.4 if lightness > 0.04045 else lightness / 12.92
     mixed = 0.9 * veil
@@ -72,4 +72,36 @@ def test_the_veils_grey_is_lightness_read_as_an_srgb_value(lightness):
 
 def test_with_density_at_zero_the_frame_comes_back_as_the_input_itself():
     frame = synth.scene().astype(np.float64) / 255.0
-    assert make(EFFECT).apply(frame, {"density": 0.0, "lightness": 0.2, "patchy": 0.0, "rise": 0.0}, INFO) is frame
+    assert make(EFFECT).apply(frame, {"density": 0.0, "lightness": 0.2, "patchy": 0.0, "rise": 0.0, "floor": 0.0}, INFO) is frame
+
+
+# --- FX-27: `floor` lays the veil on the bottom of the frame ------------------------------------------------------
+
+
+@pytest.mark.parametrize("picture", PICTURES, ids=IDS)
+@pytest.mark.parametrize("patchy", [0.0, 1.0])
+def test_with_floor_at_one_the_top_row_is_the_input_and_the_bottom_row_is_veiled_as_without_it(picture, patchy):
+    frame = picture.astype(np.float64) / 255.0
+    height, width = frame.shape[:2]
+    setting = {"density": 0.8, "lightness": 0.4, "patchy": patchy, "rise": 0.1, "floor": 0.0}
+    second = FrameInfo(24, 1.0)
+    plain = make(EFFECT, width, height, fps=24.0).apply(frame, setting, second)
+    floored = make(EFFECT, width, height, fps=24.0).apply(frame, dict(setting, floor=1.0), second)
+    assert np.array_equal(floored[0], frame[0])
+    assert np.array_equal(floored[: height // 2], frame[: height // 2]), "the upper half has no veil"
+    assert np.array_equal(floored[-1], plain[-1])
+    assert not np.array_equal(floored[-1], frame[-1])
+    # Half way, the top row has half the veil's share, and the bottom row all of it.
+    half = make(EFFECT, width, height, fps=24.0).apply(frame, dict(setting, floor=0.5), second)
+    assert np.array_equal(half[-1], plain[-1])
+    veil = srgb_to_linear(np.float64(0.4))
+    top = srgb_to_linear(frame[0])
+    usable = np.abs(veil - top) > 0.05
+    gone = (srgb_to_linear(plain[0]) - top)[usable] / (veil - top)[usable]
+    kept = (srgb_to_linear(half[0]) - top)[usable] / (veil - top)[usable]
+    assert np.allclose(kept, 0.5 * gone, atol=1e-9)
+    # Below the middle each row has more of the veil than the row above it, on a flat frame.
+    flat = np.full((height, width, 3), 0.8)
+    rows = make(EFFECT, width, height, fps=24.0).apply(flat, dict(setting, patchy=0.0, floor=1.0), second)
+    below = rows[height // 2 :, 0, 0]
+    assert (np.diff(below) < 0).all() and rows[-1, 0, 0] < 0.8

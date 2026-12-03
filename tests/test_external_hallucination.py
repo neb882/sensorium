@@ -24,7 +24,7 @@ from sensorium.profile import load_profile, parse_profile
 from sensorium.render import render
 
 DEFAULTS = {p.name: p.default for p in ExternalHallucination.params}
-TOP = {"darkness": 0.85, "count": 8, "size": 0.15, "every": 2.0, "life": 1.0, "drift": 0.3, "spread": 0.6}
+TOP = {"darkness": 0.85, "count": 8, "size": 0.2, "every": 2.0, "life": 1.0, "drift": 0.3, "spread": 0.6, "feather": 1.0}
 
 
 def effect(seed=0, fps=24.0, width=640, height=360):
@@ -174,3 +174,31 @@ def test_the_photograph_is_darkened_where_the_blobs_are(tmp_path):
     assert 0.01 < darker.mean() < 0.3 and not lighter.any()
     Image.fromarray(out).save(tmp_path / "photograph.png")
     assert math.isfinite(float(out.mean()))
+
+
+# --- FX-27: `feather` softens a blob's rim into a smoky halo ------------------------------------------------------
+
+
+def test_feather_spreads_a_halo_past_the_rim_and_keeps_the_core():
+    """One blob at the middle of the first burst: at `feather` 1 some of its darkness reaches 1.4 times its radius
+    in every direction, where at `feather` 0 none does, and its centre is as dark as at `feather` 0."""
+    seed = effect(seed=4).seed
+    setting = values(darkness=0.8, count=1, drift=0.0, size=0.15)
+    (blob,) = blobs(seed, 0.0, setting, 640, 360)
+    unit = span(360, 640)
+    px, py = blob["x"] * unit + 319.5, blob["y"] * unit + 179.5
+    plain = keeps(seed, 0.0, setting, 640, 360)
+    feathered = keeps(seed, 0.0, values(darkness=0.8, count=1, drift=0.0, size=0.15, feather=1.0), 640, 360)
+    middle = int(round(py)), int(round(px))
+    assert feathered[middle] == plain[middle] == 0.0
+    inside = 0
+    for angle in np.linspace(0.0, 2.0 * np.pi, 16, endpoint=False):
+        x = int(round(px + 1.4 * blob["radius"] * unit * np.cos(angle)))
+        y = int(round(py + 1.4 * blob["radius"] * unit * np.sin(angle)))
+        if not (0 <= x < 640 and 0 <= y < 360):
+            continue
+        inside += 1
+        assert feathered[y, x] < 1.0 and plain[y, x] == 1.0, angle
+    assert inside >= 8, "most of the ring is inside the frame"
+    # The halo only adds darkness: nowhere is a pixel lighter than at feather 0.
+    assert (feathered <= plain).all()
