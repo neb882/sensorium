@@ -12,6 +12,8 @@ import { loadClip, makeClip } from './videotools.mjs';
 import { saveAndWait, download } from './savetools.mjs';
 import { soundClip, soundState, soundSettled, pageTrack, pythonTrack, largestDifference, browserDecode, soundFile } from './soundtools.mjs';
 import { caps, windowLevels, channelLevels } from '../lib/sound/guard.js';
+import { renderSound } from '../lib/sound/render.js';
+import { parseProfile } from '../lib/profile.js';
 
 const ketamine7 = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/drafts/ketamine-7.json'), 'utf8'));
 // The sound list of docs/drafts/ketamine-7.json alone: both sound effects, and nothing done to the picture.
@@ -23,6 +25,9 @@ const SOUND_PROFILE = {
   effects: [],
   sound: ketamine7.sound,
 };
+const dphDatura8 = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/drafts/dph-datura-8.json'), 'utf8'));
+const EFFECTS = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/effects.json'), 'utf8'));
+const SOUND_EFFECTS = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/sound-effects.json'), 'utf8'));
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 
 let site, browser, folder, profileFile, clip, silent;
@@ -163,6 +168,26 @@ pageTest('playing, the track keeps in step with the video: on play, after a move
   await page.waitForFunction(() => !window.sensorium.soundState().playing, null, { timeout: 5000 });
 });
 
+pageTest('the voices: the page\'s track is the modules\' own render with the seed of lib/seed.js, and under the caps', async (page) => {
+  // The Python draws the voices' seed from its own stream, which the page does not have (lib/sound/render.js), so the
+  // track is held to the page's modules in node with the page's seed; sound.test.mjs holds those to the Python.
+  const voices = { ...SOUND_PROFILE, name: 'voices-test', sound: dphDatura8.sound };
+  await loadClip(page, clip, 'sound.webm');
+  await chooseProfile(page, voices, 'voices-test.json');
+  await page.waitForFunction(() => window.sensorium.soundState().state !== 'decoding', null, { timeout: 30000 });
+  const state = await soundSettled(page);
+  assert.equal(state.made.used, true, 'the voices change the sound');
+  const input = await pageTrack(page, 'input');
+  const made = await pageTrack(page, 'made');
+  const profile = parseProfile(voices, EFFECTS, () => true, null, SOUND_EFFECTS);
+  const mine = renderSound(f64(input.channels), input.rate, profile, 0.5);
+  assert.equal(mine.changed, true);
+  const worst = largestDifference(made.channels, mine.samples);
+  assert.ok(worst <= 1e-5, `the page's track is ${worst} from the modules' render in node`);
+  assert.ok(largestDifference(made.channels, input.channels) > 1e-3, 'the voices are in the track');
+  assertUnderCaps(made.channels, input.channels, input.rate, 'the voices at 0.5');
+});
+
 pageTest('nothing changes for a profile with no sound list, the test video, a video without sound, or a picture', async (page) => {
   await loadClip(page, clip, 'sound.webm');
   await chooseProfile(page, example, 'example.json');
@@ -248,4 +273,12 @@ pageTest('the time to make the track for a 60-second stereo clip in the page (me
   const whole = Date.now() - started;
   assert.equal(state.made.used, true);
   console.log(`# 60 s of stereo sound at ${state.rate}: the worker made the track in ${state.made.took.toFixed(0)} ms; from choosing the profile to the track in place, ${whole} ms`);
+  // The voices of the dph-datura-8 draft at 1, beside its suppression.
+  const again = Date.now();
+  await chooseProfile(page, { ...SOUND_PROFILE, name: 'voices-test', sound: dphDatura8.sound }, 'voices-test.json');
+  await page.waitForFunction(() => window.sensorium.soundState().busy, null, { timeout: 10000, polling: 10 }).catch(() => {});
+  await setSlider(page, '#intensity', 1);
+  const voiced = await soundSettled(page, 120000);
+  assert.equal(voiced.made.used, true);
+  console.log(`# 60 s of stereo sound at ${voiced.rate} with the voices at 1: the worker made the track in ${voiced.made.took.toFixed(0)} ms; from choosing the profile to the track in place, ${Date.now() - again} ms`);
 });

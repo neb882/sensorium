@@ -13,12 +13,14 @@ import { valuesOf } from '../profile.js';
 import { caps, checkSound, guard } from './guard.js';
 import * as suppression from './auditory-suppression.js';
 import * as distortion from './auditory-distortion.js';
+import * as hallucination from './auditory-hallucination.js';
+import { defaultSeed } from '../seed.js';
 
 // Most channels changed: the command line changes the sound of one or two channels and refuses more.
 export const MOST_CHANNELS = 2;
 
 /** The sound effects the page has, by name. */
-export const MODULES = new Map([suppression, distortion].map((module) => [module.name, module]));
+export const MODULES = new Map([suppression, distortion, hallucination].map((module) => [module.name, module]));
 
 /** `control_times`: point `k` is at `k / 100` seconds, and there are `ceil(seconds * 100) + 1` points. */
 export function controlTimes(seconds) {
@@ -94,6 +96,16 @@ export class SampleValues {
     return out;
   }
 
+  /** One parameter's values at the samples `start` to `stop`. */
+  one(name, start, stop) {
+    return interpolateSamples(this.points[name], this.times, start, stop, this.rate);
+  }
+
+  /** One parameter's value at sample `n`. */
+  at(name, n) {
+    return interpolateSamples(this.points[name], this.times, n, n + 1, this.rate)[0];
+  }
+
   /** True if every strength parameter is at its default at every sample (`Effect.off` of the Python's `apply`). */
   off(step = 65536) {
     const strengths = this.use.effect.params.filter((p) => p.strength);
@@ -139,9 +151,12 @@ export function changesSound(profile, intensity, seconds, { rise = 0, fixed = []
  * effects run in the order listed, each on the result of the one before, and the last result goes through the guard,
  * always. No argument switches the guard off.
  *
- * `seed` is taken for the effects that draw random numbers; neither built effect draws any.
+ * An effect that draws random numbers (the voices) is given one whole number, its seed: `seeds[i]` for entry `i` where it
+ * is given, and otherwise `defaultSeed(i, name)` of lib/seed.js, as the page seeds its picture effects. The Python draws
+ * that number from a stream set by its render seed, the entry's place and its name (`render_sound`); with the Python's
+ * number in `seeds` the samples are the Python's. `seed`, the render seed, is not used by the page.
  */
-export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 0, fixed = [] } = {}) {
+export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 0, fixed = [], seeds = [] } = {}) {
   checkArguments(sound, rate, intensity, rise);
   const size = sound[0].length;
   const limits = caps(sound, rate);
@@ -151,13 +166,14 @@ export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 
     return { samples: sound, changed: false, notFinite: 0, ...limits, levelGain: 1.0, peakGain: 1.0 };
   }
   let result = sound;
-  for (const { use, points } of entries) {
+  for (const [i, { use, points }] of entries.entries()) {
     const module = MODULES.get(use.effect.name);
     if (!module) throw new Error(`the page does not have the sound effect ${use.effect.name} yet`);
     const values = new SampleValues(use, points, times, rate, size);
     // An effect that is off returns what it was given, as the Python's do.
     if (values.off()) continue;
-    result = module.apply(result, values, { rate, channels: sound.length, seed });
+    const own = seeds[i] ?? defaultSeed(i, use.effect.name);
+    result = module.apply(result, values, { rate, channels: sound.length, seed: own });
   }
   const guarded = guard(result, rate, { limits });
   return { ...guarded, changed: true };

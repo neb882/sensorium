@@ -52,6 +52,67 @@
     ]
   },
   {
+    "name": "auditory-hallucination",
+    "summary": "Adds whispers and murmurs of several voices with no words in them over the sound.",
+    "built_to": "https://effectindex.com/effects/auditory-hallucination",
+    "params": [
+      {
+        "name": "amount",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How loud the voices are against the clip's own sound over the 3 seconds before: at 1 about as loud as it, at 0.2 about 14 dB under it. Over a clip quieter than the guard's quiet level (-30 dB of full scale) they are this times that level. Standing: guessed.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "voices",
+        "low": 1.0,
+        "high": 6.0,
+        "default": 3.0,
+        "does": "How many voices can speak at once (the nearest whole number). Each has its own pitch, timbre, place between the ears and distance. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "whisper",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "The share of the voices that whisper; the rest murmur at a low pitch. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "talk",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "The part of the time somebody is speaking. At 0 nobody speaks; at 1 the voices pause only for breath. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "near",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.3,
+        "does": "How near the voices are: at 0 far off and muffled, as through a wall (high notes cut from 500 Hz), at 1 close and clear (cut from 8000 Hz). Each voice is a little nearer or farther than this. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "spread",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.7,
+        "does": "How far apart the voices sit between the ears. At 0 all are in the middle. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "auditory-suppression",
     "summary": "Takes out the high notes and turns the sound down.",
     "built_to": "https://effectindex.com/effects/auditory-suppression",

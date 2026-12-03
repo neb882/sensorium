@@ -57,7 +57,7 @@ export function blockEnergies(sound, rate) {
 }
 
 /** The mean over the channels of each block's energy (`energies.mean(axis=1)`). */
-function meanOverChannels(energies) {
+export function meanOverChannels(energies) {
   const out = new Float64Array(energies[0].length);
   for (let k = 0; k < out.length; k++) {
     let sum = 0;

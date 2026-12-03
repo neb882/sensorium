@@ -10,6 +10,7 @@ import { parseProfile } from '../lib/profile.js';
 import { caps, guard, windowLevels, channelLevels } from '../lib/sound/guard.js';
 import { renderSound, changesSound } from '../lib/sound/render.js';
 import { crossfade, joined, FADE } from '../lib/sound/compose.js';
+import { defaultSeed } from '../lib/seed.js';
 
 const folder = tempFolder('sound');
 after(() => fs.rmSync(folder, { recursive: true, force: true }));
@@ -212,6 +213,72 @@ test('a profile\'s sound list through the page is the Python\'s render_sound wit
     }
   }
   assert.equal(compared, 3 * 4 * 3);
+});
+
+// The voices alone, loud and with waves, written at test time: both kinds of voice, near and far, many and few.
+const VOICES = {
+  format: 1,
+  name: 'sound-voices',
+  class: 'test',
+  about: 'A profile for the tests: the voices with waves. It stands for no substance and its figures mean nothing.',
+  effects: [],
+  sound: [
+    {
+      effect: 'auditory-hallucination', standing: 'guessed', source: 'Chosen to exercise the page.',
+      params: {
+        amount: { curve: [[0, 0], [1, 0.9]], waves: [{ period: 2, depth: [[0, 0], [1, 0.1]] }] },
+        voices: [[0, 1], [1, 5]],
+        whisper: [[0, 0.5], [1, 0.5]],
+        talk: { curve: [[0, 0.6], [1, 0.9]], waves: [{ period: 3, depth: [[0, 0.1], [1, 0.1]] }] },
+        near: [[0, 0], [1, 1]],
+        spread: [[0, 0.3], [1, 1]],
+      },
+    },
+  ],
+};
+
+test('the voices through the page are the Python\'s render_sound within 1e-6 with the Python\'s seed, under the caps', () => {
+  const voicesFile = path.join(folder, 'sound-voices.json');
+  fs.writeFileSync(voicesFile, JSON.stringify(VOICES));
+  const profiles = [path.join(ROOT, 'docs/drafts/dph-datura-8.json'), voicesFile];
+  // Silence takes the quiet level; noise its own level over the 3 seconds before. Long enough for every voice to speak.
+  const sounds = [
+    { name: 'noise', rate: 48000, seconds: 7, channels: 2 },
+    { name: 'silence', rate: 44100, seconds: 6, channels: 1 },
+    { name: 'sweep', rate: 44100, seconds: 6, channels: 2 },
+  ];
+  let compared = 0;
+  for (const { name, rate, seconds, channels } of sounds) {
+    const sound = synth(name, rate, seconds, channels);
+    for (const file of profiles) {
+      const profile = profileOf(file);
+      for (const [intensity, rise] of [[0.6, 0], [1, 0], [1, 2.5]]) {
+        const what = `${name} at ${rate} through ${path.basename(file)} at ${intensity}${rise ? `, rising over ${rise} s` : ''}`;
+        const theirs = pythonRender(sound, rate, file, intensity, rise);
+        const mine = renderSound(sound, rate, profile, intensity, { rise, seeds: theirs.seeds });
+        assert.equal(mine.changed, theirs.changed, `${what}: changed`);
+        const worst = largestDifference(mine.samples, theirs.samples);
+        assert.ok(worst <= 1e-6, `${what}: the page is ${worst} from the Python`);
+        assert.ok(Math.abs(mine.levelGain - theirs.level_gain) <= 1e-9 && Math.abs(mine.peakGain - theirs.peak_gain) <= 1e-9, `${what}: gains`);
+        assertUnderCaps(mine, rate, what);
+        // The voices are there: the sound is not the input, and not what the other effects alone make.
+        assert.ok(largestDifference(mine.samples, sound) > 1e-3, `${what}: the voices are heard`);
+        compared += 1;
+      }
+    }
+  }
+  assert.equal(compared, 3 * 2 * 3);
+});
+
+test('the voices are the same for the same seed and differ for another, and the page seeds them as it seeds a picture effect', () => {
+  const rate = 44100;
+  const sound = synth('noise', rate, 5, 2);
+  const profile = profileOf(path.join(ROOT, 'docs/drafts/dph-datura-8.json'));
+  const once = renderSound(sound, rate, profile, 1);
+  assert.equal(largestDifference(once.samples, renderSound(sound, rate, profile, 1).samples), 0, 'the same samples twice');
+  const given = renderSound(sound, rate, profile, 1, { seeds: [0, defaultSeed(1, 'auditory-hallucination')] });
+  assert.equal(largestDifference(once.samples, given.samples), 0, 'with no seed given, the seed is defaultSeed(place, name)');
+  assert.ok(largestDifference(once.samples, renderSound(sound, rate, profile, 1, { seeds: [0, 12345] }).samples) > 1e-3, 'another seed, other voices');
 });
 
 test('a parameter set by hand is held at every sample, and the result is still under the caps', () => {
