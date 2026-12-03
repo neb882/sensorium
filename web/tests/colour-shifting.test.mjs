@@ -1,6 +1,7 @@
 // Shifting colour in the page (WB-25), held to the Python renderer (sensorium/effects/colour_shifting.py) with the
 // Python's own seed given: tests/profiles/shifting.json on both test pictures at three intensities, `tint` at 0.6 on
-// both, the frames at 0 and 2 seconds of a clip, and `march` (FX-24) at 1 and 2 seconds of a clip. The bound is the
+// both, the frames at 0 and 2 seconds of a clip, `march` (FX-24) at 1 and 2 seconds of a clip, and `spare` 1 (FX-27) on
+// both pictures at three intensities and with `march` at 1 and 2 seconds of a clip. The bound is the
 // same as everywhere: 2 levels at most in any channel of any pixel, and under 0.5 on average.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -94,6 +95,38 @@ test('march: the frames of a clip match the reference at 1 and 2 seconds', async
   // The march moves the page's picture: without it the frame at 2 seconds is another one.
   const still = await pageRender(session.page, pictures.scene, TINTED, 1, undefined, { seeds: pythonSeeds(file), seconds: 2 });
   assert.ok(compare(two, still).max > 2, 'march 20 gave the same frame at 2 seconds as march 0');
+});
+
+// FX-27: `spare` 1 keeps the turn of `amount` and `march` off the highlights.
+const SPARED = profileOf('colour-shifting', { ...JSON.parse(fs.readFileSync(PROFILE, 'utf8')).effects[0].params, spare: [[0, 1]] });
+
+test('spare 1 matches the reference on both pictures at three intensities', async () => {
+  const file = writeProfile(folder, SPARED, 'spared');
+  const seeds = pythonSeeds(file);
+  for (const pictureName of PICTURES) {
+    for (const intensity of INTENSITIES) {
+      const picture = pictures[pictureName];
+      const label = `spared-${pictureName}-${intensity}`;
+      const wanted = referenceRender(picture.file, file, intensity, folder, label);
+      const got = await pageRender(session.page, picture, SPARED, intensity, undefined, { seeds });
+      holdsBound(assert, label, got, wanted);
+    }
+  }
+  // The scene's pale sky is spared: the picture differs from the unspared one.
+  const unspared = await pageRender(session.page, pictures.scene, profile, 1, undefined, { seeds });
+  const spared = await pageRender(session.page, pictures.scene, SPARED, 1, undefined, { seeds });
+  assert.ok(compare(spared, unspared).max > 2, 'spare 1 gave the same picture as spare 0 on the scene');
+});
+
+test('spare 1 with march: the frames of a clip match the reference at 1 and 2 seconds', async () => {
+  const marchedSpared = profileOf('colour-shifting', { ...MARCHED.effects[0].params, spare: [[0, 1]] });
+  const file = writeProfile(folder, marchedSpared, 'marched-spared-clip');
+  const seeds = pythonSeeds(file);
+  const wanted = referenceClip(pictures.scene.file, file, 1, folder, 'marched-spared', 3);
+  const one = await pageRender(session.page, pictures.scene, marchedSpared, 1, undefined, { seeds, seconds: 1 });
+  const two = await pageRender(session.page, pictures.scene, marchedSpared, 1, undefined, { seeds, seconds: 2 });
+  holdsBound(assert, 'march spared at 1 second', one, wanted[1]);
+  holdsBound(assert, 'march spared at 2 seconds', two, wanted[2]);
 });
 
 test('no console errors or failed requests while the effect was rendered', () => {

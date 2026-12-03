@@ -7,6 +7,7 @@
 // one less the blob's share as the Python does, and a last pass darkens the picture in linear light by `darkness`
 // times one less what it keeps. A pixel that keeps all of it is the input's own texel. A blob's outline is bent by the
 // lattice's smooth surface read round a circle, one point for each direction out from its centre (lib/lattice-glsl.js).
+// `feather` (FX-27) moves the end of a blob's fall from its bent radius out to 1.6 times it at 1, keeping the core.
 // The name, range and default of each parameter are in web/effects.json, not here.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
@@ -27,6 +28,7 @@ const OUTLINE_SCALE = 1.3;
 const BEND = 0.35;
 const OFFSET_U = 17.0;
 const OFFSET_V = 31.0;
+const FEATHER_REACH = 0.6;
 
 /** The fitted height in pixels (`span` in sensorium/effects/nystagmus.py). */
 const span = (height, width) => Math.min(height, (9.0 * width) / 16.0);
@@ -106,6 +108,7 @@ uniform float uCover;
 uniform vec2 uOffset;     // the blob's own part of the lattice
 uniform int uBurst;
 uniform int uSeed;
+uniform float uFeather;
 out vec4 outColour;
 ${HASH_GLSL}
 ${LATTICE_GLSL}
@@ -131,7 +134,14 @@ void main() {
   vec2 direction = distance > 0.0 ? offset / distance : vec2(0.0);
   float bend = latticeSurface(direction * ${glslFloat(OUTLINE_SCALE)} + uOffset, uBurst, uSeed, ${OUTLINE_STREAM});
   float edge = uRadius * (1.0 + ${glslFloat(2.0 * BEND)} * bend);
-  float s = clamp((edge - distance) / (0.5 * edge), 0.0, 1.0);
+  float s;
+  if (uFeather == 0.0) {
+    s = clamp((edge - distance) / (0.5 * edge), 0.0, 1.0);
+  } else {
+    // The fall ends at 1 + FEATHER_REACH * feather times the bent radius, and the core stays half of it.
+    float reach = 1.0 + ${glslFloat(FEATHER_REACH)} * uFeather;
+    s = clamp((reach * edge - distance) / ((reach - 0.5) * edge), 0.0, 1.0);
+  }
   float held = s * s * (3.0 - 2.0 * s);
   outColour = vec4(before * (1.0 - uCover * held), 0.0, 0.0, 1.0);
 }`;
@@ -188,6 +198,7 @@ export default {
               uOffset: [OFFSET_U * blob.j, OFFSET_V * blob.j],
               uBurst: blob.n,
               uSeed: seed,
+              uFeather: values.feather,
             },
             target: next,
           });
