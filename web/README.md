@@ -15,7 +15,7 @@ on taking anything.
 | `index.html`, `style.css`, `app.js` | The page, its styles and its controls. |
 | `effects.json` | Every effect's name, range and default, written by `uv run sensorium effects --json --output web/effects.json`. Nothing else writes it, and a test (`tests/test_web_manifest.py`) fails when it is out of date. The page defines none of these itself. |
 | `sound-effects.json` | Every sound effect's name, range and default, written by `uv run sensorium effects --sound --json --output web/sound-effects.json` and by nothing else. A test (`tests/sound.test.mjs`) fails when it is not what the command prints now. |
-| `lib/sound/` | The page's sound (WB-28, below, "Sound"): `guard.js` (the loudness guard), `auditory-suppression.js` and `auditory-distortion.js` (the two sound effects), `render.js` (a profile's `sound` list over a clip's samples), `compose.js` (the crossfade from one track to the next, under the guard), `worker.js` (the worker that makes the tracks) and `player.js` (the track played in step with the video). The first five use no Web Audio node, so that the tests run them in node. |
+| `lib/sound/` | The page's sound (WB-28, below, "Sound"): `guard.js` (the loudness guard), `auditory-suppression.js`, `auditory-distortion.js` and `auditory-hallucination.js` (the three sound effects), `render.js` (a profile's `sound` list over a clip's samples), `compose.js` (the crossfade from one track to the next, under the guard), `worker.js` (the worker that makes the tracks) and `player.js` (the track played in step with the video). The first six use no Web Audio node, so that the tests run them in node. |
 | `effects/` | One module for each effect the page can draw, named as the effect is, and `index.js` that lists them. An effect in `effects.json` with no module is "not in the page yet". |
 | `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `test-clip.js` (the test video, made frame by frame in script from `photo.png`), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `cloud-glsl.js` (the smooth cloud of `visual_haze.py` for mist that moves and static in patches), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter), `guard.js` (the flash guard's state: the damper), `save-video.js` (saving a video: every frame drawn, counted and encoded) and `webm.js` (the page's own WebM writer). |
 | `profiles/` | The substance profiles. `index.json` lists their names, and the profile for a name is `profiles/<name>.json`. It holds `ketamine.json` and `index.json`. |
@@ -447,8 +447,18 @@ The page changes a chosen video's sound when the profile has a `sound` list (WB-
   (`lib/sound/guard.js`, the arithmetic of `sensorium/sound/guard.py`) with the caps of the video's own sound, always.
   Nothing in the page switches the guard off. A sound slider set by hand is held at that value at every time; with none set
   the track is the Python's within 1e-6 (`tests/sound.test.mjs`), and within 1e-5 as the 32-bit buffer the page plays
-  (`tests/sound-page.test.mjs`). Measured in the tests' Chromium on the shared machine: 0.8 seconds for a 60-second stereo
-  clip through both effects, and about 1.1 seconds from choosing the profile to the track in place.
+  (`tests/sound-page.test.mjs`). Measured in the tests' Chromium on the shared machine at 44,100 a second: 0.8 seconds for
+  a 60-second stereo clip through the suppression and the comb (about 0.9 from choosing the profile to the track in place),
+  and 4.2 seconds through the suppression and the voices of the dph-datura-8 draft at 1 (about 4.4). The old track plays
+  meanwhile.
+- **The voices** (`auditory-hallucination.js`, WB-28 step 4) are the Python's arithmetic, with its recurrences worked as plain
+  loops, its rounding of a half to the even number and NumPy's sums in pairs, so that the same phrases start at the same
+  samples. They draw every number from the whole-number hash (`lib/hash.js`) and one seed. The Python draws that seed from
+  the stream its renderer gives the effect, which the page does not have; the page takes `defaultSeed(place, name)` of
+  `lib/seed.js`, as it does for a picture effect, so the page's voices are other voices than the command line's for the same
+  profile, and the same on every run. Given the Python's seed (`seeds` in `renderSound`), they are the Python's within
+  1e-12 in the tests. The track heard and the sound saved are made at different rates (the page's and 48,000), so their
+  phrases and pitches are the same and their noise is not, as between two rates in the Python.
 - **How it is played.** While a profile with a `sound` list is in use, the video element is muted and the track plays with Web
   Audio from the video's time. It starts on play, stops on pause and at the end, starts again at the new place after a move of
   the position or a loop, follows the playback rate, and starts again at the video's time whenever it has drifted more than
@@ -710,13 +720,14 @@ test plays through it is only counted.
 
 The sound has two test files (WB-28). `sound.test.mjs` runs in node with no browser: the modules of `lib/sound/` against the
 Python (`tests/sound_values.py`, on the test sounds of `sensorium/sound/synth.py`), the guard's caps and both of its steps, a
-profile's `sound` list over three sounds at three intensities and under a rise, a slider set by hand, the crossfade against
-the guard of the whole, and the time for 60 seconds of stereo sound. `sound-page.test.mjs` plays a clip with stereo Opus sound
+profile's `sound` list over three sounds at three intensities and under a rise, the voices with the Python's seed, the
+voices the same for the same seed and other for another, a slider set by hand, the crossfade against the guard of the whole,
+and the time for 60 seconds of stereo sound. `sound-page.test.mjs` plays a clip with stereo Opus sound
 made in the test (`tests/soundtools.mjs`) through a profile with the `sound` list of the ketamine-7 draft: the track the page
 made against the Python, the tick box and its line, the track in step with the video within 50 milliseconds after play, a
-move and a change, what is left alone, the saved file's sound within the caps of the input (measured by the Python on the
+move and a change, the voices' track against the modules in node with the page's seed, what is left alone, the saved file's sound within the caps of the input (measured by the Python on the
 sound the browser decodes, and by `uv run sensorium loudness` where `ffmpeg` is on PATH), the phone sizes, and the time
-for a 60-second clip.
+for a 60-second clip with and without the voices.
 
 The flash guard has three test files, and the made-up effect and the clips they use flash by design: they are only counted, or
 watched by the test through one pixel of the canvas, and never shown to a person. `guard.test.mjs` holds the guard's rules with no
