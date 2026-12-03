@@ -151,7 +151,14 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
-    # 15 minutes for the tests and up to 20 for ffmpeg from the runner's mirror (the step below).
+    # The tests took 26 minutes in one job on 2026-12-03 (run 47191268319), and a slow mirror then spent 10 minutes on
+    # ffmpeg and pushed the next run past the job's limit (run 47196469397, cancelled). So the test files are split in
+    # three shards by node's own `--test-shard`, about 9 minutes each, and each shard has up to 20 minutes for ffmpeg
+    # from the runner's mirror (the step below). A shard that fails does not stop the others.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
@@ -190,7 +197,8 @@ jobs:
           command -v ffmpeg
           command -v ffprobe
       - name: Browser tests
-        run: npm test
+        # `npm test` runs every file in one job; here each shard runs a third of them.
+        run: node --test --test-shard=${{ matrix.shard }}/3 "web/tests/*.test.mjs"
 
   rate-count:
     # The rating page's counts (WB-17): every clip of the set counted for flashing in the page and held to the set's

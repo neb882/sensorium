@@ -26,6 +26,14 @@ placed as before. At 1 its share is whole on the bottom row and falls by a smoot
 frame's height, and the upper half has none; at a share between it falls by that share. It multiplies what `patchy`
 gives, so banks that rise fade as they reach the middle. Rows with no veil keep the input's own numbers.
 
+How `density` is read (FX-38). The share of veil grows faster as `density` rises: it is `even_steps(density, 0.9,
+HAZE_BEND)`, which is 0 at 0, 0.9 at 0.9, and in between `0.9 * (exp(3.2 * density / 0.9) - 1) / (exp(3.2) - 1)`.
+Before, the share was `density` itself, and a quarter of the range already took 57 percent of the photograph's
+colourfulness, where the top takes 96 percent (`docs/EFFECTS.md`, "Faults seen by a second model", fault 2). With
+the bend, equal steps of `density` take near-equal steps of colourfulness from the photograph (`web/photo.png`): a
+quarter, a half and three quarters of the range take 28, 50 and 73 percent of what the top takes. The bend 3.2 was
+fitted to that photograph alone, and is guessed for any other picture. Nobody has rated it.
+
 Not built yet: real fog is thicker over far things than near ones. The renderer has no depth for a frame.
 
 The entry names psychedelics, deliriants and cannabinoids as the usual cause. In a ketamine profile the source
@@ -33,6 +41,8 @@ for this effect is the first reference video's ketamine state (docs/REFERENCES.m
 """
 
 from __future__ import annotations
+
+import math
 
 import numpy as np
 
@@ -53,6 +63,15 @@ BIG_TURN, SMALL_TURN = 0.6, -0.45
 HAZE_CUTS, GRAIN_CUTS = (-0.1, 0.2), (-0.08, 0.16)
 # The haze's surfaces are streams 0 and 1 of its own seed.
 STREAM = 0
+# How much the share of veil bends up as `density` rises (`even_steps`). Fitted on the photograph, FX-38.
+HAZE_BEND = 3.2
+
+
+def even_steps(value: float, top: float, bend: float) -> float:
+    """A strength read so that equal steps of it are near-equal steps of what is seen: 0 at 0, `top` at `top`, and
+    between them `top * (exp(bend * value / top) - 1) / (exp(bend) - 1)`, which starts slowly and quickens. At the
+    top the ratio is 1 to the last bit, so the top of the range is what it was."""
+    return top * (math.expm1(bend * value / top) / math.expm1(bend))
 
 
 def cloud(
@@ -107,8 +126,10 @@ class VisualHaze(Effect):
             0.0,
             0.9,
             0.0,
-            "The share of every pixel that is veil, in linear light. At 0 there is none. At 0.9 the picture "
-            "is a tenth of what it was, with its contrast cut by the same amount.",
+            "How thick the veil is. At 0 there is none. At 0.9 every pixel is nine tenths veil, in linear light, "
+            "and the picture is a tenth of what it was, with its contrast cut by the same amount. Between them "
+            "the veil's share grows slowly at first and faster near the top, so that equal steps take near-equal "
+            "steps of colour from a photograph.",
             strength=True,
         ),
         Param(
@@ -159,9 +180,9 @@ class VisualHaze(Effect):
         return cloud(height, width, 0.5, (0.0, -travel), abs(travel), self.seed, STREAM, HAZE_CUTS)
 
     def apply(self, frame: np.ndarray, values: dict[str, float], info: FrameInfo) -> np.ndarray:
-        density = values["density"]
-        if density == 0.0:
+        if values["density"] == 0.0:
             return frame
+        density = even_steps(values["density"], 0.9, HAZE_BEND)
         veil = srgb_to_linear(np.float64(values["lightness"]))
         patchy, floor = values["patchy"], values["floor"]
         height, width = frame.shape[:2]

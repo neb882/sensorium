@@ -52,3 +52,17 @@ def sample(picture: np.ndarray, x: np.ndarray, y: np.ndarray, edge: str = "repea
     top = picture[y0, x0] * (1.0 - fx) + picture[y0, x1] * fx
     bottom = picture[y1, x0] * (1.0 - fx) + picture[y1, x1] * fx
     return top * (1.0 - fy) + bottom * fy
+
+
+# How far beyond the frame's edge a read still counts in part, as a part of the fitted height (`span` in
+# sensorium/effects/nystagmus.py), and never under one pixel. Guessed (FX-38).
+FEATHER = 0.01
+
+
+def inside(x: np.ndarray, y: np.ndarray, height: int, width: int, feather: float) -> np.ndarray:
+    """How much a read at (x, y) counts, 0 to 1, for an effect that drops what lies beyond the frame instead of
+    reading it mirrored (FX-38, fault 4): 1 anywhere inside the frame (out to the centres of its outer pixels),
+    falling evenly to 0 at `feather` pixels beyond it. A copy of the picture shifted past the edge then ends there,
+    softly over the feather, with no strip of mirrored picture, and a read inside the frame is not touched."""
+    r = np.minimum(np.minimum(x, width - 1.0 - x), np.minimum(y, height - 1.0 - y))
+    return np.clip(1.0 + r / feather, 0.0, 1.0)

@@ -27,7 +27,7 @@
       "standing": "guessed",
       "source": "That blur belongs here: PsychonautWiki's ketamine page lists acuity suppression (docs/SUBSTANCES.md). The amount is set against the first reference video's measured sharpness (docs/reports/PR-01.md).",
       "params": {
-        "blur": [[0, 0], [1, 0.0012]]
+        "blur": [[0, 0], [0.5, 0.004657], [1, 0.008163]]
       }
     },
     {
@@ -44,7 +44,7 @@
       "standing": "guessed",
       "source": "That a haze lies over the picture late in the state: the first reference video (docs/REFERENCES.md). PsychonautWiki's page does not list it. The density is a guess.",
       "params": {
-        "density": [[0.5, 0], [1, 0.05]],
+        "density": [[0.5, 0], [1, 0.235155]],
         "lightness": [[0, 0.5]]
       }
     }

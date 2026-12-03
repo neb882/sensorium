@@ -112,6 +112,23 @@ test('the module as it was is the text the hash names', () => {
   assert.equal(crypto.createHash('sha256').update(text).digest('hex'), BEFORE_SHA256);
 });
 
+/** For each pixel of a frame, whether every copy's read at `rays` 0 lies inside the frame, a thousandth of a pixel in. */
+function readsInside(width, height, values) {
+  const n = copyCount(values.copies);
+  const angle = (values.angle * Math.PI) / 180;
+  const step = [((values.reach * height) / n) * Math.cos(angle), ((values.reach * height) / n) * Math.sin(angle)];
+  const within = (v, last) => v >= 1e-3 && v <= last - 1e-3;
+  const out = [];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      let all = true;
+      for (let k = 1; k <= n; k++) all = all && within(x - k * step[0], width - 1) && within(y - k * step[1], height - 1);
+      out.push(all);
+    }
+  }
+  return out;
+}
+
 for (const settings of AT_RAYS_0) {
   test(`rays 0 gives the floats of the module as it was, bit for bit: ${label(settings)}`, async () => {
     const [width, height] = [23, 17];
@@ -119,7 +136,13 @@ for (const settings of AT_RAYS_0) {
     const values = { ...BASE, ...settings };
     const was = await runModuleOnFloats(session.page, MODULE_BEFORE, width, height, floats, values);
     const now = await runModuleOnFloats(session.page, MODULE_NOW, width, height, floats, values);
-    assert.ok(sameBits(was, now), `the floats differ ${firstDifference(was, now)}`);
+    // Since FX-38 a copy whose read lies beyond the frame drops out, where the module as it was read the picture
+    // mirrored. So the floats are held bit for bit at the pixels whose every read lies inside the frame (with a
+    // thousandth of a pixel to spare), and those must be most of the frame.
+    const inside = readsInside(width, height, values);
+    assert.ok(inside.filter(Boolean).length > 0.4 * width * height, 'too few pixels read only inside the frame');
+    const pick = (floats) => Float32Array.from(Array.from(floats).filter((_, i) => inside[Math.floor(i / 4)]));
+    assert.ok(sameBits(pick(was), pick(now)), `the floats differ ${firstDifference(pick(was), pick(now))}`);
     assert.notDeepEqual(Array.from(was), Array.from(floats), 'the old module left the floats as they were, so the comparison shows nothing');
   });
 }

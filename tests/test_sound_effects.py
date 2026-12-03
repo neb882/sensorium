@@ -98,7 +98,9 @@ def test_switched_on_a_sound_effect_is_repeatable_writes_into_nothing_and_stays_
             one = made(effect, channels, seed=3).apply(sound, values)
             two = made(effect, channels, seed=3).apply(sound, values)
             assert np.array_equal(one, two), (name, sound_name, channels)
-            assert one.shape == sound.shape and np.isfinite(one).all(), (name, sound_name, channels)
+            # An effect that `widens` (`orbit`, AU-17) returns two channels for one; every other keeps the shape.
+            shape = (len(sound), 2) if effect.widens and channels == 1 else sound.shape
+            assert one.shape == shape and np.isfinite(one).all(), (name, sound_name, channels)
             assert np.array_equal(sound, sound_before) and one is not sound
             assert all(np.array_equal(values[key], values_before[key]) for key in values)
 

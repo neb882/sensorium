@@ -6,8 +6,8 @@ the next), with no header. The answers that hold samples are one line of JSON an
     sound_values.py synth NAME RATE SECONDS CHANNELS [AMPLITUDE]   the test sound of sensorium/sound/synth.py
     sound_values.py render IN RATE CHANNELS PROFILE INTENSITY [RISE]
         {"changed": true, "cap": ..., "channel_cap": ..., "ceiling": ..., "level_gain": ..., "peak_gain": ..., "tone_gain": ...,
-         "not_finite": 0, "seeds": [...]}: `seeds` is the first number of each entry's stream (render seed 0), the seed the
-         voices and tinnitus draw
+         "not_finite": 0, "seeds": [...], "channels": ...}: `seeds` is the first number of each entry's stream (render seed 0), the seed the
+         voices and tinnitus draw, and `channels` the result's channels, two for one where `orbit` widened it (AU-17)
     sound_values.py recordings                                      the four readings of the recorded voices (AU-12) as the Python reads them:
         {"lengths": [...], "rate": 24000} and then the samples of each, one after the other, as float64
     sound_values.py level IN RATE CHANNELS                         level(IN, rate) (AU-16): {"gain": ..., "same": ...} and then the
@@ -52,6 +52,16 @@ def _seeds(profile, seed=0):
     return out
 
 
+def _blinks_seed(profile, seed=0):
+    """The seed the picture's blinks draws (its first draw from the stream `render` gives it), or None (AU-13)."""
+    from sensorium.render import effect_stream
+
+    for position, use in enumerate(profile.effects):
+        if use.effect.name == "blinks":
+            return int(np.random.default_rng(effect_stream(seed, position, "blinks")).integers(0, 2**31))
+    return None
+
+
 def _number(value):
     """A cap as JSON can hold it: null for infinity."""
     return value if math.isfinite(value) else None
@@ -85,7 +95,7 @@ def run(argv):
         samples = _read(path, channels)
         loaded = load_profile(profile)
         result = render_sound(samples, int(rate), loaded, float(intensity), rise=float(rise[0]) if rise else 0.0)
-        return _answer(result, result.samples is not samples, seeds=_seeds(loaded))
+        return _answer(result, result.samples is not samples, seeds=_seeds(loaded), blinks_seed=_blinks_seed(loaded), channels=result.samples.shape[1])
     if op == "recordings":
         from sensorium.sound.effects import auditory_hallucination as voices
 

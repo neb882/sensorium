@@ -15,6 +15,7 @@ import zlib
 
 import numpy as np
 
+from sensorium.effects.blinks import view_closed
 from sensorium.profile import EffectUse, Profile
 from sensorium.render import _smoothstep
 from sensorium.sound import SoundContext
@@ -84,12 +85,15 @@ def _hand_over(array: np.ndarray) -> np.ndarray:
     return view
 
 
-def _checked_result(name: str, changed, before: np.ndarray) -> np.ndarray:
-    """An effect's result must be a float64 NumPy array of the shape of what it was given."""
+def _checked_result(name: str, changed, before: np.ndarray, widens: bool = False) -> np.ndarray:
+    """An effect's result must be a float64 NumPy array of the shape of what it was given. An effect that `widens` may
+    return two channels where it was given one (AU-17, `orbit`)."""
     if not isinstance(changed, np.ndarray):
         raise ValueError(f"{name} did not return a NumPy array, but {type(changed).__name__}")
     if changed.dtype != np.float64:
         raise ValueError(f"{name} returned {changed.dtype}, not float64")
+    if widens and before.shape[1] == 1 and changed.shape == (before.shape[0], 2):
+        return changed
     if changed.shape != before.shape:
         raise ValueError(f"{name} changed the sound's shape from {before.shape} to {changed.shape}")
     return changed
@@ -115,28 +119,36 @@ def render_sound(samples, rate: int, profile: Profile, intensity: float, *, seed
     them by itself (`tinnitus` holds its high parts to half of `held_cap`). The guard holds the result all the same.
     Every effect is handed the input too (`source` in its `SoundContext`, a view of `samples` that cannot be written
     into), so that an effect that sets its level by the scene reads the scene before the profile's effects changed it
-    (`tinnitus`, the main session's choice of 2026-12-03).
+    (`tinnitus`, the main session's choice of 2026-12-03). Every effect is handed how closed the picture's blinks hold
+    the view at each sample (`view`, `sensorium.effects.blinks.view_closed`, order AU-13), or `None` where the profile
+    has no `blinks` effect, so that the sound can dull and dip while the view is closed (`auditory-suppression`).
 
     An effect never writes into what it is given, and none can: each is handed a view that cannot be written
     into (and `values` that cannot be), so that a write raises a `ValueError` that names the effect. The
     caller's own array keeps its flag. An effect that is off returns what it was given, a view that cannot be
     written into, and the guard copies it. A result that is not a float64 NumPy array of the shape of its input
-    is a `ValueError` that names the effect.
+    is a `ValueError` that names the effect. The one exception is an effect that `widens` (`orbit`, AU-17): given one
+    channel it returns two, and every effect after it, and the guard, work on two. The caps are still the input's: the
+    level of all channels together is held to the one channel's, and so is each of the two (`channel_cap`), so a sound
+    moved into one ear is held there to the level the one channel had.
     """
     samples = _checked(samples, rate, intensity, rise)
     intensity, rise = float(intensity), float(rise)
-    size, channels = samples.shape
+    size = samples.shape[0]
     limits = caps(samples, rate)
     if not changes_sound(profile, intensity, size / rate, rise):
         return Guarded(samples, 0, limits.cap, limits.channel_cap, limits.ceiling, 1.0, 1.0, tone_gain=1.0)
     result = samples
     source = _hand_over(samples)
+    # How closed the picture's blinks hold the view at each sample (AU-13): the picture's own blinks, from its stream.
+    view = view_closed(profile, intensity, np.arange(size) / rate, seed=seed, rise=rise)
+    view = None if view is None else _hand_over(view)
     for position, (use, values) in enumerate(zip(profile.sound, sound_values(profile, intensity, size, rate, rise))):
         name = use.effect.name
         # Each effect has its own stream, set by the seed, its place in the profile and its name. The last 1 marks
         # the sound's streams, so that a sound effect never shares one with the picture effect at the same place.
         stream = np.random.SeedSequence([seed, position, zlib.crc32(name.encode()), 1])
-        instance = use.effect(SoundContext(rate, channels, np.random.default_rng(stream), caps=limits, source=source))
+        instance = use.effect(SoundContext(rate, result.shape[1], np.random.default_rng(stream), caps=limits, source=source, view=view))
         values = {key: _hand_over(array) for key, array in values.items()}
         # An effect that is off is still called.
         try:
@@ -145,5 +157,5 @@ def render_sound(samples, rate: int, profile: Profile, intensity: float, *, seed
             if "read-only" in str(error):
                 raise ValueError(f"{name} tried to write into the sound or the values it was given: {error}") from error
             raise
-        result = _checked_result(name, changed, result)
+        result = _checked_result(name, changed, result, use.effect.widens)
     return guard(result, rate, limits=limits)

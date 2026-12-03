@@ -11,11 +11,12 @@ from conftest import ROOT, make
 from sensorium import synth
 from sensorium.colour import srgb_to_linear
 from sensorium.effects import FrameInfo, get_effect
-from sensorium.profile import load_profile
+from sensorium.profile import load_profile, parse_profile
 from sensorium.render import render
 
 EFFECT = get_effect("tracers")
-SMOOTH = {"copies": 0.0, "gap": 0.1}  # one smooth fade; the separate copies are in test_tracer_copies.py
+SOFT = next(p.default for p in EFFECT.params if p.name == "soft")
+SMOOTH = {"copies": 0.0, "gap": 0.1, "soft": SOFT}  # one smooth fade at the default band; the separate copies are in test_tracer_copies.py
 CLIPS = {"bright disc": synth.disc(24), "dark disc": [255 - f for f in synth.disc(24)]}
 
 
@@ -61,6 +62,12 @@ def test_a_still_picture_has_no_trail_whatever_the_setting(clip):
     instance = make(EFFECT, frames[0].shape[1], frames[0].shape[0], fps=None)
     values = {"opacity": 1.0, "persistence": 5.0, **SMOOTH}
     assert all(np.array_equal(instance.apply(f, values, FrameInfo(i, 0.0)), f) for i, f in enumerate(frames))
+
+
+def test_the_summary_says_a_still_picture_comes_back_unchanged():
+    # Fault 9 of docs/EFFECTS.md ("Faults seen by a second model"): a still came back unchanged, as built, and the
+    # one-line text a visitor reads did not say so.
+    assert "still picture" in EFFECT.summary and "unchanged" in EFFECT.summary
 
 
 def test_where_the_disc_was_three_frames_ago_the_picture_is_nearer_the_disc_than_the_ground(clip):
@@ -127,10 +134,10 @@ def test_a_mark_halves_in_the_persistence_in_seconds_at_any_frame_rate(ground_co
     assert all(np.array_equal(o[quiet], ground[quiet]) for o in out)
 
 
-def run_float(frames, fps, opacity, persistence):
-    """Like `run`, for frames that are already floats."""
+def run_float(frames, fps, opacity, persistence, soft=None):
+    """Like `run`, for frames that are already floats; `soft` the band, or None for the default."""
     instance = make(EFFECT, frames[0].shape[1], frames[0].shape[0], fps=fps)
-    values = {"opacity": opacity, "persistence": persistence, **SMOOTH}
+    values = {"opacity": opacity, "persistence": persistence, **SMOOTH, **({} if soft is None else {"soft": soft})}
     return [instance.apply(f, values, FrameInfo(i, i / fps)) for i, f in enumerate(frames)]
 
 
@@ -191,8 +198,17 @@ def test_the_three_channels_are_taken_together_when_choosing_between_the_trail_a
     red[0, 0] = (0.8, 0.0, 0.0)
     grey[0, 0] = (0.424, 0.297, 0.297)
     frames = [linear_to_srgb(f) for f in (black, red, grey)]
-    out = run_float(frames, 1.0, 1.0, 1.0)
+    out = run_float(frames, 1.0, 1.0, 1.0, soft=0.0)
     assert np.array_equal(out[2], frames[2]), "the grey was covered by the fading red"
+    # With the default band the grey, only a little further out, lets the red trail show in part (FX-39). It is still
+    # the grey that is nearer: a choice channel by channel would show the red whole.
+    out = run_float(frames, 1.0, 1.0, 1.0)
+    step = 1.0 - 0.5 ** (1.0 / 4.0)  # the ground's move in a second: GROUND_HALF_LIFE is 4 seconds
+    ground = red[0, 0] * step
+    ground = ground + (grey[0, 0] - ground) * step
+    faded_red = linear_to_srgb(ground + (red[0, 0] - ground) * 0.5)
+    assert not np.array_equal(out[2], frames[2])
+    assert np.linalg.norm(out[2][0, 0] - frames[2][0, 0]) < np.linalg.norm(out[2][0, 0] - faded_red)
 
 
 def test_a_second_render_starts_with_no_trail_and_no_ground_from_the_first():
@@ -213,3 +229,33 @@ def test_the_profile_gives_the_input_back_at_intensity_0_and_the_effect_does_not
     assert not EFFECT.flicker
     for frames in CLIPS.values():
         assert all(np.array_equal(a, b) for a, b in zip(render(frames, profile, 0.0, fps=24), frames))
+
+
+# The pan of web/tests/clips.py: the scene slid 2 pixels a frame, so that everything moves. It is the hardest case for the
+# choice between the trail and the frame, since everywhere the frame stands about as far from the ground as the trail.
+PAN = [np.ascontiguousarray(synth.scene(320, 120)[:, 2 * n : 2 * n + 160]) for n in range(24)]
+
+
+def soft_profile(soft, copies):
+    def hold(value):
+        return [[0, value], [1, value]]
+
+    params = {"opacity": [[0, 0], [1, 0.9]], "persistence": hold(1.0), "copies": hold(copies), "gap": hold(0.125), "soft": hold(soft)}
+    use = {"effect": "tracers", "standing": "guessed", "source": "Chosen by a test.", "params": params}
+    return parse_profile({"format": 1, "name": "test", "class": "test", "about": "For a test.", "effects": [use]})
+
+
+@pytest.mark.parametrize("copies", [0.0, 3.0], ids=["one fade", "three copies"])
+def test_a_change_of_one_level_in_the_input_moves_no_output_pixel_by_more_than_2_levels(copies):
+    # FX-39. Every channel of every frame of the pan one level up: at the default band no pixel of any frame moves by
+    # more than 2 levels, where the hard threshold (`soft` 0) flips pixels between the trail and the frame.
+    raised = [np.minimum(f.astype(int) + 1, 255).astype(np.uint8) for f in PAN]
+
+    def largest(soft):
+        profile = soft_profile(soft, copies)
+        pairs = zip(render(PAN, profile, 1.0, fps=24.0), render(raised, profile, 1.0, fps=24.0))
+        return max(int(np.abs(a.astype(int) - b.astype(int)).max()) for a, b in pairs)
+
+    assert largest(SOFT) <= 2
+    assert largest(0.0) > 2, "the pan no longer tells the hard threshold from the band"
+

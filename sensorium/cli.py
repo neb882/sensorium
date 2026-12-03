@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from sensorium import flash, io, synth
+from sensorium import flash, io, sheet, synth
 from sensorium.effects import all_effects
 from sensorium.profile import ProfileError, load_profile
 from sensorium.render import FlickerNotAllowed, refuse_prototypes, render
@@ -510,6 +510,23 @@ def _loudness(args) -> int:
     return 0
 
 
+def _inspect(args) -> int:
+    at = None
+    if args.at is not None:
+        try:
+            at = [float(part) for part in args.at.split(",") if part.strip()]
+        except ValueError:
+            raise ValueError(f"--at takes times in seconds separated by commas, like 2,6,10; got {args.at!r}") from None
+        if len(at) > 8 or any(t < 0 for t in at):
+            raise ValueError("--at takes at least one and at most eight times, none under 0")
+    facts = sheet.analyse(args.path, args.against, at, args.fps)
+    picture, size = sheet.write(facts, args.label or "", args.output)
+    for line in sheet.lines(facts):
+        print(line)
+    print(f"written to {args.output} ({picture.width} by {picture.height}, {size} bytes)")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="sensorium",
@@ -534,7 +551,7 @@ def main(argv: list[str] | None = None) -> int:
             "status 2 before it reads anything. "
             "What is counted is the frames the render made, not the encoded file, so `sensorium flash FILE` on the "
             "written file can differ a little. A video's sound is carried to a video output unchanged, unless the profile's "
-            "`sound` list changes it at this intensity (seven sound effects are built, `auditory-suppression`, `auditory-distortion`, `auditory-hallucination`, `tinnitus`, `knocks`, `heartbeat` and `auditory-misinterpretation`; the page's five drafts under `web/profiles/` use some of them). Changed sound "
+            "`sound` list changes it at this intensity (ten sound effects are built, `auditory-suppression`, `auditory-distortion`, `auditory-hallucination`, `tinnitus`, `knocks`, `heartbeat`, `auditory-misinterpretation`, `auditory-enhancement`, `orbit` and `pulse`; `orbit` makes a mono sound two-channel; the page's five drafts under `web/profiles/` use some of them). Changed sound "
             "goes through the loudness guard, which no option switches off, and is written as FLAC in .mkv, AAC in .mp4 and .mov, "
             "and Opus in .webm. " + LOSSY_NOTE + " Measure a written file with `sensorium loudness FILE --against INPUT`. "
             "With --level the sound is levelled first (one gain for the clip, never down) and the guard's caps are the levelled "
@@ -556,7 +573,7 @@ def main(argv: list[str] | None = None) -> int:
 
     e = commands.add_parser("effects", help="list the effects and their parameters")
     e.add_argument("--json", action="store_true", help="print the list as JSON, as web/effects.json holds it")
-    e.add_argument("--sound", action="store_true", help="list the sound effects instead (seven are built, auditory-distortion, auditory-hallucination, auditory-misinterpretation, auditory-suppression, heartbeat, knocks and tinnitus); with --json, as a list of name, summary, built_to and params. They are never in web/effects.json")
+    e.add_argument("--sound", action="store_true", help="list the sound effects instead (ten are built, auditory-distortion, auditory-enhancement, auditory-hallucination, auditory-misinterpretation, auditory-suppression, heartbeat, knocks, orbit, pulse and tinnitus); with --json, as a list of name, summary, built_to and params. They are never in web/effects.json")
     e.add_argument("-o", "--output", metavar="FILE", help="write the output to FILE in UTF-8 with LF line endings instead of printing it")
     e.set_defaults(run=_effects)
 
@@ -573,6 +590,25 @@ def main(argv: list[str] | None = None) -> int:
     f.add_argument("path", help="a video file (.mp4 .mov .mkv .webm) or a folder of PNG frames")
     f.add_argument("--fps", type=float, help="frames a second; needed for a folder of frames, and not taken for a video file")
     f.set_defaults(run=_flash)
+
+    ins = commands.add_parser(
+        "inspect",
+        help="write one PNG sheet that shows a render beside its input: frames, spectrograms, levels and the flash count",
+        description=(
+            "Write a sheet for a reader who cannot play the clip. PATH is the render (a video file, or a folder of PNG frames with --fps) and --against "
+            "the input it was made from. Top to bottom: frames of the input over the same moments of the output (at 320 pixels wide, six evenly "
+            "spaced or those of --at), the spectrograms of their sound (log frequency, 46 ms windows, one scale from -90 to -10 dB), the level of both "
+            "sounds in 0.4 s windows with the input's caps, and one line of figures for each clip. The figures are those of `sensorium loudness` and "
+            "`sensorium flash`. A clip with no sound gets the frames and the flash line only. Nothing is played or changed."
+        ),
+    )
+    ins.add_argument("path", help="the render: a video file or a folder of PNG frames")
+    ins.add_argument("--against", required=True, help="the input it was made from: a video file or a folder of PNG frames")
+    ins.add_argument("-o", "--output", required=True, help="the PNG to write")
+    ins.add_argument("--at", help="times in seconds to show, separated by commas (at most eight); default six evenly spaced")
+    ins.add_argument("--fps", type=float, help="frames a second; needed for folders of frames")
+    ins.add_argument("--label", help="words for the sheet's title, such as the profile and intensity the render was made with")
+    ins.set_defaults(run=_inspect)
 
     ld = commands.add_parser(
         "loudness",

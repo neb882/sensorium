@@ -1,7 +1,8 @@
 // Stepped copies, as sensorium/effects/stepped_copies.py does it: the picture is followed by a few see-through
 // copies of itself, stepped one behind another along a line, in linear light. Copy k of n (k from 1 to n) reads the
-// picture at the point k / n * reach * height back along the step's direction, with the mirrored edge
-// (lib/warp-glsl.js), and takes the weight with index k - 1. The weights are (1 - fade) ** i for i from 0 to n - 1,
+// picture at the point k / n * reach * height back along the step's direction, and takes the weight with index k - 1
+// times insideWeight of that point (lib/warp-glsl.js): a copy whose read lies beyond the frame drops out there, and the
+// light it would have carried stays with the picture (FX-38). The weights are (1 - fade) ** i for i from 0 to n - 1,
 // scaled in script to add up to 1, and are passed as eight single numbers (a list is not a kind of uniform
 // `gpu.pass` sets). The share of the light the copies carry at a pixel is `solidity`, times the place weight when
 // `place` is not 0, times the clear middle's weight when `clear` is above 0 (`clear_weight` of the Python, with the
@@ -15,7 +16,7 @@
 // of the centre) the sum is exactly 0, as it is in the Python.
 // The name, range and default of each parameter are in web/effects.json, not here.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
-import { WARP_GLSL, TO_LINEAR_FRAGMENT } from '../lib/warp-glsl.js';
+import { WARP_GLSL, TO_LINEAR_FRAGMENT, FEATHER } from '../lib/warp-glsl.js';
 import { span } from './nystagmus.js';
 import { CLEAR_RAMP } from './chromatic-aberration.js';
 
@@ -41,6 +42,7 @@ uniform float uSolidity;
 uniform float uPlace;
 uniform float uClearRadius; // clear * span, in pixels; 0 for no clear middle
 uniform float uClearRamp;   // CLEAR_RAMP * span, in pixels
+uniform float uFeather;     // FEATHER * span, in pixels, never under 1
 out vec4 outColour;
 ${COLOUR_GLSL}
 ${WARP_GLSL}
@@ -93,20 +95,20 @@ void main() {
   }
   float weights[${MOST_COPIES}] = float[${MOST_COPIES}](uW0, uW1, uW2, uW3, uW4, uW5, uW6, uW7);
   vec3 copies = vec3(0.0);
-  if (uRays == 0.0) {
-    for (int k = 1; k <= ${MOST_COPIES}; k++) {
-      if (k > uCount) break;
-      copies += weights[k - 1] * sampleMirrored(uLinear, here - float(k) * uStep);
-    }
-  } else {
-    vec2 along = uStepLength * rayDirection(here, vec2(textureSize(uLinear, 0)));
-    for (int k = 1; k <= ${MOST_COPIES}; k++) {
-      if (k > uCount) break;
-      copies += weights[k - 1] * sampleMirrored(uLinear, here - float(k) * along);
-    }
+  float lost = 0.0; // the part of the copies' weight whose reads lie beyond the frame
+  vec2 size = vec2(textureSize(uLinear, 0));
+  vec2 along = uRays == 0.0 ? uStep : uStepLength * rayDirection(here, size);
+  for (int k = 1; k <= ${MOST_COPIES}; k++) {
+    if (k > uCount) break;
+    vec2 point = here - float(k) * along;
+    float counts = insideWeight(point, size, uFeather);
+    copies += (weights[k - 1] * counts) * sampleMirrored(uLinear, point);
+    lost += weights[k - 1] * (1.0 - counts);
   }
   vec3 linear = texelFetch(uLinear, cell, 0).rgb;
-  outColour = vec4(clamp(linearToSrgb((1.0 - share) * linear + share * copies), 0.0, 1.0), 1.0);
+  // What the copies lost stays with the picture; where every read lies inside the frame lost is 0 and the sum is the
+  // one it was before FX-38, to the last bit.
+  outColour = vec4(clamp(linearToSrgb((1.0 - share) * linear + share * (copies + lost * linear)), 0.0, 1.0), 1.0);
 }`;
 
 // The input's pixels, as they are: what the effect gives when `solidity` is 0 (the page's own `isOff` judges by the
@@ -161,6 +163,7 @@ export default {
             uPlace: values.place,
             uClearRadius: values.clear * span(height, width),
             uClearRamp: CLEAR_RAMP * span(height, width),
+            uFeather: Math.max(FEATHER * span(height, width), 1.0),
           },
           target: output,
         });

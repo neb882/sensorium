@@ -5,7 +5,7 @@
 //
 // Unlike every other module, this shader has no srgbToLinear: the Python's `apply` takes the curve on the
 // sRGB-encoded values themselves (frame / 255), and the page hands a shader the same kind of numbers (the 8-bit
-// upload, then RGBA16F of encoded values between effects). `k` is worked out in script, in 64-bit, and handed as a
+// upload, then RGBA32F of encoded values between effects). `k` is worked out in script, in 64-bit, and handed as a
 // uniform. At `amount` 0 the page skips the effect before it reaches this module (`isOff` in lib/profile.js:
 // `amount` is the effect's only strength parameter), so the module has no copy of its own for it.
 // The name, range and default of `amount` and `pivot` are in web/effects.json, not here.
