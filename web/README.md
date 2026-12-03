@@ -646,7 +646,7 @@ relative addresses, and the one thing it writes is the file the rater saves thro
   `profiles/`, the effects taken out of it, an intensity) under neutral ids, four comparisons of two sides, the seeds of each
   side, and the Python's count of each clip's flashing. It names each profile, and the photograph, with the sha256 of the
   file's bytes when the set was made, so any later change to one of those files, its words included, refuses the set until
-  `uv run web/tests/make_set.py` is run again (it writes the set and `rate/parity.png`; 18.5 minutes on the shared machine on
+  `uv run web/tests/make_set.py` is run again (it writes the set and `rate/parity.png`; 10 to 18.5 minutes on the shared machine on
   2026-12-03, most of it the Python's render of the clips through the bold drafts). The short set the tests use is made by
   `uv run web/tests/make_set.py --frames 24 --out web/tests/rate-set-24.json --parity none --name ketamine-1-short`. Both must
   be made again whenever a profile they name changes. The work order, "The set file", gives the shape.
