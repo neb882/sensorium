@@ -32,7 +32,7 @@ const state = {
   overrides: {}, // {place: {parameter: value}}: sliders the visitor has moved
   soundOverrides: {}, // the same for the sound effects of the profile's `sound` list (WB-28)
   single: null, // the effect picked when there is no profile
-  shown: null, // the ImageData on the canvas, or null while what is on it is not what these settings give
+  shown: null, // the ImageData on the canvas, 'canvas' for a video's frame (read from the canvas when it is saved), or null while what is on it is not what these settings give
   listValue: '', // the entry of the profile list that is in use
   pictureSeq: 0, // each load of a picture or a profile takes a number; one that is no longer the latest is dropped
   profileSeq: 0,
@@ -63,6 +63,16 @@ function current() {
   if (state.profile) return state.profile;
   const effect = api.catalogue.find((e) => e.name === state.single);
   return effect ? { name: effect.name, class: 'test', about: effect.summary, effects: [{ effect, standing: '', source: '', curves: {}, waves: {} }] } : null;
+}
+
+/** The picture on the canvas as an ImageData: a video's frame, which is not read back as it is drawn (WB-29). */
+function canvasPicture() {
+  const reader = document.createElement('canvas');
+  reader.width = canvas.width;
+  reader.height = canvas.height;
+  const context = reader.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true });
+  context.drawImage(canvas, 0, 0);
+  return context.getImageData(0, 0, reader.width, reader.height, { colorSpace: 'srgb' });
 }
 
 function needsFlashBox(profile) {
@@ -139,12 +149,40 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   const values = profileValues(profile, intensity, state.overrides, seconds); // the waves are read at this frame's own time
   // The flash guard (WB-10): the frame is drawn with the `d` that the frames before it set, and counted once it is drawn.
   const damp = state.guard.begin(seconds, repeat);
-  const out = state.session.session.frame(image, values, { index, seconds, repeat }, { blocks: true, damp });
+  // The whole frame is not read back (WB-29): it is on the canvas, and "Save picture" reads it from there.
+  const timing = timings ? {} : null;
+  const out = state.session.session.frame(image, values, { index, seconds, repeat }, { blocks: true, damp, read: false, timing });
   state.guard.finish(out.blocks, seconds, repeat);
   state.last = { index, seconds };
   canvas.dataset.damp = String(damp);
   showGuard();
-  return new ImageData(out.data, out.width, out.height);
+  if (timing) noteTiming(timing, repeat);
+  return 'canvas';
+}
+
+// ---- the timing line (WB-29): with `?timing` in the address, the milliseconds of a video's frame and the frames a second ----
+
+const TIMING_WINDOW = 5000; // milliseconds of frames the line is worked out over
+const timings = new URLSearchParams(location.search).has('timing') ? { frames: [], shown: 0 } : null;
+
+/**
+ * Notes a frame's milliseconds (`grab`, from reading the video, is set before the draw) and shows their means over the last
+ * TIMING_WINDOW, with the new frames drawn a second over the same time.
+ */
+function noteTiming(timing, repeat) {
+  const now = performance.now();
+  timings.frames.push({ at: now, repeat, grab: timings.grab ?? 0, ...timing });
+  while (timings.frames.length && timings.frames[0].at < now - TIMING_WINDOW) timings.frames.shift();
+  if (now - timings.shown < 250) return; // the line is written at most four times a second
+  timings.shown = now;
+  const all = timings.frames;
+  const mean = (key) => all.reduce((sum, frame) => sum + frame[key], 0) / all.length;
+  const fresh = all.filter((frame) => !frame.repeat);
+  const span = fresh.length > 1 ? (fresh.at(-1).at - fresh[0].at) / 1000 : 0;
+  const rate = span > 0 ? `${((fresh.length - 1) / span).toFixed(2)} new frames drawn a second` : 'fewer than two new frames drawn';
+  const line = $('timing');
+  line.hidden = false;
+  line.textContent = `A frame, in milliseconds: reading the video ${mean('grab').toFixed(1)}, the draw ${mean('draw').toFixed(1)}, the flash count ${mean('count').toFixed(1)}, the read-back ${mean('read').toFixed(1)}. ${rate} over the last ${TIMING_WINDOW / 1000} seconds, at ${canvas.width} by ${canvas.height}.`;
 }
 
 // ---- the flash guard's words ----
@@ -243,7 +281,9 @@ function draw(fromFrame = false) {
   $('flash-gate').hidden = !gate;
   try {
     // Reading the frame can fail too: that is a message on the page, as a refusal is, and the next frame is still asked for.
+    const grabbed = timings ? performance.now() : 0;
     const source = state.clip ? state.clip.grab() : state.image;
+    if (timings) timings.grab = performance.now() - grabbed;
     if (!source) return;
     const seconds = state.clip ? state.clip.frameTime : 0; // a still picture is at 0 seconds
     updateSliders(seconds); // the sliders show the profile in use, drawn or not
@@ -479,6 +519,7 @@ function show(image, clip, test) {
   resetGuard();
   state.image = image;
   state.clip = clip;
+  clip?.limit?.(Number($('draw-size').value)); // a chosen video is drawn at the size picked beside Play (WB-29)
   if (clip) watchClip(clip);
   sound.attach(clip).catch(() => {}); // a chosen video's sound is read, the test video's quiet room made; a picture has none
   updateSound();
@@ -486,6 +527,7 @@ function show(image, clip, test) {
   $('guard-off-gate').hidden = !clip; // the guard acts only on a video's frames, so its opt-in shows with one
   $('save-video-note').hidden = !clip;
   $('save-video').hidden = !clip;
+  $('draw-size').hidden = !clip || test; // the test video is 512 by 288, within every cap
   $('test-video-note').hidden = !test;
   if (messageFrom === 'picture') showMessage('');
   scheduleDraw();
@@ -912,10 +954,15 @@ async function start() {
     updateSound();
     scheduleDraw();
   });
+  // The size a chosen video is drawn at while it plays (WB-29): a cap on its longer side. A new size starts a new session.
+  $('draw-size').addEventListener('change', () => {
+    state.clip?.limit?.(Number($('draw-size').value));
+    scheduleDraw();
+  });
   $('save').addEventListener('click', async () => {
     if (!state.shown) { showMessage('There is no picture to save yet.'); return; }
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(await encodePng(state.shown));
+    link.href = URL.createObjectURL(await encodePng(state.shown === 'canvas' ? canvasPicture() : state.shown));
     link.download = 'sensorium.png';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);

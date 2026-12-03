@@ -143,5 +143,11 @@ body.dropping #picture { outline: 3px dashed var(--accent); outline-offset: -3px
 
 #transport { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 #transport button { flex: none; min-width: 5rem; }
+#transport select { flex: none; padding: 6px 4px; }
+#transport select[hidden] { display: none; }
 #transport input { flex: 1 1 auto; }
+
+/* The timing line (WB-29), shown only with `?timing` in the address. */
+#timing { margin: 4px 0 0; color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#timing[hidden] { display: none; }
 #transport output { flex: none; min-width: 6.5em; text-align: right; }

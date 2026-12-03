@@ -62,13 +62,12 @@ export class Clip {
     this.file = file; // the chosen file itself, which saving a video reads again (lib/save-video.js)
     this.events = video; // where `play`, `pause`, `seeked` and `ended` are fired: for a video, the element itself
     this.url = url;
-    this.width = video.videoWidth;
+    this.width = video.videoWidth; // the video's own size, which saving a video draws at
     this.height = video.videoHeight;
-    // The video is read through one 2D canvas, in the sRGB space, as a picture is.
+    // The video is read through one 2D canvas, in the sRGB space, as a picture is, at the size it is drawn at (`limit`).
     this.reader = document.createElement('canvas');
-    this.reader.width = this.width;
-    this.reader.height = this.height;
     this.context = this.reader.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true });
+    this.limit(0);
     this.disposed = false;
     this.presented = null; // the mediaTime of the newest frame the browser has presented, once it has said
   }
@@ -77,10 +76,22 @@ export class Clip {
   get time() { return this.video.currentTime; }
   get paused() { return this.video.paused; }
 
-  /** The frame on show now, as an ImageData, with every alpha 255. */
+  /**
+   * Caps the size the frames are drawn at (WB-29): `longSide` pixels on the longer side, the other in proportion, rounded;
+   * 0, or a cap the video is within, draws it at its own size. The browser's own scaling makes the smaller frame.
+   */
+  limit(longSide) {
+    const scale = longSide > 0 ? Math.min(1, longSide / Math.max(this.width, this.height)) : 1;
+    this.drawWidth = Math.max(1, Math.round(this.width * scale));
+    this.drawHeight = Math.max(1, Math.round(this.height * scale));
+    this.reader.width = this.drawWidth;
+    this.reader.height = this.drawHeight;
+  }
+
+  /** The frame on show now, at the size it is drawn at, as an ImageData, with every alpha 255. */
   grab() {
-    this.context.drawImage(this.video, 0, 0, this.width, this.height);
-    return this.context.getImageData(0, 0, this.width, this.height, { colorSpace: 'srgb' });
+    this.context.drawImage(this.video, 0, 0, this.drawWidth, this.drawHeight);
+    return this.context.getImageData(0, 0, this.drawWidth, this.drawHeight, { colorSpace: 'srgb' });
   }
 
   /** Starts the video, from its start if it had ended. Resolves once it is playing or the browser refused to. */
