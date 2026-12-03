@@ -1,0 +1,102 @@
+"""`sensorium inspect` (TL-04): the sheet is written at the size laid out, its numbers are the ones `sensorium loudness`
+and `sensorium flash` print for the same files, a clip with no sound gets no sound panels, and --at picks the times."""
+import re
+
+import numpy as np
+import pytest
+from PIL import Image
+
+from sensorium import cli, io, sheet, synth
+from sensorium.sound import synth as sounds
+
+RATE = 44100
+
+
+def make(path, sound, frames=48, fps=24, invert=False):
+    clip = [np.asarray(f) for f in synth.disc(frames=frames, width=160, height=120)]
+    if invert:
+        clip = [255 - f for f in clip]
+    io.write_video(path, clip, fps, sound_samples=sound, sample_rate=RATE if sound is not None else None)
+    return path
+
+
+@pytest.fixture
+def pair(tmp_path):
+    sound = 0.4 * sounds.sweep(RATE, 2.0, 200, 6000, 0.3, 2) + sounds.noise(RATE, 2.0, 0.03, 2)
+    return make(tmp_path / "in.mkv", sound), make(tmp_path / "out.mkv", 0.25 * sound, invert=True)
+
+
+def run(capsys, *argv):
+    status = cli.main(list(argv))
+    captured = capsys.readouterr()
+    return status, captured.out, captured.err
+
+
+def numbers(text, pattern):
+    return [float(x) for x in re.findall(pattern, text)]
+
+
+def test_the_sheet_is_written_at_the_size_laid_out_and_under_the_limit(pair, tmp_path, capsys):
+    source, rendered = pair
+    target = tmp_path / "sheet.png"
+    status, text, err = run(capsys, "inspect", str(rendered), "--against", str(source), "-o", str(target))
+    assert status == 0 and err == ""
+    image = Image.open(target)
+    assert image.width == sheet.LEFT + 6 * sheet.FRAME_WIDTH + 5 * sheet.GAP + sheet.RIGHT
+    assert target.stat().st_size < sheet.PNG_LIMIT
+    # frames (two rows of 320 by 240), two spectrograms and the level plot are all in: taller than a frames-only sheet
+    assert image.height > 2 * 240 + 2 * sheet.SPECTROGRAM_HEIGHT + sheet.LEVEL_HEIGHT
+    assert f"{image.width} by {image.height}" in text
+
+
+def test_its_numbers_are_those_of_loudness_and_flash(pair, tmp_path, capsys):
+    source, rendered = pair
+    status, text, _ = run(capsys, "inspect", str(rendered), "--against", str(source), "-o", str(tmp_path / "s.png"))
+    assert status == 0
+    _, loud, _ = run(capsys, "loudness", str(rendered), "--against", str(source))
+    window = numbers(loud, r"loudest window of 0\.4 s, all channels together: [\d.]+ \((-?[\d.]+) dB\)")
+    band = numbers(loud, r"loudest 0\.4 s [\d.]+ \((-?[\d.]+) dB\)")
+    assert len(window) == 2 and len(band) == 2  # input then file
+    lines = text.splitlines()
+    for line, w, b in ((lines[0], window[0], band[0]), (lines[1], window[1], band[1])):
+        assert f"{w:.2f} dB" in line.split("Level above")[0] and f"{b:.2f} dB" in line
+    change = numbers(lines[2], r"([+-]\d+\.\d+) dB")
+    assert abs(change[0] - (window[1] - window[0])) <= 0.011 and abs(change[1] - (band[1] - band[0])) <= 0.011
+    caps = numbers(re.search(r"the caps of the input: (.*)", loud).group(1), r"\((-?[\d.]+) dB\)")
+    assert len(caps) == 5 and numbers(lines[3], r"(-?\d+\.\d+) dB") == caps
+    for label, path, line in (("input", source, lines[0]), ("output", rendered, lines[1])):
+        _, flashed, _ = run(capsys, "flash", str(path))
+        worst = re.search(r"9th most-flashing block\): ([\d.]+), in the second from ([\d.]+) s", flashed)
+        assert f"flashes {float(worst.group(1)):.1f} times a second, in the second from {float(worst.group(2)):.2f} s" in line
+
+
+def test_a_clip_without_sound_gets_the_frames_and_the_flash_line_only(tmp_path, capsys):
+    source, rendered = make(tmp_path / "a.mp4", None), make(tmp_path / "b.mp4", None, invert=True)
+    target = tmp_path / "s.png"
+    status, text, err = run(capsys, "inspect", str(rendered), "--against", str(source), "-o", str(target))
+    assert status == 0 and err == ""
+    assert text.count("No sound.") == 2 and "Level" not in text
+    assert Image.open(target).height < 800  # a sheet with sound is over 1500
+
+
+def test_at_names_the_times_and_a_folder_of_frames_needs_fps(pair, tmp_path, capsys):
+    source, rendered = pair
+    facts = sheet.analyse(rendered, source, [0.0, 1.0])
+    assert facts.times == [0.0, 1.0] and [i for i, _ in facts.output.picked] == [0, 24]
+    status, _, err = run(capsys, "inspect", str(rendered), "--against", str(source), "-o", str(tmp_path / "s.png"), "--at", "x")
+    assert status == 2 and "--at" in err
+    folder = tmp_path / "frames"
+    folder.mkdir()
+    for k, f in enumerate(synth.disc(frames=4, width=64, height=48)):
+        io.write_image(folder / f"{k:04d}.png", np.asarray(f))
+    status, _, err = run(capsys, "inspect", str(folder), "--against", str(folder), "-o", str(tmp_path / "s.png"))
+    assert status == 2 and "--fps" in err
+
+
+def test_a_busy_picture_still_gives_a_sheet_under_the_limit(tmp_path):
+    rng = np.random.default_rng(0)
+    frames = [rng.integers(0, 256, (120, 160, 3), dtype=np.uint8) for _ in range(12)]
+    io.write_video(tmp_path / "n.mp4", frames, 12)
+    facts = sheet.analyse(tmp_path / "n.mp4", tmp_path / "n.mp4")
+    _, size = sheet.write(facts, "noise", tmp_path / "n.png")
+    assert size < sheet.PNG_LIMIT
