@@ -75,3 +75,7 @@ Decisions at the merge:
 - The main session's messages of 01:04 to 01:54 UTC reached the lane only at 02:18. They put sound first, approve AU-07 part 2 (low beds,
   then the DMT onset whine into a beating buzz with crackle, under the tone step, at least 20 dB under the clip's own level, fading over at
   least a second), and number the lane's new drafts from 20. dmt-7 was made after that rule, so it is renamed `dmt-20`.
+- AU-07 part 2 (`tinnitus`) sent to a builder on `au-07-tinnitus` (order `docs/work-orders/AU-07-part-2-tinnitus.md`), weekly usage 72%.
+- The research report's build-and-reset envelope for `auditory-distortion` (distortion starts over when a sound changes) came after AU-06
+  had merged. It is not built. It would be a small change to `auditory-distortion` (a strength that follows an onset detector and rebuilds
+  over a few seconds); the lane asks the main session for an id before ordering it, since no AU id past AU-07 is the lane's.
