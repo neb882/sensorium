@@ -1,0 +1,790 @@
+{
+  "format": 1,
+  "name": "dph-datura-30",
+  "class": "deliriant",
+  "about": "Diphenhydramine and datura, draft 30 (2026-12-03, the deliriant and ketamine lane; this lane numbers its drafts from 30): dph-datura-11 with AU-10's sounds made in code: rare runs of knocks and a few footsteps somewhere in the room, and a slow heartbeat, as video 5 has (docs/SOUND.md). Every figure is a guess that nobody has rated, and nobody has listened to the sound.",
+  "effects": [
+    {
+      "effect": "magnification",
+      "standing": "guessed",
+      "source": "Kept mild from dph-datura-3. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: zoom 0.05 (was 0.02). Guessed; nobody has rated it.",
+      "params": {
+        "zoom": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0
+          ],
+          [
+            0.5,
+            0.02
+          ],
+          [
+            1,
+            0.05
+          ]
+        ],
+        "widen": [
+          [
+            0,
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "jolts",
+      "standing": "guessed",
+      "source": "Reply 032, Part A, gap 10: subtle jittery shifts in the deliriant references (videos 2 and 4). FX-30's jolts: none below intensity 0.35, then a knock of up to 0.02 of the fitted height at 1, about every 9 seconds, uneven. The figures are guessed; nobody has rated them.",
+      "params": {
+        "size": [
+          [
+            0,
+            0
+          ],
+          [
+            0.35,
+            0
+          ],
+          [
+            0.5,
+            0.008
+          ],
+          [
+            1,
+            0.02
+          ]
+        ],
+        "every": [
+          [
+            0,
+            9.0
+          ]
+        ],
+        "uneven": [
+          [
+            0,
+            0.7
+          ]
+        ],
+        "settle": [
+          [
+            0,
+            0.6
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "drifting",
+      "standing": "guessed",
+      "source": "Lowered from dph-datura-3 (0.02 at size 0.12 bent doorways into S-curves) to subtle fine jitter matching videos 4 and 12. Reply 034, section 2, difference 2: amount 0.003 at 1, size 0.1, speed 0.25, so door jambs stay nearly straight. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.02 (was 0.003), size 0.15 (was 0.1). Reply 032 (Part B, effect 12.2) gives 0.04 to 0.07 at a size of 0.12 to 0.18 for the churning ceiling of video 12. Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.15,
+            0.0015
+          ],
+          [
+            0.5,
+            0.003
+          ],
+          [
+            1,
+            0.02
+          ]
+        ],
+        "size": [
+          [
+            0,
+            0.1
+          ],
+          [
+            0.5,
+            0.1
+          ],
+          [
+            1,
+            0.15
+          ]
+        ],
+        "speed": [
+          [
+            0,
+            0.25
+          ]
+        ],
+        "reach": [
+          [
+            0,
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "visual-acuity-suppression",
+      "standing": "guessed",
+      "source": "Replaced video 1 vertical-smear daylight bursts with steady mild blur matching videos 4 and 12. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: blur 0.0045 (was 0.0035). Guessed; nobody has rated it.",
+      "params": {
+        "blur": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0.0015
+          ],
+          [
+            0.5,
+            0.0035
+          ],
+          [
+            1,
+            0.0045
+          ]
+        ],
+        "across": [
+          [
+            0,
+            1.0
+          ]
+        ],
+        "angle": [
+          [
+            0,
+            90
+          ]
+        ],
+        "place": [
+          [
+            0,
+            -0.4
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "brightness-alteration",
+      "standing": "guessed",
+      "source": "Removed periodic bright glare flashes and darkened base gloom with a slow dim swell matching videos 4 and 12. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stops -0.7 (was -0.55), the depth of stops's 8.0-second wave 0.18 (was 0.12). Guessed; nobody has rated it.",
+      "params": {
+        "stops": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.175,
+              -0.25
+            ],
+            [
+              0.5,
+              -0.55
+            ],
+            [
+              1,
+              -0.7
+            ]
+          ],
+          "waves": [
+            {
+              "period": 8.0,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.12
+                ],
+                [
+                  1,
+                  0.18
+                ]
+              ],
+              "phase": 0.5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "effect": "visual-haze",
+      "standing": "guessed",
+      "source": "Replaced bright 0.72 burst fog with steady dim smoky veil matching videos 4 and 12. dph-datura-5 gathers this dim haze into banks of smoke that drift slowly up (patchy 1, rise to 0.04 of the fitted height a second, FX-23), and thickens it to 0.25 where the banks lie, for the slow-rolling smoke of reference videos 4 and 12 (reply 033, section 2, difference 3); the thickness, the banks and the rate are guessed. Reply 034, section 2, difference 3: rise 0.07 at 1 and lightness 0.35. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: density 0.32 (was 0.25). Reply 032 (Part B, effect 12.3) gives the floor mist 0.20 to 0.35 thick. Guessed; nobody has rated it.",
+      "params": {
+        "density": [
+          [
+            0,
+            0
+          ],
+          [
+            0.175,
+            0.06
+          ],
+          [
+            0.5,
+            0.25
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "lightness": [
+          [
+            0,
+            0.35
+          ]
+        ],
+        "patchy": [
+          [
+            0,
+            1.0
+          ]
+        ],
+        "rise": [
+          [
+            0,
+            0
+          ],
+          [
+            0.15,
+            0
+          ],
+          [
+            0.5,
+            0.07
+          ]
+        ],
+        "floor": [
+          [
+            0,
+            0.6
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "colour-suppression",
+      "standing": "guessed",
+      "source": "Steady heavy desaturation matching video 12 (sat 0.025) and video 4. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: greyness 0.85 (was 0.75). Reply 032 (Part B, effect 12.1) gives 0.75 to 0.85. Guessed; nobody has rated it.",
+      "params": {
+        "greyness": [
+          [
+            0,
+            0
+          ],
+          [
+            0.15,
+            0.25
+          ],
+          [
+            0.5,
+            0.75
+          ],
+          [
+            1,
+            0.85
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "contrast",
+      "standing": "guessed",
+      "source": "Kept gentle shadow/midtone flattening from dph-datura-3. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount -0.25 (was -0.2). Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            -0.2
+          ],
+          [
+            1,
+            -0.25
+          ]
+        ],
+        "pivot": [
+          [
+            0,
+            0.4
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "external-hallucination",
+      "standing": "guessed",
+      "source": "Two makers of the reference videos show soft black blobs that bloom in bursts and drift across the room (docs/exchange/032-how-the-new-references-were-made.reply.md, Part B, video 12, effect 12.3: 5 to 8 blobs a burst, 0.04 to 0.14 of the height across, gone in 2 to 3 seconds, and the likeness to videos 4 and 5 the reply finds after it; and the list of shared techniques, item 7, dark deliriant rooms with drifting smoke). PsychonautWiki lists hallucinations of things that are not there for the deliriants (docs/SUBSTANCES.md). The darkness, 8 blobs a burst, 0.15 of the height across (the top of both ranges) and a burst every 6 seconds are guessed (raised by the orchestrator on 2026-12-02 after the first look clip, where the blobs at the defaults were hard to pick out); the life of 2.5 seconds is the effect's default. Reply 034, section 2, difference 1: a burst every 12 seconds, sparse rather than rhythmic. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: every 6.0 (was 12). darkness is already at the top of its range. From 0.5 a burst lasts longer, up to 3 seconds at 1 from the default 2.5 (reply 032, Part B, effect 12.3: 2 to 3 seconds), and with a burst every 6 seconds the photograph pan of 8 seconds shows two. Guessed; nobody has rated it.",
+      "params": {
+        "darkness": [
+          [
+            0,
+            0
+          ],
+          [
+            0.1,
+            0
+          ],
+          [
+            0.35,
+            0.6
+          ],
+          [
+            0.5,
+            0.85
+          ]
+        ],
+        "count": [
+          [
+            0,
+            8
+          ],
+          [
+            0.5,
+            8
+          ]
+        ],
+        "size": [
+          [
+            0,
+            0.18
+          ],
+          [
+            1,
+            0.18
+          ]
+        ],
+        "every": [
+          [
+            0,
+            12.0
+          ],
+          [
+            0.5,
+            12.0
+          ],
+          [
+            1,
+            6.0
+          ]
+        ],
+        "life": [
+          [
+            0,
+            2.5
+          ],
+          [
+            0.5,
+            2.5
+          ],
+          [
+            1,
+            3.0
+          ]
+        ],
+        "feather": [
+          [
+            0,
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "dark-edge",
+      "standing": "guessed",
+      "source": "Deepened dark border framing matching videos 4 and 12. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: darkness 0.85 (was 0.65). Guessed; nobody has rated it. dph-datura-11: FX-31's smoke (`smoke` to 1 by intensity 0.5, drifting 0.03 of the height a second), a surge once every 10 seconds (video 4's smoke surges in and pulls back every 10.0 seconds, docs/REFERENCES.md, counted) of up to 0.7, and the bottom's middle spared by 0.6 (video 4's smoke is at the top and both sides). The amounts are guessed.",
+      "params": {
+        "darkness": [
+          [
+            0,
+            0
+          ],
+          [
+            0.15,
+            0.2
+          ],
+          [
+            0.5,
+            0.65
+          ],
+          [
+            1,
+            0.85
+          ]
+        ],
+        "reach": [
+          [
+            0,
+            0.65
+          ]
+        ],
+        "smoke": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0.5
+          ],
+          [
+            0.5,
+            1.0
+          ]
+        ],
+        "drift": [
+          [
+            0,
+            0.03
+          ]
+        ],
+        "surge": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0.3
+          ],
+          [
+            0.5,
+            0.5
+          ],
+          [
+            1,
+            0.7
+          ]
+        ],
+        "loop": [
+          [
+            0,
+            10.0
+          ]
+        ],
+        "spare": [
+          [
+            0,
+            0.6
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "visual-noise",
+      "standing": "guessed",
+      "source": "Lowered from heavy TV snow (0.14) to subtle dark-room chromatic grain (0.055) matching videos 4 and 15. dph-datura-5 keeps much of the grain to drifting patches (patchy 0.7, FX-23), for the dark-room chromatic static of the deliriant references (reply 032, the list of shared techniques, item 7); guessed. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.09 (was 0.055). Reply 032 (Part B, effect 9.3) gives 0.08 to 0.15. Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.1,
+            0.02
+          ],
+          [
+            0.5,
+            0.055
+          ],
+          [
+            1,
+            0.09
+          ]
+        ],
+        "size": [
+          [
+            0,
+            0.003
+          ]
+        ],
+        "colour": [
+          [
+            0,
+            0.45
+          ]
+        ],
+        "patchy": [
+          [
+            0,
+            0.7
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "blinks",
+      "standing": "guessed",
+      "source": "docs/REFERENCES.md: videos 1 and 5 blink, and video 1's deliriant state closes an eyelid from the top and the bottom in under half a second; reply 032, Part A, gap 10. FX-30's blinks with lids, last so that the shut covers everything: none below intensity 0.3, half closed at 0.5 and black at 1, about every 7 seconds at 0.5 and every 4 at 1 (video 1's blinks come 2 to 5.5 seconds apart), closing over 0.35 seconds and shut for 0.6. The figures are guessed; nobody has rated them.",
+      "params": {
+        "closed": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            0.5,
+            0.6
+          ],
+          [
+            1,
+            1.0
+          ]
+        ],
+        "every": [
+          [
+            0,
+            7.0
+          ],
+          [
+            0.5,
+            7.0
+          ],
+          [
+            1,
+            4.0
+          ]
+        ],
+        "uneven": [
+          [
+            0,
+            0.6
+          ]
+        ],
+        "close": [
+          [
+            0,
+            0.35
+          ]
+        ],
+        "shut": [
+          [
+            0,
+            0.6
+          ]
+        ],
+        "lids": [
+          [
+            0,
+            1.0
+          ]
+        ]
+      }
+    }
+  ],
+  "sound": [
+    {
+      "effect": "auditory-suppression",
+      "standing": "guessed",
+      "source": "Reply 032, 'Effects that two or more makers built the same way', item 7: the deliriant references dim and muffle the room's sound. The figures are the orchestrator's guesses, and nobody has listened to them.",
+      "params": {
+        "muffling": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0.5
+          ]
+        ],
+        "quieting": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0.2
+          ]
+        ],
+        "cutoff": [
+          [
+            0,
+            1500.0
+          ],
+          [
+            1,
+            1500.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "auditory-hallucination",
+      "standing": "guessed",
+      "source": "The owner's request of 2026-12-02 for incoherent whispering and talking, and the voices of the deliriant references in docs/SOUND.md (videos 1, 4, 5 and 12, described). The level is guessed inside the 10 to 19 dB under the scene that docs/REFERENCES.md gives for added sound. Nobody has listened to it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            1,
+            0.25
+          ]
+        ],
+        "voices": [
+          [
+            0,
+            4
+          ],
+          [
+            1,
+            4
+          ]
+        ],
+        "whisper": [
+          [
+            0,
+            0.6
+          ],
+          [
+            1,
+            0.6
+          ]
+        ],
+        "talk": [
+          [
+            0,
+            0.5
+          ],
+          [
+            1,
+            0.5
+          ]
+        ],
+        "near": [
+          [
+            0,
+            0.25
+          ],
+          [
+            1,
+            0.25
+          ]
+        ],
+        "spread": [
+          [
+            0,
+            0.7
+          ],
+          [
+            1,
+            0.7
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "knocks",
+      "standing": "guessed",
+      "source": "docs/SOUND.md: video 5's sudden knocks, and the Effect Index's own example of auditory hallucination, a knock. AU-10: none below intensity 0.3, then up to 0.9 at 1 (at 1 an event's largest sample is half the clip's own largest over the 3 seconds before), an event about every 20 seconds at 0.3 and every 10 at 1, a third of them steps, fairly far off. Guessed; nobody has listened to it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            0.5,
+            0.5
+          ],
+          [
+            1,
+            0.9
+          ]
+        ],
+        "every": [
+          [
+            0,
+            20.0
+          ],
+          [
+            1,
+            10.0
+          ]
+        ],
+        "steps": [
+          [
+            0,
+            0.3
+          ]
+        ],
+        "near": [
+          [
+            0,
+            0.4
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "heartbeat",
+      "standing": "guessed",
+      "source": "docs/SOUND.md: video 5's slow heartbeat. AU-10: none below intensity 0.4, 0.4 at 0.5 and 0.8 at 1, slowing from 55 to 48 beats a minute. Guessed; nobody has listened to it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.4,
+            0
+          ],
+          [
+            0.5,
+            0.4
+          ],
+          [
+            1,
+            0.8
+          ]
+        ],
+        "rate": [
+          [
+            0,
+            55.0
+          ],
+          [
+            1,
+            48.0
+          ]
+        ]
+      }
+    }
+  ]
+}

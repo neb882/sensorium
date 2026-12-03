@@ -231,6 +231,76 @@
     ]
   },
   {
+    "name": "heartbeat",
+    "title": "A slow heartbeat",
+    "summary": "Adds a slow heartbeat, two low thumps over and over, under the sound.",
+    "built_to": "The slow heartbeat of video 5 of the deliriant references (docs/SOUND.md, described by a second model).",
+    "params": [
+      {
+        "name": "amount",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How loud the heartbeat is, by its largest sample: at 1 a beat's largest sample is about half the clip's own largest over the 3 seconds before, or half of -20 dB of full scale where the clip's is smaller. Standing: guessed.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "rate",
+        "low": 40.0,
+        "high": 90.0,
+        "default": 55.0,
+        "does": "Beats a minute, wavering by up to 4 percent from one beat to the next. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
+    "name": "knocks",
+    "title": "Knocks and steps",
+    "summary": "Now and then adds a short run of knocks, or a few footsteps, somewhere in the room.",
+    "built_to": "The Effect Index's own example of auditory-hallucination, a knock at the door when a visitor is due (https://effectindex.com/effects/auditory-hallucination), and the sudden knocks of video 5 of the deliriant references (docs/SOUND.md, described by a second model).",
+    "params": [
+      {
+        "name": "amount",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How loud the knocks and steps are, by their largest sample: at 1 a near event's largest sample is half the clip's own largest over the 3 seconds before, or half of -20 dB of full scale where the clip's is smaller. Standing: guessed.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "every",
+        "low": 4.0,
+        "high": 60.0,
+        "default": 15.0,
+        "does": "The mean time between events, in seconds, uneven from one to the next and never under 4. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "steps",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.3,
+        "does": "The share of events that are a few footsteps; the rest are a run of knocks. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "near",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.3,
+        "does": "How near the events are: at 0 far off, muffled (high notes cut from 500 Hz) and 6 dB quieter, at 1 close (cut from 8000 Hz). Each event is a little nearer or farther than this. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "tinnitus",
     "title": "Ringing, humming and crackling",
     "summary": "Adds a low drone or buzz, a high wavering whine and a crackle of clicks over the sound, each 20 dB under it at most.",

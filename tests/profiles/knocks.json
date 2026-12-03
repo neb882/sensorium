@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "name": "knocks",
+  "class": "test",
+  "about": "A profile for the tests. It changes the sound alone and leaves the picture as it is, stands for no substance and its figures mean nothing.",
+  "effects": [],
+  "sound": [
+    {
+      "effect": "knocks",
+      "standing": "guessed",
+      "source": "Chosen to exercise the renderer.",
+      "params": {
+        "amount": [[0, 0], [1, 1]],
+        "every": [[0, 4], [1, 4]],
+        "steps": [[0, 0.3], [1, 0.3]],
+        "near": [[0, 0.5], [1, 0.5]]
+      }
+    }
+  ]
+}
