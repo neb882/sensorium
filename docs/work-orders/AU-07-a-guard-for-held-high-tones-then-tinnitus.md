@@ -1,6 +1,6 @@
 # AU-07: a guard for held high tones, then `tinnitus`
 
-> **Status 2026-12-03:** written by the lane `lane-sound-dmt`. Part 1 (the guard) is sent first. Part 2 (`tinnitus`)
+> **Status 2026-12-03:** written by the lane `lane-sound-dmt`. Part 1 (the guard) is sent first, after `sn-reader` read it. Part 2 (`tinnitus`)
 > is sent only after the main session has seen the guard's rule and agreed, and after part 1 is merged into the lane.
 > The rule is the adviser's recommendation of 2026-12-03, kept in the lane's notes
 > (`docs/reports/lane-sound-dmt-notes.md`). It changes the loudness guard, so `sn-reader` reads it before it is sent.
@@ -34,8 +34,8 @@ DMT and deliriant drafts.
      multiply the whole clip by one constant that brings it under. `E` is linear, so that last step is exact.
 2. **Nothing else moves.** On the golden sound renders the step's gain must be exactly 1.0, so no hash under
    `tests/golden/sound/` changes. If one does, stop and report.
-3. **The page.** `web/lib/guard.js` gets the same step if it already mirrors `guard.py` on your branch's base; if the
-   page's sound guard (WB-28) is not merged into the base, leave the page alone and say so in the report.
+3. **The page.** `web/lib/guard.js` is the flash guard, and the page's sound guard (WB-28) is not merged: leave the
+   page alone and say so in the report. Keep the step portable (plain recurrences) for WB-28 to port.
 4. **The docstring says what is not held,** each in a sentence: a tone is not told from noise (a scene with highs of
    its own lets a tone as loud as those highs through); one bright burst in the loudest 8 seconds raises the held cap;
    nothing knows the listener's volume, and under the floors the output can be louder than the input; tones from 1 to
@@ -44,14 +44,39 @@ DMT and deliriant drafts.
    listeners who already have tinnitus are not considered. Correct the sentence in `guard.py` and `docs/SOUND.md` that
    says no such guard is built.
 
+5. **What the reader found (`sn-reader`, 2026-12-03), settled here:**
+   - The new fields go last with defaults: `Caps(..., tone_cap=..., held_cap=...)` and `Guarded(..., tone_gain=1.0)`.
+     Update the tests that compare a `Caps` built from three values or a 3-tuple of `vars(caps(...))`
+     (`tests/test_sound_guard.py` near lines 127, 128 and 138; `tests/test_sound_render.py` near 209), and the
+     positional `Guarded(...)` in `render.py`.
+   - Memory: run `E` and `W` in pieces of `CHUNK` rows with the filter's state carried, so that no filtered array of
+     the sound's size is kept; `test_it_makes_one_copy_of_the_sound_and_no_second_array_of_its_size` must still pass
+     as it is. If it cannot, stop and say why.
+   - The CLI: `tone_gain` joins the minimum `_changed_sound_lines` reports, with its own words when it is the one that
+     acted. `sensorium loudness` also measures `E` of the file against the input's tone and held caps and fails (status
+     1) when over them, as it does for the level; update its message and the test in `tests/test_sound_files.py`.
+   - Windows over a clip shorter than 8 seconds: the 8-second window of `E` and `R` are both taken over the whole clip
+     when it is shorter (the mean over its length, not padded with silence).
+   - Make the step a function of its own (`_tone_step`), and the loudness guard's part `_loudness`, so a test can
+     compare the result with the loudness guard's alone.
+   - The trim multiplies by a constant at most 1 after the peak step, so it cannot break `ceiling`. Say so.
+   - The guard needs a rate above 2500 for the 1250 Hz corner. At 2500 or below the step does nothing and says so in
+     the docstring (no tone above Nyquist to hold). The tone checks run at 44100 and 48000.
+   - The cost: give the time for a minute of stereo at 48000 in the report.
+
 ### Checks (each proven by a break, with `PYTHONDONTWRITEBYTECODE=1`)
 
 - Noise under 600 Hz at -20 dBFS with a 6 kHz sine at -20 dBFS added: every 0.4 s and 8 s window of `E(result)` is at
   or under its cap (within rounding).
 - Sines at 110 and 250 Hz: the result is bit for bit the loudness guard's alone (the new step's gain 1.0).
-- An 80 Hz rumble at -8 dBFS over a -24 dBFS scene with a 6 kHz tone: the tone is held to `R - 12 dB` (the rumble
-  licenses no high tone).
-- Silence with a 6 kHz tone: it comes out at or under -42 dBFS.
+- An 80 Hz rumble at -8 dBFS over a scene of noise under 600 Hz at -24 dBFS, with a 6 kHz tone: the tone comes out at
+  `R - 12 dB` within 0.5 dB (work out `R` in the test from `W` of the input), well under the rumble's level. The rumble
+  licenses no loud high tone.
+- Silence with a 6 kHz tone: it comes out at -42 dBFS within 0.1 dB (not just under it, so that dropping
+  `TONE_QUIET` fails).
+- A burst: a 6 kHz tone 0.5 s on and 0.5 s off over low noise, over its cap, so the gain moves and `E` rings: every
+  window under the caps. This is the test that removing the constant trim must fail; if it does not, find an input
+  that does.
 - A tone in one channel only: held in that channel.
 - The four test sounds through every test profile with sound (`muffled`, `comb`, and `distortion` if AU-06 is in the
   base): the step's gain is 1.0.
