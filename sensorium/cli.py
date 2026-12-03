@@ -205,11 +205,11 @@ def _render(args) -> int:
             padded = None
         out, inp = counted_out.result(fps), counted_in.result(fps)
         # Over, and made worse by the effects: what the input already did is not hidden, and is not added to. Either
-        # rule refuses: the worst block raised over the limit, or a larger share of the blocks than the input's over it
-        # for a quarter of the blocks or more (the area rule).
-        block_raised = out.over and out.worst_block > inp.worst_block
-        area_raised = out.over_area and out.worst_share > inp.worst_share
-        refused = (block_raised or area_raised) and not args.allow_flicker
+        # rule refuses: the worst window raised over the limit and above the input's worst window, or a larger share of
+        # all the blocks than the input's over the limit for a quarter of the blocks or more (the share rule).
+        window_raised = out.over and out.worst_area > inp.worst_area
+        share_raised = out.over_area and out.worst_share > inp.worst_share
+        refused = (window_raised or share_raised) and not args.allow_flicker
         place = flashing if refused else target
         if refused:
             _remove(flashing)
@@ -237,28 +237,28 @@ def _render(args) -> int:
     if sound_note:
         print(sound_note)
     print(
-        f"flashing counted in the frames rendered: the most flashes any one block makes in a second is {out.worst_block:.1f}, "
-        f"in the second from {out.worst_block_at:.2f} s; the whole frame {out.whole_frame:.1f}; the limit is {flash.LIMIT:g}"
-        + (" (over it)" if out.over else "")
+        f"flashing counted in the frames rendered: the most flashes a quarter of any window makes in a second is {out.worst_area:.1f}, "
+        f"in the second from {out.worst_area_at:.2f} s; the limit is {flash.LIMIT:g}" + (" (over it)" if out.over else "")
+        + f"; the most flashes any one block makes in a second is {out.worst_block:.1f}; the whole frame {out.whole_frame:.1f}"
     )
-    if inp.worst_block > 1:
+    if inp.worst_area > 1:
         print(
-            f"the input itself: the most flashes any one block makes in a second is {inp.worst_block:.1f}, in the second from {inp.worst_block_at:.2f} s"
-            + (f", which is over the limit; the effects do not raise it, so the clip is written as asked" if out.over and not refused and out.worst_block <= inp.worst_block else "")
+            f"the input itself: the most flashes a quarter of any window makes in a second is {inp.worst_area:.1f}, in the second from {inp.worst_area_at:.2f} s"
+            + (f", which is over the limit; the effects do not raise it, so the clip is written as asked" if out.over and not refused and out.worst_area <= inp.worst_area else "")
         )
     if refused:
-        area = (
+        share = (
             f"{100 * out.worst_share:.1f}% of the blocks flash more than {flash.LIMIT:g} times in the second from {out.worst_share_at:.2f} s, "
-            f"which breaks the area rule (a quarter of the blocks or more), and the input's own share is {100 * inp.worst_share:.1f}%."
+            f"which breaks the share rule (a quarter of all the blocks or more), and the input's own share is {100 * inp.worst_share:.1f}%."
         )
-        if block_raised:
+        if window_raised:
             reason = (
-                f"a block flashes {out.worst_block:.1f} times in the second from {out.worst_block_at:.2f} s, "
-                f"over the limit of {flash.LIMIT:g}, and the input's own worst block is {inp.worst_block:.1f}."
-                + (f" The area rule is broken as well: {area}" if area_raised else "")
+                f"a quarter of a window of the frame flashes {out.worst_area:.1f} times in the second from {out.worst_area_at:.2f} s, "
+                f"over the limit of {flash.LIMIT:g}, and the input's own worst window is {inp.worst_area:.1f}."
+                + (f" The share rule is broken as well: {share}" if share_raised else "")
             )
         else:
-            reason = area
+            reason = share
         print(
             f"not written to {target}: {reason} The clip is kept as {place}. "
             f"--allow-flicker writes it under the name asked for. {FLICKER_WARNING}",
@@ -384,15 +384,23 @@ def _flash(args) -> int:
     else:
         raise ValueError(f"{source} is not a video file or a folder of PNG frames")
     result = flash.measure(frames, fps)
+    high, wide = flash.AREA_WINDOW
     print(f"{result.frames} frames at {fps:.5g} frames a second ({result.frames / fps:.1f} s)")
+    print(
+        f"most flashes a quarter of any window makes in a second (a window is {high} by {wide} blocks of the {flash.GRID[0]} by {flash.GRID[1]}; "
+        f"its flashes are those of its {flash.AREA_RANK}th most-flashing block): {result.worst_area:.1f}, in the second from {result.worst_area_at:.2f} s"
+    )
     print(f"most flashes any one block makes in a second: {result.worst_block:.1f}, in the second from {result.worst_block_at:.2f} s")
     print(f"largest share of blocks with more than {flash.LIMIT:g} flashes in one second: {100 * result.worst_share:.1f}%, in the second from {result.worst_share_at:.2f} s")
     print(f"most flashes of the whole frame in a second: {result.whole_frame:.1f}")
-    print(f"the area rule (a quarter of the blocks or more over {flash.LIMIT:g} flashes a second): {'broken' if result.over_area else 'kept'}")
+    print(f"the share rule (a quarter of all the blocks or more over {flash.LIMIT:g} flashes a second): {'broken' if result.over_area else 'kept'}")
     if result.over:
-        print(f"over the limit: a block flashes more than {flash.LIMIT:g} times in a second ({result.worst_block:.1f} flashes in the second from {result.worst_block_at:.2f} s)")
+        print(f"over the limit: a quarter of a window flashes more than {flash.LIMIT:g} times in a second ({result.worst_area:.1f} flashes in the second from {result.worst_area_at:.2f} s)")
         return 1
-    print(f"within the limit: no block flashes more than {flash.LIMIT:g} times in a second")
+    if result.over_area:
+        print(f"over the limit: {100 * result.worst_share:.1f}% of the blocks flash more than {flash.LIMIT:g} times in the second from {result.worst_share_at:.2f} s, which breaks the share rule")
+        return 1
+    print(f"within the limit: no quarter of a window flashes more than {flash.LIMIT:g} times in a second, and the share rule is kept")
     return 0
 
 
@@ -481,10 +489,12 @@ def main(argv: list[str] | None = None) -> int:
         description=(
             "Apply a profile to a picture, a folder of PNG frames or a video file. A clip (a video or a folder of frames) "
             "is counted for flashing as it is written: the frames going into the render and the frames coming out of it "
-            "are each counted, and the worst block's flashes a second are printed. The clip is written beside its name "
-            "first (NAME.uncounted.mp4, or NAME.uncounted for a folder). If the output flashes more than 3 times a second "
-            "in a block and the effects made the worst block flash more than the input's did, or a quarter of the blocks or "
-            "more flash more than 3 times in a second (the area rule) and that share is larger than the input's, the clip is kept as "
+            "are each counted, and the worst window's flashes a second are printed. A window is 6 by 6 blocks of an 18 by 32 grid, "
+            "at every position, and its flashes are those of its 9th most-flashing block: at least a quarter of it flashes that "
+            "often (the area of WCAG 2.2's general flash threshold, for a frame that fills the screen). The clip is written beside its name "
+            "first (NAME.uncounted.mp4, or NAME.uncounted for a folder). If a window of the output flashes more than 3 times a second "
+            "and the effects made the worst window flash more than the input's did, or a quarter of all the blocks or "
+            "more flash more than 3 times in a second (the share rule) and that share is larger than the input's, the clip is kept as "
             "NAME.flashing.mp4 (or NAME.flashing) and the command ends with status 3, unless --allow-flicker is given. "
             "A folder of frames is not written into a folder that holds anything, nor over a file: the command ends with "
             "status 2 before it reads anything. "
@@ -522,7 +532,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("output", help="the picture to write, or the folder for a clip's frames")
     s.set_defaults(run=_synth)
 
-    f = commands.add_parser("flash", help="count the flashing in a video file or a folder of PNG frames; ends with status 1 if a block flashes more than 3 times in a second")
+    f = commands.add_parser("flash", help="count the flashing in a video file or a folder of PNG frames; ends with status 1 if a quarter of any window of 6 by 6 blocks (of 18 by 32) flashes more than 3 times in a second, or a quarter of all the blocks do")
     f.add_argument("path", help="a video file (.mp4 .mov .mkv .webm) or a folder of PNG frames")
     f.add_argument("--fps", type=float, help="frames a second; needed for a folder of frames, and not taken for a video file")
     f.set_defaults(run=_flash)
