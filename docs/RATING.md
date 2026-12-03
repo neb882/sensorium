@@ -2,8 +2,10 @@
 
 The design of the rating page, as the orchestrator settled it on 2026-12-02 from the adviser's recommendation.
 The owner decided the same day that a rating page is built beside the tuning, keeps a rater's choices in a file on
-the rater's own device, and sends nothing anywhere. Who rates first is still the owner's to say
-(`docs/PROGRESS.json`, `open_questions`). Nothing here is built yet.
+the rater's own device, and sends nothing anywhere. The owner answered on 2026-12-03 who rates:
+the owner and people the owner picks, both from the first set (`docs/PROGRESS.json`, `decisions_in_force`). Each rater's
+choices are saved to a file on their own device, nothing is sent, and the owner gathers the files. The page is built as
+`web/rate.html` (WB-17, `web/README.md`, "The rating page").
 
 ## What a sitting is
 
@@ -44,11 +46,13 @@ One JSON file, saved by the rater through the browser's own download.
 
 - **For the sitting:** `kind`, `format`, `set` and its `set_sha256` (which comparisons, scenes and seeds),
   `sitting` (a random string, only to drop a file handed in twice), `order_seed`, `basis`, `parity` (one known
-  frame against the Python's: largest and mean difference) and `shown_size`.
+  frame against the Python's: largest and mean difference), `shown_size`, and `label`: a name or label the rater types,
+  optional (`null` when left empty), kept in the file on their device and never sent, so that the owner can tell the
+  files apart (the orchestrator, 2026-12-03, after the owner's answer on who rates).
 - **For each trial:** `comparison`, `scene`, `left`, `right`, `answer`, `chosen`, `close`, `ms`, `plays`, `rate`
   (frames drawn against frames due), `damped` (whether the page's flash guard softened it) and `counted` (the worst
   block's flashes a second on each side).
-- **Left out:** the time of day, the browser's or graphics card's name, and any free text.
+- **Left out:** the time of day, the browser's or graphics card's name, and any free text but the label.
 - **One question about the rater,** `basis`, optional, with "rather not say" chosen until they change it: the
   answer rests on my own memory, on what I have read or watched, or rather not say. Nothing about how often, how
   recently or how much, and no usage content of any kind. Before it is answered, the page says that "my own memory"

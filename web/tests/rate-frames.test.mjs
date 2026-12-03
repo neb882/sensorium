@@ -1,0 +1,119 @@
+// The rating page's two scenes (WB-17): the page's frames of `rise` and `across` (`frameAt` in lib/test-clip.js, through
+// `sceneFrame` in lib/sitting.js) are the Python's (web/tests/make_set.py) byte for byte, at 0, 3, 6, 9 and 287 / 24
+// seconds; and the set on record (web/rate/sets/ketamine-1.json) is read by the page, with each file's bytes matching the
+// sha256 the set holds, while a set whose file has changed is refused. Nothing is shown to a person.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { serve, launch, openPage, readPng, tempFolder, uv, ROOT } from './support.mjs';
+import { ready, samePixels, rgbaToRgb } from './pagetools.mjs';
+import { readSet } from './ratetools.mjs';
+
+const FRAMES = [0, 72, 144, 216, 287]; // 0, 3, 6, 9 and 287 / 24 seconds
+
+let site, browser, session, folder;
+before(async () => {
+  site = await serve();
+  browser = await launch();
+  session = await openPage(browser, site);
+  await ready(session.page);
+  folder = tempFolder('rate-frames');
+});
+after(async () => {
+  await browser?.close();
+  await site?.close();
+  if (folder) fs.rmSync(folder, { recursive: true, force: true });
+});
+
+for (const scene of ['rise', 'across']) {
+  test(`${scene}: the page's frames at 0, 3, 6, 9 and 287 / 24 seconds are the Python's, every byte`, async () => {
+    uv(['web/tests/rate_frames.py', 'frames', scene, path.join(folder, scene), ...FRAMES]);
+    const shown = await session.page.evaluate(async ({ scene, frames }) => {
+      const sitting = await import('./lib/sitting.js');
+      const { readPhoto } = await import('./lib/test-clip.js');
+      const photo = await readPhoto();
+      const set = { size: [480, 270], fps: 24 };
+      const out = {};
+      for (const i of frames) {
+        const image = sitting.sceneFrame(photo, set, scene, i);
+        let text = '';
+        for (let k = 0; k < image.data.length; k += 8192) text += String.fromCharCode(...image.data.subarray(k, k + 8192));
+        out[i] = btoa(text);
+      }
+      return out;
+    }, { scene, frames: FRAMES });
+    for (const i of FRAMES) {
+      const python = readPng(path.join(folder, scene, `${String(i).padStart(4, '0')}.png`));
+      const page = { width: 480, height: 270, rgb: rgbaToRgb(new Uint8Array(Buffer.from(shown[i], 'base64'))) };
+      samePixels(page, python, `${scene} frame ${i}`);
+    }
+  });
+}
+
+test('the two scenes differ: rise moves the view up and across moves it to the right', async () => {
+  const moved = await session.page.evaluate(async () => {
+    const { frameAt, readPhoto } = await import('./lib/test-clip.js');
+    const photo = await readPhoto();
+    const same = (a, b) => a.every((v, k) => v === b[k]);
+    return {
+      startSame: same(frameAt(photo, 480, 270, 'rise', 6), frameAt(photo, 480, 270, 'across', 6)),
+      riseMoves: !same(frameAt(photo, 480, 270, 'rise', 0), frameAt(photo, 480, 270, 'rise', 11.9)),
+      acrossMoves: !same(frameAt(photo, 480, 270, 'across', 0), frameAt(photo, 480, 270, 'across', 11.9)),
+    };
+  });
+  // At 6 seconds (u = 0.5) both views are centred, so the two frames are the same.
+  assert.deepEqual(moved, { startSame: true, riseMoves: true, acrossMoves: true });
+});
+
+test('the page reads the set on record: every file matches its sha256, and the set names its sides by neutral ids', async () => {
+  const set = readSet();
+  const loaded = await session.page.evaluate(async () => {
+    const sitting = await import('./lib/sitting.js');
+    const loaded = await sitting.loadSet('rate/sets/ketamine-1.json');
+    return { name: loaded.set.name, sha256: loaded.sha256, profiles: Object.keys(loaded.profiles).sort(), photo: [loaded.photo.width, loaded.photo.height], parity: [loaded.parity.width, loaded.parity.height] };
+  });
+  assert.equal(loaded.name, 'ketamine-1');
+  assert.deepEqual(loaded.profiles, Object.keys(set.profiles).sort());
+  assert.deepEqual(loaded.photo, [512, 288]);
+  assert.deepEqual(loaded.parity, [480, 270]);
+  assert.deepEqual(Object.keys(set.sides), ['s1', 's2', 's3', 's4', 's5']);
+  assert.equal(set.frames, 288);
+  assert.equal(set.intensity, 1);
+  assert.equal(set.sides.s4.intensity, 0.5);
+  assert.deepEqual(set.comparisons.map((c) => [c.a, c.b]), [['s1', 's2'], ['s1', 's3'], ['s1', 's4'], ['s1', 's5']]);
+  for (const scene of set.scenes) for (const side of Object.keys(set.sides)) assert.equal(typeof set.python[scene][side].output, 'number');
+  assert.ok(fs.statSync(path.join(ROOT, 'web/rate/parity.png')).size < 400000);
+});
+
+test('a set is refused when a profile it names has changed by one byte, with words that name nothing', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(site.url);
+    await page.route('**/profiles/ketamine.json', async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace(/}\s*$/, '} ');
+      await route.fulfill({ response, body });
+    });
+    const message = await page.evaluate(async () => {
+      const sitting = await import('./lib/sitting.js');
+      try {
+        await sitting.loadSet('rate/sets/ketamine-1.json');
+        return null;
+      } catch (error) {
+        return { message: error.message, generic: error instanceof sitting.SittingError };
+      }
+    });
+    assert.ok(message, 'the set was refused');
+    assert.equal(message.generic, true);
+    assert.match(message.message, /must be made again/);
+    assert.doesNotMatch(message.message, /ketamine|draft|profile file|s[1-5]\b/);
+  } finally {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await page.close();
+  }
+});
+
+test('no console errors or failed requests', () => {
+  assert.deepEqual(session.problems, []);
+});
