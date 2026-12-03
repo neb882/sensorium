@@ -142,12 +142,18 @@ function combed(sound, values, rate) {
     sound.forEach((x, ch) => {
       const c = copies[ch];
       const y = out[ch];
+      // `keep`'s scale is worked out again only when one of its inputs changes: the same lines, so the same numbers.
+      let kg = NaN, kd = NaN, ks = NaN, kk = NaN, scale = 1.0;
       for (let i = 0, n = start; n < stop; i++, n++) {
         const g = v.feedback[i];
         c[n] = (1.0 - g) * x[n] + g * read(c, n, d[i]);
         const m = v.mix[i];
         const k = v.keep[i];
-        y[n] = (1.0 - m) * x[n] + m * (k !== 0.0 ? c[n] * kept(loopPower(g, sweepShare(v.delay[i], v.sweep[i], rate)), k) : c[n]);
+        if (k !== 0.0 && (g !== kg || v.delay[i] !== kd || v.sweep[i] !== ks || k !== kk)) {
+          kg = g; kd = v.delay[i]; ks = v.sweep[i]; kk = k;
+          scale = kept(loopPower(g, sweepShare(kd, ks, rate)), k);
+        }
+        y[n] = (1.0 - m) * x[n] + m * (k !== 0.0 ? c[n] * scale : c[n]);
       }
     });
   }
@@ -168,12 +174,17 @@ function echoed(sound, values, rate) {
     sound.forEach((x, ch) => {
       const e = copies[ch];
       const y = out[ch];
+      let kr = NaN, kd = NaN, kk = NaN, scale = 1.0;
       for (let i = 0, n = start; n < stop; i++, n++) {
         const d = Math.max(gap[i] / 1000.0 * rate, 1.0);
         const r = repeats[i];
         e[n] = (1.0 - r) * read(x, n, d) + r * read(e, n, d);
         const m = echo[i];
-        y[n] = (1.0 - m) * x[n] + m * (keep[i] !== 0.0 ? e[n] * kept(echoPower(r, readShare(d)), keep[i]) : e[n]);
+        if (keep[i] !== 0.0 && (r !== kr || d !== kd || keep[i] !== kk)) {
+          kr = r; kd = d; kk = keep[i];
+          scale = kept(echoPower(r, readShare(d)), kk);
+        }
+        y[n] = (1.0 - m) * x[n] + m * (keep[i] !== 0.0 ? e[n] * scale : e[n]);
       }
     });
   }
@@ -212,10 +223,16 @@ function roomed(sound, values, rate) {
         else for (let i = 0, n = start; n < stop; i++, n++) total[i] += c[n];
       });
       const y = out[ch];
+      let kdecay = NaN, ka = NaN, kk = NaN, scale = 1.0;
       for (let i = 0, n = start; n < stop; i++, n++) {
         const m = room[i];
         const tail = total[i] / ROOM_DELAYS.length;
-        y[n] = (1.0 - m) * x[n] + m * (keep[i] !== 0.0 ? tail * kept(roomPower(sets[ch].map((delay) => gains.get(delay)[i]), a[i]), keep[i]) : tail);
+        // The gains depend on `decay` alone, so `decay`, `a` and `keep` decide the scale.
+        if (keep[i] !== 0.0 && (decay[i] !== kdecay || a[i] !== ka || keep[i] !== kk)) {
+          kdecay = decay[i]; ka = a[i]; kk = keep[i];
+          scale = kept(roomPower(sets[ch].map((delay) => gains.get(delay)[i]), ka), kk);
+        }
+        y[n] = (1.0 - m) * x[n] + m * (keep[i] !== 0.0 ? tail * scale : tail);
       }
     });
   }
