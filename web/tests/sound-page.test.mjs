@@ -230,8 +230,10 @@ pageTest('Save video puts the changed sound in the file, and it is within the ca
   assert.ok(largestDifference(mine.map((x) => x.subarray(0, length)), theirs.map((x) => x.subarray(0, length))) > 0.01, 'the saved sound is not the video\'s own');
   const measured = JSON.parse(uv(['web/tests/sound_values.py', 'loudness', soundFile(folder, f64(mine), 'saved'), soundFile(folder, f64(theirs), 'input'), 48000, 2]));
   assert.equal(measured.within, true, `decoded by the browser: ${JSON.stringify(measured)}`);
-  // Decoded by ffmpeg and measured by `sensorium loudness`, where ffmpeg is on PATH (the test machine's browser job has none).
+  // Decoded by ffmpeg and measured by `sensorium loudness`, where ffmpeg is on PATH. CI's browser job installs it, and there
+  // (CI is set) its absence fails the test.
   const ffmpeg = spawnSync('ffmpeg', ['-version']);
+  if (process.env.CI) assert.ok(!ffmpeg.error && ffmpeg.status === 0, 'ffmpeg is on PATH in CI, for `sensorium loudness`');
   if (!ffmpeg.error && ffmpeg.status === 0) {
     const said = uv(['sensorium', 'loudness', out, '--against', input]); // fails the test on any status but 0
     assert.match(said, /within the caps of the input/);
