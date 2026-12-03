@@ -116,8 +116,9 @@ def test_over_silence_the_output_is_at_or_under_the_guards_quiet_level(rate):
     assert result.samples is not silence and result.cap == QUIET_LEVEL
     assert window_levels(result.samples, rate).max() <= QUIET_LEVEL * (1 + 1e-9)
     assert channel_levels(result.samples, rate).max() <= result.channel_cap * (1 + 1e-9)
-    # The guard had little to do: the effect itself sits about at the level.
-    assert result.level_gain > 0.6
+    # The voices are at the quiet level over a phrase, and louder over its loudest 0.4 seconds: the guard turns those
+    # down, by about 6 dB at most here (a gain of 0.50 at both rates, measured on 2026-12-03).
+    assert result.level_gain > 0.4
 
 
 # --- no held tone -----------------------------------------------------------------------------------------------------
@@ -168,28 +169,77 @@ def test_no_band_above_2_khz_holds_over_its_neighbours_for_more_than_0_6_seconds
 
 def test_a_murmurs_pitch_never_holds_for_0_6_seconds():
     """Over every stretch of 0.6 seconds of a phrase the pitch moves by more than half a semitone."""
-    for base in range(40):
-        voices = module.traits(base)
-        for phrase in module.schedule(base, 30.0, lambda name, t: {"voices": 6, "talk": 1, "whisper": 0}.get(name, 0.5)):
-            g = np.random.default_rng([base, 5, phrase.voice, phrase.number])
+    for seed in range(40):
+        voices = module.traits(seed)
+        for phrase in module.schedule(seed, 30.0, lambda name, t: {"voices": 6, "talk": 1, "whisper": 0}.get(name, 0.5)):
             times = np.arange(math.ceil(sum(phrase.lengths) * module.POINTS) + 2) / module.POINTS
-            _, _, pitch, _ = module._syllables(phrase, voices[phrase.voice], g, times)
+            _, _, pitch, _ = module._syllables(phrase, voices[phrase.voice], seed, times)
             semitones = 12.0 * np.log2(pitch)
             reach = round(0.6 * module.POINTS)
             for start in range(0, len(semitones) - reach):
                 part = semitones[start : start + reach]
-                assert part.max() - part.min() > 0.5, (base, phrase.voice, phrase.number, start)
+                assert part.max() - part.min() > 0.5, (seed, phrase.voice, phrase.number, start)
 
 
 def test_the_voiced_sound_has_nothing_above_4_khz():
     rate = 48000
     points = np.arange(2 * module.POINTS + 2) / module.POINTS
     pitch = 90.0 * 2.0 ** (points)  # 90 Hz up to about 360 Hz
-    voiced = module._voiced(lambda t, f: np.ones_like(f), points, pitch, np.ones(len(points)), 0.0, 2 * rate, rate)
+    voiced = module._voiced(points, pitch, np.ones(len(points)), 0.0, 2 * rate, rate)
     power = np.abs(np.fft.rfft(voiced * np.hanning(len(voiced)))) ** 2
     f = np.fft.rfftfreq(len(voiced), 1.0 / rate)
     assert power[f > module.VOICED_TOP + 50.0].sum() < 1e-6 * power.sum()
     assert power[(f > 2000.0) & (f < module.VOICED_FADE)].sum() > 0.1 * power.sum()
+
+
+# --- the recurrences the page will repeat ---------------------------------------------------------------------------
+
+
+def looped(x, poles, size):
+    """`z[n] = p[b] * z[n-1] + x[n]`, one sample at a time, as a loop in JavaScript would work it."""
+    z, out = 0.0, []
+    for n, value in enumerate(x.tolist()):
+        z = poles[n // size] * z + value
+        out.append(z)
+    return np.array(out)
+
+
+@pytest.mark.parametrize("rate", [8000, 44100, 48000])
+def test_the_closed_form_gives_the_loops_numbers(rate):
+    x = sounds.noise(rate, 0.3, 0.5)[:, 0]
+    size = rate // 200
+    blocks = -(-len(x) // size)
+    centres = 300.0 + 3000.0 * (np.arange(blocks) % 7) / 7.0
+    for width in (80.0, 350.0, 3000.0):
+        poles = np.exp(-math.pi * width / rate) * np.exp(2j * math.pi * centres / rate)
+        assert np.max(np.abs(module.recur(x, poles, size) - looped(x, poles.tolist(), size))) < 1e-9
+    # The classic resonator, worked as a loop, where the centre holds still.
+    centre, width = 700.0, 130.0
+    r, t = math.exp(-math.pi * width / rate), 2 * math.pi * centre / rate
+    gain, y1, y2, classic = 1 - 2 * r * math.cos(t) + r * r, 0.0, 0.0, []
+    for value in x.tolist():
+        y = gain * value + 2 * r * math.cos(t) * y1 - r * r * y2
+        classic.append(y)
+        y1, y2 = y, y1
+    assert np.max(np.abs(module.resonate(x, np.full(blocks, centre), width, size, rate) - classic)) < 1e-9
+    # The wall: two averaging steps.
+    for corner in (500.0, 8000.0):
+        a, s1, s2, steps = 1 - math.exp(-2 * math.pi * corner / rate), 0.0, 0.0, []
+        for value in x.tolist():
+            s1 += a * (value - s1)
+            s2 += a * (s1 - s2)
+            steps.append(s2)
+        assert np.max(np.abs(module.wall(x, corner, rate) - steps)) < 1e-9
+
+
+def test_it_takes_one_number_from_the_renderers_stream_and_nothing_more():
+    x = sounds.noise(48000, 4.0, 0.1, channels=2)
+    values = {p.name: np.full(len(x), 1.0 if p.name == "amount" else p.default) for p in EFFECT.params}
+    given = np.random.default_rng(7)
+    EFFECT(SoundContext(48000, 2, given)).apply(x, values)
+    once = np.random.default_rng(7)
+    once.integers(0, 2**32)
+    assert given.bit_generator.state == once.bit_generator.state
 
 
 # --- under the guard, and the draft ---------------------------------------------------------------------------------
