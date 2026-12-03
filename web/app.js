@@ -479,7 +479,7 @@ function show(image, clip, test) {
   state.image = image;
   state.clip = clip;
   if (clip) watchClip(clip);
-  sound.attach(clip).catch(() => {}); // a chosen video's sound is read; the test video and a picture have none
+  sound.attach(clip).catch(() => {}); // a chosen video's sound is read, the test video's quiet room made; a picture has none
   updateSound();
   $('transport').hidden = !clip;
   $('guard-off-gate').hidden = !clip; // the guard acts only on a video's frames, so its opt-in shows with one
@@ -497,7 +497,7 @@ const SOUND_WORDS = {
   changed: 'With the sound the profile gives, under the loudness guard.',
   none: 'Without sound: no sound could be read from this video.',
   cannot: 'Without sound: this browser cannot encode sound.',
-  test: 'The test video has no sound.',
+  test: 'Without sound: the test video\'s quiet room is played in the page and not saved.',
 };
 
 /** Shows what the save box says, and its state for a reader of the page: saving, done, flashing, offered, stopped or failed. */
@@ -786,11 +786,14 @@ async function start() {
     busy: Boolean(sound.busy) || soundTimer !== null,
     made: sound.made,
     position: sound.position(),
-    videoTime: state.clip?.video ? state.clip.video.currentTime : null,
+    videoTime: sound.timeline ? sound.timeline.time : null, // what the track follows: the video's time, or the test video's
     muted: state.clip?.video ? state.clip.video.muted : null,
     playing: Boolean(sound.source),
     rate: sound.rate ?? null,
   });
+  // The track follows another <video> element, with the sound already read (`SoundPlayer.follow`).
+  window.sensorium.soundFollow = (video) => sound.follow(video);
+  window.sensorium.videoElement = () => state.clip?.video ?? null; // the page's own <video>, which is not in the document
   window.sensorium.soundTrack = async (which) => {
     const answer = await sound.track(which);
     if (!answer) return null;

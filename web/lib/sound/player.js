@@ -13,8 +13,11 @@
 // jump, a loop, the start again after the end), follows the playback rate, and is started again at the video's time
 // whenever it has drifted more than `DRIFT` seconds from it. A start and a stop each fade over `EDGE` seconds, one after
 // the other and never overlapping, so that a jump adds nothing to what is heard.
+//
+// What the track follows is a timeline: any <video> element (`videoTimeline`), the page's own or another that plays in its
+// place (`follow`), or the test video (`clipTimeline`), whose sound is a quiet room made in code and which loops.
 
-import { BEFORE } from './compose.js';
+import { AFTER, BEFORE, FADE } from './compose.js';
 import { MOST_CHANNELS } from './render.js';
 
 // How far ahead of the video's time a new track comes in, in seconds: the guard's stretch before the crossfade, and time to
@@ -27,6 +30,45 @@ export const EDGE = 0.005;
 // How often the drift is looked at while the video plays, in milliseconds.
 const LOOK = 100;
 
+/** A <video> element as the player follows it: its time, whether it plays, its rate, and its own sound to mute. */
+export function videoTimeline(video) {
+  return {
+    element: video,
+    own: true, // it has a sound of its own, which plays while nothing plays here
+    loop: false,
+    get time() { return video.currentTime; },
+    get paused() { return video.paused || video.ended; },
+    get rate() { return video.playbackRate; },
+    mute(on) { video.muted = on; },
+    listen(signal, go, halt) {
+      for (const name of ['playing', 'seeked', 'ratechange']) video.addEventListener(name, go, { signal });
+      for (const name of ['pause', 'ended']) video.addEventListener(name, halt, { signal });
+    },
+  };
+}
+
+/**
+ * The test video (lib/test-clip.js) as the player follows it. It has no sound of its own to mute: its sound is made in code
+ * and plays here, changed or not. It loops, and plays at its own pace.
+ */
+export function clipTimeline(clip) {
+  return {
+    element: null,
+    own: false,
+    loop: true,
+    get time() { return clip.seconds; },
+    get paused() { return clip.paused; },
+    rate: 1,
+    mute() {},
+    listen(signal, go, halt) {
+      for (const name of ['play', 'seeked']) clip.events.addEventListener(name, go, { signal });
+      clip.events.addEventListener('pause', halt, { signal });
+    },
+  };
+}
+
+const wait = (seconds) => new Promise((resolve) => setTimeout(resolve, Math.max(0, seconds * 1000)));
+
 export class SoundPlayer {
   constructor() {
     this.context = null;
@@ -34,6 +76,7 @@ export class SoundPlayer {
     this.seq = 0;
     this.waiting = new Map(); // id: {resolve, reject}
     this.clip = null;
+    this.timeline = null; // what the track follows (`videoTimeline`, `clipTimeline`)
     this.state = 'none'; // 'none': nothing here plays; 'decoding'; 'ready': the sound is decoded; 'unavailable'
     this.why = ''; // why a video's sound is not changed, when it is not
     this.buffer = null; // the AudioBuffer playing, or to play
@@ -69,54 +112,72 @@ export class SoundPlayer {
   }
 
   /**
-   * Takes a clip that is now on show. A chosen video's sound is decoded; the test video and a picture have none, and
-   * nothing here runs for them. Resolves once the sound is decoded and handed to the worker, or found missing.
+   * Takes a clip that is now on show. A chosen video's sound is decoded; the test video's quiet room is made
+   * (`clip.makeSound`); a picture has none, and nothing here runs for it. Resolves once the sound is handed to the worker,
+   * or found missing.
    */
   async attach(clip) {
     this.detach();
     this.clip = clip;
     const mine = clip;
-    if (!clip?.file || !clip.video) return;
+    let timeline;
+    let read;
+    if (clip?.file && clip.video) {
+      timeline = videoTimeline(clip.video);
+      read = async () => {
+        const decoded = await this.context.decodeAudioData(await clip.file.arrayBuffer());
+        return { rate: decoded.sampleRate, channels: Array.from({ length: decoded.numberOfChannels }, (_, c) => decoded.getChannelData(c)) };
+      };
+    } else if (clip?.makeSound) {
+      timeline = clipTimeline(clip);
+      read = async () => ({ rate: this.context.sampleRate, channels: clip.makeSound(this.context.sampleRate) });
+    } else {
+      return;
+    }
+    this.timeline = timeline;
     this.state = 'decoding';
     this.onChange();
-    let decoded;
+    let sound;
     try {
       this.context ??= new AudioContext();
-      decoded = await this.context.decodeAudioData(await clip.file.arrayBuffer());
+      sound = await read();
     } catch {
-      decoded = null;
+      sound = null;
     }
     if (this.clip !== mine) return;
-    if (!decoded || !decoded.length) {
+    if (!sound || !sound.channels.length || !sound.channels[0].length) {
       this.state = 'unavailable';
       this.why = 'none';
-    } else if (decoded.numberOfChannels > MOST_CHANNELS) {
+    } else if (sound.channels.length > MOST_CHANNELS) {
       this.state = 'unavailable';
       this.why = 'channels';
     } else {
+      const { rate } = sound;
+      const length = sound.channels[0].length;
+      // What plays first is the clip's own sound.
+      const buffer = this.context.createBuffer(sound.channels.length, length, rate);
+      sound.channels.forEach((x, c) => buffer.copyToChannel(x, c));
       this.startWorker();
-      const channels = Array.from({ length: decoded.numberOfChannels }, (_, c) => decoded.getChannelData(c).slice());
-      await this.ask({ type: 'load', channels, rate: decoded.sampleRate }, channels.map((x) => x.buffer));
+      const channels = sound.channels.map((x) => x.slice());
+      await this.ask({ type: 'load', channels, rate }, channels.map((x) => x.buffer));
       if (this.clip !== mine) return;
-      this.rate = decoded.sampleRate;
-      this.channels = decoded.numberOfChannels;
-      this.length = decoded.length;
-      this.buffer = decoded; // the video's own sound is what plays first
+      this.rate = rate;
+      this.channels = channels.length;
+      this.length = length;
+      this.buffer = buffer;
       this.state = 'ready';
-      this.listen(clip);
+      this.listen();
     }
     this.onChange();
     if (this.settings) await this.set(this.settings);
   }
 
-  /** Lets go of the clip: its listeners, the track playing, and the element's own sound is left as the element has it. */
+  /** Lets go of the clip: its listeners, the track playing, and the element's own sound is heard again. */
   detach() {
-    this.listeners?.abort();
-    this.listeners = null;
-    clearInterval(this.timer);
-    this.timer = null;
+    this.unlisten();
     this.stop();
-    if (this.clip?.video) this.clip.video.muted = false;
+    this.timeline?.mute(false);
+    this.timeline = null;
     this.clip = null;
     this.state = 'none';
     this.why = '';
@@ -136,7 +197,25 @@ export class SoundPlayer {
    * crossfade here under the guard too, and not a jump to the element's own sound.]
    */
   get active() {
-    return this.state === 'ready' && (this.changing || this.mode === 'web');
+    return this.state === 'ready' && (this.changing || this.mode === 'web' || !this.timeline.own);
+  }
+
+  /**
+   * Follows another <video> element with the sound already read: a copy of the clip that plays in the page's own one's
+   * place, or the page's own one again. The element followed before is unmuted and let go of; the new one is muted while
+   * a track plays here, and the track starts again at its time.
+   */
+  follow(video) {
+    if (!this.timeline || this.timeline.element === video) return;
+    this.unlisten();
+    this.timeline.mute(false);
+    this.timeline = videoTimeline(video);
+    if (this.state !== 'ready') return;
+    this.listen();
+    if (this.mode === 'web') {
+      this.timeline.mute(true);
+      this.restart(false);
+    }
   }
 
   /**
@@ -175,16 +254,24 @@ export class SoundPlayer {
   /** The track made last comes in: ahead of the video while it plays, at its place while it is paused. */
   async bringIn() {
     const clip = this.clip;
-    for (let attempt = 0; attempt < 5; attempt++) {
-      const paused = clip.video.paused;
-      const at = Math.round(Math.min(this.length, (clip.video.currentTime + (paused ? 0 : LEAD)) * this.rate));
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const timeline = this.timeline;
+      const paused = timeline.paused;
+      const seconds = timeline.time + (paused ? 0 : LEAD);
+      // A clip that loops: a change too near the end, where the stretch the guard needs would pass it, waits for the loop.
+      if (timeline.loop && !paused && seconds + FADE + AFTER > this.length / this.rate) {
+        await wait((this.length / this.rate - timeline.time) / timeline.rate + 0.05);
+        if (this.clip !== clip) return;
+        continue;
+      }
+      const at = Math.round(Math.min(this.length, seconds * this.rate));
       const answer = await this.ask({ type: 'switch', at });
       if (this.clip !== clip) return;
       const buffer = this.context.createBuffer(this.channels, this.length, this.rate);
       answer.samples.forEach((x, c) => buffer.copyToChannel(x, c));
       // The new track may take over anywhere before its stretch starts: up to there it is the old one, sample for sample.
       const latest = answer.from / this.rate - EDGE;
-      if (!clip.video.paused && this.position() > latest) continue; // too late: ask again further on
+      if (!this.timeline.paused && this.position() > latest) continue; // too late: ask again further on
       await this.ask({ type: 'commit' });
       if (this.clip !== clip) return;
       this.buffer = buffer;
@@ -197,21 +284,22 @@ export class SoundPlayer {
   toElement() {
     this.stop();
     this.mode = 'element';
-    if (this.clip?.video) this.clip.video.muted = false;
+    this.timeline?.mute(false);
   }
 
   /** The track here is heard, and the element is muted. */
   toWeb() {
     this.mode = 'web';
-    if (this.clip?.video) this.clip.video.muted = true;
-    if (!this.clip.video.paused) this.restart(false);
+    this.timeline.mute(true);
+    if (!this.timeline.paused) this.restart(false);
   }
 
-  /** Where the track is, in seconds of the clip: the video's own time when nothing plays. */
+  /** Where the track is, in seconds of the clip: the timeline's own time when nothing plays. */
   position() {
     const s = this.source;
-    if (!s) return this.clip?.video ? this.clip.video.currentTime : 0;
-    return s.offset + Math.max(0, this.context.currentTime - s.when) * s.rate;
+    if (!s) return this.timeline ? this.timeline.time : 0;
+    const at = s.offset + Math.max(0, this.context.currentTime - s.when) * s.rate;
+    return this.timeline?.loop ? at % this.buffer.duration : at;
   }
 
   /** Stops the track, fading it out over EDGE seconds. Resolves to the context time at which it is silent. */
@@ -233,10 +321,10 @@ export class SoundPlayer {
    * new one fades in.
    */
   restart(seamless) {
-    const video = this.clip.video;
-    if (this.mode !== 'web' || video.paused || video.ended) { this.stop(); return; }
+    const timeline = this.timeline;
+    if (this.mode !== 'web' || !timeline || timeline.paused) { this.stop(); return; }
     this.context.resume();
-    const rate = video.playbackRate;
+    const rate = timeline.rate;
     let when;
     let offset;
     if (seamless && this.source) {
@@ -247,11 +335,13 @@ export class SoundPlayer {
       try { old.node.stop(when); } catch { /* already stopped */ }
     } else {
       when = this.stop();
-      offset = video.currentTime + (when - this.context.currentTime) * rate;
+      offset = timeline.time + (when - this.context.currentTime) * rate;
     }
-    if (offset >= this.buffer.duration) return;
+    if (timeline.loop) offset %= this.buffer.duration;
+    else if (offset >= this.buffer.duration) return;
     const node = this.context.createBufferSource();
     node.buffer = this.buffer;
+    node.loop = timeline.loop;
     node.playbackRate.value = rate;
     const gain = this.context.createGain();
     if (seamless) gain.gain.value = 1;
@@ -264,21 +354,25 @@ export class SoundPlayer {
     this.source = { node, gain, offset: Math.max(0, offset), when, rate };
   }
 
-  /** Follows the video: play, pause, a move, the end, the rate, and drift. */
-  listen(clip) {
+  /** Follows the timeline: play, pause, a move, the end, the rate, and drift. */
+  listen() {
     this.listeners = new AbortController();
-    const { signal } = this.listeners;
-    const video = clip.video;
-    const follow = () => { if (this.mode === 'web') this.restart(false); };
-    video.addEventListener('playing', follow, { signal });
-    video.addEventListener('pause', () => this.stop(), { signal });
-    video.addEventListener('ended', () => this.stop(), { signal });
-    video.addEventListener('seeked', follow, { signal });
-    video.addEventListener('ratechange', follow, { signal });
+    const timeline = this.timeline;
+    timeline.listen(this.listeners.signal, () => { if (this.mode === 'web') this.restart(false); }, () => this.stop());
     this.timer = setInterval(() => {
-      if (this.mode !== 'web' || video.paused || !this.source) return;
-      if (Math.abs(this.position() - video.currentTime) > DRIFT) this.restart(false);
+      if (this.mode !== 'web' || timeline.paused || !this.source) return;
+      let apart = this.position() - timeline.time;
+      // A clip that loops: 9.99 seconds and 0.01 are 0.02 apart.
+      if (timeline.loop) apart = ((apart + 1.5 * this.buffer.duration) % this.buffer.duration) - this.buffer.duration / 2;
+      if (Math.abs(apart) > DRIFT) this.restart(false);
     }, LOOK);
+  }
+
+  unlisten() {
+    this.listeners?.abort();
+    this.listeners = null;
+    clearInterval(this.timer);
+    this.timer = null;
   }
 
   /** A 32-bit copy of a track the worker holds: 'made' (the last made) or 'input' (the video's own sound). For the tests. */

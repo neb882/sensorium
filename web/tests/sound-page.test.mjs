@@ -168,6 +168,86 @@ pageTest('playing, the track keeps in step with the video: on play, after a move
   await page.waitForFunction(() => !window.sensorium.soundState().playing, null, { timeout: 5000 });
 });
 
+/** The test video's quiet room at `rate`, made by the page's own module in node. */
+async function roomInNode(rate) {
+  const { room } = await import('../lib/sound/room.js');
+  const { DURATION } = await import('../lib/test-clip.js');
+  return room(rate, DURATION, 2);
+}
+
+pageTest('the test video plays its quiet room, and a profile\'s sound list changes it, in step across the loop', async (page) => {
+  await page.locator('#test-video').click();
+  await page.locator('#test-video-note').waitFor({ state: 'visible' });
+  await chooseProfile(page, example, 'example.json');
+  await page.waitForFunction(() => window.sensorium.soundState().state === 'ready', null, { timeout: 30000 });
+  let state = await soundSettled(page);
+  assert.equal(state.made.used, false, 'with no sound list the room is played as it is');
+  assert.equal(await page.locator('#sound-gate').isVisible(), false);
+  const input = await pageTrack(page, 'input');
+  const room = await roomInNode(input.rate);
+  assert.equal(largestDifference(input.channels, room), 0, 'the room is the room of lib/sound/room.js at the page\'s rate');
+  await chooseProfile(page, SOUND_PROFILE, 'sound-test.json');
+  state = await soundSettled(page);
+  assert.equal(state.made.used, true, 'the profile changes the room');
+  assert.equal(await page.locator('#sound-gate').isVisible(), true);
+  const made = await pageTrack(page, 'made');
+  const profile = parseProfile(SOUND_PROFILE, EFFECTS, () => true, null, SOUND_EFFECTS);
+  const mine = renderSound(f64(room), input.rate, profile, 0.5);
+  assert.ok(largestDifference(made.channels, mine.samples) <= 1e-5, 'the page\'s track is its modules\' own render');
+  assertUnderCaps(made.channels, input.channels, input.rate, 'the room through ketamine-7\'s sound list');
+  // Played from 8.5 seconds, the track is in step with the clip's clock before and after the loop at 10.
+  await page.locator('#position').evaluate((element) => { element.value = '8.5'; element.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.locator('#play').click();
+  await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
+  const inStep = async (what) => {
+    const s = await soundState(page);
+    let apart = Math.abs(s.position - s.videoTime);
+    apart = Math.min(apart, 10 - apart);
+    assert.ok(s.playing && apart <= 0.05, `${what}: the track is at ${s.position} and the clip at ${s.videoTime}`);
+    return s;
+  };
+  await page.waitForTimeout(500);
+  await inStep('before the loop');
+  await page.waitForFunction(() => window.sensorium.soundState().videoTime < 5, null, { timeout: 10000 });
+  await page.waitForTimeout(500);
+  await inStep('after the loop');
+  await page.locator('#play').click();
+});
+
+pageTest('the track follows another video element, with the sound already read', async (page) => {
+  await loadWithSound(page);
+  await page.locator('#play').click();
+  await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
+  // A second element playing the same file from 2 seconds, as a rendered copy would play in the page's own one's place.
+  await page.evaluate(async () => {
+    const main = window.sensorium.videoElement();
+    const other = document.createElement('video');
+    other.src = main.src;
+    other.id = 'other-video';
+    other.muted = false;
+    document.body.append(other);
+    await new Promise((resolve) => other.addEventListener('loadeddata', resolve, { once: true }));
+    other.currentTime = 2;
+    await new Promise((resolve) => other.addEventListener('seeked', resolve, { once: true }));
+    main.pause();
+    other.muted = true; // a page may only play an element with sound after a press; the player mutes it anyway
+    await other.play();
+    window.sensorium.soundFollow(other);
+  });
+  await page.waitForTimeout(700);
+  const found = await page.evaluate(() => {
+    const other = document.getElementById('other-video');
+    const s = window.sensorium.soundState();
+    return { position: s.position, time: other.currentTime, playing: s.playing, otherMuted: other.muted, mainMuted: window.sensorium.videoElement().muted };
+  });
+  assert.ok(found.playing, 'the track plays');
+  assert.ok(Math.abs(found.position - found.time) <= 0.05, `the track is at ${found.position} and the other element at ${found.time}`);
+  assert.equal(found.otherMuted, true, 'the element followed is muted');
+  assert.equal(found.mainMuted, false, 'the element let go of is unmuted');
+  await page.evaluate(() => document.getElementById('other-video').pause());
+  await page.waitForFunction(() => !window.sensorium.soundState().playing, null, { timeout: 5000 });
+});
+
 pageTest('the voices: the page\'s track is the modules\' own render with the seed of lib/seed.js, and under the caps', async (page) => {
   // The Python draws the voices' seed from its own stream, which the page does not have (lib/sound/render.js), so the
   // track is held to the page's modules in node with the page's seed; sound.test.mjs holds those to the Python.
@@ -188,7 +268,7 @@ pageTest('the voices: the page\'s track is the modules\' own render with the see
   assertUnderCaps(made.channels, input.channels, input.rate, 'the voices at 0.5');
 });
 
-pageTest('nothing changes for a profile with no sound list, the test video, a video without sound, or a picture', async (page) => {
+pageTest('nothing changes for a profile with no sound list, a video without sound, or a picture', async (page) => {
   await loadClip(page, clip, 'sound.webm');
   await chooseProfile(page, example, 'example.json');
   await page.waitForFunction(() => window.sensorium.soundState().state === 'ready', null, { timeout: 30000 });
@@ -201,11 +281,6 @@ pageTest('nothing changes for a profile with no sound list, the test video, a vi
   state = await soundSettled(page);
   assert.equal(state.state, 'unavailable', 'a video without sound');
   assert.equal(state.muted, false);
-  assert.equal(await page.locator('#sound-gate').isVisible(), false);
-  await page.locator('#test-video').click();
-  await page.locator('#test-video-note').waitFor({ state: 'visible' });
-  state = await soundState(page);
-  assert.equal(state.state, 'none', 'the test video');
   assert.equal(await page.locator('#sound-gate').isVisible(), false);
   await page.locator('#picture-file').setInputFiles(path.join(ROOT, 'web/sample.png'));
   await page.locator('#transport').waitFor({ state: 'hidden' });

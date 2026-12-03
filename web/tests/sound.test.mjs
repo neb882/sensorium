@@ -11,6 +11,7 @@ import { caps, guard, windowLevels, channelLevels } from '../lib/sound/guard.js'
 import { renderSound, changesSound } from '../lib/sound/render.js';
 import { crossfade, joined, FADE } from '../lib/sound/compose.js';
 import { defaultSeed } from '../lib/seed.js';
+import { room, LEVEL as ROOM_LEVEL } from '../lib/sound/room.js';
 
 const folder = tempFolder('sound');
 after(() => fs.rmSync(folder, { recursive: true, force: true }));
@@ -279,6 +280,29 @@ test('the voices are the same for the same seed and differ for another, and the 
   const given = renderSound(sound, rate, profile, 1, { seeds: [0, defaultSeed(1, 'auditory-hallucination')] });
   assert.equal(largestDifference(once.samples, given.samples), 0, 'with no seed given, the seed is defaultSeed(place, name)');
   assert.ok(largestDifference(once.samples, renderSound(sound, rate, profile, 1, { seeds: [0, 12345] }).samples) > 1e-3, 'another seed, other voices');
+});
+
+test('the test video\'s quiet room is near -40 dB, has its knocks, is the same every time, and the sound lists change it under its caps', () => {
+  for (const rate of [44100, 48000]) {
+    const made = room(rate, 10, 2);
+    assert.equal(made.length, 2);
+    assert.ok(made.every((x) => x.length === 10 * rate), 'as long as the clip');
+    let energy = 0;
+    for (const x of made) for (const v of x) energy += v * v;
+    const level = 20 * Math.log10(Math.sqrt(energy / (2 * 10 * rate)));
+    assert.ok(Math.abs(level - -40) <= 0.01, `the room's level is ${level} dB`);
+    const peak = Math.max(...made.map((x) => x.reduce((a, v) => Math.max(a, Math.abs(v)), 0)));
+    assert.ok(peak > 4 * ROOM_LEVEL && peak < 0.1, `the knocks stand out of the noise, softly: the largest sample is ${peak}`);
+    assert.equal(largestDifference(made, room(rate, 10, 2)), 0, 'the same samples twice');
+    const sound = made.map((x) => Float64Array.from(x));
+    const limits = caps(sound, rate);
+    for (const file of ['docs/drafts/ketamine-8.json', 'docs/drafts/dph-datura-10.json', 'docs/drafts/lsd-12.json']) {
+      const result = renderSound(sound, rate, profileOf(path.join(ROOT, file)), 1);
+      assert.equal(result.changed, true, file);
+      assertUnderCaps({ samples: result.samples, ...limits }, rate, `the room through ${file}`);
+      assert.ok(largestDifference(result.samples, sound) > 1e-4, `${file} changes the room`);
+    }
+  }
 });
 
 test('a parameter set by hand is held at every sample, and the result is still under the caps', () => {
