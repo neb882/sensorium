@@ -770,3 +770,41 @@ def test_synth_and_render_create_missing_output_folders(tmp_path):
     vid_out = tmp_path / "out_vid" / "deep" / "out.mp4"
     assert main(["render", str(clip_in), "-o", str(vid_out), "-p", EXAMPLE, "-i", "0.5"]) == 0
     assert vid_out.is_file() and io.count_video_frames(vid_out) == 4
+
+
+def stripes_of_one_pixel(frames, fps):
+    """Upright stripes one pixel wide that reverse every frame: on a frame 36 lines high a pixel is 30 at 1080 lines,
+    which the fine count sees, and every block of the coarse count (2 by 2 pixels here) holds one of each, so it does not."""
+    for i, frame in enumerate(frames):
+        frame = frame.copy()
+        frame[:, (i % 2)::2] = 220
+        frame[:, (1 - i % 2)::2] = 30
+        yield frame
+
+
+@pytest.mark.parametrize("name", TARGETS)
+def test_a_clip_whose_fine_pattern_the_effects_made_flash_is_kept_as_flashing_though_the_blocks_do_not_see_it(tmp_path, capsys, monkeypatch, name):
+    source, target = still_clip(tmp_path / "in"), tmp_path / name
+    monkeypatch.setattr(cli, "render", stand_in(stripes_of_one_pixel))
+    assert run(source, target) == 3
+    seen = capsys.readouterr()
+    assert "the most flashes a quarter of any window makes in a second is 0.0" in seen.out
+    assert not target.exists() and frame_count(named(tmp_path, name, "flashing")) == 48
+    (line,) = [l for l in seen.err.splitlines() if l.startswith("not written to")]
+    assert "% of the fine blocks of a window" in line and "the input's own worst fine window is 0.0%" in line
+    assert run(source, target, "--allow-flicker") == 0 and frame_count(target) == 48
+
+
+def test_an_input_whose_fine_pattern_flashes_by_itself_is_written_as_asked_when_the_effects_give_it_back(tmp_path, capsys, monkeypatch):
+    source, target = tmp_path / "in", tmp_path / "out"
+    write_folder(source, list(stripes_of_one_pixel([np.full((36, 64, 3), 128, np.uint8)] * 48, 24)))
+    monkeypatch.setattr(cli, "render", stand_in(gives_the_input_back))
+    assert run(source, target) == 0 and frame_count(target) == 48
+
+
+def test_flash_ends_with_1_and_names_the_fine_count_when_only_a_fine_pattern_flashes(tmp_path, capsys):
+    source = tmp_path / "in"
+    write_folder(source, list(stripes_of_one_pixel([np.full((36, 64, 3), 128, np.uint8)] * 48, 24)))
+    assert main(["flash", str(source), "--fps", "24"]) == 1
+    last = capsys.readouterr().out.strip().splitlines()[-1]
+    assert last.startswith("over the limit: ") and "% of the fine blocks of a window flash more than 3 times" in last

@@ -20,20 +20,36 @@ The count has not been checked against any established flash tester, and the fra
 smaller screen the same flash covers less of the field of view.
 
 Not counted: saturated red. WCAG's red-flash rule is a separate test on the share of the picture that is
-saturated red, and nothing here measures it. Nor fine patterns: a block's light is the mean of its pixels, so stripes
-4 pixels wide that reverse every frame count 0.0 on the 18 by 32 grid, where a grid of 2-pixel blocks counts 12 flashes
-a second (measured by the orchestrator's adviser, 2026-12-03). A finer grid is not built yet.
+saturated red, and nothing here measures it.
+
+A second, fine count sees patterns smaller than a block (FL-06). A block's light is the mean of its pixels, so stripes
+a few pixels wide that reverse every frame count 0.0 on the 18 by 32 grid. WCAG excuses only patterns whose elements
+are under 0.1 degree: "flashing that is a fine, balanced, pattern such as white noise or an alternating checkerboard
+pattern with "squares" smaller than 0.1 degree (of visual field at typical viewing distance) on a side does not violate
+the thresholds" (the definition of the thresholds, above). At 60 cm, 0.1 degree is 1.05 mm, which on a 1080-line frame
+that fills a 24-inch 16:9 screen is 3.8 pixels, and on a 27-inch screen 3.4. So the fine count cuts the frame into
+cells of a 270th of its height (4 pixels at 1080 lines, about 0.1 degree) and a fine block is 2 by 2 cells (8 pixels,
+about 0.2 degree), one at every cell. A balanced pattern whose elements are 4 pixels or less at 1080 lines (0.1 degree
+or less) holds as much light as dark in every fine block and does not swing it; one with larger elements swings some
+fine blocks: stripes 8 pixels wide swing half of them at the worst phase. Blocks of 0.2 degree and not 0.1 are chosen
+so that white noise of single pixels averages out (WCAG's own example): a 4-pixel block of full-range grey noise swings
+more than 3 times a second in 96% of the blocks, an 8-pixel one in 6% (measured for FL-06). A fine block's swings are
+found by the same machine as a block's, and the rule is the share rule held to a window: the fine count is over
+(`fine_over`) when, in some window of FINE_WINDOW cells each way (90, the height of the coarse count's window), at every
+cell, a quarter or more of the fine blocks flash more than three times in one second. Noise of grains 2 pixels or more
+at 1080 lines is not averaged out, and is counted as a pattern.
 
 The module does three things: `block_luminance` turns a frame into the luminance of each block of a grid,
 `swings` finds the changes in a series of luminance, and `count` turns the series of every block into the
-figures that the limit is judged on. `measure` joins them for a clip of frames, and `Counter` does the same
-for frames that are handed over one at a time, as the render writes them.
+figures that the limit is judged on. `fine_blocks` and `FineCount` are the fine count. `measure` joins both counts for
+a clip of frames, and `Counter` does the same for frames that are handed over one at a time, as the render writes them.
 """
 
 from __future__ import annotations
 
+from collections import deque
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -46,6 +62,9 @@ LIMIT = 3.0  # flashes in one second that a window may not exceed
 AREA = 0.25  # the part of all the blocks that, flashing over the limit, breaks the share rule
 AREA_WINDOW = (6, 6)  # blocks, rows then columns: WCAG's 10-degree part on a frame that fills a desktop screen
 AREA_RANK = 9  # a window's flashes are those of its 9th most-flashing block: a quarter of its 36 blocks
+FINE_ROWS = 270  # cells down the frame for the fine count: 4 pixels at 1080 lines, about 0.1 degree (FL-06)
+FINE_BLOCK = 2  # cells each way in a fine block: 8 pixels at 1080 lines, about 0.2 degree; one at every cell
+FINE_WINDOW = 90  # cells each way in a fine window: a third of the height, the coarse window's height (6 of 18 blocks)
 
 
 # What each 8-bit value of each channel adds to luminance, already multiplied by the channel's weight.
@@ -63,6 +82,14 @@ def _overlaps(length: int, parts: int) -> np.ndarray:
     return np.maximum(covered, 0).astype(np.float64)
 
 
+def _luminance(frame: np.ndarray) -> np.ndarray:
+    """The relative luminance of every pixel of a frame (uint8 sRGB, height by width by 3), in linear light."""
+    frame = np.asarray(frame)
+    if frame.dtype != np.uint8 or frame.ndim != 3 or frame.shape[2] != 3 or frame.shape[0] < 1 or frame.shape[1] < 1:
+        raise ValueError(f"a frame is uint8, height by width by 3, not {frame.dtype} {frame.shape}")
+    return _TABLES[0][frame[..., 0]] + _TABLES[1][frame[..., 1]] + _TABLES[2][frame[..., 2]]
+
+
 def block_luminance(frame: np.ndarray, grid: tuple[int, int] = GRID) -> np.ndarray:
     """The mean relative luminance of each block of `grid` (rows, columns) over a frame.
 
@@ -71,19 +98,71 @@ def block_luminance(frame: np.ndarray, grid: tuple[int, int] = GRID) -> np.ndarr
     light it gives and not by its coded values. Block `(r, c)` covers rows `r * h / R` to `(r + 1) * h / R` and
     columns `c * w / C` to `(c + 1) * w / C` as real numbers; a pixel partly inside counts by the part inside.
     Returns float64, rows by columns."""
-    frame = np.asarray(frame)
-    if frame.dtype != np.uint8 or frame.ndim != 3 or frame.shape[2] != 3 or frame.shape[0] < 1 or frame.shape[1] < 1:
-        raise ValueError(f"a frame is uint8, height by width by 3, not {frame.dtype} {frame.shape}")
+    return _grid_mean(_luminance(frame), grid)
+
+
+def _grid_mean(luminance: np.ndarray, grid: tuple[int, int]) -> np.ndarray:
+    """`block_luminance` from the luminance of every pixel."""
     rows, cols = grid
     if rows < 1 or cols < 1:
         raise ValueError(f"a grid has at least one block each way, not {grid}")
-    height, width = frame.shape[:2]
-    luminance = _TABLES[0][frame[..., 0]] + _TABLES[1][frame[..., 1]] + _TABLES[2][frame[..., 2]]
+    height, width = luminance.shape
     if height % rows == 0 and width % cols == 0:
         return luminance.reshape(rows, height // rows, cols, width // cols).mean(axis=(1, 3))
     # Each block's light is the sum of its pixels' luminance times the part of the pixel inside, and its area
     # is height * width of those units: whole-number weights, one division at the end.
     return (_overlaps(height, rows) @ luminance @ _overlaps(width, cols).T) / (height * width)
+
+
+def fine_grid(height: int, width: int) -> tuple[int, int]:
+    """The cells of the fine count on a frame of `height` by `width` pixels: FINE_ROWS rows, and as many columns as
+    make the cells square, at least FINE_BLOCK. The cells scale with the frame's height."""
+    return FINE_ROWS, max(FINE_BLOCK, round(width * FINE_ROWS / height))
+
+
+def fine_blocks(frame: np.ndarray) -> np.ndarray:
+    """The luminance of each fine block of a frame (as `block_luminance` takes it): the mean over FINE_BLOCK by
+    FINE_BLOCK cells of `fine_grid`, one block at every cell, so (rows - 1) by (columns - 1) blocks. float64."""
+    return _fine_from(_luminance(frame))
+
+
+def _fine_from(luminance: np.ndarray) -> np.ndarray:
+    cells = _grid_mean(luminance, fine_grid(*luminance.shape))
+    sums = np.zeros((cells.shape[0] + 1, cells.shape[1] + 1))
+    sums[1:, 1:] = cells.cumsum(axis=0).cumsum(axis=1)
+    k = FINE_BLOCK
+    return (sums[k:, k:] - sums[:-k, k:] - sums[k:, :-k] + sums[:-k, :-k]) / (k * k)
+
+
+class _Swings:
+    """The machine of `swings`, fed one value of each series at a time: `step(value)` gives True where a swing is
+    completed at this value."""
+
+    def __init__(self, threshold: float = THRESHOLD, dark: float = DARK) -> None:
+        self.threshold, self.dark = threshold, dark
+        self.direction = None  # 0 no swing yet, 1 after a rise, -1 after a fall
+
+    def step(self, value: np.ndarray) -> np.ndarray:
+        threshold, dark = self.threshold, self.dark
+        if self.direction is None:
+            self.direction = np.zeros(value.shape, dtype=np.int8)
+            self.high = self.low = self.pivot = value.copy()
+        direction, pivot = self.direction, self.pivot
+        start = direction == 0
+        up, down = direction == 1, direction == -1
+        self.high = high = np.where(start, np.maximum(self.high, value), self.high)
+        self.low = low = np.where(start, np.minimum(self.low, value), self.low)
+        rise = start & (value - low >= threshold) & (low < dark)
+        fall = start & ~rise & (high - value >= threshold) & (value < dark)
+        after_rise = up & ~(value > pivot) & (pivot - value >= threshold) & (value < dark)
+        after_fall = down & ~(value < pivot) & (value - pivot >= threshold) & (pivot < dark)
+        swung_down = fall | after_rise
+        swung_up = rise | after_fall
+        # Between swings the peak or the trough moves with the value.
+        pivot = np.where(up & (value > pivot) | down & (value < pivot), value, pivot)
+        self.pivot = np.where(swung_down | swung_up, value, pivot)
+        self.direction = np.where(swung_up, 1, np.where(swung_down, -1, direction)).astype(np.int8)
+        return swung_down | swung_up
 
 
 def swings(series: np.ndarray, threshold: float = THRESHOLD, dark: float = DARK) -> np.ndarray:
@@ -96,27 +175,9 @@ def swings(series: np.ndarray, threshold: float = THRESHOLD, dark: float = DARK)
     `threshold` or more from it where the trough is under `dark`. The loop is over frames only."""
     series = np.asarray(series, dtype=np.float64)
     found = np.zeros(series.shape, dtype=bool)
-    if len(series) == 0:
-        return found
-    shape = series.shape[1:]
-    direction = np.zeros(shape, dtype=np.int8)  # 0 no swing yet, 1 after a rise, -1 after a fall
-    high = low = pivot = series[0].copy()
+    machine = _Swings(threshold, dark)
     for index, value in enumerate(series):
-        start = direction == 0
-        up, down = direction == 1, direction == -1
-        high = np.where(start, np.maximum(high, value), high)
-        low = np.where(start, np.minimum(low, value), low)
-        rise = start & (value - low >= threshold) & (low < dark)
-        fall = start & ~rise & (high - value >= threshold) & (value < dark)
-        after_rise = up & ~(value > pivot) & (pivot - value >= threshold) & (value < dark)
-        after_fall = down & ~(value < pivot) & (value - pivot >= threshold) & (pivot < dark)
-        swung_down = fall | after_rise
-        swung_up = rise | after_fall
-        # Between swings the peak or the trough moves with the value.
-        pivot = np.where(up & (value > pivot) | down & (value < pivot), value, pivot)
-        pivot = np.where(swung_down | swung_up, value, pivot)
-        direction = np.where(swung_up, 1, np.where(swung_down, -1, direction)).astype(np.int8)
-        found[index] = swung_down | swung_up
+        found[index] = machine.step(value)
     return found
 
 
@@ -134,6 +195,49 @@ class FlashCount:
     whole_frame: float  # the most flashes in any window of the mean of all blocks, counted as one series
     over: bool  # worst_area > LIMIT: WCAG's line, with its area
     over_area: bool  # worst_share >= AREA: the share rule
+    # The fine count (FL-06), from `Counter` and `measure`; `count` alone does not make it and leaves these at 0.
+    fine_share: float = 0.0  # the largest part, 0 to 1, of the fine blocks of any fine window that make more than LIMIT flashes in one second
+    fine_share_at: float = 0.0  # the second at which that window starts
+    fine_over: bool = False  # fine_share >= AREA
+
+
+class FineCount:
+    """The fine count of a clip whose frames arrive one at a time with their seconds (not decreasing): `add(blocks,
+    seconds)` takes a frame's `fine_blocks`. Only the swings of the last second are kept. The window of one second
+    ends at each frame and holds the frames after its second less 1, plus a billionth; the most it holds is the most
+    that `count`'s windows, which start at each frame, hold (any run of frames inside one second lies in one window
+    of each kind). `share` is the largest part of the fine blocks of a FINE_WINDOW window, at every cell, that make
+    more than LIMIT flashes, and `share_at` the second of the first frame of the window of time it was found in."""
+
+    def __init__(self) -> None:
+        self._machine = _Swings()
+        self._held: deque[tuple[float, np.ndarray]] = deque()
+        self._sums: np.ndarray | None = None
+        self.share, self.share_at = 0.0, 0.0
+
+    def add(self, blocks: np.ndarray, seconds: float) -> None:
+        found = self._machine.step(np.asarray(blocks, dtype=np.float64))
+        if self._sums is None:
+            self._sums = np.zeros(found.shape, dtype=np.int32)
+        self._held.append((seconds, found))
+        self._sums += found
+        while not self._held[0][0] > seconds - 1 + 1e-9:
+            self._sums -= self._held.popleft()[1]
+        share = window_share(self._sums, 2 * int(LIMIT) + 1)
+        if share > self.share:
+            self.share, self.share_at = share, self._held[0][0]
+
+
+def window_share(swing_counts: np.ndarray, least: int) -> float:
+    """The largest part, 0 to 1, of the fine blocks of any FINE_WINDOW by FINE_WINDOW window (at every block, held
+    to the grid where it is smaller) whose swings in `swing_counts` are `least` or more. Whole numbers until the
+    one division."""
+    rows, cols = swing_counts.shape
+    high, wide = min(FINE_WINDOW, rows), min(FINE_WINDOW, cols)
+    sums = np.zeros((rows + 1, cols + 1), dtype=np.int32)
+    sums[1:, 1:] = (swing_counts >= least).cumsum(axis=0, dtype=np.int32).cumsum(axis=1, dtype=np.int32)
+    inside = sums[high:, wide:] - sums[:-high, wide:] - sums[high:, :-wide] + sums[:-high, :-wide]
+    return int(inside.max()) / (high * wide)
 
 
 def _in_windows(found: np.ndarray, ends: np.ndarray) -> np.ndarray:
@@ -214,25 +318,34 @@ def count(luminance: np.ndarray, fps: float | None = None, times: np.ndarray | N
 
 
 class Counter:
-    """The count of a clip whose frames arrive one at a time. `add` takes a frame (as `block_luminance` takes it)
-    and keeps only its block luminance, 18 by 32 numbers of 8 bytes, so a long clip is not held in memory.
-    `result(fps)` is the `FlashCount` of the frames added so far, and is what `count` gives for them. With no
-    frame added it gives zeros, as `measure` does for no frames."""
+    """The count of a clip of `fps` frames a second whose frames arrive one at a time. `add` takes a frame (as
+    `block_luminance` takes it) and keeps its block luminance, 18 by 32 numbers of 8 bytes, and feeds its fine blocks
+    to a `FineCount`, which keeps only the last second, so a long clip is not held in memory. `result()` is the
+    `FlashCount` of the frames added so far: what `count` gives for their blocks, with the fine count's figures. With
+    no frame added it gives zeros, as `measure` does for no frames."""
 
-    def __init__(self) -> None:
+    def __init__(self, fps: float) -> None:
+        if not fps > 0:
+            raise ValueError(f"fps is more than 0, not {fps}")
+        self.fps = fps
         self._blocks: list[np.ndarray] = []
+        self._fine = FineCount()
 
     def add(self, frame: np.ndarray) -> None:
-        self._blocks.append(block_luminance(frame))
+        luminance = _luminance(frame)
+        self._fine.add(_fine_from(luminance), len(self._blocks) / self.fps)
+        self._blocks.append(_grid_mean(luminance, GRID))
 
-    def result(self, fps: float) -> FlashCount:
-        return count(np.array(self._blocks).reshape(-1, *GRID), fps=fps)
+    def result(self) -> FlashCount:
+        coarse = count(np.array(self._blocks).reshape(-1, *GRID), fps=self.fps)
+        fine = self._fine
+        return replace(coarse, fine_share=fine.share, fine_share_at=fine.share_at, fine_over=fine.share >= AREA)
 
 
 def measure(frames: Iterable[np.ndarray], fps: float) -> FlashCount:
-    """The count for an iterable of frames (uint8 sRGB, as `block_luminance` takes them) at `fps`. Only the
-    luminance of each block is kept, so a long clip is not held in memory."""
-    counter = Counter()
+    """The count for an iterable of frames (uint8 sRGB, as `block_luminance` takes them) at `fps`, both counts. Only
+    the luminance of each block and the fine count's last second are kept, so a long clip is not held in memory."""
+    counter = Counter(fps)
     for frame in frames:
         counter.add(frame)
-    return counter.result(fps)
+    return counter.result()

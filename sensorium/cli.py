@@ -184,7 +184,7 @@ def _render(args) -> int:
         print(f"written to {target}")
         return 0
     _remove(work)  # left by an earlier run
-    counted_in, counted_out = flash.Counter(), flash.Counter()
+    counted_in, counted_out = flash.Counter(fps), flash.Counter(fps)
     kept, changed_sound = None, None  # what became of the sound, if the output is a video; and the sound the profile changed
     try:
         # Each frame is counted as it passes: the input's on its way into the render, the output's on its way to the writer.
@@ -206,13 +206,16 @@ def _render(args) -> int:
                 io.write_image(work / name, frame)
                 written += 1
             padded = None
-        out, inp = counted_out.result(fps), counted_in.result(fps)
+        out, inp = counted_out.result(), counted_in.result()
         # Over, and made worse by the effects: what the input already did is not hidden, and is not added to. Either
         # rule refuses: the worst window raised over the limit and above the input's worst window, or a larger share of
         # all the blocks than the input's over the limit for a quarter of the blocks or more (the share rule).
         window_raised = out.over and out.worst_area > inp.worst_area
         share_raised = out.over_area and out.worst_share > inp.worst_share
-        refused = (window_raised or share_raised) and not args.allow_flicker
+        # The fine count (FL-06) refuses as well: a quarter or more of the fine blocks of a fine window over the limit,
+        # a larger part than the input's own worst fine window.
+        fine_raised = out.fine_over and out.fine_share > inp.fine_share
+        refused = (window_raised or share_raised or fine_raised) and not args.allow_flicker
         place = flashing if refused else target
         if refused:
             _remove(flashing)
@@ -243,6 +246,7 @@ def _render(args) -> int:
         f"flashing counted in the frames rendered: the most flashes a quarter of any window makes in a second is {out.worst_area:.1f}, "
         f"in the second from {out.worst_area_at:.2f} s; the limit is {flash.LIMIT:g}" + (" (over it)" if out.over else "")
         + f"; the most flashes any one block makes in a second is {out.worst_block:.1f}; the whole frame {out.whole_frame:.1f}"
+        + f"; the fine count: {100 * out.fine_share:.1f}% of the fine blocks of a window flash more than {flash.LIMIT:g} times in a second"
     )
     if inp.worst_area > 1:
         print(
@@ -254,7 +258,14 @@ def _render(args) -> int:
             f"{100 * out.worst_share:.1f}% of the blocks flash more than {flash.LIMIT:g} times in the second from {out.worst_share_at:.2f} s, "
             f"which breaks the share rule (a quarter of all the blocks or more), and the input's own share is {100 * inp.worst_share:.1f}%."
         )
-        if window_raised:
+        fine = (
+            f"{100 * out.fine_share:.1f}% of the fine blocks of a window (blocks of 2 by 2 cells of a {flash.FINE_ROWS}th of the height) "
+            f"flash more than {flash.LIMIT:g} times in the second from {out.fine_share_at:.2f} s, a quarter or more, "
+            f"and the input's own worst fine window is {100 * inp.fine_share:.1f}%."
+        )
+        if not (window_raised or share_raised):
+            reason = fine
+        elif window_raised:
             reason = (
                 f"a quarter of a window of the frame flashes {out.worst_area:.1f} times in the second from {out.worst_area_at:.2f} s, "
                 f"over the limit of {flash.LIMIT:g}, and the input's own worst window is {inp.worst_area:.1f}."
@@ -397,13 +408,21 @@ def _flash(args) -> int:
     print(f"largest share of blocks with more than {flash.LIMIT:g} flashes in one second: {100 * result.worst_share:.1f}%, in the second from {result.worst_share_at:.2f} s")
     print(f"most flashes of the whole frame in a second: {result.whole_frame:.1f}")
     print(f"the share rule (a quarter of all the blocks or more over {flash.LIMIT:g} flashes a second): {'broken' if result.over_area else 'kept'}")
+    print(
+        f"the fine count (blocks of 2 by 2 cells of a {flash.FINE_ROWS}th of the height, windows of {flash.FINE_WINDOW} by {flash.FINE_WINDOW} cells): "
+        f"at most {100 * result.fine_share:.1f}% of a window's fine blocks flash more than {flash.LIMIT:g} times in a second, "
+        f"in the second from {result.fine_share_at:.2f} s; {'over' if result.fine_over else 'under'} a quarter"
+    )
     if result.over:
         print(f"over the limit: a quarter of a window flashes more than {flash.LIMIT:g} times in a second ({result.worst_area:.1f} flashes in the second from {result.worst_area_at:.2f} s)")
         return 1
     if result.over_area:
         print(f"over the limit: {100 * result.worst_share:.1f}% of the blocks flash more than {flash.LIMIT:g} times in the second from {result.worst_share_at:.2f} s, which breaks the share rule")
         return 1
-    print(f"within the limit: no quarter of a window flashes more than {flash.LIMIT:g} times in a second, and the share rule is kept")
+    if result.fine_over:
+        print(f"over the limit: {100 * result.fine_share:.1f}% of the fine blocks of a window flash more than {flash.LIMIT:g} times in the second from {result.fine_share_at:.2f} s, a pattern finer than a block")
+        return 1
+    print(f"within the limit: no quarter of a window flashes more than {flash.LIMIT:g} times in a second, the share rule is kept, and so is the fine count")
     return 0
 
 
