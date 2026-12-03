@@ -11,8 +11,8 @@ const SCRIPT = 'web/tests/sound_values.py';
  * `channels` channels of Opus sound at 48000: a sweep from 200 to 4000 Hz at 0.3 on the first channel, and on the second
  * a quieter noise from a fixed sequence. Made in the page (`page` must be on the site), with the page's own writer.
  */
-export async function soundClip(page, { seconds = 3, fps = 10, width = 64, height = 36, channels = 2 } = {}) {
-  const base64 = await page.evaluate(async ({ seconds, fps, width, height, channels }) => {
+export async function soundClip(page, { seconds = 3, fps = 10, width = 64, height = 36, channels = 2, gain = 1 } = {}) {
+  const base64 = await page.evaluate(async ({ seconds, fps, width, height, channels, gain }) => {
     const { WebmWriter, chunkBytes, opusHead } = await import('./lib/webm.js');
     const { toI420, COLOUR } = await import('./lib/save-video.js');
     const frames = Math.round(seconds * fps);
@@ -33,8 +33,8 @@ export async function soundClip(page, { seconds = 3, fps = 10, width = 64, heigh
     const k = Math.log(4000 / 200);
     let s = 12345;
     const planes = [
-      Float32Array.from({ length }, (_, n) => 0.3 * Math.sin(2 * Math.PI * 200 * seconds / k * (Math.exp((n / rate / seconds) * k) - 1))),
-      Float32Array.from({ length }, () => { s = (s * 16807) % 2147483647; return 0.4 * (s / 2147483647 - 0.5); }),
+      Float32Array.from({ length }, (_, n) => gain * 0.3 * Math.sin(2 * Math.PI * 200 * seconds / k * (Math.exp((n / rate / seconds) * k) - 1))),
+      Float32Array.from({ length }, () => { s = (s * 16807) % 2147483647; return gain * 0.4 * (s / 2147483647 - 0.5); }),
     ].slice(0, channels);
     const sound = [];
     let head = null;
@@ -61,7 +61,7 @@ export async function soundClip(page, { seconds = 3, fps = 10, width = 64, heigh
     let out = '';
     for (let i = 0; i < bytes.length; i += 8192) out += String.fromCharCode(...bytes.subarray(i, i + 8192));
     return btoa(out);
-  }, { seconds, fps, width, height, channels });
+  }, { seconds, fps, width, height, channels, gain });
   return Buffer.from(base64, 'base64');
 }
 

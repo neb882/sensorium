@@ -603,10 +603,25 @@ and on the test video; `ketamine.json` has none.
   the hold for a tone of 4 seconds on each side of the change, for an old tone held right up to the change that is under the
   cap alone, and for a clip under 8 seconds, and `tests/sound-page.test.mjs` holds that a change of the profile or of the
   intensity is heard within 2 seconds of the track being made, on a clip and on the looping test video.
+- **Levelling** (AU-16). A box, "Level the sound", shows whenever a video's sound (or the test video's room) has been read. It is
+  ticked by default and remembered in the browser (`localStorage`, read and written inside `try`; a browser that keeps nothing gets
+  it ticked). With it ticked, the worker levels the decoded sound (`level` in `lib/sound/guard.js`, the arithmetic of `level` in
+  `sensorium/sound/guard.py`) before it works out the caps, so every track is made from the levelled sound and held to its caps: one
+  gain for the whole clip that brings its level to -23 dB of full scale, no higher than puts its largest sample at -1 dB, by at most
+  +24 dB, and never down (`docs/SOUND.md`, "Levelling, and what the loudness guard holds to"; the figures are guessed). Levelling is
+  a change of volume, as the listener's own knob is, not an effect: with the box ticked the page plays the levelled sound at every
+  intensity, and intensity 0 gives the levelled input with no effect applied. With a profile that has no `sound` list the levelled
+  sound plays here and the element is muted (`SoundPlayer.active`), except where levelling leaves the sound as it is (a gain of 1),
+  when the element plays its own sound, which is the same. Unticked, the page plays as it did before AU-16. Turning the box on or off
+  makes the track again from the start (the sound, its caps, the track), and the new track comes in whole, with no crossfade: the
+  old one fades out over 5 milliseconds and the new one fades in, as after a move of the position. Save video levels its own cut of
+  the sound at its own rate with the same function, then writes it `LOSSY_MARGIN` down; its gain is not held to the playing
+  track's, since the span and the rate differ. The page's gain is the Python's within 1e-9 on the same samples (measured: 0 to
+  1.4e-14 apart, `tests/sound.test.mjs`; 6.8e-14 on the test clip in the browser, `tests/sound-page.test.mjs`).
 - **The tick box.** "Change the sound as the profile does" shows while a video's sound has been read and the profile has a
   `sound` list. It is ticked whenever a profile is chosen. Unticked, the track is the video's own sound, brought in the same
   way. The line under it names the sound effects, says what each does, and says that the changed sound is never louder than
-  the video's own loudest moment. Once a changed track has been heard, a profile without a `sound` list plays the video's
+  the levelled sound's loudest moment while "Level the sound" is ticked, or the video's own while it is not. Once a changed track has been heard, a profile without a `sound` list plays the video's
   own sound through the same path, so that the change back is under the guard too.
 - **The test video's sound.** The test video has a quiet room made in code (`lib/sound/room.js`): noise from the whole-number
   hash through a running average of 0.5 milliseconds, and five soft knocks of 95 to 120 Hz that die away over about a tenth of
@@ -654,7 +669,10 @@ and on the test video; `ketamine.json` has none.
 - **The test hook.** `window.sensorium.soundState()` says where the sound stands (`state`, `mode`, `position`, `videoTime`,
   `muted`, `playing`, `rate`, what the worker said of the last track made, and `asked` and `done`: how many times the sound
   has been asked for, and the newest of those asks that has come in, so that a test waits for the track it asked for), and `window.sensorium.soundTrack(which)`
-  gives a copy of the last track made (`'made'`) or of the video's own sound (`'input'`), as base64 of 32-bit floats.
+  gives a copy of the last track made (`'made'`), of the sound the effects start from (`'input'`: the video's own sound,
+  levelled while "Level the sound" is ticked) or of the video's own sound as decoded (`'own'`), as base64 of 32-bit floats.
+  `soundState()` also gives `levelling`, the gain levelling gives this video's sound, and `levelled`, whether the track is made
+  from the levelled sound (AU-16).
   `window.sensorium.soundFollow(video)` moves the track to another `<video>` element, and
   `window.sensorium.videoElement()` gives the page's own one, which is not in the document.
 

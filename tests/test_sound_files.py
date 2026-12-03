@@ -9,6 +9,7 @@ sound, written by `write_video(..., sound_samples=...)` as `.mkv` (FLAC), so the
 """
 
 import json
+import math
 import subprocess
 import wave
 from fractions import Fraction
@@ -22,7 +23,7 @@ from sensorium.profile import load_profile
 from sensorium.sound import synth as sounds
 from sensorium.effects import Param
 from sensorium.sound import SoundEffect
-from sensorium.sound.guard import Guarded, caps, channel_levels, tone_levels, window_levels
+from sensorium.sound.guard import Guarded, caps, channel_levels, level, tone_levels, window_levels
 from sensorium.sound.render import render_sound
 from soundtools import (
     STAND_INS,
@@ -929,3 +930,58 @@ def test_loudness_ends_with_1_for_a_file_whose_high_band_is_over_the_inputs_caps
     assert "over the cap" not in text and "over the channel cap" not in text and "within the caps" not in text
     assert "high band over 0.4 s" in text and "high band over 1250 Hz, one channel: loudest 0.4 s" in text
     assert run_command(capsys, "loudness", str(source), "--against", str(source))[0] == 0
+
+
+# --level (AU-16): the sound is cut to the picture, levelled, and the caps are the levelled sound's.
+
+
+def quiet_input(tmp_path, name="quiet.mkv"):
+    """A clip whose sound is noise at about -45 dB of full scale: levelling raises it by about 22 dB."""
+    return make_input(tmp_path / name, sounds.noise(48000, 1.0, 0.25, 2) * 10 ** (-33 / 20), 48000)
+
+
+def test_level_at_intensity_0_writes_the_levelled_sound_and_loudness_measures_it_against_the_levelled_input(tmp_path, capsys, stand_ins, recorder):
+    source = quiet_input(tmp_path)
+    target = tmp_path / "out.mkv"
+    assert run_render(source, target, profile_file(tmp_path, quieter()), "--level", intensity="0") == 0
+    said = capsys.readouterr().out
+    heard_in = io.read_sound(source)
+    levelled, gain = level(heard_in.samples[: io.picture_samples(FRAMES, FPS, 48000)], 48000)
+    assert gain > 10
+    assert f"the sound of the input was levelled (raised by {20 * math.log10(gain):.1f} dB;" in said
+    assert "the levelled sound was encoded as flac" in said
+    out = io.read_sound(target)
+    assert np.array_equal(out.samples, written_24(levelled))
+    status, text, _ = run_command(capsys, "loudness", str(target), "--against", str(source), "--level")
+    assert status == 0 and "within the caps of the input" in text and "the input is levelled" in text
+    assert run_command(capsys, "loudness", str(target), "--against", str(source))[0] == 1, "louder than the input itself"
+
+
+def test_level_with_a_profile_is_render_sound_of_the_levelled_sound_and_under_its_caps(tmp_path, capsys, stand_ins):
+    source = quiet_input(tmp_path)
+    target = tmp_path / "out.mkv"
+    profile = profile_file(tmp_path, sound_use("test-louder", on=ON))
+    assert run_render(source, target, profile, "--level") == 0
+    said = capsys.readouterr().out
+    assert "the sound of the input was changed by the profile (test-louder)" in said and "the loudness guard turned the sound down" in said
+    heard_in = io.read_sound(source)
+    levelled, _ = level(heard_in.samples[: io.picture_samples(FRAMES, FPS, 48000)], 48000)
+    expected = render_sound(levelled, 48000, load_profile(profile), 1.0).samples
+    out = io.read_sound(target)
+    assert np.array_equal(out.samples, written_24(expected))
+    limits = caps(levelled, 48000)
+    assert window_levels(out.samples, 48000).max() <= limits.cap * (1 + 1e-6)
+    assert channel_levels(out.samples, 48000).max() <= limits.channel_cap * (1 + 1e-6)
+    assert np.abs(out.samples).max() <= limits.ceiling * (1 + 1e-6)
+    assert window_levels(out.samples, 48000).max() > 0.5 * limits.cap, "held at the levelled cap, not the input's"
+    assert run_command(capsys, "loudness", str(target), "--against", str(source), "--level")[0] == 0
+
+
+@pytest.mark.parametrize("arguments, output", [(["--no-sound"], "out.mkv"), ([], "frames")])
+def test_level_with_no_sound_or_a_folder_of_frames_ends_with_status_2(tmp_path, capsys, stand_ins, recorder, arguments, output):
+    source = quiet_input(tmp_path)
+    recorder.commands.clear()
+    assert run_render(source, tmp_path / output, profile_file(tmp_path, quieter()), "--level", *arguments) == 2
+    assert "--level levels a video's sound" in capsys.readouterr().err
+    assert not (tmp_path / output).exists()
+    assert not recorder.decoded()

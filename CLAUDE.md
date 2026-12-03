@@ -128,7 +128,10 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   [An effect that is not meant to flash can still do it: the grain did at its coarsest, before it was capped.]
 - **Sound gets a loudness guard** (a cap on how loud the output can get) before anyone listens to processed
   sound. [High ringing tones and bursts of loud static can hurt hearing, as flashing can trigger seizures. The
-  reference videos' sound has both.]
+  reference videos' sound has both.] Changed sound is never louder than the loudest moment of the sound before the
+  effects: the levelled input where levelling is on (the page's "Level the sound" box, on by default, and
+  `render --level`, off by default; AU-16, `docs/SOUND.md`), the input where it is off. [Levelling is a change of
+  volume, as the listener's own knob is, so the listener sets the volume for the levelled sound.]
 - **Effect names follow the Effect Index** (effectindex.com), so the code, the profiles and the documents
   share one vocabulary. Where the Index has no entry for something the references show (grain, a dark edge
   round the frame, blinks), the effect takes a plain name, is marked `index_entry = False`, and says what it
@@ -139,7 +142,9 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   An effect takes random numbers only from the stream the renderer gives it. [The hashes on record depend on
   it.]
 - **Intensity 0 is the input unchanged,** for every profile. [It is the one render whose right answer is
-  known.]
+  known.] The rule is for the effects. Levelling a clip's sound (AU-16) is a change of volume, not an effect: with it
+  off the page and the command line give the input itself at intensity 0, and with the page's box on (the default)
+  intensity 0 gives the levelled input, with no effect applied.
 - **The page is the primary interface, and the Python renderer is the reference.** Each effect is settled in
   Python first, with its tests and hashes. The page's version is checked against the Python render of the same
   picture. Since 2026-12-03 an effect may land in the page first as a prototype, with page tests only, and is
