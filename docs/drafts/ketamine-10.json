@@ -1,8 +1,8 @@
 {
   "format": 1,
-  "name": "ketamine-9",
+  "name": "ketamine-10",
   "class": "dissociative",
-  "about": "Ketamine, ninth draft (2026-12-03, the deliriant and ketamine lane): ketamine-8 with FX-32's scenery slicing, the view cut into 8 level slices that slide sideways against each other and come back every 8 seconds, by up to 0.05 of the height at 1 (video 13's ketamine state: 6 to 10 strips sliding 0.03 to 0.06 of the height, reply 032), with a small lag in time between slices at the top. Every figure is a guess that nobody has rated.",
+  "about": "Ketamine, tenth draft (made as ketamine-9, renamed at the main session's word: the sound lane's ketamine-9 came first) (2026-12-03, the deliriant and ketamine lane): ketamine-8 with FX-32's scenery slicing, the view cut into 8 level slices that slide sideways against each other and come back every 8 seconds, by up to 0.05 of the height at 1 (video 13's ketamine state: 6 to 10 strips sliding 0.03 to 0.06 of the height, reply 032), with a small lag in time between slices at the top. Every figure is a guess that nobody has rated.",
   "effects": [
     {
       "effect": "perspective-distortion",
