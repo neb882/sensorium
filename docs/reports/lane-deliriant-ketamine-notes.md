@@ -76,3 +76,22 @@ The lane's message to the main session was refused (the main session needs a tru
   drawn from frames kept at a lower size, would be a later order.
 - `docs/drafts/ketamine-9.json`: ketamine-8 with the slicing. Worst block 1.0 a second on the pan at 1, as
   ketamine-8's.
+
+## Handover 2 (2026-12-03), for the main session
+
+- **Ready to merge:** lane head `b489dfa`, CI run 47012787082, success (test, browser and result). It holds handover 1
+  and these.
+- **FX-32** (`docs/reports/FX-32.md`): `scenery-slicing`, an Effect Index entry. Level slices (any angle) slide
+  against each other on a raised cosine over `cycle` (2 to 20 seconds, `steady`), cut in new places each cycle, with a
+  `lag` in time between slices. The page is within 1 level. A snap of the slide is caught by a test that follows one
+  slice (6 to 7 worst-block flashes a second when the cycle was made 8 times shorter). `README.md`'s grid words name
+  23 pictures.
+- **`docs/drafts/ketamine-9.json`**: ketamine-8 with the slicing (0.05 of the height at 1, every 8 seconds, `lag` 0.1).
+  Not copied to the page.
+- **Stills:** `docs/reports/FX-32/look.jpg`, `docs/reports/lane-drafts/ketamine-8-and-9.jpg`.
+- **Flash counts** (the pan, 24 frames a second, intensity 1): FX-32's look 1.0 a second for the worst block (the pan
+  1.0); ketamine-9 1.0 (ketamine-8 1.0). The whole frame 0.0.
+- **For `docs/PROGRESS.json`:** scenery slicing built; ketamine-9 is the newest ketamine draft. Open: `lag`'s memory at
+  large frames (about 1 GB of textures in the page at 1080 lines, 60 frames a second and `lag` 0.5).
+- **FX-33** (visual disconnection) is in its second round with its builder: the window's rounding and rim now grow
+  from nothing with `distance`, so a slow breath has no pop.
