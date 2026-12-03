@@ -283,7 +283,7 @@ async function drawAll({ frames, renderer, profile, intensity, overrides, signal
   await frames.open();
   const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect));
   const counter = new FlashCounter();
-  const input = { worstBlock: 0, worstShare: 0 }; // the input's own worst, as the command line counts it
+  const input = { worstArea: 0, worstBlock: 0, worstShare: 0 }; // the input's own worst, as the command line counts it
   const chunks = [];
   const times = [];
   let failure = null;
@@ -309,6 +309,7 @@ async function drawAll({ frames, renderer, profile, intensity, overrides, signal
       const values = profileValues(profile, intensity, overrides, seconds);
       const out = session.frame(image, values, { index, seconds, repeat: false }, { blocks: true, show: false });
       const figures = counter.push(out.blocks, seconds);
+      input.worstArea = Math.max(input.worstArea, figures.window.input.worstArea);
       input.worstBlock = Math.max(input.worstBlock, figures.window.input.worstBlock);
       input.worstShare = Math.max(input.worstShare, shareOver(figures.window.input.flashes));
       onFrame?.(out, seconds, index);
@@ -339,8 +340,8 @@ async function drawAll({ frames, renderer, profile, intensity, overrides, signal
  * `signal` (an AbortSignal) stops it: the promise then rejects with `Stopped`. `onProgress({ frames, seconds, duration })`
  * is called after each frame. Resolves with { blob, frames, seconds, fps, width, height, sound, flash: { output, input,
  * over } }: `sound` is 'kept', 'none' (the file has no sound the browser could read) or 'cannot' (it cannot encode
- * Opus); `over` is true when the clip breaks the command line's rule (a block over LIMIT flashes in a second with a worst
- * block higher than the input's, or AREA of the blocks or more over it, a larger share than the input's).
+ * Opus); `over` is true when the clip breaks the command line's rule (a quarter of a window over LIMIT flashes in a second
+ * with a worst window higher than the input's, or AREA of all the blocks or more over it, a larger share than the input's).
  */
 export async function saveVideo({ source, renderer, profile, intensity, overrides, signal, onProgress, onFrame }) {
   if (!canSave()) throw new Error('This browser cannot save a video: it has no WebCodecs video encoder.');
@@ -383,7 +384,7 @@ export async function saveVideo({ source, renderer, profile, intensity, override
   const blob = writer.finish(seconds);
 
   const output = drawn.worst;
-  const over = (output.worstBlock > LIMIT && output.worstBlock > drawn.input.worstBlock) || (output.worstShare >= AREA && output.worstShare > drawn.input.worstShare);
+  const over = (output.worstArea > LIMIT && output.worstArea > drawn.input.worstArea) || (output.worstShare >= AREA && output.worstShare > drawn.input.worstShare);
   return {
     blob,
     frames: drawn.times.length,
@@ -392,6 +393,6 @@ export async function saveVideo({ source, renderer, profile, intensity, override
     width,
     height,
     sound: sound.chunks ? 'kept' : sound.reason,
-    flash: { output: { worstBlock: output.worstBlock, worstShare: output.worstShare }, input: drawn.input, over },
+    flash: { output: { worstArea: output.worstArea, worstBlock: output.worstBlock, worstShare: output.worstShare }, input: drawn.input, over },
   };
 }
