@@ -37,20 +37,15 @@ after(async () => {
   if (folder) fs.rmSync(folder, { recursive: true, force: true });
 });
 
-// Found by AU-07b, explained by FX-34 (docs/reports/FX-34.md, "Item 4"): on the chart at 0.25 and 0.5 the page is 6 and 4
-// levels from the Python (mean 0.06), at the chart's bright line (row 65). It is rounding, not a fault of an effect. The
-// page keeps the picture between effects in half floats (web/lib/render.js, 'rgba16f'), a step of an eighth of a level
-// near white, where the Python keeps 64-bit floats. At the bright, fully saturated yellow and green of row 65, colour-
-// shifting turns a hue out of what the screen shows and brings it back toward its grey; how far it comes back hangs on
-// 1 - grey, which is small there, so a rounding of under 0.2 of a level before it becomes 6 after it. The Python with
-// half floats between its effects gives the same 6 and 4 levels at the same pixels and channels, and the page with
-// 32-bit floats between effects is within 1 level. These two cases run and print their difference, and are marked to do,
-// so that they do not fail the run.
-const FOUND = { 'chart 0.25': 'half floats between effects, magnified by colour-shifting at the bright line: 6 levels (docs/reports/FX-34.md)', 'chart 0.5': 'the same, 4 levels' };
+// Found by AU-07b, explained by FX-34 (docs/reports/FX-34.md, "Item 4"), mended by WB-34: on the chart at 0.25 and 0.5 the
+// page was 6 and 4 levels from the Python at the chart's bright line (row 65), while it kept the picture between effects in
+// half floats (a step of an eighth of a level near white), magnified by colour-shifting's return into what the screen
+// shows. The page now keeps full floats between effects (web/lib/render.js, BETWEEN), which every browser that runs the
+// page can draw to, and these cases are held to the same bound as the rest. With half floats they fail.
 
 for (const name of ['chart', 'scene']) {
   for (const intensity of [0.25, 0.5, 1]) {
-    test(`same as the reference: dmt-draft on ${name} at ${intensity}`, { todo: FOUND[`${name} ${intensity}`] }, async () => {
+    test(`same as the reference: dmt-draft on ${name} at ${intensity}`, async () => {
       const picture = pictures[name];
       const wanted = referenceRender(picture.file, PROFILE, intensity, folder, `${name}-${intensity}`);
       const got = await pageRender(session.page, picture, profile, intensity, undefined, { seeds: pythonSeeds(PROFILE) });

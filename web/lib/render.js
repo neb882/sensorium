@@ -1,10 +1,15 @@
 // How a render is computed: the uploaded 8-bit picture goes through the profile's effects in order, each
-// writing an RGBA16F texture of sRGB-encoded values from 0 to 1, as the Python frame is. The last step draws
+// writing an RGBA32F texture of sRGB-encoded values from 0 to 1, as the Python frame is (WB-34: until then RGBA16F, whose
+// step of an eighth of a level near white, magnified by colour-shifting, put dmt-draft 6 levels off the Python). The last step draws
 // into an RGBA8 framebuffer that is not the visible canvas, clamped to 0 to 1 with alpha 1, and reads it back.
 // The visible canvas is drawn from the same texture.
 import { isOff, ProfileError } from './profile.js';
 import { defaultSeed } from './seed.js';
 import { blockLuminance } from './blocks-glsl.js';
+
+// The texture format between effects. Every browser the page runs in can draw to it: the page needs EXT_color_buffer_float
+// (lib/gpu.js), which makes RGBA32F as drawable as RGBA16F, so there is no half-float path to fall back to.
+export const BETWEEN = 'rgba32f';
 
 const PRESENT = `
 uniform sampler2D uImage;
@@ -116,13 +121,13 @@ export class Session {
     }
 
     let current = source;
-    let held = null; // the 16F texture the next effect reads, to give back once it has
+    let held = null; // the float texture the next effect reads, to give back once it has
     this.effects.forEach((effect, i) => {
       if (!active[i]) {
         this.instances[i].observe?.({ input: current, values: values[i], info, width, height });
         return;
       }
-      const output = gpu.acquire(width, height, 'rgba16f');
+      const output = gpu.acquire(width, height, BETWEEN);
       this.instances[i].apply({ input: current, output, values: values[i], info, width, height });
       if (held) gpu.release(held);
       held = current = output;

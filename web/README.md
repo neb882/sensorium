@@ -27,7 +27,10 @@ on taking anything.
 ## How a render is computed
 
 The picture's 8-bit pixels are uploaded as they are. Each effect of the profile that is not off reads the
-texture before it and writes an `RGBA16F` texture of sRGB-encoded values, as the Python frame is. An effect
+texture before it and writes an `RGBA32F` texture of sRGB-encoded values, as the Python frame is (`BETWEEN` in
+`lib/render.js`; until WB-34 it was `RGBA16F`, whose rounding put dmt-draft 6 levels off the Python at the chart's bright
+line). Every browser the page runs in can draw to it: the page needs `EXT_color_buffer_float`, which makes `RGBA32F` as
+drawable as `RGBA16F`. An effect
 converts to linear light and back inside its own shaders where the Python effect does. The last step draws the
 colour, clamped to 0 to 1 with alpha 1, into an `RGBA8` framebuffer that is not the visible canvas, and reads it
 back. The visible canvas is drawn from the same texture. When every effect is off, the output is a copy of the
@@ -914,7 +917,7 @@ the head of `sensorium/effects/tracers.py`). What is built:
   frame, a still, a redraw and a time that goes back.
 - **Where it sits in the profile matters.** The page matches the Python within 2 levels while tracers reads the 8-bit
   picture, that is, while it comes first, as it does in `profiles/ketamine.json`. After another effect it does not:
-  the page hands tracers a 16-bit float texture (each effect writes `RGBA16F`) where the Python hands it 64-bit numbers,
+  the page handed tracers a 16-bit float texture (each effect wrote `RGBA16F` until WB-34) where the Python hands it 64-bit numbers,
   and tracers' kept test (is the faded trail further from the ground than the frame?) flips pixels on that small
   difference, and a flipped pixel is a visible difference. Measured, visual haze then tracers on the pan of the scene
   at intensity 1 differs from the Python by up to 29 levels (the reviewer measured 21 and 8 for other effects first); the
