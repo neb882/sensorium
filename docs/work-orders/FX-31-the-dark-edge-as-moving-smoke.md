@@ -13,7 +13,7 @@ seconds. Reply 032 (Part A, gap 10) ranks it a missing deliriant staple. `visual
 
 ## Do
 
-1. **`dark-edge`, four new parameters,** each at its default leaving today's look and every hash on record as it is.
+1. **`dark-edge`, five new parameters,** each at its default leaving today's look and every hash on record as it is.
    - `smoke`, 0 to 1, default 0: how far the edge's inner boundary is broken up by cloud. At 1 the distance at
      which the darkening starts moves in and out by up to 0.25 of the way to the centre, by `cloud(...)` with hills
      about 0.3 of the fitted height across, and the darkening inside the band is uneven in the same way, so the
@@ -27,9 +27,8 @@ seconds. Reply 032 (Part A, gap 10) ranks it a missing deliriant staple. `visual
    - `spare`, 0 to 1, default 0: how much the bottom of the frame is spared, so the smoke keeps to the top and the
      sides as video 4's does. At 1 the darkening fades to none along the bottom edge's middle.
    - The smoke and the surge are functions of the frame's seconds and the seed, with no memory. A still picture is
-     the frame at 0 seconds. The effect takes its seed from the stream the renderer gives it, only when built (a
-     profile using `dark-edge` without `smoke` keeps its hashes: check that adding a draw from the stream does not
-     move them, or draw only as `visual-haze` does).
+     the frame at 0 seconds. The seed is drawn in `__init__` from the effect's own stream, as `visual-haze` does
+     (each effect has its own stream, `sensorium/render.py`, so no other effect's draws move).
 2. **The page's version** in `web/effects/dark-edge.js`, using `web/lib/cloud-glsl.js`, held to the Python within 2
    levels through `tests/profiles/edge.json` as it is and a new `tests/profiles/smoky-edge.json` (`smoke` 1, `surge`
    1, `spare` 0.7) on both pictures at three intensities and at 0, 2.5 and 5 seconds of a clip.
