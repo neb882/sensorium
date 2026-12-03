@@ -155,6 +155,18 @@ pageTest('controls are large enough at 360 by 640: each button, slider, list and
   assert.deepEqual([...seen].sort(), ['button', 'list', 'slider', 'tick box']);
 }, { width: 360, height: 640 });
 
+for (const [width, height] of [[320, 568], [360, 640], [390, 844]]) {
+  pageTest(`the opt-in that stops the softening (WB-26) at ${width} by ${height}: with a video it shows, nothing scrolls sideways, and its box is at least 40 pixels high`, async (page) => {
+    await loadClip(page, clip);
+    await page.locator('#guard-off-gate').waitFor({ state: 'visible' });
+    await assertNoSideways(page, 'the opt-in showing');
+    const found = await pressables(page);
+    const box = found.find((item) => item.what.includes('guard-off'));
+    assert.ok(box, 'the opt-in was measured');
+    assert.ok(box.height >= 40 - 0.01, `the opt-in's box is ${box.height} pixels high`);
+  }, { width, height });
+}
+
 pageTest('the picture stays in view at 360 by 640: with the page scrolled to its last control the canvas is on the screen and no taller than half of it', async (page) => {
   await chooseProfile(page, example, 'example.json');
   await page.locator('#intensity').waitFor({ state: 'visible' });

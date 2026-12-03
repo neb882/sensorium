@@ -29,6 +29,11 @@
 // nothing and cannot act: while a video is paused `d` stays where it is, so a slider moved on a paused frame is not
 // damped (WB-08's point 6 is left open for paused frames, and the report says so).
 //
+// The visitor's opt-in (WB-26): `setOff(true)` stops the guard softening. It then draws every frame with 1, decides
+// nothing and says nothing (`softened` is false), while the counter goes on counting and `videoFlash` goes on being set.
+// `setOff(false)` starts it afresh, as a new load does. Being off is kept through `reset()`: a new video, profile or
+// effect does not tick the box again.
+//
 // The figures (FALL, CLIMB, CALM, STAY) are the orchestrator's answers to WB-08 and WB-10's order. They are guesses
 // that nobody has rated.
 import { FlashCounter, shareOver } from './flash.js';
@@ -46,7 +51,15 @@ export const STAY_WITHIN = 60; // ... of the guard's own clock
 
 export class Guard {
   constructor() {
+    this.off = false; // the visitor ticked the box that stops the softening (WB-26)
     this.reset();
+  }
+
+  /** The visitor's opt-in: true stops the softening; false starts the guard afresh (`d` 1), to act from the next frame. */
+  setOff(off) {
+    const was = this.off;
+    this.off = Boolean(off);
+    if (was && !this.off) this.reset();
   }
 
   /** Starts afresh: `d` 1, no stay, no acts, a new counter. A new video, profile, effect or picture does this. */
@@ -64,9 +77,9 @@ export class Guard {
     this.drawn = 0;
   }
 
-  /** Whether `d` is below 1: the page says that it has softened the effects. */
+  /** Whether frames are drawn with `d` below 1: the page says that it has softened the effects. Never while it is off. */
   get softened() {
-    return this.d < 1;
+    return !this.off && this.d < 1;
   }
 
   /**
@@ -94,7 +107,9 @@ export class Guard {
       this.step = this.previous === null || seconds < this.previous ? 0 : Math.min(seconds - this.previous, MAX_STEP);
       this.previous = seconds;
       this.clock += this.step;
-      if (this.mode === 'fall') {
+      if (this.off) {
+        // Switched off by the visitor: `d` is not moved, and the frame is drawn with 1 below.
+      } else if (this.mode === 'fall') {
         this.d = Math.max(0, this.d - this.step / FALL);
         if (this.d < 1e-9) this.d = 0; // a sum of steps that falls short of 0 by rounding is 0
         if (this.d === 0) { this.mode = 'down'; this.calm = null; }
@@ -105,7 +120,7 @@ export class Guard {
       }
     }
     this.drawn += 1;
-    return this.d;
+    return this.off ? 1 : this.d;
   }
 
   /**
@@ -116,7 +131,7 @@ export class Guard {
     // The counter's time is the guard's clock, which only rises, so that no jump restarts or empties its window.
     const figures = this.counter.push(blocks, this.clock);
     this.videoFlash = shareOver(figures.window.input.flashes, ACT_AT) >= ACT_AREA;
-    if (!repeat) this.decide(figures.window.added);
+    if (!repeat && !this.off) this.decide(figures.window.added);
     return figures;
   }
 

@@ -1,0 +1,192 @@
+// WB-27: "Save video". The page goes through every frame of the video, draws each through the render, counts the clip for
+// flashing and offers a WebM file. The saved files are decoded here by ffmpeg (savetools.mjs). The made-up flashing effect
+// (guardtools.mjs) flashes by design: its clips and saved files are only counted and decoded by the test, never shown to a
+// person.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { serve, launch, openPage, tempFolder, ROOT, uv } from './support.mjs';
+import { openAndWait, chooseProfile, setSlider, draws, drawnAfter } from './uitools.mjs';
+import { loadClip, presentedFrameOf } from './videotools.mjs';
+import { readFolder } from './tracertools.mjs';
+import { registerSquare, greyClip, flashingClip } from './guardtools.mjs';
+import { findFfmpeg, decodeWebm, encodeClip, saveAndWait, download, meanLevels, soundSeconds } from './savetools.mjs';
+
+const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
+const FPS = 24;
+
+let site, browser, folder, ffmpeg, disc, discClip, discWithSound, grey, flashing;
+before(async () => {
+  ffmpeg = findFfmpeg();
+  folder = tempFolder('save-video');
+  site = await serve();
+  browser = await launch();
+  const frames = path.join(folder, 'disc');
+  uv(['sensorium', 'synth', 'disc', frames]);
+  disc = readFolder(frames); // 24 frames of 160 by 120: one turn of the disc
+  const maker = await openPage(browser, site);
+  try {
+    discClip = await encodeClip(maker.page, disc, { fps: FPS, repeat: 2 }); // 2 seconds at 24 frames a second
+    discWithSound = await encodeClip(maker.page, disc, { fps: FPS, repeat: 2, tone: 440 });
+  } finally {
+    await maker.page.close();
+  }
+  grey = await greyClip(browser, 0.5, { seconds: 3 });
+  flashing = await flashingClip(browser, 4, { seconds: 3 }); // flashes 4 times a second by itself
+});
+after(async () => {
+  await browser?.close();
+  await site?.close();
+  if (folder) fs.rmSync(folder, { recursive: true, force: true });
+});
+
+/** A test with its own page, closed afterwards, that must end with no console errors. */
+function pageTest(name, body, options) {
+  test(name, { timeout: 240000 }, async () => {
+    const opened = await openAndWait(browser, site, openPage, options);
+    try {
+      await body(opened.page, opened);
+      assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
+    } finally {
+      await opened.page.close();
+    }
+  });
+}
+
+/** The frames of a clip as the page decodes them, at the seconds `times`, read one by one by a second <video>. */
+async function inputFrames(page, bytes, times) {
+  const out = [];
+  for (const seconds of times) out.push(await presentedFrameOf(page, bytes, seconds));
+  return out;
+}
+
+/** The page's own render of those frames through `profile` at `intensity`, one clip, as RGB. */
+function pageRender(page, profile, intensity, frames, times) {
+  return page.evaluate(({ profile, intensity, frames, times }) => {
+    const made = window.sensorium.clip(profile);
+    try {
+      return frames.map((frame, i) => {
+        const data = Uint8ClampedArray.from(atob(frame.base64), (c) => c.charCodeAt(0));
+        const out = made.frame(new ImageData(data, frame.width, frame.height), intensity, {}, { seconds: times[i] });
+        const rgb = [];
+        for (let k = 0; k < out.data.length; k += 4) rgb.push(out.data[k], out.data[k + 1], out.data[k + 2]);
+        return rgb;
+      });
+    } finally {
+      made.dispose();
+    }
+  }, { profile, intensity, frames, times });
+}
+
+/** The seconds of frame `i` in a clip made by `encodeClip`: the file keeps milliseconds. */
+const msOf = (i) => Math.round((i * 1000) / FPS) / 1000;
+
+pageTest('the disc, 2 seconds at 24 frames a second, through the example profile: the saved file has every frame, at the frame rate and size, each within 3 levels on average of the page\'s own render of that frame', async (page) => {
+  await chooseProfile(page, example, 'example.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadClip(page, discClip, 'disc.webm');
+  assert.equal(await page.locator('#save-video').isVisible(), true, '"Save video" shows with a video');
+  const ended = await saveAndWait(page);
+  assert.equal(ended.state, 'done', ended.words);
+  assert.match(ended.words, /48 frames/);
+  assert.equal(await page.locator('#save-video-warning').isVisible(), false);
+  const file = path.join(folder, 'disc-saved.webm');
+  await download(page, file);
+  const saved = decodeWebm(ffmpeg, file, path.join(folder, 'disc-saved'));
+  assert.equal(saved.count, 48, `the saved file has ${saved.count} frames`);
+  assert.deepEqual([saved.width, saved.height], [160, 120]);
+  assert.equal(saved.fps, 24, `ffmpeg reads ${saved.fps} frames a second (${saved.video})`);
+  assert.equal(saved.audio, null, 'a clip with no sound is saved with none');
+  const times = Array.from({ length: 48 }, (_, i) => msOf(i));
+  const wanted = await pageRender(page, example, 1, await inputFrames(page, discClip, times), times);
+  const means = saved.rgb.map((rgb, i) => meanLevels(rgb, wanted[i]));
+  console.log(`# mean levels off, worst frame: ${Math.max(...means).toFixed(3)}, all: ${(means.reduce((a, b) => a + b, 0) / means.length).toFixed(3)}`);
+  means.forEach((mean, i) => assert.ok(mean <= 3, `frame ${i} is ${mean.toFixed(2)} levels off on average`));
+  // Each saved frame is its own frame, not its neighbour: the disc moves between frames.
+  const neighbour = meanLevels(saved.rgb[10], wanted[11]);
+  assert.ok(neighbour > means[10] + 1, `frame 10 is nearer its own render (${means[10].toFixed(2)}) than frame 11's (${neighbour.toFixed(2)})`);
+});
+
+pageTest('a clip with sound keeps it: the saved file has an Opus stream, and its sound lasts as long as the input\'s, within a frame', async (page) => {
+  await chooseProfile(page, example, 'example.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await loadClip(page, discWithSound, 'disc-sound.webm');
+  const ended = await saveAndWait(page);
+  assert.equal(ended.state, 'done', ended.words);
+  assert.match(ended.words, /own sound/);
+  const file = path.join(folder, 'disc-sound-saved.webm');
+  const bytes = await download(page, file);
+  const saved = decodeWebm(ffmpeg, file, path.join(folder, 'disc-sound-saved'));
+  assert.equal(saved.count, 48);
+  assert.match(saved.audio ?? '', /opus/i, `the file has a sound stream: ${saved.audio}`);
+  const input = await soundSeconds(page, discWithSound);
+  const output = await soundSeconds(page, bytes);
+  console.log(`# sound: input ${input} seconds, saved ${output} seconds, picture ${48 / FPS} seconds`);
+  assert.ok(input > 1.9, `the input has 2 seconds of sound (${input})`);
+  assert.ok(output !== null && Math.abs(output - input) <= 1 / FPS, `the saved sound lasts ${output} seconds, the input's ${input}`);
+});
+
+/** Picks the made-up flashing effect with no profile, ticks the flash box, and sets its strength to its end. */
+async function pickSquare(page) {
+  await registerSquare(page);
+  await page.locator('#effect-list').selectOption('test-square');
+  await page.locator('#flash-gate').waitFor({ state: 'visible' });
+  await page.locator('#flash-ok').check();
+  await setSlider(page, '#param-0-depth', 1);
+}
+
+pageTest('a save that flashes over the limit: with the opt-in off no file is offered and the words say why; ticked, the file is offered with the warning', async (page) => {
+  await loadClip(page, grey, 'grey.webm');
+  await pickSquare(page);
+  const ended = await saveAndWait(page);
+  assert.equal(ended.state, 'flashing', ended.words);
+  assert.match(ended.words, /flashes more than three times in a second/);
+  assert.equal(await page.locator('#save-video-link').isVisible(), false, 'no file is offered');
+  assert.equal(await page.locator('#save-video-link').getAttribute('href'), null, 'and the link has no address');
+  await page.locator('#guard-off').check();
+  assert.equal(await page.locator('#save-video-link').isVisible(), true, 'ticked, the file is offered');
+  assert.equal(await page.locator('#save-video-warning').isVisible(), true, 'with the warning beside it');
+  assert.match(await page.locator('#save-video-warning').textContent(), /seizures in people with photosensitive epilepsy/);
+  const file = path.join(folder, 'flashing-saved.webm');
+  await download(page, file);
+  const saved = decodeWebm(ffmpeg, file, path.join(folder, 'flashing-saved'));
+  assert.ok(saved.count >= 60, `the offered file is the clip (${saved.count} frames)`);
+  await page.locator('#guard-off').uncheck();
+  assert.equal(await page.locator('#save-video-link').isVisible(), false, 'unticked, it is taken away again');
+});
+
+pageTest('a video that flashes by itself, through a profile that does not make it flash more, is offered: the rule counts what the effects raise over the input\'s own worst', async (page) => {
+  await chooseProfile(page, example, 'example.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await loadClip(page, flashing, 'flashing.webm');
+  const ended = await saveAndWait(page);
+  assert.equal(ended.state, 'done', ended.words);
+  assert.equal(await page.locator('#save-video-link').isVisible(), true);
+});
+
+pageTest('stopping a save leaves no file and the page usable: the test video, stopped part way, offers nothing, and plays and saves again', async (page) => {
+  await page.locator('#test-video').click();
+  await page.locator('#transport').waitFor({ state: 'visible' });
+  await chooseProfile(page, example, 'example.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await page.locator('#save-video').click();
+  await page.waitForFunction(() => /frame ([3-9]|\d\d)/.test(document.getElementById('save-video-status').textContent), null, { timeout: 60000 });
+  let downloads = 0;
+  page.on('download', () => { downloads += 1; });
+  await page.locator('#save-video-stop').click();
+  await page.waitForFunction(() => document.getElementById('save-video-box').dataset.state !== 'saving', null, { timeout: 30000 });
+  assert.equal(await page.locator('#save-video-box').getAttribute('data-state'), 'stopped');
+  assert.match(await page.locator('#save-video-status').textContent(), /stopped\. No file was made/);
+  assert.equal(await page.locator('#save-video-link').isVisible(), false);
+  assert.equal(await page.locator('#save-video-stop').isVisible(), false);
+  assert.equal(await page.locator('#save-video').isDisabled(), false, '"Save video" can be pressed again');
+  // The page goes on: the video plays and is drawn.
+  const before = await draws(page);
+  await page.locator('#play').click();
+  await drawnAfter(page, before + 2);
+  await page.locator('#play').click();
+  await page.waitForTimeout(300);
+  assert.equal(downloads, 0, 'nothing was downloaded');
+});

@@ -116,9 +116,11 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   `NAME.flashing` and not written under the name asked for, unless the caller gave `--allow-flicker`. A folder of
   frames is written only to a new or empty folder, so that it holds no frame that was not counted. `uv run sensorium flash` counts any other clip. Not held: a clip made by the library
   without the command line is not counted unless its maker counts it, the page counts flashing as it draws and
-  softens what it draws when a block nears the limit (WB-09, WB-10, `web/README.md`, "The flash guard") but does not
+  softens what it draws when a block nears the limit (WB-09, WB-10, `web/README.md`, "The flash guard"), a softening that a
+  visitor can switch off with the tick box beside its warning (WB-26), and can save a video now, counted whole
+  as the command line counts one and offered only under the limit or with that box ticked (WB-27), but does not
   count a clip whole before it is shown, does not look for saturated red, does not act on a paused frame or a
-  still, and cannot save a video yet (not built yet), and an effect that makes a flash of the input larger without raising the worst block's count is not caught.
+  still, and an effect that makes a flash of the input larger without raising the worst block's count is not caught.
   [An effect that is not meant to flash can still do it: the grain did at its coarsest, before it was capped.]
 - **Sound gets a loudness guard** (a cap on how loud the output can get) before anyone listens to processed
   sound. [High ringing tones and bursts of loud static can hurt hearing, as flashing can trigger seizures. The
