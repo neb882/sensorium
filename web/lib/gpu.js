@@ -185,9 +185,17 @@ export function createGpu(canvas) {
     return out;
   }
 
+  /** Reads one pixel of a drawn texture: it waits for the work that draws into it, and moves nothing else. */
+  function readPixel(texture) {
+    const out = new Uint8Array(4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, texture.framebuffer);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, out);
+    return out;
+  }
+
   function finish() {
     gl.finish();
   }
 
-  return { gl, canvas, program, pass, acquire, release, trim, create, upload, readback, readFloats, finish };
+  return { gl, canvas, program, pass, acquire, release, trim, create, upload, readback, readPixel, readFloats, finish };
 }

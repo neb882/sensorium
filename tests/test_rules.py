@@ -5,6 +5,9 @@ After fitbash's test/privacy.test.js."""
 import re
 import subprocess
 
+import numpy as np
+import pytest
+
 from conftest import ROOT
 
 TEXT = re.compile(r"\.(md|py|json|toml|yml|yaml|txt|cfg|sh|js|mjs|html|css)$")
@@ -65,17 +68,63 @@ def test_the_check_sees_what_it_is_there_for_and_leaves_placeholders_alone():
     assert caught("actions/checkout@v7 and intensity 0.5, moderate dosages, 12 images") == 0
 
 
-# Sound and video are never committed: a file of sound could be played by anyone before any guard had seen it, and a
+# Sound and video are not committed: a file of sound could be played by anyone before any guard had seen it, and a
 # file of video could hold another artist's footage or a person. Test clips are made in code when a test runs.
+#
+# One exception (AU-08, the owner's decision of 2026-12-03 in docs/PROGRESS.json): the LibriVox readings that
+# `auditory-hallucination` cuts into grains, in `web/sounds/voices/`. They are public domain and their readers released
+# them. The reason above still holds, so each is checked here as a guard would check it: only `.flac`, only a file
+# named in a row of `web/sounds/voices/SOURCES.md`, mono, 24000 samples a second, no longer than 40 seconds, no larger
+# than 1,000,000 bytes, its loudest 0.4 seconds at or under -18 dB of full scale (the guard's own window level) and its
+# largest sample at or under -3 dB.
 MEDIA = re.compile(r"\.(mkv|mp4|mov|webm|avi|m4v|wav|flac|mp3|m4a|aac|ogg|opus|aiff?)$", re.IGNORECASE)
+VOICES = "web/sounds/voices/"
+VOICE_RATE = 24000
+VOICE_SECONDS = 40.0
+VOICE_BYTES = 1_000_000
+VOICE_LOUDEST = 10 ** (-18 / 20)
+VOICE_LARGEST = 10 ** (-3 / 20)
 
 
-def test_no_sound_or_video_file_is_in_the_repository():
+def media_files():
     # Tracked files, and new ones not yet added and not ignored, as above. Found on 2026-12-02: three scratch files
     # that an agent had left at the repository's root were added by a commit that added everything.
     command = ["git", "ls-files", "--cached", "--others", "--exclude-standard"]
     listed = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=True).stdout
-    assert [name for name in listed.splitlines() if MEDIA.search(name) and (ROOT / name).exists()] == []
+    return [name for name in listed.splitlines() if MEDIA.search(name) and (ROOT / name).exists()]
+
+
+def credited_voices():
+    """The file names in the first column of the table rows of `web/sounds/voices/SOURCES.md`."""
+    text = (ROOT / VOICES / "SOURCES.md").read_text(encoding="utf8")
+    return set(re.findall(r"^\|\s*`([^`/]+\.flac)`\s*\|", text, re.MULTILINE))
+
+
+def test_no_sound_or_video_file_is_in_the_repository_but_the_credited_voices():
+    names = media_files()
+    others = [name for name in names if not (name.startswith(VOICES) and "/" not in name[len(VOICES) :])]
+    assert others == []
+    credited = credited_voices()
+    for name in names:
+        assert name.endswith(".flac"), f"{name}: only FLAC files may be in {VOICES}"
+        assert name[len(VOICES) :] in credited, f"{name} has no row in {VOICES}SOURCES.md"
+
+
+@pytest.mark.parametrize("name", sorted(credited_voices()))
+def test_each_voice_file_is_what_a_guard_would_pass(name):
+    from sensorium.io import read_sound
+    from sensorium.sound.guard import window_levels
+
+    path = ROOT / VOICES / name
+    assert path.is_file(), f"{name} is named in SOURCES.md and is not in {VOICES}"
+    assert path.stat().st_size <= VOICE_BYTES, f"{name} is {path.stat().st_size} bytes"
+    sound = read_sound(path)
+    assert sound is not None, f"{name} has no sound"
+    assert sound.samples.shape[1] == 1, f"{name} has {sound.samples.shape[1]} channels, not 1"
+    assert sound.rate == VOICE_RATE, f"{name} is at {sound.rate} a second"
+    assert len(sound.samples) <= VOICE_SECONDS * sound.rate, f"{name} is {len(sound.samples) / sound.rate} seconds long"
+    assert window_levels(sound.samples, sound.rate).max() <= VOICE_LOUDEST, f"{name}'s loudest 0.4 seconds are over -18 dB"
+    assert np.abs(sound.samples).max() <= VOICE_LARGEST, f"{name}'s largest sample is over -3 dB"
 
 
 # Every commit carries one of the project's fixed identities, never a person's own. A session on the owner's computer

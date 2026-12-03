@@ -1,0 +1,231 @@
+[
+  {
+    "name": "auditory-distortion",
+    "title": "A sweeping metallic ring",
+    "summary": "Puts a hollow, metallic ring over the sound that slides slowly up and down.",
+    "built_to": "https://effectindex.com/effects/auditory-distortion",
+    "params": [
+      {
+        "name": "mix",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "The share of the combed copy in the output: the strength of the ring. At 1 only the copy is heard. Standing: guessed.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "feedback",
+        "low": 0.0,
+        "high": 0.9,
+        "default": 0.55,
+        "does": "How much of the delayed copy goes round the loop again. Higher rings longer and makes the notes of the ring narrower. The copy takes 1 minus this of the input, so a tone at a peak of the comb keeps its size and a tone half way between two peaks is cut most. It changes nothing while `mix` is 0. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "delay",
+        "low": 0.5,
+        "high": 15.0,
+        "default": 4.0,
+        "does": "In milliseconds: the middle of the sweep. The ring's notes are 1000 / delay Hz apart, so 4 milliseconds puts peaks at 250, 500, 750 Hz and on up. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "sweep",
+        "low": 0.0,
+        "high": 0.9,
+        "default": 0.6,
+        "does": "How far the delay moves each way, as a part of `delay`. At 0.6 the delay moves between 0.4 and 1.6 times `delay`. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "rate",
+        "low": 0.0,
+        "high": 2.0,
+        "default": 0.3,
+        "does": "Sweeps a second. The place in the sweep is this times the seconds of the sample, so two renders agree and a cut clip agrees with the whole one. At 0 the delay holds at `delay`. Standing: guessed.",
+        "strength": false,
+        "steady": true
+      }
+    ]
+  },
+  {
+    "name": "auditory-hallucination",
+    "title": "Voices that nobody is speaking",
+    "summary": "Adds whispers and murmurs of several voices with no words in them over the sound.",
+    "built_to": "https://effectindex.com/effects/auditory-hallucination",
+    "params": [
+      {
+        "name": "amount",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How loud the voices are against the clip's own sound over the 3 seconds before: at 1 about as loud as it, at 0.2 about 14 dB under it. Over a clip quieter than the guard's quiet level (-30 dB of full scale) they are this times that level. Standing: guessed.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "voices",
+        "low": 1.0,
+        "high": 6.0,
+        "default": 3.0,
+        "does": "How many voices can speak at once (the nearest whole number). Each has its own pitch, timbre, place between the ears and distance. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "whisper",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "The share of the voices that whisper; the rest murmur at a low pitch. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "talk",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "The part of the time somebody is speaking. At 0 nobody speaks; at 1 the voices pause only for breath. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "near",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.3,
+        "does": "How near the voices are: at 0 far off and muffled, as through a wall (high notes cut from 500 Hz), at 1 close and clear (cut from 8000 Hz). Each voice is a little nearer or farther than this. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "spread",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.7,
+        "does": "How far apart the voices sit between the ears. At 0 all are in the middle. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "recorded",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "The share of the phrases made from recorded readings (cut into grains shorter than a word, shuffled, some played backwards, moved in pitch, and whispered over noise where the phrase is a whisper); the rest are made in code. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
+    "name": "auditory-suppression",
+    "title": "Muffled, quieter sound",
+    "summary": "Takes out the high notes and turns the sound down.",
+    "built_to": "https://effectindex.com/effects/auditory-suppression",
+    "params": [
+      {
+        "name": "muffling",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "Replaces more of the sound by a copy with its high notes taken out. At 1 only that copy is left. The copy is two averaging steps in a row: 6 dB down at `cutoff`, 3 dB down at about 0.64 times it, and 12 dB lower for each doubling of frequency above it. A steeper cut is not built yet. Standing: guessed.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "quieting",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "Turns the sound down: it is multiplied by 1 minus this. At 1 it is silence. A value of 0.369 is 4 dB down, the figure measured from the first reference video's ketamine state by a second model. Standing: guessed.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "cutoff",
+        "low": 200.0,
+        "high": 8000.0,
+        "default": 1500.0,
+        "does": "In Hz. Lets more high notes through the muffled copy. It is the filter's own corner: the copy is 6 dB down at this frequency, 3 dB down at about 0.64 times it, and falls by 12 dB for each doubling above it. It changes nothing while `muffling` is 0. An earlier description of the same video puts the ketamine state's cut at about 1.5 to 3 kHz, by ear. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
+    "name": "heartbeat",
+    "title": "A slow heartbeat",
+    "summary": "Adds a slow heartbeat, two low thumps over and over, under the sound.",
+    "built_to": "The slow heartbeat of video 5 of the deliriant references (docs/SOUND.md, described by a second model).",
+    "params": [
+      {
+        "name": "amount",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How loud the heartbeat is, by its largest sample: at 1 a beat's largest sample is about half the clip's own largest over the 3 seconds before, or half of -20 dB of full scale where the clip's is smaller. Standing: guessed.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "rate",
+        "low": 40.0,
+        "high": 90.0,
+        "default": 55.0,
+        "does": "Beats a minute, wavering by up to 4 percent from one beat to the next. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
+    "name": "knocks",
+    "title": "Knocks and steps",
+    "summary": "Now and then adds a short run of knocks, or a few footsteps, somewhere in the room.",
+    "built_to": "The Effect Index's own example of auditory-hallucination, a knock at the door when a visitor is due (https://effectindex.com/effects/auditory-hallucination), and the sudden knocks of video 5 of the deliriant references (docs/SOUND.md, described by a second model).",
+    "params": [
+      {
+        "name": "amount",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How loud the knocks and steps are, by their largest sample: at 1 a near event's largest sample is half the clip's own largest over the 3 seconds before, or half of -20 dB of full scale where the clip's is smaller. Standing: guessed.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "every",
+        "low": 4.0,
+        "high": 60.0,
+        "default": 15.0,
+        "does": "The mean time between events, in seconds, uneven from one to the next and never under 4. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "steps",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.3,
+        "does": "The share of events that are a few footsteps; the rest are a run of knocks. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "near",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.3,
+        "does": "How near the events are: at 0 far off, muffled (high notes cut from 500 Hz) and 6 dB quieter, at 1 close (cut from 8000 Hz). Each event is a little nearer or farther than this. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  }
+]

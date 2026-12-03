@@ -24,7 +24,7 @@
       <button type="button" id="save" disabled>Save picture</button>
       <button type="button" id="save-video" hidden>Save video</button>
       <span id="save-note" hidden></span>
-      <span id="save-video-note" hidden>"Save picture" saves the frame on show. "Save video" draws every frame of the video through the effects and makes a WebM file with the video's own sound, unchanged: the page does not change sound, so a profile's sound is not applied. The file is counted for flashing before it is offered.</span>
+      <span id="save-video-note" hidden>"Save picture" saves the frame on show. "Save video" draws every frame of the video through the effects and makes a WebM file with sound: a profile that changes the sound puts its changed sound in the file, under the loudness guard, while the box below is ticked, and the video's own sound otherwise. The file is counted for flashing before it is offered.</span>
     </div>
 
     <div id="save-video-box" class="group" hidden>
@@ -64,6 +64,11 @@
       <p id="guard-off-warning">Flashing pictures can trigger seizures in people with photosensitive epilepsy. With this ticked, the page still counts the flashing but no longer softens it.</p>
     </div>
 
+    <div id="sound-gate" hidden>
+      <label for="sound-on"><input type="checkbox" id="sound-on" autocomplete="off" checked> Change the sound as the profile does</label>
+      <p id="sound-note"></p>
+    </div>
+
     <p id="message" role="alert" hidden></p>
 
     <div class="group" id="reset-group" hidden>
@@ -82,9 +87,15 @@
         <button type="button" id="guard-retry" hidden>Try the effects again</button>
       </div>
       <p id="video-flash-note" role="status" hidden></p>
+      <p id="timing" hidden></p>
       <p id="test-video-note" hidden>Made in this page from "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0, <span class="address">commons.wikimedia.org/wiki/File:Path_through_moss_into_Gullmarsskogen_ravine.jpg</span></p>
       <div id="transport" hidden>
         <button type="button" id="play">Play</button>
+        <select id="draw-size" aria-label="The size the video is drawn at" hidden>
+          <option value="0">Full</option>
+          <option value="1280" selected>1280</option>
+          <option value="640">640</option>
+        </select>
         <input type="range" id="position" min="0" max="1" step="any" value="0" aria-label="Position in the video">
         <output id="time" for="position">0:00 / 0:00</output>
       </div>

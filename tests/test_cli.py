@@ -1,6 +1,7 @@
 """The command line, run as a person would run it."""
 
 import numpy as np
+import pytest
 
 from conftest import ROOT
 from sensorium import io, synth
@@ -144,6 +145,9 @@ def test_flash_on_a_folder_prints_the_count_measure_gives_and_ends_with_0_on_a_s
     assert main(["flash", str(tmp_path / "clip"), "--fps", "24"]) == 0
     out = capsys.readouterr().out
     assert f"{result.frames} frames at 24 frames a second" in out
+    lines = out.splitlines()
+    # The worst window comes first, after the frames.
+    assert lines[1].startswith("most flashes a quarter of any window makes in a second (a window is 6 by 6 blocks") and lines[1].endswith(": 2.0, in the second from 0.04 s")
     assert "most flashes any one block makes in a second: 2.0" in out
     assert "most flashes of the whole frame in a second: 2.0" in out
     assert "largest share of blocks with more than 3 flashes in one second: 0.0%" in out
@@ -162,9 +166,50 @@ def test_flash_ends_with_1_and_the_over_the_limit_line_on_a_folder_that_flashes_
     assert result.over and result.over_area and result.worst_block == 6.0
     assert main(["flash", str(tmp_path / "clip"), "--fps", "24"]) == 1
     lines = capsys.readouterr().out.strip().splitlines()
-    assert lines[-1].startswith("over the limit:") and "6.0 flashes" in lines[-1]
+    assert lines[-1].startswith("over the limit: a quarter of a window") and "6.0 flashes" in lines[-1]
     assert "most flashes any one block makes in a second: 6.0" in "\n".join(lines)
     assert "largest share of blocks with more than 3 flashes in one second: 100.0%" in "\n".join(lines)
+
+
+def blocks_toggle(blocks, per_second=5, fps=24, seconds=2):
+    """A still grey 128 frame of 36 by 64 (blocks of 2 by 2 pixels) in which the blocks (row, column) go between 90 and
+    200 `per_second` times a second."""
+    frames = []
+    for i in range(fps * seconds):
+        frame = np.full((36, 64, 3), 128, np.uint8)
+        for r, c in blocks:
+            frame[2 * r : 2 * r + 2, 2 * c : 2 * c + 2] = 200 if int(i / fps * 2 * per_second + 1e-9) % 2 else 90
+        frames.append(frame)
+    return frames
+
+
+EIGHT = [(r, c) for r in range(3, 5) for c in range(4, 8)]  # two rows of four, inside one window
+NINE = EIGHT + [(3, 8)]  # and one more beside them: inside one window of 6 by 6
+SPREAD = EIGHT + [(3, 10)]  # and one more 6 columns from the first: no window holds 9
+
+
+@pytest.mark.parametrize(
+    "blocks, status",
+    [([(9, 16)], 0), (EIGHT, 0), (SPREAD, 0), (NINE, 1)],
+    ids=["one block", "8 in a window", "9 spread", "9 in a window"],
+)
+def test_flash_ends_with_1_only_when_a_quarter_of_a_window_flashes_more_than_3_times_a_second(tmp_path, capsys, blocks, status):
+    write_folder(tmp_path / "clip", blocks_toggle(blocks))
+    assert main(["flash", str(tmp_path / "clip"), "--fps", "24"]) == status
+    out = capsys.readouterr().out
+    assert "most flashes any one block makes in a second: 5.0" in out
+    assert out.strip().splitlines()[-1].startswith("over the limit:" if status else "within the limit:")
+
+
+def test_flash_ends_with_1_when_the_share_rule_alone_breaks(tmp_path, capsys, monkeypatch):
+    from sensorium import flash
+
+    write_folder(tmp_path / "clip", toggling_frames(2))
+    shared = flash.FlashCount(48, worst_area=3.0, worst_area_at=0.0, worst_block=4.0, worst_block_at=0.0, worst_share=0.3, worst_share_at=0.5, whole_frame=2.0, over=False, over_area=True)
+    monkeypatch.setattr(flash, "measure", lambda frames, fps: shared)
+    assert main(["flash", str(tmp_path / "clip"), "--fps", "24"]) == 1
+    last = capsys.readouterr().out.strip().splitlines()[-1]
+    assert last == "over the limit: 30.0% of the blocks flash more than 3 times in the second from 0.50 s, which breaks the share rule"
 
 
 def test_flash_refuses_a_folder_without_fps_a_video_with_it_and_things_that_are_not_clips(tmp_path, capsys):
@@ -294,8 +339,8 @@ def test_a_still_clip_is_written_under_its_name_with_its_count_printed_and_nothi
     assert run(source, target) == 0
     out = capsys.readouterr().out
     assert f"48 frames written to {target}" in out
-    assert "flashing counted in the frames rendered: the most flashes any one block makes in a second is 0.0" in out
-    assert "the whole frame 0.0" in out and "the limit is 3" in out
+    assert "flashing counted in the frames rendered: the most flashes a quarter of any window makes in a second is 0.0" in out
+    assert "the most flashes any one block makes in a second is 0.0; the whole frame 0.0" in out and "the limit is 3" in out
     assert "the input itself" not in out
     assert frame_count(target) == 48
     assert leftovers(tmp_path, ".uncounted") == [] and leftovers(tmp_path, ".flashing") == []
@@ -310,7 +355,9 @@ def test_the_figures_printed_are_the_counts_of_the_frames_the_render_made(tmp_pa
     expected = flash.measure(written, 24)
     assert expected.worst_block > 0
     out = capsys.readouterr().out
-    assert f"is {expected.worst_block:.1f}, in the second from {expected.worst_block_at:.2f} s; the whole frame {expected.whole_frame:.1f}" in out
+    assert expected.worst_area > 0
+    assert f"window makes in a second is {expected.worst_area:.1f}, in the second from {expected.worst_area_at:.2f} s; the limit is 3; " in out
+    assert f"the most flashes any one block makes in a second is {expected.worst_block:.1f}; the whole frame {expected.whole_frame:.1f}" in out
 
 
 @pytest.mark.parametrize("name", TARGETS)
@@ -324,7 +371,7 @@ def test_a_clip_the_effects_made_flash_over_the_limit_is_kept_under_the_flashing
     assert leftovers(tmp_path, ".uncounted") == []
     seen = capsys.readouterr()
     assert f"48 frames written to {kept}" in seen.out
-    assert "the most flashes any one block makes in a second is 6.0" in seen.out and "(over it)" in seen.out
+    assert "a quarter of any window makes in a second is 6.0" in seen.out and "(over it)" in seen.out
     (line,) = [l for l in seen.err.splitlines() if l.startswith("not written to")]
     assert line.startswith(f"not written to {target}:") and "6.0 times" in line and "limit of 3" in line
     assert f"kept as {kept}" in line and "--allow-flicker writes it under the name asked for" in line
@@ -359,17 +406,49 @@ def test_an_input_that_flashes_over_the_limit_is_written_as_asked_when_the_effec
 
 
 @pytest.mark.parametrize("name", TARGETS)
-def test_one_block_flashing_more_than_the_inputs_worst_block_is_not_written_as_asked_and_ends_with_3(tmp_path, capsys, monkeypatch, name):
+def test_one_block_flashing_more_than_the_inputs_worst_block_is_written_as_asked(tmp_path, capsys, monkeypatch, name):
+    # FL-05: one block is not enough of the picture. Before it, this clip was refused.
     source, target = tmp_path / "in", tmp_path / name
     write_folder(source, toggling_frames(6))
     monkeypatch.setattr(cli, "render", stand_in(one_block_flashes_more))
-    assert run(source, target) == 3
-    assert not target.exists() and frame_count(named(tmp_path, name, "flashing")) == 48
+    assert run(source, target) == 0
+    assert frame_count(target) == 48 and leftovers(tmp_path, ".flashing") == []
     seen = capsys.readouterr()
     assert "the most flashes any one block makes in a second is 12.0" in seen.out
     (line,) = [l for l in seen.out.splitlines() if l.startswith("the input itself")]
-    assert "is 6.0" in line and "written as asked" not in line
-    assert "the input's own worst block is 6.0" in seen.err
+    assert "is 6.0" in line and "written as asked" in line
+    assert "not written to" not in seen.err
+
+
+def blocks_flash_over_a_still_input(blocks):
+    """A stand-in render whose frames are the still input with `blocks` going between 90 and 200 five times a second."""
+    def make(frames, fps):
+        for i, frame in enumerate(frames):
+            frame = frame.copy()
+            for r, c in blocks:
+                frame[2 * r : 2 * r + 2, 2 * c : 2 * c + 2] = 200 if int(i / fps * 10 + 1e-9) % 2 else 90
+            yield frame
+    return make
+
+
+@pytest.mark.parametrize(
+    "blocks, status",
+    [([(9, 16)], 0), (EIGHT, 0), (SPREAD, 0), (NINE, 3)],
+    ids=["one block", "8 in a window", "9 spread", "9 in a window"],
+)
+def test_the_effects_making_a_quarter_of_a_window_flash_5_times_a_second_is_refused_and_less_than_that_is_written(tmp_path, capsys, monkeypatch, blocks, status):
+    source, target = still_clip(tmp_path / "in"), tmp_path / "out.mp4"
+    monkeypatch.setattr(cli, "render", stand_in(blocks_flash_over_a_still_input(blocks)))
+    assert run(source, target) == status
+    seen = capsys.readouterr()
+    assert "the most flashes any one block makes in a second is 5.0" in seen.out
+    if status:
+        assert not target.exists() and frame_count(named(tmp_path, "out.mp4", "flashing")) == 48
+        (line,) = [l for l in seen.err.splitlines() if l.startswith("not written to")]
+        assert line.startswith(f"not written to {target}: a quarter of a window of the frame flashes 5.0 times in the second from ")
+        assert "over the limit of 3, and the input's own worst window is 0.0." in line
+    else:
+        assert frame_count(target) == 48 and "not written to" not in seen.err and "(over it)" not in seen.out
 
 
 @pytest.mark.parametrize("name", TARGETS)
@@ -497,8 +576,9 @@ def test_a_clip_the_effects_made_break_the_area_rule_is_kept_as_flashing_when_it
     source, target = tmp_path / "in", tmp_path / name
     frames = area_input(source)
     inp, out = flash.measure(frames, 24), flash.measure(a_quarter_of_the_blocks_toggle(frames, 24), 24)
-    # The worst block is the input's, so the block rule cannot be what refuses it.
-    assert inp.worst_block == out.worst_block == 4.0 and inp.over and not inp.over_area
+    # The worst window is the input's (its patch of 4 by 8 blocks fills 32 of a window), so the window rule cannot be
+    # what refuses it.
+    assert inp.worst_area == out.worst_area == 4.0 and inp.over and not inp.over_area
     assert out.over_area and out.worst_share == 0.25 and inp.worst_share == 32 / 576
     monkeypatch.setattr(cli, "render", stand_in(a_quarter_of_the_blocks_toggle))
     assert run(source, target) == 3
@@ -509,9 +589,9 @@ def test_a_clip_the_effects_made_break_the_area_rule_is_kept_as_flashing_when_it
     (line,) = [l for l in seen.err.splitlines() if l.startswith("not written to")]
     assert line.startswith(
         f"not written to {target}: 25.0% of the blocks flash more than 3 times in the second from {out.worst_share_at:.2f} s, "
-        "which breaks the area rule (a quarter of the blocks or more), and the input's own share is 5.6%."
+        "which breaks the share rule (a quarter of all the blocks or more), and the input's own share is 5.6%."
     )
-    assert "a block flashes" not in line
+    assert "a quarter of a window" not in line
     assert f"kept as {kept}" in line and "--allow-flicker writes it under the name asked for" in line and FLICKER_WARNING in line
 
 
@@ -532,9 +612,9 @@ def test_when_both_rules_break_the_block_rules_words_stay_and_one_sentence_gives
     assert run(source, target) == 3
     (line,) = [l for l in capsys.readouterr().err.splitlines() if l.startswith("not written to")]
     assert line.startswith(
-        f"not written to {target}: a block flashes 6.0 times in the second from 0.04 s, over the limit of 3, and the input's own worst block is 0.0. "
-        "The area rule is broken as well: 100.0% of the blocks flash more than 3 times in the second from 0.00 s, "
-        "which breaks the area rule (a quarter of the blocks or more), and the input's own share is 0.0%. The clip is kept as "
+        f"not written to {target}: a quarter of a window of the frame flashes 6.0 times in the second from 0.04 s, over the limit of 3, and the input's own worst window is 0.0. "
+        "The share rule is broken as well: 100.0% of the blocks flash more than 3 times in the second from 0.00 s, "
+        "which breaks the share rule (a quarter of all the blocks or more), and the input's own share is 0.0%. The clip is kept as "
     )
 
 

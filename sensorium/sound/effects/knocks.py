@@ -174,7 +174,7 @@ class Knocks(SoundEffect):
         "(https://effectindex.com/effects/auditory-hallucination), and the sudden knocks of video 5 of the deliriant "
         "references (docs/SOUND.md, described by a second model)."
     )
-    title = "Knocks and steps that nobody makes"
+    title = "Knocks and steps"
     summary = "Now and then adds a short run of knocks, or a few footsteps, somewhere in the room."
     params = (
         Param(

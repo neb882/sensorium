@@ -52,6 +52,8 @@ def run(argv):
                     "identical": bool((luminance == luminance[:, :1, :1]).all()),
                     "count": {
                         "frames": result.frames,
+                        "worst_area": result.worst_area,
+                        "worst_area_at": result.worst_area_at,
                         "worst_block": result.worst_block,
                         "worst_share": result.worst_share,
                         "whole_frame": result.whole_frame,

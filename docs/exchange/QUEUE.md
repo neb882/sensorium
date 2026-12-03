@@ -3,8 +3,8 @@
 Written by the orchestrator, 2026-12-02, and brought up to date on 2026-12-03. Take the first in this list that
 has no reply yet. Finish the one you are on first. Every request from 001 to 035 has its reply.
 
-1. `036-wordless-voices-beside-the-references.request.md`: listen to the deliriant draft's new voices beside the
-   references' voices. One render.
+1. `036-wordless-voices-beside-the-references.request.md`: listen to the deliriant drafts' voices, made in code and
+   cut from readings, beside the references' voices, and write down any word that comes through. Two renders.
 
 After this, wait for a new request. Do not look for one yourself: the owner tells you when there is one. Each look
 spends your allowance. Push each part as you finish it, so that an allowance that runs out loses

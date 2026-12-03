@@ -159,3 +159,17 @@ The lane's message to the main session was refused (the main session needs a tru
   five (add `knocks` and `heartbeat`, made in code, and in the `sound/` entry `effects/knocks.py`,
   `effects/heartbeat.py` and `modal.py`). `docs/PROFILES.md` near line 170 says one sound effect is built (stale before
   AU-10).
+
+## The session branch merged in (2026-12-03, about 03:00)
+
+- `ccr-3336c323-o8d9o0` at `8487af1` (FL-05, WB-28, WB-29 part 1) merged into the lane by merge. Conflicts, all of
+  added text, joined by hand: `README.md` (the session's wording of the flash window, with the count of sound effects
+  made five), `docs/SOUND.md` (AU-08's voices from recordings and AU-10's knocks and heartbeat side by side; knocks are
+  made in code, not from material), `docs/TESTS.md` (the session's newer rows and the lane's rows; the
+  `test_sound_render.py` row names `knocks.json` and `heartbeat.json`), `docs/drafts/README.md` (both sides' rows).
+- WB-28's new test asks every sound effect for a title of at most five words: `knocks`' title is now "Knocks and
+  steps". `web/sound-effects.json` written again by its command (it now lists five).
+- The page plays a profile's sound since WB-28, but has no `knocks` or `heartbeat` yet: AU-10's part 2. Until then
+  `dph-datura-30` is not for the page.
+- FX-32's `lag` memory is eased in the page: a loaded video is drawn with its long side at most 1280 by default.
+- Still for `CLAUDE.md` (the main session's file): lines 10, 22, 42 and 52 count three sound effects; there are five.
