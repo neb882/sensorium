@@ -164,6 +164,8 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
     itself. [Their rule on misinformation weighs clear disclaimers and cited sources.]
   - Nobody else's work: no reference video, frame or sound, and no copied text beyond short marked
     quotations with their source. Videos are linked and their makers credited as the videos credit them.
+    The one exception is LibriVox readings, which are public domain and whose readers released them, credited
+    in `web/sounds/voices/SOURCES.md`.
   - No private details of anyone, and no secrets.
   - The page is a static showcase of the project. It sells nothing, collects nothing and sends nothing
     anywhere. Actions only test and publish this project.

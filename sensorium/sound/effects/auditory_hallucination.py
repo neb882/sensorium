@@ -7,8 +7,31 @@ mumbling (video 1), distant overlapping voices (video 4), muffled whispers (vide
 there (video 12), all described by a second model and none rated (`docs/SOUND.md`). Music, knocks, pops and tones are
 not built yet.
 
-Every voice is made here in code. No recording of anyone, no word list and no text-to-speech is used: the syllables
-are drawn at random, so they form no language.
+A phrase is made in one of two ways. With `recorded` at 0, the default, every phrase is made here in code: no
+recording, no word list and no text-to-speech, and the syllables are drawn at random, so they form no language. With
+`recorded` above 0, that share of the phrases is made from LibriVox readings (AU-08, described next).
+
+Voices from recordings (AU-08). Four LibriVox readings are in `web/sounds/voices/`, each credited in its `SOURCES.md`:
+public domain, released by their readers, 30 seconds each, mono at 24000 a second. The first four voices each speak
+from a different reader, the lowest voice from the lowest; a fifth and sixth from the reader nearest in pitch. A
+recorded phrase is meant to keep no word, and nobody here has checked by ear that it keeps none:
+
+- It is a run of grains, each 60 to 150 ms of the recording, cut at places drawn at random (not where the recording is
+  quiet, which falls between words and would keep short words whole). No grain starts within 1 second of the
+  previous grain's start in the same reading.
+- A third of a whisper's grains and half of a murmur's are played backwards.
+- The phrase is moved in pitch by resampling, by up to 3 semitones either way, drawn for the phrase; a deep murmur
+  (its voice's drawn pitch under 120 Hz) by up to 5 down. Its length in seconds is the length AU-05's schedule gives it.
+- Each grain fades in and out over 8 ms (raised cosine), and the next starts as it fades out.
+- A murmur plays the grains as recorded. A whisper is the same grains with their pitch taken away: over frames of
+  20 ms every 10 ms, the spectral shape found by linear prediction (order 24 at 24000 a second) is laid on white
+  noise from the hash, so the vowels stay and the voicing goes.
+- Phrases, pauses, `talk`, the wall, the place between the ears and the level are as for a phrase made in code. The
+  phrase is made at 24000 a second and read at the clip's rate along a straight line between samples.
+
+A recorded phrase's draws: `u(0, voice, phrase, 128)` makes it recorded when under `recorded`, `u(1, voice, phrase,
+128)` its shift in pitch, `u(g, voice, phrase, 160 + j)` grain `g`'s place, length and direction, and `u(s, voice,
+phrase, 66)` its whisper's noise at sample `s` (at 24000 a second). `recorded` 0 gives AU-05's samples exactly.
 
 How a voice is made, as formant synthesis makes speech:
 
