@@ -427,3 +427,54 @@ export function guard(samples, rate, { reference = null, limits = null } = {}) {
   const toneGain = toneStep(x, rate, limits);
   return { samples: x, notFinite, cap: limits.cap, channelCap: limits.channelCap, ceiling: limits.ceiling, levelGain, peakGain, toneGain };
 }
+
+// Levelling (order AU-16, `level` of sensorium/sound/guard.py, whose text says what it is). The level a clip is brought to,
+// in dB of full scale; the largest sample after it; the most it may raise a clip; the gate under which a block is not
+// counted; and a block's length in seconds. All guessed.
+export const LEVEL_TARGET = -23;
+export const LEVEL_PEAK = -1;
+export const LEVEL_MOST = 24;
+export const LEVEL_GATE = -70;
+export const LEVEL_BLOCK = 0.4;
+
+/**
+ * The one gain that levels the whole clip (`level_gain` of the Python): blocks of `round(0.4 * rate)` samples side by side,
+ * the last part block dropped unless the clip is shorter than one block; a block's power the mean of its squares over its
+ * samples and every channel; blocks above -70 dB kept, and their mean power the clip's level. The gain brings that level
+ * to -23 dB, but no higher than puts the largest sample at -1 dB, by no more than +24 dB, and never below 1. With no block
+ * kept, or a largest sample of 0, it is 1. A sample that is not finite counts as 0.
+ */
+export function levelGain(sound, rate) {
+  checkSound(sound);
+  const size = sound[0].length;
+  const channels = sound.length;
+  const block = Math.max(1, Math.round(LEVEL_BLOCK * rate));
+  const length = size >= block ? block : size;
+  const blocks = size >= block ? Math.floor(size / block) : (size ? 1 : 0);
+  const gate = 10 ** (LEVEL_GATE / 10);
+  const finite = (v) => (Number.isFinite(v) ? v : 0);
+  let kept = 0;
+  let count = 0;
+  for (let k = 0; k < blocks; k++) {
+    let sum = 0;
+    for (let n = k * length; n < (k + 1) * length; n++) for (let c = 0; c < channels; c++) { const v = finite(sound[c][n]); sum += v * v; }
+    const power = sum / (length * channels);
+    if (power > gate) { kept += power; count += 1; }
+  }
+  let peak = 0;
+  for (const x of sound) for (let n = 0; n < size; n++) { const v = Math.abs(finite(x[n])); if (v > peak) peak = v; }
+  if (!count || peak === 0) return 1.0;
+  const level = 10 * Math.log10(kept / count);
+  const gain = Math.min(10 ** ((LEVEL_TARGET - level) / 20), 10 ** (LEVEL_PEAK / 20) / peak, 10 ** (LEVEL_MOST / 20));
+  return Math.max(1.0, gain);
+}
+
+/**
+ * `{ samples, gain }`: the clip times the one gain of `levelGain`, as new channels, or the very list given where the gain is
+ * 1. Levelling is a change of volume, not an effect: it comes before the effects and before `caps`.
+ */
+export function level(sound, rate) {
+  const gain = levelGain(sound, rate);
+  if (gain === 1.0) return { samples: sound, gain };
+  return { samples: sound.map((x) => x.map((v) => v * gain)), gain };
+}

@@ -6,8 +6,8 @@ It runs after every sound effect and before the samples leave `render_sound`, an
 What it holds to. Changed sound may not be louder than the input's own loudest moment. That is held three ways:
 the level over 0.4 seconds of all channels together, the level over 0.4 seconds of the loudest single channel,
 and the largest sample. Where the input is quieter than a fixed quiet level, that level is allowed instead.
-[A listener has set the volume for the input, so the input's own loudest moment is the measure of what is safe
-at that setting. The single channel is held because a sound moved into one ear is about 3 dB louder in that ear
+[The listener sets the volume for the levelled input where levelling is on (`level`, below, order AU-16), and for
+the input where it is off, so that sound's own loudest moment is the measure of what is safe at that setting. The single channel is held because a sound moved into one ear is about 3 dB louder in that ear
 while the level of both together stays the same. The fixed quiet level lets a later effect add a faint tone to
 a silent clip.]
 
@@ -89,6 +89,18 @@ What the tone step does not hold:
 - A stretch that starts between block lines carries the loudness guard's bound, not the caps.
 - The high band of an AAC or Opus file is not measured after encoding: what the encoder does to it is not known.
 - Repeated plays, and listeners who already have tinnitus, are not considered.
+
+Levelling (`level`, order AU-16). Levelling is a change of volume, the same as the listener turning their own knob, and
+not an effect. It comes before the effects and before `caps`, so that the caps are the levelled sound's. One gain serves
+the whole clip:
+
+- The clip is cut into blocks of `round(0.4 * rate)` samples, side by side; the last part block is dropped unless the clip
+  is shorter than one block, when the whole clip is one block. A block's power is the mean of the squares over its
+  samples and all its channels. Blocks whose power is above -70 dB of full scale are kept (a gate, so that silence does
+  not count), and the clip's level is the mean of their powers, in dB. A sample that is not finite counts as 0.
+- The gain is `min(10 ** ((-23 - level) / 20), 10 ** (-1 / 20) / peak, 10 ** (24 / 20))`, and never below 1, with `peak`
+  the clip's largest sample. With no block kept, or a largest sample of 0, it is 1. The -23 dB, the -1 dB, the +24 dB and
+  the gate are the main session's figures (`docs/PLAN.md`, item 1), guessed.
 """
 
 from __future__ import annotations
@@ -132,6 +144,17 @@ HELD_BLOCKS = 1600
 PIECE = 1 << 13
 # Rows of a segment that the recurrence runs on side by side inside a piece.
 SEGMENT = 64
+
+# Levelling (AU-16). The level a clip is brought to: -23 dB of full scale. Guessed.
+LEVEL_TARGET = -23.0
+# The largest sample after levelling: no more than -1 dB of full scale. Guessed.
+LEVEL_PEAK = -1.0
+# The most levelling may raise a clip: +24 dB. Guessed.
+LEVEL_MOST = 24.0
+# Blocks at or under this power, in dB of full scale, are not counted in the clip's level. Guessed.
+LEVEL_GATE = -70.0
+# A block of the level is this many seconds.
+LEVEL_BLOCK = 0.4
 
 
 @dataclass(frozen=True)
@@ -396,6 +419,51 @@ def caps(reference, rate: int) -> Caps:
         tone_cap,
         held_cap,
     )
+
+
+def level_gain(samples, rate: int) -> float:
+    """The one gain that levels the whole clip (the module's text, "Levelling"): at least 1, and 1 for silence."""
+    samples = _sound(samples, "samples")
+    size, channels = samples.shape
+    block = max(1, round(LEVEL_BLOCK * rate))
+    blocks = size // block if size >= block else (1 if size else 0)
+    length = block if size >= block else size
+    gate = 10 ** (LEVEL_GATE / 10)
+    kept, count, peak = 0.0, 0, 0.0
+    step = max(1, CHUNK // max(1, length))
+    for first in range(0, blocks, step):
+        last = min(blocks, first + step)
+        part = np.asarray(samples[first * length : last * length], dtype=np.float64)
+        with np.errstate(invalid="ignore"):
+            part = np.where(np.isfinite(part), part, 0.0)
+        view = part.reshape(last - first, length * channels)
+        powers = np.einsum("ij,ij->i", view, view) / (length * channels)
+        loud = powers[powers > gate]
+        kept += float(loud.sum())
+        count += len(loud)
+    # The largest sample is the whole clip's, the part block that is not measured included.
+    for start in range(0, size, CHUNK):
+        part = np.asarray(samples[start : start + CHUNK], dtype=np.float64)
+        with np.errstate(invalid="ignore"):
+            finite = np.abs(part[np.isfinite(part)])
+        if finite.size:
+            peak = max(peak, float(finite.max()))
+    if not count or peak == 0.0:
+        return 1.0
+    level = 10 * math.log10(kept / count)
+    gain = min(10 ** ((LEVEL_TARGET - level) / 20), 10 ** (LEVEL_PEAK / 20) / peak, 10 ** (LEVEL_MOST / 20))
+    return max(1.0, gain)
+
+
+def level(samples, rate: int) -> tuple[np.ndarray, float]:
+    """`(levelled samples, gain)`: the clip times the one gain of `level_gain`. Where the gain is 1 the very array given
+    comes back, the same object. Levelling is a change of volume, not an effect; it comes before the effects and before
+    `caps`, so that the caps are the levelled sound's."""
+    samples = _sound(samples, "samples")
+    gain = level_gain(samples, rate)
+    if gain == 1.0:
+        return samples, 1.0
+    return np.asarray(samples, dtype=np.float64) * gain, gain
 
 
 def _silence_what_is_not_a_number(x: np.ndarray) -> int:
