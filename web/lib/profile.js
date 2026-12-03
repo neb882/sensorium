@@ -119,11 +119,10 @@ function checkParam(raw, where, param, problems, noun = 'picture') {
  * The parameters of a sound effect that the page does not make yet, by effect, each with what it would do in words. A
  * profile that sets one above 0 at any intensity (by a point of its curve or of a wave's depth) is refused, as one that
  * names an effect the page lacks is; at 0 the parameter does nothing, and the page leaves it out of its sliders.
- * [AU-08 made phrases from recorded readings in the Python; the page does not play recorded voices yet.]
+ * [AU-08 made phrases from recorded readings in the Python and the page did not play them; AU-12 ported them, so the
+ * list is empty. It stays, with its refusal, for the next parameter the Python gets before the page does.]
  */
-export const SOUND_PARAMS_LACKING = {
-  'auditory-hallucination': { recorded: 'recorded voices' },
-};
+export const SOUND_PARAMS_LACKING = {};
 
 /** Whether the page has a slider for this parameter of this sound effect. */
 export function soundParamInPage(effectName, paramName) {
@@ -134,7 +133,7 @@ export function soundParamInPage(effectName, paramName) {
  * The entries of one list of a profile (`effects` or `sound`), checked and built: `_entries` of the Python. `label` is
  * the list's key, `byName` the effects it may name, `noun` what intensity 0 leaves unchanged and `kind` what the
  * entries are. `inPage` says whether the page has a module for an effect. `lacks` names parameters the page does not
- * make yet (`SOUND_PARAMS_LACKING`).
+ * make yet (`SOUND_PARAMS_LACKING`, none now).
  */
 function checkEntries(rawList, label, byName, noun, kind, problems, inPage = () => true, lacks = {}) {
   const uses = [];
@@ -302,14 +301,27 @@ export function checkOverrides(profile, overrides) {
   return fixed;
 }
 
-/** One object of parameter values for each effect in the profile, in order, at this intensity and this many seconds in. */
-export function profileValues(profile, intensity, overrides = {}, seconds = 0) {
+/**
+ * One object of parameter values for each effect in the profile, in order, at this intensity and this many seconds in. In a
+ * come-up (`comeUp`) `intensity` is the frame's own and `hold` the intensity set, which the steady parameters are read at.
+ */
+export function profileValues(profile, intensity, overrides = {}, seconds = 0, hold = null) {
   if (!(typeof intensity === 'number' && intensity >= 0 && intensity <= 1)) {
     throw new ProfileError(`intensity runs from 0 to 1, not ${intensity}`);
   }
   checkSeconds(seconds);
   const fixed = checkOverrides(profile, overrides);
-  return profile.effects.map((use, i) => valuesOf(use, intensity, fixed[i], seconds));
+  return profile.effects.map((use, i) => valuesOf(use, intensity, fixed[i], seconds, hold));
+}
+
+/**
+ * The intensity of the frame at `seconds` in a come-up of `rise` seconds (`render` of the Python, `--rise`): `intensity` times
+ * `s(x) = x * x * (3 - 2 * x)` of `x = seconds / rise`, held at 1 from `rise` on. With no rise, the intensity itself.
+ */
+export function comeUp(intensity, seconds, rise = 0) {
+  if (!(rise > 0)) return intensity;
+  const x = Math.min(seconds / rise, 1.0);
+  return intensity * (x * x * (3.0 - 2.0 * x));
 }
 
 /** True if these values leave the picture unchanged (`Effect.off`): every strength parameter is at its default. */

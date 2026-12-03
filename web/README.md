@@ -68,7 +68,7 @@ channel and under 0.5 on average.
 | `texture-liquidation` | `effects/texture-liquidation.js` | a to-linear pass, then one pass: 64 mirrored reads of it round the pixel (four rings of 16 directions, worked out in script in 64-bit and written into the shader as constants) and the pixel itself, summed into eight sectors, each sector's mean weighted by its spread to the power `-sharpness` relative to the smoothest sector, mixed into the pixel by `amount` and encoded. Held to the Python render by `tests/texture-liquidation.test.mjs`; about 1.8 seconds a frame at 1920 by 1080 in the tests' software WebGL (SwiftShader), not timed on a graphics card |
 | `perspective-distortion` | `effects/perspective-distortion.js` | a to-linear pass, then one mirrored read of it at the point the Python's `source` gives (the keystone, the lean and the stretch undone, in parts of the frame, worked out in the shader from two `vec2` uniforms), encoded and clamped; held to the Python render by `tests/perspective-stutter.test.mjs` (largest difference 1 level, FX-26) |
 | `frame-rate-suppression` | `effects/frame-rate-suppression.js` | keeps the frame on show in one `RGBA32F` texture; the script lays the holds on the frames' seconds in 64-bit numbers, each hold's length from the lattice's hash in `lib/hash.js` and the effect's seed, and copies the input into the texture when a hold starts; one pass copies the texture to the output. Memory as below, "Keeping pictures from one frame to the next"; held to the Python render frame by frame by `tests/perspective-stutter.test.mjs` (FX-26) |
-| `recursion` | `effects/recursion.js` | a to-linear pass, then one pass that lays the copies outermost first in a loop of at most 25 steps, each a mirrored read at the point the copy puts there, by its weight and its one-pixel edge, darkened, and mixes the tunnel in by `amount`; the phase and the first copy's turn, size and darkening are worked out in script in 64-bit, and each next copy's from the one before by one multiplication, because the shader's own `cos`, `sin` and `exp` put the rings' edges up to 22 levels off the Python's; held to the Python render by `tests/recursion.test.mjs` (largest difference 1 level, FX-28) |
+| `recursion` | `effects/recursion.js` | a to-linear pass, then one pass that lays the copies outermost first in a loop of at most 25 steps, each a mirrored read at the point the copy puts there, by its weight and its one-pixel edge, and with `feather` above 0 by a smooth step of its depth inside its rounded rectangle (the outermost copy then laid by the phase, FX-34), darkened, and mixes the tunnel in by `amount`; the phase and the first copy's turn, size and darkening are worked out in script in 64-bit, and each next copy's from the one before by one multiplication, because the shader's own `cos`, `sin` and `exp` put the rings' edges up to 22 levels off the Python's; held to the Python render by `tests/recursion.test.mjs` (largest difference 1 level, FX-28; feathered, 1 level, FX-34) |
 | `scenery-slicing` | `effects/scenery-slicing.js` | the script works out the cycle, the raised cosine, the cuts and each slice's slide and lag in 64-bit numbers from the lattice's hash in `lib/hash.js` and the effect's seed, and hands each slice to the shader as one `vec3` (its two cuts across the frame and its slide); a pixel takes each slice by how much of a pixel-wide strip across the cut lies in it, read with the mirrored edge from linear light. With `lag` the effect keeps one `RGBA32F` texture of linear light per frame of the last `lag` seconds and the one before, takes in every new frame on or off (`observe`), and draws in one pass per kept frame that some slice shows, adding to a sum; a redraw takes nothing in and draws its input as the frame in hand. Held to the Python render frame by frame by `tests/scenery-slicing.test.mjs` (largest difference 1 level, FX-32) |
 | `blinks` | `effects/blinks.js` | the script lays the blinks on the frame's seconds in 64-bit numbers as the Python does (`Schedule`, `gap`, `floorGap`: each gap from the lattice's hash in `lib/hash.js` and the effect's seed, never under the floor) and works out how closed the view is; one pass then works out each row's shade (the even shade mixed with the two lids by `lids`) and darkens the row in linear light by `closed`; a pixel the blink does not touch, and every pixel while the view is open, is copied as it is. A still picture is open, as the Python's with no frame rate is: the module takes a frame whose info has no `repeat` (a still drawn once by `render`) as a still, since a clip's frames always say whether they are a redraw. Held to the Python render, on stills and frame by frame on two clips at 24 and 8 frames a second, by `tests/blinks-jolts.test.mjs` (largest difference 1 level, FX-30) |
 | `jolts` | `effects/jolts.js` | the script lays the jolts as `blinks.js` does (its `Schedule`) and works out the knock and its direction from the hash; a to-linear pass, then one mirrored read of it at each pixel less the knock (in parts of the fitted height, `span` of `nystagmus.js`), encoded and clamped; a frame between jolts is copied as it is. A still picture stands in its place, told from a clip's frame as `blinks.js` tells it. Held to the Python render by `tests/blinks-jolts.test.mjs` (largest difference 1 level, FX-30) |
@@ -205,12 +205,12 @@ and `True` are written. The limits (`MIN_PERIOD` 2, `MAX_PERIOD` 600, `MAX_WAVES
 with the name of the Python's. Which parameters are steady is read from `web/effects.json` (`steady`), and the page defines
 none itself.
 
-- **The values at a time.** `valuesOf(use, intensity, fixed, seconds)` and `profileValues(profile, intensity, overrides,
-  seconds)` give what `EffectUse.values(intensity, seconds)` gives: the curve read at the intensity, plus for each wave its
+- **The values at a time.** `valuesOf(use, intensity, fixed, seconds, hold)` and `profileValues(profile, intensity, overrides,
+  seconds, hold)` give what `EffectUse.values(intensity, seconds, hold)` gives: the curve read at the intensity, plus for each wave its
   depth read at the intensity times `sin(2 * pi * (seconds / period + phase))`, the sum held to the parameter's range. The
   hold to the range is made only when the parameter has waves, so a parameter with none is its curve's value to the last
-  bit. The page has no rise yet, so a steady parameter is read at the intensity, which is also where the Python reads it
-  when there is no rise.
+  bit. A steady parameter is read at `hold`, the intensity set, which in a come-up (below, "The come-up") is not the
+  frame's own; with no `hold` it is read at the intensity, which is where the Python reads it when there is no rise.
 - **Overrides.** A parameter the visitor has set by hand ("fixed" on the page) is that value at every time: it replaces the
   curve and its waves.
 - **The API.** `window.sensorium.values(profile, intensity, seconds)` (`seconds` is 0 if left out) is refused for a time
@@ -226,6 +226,37 @@ none itself.
   (order AU-02a). Since WB-28 the page checks its entries against `sound-effects.json` as the Python loader checks them,
   with the Python's words, and plays them over a video's sound (below, "Sound"). The list changes no pixel: a profile with
   a `sound` list draws as the same profile without it. A `sound` that is not a list is refused with `sound must be a list`.
+
+## The come-up
+
+Beside Intensity, for a video and the test video and not for a picture or with no profile, the list "Come up" (`#rise`, WB-30)
+brings the effects up from nothing over the start of the video: None (the default), Over the first fifth, Over the first
+third, Over the first half. A line under it says what it does: the effects start from nothing and climb to the intensity set
+over that part of the video, and the rest plays at the intensity set. It is the command line's `sensorium render --rise`
+(`sensorium/render.py`, `_render`) on the page.
+
+- **The shape and the shares.** The shape is the command line's: the frame at `t` seconds is drawn at the intensity set times
+  `s(x) = x * x * (3 - 2 * x)` of `x = t / rise`, and at the intensity set from `rise` on (`comeUp` in `lib/profile.js`).
+  `rise` is the share of the video's length in seconds. Standing: the shape is the command line's, itself a guess (nobody has
+  rated it); the shares offered, a fifth, a third and a half, are guessed.
+- **The picture.** Each frame is drawn at the intensity of its own time, with the waves read at that time and at that
+  intensity, and the steady parameters at the intensity set (`profileValues(..., hold)`), as the Python's `use.values(now,
+  seconds, intensity)` does. A video that loops climbs again from its start each time round, since the time is the frame's
+  own. The sliders show the values of the frame on show, for the picture's effects and the sound's.
+- **The sound.** The track is made with the same `rise` in seconds (`renderSound(..., { rise })`, which the page's sound already
+  took), so the sound climbs as the picture does. A change of the come-up is a change of the settings, and the new track comes
+  in as any other does (above, "Sound", "When the settings change").
+- **Save video.** The file is drawn at each frame's own intensity and its sound is made with the same rise: what is seen and
+  heard in the page is in the file. The flash count of the saved file and the live guard are as they were: they count what is
+  drawn.
+- **Intensity 0** is the input unchanged, whatever the come-up. A frame at 0 seconds of a climb is the input too.
+- **Checks.** `tests/come-up.test.mjs` holds a frame of the test video drawn with a come-up to the Python's render of the same
+  frame with a rise (`render_at.py`, with a rise): inside the climb (a quarter of the way, halfway, 0.7 of the way, where a
+  straight line would differ) and after it, within the bounds of the other page-against-Python tests (2 levels, mean 0.5;
+  measured: 1 level, mean 0.012), with the sliders' values, frame 0 as the input, intensity 0 as the input, and a saved file's
+  frames within 3 levels on average of the Python's render of the same frames with `--rise` (measured: 2.1). `tests/sound-page.test.mjs`
+  holds the page's track with a come-up to `render_sound` with `rise` within 1e-5 (measured: 1.5e-8), a change of the come-up
+  heard while the clip plays, and the saved file's sound to the render with the rise rather than without.
 
 ## Counting flashes
 
@@ -490,9 +521,9 @@ and on the test video; `ketamine.json` has none.
   four parts (a wavering pitch, a swept comb, echoes and a distant room, `lib/sound/auditory-distortion.js`, whose parts
   can follow the sound since AU-11: they fall back toward nothing over 30 ms when the sound changes or stops and build again,
   by the Python's envelope line for line, within 1e-6 in `tests/sound.test.mjs`), the voices of
-  `auditory-hallucination` made in code, `tinnitus` (a drone or buzz, a wavering whine and a crackle,
+  `auditory-hallucination` made in code or cut from recorded readings (below, AU-12), `tinnitus` (a drone or buzz, a wavering whine and a crackle,
   `lib/sound/tinnitus.js`), and `knocks` and `heartbeat` (AU-10, below). Each is the Python module's arithmetic, line for line, and each has its box. Every draft in
-  `docs/drafts/` plays, but `dph-datura-12`, which sets `recorded` (below). Measured largest difference from the Python's
+  `docs/drafts/` plays, those that set `recorded` too. Measured largest difference from the Python's
   `render_sound` in `tests/sound.test.mjs`: 8e-15 for `tests/profiles/distortion.json`, 1e-16 for
   `tests/profiles/tinnitus.json`, 2e-14 for the psilocybin-20 draft and 6e-15 for dmt-21.
 - **How the track is made.** The chosen file's sound is decoded once with `decodeAudioData`, at the rate of the page's
@@ -542,7 +573,7 @@ and on the test video; `ketamine.json` has none.
   the noise and the clicks through `tests/profiles/knocks.json`, `heartbeat.json` and `docs/drafts/dph-datura-30.json` at 0, 0.5 and
   1). With no seed the page's is `defaultSeed(place, name)`, so the page and the command line place the events differently, each the
   same on every run. They need nothing of the page but their entries in `sound-effects.json`, which lists them. Nobody has rated
-  either, and every figure of both is guessed. The page's `dph-datura-draft` has both, as a copy of dph-datura-30.
+  either, and every figure of both is guessed. The page's `dph-datura-draft` has both, now as a copy of dph-datura-14 (AU-12).
 - **How it is played.** While a profile with a `sound` list is in use, the video element is muted and the track plays with Web
   Audio from the video's time. What the track follows is a timeline (`lib/sound/player.js`): any `<video>` element
   (`videoTimeline`), the page's own or another one that plays in its place (`SoundPlayer.follow`, kept for a rendered copy of
@@ -555,17 +586,22 @@ and on the test video; `ketamine.json` has none.
   The old track plays until the new one is ready. The new one then comes in at a place 0.75 seconds ahead of the video (at
   the place itself while the video is paused), with a crossfade of 50 milliseconds. What is heard there, the old track, the
   two mixed and the new one, goes through the guard as one sound (`lib/sound/compose.js`). [Two tracks, each under the caps,
-  can be over them mixed: the loud part of one beside the loud part of the other.] The guard is worked over 8.5 seconds before
-  the crossfade and 9 seconds after it: 0.5 and 1 second for the level step and the peak step, and 8 more on each side so
-  that every 8-second window of the tone step that holds the change lies in the stretch whole. That gives the guard of the
-  whole to rounding (tested), so up to there the new track is the old one sample for sample and the page changes the buffer
-  it plays without a seam. [It was 0.5 and 1 second until 2026-12-03. AU-06b found that an 8-second window of the high band
-  that straddles the change was then not seen: two tracks, each a 6 kHz tone on its own side of the change and each under
-  the held cap by itself, came out 1.10 times over it.] The one place the two can differ is the tone step's last constant,
-  which acts where the filter's memory leaves the band a hair over a cap: it falls on the stretch alone, the lower of the two.
-  `tests/sound.test.mjs` holds the crossfade of two such tracks, 4 s of tone on each side of the change at 1.2 times the held
-  cap over the root of 2, to the guard of the whole within 1e-12 and under every cap (measured: 4e-19 from it); with the
-  stretch of 1.5 seconds it is 1.16 times over the held cap.
+  can be over them mixed: the loud part of one beside the loud part of the other.] It is held in two parts. The guard is worked
+  over 0.5 seconds before the crossfade and 1 second after it (the level step, the peak step and the high band's 0.4-second
+  windows), which gives the guard of the whole to rounding for those (tested), and up to there the new track is the old one
+  sample for sample, so the page changes the buffer it plays without a seam. Then the tone step's 8-second windows of the
+  high band are held over the whole sound as heard, by lowering only what comes after the change: where a window that holds
+  a block after the change is over the held cap, the blocks after it are lowered by the gain that brings the window to the cap
+  with what came before it left as it was (`holdAfter`, tested to be under every cap, with every sample before the stretch the
+  old track's). After a change from one held high tone to another, the new sound may come in quieter for up to 8 seconds;
+  nothing heard is ever over a cap. [AU-06b found that an 8-second window of the high band that straddles the change was not
+  seen by a stretch of 0.5 and 1 second: two tracks, each a 6 kHz tone on its own side of the change and each under the held
+  cap by itself, came out 1.10 times over it. The stretch was made 8.5 and 9 seconds on 2026-12-03 to see it, and the new track
+  was then asked to come in 8.75 seconds ahead: on a clip with less than that left it never came in, and on a longer one it was
+  heard 8.75 seconds late. WB-30 put the stretch back and holds those windows forward only.] `tests/sound.test.mjs` holds
+  the hold for a tone of 4 seconds on each side of the change, for an old tone held right up to the change that is under the
+  cap alone, and for a clip under 8 seconds, and `tests/sound-page.test.mjs` holds that a change of the profile or of the
+  intensity is heard within 2 seconds of the track being made, on a clip and on the looping test video.
 - **The tick box.** "Change the sound as the profile does" shows while a video's sound has been read and the profile has a
   `sound` list. It is ticked whenever a profile is chosen. Unticked, the track is the video's own sound, brought in the same
   way. The line under it names the sound effects, says what each does, and says that the changed sound is never louder than
@@ -580,11 +616,29 @@ and on the test video; `ketamine.json` has none.
   `sound-effects.json` and "(sound)", with a
   slider for each parameter in the page's own style (`.sound-param`, ids `sound-<place>-<parameter>`). They show the value at
   the video's time, as the picture's do. Reset puts them back too.
-- **Recorded voices are not played yet.** The Python's voices can make a share of their phrases from the LibriVox readings
-  in `sounds/voices/` (`recorded`, AU-08). The page does not play recorded voices yet: it has no slider for `recorded`, its
-  voices are all made in code (`recorded` at 0, where the Python's are the same), and it refuses a profile that sets
-  `recorded` above 0 at any intensity, with words, as it refuses one that names an effect it lacks (`lib/profile.js`,
-  `SOUND_PARAMS_LACKING`). The page's drafts set no `recorded`.
+- **Recorded voices** (AU-12). The Python's voices can make a share of their phrases from four LibriVox readings (`recorded`, AU-08):
+  public-domain recordings of 30 seconds each, mono at 24,000 a second, in `sounds/voices/` and credited in its `SOURCES.md`.
+  The page plays them. `lib/sound/voices.js` reads the four files by relative URL (`fetch`) and decodes them with an
+  `OfflineAudioContext` of 24,000 a second, so that nothing is resampled, **only when** a profile's `recorded` is above 0 at some
+  intensity (a point of its curve or of a wave's depth) or a visitor moves the slider of `recorded` above 0 (`usesRecorded`),
+  **once a page**, and hands them to the sound worker (`{ type: 'voices' }`), which keeps them for every track after. A page with
+  no such profile never asks for them. The worker cuts the grains, whispers by linear prediction and works the FFTs it needs
+  (`lib/sound/fft.js`, a radix-2 transform in plain JavaScript, no library) as the Python does
+  (`lib/sound/auditory-hallucination.js`, `recordedSound`). Given the Python's seed and readings the page's track is the
+  Python's `render_sound` within 1e-6 (`tests/sound-recorded.test.mjs`: noise and silence at two rates, a whisper-heavy, a
+  murmur-heavy and a mixed setting at `recorded` 1, `vary` 0.4 and `deep` 7, and the draft dph-datura-14, under the caps), measured
+  1.3e-9 at most for whispers and 1.2e-14 for murmurs. The sliders of `recorded`, `vary` (how far a phrase's nearness moves
+  from its voice's own) and `deep` (how far down a deep voice's murmur may move, in semitones) are there as for any sound
+  parameter. What the browser decodes is not quite what the Python reads: Chrome divides a positive 16-bit sample by 32767 and a
+  negative one by 32768, where ffmpeg divides both by 32768, so the browser's positive samples are 1.00003 times too large
+  (largest difference 1.5e-5, under one 16-bit step, on 720,000 samples a reading; the negative and zero samples are equal;
+  measured in `tests/sound-recorded-page.test.mjs`). `readVoices` puts every sample back on the whole number over 32768 that it
+  came from (`wholeSteps`), after which the browser's samples equal the Python's bit for bit (tested). If the readings cannot be
+  read or decoded, the page adds a sentence to the sound's line under the tick box saying so, makes the phrases that would be
+  recorded in code, as `recorded` 0 makes them (tested), and refuses nothing. Reading and decoding took under a second in the tests'
+  Chromium; a 60-second stereo clip through dph-datura-14's sound at 1 took the worker 4.6 seconds (measured, not held; the
+  suppression and the voices of dph-datura-8 took 2.7). The sentence is put there by `SoundPlayer.onChange` (`lib/sound/player.js`),
+  which appends `voicesNote` to `#sound-note` after the page writes the line.
 - **What is left alone.** A picture, a video with no sound the browser can read, and a profile without a
   `sound` list (while no changed track has been heard for this video): the element plays its own sound, as before, and the
   tick box does not show. A sound of more than two channels is not changed (the Python refuses it too).
@@ -903,7 +957,7 @@ whole frames at rising seconds, redraws, trails, the loop, the guard, loading an
 the layout at three phone sizes. The frames show only the photograph and the disc; the made-up flashing effect the guard's
 test plays through it is only counted.
 
-The sound has two test files (WB-28). `sound.test.mjs` runs in node with no browser: the modules of `lib/sound/` against the
+The sound has four test files (WB-28, AU-12; the last two are for the recorded voices, below). `sound.test.mjs` runs in node with no browser: the modules of `lib/sound/` against the
 Python (`tests/sound_values.py`, on the test sounds of `sensorium/sound/synth.py`), the guard's caps and both of its steps, a
 profile's `sound` list over three sounds at three intensities and under a rise, the voices with the Python's seed, the
 voices the same for the same seed and other for another, a slider set by hand, the crossfade against the guard of the whole,
@@ -915,7 +969,12 @@ sound the browser decodes, and by `uv run sensorium loudness` where `ffmpeg` is 
 for a 60-second clip with and without the voices. It also plays the test video, whose quiet room is the room of
 `lib/sound/room.js` and is changed by a profile in step with the clip across its loop, and moves the track to a second
 `<video>` element (`soundFollow`). `sound.test.mjs` holds the room to -40 dB, its knocks, the same samples twice, and three
-drafts' sound lists over it under its caps.
+drafts' sound lists over it under its caps. `sound-recorded.test.mjs` (node) holds the recorded voices to the Python's
+`render_sound` (the readings as the Python reads them), the fall back to voices made in code when there are none, the sliders, when
+the readings are asked for, and `wholeSteps`. `sound-recorded-page.test.mjs` decodes the four readings in the test browser and
+compares them to the Python's sample by sample, checks that the page asks for them once and only when a profile or a slider can
+play a recorded phrase, holds its track to the sound code in node with the page's seed, and aborts the requests to see the words and
+the voices made in code. `come-up.test.mjs` (WB-30) holds the list "Come up", the frames drawn with a come-up and a saved file's frames to the Python's render with a rise.
 
 The flash guard has three test files, and the made-up effect and the clips they use flash by design: they are only counted, or
 watched by the test through one pixel of the canvas, and never shown to a person. `guard.test.mjs` holds the guard's rules with no

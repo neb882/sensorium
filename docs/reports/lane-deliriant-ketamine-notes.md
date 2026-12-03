@@ -211,3 +211,18 @@ The lane's message to the main session was refused (the main session needs a tru
   added without a new reference or the owner's word. Also open: `lag`'s memory (FX-32), the smoke's rounder rims
   (FX-31), and `CLAUDE.md`'s count of sound effects.
 - **Meter at the end:** weekly 74%, 5-hour 7%.
+
+## Handover 6 (2026-12-03), DR-04, for the main session
+
+- **Ready to merge:** lane head `8e701fb` (the report's CI line follows in the next commit, documents only), CI run
+  47123489391, success (test, browser, rate-count and result). It holds the session branch at `1b3e021`.
+- **DR-04** (`docs/reports/DR-04.md`): `docs/drafts/ketamine-31.json` from reply 038's three notes; the page's
+  `ketamine-draft` is its copy, sound list and all (`PAGE_DRAFTS` follows), its hashes written again after the look.
+  Done by the lane itself (weekly 77%).
+- **Also changed:** the rating set (`web/rate/sets/ketamine-1.json`, `web/rate/parity.png`, `web/tests/rate-set-24.json`)
+  made again by `web/tests/make_set.py`, as the new draft refused the old one; raters' `ketamine-draft` side is now
+  ketamine-31. And `web/tests/sound.test.mjs` lists `dph-datura-13.json` beside `dph-datura-12.json` among the drafts
+  the page refuses for recorded voices: the test failed on the session branch at `1b3e021` (its CI there took the
+  documents-only path). AU-12 will change that list again.
+- **Not the walk clip:** it is not in the lane's container; the render is over the pan with a dim room made in code.
+  Worst window 0.5 flashes a second, loudness within the input's caps.

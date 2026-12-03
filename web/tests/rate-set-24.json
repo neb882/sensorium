@@ -16,7 +16,7 @@
   },
   "profiles": {
     "ketamine": "3c0e8977aa413d3a49ce488b292bc9eaf2da59bc490c75c73a92d64247578b0e",
-    "ketamine-draft": "c7fa983dacaaaf1b78a19bb8f5192ac4f21d6c5ae99c7cfabb23eb9418dbc62b",
+    "ketamine-draft": "5aef9aa7d436ddd9316b2d674e3d04df24c6f97faca4c5652360afbde6a77c3f",
     "psilocybin-draft": "3a0567c74a88e4d7b3b65255e32daa1d1d307b48cba65f64db37d10068a21e68"
   },
   "scenes": [
@@ -50,14 +50,16 @@
     "s1": [
       null,
       null,
+      1252676243,
       null,
       null,
       null,
       null,
       null,
       null,
-      1251492524,
-      1232998931
+      1061598783,
+      null,
+      223517164
     ],
     "s2": [
       null,
@@ -70,14 +72,16 @@
     "s4": [
       null,
       null,
+      1252676243,
       null,
       null,
       null,
       null,
       null,
       null,
-      1251492524,
-      1232998931
+      1061598783,
+      null,
+      223517164
     ],
     "s5": [
       null,
@@ -95,7 +99,7 @@
   "python": {
     "rise": {
       "s1": {
-        "output": 0.5,
+        "output": 0.0,
         "input": 0.0
       },
       "s2": {
@@ -107,7 +111,7 @@
         "input": 0.0
       },
       "s4": {
-        "output": 0.0,
+        "output": 0.5,
         "input": 0.0
       },
       "s5": {
@@ -117,7 +121,7 @@
     },
     "across": {
       "s1": {
-        "output": 0.5,
+        "output": 0.0,
         "input": 0.0
       },
       "s2": {
@@ -129,7 +133,7 @@
         "input": 0.0
       },
       "s4": {
-        "output": 0.0,
+        "output": 0.5,
         "input": 0.0
       },
       "s5": {

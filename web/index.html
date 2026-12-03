@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'">
 <title>sensorium</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -53,6 +54,17 @@
       <label for="intensity">Intensity</label>
       <input type="range" id="intensity" min="0" max="1" step="0.01" value="0.5">
       <output id="intensity-value" for="intensity">0.50</output>
+    </div>
+
+    <div class="group" id="rise-group" hidden>
+      <label for="rise">Come up</label>
+      <select id="rise" autocomplete="off">
+        <option value="none" selected>None</option>
+        <option value="fifth">Over the first fifth</option>
+        <option value="third">Over the first third</option>
+        <option value="half">Over the first half</option>
+      </select>
+      <p id="rise-note">The effects start from nothing and climb to the intensity set over that part of the video, and the rest plays at the intensity set. A video that loops climbs again each time round.</p>
     </div>
 
     <div id="flash-gate" class="gate" hidden>

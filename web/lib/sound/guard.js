@@ -192,7 +192,7 @@ export function bandEnergies(sound, rate, coefficients) {
  * block 1599 and after, as the mean of 20 windows of 80 (`short`, each channel's `windows`), or one window of the whole
  * clip where it is shorter than 8 seconds (the mean over its length).
  */
-function heldWindows(energies, short, size, b) {
+export function heldWindows(energies, short, size, b) {
   const blocks = energies[0].length;
   if (size < HELD_BLOCKS * b) {
     return energies.map((e) => {
@@ -279,7 +279,7 @@ export function caps(reference, rate) {
 }
 
 /** `_smallest_over`: for each block, the smallest of `values` over `reach` blocks after it, or with `back` before it. */
-function smallestOver(values, reach, back) {
+export function smallestOver(values, reach, back) {
   const blocks = values.length;
   const out = values.slice();
   for (let k = 1; k < reach; k++) {
@@ -297,7 +297,7 @@ const smallest = (values) => values.reduce((a, b) => Math.min(a, b), Infinity);
  * blocks is the smaller of the two, and a sample's gain runs in a straight line between the edges of its block, read
  * as `numpy.interp` reads it.
  */
-function applyGains(sound, perBlock, rate) {
+export function applyGains(sound, perBlock, rate) {
   const b = blockLength(rate);
   const blocks = perBlock.length;
   const edges = new Float64Array(blocks + 1);

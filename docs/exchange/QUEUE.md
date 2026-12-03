@@ -1,13 +1,11 @@
 # The order to take the waiting requests in
 
 Written by the orchestrator, 2026-12-02, and brought up to date on 2026-12-03. Take the first in this list that
-has no reply yet. Finish the one you are on first. Every request from 001 to 036 has its reply; 037 and 038 wait.
+has no reply yet. Finish the one you are on first. Every request from 001 to 038 has its reply but 037, which waits. The GPU worker measures its parts 1, 2, 4 and 5 (GP-12), so of 037 only part 3, the sound, and part 6, the faults, are still wanted.
 
 1. `037-the-page-on-a-real-graphics-card.request.md`: use the published page on the owner's computer as a first-time
    visitor would: how fast it draws on a real graphics card (`?timing`), its sound, Save video and the rating page.
    No reference and no render.
-2. `038-the-newest-drafts-eyes-and-ears.request.md`: watch and listen to dmt-21, dph-datura-30 and ketamine-30 beside
-   the references, at intensity 1, and name what is missing or overdone. Three renders.
 
 After this, wait for a new request. Do not look for one yourself: the owner tells you when there is one. Each look
 spends your allowance. Push each part as you finish it, so that an allowance that runs out loses

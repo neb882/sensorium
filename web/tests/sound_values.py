@@ -8,6 +8,8 @@ the next), with no header. The answers that hold samples are one line of JSON an
         {"changed": true, "cap": ..., "channel_cap": ..., "ceiling": ..., "level_gain": ..., "peak_gain": ..., "tone_gain": ...,
          "not_finite": 0, "seeds": [...]}: `seeds` is the first number of each entry's stream (render seed 0), the seed the
          voices and tinnitus draw
+    sound_values.py recordings                                      the four readings of the recorded voices (AU-12) as the Python reads them:
+        {"lengths": [...], "rate": 24000} and then the samples of each, one after the other, as float64
     sound_values.py guard IN REFERENCE RATE CHANNELS               guard(IN, rate, reference=REFERENCE), the same line
     sound_values.py caps IN RATE CHANNELS                          {"cap": ..., "channel_cap": ..., "ceiling": ..., "tone_cap": ...,
         "held_cap": ...}: a cap that is infinity (the tone step's, at a rate of 2500 or below) is null, which JSON can hold
@@ -81,6 +83,12 @@ def run(argv):
         loaded = load_profile(profile)
         result = render_sound(samples, int(rate), loaded, float(intensity), rise=float(rise[0]) if rise else 0.0)
         return _answer(result, result.samples is not samples, seeds=_seeds(loaded))
+    if op == "recordings":
+        from sensorium.sound.effects import auditory_hallucination as voices
+
+        readings = voices.recordings()
+        head = json.dumps({"lengths": [len(r.samples) for r in readings], "rate": voices.FILE_RATE}).encode()
+        return head + b"\n" + b"".join(_raw(r.samples) for r in readings)
     if op == "guard":
         path, reference, rate, channels = rest
         return _answer(guard(_read(path, channels), int(rate), _read(reference, channels)), True)

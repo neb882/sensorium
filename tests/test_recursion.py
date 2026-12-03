@@ -1,7 +1,8 @@
 """Recursion (FX-28): the frame shown again inside itself as a tunnel of nested copies, each smaller, turned and darker.
 
 Where a copy puts a pixel and a dot, how dark the centre of a flat frame is, two sizes, that the tunnel loops without a
-jump, and that it adds no flashing to a pan of the photograph or to the disc at the top of its ranges.
+jump, the feathered edge (FX-34), and that it adds no flashing to a pan of the photograph or to the disc at the top of
+its ranges, feathered or not.
 """
 
 import numpy as np
@@ -103,6 +104,43 @@ def test_the_tunnel_loops_without_a_jump():
     assert np.abs(start - middle).max() > 0.1
 
 
+def test_a_feathered_copy_is_whole_inside_and_fades_to_nothing_at_its_edge_with_rounded_corners():
+    picture = np.random.default_rng(2).random((HEIGHT, WIDTH, 3))
+    out = drawn(picture, **PLAIN, feather=0.1)
+    # Copy 1 is whole more than a tenth of the way in from its edge: the pixel a fifth of the width from the centre
+    # (four fifths of the way to copy 1's edge) shows the frame two fifths from it.
+    assert np.allclose(out[CY, CX + 40], picture[CY, CX + 80], atol=1e-9)
+    assert np.allclose(out[CY + 20, CX], picture[CY + 40, CX], atol=1e-9)
+    # On copy 1's edge, and outside it, the pixel shows the frame itself.
+    assert np.allclose(out[CY, CX + 50], picture[CY, CX + 50], atol=1e-9)
+    assert np.allclose(out[CY, CX + 60], picture[CY, CX + 60], atol=1e-9)
+    # A flat grey frame darkened by half in copy 1: whole copies step at their edges, feathered ones do not.
+    grey = np.full((HEIGHT, WIDTH, 3), 0.6)
+    hard = srgb_to_linear(drawn(grey, **{**PLAIN, "fade": 0.5}))[..., 0]
+    soft = srgb_to_linear(drawn(grey, **{**PLAIN, "fade": 0.5, "feather": 0.3}))[..., 0]
+    step = lambda light: max(np.abs(np.diff(light, axis=0)).max(), np.abs(np.diff(light, axis=1)).max())  # noqa: E731
+    assert step(hard) > 0.1 and step(soft) < step(hard) / 5, (step(hard), step(soft))
+    # The corner is rounded: at 0.97 of the way out along both the width and the height copy 1 has faded out, while
+    # at 0.97 of the way out along the width alone something of it still shows.
+    dark = srgb_to_linear(grey[0, 0])[0] - soft
+    assert dark[CY - 24, CX - 48] == pytest.approx(0.0, abs=1e-12) and dark[CY, CX - 48] > 0.001, (
+        dark[CY - 24, CX - 48], dark[CY, CX - 48])
+
+
+@pytest.mark.parametrize("feather", [0.3, 1.0])
+def test_a_feathered_tunnel_loops_without_a_jump(feather):
+    # A feathered copy does not cover the frame, so the outermost copy is laid by its part, the phase: the copy one
+    # step outside the frame is not there at the first moment of a step, as it is not at the last moment of the one
+    # before it.
+    picture = synth.scene()[::4, ::4] / 255.0
+    values = {"amount": 1.0, "pull": 0.4, "feather": feather}
+    start = drawn(picture, fps=24.0, seconds=0.0, **values)
+    end = drawn(picture, fps=24.0, seconds=1 / 0.4 - 1e-7, **values)
+    assert np.abs(start - end).max() < 1e-4, np.abs(start - end).max()
+    middle = drawn(picture, fps=24.0, seconds=0.5 / 0.4, **values)
+    assert np.abs(start - middle).max() > 0.05
+
+
 def test_a_still_picture_is_the_tunnel_at_phase_0():
     picture = synth.scene()[::4, ::4] / 255.0
     assert np.array_equal(drawn(picture, seconds=3.3, amount=1.0), drawn(picture, fps=24.0, seconds=0.0, amount=1.0))
@@ -142,14 +180,15 @@ def test_odd_and_thin_shapes_come_back_finite():
         assert out.shape == frame.shape and np.isfinite(out).all() and out.min() >= 0 and out.max() <= 1
 
 
+@pytest.mark.parametrize("feather", [0.0, 0.3])
 @pytest.mark.parametrize("clip", ["pan", "disc"])
-def test_the_tunnel_at_the_top_of_its_ranges_adds_no_flashing(clip):
+def test_the_tunnel_at_the_top_of_its_ranges_adds_no_flashing(clip, feather):
     fps = 24.0
     inputs = pan()[:96] if clip == "pan" else synth.disc()
     profile = parse_profile(profile_data(use("recursion", amount=[[0, 0], [1, 1]], pull=[[0, 1.5], [1, 1.5]],
-                                             fade=[[0, 0.6], [1, 0.6]])))
+                                             fade=[[0, 0.6], [1, 0.6]], feather=[[0, feather], [1, feather]])))
     outputs = list(render(inputs, profile, 1.0, fps=fps))
     assert any(not np.array_equal(a, b) for a, b in zip(inputs, outputs)), "the clip was not changed"
     before, after = measure(inputs, fps), measure(outputs, fps)
-    print(clip, "worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after")
+    print(clip, feather, "worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after")
     assert after.worst_block <= before.worst_block + 1 and after.worst_block < 2.5, (before, after)

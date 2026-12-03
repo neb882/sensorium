@@ -618,9 +618,9 @@ def test_a_profile_without_sound_loads_with_none_and_no_missing_key_message():
 PAGE_DRAFTS = {
     "lsd-draft.json": "lsd-12.json",
     "psilocybin-draft.json": "psilocybin-10.json",
-    "dmt-draft.json": "dmt-21.json",
-    "ketamine-draft.json": "ketamine-8.json",
-    "dph-datura-draft.json": "dph-datura-30.json",
+    "dmt-draft.json": "dmt-23.json",
+    "ketamine-draft.json": "ketamine-31.json",
+    "dph-datura-draft.json": "dph-datura-14.json",
 }
 
 
