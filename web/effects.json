@@ -1280,7 +1280,7 @@
   {
     "name": "tracers",
     "title": "Trails",
-    "summary": "Things that move leave a fading trail of their own colour behind them.",
+    "summary": "Things that move leave a fading trail of their own colour behind them. Only movement makes a trail: a still picture, and anything that stands still in a clip, comes back unchanged.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/tracers",
     "params": [
@@ -1317,6 +1317,15 @@
         "high": 0.5,
         "default": 0.1,
         "does": "The seconds between one copy and the next. Raising it puts the copies further apart and lets them last longer. It does nothing while `copies` is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "soft",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "How gently a trail gives way to the frame. At 0 a pixel shows the trail while the trail stands further from the ground than the frame does, and not at all otherwise, so a change of one level can switch it. Above 0 the trail still shows whole there, and where the frame stands a little further out it fades out over this share of the distance between the two (in sRGB), so a small change moves it a little.",
         "strength": false,
         "steady": false
       }

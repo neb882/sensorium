@@ -8,7 +8,9 @@ the effect's own ground and trail, as `sensorium/effects/tracers.py` does: A, th
 ground, and B, the frame's. A pixel is a near tie in a frame when |A - B| <= MARGIN * max(A, B) (MARGIN 1e-5 unless given)
 and max(A, B) is above 0: where both are 0 the trail, the frame and the ground are one colour, and keeping or not gives
 the same picture. After the call it checks that the trail the effect stored is the one its kept test, `A > B`, gives, so
-that this copy of the test cannot drift from the effect's; a difference ends the run with an error.
+that this copy of the test cannot drift from the effect's; a difference ends the run with an error. With `soft` above 0
+(FX-39) the stored trail is checked against the band's rule, with the effect's own `weight`, and a near tie no longer flips
+a pixel; the ties are still listed.
 
 Prints {"margin", "frames": [for each frame, the [x, y] of its near ties], "pixels": the pixels of a frame, "decided":
 the decisions checked}. The frames are the test video's, which show only a CC0 photograph and a yellow disc.
@@ -22,7 +24,7 @@ import numpy as np
 
 from sensorium import io
 from sensorium.colour import srgb_to_linear
-from sensorium.effects.tracers import GROUND_HALF_LIFE, Tracers
+from sensorium.effects.tracers import GROUND_HALF_LIFE, Tracers, weight
 from sensorium.profile import load_profile
 from sensorium.render import render
 
@@ -47,7 +49,12 @@ def run(argv):
             near = (np.abs(a - b) <= margin * most) & (most > 0)
             ys, xs = np.nonzero(near)
             ties.append([[int(x), int(y)] for x, y in zip(xs, ys)])
-            expected = np.where((a > b)[..., None], faded, linear)
+            if values["soft"] > 0.0:
+                # With a band (FX-39) the trail moves to the frame by the band's weight, and nothing flips on a tie.
+                back = weight(faded, linear, ground, values["soft"])[..., None]
+                expected = (1.0 - back) * faded + back * linear
+            else:
+                expected = np.where((a > b)[..., None], faded, linear)
         else:
             ties.append([])
         out = original(self, frame, values, info)

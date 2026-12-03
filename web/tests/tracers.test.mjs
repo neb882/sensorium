@@ -106,7 +106,9 @@ for (const [pictureName, profileName, file] of [['chart', 'tracers.json', TRACER
 // hands tracers a 16-bit float texture where the Python hands it 64-bit numbers, and tracers' kept test (is the faded
 // trail further from the ground than the frame?) flips pixels on that difference. The Python itself moves by up to 37
 // levels when its own input is rounded to 16-bit floats, so this is the effect's sensitivity and not the port's. The
-// order does not hold the page to the bound there: this test records the largest difference and asserts none.
+// order does not hold the page to the bound there: this test records the largest difference and asserts none. With
+// `soft` at its default (FX-39) no pixel flips, but on the pan a small difference still grows in the trail: 20 levels,
+// measured on 2026-12-03, and the Python moves by as much under the same rounding.
 
 test('tracers first (ketamine\'s order) is held to the bound; haze then tracers on the pan is recorded and not held to it', async () => {
   const clip = clips.pan;

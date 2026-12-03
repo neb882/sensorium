@@ -47,6 +47,21 @@ export const copyCount = (copies) => Math.floor(copies + 0.5);
 /** The part of its distance from the ground that a copy keeps, `age` seconds after its moment (strength in the Python). */
 export const strength = (age, count, gap, persistence) => Math.max(0.0, 1.0 - age / (count * gap)) * 0.5 ** (age / persistence);
 
+// How far a pixel moves from `here` toward `there`, from 0 to 1, all three in linear light, with `soft` above 0: weight in
+// sensorium/effects/tracers.py. The distances are taken in sRGB. `there` must stand further from the ground than `here`
+// by `soft` times the distance between them for the whole way, on a smooth step; where it stands no further out, 0.
+const WEIGHT_GLSL = `
+float weight(vec3 here, vec3 there, vec3 ground, float soft) {
+  vec3 h = linearToSrgb(here);
+  vec3 t = linearToSrgb(there);
+  vec3 g = linearToSrgb(ground);
+  float far = length(t - g);
+  float near = length(h - g);
+  if (!(far > near)) return 0.0;
+  float x = min((far - near) / (length(t - h) * soft), 1.0);
+  return x * x * (3.0 - 2.0 * x);
+}`;
+
 // The input's pixels as linear light; the fourth channel (kept) is 0, so that this is also the first frame's trail.
 const START = `
 uniform sampler2D uImage;
@@ -70,20 +85,31 @@ void main() {
   outColour = vec4(ground + (linear - ground) * uStep, 1.0);
 }`;
 
-// The trail fades toward the new ground by `uFade`, 0.5 ** (seconds / persistence), and is kept where that is
-// further from the ground than the frame is.
+// The trail fades toward the new ground by `uFade`, 0.5 ** (seconds / persistence). With `uSoft` 0 it is kept where
+// that is further from the ground than the frame is. With `uSoft` above 0 the faded trail gives way to the frame only
+// where the frame stands further out, over the band, and it is kept wherever it is not the frame. The fourth channel
+// says whether it was kept (1 or 0).
 const TRAIL = `
 uniform sampler2D uImage;
 uniform sampler2D uGround; // the ground after this frame
 uniform sampler2D uTrail;  // the trail before it
 uniform float uFade;
+uniform float uSoft;
 out vec4 outColour;
 ${COLOUR_GLSL}
+${WEIGHT_GLSL}
 void main() {
   ivec2 here = ivec2(gl_FragCoord.xy);
   vec3 linear = srgbToLinear(texelFetch(uImage, here, 0).rgb);
   vec3 ground = texelFetch(uGround, here, 0).rgb;
   vec3 faded = ground + (texelFetch(uTrail, here, 0).rgb - ground) * uFade;
+  if (uSoft > 0.0) {
+    // Written out and not mix(), so that the trail is the frame itself where the weight is 1, as in the Python.
+    float back = weight(faded, linear, ground, uSoft);
+    vec3 trail = faded * (1.0 - back) + linear * back;
+    outColour = vec4(trail, any(notEqual(trail, linear)) ? 1.0 : 0.0);
+    return;
+  }
   vec3 away = faded - ground;
   vec3 stands = linear - ground;
   bool kept = dot(away, away) > dot(stands, stands);
@@ -125,11 +151,21 @@ uniform sampler2D uCopy5;
 uniform vec3 uLeftA;
 uniform vec3 uLeftB;
 uniform float uOpacity;
+uniform float uSoft;
 out vec4 outColour;
 ${COLOUR_GLSL}
+${WEIGHT_GLSL}
 void consider(sampler2D copy, float left, ivec2 here, vec3 ground, inout float furthest, inout vec3 trail) {
   if (left <= 0.0) return;
   vec3 away = texelFetch(copy, here, 0).rgb - ground;
+  if (uSoft > 0.0) {
+    // With a band each copy in turn is taken where it stands further out, and gives way to the trail so far over the
+    // band (the Python's loop).
+    vec3 there = ground + away * left;
+    float stay = weight(there, trail, ground, uSoft);
+    trail = there * (1.0 - stay) + trail * stay;
+    return;
+  }
   float reach = left * left * dot(away, away);
   if (reach > furthest) {
     furthest = reach;
@@ -151,7 +187,7 @@ void main() {
   consider(uCopy3, uLeftB.x, here, ground, furthest, trail);
   consider(uCopy4, uLeftB.y, here, ground, furthest, trail);
   consider(uCopy5, uLeftB.z, here, ground, furthest, trail);
-  if (!(furthest > least)) {
+  if (uSoft > 0.0 ? !any(notEqual(trail, linear)) : !(furthest > least)) {
     outColour = vec4(own, 1.0);
     return;
   }
@@ -245,7 +281,7 @@ export default {
         gpu.pass({
           program: trailStep,
           inputs: { uImage: input, uGround: spare.ground, uTrail: memory.trail },
-          uniforms: { uFade: 0.5 ** (step / values.persistence) },
+          uniforms: { uFade: 0.5 ** (step / values.persistence), uSoft: values.soft },
           target: spare.trail,
         });
       }
@@ -262,7 +298,7 @@ export default {
       const inputs = { uImage: input, uGround: memory.ground };
       // A sampler with no copy is given the ground: it is bound to something of its own kind and never read.
       for (let n = 0; n < MOST; n++) inputs[`uCopy${n}`] = shown[n] ? shown[n].texture : memory.ground;
-      gpu.pass({ program: showCopies, inputs, uniforms: { uLeftA: left.slice(0, 3), uLeftB: left.slice(3), uOpacity: values.opacity }, target: output });
+      gpu.pass({ program: showCopies, inputs, uniforms: { uLeftA: left.slice(0, 3), uLeftB: left.slice(3), uOpacity: values.opacity, uSoft: values.soft }, target: output });
     }
 
     return {
