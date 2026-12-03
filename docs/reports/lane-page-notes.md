@@ -452,3 +452,12 @@ merged after it, and both suites pass here on the merge (npm 951 of 951). The la
   `frame-seek.test.mjs` found 75 seek-presented frames on CI against an asked 80 (under load some frames are presented
   by no seek); it now asks for half the clip, since the count only shows the scan worked. **Ready for main: 71c2a05**
   (WB-16, WB-22, main 5a21ca5).
+
+## WB-32 done (2026-12-03)
+
+Branch `wb-32-keep-settings` (from `ccr-3336c323-o8d9o0` at 9f0fb73), head **3fc22a4**, **CI success** on that head
+(changes, test, browser, rate-count, result; quick skipped). Report: `docs/reports/WB-32.md` on that branch.
+`web/lib/settings.js` and `web/tests/keep-settings.test.mjs` are new; dropping the curve scaling fails the first test.
+For the merge: that branch does not hold lane-page's WB-16 and WB-22 (71c2a05). The new controls sit under the profile
+list, above the intensity, 192 pixels tall at 390 wide, so WB-16's "intensity in the first screen" test may need a look
+when the two meet. Noted that WB-31 and WB-33 go to the outside builder; this lane takes nothing more unless sent.
