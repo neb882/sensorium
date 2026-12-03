@@ -32,6 +32,7 @@ import visualHaze from './visual-haze.js';
 import visualNoise from './visual-noise.js';
 import blinks from './blinks.js';
 import jolts from './jolts.js';
+import visualDisconnection from './visual-disconnection.js';
 
 export default [
   colourEnhancement,
@@ -61,4 +62,5 @@ export default [
   blinks,
   jolts,
   scenerySlicing,
+  visualDisconnection,
 ];

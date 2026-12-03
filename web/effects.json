@@ -1251,6 +1251,60 @@
     ]
   },
   {
+    "name": "visual-disconnection",
+    "title": "Sight far away",
+    "summary": "The whole picture shrinks toward the middle of the frame, as if seen on a screen further off, and a void fills what it leaves.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/visual-disconnection",
+    "params": [
+      {
+        "name": "distance",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How far off the picture seems: it is drawn 1 - 0.6 * distance times its size about the frame's centre, so at 1 it is 0.4 of the frame across, and the void fills the rest. At 0 the picture is left as it is.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "void",
+        "low": 0.0,
+        "high": 0.5,
+        "default": 0.0,
+        "does": "The grey of the void round the far picture, sRGB-encoded: 0 is black, 0.5 a middle grey. It changes nothing while distance is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "soft",
+        "low": 0.0,
+        "high": 0.2,
+        "default": 0.03,
+        "does": "How far in from its edge the far picture fades into the void, as a part of the frame's fitted height (the height of the largest 16 by 9 frame that fits inside it). At 0 the edge is sharp, drawn over one pixel. Below a distance of 0.25 the fade is narrower, growing from none at distance 0. It changes nothing while distance is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "round",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How round the far picture's window is: at 0 it is the frame's own rectangle, and raising it rounds the corners until at 1 the window is the ellipse inscribed in that rectangle, the mouth of a tunnel. Below a distance of 0.25 the window is less round, growing from the rectangle at distance 0. It changes nothing while distance is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "dim",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How much flatter the far picture is: it loses dim times distance of its contrast toward its mean grey, in linear light. At 1 and distance 1 it is one flat grey. It changes nothing while distance is 0.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "visual-haze",
     "title": "Haze",
     "summary": "A grey veil lies over the picture, even or in banks of mist that drift up, and what is behind it fades and loses contrast.",
