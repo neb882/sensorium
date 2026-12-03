@@ -1280,7 +1280,7 @@
   {
     "name": "tracers",
     "title": "Trails",
-    "summary": "Things that move leave a fading trail of their own colour behind them.",
+    "summary": "Things that move leave a fading trail of their own colour behind them. Only movement makes a trail: a still picture, and anything that stands still in a clip, comes back unchanged.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/tracers",
     "params": [

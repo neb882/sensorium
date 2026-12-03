@@ -80,7 +80,10 @@ def strength(age: float, count: int, gap: float, persistence: float) -> float:
 class Tracers(Effect):
     name = "tracers"
     title = "Trails"
-    summary = "Things that move leave a fading trail of their own colour behind them."
+    summary = (
+        "Things that move leave a fading trail of their own colour behind them. Only movement makes a trail: a still "
+        "picture, and anything that stands still in a clip, comes back unchanged."
+    )
     params = (
         Param(
             "opacity",

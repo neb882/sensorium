@@ -63,6 +63,12 @@ def test_a_still_picture_has_no_trail_whatever_the_setting(clip):
     assert all(np.array_equal(instance.apply(f, values, FrameInfo(i, 0.0)), f) for i, f in enumerate(frames))
 
 
+def test_the_summary_says_a_still_picture_comes_back_unchanged():
+    # Fault 9 of docs/EFFECTS.md ("Faults seen by a second model"): a still came back unchanged, as built, and the
+    # one-line text a visitor reads did not say so.
+    assert "still picture" in EFFECT.summary and "unchanged" in EFFECT.summary
+
+
 def test_where_the_disc_was_three_frames_ago_the_picture_is_nearer_the_disc_than_the_ground(clip):
     out = run(clip, 24.0, 0.8, 1.0)
     row, column = disc_centre(9)
