@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-02",
+  "updated": "2026-12-03",
   "about": "The short state of the work. Read it first after any restart; docs/PIPELINE.md says how work is run and BRIEF.md holds the planning handoff. Only the orchestrator edits it. A goal is open until its outcome is confirmed, then closed; it is with_owner when three rounds did not settle it or the decision is the owner's to make.",
   "goals": [
     {
@@ -104,18 +104,6 @@
       "with": "a builder, on wb-28-sound: the page changes the sound. The loudness guard and the two built sound effects in pure JavaScript, held to the Python within 1e-6; the changed track made in a worker and played in step with the video; sound sliders, a tick box to hear the video's own sound, and the changed track in Save video; the voices when AU-05 is merged (the owner's ask of 2026-12-03: the page is the primary way the tool is to be used)",
       "sent": "2026-12-03",
       "report": "docs/reports/WB-28.md"
-    },
-    {
-      "order": "DR-03",
-      "with": "a builder, on dr-03-bold: the bold line, lsd-11, psilocybin-10, dmt-5, ketamine-8 and dph-datura-9, each the old draft squeezed below 0.5 and bold at 1, copied to the page with dmt-draft added (the owner's decision of 2026-12-02)",
-      "sent": "2026-12-02",
-      "report": "docs/reports/DR-03.md"
-    },
-    {
-      "order": "AU-05",
-      "with": "a builder, on au-05-voices: `auditory-hallucination`, its voices: whispers and murmurs with no words, made in code by formant synthesis (no recording), several at once under the clip's own sound, with dph-datura-8 (the owner's ask of 2026-12-02). Python only; the page plays no profile sound yet, and a later order brings sound to the page",
-      "sent": "2026-12-02",
-      "report": "docs/reports/AU-05.md"
     },
     {
       "order": "FL-05",
@@ -262,11 +250,6 @@
       "date": "2026-12-01",
       "what": "An effect may take a plain name where the Effect Index has no entry for what the references show. It is marked index_entry = False and says what it is built to. A test holds both.",
       "why": "The owner, asked on 2026-12-01: \"Do what you think is best.\" The orchestrator had recommended it: the deliriant references rest on grain, a dark edge and blinks, which the Index does not name."
-    },
-    {
-      "date": "2026-12-01",
-      "what": "At most three builders run at once, up from two, and only on orders whose files do not overlap.",
-      "why": "The owner, 2026-12-01: \"Raise the builder cap to 3\". The orchestrator had raised it already under the owner's \"Do what you think is best\"; this is the owner's own word. Effect orders touch no file in common."
     },
     {
       "date": "2026-12-01",
@@ -452,6 +435,11 @@
       "date": "2026-12-03",
       "what": "Voices may come from LibriVox readings, which are public domain and released by their readers, never from strangers recorded in public. They are cut into pieces shorter than a word, shuffled, partly reversed and shifted, and made into whispers by linear prediction over noise, so that no word survives, and each file is credited with its item and licence beside it. The voices made in code (AU-05) stay. The order is AU-08.",
       "why": "The owner asked on 2026-12-03 for freely licensed recordings of people talking and whispering in place of voices made in code. A search the same day found CC0 whispers and walla on Freesound, which gives originals only to signed-in users, and a CC0 reading on LibriVox. The owner heard the reading and said it is good enough."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "At most two builders that run the page's browser tests at once in the main session, and one owner of `web/app.js` at a time. Builders commit and push at each step. PROGRESS is written at every merge. Every sound order includes its page port. Merge order for the page now: FL-05, then WB-28, then WB-29 (part 1, the drawn size capped and the whole-frame read-back only on Save picture; part 2, render-first, after WB-28). No new builder starts until those land.",
+      "why": "An adviser's review on 2026-12-03 measured a load of 12 to 16 on four cores with five builders, an 8-second 720p encode taking about 5 minutes, three builders sharing `app.js` with merge conflicts found by trial merges, and two container restarts that day killing builds with uncommitted work."
     }
   ],
   "open_questions": [
