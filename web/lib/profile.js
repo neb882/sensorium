@@ -12,6 +12,9 @@ const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const MIN_PERIOD = 2;
 export const MAX_PERIOD = 600;
 export const MAX_WAVES = 4;
+// What a parameter can follow in the sound (FX-35), and how many it may follow at once: `HEARD` and `MAX_HEARS` of the Python.
+export const HEARD = ['level', 'onset', 'low', 'high'];
+export const MAX_HEARS = 2;
 
 /** A profile that does not hold its shape, or a render that cannot be done. The message says what is wrong. */
 export class ProfileError extends Error {}
@@ -105,14 +108,62 @@ function checkWaves(raw, where, param, problems, noun = 'picture') {
   return raw.map((item, n) => checkWave(item, `${where}[${n}]`, param, problems, noun)).filter((wave) => wave !== null);
 }
 
-/** `_param` of the Python: a parameter's entry is a curve, or an object of a curve and waves. Returns {curve, waves}. */
+/** `_hear` of the Python. Returns {feature, depth}, or null when the entry could not be read. */
+function checkHear(raw, where, param, problems, noun = 'picture') {
+  if (!isObject(raw)) {
+    problems.push(`${where}: a hears entry is an object with feature and depth`);
+    return null;
+  }
+  for (const key of Object.keys(raw).filter((k) => !['feature', 'depth'].includes(k)).sort()) problems.push(`${where}: unknown key ${quote(key)}`);
+  for (const key of ['feature', 'depth']) {
+    if (!(key in raw)) problems.push(`${where}: missing key ${quote(key)}`);
+  }
+  let feature = null;
+  let depth = null;
+  if ('feature' in raw) {
+    if (HEARD.includes(raw.feature)) feature = raw.feature;
+    else problems.push(`${where}.feature: ${quote(raw.feature)} is not one of ${HEARD.join(', ')}`);
+  }
+  if ('depth' in raw) {
+    depth = checkPoints(raw.depth, `${where}.depth`, problems);
+    if (depth !== null) {
+      const width = param.high - param.low;
+      for (const [, y] of depth) {
+        if (!(y >= -width && y <= width)) problems.push(`${where}.depth: ${y} is outside ${-width} to ${width}, the width of the parameter's range either way`);
+      }
+      if (param.strength && depth[0][1] !== 0) {
+        problems.push(`${where}.depth: a strength parameter's depth starts at 0, so that intensity 0 leaves the ${noun} unchanged`);
+      }
+    }
+  }
+  if (feature === null || depth === null) return null;
+  return { feature, depth };
+}
+
+/** `_hears` of the Python. */
+function checkHears(raw, where, param, problems, noun = 'picture') {
+  if (noun !== 'picture') {
+    problems.push(`${where}: only a picture parameter hears the sound`);
+    return [];
+  }
+  if (param.steady) problems.push(`${where}: ${param.name} is steady (the effect multiplies it by time), so it hears nothing`);
+  if (!Array.isArray(raw) || raw.length === 0) {
+    problems.push(`${where}: hears is a list of one to ${MAX_HEARS} entries`);
+    return [];
+  }
+  if (raw.length > MAX_HEARS) problems.push(`${where}: ${raw.length} entries; at most ${MAX_HEARS}`);
+  return raw.map((item, n) => checkHear(item, `${where}[${n}]`, param, problems, noun)).filter((one) => one !== null);
+}
+
+/** `_param` of the Python: a parameter's entry is a curve, or an object of a curve with waves, hears or both. Returns {curve, waves, hears}. */
 function checkParam(raw, where, param, problems, noun = 'picture') {
-  if (!isObject(raw)) return { curve: checkCurve(raw, where, param, problems, noun), waves: [] };
-  for (const key of Object.keys(raw).filter((k) => !['curve', 'waves'].includes(k)).sort()) problems.push(`${where}: unknown key ${quote(key)}`);
+  if (!isObject(raw)) return { curve: checkCurve(raw, where, param, problems, noun), waves: [], hears: [] };
+  for (const key of Object.keys(raw).filter((k) => !['curve', 'waves', 'hears'].includes(k)).sort()) problems.push(`${where}: unknown key ${quote(key)}`);
   if (!('curve' in raw)) problems.push(`${where}: missing key 'curve'`);
   const curve = 'curve' in raw ? checkCurve(raw.curve, `${where}.curve`, param, problems, noun) : null;
   const waves = 'waves' in raw ? checkWaves(raw.waves, `${where}.waves`, param, problems, noun) : [];
-  return { curve, waves };
+  const hears = 'hears' in raw ? checkHears(raw.hears, `${where}.hears`, param, problems, noun) : [];
+  return { curve, waves, hears };
 }
 
 /**
@@ -161,6 +212,7 @@ function checkEntries(rawList, label, byName, noun, kind, problems, inPage = () 
     const params = new Map(effect.params.map((p) => [p.name, p]));
     const curves = {};
     const waves = {};
+    const hears = {};
     let rawParams = raw.params;
     if (!isObject(rawParams)) {
       problems.push(`${where}: params must be an object`);
@@ -171,7 +223,7 @@ function checkEntries(rawList, label, byName, noun, kind, problems, inPage = () 
         problems.push(`${where}: no parameter named ${quote(key)}`);
         continue;
       }
-      const { curve, waves: these } = checkParam(rawCurve, `${where}.${key}`, params.get(key), problems, noun);
+      const { curve, waves: these, hears: heard } = checkParam(rawCurve, `${where}.${key}`, params.get(key), problems, noun);
       const lacking = lacks[effect.name]?.[key];
       if (lacking && curve && (curve.some(([, y]) => y > 0) || these.some((wave) => wave.depth.some(([, y]) => y > 0)))) {
         problems.push(`${where}.${key}: the page does not play ${lacking} yet, so it cannot play this profile's sound`);
@@ -179,9 +231,10 @@ function checkEntries(rawList, label, byName, noun, kind, problems, inPage = () 
       if (curve) {
         curves[key] = curve;
         if (these.length) waves[key] = these;
+        if (heard.length) hears[key] = heard;
       }
     }
-    uses.push({ effect, standing: raw.standing, source: raw.source, curves, waves });
+    uses.push({ effect, standing: raw.standing, source: raw.source, curves, waves, hears });
   });
   return uses;
 }
@@ -244,9 +297,11 @@ export function interpolate(x, curve) {
  * read at the intensity, times the sine of the wave's place in its swing, held to the parameter's range; one without
  * is its curve's value, with nothing added. A steady parameter is read at `hold` (the render's own intensity, under a
  * rise; `null` means `intensity`), as the Python's `hold` is. `fixed` maps a parameter to a value held at every intensity and every time, in place of its curve and
- * its waves.
+ * its waves. A parameter that hears the sound (FX-35) adds, for each of its `hears`, the depth at the intensity times the
+ * feature in `heard` (the features at this frame's time, `heardAt` of lib/sound/features.js; null is no sound, every
+ * feature 0), and is held to its range too.
  */
-export function valuesOf(use, intensity, fixed = {}, seconds = 0, hold = null) {
+export function valuesOf(use, intensity, fixed = {}, seconds = 0, hold = null, heard = null) {
   const out = {};
   for (const param of use.effect.params) {
     if (param.name in fixed) {
@@ -262,8 +317,12 @@ export function valuesOf(use, intensity, fixed = {}, seconds = 0, hold = null) {
     const waves = use.waves?.[param.name];
     if (waves?.length) {
       for (const wave of waves) value += interpolate(intensity, wave.depth) * Math.sin(2.0 * Math.PI * (seconds / wave.period + wave.phase));
-      value = Math.min(Math.max(value, param.low), param.high);
     }
+    const hears = use.hears?.[param.name];
+    if (hears?.length) {
+      for (const one of hears) value += interpolate(intensity, one.depth) * (heard ? heard[one.feature] : 0.0);
+    }
+    if (waves?.length || hears?.length) value = Math.min(Math.max(value, param.low), param.high);
     out[param.name] = value;
   }
   return out;
@@ -304,14 +363,15 @@ export function checkOverrides(profile, overrides) {
 /**
  * One object of parameter values for each effect in the profile, in order, at this intensity and this many seconds in. In a
  * come-up (`comeUp`) `intensity` is the frame's own and `hold` the intensity set, which the steady parameters are read at.
+ * `heard` is the sound's features at this time (FX-35), or null for none.
  */
-export function profileValues(profile, intensity, overrides = {}, seconds = 0, hold = null) {
+export function profileValues(profile, intensity, overrides = {}, seconds = 0, hold = null, heard = null) {
   if (!(typeof intensity === 'number' && intensity >= 0 && intensity <= 1)) {
     throw new ProfileError(`intensity runs from 0 to 1, not ${intensity}`);
   }
   checkSeconds(seconds);
   const fixed = checkOverrides(profile, overrides);
-  return profile.effects.map((use, i) => valuesOf(use, intensity, fixed[i], seconds, hold));
+  return profile.effects.map((use, i) => valuesOf(use, intensity, fixed[i], seconds, hold, heard));
 }
 
 /**

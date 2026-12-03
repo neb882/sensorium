@@ -97,6 +97,7 @@ export class SoundPlayer {
     this.levelling = 1; // the gain levelling gives the video's sound (guard.js, `level`; AU-16), 1 for none
     this.levelled = false; // whether the worker's sound is levelled now
     this.made = null; // what the worker said of the last track made: {serial, changed, used, took}
+    this.features = null; // the features of the sound the effects start from (FX-35, features.js), for the picture to follow; null until worked out
     this.heard = null; // the last track that came in (committed): {serial, at}, `at` in seconds of the clip. For the tests
     this.voices = 'unread'; // the readings of recorded phrases (voices.js): 'unread', 'reading', 'ready' or 'failed', once a page
     this.voicesWhy = ''; // why they could not be read
@@ -206,6 +207,8 @@ export class SoundPlayer {
       this.start = buffer;
       this.state = 'ready';
       this.listen();
+      await this.hear(mine);
+      if (this.clip !== mine) return;
     }
     this.onChange();
     if (this.settings) await this.set(this.settings);
@@ -228,8 +231,24 @@ export class SoundPlayer {
     this.mode = 'element';
     this.made = null;
     this.heard = null;
+    this.features = null;
     this.levelling = 1;
     this.levelled = false;
+  }
+
+  /**
+   * Asks the worker for the features of the sound the effects start from (FX-35) and keeps them, unless the clip changed
+   * meanwhile. A failure leaves them null, which the picture takes as silence.
+   */
+  async hear(clip) {
+    let got = null;
+    try {
+      got = await this.ask({ type: 'features' });
+    } catch {
+      got = null;
+    }
+    if (this.clip !== clip) return;
+    this.features = got && { step: got.step, level: got.level, onset: got.onset, low: got.low, high: got.high };
   }
 
   /** True when the "Level the sound" box is ticked (AU-16): on unless the settings say otherwise. */
@@ -304,6 +323,8 @@ export class SoundPlayer {
         await this.ask({ type: 'level', on: level });
         if (this.clip !== clip) return;
         this.levelled = level;
+        await this.hear(clip); // the features of the levelled sound, or of the clip's own again (FX-35)
+        if (this.clip !== clip) return;
         // What compare plays (WB-31): the sound the effects start from, which is the levelled sound while the box is ticked and
         // levelling raises it, and the clip's own otherwise.
         const start = level && this.levelling > 1 ? await this.ask({ type: 'track', which: 'input' }) : null;

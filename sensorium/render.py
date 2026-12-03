@@ -13,6 +13,7 @@ import numpy as np
 
 from sensorium.effects import Context, FrameInfo
 from sensorium.profile import Profile
+from sensorium.sound.features import Hearing
 
 
 class FlickerNotAllowed(RuntimeError):
@@ -42,6 +43,7 @@ def render(
     fps: float | None = None,
     allow_flicker: bool = False,
     rise: float = 0.0,
+    hearing: Hearing | None = None,
 ) -> Iterator[np.ndarray]:
     """Yield each frame with the profile applied.
 
@@ -51,6 +53,10 @@ def render(
     With `rise` above 0 (seconds, and a frame rate) the render climbs from intensity 0: the frame at `t` seconds
     is at `intensity * s(t / rise)`, where s(x) = x * x * (3 - 2 * x) from 0 to 1, and 1 above. The values of a
     steady parameter are read at `intensity` all the same.
+
+    `hearing` is the features of the input's sound (`sensorium.sound.features.hearing`), which a parameter with `hears`
+    follows (FX-35): each frame takes them at its own seconds. `None` is a clip with no sound, and a still: every feature
+    is 0. A profile that hears nothing ignores it.
     """
     refuse_prototypes(profile)
     if not 0 <= intensity <= 1:
@@ -68,7 +74,7 @@ def render(
             "Flashing pictures can trigger seizures in people with photosensitive epilepsy. "
             "Render it only by opting in (allow_flicker=True, or --allow-flicker)."
         )
-    return _render(frames, profile, float(intensity), seed, fps, float(rise))
+    return _render(frames, profile, float(intensity), seed, fps, float(rise), hearing if profile.hears else None)
 
 
 def effect_stream(seed: int, position: int, name: str) -> np.random.SeedSequence:
@@ -82,7 +88,7 @@ def _smoothstep(x: float) -> float:
     return x * x * (3.0 - 2.0 * x)
 
 
-def _render(frames, profile, intensity, seed, fps, rise) -> Iterator[np.ndarray]:
+def _render(frames, profile, intensity, seed, fps, rise, hearing) -> Iterator[np.ndarray]:
     instances = None
     shape = None
     for index, frame in enumerate(frames):
@@ -102,8 +108,9 @@ def _render(frames, profile, intensity, seed, fps, rise) -> Iterator[np.ndarray]
         picture = frame.astype(np.float64) / 255.0
         # The values are worked out for each frame, at its time (waves) and, in a rise, its intensity.
         now = intensity * _smoothstep(min(info.seconds / rise, 1.0)) if rise > 0 else intensity
+        heard = hearing.at(info.seconds) if hearing is not None and fps else None
         for use, instance in zip(profile.effects, instances):
-            effect_values = use.values(now, info.seconds, intensity)
+            effect_values = use.values(now, info.seconds, intensity, heard)
             # An effect that is off is still given every frame: one that keeps earlier frames must see them all.
             changed = instance.apply(picture, effect_values, info)
             if changed.shape != picture.shape:

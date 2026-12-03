@@ -9,6 +9,7 @@ import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
 import { saveVideo, Stopped } from './lib/save-video.js';
 import { SoundPlayer } from './lib/sound/player.js';
+import { heardAt } from './lib/sound/features.js';
 import { matchedProfile, matchedName, writeLink, readLink } from './lib/settings.js';
 import modules from './effects/index.js';
 
@@ -18,6 +19,7 @@ const canvas = $('picture');
 
 const state = {
   image: null, // the picture's raw pixels, {width, height, data}; null while a video is loaded
+  features: null, // the features of the video's sound last drawn with (FX-35): `sound.features` when it last changed
   clip: null, // the video, as a Clip (lib/video.js) or the test video, a TestClip (lib/test-clip.js), or null
   stopWatching: null, // ends the call for each new frame of the video
   listeners: null, // an AbortController for the listeners on the video element
@@ -100,13 +102,19 @@ function showRise() {
   $('rise-group').hidden = !(state.profile && state.clip);
 }
 
+/**
+ * The features of the video's sound at `seconds` (FX-35), which a parameter with `hears` follows: from the sound worker
+ * once it has worked them out, and every feature 0 before that, for a picture and for a video with no sound.
+ */
+const heardNow = (seconds) => heardAt(state.clip ? sound.features : null, seconds);
+
 /** The sliders show the values of the frame on show: at its time, so that a parameter with a wave moves as a video plays. */
 function updateSliders(seconds = shownSeconds()) {
   const profile = current();
   if (!profile) return;
   const set = state.profile ? state.intensity : 0;
   const now = frameIntensity(seconds);
-  const values = profileValues(profile, now, state.overrides, seconds, set);
+  const values = profileValues(profile, now, state.overrides, seconds, set, heardNow(seconds));
   document.querySelectorAll('.param').forEach((row) => {
     const place = Number(row.dataset.place);
     const name = row.dataset.param;
@@ -168,7 +176,8 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   const index = repeat ? state.last.index : state.frames++;
   // The waves are read at this frame's own time and, in a come-up, the intensity is the climb's at that time, with the steady
   // parameters at the intensity set, as the Python's `--rise` does.
-  const values = profileValues(profile, comeUp(intensity, seconds, riseSeconds()), state.overrides, seconds, intensity);
+  // A parameter that hears the sound (FX-35) reads its features at this frame's time.
+  const values = profileValues(profile, comeUp(intensity, seconds, riseSeconds()), state.overrides, seconds, intensity, heardNow(seconds));
   // The flash guard (WB-10): the frame is drawn with the `d` that the frames before it set, and counted once it is drawn.
   const damp = state.guard.begin(seconds, repeat);
   // The whole frame is not read back (WB-29): it is on the canvas, and "Save picture" reads it from there.
@@ -962,6 +971,7 @@ async function startSave() {
       rise: riseSeconds(), // the come-up as it is now: the picture and the sound of the file climb as they do here (WB-30)
       sound: { ...soundSettings(), fixed: structuredClone(soundSettings().fixed), pictureFixed: structuredClone(soundSettings().pictureFixed) }, // the sound as it is heard now (WB-28)
       overrides: structuredClone(state.overrides), // the settings when the button was pressed, whatever moves later
+      features: state.clip ? sound.features : null, // what the picture hears (FX-35), as on the screen
       signal: controller.signal,
       onProgress: ({ frames, seconds, duration }) => {
         if (state.saving !== controller) return;
@@ -1213,6 +1223,10 @@ async function start() {
     levelling: sound.levelling, // the gain levelling gives this video's sound (AU-16), 1 for none
     levelled: sound.levelled, // whether the track is made from the levelled sound
   });
+  // For the tests (FX-35): the features of the sound the picture hears, as plain lists, or null until the worker has worked
+  // them out; and the time of the frame on show, at which the sliders read them.
+  window.sensorium.soundFeatures = () => sound.features && Object.fromEntries(Object.entries(sound.features).map(([k, v]) => [k, typeof v === 'number' ? v : v && Array.from(v)]));
+  window.sensorium.shownSeconds = () => shownSeconds();
   // The track follows another <video> element, with the sound already read (`SoundPlayer.follow`).
   window.sensorium.soundFollow = (video) => sound.follow(video);
   window.sensorium.videoElement = () => state.clip?.video ?? null; // the page's own <video>, which is not in the document
@@ -1291,7 +1305,14 @@ async function start() {
     updateSound();
     remember();
   });
-  sound.onChange = showSoundGate;
+  sound.onChange = () => {
+    showSoundGate();
+    // The features of the sound came (FX-35): a picture that hears them is drawn again, so that a paused frame shows them too.
+    if (sound.features !== state.features) {
+      state.features = sound.features;
+      if (state.clip && current()?.effects.some((use) => Object.keys(use.hears ?? {}).length)) draw();
+    }
+  };
   // The opt-in that stops the softening (WB-26). It is off at every load of the page and never remembered: the box is
   // unticked here, since a browser may give a tick box back its state on a reload.
   $('guard-off').checked = false;
