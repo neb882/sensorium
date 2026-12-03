@@ -1,8 +1,8 @@
 # FX-36: full-frame geometry that keeps the scene's light (DMT's top)
 
-> **Status 2026-12-03:** written by the main session (`docs/PLAN.md`, items 5, "The flash question the geometry waited on, answered"). A page prototype first (HK-02). Touches flashing: `sn-reader` reads it first.
+> **Status 2026-12-03:** written by the main session (`docs/PLAN.md`, items 5, "The flash question the geometry waited on, answered"). A page prototype first (HK-02). Touches flashing: its flash rule holds exactly as written.
 
-**Branch:** `fx-36-geometry`, from `ccr-3336c323-o8d9o0`, after HK-02. **For:** the DMT lane (a new session).
+**Branch:** `fx-36`, from `hk-02-lighter` until that is merged, then from `ccr-3336c323-o8d9o0`. **For:** a builder.
 
 **Why.** At the top of the DMT references the scene goes over into full-frame symmetrical geometry: ribbed arches,
 rows of glowing dots, a tunnel, in cycling colour (video 1's DMT state; videos 10 and 17; `docs/REFERENCES.md`).

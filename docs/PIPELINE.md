@@ -52,6 +52,13 @@ profiles are the working drafts with no numbered copy or hash for each tune, eff
 prototypes, sound effects may make up their own level under the guard, and drawn eyes and figures are allowed. Its
 section "How the orchestrator works" stands over this file where they differ.
 
+## An outside agent (2026-12-03)
+
+The owner let ChatGPT 6.2 Astra work on the project on 2026-12-03. `AGENTS.md` at the top is its brief: its queue,
+its branches (`astra-ORDER`), the fixed identity of its commits and its reports. It is treated as a builder whose
+judgment is asked for. The orchestrator reads its diffs and merges them. Its work does not draw on the project's
+own usage, so heavy builds go to it first.
+
 ## Who does what
 
 The owner decided this on 2026-12-01.

@@ -1,6 +1,6 @@
 # HK-02: lighter drafts, and effects that land in the page first
 
-> **Status 2026-12-03:** written by the main session (`docs/PLAN.md`, "Rules lifted on 2026-12-03"). For the orchestrator itself, or a builder.
+> **Status 2026-12-03:** written by the main session (`docs/PLAN.md`, "Rules lifted on 2026-12-03"). For a builder.
 
 **Branch:** `hk-02-lighter`, from `ccr-3336c323-o8d9o0`.
 

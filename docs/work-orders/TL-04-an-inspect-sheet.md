@@ -1,8 +1,8 @@
 # TL-04: `sensorium inspect`, one sheet that shows what a render did to the picture and the sound
 
-> **Status 2026-12-03:** written by the main session (`docs/PLAN.md`). For the orchestrator: it is its own instrument.
+> **Status 2026-12-03:** written by the main session (`docs/PLAN.md`). For a builder, after FX-37. It is the orchestrator's instrument.
 
-**Branch:** `tl-04-inspect`, from `ccr-3336c323-o8d9o0`.
+**Branch:** `tl-04`, from `ccr-3336c323-o8d9o0`.
 
 **Why.** The orchestrator cannot listen, and nobody had measured the level of what shipped: ketamine-draft at
 intensity 1 is 13 to 18 dB under its input (`docs/PLAN.md`, item 2). A model can read a picture. One PNG that

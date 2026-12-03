@@ -1,8 +1,8 @@
 # FX-35: any picture parameter can follow the sound
 
-> **Status 2026-12-03:** written by the main session (`docs/PLAN.md`, item 6). Changes the profile format and the render loop: `sn-reader` reads it first, and the lane asks `sn-adviser` if its design differs from this one.
+> **Status 2026-12-03:** written by the main session (`docs/PLAN.md`, item 6). Changes the profile format and the render loop: where your design differs from this one, say why in the report before building further.
 
-**Branch:** `fx-35-hears`, from `ccr-3336c323-o8d9o0`, after AU-13. **For:** the deliriant lane (AU-13 runs the
+**Branch:** `fx-35`, from `au-13` until that is merged. **For:** a builder (AU-13 runs the
 other way, picture to sound).
 
 **Why.** Synaesthesia (<https://effectindex.com/effects/synaesthesia>) is among the most reported psychedelic

@@ -2,7 +2,8 @@
 
 > **Status 2026-12-03:** written by the main session (`docs/PLAN.md`). Not read by `sn-reader`.
 
-**Branch:** `au-13-blinks-sound`, from `ccr-3336c323-o8d9o0`. **For:** the deliriant lane.
+**Branch:** `au-13`, from `ccr-3336c323-o8d9o0`. **For:** a builder. AU-16 (the sound lane) is changing how
+the caps are worked out in `render_sound`: keep your change to that function small.
 
 **Why.** The owner heard the deliriant's own sound play almost unchanged (2026-12-03). Video 1's deliriant state
 muffles suddenly in its bursts, and its alcohol state drops 6 to 12 dB while the view is dark (`docs/SOUND.md`,

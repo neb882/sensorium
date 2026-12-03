@@ -101,26 +101,36 @@ the test clip at intensity 1, must be 0.
 ## The queue
 
 Lanes are the cloud sessions of `docs/PROGRESS.json`'s `decisions_in_force`. Each lane is sent its next two
-orders at once, so that it is never idle waiting for the orchestrator. A new lane is started for DMT's picture.
+orders at once, so that it is never idle waiting for the orchestrator. Astra (ChatGPT 6.2 Astra) was let onto the project on 2026-12-03 and left the same day without pushing; its orders
+went back to the project's builders. The lanes finish what they hold and take nothing more, since each carries a large
+context. New orders go to fresh `sn-builder` agents started by the orchestrator, on Sonnet for mechanical orders and
+on Opus for orders that change how a picture or a sound is computed, paced against the weekly usage. The owner
+renewed the week's usage on 2026-12-03 and lifted the limit on how many run at once: from then, each order whose
+work it builds on has landed runs at once, in a cloud session of its own (each has its own machine), and the
+orchestrator reviews and merges. RV-01 is dropped.
 
 | Order | What | Who | After |
 |---|---|---|---|
-| (now) | `dph-datura-15`, `psilocybin-22`, `lsd-21` onto the page (committed with this plan; the page copies, their measures and the owner's clip are left) | orchestrator | |
-| HK-02 | Lighter drafts and page-first prototypes | orchestrator | |
-| TL-04 | `sensorium inspect`: one sheet of frames, spectrograms and level for a render beside its input | orchestrator | |
+| done | `dph-datura-15`, `psilocybin-22`, `lsd-21` onto the page (measured 2026-12-03: at 0.5 the deliriant's highs -10 dB, psilocybin's level -4 dB, LSD's change 11 dB under the signal; guard gains 1.0) | orchestrator | |
+| HK-02 | Lighter drafts and page-first prototypes | builder (Sonnet), started 2026-12-03 | |
+| TL-04 | `sensorium inspect`: one sheet of frames, spectrograms and level for a render beside its input | builder session (Sonnet), started 2026-12-03 | |
 | AU-16 | Level the clip | sound lane | |
-| AU-14 | `auditory-misinterpretation` | sound lane | AU-16 |
-| AU-17 | Sound that moves, pulses and brightens | sound lane | AU-14 |
+| AU-14 | `auditory-misinterpretation` | builder (Opus), started 2026-12-03 | |
+| AU-17 | Sound that moves, pulses and brightens | builder | AU-14 |
 | AU-15 | The distortion keeps the level | deliriant lane | |
-| AU-13 | The deliriant's sound follows its blinks | deliriant lane | |
-| FX-35 | The picture hears the sound | deliriant lane | AU-13 |
+| AU-13 | The deliriant's sound follows its blinks | builder session, started 2026-12-03 | |
+| FX-35 | The picture hears the sound | builder | AU-13 |
 | WB-32 | Keep my settings | page lane | |
-| WB-31 | Compare, keys, memory, full screen | page lane | |
-| WB-33 | The camera as the input | page lane | WB-31 |
-| FX-36 | Hyperspace geometry (page prototype first) | DMT lane, new | HK-02 |
-| FX-37 | Surfaces redrawn into veins and eyes (page prototype first) | DMT lane, new | FX-36 |
-| DR-05 | The DMT draft rebuilt on the arc above | orchestrator | FX-36, FX-37, AU-17 |
-| DR-06 | A sound pass over every profile, to the table above | orchestrator | AU-14 to AU-17, FX-35 |
+| WB-31 | Compare, keys, memory, full screen | builder (Sonnet), started 2026-12-03 | |
+| WB-33 | The camera as the input | builder | WB-31 |
+| FX-36 | Hyperspace geometry (page prototype first) | builder | HK-02 |
+| FX-37 | Surfaces redrawn into veins and eyes (page prototype first) | builder | FX-36 |
+| DR-05 | The DMT profile rebuilt on the arc above | builder | FX-36, FX-37, AU-17 |
+| DR-06 | A sound pass over every profile, to the table above | builder | AU-14 to AU-17, FX-35 |
+| FL-06 | The flash count sees patterns smaller than a block | builder session, started 2026-12-03 | |
+| FX-38 | The nine oldest faults in the picture (`docs/EFFECTS.md`), split: `fx-38a` borders, grain, the rise's jolt; `fx-38b` haze and blur response, clipping; fault 9 to FX-39 | two builder sessions, started 2026-12-03 | |
+| FX-39 | Tracers with a soft threshold, and fault 9 (tracers on a still) | builder session, started 2026-12-03 | |
+| WB-34 | Half floats between effects, and a saved video one frame short | builder session, started 2026-12-03 | |
 
 ## How the orchestrator works from here
 
@@ -133,8 +143,9 @@ orders at once, so that it is never idle waiting for the orchestrator. A new lan
   reference, or unchanged at 0.5, does not ship.
 - **Take big steps.** Propose the full fix with its trade-offs, not the smallest safe step. The owner asked for
   bold, and has said so twice.
-- **Keep the lanes full.** Every lane holds two orders. A lane that reports is sent its next order in the same
-  turn.
+- **Pace the builders against the meter.** Read it before starting each builder. Since the owner renewed the week's
+  usage on 2026-12-03, as many at a time as have work ready, each in its own cloud session; hold the rest when the
+  week's usage passes 95 percent, so that what is built can still be read and merged.
 - **Merge to `main` at most twice a day,** batching what is green, unless the owner is waiting on one change.
   Each deploy costs about 25 minutes of CI.
 - **Write less.** A PROGRESS entry is two sentences: what landed and where its report is. Prune `next` to what
@@ -147,6 +158,5 @@ orders at once, so that it is never idle waiting for the orchestrator. A new lan
 
 ## Waiting on the owner
 
-- Whether drawn eyes may go into the DMT and deliriant drafts (FX-37). The plan lifts "no faces" for drawn forms
-  under the owner's word above; the owner may put it back.
+- Nothing new. The owner allowed drawn eyes on 2026-12-03 (FX-37).
 - The earlier questions in `docs/PROGRESS.json`, `open_questions`, still stand.

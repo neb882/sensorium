@@ -2,7 +2,7 @@
   "format": 1,
   "name": "dph-datura-draft",
   "class": "deliriant",
-  "about": "Diphenhydramine and datura together, a bold trial (docs/drafts/dph-datura-14.json, 2026-12-03). The orchestrator and the deliriant lane set it from the second model's tuning against reference videos and the owner's wish that the drafts be bold: a slow enlargement, a restless churn, a soft blur at the edges, a dim grey room in drifting banks of smoke, lower contrast, soft dark shapes that bloom in bursts and drift, a dark edge that moves like smoke and surges in every 10 seconds, slow blinks to black, small jolts of the whole picture, and static. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (muffled and quieter, whispers and murmurs cut from public-domain LibriVox readings into pieces too short to hold a word, some nearer and some farther, fading into a dark room, rare knocks and footsteps somewhere in the room, and a slow heartbeat), never louder than the video's own loudest moment; nobody has rated it. The page reads the four readings the first time it needs them.",
+  "about": "Diphenhydramine and datura together, a bold trial (docs/drafts/dph-datura-15.json, 2026-12-03). The orchestrator and the deliriant lane set it from the second model's tuning against reference videos and the owner's wish that the drafts be bold: a slow enlargement, a restless churn, a soft blur at the edges, a dim grey room in drifting banks of smoke, lower contrast, soft dark shapes that bloom in bursts and drift, a dark edge that moves like smoke and surges in every 10 seconds, slow blinks to black, small jolts of the whole picture, and static. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (the room's own sound plainly muffled from the middle of the slider and nearly behind a wall at the top, whispers and murmurs cut from public-domain LibriVox readings into pieces too short to hold a word, some nearer and some farther, fading into a dark room, rare knocks and footsteps somewhere in the room, and a slow heartbeat), never louder than the video's own loudest moment; nobody has rated it. The page reads the four readings the first time it needs them.",
   "effects": [
     {
       "effect": "magnification",
@@ -607,7 +607,7 @@
     {
       "effect": "auditory-suppression",
       "standing": "guessed",
-      "source": "Reply 032, 'Effects that two or more makers built the same way', item 7: the deliriant references dim and muffle the room's sound. The figures are the orchestrator's guesses, and nobody has listened to them.",
+      "source": "Reply 032, 'Effects that two or more makers built the same way', item 7: the deliriant references dim and muffle the room's sound. The figures are the orchestrator's guesses, and nobody has listened to them. dph-datura-15 (2026-12-03): the owner said the clip's own sound seemed to play unchanged; at 0.5 dph-datura-14 took about 4 dB off above 1.5 kHz. Now muffling 0.55 with the cut at 1000 Hz at intensity 0.5, and 0.85 at 800 Hz with 0.35 quieting at 1, so the room's own sound is plainly dull at 0.5 and nearly gone behind a wall at 1, as video 1's deliriant state muffles in its bursts (docs/SOUND.md). The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it.",
       "params": {
         "muffling": [
           [
@@ -615,8 +615,16 @@
             0
           ],
           [
+            0.3,
+            0.15
+          ],
+          [
+            0.5,
+            0.55
+          ],
+          [
             1,
-            0.5
+            0.85
           ]
         ],
         "quieting": [
@@ -625,8 +633,12 @@
             0
           ],
           [
+            0.5,
+            0.15
+          ],
+          [
             1,
-            0.2
+            0.35
           ]
         ],
         "cutoff": [
@@ -635,8 +647,16 @@
             1500.0
           ],
           [
-            1,
+            0.3,
             1500.0
+          ],
+          [
+            0.5,
+            1000.0
+          ],
+          [
+            1,
+            800.0
           ]
         ]
       }
@@ -792,7 +812,7 @@
     {
       "effect": "auditory-distortion",
       "standing": "guessed",
-      "source": "Reply 036, difference 1: the voices of videos 4, 5 and 12 trail into a dark room's tail of 1.5 to 3 seconds, where dph-datura-12's stop dry. The room alone (no ring, waver or echo), after the voices and the knocks and before the heartbeat, so that the voices and the knocks are in one room: none below intensity 0.3, 0.35 of the output at 1, a tail of 2.5 seconds with its high notes dying early (damping 0.7). Guessed; nobody has listened to it.",
+      "source": "Reply 036, difference 1: the voices of videos 4, 5 and 12 trail into a dark room's tail of 1.5 to 3 seconds, where dph-datura-12's stop dry. The room alone (no ring, waver or echo), after the voices and the knocks and before the heartbeat, so that the voices and the knocks are in one room: none below intensity 0.3, 0.35 of the output at 1, a tail of 2.5 seconds with its high notes dying early (damping 0.7). Guessed; nobody has listened to it. dph-datura-15 (2026-12-03): the room 0.2 at intensity 0.5 (was 0.07) and 0.6 at 1 (was 0.35), its tail 3.5 seconds at 1 (was 2.5), so that the clip's own sound, the voices and the knocks sit far off in one dark room. The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it.",
       "params": {
         "room": [
           [
@@ -804,8 +824,12 @@
             0
           ],
           [
+            0.5,
+            0.2
+          ],
+          [
             1,
-            0.35
+            0.6
           ]
         ],
         "decay": [
@@ -814,8 +838,12 @@
             2.5
           ],
           [
-            1,
+            0.5,
             2.5
+          ],
+          [
+            1,
+            3.5
           ]
         ],
         "damping": [
