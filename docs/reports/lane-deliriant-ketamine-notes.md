@@ -173,3 +173,20 @@ The lane's message to the main session was refused (the main session needs a tru
   `dph-datura-30` is not for the page.
 - FX-32's `lag` memory is eased in the page: a loaded video is drawn with its long side at most 1280 by default.
 - Still for `CLAUDE.md` (the main session's file): lines 10, 22, 42 and 52 count three sound effects; there are five.
+
+## Handover 4 (2026-12-03), for the main session
+
+- **Ready to merge:** lane head `94ba9a0`, CI run 47024301825, success (test, browser and result). It holds
+  `ccr-3336c323-o8d9o0` at `8487af1` (FL-05, WB-28, WB-29 part 1) merged in, handovers 1 to 3, and these.
+- **AU-10 part 1** (`docs/reports/AU-10.md`): `knocks` (title "Knocks and steps") and `heartbeat`, sound effects made in
+  code by modal synthesis, both `index_entry = False`, with their own helpers in `sensorium/sound/modal.py`.
+  `amount` is set by the largest sample (at 1, half the clip's own largest over the 3 seconds before), so the guard
+  turns the sound down by 2 to 3.5 dB for about 0.2 seconds round an event at most over steady test sounds, and not
+  at all over silence. Breaking the guard's call failed the loudness tests. `web/sound-effects.json` lists five.
+- **`docs/drafts/dph-datura-30.json`**: dph-datura-11 with knocks (every 10 seconds at 1) and a heartbeat (48 a
+  minute). Over 30 seconds of the pan with a dim room made in code at intensity 1: worst block 1.5 a second (the
+  input's own), `sensorium loudness` within the input's caps. Not for the page until AU-10 part 2 is merged (the page
+  has no `knocks` or `heartbeat` yet); part 2 is with a builder on `au-10-page`.
+- **For `docs/PROGRESS.json`:** knocks, steps and a heartbeat built in Python; dph-datura-30 is the newest deliriant
+  draft (with sound). For `CLAUDE.md`: lines 10, 22, 42 and 52 count three sound effects; there are five.
+- **Listen:** `out/lane/dph-30-room.mp4` in the lane's container was sent to the owner; nobody has reported listening.
