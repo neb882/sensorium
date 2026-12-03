@@ -10,6 +10,11 @@
 // (`caps`, as the Python's `SoundContext.caps`), and the whine and the crackle together are held to half of `heldCap`.
 // Without caps (the effect run alone) nothing is held here. The guard runs after this effect all the same.
 //
+// Each part's level is set by the input's level, the sound before the profile's first sound effect (`source`, which
+// `render.js` hands every effect, as the Python's `SoundContext.source`), not by the sound this effect is handed: the main
+// session's choice of 2026-12-03 (AU-07b), so that an effect before it that turns the scene down (dmt-21's
+// `auditory-suppression`) does not turn the buzz down with it. Run alone, the sound handed in stands for the input.
+//
 // The phases are running sums, one addition a sample in order, as NumPy's `cumsum` adds them. Where the Python rounds
 // (`round`) it rounds half to even, and where it sums an array with NumPy (`np.sum`) it sums in pairs, and both are done
 // here as there, so that the clicks start at the same samples.
@@ -129,13 +134,15 @@ export function crackleSound(seed, size, rate, channels, read) {
  * The sound with the drone, the whine and the crackle added: one new Float64Array for each channel. `sound` is never
  * written into. `values.one(name, start, stop)` gives one parameter's values at those samples and `values.at(name, n)` at
  * one sample. `seed` is the effect's own number, a whole number below 2**32; `caps` the guard's caps of this render, or
- * nothing. `render.js` does not call this for an entry that is off.
+ * nothing; `source` the clip's sound before the profile's first sound effect, or nothing, where `sound` stands for it.
+ * `render.js` does not call this for an entry that is off.
  */
-export function apply(sound, values, { rate, seed, caps = null }) {
+export function apply(sound, values, { rate, seed, caps = null, source = null }) {
   if (!(Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32)) throw new Error(`${name} takes a whole number below 2**32 as its seed, not ${seed}`);
   const size = sound[0].length;
   const channels = sound.length;
-  const clipped = clipLevel(sound, rate);
+  // The level of the input, before the profile's first sound effect (AU-07b); the sound handed in when run alone.
+  const clipped = clipLevel(source ?? sound, rate);
   const level = clipped.map((v) => UNDER * Math.max(v, QUIET_LEVEL));
   const drone = slewed(values.one('drone', 0, size), rate);
   const whine = slewed(values.one('whine', 0, size), rate);

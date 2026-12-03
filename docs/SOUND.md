@@ -326,6 +326,13 @@ How loud, and how the main session's conditions of 2026-12-03 are held:
   over silence, at 44100 and 48000, for a soft drone, a buzz, the whine and the crackle; measured within 0.3 dB. The level is the mean over a
   long stretch: the drone's two copies beat, so over 0.4 seconds it swings up to 3 dB over its mean, and the crackle's level over a short stretch
   depends on how many clicks fall in it.
+- The clip's level is read from the input, the sound before the profile's first sound effect, not from the sound `tinnitus` is handed
+  (order AU-07b, the main session's choice of 2026-12-03). `render_sound` hands every sound effect the input as `SoundContext.source`, a view
+  that cannot be written into (`None` when an effect is run alone, where the sound handed in stands for it). Why: in dmt-21
+  `auditory-suppression` turns the scene down before `tinnitus`, and with the level read from the sound handed in the buzz followed the scene
+  down and stayed 20 dB under it. Read from the input, the buzz stays 20 dB under the scene as it was, and the scene is turned down under it, as
+  in video 1's DMT state. With `quieting` 0.8 (14 dB) before `drone` 1, the drone is 20 dB under the input within 1 dB (tested; measured 20.0
+  dB, and 6.0 dB under the ducked scene). Every cap is unchanged: the loudness guard and the tone step hold the result.
 - Each strength is slew-limited before use, so it moves by at most 1 a second, from 0 before the clip: a part rises from silence over a second
   and falls to silence over a second (tested).
 - `render_sound` hands every sound effect the guard's caps (`SoundContext.caps`, new; `None` when an effect is run alone). The whine and the
@@ -350,10 +357,11 @@ repeat them. The clip is worked in pieces, and the size of a piece changes no sa
 of stereo at 48000 with every part on and the buzz at 118 Hz, 2.9 seconds for a soft drone alone (most of it the slew loop and the harmonics).
 
 The drafts `docs/drafts/lsd-20.json`, `psilocybin-20.json` and `ketamine-20.json` add a low bed; `dmt-21.json` adds the whine into the buzz with a
-crackle, and turns the scene down (`auditory-suppression`'s `quieting`, up to 0.8 from intensity 0.55) before the tinnitus. Since each part follows
-the level of the sound it is given, the buzz stays 20 dB under the turned-down scene, or 20 dB under the quiet level once the scene is under it: the
-turning down does not put the scene under the buzz. Measured on the listening input at the top: the scene alone 21 to 22 dB under the input (14 dB of it
-`quieting`, the rest `auditory-distortion`'s comb and room), under the quiet level, and the parts together about 6 dB under the scene.
+crackle, and turns the scene down (`auditory-suppression`'s `quieting`, up to 0.8 from intensity 0.55) before the tinnitus. Since AU-07b each part
+follows the input's level, so the buzz stays 20 dB under the scene as it was before the turning down, and at the top the scene is turned down under
+the buzz. Before AU-07b each part followed the level of the sound it was handed, and on the listening input at the top the scene alone was 21 to 22
+dB under the input (14 dB of it `quieting`, the rest `auditory-distortion`'s comb and room), under the quiet level, and the parts together about 6 dB
+under the scene (measured, AU-07 part 2). `docs/reports/AU-07b.md` gives the levels measured on the same input since.
 
 ### `knocks`: knocks and steps that nobody makes
 

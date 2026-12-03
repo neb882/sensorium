@@ -16,11 +16,11 @@ import numpy as np
 import pytest
 
 from conftest import ROOT
-from sensorium.profile import load_profile
+from sensorium.profile import load_profile, parse_profile
 from sensorium.sound import SoundContext, get_sound_effect
 from sensorium.sound import synth as sounds
 from sensorium.sound.effects import tinnitus as module
-from sensorium.sound.guard import QUIET_LEVEL, caps, tone_levels
+from sensorium.sound.guard import QUIET_LEVEL, caps, channel_levels, tone_levels, window_levels
 from sensorium.sound.render import render_sound
 
 EFFECT = get_sound_effect("tinnitus")
@@ -101,6 +101,66 @@ def test_the_parts_follow_the_clips_level_over_the_seconds_before():
     # The drone and the whine together are 3 dB over each of them.
     assert abs(db(level(x[: 10 * rate])) - db(level(first)) - 20.0 + 3.01) <= 1.0
     assert abs(db(level(x[10 * rate :])) - db(level(second)) - 20.0 + 3.01) <= 1.0
+
+
+def ducked_then(*tinnitus_entries):
+    """A profile of `auditory-suppression` (`quieting` 0.8 at intensity 1, 14 dB) and then the entries given."""
+    data = {
+        "format": 1,
+        "name": "ducked-then-tinnitus",
+        "class": "test",
+        "about": "A profile for a test: the scene turned down, then tinnitus. It stands for no substance.",
+        "effects": [],
+        "sound": [
+            {"effect": "auditory-suppression", "standing": "guessed", "source": "a test", "params": {"quieting": [[0, 0], [1, 0.8]]}},
+            *tinnitus_entries,
+        ],
+    }
+    return parse_profile(data)
+
+
+def test_after_a_ducking_the_drone_is_20_db_under_the_input_not_under_the_ducked_scene():
+    """AU-07b, the main session's choice of 2026-12-03: `auditory-suppression` (`quieting` 0.8, 14 dB) before `tinnitus`
+    (`drone` 1). The drone is 20 dB under the input's level, within 1 dB, through `render_sound`; under the ducked scene it
+    would be 34 dB under the input."""
+    rate = 48000
+    x = sounds.noise(rate, 16.0, 0.25, channels=2, seed=4)
+    drone = {"effect": "tinnitus", "standing": "guessed", "source": "a test", "params": {"drone": [[0, 0], [1, 1]], "beat": [[0, 0], [1, 0]]}}
+    ducked = render_sound(x, rate, ducked_then(), 1.0)
+    both = render_sound(x, rate, ducked_then(drone), 1.0)
+    for result in (ducked, both):
+        assert (result.level_gain, result.peak_gain, result.tone_gain) == (1.0, 1.0, 1.0)
+    alone = both.samples - ducked.samples
+    scene = db(level(x[4 * rate :])) - db(level(ducked.samples[4 * rate :]))
+    assert abs(scene - 14.0) <= 0.5, scene  # the scene is ducked by 14 dB
+    under = db(level(x[4 * rate :])) - db(level(alone[4 * rate :]))
+    assert abs(under - 20.0) <= 1.0, under
+    # Run alone, the effect reads the sound it is handed: 20 dB under the ducked scene.
+    handed = make(ducked.samples, rate, seed=0, drone=1.0, beat=0.0) - ducked.samples
+    assert abs(db(level(ducked.samples[4 * rate :])) - db(level(handed[4 * rate :])) - 20.0) <= 1.0
+
+
+def test_render_sound_hands_every_effect_the_input_as_a_view_that_cannot_be_written_into():
+    """`SoundContext.source` is the clip's sound before the first effect, for the second effect as for the first."""
+    rate = 8000
+    x = sounds.noise(rate, 1.0, 0.25, channels=2, seed=1)
+    seen = []
+    original = EFFECT.apply
+
+    def watch(self, samples, values):
+        seen.append(self.context.source)
+        return original(self, samples, values)
+
+    entry = {"effect": "tinnitus", "standing": "guessed", "source": "a test", "params": {"drone": [[0, 0], [1, 1]]}}
+    EFFECT.apply = watch
+    try:
+        render_sound(x, rate, ducked_then(entry, entry), 1.0)
+    finally:
+        EFFECT.apply = original
+    assert len(seen) == 2
+    for view in seen:
+        assert view is not x and np.array_equal(view, x) and not view.flags.writeable
+    assert x.flags.writeable
 
 
 def test_the_high_parts_are_held_to_half_the_held_cap_before_mixing():
@@ -266,6 +326,14 @@ def test_the_tone_steps_gain_is_1_on_the_drafts_and_the_test_profile(name):
             for intensity in (0.5, 1.0):
                 result = render_sound(samples, rate, profile, intensity, seed=0)
                 assert result.tone_gain == 1.0, (sound, rate, intensity, result.tone_gain)
+                # Every window within the caps of the input (AU-07b: the parts follow the input's level).
+                limits, slack = caps(samples, rate), 1.0 + 1e-9
+                what = (sound, rate, intensity)
+                assert float(window_levels(result.samples, rate).max()) <= limits.cap * slack, what
+                assert float(channel_levels(result.samples, rate).max()) <= limits.channel_cap * slack, what
+                assert float(np.abs(result.samples).max()) <= limits.ceiling * slack, what
+                short, held = tone_levels(result.samples, rate)
+                assert short <= limits.tone_cap * slack and held <= limits.held_cap * slack, what
 
 
 def test_the_drafts_change_only_their_sound_and_give_the_input_at_intensity_0():

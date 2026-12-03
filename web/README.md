@@ -518,7 +518,10 @@ and on the test video; `ketamine.json` has none.
 - **Tinnitus** (`tinnitus.js`, AU-06b) takes its seed as the voices do, and draws every other number from the hash. Its whine
   and crackle hold themselves to half of the guard's held cap: `render.js` hands every effect the guard's caps (`caps` in its
   context, as the Python's `SoundContext.caps`). Its clicks are drawn in seconds, so the heard and the saved track have
-  clicks at the same times and noise that differs.
+  clicks at the same times and noise that differs. Each part's level follows the input's level, the sound before the
+  profile's first sound effect, which `render.js` hands every effect (`source` in its context, as the Python's
+  `SoundContext.source`), not the sound it is handed: the main session's choice of 2026-12-03 (AU-07b), so that the DMT
+  draft's ducking of the scene before it turns the scene down under the buzz and not the buzz with it.
 - **The tone step** (AU-06b) is in the page's guard, last, as in `sensorium/sound/guard.py`: the high band over 1250 Hz of the
   sound is held to `toneCap` over 0.4 seconds and `heldCap` over 8 seconds, both worked out from the video's own sound, by a
   gain line and then one constant over the whole track. Its two filters run straight through, one sample at a time (the

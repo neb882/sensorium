@@ -20,7 +20,13 @@ guessed, and nobody has listened to any of it.
 How loud. Each part has a strength from 0 to 1. At 1 a part is 20 dB under the clip's own level over the 3 seconds
 before (`clip_level` of `auditory_hallucination.py`: the root of the mean square over all channels, in the guard's blocks
 of 5 ms), and over a clip quieter than the guard's quiet level (`QUIET_LEVEL`, -30 dB of full scale) it is 20 dB under
-that level. At a strength of 0.5 it is 26 dB under. The level of a part is its mean over a long stretch: the drone's two
+that level. The clip's level is read from the input, the sound before the profile's first sound effect
+(`SoundContext.source`, which `render_sound` gives), not from the sound this effect is handed; run alone, the sound it is
+handed stands for the input. This reading is the main session's choice of 2026-12-03 (order AU-07b): in dmt-21
+`auditory-suppression` turns the scene down before this effect, and with the level read from the sound handed in the buzz
+followed the scene down and stayed 20 dB under it. Read from the input, the buzz stays 20 dB under the scene as it was,
+and the scene is turned down under the buzz, as in the DMT state of reference video 1. The loudness guard and the tone
+step hold the result as before. At a strength of 0.5 it is 26 dB under. The level of a part is its mean over a long stretch: the drone's two
 copies beat, so over 0.4 seconds the drone swings up to 3 dB over its mean and down to nothing, and the crackle's level
 over a short stretch depends on how many clicks fall in it. The order's conditions: the main session's, 2026-12-03
 (`docs/work-orders/AU-07-part-2-tinnitus.md`).
@@ -43,7 +49,7 @@ The arithmetic, at `rate` samples a second, for sample `n`, with every value rea
 
     slew          s[n] = s[n-1] + clamp(v[n] - s[n-1], -1 / rate, 1 / rate)          with s[-1] = 0
                   (for each strength: drone, whine and crackle)
-    level         L[n] = 0.1 * max(clip_level[n], QUIET_LEVEL)
+    level         L[n] = 0.1 * max(clip_level[n], QUIET_LEVEL)                     (clip_level of the input, above)
     drone         p[n] = p[n-1] + 2 * pi * hum[n-1] / rate                           with p[0] = 0
                   q[n] = q[n-1] + 2 * pi * (hum[n-1] + beat[n-1]) / rate             with q[0] = 0
                   a[k](f) = ((1 - edge) * SOFT[k] + edge / k) * clip((4000 - k * f) / 600, 0, 1)
@@ -338,7 +344,9 @@ class Tinnitus(SoundEffect):
         size, channels = samples.shape
         rate = self.context.rate
         seed = int(self.context.rng.integers(0, 2**32))
-        level = UNDER * np.maximum(clip_level(samples, rate), QUIET_LEVEL)
+        # The level of the input, before the profile's first sound effect (AU-07b); the sound handed in when run alone.
+        heard = samples if self.context.source is None else self.context.source
+        level = UNDER * np.maximum(clip_level(heard, rate), QUIET_LEVEL)
         drone = slewed(values["drone"], rate)
         whine = slewed(values["whine"], rate)
         crackle = slewed(values["crackle"], rate)
