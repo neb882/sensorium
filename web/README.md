@@ -15,7 +15,7 @@ on taking anything.
 | `index.html`, `style.css`, `app.js` | The page, its styles and its controls. |
 | `effects.json` | Every effect's name, range and default, written by `uv run sensorium effects --json --output web/effects.json`. Nothing else writes it, and a test (`tests/test_web_manifest.py`) fails when it is out of date. The page defines none of these itself. |
 | `effects/` | One module for each effect the page can draw, named as the effect is, and `index.js` that lists them. An effect in `effects.json` with no module is "not in the page yet". |
-| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `test-clip.js` (the test video, made frame by frame in script from `photo.png`), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `cloud-glsl.js` (the smooth cloud of `visual_haze.py` for mist that moves and static in patches), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter) and `guard.js` (the flash guard's state: the damper). |
+| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `api.js` (`window.sensorium`), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `test-clip.js` (the test video, made frame by frame in script from `photo.png`), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `cloud-glsl.js` (the smooth cloud of `visual_haze.py` for mist that moves and static in patches), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter), `guard.js` (the flash guard's state: the damper), `save-video.js` (saving a video: every frame drawn, counted and encoded) and `webm.js` (the page's own WebM writer). |
 | `profiles/` | The substance profiles. `index.json` lists their names, and the profile for a name is `profiles/<name>.json`. It holds `ketamine.json` and `index.json`. |
 | `sample.png` | The picture the page starts with. It is synthetic: made by the project's own code, it shows no people and copies nothing. Make it again with `uv run sensorium synth scene web/sample.png`. |
 | `photo.png` | The photograph the test video is made from (below, "The test video"): "Path through moss into Gullmarsskogen ravine", from <https://commons.wikimedia.org/wiki/File:Path_through_moss_into_Gullmarsskogen_ravine.jpg>, by W.carter ("Own work", as the Commons page gives it), under CC0 1.0 (<http://creativecommons.org/publicdomain/zero/1.0/>). It shows moss beside a path in a spruce wood and no people. It is `docs/images/source.png` (640 by 360; `docs/images/README.md` says how that was cut from the original) made smaller and written without its colour profile, so that a browser and Pillow read the same numbers and the file is under the repository's 400,000 bytes (`tests/test_file_sizes.py`): `Image.open("docs/images/source.png").convert("RGB").resize((512, 288), Image.LANCZOS).save("web/photo.png", optimize=True, icc_profile=None)`, which `tests/photo_resize.py` does (342,282 bytes). The test video is still 640 by 360: `frame_at` reads a picture of any size. The file has the pixels that call gives with the Pillow on record in `uv.lock`, and no `iCCP`, `gAMA`, `cHRM` or `sRGB` chunk (`tests/test-clip.test.mjs` holds both). |
@@ -44,7 +44,7 @@ channel and under 0.5 on average.
 | `colour-enhancement` | `effects/colour-enhancement.js` | one pass, in linear light |
 | `visual-acuity-suppression` | `effects/visual-acuity-suppression.js` | a to-linear pass, then the blur across and down (the round blur over the whole frame, as before `across`, `angle` and `place`). Stretched or placed, it follows the Python's `stretched`: at an angle of exactly 0, 90 or 180, or with `across` 1, a pass down and a pass across, each with its own standard deviation; at any other angle two line passes, along the angle and across it, each read the mix of the four pixels around the moved point with the edge pixels repeated; a pass with no standard deviation (`across` 0) is left out. A last pass mixes the blurred light with the picture's by the place weight (`lib/place-glsl.js`) and encodes it, and a pixel with no weight keeps the input's own texel. Held to the Python render by `tests/acuity.test.mjs` (`docs/reports/WB-24.md` has the table) |
 | `colour-suppression` | `effects/colour-suppression.js` | one pass, in linear light |
-| `visual-haze` | `effects/visual-haze.js` | one pass; the veil's grey is `lightness` read as sRGB, converted by the script; with `patchy` above 0 (FX-23) the veil's share follows the cloud of `lib/cloud-glsl.js`, moved by `rise`, from the effect's own seed |
+| `visual-haze` | `effects/visual-haze.js` | one pass; the veil's grey is `lightness` read as sRGB, converted by the script; with `patchy` above 0 (FX-23) the veil's share follows the cloud of `lib/cloud-glsl.js`, moved by `rise`, from the effect's own seed; with `floor` above 0 (FX-27) the share is multiplied by what the pixel's row keeps, and a pixel the veil does not reach is the input's own texel; held to the Python render by `tests/patches.test.mjs` |
 | `dark-edge` | `effects/dark-edge.js` | one pass; a pixel with no weight keeps the input's own numbers |
 | `brightness-alteration` | `effects/brightness-alteration.js` | one pass; the script works out the gain from the frame's seconds |
 | `double-vision` | `effects/double-vision.js` | a to-linear pass, then two mirrored reads of it |
@@ -58,10 +58,10 @@ channel and under 0.5 on average.
 | `symmetrical-texture-repetition` | `effects/symmetrical-texture-repetition.js` | a to-linear pass; when `texture` is above 0 four passes into `RGBA32F` textures for the gate (the luminance's log boxed across and down, `abs(g - box)` boxed across and down, the last pass writing the gate); then one pass that finds the nearest of nine centres, takes the cell's weight, folds the pixel's angle round the centre, and reads the linear picture there with the mirrored edge; a pixel with no share keeps the input's own texel; `solidity` 0 is a plain copy of the input |
 | `contrast` | `effects/contrast.js` | one pass on the sRGB-encoded values, with no conversion to linear light, as the Python does (the only module without `srgbToLinear`); the curve on each channel, with `k = 2 ** amount - 1` worked out in script; held to the Python render by `tests/contrast.test.mjs`, and its numbers in 32-bit floats to the Python's `curve` within 1e-6 (`docs/reports/WB-19.md`) |
 | `visual-acuity-enhancement` | `effects/visual-acuity-enhancement.js` | the to-linear pass and the blur program of `visual-acuity-suppression`, a pass down and a pass across with the standard deviation `radius` times the height; then one pass: `clamp(linear + amount * (linear - soft), 0, 1)`, mixed with the picture's light by the place weight and encoded, and a pixel with no weight keeps the input's own texel; held to the Python render by `tests/acuity.test.mjs` |
-| `colour-shifting` | `effects/colour-shifting.js` | one pass in linear light: the turn of the colour round the grey axis from a smooth surface through the lattice of `lib/hash-glsl.js` (the Python's `surface`, in the module's own shader text), and with `tint` the patches and their hues from three more surfaces on turned lattices, less in the highlights; `march`'s turn is worked out in script in 64-bit floats, less its whole turns, and handed in as a uniform (FX-24); the axis, the two directions across it and the turns' cosines and sines are worked out in script and written into the shader; the effect's seed is its own, as drifting's is (`web/tests/noise_seed.py` prints the Python's); held to the Python render by `tests/colour-shifting.test.mjs` (`docs/reports/WB-25.md` has the figures) |
+| `colour-shifting` | `effects/colour-shifting.js` | one pass in linear light: the turn of the colour round the grey axis from a smooth surface through the lattice of `lib/hash-glsl.js` (the Python's `surface`, in the module's own shader text), and with `tint` the patches and their hues from three more surfaces on turned lattices, less in the highlights; `march`'s turn is worked out in script in 64-bit floats, less its whole turns, and handed in as a uniform (FX-24); with `spare` above 0 (FX-27) the turn is multiplied by one less `spare` times what the same step, with the ends 0.5 and 0.8, takes off the highlights; the axis, the two directions across it and the turns' cosines and sines are worked out in script and written into the shader; the effect's seed is its own, as drifting's is (`web/tests/noise_seed.py` prints the Python's); held to the Python render by `tests/colour-shifting.test.mjs` (`docs/reports/WB-25.md` has the figures) |
 | `environmental-patterning` | `effects/environmental-patterning.js` | a pass that writes the picture in linear light and the cube root of its luminance; that lightness blurred down and across with the blur program of `visual-acuity-suppression` (`radius` times the fitted height), and when `detail` is above 0 blurred again with `sqrt(15)` times that; when `texture` is above 0, the lightness blurred with a quarter of that, the square of the difference, and that square blurred with the whole (FX-24); then one pass: the phase, the slope as numpy's `gradient` gives it, the cuts for dark and flat parts, fine texture and `ceiling`, the ridges and the tint, each cosine taken of the phase less its whole part; held to the Python render by `tests/patterning.test.mjs`. Its cost is in `docs/reports/WB-25.md` (`tests/measure_patterning.mjs`) |
 | `scene-mirroring` | `effects/scene-mirroring.js` | a to-linear pass, then one pass: the side of the upright line that is not kept mixed with the kept side's mirrored read, by a weight that is whole up to half of `reach` and fades to nothing at `reach`; with `four`, the result of the same fold for the row mirrored about the middle mixed in below it; a pixel no fold reaches keeps the input's bytes. The line and the weights' scales are worked out in script. Held to the Python render by `tests/scene-mirroring.test.mjs` |
-| `external-hallucination` | `effects/external-hallucination.js` | the script works out the blobs alive at the frame's seconds in 64-bit, as the Python does, from the lattice's hash in `lib/hash.js`: each blob's centre, radius, strength and place on the lattice; then one pass a blob into an `RGBA32F` texture of what each pixel keeps, each multiplying in one less the blob's share (its outline bent by the lattice's smooth surface read round a circle, `lib/lattice-glsl.js`), and a last pass that darkens the picture in linear light by `darkness` times one less what it keeps; a pixel that keeps all of it is the input's own texel. Held to the Python render by `tests/external-hallucination.test.mjs` |
+| `external-hallucination` | `effects/external-hallucination.js` | the script works out the blobs alive at the frame's seconds in 64-bit, as the Python does, from the lattice's hash in `lib/hash.js`: each blob's centre, radius, strength and place on the lattice; then one pass a blob into an `RGBA32F` texture of what each pixel keeps, each multiplying in one less the blob's share (its outline bent by the lattice's smooth surface read round a circle, `lib/lattice-glsl.js`), and a last pass that darkens the picture in linear light by `darkness` times one less what it keeps; a pixel that keeps all of it is the input's own texel. `feather` (FX-27) moves the end of a blob's fall out to 1.6 times its bent radius at 1. Held to the Python render by `tests/external-hallucination.test.mjs` |
 | `texture-liquidation` | `effects/texture-liquidation.js` | a to-linear pass, then one pass: 64 mirrored reads of it round the pixel (four rings of 16 directions, worked out in script in 64-bit and written into the shader as constants) and the pixel itself, summed into eight sectors, each sector's mean weighted by its spread to the power `-sharpness` relative to the smoothest sector, mixed into the pixel by `amount` and encoded. Held to the Python render by `tests/texture-liquidation.test.mjs`; about 1.8 seconds a frame at 1920 by 1080 in the tests' software WebGL (SwiftShader), not timed on a graphics card |
 | `perspective-distortion` | `effects/perspective-distortion.js` | a to-linear pass, then one mirrored read of it at the point the Python's `source` gives (the keystone, the lean and the stretch undone, in parts of the frame, worked out in the shader from two `vec2` uniforms), encoded and clamped; held to the Python render by `tests/perspective-stutter.test.mjs` (largest difference 1 level, FX-26) |
 | `frame-rate-suppression` | `effects/frame-rate-suppression.js` | keeps the frame on show in one `RGBA32F` texture; the script lays the holds on the frames' seconds in 64-bit numbers, each hold's length from the lattice's hash in `lib/hash.js` and the effect's seed, and copies the input into the texture when a hold starts; one pass copies the texture to the output. Memory as below, "Keeping pictures from one frame to the next"; held to the Python render frame by frame by `tests/perspective-stutter.test.mjs` (FX-26) |
@@ -339,6 +339,19 @@ flashes by itself with nothing acting is drawn unchanged and the guard stays at 
 that on a phone they are in the held top part with the picture. They show while `d` is below 1, and while the video itself
 flashes. The tick box for effects marked `flicker` stays as it is, beside the guard.
 
+**The visitor's opt-in (WB-26).** The owner asked on 2026-12-02 for a way to switch the softening off, for a video they want
+to watch whole. A tick box, "Don't turn the effects down when the picture flashes." (`#guard-off`), sits under the flash box in
+the controls, in the same warning frame, with its warning beside it: flashing pictures can trigger seizures in people with
+photosensitive epilepsy. It shows while a video or the test video is loaded, since the guard acts only on a video's frames.
+It is off at every load of the page, and nothing remembers it: the page unticks it as it starts, since a browser may give a
+tick box back its state on a reload, and stores nothing. Ticked, the guard (`Guard.setOff(true)`) draws every frame with `d` 1,
+decides nothing and shows none of its words or its button; the counter goes on counting, and the note that the video itself
+flashes still shows. Unticked, the guard starts afresh, as a new load starts it (`d` 1, no stay, no acts, a new counter), and
+acts from the next frame. Being off is kept through a new video, profile or effect. The box does not touch the flash box
+(`#flash-ok`): the flash box lets a profile or effect marked `flicker` be drawn at all, and this one stops the page turning
+down whatever is drawn when it flashes, so a visitor who wants a flashing effect drawn in full ticks both.
+`web/tests/guard-opt-in.test.mjs` holds it.
+
 **`clip`.** `clip(profile, { guard: true })` runs the same guard on its frames and turns `blocks` on; each frame's ImageData then
 has `damp`, the `d` it was drawn with, beside `blocks`, and `clip.guard` is the guard (`acts`, `stay`, `retry()`). It is off by
 default so that `clip` stays the reference path. `Session.frame` takes `damp` (default 1).
@@ -362,8 +375,8 @@ fall over 0.1 seconds is a step of 3 frames in the picture at each act.
 
 **What it does not do.** It does not count saturated red. It does not act on a flash the effects make larger without changing
 the frame at which the picture crosses the threshold. It does not look at a still picture (nothing has a time to flash in) and
-it does not soften a paused frame or a slider moved by hand while nothing plays. It does not count what a screen shows, only the page's own pixels. Saving a video is not built
-yet, and when it is, the file is counted whole before it is offered.
+it does not soften a paused frame or a slider moved by hand while nothing plays. It does not count what a screen shows, only the page's own pixels. A saved video is
+drawn without it, and counted whole before it is offered (below, "Saving a video").
 
 ## The layout
 
@@ -410,7 +423,7 @@ settings of that moment. A slider moved while it plays changes the next frame dr
 - If drawing takes longer than a frame, the frames that were presented meanwhile are not drawn: the next draw is
   of the newest. Nothing queues.
 - The video's sound plays as it is. Changing sound is not built yet.
-- "Save picture" saves the frame on show. Saving a video is not built yet, and the page says so beside the button.
+- "Save picture" saves the frame on show. "Save video" saves the whole video (below, "Saving a video").
 - A file the browser cannot play is refused with a message that names MP4 with H.264 and WebM. The object address
   of a file is released when another file replaces it, and at once for a file that could not be played.
 - `window.sensorium.lastRender()` is the last picture drawn through the API, not a video's frame. A test reads a
@@ -458,6 +471,62 @@ frames in the Python. The tests hold the two to the same bytes.
   back to back. The effects' frames are counted by the guard as a video's are.
 - **For tests.** `window.sensorium.testFrame(i)` is a promise of frame `i` as an ImageData, made by the code the test video
   plays with, so that a test can feed `clip(...)` the frames the page plays.
+
+## Saving a video
+
+"Save video" (`#save-video`, beside "Save picture") shows while a video or the test video is loaded (WB-27). It makes a WebM
+file of the video drawn through what the page draws now: the profile or the single effect, the intensity and the sliders as
+they are when the button is pressed. It is in `lib/save-video.js`, with the file written by `lib/webm.js`.
+
+- **Every frame, exactly.** The save does not record the screen. For a chosen video it opens a second `<video>` of the same
+  file, muted, and plays it; in the `requestVideoFrameCallback` that presents a frame it pauses at once, reads that frame and
+  draws it, and only then plays on to the next. The video waits while a frame is drawn, so a slow card skips nothing. A frame
+  presented as the video loads, before it plays, is taken first. If the browser drops a frame all the same
+  (`getVideoPlaybackQuality().droppedVideoFrames` rises, or `presentedFrames` steps by more than one), the save starts again
+  from the first frame at half the speed, up to three times. The test video is made frame by frame, 240 frames at `i / 24`
+  seconds.
+- **Drawn as the page draws.** Each frame goes through one `Session` for the whole save, with its own `mediaTime` as
+  `seconds`, `index` counting from 0 and `repeat` false, so an effect with memory (tracers) carries it from frame to frame as
+  `clip` does. It is drawn off-screen (`Session.frame(..., { show: false })`): the canvas is not touched, and the video on show
+  is paused while the save runs.
+- **Encoded.** WebCodecs' `VideoEncoder`, VP8, at the video's size, with a bit rate of half a bit for each pixel of each
+  frame at 30 a second (at least 2 and at most 40 million a second), a key frame every 2 seconds. Each frame keeps its own
+  time. The page turns each frame into YUV itself (`toI420`): BT.601's matrix at limited range, which is what a player assumes
+  of a video that says nothing, and the file says so in its Colour element. [The encoder's own conversion of RGBA wrote full
+  range, which ffmpeg read as limited, 14 levels dark.] The file's frame rate is the frames over the time they span, taken as
+  23.976, 24, 25, 29.97, 30, 48, 50, 59.94 or 60 when it is within 0.2 percent of one.
+- **The sound.** The chosen file is read again with `decodeAudioData` at 48,000 a second, cut to the picture's length (the
+  last frame's time plus one frame) and encoded as Opus with `AudioEncoder`, at most two channels; the encoder's own
+  `OpusHead` goes into the file. It is the video's sound, unchanged in time. A profile's `sound` list is not applied: the page
+  changes no sound, and the words beside the button say so. Where the file has no sound the browser can read, or the browser
+  cannot encode Opus, the file has none and the words when it is ready say which. A sound that starts later than the picture
+  is not kept in its place: `decodeAudioData` gives it from 0 (not handled yet).
+- **The file.** `lib/webm.js` writes it in memory: the EBML header, then a Segment of a SeekHead, Info (milliseconds), Tracks
+  (VP8 with its size and colour, Opus with its pre-skip as `CodecDelay`), Clusters that start at each key frame and at least
+  every 5 seconds, and Cues for the key frames. The whole file is held in memory until it is offered.
+- **Counted before it is offered.** The save is drawn without the flash guard's softening, and every frame's block luminance,
+  of its input and of what was drawn, goes to a `FlashCounter` (`lib/flash.js`) at the frame's own second. The rule is the
+  command line's: the clip breaks it when a block flashes more than 3 times in a second and its worst block is higher than the
+  input's, or when a quarter of the blocks or more do, a larger share than the input's. A clip under the rule is offered as a
+  link, "Download the video". A clip over it is offered only while the opt-in of WB-26 (`#guard-off`, "Don't turn the effects
+  down when the picture flashes") is ticked, with a warning beside the link that it flashes and that flashing pictures can
+  trigger seizures in people with photosensitive epilepsy. Otherwise the page says the clip flashes and offers nothing; ticking
+  the box then offers the file, and unticking it takes it away again.
+- **Its progress and "Stop".** A progress bar and the frame and second reached show while it runs. "Stop" ends it: nothing is
+  offered and the page goes on as before. A new video, picture, profile or effect stops a save under way and lets go of a file
+  made before.
+- **What it needs.** WebCodecs' `VideoEncoder` able to encode VP8 at the video's size, and `AudioEncoder` with Opus for the
+  sound. Where the first is missing, pressing the button says the browser cannot save a video. Only the tests' Chromium has
+  been tried; other browsers are not verified.
+- **How long it takes.** In the tests' Chromium, which draws WebGL in software, a frame of 1280 by 720 took 0.15 seconds
+  through `ketamine` and 0.06 seconds with every effect off (60 frames, on the shared four-core machine, 2026-12-02).
+- **Tests.** `tests/save-video.test.mjs` (with `savetools.mjs`) makes a clip of the disc (2 seconds at 24 frames a second) in
+  the test browser, saves it through the page and decodes the file with ffmpeg (the one on PATH, or Playwright's own, which
+  reads WebM and decodes VP8): every frame is there, at 24 frames a second and 160 by 120, each within 3 levels on average of
+  the page's own render of the frame as the page decodes it (about 1 level, measured). A clip with sound keeps it, as long as
+  the input's within a frame. The made-up flashing effect over the limit is not offered with the box off and is offered with
+  the warning when it is ticked; a video that flashes by itself through a profile that adds nothing is offered; a save stopped
+  part way offers nothing and the page plays on.
 
 ## Adding an effect
 
@@ -545,7 +614,8 @@ own (`uv run <args> failed with status <n>: <stderr>`). Commands the helper does
 (`make_strips.mjs`, `measure_tracers.mjs`) call the same `uv(...)`, so `make_strips.mjs` uses the helper too and it ends
 with the script. `pyhelper.test.mjs` holds the helper to the command line: the
 same bytes from both, the same answer to the same request twice, and no class left patched by a script. They make their test videos at test time too, by recording a small drawn canvas with the browser's
-own recorder as WebM (`tests/videotools.mjs`): no `ffmpeg`, and no clip is committed. A video's frames come through
+own recorder as WebM (`tests/videotools.mjs`): no `ffmpeg`, and no clip is committed. `save-video.test.mjs` is the one
+file that runs `ffmpeg`, to decode a file the page saved (above, "Saving a video"). A video's frames come through
 the browser's own colour handling, so they are compared with the page's own render of the same frame, read by a
 second `<video>`, and not with the Python render. `phone.test.mjs` holds the layout, size and contrast checks,
 and `video.test.mjs` the video ones.

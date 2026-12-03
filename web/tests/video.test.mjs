@@ -70,7 +70,8 @@ pageTest('a clip chosen through the page is shown, with play, pause and a positi
   assert.ok((await durationOf(page)) > 1.5, 'the slider runs over the clip\'s length');
   assert.match(await page.locator('#time').textContent(), /^0:00 \/ 0:0[12]$/);
   assert.equal(await page.locator('#save-video-note').isVisible(), true, 'beside Save picture');
-  assert.match(await page.locator('#save-video-note').textContent(), /Saving a video is not built yet/);
+  assert.match(await page.locator('#save-video-note').textContent(), /"Save video" draws every frame/);
+  assert.equal(await page.locator('#save-video').isVisible(), true, '"Save video" beside "Save picture" (WB-27)');
   assert.equal(await page.locator('#save').isDisabled(), false);
 });
 
