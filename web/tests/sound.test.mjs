@@ -9,6 +9,7 @@ import { ROOT, WEB, uv, tempFolder } from './support.mjs';
 import { parseProfile } from '../lib/profile.js';
 import { caps, guard, windowLevels, channelLevels } from '../lib/sound/guard.js';
 import { renderSound, changesSound } from '../lib/sound/render.js';
+import { crossfade, joined, FADE } from '../lib/sound/compose.js';
 
 const folder = tempFolder('sound');
 after(() => fs.rmSync(folder, { recursive: true, force: true }));
@@ -234,4 +235,38 @@ test('the time to make the track for 60 seconds of stereo noise at 48000 through
   const took = performance.now() - start;
   assert.equal(result.changed, true);
   console.log(`# 60 s of stereo sound at 48000 through ketamine-7 at 1: ${took.toFixed(0)} ms in node`);
+});
+
+test('a crossfade from one track to another is the guard of the whole sound heard, and under the caps', () => {
+  // Two tracks, each under the caps of the reference, that are loud on either side of the place where one gives way to the
+  // other: mixed, a window over that place is about twice the cap's energy, which only the guard of the whole holds.
+  const rate = 48000;
+  const reference = synth('noise', rate, 4, 2);
+  // One loud click puts the ceiling high, so that the peak step leaves the bursts alone and only the level matters.
+  const limits = caps(add(reference, synth('clicks', rate, 4, 2, 0.9)), rate);
+  const at = 2 * rate;
+  // Half the reference, with a burst at 1.4 times it. The quieter part shows how far back and on the guard's gain reaches.
+  const burst = (from, to) => reference.map((x) => x.map((v, n) => (n >= from && n < to ? v * 1.4 : v * 0.5)));
+  const previous = guard(burst(at - 0.2 * rate, at), rate, { limits }).samples;
+  const next = guard(burst(at, at + 0.2 * rate), rate, { limits }).samples;
+  const fade = Math.round(FADE * rate);
+  const made = crossfade(previous, next, at, rate, limits);
+  const whole = guard(joined(previous, next, at, fade), rate, { limits });
+  assert.ok(whole.levelGain < 0.9, `the guard of the whole acts (${whole.levelGain})`);
+  assertUnderCaps({ samples: made.samples, ...limits }, rate, 'the crossfade');
+  assert.ok(largestDifference(made.samples, whole.samples) <= 1e-12, `the stretch round the crossfade gives the numbers of the whole, to rounding: ${largestDifference(made.samples, whole.samples)}`);
+  for (let c = 0; c < 2; c++) {
+    assert.ok(previous[c].subarray(0, made.from).every((v, n) => v === made.samples[c][n]), 'before the stretch it is the old track');
+    assert.ok(next[c].subarray(made.to).every((v, n) => v === made.samples[c][made.to + n]), 'after it the new one');
+  }
+  // Two ordinary tracks of a profile: the change is under the caps too, and the guard of the whole agrees.
+  const profile = profileOf(path.join(ROOT, 'docs/drafts/ketamine-7.json'));
+  const one = renderSound(reference, rate, profile, 0.3).samples;
+  const two = renderSound(reference, rate, profile, 1).samples;
+  for (const place of [0, 1000, rate, 3.99 * rate]) {
+    const change = crossfade(one, two, place, rate, limits);
+    const plain = guard(joined(one, two, Math.round(place), fade), rate, { limits });
+    assert.ok(largestDifference(change.samples, plain.samples) <= 1e-12, `at sample ${place}`);
+    assertUnderCaps({ samples: change.samples, ...limits }, rate, `ketamine-7 from 0.3 to 1 at sample ${place}`);
+  }
 });

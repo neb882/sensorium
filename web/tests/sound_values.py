@@ -8,6 +8,9 @@ the next), with no header. The answers that hold samples are one line of JSON an
         {"changed": true, "cap": ..., "channel_cap": ..., "ceiling": ..., "level_gain": ..., "peak_gain": ..., "not_finite": 0}
     sound_values.py guard IN REFERENCE RATE CHANNELS               guard(IN, rate, reference=REFERENCE), the same line
     sound_values.py caps IN RATE CHANNELS                          {"cap": ..., "channel_cap": ..., "ceiling": ...}
+    sound_values.py loudness OUT IN RATE CHANNELS                  OUT measured against the caps of IN cut to OUT's length,
+        as `sensorium loudness` measures a file against its input: {"window": ..., "single": ..., "cap": ..., "channel_cap": ...,
+        "within": true}. For a test machine with no ffmpeg on PATH, where the two sounds were decoded by the browser.
 """
 
 import json
@@ -17,7 +20,8 @@ import numpy as np
 
 from sensorium.profile import load_profile
 from sensorium.sound import synth
-from sensorium.sound.guard import caps, guard
+from sensorium.cli import ROUNDING
+from sensorium.sound.guard import caps, channel_levels, guard, window_levels
 from sensorium.sound.render import render_sound
 
 
@@ -62,6 +66,14 @@ def run(argv):
         path, rate, channels = rest
         limits = caps(_read(path, channels), int(rate))
         return json.dumps({"cap": limits.cap, "channel_cap": limits.channel_cap, "ceiling": limits.ceiling}) + "\n"
+    if op == "loudness":
+        out_path, in_path, rate, channels = rest
+        out, original = _read(out_path, channels), _read(in_path, channels)
+        limits = caps(original[: len(out)], int(rate))
+        window = float(window_levels(out, int(rate)).max())
+        single = float(channel_levels(out, int(rate)).max())
+        within = window <= limits.cap * ROUNDING and single <= limits.channel_cap * ROUNDING
+        return json.dumps({"window": window, "single": single, "cap": limits.cap, "channel_cap": limits.channel_cap, "within": within}) + "\n"
     raise ValueError(f"unknown op {op!r}")
 
 

@@ -29,14 +29,15 @@ function asImage(image) {
   return image;
 }
 
-export function createApi({ effects, modules, gpu }) {
+export function createApi({ effects, modules, gpu, soundEffects = null }) {
   const catalogue = [...effects];
   const moduleMap = new Map(modules.map((m) => [m.name, m]));
   const renderer = createRenderer(gpu, (name) => moduleMap.get(name));
   const listeners = [];
   let last = null;
 
-  const parse = (data, fileName = null) => parseProfile(data, catalogue, (name) => moduleMap.has(name), fileName);
+  // With the sound effects' list (web/sound-effects.json) a profile's `sound` list is checked as the Python checks it (WB-28).
+  const parse = (data, fileName = null) => parseProfile(data, catalogue, (name) => moduleMap.has(name), fileName, soundEffects);
 
   /** The names of the effects in a parsed profile that can flash. */
   const flashing = (profile) => profile.effects.filter((use) => use.effect.flicker).map((use) => use.effect.name);

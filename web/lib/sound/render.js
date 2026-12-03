@@ -14,6 +14,9 @@ import { caps, checkSound, guard } from './guard.js';
 import * as suppression from './auditory-suppression.js';
 import * as distortion from './auditory-distortion.js';
 
+// Most channels changed: the command line changes the sound of one or two channels and refuses more.
+export const MOST_CHANNELS = 2;
+
 /** The sound effects the page has, by name. */
 export const MODULES = new Map([suppression, distortion].map((module) => [module.name, module]));
 

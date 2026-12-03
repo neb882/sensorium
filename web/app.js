@@ -4,10 +4,11 @@ import { createApi, FLASH_WARNING } from './lib/api.js';
 import { decodePicture, encodePng } from './lib/image.js';
 import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
 import { openTestClip } from './lib/test-clip.js';
-import { profileValues } from './lib/profile.js';
+import { profileValues, valuesOf } from './lib/profile.js';
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
 import { saveVideo, Stopped } from './lib/save-video.js';
+import { SoundPlayer } from './lib/sound/player.js';
 import modules from './effects/index.js';
 
 const $ = (id) => document.getElementById(id);
@@ -29,6 +30,7 @@ const state = {
   profileName: '',
   intensity: 0.5,
   overrides: {}, // {place: {parameter: value}}: sliders the visitor has moved
+  soundOverrides: {}, // the same for the sound effects of the profile's `sound` list (WB-28)
   single: null, // the effect picked when there is no profile
   shown: null, // the ImageData on the canvas, or null while what is on it is not what these settings give
   listValue: '', // the entry of the profile list that is in use
@@ -40,6 +42,7 @@ const state = {
 };
 let api = null;
 let renderer = null; // the renderer a video's sessions are made with (lib/render.js)
+const sound = new SoundPlayer(); // a video's changed sound, played in step with it (lib/sound/player.js, WB-28)
 
 // Who wrote the message: a draw ('draw'), a picture that could not be read ('picture'), or a load or the like. A draw that works takes away only a
 // message from a draw, so that the refusal of a profile is not wiped by a draw that was already on its way.
@@ -82,6 +85,19 @@ function updateSliders(seconds = shownSeconds()) {
     row.classList.toggle('fixed', held);
     if (!held || document.activeElement !== slider) slider.value = String(values[place][name]);
     row.querySelector('output').textContent = shorten(values[place][name]);
+  });
+  const uses = state.profile?.sound ?? [];
+  document.querySelectorAll('.sound-param').forEach((row) => {
+    const place = Number(row.dataset.place);
+    const use = uses[place];
+    if (!use) return;
+    const name = row.dataset.param;
+    const value = valuesOf(use, state.intensity, state.soundOverrides[place] ?? {}, seconds)[name];
+    const slider = row.querySelector('input');
+    const held = state.soundOverrides[place]?.[name] !== undefined;
+    row.classList.toggle('fixed', held);
+    if (!held || document.activeElement !== slider) slider.value = String(value);
+    row.querySelector('output').textContent = shorten(value);
   });
 }
 
@@ -272,6 +288,39 @@ function buildControls() {
   $('reset-group').hidden = !state.profile; // with no profile there is nothing to go back to
   $('about').textContent = state.profile ? state.profile.about : '';
   if (!profile) return;
+  const sliderRow = (param, place, kind, onValue) => {
+    const row = document.createElement('div');
+    row.className = kind === 'sound' ? 'sound-param' : 'param';
+    row.dataset.place = String(place);
+    row.dataset.param = param.name;
+    const id = `${kind === 'sound' ? 'sound' : 'param'}-${place}-${param.name}`;
+    const label = document.createElement('label');
+    label.htmlFor = id;
+    label.textContent = param.name;
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.id = id;
+    slider.min = String(param.low);
+    slider.max = String(param.high);
+    slider.step = 'any'; // continuous: a default or an end of the range may lie between two hundredths of the span
+    slider.value = String(param.default);
+    const output = document.createElement('output');
+    output.htmlFor = id;
+    const does = document.createElement('p');
+    does.className = 'does';
+    does.textContent = param.does;
+    slider.addEventListener('input', () => {
+      // The slider moves in hundredths of the span, and a default or an end of the range may lie between two
+      // of them. A slider within half a step of one of those three has that exact value.
+      const half = (param.high - param.low) / 200;
+      let value = Number(slider.value);
+      const nearest = [param.default, param.low, param.high].reduce((a, b) => (Math.abs(b - value) < Math.abs(a - value) ? b : a));
+      if (Math.abs(value - nearest) <= half) value = nearest;
+      onValue(value);
+    });
+    row.append(label, slider, output, does);
+    return row;
+  };
   profile.effects.forEach((use, place) => {
     const set = document.createElement('fieldset');
     const legend = document.createElement('legend');
@@ -288,42 +337,73 @@ function buildControls() {
       set.append(figures);
     }
     for (const param of use.effect.params) {
-      const row = document.createElement('div');
-      row.className = 'param';
-      row.dataset.place = String(place);
-      row.dataset.param = param.name;
-      const id = `param-${place}-${param.name}`;
-      const label = document.createElement('label');
-      label.htmlFor = id;
-      label.textContent = param.name;
-      const slider = document.createElement('input');
-      slider.type = 'range';
-      slider.id = id;
-      slider.min = String(param.low);
-      slider.max = String(param.high);
-      slider.step = 'any'; // continuous: a default or an end of the range may lie between two hundredths of the span
-      slider.value = String(param.default);
-      const output = document.createElement('output');
-      output.htmlFor = id;
-      const does = document.createElement('p');
-      does.className = 'does';
-      does.textContent = param.does;
-      slider.addEventListener('input', () => {
-        // The slider moves in hundredths of the span, and a default or an end of the range may lie between two
-        // of them. A slider within half a step of one of those three has that exact value.
-        const half = (param.high - param.low) / 200;
-        let value = Number(slider.value);
-        const nearest = [param.default, param.low, param.high].reduce((a, b) => (Math.abs(b - value) < Math.abs(a - value) ? b : a));
-        if (Math.abs(value - nearest) <= half) value = nearest;
+      set.append(sliderRow(param, place, 'picture', (value) => {
         (state.overrides[place] ??= {})[param.name] = value;
         scheduleDraw();
-      });
-      row.append(label, slider, output, does);
-      set.append(row);
+      }));
+    }
+    holder.append(set);
+  });
+  // The sound effects of the profile's `sound` list (WB-28), each in a box of its own, after the picture's.
+  (state.profile?.sound ?? []).forEach((use, place) => {
+    const set = document.createElement('fieldset');
+    set.className = 'sound';
+    const legend = document.createElement('legend');
+    legend.textContent = `${use.effect.name} (sound)`;
+    set.append(legend);
+    const summary = document.createElement('p');
+    summary.className = 'summary';
+    summary.textContent = `${use.effect.summary} It changes a video's sound, and nothing in the picture.`;
+    set.append(summary);
+    const figures = document.createElement('p');
+    figures.className = 'figures';
+    figures.textContent = `Standing of these figures: ${use.standing}. Source: ${use.source}`;
+    set.append(figures);
+    for (const param of use.effect.params) {
+      set.append(sliderRow(param, place, 'sound', (value) => {
+        (state.soundOverrides[place] ??= {})[param.name] = value;
+        updateSliders();
+        updateSound();
+      }));
     }
     holder.append(set);
   });
   updateSliders();
+}
+
+// ---- the sound (WB-28) ----
+
+/** What the sound is made with now: the profile, the intensity, the hand-set values of each sound effect, and the tick box. */
+function soundSettings() {
+  const uses = state.profile?.sound ?? [];
+  return {
+    profile: state.profile,
+    intensity: state.profile ? state.intensity : 0,
+    fixed: uses.map((_, place) => ({ ...(state.soundOverrides[place] ?? {}) })),
+    on: $('sound-on').checked,
+  };
+}
+
+/** The tick box shows while a video's sound is read and the profile changes it, with a line that says what is done to it. */
+function showSoundGate() {
+  const uses = state.profile?.sound ?? [];
+  const shown = sound.state === 'ready' && uses.length > 0;
+  $('sound-gate').hidden = !shown;
+  if (!shown) return;
+  const what = uses.map((use) => `${use.effect.name} (${use.effect.summary.replace(/\.$/, '').toLowerCase()})`).join(', then ');
+  const words = `This profile changes the video's sound: ${what}. The changed sound is never louder than the video's own loudest moment. Untick the box to hear the video's own sound.`;
+  if ($('sound-note').textContent !== words) $('sound-note').textContent = words;
+}
+
+let soundTimer = null;
+/** The sound is made again for the settings now, a moment after the last change, so that a slider moved by hand asks once. */
+function updateSound() {
+  showSoundGate();
+  clearTimeout(soundTimer);
+  soundTimer = setTimeout(() => {
+    soundTimer = null;
+    sound.set(soundSettings()).catch(() => {});
+  }, 100);
 }
 
 function adopt(profile, name) {
@@ -332,11 +412,14 @@ function adopt(profile, name) {
   state.profile = profile;
   state.profileName = name;
   state.overrides = {};
+  state.soundOverrides = {};
+  $('sound-on').checked = true; // on whenever the profile changes the sound
   $('flash-ok').checked = false;
   $('flash-gate').hidden = !needsFlashBox(current());
   resetGuard();
   buildControls();
   scheduleDraw();
+  updateSound();
 }
 
 // ---- loading things ----
@@ -396,6 +479,8 @@ function show(image, clip, test) {
   state.image = image;
   state.clip = clip;
   if (clip) watchClip(clip);
+  sound.attach(clip).catch(() => {}); // a chosen video's sound is read; the test video and a picture have none
+  updateSound();
   $('transport').hidden = !clip;
   $('guard-off-gate').hidden = !clip; // the guard acts only on a video's frames, so its opt-in shows with one
   $('save-video-note').hidden = !clip;
@@ -409,6 +494,7 @@ function show(image, clip, test) {
 
 const SOUND_WORDS = {
   kept: 'With the video\'s own sound, unchanged.',
+  changed: 'With the sound the profile gives, under the loudness guard.',
   none: 'Without sound: no sound could be read from this video.',
   cannot: 'Without sound: this browser cannot encode sound.',
   test: 'The test video has no sound.',
@@ -478,6 +564,7 @@ async function startSave() {
       renderer,
       profile,
       intensity: state.profile ? state.intensity : 0,
+      sound: { ...soundSettings(), fixed: structuredClone(soundSettings().fixed) }, // the sound as it is heard now (WB-28)
       overrides: structuredClone(state.overrides), // the settings when the button was pressed, whatever moves later
       signal: controller.signal,
       onProgress: ({ frames, seconds, duration }) => {
@@ -509,6 +596,7 @@ const playing = () => Boolean(state.clip) && !state.clip.paused;
 
 /** Lets go of the video on show: its frame calls, its session and its object address. */
 function releaseClip() {
+  sound.detach();
   state.stopWatching?.();
   state.stopWatching = null;
   state.listeners?.abort(); // the listeners on the old video element go with it
@@ -676,12 +764,44 @@ async function start() {
     stop('failed', `This page could not start: its list of effects (effects.json) could not be read (${error.message}).`);
     return;
   }
-  api = createApi({ effects, modules, gpu });
+  // The sound effects' list (WB-28). Without it a profile's `sound` list is taken and not applied, as before.
+  let soundEffects = null;
+  try {
+    const response = await fetch('sound-effects.json');
+    if (response.ok) soundEffects = await response.json();
+  } catch {
+    soundEffects = null;
+  }
+  api = createApi({ effects, modules, gpu, soundEffects: Array.isArray(soundEffects) ? soundEffects : null });
   // A video's frames go through a Session, which needs the effects' modules by name. The page's own modules
   // are known here, and an effect added through `register` is noted as it goes by.
   const known = new Map(modules.map((m) => [m.name, m]));
   renderer = createRenderer(gpu, (name) => known.get(name));
   window.sensorium = { ...api.public, register: (entry, module) => { const made = api.public.register(entry, module); known.set(entry.name, module); return made; } };
+  // For the tests (WB-28): where the sound stands, and a copy of a track the worker holds, as base64 of 32-bit floats.
+  window.sensorium.soundState = () => ({
+    state: sound.state,
+    why: sound.why,
+    mode: sound.mode,
+    busy: Boolean(sound.busy) || soundTimer !== null,
+    made: sound.made,
+    position: sound.position(),
+    videoTime: state.clip?.video ? state.clip.video.currentTime : null,
+    muted: state.clip?.video ? state.clip.video.muted : null,
+    playing: Boolean(sound.source),
+    rate: sound.rate ?? null,
+  });
+  window.sensorium.soundTrack = async (which) => {
+    const answer = await sound.track(which);
+    if (!answer) return null;
+    const base64 = (x) => {
+      const bytes = new Uint8Array(x.buffer, x.byteOffset, x.byteLength);
+      let text = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return btoa(text);
+    };
+    return { rate: answer.rate, channels: answer.samples.map(base64) };
+  };
 
   $('flash-warning').textContent = FLASH_WARNING;
   fillEffectList();
@@ -728,8 +848,12 @@ async function start() {
     state.intensity = Number(event.target.value);
     $('intensity-value').textContent = state.intensity.toFixed(2);
     scheduleDraw();
+    updateSound();
   });
   $('flash-ok').addEventListener('change', scheduleDraw);
+  $('sound-on').checked = true;
+  $('sound-on').addEventListener('change', () => updateSound());
+  sound.onChange = showSoundGate;
   // The opt-in that stops the softening (WB-26). It is off at every load of the page and never remembered: the box is
   // unticked here, since a browser may give a tick box back its state on a reload.
   $('guard-off').checked = false;
@@ -746,6 +870,7 @@ async function start() {
   });
   $('play').addEventListener('click', async () => {
     if (!state.clip) return;
+    sound.resume(); // the visitor's own press lets the browser start the sound
     if (state.clip.paused) await state.clip.play(); else state.clip.pause();
     showPosition();
   });
@@ -778,7 +903,9 @@ async function start() {
   $('save-video-stop').addEventListener('click', () => state.saving?.abort());
   $('reset').addEventListener('click', () => {
     state.overrides = {};
+    state.soundOverrides = {};
     updateSliders();
+    updateSound();
     scheduleDraw();
   });
   $('save').addEventListener('click', async () => {
