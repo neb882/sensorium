@@ -541,8 +541,8 @@ and on the test video; `ketamine.json` has none.
   after every effect. Given the Python's seeds they are the Python's within 1e-12 in the tests (`tests/sound.test.mjs`: the sweep,
   the noise and the clicks through `tests/profiles/knocks.json`, `heartbeat.json` and `docs/drafts/dph-datura-30.json` at 0, 0.5 and
   1). With no seed the page's is `defaultSeed(place, name)`, so the page and the command line place the events differently, each the
-  same on every run. They need nothing of the page but their entries in `sound-effects.json`, which lists them. Nobody has listened
-  to either, and every figure of both is guessed. None of the five drafts in `profiles/` has them yet.
+  same on every run. They need nothing of the page but their entries in `sound-effects.json`, which lists them. Nobody has rated
+  either, and every figure of both is guessed. The page's `dph-datura-draft` has both, as a copy of dph-datura-30.
 - **How it is played.** While a profile with a `sound` list is in use, the video element is muted and the track plays with Web
   Audio from the video's time. What the track follows is a timeline (`lib/sound/player.js`): any `<video>` element
   (`videoTimeline`), the page's own or another one that plays in its place (`SoundPlayer.follow`, kept for a rendered copy of
@@ -555,15 +555,17 @@ and on the test video; `ketamine.json` has none.
   The old track plays until the new one is ready. The new one then comes in at a place 0.75 seconds ahead of the video (at
   the place itself while the video is paused), with a crossfade of 50 milliseconds. What is heard there, the old track, the
   two mixed and the new one, goes through the guard as one sound (`lib/sound/compose.js`). [Two tracks, each under the caps,
-  can be over them mixed: the loud part of one beside the loud part of the other.] The guard is worked over 0.5 seconds before
-  the crossfade and 1 second after it, which gives the level step and the peak step of the guard of the whole to rounding
-  (tested), so up to there the new track is the old one sample for sample and the page changes the buffer it plays without
-  a seam. It does not give the tone step of the whole (found in AU-06b, not mended): an 8-second window of the high band
-  that straddles the change is not seen by a stretch of 1.5 seconds, and the tone step's constant would fall on the stretch
-  alone. Measured once in node: two tracks, each a 6 kHz tone on its own side of the change and each under the held cap by
-  itself, came out of the crossfade with an 8-second window of the high band 1.10 times the held cap (0.8 dB over), where
-  the guard of the whole would have held it. The crossfades of `tests/sound.test.mjs` still equal the guard of the whole within
-  1e-12.
+  can be over them mixed: the loud part of one beside the loud part of the other.] The guard is worked over 8.5 seconds before
+  the crossfade and 9 seconds after it: 0.5 and 1 second for the level step and the peak step, and 8 more on each side so
+  that every 8-second window of the tone step that holds the change lies in the stretch whole. That gives the guard of the
+  whole to rounding (tested), so up to there the new track is the old one sample for sample and the page changes the buffer
+  it plays without a seam. [It was 0.5 and 1 second until 2026-12-03. AU-06b found that an 8-second window of the high band
+  that straddles the change was then not seen: two tracks, each a 6 kHz tone on its own side of the change and each under
+  the held cap by itself, came out 1.10 times over it.] The one place the two can differ is the tone step's last constant,
+  which acts where the filter's memory leaves the band a hair over a cap: it falls on the stretch alone, the lower of the two.
+  `tests/sound.test.mjs` holds the crossfade of two such tracks, 4 s of tone on each side of the change at 1.2 times the held
+  cap over the root of 2, to the guard of the whole within 1e-12 and under every cap (measured: 4e-19 from it); with the
+  stretch of 1.5 seconds it is 1.16 times over the held cap.
 - **The tick box.** "Change the sound as the profile does" shows while a video's sound has been read and the profile has a
   `sound` list. It is ticked whenever a profile is chosen. Unticked, the track is the video's own sound, brought in the same
   way. The line under it names the sound effects, says what each does, and says that the changed sound is never louder than

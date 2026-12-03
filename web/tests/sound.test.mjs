@@ -211,6 +211,34 @@ test('the guard\'s tone step is the Python\'s within 1e-6 where it acts, and hol
   }
 });
 
+test('a crossfade holds an 8-second window of the high band that straddles the change to the held cap, as the guard of the whole does', () => {
+  // The reference: a 6 kHz tone for 0.5 s in 20 s of quiet noise. It sets the 0.4 s tone cap near the tone's level and the
+  // 8 s held cap near a quarter of it. Each track holds the tone for 4 s on its own side of the change at 10 s, at a level
+  // between the held cap and the held cap times the root of 2: each alone is under the held cap (4 s of tone in any 8 s),
+  // and the two heard one after the other hold the tone for 8 s, over it. A stretch shorter than 8 s round the change does
+  // not see that window (found by AU-06b).
+  const rate = 48000;
+  const noise = synth('noise', rate, 20, 2, 0.002);
+  const six = (n) => Math.sin(2 * Math.PI * 6000 * n / rate);
+  const reference = made(rate, 20, (n, c) => noise[c][n] + (n >= 2 * rate && n < 2.5 * rate ? 0.5 * six(n) : 0));
+  const limits = caps(reference, rate);
+  const at = 10 * rate;
+  const amplitude = 1.2 * limits.heldCap * Math.SQRT2;
+  const track = (from, to) => made(rate, 20, (n, c) => noise[c][n] + (n >= from && n < to ? amplitude * six(n) : 0));
+  const previous = guard(track(6 * rate, at), rate, { limits });
+  const next = guard(track(at, 14 * rate), rate, { limits });
+  assert.ok(previous.toneGain === 1 && next.toneGain === 1, `each track alone is under the caps (${previous.toneGain}, ${next.toneGain})`);
+  const fade = Math.round(FADE * rate);
+  const whole = guard(joined(previous.samples, next.samples, at, fade), rate, { limits });
+  assert.ok(whole.toneGain < 0.95, `the guard of the whole brings the 8 s window down (${whole.toneGain})`);
+  const change = crossfade(previous.samples, next.samples, at, rate, limits);
+  assertUnderCaps({ samples: change.samples, ...limits }, rate, 'the crossfade over the held tone');
+  assertUnderToneCaps(change, limits, rate, 'the crossfade over the held tone');
+  const worst = largestDifference(change.samples, whole.samples);
+  console.log(`# the crossfade over a held tone: at most ${worst.toExponential(2)} from the guard of the whole`);
+  assert.ok(worst <= 1e-12, `the stretch round the crossfade gives the numbers of the whole, to rounding: ${worst}`);
+});
+
 // A profile with waves on both effects, written at test time: the control points and the waves are held to the Python's.
 const WAVES = {
   format: 1,
