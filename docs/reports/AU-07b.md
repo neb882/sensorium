@@ -52,12 +52,12 @@ clip (`sensorium render` and `sensorium flash`).
 
 ## The listening clip (not committed)
 
-`out/au07b/dmt-21.mp4` in the builder's worktree: `/home/user/sensorium/out/au06/input.mkv` (20 s, the pan with AU-06's test sound at 48000)
+`out/au07b/dmt-21.mp4` in the builder's worktree: the lane's `out/au06/input.mkv` in the main checkout (20 s, the pan with AU-06's test sound at 48000)
 through `docs/drafts/dmt-21.json` at 1 with `--rise 18`.
 
 | Measure | Result |
 |---|---|
-| `uv run sensorium loudness out/au07b/dmt-21.mp4 --against .../input.mkv` | status 0, within the input's caps. Loudest 0.4 s -20.93 dB against -20.26; one channel -20.87 against -20.21; high band 0.4 s -21.08 against -20.41, 8 s -22.75 against -21.80 |
+| `uv run sensorium loudness out/au07b/dmt-21.mp4 --against out/au06/input.mkv` | status 0, within the input's caps. Loudest 0.4 s -20.93 dB against -20.26; one channel -20.87 against -20.21; high band 0.4 s -21.08 against -20.41, 8 s -22.75 against -21.80 |
 | `uv run sensorium flash out/au07b/dmt-21.mp4` | status 0. Worst window 1.0 a second (from 18.25 s), worst block 1.5 (from 16.62 s), whole frame 0.0 |
 | The guard on the same sound through `render_sound` | level gain 1.0, tone gain 1.0, peak gain 0.736 (2.7 dB). Without the `tinnitus` entry every gain is 1.0 |
 
