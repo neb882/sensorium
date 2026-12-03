@@ -25,7 +25,19 @@ vec3 sampleMirrored(sampler2D picture, vec2 point) {
   vec3 bottom = texelFetch(picture, ivec2(p0.x, p1.y), 0).rgb * (1.0 - f.x) + texelFetch(picture, ivec2(p1.x, p1.y), 0).rgb * f.x;
   return top * (1.0 - f.y) + bottom * f.y;
 }
+
+// How much a read at a point counts, 0 to 1 (inside in the Python): 1 anywhere inside the frame (out to the centres of
+// its outer pixels), falling evenly to 0 at feather pixels beyond it. FX-38.
+float insideWeight(vec2 point, vec2 size, float feather) {
+  vec2 last = size - 1.0;
+  float r = min(min(point.x, last.x - point.x), min(point.y, last.y - point.y));
+  return clamp(1.0 + r / feather, 0.0, 1.0);
+}
 `;
+
+// FEATHER of sensorium/warp.py: how far beyond the frame's edge a read still counts in part, as a part of the fitted
+// height, and never under one pixel.
+export const FEATHER = 0.01;
 
 // The sRGB picture as linear light in a texture of its own, so that the reads of a warp are plain reads of
 // light. The mix is done on the numbers as given (warp.py says so), so what is mixed must be light.

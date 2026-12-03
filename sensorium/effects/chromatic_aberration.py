@@ -5,6 +5,12 @@ channel is the picture's red shifted one way and the blue channel is its blue sh
 read in linear light. The shift is the same everywhere, or grows from nothing at the centre to its full size at
 the corners, or a mix of the two.
 
+At the frame's edge (FX-38, fault 4). Where a shifted channel would read beyond the frame there is nothing to show, so
+the fringe drops out there and the channel is the input's own: the shifted channel is mixed with the input's in linear
+light by how far beyond the frame its read lies (`inside` in `sensorium/warp.py`: whole inside, falling to nothing over `FEATHER` of the fitted
+height). Until FX-38 the read was mirrored at the edge, which drew a folded strip of red or blue along the borders at
+large spreads.
+
 `clear` keeps a middle part of the frame free of fringes: inside a radius of `clear` of the fitted height (`span`, as
 `nystagmus` has it) the picture is the input, and the fringe comes in by a smooth step over the next quarter of the
 fitted height, mixed with the input in linear light. Three makers of the reference videos keep the middle crisp and
@@ -26,7 +32,7 @@ import numpy as np
 from sensorium.colour import linear_to_srgb, srgb_to_linear
 from sensorium.effects import Effect, FrameInfo, Param, register
 from sensorium.effects.nystagmus import span
-from sensorium.warp import grid, sample
+from sensorium.warp import FEATHER, grid, inside, sample
 
 
 # How far past `clear` the fringe takes to come in, as a part of the fitted height.
@@ -123,15 +129,23 @@ class ChromaticAberration(Effect):
         # A point p of the red moves to c + (p - c) * (1 + grow) + even, and a point of the blue to
         # c + (p - c) * (1 - grow) - even. Each output pixel reads the point that lands on it, so a spot
         # lands exactly the shift away from where it was.
-        red = self.read(frame[..., 0], (x - cx - even_x) / (1.0 + grow) + cx, (y - cy - even_y) / (1.0 + grow) + cy)
-        blue = self.read(frame[..., 2], (x - cx + even_x) / (1.0 - grow) + cx, (y - cy + even_y) / (1.0 - grow) + cy)
+        rx, ry = (x - cx - even_x) / (1.0 + grow) + cx, (y - cy - even_y) / (1.0 + grow) + cy
+        bx, by = (x - cx + even_x) / (1.0 - grow) + cx, (y - cy + even_y) / (1.0 - grow) + cy
+        red = self.read(frame[..., 0], rx, ry)
+        blue = self.read(frame[..., 2], bx, by)
+        # Where a channel's read lies beyond the frame its fringe drops out, softly over the feather.
+        feather = max(FEATHER * span(height, width), 1.0)
+        red_weight = inside(rx, ry, height, width, feather)
+        blue_weight = inside(bx, by, height, width, feather)
         clear = values["clear"]
         if clear > 0.0:
-            # The clear middle: the input's own channel where the weight is 0, the shifted channel where it is 1,
-            # and between them the two mixed in linear light by the weight.
+            # The clear middle takes the fringe out of the centre as well.
             weight = clear_weight(height, width, clear)
-            red = fade_in(frame[..., 0], red, weight)
-            blue = fade_in(frame[..., 2], blue, weight)
+            red_weight, blue_weight = red_weight * weight, blue_weight * weight
+        # The input's own channel where the weight is 0, the shifted channel where it is 1, and between them the two
+        # mixed in linear light by the weight.
+        red = fade_in(frame[..., 0], red, red_weight)
+        blue = fade_in(frame[..., 2], blue, blue_weight)
         out[..., 0] = red
         out[..., 2] = blue
         return out
@@ -140,5 +154,5 @@ class ChromaticAberration(Effect):
     def read(channel: np.ndarray, x: np.ndarray, y: np.ndarray) -> np.ndarray:
         """One channel read at (x, y), mixed in linear light."""
         linear = srgb_to_linear(channel)[..., None]
-        # Mirrored at the frame's edge, so that a channel shifted past it is not a streak of the edge pixel.
+        # Mirrored at the frame's edge; what is read there is given no weight (`apply`).
         return np.clip(linear_to_srgb(sample(linear, x, y, edge="mirror")[..., 0]), 0.0, 1.0)

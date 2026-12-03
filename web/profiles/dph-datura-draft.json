@@ -2,7 +2,7 @@
   "format": 1,
   "name": "dph-datura-draft",
   "class": "deliriant",
-  "about": "Diphenhydramine and datura together, a bold trial (docs/drafts/dph-datura-15.json, 2026-12-03). The orchestrator and the deliriant lane set it from the second model's tuning against reference videos and the owner's wish that the drafts be bold: a slow enlargement, a restless churn, a soft blur at the edges, a dim grey room in drifting banks of smoke, lower contrast, soft dark shapes that bloom in bursts and drift, a dark edge that moves like smoke and surges in every 10 seconds, slow blinks to black, small jolts of the whole picture, and static. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (the room's own sound plainly muffled from the middle of the slider and nearly behind a wall at the top, whispers and murmurs cut from public-domain LibriVox readings into pieces too short to hold a word, some nearer and some farther, fading into a dark room, rare knocks and footsteps somewhere in the room, and a slow heartbeat), never louder than the video's own loudest moment; nobody has rated it. The page reads the four readings the first time it needs them.",
+  "about": "Diphenhydramine and datura together, a bold trial (docs/drafts/dph-datura-16.json, 2026-12-03). The orchestrator and the deliriant lane set it from the second model's tuning against reference videos and the owner's wish that the drafts be bold: a slow enlargement, a restless churn, a soft blur at the edges, a dim grey room in drifting banks of smoke, lower contrast, soft dark shapes that bloom in bursts and drift, a dark edge that moves like smoke and surges in every 10 seconds, slow blinks to black, small jolts of the whole picture, and static. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (the room's own sound plainly muffled from the middle of the slider and nearly behind a wall at the top, whispers and murmurs cut from public-domain LibriVox readings into pieces too short to hold a word, some nearer and some farther, fading into a dark room, rare knocks and footsteps somewhere in the room, and a slow heartbeat), never louder than the video's own loudest moment; nobody has rated it. The page reads the four readings the first time it needs them.",
   "effects": [
     {
       "effect": "magnification",
@@ -141,15 +141,15 @@
           ],
           [
             0.2,
-            0.0015
+            0.009639
           ],
           [
             0.5,
-            0.0035
+            0.016829
           ],
           [
             1,
-            0.0045
+            0.019407
           ]
         ],
         "across": [
@@ -231,15 +231,15 @@
           ],
           [
             0.175,
-            0.06
+            0.265346
           ],
           [
             0.5,
-            0.25
+            0.568069
           ],
           [
             1,
-            0.32
+            0.629214
           ]
         ],
         "lightness": [
@@ -607,7 +607,7 @@
     {
       "effect": "auditory-suppression",
       "standing": "guessed",
-      "source": "Reply 032, 'Effects that two or more makers built the same way', item 7: the deliriant references dim and muffle the room's sound. The figures are the orchestrator's guesses, and nobody has listened to them. dph-datura-15 (2026-12-03): the owner said the clip's own sound seemed to play unchanged; at 0.5 dph-datura-14 took about 4 dB off above 1.5 kHz. Now muffling 0.55 with the cut at 1000 Hz at intensity 0.5, and 0.85 at 800 Hz with 0.35 quieting at 1, so the room's own sound is plainly dull at 0.5 and nearly gone behind a wall at 1, as video 1's deliriant state muffles in its bursts (docs/SOUND.md). The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it.",
+      "source": "Reply 032, 'Effects that two or more makers built the same way', item 7: the deliriant references dim and muffle the room's sound. The figures are the orchestrator's guesses, and nobody has listened to them. dph-datura-15 (2026-12-03): the owner said the clip's own sound seemed to play unchanged; at 0.5 dph-datura-14 took about 4 dB off above 1.5 kHz. Now muffling 0.55 with the cut at 1000 Hz at intensity 0.5, and 0.85 at 800 Hz with 0.35 quieting at 1, so the room's own sound is plainly dull at 0.5 and nearly gone behind a wall at 1, as video 1's deliriant state muffles in its bursts (docs/SOUND.md). The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it. dph-datura-16 (AU-13): while the picture's blinks close the view, the muffling moves toward full by `blinks` (0.6 from intensity 0.3, 0.9 at 1) times how closed the view is, and the sound falls by `dip` (0.6 from intensity 0.3, 0.75 at 1, 12 dB with the view fully closed) times it. The blinks do not close the view below intensity 0.3, so neither does anything there. Built to video 1 (docs/SOUND.md): its deliriant state muffles suddenly in its bursts, and its alcohol state drops 6 to 12 dB while the view is dark. Guessed; nobody has listened to it.",
       "params": {
         "muffling": [
           [
@@ -657,6 +657,34 @@
           [
             1,
             800.0
+          ]
+        ],
+        "blinks": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0.6
+          ],
+          [
+            1,
+            0.9
+          ]
+        ],
+        "dip": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0.6
+          ],
+          [
+            1,
+            0.75
           ]
         ]
       }

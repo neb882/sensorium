@@ -6,6 +6,15 @@ built yet. The entry's three levels (subtle at the first, fine detail lost at th
 the third) are not built as levels. A larger separation is the only way this effect reaches them, and no rating
 says which separation matches which level. The entry also says the effect goes away with one eye closed. That
 is not built, since a picture has no eye to close.
+
+At the frame's edge (FX-38, fault 4). Where a copy would read beyond the frame there is no picture to show, so that
+copy drops out and the other one carries the pixel alone: each copy's share is scaled by how far beyond the frame its
+read lies (`inside` in `sensorium/warp.py`: whole inside, falling to nothing over `FEATHER` of the fitted height past
+the edge), and the two shares are made to
+add up to one again. Until FX-38 a read beyond the edge took the picture as a mirror on the edge shows it, which drew a
+folded strip along the border at large separations (0.075 of the height on each side at the top of the range). Before
+that the edge pixel was repeated, which drew a streaked band. Where neither copy reads inside the frame (only on a frame
+far taller than it is wide) the pixel is the input's own.
 """
 
 from __future__ import annotations
@@ -16,7 +25,8 @@ import numpy as np
 
 from sensorium.colour import linear_to_srgb, srgb_to_linear
 from sensorium.effects import Effect, FrameInfo, Param, register
-from sensorium.warp import grid, sample
+from sensorium.effects.nystagmus import span
+from sensorium.warp import FEATHER, grid, inside, sample
 
 
 @register
@@ -67,9 +77,13 @@ class DoubleVision(Effect):
         linear = srgb_to_linear(frame)
         # An output pixel reads the picture from where its copy's content came from: the first copy is the
         # picture moved by (dx, dy), so each pixel of it reads the picture at (x - dx, y - dy).
-        # A copy shifted past the frame's edge is filled from a mirror of the picture. Repeating the edge pixel
-        # there drew a streaked band down each side.
         first = sample(linear, x - dx, y - dy, edge="mirror")
         second = sample(linear, x + dx, y + dy, edge="mirror")
+        # A copy that reads beyond the frame's edge drops out there, softly over the feather.
+        feather = max(FEATHER * span(height, width), 1.0)
+        a = (1.0 - share) * inside(x - dx, y - dy, height, width, feather)[..., None]
+        b = share * inside(x + dx, y + dy, height, width, feather)[..., None]
+        total = a + b
         # Two copies are light laid over light, so they are mixed in linear light.
-        return np.clip(linear_to_srgb((1.0 - share) * first + share * second), 0.0, 1.0)
+        mixed = (a * first + b * second) / np.where(total > 0.0, total, 1.0)
+        return np.clip(linear_to_srgb(np.where(total > 0.0, mixed, linear)), 0.0, 1.0)

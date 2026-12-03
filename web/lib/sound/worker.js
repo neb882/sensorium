@@ -8,8 +8,12 @@
 //   { type: 'level', on }                                      level the video's sound (guard.js, `level`) or not: the sound
 //                                                               the effects start from and the caps are made again from it,
 //                                                               and the last track made is that sound (AU-16)
-//   { type: 'render', profile, intensity, fixed, rise, on }       make the track these settings give (the sound the effects
-//                                                               start from when `on` is false or the profile leaves it as it is)
+//   { type: 'render', profile, intensity, fixed, rise, on, pictureFixed }
+//                                                               make the track these settings give (the sound the effects
+//                                                               start from when `on` is false or the profile leaves it as it is);
+//                                                               `profile` has its `sound` list and its picture's `effects`, whose
+//                                                               `blinks` the sound follows (AU-13), with the picture's hand-set
+//                                                               values in `pictureFixed` and the seed the page gives its blinks
 //   { type: 'switch', at, whole }                              the track heard when the one made last comes in at sample `at`,
 //                                                               under the guard (compose.js); kept as proposed. With `whole`
 //                                                               (after a change of levelling) the track made last is proposed
@@ -59,7 +63,7 @@ self.onmessage = ({ data }) => {
       self.postMessage({ id, type, gain: levelled.gain, ...limits });
     } else if (type === 'render') {
       const start = performance.now();
-      const result = renderSound(input, rate, data.profile, data.intensity, { fixed: data.fixed, rise: data.rise ?? 0 });
+      const result = renderSound(input, rate, data.profile, data.intensity, { fixed: data.fixed, rise: data.rise ?? 0, pictureFixed: data.pictureFixed ?? [] });
       made = data.on && result.changed ? result.samples : input;
       serial += 1;
       self.postMessage({ id, type, serial, changed: result.changed, used: made !== input, levelGain: result.levelGain, peakGain: result.peakGain, took: performance.now() - start });

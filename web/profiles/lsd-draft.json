@@ -504,7 +504,7 @@
     {
       "effect": "colour-enhancement",
       "standing": "guessed",
-      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 from the written sources and reply 033. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: vividness 0.8 (was 0.5), the depth of vividness's 2.1-second wave 0.25 (was 0.15). Guessed; nobody has rated it.",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 from the written sources and reply 033. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: vividness 0.8 (was 0.5), the depth of vividness's 2.1-second wave 0.25 (was 0.15). Guessed; nobody has rated it. FX-38b (2026-12-03) made colour enhancement spend only vividness / (1 + vividness) of each colour's room, so that no colour is pushed to the edge; the orchestrator doubled this curve and its wave's depth to win back the colourfulness lost (at 1: vividness 1.6, was 0.8; depth 0.5, was 0.25). On the photograph it brings back about half of the mean Oklab chroma the change took, and the rest was colour pushed to the edge. Guessed; nobody has rated it.",
       "params": {
         "vividness": {
           "curve": [
@@ -514,15 +514,15 @@
             ],
             [
               0.075,
-              0.1
+              0.2
             ],
             [
               0.5,
-              0.5
+              1.0
             ],
             [
               1,
-              0.8
+              1.6
             ]
           ],
           "waves": [
@@ -535,11 +535,11 @@
                 ],
                 [
                   0.5,
-                  0.15
+                  0.3
                 ],
                 [
                   1,
-                  0.25
+                  0.5
                 ]
               ],
               "phase": 0.0

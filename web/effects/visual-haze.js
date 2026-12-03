@@ -10,6 +10,9 @@
 // row keeps: at 1, all of it on the bottom row, falling by a smooth step to none at the middle of the height and
 // above; at a share between, it falls by that share. A pixel the veil does not reach is the input's own texel. The name, range and default of each parameter
 // are in web/effects.json, not here.
+//
+// `density` is read through `evenSteps` (FX-38), as the Python reads it: the veil's share is
+// 0.9 * (exp(3.2 * density / 0.9) - 1) / (exp(3.2) - 1), worked out here in 64-bit numbers once a frame.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { LATTICE_GLSL } from '../lib/lattice-glsl.js';
@@ -19,6 +22,14 @@ import { CLOUD_GLSL, HAZE_CUTS, cloudUniforms } from '../lib/cloud-glsl.js';
 // the fitted height.
 const STREAM = 0;
 const ACROSS = 0.5;
+// How much the veil's share bends up as `density` rises (HAZE_BEND in the Python).
+export const HAZE_BEND = 3.2;
+
+/** A strength read so that equal steps of it are near-equal steps of what is seen (`even_steps` in visual_haze.py):
+ * 0 at 0, `top` at `top`, and `top * (exp(bend * value / top) - 1) / (exp(bend) - 1)` between. */
+export function evenSteps(value, top, bend) {
+  return top * (Math.expm1((bend * value) / top) / Math.expm1(bend));
+}
 
 const FRAGMENT = `
 uniform sampler2D uImage;
@@ -80,7 +91,7 @@ export default {
           program,
           inputs: { uImage: input },
           uniforms: {
-            uDensity: values.density,
+            uDensity: evenSteps(values.density, 0.9, HAZE_BEND),
             uVeil: srgbToLinear(values.lightness),
             uPatchy: values.patchy,
             uFloor: values.floor,

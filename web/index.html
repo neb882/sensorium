@@ -107,7 +107,13 @@
 
   <section id="output" aria-label="The picture">
     <div id="stage">
-      <canvas id="picture" aria-label="The picture, with the profile applied"></canvas>
+      <div id="frame">
+        <canvas id="picture" aria-label="The picture, with the profile applied"></canvas>
+        <div id="stage-tools">
+          <button type="button" id="compare" aria-pressed="false" aria-label="Hold to compare with the original" title="Hold to see the picture as it was, and to hear its own sound. The C key does the same.">Hold to compare</button>
+          <button type="button" id="full-screen" hidden>Full screen</button>
+        </div>
+      </div>
       <div id="guard-note" role="status" hidden>
         <p id="guard-words"></p>
         <button type="button" id="guard-retry" hidden>Try the effects again</button>
@@ -115,17 +121,20 @@
       <p id="video-flash-note" role="status" hidden></p>
       <p id="timing" hidden></p>
       <p id="test-video-note" hidden>Made in this page from "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0, <span class="address">commons.wikimedia.org/wiki/File:Path_through_moss_into_Gullmarsskogen_ravine.jpg</span></p>
-      <div id="transport" hidden>
-        <button type="button" id="play">Play</button>
-        <select id="draw-size" aria-label="The size the video is drawn at" hidden>
-          <option value="0">Full</option>
-          <option value="1280" selected>1280</option>
-          <option value="640">640</option>
-        </select>
-        <input type="range" id="position" min="0" max="1" step="any" value="0" aria-label="Position in the video">
-        <output id="time" for="position">0:00 / 0:00</output>
+      <div id="stage-bar">
+        <div id="transport" hidden>
+          <button type="button" id="play">Play</button>
+          <select id="draw-size" aria-label="The size the video is drawn at" hidden>
+            <option value="0">Full</option>
+            <option value="1280" selected>1280</option>
+            <option value="640">640</option>
+          </select>
+          <input type="range" id="position" min="0" max="1" step="any" value="0" aria-label="Position in the video">
+          <output id="time" for="position">0:00 / 0:00</output>
+        </div>
       </div>
     </div>
+    <p id="keys"><strong>Keys.</strong> <kbd>Space</kbd> plays or pauses. <kbd>Left</kbd> and <kbd>Right</kbd> go 5 seconds back or on. <kbd>Up</kbd> and <kbd>Down</kbd> change the intensity by 0.05. Hold <kbd>C</kbd> to compare with the original. <kbd>F</kbd> is full screen. <kbd>M</kbd> turns the changed sound on or off. <kbd>1</kbd> to <kbd>9</kbd> pick the profiles in the list's order. The keys do nothing while you type in a field. The page remembers the profile, the intensity, the come-up, the sound box and the size the video is drawn at on this device only, and never the boxes that let flashing through.</p>
     <p id="about"></p>
   </section>
 </main>

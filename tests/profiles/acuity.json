@@ -9,7 +9,7 @@
       "standing": "guessed",
       "source": "Chosen to exercise the effect.",
       "params": {
-        "blur": [[0, 0], [1, 0.03]]
+        "blur": [[0, 0], [0.5, 0.033773], [1, 0.042987]]
       }
     }
   ]

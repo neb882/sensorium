@@ -16,6 +16,7 @@ try {
     const page = await browser.newPage({ viewport: { width, height } });
     page.setDefaultTimeout(300000);
     await page.route('**/rate/sets/ketamine-1.json', (route) => route.fulfill({ body: fs.readFileSync(SHORT_SET_FILE), contentType: 'application/json' }));
+    await page.route('**/rate/sets/ketamine-1/*.json', (route) => route.fulfill({ body: fs.readFileSync(path.join(path.dirname(SHORT_SET_FILE), 'rate-set-24', new URL(route.request().url()).pathname.split('/').pop())), contentType: 'application/json' }));
     await page.goto(`${site.url}rate.html`);
     await page.waitForSelector('#status[data-state="ready"]', { state: 'attached' });
     const shot = (name) => page.screenshot({ path: path.join(OUT, `${name}-${width}x${height}.jpg`), type: 'jpeg', quality: 70 });
