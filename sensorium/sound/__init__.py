@@ -6,8 +6,8 @@ a profile's `sound` list and then the loudness guard (`sensorium.sound.guard`). 
 `auditory-suppression`, `auditory-distortion` in four parts (a wavering pitch, a swept comb, echoes and a distant
 room), voices with no words, a part of `auditory-hallucination`, `tinnitus` in three parts (a drone or buzz, a
 wavering whine and a crackle), and two made by modal synthesis (`sensorium.sound.modal`) with no Effect Index entry of
-their own: `knocks` (knocks and steps that nobody makes) and `heartbeat` (a slow heartbeat). No profile under
-`web/profiles/` uses any of them, and nobody has listened to them.
+their own: `knocks` (knocks and steps that nobody makes) and `heartbeat` (a slow heartbeat). The page's copies of
+the drafts under `web/profiles/` use them, and nobody has listened to them.
 
 Sound effects have a list of their own. [A sound effect takes samples and a picture effect takes a frame. The
 tests of picture effects hand every effect in `sensorium.effects` a frame, and the page builds its sliders from

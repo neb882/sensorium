@@ -211,3 +211,15 @@ def test_the_drafts_change_only_follow_build_and_jump_and_give_the_input_at_inte
             assert extra == {"follow": [[0, 0], [0.3, 0], [1, 0.8]], "build": [[0, 3], [1, 3]], "jump": [[0, 8], [1, 8]]}, new
         x = sounds.noise(48000, 1.0, 0.2, channels=2)
         assert render_sound(x, 48000, load_profile(ROOT / f"docs/drafts/{new}.json"), 0.0).samples is x
+
+
+def test_the_waver_does_not_follow_the_envelope():
+    # Its delay is proportional to its depth, so a depth that falls over 30 ms would race the read through the input
+    # (about 540 cents up for a few milliseconds at 30 cents, docs/reports/AU-11.md). The lane left it out, 2026-12-03.
+    rate = 44100
+    x = stepped_up(rate, 3.0, 1.5)
+    values = given(len(x), mix=0.6, waver=40.0, echo=0.5, room=0.5, follow=1.0)
+    scaled = module.followed(x, values, rate)
+    assert "waver" not in module.FOLLOWING
+    assert np.array_equal(scaled["waver"], values["waver"])
+    assert not np.array_equal(scaled["mix"], values["mix"])

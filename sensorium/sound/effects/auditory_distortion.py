@@ -97,10 +97,11 @@ each part's strength is scaled by it:
 
     strength_used[n] = strength[n] * (1 - follow[n] + follow[n] * e[n])
 
-for `mix`, `echo` and `room`, and for the waver `waver` in cents. At `follow` 0 the factor is exactly 1 and nothing
-changes; at a `follow` of 0 at every sample the envelope is not worked out at all. The factor lies from `1 - follow`
-to 1, so every part's mix keeps weights none below 0 that add up to at most 1, and the waver's read stays a
-straight-line read between two input samples. `follow`, `build` and `jump` are guessed.
+for `mix`, `echo` and `room`. The waver does not follow it: its delay is proportional to its depth, so a depth that
+falls over 30 ms would make the read race through the input, a rise of pitch of about 540 cents for a few milliseconds
+at 30 cents (worked out, `docs/reports/AU-11.md`), and so the lane left it out on 2026-12-03. At `follow` 0 the factor
+is exactly 1 and nothing changes; at a `follow` of 0 at every sample the envelope is not worked out at all. The factor
+lies from `1 - follow` to 1, so every part's mix keeps weights none below 0 that add up to at most 1. `follow`, `build` and `jump` are guessed.
 
 The envelope is worked on the effect's input `x` (the sound handed to the effect, before the waver), for every
 channel, in blocks of the guard's length `L` (`block_length`: 5 ms). With `C` channels, a block `k` of `m` samples
@@ -161,7 +162,7 @@ LOW_CORNER, HIGH_CORNER = 300.0, 2500.0
 SLOW = 1.0
 FALL = 0.03
 # The parts' strengths that the envelope scales.
-FOLLOWING = ("waver", "mix", "echo", "room")
+FOLLOWING = ("mix", "echo", "room")
 
 
 def changes(samples: np.ndarray, jump: np.ndarray, rate: int) -> np.ndarray:

@@ -101,3 +101,16 @@ Decisions at the merge:
   dmt-21's clicks is accepted; the build-and-reset envelope is AU-11, the lane's. The session branch at `edd7083` (CI green) was merged
   into the lane through `lane-merge-edd7083` (a builder resolved 21 conflicted files; CI success at `b3680e6`), lane head `5ca3b93`. Six
   sound effects are built there. AU-07b and AU-11 sent to one builder on `au-07b-and-au-11`, weekly usage 75%.
+- AU-07b and AU-11 (head `077387a`, CI success) merged. The page's `dmt-draft` is now dmt-21's copy (hashes moved at intensity 1 only,
+  after the lane looked at `docs/reports/AU-07b/*.jpg`: the folded chamber over a dark core). At the top of dmt-21 the scene is now about
+  2.5 dB under the buzz; the guard's peak step acts more on its clicks (peak gain 0.736, 2.7 dB), accepted as for AU-07 part 2.
+- After the merge the lane took the waver out of AU-11's envelope (a fall made its read race, about 540 cents up for a few milliseconds),
+  with a test that fails when it is put back, and corrected three stale sentences the merge builder found.
+- Open, for the main session:
+  1. `dmt-draft` on the chart at intensities 0.25 and 0.5 is 6 and 4 levels from the Python (the old dmt-5 copy was the same): each effect
+     alone is within 1 level, and the gap appears when `colour-shifting` follows the eleven effects before it. The two cases are marked to-do
+     in `web/tests/draft-dmt.test.mjs`. It is the page lane's to mend.
+  2. AU-11's change detector: at `jump` 3 steady noise sometimes counts as a change, the clicks test sound counts as one at almost every block,
+     and after a 12 dB step blocks keep counting for 0.15 to 0.21 s, so at `build` 1 the envelope gets back only to 0.54 to 0.57 in `build`.
+     Guessed figures; worth tuning once someone listens.
+  3. The session branch's `web/README.md` says no page draft has knocks or heartbeat, but `dph-datura-draft.json` has both.

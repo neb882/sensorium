@@ -74,12 +74,12 @@ Three things the entries say that matter for building:
 | Kind | Entries | What it needs |
 |---|---|---|
 | Changes the clip's own sound and adds nothing | `auditory-suppression`, `auditory-distortion`, and the brighter balance of `auditory-enhancement` (guessed) | Filters, delays and gains. Suppression can only take sound away. Distortion can add level, so it leans on the loudness guard. |
-| Adds sound made in code | `tinnitus`, the tones of `auditory-hallucination`, and its voices (built: formant synthesis with random syllables) | A tone or noise source with a seed. A high tone held for long is what the loudness rule warns of, so a guard for held tones comes first. That guard is built (order AU-07): the loudness guard's last step holds the band over 1250 Hz of changed sound to the input's loudest 0.4 seconds and 8 seconds of that band, or to 12 dB under the input's loudest 8 seconds weighted above 500 Hz, or to -42 dBFS, whichever is the most (the 12 dB and the floor are guessed; `sensorium/sound/guard.py`, "The tone step", says what it does not hold). No effect that adds a tone is built yet. |
+| Adds sound made in code | `tinnitus`, the tones of `auditory-hallucination`, and its voices (built: formant synthesis with random syllables) | A tone or noise source with a seed. A high tone held for long is what the loudness rule warns of, so a guard for held tones comes first. That guard is built (order AU-07): the loudness guard's last step holds the band over 1250 Hz of changed sound to the input's loudest 0.4 seconds and 8 seconds of that band, or to 12 dB under the input's loudest 8 seconds weighted above 500 Hz, or to -42 dBFS, whichever is the most (the 12 dB and the floor are guessed; `sensorium/sound/guard.py`, "The tone step", says what it does not hold). `tinnitus` (AU-07) is the first effect that adds a tone, and it keeps its high parts at half of the held cap by itself. |
 | Adds sound that needs material | the music of `auditory-hallucination`, and `auditory-misinterpretation`; the voices from recordings (built, AU-08); knocks, steps and a heartbeat are made in code instead (`knocks` and `heartbeat`, below) | Recordings made for the project or freely licensed, with the source noted beside each. The voices use four LibriVox readings, public domain and released by their readers (`web/sounds/voices/SOURCES.md`). Music is not planned yet. |
 
 ## What is built
 
-Six effects. Nobody has listened to what any of them makes, and no substance profile (`web/profiles/`) uses any of them yet. Their figures
+Six effects. Nobody has listened to what any of them makes. The page's copies of the drafts in `web/profiles/` use them (WB-28, AU-07b). Their figures
 are guessed.
 
 ### `auditory-suppression`
@@ -223,9 +223,9 @@ psilocybin state, and a distant room in the ketamine state, of the first referen
 #### The distortion starts over: one envelope for the four parts
 
 Order AU-11, built to the entry's account of distortion that falls back to nothing when the source of a sound stops or changes, and then builds
-again (described; "Distortion starts over", above). One envelope `e`, from 0 to 1, is shared by the four parts. Each part's strength (`mix`,
-`echo`, `room`, and `waver` in cents) is multiplied by `1 - follow + follow * e`, which lies from `1 - follow` to 1, so every part stays a mix with
-weights none below 0 that add up to at most 1, and the waver stays a straight-line read between two input samples. Every figure is guessed, and nobody
+again (described; "Distortion starts over", above). One envelope `e`, from 0 to 1, is shared by the comb, the echo and the room. Each one's strength
+(`mix`, `echo`, `room`) is multiplied by `1 - follow + follow * e`, which lies from `1 - follow` to 1, so every part stays a mix with weights none
+below 0 that add up to at most 1. The waver does not follow it (below). Every figure is guessed, and nobody
 has listened to it.
 
 | Parameter | Range | Default | What it does |
@@ -259,9 +259,10 @@ Measured, not held by a test:
 - At `jump` 3 the low band of steady noise, over blocks of 5 ms, now and then rises more than 3 dB over its average, so steady noise counts as
   changing every so often. The clicks among the test sounds count as a change at almost every block (the whole level falls between clicks), so
   with `follow` 1 the distortion of clicks stays near nothing.
-- The waver's depth falls with the envelope over 30 ms, and its delay shrinks with it, so the read runs fast for that moment: through the drafts
-  `dmt-22` and `psilocybin-21` at intensity 1, a fall near the top of the swing reads the input up to 1.37 times as fast as it plays, a rise of
-  about 540 cents for a few milliseconds, where the waver alone rises by 30 or 35 cents (worked out from the delay, not heard).
+- As AU-11 built it, the waver followed the envelope too, and its delay shrank with its depth over the 30 ms fall, so the read ran fast: through
+  `dmt-22` and `psilocybin-21` at intensity 1, up to 1.37 times as fast as the input plays, a rise of about 540 cents for a few milliseconds,
+  where the waver alone rises by 30 or 35 cents (worked out from the delay, not heard). The lane took the waver out of the envelope on
+  2026-12-03 (`docs/reports/lane-sound-dmt-notes.md`).
 
 The drafts `docs/drafts/psilocybin-21.json` and `dmt-22.json` set `follow` from 0 at intensity 0.3 to 0.8 at 1, `build` 3 and `jump` 8.
 

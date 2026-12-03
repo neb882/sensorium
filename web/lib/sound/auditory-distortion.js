@@ -27,7 +27,7 @@
 // reads the same samples.
 //
 // The distortion starts over (AU-11): one envelope `e`, from 0 to 1, worked on the effect's input, scales the strengths
-// `waver`, `mix`, `echo` and `room` by `1 - follow + follow * e` before the parts run. It falls to 0 in a straight line
+// `mix`, `echo` and `room` by `1 - follow + follow * e` before the parts run (not the waver: see the Python's text). It falls to 0 in a straight line
 // over 30 ms when a band of the sound (split at 300 and 2500 Hz) rises `jump` dB over its average of about a second, or
 // the whole sound falls as far under it, and then builds as `1 - exp(-t / build)`. At `follow` 0 nothing changes.
 
@@ -180,7 +180,7 @@ export const LOW_CORNER = 300.0;
 export const HIGH_CORNER = 2500.0;
 export const SLOW = 1.0;
 export const FALL = 0.03;
-export const FOLLOWING = ['waver', 'mix', 'echo', 'room'];
+export const FOLLOWING = ['mix', 'echo', 'room'];
 
 /** The guard's block: 5 milliseconds, at least 1 sample (`block_length` of sensorium/sound/guard.py). */
 const blockLength = (rate) => Math.max(1, Math.floor(rate / 200));
