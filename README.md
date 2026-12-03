@@ -35,7 +35,7 @@ Each effect's setting in the grid was chosen only to be plain to see at that siz
 ## Status
 
 Early. The renderer, the profile format and the effects listed in `docs/EFFECTS.md` ("What is built") are built. The page offers a ketamine
-profile and drafts for psilocybin and ketamine, and their strengths are guesses set against one reference video. Output is an approximation:
+profile and bold drafts for psilocybin, LSD, DMT, ketamine, and diphenhydramine and datura together, and their strengths are guesses. Output is an approximation:
 nobody has rated it. The page draws most of them; one it does not draw yet is left out of its list of effects.
 
 ```sh
