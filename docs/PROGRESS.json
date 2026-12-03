@@ -441,6 +441,11 @@
       "date": "2026-12-03",
       "what": "The page renders a loaded video whole before playing it (WB-29): the pass of Save video, counted for flashing over the whole clip, played back at the video's own rate. Live play stays behind a tick box.",
       "why": "The owner said on 2026-12-03 that a real video plays live at about 5 to 10 frames a second and asked for the whole clip to be rendered first. It also brings the page under the rule that a clip is counted whole before anyone sees it."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "Voices may come from recordings made by others when they are CC0 or public domain, released by the people who speak in them (a performer recording themselves, or a LibriVox reader), never strangers recorded in public. They are cut into pieces shorter than a word, shuffled, partly reversed and shifted, so that no word survives, and each file is credited with its page and licence beside it. The voices made in code (AU-05) stay. The order is AU-08, once the owner has downloaded the files (Freesound gives originals only to signed-in users).",
+      "why": "The owner asked on 2026-12-03 for freely licensed recordings of people talking and whispering in place of voices made in code. A search the same day found CC0 whispers, walla and a mumble on Freesound and a CC0 reading on LibriVox."
     }
   ],
   "open_questions": [
@@ -450,7 +455,7 @@
     "The limits for unattended work: fitbash's are the default until the owner sets them (docs/PIPELINE.md, last section).",
     "The rules carried over from the other repositories (no personal details, local merges only, a test with every fix): keep each here? The fourth, no model names, was dropped by the owner on 2026-12-02. A test holds the part of the first that a pattern can see.",
     "PsychonautWiki names the dose ranges but says almost nothing about which effects each range brings for each substance (docs/SUBSTANCES.md, 'What the pages say about strength'). The ranges will be accurate as names, and nearly every figure under them will be 'guessed' until someone tunes it. Is that acceptable for a first version, or should profiles wait for Erowid and Reddit reports and the owner's reference videos?",
-    "Sound, what may be added: may sensorium add sound that is not in the input (ringing tones, drones), once a guard for held high tones exists? Voices and knocks would need recordings: would the owner supply or approve freely licensed ones, or are they left out?",
+    "Sound, what may be added: may sensorium add sound that is not in the input (ringing tones, drones), once a guard for held high tones exists? (Voices are answered: decisions_in_force, 2026-12-03.)",
     "Sound, how the owner will listen (headphones or speakers, which player): it decides whether .mkv with FLAC is acceptable for the first files.",
     "Alcohol's muffled sound is the clearest described match for auditory suppression, and the first reference video has an alcohol state, but alcohol is outside the three classes the project names. Is it in scope?",
     "From the research: two patents cover phase-based motion processing, which one proposal for breathing surfaces would use. The project's own licences (MIT for code, CC BY 4.0 for documents) grant nothing about patents held by others. Is such a method off limits?"
