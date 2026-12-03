@@ -2,7 +2,7 @@
   "format": 1,
   "name": "lsd-draft",
   "class": "psychedelic",
-  "about": "LSD, a bold trial (docs/drafts/lsd-12.json, 2026-12-03). The orchestrator set it from the written sources, the second model's tuning against reference videos and the owner's wish that the drafts be bold, and did not fit it to a video: trails, fine ridges on textured surfaces, sharper detail, eddies, colour fringes at the edges, mirrored rosettes, light and contrast that swell and ebb, washes of hue, a steady turn of every hue, and vivid colour. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation.",
+  "about": "LSD, a bold trial (docs/drafts/lsd-12.json, 2026-12-03). The orchestrator set it from the written sources, the second model's tuning against reference videos and the owner's wish that the drafts be bold, and did not fit it to a video: trails, fine ridges on textured surfaces, sharper detail, eddies, colour fringes at the edges, mirrored rosettes, light and contrast that swell and ebb, washes of hue, a steady turn of every hue, and vivid colour. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (a slowly sweeping ring), never louder than the video's own loudest moment; nobody has listened to it.",
   "effects": [
     {
       "effect": "tracers",
@@ -546,6 +546,69 @@
             }
           ]
         }
+      }
+    }
+  ],
+  "sound": [
+    {
+      "effect": "auditory-distortion",
+      "standing": "guessed",
+      "source": "docs/SOUND.md, 'What is built' and 'Beside the sound of the reference videos', and reply 032's shared-technique list, item 2: four makers put a short comb swept 0.2 to 0.5 times a second, with 40 to 65 percent fed back and 30 to 50 percent mixed, on the scene's own sound in psychedelic states. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them.",
+      "params": {
+        "mix": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            1,
+            0.4
+          ]
+        ],
+        "feedback": [
+          [
+            0,
+            0.45
+          ],
+          [
+            1,
+            0.6
+          ]
+        ],
+        "delay": [
+          [
+            0,
+            4.0
+          ],
+          [
+            1,
+            4.0
+          ]
+        ],
+        "sweep": [
+          [
+            0,
+            0.6
+          ],
+          [
+            1,
+            0.6
+          ]
+        ],
+        "rate": [
+          [
+            0,
+            0.3
+          ],
+          [
+            1,
+            0.3
+          ]
+        ]
       }
     }
   ]
