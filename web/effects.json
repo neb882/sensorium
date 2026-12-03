@@ -74,7 +74,7 @@
         "low": -3.0,
         "high": 2.0,
         "default": 0.0,
-        "does": "The change at its fullest, in doublings of the light: 1 doubles it, -1 halves it, in linear light. Anything that would pass white stays at white.",
+        "does": "The change at its fullest, in doublings of the light: 1 doubles it, -1 halves it, in linear light. Above 0 the brightest parts roll off smoothly toward white and keep their colour.",
         "strength": true,
         "steady": false
       },
@@ -155,7 +155,7 @@
         "low": 0.0,
         "high": 2.0,
         "default": 0.0,
-        "does": "A colour far from the most vivid the screen can show moves 1 + vividness times as far from grey. One nearer to it moves by less, and one already there does not move.",
+        "does": "A colour far from the most vivid the screen can show moves 1 + vividness times as far from grey. One nearer to it moves by less: at most vividness / (1 + vividness) of the way that is left, so none is pushed to the edge. One already there does not move.",
         "strength": true,
         "steady": false
       }
@@ -1379,7 +1379,7 @@
         "low": 0.0,
         "high": 0.05,
         "default": 0.0,
-        "does": "The standard deviation of the Gaussian blur along its long axis, as a fraction of the picture's height. Raising it spreads each point of the picture over a wider spot and takes more detail from it.",
+        "does": "How much the picture is blurred. At 0.05 the standard deviation of the Gaussian blur along its long axis is 0.05 of the picture's height. Below it the blur's size grows slowly at first and faster near the top, so that equal steps make near-equal changes to a photograph. Raising it spreads each point of the picture over a wider spot and takes more detail from it.",
         "strength": true,
         "steady": false
       },
@@ -1478,7 +1478,7 @@
         "low": 0.0,
         "high": 0.9,
         "default": 0.0,
-        "does": "The share of every pixel that is veil, in linear light. At 0 there is none. At 0.9 the picture is a tenth of what it was, with its contrast cut by the same amount.",
+        "does": "How thick the veil is. At 0 there is none. At 0.9 every pixel is nine tenths veil, in linear light, and the picture is a tenth of what it was, with its contrast cut by the same amount. Between them the veil's share grows slowly at first and faster near the top, so that equal steps take near-equal steps of colour from a photograph.",
         "strength": true,
         "steady": false
       },
