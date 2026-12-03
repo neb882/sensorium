@@ -69,7 +69,7 @@
     {
       "effect": "scene-mirroring",
       "standing": "guessed",
-      "source": "docs/exchange/032-how-the-new-references-were-made.reply.md, Part B, videos 10, 11 and 17: a soft left-right fold of the real scene that fades in, and in two of them a top-to-bottom fold at the peak. The figures are the orchestrator's guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.9 (was 0.8), the depth of amount's 9.0-second wave 0.12 (was 0.15). Reply 032 (Part B, effect 10.3) measured a left-right likeness of 0.90 to 0.94 in video 10. The second fold (four) is not raised: at 0.6 it greyed the picture into a pattern in which the scene could not be read. Guessed; nobody has rated it.",
+      "source": "docs/exchange/032-how-the-new-references-were-made.reply.md, Part B, videos 10, 11 and 17: a soft left-right fold of the real scene that fades in, and in two of them a top-to-bottom fold at the peak. The figures are the orchestrator's guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.9 (was 0.8). Reply 032 (Part B, effect 10.3) measured a left-right likeness of 0.90 to 0.94 in video 10. The second fold (four) is not raised: at 0.6 it greyed the picture into a pattern in which the scene could not be read. The 9-second wave keeps dmt-4's depth of 0.15 from 0.5 up; at 1 its top is held at the range's edge. Guessed; nobody has rated it.",
       "params": {
         "amount": {
           "curve": [
@@ -109,10 +109,6 @@
                 [
                   0.5,
                   0.15
-                ],
-                [
-                  1,
-                  0.12
                 ]
               ],
               "phase": 0.0
