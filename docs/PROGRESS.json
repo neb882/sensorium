@@ -448,6 +448,11 @@
       "date": "2026-12-03",
       "what": "ChatGPT 6.2 Astra was let onto the project as an outside builder on 2026-12-03 (AGENTS.md) and left the same day without pushing. Its orders went back to the project's builders: fresh sn-builder agents started by the main session, Sonnet for mechanical orders and Opus for orders that change how a picture or a sound is computed, two or three at a time, paced against the weekly usage. The lanes finish what they hold and take nothing more. RV-01 is dropped.",
       "why": "The owner's words of 2026-12-03: \"Astra is a bust. Gonna have to do the work with Claude\". Fresh builders start with an empty context, where the lanes carry about half a million tokens each."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "Flashing is held by the guards at run time, not by testing every effect. Kept: the page's flash guard (it softens what nears the limit, and a visitor can untick it, WB-26), the command line's count of every clip it writes (status 3 and NAME.flashing over the limit), Save video's count, and the limit itself (WCAG 2.2's general flash threshold). Dropped: the three page tests that ran each draft through the counter over the test video (29 of the browser tests' 49 summed minutes), and the rule that a flash test must be proven by breaking the code. The Python's flash tests shrink to one short, small clip per effect (HK-03).",
+      "why": "The owner asked on 2026-12-03 whether flash-limit testing could go, as it takes a lot of time and is probably overly strict, and chose to cut the tests and keep the guards. Measured that evening: the flash tests were 33 of 49 summed minutes of the browser tests and about 20 of the Python suite's 25 slowest."
     }
   ],
   "open_questions": [
@@ -493,6 +498,7 @@
     "2026-12-02: 'No names or identifiers of the AI assistant models that build this project' (CLAUDE.md, carried over from the owner's other repositories with no reason written down). The owner asked why it was there, saw no issue with naming them, and it is dropped here. The other repositories keep their own copy of the rule. Documents written before this date leave the names out.",
     "2026-12-03: 'Each draft below 0.5 keeps its earlier, fainter tuning' (DR-03). It hid every change at 0.5, where the page opens; the earlier tunings stay in docs/drafts/ and in git (docs/PLAN.md).",
     "2026-12-03: 'Every tune is a numbered draft with a page copy equal to it, and the page's drafts have golden hashes.' Git keeps every version, and the hashes of single effects guard repeatability (HK-02).",
-    "2026-12-03: 'No faces' (docs/PIPELINE.md). Narrowed to no real people: drawn eyes and figures touch neither privacy nor the public history (docs/PLAN.md)."
+    "2026-12-03: 'No faces' (docs/PIPELINE.md). Narrowed to no real people: drawn eyes and figures touch neither privacy nor the public history (docs/PLAN.md).",
+    "2026-12-03: 'Check a new test by breaking the code' no longer covers tests of flashing (CLAUDE.md, Checks). Every effect tested for flashing at the top of every range, and each page draft run through the counter in the browser tests: dropped. The guards stay (the owner's choice)."
   ]
 }
