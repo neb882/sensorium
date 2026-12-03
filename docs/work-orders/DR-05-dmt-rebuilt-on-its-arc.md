@@ -1,0 +1,35 @@
+# DR-05: the DMT profile rebuilt on its arc
+
+> **Status 2026-12-03:** written by the main session (`docs/PLAN.md`, "The bar for each profile"). For Astra (`AGENTS.md`), after FX-36, FX-37 and AU-17. The owner said on 2026-12-03 that the DMT profile is still lacking.
+
+**Branch:** `astra-dr-05`, from the branch that holds FX-37 and AU-17, or `origin/main` once both are merged.
+
+**Why.** `web/profiles/dmt-draft.json` stacks the warps the psychedelics use. The references' DMT is an arc with
+four stages, and the come-up control in the page (`web/README.md`, "The come-up") plays the intensity from 0 to its
+setting over time. So the slider is the arc: a visitor who sets 1 with a come-up of 30 seconds should live through
+all four stages in order.
+
+## Do
+
+Write `web/profiles/dmt-draft.json` anew (the page's profile is the working draft, HK-02). Every figure is yours to
+set; these are the stages it must show, and what `docs/REFERENCES.md` gives for each.
+
+| Intensity | Picture | Sound |
+|---|---|---|
+| 0 to 0.3 | The scene sharpens harshly. Colour grows vivid and starts to cycle. A fine shimmer every 0.5 to 1 second (video 1, by eye), with no slow swell. Nothing slides: video 1's DMT state moves no patch in its first 15 seconds. | The scene's own sound, brighter. A high whine starts low and rises (from about 1.5 kHz toward 4 kHz, by ear). |
+| 0.3 to 0.6 | Surfaces are redrawn (FX-37): edges take coloured lines, veins crawl, eyes form in the shaded gaps and stay, from about 10 to about 40. The forest's outline stays readable. | The scene's sound is drowned by 13 to 19 dB (video 10, measured by the second model). The whine holds near 3.8 to 4.7 kHz. A pulse starts and quickens (AU-17). |
+| 0.6 to 0.85 | Geometry (FX-36) grows in from the frame's edges, lit by the scene. Mirroring folds the scene left to right. | The pulse quickens into a buzz that locks on 118 Hz (video 1, measured by the second model). Crackle. |
+| 0.85 to 1 | The geometry takes the whole frame: a tunnel of ribbed arches and rows of glowing dots, the scene's coarse light and colour still under it. | The buzz at its fullest, in a vast bright room. At the very top, a rising tear of noise. |
+
+- Drop what does not serve the arc. dmt-23's recursion peaks at 0.9 and falls at 1; its haze softens what should
+  be harsh. Keep the kaleidoscope only if it helps the third stage.
+- Where FX-35 has merged, let the geometry's glow and the colour's cycling hear the sound (`level`, `onset`).
+- Flashing: the references flash. This profile must not. Count every render.
+
+## Checks and what to send
+
+- `sensorium flash` on a 30-second render at intensity 1 with `--rise 25`, on two clips. `sensorium loudness` on
+  both.
+- TL-04's sheet for each, if TL-04 has merged.
+- Stills of each stage in `docs/reports/DR-05/`, and one clip for the owner (an AAC MP4, counted and measured),
+  with one line on what to look and listen for at each stage.

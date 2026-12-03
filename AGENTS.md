@@ -11,24 +11,32 @@ agent the owner brings. The project's own sessions (an orchestrator and its lane
 
 ## Your queue
 
-Take them in this order. Each is written and waiting.
+Seventeen orders are written and waiting, in seven tracks. Within a track, take them in order: a later one builds
+on the one before. The tracks do not depend on each other except where the table says.
 
-| Order | What |
-|---|---|
-| HK-02 | Lighter drafts, and effects that land in the page first as prototypes |
-| FX-36 | Full-frame geometry that keeps the scene's light: the top of DMT |
-| FX-37 | Surfaces redrawn into crawling veins and eyes: the middle of DMT. The owner allowed drawn eyes on 2026-12-03 |
-| TL-04 | `sensorium inspect`: one sheet of frames, spectrograms and levels |
+| Track | Orders, in order | What |
+|---|---|---|
+| A second opinion | RV-01 | Render every profile, look and listen, and read the plan against the code. A report only. Do it first |
+| DMT | HK-02, FX-36, FX-37, DR-05 | Page-first prototypes; full-frame geometry; surfaces redrawn into veins and eyes (the owner allowed drawn eyes on 2026-12-03); the DMT profile rebuilt on its arc. DR-05 also needs AU-17 |
+| Sound | AU-14, AU-17, DR-06 | The scene's own sound heard as voices; sound that brightens, circles and pulses; then a whole soundscape for every profile. DR-06 also needs FX-35, and AU-15 and AU-16 from the lanes |
+| Picture and sound together | AU-13, FX-35 | The deliriant's sound follows its blinks; any picture parameter can follow the sound |
+| Safety and old faults | FL-06, FX-38, FX-39 | The flash count sees patterns smaller than a block; the nine oldest faults in the picture; tracers with a soft threshold |
+| The page | WB-31, WB-33, WB-34 | Compare, keys, memory, full screen; the camera as the input; two small errors. All after WB-32 has merged |
+| Tools | TL-04 | `sensorium inspect`: one sheet of frames, spectrograms and levels. DR-05 and DR-06 use it |
 
-Three orders are with the project's lanes. Leave their files alone unless your order needs one line there:
-- AU-16: `sensorium/sound/guard.py` and the page's sound player.
+If you can run several jobs at once, run one order of each track at a time. If you run one at a time, go in this
+order: RV-01, HK-02, FL-06, FX-36, AU-14, FX-37, TL-04, AU-13, AU-17, FX-35, FX-38, FX-39, DR-05, DR-06, WB-31,
+WB-33, WB-34.
+
+Three orders are with the project's lanes. Leave their files alone unless your order needs a few lines there:
+- AU-16: `sensorium/sound/guard.py`, how `render_sound` works out its caps, and the page's sound player.
 - AU-15: `auditory_distortion.py` and its page version.
 - WB-32: the page's controls in `web/app.js`.
 
 ## How you work
 
 - **A branch for each order:** `astra-hk-02`, `astra-fx-36` and so on, made from `origin/main`. Where an order comes
-  "after" another of yours that is not merged yet, make it from that branch. Push only your own branches. Never
+  after another of yours that is not merged yet, make it from that branch. Each order's own branch line says which. Push only your own branches. Never
   push `main`, and never force a push.
 - **Commits carry a fixed identity,** never the owner's and never the computer's: name `sensorium astra`,
   address `noreply@example.org`, for the author and the committer. A test refuses any other address

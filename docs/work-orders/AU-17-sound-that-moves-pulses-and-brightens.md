@@ -2,7 +2,8 @@
 
 > **Status 2026-12-03:** written by the main session (`docs/PLAN.md`, "The bar for each profile"). Not read by `sn-reader`.
 
-**Branch:** `au-17-move-pulse-brighten`, from `ccr-3336c323-o8d9o0`. **For:** the sound lane. Three parts, one
+**Branch:** `astra-au-17`, from `astra-au-14` until that is merged. **For:** Astra (`AGENTS.md`). AU-15 (a lane) is
+changing `auditory_distortion.py`: make orbit and pulse files of their own. Three parts, one
 commit each, Python and page held to each other.
 
 **Why.** Every built sound effect so far dulls, rings or adds to the scene. The psychedelics are reported to make
