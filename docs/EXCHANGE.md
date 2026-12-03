@@ -58,7 +58,10 @@ nothing it says changes a figure's standing from "guessed".
 
 From 2026-12-02 the owner may switch the agent in Antigravity from Gemini to a Claude model for build jobs that
 need the owner's computer, such as a run on its graphics card. It uses the same files and branches. A request says
-which model it is for; one that says nothing is for Gemini.
+which model it is for; one that says nothing is for Gemini. On 2026-12-03 the owner said not to count on the Claude
+model there: its allowance is too small. Runs on the owner's graphics card go to the worker session on the owner's
+computer instead (`docs/PIPELINE.md`), and Gemini takes build jobs only where its eyes or ears are needed, since its
+allowance is low.
 
 On 2026-12-02 the owner said the second model may write code and build things too, wherever that is within
 its powers. A request marked **Kind: build** is such a job. It differs from a question in these ways:
