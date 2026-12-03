@@ -1,12 +1,12 @@
 # WB-17: the rating page
 
-> **Status 2026-12-02:** written, read by `sn-reader` (who measured the counts and renders in the test browser and the
+> **Status 2026-12-03:** sent to a builder on 2026-12-03, its branch line brought up to date, and the third comparison of `docs/RATING.md` changed to bold against faint. Earlier, 2026-12-02: written, read by `sn-reader` (who measured the counts and renders in the test browser and the
 > Python), and rewritten after the read: the set file and the saved file now have their shapes, the seeds and the
 > Python's count are stated, a clip never skips a frame, and the timings are the measured ones. Asked for by the
 > orchestrator on 2026-12-02. The design is `docs/RATING.md`: read it whole first; this order says how the page builds
 > it and where it had to choose.
 
-**Branch:** `wb-17-the-rating-page`, from `lane-page` once WB-16 is merged into it. **Worktree:** given in the brief.
+**Branch:** `wb-17-the-rating-page`, from `ccr-3336c323-o8d9o0` (since 2026-12-03: the page lane has stopped, and WB-16 is on the session branch). **Worktree:** given in the brief.
 **For:** two builders, one after the other, on one branch: part A (the frames, the set and the count before a clip is
 shown) by a builder at high effort on the strongest model, then part B (the page and the file) by a builder on the
 smaller model. **Budget:** one long sitting each. No download.
@@ -39,7 +39,8 @@ and save one file of their choices on their own device, with nothing sent anywhe
 - **Profiles by file and hash.** The set names profiles in `web/profiles/` with the sha256 of each file's bytes when the
   set was made. Any later change to a file, its words included, refuses the set until the helper is run again: that is
   intended. A variant "without colour-suppression" is the named profile with that effect removed.
-- **Intensity** 0.5 in the first set, until the orchestrator gives another.
+- **Intensity** 1 in the first set (the bold line, 2026-12-03). A side may carry its own `intensity`, which stands over
+  the set's: the third comparison is the same draft at 1 against it at 0.5.
 
 ## The set file
 
@@ -50,7 +51,7 @@ and save one file of their choices on their own device, with nothing sent anywhe
   "format": 1,
   "name": "ketamine-1",
   "substance": "ketamine",
-  "intensity": 0.5,
+  "intensity": 1.0,
   "seed": 0,
   "frames": 288,
   "fps": 24,
@@ -62,7 +63,7 @@ and save one file of their choices on their own device, with nothing sent anywhe
     "s1": {"profile": "ketamine-draft", "without": []},
     "s2": {"profile": "ketamine", "without": []},
     "s3": {"profile": null, "without": []},
-    "s4": {"profile": "ketamine-draft", "without": ["colour-suppression"]},
+    "s4": {"profile": "ketamine-draft", "without": [], "intensity": 0.5},
     "s5": {"profile": "psilocybin-draft", "without": []}
   },
   "seeds": {"s1": [null, "..."], "...": "..."},

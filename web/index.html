@@ -22,8 +22,17 @@
       <label class="button" for="picture-file">Choose a picture or a video</label>
       <button type="button" id="test-video">Try the test video</button>
       <button type="button" id="save" disabled>Save picture</button>
+      <button type="button" id="save-video" hidden>Save video</button>
       <span id="save-note" hidden></span>
-      <span id="save-video-note" hidden>Saves the frame on show. Saving a video is not built yet.</span>
+      <span id="save-video-note" hidden>"Save picture" saves the frame on show. "Save video" draws every frame of the video through the effects and makes a WebM file with the video's own sound, unchanged: the page does not change sound, so a profile's sound is not applied. The file is counted for flashing before it is offered.</span>
+    </div>
+
+    <div id="save-video-box" class="group" hidden>
+      <progress id="save-video-progress" max="1" value="0"></progress>
+      <span id="save-video-status" role="status"></span>
+      <button type="button" id="save-video-stop">Stop</button>
+      <a id="save-video-link" class="button" download="sensorium.webm" hidden>Download the video</a>
+      <p id="save-video-warning" hidden>This video flashes: a part of it flashes more than three times in a second. Flashing pictures can trigger seizures in people with photosensitive epilepsy.</p>
     </div>
 
     <div class="group">
@@ -48,6 +57,11 @@
 
     <div id="flash-gate" class="gate" hidden>
       <label for="flash-ok"><input type="checkbox" id="flash-ok"> <span id="flash-warning"></span></label>
+    </div>
+
+    <div id="guard-off-gate" class="gate" hidden>
+      <label for="guard-off"><input type="checkbox" id="guard-off" autocomplete="off"> Don't turn the effects down when the picture flashes.</label>
+      <p id="guard-off-warning">Flashing pictures can trigger seizures in people with photosensitive epilepsy. With this ticked, the page still counts the flashing but no longer softens it.</p>
     </div>
 
     <p id="message" role="alert" hidden></p>
