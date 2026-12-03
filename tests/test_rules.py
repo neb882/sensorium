@@ -5,9 +5,6 @@ After fitbash's test/privacy.test.js."""
 import re
 import subprocess
 
-import numpy as np
-import pytest
-
 from conftest import ROOT
 
 TEXT = re.compile(r"\.(md|py|json|toml|yml|yaml|txt|cfg|sh|js|mjs|html|css)$")
@@ -77,13 +74,11 @@ def test_the_check_sees_what_it_is_there_for_and_leaves_placeholders_alone():
 # named in a row of `web/sounds/voices/SOURCES.md`, mono, 24000 samples a second, no longer than 40 seconds, no larger
 # than 1,000,000 bytes, its loudest 0.4 seconds at or under -18 dB of full scale (the guard's own window level) and its
 # largest sample at or under -3 dB.
+# The checks that read a file's sound need ffprobe, so they are in tests/test_voice_files.py, which CI's quick job for
+# documents does not run (it has no ffmpeg); a change under web/ always runs the whole suite. This file keeps the
+# listing, which needs only git.
 MEDIA = re.compile(r"\.(mkv|mp4|mov|webm|avi|m4v|wav|flac|mp3|m4a|aac|ogg|opus|aiff?)$", re.IGNORECASE)
 VOICES = "web/sounds/voices/"
-VOICE_RATE = 24000
-VOICE_SECONDS = 40.0
-VOICE_BYTES = 1_000_000
-VOICE_LOUDEST = 10 ** (-18 / 20)
-VOICE_LARGEST = 10 ** (-3 / 20)
 
 
 def media_files():
@@ -108,23 +103,6 @@ def test_no_sound_or_video_file_is_in_the_repository_but_the_credited_voices():
     for name in names:
         assert name.endswith(".flac"), f"{name}: only FLAC files may be in {VOICES}"
         assert name[len(VOICES) :] in credited, f"{name} has no row in {VOICES}SOURCES.md"
-
-
-@pytest.mark.parametrize("name", sorted(credited_voices()))
-def test_each_voice_file_is_what_a_guard_would_pass(name):
-    from sensorium.io import read_sound
-    from sensorium.sound.guard import window_levels
-
-    path = ROOT / VOICES / name
-    assert path.is_file(), f"{name} is named in SOURCES.md and is not in {VOICES}"
-    assert path.stat().st_size <= VOICE_BYTES, f"{name} is {path.stat().st_size} bytes"
-    sound = read_sound(path)
-    assert sound is not None, f"{name} has no sound"
-    assert sound.samples.shape[1] == 1, f"{name} has {sound.samples.shape[1]} channels, not 1"
-    assert sound.rate == VOICE_RATE, f"{name} is at {sound.rate} a second"
-    assert len(sound.samples) <= VOICE_SECONDS * sound.rate, f"{name} is {len(sound.samples) / sound.rate} seconds long"
-    assert window_levels(sound.samples, sound.rate).max() <= VOICE_LOUDEST, f"{name}'s loudest 0.4 seconds are over -18 dB"
-    assert np.abs(sound.samples).max() <= VOICE_LARGEST, f"{name}'s largest sample is over -3 dB"
 
 
 # Every commit carries one of the project's fixed identities, never a person's own. A session on the owner's computer
