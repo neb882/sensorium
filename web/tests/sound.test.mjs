@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, WEB, uv, tempFolder } from './support.mjs';
 import { parseProfile } from '../lib/profile.js';
-import { blockLength, caps, guard, windowLevels, channelLevels, toneLevels } from '../lib/sound/guard.js';
+import { blockLength, caps, guard, windowLevels, channelLevels, toneLevels, level, levelGain } from '../lib/sound/guard.js';
 import { renderSound, changesSound, MODULES } from '../lib/sound/render.js';
 import { crossfade, holdAfter, joined, FADE } from '../lib/sound/compose.js';
 import { defaultSeed } from '../lib/seed.js';
@@ -373,6 +373,66 @@ test('a profile\'s sound list through the page is the Python\'s render_sound wit
     }
   }
   assert.equal(compared, 3 * 4 * 3);
+});
+
+// AU-13: the clip's own sound dulls and dips while the picture's blinks close the view. A profile written at test time:
+// blinks every 2 seconds, fully closed at intensity 1, and auditory-suppression with only `blinks` and `dip` set.
+const BLINK_SOUND = {
+  format: 1,
+  name: 'sound-blinks',
+  class: 'test',
+  about: 'A profile for the tests: the sound follows the blinks. It stands for no substance and its figures mean nothing.',
+  effects: [
+    { effect: 'colour-enhancement', standing: 'guessed', source: 'x', params: {} },
+    {
+      effect: 'blinks', standing: 'guessed', source: 'x',
+      params: { closed: { curve: [[0, 0], [1, 1]], waves: [{ period: 2.5, depth: [[0, 0], [1, 0.2]] }] }, every: [[0, 2.0]], close: [[0, 0.3]], shut: [[0, 0.3]] },
+    },
+  ],
+  sound: [{ effect: 'auditory-suppression', standing: 'guessed', source: 'x', params: { blinks: [[0, 0], [1, 0.9]], dip: [[0, 0], [1, 0.75]], muffling: [[0, 0], [1, 0.2]], cutoff: [[0, 800]] } }],
+};
+
+test('the sound that follows the blinks (AU-13) through the page is the Python\'s render_sound within 1e-6 with the Python\'s blinks seed, under the caps', () => {
+  // The draft's picture with only its first sound entry, the muffling: its voices cut phrases from the recordings, which
+  // this test does not load (sound-recorded.test.mjs holds those to the Python).
+  const draft = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/drafts/dph-datura-16.json'), 'utf8'));
+  assert.equal(draft.sound[0].effect, 'auditory-suppression');
+  const files = [path.join(folder, 'sound-blinks.json'), path.join(folder, 'sound-blinks-draft.json')];
+  fs.writeFileSync(files[0], JSON.stringify(BLINK_SOUND));
+  fs.writeFileSync(files[1], JSON.stringify({ ...draft, name: 'sound-blinks-draft', sound: draft.sound.slice(0, 1) }));
+  const noBlinks = path.join(folder, 'sound-no-blinks.json');
+  fs.writeFileSync(noBlinks, JSON.stringify({ ...BLINK_SOUND, name: 'sound-no-blinks', effects: BLINK_SOUND.effects.slice(0, 1) }));
+  const sounds = [
+    { name: 'noise', rate: 44100, seconds: 4.5, channels: 2 },
+    { name: 'sweep', rate: 48000, seconds: 3, channels: 1 },
+  ];
+  let compared = 0;
+  for (const { name, rate, seconds, channels } of sounds) {
+    const sound = synth(name, rate, seconds, channels);
+    for (const file of files) {
+      const profile = profileOf(file);
+      for (const [intensity, rise] of [[0.6, 0], [1, 0], [1, 2]]) {
+        const what = `${name} at ${rate} through ${path.basename(file)} at ${intensity}${rise ? `, rising over ${rise} s` : ''}`;
+        const theirs = pythonRender(sound, rate, file, intensity, rise);
+        assert.ok(Number.isInteger(theirs.blinks_seed), `${what}: the Python's blinks seed`);
+        const mine = renderSound(sound, rate, profile, intensity, { rise, seeds: theirs.seeds, blinksSeed: theirs.blinks_seed });
+        const worst = largestDifference(mine.samples, theirs.samples);
+        assert.ok(worst <= 1e-6, `${what}: the page is ${worst} from the Python`);
+        assertUnderCaps(mine, rate, what);
+        // The seed matters: another seed puts the blinks elsewhere (the test profile only, which blinks every 2 seconds).
+        if (file === files[0] && !rise) assert.ok(largestDifference(renderSound(sound, rate, profile, intensity, { blinksSeed: theirs.blinks_seed + 1 }).samples, theirs.samples) > 1e-3, `${what}: another seed differs`);
+        compared += 1;
+      }
+    }
+    // No blinks effect: the sound follows nothing, and only the steady muffling changes it, as the Python's does.
+    const plain = renderSound(sound, rate, profileOf(noBlinks), 1);
+    const plainTheirs = pythonRender(sound, rate, noBlinks, 1);
+    assert.equal(plainTheirs.blinks_seed, null);
+    assert.ok(largestDifference(plain.samples, plainTheirs.samples) <= 1e-6, `${name}: no blinks effect`);
+    // Intensity 0: the input, the very array.
+    assert.equal(renderSound(sound, rate, profileOf(files[0]), 0).samples, sound);
+  }
+  assert.equal(compared, 2 * 2 * 3);
 });
 
 // The voices alone, loud and with waves, written at test time: both kinds of voice, near and far, many and few.
@@ -748,5 +808,42 @@ test('a crossfade from one track to another is the guard of the whole sound hear
     const plain = guard(joined(one, two, Math.round(place), fade), rate, { limits });
     assert.ok(largestDifference(change.samples, plain.samples) <= 1e-12, `at sample ${place}`);
     assertUnderCaps({ samples: change.samples, ...limits }, rate, `ketamine-7 from 0.3 to 1 at sample ${place}`);
+  }
+});
+
+test('levelling (AU-16): the page\'s gain is the Python\'s within 1e-9 on the same samples at the same rate, and so are the levelled samples', () => {
+  const dB = (x) => 10 ** (x / 20);
+  for (const rate of [44100, 48000, 300]) {
+    for (const channels of [1, 2]) {
+      const noise = synth('noise', rate, 3, channels);
+      const sweep = synth('sweep', rate, 3, channels);
+      const half = noise.map((x) => x.map((v, n) => (n < x.length / 2 ? v * dB(-23) : 0)));
+      const withPeak = (sound, peak) => sound.map((x, c) => { const y = x.slice(); if (c === 0) y[Math.floor(y.length / 3)] = peak; return y; });
+      const broken = scale(noise, dB(-30)).map((x) => x.slice());
+      broken[0][7] = NaN;
+      broken[channels - 1][1000] = Infinity;
+      const cases = [
+        ['noise near -45 dB with a peak at -30 dB', withPeak(scale(noise, dB(-28)), dB(-30))],
+        ['noise near -60 dB with a peak at -40 dB', withPeak(scale(noise, dB(-43)), dB(-40))],
+        ['a sweep with its peak at -1 dB', withPeak(scale(sweep, dB(-30)), dB(-1))],
+        ['loud noise', noise],
+        ['noise silent for half its length', half],
+        ['samples that are no number', broken],
+        ['a clip shorter than a block', scale(noise, dB(-30)).map((x) => x.slice(0, Math.floor(rate / 10)))],
+        ['silence', synth('silence', rate, 1, channels)],
+      ];
+      for (const [what, sound] of cases) {
+        const theirs = answer(uv([SCRIPT, 'level', fileOf(sound), rate, channels], { encoding: 'buffer' }), channels);
+        const mine = level(sound, rate);
+        const where = `${what} at ${rate}, ${channels} channels`;
+        assert.ok(Math.abs(mine.gain - theirs.gain) <= 1e-9 * theirs.gain, `${where}: the gain ${mine.gain} against the Python's ${theirs.gain}`);
+        assert.equal(levelGain(sound, rate), mine.gain);
+        assert.equal(mine.samples === sound, theirs.same, `${where}: the very sound comes back where the gain is 1, on both sides`);
+        let worst = 0;
+        mine.samples.forEach((x, c) => x.forEach((v, n) => { if (Number.isFinite(v)) worst = Math.max(worst, Math.abs(v - theirs.samples[c][n])); }));
+        assert.ok(worst <= 1e-12, `${where}: the levelled samples are ${worst} from the Python's`);
+        if (what.startsWith('noise near -45')) console.log(`# levelling at ${rate}, ${channels} channels: gain ${mine.gain} against the Python's ${theirs.gain} (${Math.abs(mine.gain - theirs.gain).toExponential(1)} apart)`);
+      }
+    }
   }
 });

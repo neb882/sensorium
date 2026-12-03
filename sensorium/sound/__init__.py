@@ -2,11 +2,12 @@
 
 A sound effect is a class, as a picture effect is. It takes the samples of a whole clip and, for each parameter,
 one value for each sample, and returns changed samples. `sensorium.sound.render.render_sound` runs the effects of
-a profile's `sound` list and then the loudness guard (`sensorium.sound.guard`). Six sound effects are built:
+a profile's `sound` list and then the loudness guard (`sensorium.sound.guard`). Seven sound effects are built:
 `auditory-suppression`, `auditory-distortion` in four parts (a wavering pitch, a swept comb, echoes and a distant
 room), voices with no words, a part of `auditory-hallucination`, `tinnitus` in three parts (a drone or buzz, a
 wavering whine and a crackle), and two made by modal synthesis (`sensorium.sound.modal`) with no Effect Index entry of
-their own: `knocks` (knocks and steps that nobody makes) and `heartbeat` (a slow heartbeat). The page's copies of
+their own: `knocks` (knocks and steps that nobody makes) and `heartbeat` (a slow heartbeat), and
+`auditory-misinterpretation` (the clip's own sound now and then shaped by the band levels of the voices' speech). The page's copies of
 the drafts under `web/profiles/` use them, and nobody has listened to them.
 
 Sound effects have a list of their own. [A sound effect takes samples and a picture effect takes a frame. The
@@ -50,6 +51,11 @@ class SoundContext:
     # that sets its level by the scene reads it, so that an effect before it that turns the scene down does not turn it
     # down too (`tinnitus`, the main session's choice of 2026-12-03).
     source: np.ndarray | None = None
+    # How closed the picture's blinks hold the view at each sample, from 0 (open) to 1 (black): the profile's `blinks`
+    # closedness times its `closed` (`sensorium.effects.blinks.view_closed`, order AU-13). `render_sound` gives it, a view
+    # that cannot be written into, of one value a sample; it is `None` when the profile has no `blinks` effect or an effect
+    # is run alone, and the view is then open throughout.
+    view: np.ndarray | None = None
 
 
 class SoundEffect:

@@ -21,7 +21,16 @@ The arithmetic, for each channel on its own, with every value read at its own sa
     a[n]  = 1 - exp(-2 * pi * cutoff[n] / rate)
     s1[n] = s1[n-1] + a[n] * (x[n]  - s1[n-1])        with s1[-1] = 0
     s2[n] = s2[n-1] + a[n] * (s1[n] - s2[n-1])        with s2[-1] = 0
-    y[n]  = (1 - quieting[n]) * ((1 - muffling[n]) * x[n] + muffling[n] * s2[n])
+    m[n]  = muffling[n] + (1 - muffling[n]) * blinks[n] * v[n]
+    g[n]  = (1 - quieting[n]) * (1 - dip[n] * v[n])
+    y[n]  = g[n] * ((1 - m[n]) * x[n] + m[n] * s2[n])
+
+`v[n]` is how closed the picture's blinks hold the view at sample `n`, from 0 (open) to 1 (black): the closedness of
+the profile's `blinks` effect times its `closed` (`SoundContext.view`, `sensorium.effects.blinks.view_closed`, order
+AU-13). Where the profile has no `blinks` effect it is 0 throughout, and `blinks` and `dip` change nothing. They are
+built to the first reference video (`docs/SOUND.md`): its deliriant state muffles suddenly in its bursts, and its
+alcohol state drops 6 to 12 dB while the view is dark, described by a second model. Both only take sound away: `m`
+stays from 0 to 1 and `g` from 0 to 1.
 
 It is worked sample by sample in float64, in that order, so that the page's version can run the same four lines.
 The clip is worked in pieces of `CHUNK` samples with `s1` and `s2` carried from one piece to the next, so that no
@@ -90,6 +99,28 @@ class AuditorySuppression(SoundEffect):
             "it. It changes nothing while `muffling` is 0. An earlier description of the same video puts the "
             "ketamine state's cut at about 1.5 to 3 kHz, by ear. Standing: guessed.",
         ),
+        Param(
+            "blinks",
+            0.0,
+            1.0,
+            0.0,
+            "While the picture's blinks close the view, the muffling moves toward full by this times how closed the "
+            "view is (the blink's closedness times its `closed`). It does nothing in a profile with no `blinks` effect. "
+            "Built to the first reference video's deliriant state, which muffles suddenly in its bursts (docs/SOUND.md, "
+            "described). Standing: guessed.",
+            strength=True,
+        ),
+        Param(
+            "dip",
+            0.0,
+            1.0,
+            0.0,
+            "While the picture's blinks close the view, the sound is turned down by this times how closed the view is: "
+            "at 0.5 a fully closed view is 6 dB down, at 0.75 12 dB. It does nothing in a profile with no `blinks` "
+            "effect. Built to the first reference video's alcohol state, which drops 6 to 12 dB while the view is dark "
+            "(docs/SOUND.md, described). Standing: guessed.",
+            strength=True,
+        ),
     )
 
     def apply(self, samples, values):
@@ -100,12 +131,17 @@ class AuditorySuppression(SoundEffect):
         step = int(CHUNK)
         out = np.empty_like(samples)
         states = [[0.0, 0.0] for _ in range(channels)]
+        view = self.context.view
         for start in range(0, size, step):
             stop = min(start + step, size)
             a = 1.0 - np.exp(-2.0 * math.pi * values["cutoff"][start:stop] / rate)
             m = values["muffling"][start:stop, None]
-            q = values["quieting"][start:stop, None]
+            g = 1.0 - values["quieting"][start:stop, None]
+            if view is not None:
+                v = view[start:stop, None]
+                m = m + (1.0 - m) * values["blinks"][start:stop, None] * v
+                g = g * (1.0 - values["dip"][start:stop, None] * v)
             x = samples[start:stop]
             copy = np.stack([_filter(x[:, c], a, states[c]) for c in range(channels)], axis=1)
-            out[start:stop] = (1.0 - q) * ((1.0 - m) * x + m * copy)
+            out[start:stop] = g * ((1.0 - m) * x + m * copy)
         return out

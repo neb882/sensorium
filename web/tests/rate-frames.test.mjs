@@ -86,11 +86,38 @@ test('the page reads the set on record: every file matches its sha256, and the s
   assert.ok(fs.statSync(path.join(ROOT, 'web/rate/parity.png')).size < 400000);
 });
 
-test('a set is refused when a profile it names has changed by one byte, with words that name nothing', async () => {
+test('a change to a page profile does not touch the set, which rates its own copies of the profiles (WB-35)', async () => {
+  const set = readSet();
   const page = await browser.newPage();
   try {
     await page.goto(site.url);
-    await page.route('**/profiles/ketamine.json', async (route) => {
+    await page.route('**/profiles/psilocybin-draft.json', async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace(/}\s*$/, '} ');
+      await route.fulfill({ response, body });
+    });
+    const served = await page.evaluate(async () => (await (await fetch('profiles/psilocybin-draft.json')).text()).endsWith('} '));
+    assert.equal(served, true, 'the served page profile has a byte changed');
+    const loaded = await page.evaluate(async () => {
+      const sitting = await import('./lib/sitting.js');
+      const loaded = await sitting.loadSet('rate/sets/ketamine-1.json');
+      return { profiles: loaded.profiles, sides: Object.keys(loaded.set.sides) };
+    });
+    assert.deepEqual(Object.keys(loaded.profiles).sort(), Object.keys(set.profiles).sort());
+    const copy = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/rate/sets/ketamine-1/psilocybin-draft.json'), 'utf8'));
+    assert.deepEqual(loaded.profiles['psilocybin-draft'], copy, 'the set shows its own copy');
+    assert.deepEqual(loaded.sides, Object.keys(set.sides));
+  } finally {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await page.close();
+  }
+});
+
+test('a set is refused when its own copy of a profile has changed by one byte, with words that name nothing', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(site.url);
+    await page.route('**/rate/sets/ketamine-1/psilocybin-draft.json', async (route) => {
       const response = await route.fetch();
       const body = (await response.text()).replace(/}\s*$/, '} ');
       await route.fulfill({ response, body });

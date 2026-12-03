@@ -19,6 +19,20 @@ class FlickerNotAllowed(RuntimeError):
     """The profile uses an effect that can make the picture flash, and the caller has not opted in."""
 
 
+class PagePrototype(ValueError):
+    """The profile names an effect that only the page draws (a prototype, `web/prototypes.json`)."""
+
+
+def refuse_prototypes(profile: Profile) -> None:
+    """Raise `PagePrototype`, in one line naming the prototypes, if the profile uses any. The renderer cannot draw them."""
+    if profile.prototypes:
+        names = ", ".join(dict.fromkeys(profile.prototypes))
+        raise PagePrototype(
+            f"profile {profile.name!r} uses {names}, a prototype that only the page draws (it is not built in Python yet); "
+            "render it in the page"
+        )
+
+
 def render(
     frames: Iterable[np.ndarray],
     profile: Profile,
@@ -38,6 +52,7 @@ def render(
     is at `intensity * s(t / rise)`, where s(x) = x * x * (3 - 2 * x) from 0 to 1, and 1 above. The values of a
     steady parameter are read at `intensity` all the same.
     """
+    refuse_prototypes(profile)
     if not 0 <= intensity <= 1:
         raise ValueError(f"intensity runs from 0 to 1, not {intensity}")
     if fps is not None and not fps > 0:
@@ -56,6 +71,13 @@ def render(
     return _render(frames, profile, float(intensity), seed, fps, float(rise))
 
 
+def effect_stream(seed: int, position: int, name: str) -> np.random.SeedSequence:
+    """The stream of the picture effect at `position` in a profile: set by the render's seed, its place and its name,
+    so that adding an effect to a profile does not change what the others draw. The sound reads the picture's blinks
+    from the same stream (`sensorium.effects.blinks.view_closed`), so that the two cannot drift apart."""
+    return np.random.SeedSequence([seed, position, zlib.crc32(name.encode())])
+
+
 def _smoothstep(x: float) -> float:
     return x * x * (3.0 - 2.0 * x)
 
@@ -71,9 +93,7 @@ def _render(frames, profile, intensity, seed, fps, rise) -> Iterator[np.ndarray]
             shape = frame.shape
             instances = []
             for position, use in enumerate(profile.effects):
-                # Each effect has its own stream, set by the seed, its place in the profile and its name, so
-                # that adding an effect to a profile does not change what the others draw.
-                stream = np.random.SeedSequence([seed, position, zlib.crc32(use.effect.name.encode())])
+                stream = effect_stream(seed, position, use.effect.name)
                 context = Context(shape[1], shape[0], fps, np.random.default_rng(stream))
                 instances.append(use.effect(context))
         elif frame.shape != shape:

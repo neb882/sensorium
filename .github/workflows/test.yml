@@ -129,10 +129,12 @@ jobs:
         # do not skip without it, so this step fails the job if ffmpeg, ffprobe or either encoder is missing.
         # It is 81 packages from the runner's mirror, which was too slow for a limit of 5 minutes three times on
         # 2026-12-01, each time before any test had run. Hence the longer limit and the retries.
+        # On 2026-12-03 the runner's own apt-get held the lock and the install failed at once (run 47181289397):
+        # DPkg::Lock::Timeout makes it wait up to 5 minutes for the lock instead.
         timeout-minutes: 20
         run: |
-          sudo apt-get -o Acquire::Retries=5 update
-          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends ffmpeg
+          sudo apt-get -o Acquire::Retries=5 -o DPkg::Lock::Timeout=300 update
+          sudo apt-get -o Acquire::Retries=5 -o DPkg::Lock::Timeout=300 install -y --no-install-recommends ffmpeg
           command -v ffmpeg
           command -v ffprobe
           ffmpeg -hide_banner -encoders | grep -w libx264
@@ -183,8 +185,8 @@ jobs:
         # slow mirror.
         timeout-minutes: 20
         run: |
-          sudo apt-get -o Acquire::Retries=5 update
-          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends ffmpeg
+          sudo apt-get -o Acquire::Retries=5 -o DPkg::Lock::Timeout=300 update
+          sudo apt-get -o Acquire::Retries=5 -o DPkg::Lock::Timeout=300 install -y --no-install-recommends ffmpeg
           command -v ffmpeg
           command -v ffprobe
       - name: Browser tests

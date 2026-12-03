@@ -5,8 +5,11 @@
 
 A set says which clips a sitting shows: two scenes of the photograph (`web/photo.png`, CC0 1.0, `web/README.md`,
 "Files"), five sides (a profile of `web/profiles/`, an effect or more taken out of it, an intensity) and four
-comparisons of two sides. It names each profile with the sha256 of its file's bytes, so that a later change to a file,
-its words included, refuses the set in the page until this is run again. The work order,
+comparisons of two sides. It keeps a copy of each profile it shows, exactly as its file's bytes were when the set was
+made, in a folder beside the set that has the set's name (`web/rate/sets/ketamine-1/ketamine-draft.json` for
+`web/rate/sets/ketamine-1.json`; `web/tests/rate-set-24/...` for `web/tests/rate-set-24.json`), and names each copy with
+the sha256 of its bytes (WB-35). The page reads the copies, so a later change to a file of `web/profiles/` does not refuse
+the set; a change to a copy does. The work order,
 `docs/work-orders/WB-17-the-rating-page.md`, "The set file", gives the shape.
 
 The scenes are 480 by 270, 24 frames a second, frame i at t = i / 24 seconds and u = t / 12, in 64-bit floats, rounded
@@ -199,7 +202,7 @@ def make(count, out_file, parity_file, name):
         "fps": FPS,
         "size": [WIDTH, HEIGHT],
         "photo": {"file": "photo.png", "sha256": sha256(PHOTO)},
-        "profiles": {profile: sha256(WEB / "profiles" / f"{profile}.json") for profile in used},
+        "profiles": {profile: sha256(WEB / "profiles" / f"{profile}.json") for profile in used},  # also each copy's
         "scenes": list(SCENES),
         "sides": SIDES,
         "seeds": {},
@@ -224,6 +227,13 @@ def make(count, out_file, parity_file, name):
             picture = parity_frame(frames, side, side.get("intensity", INTENSITY), files[PARITY["side"]], PARITY["seconds"])
             Path(parity_file).parent.mkdir(parents=True, exist_ok=True)
             Image.fromarray(picture).save(parity_file, optimize=True)
+    copies = Path(out_file).with_suffix("")
+    copies.mkdir(parents=True, exist_ok=True)
+    for old in copies.glob("*.json"):
+        if old.stem not in used:
+            old.unlink()
+    for profile in used:
+        (copies / f"{profile}.json").write_bytes((WEB / "profiles" / f"{profile}.json").read_bytes())
     Path(out_file).parent.mkdir(parents=True, exist_ok=True)
     Path(out_file).write_text(json.dumps(made, indent=2) + "\n")
     return made

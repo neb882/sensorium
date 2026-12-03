@@ -1,0 +1,809 @@
+{
+  "format": 1,
+  "name": "psilocybin-draft",
+  "class": "psychedelic",
+  "about": "Psilocybin mushrooms, a bold trial (docs/drafts/psilocybin-22.json, 2026-12-03). The orchestrator set it from the written sources, the second model's tuning against reference videos and the owner's wish that the drafts be bold, and did not fit it to a video: trails, colour fringes and copies along rays at the edges that swell and ebb every 4.3 seconds, eddies that swirl and swell, texture smoothed like paint, mirrored rosettes, washes of hue, and brighter, much more vivid colour. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (a slowly sweeping ring, a gently wavering pitch, soft echoes and a long room, and at the top a warm low drone, all plain from the middle of the slider and starting over on each new sound), never louder than the video's own loudest moment; nobody has rated it.",
+  "effects": [
+    {
+      "effect": "tracers",
+      "standing": "guessed",
+      "source": "That trails belong here: PsychonautWiki's psilocybin mushrooms page lists tracers (docs/SUBSTANCES.md). A description of video 7 gives 2 to 4 copies that fade within about a second (docs/REFERENCES.md, 'The second batch of videos'); reply 030 found no motion-following trail in video 1, whose copies are offset in place. Video 1's psilocybin state is one locked-off shot with nothing moving, so the earlier drafts had nothing to set trails against and left them out. The strengths are guesses: half gone in 0.2 to 0.35 seconds. Request 030 asks how video 1's trails were made, and video 8 shows them on a handheld walk. Reply 034, section 3, difference 2: three separate copies (FX-20). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: opacity 0.7 (was 0.4), persistence 0.5 (was 0.35). Guessed; nobody has rated it.",
+      "params": {
+        "opacity": [
+          [
+            0.05,
+            0
+          ],
+          [
+            0.5,
+            0.4
+          ],
+          [
+            1,
+            0.7
+          ]
+        ],
+        "persistence": [
+          [
+            0,
+            0.2
+          ],
+          [
+            0.5,
+            0.35
+          ],
+          [
+            1,
+            0.5
+          ]
+        ],
+        "copies": [
+          [
+            0,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "visual-acuity-enhancement",
+      "standing": "guessed",
+      "source": "Set by the orchestrator on 2026-12-02 from PsychonautWiki's list for psilocybin mushrooms (docs/SUBSTANCES.md), in the way of lsd-3. Every figure is a guess. Reply 034, section 3, difference 1: cut to 0.08 at 1 beside the paint-like smoothing. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.2 (was 0.08). Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.1,
+            0.05
+          ],
+          [
+            0.5,
+            0.08
+          ],
+          [
+            1,
+            0.2
+          ]
+        ],
+        "radius": [
+          [
+            0,
+            0.003
+          ]
+        ],
+        "place": [
+          [
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "chromatic-aberration",
+      "standing": "guessed",
+      "source": "Chromatic aberration and diffraction are described outside video 1 for psychedelics (docs/EFFECTS.md; docs/SUBSTANCES.md, PsychonautWiki psilocybin lists diffraction). Coupling radial colour parting to a 4.3-second outer swell is seen only in video 1 (reply 021 section 3 item 1). Lowered base spread to 0.014 at intensity 1 with a 4.3 s wave of depth 0.010 so peaks reach 0.024 while troughs relax to 0.004 and mid-frame red/cyan splitting drops roughly in half. A guess. psilocybin-7 keeps the middle third clear of it (clear 0.33, FX-21), as three makers of the reference videos do (reply 032, the list of shared techniques, item 1). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: spread 0.018 (was 0.005), the depth of spread's 4.3-second wave 0.006 (was 0.002). Guessed; nobody has rated it.",
+      "params": {
+        "spread": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0.002
+            ],
+            [
+              0.5,
+              0.005
+            ],
+            [
+              1,
+              0.018
+            ]
+          ],
+          "waves": [
+            {
+              "period": 4.3,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.002
+                ],
+                [
+                  1,
+                  0.006
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        },
+        "outward": [
+          [
+            0,
+            1
+          ]
+        ],
+        "clear": [
+          [
+            0,
+            0.33
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "drifting",
+      "standing": "guessed",
+      "source": "Drifting is described outside video 1 (docs/SUBSTANCES.md, PsychonautWiki psilocybin; Effect Index drifting, psychedelics first). Keeping the flow strictly to the outer ring on a 4.3-second swell is seen only in video 1 (docs/REFERENCES.md; reply 021 section 3 item 2). Narrowed reach to 0.30 at 0 and 0.20 at 1 and trimmed amount curve and wave depth to 0.006 each so the central oval stays still. A guess. psilocybin-5: raised to a size a person sees, with broader, slower swells than lsd-3. Reply 034, section 3, difference 2: breathe 0.6 and reach 0.8, so the canopy breathes and not only the border. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.038 (was 0.022), the depth of amount's 4.3-second wave 0.01 (was 0.006). Guessed; nobody has rated it.",
+      "params": {
+        "amount": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.075,
+              0.004
+            ],
+            [
+              0.25,
+              0.012
+            ],
+            [
+              0.5,
+              0.022
+            ],
+            [
+              1,
+              0.038
+            ]
+          ],
+          "waves": [
+            {
+              "period": 4.3,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.006
+                ],
+                [
+                  1,
+                  0.01
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        },
+        "size": [
+          [
+            0,
+            0.2
+          ]
+        ],
+        "speed": [
+          [
+            0,
+            0.15
+          ]
+        ],
+        "reach": [
+          [
+            0,
+            0.8
+          ]
+        ],
+        "breathe": [
+          [
+            0,
+            0.6
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "texture-liquidation",
+      "standing": "guessed",
+      "source": "Texture liquidation is the Effect Index's entry for textures that smudge and simplify like a painting (docs/EFFECTS.md). Reply 033 (section 3, difference 3) and reply 032 (videos 13 and 16) found the reference video smoothing fine texture into soft, glossy patches with clean edges, as an oil-paint filter does, where the drafts sharpened it (FX-25). Coming in from intensity 0.3, the radius and the strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.9 (was 0.7). Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.15,
+            0
+          ],
+          [
+            0.5,
+            0.7
+          ],
+          [
+            1,
+            0.9
+          ]
+        ],
+        "radius": [
+          [
+            0,
+            0.01
+          ],
+          [
+            0.5,
+            0.01
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "stepped-copies",
+      "standing": "guessed",
+      "source": "Tracers and after-images are described outside video 1 for psilocybin (docs/SUBSTANCES.md), whereas static outward radial stepped copies round a clear central oval swelling every 4.3 seconds are seen only in video 1 (reply 018; reply 021 section 3 item 3). Changed reach curve to 0.045 at 0.5 and 0.075 at 1 with 4.3 s wave depth 0.035 and 0.050 (peaks at 0.125 instead of hazy 0.17, troughs pull back to 0.025 so the outer band breathes deeply without vanishing completely at intensity 1), and lowered solidity to 0.30 to 0.38. A guess. psilocybin-7 keeps the middle third clear of it (clear 0.33, FX-21), as three makers of the reference videos do (reply 032, the list of shared techniques, item 1). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: reach 0.06 (was 0.025), the depth of reach's 4.3-second wave 0.03 (was 0.012), solidity 0.35 (was 0.2). Guessed; nobody has rated it.",
+      "params": {
+        "reach": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0.015
+            ],
+            [
+              0.5,
+              0.025
+            ],
+            [
+              1,
+              0.06
+            ]
+          ],
+          "waves": [
+            {
+              "period": 4.3,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.012
+                ],
+                [
+                  1,
+                  0.03
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        },
+        "copies": [
+          [
+            0,
+            5
+          ]
+        ],
+        "solidity": [
+          [
+            0,
+            0.12
+          ],
+          [
+            0.5,
+            0.2
+          ],
+          [
+            1,
+            0.35
+          ]
+        ],
+        "fade": [
+          [
+            0,
+            0.2
+          ]
+        ],
+        "place": [
+          [
+            0,
+            -1
+          ]
+        ],
+        "rays": [
+          [
+            0,
+            1
+          ]
+        ],
+        "clear": [
+          [
+            0,
+            0.33
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "symmetrical-texture-repetition",
+      "standing": "guessed",
+      "source": "Symmetrical texture repetition is described outside video 1 (docs/SUBSTANCES.md, PsychonautWiki psilocybin; Effect Index psychedelics first). Placing faint mirrored cells late at the outer border as a stand-in for a creeping dark-grooved maze is seen only in video 1 (reply 021 section 3 item 4). Lowered cell to the 0.04 range minimum, raised texture gate to 0.90 to keep the upper sky gap clean, and lowered peak solidity to 0.35. A guess. psilocybin-5: from intensity 0.3, not only at the top. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: solidity 0.45 (was 0.18), the depth of solidity's 4.3-second wave 0.12 (was 0.05). Guessed; nobody has rated it.",
+      "params": {
+        "solidity": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.2,
+              0.04
+            ],
+            [
+              0.5,
+              0.18
+            ],
+            [
+              1,
+              0.45
+            ]
+          ],
+          "waves": [
+            {
+              "period": 4.3,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.05
+                ],
+                [
+                  1,
+                  0.12
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        },
+        "cell": [
+          [
+            0,
+            0.05
+          ]
+        ],
+        "folds": [
+          [
+            0,
+            4
+          ]
+        ],
+        "share": [
+          [
+            0,
+            0.9
+          ]
+        ],
+        "texture": [
+          [
+            0,
+            0.9
+          ]
+        ],
+        "outward": [
+          [
+            0,
+            0.75
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "colour-shifting",
+      "standing": "guessed",
+      "source": "PsychonautWiki lists colour shifting for LSD (docs/SUBSTANCES.md), and the second model saw it in six reference videos from five makers (reply 032, Part A, the first gap). The strengths are guesses. Reply 034, section 3, difference 2: amount 0.15 at 1, speed 0.1. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.32 (was 0.15). Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.1,
+            0.03
+          ],
+          [
+            0.5,
+            0.15
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "size": [
+          [
+            0,
+            1.8
+          ]
+        ],
+        "speed": [
+          [
+            0,
+            0.1
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "colour-enhancement",
+      "standing": "guessed",
+      "source": "Described outside video 1: PsychonautWiki lists colour enhancement for psilocybin and notes colours may look more saturated (docs/SUBSTANCES.md lines 77 and 126). Trimming it low and fading it to 0 at intensity 1 follows video 1's natural woodland palette and late muting (reply 021 section 3 item 5). A guess. psilocybin-5: stronger, as the written sources list colour enhancement as a staple. Reply 034, section 3, difference 2: 0.6 at 1. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: vividness 1.0 (was 0.6), the depth of vividness's 4.3-second wave 0.25 (was 0.12). Guessed; nobody has rated it.",
+      "params": {
+        "vividness": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.075,
+              0.1
+            ],
+            [
+              0.5,
+              0.6
+            ],
+            [
+              1,
+              1.0
+            ]
+          ],
+          "waves": [
+            {
+              "period": 4.3,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.12
+                ],
+                [
+                  1,
+                  0.25
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "effect": "brightness-alteration",
+      "standing": "guessed",
+      "source": "Warm bright lift matching video 13 shrooms (+14 percent mean luma). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stops 0.3 (was 0.18). Guessed; nobody has rated it.",
+      "params": {
+        "stops": [
+          [
+            0,
+            0
+          ],
+          [
+            0.15,
+            0.06
+          ],
+          [
+            0.5,
+            0.18
+          ],
+          [
+            1,
+            0.3
+          ]
+        ]
+      }
+    }
+  ],
+  "sound": [
+    {
+      "effect": "auditory-distortion",
+      "standing": "guessed",
+      "source": "docs/SOUND.md, 'What is built' and 'Beside the sound of the reference videos', and reply 032's shared-technique list, item 2: four makers put a short comb swept 0.2 to 0.5 times a second, with 40 to 65 percent fed back and 30 to 50 percent mixed, on the scene's own sound in psychedelic states. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them. AU-06 parts: docs/SOUND.md, 'Figures the description gives for video 1' (by ear: the psilocybin state's pitch wavering 15 to 40 cents 0.3 to 0.8 times a second, echoes 150 to 350 ms apart fed back 35 to 50 percent and a reverb 2 to 4 seconds long; the ketamine state's distant-room reverb; the lysergamide state's short metallic echoes), and docs/reports/AU-06.md. The figures here are the lane's guesses inside those ranges, and nobody has listened to them. AU-11 (2026-12-03): every part follows the sound, falling back toward nothing over 30 ms when a sound changes or stops and building again over 3 seconds (`follow` from 0 at intensity 0.3 to 0.8 at 1, `build` 3, `jump` 8), built to the Effect Index entry's account of distortion that starts over (docs/SOUND.md, 'Distortion starts over'). The figures are the lane's guesses, and nobody has listened to them. psilocybin-22 (2026-12-03): the ring, the waver and the echoes start at intensity 0.2 (were 0.3) and reach about 0.7 of their top at 0.5 (were about 0.3), and the room starts at 0.3 (was 0.5), the figures at 1 unchanged. The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it.",
+      "params": {
+        "mix": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0
+          ],
+          [
+            0.5,
+            0.25
+          ],
+          [
+            1,
+            0.35
+          ]
+        ],
+        "feedback": [
+          [
+            0,
+            0.4
+          ],
+          [
+            1,
+            0.55
+          ]
+        ],
+        "delay": [
+          [
+            0,
+            5.0
+          ],
+          [
+            1,
+            5.0
+          ]
+        ],
+        "sweep": [
+          [
+            0,
+            0.6
+          ],
+          [
+            1,
+            0.6
+          ]
+        ],
+        "rate": [
+          [
+            0,
+            0.25
+          ],
+          [
+            1,
+            0.25
+          ]
+        ],
+        "waver": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0
+          ],
+          [
+            0.5,
+            25
+          ],
+          [
+            1,
+            35
+          ]
+        ],
+        "pace": [
+          [
+            0,
+            0.5
+          ],
+          [
+            1,
+            0.5
+          ]
+        ],
+        "echo": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0
+          ],
+          [
+            0.5,
+            0.25
+          ],
+          [
+            1,
+            0.35
+          ]
+        ],
+        "gap": [
+          [
+            0,
+            250
+          ],
+          [
+            1,
+            250
+          ]
+        ],
+        "repeats": [
+          [
+            0,
+            0.45
+          ],
+          [
+            1,
+            0.45
+          ]
+        ],
+        "room": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            0.5,
+            0.15
+          ],
+          [
+            1,
+            0.3
+          ]
+        ],
+        "decay": [
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "damping": [
+          [
+            0,
+            0.5
+          ],
+          [
+            1,
+            0.5
+          ]
+        ],
+        "follow": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            1,
+            0.8
+          ]
+        ],
+        "build": [
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "jump": [
+          [
+            0,
+            8
+          ],
+          [
+            1,
+            8
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "tinnitus",
+      "standing": "guessed",
+      "source": "docs/SOUND.md, the reference table: a hum under video 1's lysergamide pattern, psilocybin's warm low drone, ketamine's deep hollow rumble and video 5's low drone, described by a second model. docs/research/sound/report.md, `tinnitus`. The figures are the lane's guesses (order AU-07 part 2), and nobody has listened to them.",
+      "params": {
+        "drone": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.5,
+              0
+            ],
+            [
+              1,
+              0.6
+            ]
+          ],
+          "waves": [
+            {
+              "period": 8.0,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0
+                ],
+                [
+                  1,
+                  0.25
+                ]
+              ]
+            }
+          ]
+        },
+        "hum": [
+          [
+            0,
+            70
+          ],
+          [
+            1,
+            70
+          ]
+        ],
+        "edge": [
+          [
+            0,
+            0.15
+          ],
+          [
+            1,
+            0.15
+          ]
+        ],
+        "beat": [
+          [
+            0,
+            0.3
+          ],
+          [
+            1,
+            0.3
+          ]
+        ]
+      }
+    }
+  ]
+}

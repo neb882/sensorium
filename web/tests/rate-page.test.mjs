@@ -62,6 +62,11 @@ async function openRating({ width = 1280, height = 800, setBytes = shortBytes, t
   page.on('requestfailed', (r) => seen.errors.push(`request failed: ${r.url()}`));
   page.on('request', (r) => seen.requests.push(r.url()));
   await page.route('**/rate/sets/ketamine-1.json', (route) => route.fulfill({ body: setBytes, contentType: 'application/json' }));
+  // The set's own copies of the profiles are read from the folder beside it (WB-35), so the short set's are given too.
+  await page.route('**/rate/sets/ketamine-1/*.json', (route) => {
+    const name = new URL(route.request().url()).pathname.split('/').pop();
+    return route.fulfill({ body: fs.readFileSync(path.join(WEB, 'tests/rate-set-24', name)), contentType: 'application/json' });
+  });
   await page.goto(`${site.url}rate.html`);
   await page.waitForSelector('#status[data-state]', { state: 'attached' });
   assert.equal(await page.locator('#status').getAttribute('data-state'), 'ready', await page.locator('#status').innerText());

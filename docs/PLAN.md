@@ -104,31 +104,34 @@ Lanes are the cloud sessions of `docs/PROGRESS.json`'s `decisions_in_force`. Eac
 orders at once, so that it is never idle waiting for the orchestrator. Astra (ChatGPT 6.2 Astra) was let onto the project on 2026-12-03 and left the same day without pushing; its orders
 went back to the project's builders. The lanes finish what they hold and take nothing more, since each carries a large
 context. New orders go to fresh `sn-builder` agents started by the orchestrator, on Sonnet for mechanical orders and
-on Opus for orders that change how a picture or a sound is computed, two or three at a time, paced against the weekly
-usage (82 percent with under four days left on 2026-12-03). RV-01 is dropped.
+on Opus for orders that change how a picture or a sound is computed, paced against the weekly usage. The owner
+renewed the week's usage on 2026-12-03 and lifted the limit on how many run at once: from then, each order whose
+work it builds on has landed runs at once, in a cloud session of its own (each has its own machine), and the
+orchestrator reviews and merges. RV-01 is dropped.
 
 | Order | What | Who | After |
 |---|---|---|---|
 | done | `dph-datura-15`, `psilocybin-22`, `lsd-21` onto the page (measured 2026-12-03: at 0.5 the deliriant's highs -10 dB, psilocybin's level -4 dB, LSD's change 11 dB under the signal; guard gains 1.0) | orchestrator | |
-| HK-02 | Lighter drafts and page-first prototypes | builder (Sonnet), started 2026-12-03 | |
-| TL-04 | `sensorium inspect`: one sheet of frames, spectrograms and level for a render beside its input | builder | FX-37 |
-| AU-16 | Level the clip | sound lane | |
-| AU-14 | `auditory-misinterpretation` | builder (Opus), started 2026-12-03 | |
-| AU-17 | Sound that moves, pulses and brightens | builder | AU-14 |
-| AU-15 | The distortion keeps the level | deliriant lane | |
-| AU-13 | The deliriant's sound follows its blinks | builder | |
+| done | HK-02: lighter drafts and page-first prototypes (on main 2026-12-03) | builder (Sonnet) | |
+| TL-04 | `sensorium inspect`: one sheet of frames, spectrograms and level for a render beside its input | builder session (Sonnet), started 2026-12-03 | |
+| done | AU-16: level the clip (on main 2026-12-03; the page's box on by default) | sound lane | |
+| done | AU-14: `auditory-misinterpretation` (on main 2026-12-03, in `dph-datura-17` only) | builder (Opus) | |
+| AU-17 | Sound that moves, pulses and brightens | builder session, started 2026-12-03 | |
+| AU-15 | The distortion keeps the level; round 2 to make `keep`'s scale cheap (it made the page's ketamine sound about 40 percent slower) | deliriant lane | |
+| AU-13 | The deliriant's sound follows its blinks | builder session, started 2026-12-03 | |
 | FX-35 | The picture hears the sound | builder | AU-13 |
-| WB-32 | Keep my settings | page lane | |
-| WB-31 | Compare, keys, memory, full screen | builder | WB-32 |
+| done | WB-32: keep my settings (on main 2026-12-03) | page lane | |
+| WB-31 | Compare, keys, memory, full screen; round 2 takes AU-16's box into its memory and compare | builder (Sonnet), started 2026-12-03 | |
 | WB-33 | The camera as the input | builder | WB-31 |
-| FX-36 | Hyperspace geometry (page prototype first) | builder | HK-02 |
+| FX-36 | Hyperspace geometry (page prototype first) | builder session, started 2026-12-03 | |
 | FX-37 | Surfaces redrawn into veins and eyes (page prototype first) | builder | FX-36 |
 | DR-05 | The DMT profile rebuilt on the arc above | builder | FX-36, FX-37, AU-17 |
 | DR-06 | A sound pass over every profile, to the table above | builder | AU-14 to AU-17, FX-35 |
-| FL-06 | The flash count sees patterns smaller than a block | builder | |
-| FX-38 | The nine oldest faults in the picture (`docs/EFFECTS.md`) | builder | |
-| FX-39 | Tracers with a soft threshold | builder | |
-| WB-34 | Half floats between effects, and a saved video one frame short | builder | WB-32 |
+| FL-06 | The flash count sees patterns smaller than a block | builder session, started 2026-12-03 | |
+| FX-38 | The nine oldest faults in the picture (`docs/EFFECTS.md`), split: `fx-38a` borders, grain, the rise's jolt; `fx-38b` haze and blur response, clipping; fault 9 to FX-39 | two builder sessions, started 2026-12-03 | |
+| FX-39 | Tracers with a soft threshold, and fault 9 (tracers on a still) | builder session, started 2026-12-03 | |
+| WB-34 | Half floats between effects, and a saved video one frame short | builder session, started 2026-12-03 | |
+| WB-35 | A rating set keeps its own copies of the profiles it was made from | builder session (Sonnet), started 2026-12-03 | |
 
 ## How the orchestrator works from here
 
@@ -141,8 +144,9 @@ usage (82 percent with under four days left on 2026-12-03). RV-01 is dropped.
   reference, or unchanged at 0.5, does not ship.
 - **Take big steps.** Propose the full fix with its trade-offs, not the smallest safe step. The owner asked for
   bold, and has said so twice.
-- **Pace the builders against the meter.** Read it before starting each builder. Two or three at a time; hold the
-  rest when the week's usage passes 95 percent, so that what is built can still be read and merged.
+- **Pace the builders against the meter.** Read it before starting each builder. Since the owner renewed the week's
+  usage on 2026-12-03, as many at a time as have work ready, each in its own cloud session; hold the rest when the
+  week's usage passes 95 percent, so that what is built can still be read and merged.
 - **Merge to `main` at most twice a day,** batching what is green, unless the owner is waiting on one change.
   Each deploy costs about 25 minutes of CI.
 - **Write less.** A PROGRESS entry is two sentences: what landed and where its report is. Prune `next` to what

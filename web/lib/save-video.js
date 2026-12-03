@@ -6,6 +6,9 @@
 // browser can. Where the profile changes the sound and the visitor has not turned that off (WB-28), the sound put in the
 // file is the changed sound, made from the decoded sound cut to the picture's length by the same modules that make what is
 // heard (lib/sound/render.js and its loudness guard), and written `LOSSY_MARGIN` down, as the command line writes Opus.
+// Where "Level the sound" is ticked (AU-16) the cut sound is levelled first, at its own rate, by the same function
+// (lib/sound/guard.js, `level`), and the caps are the levelled sound's; its gain is not held to the playing track's, since
+// the span and the rate differ. Levelled sound is written `LOSSY_MARGIN` down too.
 // The whole clip is counted for flashing
 // by the page's counter (lib/flash.js) as it is drawn, and the result says whether it breaks the command line's rule.
 //
@@ -19,6 +22,7 @@ import { profileValues, comeUp } from './profile.js';
 import { FlashCounter, LIMIT, AREA, shareOver } from './flash.js';
 import { WebmWriter, chunkBytes, opusHead } from './webm.js';
 import { renderSound, MOST_CHANNELS } from './sound/render.js';
+import { level } from './sound/guard.js';
 import { makeFrame, FPS as TEST_FPS, FRAMES as TEST_FRAMES, WIDTH as TEST_WIDTH, HEIGHT as TEST_HEIGHT } from './test-clip.js';
 
 export const SOUND_RATE = 48000; // Opus's own rate: the sound is decoded at it
@@ -234,16 +238,23 @@ export function rateOf(times) {
 
 /**
  * The samples to put in the file: the decoded sound's first `length` samples of at most two channels, as 32-bit planes,
- * changed as `change` says ({ profile, intensity, fixed, rise, on }, the sound as the page plays it) where the profile changes
- * the sound and `on` is true. Returns { planes, changed }.
+ * levelled where `change.level` is true (AU-16; on unless it says false), and changed as `change` says ({ profile,
+ * intensity, fixed, rise, on, level }, the sound as the page plays it) where the profile changes the sound and `on` is true.
+ * Returns { planes, changed, gain }: `changed` is 'changed' (by the profile), 'levelled' (levelling alone raised it) or
+ * false, and `gain` the levelling's gain, 1 for none.
  */
 export function soundToWrite(buffer, length, change) {
   const channels = Math.min(MOST_CHANNELS, buffer.numberOfChannels);
   const cut = Array.from({ length: channels }, (_, c) => buffer.getChannelData(c).subarray(0, length));
-  if (!change?.on || !change.profile?.sound?.length || buffer.numberOfChannels > MOST_CHANNELS || !length) return { planes: cut, changed: false };
-  const result = renderSound(cut.map((x) => Float64Array.from(x)), buffer.sampleRate, change.profile, change.intensity, { fixed: change.fixed ?? [], rise: change.rise ?? 0 });
-  if (!result.changed) return { planes: cut, changed: false };
-  return { planes: result.samples.map((x) => Float32Array.from(x, (v) => v * LOSSY_MARGIN)), changed: true };
+  if (buffer.numberOfChannels > MOST_CHANNELS || !length) return { planes: cut, changed: false, gain: 1 };
+  const levelled = (change?.level ?? true) ? level(cut.map((x) => Float64Array.from(x)), buffer.sampleRate) : { samples: null, gain: 1 };
+  const down = (samples) => samples.map((x) => Float32Array.from(x, (v) => v * LOSSY_MARGIN));
+  const plain = levelled.gain > 1 ? { planes: down(levelled.samples), changed: 'levelled', gain: levelled.gain } : { planes: cut, changed: false, gain: 1 };
+  if (!change?.on || !change.profile?.sound?.length) return plain;
+  const start = levelled.samples ?? cut.map((x) => Float64Array.from(x));
+  const result = renderSound(start, buffer.sampleRate, change.profile, change.intensity, { fixed: change.fixed ?? [], rise: change.rise ?? 0, pictureFixed: change.pictureFixed ?? [] });
+  if (!result.changed) return plain;
+  return { planes: down(result.samples), changed: 'changed', gain: levelled.gain };
 }
 
 /**
@@ -421,7 +432,7 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
     fps,
     width,
     height,
-    sound: sound.chunks ? (sound.changed ? 'changed' : 'kept') : sound.reason,
+    sound: sound.chunks ? (sound.changed || 'kept') : sound.reason, // 'changed', 'levelled' (AU-16) or 'kept'
     flash: { output: { worstArea: output.worstArea, worstBlock: output.worstBlock, worstShare: output.worstShare, fineArea: output.fineArea }, input: drawn.input, over },
   };
 }
