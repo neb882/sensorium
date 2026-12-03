@@ -97,3 +97,7 @@ Decisions at the merge:
   0.5 s before a change and 1 s after it. That holds the level and peak steps, but not the tone step's 8-second windows: in one measured case
   the crossfade of two tracks each under the held cap had an 8-second high-band window 0.8 dB over it. The README and the AU-06b report now
   say so. It needs an order from the main session (the crossfade guarded over 8 seconds either side, or the tone step's caps carried across).
+- The main session's answers of 04:15 UTC: tinnitus follows the input's level before the profile's effects (AU-07b); the peak step on
+  dmt-21's clicks is accepted; the build-and-reset envelope is AU-11, the lane's. The session branch at `edd7083` (CI green) was merged
+  into the lane through `lane-merge-edd7083` (a builder resolved 21 conflicted files; CI success at `b3680e6`), lane head `5ca3b93`. Six
+  sound effects are built there. AU-07b and AU-11 sent to one builder on `au-07b-and-au-11`, weekly usage 75%.
