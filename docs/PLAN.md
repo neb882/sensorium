@@ -113,25 +113,25 @@ orchestrator reviews and merges. RV-01 is dropped.
 |---|---|---|---|
 | done | `dph-datura-15`, `psilocybin-22`, `lsd-21` onto the page (measured 2026-12-03: at 0.5 the deliriant's highs -10 dB, psilocybin's level -4 dB, LSD's change 11 dB under the signal; guard gains 1.0) | orchestrator | |
 | done | HK-02: lighter drafts and page-first prototypes (on main 2026-12-03) | builder (Sonnet) | |
-| TL-04 | `sensorium inspect`: one sheet of frames, spectrograms and level for a render beside its input | builder session (Sonnet), started 2026-12-03 | |
+| done | TL-04: `sensorium inspect`, one sheet of frames, spectrograms and level for a render beside its input (session branch 2026-12-03) | builder session (Sonnet) | |
 | done | AU-16: level the clip (on main 2026-12-03; the page's box on by default) | sound lane | |
 | done | AU-14: `auditory-misinterpretation` (on main 2026-12-03, in `dph-datura-17` only) | builder (Opus) | |
-| AU-17 | Sound that moves, pulses and brightens | builder session, started 2026-12-03 | |
+| done | AU-17: `auditory-enhancement`, `orbit` and `pulse`, used by no profile yet (session branch 2026-12-03) | builder session | |
 | AU-15 | The distortion keeps the level; round 2 to make `keep`'s scale cheap (it made the page's ketamine sound about 40 percent slower) | deliriant lane | |
-| AU-13 | The deliriant's sound follows its blinks | builder session, started 2026-12-03 | |
+| done | AU-13: the deliriant's sound follows its blinks (`dph-datura-16`, the page's deliriant draft; session branch 2026-12-03) | builder session | |
 | FX-35 | The picture hears the sound | builder | AU-13 |
 | done | WB-32: keep my settings (on main 2026-12-03) | page lane | |
-| WB-31 | Compare, keys, memory, full screen; round 2 takes AU-16's box into its memory and compare | builder (Sonnet), started 2026-12-03 | |
-| WB-33 | The camera as the input | builder | WB-31 |
+| done | WB-31: compare, keys, memory, full screen (session branch 2026-12-03) | builder (Sonnet) | |
+| WB-33 | The camera as the input; on a phone, the compare and full-screen buttons shorter below 480 px and faded while a video plays, still at least 40 px tall (WB-31's buttons cover about a quarter of the picture there) | builder | WB-31 |
 | FX-36 | Hyperspace geometry (page prototype first) | builder session, started 2026-12-03 | |
 | FX-37 | Surfaces redrawn into veins and eyes (page prototype first) | builder | FX-36 |
 | DR-05 | The DMT profile rebuilt on the arc above | builder | FX-36, FX-37, AU-17 |
 | DR-06 | A sound pass over every profile, to the table above | builder | AU-14 to AU-17, FX-35 |
 | FL-06 | The flash count sees patterns smaller than a block | builder session, started 2026-12-03 | |
-| FX-38 | The nine oldest faults in the picture (`docs/EFFECTS.md`), split: `fx-38a` borders, grain, the rise's jolt; `fx-38b` haze and blur response, clipping; fault 9 to FX-39 | two builder sessions, started 2026-12-03 | |
-| FX-39 | Tracers with a soft threshold, and fault 9 (tracers on a still) | builder session, started 2026-12-03 | |
-| WB-34 | Half floats between effects, and a saved video one frame short | builder session, started 2026-12-03 | |
-| WB-35 | A rating set keeps its own copies of the profiles it was made from | builder session (Sonnet), started 2026-12-03 | |
+| done | FX-38: the oldest faults in the picture. `fx-38a`: a read beyond the frame drops out, grain keeps the mean light, no jolt found at the end of a rise. `fx-38b`: haze and blur in even steps, highlights that roll off, colour within its room; the vivid drafts' vividness doubled after it (session branch 2026-12-03). Carrying a pattern with the picture's movement (faults 1 and 3) is a proposal in `docs/reports/FX-38a.md`, not built yet | two builder sessions | |
+| done | FX-39: tracers with a soft threshold (`soft` 0.5), and fault 9 (session branch 2026-12-03) | builder session | |
+| done | WB-34: 32-bit textures between effects, and a saved video one frame short (session branch 2026-12-03) | builder session | |
+| done | WB-35: a rating set keeps its own copies of the profiles it was made from (session branch 2026-12-03) | builder session (Sonnet) | |
 
 ## How the orchestrator works from here
 
