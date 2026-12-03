@@ -40,6 +40,7 @@ class SoundEffect:
     """Base class. A sound is a float64 array, samples by channels, with full scale at 1.0."""
 
     name: str = ""  # an Effect Index auditory entry's slug, or a plain name where the Index has no entry
+    title: str = ""  # a plain name for a visitor, a few words; the page names the effect's box by it
     index_entry: bool = True  # False for an effect the Effect Index has no entry for
     built_to: str = ""  # for such an effect: the written description or reference it is built to
     summary: str = ""  # what it does to the sound, in one sentence

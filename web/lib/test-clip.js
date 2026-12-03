@@ -14,8 +14,12 @@
 // `frameAt` also makes the rating page's two pans (WB-17), `rise` and `across`, of 12 seconds at u = t / 12.
 //
 // The photograph is `photo.png` (CC0 1.0; web/README.md, "Files", gives its title, author and source).
+//
+// Its sound (WB-28): a quiet room made in code (lib/sound/room.js), 10 seconds that loop with the picture, so that a
+// profile's `sound` list can be heard without a video of one's own.
 import { decodePicture } from './image.js';
 import { roundHalfEven } from '../effects/visual-noise.js';
+import { room } from './sound/room.js';
 
 export const WIDTH = 640;
 export const HEIGHT = 360;
@@ -216,6 +220,17 @@ export class TestClip {
   get time() { return secondsOf(this.shown); }
   get frameTime() { return secondsOf(this.shown); }
   get paused() { return !this.playing; }
+
+  /** The clip's second by its own clock, between frames too, from 0 up to 10: what its sound follows. */
+  get seconds() {
+    if (!this.playing) return this.time;
+    return (secondsOf(this.start) + (performance.now() - this.began) / 1000) % DURATION;
+  }
+
+  /** The clip's sound at `rate` samples a second: the quiet room, two Float32Arrays as long as the clip. */
+  makeSound(rate) {
+    return room(rate, DURATION, 2);
+  }
 
   /** The frame on show, as a new ImageData (a copy: changing it changes nothing kept), with every alpha 255. */
   grab() { return this.maker.image(this.shown); }

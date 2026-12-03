@@ -57,6 +57,7 @@ def _filter(x: np.ndarray, a: np.ndarray, state: list[float]) -> np.ndarray:
 @register_sound
 class AuditorySuppression(SoundEffect):
     name = "auditory-suppression"
+    title = "Muffled, quieter sound"
     summary = "Takes out the high notes and turns the sound down."
     params = (
         Param(

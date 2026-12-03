@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-02",
+  "updated": "2026-12-03",
   "about": "The short state of the work. Read it first after any restart; docs/PIPELINE.md says how work is run and BRIEF.md holds the planning handoff. Only the orchestrator edits it. A goal is open until its outcome is confirmed, then closed; it is with_owner when three rounds did not settle it or the decision is the owner's to make.",
   "goals": [
     {
@@ -106,24 +106,6 @@
       "report": "docs/reports/WB-28.md"
     },
     {
-      "order": "DR-03",
-      "with": "a builder, on dr-03-bold: the bold line, lsd-11, psilocybin-10, dmt-5, ketamine-8 and dph-datura-9, each the old draft squeezed below 0.5 and bold at 1, copied to the page with dmt-draft added (the owner's decision of 2026-12-02)",
-      "sent": "2026-12-02",
-      "report": "docs/reports/DR-03.md"
-    },
-    {
-      "order": "AU-05",
-      "with": "a builder, on au-05-voices: `auditory-hallucination`, its voices: whispers and murmurs with no words, made in code by formant synthesis (no recording), several at once under the clip's own sound, with dph-datura-8 (the owner's ask of 2026-12-02). Python only; the page plays no profile sound yet, and a later order brings sound to the page",
-      "sent": "2026-12-02",
-      "report": "docs/reports/AU-05.md"
-    },
-    {
-      "order": "FL-05",
-      "with": "a builder, on fl-04-area (the branch keeps the first id given in error): the flash count in Python and in the page counts windows a third by a third of the frame, a flash counting where a quarter of a window flashes (WCAG 2.2's area), and the guard and `render` act on the worst window (the owner's word of 2026-12-03 that the guard trips too easily)",
-      "sent": "2026-12-03",
-      "report": "docs/reports/FL-05.md"
-    },
-    {
       "order": "WB-17",
       "with": "a builder, on wb-17-the-rating-page: the rating page, blind pairs, choices saved to a file on the rater's device; the first set at intensity 1 (the bold line)",
       "sent": "2026-12-03",
@@ -134,15 +116,11 @@
       "with": "a builder, on wb-29-render-first: Play renders a loaded video first through Save video's pass, counted whole, then plays the result at full rate; Play live stays as a tick box (the owner's word of 2026-12-03 that a real video plays at 5 to 10 frames a second)",
       "sent": "2026-12-03",
       "report": "docs/reports/WB-29.md"
-    },
-    {
-      "order": "AU-08",
-      "with": "a builder, on au-08-recorded-voices: `recorded` on auditory-hallucination, phrases made from four LibriVox readers' voices cut into grains shorter than a word, shuffled, partly reversed, pitch-shifted, and whispered by linear prediction over noise; dph-datura-11 (the owner's ask of 2026-12-03)",
-      "sent": "2026-12-03",
-      "report": "docs/reports/AU-08.md"
     }
   ],
   "next": [
+    "FL-05 merged into the session branch on 2026-12-03 (branch fl-04-area at 8fcef35, CI success): the flash count in Python and in the page takes windows of 6 by 6 blocks counted by their 9th most-flashing block; `render` refuses on the worst window; the page's guard acts when the output's worst window has 2 or more flashes in the last second and is above the input's own worst window, and lets go after a second in which it is under 1 or no more than the input's (the builder's choice, confirmed). On the pan no draft's output window exceeds the input's 0.5. Fine patterns under a block are not held (CLAUDE.md, 'Not held'). Next for the page: WB-28 merges the session branch, then WB-29 part 1.",
+    "AU-08 merged into the session branch on 2026-12-03 as one squashed commit (the builder's branch had an early report naming the readers; the merged files name none): `recorded` (0 to 1, default 0) on `auditory-hallucination` makes that share of phrases from four LibriVox readings in web/sounds/voices/ (credited in its SOURCES.md), cut into grains of 60 to 150 ms at places drawn at random, no two in a row within 1 second in a reading, a third of a whisper's grains and half of a murmur's reversed, each phrase moved up to 3 semitones (a deep murmur up to 5 down), whispers by linear prediction over noise. docs/drafts/dph-datura-12.json is dph-datura-10 with `recorded` 1. Nobody has heard whether a word survives: request 036 now asks the second model for that, with a transcript. The page does not play the recorded voices; its port comes with WB-28's follow-up.",
     "Built by the orchestrator on 2026-12-02 under 'Working fast', the look first: `colour-shifting` (regions turn round the loop of hues with every pixel's light kept, and `tint` washes patches of what has little colour) and `environmental-patterning` (ridges along the level lines of the picture's own smoothed lightness, which ring lit shapes and move with them). Reply 032 ranks these the first and second gaps of the psychedelic drafts; it is complete (Part A, all ten videos, the techniques makers share and what to build first). Drafts that use them: docs/drafts/lsd-4.json, lsd-5.json and psilocybin-5.json; docs/drafts/dph-datura-3.json is the dimmer, grainy deliriant draft. The owner has clips of each and has given no verdict yet. The page draws neither new effect: WB-25 orders both and puts lsd-5 and psilocybin-5 on the page; FX-21 orders a clear middle for fringes and copies. Both are with builders (in_flight). FL-03 (grain under the flash line, with its page version) went to main on 2026-12-02 at 5a21ca5, after the page lane's WB-23 (the video tests read the frame the page drew) at 83e31de. WB-24 (the page's stretched blur and sharpening, dph-datura-draft on the page), both new effects and the drafts went to main at 0ed9379. docs/drafts/dmt-1.json is a first DMT draft from built effects. Request 033 asks the second model to watch lsd-5, dph-datura-3, psilocybin-5 and dmt-1 beside the references and name the three differences a person would see first in each. After them, by reply 032's list: sound in the profiles (a swept comb for `auditory-distortion`, and `auditory-suppression` wired in), a feathered mirror and a first DMT draft, and dark orbs and moving smoke for the deliriants.",
     "Merged into the session branch on 2026-12-02: FX-19 (`breathe` for drifting), FX-20 (trails as separate copies), FX-21 (`clear`), WB-25 (the page draws colour-shifting and environmental-patterning, and offers lsd-5 and psilocybin-5 as lsd-draft and psilocybin-draft), AU-04 (a swept comb), the orchestrator's `scene-mirroring` with dmt-2, sound lists in the five newest drafts, FX-22 (`external-hallucination`, dark shapes that drift; dph-datura-4), FX-23 (`patchy` and `rise` for visual-haze, `patchy` for visual-noise) and FX-24 (the tint off the highlights, `march`, `texture` and `ceiling`; lsd-7). Reply 033 is merged: the second model tuned lsd-5, dph-datura-3, psilocybin-5 and dmt-1 toward the references (mostly fainter and steadier) and asked for the code that FX-21 and FX-24 built. Its tuned copies on gm-033-tuned-drafts reuse names taken that day and are not merged; their settings are in lsd-8, psilocybin-7 and dph-datura-5, with today's effects. Its dmt-2 is not yet combined with the orchestrator's dmt-2 (scene mirroring). Clips sent to the owner, each counted for flashing: dph-datura-4 (the dark shapes), lsd-6 beside lsd-7, dph-datura-4 beside dph-datura-5, and lsd-7 beside lsd-8 and psilocybin-6 beside psilocybin-7. Request 034 asks the second model to watch lsd-8, dph-datura-5 and psilocybin-7 once, at intensity 1. Since then: dmt-3 (reply 033's DMT tuning with the scene fold), FX-25 (`texture-liquidation`, textures smoothed like paint, with psilocybin-8 and dmt-4), sturdier frame-seek and guard-page tests, the tests table moved to docs/TESTS.md, and request 035 (TL-03, the dream mixed in with a rise and a swell, a build job on the owner's card, written for the Claude model in Antigravity and taken by Gemini when that model ran out of its allowance). FX-26 went to main on 2026-12-02 at 8b7569f: `perspective-distortion` (the room leans and stretches, a homography breathed by waves) and `frame-rate-suppression` (vision stutters), in Python and the page, with docs/drafts/ketamine-7.json; the owner has its clip beside ketamine-6. In the page, while a video is paused, a redraw shows the held frame, so a slider moved on an effect before the stutter shows nothing until the next frame (not mended yet). Reply 034 is merged: the second model watched lsd-8, dph-datura-5 and psilocybin-7 and found the code of FX-21 to FX-24 doing what it asked; its settings are in docs/drafts/lsd-9.json, psilocybin-9.json and dph-datura-6.json (mostly bolder: plainer ridges, stronger colour, wider breathing, a slower march), and the owner has a clip of each beside the one before. Its changes to built effects are built by FX-27, merged to main on 2026-12-03 at ef7a5e5: `feather` on external-hallucination (smoky rims), `spare` on colour-shifting (the turn of hue keeps off encoded luminance 0.5 to 0.8, so a pale sky keeps its colour), `floor` on visual-haze, with docs/drafts/dph-datura-7.json and lsd-10.json. The owner chose bold (decisions_in_force); DR-03 makes the bold line and puts it on the page. Next: the page's opt-in and Save video (WB-26 and WB-27, merged 2026-12-03: a tick box, off at every load, that stops the page softening flashing, and Save video, every frame through the effects into a WebM with the video's own sound, counted whole as the command line counts and offered only under the limit or with the box ticked), and TL-03 for the dream script, which is merged (reply 035, branch gm-035-dream-mix): `tools/dream_clip.py` takes `--mix`, `--fps`, `--rise`, `--swell` and `--guide-size`, with the weights in `tools/dream_mix.py`; on the owner's card a honeycomb dream at a quarter share over psilocybin-7 rose in over 4 seconds, swelled every 6, travelled with the surfaces, and kept the input's worst block of 1.5. Every request to the second model has its reply.",
     "Two lanes run in other cloud sessions from 2026-12-03 (decisions_in_force), each writing its own orders under ids the main session reserved and handing merged lane heads to the main session. 'Sensorium: sound and DMT lane', branch lane-sound-dmt, notes docs/reports/lane-sound-dmt-notes.md: AU-06 (echo, distant-room reverb and wavering pitch for auditory-distortion), AU-07 (a guard for held high tones, then tinnitus), FX-28 (DMT's tunnel as recursion), FX-29 (visual-twisting or a four-way fold). 'Sensorium: deliriant and ketamine lane', branch lane-deliriant-ketamine, notes docs/reports/lane-deliriant-ketamine-notes.md: FX-30 (slow blinks to black and single jolts), FX-31 (the dark edge as moving smoke), FX-32 (scenery-slicing), FX-33 (visual-disconnection or a gentle sway).",
@@ -262,11 +240,6 @@
       "date": "2026-12-01",
       "what": "An effect may take a plain name where the Effect Index has no entry for what the references show. It is marked index_entry = False and says what it is built to. A test holds both.",
       "why": "The owner, asked on 2026-12-01: \"Do what you think is best.\" The orchestrator had recommended it: the deliriant references rest on grain, a dark edge and blinks, which the Index does not name."
-    },
-    {
-      "date": "2026-12-01",
-      "what": "At most three builders run at once, up from two, and only on orders whose files do not overlap.",
-      "why": "The owner, 2026-12-01: \"Raise the builder cap to 3\". The orchestrator had raised it already under the owner's \"Do what you think is best\"; this is the owner's own word. Effect orders touch no file in common."
     },
     {
       "date": "2026-12-01",
@@ -440,8 +413,8 @@
     },
     {
       "date": "2026-12-03",
-      "what": "The flash count takes the standard's area (FL-05): a flash counts where a quarter of some part of the frame a third wide and a third high flashes, as WCAG 2.2's general flash threshold has it, instead of any one block of 576. The page acts at 2 such flashes in a second and the command line refuses over 3, as before.",
-      "why": "The owner said on 2026-12-03 that the page's guard trips far too easily. One block is 1/576 of the frame; the standard's area is 1/36. Grain, a pattern's edge or a small blink made one block swing with no such area flashing."
+      "what": "The flash count takes the standard's area (FL-05): windows of 6 by 6 blocks of the 18 by 32 grid, a window counted by its 9th most-flashing block, so that a flash counts where a quarter of a field of about 10 degrees flashes on a 27-inch monitor played full screen (WCAG 2.2's general flash threshold, worked out by visual angle). The page acts when the output's worst window has 2 or more flashes in the last second and is above the input's own worst window, as the command line already judges; the command line refuses over 3, as before. A pattern finer than a block is not held.",
+      "why": "The owner said on 2026-12-03 that the page's guard trips far too easily. One block is 1/576 of the frame; the standard's area is 1/36. Grain, a pattern's edge or a small blink made one block swing with no such area flashing. The adviser's review of 2026-12-03 found the first window, a third by a third, about twice too large for a file played full screen on a desktop monitor, and found that the page counted a video's own flicker as the effects' whenever an effect delays or moves the picture."
     },
     {
       "date": "2026-12-03",
@@ -452,6 +425,16 @@
       "date": "2026-12-03",
       "what": "Voices may come from LibriVox readings, which are public domain and released by their readers, never from strangers recorded in public. They are cut into pieces shorter than a word, shuffled, partly reversed and shifted, and made into whispers by linear prediction over noise, so that no word survives, and each file is credited with its item and licence beside it. The voices made in code (AU-05) stay. The order is AU-08.",
       "why": "The owner asked on 2026-12-03 for freely licensed recordings of people talking and whispering in place of voices made in code. A search the same day found CC0 whispers and walla on Freesound, which gives originals only to signed-in users, and a CC0 reading on LibriVox. The owner heard the reading and said it is good enough."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "At most two builders that run the page's browser tests at once in the main session, and one owner of `web/app.js` at a time. Builders commit and push at each step. PROGRESS is written at every merge. Every sound order includes its page port. Merge order for the page now: FL-05, then WB-28, then WB-29 (part 1, the drawn size capped and the whole-frame read-back only on Save picture; part 2, render-first, after WB-28). No new builder starts until those land.",
+      "why": "An adviser's review on 2026-12-03 measured a load of 12 to 16 on four cores with five builders, an 8-second 720p encode taking about 5 minutes, three builders sharing `app.js` with merge conflicts found by trial merges, and two container restarts that day killing builds with uncommitted work."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "sensorium may add sound that is not in the input: beds (a hum, a drone, a rumble), tones, knocks, steps and a heartbeat, made in code. The owner's aim is that the outputs come as close as the project can make them to what is reported; output is still called an approximation until it is rated. Added sound passes the loudness guard like any other. A held high tone waits for the guard for held high tones (AU-07). Low beds come first and go to the sound lane inside AU-07, as the first part of `tinnitus`; knocks, steps and a heartbeat are AU-10, not written yet.",
+      "why": "The owner's answer of 2026-12-03 to the open question: \"Yes. Whatever we need to do in order to make the final outputs experientially accurate.\" Five reference states carry an added bed (docs/SOUND.md, the table of references), and four of the five newest drafts only change the clip's own sound, so over a quiet clip they do nothing."
     }
   ],
   "open_questions": [
@@ -461,7 +444,6 @@
     "The limits for unattended work: fitbash's are the default until the owner sets them (docs/PIPELINE.md, last section).",
     "The rules carried over from the other repositories (no personal details, local merges only, a test with every fix): keep each here? The fourth, no model names, was dropped by the owner on 2026-12-02. A test holds the part of the first that a pattern can see.",
     "PsychonautWiki names the dose ranges but says almost nothing about which effects each range brings for each substance (docs/SUBSTANCES.md, 'What the pages say about strength'). The ranges will be accurate as names, and nearly every figure under them will be 'guessed' until someone tunes it. Is that acceptable for a first version, or should profiles wait for Erowid and Reddit reports and the owner's reference videos?",
-    "Sound, what may be added: may sensorium add sound that is not in the input (ringing tones, drones), once a guard for held high tones exists? (Voices are answered: decisions_in_force, 2026-12-03.)",
     "Sound, how the owner will listen (headphones or speakers, which player): it decides whether .mkv with FLAC is acceptable for the first files.",
     "Alcohol's muffled sound is the clearest described match for auditory suppression, and the first reference video has an alcohol state, but alcohol is outside the three classes the project names. Is it in scope?",
     "From the research: two patents cover phase-based motion processing, which one proposal for breathing surfaces would use. The project's own licences (MIT for code, CC BY 4.0 for documents) grant nothing about patents held by others. Is such a method off limits?"

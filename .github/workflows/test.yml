@@ -149,7 +149,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # 15 minutes for the tests and up to 20 for ffmpeg from the runner's mirror (the step below).
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -176,6 +177,16 @@ jobs:
         timeout-minutes: 5
         continue-on-error: true
         run: timeout 180 npx playwright install-deps chromium || echo "::warning::the browser's system packages could not be installed in time"
+      - name: Install ffmpeg
+        # The page's saved video is measured by `sensorium loudness` against its input (web/tests/sound-page.test.mjs,
+        # WB-28), which reads the file with ffmpeg. The same packages and limits as the `test` job's step, for the same
+        # slow mirror.
+        timeout-minutes: 20
+        run: |
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends ffmpeg
+          command -v ffmpeg
+          command -v ffprobe
       - name: Browser tests
         run: npm test
 

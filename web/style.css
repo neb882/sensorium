@@ -104,6 +104,12 @@ output { min-width: 3.5em; font-variant-numeric: tabular-nums; }
 
 #guard-off-warning { margin: 0 0 6px; font-size: 0.9rem; overflow-wrap: anywhere; }
 #guard-off-gate[hidden] { display: none; }
+/* The tick box that turns the profile's sound off (WB-28): not a warning, so in the page's plain colours. */
+#sound-gate { padding: 4px 12px; border: 1px solid var(--line); border-radius: 6px; }
+#sound-gate label { display: flex; gap: 12px; align-items: center; min-height: var(--hit); font-weight: 600; }
+#sound-gate input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--accent); }
+#sound-gate[hidden] { display: none; }
+#sound-note { margin: 4px 0; overflow-wrap: anywhere; }
 
 #message { margin: 0; padding: 8px 12px; border-left: 4px solid var(--fault); background: var(--warn-bg); overflow-wrap: anywhere; }
 #message[hidden], #save-note[hidden], #save-video-note[hidden], #flash-gate[hidden], #single[hidden], #intensity-group[hidden], #reset-group[hidden], #transport[hidden] { display: none; }
@@ -112,11 +118,11 @@ output { min-width: 3.5em; font-variant-numeric: tabular-nums; }
 fieldset { min-width: 0; margin: 0; padding: 8px 12px 12px; border: 1px solid var(--line); border-radius: 6px; }
 legend { font-weight: 600; padding: 0 6px; overflow-wrap: anywhere; }
 .summary, .figures { margin: 0 0 8px; font-size: 0.9rem; color: var(--muted); overflow-wrap: anywhere; }
-.param { display: grid; gap: 0 8px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; margin-bottom: 12px; }
-.param label { grid-column: 1 / -1; font-weight: 600; overflow-wrap: anywhere; }
-.param input { min-width: 0; }
-.param.fixed label::after { content: " (held)"; font-weight: 400; color: var(--muted); }
-.param .does { grid-column: 1 / -1; margin: 0; font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
+:is(.param, .sound-param) { display: grid; gap: 0 8px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; margin-bottom: 12px; }
+:is(.param, .sound-param) label { grid-column: 1 / -1; font-weight: 600; overflow-wrap: anywhere; }
+:is(.param, .sound-param) input { min-width: 0; }
+:is(.param, .sound-param).fixed label::after { content: " (held)"; font-weight: 400; color: var(--muted); }
+:is(.param, .sound-param) .does { grid-column: 1 / -1; margin: 0; font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
 
 #picture { display: block; width: 100%; height: auto; max-height: 45vh; object-fit: contain; background: var(--line); border-radius: 6px; }
 @media (min-width: 52rem) {
