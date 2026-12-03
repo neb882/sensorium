@@ -7,7 +7,7 @@ the profile format, the effects listed in `docs/EFFECTS.md` ("What is built") an
 substance profiles `web/profiles/index.json` lists: ketamine, and copies of the newest drafts (`docs/drafts/`) for psilocybin and LSD (bolder trials
 set from the written sources, with shifting colour, and for LSD patterns on surfaces), diphenhydramine and datura together, and ketamine. The
 strengths of the last two are guesses set against one reference video, and every figure of the first two is a guess. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged,
-unless a profile's `sound` list changes it; two sound effects are built (`auditory-suppression` and a swept comb, the first part of `auditory-distortion`, `docs/SOUND.md`). The newest drafts in `docs/drafts/` use them, and no profile the page offers does.
+unless a profile's `sound` list changes it; two sound effects are built (`auditory-suppression`, and `auditory-distortion` in four parts: a wavering pitch, a swept comb, echoes and a distant room, `docs/SOUND.md`). The newest drafts in `docs/drafts/` use them, and no profile the page offers does.
 
 ## Start here
 
@@ -19,7 +19,7 @@ unless a profile's `sound` list changes it; two sound effects are built (`audito
   agents. It is adapted from the owner's source-VOIP-converter7 and fitbash repositories, and it says which
   files of theirs to read.
 - `docs/EFFECTS.md`: what the Effect Index says about each visual effect, which are built, and how to add one.
-- `docs/SOUND.md`: what the Effect Index says about each auditory effect. Two are built, `auditory-suppression` and a swept comb (`auditory-distortion`).
+- `docs/SOUND.md`: what the Effect Index says about each auditory effect. Two are built, `auditory-suppression` and `auditory-distortion` (a wavering pitch, a swept comb, echoes and a distant room).
 - `docs/SUBSTANCES.md`: what PsychonautWiki says about the first four substances and its named dose ranges, and
   what it and clinical sources say about diphenhydramine and datura, which share one deliriant profile.
 - `docs/REFERENCES.md`: the reference videos the owner supplied, what a description of each says is on screen
@@ -39,7 +39,7 @@ unless a profile's `sound` list changes it; two sound effects are built (`audito
   per effect, `warp.py` the read of a picture at shifted points that every pixel-moving effect uses, `synth.py` the test
   pictures, `lattice.py` the whole-number hash and the lattice surfaces that effects draw from, `flash.py` the count of flashing
   (the luminance of blocks, the swings, the figures a clip comes to, and `Counter`, which `render` feeds as it writes), `cli.py` the command line,
-  `sound/` the sound effect list (two built, `effects/auditory_suppression.py` and `effects/auditory_distortion.py`), the loudness guard (`guard.py`), a profile's values over a clip's
+  `sound/` the sound effect list (two built, `effects/auditory_suppression.py` and `effects/auditory_distortion.py`, the second in four parts), the loudness guard (`guard.py`), a profile's values over a clip's
   sound with `render_sound` (`render.py`) and test sounds made in code (`synth.py`). `io.py` reads a file's sound (`read_sound`) and writes changed sound (`write_video(..., sound_samples=...)`).
 
 ## Commands
