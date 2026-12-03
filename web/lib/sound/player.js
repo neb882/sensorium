@@ -81,6 +81,9 @@ export class SoundPlayer {
     this.state = 'none'; // 'none': nothing here plays; 'decoding'; 'ready': the sound is decoded; 'unavailable'
     this.why = ''; // why a video's sound is not changed, when it is not
     this.buffer = null; // the AudioBuffer playing, or to play
+    this.own = null; // the clip's own sound as an AudioBuffer, which never changes while the clip is attached
+    this.comparing = false; // the visitor holds "compare" (WB-31): `own` is heard, whatever the settings make
+    this.kept = null; // a track that came in while comparing, to be heard when the visitor lets go
     this.source = null; // {node, gain, offset, when, rate}: the track as it plays
     this.mode = 'element'; // 'element': the video element plays its own sound; 'web': a track plays here
     this.settings = null; // the last settings given: {profile, intensity, fixed, rise, on}
@@ -188,6 +191,7 @@ export class SoundPlayer {
       this.channels = channels.length;
       this.length = length;
       this.buffer = buffer;
+      this.own = buffer;
       this.state = 'ready';
       this.listen();
     }
@@ -205,6 +209,9 @@ export class SoundPlayer {
     this.state = 'none';
     this.why = '';
     this.buffer = null;
+    this.own = null;
+    this.comparing = false;
+    this.kept = null;
     this.mode = 'element';
     this.made = null;
     this.heard = null;
@@ -325,16 +332,43 @@ export class SoundPlayer {
       if (!this.timeline.paused && this.position() > latest) continue; // too late: ask again further on
       await this.ask({ type: 'commit' });
       if (this.clip !== clip) return;
-      this.buffer = buffer;
       this.heard = { serial: this.made.serial, at: at / this.rate };
+      if (this.comparing) {
+        // Held: the track is kept for the release, and the clip's own sound goes on. Nothing is heard of it until then.
+        this.kept = buffer;
+        if (this.mode !== 'web') { this.buffer = this.own; this.toWeb(); }
+        return;
+      }
+      this.buffer = buffer;
       if (this.mode === 'web' && this.source) this.restart(true); else this.toWeb();
       return;
     }
   }
 
+  /**
+   * Compare with the original (WB-31): while `on`, the clip's own sound is heard, as it is with the profile's sound off.
+   * Nothing is made again: the track that was heard is kept, and let go of is heard again as it was (a track that came in
+   * meanwhile is the one heard then). Where the element plays its own sound already, nothing changes.
+   */
+  compare(on) {
+    if (on === this.comparing) return;
+    this.comparing = on;
+    if (!on) {
+      const back = this.kept;
+      this.kept = null;
+      if (this.mode === 'web' && back) { this.buffer = back; this.restart(false); }
+      return;
+    }
+    if (this.mode !== 'web' || this.state !== 'ready') return;
+    this.kept = this.buffer;
+    this.buffer = this.own;
+    this.restart(false);
+  }
+
   /** The element plays its own sound and nothing plays here. */
   toElement() {
     this.stop();
+    this.kept = null; // the element's own sound is what is heard, so there is nothing to give back
     this.mode = 'element';
     this.timeline?.mute(false);
   }

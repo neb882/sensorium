@@ -42,6 +42,7 @@ const state = {
   guard: new Guard(), // the flash guard (lib/guard.js): what a video's frames are drawn with, and the words about it
   saving: null, // the AbortController of a save of the video under way (WB-27), or null
   saved: null, // the last saved video: what saveVideo gave, with `url`, its object address; kept to be offered
+  compare: false, // the visitor holds "compare with the original" (WB-31): the input is on show, and nothing else here moves
 };
 let api = null;
 let renderer = null; // the renderer a video's sessions are made with (lib/render.js)
@@ -298,6 +299,7 @@ function draw(fromFrame = false) {
   const profile = current();
   if (!profile) return;
   if (jumpHolds(fromFrame)) return; // the video has been moved and its new frame has not come: nothing of the old frame is drawn
+  if (state.compare) { drawInput(); return; }
   const gate = needsFlashBox(profile);
   $('flash-gate').hidden = !gate;
   try {
@@ -325,6 +327,47 @@ function draw(fromFrame = false) {
     // A refusal is a message on the page. Nothing new is drawn, and nothing goes to the console.
     holdBack(error.message);
   }
+}
+
+/**
+ * Compare with the original (WB-31): the input picture, or the video's frame on show, goes to the canvas as it is. It needs
+ * no guard, so nothing the guard, the session or the draw count keep is touched: on release the page is as it was.
+ */
+function drawInput() {
+  try {
+    const source = state.clip ? state.clip.grab() : state.image;
+    if (!source) return;
+    renderer.showInput(source);
+    canvas.dataset.compareDraws = String(Number(canvas.dataset.compareDraws || 0) + 1);
+  } catch (error) {
+    showMessage(`The original could not be shown: ${error.message}`, 'draw');
+  }
+}
+
+/** The compare button or key goes down: the input is shown and its own sound is heard. */
+function startCompare() {
+  if (state.compare || !api) return;
+  state.compare = true;
+  $('compare').setAttribute('aria-pressed', 'true');
+  canvas.dataset.compare = 'on';
+  sound.compare(true);
+  draw();
+}
+
+/** It comes up: the effects are drawn again, at once, and the sound the settings make is heard again, not made again. */
+function endCompare() {
+  if (!state.compare) return;
+  state.compare = false;
+  $('compare').setAttribute('aria-pressed', 'false');
+  delete canvas.dataset.compare;
+  sound.compare(false);
+  // A video that played on while the original was shown has moved on without the guard or the effects seeing its frames:
+  // the frame now is drawn as the first after a move, as a jump is, and the guard's `d`, stay and count stay as they were.
+  if (state.clip && state.last !== null && state.last.seconds !== state.clip.frameTime) {
+    state.guard.jump();
+    dropSession();
+  }
+  draw();
 }
 
 let pending = false;
@@ -498,6 +541,123 @@ function adopt(profile, name, raw = null) {
   updateSound();
 }
 
+/** Sets the intensity, as the slider does: its number, its words, the picture and the sound. */
+function setIntensity(value) {
+  state.intensity = value;
+  $('intensity').value = String(value);
+  $('intensity-value').textContent = value.toFixed(2);
+  scheduleDraw();
+  updateSound();
+  remember();
+}
+
+// ---- what the page remembers on this device (WB-31) ----
+
+const MEMORY = 'sensorium.settings';
+
+/**
+ * What a visitor chose by hand is kept in this browser's own storage: the profile (from the list), the intensity, the come-up, the sound
+ * box and the size a video is drawn at. Never the boxes that let flashing through (`#flash-ok`, `#guard-off`): they are asked each visit.
+ * Every read and write may fail (a private window, blocked storage), and the page then goes on without.
+ */
+function remember() {
+  try {
+    localStorage.setItem(MEMORY, JSON.stringify({
+      profile: state.listValue === '#file' ? '' : state.listValue,
+      intensity: state.intensity,
+      rise: $('rise').value,
+      soundOn: $('sound-on').checked,
+      size: $('draw-size').value,
+    }));
+  } catch { /* nothing is kept, and nothing is wrong */ }
+}
+
+function readMemory() {
+  try {
+    const value = JSON.parse(localStorage.getItem(MEMORY));
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The size a video is drawn at, which a link does not carry: put back whether or not a link was opened. */
+function applyRememberedSize(memory) {
+  if (memory && typeof memory.size === 'string' && [...$('draw-size').options].some((o) => o.value === memory.size)) $('draw-size').value = memory.size;
+}
+
+/**
+ * The rest of what was remembered, put back when no link has set the page (a link wins where the two disagree). A remembered
+ * profile is read and checked as a link's is, and one the page no longer has is passed over without a word.
+ */
+async function applyRemembered(memory) {
+  if (!memory) return 'none';
+  const intensity = typeof memory.intensity === 'number' && memory.intensity >= 0 && memory.intensity <= 1 ? memory.intensity : 0.5;
+  const rise = typeof memory.rise === 'string' && memory.rise in RISES ? memory.rise : 'none';
+  const soundOn = memory.soundOn !== false;
+  if (typeof memory.profile === 'string' && memory.profile) {
+    const result = await readAndApply(writeLink({ profile: memory.profile, intensity, rise, soundOn }), true);
+    if (result === 'applied') return 'applied';
+  }
+  state.intensity = intensity;
+  $('intensity').value = String(intensity);
+  $('intensity-value').textContent = intensity.toFixed(2);
+  $('rise').value = rise;
+  state.rise = RISES[rise];
+  return 'applied';
+}
+
+// ---- keys (WB-31) ----
+
+/** True where a key is a letter or a number being typed, or belongs to the control: a text box, a list. */
+const typingIn = (element) => element instanceof HTMLElement && (element.isContentEditable
+  || element.matches('textarea, select, input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"])'));
+
+async function toggleFullScreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await $('stage').requestFullscreen();
+  } catch {
+    showMessage('This browser would not show the picture full screen.');
+  }
+}
+
+/** The profile at place `n` (from 1) of the list, as a visitor picks it. A profile the page cannot draw yet is passed over. */
+function pickProfile(n) {
+  const options = [...$('profile-list').options].filter((o) => o.value && o.value !== '#file');
+  const option = options[n - 1];
+  if (!option || option.disabled || option.value === $('profile-list').value) return;
+  $('profile-list').value = option.value;
+  $('profile-list').dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function onKey(event) {
+  if (event.ctrlKey || event.metaKey || event.altKey || !api) return;
+  const target = event.target;
+  if (typingIn(target)) return;
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  const act = (what) => { event.preventDefault(); what(); };
+  if (key === ' ') {
+    // A button, a link and a tick box act on the space themselves.
+    if (target instanceof HTMLElement && target.matches('button, a, summary, input[type="checkbox"], input[type="file"]')) return;
+    if (state.clip) act(togglePlay);
+  } else if (key === 'ArrowLeft' || key === 'ArrowRight') {
+    if (target instanceof HTMLElement && target.matches('input[type="range"]')) return; // the slider's own keys
+    if (state.clip) act(() => skip(key === 'ArrowLeft' ? -5 : 5));
+  } else if (key === 'ArrowUp' || key === 'ArrowDown') {
+    if (target instanceof HTMLElement && target.matches('input[type="range"]')) return;
+    if (state.profile) act(() => setIntensity(Math.min(1, Math.max(0, Math.round((state.intensity + (key === 'ArrowUp' ? 0.05 : -0.05)) * 100) / 100))));
+  } else if (key === 'c') {
+    if (!event.repeat) startCompare();
+  } else if (key === 'f') {
+    act(toggleFullScreen);
+  } else if (key === 'm') {
+    if (!$('sound-gate').hidden) act(() => $('sound-on').click());
+  } else if (/^[1-9]$/.test(key) && !event.shiftKey) {
+    pickProfile(Number(key));
+  }
+}
+
 // ---- keeping the settings (WB-32) ----
 
 /** The line beside the buttons: what was copied or saved, or why not. The box of text shows only when the clipboard refused. */
@@ -562,11 +722,11 @@ async function applyLink(hash) {
   return result;
 }
 
-async function readAndApply(hash) {
+async function readAndApply(hash, remembered = false) {
   const read = readLink(hash, Object.keys(RISES));
   if (read === null) return 'none';
   const ignore = (why) => {
-    showMessage(`The settings in this page's address were not used: ${why}.`);
+    if (!remembered) showMessage(`The settings in this page's address were not used: ${why}.`);
     return 'ignored';
   };
   if (read.problems.length) return ignore(read.problems.join('; '));
@@ -609,7 +769,7 @@ async function readAndApply(hash) {
   $('sound-on').checked = read.soundOn;
   state.overrides = structuredClone(read.overrides);
   state.soundOverrides = structuredClone(read.soundOverrides);
-  showMessage('');
+  if (!remembered) showMessage('');
   updateSliders();
   scheduleDraw();
   updateSound();
@@ -845,6 +1005,25 @@ function watchClip(clip) {
   showPosition();
 }
 
+/** Play or pause: the button's press, and the space key's. */
+async function togglePlay() {
+  if (!state.clip) return;
+  sound.resume(); // the visitor's own press lets the browser start the sound
+  if (state.clip.paused) await state.clip.play(); else state.clip.pause();
+  showPosition();
+}
+
+/** Moves the video by `delta` seconds, as the position slider moves it (a jump, `startJump`). */
+function skip(delta) {
+  const clip = state.clip;
+  if (!clip) return;
+  const at = Math.min(Math.max(clip.time + delta, 0), clip.duration || clip.time);
+  $('position').value = String(at);
+  $('time').textContent = `${clock(at)} / ${clock(clip.duration)}`;
+  startJump();
+  clip.seek(at);
+}
+
 /** A profile that is refused leaves everything as it was, and the list goes back to the entry in use. */
 function refuse(text) {
   showMessage(text);
@@ -991,12 +1170,18 @@ async function start() {
     muted: state.clip?.video ? state.clip.video.muted : null,
     playing: Boolean(sound.source),
     rate: sound.rate ?? null,
+    comparing: sound.comparing, // the visitor holds compare (WB-31)
+    hearing: sound.mode === 'web' ? (sound.buffer === sound.own ? 'own' : 'made') : 'element', // the clip's own sound, a track made here, or the element's
   });
   // The track follows another <video> element, with the sound already read (`SoundPlayer.follow`).
   window.sensorium.soundFollow = (video) => sound.follow(video);
   window.sensorium.videoElement = () => state.clip?.video ?? null; // the page's own <video>, which is not in the document
   window.sensorium.soundTrack = async (which) => {
-    const answer = await sound.track(which);
+    // 'playing' is the buffer that is heard now, as it is (WB-31), and the others are the worker's.
+    const heard = sound.buffer;
+    const answer = which === 'playing'
+      ? heard && { rate: heard.sampleRate, samples: Array.from({ length: heard.numberOfChannels }, (_, c) => heard.getChannelData(c)) }
+      : await sound.track(which);
     if (!answer) return null;
     const base64 = (x) => {
       const bytes = new Uint8Array(x.buffer, x.byteOffset, x.byteLength);
@@ -1031,6 +1216,7 @@ async function start() {
       state.profileSeq += 1;
       state.listValue = '';
       adopt(null, '');
+      remember();
       return;
     }
     await loadProfile(async () => {
@@ -1038,6 +1224,7 @@ async function start() {
       if (!response.ok) throw new Error(`the page has no profile named ${name}`);
       return response.text();
     }, name, name, name);
+    remember();
   });
   $('effect-list').addEventListener('change', (event) => {
     forgetSave();
@@ -1048,21 +1235,17 @@ async function start() {
     buildControls();
     scheduleDraw();
   });
-  $('intensity').addEventListener('input', (event) => {
-    state.intensity = Number(event.target.value);
-    $('intensity-value').textContent = state.intensity.toFixed(2);
-    scheduleDraw();
-    updateSound();
-  });
+  $('intensity').addEventListener('input', (event) => setIntensity(Number(event.target.value)));
   $('rise').value = 'none'; // a browser may give a list back its choice on a reload
   $('rise').addEventListener('change', (event) => {
     state.rise = RISES[event.target.value] ?? 0;
     scheduleDraw();
     updateSound();
+    remember();
   });
   $('flash-ok').addEventListener('change', scheduleDraw);
   $('sound-on').checked = true;
-  $('sound-on').addEventListener('change', () => updateSound());
+  $('sound-on').addEventListener('change', () => { updateSound(); remember(); });
   sound.onChange = showSoundGate;
   // The opt-in that stops the softening (WB-26). It is off at every load of the page and never remembered: the box is
   // unticked here, since a browser may give a tick box back its state on a reload.
@@ -1078,12 +1261,7 @@ async function start() {
     showGuard();
     scheduleDraw();
   });
-  $('play').addEventListener('click', async () => {
-    if (!state.clip) return;
-    sound.resume(); // the visitor's own press lets the browser start the sound
-    if (state.clip.paused) await state.clip.play(); else state.clip.pause();
-    showPosition();
-  });
+  $('play').addEventListener('click', () => togglePlay());
   const position = $('position');
   position.addEventListener('pointerdown', () => { state.scrubbing = true; });
   position.addEventListener('keydown', () => { state.scrubbing = true; });
@@ -1108,6 +1286,41 @@ async function start() {
     document.body.classList.remove('dropping');
     const [file] = event.dataTransfer.files;
     if (file) await loadPicture(file);
+  });
+  const hold = $('compare');
+  hold.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    try { hold.setPointerCapture(event.pointerId); } catch { /* a pointer that cannot be captured still ends by pointerup or leaving the page */ }
+    startCompare();
+  });
+  for (const end of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) hold.addEventListener(end, endCompare);
+  hold.addEventListener('contextmenu', (event) => event.preventDefault());
+  hold.addEventListener('keydown', (event) => {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    event.preventDefault();
+    if (!event.repeat) startCompare();
+  });
+  hold.addEventListener('keyup', (event) => { if (event.key === ' ' || event.key === 'Enter') endCompare(); });
+  document.addEventListener('keydown', onKey);
+  document.addEventListener('keyup', (event) => { if (event.key === 'c' || event.key === 'C') endCompare(); });
+  window.addEventListener('blur', endCompare);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) endCompare(); });
+  // Full screen (WB-31): the stage alone. Its buttons and transport come up while the pointer moves, and go after a moment.
+  const full = $('full-screen');
+  full.hidden = !document.fullscreenEnabled;
+  full.addEventListener('click', toggleFullScreen);
+  let fade = null;
+  const wake = () => {
+    $('stage').dataset.active = 'true';
+    clearTimeout(fade);
+    fade = setTimeout(() => { $('stage').dataset.active = 'false'; }, 2500);
+  };
+  $('stage').addEventListener('pointermove', wake);
+  $('stage').addEventListener('pointerdown', wake);
+  document.addEventListener('fullscreenchange', () => {
+    const on = document.fullscreenElement === $('stage');
+    full.textContent = on ? 'Leave full screen' : 'Full screen';
+    if (on) wake(); else { clearTimeout(fade); $('stage').dataset.active = 'false'; }
   });
   $('save-video').addEventListener('click', () => startSave());
   $('save-video-stop').addEventListener('click', () => state.saving?.abort());
@@ -1142,6 +1355,7 @@ async function start() {
   $('draw-size').addEventListener('change', () => {
     state.clip?.limit?.(Number($('draw-size').value));
     scheduleDraw();
+    remember();
   });
   $('save').addEventListener('click', async () => {
     if (!state.shown) { showMessage('There is no picture to save yet.'); return; }
@@ -1169,8 +1383,12 @@ async function start() {
   status.dataset.state = 'ready';
   $('app').hidden = false;
   buildControls();
-  // A link's settings are applied before the sample picture is loaded, so that its first draw is drawn with them.
-  await applyLink(location.hash);
+  // A link's settings are applied before the sample picture is loaded, so that its first draw is drawn with them. Where there is
+  // none, what the page remembered is put back (WB-31); a link wins where the two disagree.
+  const memory = readMemory();
+  applyRememberedSize(memory);
+  const linked = await applyLink(location.hash);
+  $('app').dataset.memory = linked !== 'applied' && memory ? await applyRemembered(memory) : 'none';
   try {
     await loadPicture(await (await fetch('sample.png')).blob());
   } catch {

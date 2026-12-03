@@ -404,8 +404,9 @@ flashes. The tick box for effects marked `flicker` stays as it is, beside the gu
 to watch whole. A tick box, "Don't turn the effects down when the picture flashes." (`#guard-off`), sits under the flash box in
 the controls, in the same warning frame, with its warning beside it: flashing pictures can trigger seizures in people with
 photosensitive epilepsy. It shows while a video or the test video is loaded, since the guard acts only on a video's frames.
-It is off at every load of the page, and nothing remembers it: the page unticks it as it starts, since a browser may give a
-tick box back its state on a reload, and stores nothing. Ticked, the guard (`Guard.setOff(true)`) draws every frame with `d` 1,
+It is off at every load of the page, and nothing remembers it, not even the page's memory of the visitor's settings
+(WB-31, "Compare, keys and what the page remembers"): the page unticks it as it starts, since a browser may give a
+tick box back its state on a reload. Ticked, the guard (`Guard.setOff(true)`) draws every frame with `d` 1,
 decides nothing and shows none of its words or its button; the counter goes on counting, and the note that the video itself
 flashes still shows. Unticked, the guard starts afresh, as a new load starts it (`d` 1, no stay, no acts, a new counter), and
 acts from the next frame. Being off is kept through a new video, profile or effect. The box does not touch the flash box
@@ -796,6 +797,58 @@ settings" downloads, and loaded back gives the same sound sample for sample on a
 with every slider showing what it showed; a link opened in a new page gives the same profile, intensity, come-up, sound
 box, held sliders and frame; nine malformed states change nothing. Without the scaling of a moved curve the first test
 fails (checked).
+
+## Compare, keys and what the page remembers
+
+WB-31. Tuning by eye and ear needs a quick before and after, and a page that does not forget everything on a reload.
+
+- **Compare with the original.** A button under the picture, "Hold to compare with the original", or the `C` key, while
+  held, shows the input picture (the video's frame on show, for a video) as it is, and plays the input's own sound, the
+  sound the page plays with the profile's sound off. On release the effects are drawn again at once and the sound that
+  was heard before is heard again. While held, nothing goes through the effects or the flash guard: no frame is fed to the
+  guard, so what it has counted and softened is as it was, and the track the sound effects made is kept, not made again
+  (`soundState().asked` and `made.serial` do not move). A video that played on while the original was shown is drawn as
+  the first frame after a move on release, as a jump is, and the guard's `d`, its stay and its count stay as they were
+  (`Guard.jump`). The original needs no guard and no flash box. Where AU-16's box for levelling the sound is built, compare
+  must play the sound levelled if that box is ticked: it is not built in this page yet (not built yet).
+  A mouse press, a finger and Space or Enter on the button each hold it, and it lets go on release, on a lost pointer, on
+  losing focus and when the window loses focus.
+- **Keys.** A "Keys" line under the picture lists them. None acts while a text box, a list or a text area has focus, with
+  Ctrl, Alt or Meta held, or, for Space, on a button, a link or a tick box, which act on it themselves; the arrow keys leave a
+  focused slider to its own.
+
+  | Key | What it does |
+  |---|---|
+  | Space | Play and pause |
+  | Left, Right | 5 seconds back or on (a jump, as the position slider makes) |
+  | Up, Down | The intensity up or down by 0.05, held to 0 and 1 |
+  | C (held) | Compare with the original |
+  | F | Full screen on and off |
+  | M | The changed sound on or off: the same as a click on its tick box, and nothing where the box is not shown |
+  | 1 to 9 | The profiles in the list's order, passing over one the page cannot draw yet |
+
+- **What the page remembers.** In this browser's own `localStorage` under `sensorium.settings`, and nowhere else: the
+  profile (from the list; a profile from a file is not kept), the intensity, the come-up, the sound box and the size a
+  video is drawn at. They are written when the visitor changes them by hand, and put back as the page starts. Never
+  remembered: the box that lets flashing through (`#flash-ok`) and the box that stops the softening (`#guard-off`), which are
+  asked each visit. Every read and write is in `try`, so a private window or blocked storage gives a page that works and
+  remembers nothing. A remembered profile the page no longer has, or a value out of range, is passed over without a word.
+  Where a link (`#p=...`, "Keeping your settings") and the remembered settings disagree the link wins, in everything it
+  carries; the draw size, which a link does not carry, is put back either way. A link opened is not written to memory: only
+  what is chosen by hand is. `#app` carries `data-memory` (`none` or `applied`) for the tests.
+- **Full screen.** The "Full screen" button on the stage (or `F`) puts the stage alone on screen, on black, with the picture
+  as large as the screen allows. The compare button, the transport and the buttons come up while the pointer moves over the
+  picture or a control has keyboard focus, and go after about 2.5 seconds. The flash guard's words and the note that the
+  video itself flashes stay on the picture. The button is hidden where the browser has no full screen.
+
+**Tests** (`tests/comfort.test.mjs`): `C` held shows the frame that intensity 0 draws, byte for byte, and letting go gives
+the effects frame back, for a picture, by key and by mouse on the button; on a video no frame is drawn through the effects
+while held (the draw count does not move), the sound heard is the input's, sample for sample, and after release the sound
+heard is the one heard before with no new ask and no new track; on a flashing video the guard's words and `d` are as they
+were after a hold, playing and paused; each key does its action and none does while a field is typed in; a reload restores
+what is remembered and not `#flash-ok` or `#guard-off`, with only five keys stored; a link wins; storage that throws leaves
+a working page; full screen and its bar; and the new buttons are at least 40 pixels high at 360 by 640 and 320 by 568.
+Break check: letting `#guard-off` be written to memory fails the reload test.
 
 ## The rating page
 

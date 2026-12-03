@@ -165,6 +165,24 @@ export function createRenderer(gpu, moduleFor) {
     present,
     blend,
     moduleFor,
+    /**
+     * The input picture as it is, on the visible canvas (WB-31, compare with the original): the pixels uploaded and presented
+     * as an unchanged frame is, with no session, no effect and no count touched. It is what intensity 0 draws.
+     */
+    showInput(image) {
+      const { width, height } = image;
+      if (gpu.canvas.width !== width || gpu.canvas.height !== height) {
+        gpu.canvas.width = width;
+        gpu.canvas.height = height;
+      }
+      const source = gpu.acquire(width, height, 'rgba8');
+      try {
+        gpu.upload(source, width, height, image.data);
+        gpu.pass({ program: present, inputs: { uImage: source }, uniforms: { uFlip: true }, target: null });
+      } finally {
+        gpu.release(source);
+      }
+    },
     /** One render of one picture. `steps` is [{effect, values}] in the profile's order. */
     render(image, steps, info, seeds) {
       const size = `${image.width}x${image.height}`;
