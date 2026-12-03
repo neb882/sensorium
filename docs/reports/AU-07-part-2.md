@@ -36,6 +36,15 @@ order's title merged at `6dcf1c3`). One round. **Nobody has listened to anything
 | Level, fade, whine pitch and wobble, two rates, `CHUNK`, tone step | `uv run pytest tests/test_tinnitus.py` | 39 passed |
 | Touched and quick tests | `uv run pytest tests/test_tinnitus.py tests/test_sound_effects.py tests/test_sound_render.py tests/test_sound_golden.py tests/test_sound_guard.py tests/test_auditory_hallucination.py tests/test_effects.py tests/test_profile.py tests/test_render.py tests/test_golden.py tests/test_web_manifest.py tests/test_readme.py tests/test_rules.py tests/test_progress.py` | passed |
 | No hash on record moved | the golden tests above | passed; only `tests/golden/tinnitus.json` and `tests/golden/sound/tinnitus.json` are new |
+| The whole suite, locally | `uv run pytest` | passed (exit 0), after the fix below |
+
+CI on the branch:
+
+| Head | Conclusion | What failed |
+|---|---|---|
+| `9c10073` | failure | `tests/test_progress.py` (the order's title, fixed by the lane at `6dcf1c3`, merged here), and three tests that list the built sound effects (`tests/test_auditory_suppression.py`, `tests/test_sound_files.py`, two): caused by this change, which added `tinnitus` to the list |
+| `aec8bb3` | failure | the same three listing tests |
+| `deab1ab` | success | the listings take `tinnitus` |
 
 ## Breaks (each with `PYTHONDONTWRITEBYTECODE=1`, each put back)
 
