@@ -130,18 +130,18 @@ export function frameOf(page, buffer, seconds) {
  * (frames.test.mjs, 80 levels off; frame-seek.test.mjs, 1 frame in 90; waves-video.test.mjs), and with the page's
  * processor slowed 8 and 20 times here the first callback was the wrong frame 4 and 6 times in 89.
  */
-function readFrame(page, buffer, want) {
-  return page.evaluate(async ({ base64, want, inside }) => {
+async function readFrame(page, buffer, want) {
+  const got = await page.evaluate(async ({ base64, want, inside }) => {
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
     const url = URL.createObjectURL(new Blob([bytes], { type: 'video/webm' }));
-    const video = document.createElement('video');
-    video.muted = true;
     const fits = want.presented !== undefined
       ? (t) => Math.abs(t - want.presented) < 1e-6
       : (t) => t <= want.seconds + 1e-6 && want.seconds - t < 0.1;
     const seen = []; // every presentation's time and the seek it followed, for the message if none fits
-    // Seeks to `at` and resolves with the frame of the first presentation that fits, or null after `ms`.
-    const presentAt = (at, ms = 5000, accept = fits) => new Promise((resolve) => {
+    // Seeks `video` to `at` and resolves with the frame of the first presentation that fits, or null after `ms`. A video
+    // `stalled` by a test (`window.__stallVideoReads`) presents nothing that fits.
+    const presentAt = (video, stalled, at, ms = 5000, accept = fits) => new Promise((resolve) => {
+      if (stalled) { seen.push([Number(at.toFixed(4)), 'stalled by the test']); resolve(null); return; }
       let done = false;
       const timer = setTimeout(() => { done = true; resolve(null); }, ms);
       const step = (now, meta) => {
@@ -177,25 +177,44 @@ function readFrame(page, buffer, want) {
       video.requestVideoFrameCallback(step);
       video.currentTime = at;
     });
+    const target = want.presented !== undefined ? want.presented : want.seconds;
+    const tries = want.presented !== undefined
+      ? [...(want.soughtTo !== undefined ? [want.soughtTo] : []), want.presented + inside, want.presented + inside / 5, want.presented + inside / 50, want.presented]
+      : [want.seconds, want.seconds + 1e-3];
+    // Every seek of one <video> can stall: on a deploy run of 2026-12-03 (run 47141295596) each seek of a reading video
+    // presented an earlier frame (0, 0.392 or 1.19 seconds, as if a key frame) and nothing after it, for five tries, in
+    // two tests, where the same tree had passed an hour before. So when one video gives nothing, a second, new <video>
+    // tries again; the read is still taken only from a presentation of the frame asked for. Its use is printed.
     try {
-      await new Promise((resolve, reject) => { video.addEventListener('loadeddata', resolve); video.addEventListener('error', reject); video.src = url; });
-      const target = want.presented !== undefined ? want.presented : want.seconds;
-      const tries = want.presented !== undefined
-        ? [...(want.soughtTo !== undefined ? [want.soughtTo] : []), want.presented + inside, want.presented + inside / 5, want.presented + inside / 50, want.presented]
-        : [want.seconds, want.seconds + 1e-3];
-      for (const at of tries) {
-        // A video already on the frame asked for presents nothing new when sought to it: go elsewhere first.
-        await presentAt(target < 0.5 ? target + 1 : target - 0.5, 2000, () => true);
-        const got = await presentAt(at);
-        if (got) return got;
+      for (let video = 0; video < 2; video++) {
+        const element = document.createElement('video');
+        element.muted = true;
+        const stalled = (window.__stallVideoReads ?? 0) > 0;
+        if (stalled) window.__stallVideoReads -= 1;
+        try {
+          await new Promise((resolve, reject) => { element.addEventListener('loadeddata', resolve); element.addEventListener('error', reject); element.src = url; });
+          for (const at of tries) {
+            // A video already on the frame asked for presents nothing new when sought to it: go elsewhere first.
+            await presentAt(element, stalled, target < 0.5 ? target + 1 : target - 0.5, 2000, () => true);
+            const got = await presentAt(element, stalled, at);
+            if (got) return video > 0 ? { ...got, retried: seen } : got;
+          }
+        } finally {
+          element.removeAttribute('src');
+          element.load();
+        }
       }
-      throw new Error(`no frame of the clip presented at ${JSON.stringify(want)}; seen [seek, mediaTime]: ${JSON.stringify(seen)}`);
+      throw new Error(`no frame of the clip presented at ${JSON.stringify(want)}, in two videos; seen [seek, mediaTime]: ${JSON.stringify(seen)}`);
     } finally {
-      video.removeAttribute('src');
-      video.load();
       URL.revokeObjectURL(url);
     }
   }, { base64: buffer.toString('base64'), want, inside: INSIDE });
+  if (got.retried) {
+    // Printed, so that a stall shows in CI's log even when the second video read the frame.
+    console.log(`# videotools: a new <video> read the frame at ${JSON.stringify(want)} after the first presented nothing that fit; seen [seek, mediaTime]: ${JSON.stringify(got.retried)}`);
+    delete got.retried;
+  }
+  return got;
 }
 
 /** A made-up effect that counts the sessions made for it and notes each frame's number and time. It darkens a little. */

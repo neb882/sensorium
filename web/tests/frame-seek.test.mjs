@@ -111,6 +111,23 @@ test('with the page\'s processor slowed 8 times, the reads still hold, for 30 fr
   }
 });
 
+// Deploy run 47141295596 (2026-12-03): every seek of one reading <video> presented an earlier frame and nothing after it,
+// five tries running, in both tests above, where the same tree had passed an hour before. The read now tries once more
+// with a new <video>. A video the test stalls (`window.__stallVideoReads`) presents nothing that fits; with one stalled
+// the read still gives the frame asked for, from the second video, and with two it fails in words.
+test('when one reading video presents nothing that fits, a new one reads the frame, and two stalled fail in words', async () => {
+  const frames = await presented(session.page, clip);
+  const frame = frames[Math.floor(frames.length / 2)];
+  await session.page.evaluate(() => { window.__stallVideoReads = 1; });
+  const got = await presentedFrameOf(session.page, clip, frame.seconds, frame.at);
+  assert.equal(await session.page.evaluate(() => window.__stallVideoReads), 0, 'the first video was stalled');
+  assert.ok(Math.abs(got.mediaTime - frame.seconds) < 1e-6, `read at ${got.mediaTime}, not ${frame.seconds}`);
+  assert.equal(hash(got.base64), hash(frame.base64), 'the pixels the scan drew for that frame');
+  assert.equal('retried' in got, false);
+  await session.page.evaluate(() => { window.__stallVideoReads = 2; });
+  await assert.rejects(presentedFrameOf(session.page, clip, frame.seconds, frame.at), /no frame of the clip presented at .* in two videos/);
+});
+
 test('no console errors', () => {
   assert.deepEqual(session.problems, []);
 });
