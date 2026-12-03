@@ -115,7 +115,7 @@ def _read(path: Path, fps_arg: float | None, pick) -> ClipFacts:
         raise ValueError(f"{path} has no frames")
     indices = pick(fps, count)
     wanted = set(indices)
-    counter, kept, seen = flash.Counter(), {}, 0
+    counter, kept, seen = flash.Counter(fps), {}, 0
     for number, frame in enumerate(frames):
         counter.add(frame)
         seen += 1
@@ -125,7 +125,7 @@ def _read(path: Path, fps_arg: float | None, pick) -> ClipFacts:
         raise ValueError(f"{path} has no frames")
     last = max(kept)
     picked = [(i, kept.get(i, kept[last])) for i in indices]
-    return ClipFacts(path.name, fps, seen, seen / fps, picked, counter.result(fps))
+    return ClipFacts(path.name, fps, seen, seen / fps, picked, counter.result())
 
 
 def analyse(output: str | Path, against: str | Path, at: list[float] | None = None, fps: float | None = None) -> Facts:
