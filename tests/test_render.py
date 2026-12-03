@@ -99,11 +99,14 @@ def test_an_intensity_or_frame_rate_out_of_range_is_refused_at_once(example):
 
 def test_the_steady_parameters_are_the_ones_their_effects_multiply_time_by_and_no_others():
     # Each effect multiplies or divides the frame's time by these, so a value that moved during a render would make
-    # the effect jump. No other parameter of any effect is steady.
+    # the effect jump. Blinks' and jolts' `uneven` sets where every later blink or jolt falls, and is steady for the
+    # same reason (FX-30). No other parameter of any effect is steady.
     from sensorium.effects import all_effects
 
     steady = {(name, p.name) for name, effect in all_effects().items() for p in effect.params if p.steady}
     assert steady == {
+        ("blinks", "every"), ("blinks", "uneven"), ("blinks", "close"), ("blinks", "shut"),
+        ("jolts", "every"), ("jolts", "uneven"), ("jolts", "settle"),
         ("brightness-alteration", "period"), ("colour-shifting", "speed"), ("colour-shifting", "march"), ("drifting", "speed"), ("environmental-patterning", "speed"),
         ("external-hallucination", "every"), ("external-hallucination", "life"),
         ("nystagmus", "rate"),

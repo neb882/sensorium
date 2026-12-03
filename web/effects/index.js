@@ -29,6 +29,8 @@ import visualAcuityEnhancement from './visual-acuity-enhancement.js';
 import visualAcuitySuppression from './visual-acuity-suppression.js';
 import visualHaze from './visual-haze.js';
 import visualNoise from './visual-noise.js';
+import blinks from './blinks.js';
+import jolts from './jolts.js';
 
 export default [
   colourEnhancement,
@@ -55,4 +57,6 @@ export default [
   textureLiquidation,
   perspectiveDistortion,
   frameRateSuppression,
+  blinks,
+  jolts,
 ];

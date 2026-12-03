@@ -1,5 +1,68 @@
 [
   {
+    "name": "blinks",
+    "title": "Slow blinks",
+    "summary": "Now and then the view closes to black and opens again.",
+    "flicker": false,
+    "built_to": "the slow blinks of reference videos 1 and 5 (docs/REFERENCES.md): a lid closes in under half a second, stays shut and opens, blinks 2 to 5.5 seconds apart in video 1's alcohol state, and an eyelid that closes from the top and the bottom in its deliriant state; reply 032, Part A, gap 10, lists slow blinks to black as a deliriant staple",
+    "params": [
+      {
+        "name": "closed",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How far a blink closes the view. At 1 the picture is black at the shut; at 0.5 it keeps half its light. At 0 nothing blinks.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "every",
+        "low": 2.0,
+        "high": 20.0,
+        "default": 6.0,
+        "does": "The mean time, in seconds, from the start of one blink to the start of the next. Lowering it makes blinks come more often, but never less than 1 second apart, nor closer than the blink itself and 0.5 second open after it.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "uneven",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "How much each gap between blinks may be longer or shorter than `every`, as a share of it, so that the blinks do not come evenly. At 0 every gap is the same.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "close",
+        "low": 0.1,
+        "high": 1.0,
+        "default": 0.3,
+        "does": "The seconds a blink takes to close, and again to open, along a smooth step.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "shut",
+        "low": 0.0,
+        "high": 3.0,
+        "default": 0.3,
+        "does": "The seconds the view stays closed between closing and opening.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "lids",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "At 0 the whole frame darkens evenly. At 1 two lids close from the top and the bottom edges toward the middle with a soft rim, and the middle is the last to go dark. Between, a mix of the two.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "brightness-alteration",
     "title": "Brightness",
     "summary": "The whole picture is made dimmer or brighter, steadily or in slow swells.",
@@ -527,6 +590,51 @@
         "does": "How much each hold may be longer or shorter than `hold`, as a share of it, so that the stutter does not beat evenly. At 0 every hold is the same.",
         "strength": false,
         "steady": false
+      }
+    ]
+  },
+  {
+    "name": "jolts",
+    "title": "Sudden jolts",
+    "summary": "Now and then the whole picture is knocked a small way in one direction and settles back.",
+    "flicker": false,
+    "built_to": "the subtle jittery shifts of the whole view that reply 032 (Part A, gap 10) lists as a deliriant staple, drawn as single knocks of the picture that settle back",
+    "params": [
+      {
+        "name": "size",
+        "low": 0.0,
+        "high": 0.05,
+        "default": 0.0,
+        "does": "How far a jolt knocks the picture, as a part of the picture's fitted height (the height of the largest 16 by 9 frame that fits inside it). At 0 nothing moves.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "every",
+        "low": 2.0,
+        "high": 20.0,
+        "default": 5.0,
+        "does": "The mean time, in seconds, from the start of one jolt to the start of the next. Lowering it makes jolts come more often, but never less than 1 second apart, nor before the last has settled and 0.5 second more has passed.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "uneven",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "How much each gap between jolts may be longer or shorter than `every`, as a share of it, so that the jolts do not come evenly. At 0 every gap is the same.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "settle",
+        "low": 0.1,
+        "high": 1.5,
+        "default": 0.5,
+        "does": "The seconds a jolt takes to settle back: the picture swings past its place once, by less, and is back at it by then.",
+        "strength": false,
+        "steady": true
       }
     ]
   },
