@@ -20,6 +20,12 @@ than half of it (averages over 40 seeds; one frame holds few hills, so a single 
 mixed with weights whose squares add to 1, which keeps the spread of the sum and so the share of the frame that is
 covered. A still picture is the frame at 0 seconds.
 
+`floor` (FX-27) lays the veil on the floor. The second model saw video 12's mist lie on the floor
+(`docs/exchange/034-the-tuned-drafts-with-the-new-code.reply.md`, section 2, difference 3). At `floor` 0 the veil is
+placed as before. At 1 its share is whole on the bottom row and falls by a smooth step to none at the middle of the
+frame's height, and the upper half has none; at a share between it falls by that share. It multiplies what `patchy`
+gives, so banks that rise fade as they reach the middle. Rows with no veil keep the input's own numbers.
+
 Not built yet: real fog is thicker over far things than near ones. The renderer has no depth for a frame.
 
 The entry names psychedelics, deliriants and cannabinoids as the usual cause. In a ketamine profile the source
@@ -79,6 +85,17 @@ def cloud(
     return np.clip((s - cuts[0]) / (cuts[1] - cuts[0]), 0.0, 1.0)
 
 
+def floored(height: int, floor: float) -> np.ndarray:
+    """What part of the veil each row keeps, top to bottom: 1 at `floor` 0. At `floor` 1, 1 on the bottom row,
+    falling by a smooth step to 0 at the middle of the height and 0 above it; in between, one less `floor` times
+    what the ramp takes."""
+    middle = (height - 1) / 2.0
+    rows = np.arange(height, dtype=np.float64)
+    p = np.clip((rows - middle) / middle, 0.0, 1.0) if middle > 0.0 else np.ones(height)
+    ramp = p * p * (3.0 - 2.0 * p)
+    return 1.0 - floor * (1.0 - ramp)
+
+
 @register
 class VisualHaze(Effect):
     name = "visual-haze"
@@ -121,6 +138,15 @@ class VisualHaze(Effect):
             "still. It changes nothing while patchy is 0.",
             steady=True,
         ),
+        Param(
+            "floor",
+            0.0,
+            1.0,
+            0.0,
+            "How much the veil keeps to the bottom of the frame. At 1 it is whole on the bottom row and fades "
+            "smoothly to none at the middle of the height, so mist lies on the floor. At 0 it is placed as it "
+            "would be without this. It changes nothing while density is 0.",
+        ),
     )
 
     def __init__(self, context):
@@ -137,12 +163,22 @@ class VisualHaze(Effect):
         if density == 0.0:
             return frame
         veil = srgb_to_linear(np.float64(values["lightness"]))
-        patchy = values["patchy"]
-        if patchy == 0.0:
+        patchy, floor = values["patchy"], values["floor"]
+        height, width = frame.shape[:2]
+        if patchy == 0.0 and floor == 0.0:
             linear = srgb_to_linear(frame) * (1.0 - density) + veil * density
         else:
-            seconds = 0.0 if self.context.fps is None else info.seconds
-            height, width = frame.shape[:2]
-            share = (density * ((1.0 - patchy) + patchy * self.clouds(height, width, values["rise"], seconds)))[..., None]
-            linear = srgb_to_linear(frame) * (1.0 - share) + veil * share
-        return np.clip(linear_to_srgb(linear), 0.0, 1.0)
+            share = np.full((height, width), density)
+            if patchy != 0.0:
+                seconds = 0.0 if self.context.fps is None else info.seconds
+                share = density * ((1.0 - patchy) + patchy * self.clouds(height, width, values["rise"], seconds))
+            if floor != 0.0:
+                share = share * floored(height, floor)[:, None]
+            linear = srgb_to_linear(frame) * (1.0 - share[..., None]) + veil * share[..., None]
+        out = np.clip(linear_to_srgb(linear), 0.0, 1.0)
+        if floor != 0.0:
+            # Rows the veil does not reach keep the input's own numbers: a round trip through linear light would
+            # not give them back exactly.
+            bare = floored(height, floor) == 0.0
+            out[bare] = frame[bare]
+        return out
