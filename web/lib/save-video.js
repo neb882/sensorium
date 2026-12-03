@@ -241,7 +241,7 @@ export function soundToWrite(buffer, length, change) {
   const channels = Math.min(MOST_CHANNELS, buffer.numberOfChannels);
   const cut = Array.from({ length: channels }, (_, c) => buffer.getChannelData(c).subarray(0, length));
   if (!change?.on || !change.profile?.sound?.length || buffer.numberOfChannels > MOST_CHANNELS || !length) return { planes: cut, changed: false };
-  const result = renderSound(cut.map((x) => Float64Array.from(x)), buffer.sampleRate, change.profile, change.intensity, { fixed: change.fixed ?? [], rise: change.rise ?? 0 });
+  const result = renderSound(cut.map((x) => Float64Array.from(x)), buffer.sampleRate, change.profile, change.intensity, { fixed: change.fixed ?? [], rise: change.rise ?? 0, pictureFixed: change.pictureFixed ?? [] });
   if (!result.changed) return { planes: cut, changed: false };
   return { planes: result.samples.map((x) => Float32Array.from(x, (v) => v * LOSSY_MARGIN)), changed: true };
 }

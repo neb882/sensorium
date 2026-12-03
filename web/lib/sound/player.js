@@ -83,7 +83,7 @@ export class SoundPlayer {
     this.buffer = null; // the AudioBuffer playing, or to play
     this.source = null; // {node, gain, offset, when, rate}: the track as it plays
     this.mode = 'element'; // 'element': the video element plays its own sound; 'web': a track plays here
-    this.settings = null; // the last settings given: {profile, intensity, fixed, rise, on}
+    this.settings = null; // the last settings given: {profile, intensity, fixed, rise, on, pictureFixed}
     this.made = null; // what the worker said of the last track made: {serial, changed, used, took}
     this.heard = null; // the last track that came in (committed): {serial, at}, `at` in seconds of the clip. For the tests
     this.voices = 'unread'; // the readings of recorded phrases (voices.js): 'unread', 'reading', 'ready' or 'failed', once a page
@@ -265,10 +265,10 @@ export class SoundPlayer {
   async remake() {
     do {
       this.again = false;
-      const { profile, intensity, fixed, on, rise = 0 } = this.settings;
+      const { profile, intensity, fixed, on, rise = 0, pictureFixed = [] } = this.settings;
       const clip = this.clip;
       await this.readVoices(profile, fixed, on && this.changing);
-      this.made = await this.ask({ type: 'render', profile: { sound: profile?.sound ?? [] }, intensity, fixed, rise, on: on && this.changing });
+      this.made = await this.ask({ type: 'render', profile: { sound: profile?.sound ?? [], effects: profile?.effects ?? [] }, intensity, fixed, rise, pictureFixed, on: on && this.changing });
       if (this.clip !== clip) return;
       if (this.again) continue;
       await this.bringIn();

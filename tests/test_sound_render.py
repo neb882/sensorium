@@ -620,7 +620,7 @@ PAGE_DRAFTS = {
     "psilocybin-draft.json": "psilocybin-22.json",
     "dmt-draft.json": "dmt-23.json",
     "ketamine-draft.json": "ketamine-31.json",
-    "dph-datura-draft.json": "dph-datura-15.json",
+    "dph-datura-draft.json": "dph-datura-16.json",
 }
 
 

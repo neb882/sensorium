@@ -50,6 +50,11 @@ class SoundContext:
     # that sets its level by the scene reads it, so that an effect before it that turns the scene down does not turn it
     # down too (`tinnitus`, the main session's choice of 2026-12-03).
     source: np.ndarray | None = None
+    # How closed the picture's blinks hold the view at each sample, from 0 (open) to 1 (black): the profile's `blinks`
+    # closedness times its `closed` (`sensorium.effects.blinks.view_closed`, order AU-13). `render_sound` gives it, a view
+    # that cannot be written into, of one value a sample; it is `None` when the profile has no `blinks` effect or an effect
+    # is run alone, and the view is then open throughout.
+    view: np.ndarray | None = None
 
 
 class SoundEffect:

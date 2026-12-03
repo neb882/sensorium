@@ -38,7 +38,7 @@ def make(samples, rate, *, muffling=0.0, quieting=0.0, cutoff=1500.0):
     def full(value):
         return np.broadcast_to(np.asarray(value, dtype=np.float64), (len(samples),)).copy()
 
-    values = {"muffling": full(muffling), "quieting": full(quieting), "cutoff": full(cutoff)}
+    values = {"muffling": full(muffling), "quieting": full(quieting), "cutoff": full(cutoff), "blinks": full(0.0), "dip": full(0.0)}
     return EFFECT(SoundContext(rate, samples.shape[1], np.random.default_rng(0))).apply(samples, values)
 
 
@@ -280,8 +280,8 @@ def test_the_test_profile_goes_through_both_paths():
     assert [use.effect.name for use in profile.effects] == ["colour-suppression"]
     (use,) = profile.sound
     assert use.effect is EFFECT and set(use.curves) == {"muffling", "quieting", "cutoff"}
-    assert use.values(1.0) == {"muffling": 0.9, "quieting": 0.5, "cutoff": 800.0}
-    assert use.values(0.0) == {"muffling": 0.0, "quieting": 0.0, "cutoff": 3000.0}
+    assert use.values(1.0) == {"muffling": 0.9, "quieting": 0.5, "cutoff": 800.0, "blinks": 0.0, "dip": 0.0}
+    assert use.values(0.0) == {"muffling": 0.0, "quieting": 0.0, "cutoff": 3000.0, "blinks": 0.0, "dip": 0.0}
 
 
 def test_effects_sound_lists_the_effect_and_its_three_parameters_and_check_counts_it(capsys):
@@ -295,7 +295,7 @@ def test_effects_sound_lists_the_effect_and_its_three_parameters_and_check_count
         "knocks",
         "tinnitus",
     ]
-    for name in ("muffling", "quieting", "cutoff"):
+    for name in ("muffling", "quieting", "cutoff", "blinks", "dip"):
         assert f"  {name}: " in text
     assert main(["check", str(MUFFLED)]) == 0
     assert "(test, 1 effects, 1 sound effects)" in capsys.readouterr().out
@@ -309,7 +309,10 @@ def test_the_effect_says_what_it_is_built_to_and_what_it_leaves_out():
         ("muffling", 0.0, 1.0, 0.0, True, False),
         ("quieting", 0.0, 1.0, 0.0, True, False),
         ("cutoff", 200.0, 8000.0, 1500.0, False, False),
+        ("blinks", 0.0, 1.0, 0.0, True, False),
+        ("dip", 0.0, 1.0, 0.0, True, False),
     ]
+    assert "0.75 12 dB" in by_name["dip"].does and "no `blinks` effect" in by_name["blinks"].does
     assert "6 dB down at this frequency" in by_name["cutoff"].does and "12 dB for each doubling" in by_name["cutoff"].does
     assert "0.369" in by_name["quieting"].does
     text = module.__doc__
@@ -363,3 +366,107 @@ def test_at_intensity_0_the_sound_is_carried_packet_for_packet(tmp_path, capsys)
     assert render(source, target, "0") == 0
     assert "was changed by the profile" not in capsys.readouterr().out
     assert packet_hash(target) == packet_hash(source)
+
+
+# --- AU-13: the sound follows the picture's blinks -------------------------------------------------------------------
+
+def blink_profile(blinks=(0.9,), dip=(0.75,), *, with_blinks=True, closed=1.0):
+    """A test profile: the picture's blinks closing fully about every 2 seconds, and auditory-suppression with only
+    `blinks` and `dip` set (no steady muffling or quieting), both reaching their value at intensity 1."""
+    effects = []
+    if with_blinks:
+        effects.append({"effect": "colour-enhancement", "standing": "guessed", "source": "x", "params": {}})
+        effects.append(
+            {
+                "effect": "blinks",
+                "standing": "guessed",
+                "source": "x",
+                "params": {"closed": [[0, 0], [1, closed]], "every": [[0, 2.0]], "close": [[0, 0.3]], "shut": [[0, 0.3]]},
+            }
+        )
+    params = {"blinks": [[0, 0], [1, blinks[0]]], "dip": [[0, 0], [1, dip[0]]], "cutoff": [[0, 800.0]]}
+    return parse_profile(sound_data(sound_use("auditory-suppression", **params), effects=effects))
+
+
+def picture_closed(profile, intensity, times, seed):
+    """The picture's own blinks: closedness_at times closed at each time, from the instance `render` makes."""
+    from sensorium.effects import Context
+    from sensorium.render import effect_stream
+
+    place = [i for i, use in enumerate(profile.effects) if use.effect.name == "blinks"][0]
+    use = profile.effects[place]
+    instance = use.effect(Context(64, 36, 30.0, np.random.default_rng(effect_stream(seed, place, "blinks"))))
+    out = []
+    for t in times:
+        values = use.values(intensity, float(t), intensity)
+        out.append(instance.closedness_at(float(t), values) * values["closed"])
+    return np.array(out)
+
+
+@pytest.mark.parametrize("seed", [0, 7])
+@pytest.mark.parametrize("profile_path", [None, "docs/drafts/dph-datura-16.json"])
+def test_the_sounds_closedness_at_each_frame_is_the_pictures(seed, profile_path):
+    from sensorium.effects.blinks import view_closed
+
+    profile = blink_profile() if profile_path is None else load_profile(ROOT / profile_path)
+    rate, fps, seconds = 48000, 30, 20.0
+    frames = np.arange(int(seconds * fps)) / fps
+    for intensity in (0.6, 1.0):
+        expected = picture_closed(profile, intensity, frames, seed)
+        assert (expected > 0.5 * expected.max()).sum() > 5, "the clip has blinks in it"
+        view = view_closed(profile, intensity, np.arange(int(seconds * rate)) / rate, seed=seed)
+        at_frames = view[(frames * rate).round().astype(int)]
+        assert np.array_equal(at_frames, expected), f"largest difference {np.abs(at_frames - expected).max()}"
+
+
+def test_the_sound_dulls_and_dips_while_the_view_is_closed_and_is_the_input_while_it_is_open():
+    from sensorium.effects.blinks import view_closed
+
+    rate = 48000
+    samples = sounds.SOUNDS["noise"](rate, seconds=6.0, channels=2)
+    profile = blink_profile()
+    out = render_sound(samples, rate, profile, 1.0).samples
+    view = view_closed(profile, 1.0, np.arange(len(samples)) / rate)
+    open_ = view == 0.0
+    assert open_.any() and (view == 1.0).any()
+    # Where the view has been open for a while, the filter's memory of a blink has gone: the samples are the input's.
+    settled = np.convolve(~open_, np.ones(rate // 10), mode="full")[: len(view)] == 0
+    assert settled.sum() > rate and np.array_equal(out[settled], samples[settled])
+    # Fully closed: 12 dB down at dip 0.75, and duller, so below 12 dB.
+    shut = view == 1.0
+    ratio = math.sqrt(np.mean(out[shut] ** 2) / np.mean(samples[shut] ** 2))
+    assert ratio < 10 ** (-12 / 20)
+
+
+def test_no_blinks_effect_or_intensity_0_leaves_the_sound_unchanged():
+    rate = 48000
+    samples = sounds.SOUNDS["noise"](rate, seconds=3.0, channels=2)
+    without = render_sound(samples, rate, blink_profile(with_blinks=False), 1.0)
+    assert np.array_equal(without.samples, samples)
+    zero = render_sound(samples, rate, blink_profile(), 0.0)
+    assert zero.samples is samples
+    # The blinks closed 0: open throughout, so unchanged too.
+    assert np.array_equal(render_sound(samples, rate, blink_profile(closed=0.0), 1.0).samples, samples)
+
+
+@pytest.mark.parametrize("name", SOUNDS)
+def test_blinks_and_dip_stay_under_the_caps_and_make_no_sample_larger(name):
+    rate = 44100
+    samples = sounds.SOUNDS[name](rate, seconds=5.0, channels=2)
+    result = render_sound(samples, rate, blink_profile(blinks=(1.0,), dip=(1.0,)), 1.0)
+    assert np.abs(result.samples).max() <= np.abs(samples).max()
+    assert window_levels(result.samples, rate).max() <= result.cap * (1 + 1e-12)
+    assert channel_levels(result.samples, rate).max() <= result.channel_cap * (1 + 1e-12)
+
+
+def test_with_a_rise_the_sounds_closed_follows_it():
+    from sensorium.effects.blinks import view_closed
+
+    profile = blink_profile()
+    rate, rise = 8000, 10.0
+    times = np.arange(0, 12 * rate) / rate
+    plain = view_closed(profile, 1.0, times)
+    rising = view_closed(profile, 1.0, times, rise=rise)
+    early = times < 2.0
+    assert rising[early].max() < 0.2 * plain[early].max()
+    assert np.array_equal(rising[times > rise + 0.01], plain[times > rise + 0.01])
