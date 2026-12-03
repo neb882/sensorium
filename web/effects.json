@@ -871,6 +871,15 @@
         "steady": true
       },
       {
+        "name": "feather",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How far each copy fades out from its edge inward, as a part of the way from its edge to the centre point, with corners rounded as far: no copy's rectangle shows. At 0 the copies are whole to their edges, which show as stepped rings.",
+        "strength": false,
+        "steady": false
+      },
+      {
         "name": "x",
         "low": 0.0,
         "high": 1.0,
