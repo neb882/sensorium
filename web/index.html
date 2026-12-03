@@ -11,7 +11,7 @@
 <body>
 <header>
   <h1>sensorium</h1>
-  <p id="notice">This page draws an approximation of the visual effects that people report under hallucinogens. It is built from those reports, and nobody has rated how close it is. It gives no information on taking anything. Your picture stays on your device: nothing is uploaded.</p>
+  <p id="notice">This page draws an approximation of the visual effects that people report under hallucinogens. It is built from those reports, and nobody has rated how close it is. It gives no information on taking anything. Your picture stays on your device: nothing is uploaded. The camera, if you turn it on, is drawn on your device and its picture never leaves it.</p>
 </header>
 
 <p id="status" role="status">Starting.</p>
@@ -22,9 +22,11 @@
       <input type="file" id="picture-file" class="visually-hidden" accept="image/*,video/*">
       <label class="button" for="picture-file">Choose a picture or a video</label>
       <button type="button" id="test-video">Try the test video</button>
+      <button type="button" id="camera" aria-pressed="false">Camera</button>
       <button type="button" id="save" disabled>Save picture</button>
       <button type="button" id="save-video" hidden>Save video</button>
       <span id="save-note" hidden></span>
+      <span id="camera-note" role="status" hidden></span>
       <span id="save-video-note" hidden>"Save picture" saves the frame on show. "Save video" draws every frame of the video through the effects and makes a WebM file with sound: a profile that changes the sound puts its changed sound in the file, under the loudness guard, while the box below is ticked, and the video's own sound otherwise. The file is counted for flashing before it is offered.</span>
     </div>
 
@@ -110,8 +112,8 @@
       <div id="frame">
         <canvas id="picture" aria-label="The picture, with the profile applied"></canvas>
         <div id="stage-tools">
-          <button type="button" id="compare" aria-pressed="false" aria-label="Hold to compare with the original" title="Hold to see the picture as it was, and to hear its own sound. The C key does the same.">Hold to compare</button>
-          <button type="button" id="full-screen" hidden>Full screen</button>
+          <button type="button" id="compare" aria-pressed="false" aria-label="Hold to compare with the original" title="Hold to see the picture as it was, and to hear its own sound. The C key does the same."><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4.5h7a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-7z" fill="currentColor"/></svg><span class="words">Hold to compare</span></button>
+          <button type="button" id="full-screen" aria-label="Full screen" title="Full screen" hidden><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="words">Full screen</span></button>
         </div>
       </div>
       <div id="guard-note" role="status" hidden>
