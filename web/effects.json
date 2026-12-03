@@ -788,6 +788,69 @@
         "does": "How much of a second fold is added, about a level line through the middle, with the top shown again below it. At 1 the four quarters of the picture near the middle are alike. It changes nothing while amount is 0.",
         "strength": false,
         "steady": false
+      },
+      {
+        "name": "kaleido",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "The share of the kaleidoscope in the picture, mixed in linear light: the frame cut into equal wedges about a centre point, one wedge kept and shown again, mirrored, in every other. At 0 there is none. At 1 the picture is the kaleidoscope alone.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "segments",
+        "low": 4.0,
+        "high": 16.0,
+        "default": 8.0,
+        "does": "How many wedges the kaleidoscope has, read as the nearest even whole number. Each wedge line is a mirror, so a straight edge across the kept wedge becomes a polygon of that many sides: 8 makes an octagon. The picture is the same turned by 720 / segments degrees. It changes nothing while kaleido is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "angle",
+        "low": -180.0,
+        "high": 180.0,
+        "default": -90.0,
+        "does": "Where the kept wedge points from the centre, in degrees clockwise on the screen from the right: -90 is straight up, 90 straight down. It changes nothing while kaleido is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "spin",
+        "low": -30.0,
+        "high": 30.0,
+        "default": 0.0,
+        "does": "How fast the kaleidoscope's pattern turns about the centre, in degrees a second: clockwise on the screen above 0. It reads the same wedge of the picture as it turns. It changes nothing while kaleido is 0.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "kx",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "Where the kaleidoscope's centre is, as a part of the width from the left. It changes nothing while kaleido is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "ky",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "Where the kaleidoscope's centre is, as a part of the height from the top. It changes nothing while kaleido is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "core",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How far from the centre the kaleidoscope fades out to the scene, as a part of the fitted height: none at the centre, whole from this distance. At 0 it is whole everywhere. It changes nothing while kaleido is 0.",
+        "strength": false,
+        "steady": false
       }
     ]
   },
