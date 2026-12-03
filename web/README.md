@@ -226,6 +226,16 @@ can act on them. This is built as numbers only (WB-09): nothing drawn differs an
 that acts on the count (WB-10) is not built yet. The count is the Python's first try and has not been checked against an
 established flash tester (`sensorium/flash.py` says how); it does not count saturated red.
 
+**The area (FL-05).** A flash counts only over enough of the picture, as [WCAG 2.2's definition of the general flash
+threshold](https://www.w3.org/TR/WCAG22/#dfn-general-flash-and-red-flash-thresholds) asks: a quarter of any part of the screen that spans 10 degrees of the field of view, which WCAG puts at a
+third of the width by a third of the height of a 1024 by 768 screen. Here a window is 6 rows by 11 columns of the 18 by 32 blocks
+(a third each way, rounded up), at every position on the grid one block apart (13 by 22 windows). A window's flashes in a second
+are those of its 17th most-flashing block (a quarter of its 66 blocks, rounded up): at least a quarter of the window flashes that
+often. The blocks need not flash together, which counts on the side of too much. The limit is more than 3 such flashes in a
+second. One block flashing alone, a grain or a small blink, does not meet it: before FL-05 the page acted on any one block, and
+the owner found it tripped far too easily (2026-12-03). The frame is taken to fill the screen; shown smaller, the same flash covers
+less of the field of view. The share rule stays beside it: a quarter of all the blocks or more over the limit.
+
 **The blocks.** `lib/blocks-glsl.js` turns a picture into the grid of `block_luminance`: the relative luminance of each pixel
 in linear light (the weights of `sensorium/colour.py`), then each block's value the mean of that over the block's area, on
 18 rows by 32 columns. A block covers rows `r * h / 18` to `(r + 1) * h / 18` and columns `c * w / 32` to `(c + 1) * w / 32`
@@ -237,18 +247,20 @@ that is read back, which is what is shown. When every effect is off the output's
 `blocks` nothing is added, so the grids cost nothing. `window.sensorium.clip(profile, { blocks: true })` puts the same
 `blocks` on each frame's `ImageData`.
 
-**The counter.** `lib/flash.js` exports `FlashCounter`, with the constants `GRID`, `THRESHOLD`, `DARK`, `LIMIT` and `AREA`
-(each copied once, with a comment naming the Python's). `counter.push({ input, output }, seconds)` takes one frame's two
+**The counter.** `lib/flash.js` exports `FlashCounter`, with the constants `GRID`, `THRESHOLD`, `DARK`, `LIMIT`, `AREA`,
+`AREA_WINDOW` and `AREA_RANK` (each copied once, with a comment naming the Python's), and `areaOf`, a window count from each
+block's swings, worked as `sensorium.flash._areas` works it, in whole numbers. `counter.push({ input, output }, seconds)` takes one frame's two
 grids and its own second and returns the figures for the window that ends at that frame:
 
 - `swings`: what each block did at this frame, +1 for a rise completed, -1 for a fall, 0 for neither, for the `input`, the
   `output`, what was `added` (a swing of the output where the input made none in the same direction in that block at that
   frame) and the `whole` frame (the mean of the output's blocks as one series);
 - `window.output`, `window.added` and `window.input` (WB-10: what the input itself does, so that the guard can tell a picture
-  that flashes by itself): `flashes` (each block's swings in the window divided by 2), `worstBlock`, and `share` (the part of
-  the blocks over `LIMIT`); `window.output` also has `wholeFrame`;
-- `worst.output` and `worst.added`: the most of those since the counter started, with `over` (a block over `LIMIT`) and
-  `overArea` (`AREA` of the blocks or more over it), in the words of `sensorium.flash.FlashCount`.
+  that flashes by itself): `flashes` (each block's swings in the window divided by 2), `worstArea` (the most flashes of any
+  area window, as above), `worstBlock`, and `share` (the part of the blocks over `LIMIT`); `window.output` also has
+  `wholeFrame`;
+- `worst.output` and `worst.added`: the most of those since the counter started, with `over` (a window over `LIMIT`) and
+  `overArea` (`AREA` of the blocks or more over it, the share rule), in the words of `sensorium.flash.FlashCount`.
 
 The window is a second long and ends at the newest frame: it holds the frames whose second is after the newest one's less 1,
 plus a billionth. `count` looks forward instead (a window starts at a frame and holds the frames before its second plus 1,
@@ -311,15 +323,16 @@ number) is refused by `Guard.begin` before anything moves.
 
 **When it acts.** On each new frame, from the counter's window figures for what the effects added:
 
-- the line is met when any one block of what was added has made 2 or more flashes in the last second (`added.worstBlock >=
-  2`): one below the 3 that the Python's `over` refuses a render for. That includes the area rule's own line (2 flashes in a
-  quarter of the blocks), so an effect that flashes in a part of the frame, or in one block, is softened too (round 1 acted only
-  on the area rule: 8 flashes a second over 24 percent of the blocks was never softened);
+- the line is met when a quarter of any one window of what was added has made 2 or more flashes in the last second
+  (`added.worstArea >= ACT_FLASHES`, 2, FL-05): one below the 3 that the Python's `over` refuses a render for. An effect that
+  flashes in a part of the frame as large as a quarter of a window (17 blocks of 576) is softened; one block, or 16, flashing
+  alone are not (before FL-05 any one block at 2 flashes met the line, and the guard tripped on grain; round 1 of WB-10 acted only
+  on the share of all the blocks: 8 flashes a second over 24 percent of the blocks was never softened);
 - an act is the change from being up (`d` is 1) or climbing to falling: the line met on a new frame while `d` is 1 or climbing.
   The line met while `d` is falling or at 0 is not an act;
 - acting, `d` falls in a straight line to 0 over 0.1 seconds of frame time (3 frames at 30 a second; round 1 had 0.25 seconds,
   which did not hold sources of 10 flashes a second and over);
-- it lets go when the worst block of what was added has made under 1 flash for 1 second of frame time; then `d` climbs in a
+- it lets go when the worst window of what was added has made under 1 flash (`CALM_BELOW`) for 1 second of frame time; then `d` climbs in a
   straight line to 1 over 2 seconds of frame time. An act during the climb starts a fall from where `d` is;
 - its own fall and climb are drawn frames like any other, and are counted.
 
@@ -506,8 +519,8 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   every 5 seconds, and Cues for the key frames. The whole file is held in memory until it is offered.
 - **Counted before it is offered.** The save is drawn without the flash guard's softening, and every frame's block luminance,
   of its input and of what was drawn, goes to a `FlashCounter` (`lib/flash.js`) at the frame's own second. The rule is the
-  command line's: the clip breaks it when a block flashes more than 3 times in a second and its worst block is higher than the
-  input's, or when a quarter of the blocks or more do, a larger share than the input's. A clip under the rule is offered as a
+  command line's: the clip breaks it when a quarter of a window flashes more than 3 times in a second and its worst window is
+  higher than the input's, or when a quarter of all the blocks or more do, a larger share than the input's. A clip under the rule is offered as a
   link, "Download the video". A clip over it is offered only while the opt-in of WB-26 (`#guard-off`, "Don't turn the effects
   down when the picture flashes") is ticked, with a warning beside the link that it flashes and that flashing pictures can
   trigger seizures in people with photosensitive epilepsy. Otherwise the page says the clip flashes and offers nothing; ticking
@@ -631,8 +644,9 @@ an effect the page has no module for make one up and serve it through `page.rout
 The flash counter has three test files. `flash-counter.test.mjs` feeds the counter, one frame at a time, series of block luminance
 made at test time by `web/tests/flash_series.py` (a flat field stepping 1, 2, 4 and 6 times a second, one block alone, slow
 ramps, levels above 0.8, a fall to exactly 0.8 and to just under it, uneven times with gaps, what the effects add, a run that
-starts again) and holds its swings to `sensorium.flash.swings`, with their direction, and its figures to `flash.count` of
-the frames so far. `flash-blocks.test.mjs` holds the page's grids to `block_luminance` of the picture and of the bytes the
+starts again, and the windows of FL-05: one block, 16 and 17 blocks inside a window, 17 spread so that no window holds them, 17 in
+the bottom right corner, and 16 with a slower 17th) and holds its swings to `sensorium.flash.swings`, with their direction, its
+figures to `flash.count` of the frames so far, and each second's window count to every window's blocks sorted. `flash-blocks.test.mjs` holds the page's grids to `block_luminance` of the picture and of the bytes the
 page returned (1e-4), and of the Python render (0.005), on six pictures. `flash-clip.test.mjs` runs the counter on frames
 from `clip(profile, { blocks: true })`: a clip that flashes by itself adds nothing, a flat grey swung by a wave adds swings
 that the Python's count of its own render agrees with, a time that goes back starts again, and a redraw is counted. These clips
@@ -660,7 +674,8 @@ watched by the test through one pixel of the canvas, and never shown to a person
 graphics, on flat grids of luminance: the lane's model of the damper (acts at 0.5, 3.9 and 7.13 seconds for a source of 4 flashes a
 second), the straight fall and climb, the calm that must hold a whole second, an act in the middle of a climb, the three acts in a
 minute of the guard's own clock (which a jump does not move), the stay and the button, the step held to half a second and 0 after a
-jump, a redraw that is counted and moves nothing, and the input that flashes by itself. `guard-clip.test.mjs` runs the guard on
+jump, a redraw that is counted and moves nothing, the input that flashes by itself, and the line of FL-05 (17 blocks inside one
+window at 2 a second act; 16, 17 spread, one block at 5 a second and 17 at 1 a second do not). `guard-clip.test.mjs` runs the guard on
 `clip(profile, { guard: true })` and counts the frames it drew with `sensorium.flash.count` (`web/tests/guardcount.py`): the made-up
 source at 4 flashes a second is 4 without the guard and under 3 with it, at 2 a second the guard acts and the clip stays under 3, at
 8 it is measured and not asserted; what is drawn is the formula of the blend to within a level; a profile that does not flash gives
@@ -668,4 +683,5 @@ the same bytes with the guard on and off; a video that flashes by itself is name
 recorded video through the made-up effect in the page (`web/tests/guardtools.mjs`, with a record of each draw's `d`, middle pixel and
 words): a single effect and a slider moved by hand are softened, it stays down and a jump back does not clear it, the button lets
 `d` climb, loading each kind of thing starts it afresh, a paused video holds `d` through twenty redraws, the page's video comes back
-to `d` 1 after a clip that flashes only in its first 2 seconds, and on a phone the words are in the screen with the picture.
+to `d` 1 after a clip that flashes only in its first 2 seconds, and on a phone the words are in the screen with the picture. A
+wait that times out prints the trace's last ten draws and each played video's `currentTime`, `paused` and `readyState` first.
