@@ -219,6 +219,24 @@
         "does": "The share of the phrases made from recorded readings (cut into grains shorter than a word, shuffled, some played backwards, moved in pitch, and whispered over noise where the phrase is a whisper); the rest are made in code. Standing: guessed.",
         "strength": false,
         "steady": false
+      },
+      {
+        "name": "vary",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How far each phrase's nearness moves from its voice's own, phrase to phrase: at 0 a voice keeps its distance, at 0.4 one phrase can be at the ear and the next through the wall. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "deep",
+        "low": 0.0,
+        "high": 12.0,
+        "default": 5.0,
+        "does": "How many semitones a deep voice's recorded murmur may be moved down, at most (a phrase is moved by a draw from none up to this); it changes recorded phrases only. Standing: guessed.",
+        "strength": false,
+        "steady": false
       }
     ]
   },

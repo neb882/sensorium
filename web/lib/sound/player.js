@@ -19,6 +19,7 @@
 
 import { AFTER, BEFORE, FADE } from './compose.js';
 import { MOST_CHANNELS } from './render.js';
+import { readVoices, usesRecorded } from './voices.js';
 
 // How far ahead of the video's time a new track comes in, in seconds: the guard's stretch before the crossfade, and time to
 // make that stretch and hand it over. Guessed.
@@ -85,11 +86,32 @@ export class SoundPlayer {
     this.settings = null; // the last settings given: {profile, intensity, fixed, rise, on}
     this.made = null; // what the worker said of the last track made: {serial, changed, used, took}
     this.heard = null; // the last track that came in (committed): {serial, at}, `at` in seconds of the clip. For the tests
+    this.voices = 'unread'; // the readings of recorded phrases (voices.js): 'unread', 'reading', 'ready' or 'failed', once a page
+    this.voicesWhy = ''; // why they could not be read
     this.busy = null; // a promise while the worker makes a track or a change
     this.again = false; // the settings changed while the worker was busy
     this.timer = null;
     this.listeners = null;
     this.onChange = () => {};
+  }
+
+  /** What the page runs when the sound's state changes; it also puts `voicesNote` at the end of the sound's line. */
+  get onChange() {
+    return () => { this.changed(); this.noteVoices(); };
+  }
+
+  set onChange(callback) {
+    this.changed = callback;
+  }
+
+  /**
+   * Adds `voicesNote` to the line under the tick box (`#sound-note`, written by the page) where the readings could not be
+   * read. The page writes that line afresh each time it shows it, and this runs after every such change.
+   */
+  noteVoices() {
+    const note = this.voicesNote;
+    const line = typeof document === 'undefined' ? null : document.getElementById('sound-note');
+    if (note && line && !line.textContent.includes(note)) line.textContent += note;
   }
 
   /** Asks the worker and resolves with its answer. */
@@ -245,12 +267,39 @@ export class SoundPlayer {
       this.again = false;
       const { profile, intensity, fixed, on, rise = 0 } = this.settings;
       const clip = this.clip;
+      await this.readVoices(profile, fixed, on && this.changing);
       this.made = await this.ask({ type: 'render', profile: { sound: profile?.sound ?? [] }, intensity, fixed, rise, on: on && this.changing });
       if (this.clip !== clip) return;
       if (this.again) continue;
       await this.bringIn();
       this.onChange();
     } while (this.again && this.active);
+  }
+
+  /**
+   * Reads the four LibriVox readings that the voices' recorded phrases are cut from (`voices.js`) and hands them to the
+   * worker, once a page and only when the sound is to be changed by a profile that can play a recorded phrase (`recorded`
+   * above 0 at some intensity, or a slider set above 0). If they cannot be read the worker is told so, the words are kept for
+   * `voicesNote`, and the phrases that would be recorded are made in code. Nothing is refused.
+   */
+  async readVoices(profile, fixed, wanted) {
+    if (!wanted || this.voices !== 'unread' || !usesRecorded(profile, fixed)) return;
+    this.voices = 'reading';
+    try {
+      const samples = await readVoices();
+      await this.ask({ type: 'voices', samples }, samples.map((x) => x.buffer));
+      this.voices = 'ready';
+    } catch (error) {
+      this.voices = 'failed';
+      this.voicesWhy = error.message;
+      await this.ask({ type: 'voices', samples: null });
+    }
+    this.onChange();
+  }
+
+  /** What the sound's line adds when the readings could not be read: the voices are made in code instead. */
+  get voicesNote() {
+    return this.voices === 'failed' ? ` The recorded readings that some voices are cut from could not be read (${this.voicesWhy}), so those voices are made in code instead.` : '';
   }
 
   /** The track made last comes in: ahead of the video while it plays, at its place while it is paused. */
