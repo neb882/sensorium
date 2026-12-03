@@ -498,3 +498,4 @@ def test_draft_11_makes_every_phrase_from_recordings_and_gives_the_input_at_inte
     assert voices.values(1.0) == {"amount": 0.25, "voices": 4.0, "whisper": 0.6, "talk": 0.5, "near": 0.25, "spread": 0.7, "recorded": 1.0}
     x = sounds.noise(48000, 4.0, 0.1, channels=2)
     assert render_sound(x, 48000, draft, 0.0, seed=0).samples is x
+    assert make(x, 48000, amount=0.0, recorded=1.0) is x
