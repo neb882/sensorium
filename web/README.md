@@ -998,7 +998,9 @@ is ported. The Python loader accepts its name in a profile and says the profile 
 
 | Prototype | Module | What it does |
 |---|---|---|
-| none yet | | The first is FX-36 (`docs/PLAN.md`). `web/tests/prototype-fixture.js` is a made-up one for the tests, in neither this list nor `prototypes.json`. |
+| `geometry` | `effects/geometry.js` (FX-36, `docs/reports/FX-36.md`) | Full-frame symmetrical geometry drawn in log-polar coordinates about a centre, so it reads as a tunnel going in: a honeycomb, rings and ribs, a spiral or a cobweb (`form`), with glowing dots where the lines cross, in a hue that turns. It is lit by the scene's coarse light (a blur of about a twentieth of the height), and `takeover` swaps the scene's fine texture for that light. The travel and the turn are slowed together in the module, whatever a profile asks, so that no point's light swings more than 1.5 times a second (the rule's 2, `docs/PLAN.md`, less room for the scene's own changes); the hue moves colour and not light. `web/tests/geometry.test.mjs` counts mean crossings at every pixel. Guessed; nobody has rated it. |
+
+`web/tests/prototype-fixture.js` is a made-up prototype for the tests, in neither this list nor `prototypes.json`.
 
 ## Keeping pictures from one frame to the next
 
