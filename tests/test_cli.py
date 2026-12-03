@@ -560,13 +560,13 @@ def test_a_profile_that_can_flash_needs_allow_flicker_through_the_real_render(tm
     assert Flash.seen != []
 
 
-def test_the_help_for_sound_effects_says_three_are_built(capsys, monkeypatch):
+def test_the_help_for_sound_effects_says_five_are_built(capsys, monkeypatch):
     monkeypatch.setenv("COLUMNS", "400")  # one line for each option, so that the words are not split at a hyphen
     with pytest.raises(SystemExit):
         main(["effects", "--help"])
     out = " ".join(capsys.readouterr().out.split())
     assert "none are built" not in out
-    assert "three are built, auditory-distortion, auditory-hallucination and auditory-suppression" in out
+    assert "five are built, auditory-distortion, auditory-hallucination, auditory-suppression, heartbeat and knocks" in out
 
 
 @pytest.mark.parametrize("name", TARGETS)
