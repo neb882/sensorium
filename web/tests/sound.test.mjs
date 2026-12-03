@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, WEB, uv, tempFolder } from './support.mjs';
 import { parseProfile } from '../lib/profile.js';
-import { blockLength, caps, guard, windowLevels, channelLevels, toneLevels } from '../lib/sound/guard.js';
+import { blockLength, caps, guard, windowLevels, channelLevels, toneLevels, level, levelGain } from '../lib/sound/guard.js';
 import { renderSound, changesSound, MODULES } from '../lib/sound/render.js';
 import { crossfade, holdAfter, joined, FADE } from '../lib/sound/compose.js';
 import { defaultSeed } from '../lib/seed.js';
@@ -808,5 +808,42 @@ test('a crossfade from one track to another is the guard of the whole sound hear
     const plain = guard(joined(one, two, Math.round(place), fade), rate, { limits });
     assert.ok(largestDifference(change.samples, plain.samples) <= 1e-12, `at sample ${place}`);
     assertUnderCaps({ samples: change.samples, ...limits }, rate, `ketamine-7 from 0.3 to 1 at sample ${place}`);
+  }
+});
+
+test('levelling (AU-16): the page\'s gain is the Python\'s within 1e-9 on the same samples at the same rate, and so are the levelled samples', () => {
+  const dB = (x) => 10 ** (x / 20);
+  for (const rate of [44100, 48000, 300]) {
+    for (const channels of [1, 2]) {
+      const noise = synth('noise', rate, 3, channels);
+      const sweep = synth('sweep', rate, 3, channels);
+      const half = noise.map((x) => x.map((v, n) => (n < x.length / 2 ? v * dB(-23) : 0)));
+      const withPeak = (sound, peak) => sound.map((x, c) => { const y = x.slice(); if (c === 0) y[Math.floor(y.length / 3)] = peak; return y; });
+      const broken = scale(noise, dB(-30)).map((x) => x.slice());
+      broken[0][7] = NaN;
+      broken[channels - 1][1000] = Infinity;
+      const cases = [
+        ['noise near -45 dB with a peak at -30 dB', withPeak(scale(noise, dB(-28)), dB(-30))],
+        ['noise near -60 dB with a peak at -40 dB', withPeak(scale(noise, dB(-43)), dB(-40))],
+        ['a sweep with its peak at -1 dB', withPeak(scale(sweep, dB(-30)), dB(-1))],
+        ['loud noise', noise],
+        ['noise silent for half its length', half],
+        ['samples that are no number', broken],
+        ['a clip shorter than a block', scale(noise, dB(-30)).map((x) => x.slice(0, Math.floor(rate / 10)))],
+        ['silence', synth('silence', rate, 1, channels)],
+      ];
+      for (const [what, sound] of cases) {
+        const theirs = answer(uv([SCRIPT, 'level', fileOf(sound), rate, channels], { encoding: 'buffer' }), channels);
+        const mine = level(sound, rate);
+        const where = `${what} at ${rate}, ${channels} channels`;
+        assert.ok(Math.abs(mine.gain - theirs.gain) <= 1e-9 * theirs.gain, `${where}: the gain ${mine.gain} against the Python's ${theirs.gain}`);
+        assert.equal(levelGain(sound, rate), mine.gain);
+        assert.equal(mine.samples === sound, theirs.same, `${where}: the very sound comes back where the gain is 1, on both sides`);
+        let worst = 0;
+        mine.samples.forEach((x, c) => x.forEach((v, n) => { if (Number.isFinite(v)) worst = Math.max(worst, Math.abs(v - theirs.samples[c][n])); }));
+        assert.ok(worst <= 1e-12, `${where}: the levelled samples are ${worst} from the Python's`);
+        if (what.startsWith('noise near -45')) console.log(`# levelling at ${rate}, ${channels} channels: gain ${mine.gain} against the Python's ${theirs.gain} (${Math.abs(mine.gain - theirs.gain).toExponential(1)} apart)`);
+      }
+    }
   }
 });

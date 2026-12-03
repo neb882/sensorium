@@ -1,14 +1,16 @@
 # The auditory effects
 
 > **Status 2026-12-01:** drafted by a planning agent and filed by the orchestrator, who checked the table's first
-> rows against the saved pages. Six sound effects are built, `auditory-suppression`, `auditory-distortion` in four
+> rows against the saved pages. Seven sound effects are built, `auditory-suppression`, `auditory-distortion` in four
 > parts (a wavering pitch, a swept comb, echoes and a distant room), voices with no words, a part of `auditory-hallucination`, made in code
-> or cut from recordings, `tinnitus` in three parts (a drone or buzz, a wavering whine and a crackle), and `knocks` and `heartbeat`, sounds added
-> to the room (AU-10); nobody has listened to any of them. The orders are `docs/work-orders/AU-02a-sound-guard-and-render.md`,
+> or cut from recordings, `tinnitus` in three parts (a drone or buzz, a wavering whine and a crackle), `knocks` and `heartbeat`, sounds added
+> to the room (AU-10), and `auditory-misinterpretation`, the clip's own sound shaped now and then by the band levels of the voices (AU-14);
+> nobody has listened to any of them. The orders are `docs/work-orders/AU-02a-sound-guard-and-render.md`,
 > `docs/work-orders/AU-03-auditory-suppression.md`, `docs/work-orders/AU-04-a-swept-comb-for-auditory-distortion.md`,
 > `docs/work-orders/AU-05-whispers-and-murmurs-with-no-words.md`, `docs/work-orders/AU-06-the-rest-of-auditory-distortion.md`,
 > `docs/work-orders/AU-07-a-guard-for-held-high-tones-then-tinnitus.md`, `docs/work-orders/AU-07-part-2-tinnitus.md`,
-> `docs/work-orders/AU-08-voices-from-recordings.md` and `docs/work-orders/AU-10-knocks-steps-and-a-slow-heartbeat.md`.
+> `docs/work-orders/AU-08-voices-from-recordings.md`, `docs/work-orders/AU-10-knocks-steps-and-a-slow-heartbeat.md` and
+> `docs/work-orders/AU-14-auditory-misinterpretation.md`.
 
 What the Effect Index says about each auditory effect, which of them could be built as plain work on a clip's
 sound, and how they sit beside the sound of the reference videos. Every statement about an entry is
@@ -38,7 +40,7 @@ text adds after that. A dash means the entry does not say.
 | [`auditory-distortion`](https://effectindex.com/effects/auditory-distortion) | Real sounds come altered: echoes and murmurs trail after them, and their speed and pitch waver. | psychedelics | less commonly dissociatives | 3: mild, distinct, all-encompassing. At the top the original sound can no longer be made out. | A plain signal operation: echo, reverb, a short swept delay, wavering pitch. |
 | [`auditory-hallucination`](https://effectindex.com/effects/auditory-hallucination) | Sounds that nothing made: voices, music, tones, pops, scraping. | psychedelics, deliriants and dissociatives, named together | less commonly stimulant psychosis, cannabinoids, sleep deprivation | 2 sub-types, each with 3 levels. Internal, heard inside the head: fleeting, partially defined, fully defined. External, placed in the surroundings: partially defined and heard inside real sounds, partially defined on a layer of its own, fully defined. | Sound has to be made up. A tone can be made in code. Voices are made in code by formant synthesis, with no words (built, AU-05), or cut from LibriVox readings into grains shorter than a word (built, AU-08). Music needs material, made here or freely licensed. |
 | [`auditory-enhancement`](https://effectindex.com/effects/auditory-enhancement) | Sounds seem clearer and more detailed, and their layers and directions are easier to tell apart. Music is where it is felt most. | psychedelics | less commonly stimulants, cannabinoids, dissociatives | none | Partly a plain signal operation (a brighter balance, a wider stereo picture): guessed, the entry names no such thing. Much of it is attention, which a file cannot carry. |
-| [`auditory-misinterpretation`](https://effectindex.com/effects/auditory-misinterpretation) | A real sound is taken for a different one for a moment, for instance noise heard as voices or music. It ends when the person notices. | deliriants | psychedelics, dissociatives, heavy or paranoid cannabis experiences | none | Sound would have to be made up and put in place of a real one. It is a mistake of recognition, as `peripheral-information-misinterpretation` is for sight, so it may not be showable at all. |
+| [`auditory-misinterpretation`](https://effectindex.com/effects/auditory-misinterpretation) | A real sound is taken for a different one for a moment, for instance noise heard as voices or music. It ends when the person notices. | deliriants | psychedelics, dissociatives, heavy or paranoid cannabis experiences | none | It is a mistake of recognition, as `peripheral-information-misinterpretation` is for sight, so what is heard cannot be shown exactly. Built as an approximation (AU-14): for a phrase now and then, the clip's own sound is given the band levels of speech, so that its noise takes on speech's rhythm and vowels. |
 | [`auditory-suppression`](https://effectindex.com/effects/auditory-suppression) | Sounds seem farther off, quieter and muffled, and are harder to follow. | dissociatives | less commonly depressants and antipsychotics; the entry names alcohol | none | A plain signal operation: turn the level down and take out the high notes. A room's echo could add the distance. |
 | [`tinnitus`](https://effectindex.com/effects/tinnitus) | A ringing, humming, buzzing, hissing, roaring or clicking with no source outside. It can be quiet or loud, low or high, in one ear, in both, or inside the head. | no class. The entry names single substances, two of them psychedelics (DMT and 5-MeO-DMT) and one a dissociative (nitrous oxide). | sleep deprivation, the come-down from stimulants, withdrawal from one class of sedative | none | Sound has to be made up, but simply: a tone or a hiss made in code and added. No outside material is needed. |
 
@@ -73,14 +75,34 @@ Three things the entries say that matter for building:
 
 | Kind | Entries | What it needs |
 |---|---|---|
-| Changes the clip's own sound and adds nothing | `auditory-suppression`, `auditory-distortion`, and the brighter balance of `auditory-enhancement` (guessed) | Filters, delays and gains. Suppression can only take sound away. Distortion can add level, so it leans on the loudness guard. |
+| Changes the clip's own sound and adds nothing | `auditory-suppression`, `auditory-distortion`, the brighter balance of `auditory-enhancement` (guessed), and `auditory-misinterpretation` (built, AU-14: the clip's sound shaped by the band levels of the voices, which are not heard themselves) | Filters, delays and gains. Suppression can only take sound away. Distortion can add level, so it leans on the loudness guard. |
 | Adds sound made in code | `tinnitus`, the tones of `auditory-hallucination`, and its voices (built: formant synthesis with random syllables) | A tone or noise source with a seed. A high tone held for long is what the loudness rule warns of, so a guard for held tones comes first. That guard is built (order AU-07): the loudness guard's last step holds the band over 1250 Hz of changed sound to the input's loudest 0.4 seconds and 8 seconds of that band, or to 12 dB under the input's loudest 8 seconds weighted above 500 Hz, or to -42 dBFS, whichever is the most (the 12 dB and the floor are guessed; `sensorium/sound/guard.py`, "The tone step", says what it does not hold). `tinnitus` (AU-07) is the first effect that adds a tone, and it keeps its high parts at half of the held cap by itself. |
-| Adds sound that needs material | the music of `auditory-hallucination`, and `auditory-misinterpretation`; the voices from recordings (built, AU-08); knocks, steps and a heartbeat are made in code instead (`knocks` and `heartbeat`, below) | Recordings made for the project or freely licensed, with the source noted beside each. The voices use four LibriVox readings, public domain and released by their readers (`web/sounds/voices/SOURCES.md`). Music is not planned yet. |
+| Adds sound that needs material | the music of `auditory-hallucination`; the voices from recordings (built, AU-08), whose band levels `auditory-misinterpretation` also uses; knocks, steps and a heartbeat are made in code instead (`knocks` and `heartbeat`, below) | Recordings made for the project or freely licensed, with the source noted beside each. The voices use four LibriVox readings, public domain and released by their readers (`web/sounds/voices/SOURCES.md`). Music is not planned yet. |
 
 ## What is built
 
-Six effects. Nobody has listened to what any of them makes. The page's copies of the drafts in `web/profiles/` use them (WB-28, AU-07b). Their figures
+Seven effects. Nobody has listened to what any of them makes. The page's copies of the drafts in `web/profiles/` use them (WB-28, AU-07b). Their figures
 are guessed.
+
+### Levelling, and what the loudness guard holds to
+
+The loudness guard (`sensorium/sound/guard.py`) holds changed sound to the loudest 0.4 seconds of the sound before the effects, with a floor
+of -30 dB of full scale. The listener sets the volume for the levelled input where levelling is on, and for the input where it is off, so that
+sound's own loudest moment is the measure of what is safe at that setting. The CC0 clips the project tries sounds on average -41 to -47 dB, so
+before levelling every added sound was held near the level of quiet wind (`docs/PLAN.md`, item 1).
+
+Levelling (order AU-16, `level` in `sensorium/sound/guard.py` and `web/lib/sound/guard.js`) is a change of volume, the same as the listener
+turning their own knob, and not an effect. One gain serves the whole clip: the gain that brings its level to -23 dB of full scale, but no higher
+than puts its largest sample at -1 dB, no more than +24 dB, and never below 1. The level is the mean power of the clip's blocks of 0.4 seconds
+that are above -70 dB, so that silence does not count. All four figures are guessed. The guard's caps are then worked out from the levelled
+sound, so its promise stands: the output is never louder than the levelled clip.
+
+- The command line levels only with `--level` on `render` (off by default, so that intensity 0 is the input). It cuts the sound to the picture,
+  levels it, works out the caps and runs the effects; with `--level` the sound is written as changed sound at any intensity.
+  `sensorium loudness --level` measures a file against the levelled input.
+- The page levels with its "Level the sound" box, on by default and remembered in the browser. With it ticked, the page plays the levelled
+  sound at every intensity, and intensity 0 gives the levelled input with no effect applied. Save video levels its own cut of the sound the
+  same way. The page's gain is the Python's within 1e-9 on the same samples (tested).
 
 ### `auditory-suppression`
 
@@ -491,6 +513,49 @@ from 250 Hz up comes within 40 dB of the loudest band, which is under 100 Hz. Ho
 `render_sound` with `tests/profiles/heartbeat.json` at intensity 1 the guard's smallest peak gain was 0.67 to 0.69 (3.2 to 3.5 dB down around a
 beat) over the tone, the sweep and the noise, and 1.0 over silence; over the clicks, single samples with almost no level, its level gain was 0.80
 (measured). Nobody has listened to what it makes.
+
+### `auditory-misinterpretation`: the clip's own sound heard as voices
+
+`sensorium/sound/effects/auditory_misinterpretation.py` and the page's `web/lib/sound/auditory-misinterpretation.js`, order AU-14. Built to
+the Effect Index's [`auditory-misinterpretation`](https://effectindex.com/effects/auditory-misinterpretation) (described, the table above):
+a real sound is taken for another for a moment, such as noise heard as voices. The voices of `auditory-hallucination` are added on top of
+the scene; this effect makes the scene itself speak. Now and then, for a phrase of 1 to 3 seconds, the clip's own sound is the carrier of a
+vocoder and the band levels of a phrase of the voices shape it, so that wind or hum takes on speech's rhythm and vowels. The voices are not
+heard themselves. Where the clip is silent, nothing speaks. It is an approximation of a mistake of recognition, which no sound can carry
+exactly. All of its figures are guessed.
+
+| Parameter | Range | Default | What it does |
+|---|---|---|---|
+| `amount` | 0 to 1 | 0 | How much of a phrase replaces the clip's own sound above 150 Hz; at 1 all of it. The strength. Read at every sample. |
+| `every` | 3 to 60 s | 12 | The mean time between the starts of phrases, uneven from one to the next. Each phrase is followed by at least 1 second of the clip as it is. |
+| `length` | 1 to 3 s | 2 | How long a phrase lasts, each 0.85 to 1.15 times this and held to 1 to 3 seconds. It fades in and out over 80 ms. |
+| `bands` | 6 to 24 | 16 | How many bands, spaced evenly in octaves from 150 to 6000 Hz (the nearest whole number). |
+| `recorded` | 0 to 1 | 0 | The share of the phrases whose speech is cut from the LibriVox readings, as the voices' recorded phrases are (AU-08); the rest are made in code (AU-05). |
+
+How a phrase is made:
+
+- The speech is a phrase of the voices, made by their own code: with `recorded`, grains of 60 to 150 ms cut at random from the four readings
+  and shuffled, so that no word survives; without, a murmur made in code with random syllables. It is always a murmur, and near.
+- The clip's sound is split at 150 Hz. Below it, the rumble stays as it is. Above it is the carrier.
+- The carrier and the speech go through the same bank of band-passes: each band two two-pole band-passes in a row, centred on the band and as
+  wide as it. Each band's level is taken over blocks of 5 ms and smoothed over three blocks (15 ms).
+- Each band of the carrier is given the level of the same band of the speech, scaled so that the speech's mean level over the phrase is the
+  carrier's own level: the bands follow the speech's loudness about its mean. A band's gain is at most 24 dB, and 0 where the carrier has
+  nothing in that band.
+- The shaped sound is then held, block by block, to be no louder than the carrier above 150 Hz. It never adds level, and where the carrier is
+  silent it is silent.
+- Over the phrase the carrier is replaced by the shaped sound by `amount`, fading in and out over 80 ms.
+
+When. Phrases are placed by the repository's whole-number hash in seconds, as the knocks are: the gap from one start to the next is the
+phrase's length, 1 second, and the rest of `every` times a draw of mean 1. Repeatable: one number from the renderer's stream, every other
+number from the hash, so the phrases at 44100 and 48000 fall at the same seconds.
+
+Measured by the tests (`tests/test_auditory_misinterpretation.py`): over 300 seconds at `every` 4 the phrases start 4 seconds apart on average,
+unevenly, and never overlap; over silence the output is the input; over a steady noise at `amount` 1 the 16 bands' levels through a phrase
+follow the speech's (a correlation of their logarithms of at least 0.6 on average, band by band, where the noise's own are near 0) and the level
+above 150 Hz swings by at least 2 dB (its spread over 15-ms blocks) where the noise's is under 0.5 dB; over the four test sounds the shaped
+part is within 0.5 dB of the part it replaces in every 0.4-second window. The page is the Python within 1e-6 over a steady noise and the
+test video's room, in code and from the readings (`web/tests/sound-misinterpretation.test.mjs`). Nobody has listened to what it makes.
 
 ## Beside the sound of the reference videos
 

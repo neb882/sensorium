@@ -10,10 +10,13 @@ the next), with no header. The answers that hold samples are one line of JSON an
          voices and tinnitus draw
     sound_values.py recordings                                      the four readings of the recorded voices (AU-12) as the Python reads them:
         {"lengths": [...], "rate": 24000} and then the samples of each, one after the other, as float64
+    sound_values.py level IN RATE CHANNELS                         level(IN, rate) (AU-16): {"gain": ..., "same": ...} and then the
+        levelled samples; `same` is whether the very array came back
     sound_values.py guard IN REFERENCE RATE CHANNELS               guard(IN, rate, reference=REFERENCE), the same line
     sound_values.py caps IN RATE CHANNELS                          {"cap": ..., "channel_cap": ..., "ceiling": ..., "tone_cap": ...,
         "held_cap": ...}: a cap that is infinity (the tone step's, at a rate of 2500 or below) is null, which JSON can hold
-    sound_values.py loudness OUT IN RATE CHANNELS                  OUT measured against the caps of IN cut to OUT's length,
+    sound_values.py loudness OUT IN RATE CHANNELS [level]          OUT measured against the caps of IN cut to OUT's length (levelled
+        first with `level`, as `sensorium loudness --level` does),
         as `sensorium loudness` measures a file against its input: {"window": ..., "single": ..., "cap": ..., "channel_cap": ...,
         "within": true}. For a test machine with no ffmpeg on PATH, where the two sounds were decoded by the browser.
 """
@@ -28,7 +31,7 @@ import numpy as np
 from sensorium.profile import load_profile
 from sensorium.sound import synth
 from sensorium.cli import ROUNDING
-from sensorium.sound.guard import caps, channel_levels, guard, window_levels
+from sensorium.sound.guard import caps, channel_levels, guard, level, window_levels
 from sensorium.sound.render import render_sound
 
 
@@ -99,6 +102,11 @@ def run(argv):
         readings = voices.recordings()
         head = json.dumps({"lengths": [len(r.samples) for r in readings], "rate": voices.FILE_RATE}).encode()
         return head + b"\n" + b"".join(_raw(r.samples) for r in readings)
+    if op == "level":
+        path, rate, channels = rest
+        samples = _read(path, channels)
+        levelled, gain = level(samples, int(rate))
+        return json.dumps({"gain": gain, "same": levelled is samples}).encode() + b"\n" + _raw(levelled)
     if op == "guard":
         path, reference, rate, channels = rest
         return _answer(guard(_read(path, channels), int(rate), _read(reference, channels)), True)
@@ -114,9 +122,10 @@ def run(argv):
         }
         return json.dumps(caps_of) + "\n"
     if op == "loudness":
-        out_path, in_path, rate, channels = rest
+        out_path, in_path, rate, channels, *levelled = rest
         out, original = _read(out_path, channels), _read(in_path, channels)
-        limits = caps(original[: len(out)], int(rate))
+        cut = original[: len(out)]
+        limits = caps(level(cut, int(rate))[0] if levelled else cut, int(rate))
         window = float(window_levels(out, int(rate)).max())
         single = float(channel_levels(out, int(rate)).max())
         within = window <= limits.cap * ROUNDING and single <= limits.channel_cap * ROUNDING

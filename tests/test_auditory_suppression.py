@@ -290,6 +290,7 @@ def test_effects_sound_lists_the_effect_and_its_three_parameters_and_check_count
     assert [line for line in text.splitlines() if line and not line.startswith(" ")] == [
         "auditory-distortion",
         "auditory-hallucination",
+        "auditory-misinterpretation",
         "auditory-suppression",
         "heartbeat",
         "knocks",
@@ -470,3 +471,22 @@ def test_with_a_rise_the_sounds_closed_follows_it():
     early = times < 2.0
     assert rising[early].max() < 0.2 * plain[early].max()
     assert np.array_equal(rising[times > rise + 0.01], plain[times > rise + 0.01])
+
+
+def test_blinks_and_dip_stay_under_the_levelled_sounds_caps():
+    """AU-16 levels a quiet clip before the effects (`--level`), and the caps are then the levelled sound's: the dips
+    stay under them, and fully closed the levelled sound is more than 12 dB down at `dip` 0.75."""
+    from sensorium.effects.blinks import view_closed
+    from sensorium.sound.guard import level
+
+    rate = 44100
+    quiet = sounds.SOUNDS["noise"](rate, seconds=5.0, channels=2) * 0.02
+    levelled, gain = level(quiet, rate)
+    assert gain > 1.0
+    profile = blink_profile()
+    result = render_sound(levelled, rate, profile, 1.0)
+    assert window_levels(result.samples, rate).max() <= result.cap * (1 + 1e-12)
+    assert channel_levels(result.samples, rate).max() <= result.channel_cap * (1 + 1e-12)
+    shut = view_closed(profile, 1.0, np.arange(len(levelled)) / rate) == 1.0
+    ratio = math.sqrt(np.mean(result.samples[shut] ** 2) / np.mean(levelled[shut] ** 2))
+    assert ratio < 10 ** (-12 / 20)
