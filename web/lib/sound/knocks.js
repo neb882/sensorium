@@ -1,0 +1,145 @@
+// Knocks and steps that nobody makes: now and then a short run of knocks, or a few footsteps, somewhere in the room. The
+// arithmetic of sensorium/sound/effects/knocks.py in 64-bit numbers; its text says what the effect is built to, how an
+// event is made and how loud. Every sound is made here from numbers: no recording is used. Nobody has listened to it.
+//
+// The effect takes one number, its seed (`seed` below), and draws every other number from the repository's whole-number
+// hash (lib/hash.js). The Python draws that seed from the stream the renderer gives it; the page is given it as the voices'
+// seed is (`render.js`). With the Python's seed the samples are the Python's.
+
+import { between, largest, pan, pulse, pyRound, reference, ring, u, wall } from './modal.js';
+
+export const name = 'knocks';
+
+// The constants of the Python module, by the same names.
+export const SHORTEST = 4.0;
+export const TAIL = 1.0;
+export const FAR = 0.5;
+export const ROUGH = 0.5;
+const EVENT = 1, HIT = 2, MODE = 3, GAP = 4, NOISE = 64;
+
+/** Half the sum of two waits drawn from an exponential: a gamma of shape 2 and mean 1. */
+export const gapDraw = (seed, k) => -0.5 * (Math.log1p(-u(1, k, 0, seed, GAP)) + Math.log1p(-u(2, k, 0, seed, GAP)));
+
+/** Event `k`, starting at `start` seconds. `read(name, t)` gives a parameter's value at `t` seconds. */
+export function event(seed, k, start, read) {
+  const d = (j) => u(j, k, 0, seed, EVENT);
+  const step = d(0) < read('steps', start);
+  let count, pace, modes, low, high, falls, impulse, strongest;
+  if (step) {
+    count = 3 + Math.min(3, Math.trunc(d(1) * 4));
+    pace = between(0.42, 0.6, d(2));
+    modes = 3 + Math.min(2, Math.trunc(d(3) * 3));
+    low = 50.0; high = 300.0; falls = [0.03, 0.12];
+    impulse = between(0.008, 0.015, d(4));
+    strongest = [0.6, 1.0];
+  } else {
+    count = 2 + Math.min(2, Math.trunc(d(1) * 3));
+    pace = between(0.15, 0.35, d(2));
+    modes = 3 + Math.min(5, Math.trunc(d(3) * 6));
+    low = 80.0; high = 900.0; falls = [0.08, 0.5];
+    impulse = between(0.002, 0.004, d(4));
+    strongest = [0.75, 1.0];
+  }
+  // `hits` is `[0, cumsum(gaps[:-1])]`: one gap before each hit but the first, `gaps[i] = pace * between(0.9, 1.1, u)`.
+  const hits = [0.0];
+  const strengths = [];
+  let at = 0.0;
+  for (let i = 0; i < count; i++) {
+    if (i < count - 1) {
+      at += pace * between(0.9, 1.1, u(i, k, 1, seed, HIT));
+      hits.push(at);
+    }
+    strengths.push(between(strongest[0], strongest[1], u(i, k, 2, seed, HIT)));
+  }
+  const rings = [];
+  for (let j = 0; j < modes; j++) {
+    const frequency = low * (high / low) ** u(j, k, 0, seed, MODE);
+    const fall = between(falls[0], falls[1], u(j, k, 1, seed, MODE));
+    const weight = between(0.4, 1.0, u(j, k, 2, seed, MODE)) * (frequency / low) ** -0.5;
+    rings.push([frequency, fall, weight]);
+  }
+  return {
+    number: k,
+    start,
+    step,
+    hits,
+    strengths,
+    modes: rings,
+    impulse,
+    side: between(-1.0, 1.0, d(5)),
+    near: Math.min(1.0, Math.max(0.0, read('near', start) + between(-0.2, 0.2, d(6)))),
+  };
+}
+
+/** Every event that starts in a clip of `seconds`. */
+export function schedule(seed, seconds, read) {
+  const out = [];
+  let t = u(0, 0, 0, seed, GAP) * read('every', 0.0);
+  let k = 0;
+  while (t < seconds) {
+    out.push(event(seed, k, t, read));
+    const every = Math.max(SHORTEST, read('every', t));
+    t += SHORTEST + (every - SHORTEST) * gapDraw(seed, k);
+    k += 1;
+  }
+  return out;
+}
+
+/** One event alone, its largest sample `0.5 + 0.5 * near`, from its start to `TAIL` seconds after its last hit. */
+export function eventSound(ev, seed, rate) {
+  const size = pyRound((ev.hits[ev.hits.length - 1] + TAIL) * rate);
+  const x = new Float64Array(size);
+  const shape = pulse(ev.impulse, rate);
+  const n = shape.length;
+  ev.hits.forEach((at, i) => {
+    const first = pyRound(at * rate);
+    const strength = ev.strengths[i];
+    for (let s = 0; s < n && first + s < size; s++) {
+      const rough = 1.0 + ROUGH * (2.0 * u(s, ev.number, i, seed, NOISE) - 1.0);
+      x[first + s] += strength * shape[s] * rough;
+    }
+  });
+  const sound = wall(ring(x, ev.modes, rate), 500.0 * 16.0 ** ev.near, rate);
+  const top = largest(sound);
+  if (top > 0) {
+    const scale = (FAR + (1.0 - FAR) * ev.near) / top;
+    for (let i = 0; i < size; i++) sound[i] *= scale;
+  }
+  return sound;
+}
+
+/**
+ * The sound with the knocks and steps added: one new Float64Array for each channel. `sound` is never written into.
+ * `values.one(name, start, stop)` gives one parameter's values at those samples and `values.at(name, n)` at one sample.
+ * `seed` is the effect's own number, a whole number below 2**32. `render.js` does not call this for an entry that is off.
+ */
+export function apply(sound, values, { rate, seed }) {
+  if (!(Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32)) throw new Error(`${name} takes a whole number below 2**32 as its seed, not ${seed}`);
+  const size = sound[0].length;
+  const channels = sound.length;
+  const read = (key, t) => values.at(key, Math.min(size - 1, Math.max(0, Math.trunc(t * rate))));
+  const bus = Array.from({ length: channels === 2 ? 2 : 1 }, () => new Float64Array(size));
+  for (const ev of schedule(seed, size / rate, read)) {
+    const start = pyRound(ev.start * rate);
+    if (start >= size) continue;
+    const made = eventSound(ev, seed, rate);
+    const length = Math.min(made.length, size - start);
+    if (bus.length === 2) {
+      const [left, right] = pan(ev.side);
+      for (let i = 0; i < length; i++) {
+        bus[0][start + i] += left * made[i];
+        bus[1][start + i] += right * made[i];
+      }
+    } else {
+      for (let i = 0; i < length; i++) bus[0][start + i] += made[i];
+    }
+  }
+  const level = reference(sound, rate);
+  const amount = values.one('amount', 0, size);
+  const out = sound.map((x) => Float64Array.from(x));
+  for (let n = 0; n < size; n++) {
+    const gain = amount[n] * level[n];
+    for (let c = 0; c < channels; c++) out[c][n] += bus[bus.length === 2 ? c : 0][n] * gain;
+  }
+  return out;
+}
