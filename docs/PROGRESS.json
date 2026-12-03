@@ -134,6 +134,12 @@
       "with": "a builder, on wb-29-render-first: Play renders a loaded video first through Save video's pass, counted whole, then plays the result at full rate; Play live stays as a tick box (the owner's word of 2026-12-03 that a real video plays at 5 to 10 frames a second)",
       "sent": "2026-12-03",
       "report": "docs/reports/WB-29.md"
+    },
+    {
+      "order": "AU-08",
+      "with": "a builder, on au-08-recorded-voices: `recorded` on auditory-hallucination, phrases made from four LibriVox readers' voices cut into grains shorter than a word, shuffled, partly reversed, pitch-shifted, and whispered by linear prediction over noise; dph-datura-11 (the owner's ask of 2026-12-03)",
+      "sent": "2026-12-03",
+      "report": "docs/reports/AU-08.md"
     }
   ],
   "next": [
@@ -444,8 +450,8 @@
     },
     {
       "date": "2026-12-03",
-      "what": "Voices may come from recordings made by others when they are CC0 or public domain, released by the people who speak in them (a performer recording themselves, or a LibriVox reader), never strangers recorded in public. They are cut into pieces shorter than a word, shuffled, partly reversed and shifted, so that no word survives, and each file is credited with its page and licence beside it. The voices made in code (AU-05) stay. The order is AU-08, once the owner has downloaded the files (Freesound gives originals only to signed-in users).",
-      "why": "The owner asked on 2026-12-03 for freely licensed recordings of people talking and whispering in place of voices made in code. A search the same day found CC0 whispers, walla and a mumble on Freesound and a CC0 reading on LibriVox."
+      "what": "Voices may come from LibriVox readings, which are public domain and released by their readers, never from strangers recorded in public. They are cut into pieces shorter than a word, shuffled, partly reversed and shifted, and made into whispers by linear prediction over noise, so that no word survives, and each file is credited with its item and licence beside it. The voices made in code (AU-05) stay. The order is AU-08.",
+      "why": "The owner asked on 2026-12-03 for freely licensed recordings of people talking and whispering in place of voices made in code. A search the same day found CC0 whispers and walla on Freesound, which gives originals only to signed-in users, and a CC0 reading on LibriVox. The owner heard the reading and said it is good enough."
     }
   ],
   "open_questions": [
