@@ -137,8 +137,8 @@ def test_the_same_separation_looks_the_same_at_two_sizes():
 
 def test_a_bright_line_at_the_edge_is_not_smeared_into_a_band():
     # A video model looking at a real frame saw a streaked band down each side: a copy shifted past the edge
-    # was filled by repeating the edge pixel. Filled from a mirror of the picture, a white line at the very
-    # edge stays a line.
+    # was filled by repeating the edge pixel. Dropped where it reads beyond the frame (FX-38; until then filled
+    # from a mirror of the picture), a white line at the very edge stays a line.
     frame = np.zeros((60, 120, 3))
     frame[:, 0] = 1.0
     frame[:, -1] = 1.0  # one line at each side, because each copy is shifted past a different edge

@@ -11,7 +11,10 @@ did not follow anything that moved. Standing: described by a second model, with 
 to this effect is a guess that nobody has rated.
 
 How it works, in linear light. Copy `k` of `n` is the picture shifted along `angle` by `k / n * reach` of the height,
-read with the mirrored edge as `double-vision` reads its copies. The copies' weights fall by the factor
+with the frame's edge as `double-vision` has it: a copy whose read lies beyond the frame drops out there, its share
+scaled by `inside` (`sensorium/warp.py`), and the light it would have carried stays with the picture itself (FX-38,
+fault 4; until then the read was mirrored at the edge, which drew a folded strip 0.10 to 0.20 of the height wide along
+the border the copies step away from). The copies' weights fall by the factor
 `1 - fade` from one copy to the next and are scaled to add up to `solidity`. Where in the frame the copies show is
 set by `place`: the weight of the copies at a pixel is a smooth function of how near the pixel is to the centre.
 
@@ -41,7 +44,8 @@ import numpy as np
 from sensorium.colour import linear_to_srgb, srgb_to_linear
 from sensorium.effects import Effect, FrameInfo, Param, register
 from sensorium.effects.chromatic_aberration import clear_weight
-from sensorium.warp import grid, sample
+from sensorium.effects.nystagmus import span
+from sensorium.warp import FEATHER, grid, inside, sample
 
 
 def place_weight(height: int, width: int, place: float) -> np.ndarray:
@@ -199,17 +203,24 @@ class SteppedCopies(Effect):
             vx, vy = directions(height, width, values["angle"], rays)
         linear = srgb_to_linear(frame)
         copies = np.zeros_like(linear)
+        lost = np.zeros(linear.shape[:2])  # the part of the copies' weight whose reads lie beyond the frame
+        feather = max(FEATHER * span(height, width), 1.0)
         for k in range(1, n + 1):
             # Copy k is the picture moved by d along the angle, so each of its pixels reads the picture at the
-            # point d back from it. The edge is mirrored, as double-vision does, so that a line at the frame's
-            # edge is not smeared into a band.
+            # point d back from it. Where that point lies beyond the frame the copy drops out, softly over the
+            # feather, and the picture keeps the light it would have carried.
             d = k / n * reach * height
             if rays == 0.0:
-                copies += weights[k - 1] * sample(linear, x - d * cos, y - d * sin, edge="mirror")
+                px, py = x - d * cos, y - d * sin
             else:
                 # Along rays the direction is that of each pixel's own ray from the frame's centre.
-                copies += weights[k - 1] * sample(linear, x - d * vx, y - d * vy, edge="mirror")
-        out = np.clip(linear_to_srgb((1.0 - share) * linear + share * copies), 0.0, 1.0)
+                px, py = x - d * vx, y - d * vy
+            counts = inside(px, py, height, width, feather)
+            copies += (weights[k - 1] * counts)[..., None] * sample(linear, px, py, edge="mirror")
+            lost += weights[k - 1] * (1.0 - counts)
+        # What the copies lost stays with the picture. Where every read lies inside the frame `lost` is 0 and the
+        # sum is the one it was before FX-38, to the last bit.
+        out = np.clip(linear_to_srgb((1.0 - share) * linear + share * (copies + lost[..., None] * linear)), 0.0, 1.0)
         if place != 0.0 or clear > 0.0:
             # Where no copy shows, the input's own numbers come back, not their round trip through linear light.
             out = np.where(share > 0.0, out, frame)

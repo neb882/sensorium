@@ -14,7 +14,7 @@ from sensorium import flash
 from sensorium.colour import srgb_to_linear
 from sensorium.effects import Context, FrameInfo, get_effect
 from sensorium.effects.nystagmus import span
-from sensorium.effects.visual_noise import BLUE, GREEN, GREY, RED, grain_field, time_step
+from sensorium.effects.visual_noise import BLUE, GREEN, GREY, RED, grain_field, lay, time_step
 from sensorium.io import read_image
 from sensorium.profile import parse_profile
 from sensorium.render import render
@@ -183,7 +183,7 @@ GREYS = (0.1, 0.5, 0.8, 0.95)
 def grey_series(width, height, fps, colours, greys=GREYS, seconds=3):
     """The luminance of each block, frame by frame, of flat greys through the grain at the top of its ranges, with
     the render's seed for an effect in the first place, at patchy 0 and 1: {(colour, patchy, grey): frames by rows
-    by columns}. On a flat grey a pixel is its grey plus its grain times its amount, so the grain and the cloud are
+    by columns}. On a flat grey a pixel is its grey with its grain laid on (`lay`), so the grain and the cloud are
     worked out once a frame for every grey, from the effect's own `grain_field` and `patches`, and each pixel's
     light is looked up in `flash`'s tables, as `block_luminance` does. `test_the_grey_series_is_the_render` holds
     this to the render."""
@@ -202,11 +202,11 @@ def grey_series(width, height, fps, colours, greys=GREYS, seconds=3):
                 fields, tables = [grain_field(columns, rows, n, effect.seed, GREY)], [flash._TABLES.sum(axis=0)]
             else:
                 fields, tables = [grain_field(columns, rows, n, effect.seed, k) for k in (RED, GREEN, BLUE)], flash._TABLES
-            for patchy, local in ((0.0, 0.3), (1.0, 0.3 * cloud)):
-                grains = [local * f[cell_row, cell_column] for f in fields]
+            for patchy, share in ((0.0, 1.0), (1.0, cloud)):
+                grains = [f[cell_row, cell_column] for f in fields]
                 for g in greys:
-                    g8 = round(g * 255) / 255
-                    light = sum(t[np.rint(np.clip(g8 + d, 0.0, 1.0) * 255.0).astype(np.uint8)] for d, t in zip(grains, tables))
+                    g8 = np.full(1, round(g * 255) / 255)
+                    light = sum(t[np.rint(lay(g8, 0.3, d, share) * 255.0).astype(np.uint8)] for d, t in zip(grains, tables))
                     series[colour, patchy, g].append(down @ light @ across.T / (height * width))
     return {key: np.array(blocks) for key, blocks in series.items()}
 
