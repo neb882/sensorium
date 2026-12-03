@@ -10,7 +10,7 @@ import { openAndWait, chooseProfile, setSlider, draws, drawnAfter } from './uito
 import { loadClip, canvasPixels } from './videotools.mjs';
 import { ready, rgbaToRgb } from './pagetools.mjs';
 import { encodedClip } from './playtools.mjs';
-import { soundClip, soundState, soundSettled } from './soundtools.mjs';
+import { soundClip, soundState, soundMark, soundSettled } from './soundtools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 
@@ -158,9 +158,9 @@ const SOUND_PROFILE = {
 
 pageTest('the changed sound keeps in step with a 1920 by 1080 video drawn at 1280 by 720, and after a change to 640', async (page) => {
   await loadClip(page, bigSound, 'big-sound.webm');
+  const mark = await soundMark(page);
   await chooseProfile(page, SOUND_PROFILE, 'sound-test.json');
-  await page.waitForFunction(() => window.sensorium.soundState().state !== 'decoding', null, { timeout: 30000 });
-  await soundSettled(page);
+  await soundSettled(page, mark);
   assert.deepEqual(await canvasSize(page), [1280, 720]);
   await page.locator('#play').click();
   await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
