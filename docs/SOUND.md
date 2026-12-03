@@ -1,13 +1,14 @@
 # The auditory effects
 
 > **Status 2026-12-01:** drafted by a planning agent and filed by the orchestrator, who checked the table's first
-> rows against the saved pages. Four sound effects are built, `auditory-suppression`, `auditory-distortion` in four
+> rows against the saved pages. Six sound effects are built, `auditory-suppression`, `auditory-distortion` in four
 > parts (a wavering pitch, a swept comb, echoes and a distant room), voices with no words, a part of `auditory-hallucination`, made in code
-> or cut from recordings, and `tinnitus` in three parts (a drone or buzz, a wavering whine and a crackle); nobody has listened to any of them. The orders are `docs/work-orders/AU-02a-sound-guard-and-render.md`,
+> or cut from recordings, `tinnitus` in three parts (a drone or buzz, a wavering whine and a crackle), and `knocks` and `heartbeat`, sounds added
+> to the room (AU-10); nobody has listened to any of them. The orders are `docs/work-orders/AU-02a-sound-guard-and-render.md`,
 > `docs/work-orders/AU-03-auditory-suppression.md`, `docs/work-orders/AU-04-a-swept-comb-for-auditory-distortion.md`,
 > `docs/work-orders/AU-05-whispers-and-murmurs-with-no-words.md`, `docs/work-orders/AU-06-the-rest-of-auditory-distortion.md`,
-> `docs/work-orders/AU-07-a-guard-for-held-high-tones-then-tinnitus.md`, `docs/work-orders/AU-07-part-2-tinnitus.md` and
-> `docs/work-orders/AU-08-voices-from-recordings.md`.
+> `docs/work-orders/AU-07-a-guard-for-held-high-tones-then-tinnitus.md`, `docs/work-orders/AU-07-part-2-tinnitus.md`,
+> `docs/work-orders/AU-08-voices-from-recordings.md` and `docs/work-orders/AU-10-knocks-steps-and-a-slow-heartbeat.md`.
 
 What the Effect Index says about each auditory effect, which of them could be built as plain work on a clip's
 sound, and how they sit beside the sound of the reference videos. Every statement about an entry is
@@ -73,11 +74,11 @@ Three things the entries say that matter for building:
 |---|---|---|
 | Changes the clip's own sound and adds nothing | `auditory-suppression`, `auditory-distortion`, and the brighter balance of `auditory-enhancement` (guessed) | Filters, delays and gains. Suppression can only take sound away. Distortion can add level, so it leans on the loudness guard. |
 | Adds sound made in code | `tinnitus`, the tones of `auditory-hallucination`, and its voices (built: formant synthesis with random syllables) | A tone or noise source with a seed. A high tone held for long is what the loudness rule warns of, so a guard for held tones comes first. That guard is built (order AU-07): the loudness guard's last step holds the band over 1250 Hz of changed sound to the input's loudest 0.4 seconds and 8 seconds of that band, or to 12 dB under the input's loudest 8 seconds weighted above 500 Hz, or to -42 dBFS, whichever is the most (the 12 dB and the floor are guessed; `sensorium/sound/guard.py`, "The tone step", says what it does not hold). No effect that adds a tone is built yet. |
-| Adds sound that needs material | the music and knocks of `auditory-hallucination`, and `auditory-misinterpretation`; the voices from recordings (built, AU-08) | Recordings made for the project or freely licensed, with the source noted beside each. The voices use four LibriVox readings, public domain and released by their readers (`web/sounds/voices/SOURCES.md`). Music and knocks are not planned yet. |
+| Adds sound that needs material | the music of `auditory-hallucination`, and `auditory-misinterpretation`; the voices from recordings (built, AU-08); knocks, steps and a heartbeat are made in code instead (`knocks` and `heartbeat`, below) | Recordings made for the project or freely licensed, with the source noted beside each. The voices use four LibriVox readings, public domain and released by their readers (`web/sounds/voices/SOURCES.md`). Music is not planned yet. |
 
 ## What is built
 
-Four effects. Nobody has listened to what any of them makes, and no substance profile (`web/profiles/`) uses any of them yet. Their figures
+Six effects. Nobody has listened to what any of them makes, and no substance profile (`web/profiles/`) uses any of them yet. Their figures
 are guessed.
 
 ### `auditory-suppression`
@@ -221,7 +222,7 @@ psilocybin state, and a distant room in the ketamine state, of the first referen
 ### `auditory-hallucination`, one part: voices with no words
 
 `sensorium/sound/effects/auditory_hallucination.py`, order AU-05. Whispers and murmurs of several voices are added over the clip's own sound.
-Music, knocks, pops and tones, the other parts of the entry, are not built yet. By default every voice is made in code: no recording, no word
+Music, pops and tones, the other parts of the entry, are not built yet; knocks and steps are the separate effect `knocks`, below. By default every voice is made in code: no recording, no word
 list and no text-to-speech. The syllables are drawn at random, so they form no language. With `recorded` above 0, that share of the phrases
 is cut from recordings instead (AU-08, below).
 
@@ -353,6 +354,63 @@ crackle, and turns the scene down (`auditory-suppression`'s `quieting`, up to 0.
 the level of the sound it is given, the buzz stays 20 dB under the turned-down scene, or 20 dB under the quiet level once the scene is under it: the
 turning down does not put the scene under the buzz. Measured on the listening input at the top: the scene alone 21 to 22 dB under the input (14 dB of it
 `quieting`, the rest `auditory-distortion`'s comb and room), under the quiet level, and the parts together about 6 dB under the scene.
+
+### `knocks`: knocks and steps that nobody makes
+
+`sensorium/sound/effects/knocks.py`, order AU-10. The Effect Index has no entry of this name, so it is marked `index_entry = False`. It is built
+to the Index's own example of `auditory-hallucination`, a knock at the door when a visitor is due, and to the sudden knocks of video 5 (described,
+the table below). Now and then a short run of knocks, or a few footsteps, sounds somewhere in the room. Every sound is made in code by modal
+synthesis: a short impulse into a few damped resonances. No recording is used. All of its figures are guessed.
+
+| Parameter | Range | Default | What it does |
+|---|---|---|---|
+| `amount` | 0 to 1 | 0 | How loud, by the largest sample: at 1 a near event's largest sample is half the clip's own largest sample over the 3 seconds before, or half of the guard's quiet peak (-20 dB of full scale) where the clip's is smaller. The strength. |
+| `every` | 4 to 60 s | 15 | The mean time between events, uneven from one to the next, never under 4 seconds. |
+| `steps` | 0 to 1 | 0.3 | The share of events that are footsteps; the rest are knocks. |
+| `near` | 0 to 1 | 0.3 | 0 far off, muffled (cut from 500 Hz) and 6 dB quieter; 1 close (cut from 8000 Hz). |
+
+How an event is made. A knock is an impulse of 2 to 4 milliseconds (shaped noise that pushes one way, as a blow does) into 3 to 8 resonances
+between 80 and 900 Hz, each falling by 60 dB in 0.08 to 0.5 seconds; a run is 2 to 4 knocks 0.15 to 0.35 seconds apart. A step is duller: an
+impulse of 8 to 15 milliseconds into 3 to 5 resonances between 50 and 300 Hz, each falling by 60 dB in 0.03 to 0.12 seconds; a run is 3 to 6 steps
+0.42 to 0.6 seconds apart. Each resonance is the two-pole recurrence of the voices, with its pole held still, from a copy of the voices' helpers in
+`sensorium/sound/modal.py` made on 2026-12-03, so that the voices can change without moving these. Each event's door or floor, its place
+between the ears and its distance come from the hash. Far is low-passed by the voices' wall.
+
+When. Events start on average `every` seconds apart: each gap is 4 seconds plus `every - 4` times a draw of mean 1. Over 120 seconds at `every` 4
+no two start under 4 seconds apart, and the gaps are uneven (tested).
+
+No held tone. Every resonance falls by 60 dB within 0.5 seconds, and each knock and step falls by 60 dB within 1 second (tested on 300 seconds of
+events). Repeatable: one number from the renderer's stream, every other number from the repository's whole-number hash, drawn in seconds, so the
+events at 44100 and 48000 start at the same seconds, within a millisecond (tested).
+
+How loud, measured. The amount is set by the largest sample, not by the level over 0.4 seconds, so that the guard seldom has to turn the
+sound down around an event: the guard's ceiling is never below the clip's own largest sample, and an event adds at most half of it. Through
+`render_sound` with `tests/profiles/knocks.json` at intensity 1, the guard's smallest peak gain was 0.72 to 0.80 (2.0 to 2.9 dB down, for about
+0.2 seconds around an event) over the tone, the sweep and the noise, whose largest samples are near their level, and 1.0 over silence; its level
+gain was 0.996 or more over those (measured, `docs/reports/AU-10.md`). The loudness guard runs on it as on every changed sound. Nobody has
+listened to what it makes.
+
+### `heartbeat`: a slow heartbeat
+
+`sensorium/sound/effects/heartbeat.py`, order AU-10. The Effect Index has no entry for it, so it is marked `index_entry = False`. It is built to the
+slow heartbeat of video 5 (described, the table below). Two low thumps, lub and dub, over and over, felt more than heard. Made in code by modal
+synthesis, as the knocks are. All of its figures are guessed.
+
+| Parameter | Range | Default | What it does |
+|---|---|---|---|
+| `amount` | 0 to 1 | 0 | How loud, by the largest sample: at 1 a beat's largest sample is about half the clip's own largest sample over the 3 seconds before, or half of the guard's quiet peak where the clip's is smaller. The strength. |
+| `rate` | 40 to 90 a minute | 55 | Beats a minute, wavering by up to 4 percent from one beat to the next. |
+
+How a beat is made. The lub is a raised sine of 25 milliseconds into two resonances, one between 38 and 55 Hz and one 1.3 to 1.45 times it, each
+falling by 60 dB in 0.12 to 0.2 seconds. The dub follows 0.22 to 0.28 seconds later at 0.5 to 0.7 of the lub's strength, into one resonance
+between 50 and 72 Hz that falls by 60 dB in 0.08 to 0.14 seconds. These are drawn once a render, from the hash. A low-pass at 150 Hz follows. It
+is the same in both ears.
+
+Measured by the tests: at `rate` 60 over 30 seconds there are 30 lub-dub pairs, within one, and over 30 seconds at `rate` 90 no third-octave band
+from 250 Hz up comes within 40 dB of the loudest band, which is under 100 Hz. How loud is set by the largest sample, as for the knocks. Through
+`render_sound` with `tests/profiles/heartbeat.json` at intensity 1 the guard's smallest peak gain was 0.67 to 0.69 (3.2 to 3.5 dB down around a
+beat) over the tone, the sweep and the noise, and 1.0 over silence; over the clicks, single samples with almost no level, its level gain was 0.80
+(measured). Nobody has listened to what it makes.
 
 ## Beside the sound of the reference videos
 

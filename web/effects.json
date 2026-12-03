@@ -1,5 +1,68 @@
 [
   {
+    "name": "blinks",
+    "title": "Slow blinks",
+    "summary": "Now and then the view closes to black and opens again.",
+    "flicker": false,
+    "built_to": "the slow blinks of reference videos 1 and 5 (docs/REFERENCES.md): a lid closes in under half a second, stays shut and opens, blinks 2 to 5.5 seconds apart in video 1's alcohol state, and an eyelid that closes from the top and the bottom in its deliriant state; reply 032, Part A, gap 10, lists slow blinks to black as a deliriant staple",
+    "params": [
+      {
+        "name": "closed",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How far a blink closes the view. At 1 the picture is black at the shut; at 0.5 it keeps half its light. At 0 nothing blinks.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "every",
+        "low": 2.0,
+        "high": 20.0,
+        "default": 6.0,
+        "does": "The mean time, in seconds, from the start of one blink to the start of the next. Lowering it makes blinks come more often, but never less than 1 second apart, nor closer than the blink itself and 0.5 second open after it.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "uneven",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "How much each gap between blinks may be longer or shorter than `every`, as a share of it, so that the blinks do not come evenly. At 0 every gap is the same.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "close",
+        "low": 0.1,
+        "high": 1.0,
+        "default": 0.3,
+        "does": "The seconds a blink takes to close, and again to open, along a smooth step.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "shut",
+        "low": 0.0,
+        "high": 3.0,
+        "default": 0.3,
+        "does": "The seconds the view stays closed between closing and opening.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "lids",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "At 0 the whole frame darkens evenly. At 1 two lids close from the top and the bottom edges toward the middle with a soft rim, and the middle is the last to go dark. Between, a mix of the two.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "brightness-alteration",
     "title": "Brightness",
     "summary": "The whole picture is made dimmer or brighter, steadily or in slow swells.",
@@ -218,7 +281,7 @@
   {
     "name": "dark-edge",
     "title": "Dark edge",
-    "summary": "The picture darkens toward its edges and corners, and the middle stays as it was.",
+    "summary": "The picture darkens toward its edges and corners, smoothly or in banks of smoke that move and surge, and the middle stays as it was.",
     "flicker": false,
     "built_to": "docs/REFERENCES.md: the dark edge round the frame in reference videos 1, 2, 4 and 5",
     "params": [
@@ -237,6 +300,51 @@
         "high": 1.0,
         "default": 0.5,
         "does": "How far the darkening reaches in from the corners, as a share of the way to the centre. At 1 the darkening starts at the centre.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "smoke",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How far the edge's inner boundary is broken up into banks of smoke. At 1 the place where the darkening starts moves in and out by up to a quarter of the way to the centre, by a smooth cloud whose larger hills are 0.3 of the fitted height across, and the darkening is half as dark where the cloud is thin. At 0 the edge is a smooth ring. It changes nothing while darkness is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "drift",
+        "low": 0.0,
+        "high": 0.2,
+        "default": 0.03,
+        "does": "How fast the smoke moves up the frame, in fitted heights a second. It changes shape slowly as it goes, to a new pattern each fitted height it travels. It changes nothing while smoke is 0.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "surge",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How far the edge surges in and pulls back. At 1 the reach grows by half of itself at the height of each surge and comes back smoothly, once every loop. It changes nothing while darkness is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "loop",
+        "low": 4.0,
+        "high": 30.0,
+        "default": 10.0,
+        "does": "The time of one surge, in seconds. It changes nothing while surge is 0.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "spare",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How much the middle of the bottom edge is spared, so the darkening keeps to the top and the sides. At 1 there is none on the bottom row's middle, and it comes back smoothly toward the sides and the middle of the height. It changes nothing while darkness is 0.",
         "strength": false,
         "steady": false
       }
@@ -527,6 +635,51 @@
         "does": "How much each hold may be longer or shorter than `hold`, as a share of it, so that the stutter does not beat evenly. At 0 every hold is the same.",
         "strength": false,
         "steady": false
+      }
+    ]
+  },
+  {
+    "name": "jolts",
+    "title": "Sudden jolts",
+    "summary": "Now and then the whole picture is knocked a small way in one direction and settles back.",
+    "flicker": false,
+    "built_to": "the subtle jittery shifts of the whole view that reply 032 (Part A, gap 10) lists as a deliriant staple, drawn as single knocks of the picture that settle back",
+    "params": [
+      {
+        "name": "size",
+        "low": 0.0,
+        "high": 0.05,
+        "default": 0.0,
+        "does": "How far a jolt knocks the picture, as a part of the picture's fitted height (the height of the largest 16 by 9 frame that fits inside it). At 0 nothing moves.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "every",
+        "low": 2.0,
+        "high": 20.0,
+        "default": 5.0,
+        "does": "The mean time, in seconds, from the start of one jolt to the start of the next. Lowering it makes jolts come more often, but never less than 1 second apart, nor before the last has settled and 0.5 second more has passed.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "uneven",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "How much each gap between jolts may be longer or shorter than `every`, as a share of it, so that the jolts do not come evenly. At 0 every gap is the same.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "settle",
+        "low": 0.1,
+        "high": 1.5,
+        "default": 0.5,
+        "does": "The seconds a jolt takes to settle back: the picture swings past its place once, by less, and is back at it by then.",
+        "strength": false,
+        "steady": true
       }
     ]
   },
@@ -855,6 +1008,69 @@
     ]
   },
   {
+    "name": "scenery-slicing",
+    "title": "Scenery slices",
+    "summary": "The view is cut by straight lines into slices that slide apart slowly and come back together, cut in other places each time.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/scenery-slicing",
+    "params": [
+      {
+        "name": "shift",
+        "low": 0.0,
+        "high": 0.1,
+        "default": 0.0,
+        "does": "How far a slice slides at most, as a part of the picture's fitted height (the height of the largest 16 by 9 frame that fits inside it). Each slice slides its own share of it, either way. At 0 nothing slides.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "slices",
+        "low": 2.0,
+        "high": 20.0,
+        "default": 8.0,
+        "does": "How many slices the frame is cut into across the cuts. Raising it makes the slices narrower.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "uneven",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "How far each cut may lie from even spacing, as a share of half a slice. At 0 every slice is as wide as the others.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "angle",
+        "low": 0.0,
+        "high": 180.0,
+        "default": 0.0,
+        "does": "The direction of the cuts, in degrees. At 0 they are level and the slices slide sideways; at 90 they are upright and the slices slide up and down.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "cycle",
+        "low": 2.0,
+        "high": 20.0,
+        "default": 6.0,
+        "does": "The seconds of one drift apart and back together. At the start and end of each the picture is whole, and the cuts then move to new places.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "lag",
+        "low": 0.0,
+        "high": 0.5,
+        "default": 0.0,
+        "does": "How far behind, in seconds, a slice may show the picture: each slice lags by its own share of it at the height of a cycle, so slices show different moments. At 0 every slice shows the frame in hand.",
+        "strength": true,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "stepped-copies",
     "title": "Stepped copies",
     "summary": "The picture is followed by a few see-through copies of itself, stepped one behind another along a line.",
@@ -1173,6 +1389,60 @@
         "high": 1.0,
         "default": 0.0,
         "does": "Where in the frame the blur shows. 0 is everywhere, 1 is the middle only and -1 is the outer part only.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
+    "name": "visual-disconnection",
+    "title": "Sight far away",
+    "summary": "The whole picture shrinks toward the middle of the frame, as if seen on a screen further off, and a void fills what it leaves.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/visual-disconnection",
+    "params": [
+      {
+        "name": "distance",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How far off the picture seems: it is drawn 1 - 0.6 * distance times its size about the frame's centre, so at 1 it is 0.4 of the frame across, and the void fills the rest. At 0 the picture is left as it is.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "void",
+        "low": 0.0,
+        "high": 0.5,
+        "default": 0.0,
+        "does": "The grey of the void round the far picture, sRGB-encoded: 0 is black, 0.5 a middle grey. It changes nothing while distance is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "soft",
+        "low": 0.0,
+        "high": 0.2,
+        "default": 0.03,
+        "does": "How far in from its edge the far picture fades into the void, as a part of the frame's fitted height (the height of the largest 16 by 9 frame that fits inside it). At 0 the edge is sharp, drawn over one pixel. Below a distance of 0.25 the fade is narrower, growing from none at distance 0. It changes nothing while distance is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "round",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How round the far picture's window is: at 0 it is the frame's own rectangle, and raising it rounds the corners until at 1 the window is the ellipse inscribed in that rectangle, the mouth of a tunnel. Below a distance of 0.25 the window is less round, growing from the rectangle at distance 0. It changes nothing while distance is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "dim",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How much flatter the far picture is: it loses dim times distance of its contrast toward its mean grey, in linear light. At 1 and distance 1 it is one flat grey. It changes nothing while distance is 0.",
         "strength": false,
         "steady": false
       }

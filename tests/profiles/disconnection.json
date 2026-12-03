@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "name": "disconnection",
+  "class": "test",
+  "about": "A profile for the tests: visual disconnection alone. It stands for no substance and its figures mean nothing.",
+  "effects": [
+    {
+      "effect": "visual-disconnection",
+      "standing": "guessed",
+      "source": "Chosen to exercise the effect: the picture drawn back with a dark grey void, a soft rim, rounded corners and some flattening.",
+      "params": {
+        "distance": [[0, 0], [1, 0.8]],
+        "void": [[0, 0.06], [1, 0.06]],
+        "soft": [[0, 0.06], [1, 0.06]],
+        "round": [[0, 0.6], [1, 0.6]],
+        "dim": [[0, 0], [1, 0.4]]
+      }
+    }
+  ]
+}

@@ -68,12 +68,20 @@ export async function soundClip(page, { seconds = 3, fps = 10, width = 64, heigh
 /** Where the page's sound stands (`window.sensorium.soundState()`). */
 export const soundState = (page) => page.evaluate(() => window.sensorium.soundState());
 
-/** Waits until the page's sound is read and no track is being made. */
-export async function soundSettled(page, timeout = 60000) {
-  await page.waitForFunction(() => {
+/** How many times the page has asked for its sound: read it before an action, and hand it to `soundSettled` after. */
+export const soundMark = (page) => page.evaluate(() => window.sensorium.soundState().asked);
+
+/**
+ * Waits for the sound asked for after `mark` (a `soundMark` read before the action): the page has asked again, the
+ * newest ask has come in, the sound is read and no track is being made. [Waiting for "not busy" alone could read the
+ * state before the page had asked at all: a profile file is read before it is used. CI run 47025809288.]
+ */
+export async function soundSettled(page, mark, timeout = 60000) {
+  if (!Number.isInteger(mark)) throw new Error('soundSettled needs the soundMark read before the action');
+  await page.waitForFunction((before) => {
     const s = window.sensorium.soundState();
-    return s.state !== 'decoding' && !s.busy;
-  }, null, { timeout, polling: 50 });
+    return s.asked > before && s.done >= s.asked && s.state !== 'decoding' && !s.busy;
+  }, mark, { timeout, polling: 50 });
   return soundState(page);
 }
 
