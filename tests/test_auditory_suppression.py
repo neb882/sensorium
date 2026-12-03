@@ -289,11 +289,14 @@ def test_effects_sound_lists_the_effect_and_its_three_parameters_and_check_count
     text = capsys.readouterr().out
     assert [line for line in text.splitlines() if line and not line.startswith(" ")] == [
         "auditory-distortion",
+        "auditory-enhancement",
         "auditory-hallucination",
         "auditory-misinterpretation",
         "auditory-suppression",
         "heartbeat",
         "knocks",
+        "orbit",
+        "pulse",
         "tinnitus",
     ]
     for name in ("muffling", "quieting", "cutoff"):

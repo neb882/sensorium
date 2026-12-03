@@ -341,7 +341,8 @@ export class SoundPlayer {
     if (whole) {
       const answer = await this.ask({ type: 'switch', at: 0, whole: true });
       if (this.clip !== clip) return;
-      const buffer = this.context.createBuffer(this.channels, this.length, this.rate);
+      // A track can have two channels where the video's sound has one (`orbit`, AU-17).
+      const buffer = this.context.createBuffer(answer.samples.length, this.length, this.rate);
       answer.samples.forEach((x, c) => buffer.copyToChannel(x, c));
       await this.ask({ type: 'commit' });
       if (this.clip !== clip) return;
@@ -363,7 +364,8 @@ export class SoundPlayer {
       const at = Math.round(Math.min(this.length, seconds * this.rate));
       const answer = await this.ask({ type: 'switch', at });
       if (this.clip !== clip) return;
-      const buffer = this.context.createBuffer(this.channels, this.length, this.rate);
+      // A track can have two channels where the video's sound has one (`orbit`, AU-17).
+      const buffer = this.context.createBuffer(answer.samples.length, this.length, this.rate);
       answer.samples.forEach((x, c) => buffer.copyToChannel(x, c));
       // The new track may take over anywhere before its stretch starts: up to there it is the old one, sample for sample.
       const latest = answer.from / this.rate - EDGE;

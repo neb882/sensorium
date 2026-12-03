@@ -18,6 +18,9 @@ import * as tinnitus from './tinnitus.js';
 import * as knocks from './knocks.js';
 import * as heartbeat from './heartbeat.js';
 import * as misinterpretation from './auditory-misinterpretation.js';
+import * as enhancement from './auditory-enhancement.js';
+import * as orbit from './orbit.js';
+import * as pulse from './pulse.js';
 import { defaultSeed } from '../seed.js';
 
 // Most channels changed: the command line changes the sound of one or two channels and refuses more.
@@ -33,7 +36,7 @@ export function useRecordings(list) {
 }
 
 /** The sound effects the page has, by name. */
-export const MODULES = new Map([suppression, distortion, hallucination, tinnitus, knocks, heartbeat, misinterpretation].map((module) => [module.name, module]));
+export const MODULES = new Map([suppression, distortion, hallucination, tinnitus, knocks, heartbeat, misinterpretation, enhancement, orbit, pulse].map((module) => [module.name, module]));
 
 /** `control_times`: point `k` is at `k / 100` seconds, and there are `ceil(seconds * 100) + 1` points. */
 export function controlTimes(seconds) {
@@ -176,6 +179,9 @@ export function changesSound(profile, intensity, seconds, { rise = 0, fixed = []
  * second in the order of `RECORDINGS` in auditory-hallucination.js; with none (the default is what `useRecordings` was given,
  * or null) a phrase that would be recorded is made in code, as `recorded` 0 makes it. `auditory-misinterpretation` takes
  * its speech from the same readings (AU-14).
+ *
+ * `orbit` (AU-17) turns a sound of one channel into two, as the Python's does: `samples` then has two channels where `sound`
+ * had one, and the caps are still the one channel's.
  */
 export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 0, fixed = [], seeds = [], recordings = readings } = {}) {
   checkArguments(sound, rate, intensity, rise);
@@ -194,7 +200,8 @@ export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 
     // An effect that is off returns what it was given, as the Python's do.
     if (values.off()) continue;
     const own = seeds[i] ?? defaultSeed(i, use.effect.name);
-    result = module.apply(result, values, { rate, channels: sound.length, seed: own, caps: limits, source: sound, recordings });
+    // `orbit` makes one channel two (AU-17): every effect after it, and the guard, are handed the two.
+    result = module.apply(result, values, { rate, channels: result.length, seed: own, caps: limits, source: sound, recordings });
   }
   const guarded = guard(result, rate, { limits });
   return { ...guarded, changed: true };

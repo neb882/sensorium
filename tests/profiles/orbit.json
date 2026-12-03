@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "name": "orbit",
+  "class": "test",
+  "about": "A profile for the tests. It changes the sound alone and leaves the picture as it is, stands for no substance and its figures mean nothing.",
+  "effects": [],
+  "sound": [
+    {
+      "effect": "orbit",
+      "standing": "guessed",
+      "source": "Chosen to exercise the renderer.",
+      "params": {
+        "orbit": [[0, 0], [1, 1]],
+        "turns": [[0, 0.5], [1, 0.5]]
+      }
+    }
+  ]
+}
