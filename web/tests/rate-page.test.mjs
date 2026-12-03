@@ -76,6 +76,8 @@ async function beginSitting(page, look) {
   await page.locator('#begin').click();
   await look();
   await page.locator('#trial').waitFor({ state: 'visible' });
+  const bar = await page.evaluate(() => { const b = document.getElementById('count-progress'); return { value: b.value, max: b.max }; });
+  assert.deepEqual(bar, { value: 2 * 5 * 24, max: 2 * 5 * 24 }, 'every frame of every clip was counted before the first trial');
   await look();
 }
 
@@ -273,6 +275,19 @@ test('a whole sitting: the words before it, the hold button by mouse, touch and 
         assert.deepEqual([shown[0].left, shown[0].right].sort(), [comparison.a, comparison.b].sort());
       }
     }
+    // The figures in the file are the page's own count of each clip, made again here on the same api.
+    const recount = await page.evaluate(async () => {
+      const sitting = await import('./lib/sitting.js');
+      const loaded = await sitting.loadSet('rate/sets/ketamine-1.json');
+      const out = {};
+      for (const scene of loaded.set.scenes) {
+        for (const side of Object.keys(loaded.set.sides)) {
+          out[`${scene} ${side}`] = (await sitting.countClip(window.rating.api, loaded.photo, loaded.set, scene, side, { profiles: loaded.profiles })).output;
+        }
+      }
+      return out;
+    });
+    for (const trial of data.trials) assert.deepEqual(trial.counted, [recount[`${trial.scene} ${trial.left}`], recount[`${trial.scene} ${trial.right}`]]);
     console.log(`# a saved file, made by this test:\n${JSON.stringify(data)}`);
 
     checkSeen(seen, name);
