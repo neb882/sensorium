@@ -59,97 +59,6 @@
       }
     },
     {
-      "effect": "recursion",
-      "standing": "guessed",
-      "source": "docs/exchange/032-how-the-new-references-were-made.reply.md, Part B, effect 10.2: reference video 10 pulls its forest into a spiralling tunnel of 12 to 20 nested copies of the frame, each scaled by 0.92 to 0.95, turned 5 to 8 degrees and darkened by 0.85 to 0.92 a step (estimated by eye). The figures here are guesses inside those ranges, and the rise from intensity 0.55 is a guess.",
-      "params": {
-        "amount": [
-          [
-            0,
-            0
-          ],
-          [
-            0.55,
-            0
-          ],
-          [
-            1,
-            0.85
-          ]
-        ],
-        "copies": [
-          [
-            0,
-            16
-          ],
-          [
-            1,
-            16
-          ]
-        ],
-        "scale": [
-          [
-            0,
-            0.93
-          ],
-          [
-            1,
-            0.93
-          ]
-        ],
-        "turn": [
-          [
-            0,
-            6
-          ],
-          [
-            1,
-            6
-          ]
-        ],
-        "fade": [
-          [
-            0,
-            0.88
-          ],
-          [
-            1,
-            0.88
-          ]
-        ],
-        "pull": [
-          [
-            0,
-            0.4
-          ],
-          [
-            1,
-            0.4
-          ]
-        ],
-        "x": [
-          [
-            0,
-            0.5
-          ],
-          [
-            1,
-            0.5
-          ]
-        ],
-        "y": [
-          [
-            0,
-            0.5
-          ],
-          [
-            1,
-            0.5
-          ]
-        ]
-      }
-    },
-    {
       "effect": "scene-mirroring",
       "standing": "guessed",
       "source": "docs/exchange/032-how-the-new-references-were-made.reply.md, Part B, videos 10, 11 and 17: a soft left-right fold of the real scene that fades in, and in two of them a top-to-bottom fold at the peak. The figures are the orchestrator's guesses.",
@@ -648,6 +557,97 @@
             }
           ]
         }
+      }
+    },
+    {
+      "effect": "recursion",
+      "standing": "guessed",
+      "source": "docs/exchange/032-how-the-new-references-were-made.reply.md, Part B, effect 10.2: reference video 10 pulls its forest into a spiralling tunnel of 12 to 20 nested copies of the frame, each scaled by 0.92 to 0.95, turned 5 to 8 degrees and darkened by 0.85 to 0.92 a step (estimated by eye). The figures here are guesses inside those ranges, and the rise from intensity 0.55 is a guess.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.55,
+            0
+          ],
+          [
+            1,
+            0.85
+          ]
+        ],
+        "copies": [
+          [
+            0,
+            16
+          ],
+          [
+            1,
+            16
+          ]
+        ],
+        "scale": [
+          [
+            0,
+            0.93
+          ],
+          [
+            1,
+            0.93
+          ]
+        ],
+        "turn": [
+          [
+            0,
+            6
+          ],
+          [
+            1,
+            6
+          ]
+        ],
+        "fade": [
+          [
+            0,
+            0.88
+          ],
+          [
+            1,
+            0.88
+          ]
+        ],
+        "pull": [
+          [
+            0,
+            0.4
+          ],
+          [
+            1,
+            0.4
+          ]
+        ],
+        "x": [
+          [
+            0,
+            0.5
+          ],
+          [
+            1,
+            0.5
+          ]
+        ],
+        "y": [
+          [
+            0,
+            0.5
+          ],
+          [
+            1,
+            0.5
+          ]
+        ]
       }
     },
     {
