@@ -116,6 +116,18 @@
       "with": "a builder, on au-05-voices: `auditory-hallucination`, its voices: whispers and murmurs with no words, made in code by formant synthesis (no recording), several at once under the clip's own sound, with dph-datura-8 (the owner's ask of 2026-12-02). Python only; the page plays no profile sound yet, and a later order brings sound to the page",
       "sent": "2026-12-02",
       "report": "docs/reports/AU-05.md"
+    },
+    {
+      "order": "FL-04",
+      "with": "a builder, on fl-04-area: the flash count in Python and in the page counts windows a third by a third of the frame, a flash counting where a quarter of a window flashes (WCAG 2.2's area), and the guard and `render` act on the worst window (the owner's word of 2026-12-03 that the guard trips too easily)",
+      "sent": "2026-12-03",
+      "report": "docs/reports/FL-04.md"
+    },
+    {
+      "order": "WB-17",
+      "with": "a builder, on wb-17-the-rating-page: the rating page, blind pairs, choices saved to a file on the rater's device; the first set at intensity 1 (the bold line)",
+      "sent": "2026-12-03",
+      "report": "docs/reports/WB-17.md"
     }
   ],
   "next": [
@@ -408,13 +420,22 @@
       "date": "2026-12-03",
       "what": "Work runs in three cloud sessions: the main session (the page, the bold drafts, the voices, merging) and two lanes, sound and DMT, and deliriant and ketamine. Each lane writes its own orders under ids the main session reserved, runs at most two builders, starts none when the weekly usage meter is above 80%, and never pushes to main or the session branch.",
       "why": "The owner asked on 2026-12-03 for more agents in other sessions, and to move fast for two hours. A second machine adds cores the builders were short of."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "Raters: the owner and people the owner picks, both from the first set. The rating page (WB-17) saves each rater's choices to a file on their own device and sends nothing; the owner gathers the files.",
+      "why": "The owner's answer of 2026-12-03 to the open question of who rates first."
+    },
+    {
+      "date": "2026-12-03",
+      "what": "The flash count takes the standard's area (FL-04): a flash counts where a quarter of some part of the frame a third wide and a third high flashes, as WCAG 2.2's general flash threshold has it, instead of any one block of 576. The page acts at 2 such flashes in a second and the command line refuses over 3, as before.",
+      "why": "The owner said on 2026-12-03 that the page's guard trips far too easily. One block is 1/576 of the frame; the standard's area is 1/36. Grain, a pattern's edge or a small blink made one block swing with no such area flashing."
     }
   ],
   "open_questions": [
     "The ketamine profile: a video-reading model compared it with the reference (docs/reports/PR-01.md, 'A second look') and found intensity 0.5 close on average and intensity 1 too grey, soft and hazy, with none of the reference's slow swings. How does it look to the owner? That is still the only rating that counts.",
     "Which of the seven reference videos does the owner think do a good job, and what does each get right? So far the owner has called the first one good.",
     "The hardware, partly answered on 2026-12-01: the owner has an RTX 5070 that sessions may use when the owner is at home. Still open: whether a rented cloud card is allowed when the owner is away.",
-    "Who rates first, through the rating page the owner asked for on 2026-12-02: the owner, people the owner picks, or both? The page saves a rater's choices to a file on their own device and sends nothing.",
     "The limits for unattended work: fitbash's are the default until the owner sets them (docs/PIPELINE.md, last section).",
     "The rules carried over from the other repositories (no personal details, local merges only, a test with every fix): keep each here? The fourth, no model names, was dropped by the owner on 2026-12-02. A test holds the part of the first that a pattern can see.",
     "PsychonautWiki names the dose ranges but says almost nothing about which effects each range brings for each substance (docs/SUBSTANCES.md, 'What the pages say about strength'). The ranges will be accurate as names, and nearly every figure under them will be 'guessed' until someone tunes it. Is that acceptable for a first version, or should profiles wait for Erowid and Reddit reports and the owner's reference videos?",
