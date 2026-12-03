@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "name": "ketamine",
+  "class": "dissociative",
+  "about": "Ketamine, the first version (2026-12-01), over the five effects built that day: trails, a slight doubling, a slight blur, loss of colour with darkening, and haze. Its strengths were set so that a render of the first reference video's unaltered shot comes close to that video's ketamine state in colourfulness, sharpness and luminance (docs/reports/PR-01.md). Effects built since then, such as the enlargement, the stepped copies and the swells of light, are used by the ketamine draft and not by this version. Trails show only on a video. Nobody has rated it. It is an approximation.",
+  "effects": [
+    {
+      "effect": "tracers",
+      "standing": "guessed",
+      "source": "That trails belong here: the ketamine state of the first reference video shows them (docs/REFERENCES.md). PsychonautWiki's ketamine page does not list them. The strengths are guesses, inside what a description of that video estimated: copies gone within half a second to a second.",
+      "params": {
+        "opacity": [[0.1, 0], [1, 0.35]],
+        "persistence": [[0, 0.3], [1, 0.6]]
+      }
+    },
+    {
+      "effect": "double-vision",
+      "standing": "guessed",
+      "source": "That doubled vision belongs here, from the middle of the range up: PsychonautWiki's ketamine page, 'Prevalent at moderate to heavy doses' (docs/SUBSTANCES.md). The separation is kept small because the first reference video's ketamine state stays nearly as sharp as its unaltered shot, measured from the file (docs/REFERENCES.md).",
+      "params": {
+        "separation": [[0.5, 0], [1, 0.003]],
+        "balance": [[0, 0.3]]
+      }
+    },
+    {
+      "effect": "visual-acuity-suppression",
+      "standing": "guessed",
+      "source": "That blur belongs here: PsychonautWiki's ketamine page lists acuity suppression (docs/SUBSTANCES.md). The amount is set against the first reference video's measured sharpness (docs/reports/PR-01.md).",
+      "params": {
+        "blur": [[0, 0], [0.5, 0.004657], [1, 0.008163]]
+      }
+    },
+    {
+      "effect": "colour-suppression",
+      "standing": "guessed",
+      "source": "That colour drains and the picture darkens: the first reference video's ketamine state, measured from the file (docs/REFERENCES.md). PsychonautWiki's page does not list it. The amounts are set against that video's measured colourfulness and luminance (docs/reports/PR-01.md). Which intensity its figures belong to is a guess.",
+      "params": {
+        "greyness": [[0, 0], [0.5, 0.04], [1, 0.27]],
+        "darkening": [[0, 0], [0.5, 0.1], [1, 0.15]]
+      }
+    },
+    {
+      "effect": "visual-haze",
+      "standing": "guessed",
+      "source": "That a haze lies over the picture late in the state: the first reference video (docs/REFERENCES.md). PsychonautWiki's page does not list it. The density is a guess.",
+      "params": {
+        "density": [[0.5, 0], [1, 0.235155]],
+        "lightness": [[0, 0.5]]
+      }
+    }
+  ]
+}

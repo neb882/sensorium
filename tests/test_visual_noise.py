@@ -13,7 +13,8 @@ from conftest import ROOT, make
 from sensorium import flash
 from sensorium.effects import FrameInfo, get_effect
 from sensorium.effects.nystagmus import span
-from sensorium.effects.visual_noise import BLUE, GREEN, GREY, RED, grain_field, grain_hash, time_step
+from sensorium.colour import LUMINANCE, linear_to_srgb, srgb_to_linear
+from sensorium.effects.visual_noise import BLUE, GREEN, GREY, KEEP, REACH, RED, grain_field, grain_hash, lay, srgb_slope, time_step
 from sensorium.profile import parse_profile
 from sensorium.render import render
 
@@ -59,11 +60,20 @@ def values(amount=0.1, size=0.001, rate=24.0, colour=0.0):
     return {"amount": amount, "size": size, "rate": rate, "colour": colour, "patchy": 0.0}
 
 
-def grain(amount=0.1, size=0.001, rate=24.0, colour=0.0, width=256, height=192, seed=0, index=0, fps=48.0):
-    """What the effect adds to a flat grey frame, divided by the amount: the grain itself."""
+def spread_at(level, amount):
+    """The grain's spread in linear light at an sRGB-encoded `level`, worked out here from the rule in the module's
+    first lines: `amount` times the slope of the sRGB curve, held to what keeps KEEP of the light and of the room to
+    white at REACH spreads."""
+    light = float(srgb_to_linear(level))
+    return min(amount * float(srgb_slope(level)), (1.0 - KEEP) * min(light, 1.0 - light) / REACH)
+
+
+def grain(amount=0.05, size=0.001, rate=24.0, colour=0.0, width=256, height=192, seed=0, index=0, fps=48.0):
+    """What the effect adds to the light of a flat grey frame of 0.5, divided by the grain's spread there: the grain
+    itself, held to REACH spreads."""
     instance = make(EFFECT, width, height, fps=fps, seed=seed)
     out = instance.apply(grey(width, height), values(amount, size, rate, colour), FrameInfo(index, index / fps))
-    return (out - 0.5) / amount
+    return (srgb_to_linear(out) - srgb_to_linear(0.5)) / spread_at(0.5, amount)
 
 
 def correlation(a, b):
@@ -93,11 +103,45 @@ def test_the_hash_works_on_a_whole_grid_of_cells_at_once():
     assert all(int(made[y, x]) == int(grain_hash(x, y, 7, 11, 13)) for y in range(5) for x in range(7))
 
 
-@pytest.mark.parametrize("amount", [0.05, 0.15])
+@pytest.mark.parametrize("amount", [0.02, 0.05])
 def test_the_grain_has_a_mean_of_nothing_and_a_spread_of_the_amount(amount):
-    added = grain(amount=amount) * amount
-    assert abs(added.mean()) < 0.003
-    assert added.std() == pytest.approx(amount, rel=0.03)
+    # In linear light at grey 0.5 the spread is the amount times the slope of the sRGB curve there.
+    out = make(EFFECT, 256, 192, fps=48.0).apply(grey(), values(amount, 0.001), FrameInfo(0, 0.0))
+    added = srgb_to_linear(out) - srgb_to_linear(0.5)
+    assert abs(added.mean()) < 0.003 * amount
+    assert added.std() == pytest.approx(amount * float(srgb_slope(0.5)), rel=0.03)
+    # In sRGB-encoded units the spread is near the amount.
+    assert (out - 0.5).std() == pytest.approx(amount, rel=0.05)
+
+
+@pytest.mark.parametrize("colour", [0.0, 1.0])
+@pytest.mark.parametrize("level", [0.0, 0.01, 0.03, 0.1, 0.3, 0.5, 0.8, 0.95, 0.99, 1.0])
+def test_the_grain_changes_the_mean_light_of_no_level_by_more_than_a_percent(level, colour):
+    # FX-38, fault 5: the grain was added to the sRGB-encoded value and cut off at 0 and 1, so it lifted the shadows
+    # (a grey of 0.1 came out with 5.5 times its light at amount 0.3). Mean light, in linear light, within 1 percent
+    # of the input's at the top of the amount, and black and white kept.
+    frame = np.full((192, 256, 3), level)
+    out = make(EFFECT, 256, 192, fps=24.0, seed=4).apply(frame, values(0.3, 0.001, colour=colour), FrameInfo(0, 0.0))
+    before, after = srgb_to_linear(frame).mean(), srgb_to_linear(out).mean()
+    if level in (0.0, 1.0):
+        assert np.allclose(out, frame, rtol=0.0, atol=1e-12)
+    else:
+        assert after == pytest.approx(before, rel=0.01), (before, after)
+        assert out.std() > 0.0
+        # Every channel keeps a fifth of its light and of its room to white.
+        light = srgb_to_linear(out)
+        assert light.min() >= KEEP * srgb_to_linear(level) - 1e-12 and 1.0 - light.max() >= KEEP * (1.0 - srgb_to_linear(level)) - 1e-12
+
+
+@pytest.mark.parametrize("colour", [0.0, 1.0])
+def test_the_grain_keeps_the_mean_light_of_the_photograph_within_a_percent(colour):
+    # FX-38, fault 5, with the second model's measure: the photograph's mean luminance rose by 13 percent at amount 0.3.
+    photo = np.asarray(Image.open(ROOT / "web/photo.png").convert("RGB")) / 255.0
+    height, width = photo.shape[:2]
+    out = make(EFFECT, width, height, fps=24.0, seed=2).apply(photo, values(0.3, 0.004, colour=colour), FrameInfo(0, 0.0))
+    before, after = (srgb_to_linear(f) @ LUMINANCE for f in (photo, out))
+    assert after.mean() == pytest.approx(before.mean(), rel=0.01)
+    assert np.abs(out - photo).mean() > 0.02
 
 
 def test_every_pixel_of_a_cell_has_the_same_grain_and_neighbouring_cells_lean_apart():
@@ -171,7 +215,7 @@ def test_a_still_picture_has_the_grain_of_step_0():
 
 
 def test_with_no_colour_the_channels_stay_equal_and_with_all_of_it_they_are_unrelated():
-    plain = grain(colour=0.0) * 0.1 + 0.5
+    plain = grain(colour=0.0)
     assert np.array_equal(plain[..., 0], plain[..., 1]) and np.array_equal(plain[..., 1], plain[..., 2])
     coloured = grain(colour=1.0)
     for a, b in [(0, 1), (0, 2), (1, 2)]:
@@ -181,7 +225,10 @@ def test_with_no_colour_the_channels_stay_equal_and_with_all_of_it_they_are_unre
 
 def test_half_a_colour_mixes_the_grey_with_the_own_grain():
     grey_only, own = grain(colour=0.0), grain(colour=1.0)
-    assert np.allclose(grain(colour=0.5), 0.5 * grey_only + 0.5 * own)
+    # Away from the few cells held at REACH spreads, where the mix is held after mixing.
+    inside = (np.abs(grey_only) < REACH - 1e-6) & (np.abs(own) < REACH - 1e-6)
+    assert inside.mean() > 0.99
+    assert np.allclose(grain(colour=0.5)[inside], (0.5 * grey_only + 0.5 * own)[inside], rtol=0.0, atol=1e-9)
 
 
 def test_the_same_seed_gives_the_same_grain_and_another_seed_another():
@@ -228,11 +275,12 @@ def test_the_output_stays_in_range_and_the_input_is_not_written_into():
     assert out.min() >= 0.0 and out.max() <= 1.0 and not np.array_equal(out, frame)
 
 
-def test_a_pixel_gets_its_grain_added_to_its_own_value():
-    frame = np.random.default_rng(2).random((30, 40, 3)) * 0.4 + 0.3  # far enough from 0 and 1 not to be held
+def test_a_pixel_gets_its_grain_laid_on_its_own_light():
+    frame = np.random.default_rng(2).random((30, 40, 3)) * 0.4 + 0.3
     out = make(EFFECT, 40, 30, fps=24.0, seed=5).apply(frame, values(amount=0.05, size=0.1), FrameInfo(0, 0.0))
     flat = make(EFFECT, 40, 30, fps=24.0, seed=5).apply(np.full((30, 40, 3), 0.5), values(amount=0.05, size=0.1), FrameInfo(0, 0.0))
-    assert np.allclose(out - frame, flat - 0.5)
+    g = (srgb_to_linear(flat) - srgb_to_linear(0.5)) / spread_at(0.5, 0.05)
+    assert np.allclose(out, lay(frame, 0.05, g), atol=1e-12)
 
 
 
@@ -246,7 +294,10 @@ def test_a_pixels_grain_is_the_formula_worked_in_plain_python(colour):
     for x, y in [(0, 0), (1, 2), (3, 0), (58, 39), (29, 17), (17, 38)]:
         cx, cy = x // 3, y // 3
         own = [plain_grain(cx, cy, 7, instance.seed, k) for k in (4, 8, 12)]
-        expected = [0.5 + amount * ((1 - colour) * plain_grain(cx, cy, 7, instance.seed, 0) + colour * o) for o in own]
+        a = spread_at(0.5, amount)
+        light = float(srgb_to_linear(0.5))
+        grains = [(1 - colour) * plain_grain(cx, cy, 7, instance.seed, 0) + colour * o for o in own]
+        expected = [float(linear_to_srgb(light + a * min(max(g, -REACH), REACH))) for g in grains]
         assert out[y, x] == pytest.approx(expected, abs=1e-12), (x, y)
 
 
@@ -292,7 +343,8 @@ def straight_blocks(width, height, fps, colour, greys, seed, amount=0.3, size=0.
         else:
             fields, tables = [grain_field(columns, rows, n, seed, k) for k in (RED, GREEN, BLUE)], flash._TABLES
         for g in greys:
-            light = sum(t[np.rint(np.clip(g + amount * f, 0.0, 1.0) * 255.0).astype(np.uint8)] for f, t in zip(fields, tables))
+            level = np.full(1, g)
+            light = sum(t[np.rint(lay(level, amount, f) * 255.0).astype(np.uint8)] for f, t in zip(fields, tables))
             series[g].append(down @ light @ across.T / (height * width))
     return {g: np.array(blocks) for g, blocks in series.items()}
 

@@ -1,0 +1,995 @@
+{
+  "format": 1,
+  "name": "ketamine-draft",
+  "class": "dissociative",
+  "about": "Ketamine, a bold trial (docs/drafts/ketamine-31.json, 2026-12-03). The orchestrator and the deliriant and ketamine lane set it from the second model's tuning against reference videos, what it measured in a second maker's video and the owner's wish that the drafts be bold: the room stretches and sways, a slow enlargement, the view cut into level slices that slide apart and come back, stepped copies that come in bursts, a darker picture whose light and contrast swing, surges of colour, less colour, a little blur and haze, the whole view drawn back into a soft dark rounded window that breathes slowly, and a stutter in which frames are held. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (muffled and quieter, a slowly sweeping ring and a distant room), never louder than the video's own loudest moment; nobody has rated it.",
+  "effects": [
+    {
+      "effect": "perspective-distortion",
+      "standing": "guessed",
+      "source": "Perspective and size changes are described for dissociatives (docs/EFFECTS.md, perspective-distortion). The downward stretch of 12.4 percent about a line near a quarter of the height, and the sideways sway of about 0.017 of the width once every 7 to 20 seconds, are one maker's ketamine room as reply 032 measured it (docs/exchange/032-how-the-new-references-were-made.reply.md, Part A, gap 9 and effect 9.2). The periods of 12 and 9 seconds and the curves are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stretch 0.13 (was 0.12), the depth of stretch's 12.0-second wave 0.05 (was 0.04), the depth of lean's 9.0-second wave 0.026 (was 0.017). Reply 032 (Part B, effect 9.2) measured a stretch of 12.4 percent and a sway of 0.015 to 0.020 of the width in video 9. Guessed; nobody has rated it.",
+      "params": {
+        "stretch": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.2,
+              0
+            ],
+            [
+              0.5,
+              0.12
+            ],
+            [
+              1,
+              0.13
+            ]
+          ],
+          "waves": [
+            {
+              "period": 12.0,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.2,
+                  0
+                ],
+                [
+                  0.5,
+                  0.04
+                ],
+                [
+                  1,
+                  0.05
+                ]
+              ]
+            }
+          ]
+        },
+        "lean": {
+          "curve": [
+            [
+              0,
+              0
+            ]
+          ],
+          "waves": [
+            {
+              "period": 9.0,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.017
+                ],
+                [
+                  1,
+                  0.026
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "effect": "magnification",
+      "standing": "guessed",
+      "source": "Size and perspective changes are described outside video 1 (docs/SUBSTANCES.md, perspective-distortion; docs/research/neural-models/report.md, Pomarol-Clotet et al. 2006). The specific 9-second rhythmic stretch wider than it is tall (3.5 percent sideways against 2.6 percent up and down at peak, widen 1.35) is seen only in video 1 (docs/REFERENCES.md, 'How the footage is moved'; FX-16). Zoom peak lowered from 0.035 to 0.026 with widen 1.35 so sideways reaches 3.51 percent and vertical 2.60 percent. A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: zoom 0.06 (was 0.0135), the depth of zoom's 9.0-second wave 0.04 (was 0.0125). Reply 032 (Part B, effect 9.2) gives a zoom swinging 0.06 to 0.13 for video 9. Guessed; nobody has rated it.",
+      "params": {
+        "zoom": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.5,
+              0.0135
+            ],
+            [
+              1,
+              0.06
+            ]
+          ],
+          "waves": [
+            {
+              "period": 9.0,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.0125
+                ],
+                [
+                  1,
+                  0.04
+                ]
+              ],
+              "phase": 0.75
+            }
+          ]
+        },
+        "widen": [
+          [
+            0,
+            1.35
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "scenery-slicing",
+      "standing": "guessed",
+      "source": "docs/exchange/032-how-the-new-references-were-made.reply.md, video 13 (ketamine): 6 to 10 crisp level strips 0.08 to 0.15 of the height tall slide sideways 0.03 to 0.06 of the height against their neighbours (by eye). FX-32: none below intensity 0.25, 0.03 at 0.5 and 0.05 at 1, 8 slices, a cycle of 8 seconds, and a lag of up to 0.1 seconds between slices above 0.5 (kept small: the page holds a frame for each step of lag). The figures are guessed; nobody has rated them. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) found the slices lost behind the stepped copies: `shift` 0.08 at 1 (was 0.05).",
+      "params": {
+        "shift": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0
+          ],
+          [
+            0.5,
+            0.03
+          ],
+          [
+            1,
+            0.08
+          ]
+        ],
+        "slices": [
+          [
+            0,
+            8
+          ]
+        ],
+        "uneven": [
+          [
+            0,
+            0.6
+          ]
+        ],
+        "angle": [
+          [
+            0,
+            0
+          ]
+        ],
+        "cycle": [
+          [
+            0,
+            8.0
+          ]
+        ],
+        "lag": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            0
+          ],
+          [
+            1,
+            0.1
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "stepped-copies",
+      "standing": "guessed",
+      "source": "Double vision and scenery slicing are described outside video 1 (docs/SUBSTANCES.md, PsychonautWiki ketamine; Effect Index double-vision). Short bursts of three stepped copies alternating between an inner vertical band and outer diagonal bands are seen only in video 1 (docs/REFERENCES.md; reply 020 section 4 items 1 to 3). Kept from ketamine-5.json. A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: reach 0.05 (was 0), the depth of reach's 2.6-second wave 0.12 (was 0), the depth of reach's 4.7-second wave 0.04 (was 0), solidity 0.3 (was 0), the depth of solidity's 2.6-second wave 0.3 (was 0), the depth of solidity's 4.7-second wave 0.15 (was 0). Reply 032 (Part B, effect 9.1) measured copies up to 0.082 of the height away, mixed at 0.45 to 0.65, in video 9. Guessed; nobody has rated it. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) asked for fainter copies so the slices read: `solidity` 0.18 at 1 (was 0.3), and the two bursts' depths at 1 scaled by the same 0.6 (0.18 and 0.09).",
+      "params": {
+        "reach": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.5,
+              0
+            ],
+            [
+              1,
+              0.05
+            ]
+          ],
+          "waves": [
+            {
+              "period": 2.6,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.02,
+                  0
+                ],
+                [
+                  0.07,
+                  0.125
+                ],
+                [
+                  0.36,
+                  0.12
+                ],
+                [
+                  0.45,
+                  0
+                ],
+                [
+                  0.5,
+                  0
+                ],
+                [
+                  1,
+                  0.12
+                ]
+              ],
+              "phase": 0.55
+            },
+            {
+              "period": 4.7,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.02,
+                  0
+                ],
+                [
+                  0.07,
+                  0.045
+                ],
+                [
+                  0.36,
+                  0.05
+                ],
+                [
+                  0.45,
+                  0
+                ],
+                [
+                  0.5,
+                  0
+                ],
+                [
+                  1,
+                  0.04
+                ]
+              ],
+              "phase": 0.05
+            }
+          ]
+        },
+        "copies": [
+          [
+            0,
+            3
+          ]
+        ],
+        "solidity": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.5,
+              0
+            ],
+            [
+              1,
+              0.18
+            ]
+          ],
+          "waves": [
+            {
+              "period": 2.6,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.02,
+                  0
+                ],
+                [
+                  0.07,
+                  0.425
+                ],
+                [
+                  0.36,
+                  0.408
+                ],
+                [
+                  0.45,
+                  0
+                ],
+                [
+                  0.5,
+                  0
+                ],
+                [
+                  1,
+                  0.18
+                ]
+              ],
+              "phase": 0.55
+            },
+            {
+              "period": 4.7,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.02,
+                  0
+                ],
+                [
+                  0.07,
+                  0.153
+                ],
+                [
+                  0.36,
+                  0.17
+                ],
+                [
+                  0.45,
+                  0
+                ],
+                [
+                  0.5,
+                  0
+                ],
+                [
+                  1,
+                  0.09
+                ]
+              ],
+              "phase": 0.05
+            }
+          ]
+        },
+        "fade": [
+          [
+            0,
+            0.1
+          ]
+        ],
+        "angle": {
+          "curve": [
+            [
+              0,
+              55
+            ]
+          ],
+          "waves": [
+            {
+              "period": 7.5,
+              "depth": [
+                [
+                  0,
+                  40
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        },
+        "place": {
+          "curve": [
+            [
+              0,
+              -0.25
+            ]
+          ],
+          "waves": [
+            {
+              "period": 7.5,
+              "depth": [
+                [
+                  0,
+                  0.75
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "effect": "brightness-alteration",
+      "standing": "guessed",
+      "source": "Brightness alteration is in the Effect Index (several classes) but is not listed on PsychonautWiki's ketamine page; the rhythmic darkening surges are seen only in video 1 (reply 011; reply 020 section 4 item 4). Aligned to reach its deepest trough (-0.18 stops, never above 0) right at 00:05.75 in exact anti-phase with contrast so highlights stay open for the contrast curve to raise luminance spread while darkening. A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stops -0.15 (was -0.1), the depth of stops's 4.7-second wave 0.1 (was 0.05), the depth of stops's 6.3-second wave 0.06 (was 0.03). Guessed; nobody has rated it.",
+      "params": {
+        "stops": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.275,
+              -0.09
+            ],
+            [
+              0.5,
+              -0.1
+            ],
+            [
+              1,
+              -0.15
+            ]
+          ],
+          "waves": [
+            {
+              "period": 4.7,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.275,
+                  0.055
+                ],
+                [
+                  0.5,
+                  0.05
+                ],
+                [
+                  1,
+                  0.1
+                ]
+              ],
+              "phase": 0.527
+            },
+            {
+              "period": 6.3,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.275,
+                  0.035
+                ],
+                [
+                  0.5,
+                  0.03
+                ],
+                [
+                  1,
+                  0.06
+                ]
+              ],
+              "phase": 0.837
+            }
+          ]
+        }
+      }
+    },
+    {
+      "effect": "contrast",
+      "standing": "guessed",
+      "source": "Seen only in video 1 (built to video 1's ketamine darkening surges in FX-16; not in the Effect Index or on PsychonautWiki's ketamine page). Phases aligned (4.7 s phase 0.027 and 6.3 s phase 0.337) so amount stays at or above 0 everywhere, peaks at 1.00 right at the 00:05.75 darkening trough about pivot 0.58 to raise luminance spread while deepening shadows, and drops to 0 by intensity 0.88 so the late haze stays soft. A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.6 (was 0), the depth of amount's 4.7-second wave 0.3 (was 0), the depth of amount's 6.3-second wave 0.15 (was 0). Guessed; nobody has rated it.",
+      "params": {
+        "amount": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.225,
+              0.5
+            ],
+            [
+              0.35,
+              0.5
+            ],
+            [
+              0.44,
+              0
+            ],
+            [
+              0.5,
+              0
+            ],
+            [
+              1,
+              0.6
+            ]
+          ],
+          "waves": [
+            {
+              "period": 4.7,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.225,
+                  0.32
+                ],
+                [
+                  0.35,
+                  0.32
+                ],
+                [
+                  0.44,
+                  0
+                ],
+                [
+                  0.5,
+                  0
+                ],
+                [
+                  1,
+                  0.3
+                ]
+              ],
+              "phase": 0.027
+            },
+            {
+              "period": 6.3,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.225,
+                  0.18
+                ],
+                [
+                  0.35,
+                  0.18
+                ],
+                [
+                  0.44,
+                  0
+                ],
+                [
+                  0.5,
+                  0
+                ],
+                [
+                  1,
+                  0.15
+                ]
+              ],
+              "phase": 0.337
+            }
+          ]
+        },
+        "pivot": [
+          [
+            0,
+            0.58
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "colour-enhancement",
+      "standing": "guessed",
+      "source": "Some volunteers in controlled ketamine studies reported brighter colours (docs/research/neural-models/report.md line 74), though PsychonautWiki does not list colour enhancement for ketamine. The specific mid-clip warm colour surge (+35 percent chroma) is seen only in video 1 (reply 020 section 4 item 5). Wave depth trimmed from 0.24 to 0.20 so the combined vividness of contrast and colour-enhancement stays right beside video 1's 0.342 chroma peak. A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: vividness 0.2 (was 0), the depth of vividness's 6.3-second wave 0.4 (was 0). Guessed; nobody has rated it.",
+      "params": {
+        "vividness": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.275,
+              0.09
+            ],
+            [
+              0.4,
+              0.02
+            ],
+            [
+              0.5,
+              0
+            ],
+            [
+              1,
+              0.2
+            ]
+          ],
+          "waves": [
+            {
+              "period": 6.3,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.275,
+                  0.2
+                ],
+                [
+                  0.4,
+                  0
+                ],
+                [
+                  0.5,
+                  0
+                ],
+                [
+                  1,
+                  0.4
+                ]
+              ],
+              "phase": 0.45
+            }
+          ]
+        }
+      }
+    },
+    {
+      "effect": "visual-acuity-suppression",
+      "standing": "guessed",
+      "source": "Described outside video 1: listed on PsychonautWiki's ketamine page (docs/SUBSTANCES.md) and reported in controlled ketamine interviews as soft edges and indistinct outlines (docs/research/neural-models/report.md, Pomarol-Clotet et al. 2006). Kept from ketamine-5.json at mild late blur 0.0008. A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: blur 0.0015 (was 0.0008). Guessed; nobody has rated it.",
+      "params": {
+        "blur": [
+          [
+            0,
+            0
+          ],
+          [
+            0.4,
+            0
+          ],
+          [
+            0.5,
+            0.005924
+          ],
+          [
+            1,
+            0.009639
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "colour-suppression",
+      "standing": "guessed",
+      "source": "Seen only in video 1: docs/research/neural-models/report.md notes colour loss is not backed by controlled ketamine studies, and docs/SUBSTANCES.md does not list it for ketamine. Kept from ketamine-5.json (0.24 at 0.85 recovering to 0.0 at 1.0). A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: greyness 0.2 (was 0). Reply 032 (Part B, video 13) gives 0.25 for one maker's ketamine state; 0.2 here so that the surges of colour still show. Guessed; nobody has rated it.",
+      "params": {
+        "greyness": [
+          [
+            0,
+            0
+          ],
+          [
+            0.35,
+            0
+          ],
+          [
+            0.425,
+            0.24
+          ],
+          [
+            0.5,
+            0.0
+          ],
+          [
+            1,
+            0.2
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "visual-haze",
+      "standing": "guessed",
+      "source": "Visual haze is in the Effect Index (several classes) and clinical reports mention foggy outlines, though PsychonautWiki does not list it for ketamine; the specific late pale-green veil is seen only in video 1. Kept from ketamine-5.json (density 0.045, lightness 0.45). A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: density 0.1 (was 0.045). Guessed; nobody has rated it.",
+      "params": {
+        "density": [
+          [
+            0,
+            0
+          ],
+          [
+            0.375,
+            0
+          ],
+          [
+            0.5,
+            0.21875
+          ],
+          [
+            1,
+            0.361411
+          ]
+        ],
+        "lightness": [
+          [
+            0,
+            0.45
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "visual-disconnection",
+      "standing": "guessed",
+      "source": "The Effect Index's visual disconnection, as docs/EFFECTS.md gives it for dissociatives (near-universal): sight feels distant, as if on a screen, and a dark void at high levels; docs/REFERENCES.md, video 1's ketamine state ending in a dark tunnel. FX-33: none below intensity 0.4, a draw-back of 0.15 at 0.5 and 0.35 at 1, with a slow wave of 11 seconds and depth 0.1 at 1 (a full swing faster than about every 3 to 4 seconds can pass the flash limit, docs/EFFECTS.md), a rounded window (0.6), a soft rim (0.08), a near-black void (0.02) and the far picture flattened by 0.4. The figures are guessed; nobody has rated them. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) found the rim a tight pill-shaped mask: `soft` 0.18 and `round` 0.85 at 1, and `distance` 0.25 at 1 (was 0.35), the slow wave kept.",
+      "params": {
+        "distance": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.4,
+              0
+            ],
+            [
+              0.5,
+              0.15
+            ],
+            [
+              1,
+              0.25
+            ]
+          ],
+          "waves": [
+            {
+              "period": 11.0,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.4,
+                  0
+                ],
+                [
+                  0.5,
+                  0.04
+                ],
+                [
+                  1,
+                  0.1
+                ]
+              ]
+            }
+          ]
+        },
+        "void": [
+          [
+            0,
+            0.02
+          ]
+        ],
+        "soft": [
+          [
+            0,
+            0.08
+          ],
+          [
+            0.5,
+            0.08
+          ],
+          [
+            1,
+            0.18
+          ]
+        ],
+        "round": [
+          [
+            0,
+            0.6
+          ],
+          [
+            0.5,
+            0.6
+          ],
+          [
+            1,
+            0.85
+          ]
+        ],
+        "dim": [
+          [
+            0,
+            0.4
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "frame-rate-suppression",
+      "standing": "guessed",
+      "source": "Frame rate suppression is listed for dissociatives (docs/EFFECTS.md; Effect Index frame-rate-suppression). The hold of an eighth of a second at 1, from intensity 0.5, and the unevenness of 0.5 are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: hold 0.2 (was 0.12). Guessed; nobody has rated it.",
+      "params": {
+        "hold": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0
+          ],
+          [
+            0.5,
+            0.12
+          ],
+          [
+            1,
+            0.2
+          ]
+        ],
+        "uneven": [
+          [
+            0,
+            0.5
+          ]
+        ]
+      }
+    }
+  ],
+  "sound": [
+    {
+      "effect": "auditory-suppression",
+      "standing": "guessed",
+      "source": "docs/SOUND.md: the ketamine state of the first reference video has a strong metallic, tube-like hollowness, growing muffling and a distant sound; its comb is estimated at 2 to 12 ms, swept 0.1 to 0.25 times a second, 65 to 85 percent fed back and 50 to 70 percent mixed. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them.",
+      "params": {
+        "muffling": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0.6
+          ]
+        ],
+        "quieting": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0.25
+          ]
+        ],
+        "cutoff": [
+          [
+            0,
+            1200.0
+          ],
+          [
+            1,
+            1200.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "auditory-distortion",
+      "standing": "guessed",
+      "source": "docs/SOUND.md: the ketamine state of the first reference video has a strong metallic, tube-like hollowness, growing muffling and a distant sound; its comb is estimated at 2 to 12 ms, swept 0.1 to 0.25 times a second, 65 to 85 percent fed back and 50 to 70 percent mixed. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) heard no distant room behind the comb, as video 1 has: AU-06's `room` from 0 at intensity 0.3 to 0.45 at 1, `decay` 3.0 seconds, `damping` 0.6.",
+      "params": {
+        "mix": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0
+          ],
+          [
+            1,
+            0.6
+          ]
+        ],
+        "feedback": [
+          [
+            0,
+            0.65
+          ],
+          [
+            1,
+            0.8
+          ]
+        ],
+        "delay": [
+          [
+            0,
+            7.0
+          ],
+          [
+            1,
+            7.0
+          ]
+        ],
+        "sweep": [
+          [
+            0,
+            0.7
+          ],
+          [
+            1,
+            0.7
+          ]
+        ],
+        "rate": [
+          [
+            0,
+            0.15
+          ],
+          [
+            1,
+            0.15
+          ]
+        ],
+        "room": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            1,
+            0.45
+          ]
+        ],
+        "decay": [
+          [
+            0,
+            3.0
+          ]
+        ],
+        "damping": [
+          [
+            0,
+            0.6
+          ]
+        ]
+      }
+    }
+  ]
+}

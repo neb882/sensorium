@@ -109,8 +109,10 @@ export function pythonTrack(folder, channels, rate, profileFile, intensity, name
   const head = JSON.parse(bytes.subarray(0, end).toString('utf8'));
   const body = bytes.subarray(end + 1);
   const all = new Float64Array(body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength));
-  const size = all.length / channels.length;
-  return { head, channels: channels.map((_, c) => Float64Array.from({ length: size }, (_, n) => all[n * channels.length + c])) };
+  // The result can have two channels where the input had one (`orbit`, AU-17): the answer says how many.
+  const count = head.channels ?? channels.length;
+  const size = all.length / count;
+  return { head, channels: Array.from({ length: count }, (_, c) => Float64Array.from({ length: size }, (_, n) => all[n * count + c])) };
 }
 
 /** The largest difference between two lists of channels, sample for sample. */

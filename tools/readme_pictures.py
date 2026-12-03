@@ -91,9 +91,11 @@ SETTINGS: dict[str, dict[str, float] | MotionOnly | None] = {
     "texture-liquidation": {"amount": 1.0, "radius": 0.015},
     "tracers": None,
     "visual-acuity-enhancement": {"amount": 1.0, "radius": 0.003},
-    "visual-acuity-suppression": {"blur": 0.015},
+    # FX-38 bent the reading of `blur` and `density`: these ask for the blur of 0.015 and the veil of 0.5 the tiles
+    # always showed.
+    "visual-acuity-suppression": {"blur": 0.033773},
     "visual-disconnection": {"distance": 0.5, "round": 0.6, "void": 0.06},
-    "visual-haze": {"density": 0.5},
+    "visual-haze": {"density": 0.74371},
     "visual-noise": {"amount": 0.2, "colour": 1.0},
 }
 

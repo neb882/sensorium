@@ -15,10 +15,20 @@ Not built yet: a change of contrast, a tint, and bursts that come at uneven time
 wave of one length, the same over the whole picture. The entry also names pupil dilation and photophobia as
 companions: neither is built.
 
-How it works. In linear light every pixel is multiplied by 2 ** (stops * level), then held to 0 to 1. `level` is
-how much of the change is on at this moment: 1 - swell + swell * wave, where wave is 0 at 0 seconds, 1 half a
-period later and 0 again at one period. With `swell` 0 the change is steady. The channels are multiplied by the
-same number, so the ratio between them is kept wherever none reached 1.
+How it works. In linear light every pixel is multiplied by the gain 2 ** (stops * level). `level` is how much of
+the change is on at this moment: 1 - swell + swell * wave, where wave is 0 at 0 seconds, 1 half a period later and
+0 again at one period. With `swell` 0 the change is steady.
+
+The highlights roll off (FX-38). Until then a brightened channel that passed 1 was cut off at 1, so at +2 stops the
+sunlit parts went to flat white with yellow-green edges where one channel was cut and the others were not
+(`docs/EFFECTS.md`, "Faults seen by a second model", fault 7). Now, when the gain is above 1, a pixel whose
+brightest channel `m` (after the gain) is above a knee `k = 1 / sqrt(gain)` is scaled down by `shoulder(m) / m`,
+where `shoulder(m) = k + (1 - k) * tanh((m - k) / (1 - k))`. Below the knee the light is the gain times the input,
+as before. Above it the brightest channel climbs smoothly toward 1 and never reaches it, and all three channels are
+scaled by one number, so a pixel keeps the ratio between its channels everywhere. The knee is 1 at a gain of 1 and
+falls as the gain rises: 0.71 at +1 stop and 0.5 at +2. White in the input comes out within 0.000002 of white at any
+gain above 1. Dimming (a gain below 1) cannot pass white and is the plain multiplication. Standing of the knee's
+rule: guessed. Nobody has rated it.
 """
 
 from __future__ import annotations
@@ -27,6 +37,21 @@ import numpy as np
 
 from sensorium.colour import linear_to_srgb, srgb_to_linear
 from sensorium.effects import Effect, FrameInfo, Param, register
+
+
+def shoulder(linear: np.ndarray, gain: float) -> np.ndarray:
+    """Light multiplied by `gain` and, for a gain above 1, rolled off above the knee so that no channel passes 1
+    and each pixel keeps the ratio between its channels."""
+    out = linear * gain
+    if gain <= 1.0:
+        return out
+    knee = 1.0 / np.sqrt(gain)
+    top = out.max(axis=-1, keepdims=True)
+    over = top > knee
+    with np.errstate(divide="ignore", invalid="ignore"):
+        rolled = knee + (1.0 - knee) * np.tanh((top - knee) / (1.0 - knee))
+        scale = np.where(over, rolled / top, 1.0)
+    return out * scale
 
 
 def level(swell: float, period: float, seconds: float) -> float:
@@ -47,7 +72,7 @@ class BrightnessAlteration(Effect):
             2.0,
             0.0,
             "The change at its fullest, in doublings of the light: 1 doubles it, -1 halves it, in linear light. "
-            "Anything that would pass white stays at white.",
+            "Above 0 the brightest parts roll off smoothly toward white and keep their colour.",
             strength=True,
         ),
         Param(
@@ -73,7 +98,5 @@ class BrightnessAlteration(Effect):
         if stops == 0.0:
             return frame
         now = level(values["swell"], values["period"], info.seconds)
-        linear = srgb_to_linear(frame) * 2.0 ** (stops * now)
-        # Held to white after going back to sRGB: white in linear light is white in sRGB, so this is the same as
-        # holding the light to 1.
+        linear = shoulder(srgb_to_linear(frame), float(2.0 ** (stops * now)))
         return np.clip(linear_to_srgb(linear), 0.0, 1.0)

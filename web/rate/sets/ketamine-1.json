@@ -15,8 +15,8 @@
     "sha256": "713c96499eaffd2390b5c7dbf4e30be3c2fa7ab6a0f8f0c2e92543d5ba70edc2"
   },
   "profiles": {
-    "ketamine": "3c0e8977aa413d3a49ce488b292bc9eaf2da59bc490c75c73a92d64247578b0e",
-    "ketamine-draft": "8c73e084732a3d52782961a2206f8420e40a2156f418ac5dd6bfd9730b60cf23",
+    "ketamine": "63c1499b2b88d0230df57c7f8a282268099387ea869eb1d26f033a354201e8d0",
+    "ketamine-draft": "6f0b322830d59c28778ae417442f38753248a8b862bced162b6a82a1c5b8a302",
     "psilocybin-draft": "7f8ac57d94d2600ad31269bdd9248ea89dcdb39c86f2b08e378a6a440599907d"
   },
   "scenes": [

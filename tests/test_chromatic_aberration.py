@@ -9,7 +9,9 @@ from conftest import INFO, make
 from sensorium import synth
 from sensorium.colour import srgb_to_linear
 from sensorium.effects import get_effect
-from sensorium.warp import grid, sample
+from sensorium.effects.chromatic_aberration import fade_in
+from sensorium.effects.nystagmus import span
+from sensorium.warp import FEATHER, grid, inside, sample
 
 EFFECT = get_effect("chromatic-aberration")
 
@@ -189,8 +191,8 @@ def test_the_same_spread_looks_the_same_at_two_sizes():
 
 
 def test_a_bright_line_at_the_edge_is_not_smeared_into_a_band():
-    # As for double vision: a channel shifted past the edge is filled from a mirror of the picture, not by
-    # repeating the edge pixel.
+    # As for double vision: a channel shifted past the edge drops back to the input's own channel there (FX-38;
+    # until then it was filled from a mirror of the picture), and is not filled by repeating the edge pixel.
     frame = np.zeros((60, 120, 3))
     frame[:, 0] = 1.0
     out = make(EFFECT, 120, 60).apply(frame, {"spread": 0.05, "outward": 0.0, "angle": 0.0, "clear": 0.0}, INFO)
@@ -202,7 +204,8 @@ def test_a_bright_line_at_the_edge_is_not_smeared_into_a_band():
 
 
 def todays_fringes(frame, spread, outward, angle):
-    """The effect as it was before `clear` was added, kept here to compare with."""
+    """The effect as it was before `clear` was added, kept here to compare with, with the frame's edge of FX-38: where
+    a channel's read lies beyond the frame its fringe drops out, mixed back to the input's own channel."""
     height, width = frame.shape[:2]
     reach = spread * height
     radians = math.radians(angle)
@@ -213,8 +216,11 @@ def todays_fringes(frame, spread, outward, angle):
     grow = outward * reach / corner
     x, y = grid(height, width)
     out = frame.copy()
-    out[..., 0] = EFFECT.read(frame[..., 0], (x - cx - even_x) / (1.0 + grow) + cx, (y - cy - even_y) / (1.0 + grow) + cy)
-    out[..., 2] = EFFECT.read(frame[..., 2], (x - cx + even_x) / (1.0 - grow) + cx, (y - cy + even_y) / (1.0 - grow) + cy)
+    feather = max(FEATHER * span(height, width), 1.0)
+    for channel, sign, scale in ((0, -1.0, 1.0 + grow), (2, 1.0, 1.0 - grow)):
+        px, py = (x - cx + sign * even_x) / scale + cx, (y - cy + sign * even_y) / scale + cy
+        shifted = EFFECT.read(frame[..., channel], px, py)
+        out[..., channel] = fade_in(frame[..., channel], shifted, inside(px, py, height, width, feather))
     return out
 
 

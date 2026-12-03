@@ -1,5 +1,6 @@
 // Colour enhancement, as sensorium/effects/colour_enhancement.py does it: every colour moves away from the
-// grey of the same luminance, softly limited by how far it can go before a channel reaches 0 or 1.
+// grey of the same luminance, softly limited by vividness / (1 + vividness) of how far it can go before a channel
+// reaches 0 or 1 (FX-38).
 // The name, range and default of `vividness` are in web/effects.json, not here.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 
@@ -26,11 +27,12 @@ void main() {
   vec3 away = linear - grey;
   vec3 reach = vec3(reachOf(away.r, grey), reachOf(away.g, grey), reachOf(away.b, grey));
   float room = clamp(min(reach.r, min(reach.g, reach.b)) - 1.0, 0.0, 1.0e6);
+  float share = room * (uVividness / (1.0 + uVividness));
   float move = 0.0;
-  if (room > 0.0) {
-    // tanh of anything above 20 is 1, and capping the ratio keeps it finite however small room is.
-    float ratio = min(uVividness / max(room, 1.0e-20), 20.0);
-    move = room * tanh(ratio);
+  if (share > 0.0) {
+    // tanh of anything above 20 is 1, and capping the ratio keeps it finite however small the share is.
+    float ratio = min(uVividness / max(share, 1.0e-20), 20.0);
+    move = share * tanh(ratio);
   }
   vec3 result = linearToSrgb(grey + away * (1.0 + move));
   outColour = vec4(clamp(result, 0.0, 1.0), 1.0);

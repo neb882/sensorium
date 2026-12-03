@@ -376,6 +376,66 @@ test('a profile\'s sound list through the page is the Python\'s render_sound wit
   assert.equal(compared, 3 * 5 * 3);
 });
 
+// AU-13: the clip's own sound dulls and dips while the picture's blinks close the view. A profile written at test time:
+// blinks every 2 seconds, fully closed at intensity 1, and auditory-suppression with only `blinks` and `dip` set.
+const BLINK_SOUND = {
+  format: 1,
+  name: 'sound-blinks',
+  class: 'test',
+  about: 'A profile for the tests: the sound follows the blinks. It stands for no substance and its figures mean nothing.',
+  effects: [
+    { effect: 'colour-enhancement', standing: 'guessed', source: 'x', params: {} },
+    {
+      effect: 'blinks', standing: 'guessed', source: 'x',
+      params: { closed: { curve: [[0, 0], [1, 1]], waves: [{ period: 2.5, depth: [[0, 0], [1, 0.2]] }] }, every: [[0, 2.0]], close: [[0, 0.3]], shut: [[0, 0.3]] },
+    },
+  ],
+  sound: [{ effect: 'auditory-suppression', standing: 'guessed', source: 'x', params: { blinks: [[0, 0], [1, 0.9]], dip: [[0, 0], [1, 0.75]], muffling: [[0, 0], [1, 0.2]], cutoff: [[0, 800]] } }],
+};
+
+test('the sound that follows the blinks (AU-13) through the page is the Python\'s render_sound within 1e-6 with the Python\'s blinks seed, under the caps', () => {
+  // The draft's picture with only its first sound entry, the muffling: its voices cut phrases from the recordings, which
+  // this test does not load (sound-recorded.test.mjs holds those to the Python).
+  const draft = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/drafts/dph-datura-16.json'), 'utf8'));
+  assert.equal(draft.sound[0].effect, 'auditory-suppression');
+  const files = [path.join(folder, 'sound-blinks.json'), path.join(folder, 'sound-blinks-draft.json')];
+  fs.writeFileSync(files[0], JSON.stringify(BLINK_SOUND));
+  fs.writeFileSync(files[1], JSON.stringify({ ...draft, name: 'sound-blinks-draft', sound: draft.sound.slice(0, 1) }));
+  const noBlinks = path.join(folder, 'sound-no-blinks.json');
+  fs.writeFileSync(noBlinks, JSON.stringify({ ...BLINK_SOUND, name: 'sound-no-blinks', effects: BLINK_SOUND.effects.slice(0, 1) }));
+  const sounds = [
+    { name: 'noise', rate: 44100, seconds: 4.5, channels: 2 },
+    { name: 'sweep', rate: 48000, seconds: 3, channels: 1 },
+  ];
+  let compared = 0;
+  for (const { name, rate, seconds, channels } of sounds) {
+    const sound = synth(name, rate, seconds, channels);
+    for (const file of files) {
+      const profile = profileOf(file);
+      for (const [intensity, rise] of [[0.6, 0], [1, 0], [1, 2]]) {
+        const what = `${name} at ${rate} through ${path.basename(file)} at ${intensity}${rise ? `, rising over ${rise} s` : ''}`;
+        const theirs = pythonRender(sound, rate, file, intensity, rise);
+        assert.ok(Number.isInteger(theirs.blinks_seed), `${what}: the Python's blinks seed`);
+        const mine = renderSound(sound, rate, profile, intensity, { rise, seeds: theirs.seeds, blinksSeed: theirs.blinks_seed });
+        const worst = largestDifference(mine.samples, theirs.samples);
+        assert.ok(worst <= 1e-6, `${what}: the page is ${worst} from the Python`);
+        assertUnderCaps(mine, rate, what);
+        // The seed matters: another seed puts the blinks elsewhere (the test profile only, which blinks every 2 seconds).
+        if (file === files[0] && !rise) assert.ok(largestDifference(renderSound(sound, rate, profile, intensity, { blinksSeed: theirs.blinks_seed + 1 }).samples, theirs.samples) > 1e-3, `${what}: another seed differs`);
+        compared += 1;
+      }
+    }
+    // No blinks effect: the sound follows nothing, and only the steady muffling changes it, as the Python's does.
+    const plain = renderSound(sound, rate, profileOf(noBlinks), 1);
+    const plainTheirs = pythonRender(sound, rate, noBlinks, 1);
+    assert.equal(plainTheirs.blinks_seed, null);
+    assert.ok(largestDifference(plain.samples, plainTheirs.samples) <= 1e-6, `${name}: no blinks effect`);
+    // Intensity 0: the input, the very array.
+    assert.equal(renderSound(sound, rate, profileOf(files[0]), 0).samples, sound);
+  }
+  assert.equal(compared, 2 * 2 * 3);
+});
+
 // The voices alone, loud and with waves, written at test time: both kinds of voice, near and far, many and few.
 const VOICES = {
   format: 1,

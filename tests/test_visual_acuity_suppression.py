@@ -20,9 +20,22 @@ EFFECT = get_effect("visual-acuity-suppression")
 DEFAULTS = {"across": 1.0, "angle": 90.0, "place": 0.0}
 
 
-def blurred(frame, blur, **params):
+def size(blur):
+    """The standard deviation, as a part of the height, that the parameter `blur` asks for: written out here from
+    the effect's text (FX-38) and not taken from the code under test."""
+    return 0.05 * (math.expm1(3.5 * blur / 0.05) / math.expm1(3.5))
+
+
+def setting(part):
+    """The parameter `blur` that asks for a standard deviation of `part` of the height: `size` turned round."""
+    return 0.05 / 3.5 * math.log1p(part / 0.05 * math.expm1(3.5))
+
+
+def blurred(frame, part, **params):
+    """The frame blurred with a standard deviation of `part` of its height (to within a rounding: the parameter
+    that asks for it is `setting(part)`)."""
     height, width = frame.shape[:2]
-    return make(EFFECT, width, height).apply(frame, {"blur": blur, **DEFAULTS, **params}, INFO)
+    return make(EFFECT, width, height).apply(frame, {"blur": setting(part), **DEFAULTS, **params}, INFO)
 
 
 def floats(picture):
@@ -168,7 +181,9 @@ def _old_apply(frame, blur):
 @pytest.mark.parametrize("angle", [0.0, 37.0, 90.0])
 def test_a_round_blur_over_the_whole_frame_is_the_effect_as_it_was_to_the_last_bit(picture, blur, angle):
     frame = floats(picture)
-    assert np.array_equal(blurred(frame, blur, across=1.0, angle=angle, place=0.0), _old_apply(frame, blur))
+    height, width = frame.shape[:2]
+    out = make(EFFECT, width, height).apply(frame, {"blur": blur, "across": 1.0, "angle": angle, "place": 0.0}, INFO)
+    assert np.array_equal(out, _old_apply(frame, size(blur)))
 
 
 @pytest.mark.parametrize("across", [0.3, 0.0])
@@ -327,3 +342,29 @@ def test_a_turning_blur_does_not_flash(tmp_path):
     before, after = measure(inputs, fps), measure(outputs, fps)
     print("worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after")
     assert after.worst_block <= before.worst_block and after.worst_block < 3, (before, after)
+
+
+# --- FX-38: equal steps of blur are near-equal steps of what is seen ------------------------------------------------
+
+
+def test_equal_steps_of_blur_make_near_equal_changes_to_the_photograph():
+    # Fault 6 of "Faults seen by a second model": a quarter of the range made 69 percent of the change the top makes.
+    from PIL import Image
+
+    from conftest import ROOT
+
+    photo = np.asarray(Image.open(ROOT / "web/photo.png").convert("RGB"), dtype=np.float64) / 255.0
+    height, width = photo.shape[:2]
+
+    def change(blur):
+        out = make(EFFECT, width, height).apply(photo, {"blur": blur, **DEFAULTS}, INFO)
+        return float(np.abs(out - photo).mean())
+
+    top = change(0.05)
+    # The top of the range is where it was: a standard deviation of 0.05 of the height.
+    assert np.array_equal(
+        make(EFFECT, width, height).apply(photo, {"blur": 0.05, **DEFAULTS}, INFO), _old_apply(photo, 0.05)
+    )
+    for step in (1, 2, 3):
+        part = change(0.05 * step / 4) / top
+        assert abs(part - step / 4) <= 0.1, (step, part)

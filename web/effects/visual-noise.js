@@ -6,11 +6,13 @@
 // divided by sqrt(8 / 9) so that the spread stays 1: neighbouring cells no longer lean the same way together, so a block
 // of the flash count's grid does not brighten and darken as one. The draws are read one cell past the frame on every
 // side (a column or row of -1 is hashed as the Python hashes it, wrapped to 32 bits). The cell is a part of the fitted
-// height (`span` in nystagmus.js). Every pixel of a cell has the same value. The grain is added to the sRGB-encoded
-// values and held to 0 to 1.
+// height (`span` in nystagmus.js). Every pixel of a cell has the same value. The grain is laid on in linear light
+// (`lay` in the Python, FX-38): each channel's light gets the grain, held to REACH spreads either way, times a spread
+// that is `amount` times the slope of the sRGB curve at the pixel's own level, held to what leaves the channel KEEP of
+// its light and of its room to white. So the grain adds as much light as it takes, at every level.
 //
-// Static in patches (`patchy`, FX-23): at patchy 0 the grain is everywhere, with the arithmetic it always had. Above
-// 0 the grain's amount at each pixel is multiplied by (1 - patchy + patchy times the cloud), the cloud of
+// Static in patches (`patchy`, FX-23): at patchy 0 the grain is everywhere. Above 0 the grain's spread at each pixel,
+// after the room has held it, is multiplied by (1 - patchy + patchy times the cloud), the cloud of
 // lib/cloud-glsl.js with its larger lattice step 0.3 of the fitted height, from the grain's own seed on streams 16
 // and 17, drifting a tenth of the fitted height a second in a direction set by stream 18 and sliding to a new
 // pattern every ten seconds.
@@ -22,6 +24,7 @@
 // The hash and the grain value as shader source live in lib/hash-glsl.js, since drifting uses the hash too. They
 // are re-exported here because the test of the page's arithmetic reads them from this module.
 import { HASH_GLSL } from '../lib/hash-glsl.js';
+import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { LATTICE_GLSL } from '../lib/lattice-glsl.js';
 import { CLOUD_GLSL, GRAIN_CUTS, cloudUniforms } from '../lib/cloud-glsl.js';
 import { grainHash } from '../lib/hash.js';
@@ -35,6 +38,10 @@ const DIRECTION = 18;
 const PATCH = 0.3;
 const DRIFT = 0.1;
 const RENEW = 0.1;
+// REACH and KEEP of visual_noise.py: how far the grain may reach, in spreads, and the part of its light and of its
+// room to white that a pixel keeps.
+export const REACH = 3.0;
+export const KEEP = 0.2;
 
 const FRAGMENT = `
 uniform sampler2D uImage;
@@ -51,6 +58,7 @@ uniform int uCloudStep;
 uniform float uMixing;
 uniform float uNorm;
 out vec4 outColour;
+${COLOUR_GLSL}
 ${HASH_GLSL}
 ${LATTICE_GLSL}
 ${CLOUD_GLSL}
@@ -70,12 +78,19 @@ void main() {
   vec3 grain = vec3(0.0);
   if (uColour < 1.0) grain += (1.0 - uColour) * grainField(cell, 0);
   if (uColour > 0.0) grain += uColour * vec3(grainField(cell, 4), grainField(cell, 8), grainField(cell, 12));
-  float amount = uAmount;
+  float share = 1.0;
   if (uPatchy > 0.0) {
     float cloud = cloudAt(cloudPoint(gl_FragCoord.xy, uSize, uFitted, uShift), ${PATCH}, uCloudStep, uMixing, uNorm, uSeed, ${CLOUD}, vec2(${GRAIN_CUTS[0]}, ${GRAIN_CUTS[1]}));
-    amount = uAmount * ((1.0 - uPatchy) + uPatchy * cloud);
+    share = (1.0 - uPatchy) + uPatchy * cloud;
   }
-  outColour = vec4(clamp(srgb + amount * grain, 0.0, 1.0), 1.0);
+  // lay() of the Python: the slope of the sRGB curve at the pixel's level, the spread held to the room, the grain
+  // held to its reach and added to the light.
+  vec3 light = srgbToLinear(srgb);
+  vec3 slope = mix(2.4 / 1.055 * pow((max(srgb, vec3(0.04045)) + 0.055) / 1.055, vec3(1.4)), vec3(1.0 / 12.92), lessThanEqual(srgb, vec3(0.04045)));
+  vec3 room = ${(1 - KEEP).toFixed(1)} * min(light, 1.0 - light) / ${REACH.toFixed(1)};
+  vec3 spread = share * min(uAmount * slope, room);
+  vec3 held = clamp(grain, -${REACH.toFixed(1)}, ${REACH.toFixed(1)});
+  outColour = vec4(clamp(linearToSrgb(clamp(light + spread * held, 0.0, 1.0)), 0.0, 1.0), 1.0);
 }`;
 
 /** Python's `round` of a number: halves go to the even whole number, where `Math.round` takes them up. */

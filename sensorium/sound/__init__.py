@@ -2,12 +2,14 @@
 
 A sound effect is a class, as a picture effect is. It takes the samples of a whole clip and, for each parameter,
 one value for each sample, and returns changed samples. `sensorium.sound.render.render_sound` runs the effects of
-a profile's `sound` list and then the loudness guard (`sensorium.sound.guard`). Seven sound effects are built:
+a profile's `sound` list and then the loudness guard (`sensorium.sound.guard`). Ten sound effects are built:
 `auditory-suppression`, `auditory-distortion` in four parts (a wavering pitch, a swept comb, echoes and a distant
 room), voices with no words, a part of `auditory-hallucination`, `tinnitus` in three parts (a drone or buzz, a
 wavering whine and a crackle), and two made by modal synthesis (`sensorium.sound.modal`) with no Effect Index entry of
 their own: `knocks` (knocks and steps that nobody makes) and `heartbeat` (a slow heartbeat), and
-`auditory-misinterpretation` (the clip's own sound now and then shaped by the band levels of the voices' speech). The page's copies of
+`auditory-misinterpretation` (the clip's own sound now and then shaped by the band levels of the voices' speech), and three
+that change the clip's own sound (AU-17): `auditory-enhancement` (clearer, warmer, wider), and two with no Effect Index entry,
+`orbit` (the sound circles the head, and a mono clip comes out with two channels) and `pulse` (the sound throbs). The page's copies of
 the drafts under `web/profiles/` use them, and nobody has listened to them.
 
 Sound effects have a list of their own. [A sound effect takes samples and a picture effect takes a frame. The
@@ -51,6 +53,11 @@ class SoundContext:
     # that sets its level by the scene reads it, so that an effect before it that turns the scene down does not turn it
     # down too (`tinnitus`, the main session's choice of 2026-12-03).
     source: np.ndarray | None = None
+    # How closed the picture's blinks hold the view at each sample, from 0 (open) to 1 (black): the profile's `blinks`
+    # closedness times its `closed` (`sensorium.effects.blinks.view_closed`, order AU-13). `render_sound` gives it, a view
+    # that cannot be written into, of one value a sample; it is `None` when the profile has no `blinks` effect or an effect
+    # is run alone, and the view is then open throughout.
+    view: np.ndarray | None = None
 
 
 class SoundEffect:
@@ -62,6 +69,9 @@ class SoundEffect:
     built_to: str = ""  # for such an effect: the written description or reference it is built to
     summary: str = ""  # what it does to the sound, in one sentence
     params: tuple[Param, ...] = ()
+    # True for an effect that makes a one-channel sound two-channel (`orbit`, which moves the sound between the ears). Such
+    # an effect is handed a sound of one channel and returns two; every other effect returns the shape it was handed.
+    widens: bool = False
 
     def __init__(self, context: SoundContext):
         self.context = context
@@ -73,7 +83,8 @@ class SoundEffect:
 
         An effect never writes into what it is given, and `render_sound` hands it views that cannot be written
         into, so that a write raises a `ValueError` naming the effect. An effect that is off returns `samples`
-        itself, which is then such a view too. The result must be a float64 NumPy array of the same shape."""
+        itself, which is then such a view too. The result must be a float64 NumPy array of the same shape, except
+        that an effect with `widens` may return two channels for one."""
         raise NotImplementedError
 
     @classmethod

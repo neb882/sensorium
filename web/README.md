@@ -15,7 +15,7 @@ on taking anything.
 | `index.html`, `style.css`, `app.js` | The page, its styles and its controls. |
 | `effects.json` | Every effect's name, range and default, written by `uv run sensorium effects --json --output web/effects.json`. Nothing else writes it, and a test (`tests/test_web_manifest.py`) fails when it is out of date. The page defines none of these itself. |
 | `sound-effects.json` | Every sound effect's name, range and default, written by `uv run sensorium effects --sound --json --output web/sound-effects.json` and by nothing else. A test (`tests/sound.test.mjs`) fails when it is not what the command prints now. |
-| `lib/sound/` | The page's sound (WB-28, below, "Sound"): `guard.js` (the loudness guard), `auditory-suppression.js`, `auditory-distortion.js`, `auditory-hallucination.js`, `tinnitus.js`, `knocks.js`, `heartbeat.js` and `auditory-misinterpretation.js` (the seven sound effects, `knocks.js` and `heartbeat.js` with `modal.js`, their resonators), `render.js` (a profile's `sound` list over a clip's samples), `compose.js` (the crossfade from one track to the next, under the guard), `room.js` (the test video's quiet room), `worker.js` (the worker that makes the tracks) and `player.js` (the track played in step with the video). The first twelve use no Web Audio node, so that the tests run them in node. |
+| `lib/sound/` | The page's sound (WB-28, below, "Sound"): `guard.js` (the loudness guard), `auditory-suppression.js`, `auditory-distortion.js`, `auditory-hallucination.js`, `tinnitus.js`, `knocks.js`, `heartbeat.js`, `auditory-misinterpretation.js`, `auditory-enhancement.js`, `orbit.js` and `pulse.js` (the ten sound effects, `knocks.js` and `heartbeat.js` with `modal.js`, their resonators), `render.js` (a profile's `sound` list over a clip's samples), `compose.js` (the crossfade from one track to the next, under the guard), `room.js` (the test video's quiet room), `worker.js` (the worker that makes the tracks) and `player.js` (the track played in step with the video). The first fifteen use no Web Audio node, so that the tests run them in node. |
 | `effects/` | One module for each effect the page can draw, named as the effect is, and `index.js` that lists them. An effect in `effects.json` with no module is "not in the page yet". |
 | `prototypes.json` | The names of the page's prototypes, effects the page draws that have no Python effect yet (below, "Prototypes"). A test (`tests/test_prototypes.py`) holds it equal to the modules in `effects/` that export `prototype = true`. |
 | `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `settings.js` (a profile with the moved sliders written in, and the link's state after `#`, below, "Keeping your settings"), `api.js` (`window.sensorium`), `prototypes.js` (the catalogue entries of the modules that are prototypes), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `test-clip.js` (the test video, made frame by frame in script from `photo.png`, and `frameAt`, the pans of the rating page), `sitting.js` (the rating page's set and its count), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `cloud-glsl.js` (the smooth cloud of `visual_haze.py` for mist that moves and static in patches), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter), `guard.js` (the flash guard's state: the damper), `save-video.js` (saving a video: every frame drawn, counted and encoded) and `webm.js` (the page's own WebM writer). |
@@ -28,7 +28,10 @@ on taking anything.
 ## How a render is computed
 
 The picture's 8-bit pixels are uploaded as they are. Each effect of the profile that is not off reads the
-texture before it and writes an `RGBA16F` texture of sRGB-encoded values, as the Python frame is. An effect
+texture before it and writes an `RGBA32F` texture of sRGB-encoded values, as the Python frame is (`BETWEEN` in
+`lib/render.js`; until WB-34 it was `RGBA16F`, whose rounding put dmt-draft 6 levels off the Python at the chart's bright
+line). Every browser the page runs in can draw to it: the page needs `EXT_color_buffer_float`, which makes `RGBA32F` as
+drawable as `RGBA16F`. An effect
 converts to linear light and back inside its own shaders where the Python effect does. The last step draws the
 colour, clamped to 0 to 1 with alpha 1, into an `RGBA8` framebuffer that is not the visible canvas, and reads it
 back. The visible canvas is drawn from the same texture. When every effect is off, the output is a copy of the
@@ -51,14 +54,14 @@ channel and under 0.5 on average.
 | `visual-haze` | `effects/visual-haze.js` | one pass; the veil's grey is `lightness` read as sRGB, converted by the script; with `patchy` above 0 (FX-23) the veil's share follows the cloud of `lib/cloud-glsl.js`, moved by `rise`, from the effect's own seed; with `floor` above 0 (FX-27) the share is multiplied by what the pixel's row keeps, and a pixel the veil does not reach is the input's own texel; held to the Python render by `tests/patches.test.mjs` |
 | `dark-edge` | `effects/dark-edge.js` | one pass; a pixel with no weight keeps the input's own numbers; the reach of the frame under `surge` (FX-31) is worked out in script in 64-bit numbers; with `smoke` above 0 the start of the darkening and the band's darkness follow the cloud of `lib/cloud-glsl.js`, moved by `drift`, from the effect's own seed; with `spare` above 0 the weight is multiplied by what the Python's `spared` keeps; held to the Python render by `tests/smoky-edge.test.mjs` |
 | `brightness-alteration` | `effects/brightness-alteration.js` | one pass; the script works out the gain from the frame's seconds |
-| `double-vision` | `effects/double-vision.js` | a to-linear pass, then two mirrored reads of it |
-| `chromatic-aberration` | `effects/chromatic-aberration.js` | a to-linear pass, then mirrored reads of red and blue; green is the input's own; `clear` (FX-21) mixes the input back in inside a radius of that part of the fitted height (`span` of `effects/nystagmus.js`) and over the next quarter of it |
+| `double-vision` | `effects/double-vision.js` | a to-linear pass, then two reads of it, each counted by `insideWeight` so that a copy whose read lies beyond the frame drops out (FX-38) |
+| `chromatic-aberration` | `effects/chromatic-aberration.js` | a to-linear pass, then reads of red and blue, each mixed back to the input's own channel where it lies beyond the frame (`insideWeight`, FX-38); green is the input's own; `clear` (FX-21) mixes the input back in inside a radius of that part of the fitted height (`span` of `effects/nystagmus.js`) and over the next quarter of it |
 | `visual-noise` | `effects/visual-noise.js` | one pass; the Python's whole-number hash on unsigned 32-bit numbers; since FL-03 each cell's grain is its draw less the mean of the 3 by 3 cells round it (nine draws a stream, one cell past the frame on every side), on a cell fitted to the frame's fitted height (`span` of `nystagmus.js`); with `patchy` above 0 (FX-23) the amount follows the cloud of `lib/cloud-glsl.js` on the grain's own seed, its drift's direction from the hash in script (`lib/hash.js`) |
 | `tracers` | `effects/tracers.js` | keeps the ground and the trail in four `RGBA32F` textures between frames, and has `observe` (below); three passes a frame: the ground, the trail, and the picture drawn over the frame. With `copies` at 1 or more it keeps that many frames beside the ground, one texture each, and draws them in one pass (below) |
 | `magnification` | `effects/magnification.js` | a to-linear pass, then one read of it at the point nearer the centre, by `1 + zoom * widen` across and `1 + zoom` up and down (both worked out in script and passed as one `vec2`); the result is held, per channel, between the lowest and highest of the four input pixels it was read from, in the input's own numbers |
 | `drifting` | `effects/drifting.js` | the lattice flow in two sizes of eddy; a pass that finds the longest stroke in the frame, reduced on the card to one number that is read back; a to-linear pass; then the carry and the strokes |
-| `stepped-copies` | `effects/stepped-copies.js` | a to-linear pass, then up to eight mirrored reads of it, each a step further back along the step's direction (the angle's, the same everywhere, at `rays` 0; at `rays` above 0 each pixel's own, between the angle's and the line out from the frame's centre, turned by the angle), summed with weights the script works out and passed as eight single numbers; the share of the copies at a pixel is `solidity` times the place weight, times the clear middle's weight when `clear` (FX-21) is above 0 (0 inside that part of the fitted height from the centre, a smooth step over the next quarter), and a pixel with no share keeps the input's own texel; `solidity` 0 is a plain copy of the input |
-| `nystagmus` | `effects/nystagmus.js` | a to-linear pass, then the mean of an odd number of mirrored reads of it, spread evenly along the blur; the script works out the beat, the picture's place, the blur's length and the number of reads once a frame (the beat's own speed from the lattice's hash in `lib/hash.js`, ported whole) and passes them as one `vec2` for the place, one for the blur and an `int` |
+| `stepped-copies` | `effects/stepped-copies.js` | a to-linear pass, then up to eight reads of it (a read beyond the frame drops out and its light stays with the picture, `insideWeight`, FX-38), each a step further back along the step's direction (the angle's, the same everywhere, at `rays` 0; at `rays` above 0 each pixel's own, between the angle's and the line out from the frame's centre, turned by the angle), summed with weights the script works out and passed as eight single numbers; the share of the copies at a pixel is `solidity` times the place weight, times the clear middle's weight when `clear` (FX-21) is above 0 (0 inside that part of the fitted height from the centre, a smooth step over the next quarter), and a pixel with no share keeps the input's own texel; `solidity` 0 is a plain copy of the input |
+| `nystagmus` | `effects/nystagmus.js` | a to-linear pass, then the mean of an odd number of reads of it (a read beyond the frame is made up from the pixel's own light, `insideWeight`, FX-38), spread evenly along the blur; the script works out the beat, the picture's place, the blur's length and the number of reads once a frame (the beat's own speed from the lattice's hash in `lib/hash.js`, ported whole) and passes them as one `vec2` for the place, one for the blur and an `int` |
 | `symmetrical-texture-repetition` | `effects/symmetrical-texture-repetition.js` | a to-linear pass; when `texture` is above 0 four passes into `RGBA32F` textures for the gate (the luminance's log boxed across and down, `abs(g - box)` boxed across and down, the last pass writing the gate); then one pass that finds the nearest of nine centres, takes the cell's weight, folds the pixel's angle round the centre, and reads the linear picture there with the mirrored edge; a pixel with no share keeps the input's own texel; `solidity` 0 is a plain copy of the input |
 | `contrast` | `effects/contrast.js` | one pass on the sRGB-encoded values, with no conversion to linear light, as the Python does (the only module without `srgbToLinear`); the curve on each channel, with `k = 2 ** amount - 1` worked out in script; held to the Python render by `tests/contrast.test.mjs`, and its numbers in 32-bit floats to the Python's `curve` within 1e-6 (`docs/reports/WB-19.md`) |
 | `visual-acuity-enhancement` | `effects/visual-acuity-enhancement.js` | the to-linear pass and the blur program of `visual-acuity-suppression`, a pass down and a pass across with the standard deviation `radius` times the height; then one pass: `clamp(linear + amount * (linear - soft), 0, 1)`, mixed with the picture's light by the place weight and encoded, and a pixel with no weight keeps the input's own texel; held to the Python render by `tests/acuity.test.mjs` |
@@ -165,7 +168,7 @@ channel and under 0.5 on average with the Python's seed given (`docs/reports/WB-
 
 `lib/warp-glsl.js` is the read of a picture at shifted places, as `sensorium.warp.sample` does it with
 `edge="mirror"`: the mix of the four pixels around the point by closeness, the coordinate folded back at each edge
-as many times as it takes, read with `texelFetch`. Double vision, chromatic aberration, magnification, drifting, stepped copies, symmetrical texture repetition and nystagmus use it.
+as many times as it takes, read with `texelFetch`. Double vision, chromatic aberration, magnification, drifting, stepped copies, symmetrical texture repetition and nystagmus use it. `insideWeight` (`inside` in `sensorium/warp.py`, FEATHER, FX-38) says how much a read counts: whole inside the frame, falling to nothing over a hundredth of the fitted height beyond it. Double vision, chromatic aberration, stepped copies and nystagmus use it, so that they show no mirrored strip at the border.
 
 ## Seeds and time
 
@@ -405,8 +408,9 @@ flashes. The tick box for effects marked `flicker` stays as it is, beside the gu
 to watch whole. A tick box, "Don't turn the effects down when the picture flashes." (`#guard-off`), sits under the flash box in
 the controls, in the same warning frame, with its warning beside it: flashing pictures can trigger seizures in people with
 photosensitive epilepsy. It shows while a video or the test video is loaded, since the guard acts only on a video's frames.
-It is off at every load of the page, and nothing remembers it: the page unticks it as it starts, since a browser may give a
-tick box back its state on a reload, and stores nothing. Ticked, the guard (`Guard.setOff(true)`) draws every frame with `d` 1,
+It is off at every load of the page, and nothing remembers it, not even the page's memory of the visitor's settings
+(WB-31, "Compare, keys and what the page remembers"): the page unticks it as it starts, since a browser may give a
+tick box back its state on a reload. Ticked, the guard (`Guard.setOff(true)`) draws every frame with `d` 1,
 decides nothing and shows none of its words or its button; the counter goes on counting, and the note that the video itself
 flashes still shows. Unticked, the guard starts afresh, as a new load starts it (`d` 1, no stay, no acts, a new counter), and
 acts from the next frame. Being off is kept through a new video, profile or effect. The box does not touch the flash box
@@ -523,7 +527,11 @@ and on the test video; `ketamine.json` has none.
   can follow the sound since AU-11: they fall back toward nothing over 30 ms when the sound changes or stops and build again,
   by the Python's envelope line for line, within 1e-6 in `tests/sound.test.mjs`), the voices of
   `auditory-hallucination` made in code or cut from recorded readings (below, AU-12), `tinnitus` (a drone or buzz, a wavering whine and a crackle,
-  `lib/sound/tinnitus.js`), `knocks` and `heartbeat` (AU-10, below), and `auditory-misinterpretation` (AU-14, below). Each is the Python module's arithmetic, line for line, and each has its box. Every draft in
+  `lib/sound/tinnitus.js`), `knocks` and `heartbeat` (AU-10, below), `auditory-misinterpretation` (AU-14, below), and `auditory-enhancement`, `orbit` and `pulse` (AU-17, below). Each is the Python module's arithmetic, line for line, and each has its box.
+  `auditory-suppression`'s `blinks` and `dip` (AU-13) dull and dip the sound while the picture's blinks close the view: the worker
+  is handed the profile's picture effects and the picture's hand-set values, finds the `blinks` effect and lays its blinks from the
+  seed the page gives the picture's blinks (`defaultSeed` of its place), so the sound closes with the picture (`viewClosed` in
+  `lib/sound/render.js`). Moving a slider of the picture's blinks makes the track again. Every draft in
   `docs/drafts/` plays, those that set `recorded` too. Measured largest difference from the Python's
   `render_sound` in `tests/sound.test.mjs`: 8e-15 for `tests/profiles/distortion.json`, 1e-16 for
   `tests/profiles/tinnitus.json`, 2e-14 for the psilocybin-20 draft and 6e-15 for dmt-21.
@@ -583,6 +591,16 @@ and on the test video; `ketamine.json` has none.
   it is the Python's within 2e-14 in the tests (`tests/sound-misinterpretation.test.mjs`: a steady noise and the test video's
   room through `tests/profiles/misinterpretation.json`, and `docs/drafts/dph-datura-17.json`). No page profile uses it yet: the
   page's `dph-datura-draft` is still a copy of dph-datura-15. Nobody has listened to it, and every figure is guessed.
+- **Clearer, circling and throbbing sound** (AU-17): `auditory-enhancement.js` (a presence lift at 2 to 8 kHz, a warmth lift
+  under 250 Hz and a wider stereo image), `orbit.js` (the sound moves from ear to ear and back) and `pulse.js` (the level rises
+  and falls, with a low-pass swept in step) are the Python's arithmetic (`sensorium/sound/effects/auditory_enhancement.py`,
+  `orbit.py`, `pulse.py`) in plain loops, within 1e-6 of `render_sound` through their test profiles in the tests
+  (`tests/sound-enhancement-orbit-pulse.test.mjs`). `orbit` makes a mono clip's sound two-channel. The page takes that: the
+  player makes its buffer with the track's channels, not the video's; a crossfade between a one-channel track and a
+  two-channel one copies the one channel to both ears first (`compose.js`, `widened`), as a browser plays one channel to two
+  speakers; and a saved video encodes as many channels as the sound it writes has (`save-video.js`). The caps stay those of
+  the one channel, so each ear is held to the level the clip had (`tests/sound-orbit-page.test.mjs`). No page profile uses
+  any of the three yet (DR-06 is to). Nobody has listened to them, and every figure is guessed.
 - **How it is played.** While a profile with a `sound` list is in use, the video element is muted and the track plays with Web
   Audio from the video's time. What the track follows is a timeline (`lib/sound/player.js`): any `<video>` element
   (`videoTimeline`), the page's own or another one that plays in its place (`SoundPlayer.follow`, kept for a rendered copy of
@@ -612,8 +630,8 @@ and on the test video; `ketamine.json` has none.
   cap alone, and for a clip under 8 seconds, and `tests/sound-page.test.mjs` holds that a change of the profile or of the
   intensity is heard within 2 seconds of the track being made, on a clip and on the looping test video.
 - **Levelling** (AU-16). A box, "Level the sound", shows whenever a video's sound (or the test video's room) has been read. It is
-  ticked by default and remembered in the browser (`localStorage`, read and written inside `try`; a browser that keeps nothing gets
-  it ticked). With it ticked, the worker levels the decoded sound (`level` in `lib/sound/guard.js`, the arithmetic of `level` in
+  ticked by default and remembered with the page's other settings (WB-31, "Compare, keys and what the page remembers"; a browser that
+  keeps nothing gets it ticked). With it ticked, the worker levels the decoded sound (`level` in `lib/sound/guard.js`, the arithmetic of `level` in
   `sensorium/sound/guard.py`) before it works out the caps, so every track is made from the levelled sound and held to its caps: one
   gain for the whole clip that brings its level to -23 dB of full scale, no higher than puts its largest sample at -1 dB, by at most
   +24 dB, and never down (`docs/SOUND.md`, "Levelling, and what the loudness guard holds to"; the figures are guessed). Levelling is
@@ -824,6 +842,65 @@ with every slider showing what it showed; a link opened in a new page gives the 
 box, held sliders and frame; nine malformed states change nothing. Without the scaling of a moved curve the first test
 fails (checked).
 
+## Compare, keys and what the page remembers
+
+WB-31. Tuning by eye and ear needs a quick before and after, and a page that does not forget everything on a reload.
+
+- **Compare with the original.** A button on the picture's bottom left corner, "Hold to compare" (its name for a reader of
+  the screen is "Hold to compare with the original"), or the `C` key, while
+  held, shows the input picture (the video's frame on show, for a video) as it is, and plays the sound the effects start from, the
+  sound the page plays with the profile's sound off: the levelled input while "Level the sound" is ticked and levelling raises
+  the sound (`SoundPlayer.start`, the worker's `'input'` track), the clip's own sound when it is not ticked or levelling leaves
+  the sound as it is. A change of the levelling box during a hold is heard at once, and the made track waits for the release. On release the effects are drawn again at once and the sound that
+  was heard before is heard again. While held, nothing goes through the effects or the flash guard: no frame is fed to the
+  guard, so what it has counted and softened is as it was, and the track the sound effects made is kept, not made again
+  (`soundState().asked` and `made.serial` do not move). A video that played on while the original was shown is drawn as
+  the first frame after a move on release, as a jump is, and the guard's `d`, its stay and its count stay as they were
+  (`Guard.jump`). The original needs no guard and no flash box.
+  A mouse press, a finger and Space or Enter on the button each hold it, and it lets go on release, on a lost pointer, on
+  losing focus and when the window loses focus.
+- **Keys.** A "Keys" line under the picture lists them. None acts while a text box, a list or a text area has focus, with
+  Ctrl, Alt or Meta held, or, for Space, on a button, a link or a tick box, which act on it themselves; the arrow keys leave a
+  focused slider to its own.
+
+  | Key | What it does |
+  |---|---|
+  | Space | Play and pause |
+  | Left, Right | 5 seconds back or on (a jump, as the position slider makes) |
+  | Up, Down | The intensity up or down by 0.05, held to 0 and 1 |
+  | C (held) | Compare with the original |
+  | F | Full screen on and off |
+  | M | The changed sound on or off: the same as a click on its tick box (`#sound-on` only, never "Level the sound"), and nothing where the box is not shown |
+  | 1 to 9 | The profiles in the list's order, passing over one the page cannot draw yet |
+
+- **What the page remembers.** In this browser's own `localStorage` under `sensorium.settings`, and nowhere else: the
+  profile (from the list; a profile from a file is not kept), the intensity, the come-up, the sound box, the levelling box ("Level the sound") and the size a
+  video is drawn at. They are written when the visitor changes them by hand, and put back as the page starts. Never
+  remembered: the box that lets flashing through (`#flash-ok`) and the box that stops the softening (`#guard-off`), which are
+  asked each visit. Every read and write is in `try`, so a private window or blocked storage gives a page that works and
+  remembers nothing. A remembered profile the page no longer has, or a value out of range, is passed over without a word.
+  Where a link (`#p=...`, "Keeping your settings") and the remembered settings disagree the link wins, in everything it
+  carries; the draw size and the levelling box, which a link does not carry, are put back either way. AU-16 kept the levelling box
+  under a key of its own, `sensorium.level-sound`: it is read once for a visitor who has it and whose settings hold no value for it,
+  put into `sensorium.settings`, and removed (AU-16's tests read it back through the page, not the key, so removing it breaks none). A link opened is not written to memory: only
+  what is chosen by hand is. `#app` carries `data-memory` (`none` or `applied`) for the tests.
+- **Full screen.** The "Full screen" button on the picture's bottom right corner (or `F`) puts the stage alone on screen,
+  on black, with the picture as large as the screen allows. The two buttons sit on the picture and not in a row of their own
+  because on a phone at 320 by 568 the held stage, with the guard's words and the test video's note both showing, may leave
+  no more than 120 pixels for the controls (`tests/test-clip-phone.test.mjs`), and a row of 40 pixels more broke that. In full
+  screen the compare button, the full-screen button and the transport come up while the pointer moves over the
+  picture or a control has keyboard focus, and go after about 2.5 seconds. The flash guard's words and the note that the
+  video itself flashes stay on the picture. The button is hidden where the browser has no full screen.
+
+**Tests** (`tests/comfort.test.mjs`): `C` held shows the frame that intensity 0 draws, byte for byte, and letting go gives
+the effects frame back, for a picture, by key and by mouse on the button; on a video no frame is drawn through the effects
+while held (the draw count does not move), the sound heard is the sound the effects start from, sample for sample (the levelled input for a quiet clip with the box ticked, the clip's own sound when it is unticked, also when it is unticked during the hold), and after release the sound
+heard is the one heard before with no new ask and no new track; on a flashing video the guard's words and `d` are as they
+were after a hold, playing and paused; each key does its action and none does while a field is typed in; a reload restores
+what is remembered and not `#flash-ok` or `#guard-off`, with only six keys stored (the levelling box among them); AU-16's own key read once and dropped; a link wins; storage that throws leaves
+a working page; full screen and its bar; and the new buttons are at least 40 pixels high and sit on the picture at 360 by 640 and 320 by 568.
+Break check: letting `#guard-off` be written to memory fails the reload test.
+
 ## The rating page
 
 `rate.html` (with `rate.js` and `rate.css`) is a page of its own for one blind sitting (WB-17; `docs/RATING.md` has the
@@ -833,12 +910,15 @@ relative addresses, and the one thing it writes is the file the rater saves thro
 
 - **The set.** `rate/sets/ketamine-1.json` says what a sitting shows: two scenes of the photograph, five sides (a profile of
   `profiles/`, the effects taken out of it, an intensity) under neutral ids, four comparisons of two sides, the seeds of each
-  side, and the Python's count of each clip's flashing. It names each profile, and the photograph, with the sha256 of the
-  file's bytes when the set was made, so any later change to one of those files, its words included, refuses the set until
-  `uv run web/tests/make_set.py` is run again (it writes the set and `rate/parity.png`; 10 to 18.5 minutes on the shared machine on
-  2026-12-03, most of it the Python's render of the clips through the bold drafts). The short set the tests use is made by
-  `uv run web/tests/make_set.py --frames 24 --out web/tests/rate-set-24.json --parity none --name ketamine-1-short`. Both must
-  be made again whenever a profile they name changes. The work order, "The set file", gives the shape.
+  side, and the Python's count of each clip's flashing. It keeps its own copy of each profile it shows, exactly as the file of `profiles/` was when the set was made
+  (`rate/sets/ketamine-1/PROFILE.json` for `rate/sets/ketamine-1.json`, WB-35), and names each copy, and the photograph, with
+  the sha256 of the file's bytes. The page reads the copies: a set rates the profiles as they were when it was made, so a
+  profile of `profiles/` can be tuned without the set being made again, and the set is refused only when one of its own
+  copies or the photograph no longer matches. Making the set again (`uv run web/tests/make_set.py`, which writes the set,
+  the copies and `rate/parity.png`; 10 to 18.5 minutes on the shared machine on 2026-12-03, most of it the Python's render of
+  the clips through the bold drafts) is needed only to rate a profile as it is now. The short set the tests use is made by
+  `uv run web/tests/make_set.py --frames 24 --out web/tests/rate-set-24.json --parity none --name ketamine-1-short`, with its
+  copies in `web/tests/rate-set-24/`. The work order, "The set file", gives the shape.
 - **The scenes.** `rise` and `across`, 480 by 270, 12 seconds at 24 frames a second, frame `i` at `i / 24` seconds. Each is a
   pan of `photo.png` made by `frameAt` in `lib/test-clip.js`, the arithmetic of the test video's slide with `u = t / 12`:
   `rise` slides the view up and enlarges it by 5 percent, and `across` slides it to the right. `web/tests/make_set.py` makes
@@ -953,15 +1033,23 @@ the head of `sensorium/effects/tracers.py`). What is built:
   redraw draws the copies as they stood at the last frame taken in, and a restart lets go of them all.
   `tracers-copies.test.mjs` holds the disc clip through `tests/profiles/trail-copies.json` to the Python frame by
   frame, a still, a redraw and a time that goes back.
+- **The band** (`soft`, FX-39). With `soft` above 0 the trail pass mixes the faded trail toward the frame by the
+  weight of the Python's `weight` (`WEIGHT_GLSL`: distances in sRGB, a smooth step over `soft` times the distance
+  between the two), written out and not with `mix()` so that a weight of 1 gives the frame itself, and the fourth
+  channel is 1 wherever the trail is not the frame. The copies pass takes each copy in turn by the same weight. At
+  `soft` 0 both passes are the hard threshold, as before. `tracers.test.mjs` and `tracers-copies.test.mjs` hold the
+  page to the Python at the default.
 - **Where it sits in the profile matters.** The page matches the Python within 2 levels while tracers reads the 8-bit
-  picture, that is, while it comes first, as it does in `profiles/ketamine.json`. After another effect it does not:
-  the page hands tracers a 16-bit float texture (each effect writes `RGBA16F`) where the Python hands it 64-bit numbers,
-  and tracers' kept test (is the faded trail further from the ground than the frame?) flips pixels on that small
-  difference, and a flipped pixel is a visible difference. Measured, visual haze then tracers on the pan of the scene
-  at intensity 1 differs from the Python by up to 29 levels (the reviewer measured 21 and 8 for other effects first); the
-  Python itself moves by up to 37 levels when its own input is rounded to 16-bit floats, so this is the effect's
-  sensitivity and not the port's. Making it match would need 32-bit textures between effects, which is not decided. The
-  tests hold tracers-first to the bound and only record the other (`tracers.test.mjs`).
+  picture, that is, while it comes first, as it does in `profiles/ketamine.json`. After another effect it did not until WB-34:
+  the page handed tracers a 16-bit float texture (each effect wrote `RGBA16F` until WB-34) where the Python hands it 64-bit numbers,
+  and tracers' kept test (is the faded trail further from the ground than the frame?) flipped pixels on that small
+  difference, and a flipped pixel is a visible difference. Measured before FX-39 and WB-34, visual haze then tracers on
+  the pan of the scene at intensity 1 differed from the Python by up to 29 levels (the reviewer measured 21 and 8 for
+  other effects first); the Python itself moves by up to 37 levels when its own input is rounded to 16-bit floats, so
+  this is the effect's sensitivity and not the port's. FX-39's band at its default brought the 16-bit case to 20
+  levels, measured: on the pan everything moves, and a small difference still grows from frame to frame in the trail.
+  Since WB-34 the page keeps 32-bit textures between effects, and the same run with the band records 1 level. The tests hold
+  tracers-first to the bound and still only record the other (`tracers.test.mjs`).
 
 Frame rate suppression (`effects/frame-rate-suppression.js`, FX-26) keeps one `RGBA32F` texture, the frame on show, with
 the start of its hold, the hold's number and the time of the last frame taken in. A new frame whose time is before the
