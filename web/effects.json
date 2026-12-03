@@ -74,7 +74,7 @@
         "low": -3.0,
         "high": 2.0,
         "default": 0.0,
-        "does": "The change at its fullest, in doublings of the light: 1 doubles it, -1 halves it, in linear light. Anything that would pass white stays at white.",
+        "does": "The change at its fullest, in doublings of the light: 1 doubles it, -1 halves it, in linear light. Above 0 the brightest parts roll off smoothly toward white and keep their colour.",
         "strength": true,
         "steady": false
       },

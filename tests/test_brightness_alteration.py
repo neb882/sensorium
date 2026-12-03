@@ -31,20 +31,37 @@ def linear(frame):
 def test_a_steady_change_multiplies_the_light_by_two_to_the_stops_where_it_stays_below_white(stops):
     before, after = linear(CHART), linear(run(CHART, stops))
     wanted = before * 2.0**stops
-    kept = wanted < 1.0
+    # Below the knee of the roll-off (FX-38), 1 / sqrt(gain) for a gain above 1, the light is the plain product.
+    knee = min(1.0, 2.0 ** (-stops / 2))
+    kept = np.broadcast_to((wanted.max(axis=-1) <= knee)[..., None], wanted.shape)
     assert np.allclose(after[kept], wanted[kept], atol=1e-9)
     # The test is only worth something if a good part of the chart stays below white and a good part is changed.
-    assert kept.mean() > 0.5
+    assert kept.mean() > 0.1
     assert np.abs(after - before).max() > 0.05
 
 
 @pytest.mark.parametrize("stops", [0.5, 1.0, 2.0])
-def test_what_would_pass_white_comes_out_at_exactly_white_and_nothing_leaves_zero_to_one(stops):
+def test_the_highlights_roll_off_smoothly_keep_their_colour_and_white_stays_white(stops):
+    # Fault 7 of "Faults seen by a second model": at +2 stops the highlights went to flat white with coloured
+    # edges, where one channel was cut at 1 and the others were not.
     before, out = linear(CHART), run(CHART, stops)
-    over = before * 2.0**stops > 1.0
-    assert over.any()
-    assert (linear(out)[over] == 1.0).all()
+    after = linear(out)
     assert out.min() >= 0.0 and out.max() <= 1.0
+    over = (before * 2.0**stops).max(axis=-1) > 1.0
+    assert over.mean() > 0.05, "the test is only worth something if much of the chart would pass white"
+    # Each pixel keeps the ratio between its channels, where it would have passed white too.
+    lit = before.max(axis=-1) > 1e-6
+    ratio_before = before[lit] / before[lit].max(axis=-1, keepdims=True)
+    ratio_after = after[lit] / after[lit].max(axis=-1, keepdims=True)
+    assert np.abs(ratio_after - ratio_before).max() < 1e-6
+    # No pixel that was not white is pushed to white, and white stays within a level of white.
+    white = (before == 1.0).all(axis=-1)
+    assert white.any() and (after[~white].max(axis=-1) < 1.0).all()
+    assert (out[white] > 1.0 - 0.5 / 255).all()
+    # Along a grey ramp the light keeps rising: no flat run of white.
+    ramp = np.repeat(np.linspace(0.0, 1.0, 256)[None, :, None], 3, axis=2)
+    rising = np.diff(linear(run(ramp, stops))[0, :, 0])
+    assert (rising > 0.0).all()
 
 
 @pytest.mark.parametrize("stops", STOPS)
