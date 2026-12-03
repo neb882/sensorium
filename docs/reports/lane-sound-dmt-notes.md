@@ -40,3 +40,29 @@ recommendation, measured on scratch runs at 48000 (with SciPy, outside the repos
   does not lower the band exactly (2.6e-7 dB over after the gain line alone).
 - Cost: a plain-Python biquad takes about 0.43 s a million samples, 7 to 10 s a minute of stereo. SciPy is not a
   dependency.
+
+## Merged into the lane
+
+| Order | Branch head | CI on the branch | Look and listen |
+|---|---|---|---|
+| AU-06 | `0dcfc9d` | success | `out/au06/parts.mp4` (not committed): loudness status 0 against its input, flashing worst block 1.0 a second. Sent to the owner. |
+| FX-28 | `453c731` | success | Stills `docs/reports/FX-28/*.jpg`, opened by the lane: the stepped, turned, shrinking copies of video 10's description. `dmt-6-clip.jpg` is three frames of dmt-6 at intensity 1 on the pan. |
+
+Decisions at the merge:
+- AU-06's builder asked three things. A window up to 0.0026 dB over the input's loudest under the waver alone (a moved pitch fills a window
+  differently; the guard turns it down): accepted, with the 0.01 dB allowance in the tests. Freeverb's damping (`(0.4 * damping) ** (44100 /
+  rate)`): accepted. The room is quiet (19 to 22 dB down at `room` 1, since each comb takes `1 - g` of the input): accepted for now, as the
+  safe side; a louder room held by the guard alone would be a later order.
+- FX-28's draft was renamed `dmt-6.json` and built on dmt-5 (DR-03's bold line, merged meanwhile), with `recursion` after the colour effects and
+  the fold and before the haze. Before the fold, the fold mirrored the spiral into two arcs either side of the middle (`dmt-tunnel-1.jpg`).
+- AU-06's parts went into new drafts: `lsd-13`, `psilocybin-11`, `ketamine-9` and `dmt-6` (rows in `docs/drafts/README.md`).
+- dmt-6 at intensity 1 over AU-06's test sound and the pan (`out/lane/dmt-6.mp4`, not committed): loudness status 0, flashing worst block
+  1.0 a second at render and status 0 on the file. Sent to the owner.
+
+## For the main session
+
+- send_message to the main session was refused on 2026-12-03 (the server asked for a trusted device), so the lane hands over through this file
+  and the owner.
+- AU-07 part 2 (`tinnitus`) waits for the main session's agreement to the guard's rule above.
+- Suggested for `docs/PROGRESS.json`: AU-06 and FX-28 done (on `lane-sound-dmt`); AU-07 part 1 in flight on `au-07-tone-guard`; drafts
+  `lsd-13`, `psilocybin-11`, `ketamine-9`, `dmt-6` new; the page's `dmt-draft` could be copied from dmt-6, since the page draws `recursion`.
