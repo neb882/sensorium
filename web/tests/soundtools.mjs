@@ -102,9 +102,9 @@ export function soundFile(folder, channels, name) {
   return file;
 }
 
-/** The Python's `render_sound` of `channels` at `rate` through the profile file at `intensity`: { head, channels }. */
-export function pythonTrack(folder, channels, rate, profileFile, intensity, name = 'input') {
-  const bytes = uv([SCRIPT, 'render', soundFile(folder, channels, name), rate, channels.length, profileFile, intensity], { encoding: 'buffer' });
+/** The Python's `render_sound` of `channels` at `rate` through the profile file at `intensity`, with a come-up of `rise` seconds (0 for none): { head, channels }. */
+export function pythonTrack(folder, channels, rate, profileFile, intensity, name = 'input', rise = 0) {
+  const bytes = uv([SCRIPT, 'render', soundFile(folder, channels, name), rate, channels.length, profileFile, intensity, rise], { encoding: 'buffer' });
   const end = bytes.indexOf(10);
   const head = JSON.parse(bytes.subarray(0, end).toString('utf8'));
   const body = bytes.subarray(end + 1);

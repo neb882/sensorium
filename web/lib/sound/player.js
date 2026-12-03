@@ -82,8 +82,9 @@ export class SoundPlayer {
     this.buffer = null; // the AudioBuffer playing, or to play
     this.source = null; // {node, gain, offset, when, rate}: the track as it plays
     this.mode = 'element'; // 'element': the video element plays its own sound; 'web': a track plays here
-    this.settings = null; // the last settings given: {profile, intensity, fixed, on}
-    this.made = null; // what the worker said of the last track made: {changed, used, took}
+    this.settings = null; // the last settings given: {profile, intensity, fixed, rise, on}
+    this.made = null; // what the worker said of the last track made: {serial, changed, used, took}
+    this.heard = null; // the last track that came in (committed): {serial, at}, `at` in seconds of the clip. For the tests
     this.busy = null; // a promise while the worker makes a track or a change
     this.again = false; // the settings changed while the worker was busy
     this.timer = null;
@@ -184,6 +185,7 @@ export class SoundPlayer {
     this.buffer = null;
     this.mode = 'element';
     this.made = null;
+    this.heard = null;
   }
 
   /** True when the profile has a `sound` list. */
@@ -220,7 +222,7 @@ export class SoundPlayer {
 
   /**
    * New settings: `profile` (parsed, with its `sound` list), `intensity`, `fixed` (one object of hand-set values for each
-   * entry of the `sound` list) and `on` (the tick box). The track is made again in the worker, and comes in when it is
+   * entry of the `sound` list), `rise` (seconds of the come-up, 0 for none; WB-30) and `on` (the tick box). The track is made again in the worker, and comes in when it is
    * ready. Resolves when it has come in, or was passed over for newer settings.
    */
   async set(settings) {
@@ -241,9 +243,9 @@ export class SoundPlayer {
   async remake() {
     do {
       this.again = false;
-      const { profile, intensity, fixed, on } = this.settings;
+      const { profile, intensity, fixed, on, rise = 0 } = this.settings;
       const clip = this.clip;
-      this.made = await this.ask({ type: 'render', profile: { sound: profile?.sound ?? [] }, intensity, fixed, on: on && this.changing });
+      this.made = await this.ask({ type: 'render', profile: { sound: profile?.sound ?? [] }, intensity, fixed, rise, on: on && this.changing });
       if (this.clip !== clip) return;
       if (this.again) continue;
       await this.bringIn();
@@ -275,6 +277,7 @@ export class SoundPlayer {
       await this.ask({ type: 'commit' });
       if (this.clip !== clip) return;
       this.buffer = buffer;
+      this.heard = { serial: this.made.serial, at: at / this.rate };
       if (this.mode === 'web' && this.source) this.restart(true); else this.toWeb();
       return;
     }
