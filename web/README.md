@@ -487,7 +487,9 @@ the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listene
 and on the test video; `ketamine.json` has none.
 
 - **What it plays.** Every sound effect of `sound-effects.json` (AU-06b): `auditory-suppression`, `auditory-distortion` in its
-  four parts (a wavering pitch, a swept comb, echoes and a distant room, `lib/sound/auditory-distortion.js`), the voices of
+  four parts (a wavering pitch, a swept comb, echoes and a distant room, `lib/sound/auditory-distortion.js`, whose parts
+  can follow the sound since AU-11: they fall back toward nothing over 30 ms when the sound changes or stops and build again,
+  by the Python's envelope line for line, within 1e-6 in `tests/sound.test.mjs`), the voices of
   `auditory-hallucination` made in code, `tinnitus` (a drone or buzz, a wavering whine and a crackle,
   `lib/sound/tinnitus.js`), and `knocks` and `heartbeat` (AU-10, below). Each is the Python module's arithmetic, line for line, and each has its box. Every draft in
   `docs/drafts/` plays, but `dph-datura-12`, which sets `recorded` (below). Measured largest difference from the Python's

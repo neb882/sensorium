@@ -382,6 +382,74 @@ test('the lane\'s sound (the waver, echo and room, and tinnitus) through the pag
   for (const [file, worst] of Object.entries(largest)) console.log(`# ${file}: the page at most ${worst.toExponential(2)} from the Python`);
 });
 
+// AU-11: every part of the distortion at work, following the sound fully and building again in half a second, so that the
+// envelope's falls and builds show in a short clip.
+const FOLLOWING = {
+  format: 1,
+  name: 'sound-following',
+  class: 'test',
+  about: 'A profile for the tests: the four parts of auditory distortion following the sound. It stands for no substance and its figures mean nothing.',
+  effects: [],
+  sound: [
+    {
+      effect: 'auditory-distortion', standing: 'guessed', source: 'Chosen to exercise the page.',
+      params: {
+        mix: [[0, 0], [1, 0.8]], feedback: [[0, 0.7], [1, 0.7]],
+        waver: [[0, 0], [1, 40]], pace: [[0, 0.7], [1, 0.7]],
+        echo: [[0, 0], [1, 0.5]], gap: [[0, 120], [1, 120]],
+        room: [[0, 0], [1, 0.4]], decay: [[0, 1.5], [1, 1.5]],
+        follow: [[0, 0], [1, 1]], build: [[0, 0.5], [1, 0.5]], jump: [[0, 6], [1, 6]],
+      },
+    },
+  ],
+};
+
+test('the distortion that starts over (AU-11) through the page is the Python\'s render_sound within 1e-6, under the caps', () => {
+  const followingFile = path.join(folder, 'sound-following.json');
+  fs.writeFileSync(followingFile, JSON.stringify(FOLLOWING));
+  const profiles = [followingFile, path.join(ROOT, 'docs/drafts/psilocybin-21.json'), path.join(ROOT, 'docs/drafts/dmt-22.json')];
+  // Noise that steps 12 dB up and down every half second, so that the envelope falls and builds again and again, and stops
+  // for the last half second; and two of the test sounds.
+  const stepping = (rate, seconds) => synth('noise', rate, seconds, 2).map((x) => x.map((v, n) => {
+    const half = Math.floor(n / (rate / 2));
+    if (n >= (seconds - 0.5) * rate) return 0;
+    return half % 2 === 0 ? v : v * 10 ** (-12 / 20);
+  }));
+  const sounds = [
+    { what: 'stepping noise', rate: 48000, sound: stepping(48000, 3) },
+    { what: 'stepping noise', rate: 44100, sound: stepping(44100, 2.5) },
+    { what: 'clicks', rate: 44100, sound: synth('clicks', 44100, 2, 1) },
+    { what: 'sweep', rate: 48000, sound: synth('sweep', 48000, 2, 2) },
+  ];
+  let compared = 0;
+  const largest = {};
+  for (const { what: soundName, rate, sound } of sounds) {
+    for (const file of profiles) {
+      const profile = profileOf(file);
+      for (const intensity of [0.6, 1]) {
+        const what = `${soundName} at ${rate} through ${path.basename(file)} at ${intensity}`;
+        const theirs = pythonRender(sound, rate, file, intensity);
+        const mine = renderSound(sound, rate, profile, intensity, { seeds: theirs.seeds });
+        assert.equal(mine.changed, theirs.changed, `${what}: changed`);
+        const worst = largestDifference(mine.samples, theirs.samples);
+        largest[path.basename(file)] = Math.max(largest[path.basename(file)] ?? 0, worst);
+        assert.ok(worst <= 1e-6, `${what}: the page is ${worst} from the Python`);
+        assert.ok(Math.abs(mine.levelGain - theirs.level_gain) <= 1e-9 && Math.abs(mine.peakGain - theirs.peak_gain) <= 1e-9 && Math.abs(mine.toneGain - theirs.tone_gain) <= 1e-9, `${what}: gains`);
+        assertUnderCaps(mine, rate, what);
+        compared += 1;
+      }
+    }
+  }
+  assert.equal(compared, 4 * 3 * 2);
+  for (const [file, worst] of Object.entries(largest)) console.log(`# AU-11, ${file}: the page at most ${worst.toExponential(2)} from the Python`);
+  // The envelope moves the sound: the same profile without `follow` differs from it.
+  const still = structuredClone(FOLLOWING);
+  delete still.sound[0].params.follow;
+  const { sound, rate } = sounds[0];
+  const moved = largestDifference(renderSound(sound, rate, profileOf(followingFile), 1).samples, renderSound(sound, rate, parseProfile(still, EFFECTS, () => true, null, SOUND_EFFECTS), 1).samples);
+  assert.ok(moved > 1e-3, `follow changes the sound by ${moved}`);
+});
+
 test('tinnitus is the same for the same seed and differs for another, and every sound effect of the list has the page\'s module', () => {
   for (const { name } of SOUND_EFFECTS) assert.ok(MODULES.has(name), `the page has ${name}`);
   const rate = 44100;

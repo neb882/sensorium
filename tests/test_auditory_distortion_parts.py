@@ -326,6 +326,10 @@ def test_the_parts_say_what_they_are():
         ("room", 0.0, 1.0, 0.0, True, False),
         ("decay", 0.5, 6.0, 2.5, False, False),
         ("damping", 0.0, 1.0, 0.5, False, False),
+        ("follow", 0.0, 1.0, 0.0, False, False),
+        ("build", 0.5, 10.0, 3.0, False, False),
+        ("jump", 3.0, 20.0, 8.0, False, False),
     ]
     (use,) = load_profile(DISTORTION).sound
-    assert use.effect is EFFECT and set(use.curves) == {p.name for p in EFFECT.params}
+    # The test profile sets every parameter but the envelope's (AU-11), which it leaves at follow 0.
+    assert use.effect is EFFECT and set(use.curves) == {p.name for p in EFFECT.params} - {"follow", "build", "jump"}
