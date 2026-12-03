@@ -205,12 +205,12 @@ and `True` are written. The limits (`MIN_PERIOD` 2, `MAX_PERIOD` 600, `MAX_WAVES
 with the name of the Python's. Which parameters are steady is read from `web/effects.json` (`steady`), and the page defines
 none itself.
 
-- **The values at a time.** `valuesOf(use, intensity, fixed, seconds)` and `profileValues(profile, intensity, overrides,
-  seconds)` give what `EffectUse.values(intensity, seconds)` gives: the curve read at the intensity, plus for each wave its
+- **The values at a time.** `valuesOf(use, intensity, fixed, seconds, hold)` and `profileValues(profile, intensity, overrides,
+  seconds, hold)` give what `EffectUse.values(intensity, seconds, hold)` gives: the curve read at the intensity, plus for each wave its
   depth read at the intensity times `sin(2 * pi * (seconds / period + phase))`, the sum held to the parameter's range. The
   hold to the range is made only when the parameter has waves, so a parameter with none is its curve's value to the last
-  bit. The page has no rise yet, so a steady parameter is read at the intensity, which is also where the Python reads it
-  when there is no rise.
+  bit. A steady parameter is read at `hold`, the intensity set, which in a come-up (below, "The come-up") is not the
+  frame's own; with no `hold` it is read at the intensity, which is where the Python reads it when there is no rise.
 - **Overrides.** A parameter the visitor has set by hand ("fixed" on the page) is that value at every time: it replaces the
   curve and its waves.
 - **The API.** `window.sensorium.values(profile, intensity, seconds)` (`seconds` is 0 if left out) is refused for a time
@@ -226,6 +226,37 @@ none itself.
   (order AU-02a). Since WB-28 the page checks its entries against `sound-effects.json` as the Python loader checks them,
   with the Python's words, and plays them over a video's sound (below, "Sound"). The list changes no pixel: a profile with
   a `sound` list draws as the same profile without it. A `sound` that is not a list is refused with `sound must be a list`.
+
+## The come-up
+
+Beside Intensity, for a video and the test video and not for a picture or with no profile, the list "Come up" (`#rise`, WB-30)
+brings the effects up from nothing over the start of the video: None (the default), Over the first fifth, Over the first
+third, Over the first half. A line under it says what it does: the effects start from nothing and climb to the intensity set
+over that part of the video, and the rest plays at the intensity set. It is the command line's `sensorium render --rise`
+(`sensorium/render.py`, `_render`) on the page.
+
+- **The shape and the shares.** The shape is the command line's: the frame at `t` seconds is drawn at the intensity set times
+  `s(x) = x * x * (3 - 2 * x)` of `x = t / rise`, and at the intensity set from `rise` on (`comeUp` in `lib/profile.js`).
+  `rise` is the share of the video's length in seconds. Standing: the shape is the command line's, itself a guess (nobody has
+  rated it); the shares offered, a fifth, a third and a half, are guessed.
+- **The picture.** Each frame is drawn at the intensity of its own time, with the waves read at that time and at that
+  intensity, and the steady parameters at the intensity set (`profileValues(..., hold)`), as the Python's `use.values(now,
+  seconds, intensity)` does. A video that loops climbs again from its start each time round, since the time is the frame's
+  own. The sliders show the values of the frame on show, for the picture's effects and the sound's.
+- **The sound.** The track is made with the same `rise` in seconds (`renderSound(..., { rise })`, which the page's sound already
+  took), so the sound climbs as the picture does. A change of the come-up is a change of the settings, and the new track comes
+  in as any other does (above, "Sound", "When the settings change").
+- **Save video.** The file is drawn at each frame's own intensity and its sound is made with the same rise: what is seen and
+  heard in the page is in the file. The flash count of the saved file and the live guard are as they were: they count what is
+  drawn.
+- **Intensity 0** is the input unchanged, whatever the come-up. A frame at 0 seconds of a climb is the input too.
+- **Checks.** `tests/come-up.test.mjs` holds a frame of the test video drawn with a come-up to the Python's render of the same
+  frame with a rise (`render_at.py`, with a rise): inside the climb (a quarter of the way, halfway, 0.7 of the way, where a
+  straight line would differ) and after it, within the bounds of the other page-against-Python tests (2 levels, mean 0.5;
+  measured: 1 level, mean 0.012), with the sliders' values, frame 0 as the input, intensity 0 as the input, and a saved file's
+  frames within 3 levels on average of the Python's render of the same frames with `--rise` (measured: 2.1). `tests/sound-page.test.mjs`
+  holds the page's track with a come-up to `render_sound` with `rise` within 1e-5 (measured: 1.5e-8), a change of the come-up
+  heard while the clip plays, and the saved file's sound to the render with the rise rather than without.
 
 ## Counting flashes
 
@@ -555,17 +586,22 @@ and on the test video; `ketamine.json` has none.
   The old track plays until the new one is ready. The new one then comes in at a place 0.75 seconds ahead of the video (at
   the place itself while the video is paused), with a crossfade of 50 milliseconds. What is heard there, the old track, the
   two mixed and the new one, goes through the guard as one sound (`lib/sound/compose.js`). [Two tracks, each under the caps,
-  can be over them mixed: the loud part of one beside the loud part of the other.] The guard is worked over 8.5 seconds before
-  the crossfade and 9 seconds after it: 0.5 and 1 second for the level step and the peak step, and 8 more on each side so
-  that every 8-second window of the tone step that holds the change lies in the stretch whole. That gives the guard of the
-  whole to rounding (tested), so up to there the new track is the old one sample for sample and the page changes the buffer
-  it plays without a seam. [It was 0.5 and 1 second until 2026-12-03. AU-06b found that an 8-second window of the high band
-  that straddles the change was then not seen: two tracks, each a 6 kHz tone on its own side of the change and each under
-  the held cap by itself, came out 1.10 times over it.] The one place the two can differ is the tone step's last constant,
-  which acts where the filter's memory leaves the band a hair over a cap: it falls on the stretch alone, the lower of the two.
-  `tests/sound.test.mjs` holds the crossfade of two such tracks, 4 s of tone on each side of the change at 1.2 times the held
-  cap over the root of 2, to the guard of the whole within 1e-12 and under every cap (measured: 4e-19 from it); with the
-  stretch of 1.5 seconds it is 1.16 times over the held cap.
+  can be over them mixed: the loud part of one beside the loud part of the other.] It is held in two parts. The guard is worked
+  over 0.5 seconds before the crossfade and 1 second after it (the level step, the peak step and the high band's 0.4-second
+  windows), which gives the guard of the whole to rounding for those (tested), and up to there the new track is the old one
+  sample for sample, so the page changes the buffer it plays without a seam. Then the tone step's 8-second windows of the
+  high band are held over the whole sound as heard, by lowering only what comes after the change: where a window that holds
+  a block after the change is over the held cap, the blocks after it are lowered by the gain that brings the window to the cap
+  with what came before it left as it was (`holdAfter`, tested to be under every cap, with every sample before the stretch the
+  old track's). After a change from one held high tone to another, the new sound may come in quieter for up to 8 seconds;
+  nothing heard is ever over a cap. [AU-06b found that an 8-second window of the high band that straddles the change was not
+  seen by a stretch of 0.5 and 1 second: two tracks, each a 6 kHz tone on its own side of the change and each under the held
+  cap by itself, came out 1.10 times over it. The stretch was made 8.5 and 9 seconds on 2026-12-03 to see it, and the new track
+  was then asked to come in 8.75 seconds ahead: on a clip with less than that left it never came in, and on a longer one it was
+  heard 8.75 seconds late. WB-30 put the stretch back and holds those windows forward only.] `tests/sound.test.mjs` holds
+  the hold for a tone of 4 seconds on each side of the change, for an old tone held right up to the change that is under the
+  cap alone, and for a clip under 8 seconds, and `tests/sound-page.test.mjs` holds that a change of the profile or of the
+  intensity is heard within 2 seconds of the track being made, on a clip and on the looping test video.
 - **The tick box.** "Change the sound as the profile does" shows while a video's sound has been read and the profile has a
   `sound` list. It is ticked whenever a profile is chosen. Unticked, the track is the video's own sound, brought in the same
   way. The line under it names the sound effects, says what each does, and says that the changed sound is never louder than
@@ -915,7 +951,7 @@ sound the browser decodes, and by `uv run sensorium loudness` where `ffmpeg` is 
 for a 60-second clip with and without the voices. It also plays the test video, whose quiet room is the room of
 `lib/sound/room.js` and is changed by a profile in step with the clip across its loop, and moves the track to a second
 `<video>` element (`soundFollow`). `sound.test.mjs` holds the room to -40 dB, its knocks, the same samples twice, and three
-drafts' sound lists over it under its caps.
+drafts' sound lists over it under its caps. `come-up.test.mjs` (WB-30) holds the list "Come up", the frames drawn with a come-up and a saved file's frames to the Python's render with a rise.
 
 The flash guard has three test files, and the made-up effect and the clips they use flash by design: they are only counted, or
 watched by the test through one pixel of the canvas, and never shown to a person. `guard.test.mjs` holds the guard's rules with no

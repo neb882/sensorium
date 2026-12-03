@@ -110,9 +110,10 @@ output { min-width: 3.5em; font-variant-numeric: tabular-nums; }
 #sound-gate input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--accent); }
 #sound-gate[hidden] { display: none; }
 #sound-note { margin: 4px 0; overflow-wrap: anywhere; }
+#rise-note { margin: 0; flex: 1 1 100%; overflow-wrap: anywhere; }
 
 #message { margin: 0; padding: 8px 12px; border-left: 4px solid var(--fault); background: var(--warn-bg); overflow-wrap: anywhere; }
-#message[hidden], #save-note[hidden], #save-video-note[hidden], #flash-gate[hidden], #single[hidden], #intensity-group[hidden], #reset-group[hidden], #transport[hidden] { display: none; }
+#message[hidden], #save-note[hidden], #save-video-note[hidden], #flash-gate[hidden], #single[hidden], #intensity-group[hidden], #rise-group[hidden], #reset-group[hidden], #transport[hidden] { display: none; }
 #save-note, #save-video-note, #reset-note { color: var(--muted); font-size: 0.9rem; min-width: 0; overflow-wrap: anywhere; }
 
 fieldset { min-width: 0; margin: 0; padding: 8px 12px 12px; border: 1px solid var(--line); border-radius: 6px; }

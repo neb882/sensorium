@@ -174,6 +174,133 @@ pageTest('playing, the track keeps in step with the video: on play, after a move
   await page.waitForFunction(() => !window.sensorium.soundState().playing, null, { timeout: 5000 });
 });
 
+/**
+ * A change of the settings made while the video plays, and the wait for it to be heard (WB-30): the track for the new settings
+ * is made, and within `within` seconds of that it is the one that came in (`soundState().heard`), at a place no more than 1.5
+ * seconds ahead of the video, and the track is in step with the video. [The crossfade fix of 2026-12-03 asked for the new track
+ * 8.75 seconds ahead, so that on a short clip it never came in at all.]
+ */
+async function changeWhilePlaying(page, what, change, { within = 2, loops = 0 } = {}) {
+  const before = await soundState(page);
+  const newer = before.made?.serial ?? 0;
+  const timeBefore = before.videoTime;
+  await change();
+  await page.waitForFunction((n) => { const s = window.sensorium.soundState(); return s.made && s.made.serial > n; }, newer, { timeout: 30000, polling: 25 });
+  await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.heard && s.made && s.heard.serial === s.made.serial; }, null, { timeout: within * 1000, polling: 25 })
+    .catch(async () => { throw new Error(`${what}: the track made last was not heard within ${within} seconds: ${JSON.stringify(await soundState(page))}`); });
+  const state = await soundState(page);
+  assert.ok(state.playing, `${what}: the track plays`);
+  let apart = Math.abs(state.position - state.videoTime);
+  if (loops) apart = Math.min(apart, loops - apart);
+  assert.ok(apart <= 0.05, `${what}: the track is at ${state.position} and the video at ${state.videoTime}`);
+  let ahead = state.heard.at - state.videoTime;
+  if (loops) ahead = ((ahead + loops * 1.5) % loops) - loops * 0.5;
+  assert.ok(ahead <= 1.5, `${what}: the new track came in ${ahead} seconds ahead of the video (it was at ${timeBefore} when the settings changed)`);
+  return state;
+}
+
+pageTest('a change of the profile or of the intensity while a clip plays is heard within 2 seconds of the track being made, and the track stays in step (WB-30)', async (page) => {
+  await loadWithSound(page);
+  await page.locator('#position').evaluate((input) => { input.value = '0.5'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.locator('#play').click();
+  await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
+  const voices = { ...SOUND_PROFILE, name: 'voices-test', sound: dphDatura8.sound };
+  await changeWhilePlaying(page, 'another profile with a sound list', () => chooseProfile(page, voices, 'voices-test.json'));
+  assert.ok((await soundState(page)).videoTime < 5, 'the clip has not ended: the change was made in the first seconds');
+  await changeWhilePlaying(page, 'the intensity slider', () => setSlider(page, '#intensity', 0.9));
+  await page.locator('#play').click();
+  await page.waitForFunction(() => !window.sensorium.soundState().playing, null, { timeout: 5000 });
+});
+
+pageTest('the same on the test video, which loops: a change at 6 seconds of its 10 is heard within 2 seconds of the track being made (WB-30)', async (page) => {
+  await page.locator('#test-video').click();
+  await page.locator('#test-video-note').waitFor({ state: 'visible' });
+  let mark = await soundMark(page);
+  await chooseProfile(page, SOUND_PROFILE, 'sound-test.json');
+  await soundSettled(page, mark);
+  await page.locator('#position').evaluate((element) => { element.value = '6'; element.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.locator('#play').click();
+  await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
+  const voices = { ...SOUND_PROFILE, name: 'voices-test', sound: dphDatura8.sound };
+  await changeWhilePlaying(page, 'another profile with a sound list', () => chooseProfile(page, voices, 'voices-test.json'), { loops: 10 });
+  await changeWhilePlaying(page, 'the intensity slider', () => setSlider(page, '#intensity', 0.9), { loops: 10 });
+  await page.locator('#play').click();
+});
+
+pageTest('a come-up: the page\'s track is the Python\'s render_sound with the rise within 1e-5, under the caps, and a change of the come-up is heard while the clip plays (WB-30)', async (page) => {
+  await loadWithSound(page);
+  // The clip is 6 seconds: the first third is 2 seconds.
+  let mark = await soundMark(page);
+  await page.locator('#rise').selectOption('third');
+  let state = await soundSettled(page, mark);
+  assert.equal(state.made.used, true);
+  const input = await pageTrack(page, 'input');
+  const made = await pageTrack(page, 'made');
+  const rise = 6 / 3;
+  const python = pythonTrack(folder, f64(input.channels), input.rate, profileFile, 0.5, 'input', rise);
+  assert.equal(python.head.changed, true);
+  const worst = largestDifference(made.channels, python.channels);
+  console.log(`# the track with a come-up over the first third (${rise} s) is ${worst.toExponential(2)} from the Python's render_sound with rise`);
+  assert.ok(worst <= 1e-5, `the page's track is ${worst} from the Python's`);
+  assertUnderCaps(made.channels, input.channels, input.rate, 'the come-up');
+  // It is not the track without a come-up, and in the climb's first part it is nearer the input than the track without is.
+  const plain = pythonTrack(folder, f64(input.channels), input.rate, profileFile, 0.5, 'input', 0);
+  assert.ok(largestDifference(made.channels, plain.channels) > 1e-3, 'the come-up changes the track');
+  const early = (a, b) => largestDifference(a.map((x) => x.subarray(0, 4800)), b.map((x) => x.subarray(0, 4800)));
+  assert.ok(early(made.channels, input.channels) < 0.5 * early(plain.channels, input.channels), 'the first 0.1 s of the track is nearer the input with a come-up');
+  // Intensity 0 with a come-up is the input.
+  mark = await soundMark(page);
+  await setSlider(page, '#intensity', 0);
+  state = await soundSettled(page, mark);
+  assert.equal(state.made.used, false, 'intensity 0 leaves the sound as it is, whatever the come-up');
+  assert.equal(largestDifference((await pageTrack(page, 'made')).channels, input.channels), 0);
+  await setSlider(page, '#intensity', 0.5);
+  await soundSettled(page, mark);
+  // A change of the come-up while the clip plays is switched in as any other change is.
+  await page.locator('#rise').selectOption('none');
+  await soundSettled(page, mark);
+  await page.locator('#position').evaluate((element) => { element.value = '0.5'; element.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.locator('#play').click();
+  await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
+  await changeWhilePlaying(page, 'the come-up changed', () => page.locator('#rise').selectOption('half'));
+  const half = await pageTrack(page, 'made');
+  assert.ok(largestDifference(half.channels, pythonTrack(folder, f64(input.channels), input.rate, profileFile, 0.5, 'input', 3).channels) <= 1e-5, 'the new track is the Python\'s with a rise of 3 seconds');
+  await page.locator('#play').click();
+});
+
+pageTest('Save video puts the come-up in the file\'s sound: its start is the Python\'s render with the rise and not the render without (WB-30)', async (page) => {
+  await loadWithSound(page);
+  await page.locator('#rise').selectOption('third'); // 2 of the clip\'s 6 seconds
+  const mark = await soundMark(page);
+  await setSlider(page, '#intensity', 1);
+  await soundSettled(page, mark);
+  const saved = await saveAndWait(page);
+  assert.equal(saved.state, 'done', saved.words);
+  const bytes = await download(page, path.join(folder, 'saved-rise.webm'));
+  const mine = await browserDecode(page, bytes);
+  const theirs = f64(await browserDecode(page, clip));
+  const rise = pythonTrack(folder, theirs, 48000, profileFile, 1, 'input', 2).channels;
+  const plain = pythonTrack(folder, theirs, 48000, profileFile, 1, 'input', 0).channels;
+  // The first channel is a sweep, which the file's lossy coding keeps to within a few percent; the second is noise, which it
+  // does not. The coding delays the sound by 24 samples (measured), so each comparison takes the best of a few samples either way.
+  const rms = (a, b, from, to) => {
+    let best = Infinity;
+    for (let d = -64; d <= 64; d++) {
+      let sum = 0;
+      for (let n = Math.round(from * 48000); n < Math.round(to * 48000); n++) sum += (a[0][n + d] - b[0][n]) ** 2;
+      best = Math.min(best, sum);
+    }
+    return Math.sqrt(best / Math.round((to - from) * 48000));
+  };
+  for (const [from, to] of [[0.1, 1], [4, 5]]) {
+    console.log(`# ${from} to ${to} s: the saved sound is ${rms(mine, rise, from, to).toExponential(2)} from the render with the rise and ${rms(mine, plain, from, to).toExponential(2)} from the render without, ${rms(mine, theirs, from, to).toExponential(2)} from the input`);
+  }
+  const nearRise = rms(mine, rise, 0.1, 1);
+  const nearPlain = rms(mine, plain, 0.1, 1);
+  assert.ok(nearRise < 0.5 * nearPlain, `the start of the saved sound is nearer the render with the rise (${nearRise}) than the render without (${nearPlain})`);
+  assert.ok(rms(mine, rise, 4, 5) < 0.5 * rms(mine, theirs, 4, 5), 'the end of the saved sound is the changed sound: near the render, and far from the input\'s');
+});
+
 /** The test video's quiet room at `rate`, made by the page's own module in node. */
 async function roomInNode(rate) {
   const { room } = await import('../lib/sound/room.js');

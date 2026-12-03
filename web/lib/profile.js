@@ -302,14 +302,27 @@ export function checkOverrides(profile, overrides) {
   return fixed;
 }
 
-/** One object of parameter values for each effect in the profile, in order, at this intensity and this many seconds in. */
-export function profileValues(profile, intensity, overrides = {}, seconds = 0) {
+/**
+ * One object of parameter values for each effect in the profile, in order, at this intensity and this many seconds in. In a
+ * come-up (`comeUp`) `intensity` is the frame's own and `hold` the intensity set, which the steady parameters are read at.
+ */
+export function profileValues(profile, intensity, overrides = {}, seconds = 0, hold = null) {
   if (!(typeof intensity === 'number' && intensity >= 0 && intensity <= 1)) {
     throw new ProfileError(`intensity runs from 0 to 1, not ${intensity}`);
   }
   checkSeconds(seconds);
   const fixed = checkOverrides(profile, overrides);
-  return profile.effects.map((use, i) => valuesOf(use, intensity, fixed[i], seconds));
+  return profile.effects.map((use, i) => valuesOf(use, intensity, fixed[i], seconds, hold));
+}
+
+/**
+ * The intensity of the frame at `seconds` in a come-up of `rise` seconds (`render` of the Python, `--rise`): `intensity` times
+ * `s(x) = x * x * (3 - 2 * x)` of `x = seconds / rise`, held at 1 from `rise` on. With no rise, the intensity itself.
+ */
+export function comeUp(intensity, seconds, rise = 0) {
+  if (!(rise > 0)) return intensity;
+  const x = Math.min(seconds / rise, 1.0);
+  return intensity * (x * x * (3.0 - 2.0 * x));
 }
 
 /** True if these values leave the picture unchanged (`Effect.off`): every strength parameter is at its default. */
