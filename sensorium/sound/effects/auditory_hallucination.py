@@ -70,8 +70,10 @@ What each parameter does is read at the start of each phrase, except `amount`, w
 
 from __future__ import annotations
 
+import functools
 import math
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 
@@ -103,8 +105,38 @@ WIDTHS = (80.0, 130.0, 200.0, 280.0)
 WHISPER_WIDTHS = (200.0, 250.0, 300.0, 350.0)
 # Samples worked at once in the sum of harmonics.
 CHUNK = 16384
-# The kinds of draw (the hash's last number).
+# The kinds of draw (the hash's last number). A whisper made from a recording takes its noise from `NOISE + 2`.
 TRAIT, TURN, SYLLABLE, NOISE = 1, 2, 16, 64
+RECORDED, GRAIN = 128, 160
+
+# Voices from recordings (AU-08). The LibriVox readings of `web/sounds/voices/` (credited in its `SOURCES.md`), each
+# with its reader's median pitch in Hz, measured. A voice speaks from the one whose pitch is nearest its own.
+VOICES_FOLDER = Path(__file__).resolve().parents[3] / "web" / "sounds" / "voices"
+RECORDINGS = (
+    ("lucretius-rerum-natura.flac", 93.0),
+    ("poe-alone.flac", 118.0),
+    ("rossetti-dream-land.flac", 182.0),
+    ("noyes-drake.flac", 207.0),
+)
+# The recordings' own rate. A recorded phrase is made at this rate and then read at the clip's.
+FILE_RATE = 24000
+# A grain is this many seconds of the recording, at least and at most, cut at places drawn at random. [Shorter than a
+# syllable or two. Grains of up to 220 ms cut where the recording is quietest held short words whole, since the quiet
+# falls between words: the adviser's review of 2026-12-03.]
+SHORTEST_GRAIN, LONGEST_GRAIN = 0.06, 0.15
+# No grain starts within this many seconds of the previous grain's start in the same recording.
+SPACING = 1.0
+# Each grain fades in and out over this many seconds (raised cosine), and the next starts as it fades out.
+FADE = 0.008
+# The share of the grains played backwards, in a whisper and in a murmur.
+REVERSED, MURMUR_REVERSED = 1.0 / 3.0, 0.5
+# A phrase's pitch is moved by up to this many semitones either way; a deep murmur's by up to `DEEP_SHIFT` down.
+SHIFT, DEEP_SHIFT = 3.0, 5.0
+# A murmur whose voice's drawn pitch is under this (Hz) is a deep voice.
+DEEP = 120.0
+# The whisper: linear prediction of this order over frames of `LPC_FRAME` samples every `LPC_HOP`, at `FILE_RATE`, and
+# white noise shaped in frames of `LPC_FFT` samples.
+LPC_ORDER, LPC_FRAME, LPC_HOP, LPC_FFT = 24, 480, 240, 2048
 
 
 def u(a, b, n: int, seed: int, kind: int):
@@ -193,6 +225,7 @@ class Phrase:
     whisper: bool
     corner: float  # Hz, the corner of its wall
     side: float  # from -1 to 1, after `spread`
+    recorded: bool = False  # made from a recording, not in code
 
     @property
     def stop(self) -> float:
@@ -252,6 +285,7 @@ def schedule(seed: int, seconds: float, read) -> list[Phrase]:
                 ranks = sorted(v.rank for v in voices[:many])
                 whispering = round(float(read("whisper", t)) * many)
                 near = float(np.clip(float(read("near", t)) + voice.nearer, 0.0, 1.0))
+                recorded = float(u(0, k, number, seed, RECORDED)) < float(read("recorded", t))
                 out.append(
                     Phrase(
                         voice=k,
@@ -261,6 +295,7 @@ def schedule(seed: int, seconds: float, read) -> list[Phrase]:
                         whisper=ranks.index(voice.rank) < whispering,
                         corner=500.0 * 16.0**near,
                         side=voice.side * float(read("spread", t)),
+                        recorded=recorded,
                     )
                 )
             t += float(np.sum(lengths)) + pause
@@ -401,6 +436,188 @@ def _edges(seconds: np.ndarray, total: float) -> np.ndarray:
     return np.sin(0.5 * math.pi * np.minimum(rise, fall)) ** 2
 
 
+# --- voices from recordings (AU-08) -----------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Recording:
+    """One reading, mono at `FILE_RATE`."""
+
+    name: str
+    pitch: float  # Hz, its reader's median pitch, measured
+    samples: np.ndarray
+
+
+@functools.lru_cache(maxsize=None)
+def recordings() -> tuple[Recording, ...]:
+    """The readings of `VOICES_FOLDER`, read once."""
+    from sensorium.io import read_sound
+
+    out = []
+    for name, pitch in RECORDINGS:
+        path = VOICES_FOLDER / name
+        if not path.is_file():
+            raise ValueError(f"the voices from recordings need {path}, which is not there")
+        sound = read_sound(path)
+        if sound is None or sound.rate != FILE_RATE or sound.samples.shape[1] != 1:
+            raise ValueError(f"{path} must be one channel of sound at {FILE_RATE} samples a second")
+        out.append(Recording(name, pitch, np.array(sound.samples[:, 0], dtype=np.float64)))
+    return tuple(out)
+
+
+def recording_for(k: int, voices: list[Traits]) -> int:
+    """The recording voice `k` speaks from. The first `len(RECORDINGS)` voices each have their own, given out in the
+    order of their pitches, the lowest voice the lowest reader, so that as many as that speak as different people.
+    A later voice speaks from the one whose reader's median pitch is nearest its own, in semitones."""
+    first = len(RECORDINGS)
+    if k < first:
+        order = sorted(range(first), key=lambda j: (voices[j].pitch, j))
+        return order.index(k)
+    return int(np.argmin([abs(math.log(pitch / voices[k].pitch)) for _, pitch in RECORDINGS]))
+
+
+def semitones(phrase: Phrase, voice: Traits, seed: int) -> float:
+    """How far a recorded phrase's pitch is moved: up to `SHIFT` either way, or for a deep murmur up to `DEEP_SHIFT`
+    down."""
+    draw = float(u(1, phrase.voice, phrase.number, seed, RECORDED))
+    if not phrase.whisper and voice.pitch < DEEP:
+        return between(-DEEP_SHIFT, 0.0, draw)
+    return between(-SHIFT, SHIFT, draw)
+
+
+@dataclass(frozen=True)
+class Grain:
+    """One grain of a recorded phrase, in samples at `FILE_RATE`."""
+
+    start: int  # its first sample in the recording
+    length: int  # how many samples of the recording it takes
+    backwards: bool
+    at: int  # where it starts in the phrase
+    size: int  # how many samples of the phrase it fills, after its pitch is moved
+
+
+def grains(phrase: Phrase, voice: Traits, seed: int, recording: Recording) -> list[Grain]:
+    """The grains of a recorded phrase, in order, until they fill its length.
+
+    Grain `g` takes three draws `u(g, voice, phrase, GRAIN + j)`, and every cut is where they put it, whatever the
+    recording holds there. With `room = len(recording) - round(LONGEST_GRAIN * FILE_RATE)` and `step = SPACING *
+    FILE_RATE`, the first grain starts at `floor(draw * room)` and each later one at `(previous start + floor(step +
+    draw * (room - 2 * step))) % room`, which is at least `step` samples from the previous start either way. The
+    second draw is its length, `round(FILE_RATE * (SHORTEST_GRAIN + draw * (LONGEST_GRAIN - SHORTEST_GRAIN)))`. The
+    third plays it backwards when it is under `REVERSED` in a whisper or `MURMUR_REVERSED` in a murmur. A grain fills
+    `round(length / f)` samples of the phrase, with `f = 2 ** (semitones / 12)`, and the next starts `FADE` before it
+    ends."""
+    room = len(recording.samples) - round(LONGEST_GRAIN * FILE_RATE)
+    step = round(SPACING * FILE_RATE)
+    if room <= 2 * step:
+        raise ValueError(f"{recording.name} is too short to take grains {SPACING} seconds apart")
+    f = 2.0 ** (semitones(phrase, voice, seed) / 12.0)
+    fade = round(FADE * FILE_RATE)
+    backwards = REVERSED if phrase.whisper else MURMUR_REVERSED
+    total = round(sum(phrase.lengths) * FILE_RATE)
+    out: list[Grain] = []
+    at, g, previous = 0, 0, None
+    while at < total:
+        where, long, back = (float(u(g, phrase.voice, phrase.number, seed, GRAIN + j)) for j in range(3))
+        if previous is None:
+            first = math.floor(where * room)
+        else:
+            first = (previous + math.floor(between(step, room - step, where))) % room
+        length = round(FILE_RATE * between(SHORTEST_GRAIN, LONGEST_GRAIN, long))
+        size = max(2 * fade + 1, round(length / f))
+        out.append(Grain(first, length, back < backwards, at, size))
+        at += size - fade
+        previous = first
+        g += 1
+    return out
+
+
+def _fades(size: int) -> np.ndarray:
+    """1 inside a grain, rising over `FADE` at its start and falling over it at its end, as `0.5 - 0.5 * cos`."""
+    fade = round(FADE * FILE_RATE)
+    w = np.ones(size)
+    rise = 0.5 - 0.5 * np.cos(math.pi * (np.arange(fade) + 0.5) / fade)
+    w[:fade] = rise
+    w[size - fade :] = rise[::-1]
+    return w
+
+
+def assemble(phrase: Phrase, voices: list[Traits], seed: int) -> np.ndarray:
+    """A recorded phrase at `FILE_RATE`, as recorded: its grains read at `f` samples of the recording a sample (a
+    straight line between samples), each faded in and out, one after the other."""
+    voice = voices[phrase.voice]
+    recording = recordings()[recording_for(phrase.voice, voices)]
+    f = 2.0 ** (semitones(phrase, voice, seed) / 12.0)
+    total = round(sum(phrase.lengths) * FILE_RATE)
+    out = np.zeros(total + round(LONGEST_GRAIN * FILE_RATE * 2) + 1)
+    for grain in grains(phrase, voice, seed, recording):
+        source = recording.samples[grain.start : grain.start + grain.length]
+        steps = np.minimum(np.arange(grain.size) * f, grain.length - 1)
+        if grain.backwards:
+            steps = (grain.length - 1) - steps
+        out[grain.at : grain.at + grain.size] += np.interp(steps, np.arange(grain.length), source) * _fades(grain.size)
+    return out[:total]
+
+
+def predict(frames: np.ndarray, order: int) -> tuple[np.ndarray, np.ndarray]:
+    """Linear prediction of each row by the autocorrelation method (Levinson and Durbin): the coefficients `a` (with
+    `a[0] = 1`) of `A(z) = sum of a[j] z**-j`, and the power of what is left."""
+    width = frames.shape[1]
+    size = 1 << math.ceil(math.log2(2 * width))
+    r = np.fft.irfft(np.abs(np.fft.rfft(frames, size, axis=1)) ** 2, size, axis=1)[:, : order + 1]
+    r[:, 0] = r[:, 0] * (1.0 + 1e-9) + 1e-12
+    a = np.zeros((len(frames), order + 1))
+    a[:, 0] = 1.0
+    error = r[:, 0].copy()
+    for i in range(1, order + 1):
+        k = -(r[:, i] + np.sum(a[:, 1:i] * r[:, i - 1 : 0 : -1], axis=1)) / error
+        a[:, 1:i] = a[:, 1:i] + k[:, None] * a[:, i - 1 : 0 : -1]
+        a[:, i] = k
+        error = error * (1.0 - k * k)
+    return a, error
+
+
+def whisper(y: np.ndarray, phrase: Phrase, seed: int) -> np.ndarray:
+    """The phrase made into a whisper: for each frame of `LPC_FRAME` samples every `LPC_HOP` (Hann windows that add up
+    to 1), the spectral shape found by linear prediction of order `LPC_ORDER`, laid on white noise from the hash.
+
+    Frame `m` covers samples `m * LPC_HOP - LPC_HOP` up to `m * LPC_HOP + LPC_HOP`. Its noise, `sqrt(3) * (2 *
+    u(s, voice, phrase, NOISE + 2) - 1)` at each sample `s` from the frame's first, windowed, is shaped in frames of
+    `LPC_FFT` samples by `sqrt(error / sum of the window's squares) / A`, and the frames are added up."""
+    size = len(y)
+    hop, width = LPC_HOP, LPC_FRAME
+    window = 0.5 - 0.5 * np.cos(2.0 * math.pi * np.arange(width) / width)
+    count = -(-size // hop) + 1
+    padded = np.concatenate([np.zeros(hop), y, np.zeros(width + hop)])
+    places = np.arange(count) * hop
+    frames = padded[places[:, None] + np.arange(width)] * window
+    a, error = predict(frames, LPC_ORDER)
+    gain = np.sqrt(np.maximum(error, 0.0) / float(np.sum(window**2)))
+    hiss = math.sqrt(3.0) * (2.0 * u(np.arange(len(padded)), phrase.voice, phrase.number, seed, NOISE + 2) - 1.0)
+    shaped = np.fft.rfft(hiss[places[:, None] + np.arange(width)] * window, LPC_FFT, axis=1)
+    shaped *= gain[:, None] / np.fft.rfft(a, LPC_FFT, axis=1)
+    pieces = np.fft.irfft(shaped, LPC_FFT, axis=1)
+    out = np.zeros((count - 1) * hop + LPC_FFT)
+    np.add.at(out, places[:, None] + np.arange(LPC_FFT), pieces)
+    return out[hop : hop + size]
+
+
+def recorded_sound(phrase: Phrase, voices: list[Traits], seed: int, rate: int) -> np.ndarray:
+    """One phrase from a recording, alone, at a level of 1 over its length and fading in and out at its ends, as
+    `phrase_sound` makes one in code: made at `FILE_RATE`, whispered if it is a whisper, read at the clip's rate (a
+    straight line between samples), then through its wall."""
+    y = assemble(phrase, voices, seed)
+    if phrase.whisper:
+        y = whisper(y, phrase, seed)
+    size = max(1, round(sum(phrase.lengths) * rate))
+    sound = np.interp(np.arange(size) * (FILE_RATE / rate), np.arange(len(y)), y)
+    sound = wall(sound, phrase.corner, rate)
+    level = _level(sound)
+    if level > 0:
+        sound = sound / level
+    return sound * _edges(np.arange(size) / rate, size / rate)
+
+
 def clip_level(samples: np.ndarray, rate: int) -> np.ndarray:
     """For each sample, the clip's level over the `BEFORE` seconds up to it, in blocks of the guard's length (all
     channels together; at the start, over what there is)."""
@@ -468,6 +685,15 @@ class AuditoryHallucination(SoundEffect):
             0.7,
             "How far apart the voices sit between the ears. At 0 all are in the middle. Standing: guessed.",
         ),
+        Param(
+            "recorded",
+            0.0,
+            1.0,
+            0.0,
+            "The share of the phrases made from recorded readings (cut into grains shorter than a word, shuffled, some "
+            "played backwards, moved in pitch, and whispered over noise where the phrase is a whisper); the rest are "
+            "made in code. Standing: guessed.",
+        ),
     )
 
     def apply(self, samples, values):
@@ -487,7 +713,10 @@ class AuditoryHallucination(SoundEffect):
             start = round(phrase.start * rate)
             if start >= size:
                 continue
-            sound = phrase_sound(phrase, voices[phrase.voice], seed, rate)[: size - start]
+            if phrase.recorded:
+                sound = recorded_sound(phrase, voices, seed, rate)[: size - start]
+            else:
+                sound = phrase_sound(phrase, voices[phrase.voice], seed, rate)[: size - start]
             stop = start + len(sound)
             edges = _edges(np.arange(len(sound)) / rate, sum(phrase.lengths))
             crowd[start:stop] += edges**2

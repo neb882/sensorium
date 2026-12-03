@@ -283,8 +283,218 @@ def test_the_draft_adds_voices_after_the_muffling_and_gives_the_input_at_intensi
     draft = load_profile(DRAFT)
     assert [use.effect.name for use in draft.sound] == ["auditory-suppression", "auditory-hallucination"]
     voices = draft.sound[1]
-    assert voices.values(1.0) == {"amount": 0.25, "voices": 4.0, "whisper": 0.6, "talk": 0.5, "near": 0.25, "spread": 0.7}
+    assert voices.values(1.0) == {"amount": 0.25, "voices": 4.0, "whisper": 0.6, "talk": 0.5, "near": 0.25, "spread": 0.7, "recorded": 0.0}
     assert voices.values(0.3)["amount"] == 0.0
     x = sounds.noise(48000, 4.0, 0.1, channels=2)
     assert render_sound(x, 48000, draft, 0.0, seed=0).samples is x
     assert np.array_equal(make(x, 48000, amount=0.0), x) and make(x, 48000, amount=0.0) is x
+
+
+# --- voices from recordings (AU-08) ---------------------------------------------------------------------------------
+#
+# Nobody here can tell by ear whether a word survives the grains. These tests hold the rules that are meant to keep
+# words from surviving: no grain longer than 220 ms of the recording, no two grains in a row within 1 second of each
+# other in it, a third of them backwards, and the pitch moved.
+
+DRAFT_11 = ROOT / "docs/drafts/dph-datura-11.json"
+# AU-05's samples, rounded to 16 bits (`sound_digest`), recorded on 2026-12-03 before `recorded` was added.
+AU05 = {
+    "silence": "593972c69f347536ba2eaf1313c32dfe5f1712e1a7098d0724bcfa05b317d85c",
+    "noise": "8f82edf08f0316895e344d73346b97f0df7286c5b85807d967c6bae1d5a45ff2",
+}
+
+
+def test_recorded_0_gives_au05s_samples():
+    from soundtools import sound_digest
+
+    silence = make(sounds.silence(48000, 12.0, 2), 48000, seed=3, amount=1.0, voices=6.0, recorded=0.0)
+    noise = make(sounds.noise(44100, 12.0, 0.1, channels=2), 44100, seed=4, amount=0.5, talk=0.8, whisper=0.0, recorded=0.0)
+    assert sound_digest(silence, 48000) == AU05["silence"]
+    assert sound_digest(noise, 44100) == AU05["noise"]
+
+
+def all_on(name, t):
+    return {"voices": 6, "talk": 1.0, "recorded": 1.0, "whisper": 0.5, "near": 0.3, "spread": 0.7}[name]
+
+
+def recorded_grains(seeds=range(12), seconds=30.0):
+    """Every grain of every recorded phrase, by phrase, for six voices that talk all the time."""
+    for seed in seeds:
+        voices = module.traits(seed)
+        for phrase in module.schedule(seed, seconds, all_on):
+            assert phrase.recorded
+            recording = module.recordings()[module.recording_for(phrase.voice, voices)]
+            yield seed, phrase, voices, recording, module.grains(phrase, voices[phrase.voice], seed, recording)
+
+
+def test_no_grain_is_longer_than_150_ms_or_shorter_than_60_ms_of_the_recording():
+    count = 0
+    for _, phrase, _, recording, grains in recorded_grains():
+        for grain in grains:
+            assert 0.06 * module.FILE_RATE <= grain.length <= 0.15 * module.FILE_RATE, (phrase, grain)
+            assert 0 <= grain.start and grain.start + grain.length <= len(recording.samples)
+            count += 1
+    assert count > 1000
+
+
+def test_no_two_grains_in_a_row_are_within_1_second_of_each_other_in_the_recording():
+    pairs = 0
+    for _, phrase, _, _, grains in recorded_grains():
+        for before, after in zip(grains, grains[1:]):
+            assert abs(after.start - before.start) >= module.FILE_RATE, (phrase, before, after)
+            pairs += 1
+    assert pairs > 1000
+
+
+def test_a_third_of_a_whispers_grains_and_half_of_a_murmurs_are_backwards_and_they_fill_the_phrase():
+    backwards = {True: 0, False: 0}
+    total = {True: 0, False: 0}
+    fade = round(module.FADE * module.FILE_RATE)
+    for _, phrase, _, _, grains in recorded_grains():
+        backwards[phrase.whisper] += sum(grain.backwards for grain in grains)
+        total[phrase.whisper] += len(grains)
+        assert grains[0].at == 0
+        for before, after in zip(grains, grains[1:]):
+            assert after.at == before.at + before.size - fade
+        assert grains[-1].at + grains[-1].size - fade >= round(sum(phrase.lengths) * module.FILE_RATE)
+    assert total[True] > 1000 and total[False] > 1000
+    assert 0.29 < backwards[True] / total[True] < 0.38
+    assert 0.45 < backwards[False] / total[False] < 0.55
+
+
+def test_the_cuts_are_not_drawn_to_the_quiet_between_words():
+    """Where the grains start and end, the recording is as loud as it is at places drawn at random: cuts made at the
+    quietest moments (as the first version made them) would fall mostly between words, and leave words whole."""
+    rate = module.FILE_RATE
+    reach = round(0.005 * rate)
+    louder, cuts, measured = [], 0, {}
+    for _, _, _, recording, grains in recorded_grains():
+        if recording.name not in measured:
+            x = recording.samples
+            total = np.concatenate([[0.0], np.cumsum(x * x)])
+            near = np.arange(len(x))
+            energy = total[np.minimum(near + reach, len(x))] - total[np.maximum(near - reach, 0)]
+            measured[recording.name] = energy, np.percentile(energy, 25)
+        energy, quietest = measured[recording.name]
+        for grain in grains:
+            for place in (grain.start, grain.start + grain.length):
+                louder.append(energy[place] > quietest)
+                cuts += 1
+    # A quarter of all places are in the quietest quarter; the cuts are no more often there than chance allows.
+    assert cuts > 2000
+    assert np.mean(louder) > 0.7
+
+
+def test_each_phrase_moves_in_pitch_by_up_to_3_semitones_and_a_deep_murmur_by_up_to_5_down():
+    deep = other = 0
+    for seed, phrase, voices, _, grains in recorded_grains(range(30)):
+        voice = voices[phrase.voice]
+        shift = module.semitones(phrase, voice, seed)
+        if not phrase.whisper and voice.pitch < 120.0:
+            assert -5.0 <= shift <= 0.0
+            deep += 1
+        else:
+            assert -3.0 <= shift <= 3.0
+            other += 1
+        f = 2.0 ** (shift / 12.0)
+        assert all(abs(grain.size - grain.length / f) <= 1 for grain in grains)
+    assert deep > 10 and other > 100
+
+
+def test_the_first_four_voices_speak_from_four_readers_the_lowest_from_the_lowest():
+    for seed in range(20):
+        voices = module.traits(seed)
+        readers = [module.recording_for(k, voices) for k in range(4)]
+        assert sorted(readers) == [0, 1, 2, 3]
+        lowest = min(range(4), key=lambda k: voices[k].pitch)
+        assert readers[lowest] == 0
+
+
+def test_recorded_voices_are_repeatable_and_the_seed_sets_them():
+    x = sounds.noise(48000, 8.0, 0.1, channels=2)
+    one = make(x, 48000, seed=4, amount=0.5, talk=0.8, recorded=1.0)
+    two = make(x, 48000, seed=4, amount=0.5, talk=0.8, recorded=1.0)
+    other = make(x, 48000, seed=5, amount=0.5, talk=0.8, recorded=1.0)
+    coded = make(x, 48000, seed=4, amount=0.5, talk=0.8, recorded=0.0)
+    assert np.array_equal(one, two)
+    assert not np.array_equal(one, other)
+    assert not np.array_equal(one, coded)
+    assert np.isfinite(one).all()
+
+
+def test_recorded_voices_take_one_number_from_the_renderers_stream_and_nothing_more():
+    x = sounds.noise(48000, 4.0, 0.1, channels=2)
+    values = {p.name: np.full(len(x), {"amount": 1.0, "recorded": 1.0}.get(p.name, p.default)) for p in EFFECT.params}
+    given = np.random.default_rng(7)
+    EFFECT(SoundContext(48000, 2, given)).apply(x, values)
+    once = np.random.default_rng(7)
+    once.integers(0, 2**32)
+    assert given.bit_generator.state == once.bit_generator.state
+
+
+def test_the_whisper_keeps_the_shape_of_the_sound_and_loses_its_pitch():
+    """A vowel-like sound at 150 Hz: after the whisper its level in third-octave bands from 500 Hz to 5 kHz follows the
+    input's, and it no longer repeats every pitch period. (The bands start at 500 Hz, where each holds a harmonic.)"""
+    rate = module.FILE_RATE
+    t = np.arange(2 * rate) / rate
+    pitch = 150.0
+    harmonics = np.arange(1, int(6000 // pitch))
+    # Two formants, at 700 and 1800 Hz, on harmonics falling by 1 / h.
+    peaks = 1.0 / (1.0 + ((harmonics * pitch - 700.0) / 120.0) ** 2) + 0.5 / (1.0 + ((harmonics * pitch - 1800.0) / 150.0) ** 2)
+    sizes = (peaks + 0.01) / harmonics
+    vowel = np.sum(sizes[:, None] * np.sin(2 * np.pi * pitch * harmonics[:, None] * t), axis=0)
+    phrase = module.Phrase(voice=0, number=0, start=0.0, lengths=(2.0,), whisper=True, corner=8000.0, side=0.0, recorded=True)
+    whispered = module.whisper(vowel, phrase, seed=0)
+    part = slice(rate // 4, 7 * rate // 4)
+
+    def bands(x):
+        power = np.abs(np.fft.rfft(x[part] * np.hanning(len(x[part])))) ** 2
+        f = np.fft.rfftfreq(len(x[part]), 1.0 / rate)
+        centres = 500.0 * 2.0 ** (np.arange(11) / 3.0)
+        return np.array([10 * np.log10(power[(f >= c * 2 ** (-1 / 6)) & (f < c * 2 ** (1 / 6))].sum()) for c in centres])
+
+    assert np.corrcoef(bands(vowel), bands(whispered))[0, 1] > 0.9
+
+    def repeats(x):
+        x = x[part] - x[part].mean()
+        lag = round(rate / pitch)
+        return float(np.dot(x[:-lag], x[lag:]) / np.dot(x, x))
+
+    assert repeats(vowel) > 0.9
+    assert abs(repeats(whispered)) < 0.3
+
+
+@pytest.mark.parametrize("rate", [44100, 48000])
+def test_recorded_voices_over_silence_stay_at_or_under_the_guards_quiet_level(rate):
+    silence = sounds.silence(rate, 20.0, 2)
+    alone = make(silence, rate, seed=0, amount=1.0, recorded=1.0)
+    assert abs(db(speaking_level(alone, rate)) - db(QUIET_LEVEL)) < 1.0
+    result = render_sound(silence, rate, profile(amount=1.0, recorded=1.0), 1.0, seed=0)
+    assert result.samples is not silence and result.cap == QUIET_LEVEL
+    assert window_levels(result.samples, rate).max() <= QUIET_LEVEL * (1 + 1e-9)
+    assert channel_levels(result.samples, rate).max() <= result.channel_cap * (1 + 1e-9)
+    assert np.abs(result.samples).max() <= result.ceiling
+
+
+def test_recorded_voices_over_a_quiet_room_are_held_to_its_caps():
+    """A quiet room as AU-05's listening clip has it: soft noise under a running average of 0.5 ms."""
+    rate = 48000
+    hiss = sounds.noise(rate, 20.0, 0.06, channels=2, seed=1)
+    width = round(0.0005 * rate)
+    room = np.stack([np.convolve(hiss[:, c], np.ones(width) / width, mode="same") for c in range(2)], axis=1)
+    limits = caps(room, rate)
+    alone = make(room, rate, seed=0, amount=1.0, talk=1.0, recorded=1.0)
+    assert window_levels(alone, rate).max() > limits.cap * 1.05, "the voices alone pass the cap, so the guard has work"
+    result = render_sound(room, rate, profile(amount=1.0, talk=1.0, recorded=1.0), 1.0, seed=0)
+    assert window_levels(result.samples, rate).max() <= limits.cap * (1 + 1e-9)
+    assert channel_levels(result.samples, rate).max() <= limits.channel_cap * (1 + 1e-9)
+    assert np.abs(result.samples).max() <= limits.ceiling
+
+
+def test_draft_11_makes_every_phrase_from_recordings_and_gives_the_input_at_intensity_0():
+    draft = load_profile(DRAFT_11)
+    assert [use.effect.name for use in draft.sound] == ["auditory-suppression", "auditory-hallucination"]
+    voices = draft.sound[1]
+    assert voices.values(1.0) == {"amount": 0.25, "voices": 4.0, "whisper": 0.6, "talk": 0.5, "near": 0.25, "spread": 0.7, "recorded": 1.0}
+    x = sounds.noise(48000, 4.0, 0.1, channels=2)
+    assert render_sound(x, 48000, draft, 0.0, seed=0).samples is x
