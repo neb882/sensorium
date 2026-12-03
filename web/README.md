@@ -546,7 +546,8 @@ and on the test video; `ketamine.json` has none.
   workers, and `requestVideoFrameCallback` for the picture as before. The browser starts sound only after a visitor's press:
   the Play button resumes the `AudioContext`.
 - **The test hook.** `window.sensorium.soundState()` says where the sound stands (`state`, `mode`, `position`, `videoTime`,
-  `muted`, `playing`, `rate`, and what the worker said of the last track made), and `window.sensorium.soundTrack(which)`
+  `muted`, `playing`, `rate`, what the worker said of the last track made, and `asked` and `done`: how many times the sound
+  has been asked for, and the newest of those asks that has come in, so that a test waits for the track it asked for), and `window.sensorium.soundTrack(which)`
   gives a copy of the last track made (`'made'`) or of the video's own sound (`'input'`), as base64 of 32-bit floats.
   `window.sensorium.soundFollow(video)` moves the track to another `<video>` element, and
   `window.sensorium.videoElement()` gives the page's own one, which is not in the document.

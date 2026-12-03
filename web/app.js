@@ -437,13 +437,20 @@ function showSoundGate() {
 }
 
 let soundTimer = null;
+// For the tests: how many times the sound has been asked for, and the newest of those asks whose track has come in (or
+// was not needed). A test reads `asked` before what it does and waits for `done` to reach a larger one. [Waiting for
+// "not busy" alone could read the state before the page had asked: a profile file is read before it is used.]
+let soundAsked = 0;
+let soundDone = 0;
 /** The sound is made again for the settings now, a moment after the last change, so that a slider moved by hand asks once. */
 function updateSound() {
   showSoundGate();
   clearTimeout(soundTimer);
+  soundAsked += 1;
+  const ask = soundAsked;
   soundTimer = setTimeout(() => {
     soundTimer = null;
-    sound.set(soundSettings()).catch(() => {});
+    sound.set(soundSettings()).catch(() => {}).finally(() => { soundDone = Math.max(soundDone, ask); });
   }, 100);
 }
 
@@ -827,6 +834,8 @@ async function start() {
     why: sound.why,
     mode: sound.mode,
     busy: Boolean(sound.busy) || soundTimer !== null,
+    asked: soundAsked, // the sound asked for so many times
+    done: soundDone, // and the newest of those asks has come in
     made: sound.made,
     position: sound.position(),
     videoTime: sound.timeline ? sound.timeline.time : null, // what the track follows: the video's time, or the test video's
