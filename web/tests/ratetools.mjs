@@ -86,6 +86,13 @@ export async function countInPage(page, scene, side, { frames, keep = [], allowF
  * the set's seeds. The Python renders in a process of its own while the page counts.
  */
 export function sceneTests(scene, { test, before, after, assert, serve, launch, openPage, ready, readPng, tempFolder, compare, MAX_LEVELS, MEAN_LEVELS }) {
+  // These counts run only when asked: SENSORIUM_RATE_COUNT=1, or SENSORIUM_RATE_FULL=1. With them, CI's browser job ran past
+  // its 15 minutes on 2026-12-03 (the two scenes took about 7 of them, the psilocybin draft 3.5 a scene), though every test
+  // passed. Run them after any change to a profile of the set, to the effects it uses or to web/lib/sitting.js.
+  if (process.env.SENSORIUM_RATE_COUNT !== '1' && process.env.SENSORIUM_RATE_FULL !== '1') {
+    test(`${scene}: the count of every clip of the set (skipped: run with SENSORIUM_RATE_COUNT=1)`, { skip: true }, () => {});
+    return;
+  }
   const set = readSet();
   // SENSORIUM_RATE_SIDES=s5 (a list joined by commas) runs only those sides, to look into one.
   const sides = Object.keys(set.sides).filter((side) => !process.env.SENSORIUM_RATE_SIDES || process.env.SENSORIUM_RATE_SIDES.split(',').includes(side));
