@@ -613,22 +613,10 @@ def test_a_profile_without_sound_loads_with_none_and_no_missing_key_message():
     assert parse_profile({**data, "sound": []}).sound == ()
 
 
-# The page's copies of the drafts take the `sound` list of the draft they copy (WB-28, round 2), so that the page's sound
-# can be heard when it lands. Each names that draft at the start of its `about`.
-PAGE_DRAFTS = {
-    "lsd-draft.json": "lsd-21.json",
-    "psilocybin-draft.json": "psilocybin-22.json",
-    "dmt-draft.json": "dmt-23.json",
-    "ketamine-draft.json": "ketamine-31.json",
-    "dph-datura-draft.json": "dph-datura-16.json",
-}
-
-
 def test_every_profile_in_the_repository_still_loads_and_only_muffled_comb_distortion_tinnitus_and_the_drafts_change_sound():
+    # The page's profiles in web/profiles/ are the working drafts since HK-02: they may carry a `sound` list of their own.
     tests = sorted((ROOT / "tests/profiles").glob("*.json"))
-    drafts = sorted((ROOT / "docs/drafts").glob("*.json"))
-    page_drafts = [p for p in substance_profiles() if p.name in PAGE_DRAFTS]
-    drafts = drafts + page_drafts
+    drafts = sorted((ROOT / "docs/drafts").glob("*.json")) + [p for p in substance_profiles() if p.name != "ketamine.json"]
     paths = substance_profiles() + tests + drafts
     assert len(paths) > 10 and drafts
     for path in paths:
@@ -645,20 +633,14 @@ def test_every_profile_in_the_repository_still_loads_and_only_muffled_comb_disto
             assert sound == (), path
 
 
-def test_only_the_page_drafts_have_a_sound_key_and_each_has_the_sound_list_of_the_draft_it_copies():
+def test_the_first_version_of_ketamine_has_no_sound_key_and_the_other_page_profiles_may_have_one():
+    # web/profiles/ketamine.json is the first version and does not change (HK-02); the page's drafts are tuned in place, so
+    # nothing holds their `sound` list equal to a numbered draft.
     paths = substance_profiles()
-    assert {p.name for p in paths} >= set(PAGE_DRAFTS)
+    assert "sound" not in json.loads((ROOT / "web/profiles/ketamine.json").read_text(encoding="utf8"))
     for path in paths:
         data = json.loads(path.read_text(encoding="utf8"))
-        if path.name not in PAGE_DRAFTS:
-            assert "sound" not in data, path
-            continue
-        source = PAGE_DRAFTS[path.name]
-        copied = json.loads((ROOT / "docs/drafts" / source).read_text(encoding="utf8"))
-        assert f"docs/drafts/{source}" in data["about"], path
-        assert data["effects"] == copied["effects"], path
-        assert data["sound"] == copied["sound"] and data["sound"], path
-        assert "the page plays its sound" in data["about"], path
+        assert isinstance(data.get("sound", []), list), path
 
 
 def test_the_problems_of_both_lists_come_in_one_message_effects_first(stand_ins):

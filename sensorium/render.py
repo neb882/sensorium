@@ -19,6 +19,20 @@ class FlickerNotAllowed(RuntimeError):
     """The profile uses an effect that can make the picture flash, and the caller has not opted in."""
 
 
+class PagePrototype(ValueError):
+    """The profile names an effect that only the page draws (a prototype, `web/prototypes.json`)."""
+
+
+def refuse_prototypes(profile: Profile) -> None:
+    """Raise `PagePrototype`, in one line naming the prototypes, if the profile uses any. The renderer cannot draw them."""
+    if profile.prototypes:
+        names = ", ".join(dict.fromkeys(profile.prototypes))
+        raise PagePrototype(
+            f"profile {profile.name!r} uses {names}, a prototype that only the page draws (it is not built in Python yet); "
+            "render it in the page"
+        )
+
+
 def render(
     frames: Iterable[np.ndarray],
     profile: Profile,
@@ -38,6 +52,7 @@ def render(
     is at `intensity * s(t / rise)`, where s(x) = x * x * (3 - 2 * x) from 0 to 1, and 1 above. The values of a
     steady parameter are read at `intensity` all the same.
     """
+    refuse_prototypes(profile)
     if not 0 <= intensity <= 1:
         raise ValueError(f"intensity runs from 0 to 1, not {intensity}")
     if fps is not None and not fps > 0:
