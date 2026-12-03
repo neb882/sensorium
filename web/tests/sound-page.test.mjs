@@ -10,7 +10,7 @@ import { serve, launch, openPage, tempFolder, ROOT, uv } from './support.mjs';
 import { openAndWait, chooseProfile, setSlider } from './uitools.mjs';
 import { loadClip, makeClip } from './videotools.mjs';
 import { saveAndWait, download } from './savetools.mjs';
-import { soundClip, soundState, soundSettled, pageTrack, pythonTrack, largestDifference, browserDecode, soundFile } from './soundtools.mjs';
+import { soundClip, soundState, soundMark, soundSettled, pageTrack, pythonTrack, largestDifference, browserDecode, soundFile } from './soundtools.mjs';
 import { caps, windowLevels, channelLevels } from '../lib/sound/guard.js';
 import { renderSound } from '../lib/sound/render.js';
 import { parseProfile } from '../lib/profile.js';
@@ -67,9 +67,9 @@ function pageTest(name, body, options) {
 /** Loads the clip and the sound profile, and waits until the track is made. */
 async function loadWithSound(page, bytes = clip) {
   await loadClip(page, bytes, 'sound.webm');
+  const mark = await soundMark(page);
   await chooseProfile(page, SOUND_PROFILE, 'sound-test.json');
-  await page.waitForFunction(() => window.sensorium.soundState().state !== 'decoding', null, { timeout: 30000 });
-  return soundSettled(page);
+  return soundSettled(page, mark);
 }
 
 const f64 = (channels) => channels.map((x) => Float64Array.from(x));
@@ -105,19 +105,22 @@ pageTest('the track the page makes is the Python\'s render_sound within 1e-5, un
   assert.equal(state.muted, true, 'the video element is muted');
   assert.equal(state.made.used, true);
   await assertPython(page, 0.5, 'at 0.5');
+  let mark = await soundMark(page);
   await setSlider(page, '#intensity', 1);
-  await soundSettled(page);
+  await soundSettled(page, mark);
   const { made } = await assertPython(page, 1, 'at 1');
   // A slider set by hand makes the track again; it is still under the caps.
+  mark = await soundMark(page);
   await setSlider(page, '#sound-1-mix', 1);
-  await soundSettled(page);
+  await soundSettled(page, mark);
   const held = await pageTrack(page, 'made');
   const input = await pageTrack(page, 'input');
   assert.ok(largestDifference(held.channels, made.channels) > 1e-3, 'the hand-set mix changes the track');
   assertUnderCaps(held.channels, input.channels, input.rate, 'mix 1 by hand');
   assert.equal(await page.locator('.sound-param.fixed').count(), 1, 'the sound row says it is held');
+  mark = await soundMark(page);
   await page.locator('#reset').click();
-  await soundSettled(page);
+  await soundSettled(page, mark);
   assert.equal(largestDifference((await pageTrack(page, 'made')).channels, made.channels), 0, 'Reset gives back the profile\'s values');
 });
 
@@ -132,12 +135,14 @@ pageTest('the tick box: on for a profile that changes the sound, its line, and o
   assert.match(words, /auditory-suppression/);
   assert.match(words, /auditory-distortion/);
   assert.match(words, /never louder than the video's own loudest moment/);
+  let mark = await soundMark(page);
   await page.locator('#sound-on').click();
-  const state = await soundSettled(page);
+  const state = await soundSettled(page, mark);
   assert.equal(state.made.used, false, 'with the box off the track is the video\'s own sound');
   assert.equal(largestDifference((await pageTrack(page, 'made')).channels, (await pageTrack(page, 'input')).channels), 0);
+  mark = await soundMark(page);
   await page.locator('#sound-on').click();
-  assert.equal((await soundSettled(page)).made.used, true, 'on again, the changed track');
+  assert.equal((await soundSettled(page, mark)).made.used, true, 'on again, the changed track');
 });
 
 pageTest('playing, the track keeps in step with the video: on play, after a move of the position, and after a change of the settings', async (page) => {
@@ -160,8 +165,9 @@ pageTest('playing, the track keeps in step with the video: on play, after a move
   await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.videoTime < 2; }, null, { timeout: 10000 });
   await page.waitForTimeout(400);
   await inStep('after a move back to 0.5 seconds');
+  const mark = await soundMark(page);
   await setSlider(page, '#intensity', 0.9);
-  await soundSettled(page);
+  await soundSettled(page, mark);
   await page.waitForTimeout(300);
   await inStep('after the settings changed');
   await page.locator('#play').click();
@@ -178,16 +184,18 @@ async function roomInNode(rate) {
 pageTest('the test video plays its quiet room, and a profile\'s sound list changes it, in step across the loop', async (page) => {
   await page.locator('#test-video').click();
   await page.locator('#test-video-note').waitFor({ state: 'visible' });
+  let mark = await soundMark(page);
   await chooseProfile(page, example, 'example.json');
-  await page.waitForFunction(() => window.sensorium.soundState().state === 'ready', null, { timeout: 30000 });
-  let state = await soundSettled(page);
+  let state = await soundSettled(page, mark);
+  assert.equal(state.state, 'ready');
   assert.equal(state.made.used, false, 'with no sound list the room is played as it is');
   assert.equal(await page.locator('#sound-gate').isVisible(), false);
   const input = await pageTrack(page, 'input');
   const room = await roomInNode(input.rate);
   assert.equal(largestDifference(input.channels, room), 0, 'the room is the room of lib/sound/room.js at the page\'s rate');
+  mark = await soundMark(page);
   await chooseProfile(page, SOUND_PROFILE, 'sound-test.json');
-  state = await soundSettled(page);
+  state = await soundSettled(page, mark);
   assert.equal(state.made.used, true, 'the profile changes the room');
   assert.equal(await page.locator('#sound-gate').isVisible(), true);
   const made = await pageTrack(page, 'made');
@@ -253,9 +261,9 @@ pageTest('the voices: the page\'s track is the modules\' own render with the see
   // track is held to the page's modules in node with the page's seed; sound.test.mjs holds those to the Python.
   const voices = { ...SOUND_PROFILE, name: 'voices-test', sound: dphDatura8.sound };
   await loadClip(page, clip, 'sound.webm');
+  const mark = await soundMark(page);
   await chooseProfile(page, voices, 'voices-test.json');
-  await page.waitForFunction(() => window.sensorium.soundState().state !== 'decoding', null, { timeout: 30000 });
-  const state = await soundSettled(page);
+  const state = await soundSettled(page, mark);
   assert.equal(state.made.used, true, 'the voices change the sound');
   const input = await pageTrack(page, 'input');
   const made = await pageTrack(page, 'made');
@@ -268,17 +276,37 @@ pageTest('the voices: the page\'s track is the modules\' own render with the see
   assertUnderCaps(made.channels, input.channels, input.rate, 'the voices at 0.5');
 });
 
+pageTest('the wait for the sound waits for the track asked for, though the profile file is read late (CI run 47025809288)', async (page) => {
+  await loadClip(page, clip, 'sound.webm');
+  await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.state === 'ready' && !s.busy; }, null, { timeout: 30000 });
+  // The page reads a profile file 1.5 seconds late, as a slow machine might be slow to.
+  await page.evaluate(() => {
+    const text = Blob.prototype.text;
+    Blob.prototype.text = function late() { return new Promise((done) => setTimeout(done, 1500)).then(() => text.call(this)); };
+  });
+  const mark = await soundMark(page);
+  await chooseProfile(page, SOUND_PROFILE, 'sound-test.json');
+  // The old wait, "read and not busy", is met at once, before the page has the profile: no track has been made yet.
+  await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.state !== 'decoding' && !s.busy; }, null, { timeout: 5000, polling: 50 });
+  assert.equal((await soundState(page)).made, null, 'the old wait reads the state before the page has asked');
+  const state = await soundSettled(page, mark);
+  assert.equal(state.made?.used, true, 'the wait from the mark ends on the profile\'s track');
+  assert.equal(state.mode, 'web');
+});
+
 pageTest('nothing changes for a profile with no sound list, a video without sound, or a picture', async (page) => {
   await loadClip(page, clip, 'sound.webm');
+  let mark = await soundMark(page);
   await chooseProfile(page, example, 'example.json');
-  await page.waitForFunction(() => window.sensorium.soundState().state === 'ready', null, { timeout: 30000 });
-  let state = await soundSettled(page);
+  let state = await soundSettled(page, mark);
+  assert.equal(state.state, 'ready');
   assert.equal(state.mode, 'element', 'the element plays its own sound');
   assert.equal(state.muted, false);
   assert.equal(await page.locator('#sound-gate').isVisible(), false);
   await chooseProfile(page, SOUND_PROFILE, 'sound-test.json');
+  mark = await soundMark(page);
   await loadClip(page, silent, 'silent.webm');
-  state = await soundSettled(page);
+  state = await soundSettled(page, mark);
   assert.equal(state.state, 'unavailable', 'a video without sound');
   assert.equal(state.muted, false);
   assert.equal(await page.locator('#sound-gate').isVisible(), false);
@@ -344,18 +372,21 @@ pageTest('the time to make the track for a 60-second stereo clip in the page (me
   }
   await loadClip(page, long, 'long.webm');
   await page.waitForFunction(() => window.sensorium.soundState().state === 'ready', null, { timeout: 60000 });
+  let mark = await soundMark(page);
   const started = Date.now();
   await chooseProfile(page, SOUND_PROFILE, 'sound-test.json');
-  const state = await soundSettled(page, 120000);
+  const state = await soundSettled(page, mark, 120000);
   const whole = Date.now() - started;
   assert.equal(state.made.used, true);
   console.log(`# 60 s of stereo sound at ${state.rate}: the worker made the track in ${state.made.took.toFixed(0)} ms; from choosing the profile to the track in place, ${whole} ms`);
   // The voices of the dph-datura-8 draft at 1, beside its suppression.
   const again = Date.now();
   await chooseProfile(page, { ...SOUND_PROFILE, name: 'voices-test', sound: dphDatura8.sound }, 'voices-test.json');
-  await page.waitForFunction(() => window.sensorium.soundState().busy, null, { timeout: 10000, polling: 10 }).catch(() => {});
+  // The profile is in use once its sliders are; the intensity is set after it, so that the track waited for is at 1.
+  await page.locator('.sound-param[data-param="voices"]').waitFor({ state: 'attached', timeout: 10000 });
+  mark = await soundMark(page);
   await setSlider(page, '#intensity', 1);
-  const voiced = await soundSettled(page, 120000);
+  const voiced = await soundSettled(page, mark, 120000);
   assert.equal(voiced.made.used, true);
   // The voices' sliders, but none for `recorded`: the page does not play recorded voices yet (AU-08).
   assert.equal(await page.locator('.sound-param[data-param="voices"]').count(), 1, 'a slider for voices');
