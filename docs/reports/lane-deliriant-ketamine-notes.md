@@ -10,7 +10,7 @@ FX-33 and hands finished pieces to the main session, which merges them. Branch `
 | FX-31 the dark edge as moving smoke | `fx-31-smoky-edge` | 2026-12-03 | merged into the lane (`docs/reports/FX-31.md`); CI green on its head `4a7796e` |
 | FX-32 scenery slicing | `fx-32-scenery-slicing` | 2026-12-03 | merged into the lane (`docs/reports/FX-32.md`); CI green on its head `81c2921` |
 | FX-33 visual disconnection | `fx-33-visual-disconnection` | 2026-12-03 | merged into the lane after a second round (`docs/reports/FX-33.md`); CI green on its head `e88124e` |
-| AU-10 knocks, steps and a heartbeat (part 1, Python) | `au-10-knocks-and-heartbeat` | 2026-12-03 | with a builder |
+| AU-10 knocks, steps and a heartbeat (part 1, Python) | `au-10-knocks-and-heartbeat` | 2026-12-03 | merged into the lane after a second round (`docs/reports/AU-10.md`); CI green on its head `249fedb`. Part 2 (the page) waits for WB-28 |
 
 ## Decisions of the lane
 
@@ -140,3 +140,22 @@ The lane's message to the main session was refused (the main session needs a tru
 - **For `docs/PROGRESS.json`:** visual disconnection built; ketamine-30 is the newest ketamine draft. AU-10 part 1
   (knocks, steps, a heartbeat) is in its second round with a builder: the knocks' `amount` is set by their peak so the
   guard does not pump, and their helpers are copied out of `auditory_hallucination.py` so AU-08 cannot move their hashes.
+
+## AU-10 and dph-datura-30 (2026-12-03)
+
+- AU-10, round 1: `amount` was set by an event's level over 0.4 seconds, so a knock's peak was about 22 dB over it and
+  the guard turned all the sound down by about 11 dB round each event (pumping). Round 2 sets `amount` by the largest
+  sample (at 1, half the clip's own largest over the 3 seconds before), and copies the voices' helpers into
+  `sensorium/sound/modal.py`, so that AU-08's changes to `auditory_hallucination.py` cannot move these hashes.
+- Left as it is: over the test tone, sweep and noise (whose peaks sit at their level, the worst case) the guard still
+  turns the sound down by 2 to 3.5 dB for about 0.2 seconds round an event at `amount` 1. A share of a quarter would
+  bring that to 1 to 2 dB but would bury the knocks in a dim room. Drafts can set `amount` lower.
+- `docs/drafts/dph-datura-30.json`: dph-datura-11 with knocks and a heartbeat. Measured by the lane on
+  `out/lane/dph-30-room.mkv` (30 seconds of the pan with a dim room at -43 dB): the added sound is mostly the heartbeat
+  every 1.25 seconds at -45 to -35 dB, against dph-datura-11's median of -42 dB, with runs of knocks near 8 and 16
+  seconds. Loudness within the input's caps (loudest 0.4 seconds -36.9 dB against dph-datura-11's -37.7); worst block
+  1.5 flashes a second, as the input's own.
+- For CLAUDE.md (the main session's file): lines 10, 22 and 42 say three sound effects are built; with AU-10 there are
+  five (add `knocks` and `heartbeat`, made in code, and in the `sound/` entry `effects/knocks.py`,
+  `effects/heartbeat.py` and `modal.py`). `docs/PROFILES.md` near line 170 says one sound effect is built (stale before
+  AU-10).
