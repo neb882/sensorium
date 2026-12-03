@@ -239,6 +239,14 @@ test('when the readings cannot be read the page says so in the sound\'s line and
     assert.ok(largestDifference(made.channels, input.channels) > 1e-3, 'the voices are still heard');
     // Only the readings' own requests failed.
     assert.ok(opened.problems.length > 0 && opened.problems.every((p) => p.includes('/sounds/voices/') || p.includes('net::ERR_FAILED')), opened.problems.join('; '));
+    // The words stay while a slider moves. The page writes the line afresh on every change, before the new track is made;
+    // with the note added only after a track came in, it went missing until then (found on review, 2026-12-03).
+    const moved = await page.locator('#sound-0-vary').evaluate((input) => {
+      input.value = '0.5';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      return document.getElementById('sound-note').textContent;
+    });
+    assert.match(moved, /could not be read/, moved);
   } finally {
     await page.close();
   }

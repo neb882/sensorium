@@ -419,7 +419,7 @@ function buildControls() {
     figures.className = 'figures';
     figures.textContent = `Standing of these figures: ${use.standing}. Source: ${use.source}`;
     set.append(figures);
-    // A parameter the page does not make yet (recorded voices) has no slider: it is at 0, where it does nothing.
+    // Every sound parameter the page makes has a slider (`soundParamInPage`); since AU-12 that is all of them.
     for (const param of use.effect.params.filter((p) => soundParamInPage(use.effect.name, p.name))) {
       set.append(sliderRow(param, place, 'sound', (value) => {
         (state.soundOverrides[place] ??= {})[param.name] = value;
@@ -453,7 +453,9 @@ function showSoundGate() {
   $('sound-gate').hidden = !shown;
   if (!shown) return;
   const what = uses.map((use) => `${use.effect.name} (${use.effect.summary.replace(/\.$/, '').toLowerCase()})`).join(', then ');
-  const words = `This profile changes the video's sound: ${what}. The changed sound is never louder than the video's own loudest moment. Untick the box to hear the video's own sound.`;
+  // `voicesNote` says when the recorded readings could not be read (AU-12). It is part of the line here, so that a line
+  // written afresh after a slider moves keeps it.
+  const words = `This profile changes the video's sound: ${what}. The changed sound is never louder than the video's own loudest moment. Untick the box to hear the video's own sound.${sound.voicesNote}`;
   if ($('sound-note').textContent !== words) $('sound-note').textContent = words;
 }
 
