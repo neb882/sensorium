@@ -296,7 +296,7 @@ def test_the_draft_adds_voices_after_the_muffling_and_gives_the_input_at_intensi
 # words from surviving: no grain longer than 220 ms of the recording, no two grains in a row within 1 second of each
 # other in it, a third of them backwards, and the pitch moved.
 
-DRAFT_11 = ROOT / "docs/drafts/dph-datura-11.json"
+DRAFT_12 = ROOT / "docs/drafts/dph-datura-12.json"
 # AU-05's samples, rounded to 16 bits (`sound_digest`), recorded on 2026-12-03 before `recorded` was added.
 AU05 = {
     "silence": "593972c69f347536ba2eaf1313c32dfe5f1712e1a7098d0724bcfa05b317d85c",
@@ -491,8 +491,8 @@ def test_recorded_voices_over_a_quiet_room_are_held_to_its_caps():
     assert np.abs(result.samples).max() <= limits.ceiling
 
 
-def test_draft_11_makes_every_phrase_from_recordings_and_gives_the_input_at_intensity_0():
-    draft = load_profile(DRAFT_11)
+def test_draft_12_makes_every_phrase_from_recordings_and_gives_the_input_at_intensity_0():
+    draft = load_profile(DRAFT_12)
     assert [use.effect.name for use in draft.sound] == ["auditory-suppression", "auditory-hallucination"]
     voices = draft.sound[1]
     assert voices.values(1.0) == {"amount": 0.25, "voices": 4.0, "whisper": 0.6, "talk": 0.5, "near": 0.25, "spread": 0.7, "recorded": 1.0}

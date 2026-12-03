@@ -192,7 +192,7 @@ of the effect each speak from a different reader, the lowest voice from the lowe
 
 All its draws come from the hash with the effect's one seed, so renders are repeatable (tested). Its figures are guessed. The rules above
 are meant to leave no word whole, and **nobody here has checked by ear that none survives**: the owner and the second model will listen.
-The loudness guard runs after it as after every sound effect. The draft `docs/drafts/dph-datura-11.json` makes every phrase from the
+The loudness guard runs after it as after every sound effect. The draft `docs/drafts/dph-datura-12.json` makes every phrase from the
 recordings.
 
 ## Beside the sound of the reference videos
