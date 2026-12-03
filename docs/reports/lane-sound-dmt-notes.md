@@ -89,3 +89,11 @@ Decisions at the merge:
      level before the profile's effects would keep the buzz 20 dB under the original scene while the scene ducks below it. That changes the
      condition's reading, so the lane asks before changing it.
   2. On dmt-21's clip the guard's peak step acted (peak gain 0.818, up to 1.7 dB) where clicks fell on the scene's own peaks.
+- WB-28 merged into the session branch; the lane merged the session branch on `au-06b-page-port` (not on the lane head, whose CI stayed green)
+  and AU-06b ported AU-06's parts, the tone step and `tinnitus` to `web/lib/sound/` (head `e4a70b7`, CI success): within 2.1e-14 of the
+  Python on every profile tested and 8.3e-17 on the guard where the tone step acts. The tone step adds about 60 ms to the caps and 60 to 135
+  ms to the guard for a minute of stereo in the page's worker. Merged into the lane by fast-forward.
+- A fault found by AU-06b, in the page lane's file and not mended here: `web/lib/sound/compose.js` (the crossfade between tracks) guards only
+  0.5 s before a change and 1 s after it. That holds the level and peak steps, but not the tone step's 8-second windows: in one measured case
+  the crossfade of two tracks each under the held cap had an 8-second high-band window 0.8 dB over it. The README and the AU-06b report now
+  say so. It needs an order from the main session (the crossfade guarded over 8 seconds either side, or the tone step's caps carried across).
