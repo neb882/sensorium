@@ -4,7 +4,7 @@ import { createApi, FLASH_WARNING } from './lib/api.js';
 import { decodePicture, encodePng } from './lib/image.js';
 import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
 import { openTestClip } from './lib/test-clip.js';
-import { profileValues, valuesOf, soundParamInPage } from './lib/profile.js';
+import { profileValues, valuesOf, soundParamInPage, comeUp } from './lib/profile.js';
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
 import { saveVideo, Stopped } from './lib/save-video.js';
@@ -29,6 +29,7 @@ const state = {
   profile: null, // a parsed profile, or null for "no profile"
   profileName: '',
   intensity: 0.5,
+  rise: 0, // the come-up of a video: the share of its length over which the intensity climbs from 0 to `intensity` (WB-30); 0 for none
   overrides: {}, // {place: {parameter: value}}: sliders the visitor has moved
   soundOverrides: {}, // the same for the sound effects of the profile's `sound` list (WB-28)
   single: null, // the effect picked when there is no profile
@@ -82,11 +83,27 @@ function needsFlashBox(profile) {
 /** The time of what is on show: the video's frame on show, which is when its waves are read, or 0 for a picture. */
 const shownSeconds = () => (state.clip ? state.clip.frameTime : 0);
 
+/** The come-up's shares of a video's length, by the name the list gives them (WB-30). Guessed. */
+const RISES = { none: 0, fifth: 1 / 5, third: 1 / 3, half: 1 / 2 };
+
+/** The come-up in seconds: its share of the video's length, or 0 for none and for a picture, which has no length. */
+const riseSeconds = () => (state.clip && state.profile && state.rise > 0 ? state.rise * state.clip.duration : 0);
+
+/** The intensity the frame at `seconds` is drawn at: the one set, or, in a come-up, the part of it the climb has reached. */
+const frameIntensity = (seconds) => comeUp(state.profile ? state.intensity : 0, seconds, riseSeconds());
+
+/** The list "Come up" shows beside Intensity for a video, the test video included, and not for a picture or with no profile. */
+function showRise() {
+  $('rise-group').hidden = !(state.profile && state.clip);
+}
+
 /** The sliders show the values of the frame on show: at its time, so that a parameter with a wave moves as a video plays. */
 function updateSliders(seconds = shownSeconds()) {
   const profile = current();
   if (!profile) return;
-  const values = profileValues(profile, state.profile ? state.intensity : 0, state.overrides, seconds);
+  const set = state.profile ? state.intensity : 0;
+  const now = frameIntensity(seconds);
+  const values = profileValues(profile, now, state.overrides, seconds, set);
   document.querySelectorAll('.param').forEach((row) => {
     const place = Number(row.dataset.place);
     const name = row.dataset.param;
@@ -102,7 +119,7 @@ function updateSliders(seconds = shownSeconds()) {
     const use = uses[place];
     if (!use) return;
     const name = row.dataset.param;
-    const value = valuesOf(use, state.intensity, state.soundOverrides[place] ?? {}, seconds)[name];
+    const value = valuesOf(use, now, state.soundOverrides[place] ?? {}, seconds, set)[name];
     const slider = row.querySelector('input');
     const held = state.soundOverrides[place]?.[name] !== undefined;
     row.classList.toggle('fixed', held);
@@ -146,7 +163,9 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   }
   const repeat = state.last !== null && state.last.seconds === seconds;
   const index = repeat ? state.last.index : state.frames++;
-  const values = profileValues(profile, intensity, state.overrides, seconds); // the waves are read at this frame's own time
+  // The waves are read at this frame's own time and, in a come-up, the intensity is the climb's at that time, with the steady
+  // parameters at the intensity set, as the Python's `--rise` does.
+  const values = profileValues(profile, comeUp(intensity, seconds, riseSeconds()), state.overrides, seconds, intensity);
   // The flash guard (WB-10): the frame is drawn with the `d` that the frames before it set, and counted once it is drawn.
   const damp = state.guard.begin(seconds, repeat);
   // The whole frame is not read back (WB-29): it is on the canvas, and "Save picture" reads it from there.
@@ -324,6 +343,7 @@ function buildControls() {
   const holder = $('effect-controls');
   holder.replaceChildren();
   $('intensity-group').hidden = !state.profile;
+  showRise();
   $('single').hidden = Boolean(state.profile);
   $('reset-group').hidden = !state.profile; // with no profile there is nothing to go back to
   $('about').textContent = state.profile ? state.profile.about : '';
@@ -421,6 +441,7 @@ function soundSettings() {
     profile: state.profile,
     intensity: state.profile ? state.intensity : 0,
     fixed: uses.map((_, place) => ({ ...(state.soundOverrides[place] ?? {}) })),
+    rise: riseSeconds(), // the come-up, in seconds of the video's own time, which is the sound's (WB-30)
     on: $('sound-on').checked,
   };
 }
@@ -531,6 +552,7 @@ function show(image, clip, test) {
   sound.attach(clip).catch(() => {}); // a chosen video's sound is read, the test video's quiet room made; a picture has none
   updateSound();
   $('transport').hidden = !clip;
+  showRise();
   $('guard-off-gate').hidden = !clip; // the guard acts only on a video's frames, so its opt-in shows with one
   $('save-video-note').hidden = !clip;
   $('save-video').hidden = !clip;
@@ -614,6 +636,7 @@ async function startSave() {
       renderer,
       profile,
       intensity: state.profile ? state.intensity : 0,
+      rise: riseSeconds(), // the come-up as it is now: the picture and the sound of the file climb as they do here (WB-30)
       sound: { ...soundSettings(), fixed: structuredClone(soundSettings().fixed) }, // the sound as it is heard now (WB-28)
       overrides: structuredClone(state.overrides), // the settings when the button was pressed, whatever moves later
       signal: controller.signal,
@@ -903,6 +926,12 @@ async function start() {
   $('intensity').addEventListener('input', (event) => {
     state.intensity = Number(event.target.value);
     $('intensity-value').textContent = state.intensity.toFixed(2);
+    scheduleDraw();
+    updateSound();
+  });
+  $('rise').value = 'none'; // a browser may give a list back its choice on a reload
+  $('rise').addEventListener('change', (event) => {
+    state.rise = RISES[event.target.value] ?? 0;
     scheduleDraw();
     updateSound();
   });

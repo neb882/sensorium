@@ -4,7 +4,7 @@
 //
 // Messages in, each with an `id` that its answer carries back:
 //   { type: 'load', channels: [Float32Array], rate }         the video's own sound, decoded
-//   { type: 'render', profile, intensity, fixed, on }         make the track these settings give (the video's own when `on`
+//   { type: 'render', profile, intensity, fixed, rise, on }       make the track these settings give (the video's own when `on`
 //                                                               is false or the profile leaves the sound as it is)
 //   { type: 'switch', at }                                     the track heard when the one made last comes in at sample `at`,
 //                                                               under the guard (compose.js); kept as proposed
@@ -39,7 +39,7 @@ self.onmessage = ({ data }) => {
       self.postMessage({ id, type, ...limits });
     } else if (type === 'render') {
       const start = performance.now();
-      const result = renderSound(input, rate, data.profile, data.intensity, { fixed: data.fixed });
+      const result = renderSound(input, rate, data.profile, data.intensity, { fixed: data.fixed, rise: data.rise ?? 0 });
       made = data.on && result.changed ? result.samples : input;
       serial += 1;
       self.postMessage({ id, type, serial, changed: result.changed, used: made !== input, levelGain: result.levelGain, peakGain: result.peakGain, took: performance.now() - start });

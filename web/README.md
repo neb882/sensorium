@@ -205,12 +205,12 @@ and `True` are written. The limits (`MIN_PERIOD` 2, `MAX_PERIOD` 600, `MAX_WAVES
 with the name of the Python's. Which parameters are steady is read from `web/effects.json` (`steady`), and the page defines
 none itself.
 
-- **The values at a time.** `valuesOf(use, intensity, fixed, seconds)` and `profileValues(profile, intensity, overrides,
-  seconds)` give what `EffectUse.values(intensity, seconds)` gives: the curve read at the intensity, plus for each wave its
+- **The values at a time.** `valuesOf(use, intensity, fixed, seconds, hold)` and `profileValues(profile, intensity, overrides,
+  seconds, hold)` give what `EffectUse.values(intensity, seconds, hold)` gives: the curve read at the intensity, plus for each wave its
   depth read at the intensity times `sin(2 * pi * (seconds / period + phase))`, the sum held to the parameter's range. The
   hold to the range is made only when the parameter has waves, so a parameter with none is its curve's value to the last
-  bit. The page has no rise yet, so a steady parameter is read at the intensity, which is also where the Python reads it
-  when there is no rise.
+  bit. A steady parameter is read at `hold`, the intensity set, which in a come-up (below, "The come-up") is not the
+  frame's own; with no `hold` it is read at the intensity, which is where the Python reads it when there is no rise.
 - **Overrides.** A parameter the visitor has set by hand ("fixed" on the page) is that value at every time: it replaces the
   curve and its waves.
 - **The API.** `window.sensorium.values(profile, intensity, seconds)` (`seconds` is 0 if left out) is refused for a time
@@ -226,6 +226,37 @@ none itself.
   (order AU-02a). Since WB-28 the page checks its entries against `sound-effects.json` as the Python loader checks them,
   with the Python's words, and plays them over a video's sound (below, "Sound"). The list changes no pixel: a profile with
   a `sound` list draws as the same profile without it. A `sound` that is not a list is refused with `sound must be a list`.
+
+## The come-up
+
+Beside Intensity, for a video and the test video and not for a picture or with no profile, the list "Come up" (`#rise`, WB-30)
+brings the effects up from nothing over the start of the video: None (the default), Over the first fifth, Over the first
+third, Over the first half. A line under it says what it does: the effects start from nothing and climb to the intensity set
+over that part of the video, and the rest plays at the intensity set. It is the command line's `sensorium render --rise`
+(`sensorium/render.py`, `_render`) on the page.
+
+- **The shape and the shares.** The shape is the command line's: the frame at `t` seconds is drawn at the intensity set times
+  `s(x) = x * x * (3 - 2 * x)` of `x = t / rise`, and at the intensity set from `rise` on (`comeUp` in `lib/profile.js`).
+  `rise` is the share of the video's length in seconds. Standing: the shape is the command line's, itself a guess (nobody has
+  rated it); the shares offered, a fifth, a third and a half, are guessed.
+- **The picture.** Each frame is drawn at the intensity of its own time, with the waves read at that time and at that
+  intensity, and the steady parameters at the intensity set (`profileValues(..., hold)`), as the Python's `use.values(now,
+  seconds, intensity)` does. A video that loops climbs again from its start each time round, since the time is the frame's
+  own. The sliders show the values of the frame on show, for the picture's effects and the sound's.
+- **The sound.** The track is made with the same `rise` in seconds (`renderSound(..., { rise })`, which the page's sound already
+  took), so the sound climbs as the picture does. A change of the come-up is a change of the settings, and the new track comes
+  in as any other does (above, "Sound", "When the settings change").
+- **Save video.** The file is drawn at each frame's own intensity and its sound is made with the same rise: what is seen and
+  heard in the page is in the file. The flash count of the saved file and the live guard are as they were: they count what is
+  drawn.
+- **Intensity 0** is the input unchanged, whatever the come-up. A frame at 0 seconds of a climb is the input too.
+- **Checks.** `tests/come-up.test.mjs` holds a frame of the test video drawn with a come-up to the Python's render of the same
+  frame with a rise (`render_at.py`, with a rise): inside the climb (a quarter of the way, halfway, 0.7 of the way, where a
+  straight line would differ) and after it, within the bounds of the other page-against-Python tests (2 levels, mean 0.5;
+  measured: 1 level, mean 0.012), with the sliders' values, frame 0 as the input, intensity 0 as the input, and a saved file's
+  frames within 3 levels on average of the Python's render of the same frames with `--rise` (measured: 2.1). `tests/sound-page.test.mjs`
+  holds the page's track with a come-up to `render_sound` with `rise` within 1e-5 (measured: 1.5e-8), a change of the come-up
+  heard while the clip plays, and the saved file's sound to the render with the rise rather than without.
 
 ## Counting flashes
 
@@ -920,7 +951,7 @@ sound the browser decodes, and by `uv run sensorium loudness` where `ffmpeg` is 
 for a 60-second clip with and without the voices. It also plays the test video, whose quiet room is the room of
 `lib/sound/room.js` and is changed by a profile in step with the clip across its loop, and moves the track to a second
 `<video>` element (`soundFollow`). `sound.test.mjs` holds the room to -40 dB, its knocks, the same samples twice, and three
-drafts' sound lists over it under its caps.
+drafts' sound lists over it under its caps. `come-up.test.mjs` (WB-30) holds the list "Come up", the frames drawn with a come-up and a saved file's frames to the Python's render with a rise.
 
 The flash guard has three test files, and the made-up effect and the clips they use flash by design: they are only counted, or
 watched by the test through one pixel of the canvas, and never shown to a person. `guard.test.mjs` holds the guard's rules with no
