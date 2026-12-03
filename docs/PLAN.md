@@ -112,18 +112,18 @@ orchestrator reviews and merges. RV-01 is dropped.
 | Order | What | Who | After |
 |---|---|---|---|
 | done | `dph-datura-15`, `psilocybin-22`, `lsd-21` onto the page (measured 2026-12-03: at 0.5 the deliriant's highs -10 dB, psilocybin's level -4 dB, LSD's change 11 dB under the signal; guard gains 1.0) | orchestrator | |
-| HK-02 | Lighter drafts and page-first prototypes | builder (Sonnet), started 2026-12-03 | |
+| done | HK-02: lighter drafts and page-first prototypes (on main 2026-12-03) | builder (Sonnet) | |
 | TL-04 | `sensorium inspect`: one sheet of frames, spectrograms and level for a render beside its input | builder session (Sonnet), started 2026-12-03 | |
-| AU-16 | Level the clip | sound lane | |
-| AU-14 | `auditory-misinterpretation` | builder (Opus), started 2026-12-03 | |
-| AU-17 | Sound that moves, pulses and brightens | builder | AU-14 |
-| AU-15 | The distortion keeps the level | deliriant lane | |
+| done | AU-16: level the clip (on main 2026-12-03; the page's box on by default) | sound lane | |
+| done | AU-14: `auditory-misinterpretation` (on main 2026-12-03, in `dph-datura-17` only) | builder (Opus) | |
+| AU-17 | Sound that moves, pulses and brightens | builder session, started 2026-12-03 | |
+| AU-15 | The distortion keeps the level; round 2 to make `keep`'s scale cheap (it made the page's ketamine sound about 40 percent slower) | deliriant lane | |
 | AU-13 | The deliriant's sound follows its blinks | builder session, started 2026-12-03 | |
 | FX-35 | The picture hears the sound | builder | AU-13 |
-| WB-32 | Keep my settings | page lane | |
-| WB-31 | Compare, keys, memory, full screen | builder (Sonnet), started 2026-12-03 | |
+| done | WB-32: keep my settings (on main 2026-12-03) | page lane | |
+| WB-31 | Compare, keys, memory, full screen; round 2 takes AU-16's box into its memory and compare | builder (Sonnet), started 2026-12-03 | |
 | WB-33 | The camera as the input | builder | WB-31 |
-| FX-36 | Hyperspace geometry (page prototype first) | builder | HK-02 |
+| FX-36 | Hyperspace geometry (page prototype first) | builder session, started 2026-12-03 | |
 | FX-37 | Surfaces redrawn into veins and eyes (page prototype first) | builder | FX-36 |
 | DR-05 | The DMT profile rebuilt on the arc above | builder | FX-36, FX-37, AU-17 |
 | DR-06 | A sound pass over every profile, to the table above | builder | AU-14 to AU-17, FX-35 |
@@ -131,6 +131,7 @@ orchestrator reviews and merges. RV-01 is dropped.
 | FX-38 | The nine oldest faults in the picture (`docs/EFFECTS.md`), split: `fx-38a` borders, grain, the rise's jolt; `fx-38b` haze and blur response, clipping; fault 9 to FX-39 | two builder sessions, started 2026-12-03 | |
 | FX-39 | Tracers with a soft threshold, and fault 9 (tracers on a still) | builder session, started 2026-12-03 | |
 | WB-34 | Half floats between effects, and a saved video one frame short | builder session, started 2026-12-03 | |
+| WB-35 | A rating set keeps its own copies of the profiles it was made from | builder session (Sonnet), started 2026-12-03 | |
 
 ## How the orchestrator works from here
 
