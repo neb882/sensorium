@@ -504,6 +504,16 @@ test('when effects.json cannot be fetched the page says so in plain words and th
   }
 });
 
+// GP-12 (2026-12-03): on the owner's computer every load of the page asked for /favicon.ico and got a 404, since the page
+// named no icon. The test browser does not ask for one, so this holds the line that stops it.
+test('each of the page\'s two documents names its icon as an empty data address, so no browser asks for /favicon.ico', () => {
+  for (const name of ['index.html', 'rate.html']) {
+    const html = fs.readFileSync(path.join(WEB, name), 'utf8');
+    const head = html.slice(0, html.indexOf('</head>'));
+    assert.ok(head.includes('<link rel="icon" href="data:,">'), `${name} names no icon in its head`);
+  }
+});
+
 test('the page\'s files carry the rules: the policy, no inline script or style, no address of another site', () => {
   const html = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
   assert.ok(html.includes(`<meta http-equiv="Content-Security-Policy" content="${CSP}">`), 'the content security policy is in a meta tag, word for word');

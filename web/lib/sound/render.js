@@ -22,6 +22,15 @@ import { defaultSeed } from '../seed.js';
 // Most channels changed: the command line changes the sound of one or two channels and refuses more.
 export const MOST_CHANNELS = 2;
 
+// The four readings that recorded phrases are cut from, as the sound worker holds them (`useRecordings`), or null: a phrase
+// that would be recorded is then made in code.
+let readings = null;
+
+/** Keeps the readings (a list of four Float64Array at 24000 a second, or null) for every `renderSound` that is given none. */
+export function useRecordings(list) {
+  readings = list;
+}
+
 /** The sound effects the page has, by name. */
 export const MODULES = new Map([suppression, distortion, hallucination, tinnitus, knocks, heartbeat].map((module) => [module.name, module]));
 
@@ -161,8 +170,12 @@ export function changesSound(profile, intensity, seconds, { rise = 0, fixed = []
  * is given, and otherwise `defaultSeed(i, name)` of lib/seed.js, as the page seeds its picture effects. The Python draws
  * that number from a stream set by its render seed, the entry's place and its name (`render_sound`); with the Python's
  * number in `seeds` the samples are the Python's. `seed`, the render seed, is not used by the page.
+ *
+ * `recordings` is the four LibriVox readings the voices cut recorded phrases from (AU-12), each a Float64Array at 24000 a
+ * second in the order of `RECORDINGS` in auditory-hallucination.js; with none (the default is what `useRecordings` was given,
+ * or null) a phrase that would be recorded is made in code, as `recorded` 0 makes it.
  */
-export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 0, fixed = [], seeds = [] } = {}) {
+export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 0, fixed = [], seeds = [], recordings = readings } = {}) {
   checkArguments(sound, rate, intensity, rise);
   const size = sound[0].length;
   const limits = caps(sound, rate);
@@ -179,7 +192,7 @@ export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 
     // An effect that is off returns what it was given, as the Python's do.
     if (values.off()) continue;
     const own = seeds[i] ?? defaultSeed(i, use.effect.name);
-    result = module.apply(result, values, { rate, channels: sound.length, seed: own, caps: limits, source: sound });
+    result = module.apply(result, values, { rate, channels: sound.length, seed: own, caps: limits, source: sound, recordings });
   }
   const guarded = guard(result, rate, { limits });
   return { ...guarded, changed: true };

@@ -4,15 +4,18 @@
 //
 // Messages in, each with an `id` that its answer carries back:
 //   { type: 'load', channels: [Float32Array], rate }         the video's own sound, decoded
-//   { type: 'render', profile, intensity, fixed, on }         make the track these settings give (the video's own when `on`
+//   { type: 'render', profile, intensity, fixed, rise, on }       make the track these settings give (the video's own when `on`
 //                                                               is false or the profile leaves the sound as it is)
 //   { type: 'switch', at }                                     the track heard when the one made last comes in at sample `at`,
 //                                                               under the guard (compose.js); kept as proposed
 //   { type: 'commit' }                                         the proposed track is now the one playing
+//   { type: 'voices', samples }                                the four readings the voices' recorded phrases are cut from, decoded
+//                                                               (Float32Array each), or null where they could not be read; kept for
+//                                                               every render after (AU-12)
 //   { type: 'track', which }                                   a 32-bit copy of 'made' (the last track made) or 'input'
 
 import { caps } from './guard.js';
-import { renderSound } from './render.js';
+import { renderSound, useRecordings } from './render.js';
 import { crossfade } from './compose.js';
 
 let input = null; // the video's own sound
@@ -21,6 +24,7 @@ let limits = null; // the caps of the video's own sound
 let made = null; // the track the last settings gave
 let playing = null; // the track heard
 let proposed = null;
+let serial = 0; // how many tracks have been made: the newest made track's number, so that the page can tell which one it plays
 
 const float32 = (channels) => channels.map((x) => Float32Array.from(x));
 const buffers = (channels) => channels.map((x) => x.buffer);
@@ -38,9 +42,10 @@ self.onmessage = ({ data }) => {
       self.postMessage({ id, type, ...limits });
     } else if (type === 'render') {
       const start = performance.now();
-      const result = renderSound(input, rate, data.profile, data.intensity, { fixed: data.fixed });
+      const result = renderSound(input, rate, data.profile, data.intensity, { fixed: data.fixed, rise: data.rise ?? 0 });
       made = data.on && result.changed ? result.samples : input;
-      self.postMessage({ id, type, changed: result.changed, used: made !== input, levelGain: result.levelGain, peakGain: result.peakGain, took: performance.now() - start });
+      serial += 1;
+      self.postMessage({ id, type, serial, changed: result.changed, used: made !== input, levelGain: result.levelGain, peakGain: result.peakGain, took: performance.now() - start });
     } else if (type === 'switch') {
       const change = crossfade(playing, made, data.at, rate, limits);
       proposed = change.samples;
@@ -49,6 +54,9 @@ self.onmessage = ({ data }) => {
     } else if (type === 'commit') {
       if (proposed) playing = proposed;
       proposed = null;
+      self.postMessage({ id, type });
+    } else if (type === 'voices') {
+      useRecordings(data.samples ? data.samples.map((x) => Float64Array.from(x)) : null);
       self.postMessage({ id, type });
     } else if (type === 'track') {
       const samples = float32(data.which === 'input' ? input : made);

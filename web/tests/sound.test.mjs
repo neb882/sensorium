@@ -7,9 +7,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, WEB, uv, tempFolder } from './support.mjs';
 import { parseProfile } from '../lib/profile.js';
-import { caps, guard, windowLevels, channelLevels, toneLevels } from '../lib/sound/guard.js';
+import { blockLength, caps, guard, windowLevels, channelLevels, toneLevels } from '../lib/sound/guard.js';
 import { renderSound, changesSound, MODULES } from '../lib/sound/render.js';
-import { crossfade, joined, FADE } from '../lib/sound/compose.js';
+import { crossfade, holdAfter, joined, FADE } from '../lib/sound/compose.js';
 import { defaultSeed } from '../lib/seed.js';
 import { room, LEVEL as ROOM_LEVEL } from '../lib/sound/room.js';
 
@@ -211,32 +211,97 @@ test('the guard\'s tone step is the Python\'s within 1e-6 where it acts, and hol
   }
 });
 
-test('a crossfade holds an 8-second window of the high band that straddles the change to the held cap, as the guard of the whole does', () => {
-  // The reference: a 6 kHz tone for 0.5 s in 20 s of quiet noise. It sets the 0.4 s tone cap near the tone's level and the
-  // 8 s held cap near a quarter of it. Each track holds the tone for 4 s on its own side of the change at 10 s, at a level
-  // between the held cap and the held cap times the root of 2: each alone is under the held cap (4 s of tone in any 8 s),
-  // and the two heard one after the other hold the tone for 8 s, over it. A stretch shorter than 8 s round the change does
-  // not see that window (found by AU-06b).
-  const rate = 48000;
-  const noise = synth('noise', rate, 20, 2, 0.002);
+/**
+ * Two tracks that are each under the caps and hold a 6 kHz tone, the old one up to `at` and the new one from `at`, with
+ * the reference's own tone short and early so that the held cap is far under the 0.4 s tone cap. `level` is the tone's
+ * amplitude as a share of the one that puts a window of 8 seconds (or the whole clip, if shorter) holding `span` seconds of
+ * it at the held cap: each track alone is under the cap by that share's square, and the two together over it.
+ */
+function straddle(rate, seconds, at, span, level) {
+  const noise = synth('noise', rate, seconds, 2, 0.002);
   const six = (n) => Math.sin(2 * Math.PI * 6000 * n / rate);
-  const reference = made(rate, 20, (n, c) => noise[c][n] + (n >= 2 * rate && n < 2.5 * rate ? 0.5 * six(n) : 0));
+  const reference = made(rate, seconds, (n, c) => noise[c][n] + (n >= 0.1 * rate && n < 0.6 * rate ? 0.5 * six(n) : 0));
   const limits = caps(reference, rate);
-  const at = 10 * rate;
-  const amplitude = 1.2 * limits.heldCap * Math.SQRT2;
-  const track = (from, to) => made(rate, 20, (n, c) => noise[c][n] + (n >= from && n < to ? amplitude * six(n) : 0));
-  const previous = guard(track(6 * rate, at), rate, { limits });
-  const next = guard(track(at, 14 * rate), rate, { limits });
+  const amplitude = level * limits.heldCap * Math.SQRT2 * Math.sqrt(Math.min(8, seconds) / span);
+  const track = (from, to) => made(rate, seconds, (n, c) => noise[c][n] + (n >= from && n < to ? amplitude * six(n) : 0));
+  const previous = guard(track(Math.max(0, at - span * rate), at), rate, { limits });
+  const next = guard(track(at, at + span * rate), rate, { limits });
   assert.ok(previous.toneGain === 1 && next.toneGain === 1, `each track alone is under the caps (${previous.toneGain}, ${next.toneGain})`);
+  return { limits, previous, next };
+}
+
+for (const { what, rate, seconds, at, span, level } of [
+  { what: 'a tone for 4 s on each side of the change, 8 s together, at 48000', rate: 48000, seconds: 24, at: 10, span: 4, level: 0.85 },
+  { what: 'the old track\'s tone held right up to the change at 7.5 s long, just under the cap alone, at 44100', rate: 44100, seconds: 28, at: 10, span: 7.5, level: 0.98 },
+  { what: 'a clip under 8 seconds, where the held window is the whole clip', rate: 48000, seconds: 5, at: 2.5, span: 2.5, level: 0.85 },
+]) {
+  test(`a crossfade holds an 8-second window of the high band that straddles the change to the held cap: ${what}`, () => {
+    // Each track holds the tone on its own side of the change at a level under the held cap alone, and the two heard one
+    // after the other hold it for 8 s together, over the cap. A stretch shorter than 8 s round the change does not see
+    // that window (found by AU-06b); the hold of `compose.js` lowers what comes after the change.
+    const { limits, previous, next } = straddle(rate, seconds, at * rate, span, level);
+    const atSample = Math.round(at * rate);
+    const fade = Math.round(FADE * rate);
+    const whole = guard(joined(previous.samples, next.samples, atSample, fade), rate, { limits });
+    assert.ok(whole.toneGain < 0.995, `the guard of the whole brings the window down (${whole.toneGain})`);
+    const change = crossfade(previous.samples, next.samples, atSample, rate, limits);
+    assert.ok(change.heldGain < 0.995, `the hold acts (${change.heldGain})`);
+    assertUnderCaps({ samples: change.samples, ...limits }, rate, 'the crossfade over the held tone');
+    const levels = assertUnderToneCaps(change, limits, rate, 'the crossfade over the held tone');
+    assert.ok(levels.held >= limits.heldCap * (1 - 1e-3), `the window is held at the cap and not far under it (${levels.held} against ${limits.heldCap})`);
+    // Nothing before the stretch is changed, and the stretch starts no more than 0.5 s and a block before the change.
+    const b = blockLength(rate);
+    assert.ok(change.from % b === 0 && atSample - change.from <= Math.ceil(0.5 * rate) + b, `the stretch starts ${(atSample - change.from) / rate} s before the change`);
+    for (let c = 0; c < 2; c++) {
+      assert.ok(previous.samples[c].subarray(0, change.from).every((v, n) => v === change.samples[c][n]), 'before the stretch it is the old track, sample for sample');
+    }
+    // The hold lowers the new track for no longer than a window past the end of its tone: after that it is its own.
+    const clear = Math.min(change.samples[0].length, Math.round((at + span + 8.25) * rate));
+    if (seconds > at + span + 8.25) {
+      for (let c = 0; c < 2; c++) assert.ok(next.samples[c].subarray(clear).every((v, n) => v === change.samples[c][clear + n]), 'after the held windows the new track is heard as it is');
+    }
+    const heard = change.samples.map((x) => x.subarray(atSample + fade, atSample + Math.round(0.5 * rate)));
+    assert.ok(Math.max(...heard.map((x) => x.reduce((a, v) => Math.max(a, Math.abs(v)), 0))) > 0, 'the new track is still heard');
+    console.log(`# ${what}: held gain ${change.heldGain.toFixed(4)}, stretch ${(atSample - change.from) / rate} s before the change, the 8 s level ${levels.held.toExponential(4)} against the cap ${limits.heldCap.toExponential(4)}`);
+  });
+}
+
+test('the hold ends with one constant after the change, under the caps, where it is not worked out again (the fallback of `holdAfter`)', () => {
+  const rate = 48000;
+  const { limits, previous, next } = straddle(rate, 24, 10 * rate, 4, 0.85);
+  const at = 10 * rate;
+  const heard = joined(previous.samples, next.samples, at, Math.round(FADE * rate));
+  const from = at - Math.round(0.5 * rate);
+  const before = heard.map((x) => Float64Array.from(x));
+  const gain = holdAfter(heard, from, rate, limits, { passes: 0 });
+  assert.ok(gain < 0.995, `the constant acts (${gain})`);
+  assertUnderCaps({ samples: heard, ...limits }, rate, 'the constant');
+  assertUnderToneCaps({ samples: heard }, limits, rate, 'the constant');
+  for (let c = 0; c < 2; c++) {
+    assert.ok(before[c].subarray(0, from).every((v, n) => v === heard[c][n]), 'nothing before the change moves');
+    // A long way after the ramp in the first block, every sample is the constant times what it was.
+    for (let n = from + 2000; n < before[c].length; n += 997) assert.ok(Math.abs(heard[c][n] - gain * before[c][n]) <= 1e-12, `sample ${n} of channel ${c}`);
+  }
+});
+
+test('the hold measured over the part of a long clip that can hold a window over its cap is the hold of the whole clip', () => {
+  const rate = 48000;
+  const at = 20 * rate;
+  const { limits, previous, next } = straddle(rate, 44, at, 4, 0.85);
   const fade = Math.round(FADE * rate);
-  const whole = guard(joined(previous.samples, next.samples, at, fade), rate, { limits });
-  assert.ok(whole.toneGain < 0.95, `the guard of the whole brings the 8 s window down (${whole.toneGain})`);
-  const change = crossfade(previous.samples, next.samples, at, rate, limits);
-  assertUnderCaps({ samples: change.samples, ...limits }, rate, 'the crossfade over the held tone');
-  assertUnderToneCaps(change, limits, rate, 'the crossfade over the held tone');
-  const worst = largestDifference(change.samples, whole.samples);
-  console.log(`# the crossfade over a held tone: at most ${worst.toExponential(2)} from the guard of the whole`);
-  assert.ok(worst <= 1e-12, `the stretch round the crossfade gives the numbers of the whole, to rounding: ${worst}`);
+  const from = at - Math.round(0.5 * rate);
+  const to = at + fade + rate;
+  const part = joined(previous.samples, next.samples, at, fade);
+  const whole = part.map((x) => Float64Array.from(x));
+  const gainPart = holdAfter(part, from, rate, limits, { to });
+  const gainWhole = holdAfter(whole, from, rate, limits);
+  assert.ok(gainWhole < 0.9, `the hold acts (${gainWhole})`);
+  assert.ok(Math.abs(gainPart - gainWhole) <= 1e-9, `the smallest gains agree: ${gainPart} and ${gainWhole}`);
+  const worst = largestDifference(part, whole);
+  console.log(`# the hold over part of a 44 s clip is at most ${worst.toExponential(2)} from the hold over the whole clip (smallest gain ${gainPart} and ${gainWhole})`);
+  assert.ok(worst <= 1e-9, `the two holds differ by ${worst}`);
+  assertUnderCaps({ samples: part, ...limits }, rate, 'the hold over part of the clip');
+  assertUnderToneCaps({ samples: part }, limits, rate, 'the hold over part of the clip');
 });
 
 // A profile with waves on both effects, written at test time: the control points and the waves are held to the Python's.
@@ -488,20 +553,16 @@ test('tinnitus is the same for the same seed and differs for another, and every 
   assert.ok(largestDifference(once.samples, renderSound(sound, rate, profile, 1, { seeds: [12345] }).samples) > 1e-4, 'another seed, other clicks');
 });
 
-test('every draft in docs/drafts plays its sound in the page, but one that sets `recorded` above 0', () => {
+test('every draft in docs/drafts plays its sound in the page, those that set `recorded` above 0 too (AU-12)', () => {
   const folder = path.join(ROOT, 'docs/drafts');
-  const refused = [];
+  let recorded = 0;
   for (const file of fs.readdirSync(folder).filter((f) => f.endsWith('.json')).sort()) {
     const data = JSON.parse(fs.readFileSync(path.join(folder, file), 'utf8'));
-    try {
-      const profile = parseProfile(data, EFFECTS, () => true, null, SOUND_EFFECTS);
-      for (const use of profile.sound) assert.ok(MODULES.has(use.effect.name), `${file}: the page has ${use.effect.name}`);
-    } catch (error) {
-      if (!(error.message ?? '').includes('the page does not play recorded voices yet')) throw error;
-      refused.push(file);
-    }
+    const profile = parseProfile(data, EFFECTS, () => true, null, SOUND_EFFECTS);
+    for (const use of profile.sound) assert.ok(MODULES.has(use.effect.name), `${file}: the page has ${use.effect.name}`);
+    if (profile.sound.some((use) => use.curves.recorded?.some(([, y]) => y > 0))) recorded += 1;
   }
-  assert.deepEqual(refused, ['dph-datura-12.json']);
+  assert.ok(recorded >= 2, `${recorded} drafts set recorded above 0`);
 });
 
 test('the time of the tone step and of the caps for 60 seconds of stereo at 48000 (measured, not held)', () => {
@@ -596,29 +657,6 @@ test('the knocks and the heartbeat are the same for the same seed and differ for
     assert.ok(largestDifference(a.samples, c.samples) > 1e-3, `${relative}: another seed`);
     const given = renderSound(sound, 44100, profile, 1, { seeds: [defaultSeed(0, profile.sound[0].effect.name)] });
     assert.equal(largestDifference(given.samples, renderSound(sound, 44100, profile, 1).samples), 0, `${relative}: no seed given`);
-  }
-});
-
-test('a profile that sets `recorded` above 0 is refused with words, and one that holds it at 0 is taken (AU-08)', () => {
-  const withRecorded = (recorded) => {
-    const data = structuredClone(VOICES);
-    data.sound[0].params.recorded = recorded;
-    return data;
-  };
-  const refused = [
-    [[0, 0], [1, 0.5]],
-    [[0, 0], [0.5, 0.2], [1, 0]],
-    { curve: [[0, 0], [1, 0]], waves: [{ period: 4, depth: [[0, 0], [1, 0.2]] }] },
-  ];
-  for (const recorded of refused) {
-    assert.throws(
-      () => parseProfile(withRecorded(recorded), EFFECTS, () => true, null, SOUND_EFFECTS),
-      (error) => error.message.includes("sound[0] (auditory-hallucination).recorded: the page does not play recorded voices yet, so it cannot play this profile's sound"),
-      JSON.stringify(recorded),
-    );
-  }
-  for (const recorded of [[[0, 0], [1, 0]], { curve: [[0, 0], [1, 0]], waves: [{ period: 4, depth: [[0, 0], [1, 0]] }] }]) {
-    assert.equal(parseProfile(withRecorded(recorded), EFFECTS, () => true, null, SOUND_EFFECTS).sound.length, 1, JSON.stringify(recorded));
   }
 });
 
