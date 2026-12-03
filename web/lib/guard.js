@@ -10,14 +10,17 @@
 //                                      what to draw it with
 //   finish(blocks, seconds, repeat)    after it is drawn: counts it (flash.js) and, if the frame is new, decides
 //
-// What decides, on each new frame, from the counter's figures for what the effects added in the last second:
+// What decides, on each new frame, from the counter's figures for the last second of the output and of the input:
 //
-//   act    the line is met (a quarter of any one window has made ACT_FLASHES or more flashes in the last second, as
-//          flash.js counts a window, `worstArea`: one below the 3 that the Python's `over` refuses a render for; FL-05)
-//          while `d` is 1 or climbing. `d` then falls in a straight line to 0 over FALL seconds. The line met while `d`
+//   act    the line is met (a quarter of any one window of the output has made ACT_FLASHES or more flashes in the last
+//          second, as flash.js counts a window, `worstArea`: one below the 3 that the Python's `over` refuses a render
+//          for; and the output's worst window is above the input's own worst window over the same second, the command
+//          line's comparison; FL-05) while `d` is 1 or climbing. `d` then falls in a straight line to 0 over FALL seconds. The line met while `d`
 //          is falling or at 0 is not an act. One block, or a few, flashing alone do not meet it (before FL-05 any one
-//          block at 2 flashes did, and the guard tripped on grain and small blinks).
-//   let go once the worst window has made under CALM_BELOW flashes for CALM seconds, `d` climbs in a straight line to 1
+//          block at 2 flashes did, and the guard tripped on grain and small blinks). A video that flashes by itself,
+//          drawn a frame late or moved a little, does not meet it: before, the guard compared block by block, and each
+//          block of such a video looked added.
+//   let go once, for CALM seconds, the output's worst window has made under CALM_BELOW flashes or no more than the input's, `d` climbs in a straight line to 1
 //          over CLIMB seconds. An act during the climb starts a fall from where `d` is.
 //   stay   three acts within STAY_WITHIN seconds of the guard's own clock (the sum of the new frames' steps, which a
 //          jump does not move) keep `d` at 0 until `retry()`.
@@ -44,8 +47,8 @@ export const ACT_AT = 1.5; // the video's own flashing: a block is over this lin
 export const ACT_AREA = 0.25; // and the video flashes by itself when this part of the blocks or more are over it
 export const FALL = 0.1; // seconds of frame time for `d` to fall from 1 to 0
 export const CLIMB = 2; // seconds of frame time for `d` to climb from 0 to 1
-export const CALM = 1; // seconds of frame time the worst window must stay under CALM_BELOW before `d` climbs
-export const CALM_BELOW = 1; // flashes in the last second, of the worst window
+export const CALM = 1; // seconds of frame time the output's worst window must stay under CALM_BELOW (or at the input's) before `d` climbs
+export const CALM_BELOW = 1; // flashes in the last second, of the output's worst window
 export const MAX_STEP = 0.5; // seconds: the most a step moves `d` (frames that the page skipped make large steps)
 export const STAY_ACTS = 3; // acts within STAY_WITHIN seconds keep `d` at 0 ...
 export const STAY_WITHIN = 60; // ... of the guard's own clock
@@ -132,20 +135,22 @@ export class Guard {
     // The counter's time is the guard's clock, which only rises, so that no jump restarts or empties its window.
     const figures = this.counter.push(blocks, this.clock);
     this.videoFlash = shareOver(figures.window.input.flashes, ACT_AT) >= ACT_AREA;
-    if (!repeat && !this.off) this.decide(figures.window.added);
+    if (!repeat && !this.off) this.decide(figures.window.output, figures.window.input);
     return figures;
   }
 
-  decide(added) {
+  /** `output` and `input` are the counter's figures for the last second (flash.js, `window`). */
+  decide(output, input) {
+    const above = output.worstArea > input.worstArea;
     if (this.mode === 'up' || this.mode === 'climb') {
-      if (added.worstArea >= ACT_FLASHES) {
+      if (above && output.worstArea >= ACT_FLASHES) {
         this.mode = 'fall';
         this.calm = null;
         this.acts.push(this.clock);
         if (this.acts.filter((at) => at > this.clock - STAY_WITHIN).length >= STAY_ACTS) this.stay = true;
       }
     } else if (this.mode === 'down' && !this.stay) {
-      if (added.worstArea < CALM_BELOW) {
+      if (!above || output.worstArea < CALM_BELOW) {
         this.calm = this.calm === null ? 0 : this.calm + this.step;
         if (this.calm >= CALM) { this.mode = 'climb'; this.calm = null; }
       } else {

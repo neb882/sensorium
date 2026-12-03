@@ -147,7 +147,7 @@ def test_flash_on_a_folder_prints_the_count_measure_gives_and_ends_with_0_on_a_s
     assert f"{result.frames} frames at 24 frames a second" in out
     lines = out.splitlines()
     # The worst window comes first, after the frames.
-    assert lines[1].startswith("most flashes a quarter of any window makes in a second (a window is 6 by 11 blocks") and lines[1].endswith(": 2.0, in the second from 0.04 s")
+    assert lines[1].startswith("most flashes a quarter of any window makes in a second (a window is 6 by 6 blocks") and lines[1].endswith(": 2.0, in the second from 0.04 s")
     assert "most flashes any one block makes in a second: 2.0" in out
     assert "most flashes of the whole frame in a second: 2.0" in out
     assert "largest share of blocks with more than 3 flashes in one second: 0.0%" in out
@@ -183,15 +183,15 @@ def blocks_toggle(blocks, per_second=5, fps=24, seconds=2):
     return frames
 
 
-SIXTEEN = [(r, c) for r in range(3, 7) for c in range(4, 8)]  # four by four, inside one window
-SEVENTEEN = SIXTEEN + [(3, 8)]  # and one more beside them: inside one window of 6 by 11
-SPREAD = SIXTEEN + [(3, 15)]  # and one more 11 columns from the first: no window holds 17
+EIGHT = [(r, c) for r in range(3, 5) for c in range(4, 8)]  # two rows of four, inside one window
+NINE = EIGHT + [(3, 8)]  # and one more beside them: inside one window of 6 by 6
+SPREAD = EIGHT + [(3, 10)]  # and one more 6 columns from the first: no window holds 9
 
 
 @pytest.mark.parametrize(
     "blocks, status",
-    [([(9, 16)], 0), (SIXTEEN, 0), (SPREAD, 0), (SEVENTEEN, 1)],
-    ids=["one block", "16 in a window", "17 spread", "17 in a window"],
+    [([(9, 16)], 0), (EIGHT, 0), (SPREAD, 0), (NINE, 1)],
+    ids=["one block", "8 in a window", "9 spread", "9 in a window"],
 )
 def test_flash_ends_with_1_only_when_a_quarter_of_a_window_flashes_more_than_3_times_a_second(tmp_path, capsys, blocks, status):
     write_folder(tmp_path / "clip", blocks_toggle(blocks))
@@ -433,8 +433,8 @@ def blocks_flash_over_a_still_input(blocks):
 
 @pytest.mark.parametrize(
     "blocks, status",
-    [([(9, 16)], 0), (SIXTEEN, 0), (SPREAD, 0), (SEVENTEEN, 3)],
-    ids=["one block", "16 in a window", "17 spread", "17 in a window"],
+    [([(9, 16)], 0), (EIGHT, 0), (SPREAD, 0), (NINE, 3)],
+    ids=["one block", "8 in a window", "9 spread", "9 in a window"],
 )
 def test_the_effects_making_a_quarter_of_a_window_flash_5_times_a_second_is_refused_and_less_than_that_is_written(tmp_path, capsys, monkeypatch, blocks, status):
     source, target = still_clip(tmp_path / "in"), tmp_path / "out.mp4"

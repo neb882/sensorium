@@ -5,21 +5,24 @@ The limit comes from the general-flash threshold of WCAG 2.2, success criterion 
 thresholds, https://www.w3.org/TR/WCAG22/#dfn-general-flash-and-red-flash-thresholds): no more than three flashes in any
 one second, where a flash is a pair of opposing changes in relative luminance of 0.1 or more (a tenth of the range)
 whose darker end is under 0.8, and where the rule applies only to a flash over enough of the picture. WCAG's area is a
-quarter of any 10-degree part of the field of view, which it gives as 341 by 256 pixels of a 1024 by 768 screen: a
-third of the width by a third of the height of a frame that fills the screen.
+quarter of any 10-degree part of the field of view, which it gives as 341 by 256 pixels of a 1024 by 768 screen seen
+at a typical distance.
 
-Here a grid of blocks stands in for the picture, and the area follows that definition (FL-05). A window is 6 rows by
-11 columns of the 18 by 32 blocks (a third of each way, rounded up), at every position on the grid one block apart: 13
-by 22 windows. In one second a window's flashes are the flashes of its 17th most-flashing block (a quarter of its 66
-blocks, rounded up): at least a quarter of the window flashes that often. The blocks need not flash together, which
-counts on the side of too much. The clip is over (`over`) when a window flashes more than three times in one second.
-A second rule is kept beside it: the picture breaks the share rule (`over_area`) when a quarter of all the blocks or
+Here a grid of blocks stands in for the picture, and the area follows that definition (FL-05). A window is 6 by 6 of
+the 18 by 32 blocks, at every position on the grid one block apart: 13 by 27 windows. In one second a window's
+flashes are the flashes of its 9th most-flashing block (a quarter of its 36 blocks): at least a quarter of the window
+flashes that often. By visual angle, a quarter of a 10-degree field on a frame that fills a 24-inch screen at 60 cm
+is about 10 blocks of the 576, and on a 27-inch screen about 7.9, so the window holds 36 blocks and counts its 9th.
+The blocks need not flash together, which counts on the side of too much. The clip is over (`over`) when a window
+flashes more than three times in one second. A second rule is kept beside it: the picture breaks the share rule (`over_area`) when a quarter of all the blocks or
 more flash more than three times in one second. The one-block figure (`worst_block`) is printed and decides nothing.
 The count has not been checked against any established flash tester, and the frame is taken to fill the screen: on a
 smaller screen the same flash covers less of the field of view.
 
 Not counted: saturated red. WCAG's red-flash rule is a separate test on the share of the picture that is
-saturated red, and nothing here measures it.
+saturated red, and nothing here measures it. Nor fine patterns: a block's light is the mean of its pixels, so stripes
+4 pixels wide that reverse every frame count 0.0 on the 18 by 32 grid, where a grid of 2-pixel blocks counts 12 flashes
+a second (measured by the orchestrator's adviser, 2026-12-03). A finer grid is not built yet.
 
 The module does three things: `block_luminance` turns a frame into the luminance of each block of a grid,
 `swings` finds the changes in a series of luminance, and `count` turns the series of every block into the
@@ -41,8 +44,8 @@ THRESHOLD = 0.1  # the smallest change in relative luminance that is a swing
 DARK = 0.8  # a swing counts only if its darker end is under this
 LIMIT = 3.0  # flashes in one second that a window may not exceed
 AREA = 0.25  # the part of all the blocks that, flashing over the limit, breaks the share rule
-AREA_WINDOW = (6, 11)  # blocks, rows then columns: a third of the grid each way, rounded up (WCAG's 10-degree part)
-AREA_RANK = 17  # a window's flashes are those of its 17th most-flashing block: a quarter of its 66 blocks, rounded up
+AREA_WINDOW = (6, 6)  # blocks, rows then columns: WCAG's 10-degree part on a frame that fills a desktop screen
+AREA_RANK = 9  # a window's flashes are those of its 9th most-flashing block: a quarter of its 36 blocks
 
 
 # What each 8-bit value of each channel adds to luminance, already multiplied by the channel's weight.

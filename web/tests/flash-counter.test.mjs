@@ -161,14 +161,14 @@ test('the cases the order names give the figures count gives', async () => {
   const lone = final('one-block');
   assert.deepEqual([lone.worstArea, lone.worstBlock, lone.over, lone.overArea, lone.wholeFrame], [0, 6, false, false, 0]);
   assert.equal(lone.worstShare, 1 / 576);
-  // The area: a window of 6 by 11 blocks flashes as often as its 17th most-flashing block.
+  // The area: a window of 6 by 6 blocks flashes as often as its 9th most-flashing block.
   const area = (name) => { const f = final(name); return [f.worstArea, f.worstBlock, f.over]; };
   assert.deepEqual(area('area-one-block'), [0, 5, false], 'one block at 5 a second');
-  assert.deepEqual(area('area-17-in-a-window'), [5, 5, true], '17 blocks inside one window at 5 a second');
-  assert.deepEqual(area('area-16-in-a-window'), [0, 5, false], '16 blocks inside one window');
-  assert.deepEqual(area('area-17-spread'), [0, 5, false], '17 blocks that no window holds together');
-  assert.deepEqual(area('area-17-in-the-corner'), [5, 5, true], 'the windows reach the bottom right corner');
-  assert.deepEqual(area('area-16-and-a-17th-slower'), [2, 5, false], 'the 17th block flashes twice a second: so does the window');
+  assert.deepEqual(area('area-9-in-a-window'), [5, 5, true], '9 blocks inside one window at 5 a second');
+  assert.deepEqual(area('area-8-in-a-window'), [0, 5, false], '8 blocks inside one window');
+  assert.deepEqual(area('area-9-spread'), [0, 5, false], '9 blocks that no window holds together');
+  assert.deepEqual(area('area-9-in-the-corner'), [5, 5, true], 'the windows reach the bottom right corner');
+  assert.deepEqual(area('area-8-and-a-9th-slower'), [2, 5, false], 'the 9th block flashes twice a second: so does the window');
   // The share rule is broken at a quarter of the blocks, and not a block short of it; the window is over in both.
   const quarter = final('a-quarter-of-the-blocks');
   assert.deepEqual([quarter.worstShare, quarter.overArea, quarter.over], [0.25, true, true]);

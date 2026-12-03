@@ -384,7 +384,7 @@ def _flash(args) -> int:
     high, wide = flash.AREA_WINDOW
     print(f"{result.frames} frames at {fps:.5g} frames a second ({result.frames / fps:.1f} s)")
     print(
-        f"most flashes a quarter of any window makes in a second (a window is {high} by {wide} blocks, a ninth of the frame; "
+        f"most flashes a quarter of any window makes in a second (a window is {high} by {wide} blocks of the {flash.GRID[0]} by {flash.GRID[1]}; "
         f"its flashes are those of its {flash.AREA_RANK}th most-flashing block): {result.worst_area:.1f}, in the second from {result.worst_area_at:.2f} s"
     )
     print(f"most flashes any one block makes in a second: {result.worst_block:.1f}, in the second from {result.worst_block_at:.2f} s")
@@ -486,8 +486,8 @@ def main(argv: list[str] | None = None) -> int:
         description=(
             "Apply a profile to a picture, a folder of PNG frames or a video file. A clip (a video or a folder of frames) "
             "is counted for flashing as it is written: the frames going into the render and the frames coming out of it "
-            "are each counted, and the worst window's flashes a second are printed. A window is 6 by 11 blocks of an 18 by 32 grid, "
-            "at every position, and its flashes are those of its 17th most-flashing block: at least a quarter of it flashes that "
+            "are each counted, and the worst window's flashes a second are printed. A window is 6 by 6 blocks of an 18 by 32 grid, "
+            "at every position, and its flashes are those of its 9th most-flashing block: at least a quarter of it flashes that "
             "often (the area of WCAG 2.2's general flash threshold, for a frame that fills the screen). The clip is written beside its name "
             "first (NAME.uncounted.mp4, or NAME.uncounted for a folder). If a window of the output flashes more than 3 times a second "
             "and the effects made the worst window flash more than the input's did, or a quarter of all the blocks or "
@@ -529,7 +529,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("output", help="the picture to write, or the folder for a clip's frames")
     s.set_defaults(run=_synth)
 
-    f = commands.add_parser("flash", help="count the flashing in a video file or a folder of PNG frames; ends with status 1 if a quarter of any window of 6 by 11 blocks (of 18 by 32) flashes more than 3 times in a second, or a quarter of all the blocks do")
+    f = commands.add_parser("flash", help="count the flashing in a video file or a folder of PNG frames; ends with status 1 if a quarter of any window of 6 by 6 blocks (of 18 by 32) flashes more than 3 times in a second, or a quarter of all the blocks do")
     f.add_argument("path", help="a video file (.mp4 .mov .mkv .webm) or a folder of PNG frames")
     f.add_argument("--fps", type=float, help="frames a second; needed for a folder of frames, and not taken for a video file")
     f.set_defaults(run=_flash)

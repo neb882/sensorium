@@ -27,8 +27,8 @@ def frame_mean_luminance(frame):
 def test_the_grid_is_18_rows_by_32_columns_and_the_limits_are_the_wcag_ones():
     assert GRID == (18, 32)
     assert (THRESHOLD, DARK, LIMIT, AREA) == (0.1, 0.8, 3.0, 0.25)
-    # A window is a third of the grid each way, rounded up, and its count is a quarter of its blocks, rounded up.
-    assert AREA_WINDOW == (6, 11) and AREA_RANK == 17
+    # A window is 6 by 6 blocks, about a quarter of a 10-degree field on a desktop screen, and its count is a quarter of its blocks.
+    assert AREA_WINDOW == (6, 6) and AREA_RANK == 9
 
 
 @pytest.mark.parametrize("shape", [(36, 64), (37, 65), (100, 50), (18, 32)])
@@ -316,7 +316,7 @@ def test_the_whole_frame_is_the_mean_of_the_blocks_counted_as_one_series():
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# The area: a window of 6 by 11 blocks counts its 17th most-flashing block (FL-05)
+# The area: a window of 6 by 6 blocks counts its 9th most-flashing block (FL-05)
 
 
 def blocks_flashing(blocks, cycles=5, fps=24, seconds=3, others=None):
@@ -340,52 +340,55 @@ def test_one_block_flashing_5_times_a_second_is_not_over():
     assert result.worst_block == 5 and result.worst_area == 0 and not result.over
 
 
-def test_17_blocks_inside_one_window_at_5_a_second_are_over_and_16_are_not():
-    seventeen = square(3, 4, 4, 4) + [(3, 8)]
-    result = count(blocks_flashing(seventeen), fps=24)
+EIGHT = square(3, 4, 2, 4)  # two rows of four, inside one window
+NINE = EIGHT + [(3, 8)]  # and one more beside them: five columns, inside one window of 6 by 6
+
+
+def test_9_blocks_inside_one_window_at_5_a_second_are_over_and_8_are_not():
+    result = count(blocks_flashing(NINE), fps=24)
     assert result.worst_area == 5 and result.over and not result.over_area
     assert result.worst_area_at == pytest.approx(1 / 24, abs=1e-12)  # the first second to hold all ten flashes
-    sixteen = count(blocks_flashing(square(3, 4, 4, 4)), fps=24)
-    assert sixteen.worst_area == 0 and not sixteen.over and sixteen.worst_block == 5
-    # The whole window flashing is the same as 17 of it.
-    assert count(blocks_flashing(square(6, 10, 6, 11)), fps=24).worst_area == 5
+    eight = count(blocks_flashing(EIGHT), fps=24)
+    assert eight.worst_area == 0 and not eight.over and eight.worst_block == 5
+    # The whole window flashing is the same as 9 of it.
+    assert count(blocks_flashing(square(6, 10, 6, 6)), fps=24).worst_area == 5
 
 
-def test_17_blocks_spread_so_that_no_window_holds_17_are_not_over():
-    # Four rows of four, and one more 11 columns along or 6 rows down: no window of 11 columns or 6 rows reaches both.
-    for far in [(0, 11), (6, 0)]:
-        result = count(blocks_flashing(square(0, 0, 4, 4) + [far]), fps=24)
+def test_9_blocks_spread_so_that_no_window_holds_9_are_not_over():
+    # Two rows of four, and one more 6 columns on from the first or 6 rows down: no window of 6 by 6 reaches both.
+    for far in [(3, 10), (9, 4)]:
+        result = count(blocks_flashing(EIGHT + [far]), fps=24)
         assert result.worst_block == 5 and result.worst_area == 0 and not result.over, far
-    # The same, one block nearer, is inside a window: the window is 11 columns wide and 6 rows high, and no more.
-    for near in [(0, 10), (5, 0)]:
-        assert count(blocks_flashing(square(0, 0, 4, 4) + [near]), fps=24).worst_area == 5, near
-    # 17 blocks in one row, end to end: a window holds 11 of them.
-    assert count(blocks_flashing([(9, c) for c in range(17)]), fps=24).worst_area == 0
+    # The same, one block nearer, is inside a window: the window is 6 columns wide and 6 rows high, and no more.
+    for near in [(3, 9), (8, 4)]:
+        assert count(blocks_flashing(EIGHT + [near]), fps=24).worst_area == 5, near
+    # 9 blocks in one row, end to end: a window holds 6 of them.
+    assert count(blocks_flashing([(9, c) for c in range(9)]), fps=24).worst_area == 0
 
 
 def test_the_windows_reach_every_corner_of_the_grid():
+    # Each set fits only the window at the very corner: one position short of it misses a block.
     corners = {
-        "bottom right": square(14, 28, 4, 4) + [(17, 21)],
-        "top right": square(0, 28, 4, 4) + [(5, 21)],
-        "bottom left": square(14, 0, 4, 4) + [(12, 10)],
+        "bottom right": square(16, 28, 2, 4) + [(12, 26)],
+        "top right": square(0, 28, 2, 4) + [(5, 26)],
+        "bottom left": square(16, 0, 2, 4) + [(12, 5)],
     }
     for name, blocks in corners.items():
         assert count(blocks_flashing(blocks), fps=24).worst_area == 5, name
 
 
-def test_a_window_flashes_as_often_as_its_17th_most_flashing_block():
-    # 16 blocks at 5 a second and a 17th at 2: the window's count is 2. A 17th at 5 and the rest of the window at 2: 5.
-    sixteen = square(3, 4, 4, 4)
-    assert count(blocks_flashing(sixteen, others={(3, 8): 2}), fps=24).worst_area == 2
-    rest = {block: 2 for block in square(3, 4, 6, 11) if block not in sixteen + [(3, 8)]}
-    assert count(blocks_flashing(sixteen + [(3, 8)], others=rest), fps=24).worst_area == 5
-    # 18 at 6, every other block of the window at 1: still the 17th, 6.
-    result = count(blocks_flashing(square(0, 0, 3, 6), cycles=6, others={b: 1 for b in square(3, 0, 3, 11)}), fps=24)
+def test_a_window_flashes_as_often_as_its_9th_most_flashing_block():
+    # 8 blocks at 5 a second and a 9th at 2: the window's count is 2. A 9th at 5 and the rest of the window at 2: 5.
+    assert count(blocks_flashing(EIGHT, others={(3, 8): 2}), fps=24).worst_area == 2
+    rest = {block: 2 for block in square(3, 4, 6, 6) if block not in NINE}
+    assert count(blocks_flashing(NINE, others=rest), fps=24).worst_area == 5
+    # 12 at 6, every other block of the window at 1: still the 9th, 6.
+    result = count(blocks_flashing(square(0, 0, 2, 6), cycles=6, others={b: 1 for b in square(2, 0, 4, 6)}), fps=24)
     assert result.worst_area == 6
 
 
 def reference_areas(swing_counts):
-    """For each time window, the largest over every area window of its 17th largest count: each window sorted, in a
+    """For each time window, the largest over every area window of its 9th largest count: each window sorted, in a
     plain loop."""
     out = []
     for counts in swing_counts:
@@ -398,7 +401,7 @@ def reference_areas(swing_counts):
     return out
 
 
-def test_the_window_count_is_the_17th_largest_of_every_window_sorted_on_random_counts():
+def test_the_window_count_is_the_9th_largest_of_every_window_sorted_on_random_counts():
     rng = np.random.default_rng(2026)
     counts = rng.integers(0, 9, (6, ROWS, COLS))
     counts[1] = 0

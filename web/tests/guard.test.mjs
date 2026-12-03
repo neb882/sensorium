@@ -245,16 +245,55 @@ function partial({ blocks, hz = 4, both = false, seconds = 1.5 }) {
 /** Blocks as numbers, rows first, from (row, column) pairs; `square` is `high` rows by `wide` columns from (top, left). */
 const at = (pairs) => pairs.map(([r, c]) => r * GRID[1] + c);
 const square = (top, left, high, wide) => Array.from({ length: high * wide }, (_, k) => [top + Math.floor(k / wide), left + (k % wide)]);
-const SIXTEEN = square(3, 4, 4, 4);
+const EIGHT = square(3, 4, 2, 4);
+const NINE = [...EIGHT, [3, 8]];
 
-test('the line is a quarter of a window (FL-05): 17 blocks inside one window at 2 a second act; 16, 17 spread, one block at 5 a second and 17 at 1 a second do not', () => {
-  assert.equal(partial({ blocks: at([...SIXTEEN, [3, 8]]), hz: 2 }).acts.length, 1, '17 blocks inside one window at 2 a second: an act');
-  assert.equal(partial({ blocks: at(SIXTEEN), hz: 2 }).acts.length, 0, '16 blocks inside one window: none');
-  assert.equal(partial({ blocks: at([...SIXTEEN, [3, 15]]), hz: 4 }).acts.length, 0, '17 blocks that no window of 11 columns holds together: none');
+test('the line is a quarter of a window (FL-05): 9 blocks inside one window at 2 a second act; 8, 9 spread, one block at 5 a second and 9 at 1 a second do not', () => {
+  assert.equal(partial({ blocks: at(NINE), hz: 2 }).acts.length, 1, '9 blocks inside one window at 2 a second: an act');
+  assert.equal(partial({ blocks: at(EIGHT), hz: 2 }).acts.length, 0, '8 blocks inside one window: none');
+  assert.equal(partial({ blocks: at([...EIGHT, [3, 10]]), hz: 4 }).acts.length, 0, '9 blocks that no window of 6 columns holds together: none');
   assert.equal(partial({ blocks: at([[9, 16]]), hz: 5, seconds: 3 }).acts.length, 0, 'one block at 5 a second: none');
-  assert.equal(partial({ blocks: at([...SIXTEEN, [3, 8]]), hz: 1, seconds: 3 }).acts.length, 0, '17 blocks at 1 a second: none');
+  assert.equal(partial({ blocks: at(NINE), hz: 1, seconds: 3 }).acts.length, 0, '9 blocks at 1 a second: none');
   assert.equal(partial({ blocks: 143, hz: 4 }).acts.length, 1, '143 of 576 blocks (under the share rule, four rows and more) at 4 a second: an act');
   assert.equal(partial({ blocks: 576, hz: 4 }).acts.length, 1);
+});
+
+/**
+ * The guard fed `seconds` of frames: the input's `blocks` flash `inputHz` times a second, and the output is `output(t)`,
+ * the blocks' luminance at that time (a Float32Array). The input flashes by itself, at 2.5 a second unless told. A frame
+ * late holds the first frame for one frame, as a player that falls behind does.
+ */
+function selfFlashing({ blocks, output, inputHz = 2.5, seconds = 3 }) {
+  const guard = new Guard();
+  const frame = (t, which, hz) => {
+    const swung = flat(0.3);
+    if (Math.floor(t * 2 * hz + 1e-9) % 2 === 0) for (const k of which) swung[k] = 0.1;
+    return swung;
+  };
+  for (let t = 0; t < seconds; t += 1 / FPS) {
+    guard.begin(t, false);
+    guard.finish({ input: frame(t, blocks, inputHz), output: output(t, frame) }, t, false);
+  }
+  return guard;
+}
+
+test('a video that flashes by itself, drawn a frame late or moved 3 blocks, is not an act: the output is not above the input', () => {
+  const blocks = at(square(4, 6, 6, 6)); // a whole window of the input at 2.5 a second: over the line by itself
+  const late = selfFlashing({ blocks, output: (t, frame) => frame(Math.max(0, t - 1 / FPS), blocks, 2.5) });
+  assert.equal(late.acts.length, 0, 'the output a frame behind the input');
+  const moved = at(square(4, 9, 6, 6));
+  const aside = selfFlashing({ blocks, output: (t, frame) => frame(t, moved, 2.5) });
+  assert.equal(aside.acts.length, 0, 'the output moved 3 blocks to the right');
+  const both = selfFlashing({ blocks, output: (t, frame) => frame(Math.max(0, t - 1 / FPS), moved, 2.5) });
+  assert.equal(both.acts.length, 0, 'the output a frame behind and 3 blocks to the right');
+  // The same video, with the effect flashing faster than it: the output is above the input, and the guard acts.
+  const faster = selfFlashing({ blocks, output: (t, frame) => frame(t, blocks, 4) });
+  assert.equal(faster.acts.length, 1, 'the output at 4 a second over an input at 2.5');
+});
+
+test('an effect that flashes over a still input is an act: 9 blocks of one window at 2 a second', () => {
+  const guard = selfFlashing({ blocks: [], output: (t, frame) => frame(t, at(NINE), 2), seconds: 1.5 });
+  assert.equal(guard.acts.length, 1);
 });
 
 test('the video itself flashes when a quarter of the blocks or more of the input are at 2 flashes in the second: 143 of 576 do not, 144 do', () => {

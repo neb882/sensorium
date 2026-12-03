@@ -13,7 +13,7 @@ case gives K series of n values and a `map` that says which series each of the 5
     input_directions   the same for the input
     whole          n numbers: the same for the mean of all blocks of the output
     window         per frame, for the window that ends at it (the frames whose second is after its second less 1, plus a
-                   billionth): the most flashes of any area window (each 6 by 11 window's 17 most-flashing blocks,
+                   billionth): the most flashes of any area window (each 6 by 6 window's 9th most-flashing block,
                    found here by sorting every window), the most flashes of any block, the part of the blocks over
                    LIMIT, and the whole frame's flashes; and the same for the swings the output made that the input did not make in the
                    same direction at that frame ("added", no whole frame)
@@ -237,26 +237,26 @@ def cases():
     edge = np.array([0.0, 0.5, 0.999999999, 1.0, 1.5, 2.0])
     out.append(make_case("a-second-apart", edge, [np.array([0.2, 0.5, 0.2, 0.5, 0.2, 0.5])], everywhere()))
 
-    # The area (FL-05): one block at 5 a second, 17 blocks inside one window, 16, 17 spread so that no window holds them,
-    # 17 in the bottom right corner, and 16 at 5 a second with a 17th at 2 (the window counts its 17th block).
+    # The area (FL-05): one block at 5 a second, 9 blocks inside one window, 8, 9 spread so that no window holds them,
+    # 9 that only the bottom right window holds, and 8 at 5 a second with a 9th at 2 (the window counts its 9th block).
     t = steady(24, 3)
     still = np.full(len(t), 0.25)
     five = toggle(t, 5)
-    sixteen = [r * COLS + c for r in range(3, 7) for c in range(4, 8)]
+    eight = [r * COLS + c for r in range(3, 5) for c in range(4, 8)]
     for name, blocks in (
         ("area-one-block", [9 * COLS + 16]),
-        ("area-17-in-a-window", sixteen + [3 * COLS + 8]),
-        ("area-16-in-a-window", sixteen),
-        ("area-17-spread", sixteen + [3 * COLS + 15]),
-        ("area-17-in-the-corner", [r * COLS + c for r in range(14, 18) for c in range(28, 32)] + [17 * COLS + 21]),
+        ("area-9-in-a-window", eight + [3 * COLS + 8]),
+        ("area-8-in-a-window", eight),
+        ("area-9-spread", eight + [3 * COLS + 10]),
+        ("area-9-in-the-corner", [r * COLS + c for r in range(16, 18) for c in range(28, 32)] + [12 * COLS + 26]),
     ):
         part = np.zeros(BLOCKS, dtype=int)
         part[blocks] = 1
         out.append(make_case(name, t, [still, five], part))
     part = np.zeros(BLOCKS, dtype=int)
-    part[sixteen] = 1
+    part[eight] = 1
     part[3 * COLS + 8] = 2
-    out.append(make_case("area-16-and-a-17th-slower", t, [still, five, toggle(t, 2)], part))
+    out.append(make_case("area-8-and-a-9th-slower", t, [still, five, toggle(t, 2)], part))
 
     # The share rule is broken at a quarter of the blocks and not a block short of it.
     t = steady(24, 3)

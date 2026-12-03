@@ -3,12 +3,13 @@
 //
 // What it counts is the Python's: a swing is a rise or a fall of THRESHOLD or more in a block's luminance whose
 // darker end is under DARK; two opposite swings make one flash. The area follows WCAG 2.2's general flash threshold
-// (FL-05): a window is AREA_WINDOW blocks (6 by 11 of the 18 by 32, a third of the frame each way, rounded up) at every
-// position on the grid, one block apart, and a window's flashes in a second are those of its AREA_RANK-th most-flashing
-// block (a quarter of its 66 blocks, rounded up). The limit is LIMIT flashes in one second in a window. Beside it is the
+// (FL-05): a window is AREA_WINDOW blocks (6 by 6 of the 18 by 32: by visual angle, a quarter of a 10-degree field on a
+// frame that fills a desktop screen is about 8 to 10 blocks) at every position on the grid, one block apart, and a
+// window's flashes in a second are those of its AREA_RANK-th most-flashing block (a quarter of its 36). The limit is LIMIT flashes in one second in a window. Beside it is the
 // share rule: AREA of all the blocks or more over the limit. The one-block figure is kept and decides nothing. The grid is
 // GRID blocks, made by blocks-glsl.js. This is the same first try the Python is: it has not been checked against an
-// established flash tester, it takes the frame to fill the screen, and it does not count saturated red.
+// established flash tester, it takes the frame to fill the screen, it does not count saturated red, and it misses fine
+// patterns: a block's light is the mean of its pixels, so stripes a few pixels wide that reverse every frame count nothing.
 //
 // Two things differ from `count`, and the figures over a whole clip are the same either way:
 //
@@ -29,8 +30,8 @@ export const THRESHOLD = 0.1; // sensorium/flash.py THRESHOLD: the smallest chan
 export const DARK = 0.8; // sensorium/flash.py DARK: a swing counts only if its darker end is under this
 export const LIMIT = 3; // sensorium/flash.py LIMIT: flashes in one second that a window may not exceed
 export const AREA = 0.25; // sensorium/flash.py AREA: the part of all the blocks that, over the limit, breaks the share rule
-export const AREA_WINDOW = [6, 11]; // sensorium/flash.py AREA_WINDOW: blocks, rows then columns
-export const AREA_RANK = 17; // sensorium/flash.py AREA_RANK: a window's flashes are those of its 17th most-flashing block
+export const AREA_WINDOW = [6, 6]; // sensorium/flash.py AREA_WINDOW: blocks, rows then columns
+export const AREA_RANK = 9; // sensorium/flash.py AREA_RANK: a window's flashes are those of its 9th most-flashing block
 export const WINDOW = 1; // seconds: the length of a window, as in `count`
 export const EDGE = 1e-9; // seconds: the billionth `count` takes off the window so that a frame exactly a second away is out
 
