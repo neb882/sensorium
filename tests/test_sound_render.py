@@ -1,8 +1,9 @@
 """The test sounds, a profile's `sound` list, and the path from a profile to a changed sound (`render_sound`).
 
-No sound is played or written. Five sound effects are built (`auditory-suppression`, `auditory-distortion`,
-`auditory-hallucination`, `knocks` and `heartbeat`, tested in `tests/test_auditory_suppression.py`,
-`tests/test_auditory_distortion.py`, `tests/test_auditory_hallucination.py` and `tests/test_knocks_and_heartbeat.py`); the effects here are the stand-ins of `tests/soundtools.py`. The guard's own checks are in `tests/test_sound_guard.py`.
+No sound is played or written. Six sound effects are built (`auditory-suppression`, `auditory-distortion`,
+`auditory-hallucination`, `tinnitus`, `knocks` and `heartbeat`, tested in `tests/test_auditory_suppression.py`,
+`tests/test_auditory_distortion.py`, `tests/test_auditory_hallucination.py`, `tests/test_tinnitus.py` and
+`tests/test_knocks_and_heartbeat.py`); the effects here are the stand-ins of `tests/soundtools.py`. The guard's own checks are in `tests/test_sound_guard.py`.
 """
 
 import copy
@@ -167,7 +168,7 @@ def test_no_effect_name_is_in_both_lists(stand_ins):
 
 
 # The sound effects built so far, apart from the stand-ins of `tests/soundtools.py`.
-BUILT = {"auditory-distortion", "auditory-hallucination", "auditory-suppression", "heartbeat", "knocks"}
+BUILT = {"auditory-distortion", "auditory-hallucination", "auditory-suppression", "heartbeat", "knocks", "tinnitus"}
 
 
 def test_the_stand_ins_are_registered_for_one_test_only():
@@ -207,7 +208,8 @@ def test_a_profile_without_sound_changes_no_sound(example):
     tone = synth.tone(8000, 1.0)
     found = render_sound(tone, 8000, example, 1.0)
     assert found.samples is tone and (found.level_gain, found.peak_gain, found.not_finite) == (1.0, 1.0, 0)
-    assert (found.cap, found.channel_cap, found.ceiling) == tuple(vars(caps(tone, 8000)).values())
+    assert found.tone_gain == 1.0
+    assert (found.cap, found.channel_cap, found.ceiling) == tuple(vars(caps(tone, 8000)).values())[:3]
 
 
 NOTES = dict(
@@ -616,13 +618,13 @@ def test_a_profile_without_sound_loads_with_none_and_no_missing_key_message():
 PAGE_DRAFTS = {
     "lsd-draft.json": "lsd-12.json",
     "psilocybin-draft.json": "psilocybin-10.json",
-    "dmt-draft.json": "dmt-5.json",
+    "dmt-draft.json": "dmt-21.json",
     "ketamine-draft.json": "ketamine-8.json",
     "dph-datura-draft.json": "dph-datura-30.json",
 }
 
 
-def test_every_profile_in_the_repository_still_loads_and_only_muffled_comb_and_the_drafts_change_sound():
+def test_every_profile_in_the_repository_still_loads_and_only_muffled_comb_distortion_tinnitus_and_the_drafts_change_sound():
     tests = sorted((ROOT / "tests/profiles").glob("*.json"))
     drafts = sorted((ROOT / "docs/drafts").glob("*.json"))
     page_drafts = [p for p in substance_profiles() if p.name in PAGE_DRAFTS]
@@ -633,8 +635,10 @@ def test_every_profile_in_the_repository_still_loads_and_only_muffled_comb_and_t
         sound = load_profile(path).sound
         if path in tests and path.name == "muffled.json":
             assert [use.effect.name for use in sound] == ["auditory-suppression"], path
-        elif path in tests and path.name == "comb.json":
+        elif path in tests and path.name in ("comb.json", "distortion.json"):
             assert [use.effect.name for use in sound] == ["auditory-distortion"], path
+        elif path in tests and path.name == "tinnitus.json":
+            assert [use.effect.name for use in sound] == ["tinnitus"], path
         elif path in tests and path.name in ("knocks.json", "heartbeat.json"):
             assert [use.effect.name for use in sound] == [path.stem], path
         elif path not in drafts:

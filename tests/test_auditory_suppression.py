@@ -293,6 +293,7 @@ def test_effects_sound_lists_the_effect_and_its_three_parameters_and_check_count
         "auditory-suppression",
         "heartbeat",
         "knocks",
+        "tinnitus",
     ]
     for name in ("muffling", "quieting", "cutoff"):
         assert f"  {name}: " in text

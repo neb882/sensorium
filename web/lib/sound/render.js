@@ -14,6 +14,7 @@ import { caps, checkSound, guard } from './guard.js';
 import * as suppression from './auditory-suppression.js';
 import * as distortion from './auditory-distortion.js';
 import * as hallucination from './auditory-hallucination.js';
+import * as tinnitus from './tinnitus.js';
 import * as knocks from './knocks.js';
 import * as heartbeat from './heartbeat.js';
 import { defaultSeed } from '../seed.js';
@@ -22,7 +23,7 @@ import { defaultSeed } from '../seed.js';
 export const MOST_CHANNELS = 2;
 
 /** The sound effects the page has, by name. */
-export const MODULES = new Map([suppression, distortion, hallucination, knocks, heartbeat].map((module) => [module.name, module]));
+export const MODULES = new Map([suppression, distortion, hallucination, tinnitus, knocks, heartbeat].map((module) => [module.name, module]));
 
 /** `control_times`: point `k` is at `k / 100` seconds, and there are `ceil(seconds * 100) + 1` points. */
 export function controlTimes(seconds) {
@@ -147,13 +148,16 @@ export function changesSound(profile, intensity, seconds, { rise = 0, fixed = []
  * entry of the profile's `sound` list, mapping a parameter to a value held at every time (the page's sliders set by
  * hand); the Python has no such thing, and with none given the result is the Python's.
  *
- * Returns `{ samples, changed, notFinite, cap, channelCap, ceiling, levelGain, peakGain }`. When `changesSound` is false,
- * `samples` is the array it was given, the same object, `changed` is false and the guard is not run: its caps are still
- * worked out and its gains are 1. Otherwise the caps are worked out from `sound` before the first effect runs, the
- * effects run in the order listed, each on the result of the one before, and the last result goes through the guard,
- * always. No argument switches the guard off.
+ * Returns `{ samples, changed, notFinite, cap, channelCap, ceiling, toneCap, heldCap, levelGain, peakGain, toneGain }`.
+ * When `changesSound` is false, `samples` is the array it was given, the same object, `changed` is false and the guard is
+ * not run: its caps are still worked out and its gains are 1. Otherwise the caps are worked out from `sound` before the
+ * first effect runs, the effects run in the order listed, each on the result of the one before, and the last result goes
+ * through the guard, always. No argument switches the guard off. Every effect is handed those caps (`caps` in its
+ * context, as the Python's `SoundContext.caps`), so that one that adds sound can stay under them by itself (`tinnitus`),
+ * and the input (`source` in its context, as the Python's `SoundContext.source`, AU-07b), so that one that sets its level
+ * by the scene reads the scene before the profile's effects changed it (`tinnitus`). No effect writes into it.
  *
- * An effect that draws random numbers (the voices) is given one whole number, its seed: `seeds[i]` for entry `i` where it
+ * An effect that draws random numbers (the voices, tinnitus) is given one whole number, its seed: `seeds[i]` for entry `i` where it
  * is given, and otherwise `defaultSeed(i, name)` of lib/seed.js, as the page seeds its picture effects. The Python draws
  * that number from a stream set by its render seed, the entry's place and its name (`render_sound`); with the Python's
  * number in `seeds` the samples are the Python's. `seed`, the render seed, is not used by the page.
@@ -165,7 +169,7 @@ export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 
   const times = controlTimes(size / rate);
   const entries = (profile.sound ?? []).map((use, i) => ({ use, points: atPoints(use, intensity, times, rise, fixed[i] ?? {}) }));
   if (!entries.some(({ use, points }) => !isOffAt(use.effect, points))) {
-    return { samples: sound, changed: false, notFinite: 0, ...limits, levelGain: 1.0, peakGain: 1.0 };
+    return { samples: sound, changed: false, notFinite: 0, ...limits, levelGain: 1.0, peakGain: 1.0, toneGain: 1.0 };
   }
   let result = sound;
   for (const [i, { use, points }] of entries.entries()) {
@@ -175,7 +179,7 @@ export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 
     // An effect that is off returns what it was given, as the Python's do.
     if (values.off()) continue;
     const own = seeds[i] ?? defaultSeed(i, use.effect.name);
-    result = module.apply(result, values, { rate, channels: sound.length, seed: own });
+    result = module.apply(result, values, { rate, channels: sound.length, seed: own, caps: limits, source: sound });
   }
   const guarded = guard(result, rate, { limits });
   return { ...guarded, changed: true };

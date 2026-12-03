@@ -7,6 +7,11 @@
 // array of samples by channels: the same numbers, laid out as Web Audio lays them out.)
 //
 // No Web Audio node is used here, so that it runs in node for the tests and in a worker in the page.
+//
+// The tone step (order AU-07, ported by AU-06b) runs last, as in the Python. Its two filters, `E` (the high band) and `W`
+// (the weight for the reference level), run straight through, one sample at a time, from silence. The Python works the
+// same recurrences in pieces and segments side by side, which its own tests hold to a loop over single samples within
+// 1e-12 of the loudest value; this file is that loop.
 
 // How far over the input's own loudest the output may go: not at all (`RELATIVE` of the Python).
 export const RELATIVE = 1.0;
@@ -22,6 +27,17 @@ export const WINDOW_BLOCKS = 80;
 export const HOLD_BLOCKS = 40;
 // Beyond this either way a sample is silenced.
 export const BEYOND = 1e9;
+
+// The tone step. The high band's corner, in hertz: a Butterworth high-pass of two poles (`TONE_CORNER`).
+export const TONE_CORNER = 1250.0;
+// The weight's corner for the reference level, in hertz: a one-pole high-pass (`WEIGHT_CORNER`).
+export const WEIGHT_CORNER = 500.0;
+// How far under the weighted reference level a tone may be: 12 dB (`TONE_UNDER`).
+export const TONE_UNDER = 10 ** (-12 / 20);
+// The high band's level always allowed, however quiet the input: -42 dB of full scale (`TONE_QUIET`).
+export const TONE_QUIET = QUIET_LEVEL * TONE_UNDER;
+// The held level is taken over this many blocks, 8 seconds (`HELD_BLOCKS`).
+export const HELD_BLOCKS = 1600;
 
 /** Samples in a block: 5 milliseconds, at least 1. */
 export function blockLength(rate) {
@@ -125,7 +141,129 @@ function largestSample(sound) {
   return Number.isFinite(top) ? top : 0;
 }
 
-/** The caps that sound made from `reference` (the input, before any effect) is held to (`caps`). */
+/** `tone_step_runs`: whether the tone step can work at this rate, the 1250 Hz corner under half the rate. */
+export function toneStepRuns(rate) {
+  return rate > 2 * TONE_CORNER;
+}
+
+/** `high_band_coefficients`: `[b0, b1, b2, a1, a2]` of `E`, a Butterworth high-pass of two poles at `TONE_CORNER`. */
+export function highBandCoefficients(rate) {
+  const k = Math.tan(Math.PI * TONE_CORNER / rate);
+  const n = 1.0 / (1.0 + Math.sqrt(2.0) * k + k * k);
+  return [n, -2.0 * n, n, 2.0 * (k * k - 1.0) * n, (1.0 - Math.sqrt(2.0) * k + k * k) * n];
+}
+
+/** `weight_coefficients`: `[b0, b1, b2, a1, a2]` of `W`, a one-pole high-pass at `WEIGHT_CORNER`; `b2` and `a2` are 0. */
+export function weightCoefficients(rate) {
+  const k = Math.tan(Math.PI * WEIGHT_CORNER / rate);
+  return [1.0 / (1.0 + k), -1.0 / (1.0 + k), 0.0, (k - 1.0) / (1.0 + k), 0.0];
+}
+
+/**
+ * `band_energies`: `blockEnergies` of the sound run through the filter of `coefficients`, with silence before the start:
+ * `y[i] = b0 * x[i] + b1 * x[i - 1] + b2 * x[i - 2] - a1 * y[i - 1] - a2 * y[i - 2]`, straight through, one sample at a
+ * time. No filtered array of the sound's size is made.
+ */
+export function bandEnergies(sound, rate, coefficients) {
+  const [b0, b1, b2, a1, a2] = coefficients;
+  const size = sound[0].length;
+  const b = blockLength(rate);
+  const blocks = Math.ceil(size / b);
+  return sound.map((x) => {
+    const out = new Float64Array(blocks);
+    let x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0;
+    for (let k = 0; k < blocks; k++) {
+      let sum = 0;
+      const stop = Math.min(size, (k + 1) * b);
+      for (let n = k * b; n < stop; n++) {
+        const v = x[n];
+        const y = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+        x2 = x1; x1 = v; y2 = y1; y1 = y;
+        sum += y * y;
+      }
+      out[k] = sum / b;
+    }
+    return out;
+  });
+}
+
+/**
+ * `_held_windows`: for each 8-second window, each channel's mean energy. The windows of `HELD_BLOCKS` blocks that end on
+ * block 1599 and after, as the mean of 20 windows of 80 (`short`, each channel's `windows`), or one window of the whole
+ * clip where it is shorter than 8 seconds (the mean over its length).
+ */
+function heldWindows(energies, short, size, b) {
+  const blocks = energies[0].length;
+  if (size < HELD_BLOCKS * b) {
+    return energies.map((e) => {
+      let sum = 0;
+      for (let k = 0; k < blocks; k++) sum += e[k];
+      return Float64Array.of((sum * b) / size);
+    });
+  }
+  const parts = HELD_BLOCKS / WINDOW_BLOCKS;
+  const first = HELD_BLOCKS - 1;
+  return short.map((w) => {
+    const total = new Float64Array(blocks - first);
+    for (let k = 0; k < parts; k++) {
+      const from = first - k * WINDOW_BLOCKS;
+      for (let i = 0; i < total.length; i++) total[i] += w[from + i];
+    }
+    for (let i = 0; i < total.length; i++) total[i] /= parts;
+    return total;
+  });
+}
+
+/** For each window, the root of the largest over the channels (`np.sqrt(x.max(axis=1))`, a value that is no number wins). */
+function loudestChannel(perChannel) {
+  const out = new Float64Array(perChannel[0].length);
+  for (let i = 0; i < out.length; i++) {
+    let top = -Infinity;
+    for (const values of perChannel) {
+      const v = values[i];
+      if (Number.isNaN(v) || Number.isNaN(top)) top = NaN;
+      else if (v > top) top = v;
+    }
+    out[i] = Math.sqrt(top);
+  }
+  return out;
+}
+
+/** `_band_levels`: the loudest single channel's level of every 0.4-second window and of every 8-second window. */
+function bandLevels(energies, size, b) {
+  const short = energies.map(windows);
+  const held = heldWindows(energies, short, size, b);
+  return { short: loudestChannel(short), held: loudestChannel(held) };
+}
+
+/**
+ * `tone_levels`: the loudest 0.4-second and 8-second level of `E(sound)`, the loudest single channel's, as
+ * `{ short, held }`. Both 0 for no samples and for a rate of 2500 or below.
+ */
+export function toneLevels(sound, rate) {
+  checkSound(sound);
+  if (!sound[0].length || !toneStepRuns(rate)) return { short: 0.0, held: 0.0 };
+  const { short, held } = bandLevels(bandEnergies(sound, rate, highBandCoefficients(rate)), sound[0].length, blockLength(rate));
+  return { short: largest([short]), held: largest([held]) };
+}
+
+/** `_tone_caps`: `{ toneCap, heldCap }` from the input, infinity at a rate of 2500 or below. */
+function toneCaps(reference, rate) {
+  if (!toneStepRuns(rate)) return { toneCap: Infinity, heldCap: Infinity };
+  const size = reference[0].length;
+  if (!size) return { toneCap: TONE_QUIET, heldCap: TONE_QUIET };
+  const { short, held } = toneLevels(reference, rate);
+  const weighted = bandEnergies(reference, rate, weightCoefficients(rate));
+  const reach = largest([bandLevels(weighted, size, blockLength(rate)).held]);
+  const floor = Math.max(reach * TONE_UNDER, TONE_QUIET);
+  return { toneCap: Math.max(short, floor), heldCap: Math.max(held, floor) };
+}
+
+/**
+ * The caps that sound made from `reference` (the input, before any effect) is held to (`caps`):
+ * `{ cap, channelCap, ceiling, toneCap, heldCap }`. The last two are the tone step's (the Python's module text, "The
+ * tone step"), infinity at a rate of 2500 or below.
+ */
 export function caps(reference, rate) {
   checkSound(reference, 'reference');
   const energies = blockEnergies(reference, rate);
@@ -136,6 +274,7 @@ export function caps(reference, rate) {
     cap: Math.max(QUIET_LEVEL, RELATIVE * both),
     channelCap: Math.max(QUIET_LEVEL, RELATIVE * single),
     ceiling: Math.min(FULL, Math.max(QUIET_PEAK, RELATIVE * peak)),
+    ...toneCaps(reference, rate),
   };
 }
 
@@ -176,16 +315,56 @@ function applyGains(sound, perBlock, rate) {
   }
 }
 
+/** `_over`: the gain each window needs to come to `cap`, `cap / level` where the level is over it and 1 elsewhere. */
+const over = (levels, cap) => levels.map((level) => (level > cap ? cap / Math.max(level, 1e-300) : 1.0));
+
+/**
+ * `_tone_step`: the tone step, in place on `x`. Where a window of the high band `E` is over `toneCap` (0.4 seconds) or
+ * `heldCap` (8 seconds), the gain line of the smallest need of every window over a block multiplies every channel; then,
+ * where `E` of that is still over, one constant multiplies the whole clip. Returns the smallest gain used, the constant
+ * included, 1.0 if it did nothing.
+ */
+function toneStep(x, rate, limits) {
+  const size = x[0].length;
+  if (!size || !toneStepRuns(rate)) return 1.0;
+  const b = blockLength(rate);
+  const blocks = Math.ceil(size / b);
+  const coefficients = highBandCoefficients(rate);
+  let levels = bandLevels(bandEnergies(x, rate, coefficients), size, b);
+  const need = smallestOver(over(levels.short, limits.toneCap), WINDOW_BLOCKS, false);
+  const heldNeed = over(levels.held, limits.heldCap);
+  if (heldNeed.length === 1) {
+    // One window of the whole clip, over every block.
+    for (let k = 0; k < blocks; k++) need[k] = Math.min(need[k], heldNeed[0]);
+  } else {
+    // The windows that end on block 1599 and after.
+    const ends = new Float64Array(blocks).fill(1.0);
+    ends.set(heldNeed, HELD_BLOCKS - 1);
+    const reach = smallestOver(ends, HELD_BLOCKS, false);
+    for (let k = 0; k < blocks; k++) need[k] = Math.min(need[k], reach[k]);
+  }
+  const gain = smallest(need);
+  if (gain >= 1.0) return 1.0;
+  applyGains(x, need, rate);
+  // The filter has memory, so the moving gain need not have lowered every window of the band by its own size.
+  levels = bandLevels(bandEnergies(x, rate, coefficients), size, b);
+  const trim = Math.min(1.0, smallest(over(levels.short, limits.toneCap)), smallest(over(levels.held, limits.heldCap)));
+  if (trim < 1.0) for (const c of x) for (let i = 0; i < c.length; i++) c[i] *= trim;
+  return gain * trim;
+}
+
 /**
  * Holds `samples` to `limits` (the caps `caps` worked out from the input before any effect ran), or to the caps of
  * `reference`, and returns the result and what was done, as `guard` of the Python does:
- * `{ samples, notFinite, cap, channelCap, ceiling, levelGain, peakGain }`. Exactly one of `reference` and `limits` is
- * given. `samples` is copied and never written into.
+ * `{ samples, notFinite, cap, channelCap, ceiling, levelGain, peakGain, toneGain }`. Exactly one of `reference` and
+ * `limits` is given. `samples` is copied and never written into. The steps run in the Python's order: what is not a number
+ * becomes silence, the level step, the peak step, and the tone step last.
  */
 export function guard(samples, rate, { reference = null, limits = null } = {}) {
   if ((reference === null) === (limits === null)) throw new Error('give the guard exactly one of reference and limits');
   checkSound(samples);
-  if (limits === null) limits = caps(reference, rate);
+  // Caps given with three values get the tone step's floor for the other two, as the Python's `Caps` built by hand does.
+  limits = limits === null ? caps(reference, rate) : { toneCap: TONE_QUIET, heldCap: TONE_QUIET, ...limits };
   const x = samples.map((c) => Float64Array.from(c));
   // 1. What is not a number becomes silence.
   let notFinite = 0;
@@ -244,5 +423,7 @@ export function guard(samples, rate, { reference = null, limits = null } = {}) {
       peakGain = smallest(held);
     }
   }
-  return { samples: x, notFinite, cap: limits.cap, channelCap: limits.channelCap, ceiling: limits.ceiling, levelGain, peakGain };
+  // 5. The tone step, on the result of the peak step.
+  const toneGain = toneStep(x, rate, limits);
+  return { samples: x, notFinite, cap: limits.cap, channelCap: limits.channelCap, ceiling: limits.ceiling, levelGain, peakGain, toneGain };
 }

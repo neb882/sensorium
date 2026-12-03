@@ -810,6 +810,87 @@
     ]
   },
   {
+    "name": "recursion",
+    "title": "Scene repeats inside itself",
+    "summary": "The frame is shown again inside itself as a tunnel of nested copies, each smaller, turned and darker than the one outside it, flowing inward.",
+    "flicker": false,
+    "built_to": "https://effectindex.com/effects/recursion",
+    "params": [
+      {
+        "name": "amount",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "The share of the tunnel in the picture, mixed in linear light. At 0 nothing changes. At 1 the picture is the tunnel alone.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "copies",
+        "low": 2.0,
+        "high": 24.0,
+        "default": 16.0,
+        "does": "How many copies nest inside the frame. A fractional value lays the deepest copy by its part. More copies make the tunnel deeper and its far end darker.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "scale",
+        "low": 0.8,
+        "high": 0.98,
+        "default": 0.93,
+        "does": "The size of each copy against the one outside it. Lower makes the copies shrink faster, so the rings lie further apart and the tunnel ends sooner.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "turn",
+        "low": -15.0,
+        "high": 15.0,
+        "default": 6.0,
+        "does": "How far each copy is turned against the one outside it, in degrees: clockwise above 0, the other way below it. Further makes the tunnel spiral more.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "fade",
+        "low": 0.6,
+        "high": 1.0,
+        "default": 0.88,
+        "does": "The light of each copy against the one outside it. Lower makes the tunnel fall into the dark faster. At 1 every copy is as bright as the frame.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "pull",
+        "low": 0.0,
+        "high": 1.5,
+        "default": 0.4,
+        "does": "How fast the copies flow inward, in steps a second: at 1 each copy takes the place of the one inside it every second. At 0 the tunnel stands still.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "x",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "Where the centre of the tunnel is, as a part of the width from the left.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "y",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "Where the centre of the tunnel is, as a part of the height from the top.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "scene-mirroring",
     "title": "The scene mirrored",
     "summary": "One side of the picture is shown again, mirrored, on the other side of a line down the middle.",
@@ -858,6 +939,69 @@
         "high": 1.0,
         "default": 0.0,
         "does": "How much of a second fold is added, about a level line through the middle, with the top shown again below it. At 1 the four quarters of the picture near the middle are alike. It changes nothing while amount is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "kaleido",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "The share of the kaleidoscope in the picture, mixed in linear light: the frame cut into equal wedges about a centre point, one wedge kept and shown again, mirrored, in every other. At 0 there is none. At 1 the picture is the kaleidoscope alone.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "segments",
+        "low": 4.0,
+        "high": 16.0,
+        "default": 8.0,
+        "does": "How many wedges the kaleidoscope has, read as the nearest even whole number. Each wedge line is a mirror, so a straight edge across the kept wedge becomes a polygon of that many sides: 8 makes an octagon. The picture is the same turned by 720 / segments degrees. It changes nothing while kaleido is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "angle",
+        "low": -180.0,
+        "high": 180.0,
+        "default": -90.0,
+        "does": "Where the kept wedge points from the centre, in degrees clockwise on the screen from the right: -90 is straight up, 90 straight down. It changes nothing while kaleido is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "spin",
+        "low": -30.0,
+        "high": 30.0,
+        "default": 0.0,
+        "does": "How fast the kaleidoscope's pattern turns about the centre, in degrees a second: clockwise on the screen above 0. It reads the same wedge of the picture as it turns. It changes nothing while kaleido is 0.",
+        "strength": false,
+        "steady": true
+      },
+      {
+        "name": "kx",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "Where the kaleidoscope's centre is, as a part of the width from the left. It changes nothing while kaleido is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "ky",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.5,
+        "does": "Where the kaleidoscope's centre is, as a part of the height from the top. It changes nothing while kaleido is 0.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "core",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How far from the centre the kaleidoscope fades out to the scene, as a part of the fitted height: none at the centre, whole from this distance. At 0 it is whole everywhere. It changes nothing while kaleido is 0.",
         "strength": false,
         "steady": false
       }

@@ -111,6 +111,12 @@ def render_sound(samples, rate: int, profile: Profile, intensity: float, *, seed
     limits=those caps)`, always. No argument switches the guard off. [The caps are not worked out after the
     effects, because an effect that wrote into its input would raise them.]
 
+    Every effect is handed the caps in its `SoundContext` (`caps`), so that an effect that adds sound can stay under
+    them by itself (`tinnitus` holds its high parts to half of `held_cap`). The guard holds the result all the same.
+    Every effect is handed the input too (`source` in its `SoundContext`, a view of `samples` that cannot be written
+    into), so that an effect that sets its level by the scene reads the scene before the profile's effects changed it
+    (`tinnitus`, the main session's choice of 2026-12-03).
+
     An effect never writes into what it is given, and none can: each is handed a view that cannot be written
     into (and `values` that cannot be), so that a write raises a `ValueError` that names the effect. The
     caller's own array keeps its flag. An effect that is off returns what it was given, a view that cannot be
@@ -122,14 +128,15 @@ def render_sound(samples, rate: int, profile: Profile, intensity: float, *, seed
     size, channels = samples.shape
     limits = caps(samples, rate)
     if not changes_sound(profile, intensity, size / rate, rise):
-        return Guarded(samples, 0, limits.cap, limits.channel_cap, limits.ceiling, 1.0, 1.0)
+        return Guarded(samples, 0, limits.cap, limits.channel_cap, limits.ceiling, 1.0, 1.0, tone_gain=1.0)
     result = samples
+    source = _hand_over(samples)
     for position, (use, values) in enumerate(zip(profile.sound, sound_values(profile, intensity, size, rate, rise))):
         name = use.effect.name
         # Each effect has its own stream, set by the seed, its place in the profile and its name. The last 1 marks
         # the sound's streams, so that a sound effect never shares one with the picture effect at the same place.
         stream = np.random.SeedSequence([seed, position, zlib.crc32(name.encode()), 1])
-        instance = use.effect(SoundContext(rate, channels, np.random.default_rng(stream)))
+        instance = use.effect(SoundContext(rate, channels, np.random.default_rng(stream), caps=limits, source=source))
         values = {key: _hand_over(array) for key, array in values.items()}
         # An effect that is off is still called.
         try:

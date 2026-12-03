@@ -12,13 +12,20 @@
 // old track's, and every one that starts after it the new track's, each already under the caps, so the guard asks for no
 // gain below 1 there. A gain below 1 asked for by a window that holds the crossfade reaches back 80 blocks (0.4 seconds)
 // and one more for the line between blocks, and forward through the hold of 40 blocks (0.2 seconds) and the window
-// itself. `web/tests/sound.test.mjs` holds it to the guard of the whole.
+// itself. The tone step's held windows are 8 seconds long (`HELD_BLOCKS`), so the stretch reaches 8 seconds further on
+// both sides: every 8-second window that holds the crossfade then lies in the stretch whole, and its gain reaches no
+// further back or on than the window. [With 0.5 and 1 second only, an 8-second window that straddled the change was not
+// seen, and two tracks each under the held cap came out over it: found by AU-06b.] The tone step's last constant, where
+// the filter's memory leaves the band a hair over a cap, falls on the stretch alone and not on the whole clip, so there
+// the two differ by that hair, the stretch the lower. `web/tests/sound.test.mjs` holds it to the guard of the whole.
 
-import { blockLength, guard } from './guard.js';
+import { blockLength, guard, HELD_BLOCKS, WINDOW_BLOCKS } from './guard.js';
 
-// Seconds before and after the crossfade that the guard is worked out over.
-export const BEFORE = 0.5;
-export const AFTER = 1.0;
+// Seconds before and after the crossfade that the guard is worked out over: 0.5 and 1 for the level and peak steps, and
+// 8 more on each side for the tone step's held windows (a block is 0.4 / WINDOW_BLOCKS seconds).
+const HELD_SECONDS = (HELD_BLOCKS * 0.4) / WINDOW_BLOCKS;
+export const BEFORE = 0.5 + HELD_SECONDS;
+export const AFTER = 1.0 + HELD_SECONDS;
 // The crossfade's length, in seconds. Guessed.
 export const FADE = 0.05;
 

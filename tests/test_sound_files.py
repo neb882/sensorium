@@ -20,7 +20,9 @@ from sensorium import cli, io, synth
 from sensorium.cli import main
 from sensorium.profile import load_profile
 from sensorium.sound import synth as sounds
-from sensorium.sound.guard import caps, channel_levels, window_levels
+from sensorium.effects import Param
+from sensorium.sound import SoundEffect
+from sensorium.sound.guard import Guarded, caps, channel_levels, tone_levels, window_levels
 from sensorium.sound.render import render_sound
 from soundtools import (
     STAND_INS,
@@ -559,14 +561,15 @@ def test_effects_sound_lists_the_effects_that_are_built_and_suppressions_three_p
     status, text, _ = run_command(capsys, "effects", "--sound")
     assert status == 0 and "no sound effects are built yet" not in text
     names = [line for line in text.splitlines() if line and not line.startswith(" ")]
-    assert names == ["auditory-distortion", "auditory-hallucination", "auditory-suppression", "heartbeat", "knocks"]
+    assert names == ["auditory-distortion", "auditory-hallucination", "auditory-suppression", "heartbeat", "knocks", "tinnitus"]
     for line in ("  muffling: 0.0 to 1.0, default 0.0 (strength). ", "  quieting: 0.0 to 1.0, default 0.0 (strength). ",
                  "  cutoff: 200.0 to 8000.0, default 1500.0 (character). "):
         assert line in text
     status, as_json, _ = run_command(capsys, "effects", "--sound", "--json")
-    distortion, voices, listing, heartbeat, knocks = json.loads(as_json)
+    distortion, voices, listing, heartbeat, knocks, tinnitus = json.loads(as_json)
     assert status == 0 and listing["name"] == "auditory-suppression" and distortion["name"] == "auditory-distortion"
     assert voices["name"] == "auditory-hallucination" and heartbeat["name"] == "heartbeat" and knocks["name"] == "knocks"
+    assert tinnitus["name"] == "tinnitus"
     assert [p["name"] for p in listing["params"]] == ["muffling", "quieting", "cutoff"]
 
 
@@ -576,7 +579,7 @@ def test_effects_sound_lists_the_stand_ins_as_effects_lists_the_picture_effects(
         _, as_json, _ = run_command(capsys, "effects", "--sound", "--json")
     assert status == 0 and "can flash" not in text
     names = [line for line in text.splitlines() if line and not line.startswith(" ")]
-    assert names == sorted(["auditory-distortion", "auditory-hallucination", "auditory-suppression", "heartbeat", "knocks", *(e.name for e in STAND_INS)])
+    assert names == sorted(["auditory-distortion", "auditory-hallucination", "auditory-suppression", "heartbeat", "knocks", "tinnitus", *(e.name for e in STAND_INS)])
     assert "  Turns the sound down.\n  built to A stand-in for the tests: it turns the sound down by a constant factor." in text
     assert "  amount: 0.0 to 1.0, default 0.0 (strength). How far the sound is turned down." in text
     listing = json.loads(as_json)
@@ -742,7 +745,7 @@ def test_render_help_says_what_is_not_held_in_a_lossy_file_and_that_sound_can_ch
         main(["render", "--help"])
     assert stopped.value.code == 0
     text = " ".join(capsys.readouterr().out.split())
-    assert "unless the profile's `sound` list changes it at this intensity (five sound effects are built, `auditory-suppression`, `auditory-distortion`, `auditory-hallucination`, `knocks` and `heartbeat`" in text
+    assert "unless the profile's `sound` list changes it at this intensity (six sound effects are built, `auditory-suppression`, `auditory-distortion`, `auditory-hallucination`, `tinnitus`, `knocks` and `heartbeat`" in text
     assert "which no option switches off" in text
     assert "the level over 0.4 seconds is held to the input's, and the largest single sample is not" in text
     assert "A .mkv file holds both." in text
@@ -852,3 +855,77 @@ def test_read_sound_on_a_file_with_a_cover_picture_beside_its_sound(tmp_path):
     clip = io.read_sound(target)
     assert clip.samples.shape == (72000, 1) and not clip.samples[:24000].any()
     assert np.array_equal(clip.samples[24000:], written_24(made))
+
+
+# The tone step (order AU-07): what the command line says of it, and `sensorium loudness`'s check of the high band.
+
+
+class Whistle(SoundEffect):
+    """Adds a 6 kHz tone at -20 dBFS (the root of its mean square) to every channel. Registered with
+    `registered(Whistle)` where it is wanted."""
+
+    name = "test-whistle"
+    index_entry = False
+    built_to = "A stand-in for the tests: it adds a held tone of 6 kHz."
+    summary = "Adds a high tone."
+    params = (Param("on", 0.0, 1.0, 0.0, "How far the tone is added.", strength=True),)
+
+    def apply(self, samples, values):
+        if self.off(values):
+            return samples
+        n = np.arange(len(samples))
+        tone = 0.1 * np.sqrt(2.0) * np.sin(2.0 * np.pi * 6000.0 * n / self.context.rate)
+        return samples + (np.asarray(values["on"]) * tone)[:, None]
+
+
+def test_the_guard_says_so_in_its_own_words_when_the_tone_step_turned_the_sound_down(tmp_path, capsys):
+    scene = sounds.noise(48000, 1.0, 0.01, 2)  # quiet, so that the tone alone is over the high band's floor
+    source = make_input(tmp_path / "in.mkv", scene, 48000)
+    target = tmp_path / "out.mkv"
+    with registered(Whistle):
+        profile = profile_file(tmp_path, sound_use("test-whistle", on=ON))
+        heard_in, rate = heard(source)
+        result = render_sound(heard_in, rate, load_profile(profile), 1.0)
+        assert result.tone_gain < min(result.level_gain, result.peak_gain)  # the case this test is about
+        assert run_render(source, target, profile) == 0
+    lines = said_about_sound(capsys.readouterr().out)
+    assert lines[-1] == ("the loudness guard turned the sound down to hold its high band (over 1250 Hz, where a held high tone is) "
+                         f"to the input's, by up to {-20 * np.log10(result.tone_gain):.1f} dB")
+    limits = caps(heard_in, rate)
+    band, held = tone_levels(heard(target)[0], rate)
+    assert band <= limits.tone_cap * (1 + 1e-6) and held <= limits.held_cap * (1 + 1e-6)
+    status, text, _ = run_command(capsys, "loudness", str(target), "--against", str(source))
+    assert status == 0 and "high band over 1250 Hz, one channel" in text
+
+
+def test_the_guard_names_the_smallest_gain_and_the_tone_step_only_where_it_gave_it():
+    written = io.SoundWritten(copied=False, codec="flac", source_codec="samples", changed=True)
+    profile = type("Profile", (), {"sound": ()})()  # names no effect: only the guard's line is read
+    for level, peak, tone, words in ((0.5, 1.0, 0.9, "the loudness guard turned the sound down, by up to 6.0 dB"),
+                                     (1.0, 0.5, 0.25, "where a held high tone is) to the input's, by up to 12.0 dB"),
+                                     (1.0, 1.0, 1.0, None)):
+        text = cli._changed_sound_lines(profile, written, Guarded(np.zeros((1, 1)), 0, 1.0, 1.0, 1.0, level, peak, tone))
+        assert (text.endswith(words) and text.count("loudness guard") == 1) if words else "loudness guard" not in text
+
+
+def low_noise(rate, seconds, level, top=600.0):
+    """Two channels of noise with nothing over `top` hertz, each at the level `level` (the root of the mean square)."""
+    n = int(rate * seconds)
+    spectrum = np.fft.rfft(np.random.default_rng(0).standard_normal((n, 2)), axis=0)
+    spectrum[np.fft.rfftfreq(n, 1 / rate) > top] = 0.0
+    x = np.fft.irfft(spectrum, n, axis=0)
+    return x / np.sqrt(np.mean(x**2, axis=0)) * level
+
+
+def test_loudness_ends_with_1_for_a_file_whose_high_band_is_over_the_inputs_caps(tmp_path, capsys):
+    # The file is quieter than the input by level, but a 6 kHz tone at -30 dBFS has been added to it: its high band is over.
+    made = low_noise(48000, 1.0, 0.1)
+    source = make_input(tmp_path / "in.mkv", made, 48000)
+    tone = 0.001 ** 0.5 * np.sqrt(2.0) * np.sin(2 * np.pi * 6000.0 * np.arange(48000) / 48000)[:, None]
+    file = make_input(tmp_path / "whistled.mkv", made * 0.9 + tone, 48000)
+    status, text, _ = run_command(capsys, "loudness", str(file), "--against", str(source))
+    assert status == 1
+    assert "dB over the tone cap" in text and "dB over the held cap" in text
+    assert "over the cap" not in text and "over the channel cap" not in text and "within the caps" not in text
+    assert "high band over 0.4 s" in text and "high band over 1250 Hz, one channel: loudest 0.4 s" in text
+    assert run_command(capsys, "loudness", str(source), "--against", str(source))[0] == 0

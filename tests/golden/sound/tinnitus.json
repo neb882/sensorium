@@ -1,0 +1,22 @@
+{
+  "tone, 44100, 2 channels, 0.5": "6a601faeceb39740550d21bfe7977dd391e8b9e52c686e03ee4809de46b25422",
+  "tone, 44100, 2 channels, 1.0": "8808d28ecd7a77eafac740d1073bbd0ad29f54028e611f83784e743680f8ba9a",
+  "sweep, 44100, 2 channels, 0.5": "990dd3f5dd2e7f023024fe7cde0e16e3a9223c44c40e9051ab50314129a75b80",
+  "sweep, 44100, 2 channels, 1.0": "adc373119193b9fcfef9817e566154c7184bc4acc5f422fc075862630f523bdd",
+  "clicks, 44100, 2 channels, 0.5": "a3dd9e7d80a3331754baca36674c03cc977266b033d6eb584e0c31067cdd3eb6",
+  "clicks, 44100, 2 channels, 1.0": "a57e04519308cbccce394f586e09c110ac4edbcaa1a1ca4dec7e6b22fc6657c8",
+  "noise, 44100, 2 channels, 0.5": "c359d4f4b2103f4a7d5676a09b70b2f407a0bbb4e351a4b98ab2dd7716edbde9",
+  "noise, 44100, 2 channels, 1.0": "463422394e155418b4aaf7d657928a53b6ee846b283cd337ca6bacedebebc127",
+  "silence, 44100, 2 channels, 0.5": "e49625cc63bd9b8b10656d31f56deb4470d18b46f830b94411163b0348a18c08",
+  "silence, 44100, 2 channels, 1.0": "109ddae7a3653b160fc1ed6d8eb4fe98daf87451e22763a614140a6019c5608f",
+  "tone, 48000, 2 channels, 0.5": "2070cd7253bfd7d60f946ccc29e6a92a5b06671f4d2ef884d1111901faa3d72c",
+  "tone, 48000, 2 channels, 1.0": "f3c8ba6ee07f05d06eee256096aa507cdff261e5bfc4220c74371d6af35ce0f0",
+  "sweep, 48000, 2 channels, 0.5": "5ca97def7ffbb83351afceb7623a061874f2f8bf00c19ed89d8d56ae9815b6cc",
+  "sweep, 48000, 2 channels, 1.0": "b6271c7f2a4edac2414d29c7b7c7b41771d3253a8a35fd6a660e025caed05921",
+  "clicks, 48000, 2 channels, 0.5": "371fb871a64cf173fdb90eb54fe1f8931451d50bead2b1c90bcf85b031c522df",
+  "clicks, 48000, 2 channels, 1.0": "56e29d14ccf0c7e302523f0dace593a4db1b69bf6757177b9765b199d4ec6c52",
+  "noise, 48000, 2 channels, 0.5": "77842883c6db5d2719abbb696cbd7adc5ee9f7e76187bb7843f5e45fd52fa768",
+  "noise, 48000, 2 channels, 1.0": "282e8faa389c86a5d1b7bb5efcbb81af0b90f0e25bfd7fc5b573c42c0c359bcd",
+  "silence, 48000, 2 channels, 0.5": "bf9648ec3f7a495ea6ee18468f59e0741172c5205af7093420e91d0aa334340c",
+  "silence, 48000, 2 channels, 1.0": "7b7ddbd13a89fca6ed2bcfa7d71055202f115a1d8017338d91f6afe9d511234f"
+}

@@ -5,16 +5,19 @@ the next), with no header. The answers that hold samples are one line of JSON an
 
     sound_values.py synth NAME RATE SECONDS CHANNELS [AMPLITUDE]   the test sound of sensorium/sound/synth.py
     sound_values.py render IN RATE CHANNELS PROFILE INTENSITY [RISE]
-        {"changed": true, "cap": ..., "channel_cap": ..., "ceiling": ..., "level_gain": ..., "peak_gain": ..., "not_finite": 0,
-         "seeds": [...]}: `seeds` is the first number of each entry's stream (render seed 0), the seed the voices draw
+        {"changed": true, "cap": ..., "channel_cap": ..., "ceiling": ..., "level_gain": ..., "peak_gain": ..., "tone_gain": ...,
+         "not_finite": 0, "seeds": [...]}: `seeds` is the first number of each entry's stream (render seed 0), the seed the
+         voices and tinnitus draw
     sound_values.py guard IN REFERENCE RATE CHANNELS               guard(IN, rate, reference=REFERENCE), the same line
-    sound_values.py caps IN RATE CHANNELS                          {"cap": ..., "channel_cap": ..., "ceiling": ...}
+    sound_values.py caps IN RATE CHANNELS                          {"cap": ..., "channel_cap": ..., "ceiling": ..., "tone_cap": ...,
+        "held_cap": ...}: a cap that is infinity (the tone step's, at a rate of 2500 or below) is null, which JSON can hold
     sound_values.py loudness OUT IN RATE CHANNELS                  OUT measured against the caps of IN cut to OUT's length,
         as `sensorium loudness` measures a file against its input: {"window": ..., "single": ..., "cap": ..., "channel_cap": ...,
         "within": true}. For a test machine with no ffmpeg on PATH, where the two sounds were decoded by the browser.
 """
 
 import json
+import math
 import sys
 import zlib
 
@@ -44,6 +47,11 @@ def _seeds(profile, seed=0):
     return out
 
 
+def _number(value):
+    """A cap as JSON can hold it: null for infinity."""
+    return value if math.isfinite(value) else None
+
+
 def _answer(result, changed, **more):
     head = {
         "changed": changed,
@@ -52,6 +60,7 @@ def _answer(result, changed, **more):
         "ceiling": result.ceiling,
         "level_gain": result.level_gain,
         "peak_gain": result.peak_gain,
+        "tone_gain": result.tone_gain,
         "not_finite": result.not_finite,
         **more,
     }
@@ -78,7 +87,14 @@ def run(argv):
     if op == "caps":
         path, rate, channels = rest
         limits = caps(_read(path, channels), int(rate))
-        return json.dumps({"cap": limits.cap, "channel_cap": limits.channel_cap, "ceiling": limits.ceiling}) + "\n"
+        caps_of = {
+            "cap": limits.cap,
+            "channel_cap": limits.channel_cap,
+            "ceiling": limits.ceiling,
+            "tone_cap": _number(limits.tone_cap),
+            "held_cap": _number(limits.held_cap),
+        }
+        return json.dumps(caps_of) + "\n"
     if op == "loudness":
         out_path, in_path, rate, channels = rest
         out, original = _read(out_path, channels), _read(in_path, channels)
