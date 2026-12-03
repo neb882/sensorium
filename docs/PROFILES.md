@@ -42,8 +42,12 @@ Each entry of `effects`:
 |---|---|
 | `effect` | The effect's name, which is its Effect Index slug (`docs/EFFECTS.md`). |
 | `standing` | Where this entry's figures come from: `described`, `matched`, `rated` or `guessed` (`CLAUDE.md`, "Writing the documents"). |
-| `source` | The entry, report or rating session behind the figures, or a plain statement that they are a guess. |
+| `source` | One or two sentences: the entry, report or rating session behind the figures, or a plain statement that they are a guess. The history of a tune is the commit log, not this field (HK-02). Existing entries are not rewritten. |
 | `params` | One curve, or one curve with waves (see "Waves"), for each parameter the profile sets. A parameter left out stays at its default. |
+
+An entry may name a prototype, an effect that only the page draws (`web/prototypes.json`, `docs/EFFECTS.md`, "A
+prototype"). The loader checks the entry's shape and takes any number for its parameters, whose ranges are the page's to
+check. `sensorium check` says `page only: NAME`, and `sensorium render` refuses the profile in one line.
 
 A key the loader does not know is refused, so a misspelt key cannot pass unnoticed. The loader lists every
 problem it finds in one message. `uv run sensorium check <file>` runs it.
