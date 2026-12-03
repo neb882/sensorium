@@ -91,6 +91,7 @@ SETTINGS: dict[str, dict[str, float] | MotionOnly | None] = {
     "tracers": None,
     "visual-acuity-enhancement": {"amount": 1.0, "radius": 0.003},
     "visual-acuity-suppression": {"blur": 0.015},
+    "visual-disconnection": {"distance": 0.5, "round": 0.6, "void": 0.06},
     "visual-haze": {"density": 0.5},
     "visual-noise": {"amount": 0.2, "colour": 1.0},
 }
@@ -101,7 +102,7 @@ LEAST_CHANGE = 4.0
 LEAST_SHARE = 0.02
 
 TILE = (320, 180)       # one tile of effects.jpg
-JPEG_QUALITY = 72
+JPEG_QUALITY = 68
 PROFILE_TILE = (400, 225)
 GAP = 8
 LABEL = 38              # the height of the words under a tile
@@ -193,8 +194,9 @@ def save(image: Image.Image, path: Path) -> None:
 def save_jpeg(image: Image.Image, path: Path) -> None:
     """A JPEG under the repository's limit of 400,000 bytes for a new file (tests/test_file_sizes.py): 354,000 bytes
     at quality 80 with the colour at half size (4:2:0) on 2026-12-02, with seventeen tiles (417,000 at quality 85).
-    With twenty tiles (FX-22) quality 80 gave 418,000 bytes and 76 gives 375,000. The labels are dark on white,
-    which the colour's size does not touch. The same bytes every time."""
+    With twenty tiles (FX-22) quality 80 gave 418,000 bytes and 76 gives 375,000. With twenty-four tiles (FX-32 and
+    FX-33 merged together) quality 72 gave 404,861 bytes and 68 gives 374,245. The labels are dark on white, which the
+    colour's size does not touch. The same bytes every time."""
     image.save(path, format="JPEG", quality=JPEG_QUALITY, subsampling=2, optimize=True)
 
 
