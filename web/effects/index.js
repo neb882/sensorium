@@ -21,6 +21,7 @@ import environmentalPatterning from './environmental-patterning.js';
 import magnification from './magnification.js';
 import nystagmus from './nystagmus.js';
 import perspectiveDistortion from './perspective-distortion.js';
+import recursion from './recursion.js';
 import sceneMirroring from './scene-mirroring.js';
 import steppedCopies from './stepped-copies.js';
 import symmetricalTextureRepetition from './symmetrical-texture-repetition.js';
@@ -55,4 +56,5 @@ export default [
   textureLiquidation,
   perspectiveDistortion,
   frameRateSuppression,
+  recursion,
 ];
