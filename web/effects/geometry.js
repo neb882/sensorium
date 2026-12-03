@@ -1,5 +1,5 @@
 // Geometry (FX-36), a page prototype (HK-02): full-frame symmetrical geometry, drawn as a tunnel going in, lit by the
-// scene's own coarse light. Effect Index: https://effectindex.com/effects/geometry. Every figure here is guessed; the
+// scene's own coarse light. Effect Index entry: geometry (docs/EFFECTS.md links it). Every figure here is guessed; the
 // look is built to the DMT references' top (docs/REFERENCES.md: video 1's DMT state, videos 10 and 17): ribbed arches,
 // rows of glowing dots and a tunnel in cycling colour, through which the scene's light and dark masses still show.
 //
