@@ -7,7 +7,7 @@ import pytest
 
 from sensorium import flash
 from sensorium.colour import LUMINANCE, srgb_to_linear
-from sensorium.flash import AREA, DARK, GRID, LIMIT, THRESHOLD, FlashCount, block_luminance, count, measure, swings
+from sensorium.flash import AREA, AREA_RANK, AREA_WINDOW, DARK, GRID, LIMIT, THRESHOLD, FlashCount, block_luminance, count, measure, swings
 
 ROWS, COLS = GRID
 
@@ -27,6 +27,8 @@ def frame_mean_luminance(frame):
 def test_the_grid_is_18_rows_by_32_columns_and_the_limits_are_the_wcag_ones():
     assert GRID == (18, 32)
     assert (THRESHOLD, DARK, LIMIT, AREA) == (0.1, 0.8, 3.0, 0.25)
+    # A window is a third of the grid each way, rounded up, and its count is a quarter of its blocks, rounded up.
+    assert AREA_WINDOW == (6, 11) and AREA_RANK == 17
 
 
 @pytest.mark.parametrize("shape", [(36, 64), (37, 65), (100, 50), (18, 32)])
@@ -269,26 +271,27 @@ def flat_field(cycles, fps, seconds=4):
 def test_a_flat_field_that_steps_so_many_times_a_second_flashes_that_many_times_a_second(cycles, fps):
     result = count(flat_field(cycles, fps), fps=fps)
     assert result.frames == 4 * fps
-    assert result.worst_block == cycles
+    assert result.worst_area == cycles and result.worst_block == cycles
     assert result.whole_frame == cycles
     assert result.over == (cycles > 3)
     assert result.worst_share == (1.0 if cycles > 3 else 0.0)
     assert result.over_area == (cycles > 3)
 
 
-def test_one_block_alone_at_6_cycles_a_second_is_over_the_project_line_and_not_over_the_area_rule():
+def test_one_block_alone_at_6_cycles_a_second_is_not_over_either_rule_and_its_figure_is_kept():
     field = flat_field(6, 24)
     lone = field.copy()
     lone[:] = 0.25
     lone[:, 7, 11] = field[:, 0, 0]
     result = count(lone, fps=24)
-    assert result.over and not result.over_area
+    assert not result.over and not result.over_area
+    assert result.worst_area == 0
     assert result.worst_block == 6
     assert result.worst_share == pytest.approx(1 / 576, abs=1e-15)
     assert result.whole_frame == 0.0
 
 
-def test_the_area_rule_is_broken_at_a_quarter_of_the_blocks_and_not_a_block_short_of_it():
+def test_the_share_rule_is_broken_at_a_quarter_of_the_blocks_and_not_a_block_short_of_it():
     field = np.full((96, ROWS, COLS), 0.25)
     toggle = flat_field(6, 24)[:, 0, 0]
     quarter = ROWS * COLS // 4
@@ -309,6 +312,101 @@ def test_the_whole_frame_is_the_mean_of_the_blocks_counted_as_one_series():
     lum[:, :, 16:] = (0.75 - toggle)[:, None, None]
     result = count(lum, fps=24)
     assert result.worst_block == 6 and result.whole_frame == 0.0 and result.worst_share == 1.0
+    assert result.worst_area == 6 and result.over
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# The area: a window of 6 by 11 blocks counts its 17th most-flashing block (FL-05)
+
+
+def blocks_flashing(blocks, cycles=5, fps=24, seconds=3, others=None):
+    """Luminance of a still grey 0.25 in which the `blocks` (row, column) step between 0.25 and 0.5 `cycles` times a
+    second, and the blocks of `others` (a dict of (row, column) to cycles) at their own rates."""
+    n = round(seconds * fps)
+    lum = np.full((n, ROWS, COLS), 0.25)
+    for block in blocks:
+        lum[(slice(None), *block)] = flat_field(cycles, fps, seconds)[:, 0, 0]
+    for block, rate in (others or {}).items():
+        lum[(slice(None), *block)] = flat_field(rate, fps, seconds)[:, 0, 0]
+    return lum
+
+
+def square(top, left, high, wide):
+    return [(r, c) for r in range(top, top + high) for c in range(left, left + wide)]
+
+
+def test_one_block_flashing_5_times_a_second_is_not_over():
+    result = count(blocks_flashing([(9, 16)]), fps=24)
+    assert result.worst_block == 5 and result.worst_area == 0 and not result.over
+
+
+def test_17_blocks_inside_one_window_at_5_a_second_are_over_and_16_are_not():
+    seventeen = square(3, 4, 4, 4) + [(3, 8)]
+    result = count(blocks_flashing(seventeen), fps=24)
+    assert result.worst_area == 5 and result.over and not result.over_area
+    assert result.worst_area_at == pytest.approx(1 / 24, abs=1e-12)  # the first second to hold all ten flashes
+    sixteen = count(blocks_flashing(square(3, 4, 4, 4)), fps=24)
+    assert sixteen.worst_area == 0 and not sixteen.over and sixteen.worst_block == 5
+    # The whole window flashing is the same as 17 of it.
+    assert count(blocks_flashing(square(6, 10, 6, 11)), fps=24).worst_area == 5
+
+
+def test_17_blocks_spread_so_that_no_window_holds_17_are_not_over():
+    # Four rows of four, and one more 11 columns along or 6 rows down: no window of 11 columns or 6 rows reaches both.
+    for far in [(0, 11), (6, 0)]:
+        result = count(blocks_flashing(square(0, 0, 4, 4) + [far]), fps=24)
+        assert result.worst_block == 5 and result.worst_area == 0 and not result.over, far
+    # The same, one block nearer, is inside a window: the window is 11 columns wide and 6 rows high, and no more.
+    for near in [(0, 10), (5, 0)]:
+        assert count(blocks_flashing(square(0, 0, 4, 4) + [near]), fps=24).worst_area == 5, near
+    # 17 blocks in one row, end to end: a window holds 11 of them.
+    assert count(blocks_flashing([(9, c) for c in range(17)]), fps=24).worst_area == 0
+
+
+def test_the_windows_reach_every_corner_of_the_grid():
+    corners = {
+        "bottom right": square(14, 28, 4, 4) + [(17, 21)],
+        "top right": square(0, 28, 4, 4) + [(5, 21)],
+        "bottom left": square(14, 0, 4, 4) + [(12, 10)],
+    }
+    for name, blocks in corners.items():
+        assert count(blocks_flashing(blocks), fps=24).worst_area == 5, name
+
+
+def test_a_window_flashes_as_often_as_its_17th_most_flashing_block():
+    # 16 blocks at 5 a second and a 17th at 2: the window's count is 2. A 17th at 5 and the rest of the window at 2: 5.
+    sixteen = square(3, 4, 4, 4)
+    assert count(blocks_flashing(sixteen, others={(3, 8): 2}), fps=24).worst_area == 2
+    rest = {block: 2 for block in square(3, 4, 6, 11) if block not in sixteen + [(3, 8)]}
+    assert count(blocks_flashing(sixteen + [(3, 8)], others=rest), fps=24).worst_area == 5
+    # 18 at 6, every other block of the window at 1: still the 17th, 6.
+    result = count(blocks_flashing(square(0, 0, 3, 6), cycles=6, others={b: 1 for b in square(3, 0, 3, 11)}), fps=24)
+    assert result.worst_area == 6
+
+
+def reference_areas(swing_counts):
+    """For each time window, the largest over every area window of its 17th largest count: each window sorted, in a
+    plain loop."""
+    out = []
+    for counts in swing_counts:
+        best = 0
+        for top in range(ROWS - AREA_WINDOW[0] + 1):
+            for left in range(COLS - AREA_WINDOW[1] + 1):
+                inside = sorted(counts[top : top + AREA_WINDOW[0], left : left + AREA_WINDOW[1]].ravel(), reverse=True)
+                best = max(best, inside[AREA_RANK - 1])
+        out.append(best)
+    return out
+
+
+def test_the_window_count_is_the_17th_largest_of_every_window_sorted_on_random_counts():
+    rng = np.random.default_rng(2026)
+    counts = rng.integers(0, 9, (6, ROWS, COLS))
+    counts[1] = 0
+    counts[2, :, :] = rng.integers(0, 2, (ROWS, COLS)) * rng.integers(0, 12, (ROWS, COLS))  # sparse
+    counts[3] = np.where(rng.random((ROWS, COLS)) < 0.05, 10, 0)  # a few high blocks, as grain makes
+    got = flash._areas(counts, AREA_WINDOW, AREA_RANK).tolist()
+    assert got == reference_areas(counts)
+    assert got[1] == 0 and max(got) > 0
 
 
 @pytest.mark.parametrize("fps", [12, 23.976, 24, 25, 29.97, 30, 60])
@@ -367,12 +465,12 @@ def test_a_clip_shorter_than_a_second_is_one_window_and_can_be_over_in_half_a_se
 
 
 def test_no_frames_one_frame_and_half_a_second_of_frames_give_no_error():
-    nothing = FlashCount(0, 0.0, 0.0, 0.0, 0.0, 0.0, False, False)
+    nothing = FlashCount(0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, False, False)
     assert count(np.zeros((0, ROWS, COLS)), fps=24) == nothing
     assert count(np.zeros((0, ROWS, COLS)), times=np.zeros(0)) == nothing
     assert measure([], 24) == nothing
     one = count(np.full((1, ROWS, COLS), 0.4), fps=24)
-    assert one == FlashCount(1, 0.0, 0.0, 0.0, 0.0, 0.0, False, False)
+    assert one == FlashCount(1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, False, False)
     frames = [np.full((36, 64, 3), 100, np.uint8)] * 12
     half = measure(frames, 24)
     assert half.frames == 12 and not half.over
@@ -392,6 +490,8 @@ def test_exactly_one_of_fps_and_times_is_needed_and_times_must_fit_and_not_decre
         count(lum, fps=0)
     with pytest.raises(ValueError):
         count(np.zeros((4, ROWS)), fps=24)
+    with pytest.raises(ValueError):
+        count(np.zeros((4, 5, COLS)), fps=24)  # smaller than a window
     count(lum, times=np.array([0.0, 0.1, 0.1, 0.3]))  # equal seconds are allowed
 
 
@@ -431,7 +531,7 @@ def test_a_counter_gives_what_count_gives_on_the_same_frames(number):
     if number == 48:
         assert expected.worst_block > 0, "the 48 frames should swing, or this test says little"
     if number == 0:
-        assert expected == FlashCount(0, 0.0, 0.0, 0.0, 0.0, 0.0, False, False)
+        assert expected == FlashCount(0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, False, False)
 
 
 def test_a_counter_keeps_the_block_luminance_and_not_the_frame_and_can_be_read_part_way():
