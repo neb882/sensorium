@@ -41,7 +41,7 @@ function checkPoints(raw, where, problems) {
 }
 
 /** `_curve` of the Python. */
-function checkCurve(raw, where, param, problems) {
+function checkCurve(raw, where, param, problems, noun = 'picture') {
   const points = checkPoints(raw, where, problems);
   if (points === null) return null;
   for (const [, y] of points) {
@@ -49,14 +49,14 @@ function checkCurve(raw, where, param, problems) {
   }
   if (param.strength && points[0][1] !== param.default) {
     problems.push(
-      `${where}: a strength parameter starts at its default (${param.default}), so that intensity 0 leaves the picture unchanged`,
+      `${where}: a strength parameter starts at its default (${param.default}), so that intensity 0 leaves the ${noun} unchanged`,
     );
   }
   return points;
 }
 
 /** `_wave` of the Python. Returns {period, depth, phase}, or null when the wave could not be read. */
-function checkWave(raw, where, param, problems) {
+function checkWave(raw, where, param, problems, noun = 'picture') {
   if (!isObject(raw)) {
     problems.push(`${where}: a wave is an object with period, depth and optionally phase`);
     return null;
@@ -81,7 +81,7 @@ function checkWave(raw, where, param, problems) {
         if (!(y >= 0 && y <= width)) problems.push(`${where}.depth: ${y} is outside 0 to ${width}, the width of the parameter's range`);
       }
       if (param.strength && depth[0][1] !== 0) {
-        problems.push(`${where}.depth: a strength parameter's depth starts at 0, so that intensity 0 leaves the picture unchanged`);
+        problems.push(`${where}.depth: a strength parameter's depth starts at 0, so that intensity 0 leaves the ${noun} unchanged`);
       }
     }
   }
@@ -95,54 +95,35 @@ function checkWave(raw, where, param, problems) {
 }
 
 /** `_waves` of the Python. */
-function checkWaves(raw, where, param, problems) {
+function checkWaves(raw, where, param, problems, noun = 'picture') {
   if (param.steady) problems.push(`${where}: ${param.name} is steady (the effect multiplies it by time), so it takes no wave`);
   if (!Array.isArray(raw) || raw.length === 0) {
     problems.push(`${where}: waves is a list of one to ${MAX_WAVES} waves`);
     return [];
   }
   if (raw.length > MAX_WAVES) problems.push(`${where}: ${raw.length} waves; at most ${MAX_WAVES}`);
-  return raw.map((item, n) => checkWave(item, `${where}[${n}]`, param, problems)).filter((wave) => wave !== null);
+  return raw.map((item, n) => checkWave(item, `${where}[${n}]`, param, problems, noun)).filter((wave) => wave !== null);
 }
 
 /** `_param` of the Python: a parameter's entry is a curve, or an object of a curve and waves. Returns {curve, waves}. */
-function checkParam(raw, where, param, problems) {
-  if (!isObject(raw)) return { curve: checkCurve(raw, where, param, problems), waves: [] };
+function checkParam(raw, where, param, problems, noun = 'picture') {
+  if (!isObject(raw)) return { curve: checkCurve(raw, where, param, problems, noun), waves: [] };
   for (const key of Object.keys(raw).filter((k) => !['curve', 'waves'].includes(k)).sort()) problems.push(`${where}: unknown key ${quote(key)}`);
   if (!('curve' in raw)) problems.push(`${where}: missing key 'curve'`);
-  const curve = 'curve' in raw ? checkCurve(raw.curve, `${where}.curve`, param, problems) : null;
-  const waves = 'waves' in raw ? checkWaves(raw.waves, `${where}.waves`, param, problems) : [];
+  const curve = 'curve' in raw ? checkCurve(raw.curve, `${where}.curve`, param, problems, noun) : null;
+  const waves = 'waves' in raw ? checkWaves(raw.waves, `${where}.waves`, param, problems, noun) : [];
   return { curve, waves };
 }
 
 /**
- * Checks a profile's parsed JSON and builds it. `catalogue` is the list read from web/effects.json, plus any
- * effect added with `register`. `inPage` says whether the page has a module for an effect. `fileName` is the
- * file's name without `.json`, if the profile came from a file the page knows the name of.
- * Every problem found is listed in the one message, as the Python loader does.
+ * The entries of one list of a profile (`effects` or `sound`), checked and built: `_entries` of the Python. `label` is
+ * the list's key, `byName` the effects it may name, `noun` what intensity 0 leaves unchanged and `kind` what the
+ * entries are. `inPage` says whether the page has a module for an effect.
  */
-export function parseProfile(data, catalogue, inPage = () => true, fileName = null) {
-  const problems = [];
-  if (!isObject(data)) throw new ProfileError('a profile is a JSON object');
-  const known = ['format', 'name', 'class', 'about', 'effects'];
-  // `sound` (order AU-02a) is allowed and not needed. The page draws no sound: it takes the key and ignores its entries.
-  const allowed = [...known, 'sound'];
-  for (const key of Object.keys(data).filter((k) => !allowed.includes(k)).sort()) problems.push(`unknown key ${quote(key)}`);
-  for (const key of known.filter((k) => !(k in data)).sort()) problems.push(`missing key ${quote(key)}`);
-  if (problems.length) throw new ProfileError(problems.join('; '));
-
-  if (data.format !== FORMAT) problems.push(`format is ${JSON.stringify(data.format)}; this page reads format ${FORMAT}`);
-  if (!(typeof data.name === 'string' && SLUG.test(data.name))) problems.push('name must be lower-case words joined by hyphens');
-  else if (fileName !== null && data.name !== fileName) problems.push(`name ${quote(data.name)} does not match the file's name ${quote(fileName)}`);
-  if (!CLASSES.includes(data.class)) problems.push(`class must be one of ${CLASSES.join(', ')}`);
-  if (!(typeof data.about === 'string' && data.about.trim())) problems.push('about must say what the profile is');
-  // As the Python loader does, "effects must be a list" does not stop the reading: `sound` is still checked after it.
-  if (!Array.isArray(data.effects)) problems.push('effects must be a list');
-
-  const byName = new Map(catalogue.map((entry) => [entry.name, entry]));
+function checkEntries(rawList, label, byName, noun, kind, problems, inPage = () => true) {
   const uses = [];
-  (Array.isArray(data.effects) ? data.effects : []).forEach((raw, position) => {
-    let where = `effects[${position}]`;
+  rawList.forEach((raw, position) => {
+    let where = `${label}[${position}]`;
     if (!isObject(raw)) {
       problems.push(`${where}: must be an object`);
       return;
@@ -152,7 +133,7 @@ export function parseProfile(data, catalogue, inPage = () => true, fileName = nu
     }
     const effect = typeof raw.effect === 'string' ? byName.get(raw.effect) : undefined;
     if (!effect) {
-      problems.push(`${where}: no effect named ${quote(raw.effect)}`);
+      problems.push(`${where}: no ${kind} named ${quote(raw.effect)}`);
       return;
     }
     where = `${where} (${effect.name})`;
@@ -175,7 +156,7 @@ export function parseProfile(data, catalogue, inPage = () => true, fileName = nu
         problems.push(`${where}: no parameter named ${quote(key)}`);
         continue;
       }
-      const { curve, waves: these } = checkParam(rawCurve, `${where}.${key}`, params.get(key), problems);
+      const { curve, waves: these } = checkParam(rawCurve, `${where}.${key}`, params.get(key), problems, noun);
       if (curve) {
         curves[key] = curve;
         if (these.length) waves[key] = these;
@@ -183,9 +164,46 @@ export function parseProfile(data, catalogue, inPage = () => true, fileName = nu
     }
     uses.push({ effect, standing: raw.standing, source: raw.source, curves, waves });
   });
-  if ('sound' in data && !Array.isArray(data.sound)) problems.push('sound must be a list');
+  return uses;
+}
+
+/**
+ * Checks a profile's parsed JSON and builds it. `catalogue` is the list read from web/effects.json, plus any
+ * effect added with `register`. `inPage` says whether the page has a module for an effect. `fileName` is the
+ * file's name without `.json`, if the profile came from a file the page knows the name of.
+ * Every problem found is listed in the one message, as the Python loader does.
+ *
+ * `soundCatalogue` is the list read from web/sound-effects.json. Given it, the entries of a `sound` list are checked
+ * as the Python loader checks them and built into `sound`; without it they are taken and ignored, and `sound` is
+ * empty. A `sound` that is not a list is refused either way.
+ */
+export function parseProfile(data, catalogue, inPage = () => true, fileName = null, soundCatalogue = null) {
+  const problems = [];
+  if (!isObject(data)) throw new ProfileError('a profile is a JSON object');
+  const known = ['format', 'name', 'class', 'about', 'effects'];
+  // `sound` (order AU-02a) is allowed and not needed.
+  const allowed = [...known, 'sound'];
+  for (const key of Object.keys(data).filter((k) => !allowed.includes(k)).sort()) problems.push(`unknown key ${quote(key)}`);
+  for (const key of known.filter((k) => !(k in data)).sort()) problems.push(`missing key ${quote(key)}`);
   if (problems.length) throw new ProfileError(problems.join('; '));
-  return { name: data.name, class: data.class, about: data.about, effects: uses };
+
+  if (data.format !== FORMAT) problems.push(`format is ${JSON.stringify(data.format)}; this page reads format ${FORMAT}`);
+  if (!(typeof data.name === 'string' && SLUG.test(data.name))) problems.push('name must be lower-case words joined by hyphens');
+  else if (fileName !== null && data.name !== fileName) problems.push(`name ${quote(data.name)} does not match the file's name ${quote(fileName)}`);
+  if (!CLASSES.includes(data.class)) problems.push(`class must be one of ${CLASSES.join(', ')}`);
+  if (!(typeof data.about === 'string' && data.about.trim())) problems.push('about must say what the profile is');
+  // As the Python loader does, "effects must be a list" does not stop the reading: `sound` is still checked after it.
+  if (!Array.isArray(data.effects)) problems.push('effects must be a list');
+
+  const byName = new Map(catalogue.map((entry) => [entry.name, entry]));
+  const uses = checkEntries(Array.isArray(data.effects) ? data.effects : [], 'effects', byName, 'picture', 'effect', problems, inPage);
+  let sound = [];
+  if ('sound' in data && !Array.isArray(data.sound)) problems.push('sound must be a list');
+  else if (Array.isArray(data.sound) && soundCatalogue !== null) {
+    sound = checkEntries(data.sound, 'sound', new Map(soundCatalogue.map((entry) => [entry.name, entry])), 'sound', 'sound effect', problems);
+  }
+  if (problems.length) throw new ProfileError(problems.join('; '));
+  return { name: data.name, class: data.class, about: data.about, effects: uses, sound };
 }
 
 /** What `numpy.interp` gives: the first value below the curve, the last above it, a straight line between. */
@@ -204,11 +222,11 @@ export function interpolate(x, curve) {
  * Each of the effect's parameters at this intensity and this many seconds into the render (`EffectUse.values`).
  * A parameter the profile leaves out is at its default. A parameter with waves is its curve plus each wave's depth,
  * read at the intensity, times the sine of the wave's place in its swing, held to the parameter's range; one without
- * is its curve's value, with nothing added. The page has no rise, so a steady parameter is read at the intensity as
- * any other is. `fixed` maps a parameter to a value held at every intensity and every time, in place of its curve and
+ * is its curve's value, with nothing added. A steady parameter is read at `hold` (the render's own intensity, under a
+ * rise; `null` means `intensity`), as the Python's `hold` is. `fixed` maps a parameter to a value held at every intensity and every time, in place of its curve and
  * its waves.
  */
-export function valuesOf(use, intensity, fixed = {}, seconds = 0) {
+export function valuesOf(use, intensity, fixed = {}, seconds = 0, hold = null) {
   const out = {};
   for (const param of use.effect.params) {
     if (param.name in fixed) {
@@ -220,7 +238,7 @@ export function valuesOf(use, intensity, fixed = {}, seconds = 0) {
       out[param.name] = param.default;
       continue;
     }
-    let value = interpolate(intensity, curve);
+    let value = interpolate(param.steady && hold !== null ? hold : intensity, curve);
     const waves = use.waves?.[param.name];
     if (waves?.length) {
       for (const wave of waves) value += interpolate(intensity, wave.depth) * Math.sin(2.0 * Math.PI * (seconds / wave.period + wave.phase));

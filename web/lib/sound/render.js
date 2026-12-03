@@ -1,0 +1,161 @@
+// A profile's `sound` list over the sound of a clip, under the loudness guard: `render_sound` of
+// sensorium/sound/render.py, in 64-bit numbers. Nothing here reads or plays sound, and no Web Audio node is used, so that
+// it runs in node for the tests and in a worker in the page.
+//
+// A sound is an array of channels, each a Float64Array of the same length, full scale at 1.0 (`guard.js`). Sample `n` is
+// at `n / rate` seconds.
+//
+// A sound effect needs each parameter at every sample. The values are worked out at control points 0.01 seconds apart
+// and run in straight lines between them, as the Python's are, so that waves and the rise move the sound as they move
+// the picture and a steady parameter holds one value.
+
+import { valuesOf } from '../profile.js';
+import { caps, checkSound, guard } from './guard.js';
+import * as suppression from './auditory-suppression.js';
+import * as distortion from './auditory-distortion.js';
+
+/** The sound effects the page has, by name. */
+export const MODULES = new Map([suppression, distortion].map((module) => [module.name, module]));
+
+/** `control_times`: point `k` is at `k / 100` seconds, and there are `ceil(seconds * 100) + 1` points. */
+export function controlTimes(seconds) {
+  const count = Math.ceil(seconds * 100) + 1;
+  const times = new Float64Array(count);
+  for (let k = 0; k < count; k++) times[k] = k / 100.0;
+  return times;
+}
+
+const smoothstep = (x) => x * x * (3.0 - 2.0 * x);
+
+/**
+ * `_at_points`: one entry's values at each control point, as {parameter: Float64Array}. `now` is the intensity the
+ * rise has reached at that time. `fixed` maps a parameter to a value held at every time (a slider set by hand).
+ */
+export function atPoints(use, intensity, times, rise = 0, fixed = {}) {
+  const out = {};
+  for (const param of use.effect.params) out[param.name] = new Float64Array(times.length);
+  for (let k = 0; k < times.length; k++) {
+    const t = times[k];
+    const now = rise > 0 ? intensity * smoothstep(Math.min(t / rise, 1.0)) : intensity;
+    const got = valuesOf(use, now, fixed, t, intensity);
+    for (const param of use.effect.params) out[param.name][k] = got[param.name];
+  }
+  return out;
+}
+
+/** `Effect.off` over values at points or samples: every strength parameter is at its default everywhere. */
+function isOffAt(effect, values) {
+  return effect.params.every((p) => !p.strength || values[p.name].every((v) => v === p.default));
+}
+
+/**
+ * `numpy.interp(at, times, points)` at the samples `start` to `stop` of a clip at `rate`, with `at = n / rate` and the
+ * control points `k / 100` seconds apart: the first value before the first point, the last after the last, a straight
+ * line between, and a point's own value where a sample falls on it.
+ */
+function interpolateSamples(points, times, start, stop, rate) {
+  const out = new Float64Array(stop - start);
+  const last = times.length - 1;
+  for (let n = start, i = 0; n < stop; n++, i++) {
+    const x = n / rate;
+    if (x > times[last]) {
+      out[i] = points[last];
+      continue;
+    }
+    if (x < times[0]) {
+      out[i] = points[0];
+      continue;
+    }
+    let j = Math.min(last, Math.floor(x * 100));
+    while (j < last && times[j + 1] <= x) j += 1;
+    while (j > 0 && times[j] > x) j -= 1;
+    if (j === last || x === times[j]) out[i] = points[j];
+    else out[i] = ((points[j + 1] - points[j]) / (times[j + 1] - times[j])) * (x - times[j]) + points[j];
+  }
+  return out;
+}
+
+/** An entry's values at every sample, made a piece at a time: `chunk(start, stop)` is {parameter: Float64Array}. */
+export class SampleValues {
+  constructor(use, atPointsValues, times, rate, size) {
+    this.use = use;
+    this.points = atPointsValues;
+    this.times = times;
+    this.rate = rate;
+    this.size = size;
+  }
+
+  chunk(start, stop) {
+    const out = {};
+    for (const [key, points] of Object.entries(this.points)) out[key] = interpolateSamples(points, this.times, start, stop, this.rate);
+    return out;
+  }
+
+  /** True if every strength parameter is at its default at every sample (`Effect.off` of the Python's `apply`). */
+  off(step = 65536) {
+    const strengths = this.use.effect.params.filter((p) => p.strength);
+    for (let start = 0; start < this.size; start += step) {
+      const stop = Math.min(start + step, this.size);
+      for (const p of strengths) {
+        const values = interpolateSamples(this.points[p.name], this.times, start, stop, this.rate);
+        if (!values.every((v) => v === p.default)) return false;
+      }
+    }
+    return true;
+  }
+}
+
+function checkArguments(sound, rate, intensity, rise) {
+  if (!(typeof intensity === 'number' && intensity >= 0 && intensity <= 1)) throw new Error(`intensity runs from 0 to 1, not ${intensity}`);
+  if (!(typeof rise === 'number' && rise >= 0 && rise < Infinity)) throw new Error(`rise is a number of seconds from 0 up, not ${rise}`);
+  if (!(Number.isInteger(rate) && rate >= 1)) throw new Error(`the sample rate is a whole number of hertz from 1 up, not ${rate}`);
+  checkSound(sound);
+}
+
+/**
+ * `changes_sound`: false when the profile has no `sound` entries, or when every one of them is off at every control
+ * point of a clip this many seconds long. It needs no samples. `fixed` is one object for each entry, as in
+ * `renderSound`.
+ */
+export function changesSound(profile, intensity, seconds, { rise = 0, fixed = [] } = {}) {
+  const times = controlTimes(seconds);
+  return (profile.sound ?? []).some((use, i) => !isOffAt(use.effect, atPoints(use, intensity, times, rise, fixed[i] ?? {})));
+}
+
+/**
+ * The sound with the profile's `sound` list applied, and held to the loudness guard: `render_sound` of the Python.
+ *
+ * `sound` is a whole clip: a list of channels, each a Float64Array of the same length. `intensity` runs from 0 (the input
+ * unchanged) to 1. With `rise` above 0 the intensity climbs from 0 as the Python's does. `fixed` is one object for each
+ * entry of the profile's `sound` list, mapping a parameter to a value held at every time (the page's sliders set by
+ * hand); the Python has no such thing, and with none given the result is the Python's.
+ *
+ * Returns `{ samples, changed, notFinite, cap, channelCap, ceiling, levelGain, peakGain }`. When `changesSound` is false,
+ * `samples` is the array it was given, the same object, `changed` is false and the guard is not run: its caps are still
+ * worked out and its gains are 1. Otherwise the caps are worked out from `sound` before the first effect runs, the
+ * effects run in the order listed, each on the result of the one before, and the last result goes through the guard,
+ * always. No argument switches the guard off.
+ *
+ * `seed` is taken for the effects that draw random numbers; neither built effect draws any.
+ */
+export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 0, fixed = [] } = {}) {
+  checkArguments(sound, rate, intensity, rise);
+  const size = sound[0].length;
+  const limits = caps(sound, rate);
+  const times = controlTimes(size / rate);
+  const entries = (profile.sound ?? []).map((use, i) => ({ use, points: atPoints(use, intensity, times, rise, fixed[i] ?? {}) }));
+  if (!entries.some(({ use, points }) => !isOffAt(use.effect, points))) {
+    return { samples: sound, changed: false, notFinite: 0, ...limits, levelGain: 1.0, peakGain: 1.0 };
+  }
+  let result = sound;
+  for (const { use, points } of entries) {
+    const module = MODULES.get(use.effect.name);
+    if (!module) throw new Error(`the page does not have the sound effect ${use.effect.name} yet`);
+    const values = new SampleValues(use, points, times, rate, size);
+    // An effect that is off returns what it was given, as the Python's do.
+    if (values.off()) continue;
+    result = module.apply(result, values, { rate, channels: sound.length, seed });
+  }
+  const guarded = guard(result, rate, { limits });
+  return { ...guarded, changed: true };
+}
