@@ -282,6 +282,8 @@ is cut from recordings instead (AU-08, below).
 | `near` | 0 to 1 | 0.3 | 0 far off and muffled, as through a wall; 1 close and clear. |
 | `spread` | 0 to 1 | 0.7 | How far apart the voices sit between the ears. |
 | `recorded` | 0 to 1 | 0 | The share of the phrases cut from recorded readings; the rest are made in code. At 0 the effect gives AU-05's samples exactly (tested). |
+| `vary` | 0 to 1 | 0 | How far each phrase's nearness moves from its voice's own, phrase to phrase (AU-12). At 0 a voice keeps its distance and the samples are those made before (tested); at 0.4 one phrase can be at the ear and the next through the wall. Guessed. |
+| `deep` | 0 to 12 | 5 | How many semitones a deep voice's recorded murmur may be moved down, at most (AU-12). At 5, the constant it replaced, the samples are those made before (tested). Reply 036 asked for 4 to 8. Guessed. |
 
 How a voice is made, as formant synthesis makes speech. A whisper's source is noise. A murmur's is a pulse train at a low pitch, each voice its
 own between 85 and 220 Hz, with a little breath noise in it: a sum of harmonics with none above 4000 Hz. The pitch glides over each phrase, rises
@@ -319,17 +321,27 @@ of the effect each speak from a different reader, the lowest voice from the lowe
   chance (tested);
 - plays a third of a whisper's grains and half of a murmur's backwards (tested);
 - is moved in pitch by resampling, by up to 3 semitones either way, drawn for the phrase, and a deep murmur (its voice's drawn pitch under
-  120 Hz) by up to 5 semitones down (tested);
+  120 Hz) by up to `deep` semitones down (5 at its default, 7 in `dph-datura-14`; tested);
 - fades each grain in and out over 8 ms, the next grain starting as one fades out;
 - if it is a whisper, keeps the grains' spectral shape and loses their pitch: linear prediction of order 24 over frames of 20 ms every
   10 ms, laid on white noise from the hash. On a made vowel at 150 Hz the third-octave shape is kept and the repeat at the pitch period is
   gone (tested);
 - has its phrases, pauses, `talk`, wall, place between the ears and level as a phrase made in code.
 
+Nearer and farther (AU-12, reply 036's second difference: the references' voices swing from at the ear to through a wall, where each voice here
+kept one distance). With `vary` above 0 a phrase's nearness is its voice's own (`near` plus the voice's own small offset) plus `vary` times a
+draw from -1 to 1 made for the phrase, held to 0 to 1, drawn from the hash on a stream no other draw uses (tested: nothing else in a clip's
+schedule moves). It applies to phrases made in code and to recorded ones. The grains stay 60 to 150 ms, since longer ones may let a word through
+and nobody here can listen.
+
 All its draws come from the hash with the effect's one seed, so renders are repeatable (tested). Its figures are guessed. The rules above
 are meant to leave no word whole, and **nobody here has checked by ear that none survives**: the owner and the second model will listen.
 The loudness guard runs after it as after every sound effect. The draft `docs/drafts/dph-datura-12.json` makes every phrase from the
-recordings.
+recordings, and `dph-datura-14.json` does with `vary` 0.4 and `deep` 7. The page plays recorded phrases since AU-12: it reads the four readings from
+`sounds/voices/` the first time a profile can play one (`recorded` above 0 at some intensity, or its slider moved above 0), decodes them at 24000 a
+second, and makes the phrases in its sound worker (`web/README.md`, "Sound"). The page's track with `recorded` 1, `vary` 0.4 and `deep` 7 is the
+Python's within 1e-6 over two sounds and three settings (a whisper-heavy, a murmur-heavy and a mixed one), measured: 1.3e-9 at most for whispers (the
+FFT and the linear prediction differ from NumPy's in the last digits) and 1.2e-14 for murmurs.
 
 ### `tinnitus`, three parts: a drone or buzz, a wavering whine and a crackle
 

@@ -490,9 +490,9 @@ and on the test video; `ketamine.json` has none.
   four parts (a wavering pitch, a swept comb, echoes and a distant room, `lib/sound/auditory-distortion.js`, whose parts
   can follow the sound since AU-11: they fall back toward nothing over 30 ms when the sound changes or stops and build again,
   by the Python's envelope line for line, within 1e-6 in `tests/sound.test.mjs`), the voices of
-  `auditory-hallucination` made in code, `tinnitus` (a drone or buzz, a wavering whine and a crackle,
+  `auditory-hallucination` made in code or cut from recorded readings (below, AU-12), `tinnitus` (a drone or buzz, a wavering whine and a crackle,
   `lib/sound/tinnitus.js`), and `knocks` and `heartbeat` (AU-10, below). Each is the Python module's arithmetic, line for line, and each has its box. Every draft in
-  `docs/drafts/` plays, but `dph-datura-12`, which sets `recorded` (below). Measured largest difference from the Python's
+  `docs/drafts/` plays, those that set `recorded` too. Measured largest difference from the Python's
   `render_sound` in `tests/sound.test.mjs`: 8e-15 for `tests/profiles/distortion.json`, 1e-16 for
   `tests/profiles/tinnitus.json`, 2e-14 for the psilocybin-20 draft and 6e-15 for dmt-21.
 - **How the track is made.** The chosen file's sound is decoded once with `decodeAudioData`, at the rate of the page's
@@ -542,7 +542,7 @@ and on the test video; `ketamine.json` has none.
   the noise and the clicks through `tests/profiles/knocks.json`, `heartbeat.json` and `docs/drafts/dph-datura-30.json` at 0, 0.5 and
   1). With no seed the page's is `defaultSeed(place, name)`, so the page and the command line place the events differently, each the
   same on every run. They need nothing of the page but their entries in `sound-effects.json`, which lists them. Nobody has rated
-  either, and every figure of both is guessed. The page's `dph-datura-draft` has both, as a copy of dph-datura-30.
+  either, and every figure of both is guessed. The page's `dph-datura-draft` has both, now as a copy of dph-datura-14 (AU-12).
 - **How it is played.** While a profile with a `sound` list is in use, the video element is muted and the track plays with Web
   Audio from the video's time. What the track follows is a timeline (`lib/sound/player.js`): any `<video>` element
   (`videoTimeline`), the page's own or another one that plays in its place (`SoundPlayer.follow`, kept for a rendered copy of
@@ -580,11 +580,29 @@ and on the test video; `ketamine.json` has none.
   `sound-effects.json` and "(sound)", with a
   slider for each parameter in the page's own style (`.sound-param`, ids `sound-<place>-<parameter>`). They show the value at
   the video's time, as the picture's do. Reset puts them back too.
-- **Recorded voices are not played yet.** The Python's voices can make a share of their phrases from the LibriVox readings
-  in `sounds/voices/` (`recorded`, AU-08). The page does not play recorded voices yet: it has no slider for `recorded`, its
-  voices are all made in code (`recorded` at 0, where the Python's are the same), and it refuses a profile that sets
-  `recorded` above 0 at any intensity, with words, as it refuses one that names an effect it lacks (`lib/profile.js`,
-  `SOUND_PARAMS_LACKING`). The page's drafts set no `recorded`.
+- **Recorded voices** (AU-12). The Python's voices can make a share of their phrases from four LibriVox readings (`recorded`, AU-08):
+  public-domain recordings of 30 seconds each, mono at 24,000 a second, in `sounds/voices/` and credited in its `SOURCES.md`.
+  The page plays them. `lib/sound/voices.js` reads the four files by relative URL (`fetch`) and decodes them with an
+  `OfflineAudioContext` of 24,000 a second, so that nothing is resampled, **only when** a profile's `recorded` is above 0 at some
+  intensity (a point of its curve or of a wave's depth) or a visitor moves the slider of `recorded` above 0 (`usesRecorded`),
+  **once a page**, and hands them to the sound worker (`{ type: 'voices' }`), which keeps them for every track after. A page with
+  no such profile never asks for them. The worker cuts the grains, whispers by linear prediction and works the FFTs it needs
+  (`lib/sound/fft.js`, a radix-2 transform in plain JavaScript, no library) as the Python does
+  (`lib/sound/auditory-hallucination.js`, `recordedSound`). Given the Python's seed and readings the page's track is the
+  Python's `render_sound` within 1e-6 (`tests/sound-recorded.test.mjs`: noise and silence at two rates, a whisper-heavy, a
+  murmur-heavy and a mixed setting at `recorded` 1, `vary` 0.4 and `deep` 7, and the draft dph-datura-14, under the caps), measured
+  1.3e-9 at most for whispers and 1.2e-14 for murmurs. The sliders of `recorded`, `vary` (how far a phrase's nearness moves
+  from its voice's own) and `deep` (how far down a deep voice's murmur may move, in semitones) are there as for any sound
+  parameter. What the browser decodes is not quite what the Python reads: Chrome divides a positive 16-bit sample by 32767 and a
+  negative one by 32768, where ffmpeg divides both by 32768, so the browser's positive samples are 1.00003 times too large
+  (largest difference 1.5e-5, under one 16-bit step, on 720,000 samples a reading; the negative and zero samples are equal;
+  measured in `tests/sound-recorded-page.test.mjs`). `readVoices` puts every sample back on the whole number over 32768 that it
+  came from (`wholeSteps`), after which the browser's samples equal the Python's bit for bit (tested). If the readings cannot be
+  read or decoded, the page adds a sentence to the sound's line under the tick box saying so, makes the phrases that would be
+  recorded in code, as `recorded` 0 makes them (tested), and refuses nothing. Reading and decoding took under a second in the tests'
+  Chromium; a 60-second stereo clip through dph-datura-14's sound at 1 took the worker 4.6 seconds (measured, not held; the
+  suppression and the voices of dph-datura-8 took 2.7). The sentence is put there by `SoundPlayer.onChange` (`lib/sound/player.js`),
+  which appends `voicesNote` to `#sound-note` after the page writes the line.
 - **What is left alone.** A picture, a video with no sound the browser can read, and a profile without a
   `sound` list (while no changed track has been heard for this video): the element plays its own sound, as before, and the
   tick box does not show. A sound of more than two channels is not changed (the Python refuses it too).
@@ -903,7 +921,7 @@ whole frames at rising seconds, redraws, trails, the loop, the guard, loading an
 the layout at three phone sizes. The frames show only the photograph and the disc; the made-up flashing effect the guard's
 test plays through it is only counted.
 
-The sound has two test files (WB-28). `sound.test.mjs` runs in node with no browser: the modules of `lib/sound/` against the
+The sound has four test files (WB-28, AU-12; the last two are for the recorded voices, below). `sound.test.mjs` runs in node with no browser: the modules of `lib/sound/` against the
 Python (`tests/sound_values.py`, on the test sounds of `sensorium/sound/synth.py`), the guard's caps and both of its steps, a
 profile's `sound` list over three sounds at three intensities and under a rise, the voices with the Python's seed, the
 voices the same for the same seed and other for another, a slider set by hand, the crossfade against the guard of the whole,
@@ -915,7 +933,12 @@ sound the browser decodes, and by `uv run sensorium loudness` where `ffmpeg` is 
 for a 60-second clip with and without the voices. It also plays the test video, whose quiet room is the room of
 `lib/sound/room.js` and is changed by a profile in step with the clip across its loop, and moves the track to a second
 `<video>` element (`soundFollow`). `sound.test.mjs` holds the room to -40 dB, its knocks, the same samples twice, and three
-drafts' sound lists over it under its caps.
+drafts' sound lists over it under its caps. `sound-recorded.test.mjs` (node) holds the recorded voices to the Python's
+`render_sound` (the readings as the Python reads them), the fall back to voices made in code when there are none, the sliders, when
+the readings are asked for, and `wholeSteps`. `sound-recorded-page.test.mjs` decodes the four readings in the test browser and
+compares them to the Python's sample by sample, checks that the page asks for them once and only when a profile or a slider can
+play a recorded phrase, holds its track to the sound code in node with the page's seed, and aborts the requests to see the words and
+the voices made in code.
 
 The flash guard has three test files, and the made-up effect and the clips they use flash by design: they are only counted, or
 watched by the test through one pixel of the canvas, and never shown to a person. `guard.test.mjs` holds the guard's rules with no
