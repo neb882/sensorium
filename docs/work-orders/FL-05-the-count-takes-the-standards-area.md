@@ -9,15 +9,16 @@ the 18 by 32 grid flashes twice in a second (`web/lib/guard.js`, `ACT_BLOCK`), a
 one block flashes more than 3 times (`sensorium/cli.py`). One block is 1/576 of the frame. The established rule (WCAG
 2.2, success criterion 2.3.1 and its definition of the general flash threshold) counts a flash only where the flashing
 area is at least a quarter of any 10-degree part of the field of view. WCAG gives 341 by 256 pixels of a 1024 by 768
-screen for that part: a third of the width by a third of the height of a frame that fills the screen. A quarter of it is
-1/36 of the frame, 16 times one block. A grain, a marching pattern's edge or a small blink makes one block swing
+screen seen at a typical distance. By visual angle, a quarter of a 10-degree field on a frame that fills a 24-inch
+screen at 60 cm is about 10 blocks of the 576, and on a 27-inch screen about 7.9, so 9. (The first round of this order
+took the 341 by 256 pixels as a third of the frame each way, 16 blocks, which they are not: changed 2026-12-03.) A grain, a marching pattern's edge or a small blink makes one block swing
 without any of that area flashing.
 
 ## Do
 
-1. **Windows, in `sensorium/flash.py`.** A window is 6 rows by 11 columns of blocks (a third of 18, and 32 divided by 3
-   rounded up), at every position on the grid, one block apart: 13 by 22 windows. Over a second, a window's flashes
-   are the flashes of its 17th most-flashing block (a quarter of its 66 blocks, rounded up). In words: at least a
+1. **Windows, in `sensorium/flash.py`.** A window is 6 rows by 6 columns of blocks, at every position on the grid, one
+   block apart: 13 by 27 windows. Over a second, a window's flashes are the flashes of its 9th most-flashing block (a
+   quarter of its 36 blocks). In words: at least a
    quarter of the window flashes that often. The blocks need not flash together, which counts on the side of too much.
    - `FlashCount` gains `worst_area` and `worst_area_at`: the most flashes any window makes in one second, and when.
    - `worst_block` and the share of blocks stay in the figures and in what the commands print. They decide nothing.
@@ -26,9 +27,11 @@ without any of that area flashing.
    over the limit and above the input's worst window, or raised the share as now. `sensorium flash` ends with status 1
    when the worst window is over the limit or the share rule breaks. Its printout gives the worst window first.
 3. **The page, held to the Python.** `web/lib/flash.js` counts windows the same way, in the window of the last second
-   and over a whole clip, with figures equal to the Python's for the same frames. `web/lib/guard.js` acts on the
-   effects' added worst window (`ACT_FLASHES = 2`, replacing `ACT_BLOCK`; still one under the Python's 3) and lets go
-   when the added worst window stays under `CALM_BELOW`. The video's own flashing (`ACT_AT`, `ACT_AREA`) is as now. Save
+   and over a whole clip, with figures equal to the Python's for the same frames. `web/lib/guard.js` acts when the
+   output's worst window over the last second is at `ACT_FLASHES` or more (`ACT_FLASHES = 2`, replacing `ACT_BLOCK`;
+   still one under the Python's 3) and above the input's own worst window over the same second, the command line's
+   comparison (changed 2026-12-03: the block-by-block "added" figures counted a video that flashes by itself, drawn a
+   frame late, as added). It lets go when the output's worst window stays under `CALM_BELOW` or at the input's. The video's own flashing (`ACT_AT`, `ACT_AREA`) is as now. Save
    video (WB-27) counts with the command line's rule, so it follows.
 4. **The page tests' made-up flashing effect** is made to cover at least one whole window wherever a test needs the
    guard to act. Keep each test's point.
@@ -45,10 +48,11 @@ without any of that area flashing.
 ## Checks (few)
 
 - Python and page, the same frames: one block flashing 5 times a second: nothing over, the page does not act, `render`
-  writes the clip. 17 blocks inside one window at 5 a second: over; the page acts; `render` refuses. 16 blocks inside one
-  window: not over. 17 blocks spread so that no window holds 17 of them: not over.
-- Break it twice, with `PYTHONDONTWRITEBYTECODE=1`: take the 1st block instead of the 17th (the single-block test must
-  fail), and take the 66th (the 17-block test must fail). In the page too.
+  writes the clip. 9 blocks inside one window at 5 a second: over; the page acts; `render` refuses. 8 blocks inside one
+  window: not over. 9 blocks spread so that no window holds 9 of them: not over. A video that flashes by itself, the
+  output a frame late: the page does not act. An effect that flashes over a still input: the page acts.
+- Break it twice, with `PYTHONDONTWRITEBYTECODE=1`: take the 1st block instead of the 9th (the single-block test must
+  fail), and take the 36th (the 9-block test must fail). In the page too.
 - The pan (`out/lack/pan.mp4`) through each profile `web/profiles/index.json` lists at intensity 1: the worst window and
   the worst block, before and after, in the report.
 - No hash in `tests/golden/` moves (the count moves no pixel).

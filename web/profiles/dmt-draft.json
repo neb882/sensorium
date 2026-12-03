@@ -2,7 +2,7 @@
   "format": 1,
   "name": "dmt-draft",
   "class": "psychedelic",
-  "about": "DMT, a bold trial (docs/drafts/dmt-5.json, 2026-12-02). The orchestrator set it from the written sources, what the second model saw in reference videos and the owner's wish that the drafts be bold, and did not fit it to a video: trails, a slow enlargement, the scene mirrored about a line down the middle and, near the top, about a level line too, fine ridges on textured surfaces, sharper detail, eddies, texture smoothed like paint, colour fringes, mirrored rosettes, washes of hue, and vivid colour under a thin pale haze. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation.",
+  "about": "DMT, a bold trial (docs/drafts/dmt-5.json, 2026-12-02). The orchestrator set it from the written sources, what the second model saw in reference videos and the owner's wish that the drafts be bold, and did not fit it to a video: trails, a slow enlargement, the scene mirrored about a line down the middle and, near the top, about a level line too, fine ridges on textured surfaces, sharper detail, eddies, texture smoothed like paint, colour fringes, mirrored rosettes, washes of hue, and vivid colour under a thin pale haze. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (a slowly sweeping ring), never louder than the video's own loudest moment; nobody has listened to it.",
   "effects": [
     {
       "effect": "tracers",
@@ -662,6 +662,69 @@
           [
             0,
             0.85
+          ]
+        ]
+      }
+    }
+  ],
+  "sound": [
+    {
+      "effect": "auditory-distortion",
+      "standing": "guessed",
+      "source": "docs/SOUND.md, 'What is built' and 'Beside the sound of the reference videos', and reply 032's shared-technique list, item 2: four makers put a short comb swept 0.2 to 0.5 times a second, with 40 to 65 percent fed back and 30 to 50 percent mixed, on the scene's own sound in psychedelic states. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them.",
+      "params": {
+        "mix": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0
+          ],
+          [
+            1,
+            0.45
+          ]
+        ],
+        "feedback": [
+          [
+            0,
+            0.5
+          ],
+          [
+            1,
+            0.65
+          ]
+        ],
+        "delay": [
+          [
+            0,
+            3.0
+          ],
+          [
+            1,
+            3.0
+          ]
+        ],
+        "sweep": [
+          [
+            0,
+            0.7
+          ],
+          [
+            1,
+            0.7
+          ]
+        ],
+        "rate": [
+          [
+            0,
+            0.4
+          ],
+          [
+            1,
+            0.4
           ]
         ]
       }

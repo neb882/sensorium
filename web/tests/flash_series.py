@@ -13,8 +13,9 @@ case gives K series of n values and a `map` that says which series each of the 5
     input_directions   the same for the input
     whole          n numbers: the same for the mean of all blocks of the output
     window         per frame, for the window that ends at it (the frames whose second is after its second less 1, plus a
-                   billionth): the most flashes of any block, the part of the blocks over LIMIT, and the whole
-                   frame's flashes; and the same for the swings the output made that the input did not make in the
+                   billionth): the most flashes of any area window (each 6 by 6 window's 9th most-flashing block,
+                   found here by sorting every window), the most flashes of any block, the part of the blocks over
+                   LIMIT, and the whole frame's flashes; and the same for the swings the output made that the input did not make in the
                    same direction at that frame ("added", no whole frame)
     prefix         per frame, `sensorium.flash.count(luminance[: k + 1], times=times[: k + 1])` of the output
     added_prefix   the most of `window.added` over the frames up to k
@@ -64,6 +65,15 @@ def plain_directions(series):
     return out
 
 
+def sorted_area(swing_counts):
+    """The most swings of any area window: each window's AREA_RANK-th largest count, by sorting the blocks of every
+    window at every position (the package finds it another way, `flash._areas`)."""
+    grid = np.asarray(swing_counts).reshape(ROWS, COLS)
+    high, wide = flash.AREA_WINDOW
+    windows = np.lib.stride_tricks.sliding_window_view(grid, (high, wide)).reshape(ROWS - high + 1, COLS - wide + 1, -1)
+    return int(np.sort(windows, axis=-1)[..., -flash.AREA_RANK].max())
+
+
 def window_figures(flags, times, whole=None):
     """For each frame k, the figures of the window that ends at it, from `flags` (frames by blocks, 1 where a swing
     was completed) and, for the whole frame, `whole` (frames, the same)."""
@@ -71,8 +81,9 @@ def window_figures(flags, times, whole=None):
     figures = []
     for k in range(len(times)):
         inside = [j for j in range(k + 1) if times[j] > times[k] - 1 + 1e-9]
-        flashes = flags[inside].sum(axis=0) / 2
-        figure = {"worst_block": float(flashes.max()), "share": float((flashes > flash.LIMIT).mean())}
+        swung = flags[inside].sum(axis=0)
+        flashes = swung / 2
+        figure = {"worst_area": sorted_area(swung) / 2, "worst_block": float(flashes.max()), "share": float((flashes > flash.LIMIT).mean())}
         if whole is not None:
             figure["whole_frame"] = float(np.asarray(whole)[inside].sum() / 2)
         figures.append(figure)
@@ -112,6 +123,7 @@ def make_case(name, times, series, mapping, input_series=None):
         prefix.append(
             {
                 "frames": c.frames,
+                "worst_area": c.worst_area,
                 "worst_block": c.worst_block,
                 "worst_share": c.worst_share,
                 "whole_frame": c.whole_frame,
@@ -120,11 +132,12 @@ def make_case(name, times, series, mapping, input_series=None):
             }
         )
     added_prefix = []
-    most_block = most_share = 0.0
+    most_area = most_block = most_share = 0.0
     for figure in window:
+        most_area = max(most_area, figure["added"]["worst_area"])
         most_block = max(most_block, figure["added"]["worst_block"])
         most_share = max(most_share, figure["added"]["share"])
-        added_prefix.append({"worst_block": most_block, "worst_share": most_share})
+        added_prefix.append({"worst_area": most_area, "worst_block": most_block, "worst_share": most_share})
     return {
         "name": name,
         "times": times.tolist(),
@@ -224,7 +237,28 @@ def cases():
     edge = np.array([0.0, 0.5, 0.999999999, 1.0, 1.5, 2.0])
     out.append(make_case("a-second-apart", edge, [np.array([0.2, 0.5, 0.2, 0.5, 0.2, 0.5])], everywhere()))
 
-    # The area rule is broken at a quarter of the blocks and not a block short of it.
+    # The area (FL-05): one block at 5 a second, 9 blocks inside one window, 8, 9 spread so that no window holds them,
+    # 9 that only the bottom right window holds, and 8 at 5 a second with a 9th at 2 (the window counts its 9th block).
+    t = steady(24, 3)
+    still = np.full(len(t), 0.25)
+    five = toggle(t, 5)
+    eight = [r * COLS + c for r in range(3, 5) for c in range(4, 8)]
+    for name, blocks in (
+        ("area-one-block", [9 * COLS + 16]),
+        ("area-9-in-a-window", eight + [3 * COLS + 8]),
+        ("area-8-in-a-window", eight),
+        ("area-9-spread", eight + [3 * COLS + 10]),
+        ("area-9-in-the-corner", [r * COLS + c for r in range(16, 18) for c in range(28, 32)] + [12 * COLS + 26]),
+    ):
+        part = np.zeros(BLOCKS, dtype=int)
+        part[blocks] = 1
+        out.append(make_case(name, t, [still, five], part))
+    part = np.zeros(BLOCKS, dtype=int)
+    part[eight] = 1
+    part[3 * COLS + 8] = 2
+    out.append(make_case("area-8-and-a-9th-slower", t, [still, five, toggle(t, 2)], part))
+
+    # The share rule is broken at a quarter of the blocks and not a block short of it.
     t = steady(24, 3)
     for name, blocks in (("a-quarter-of-the-blocks", BLOCKS // 4), ("a-block-short-of-a-quarter", BLOCKS // 4 - 1)):
         part = (np.arange(BLOCKS) < blocks).astype(int)
@@ -285,6 +319,8 @@ def constants():
         "DARK": flash.DARK,
         "LIMIT": flash.LIMIT,
         "AREA": flash.AREA,
+        "AREA_WINDOW": list(flash.AREA_WINDOW),
+        "AREA_RANK": flash.AREA_RANK,
     }
 
 

@@ -1,0 +1,95 @@
+"""The Python side of the page's sound tests (WB-28): test sounds, `render_sound` and the loudness guard, over raw samples.
+
+A sound file here is raw little-endian float64, samples by channels in that order (one sample of every channel, then
+the next), with no header. The answers that hold samples are one line of JSON and then the samples in that form.
+
+    sound_values.py synth NAME RATE SECONDS CHANNELS [AMPLITUDE]   the test sound of sensorium/sound/synth.py
+    sound_values.py render IN RATE CHANNELS PROFILE INTENSITY [RISE]
+        {"changed": true, "cap": ..., "channel_cap": ..., "ceiling": ..., "level_gain": ..., "peak_gain": ..., "not_finite": 0,
+         "seeds": [...]}: `seeds` is the first number of each entry's stream (render seed 0), the seed the voices draw
+    sound_values.py guard IN REFERENCE RATE CHANNELS               guard(IN, rate, reference=REFERENCE), the same line
+    sound_values.py caps IN RATE CHANNELS                          {"cap": ..., "channel_cap": ..., "ceiling": ...}
+    sound_values.py loudness OUT IN RATE CHANNELS                  OUT measured against the caps of IN cut to OUT's length,
+        as `sensorium loudness` measures a file against its input: {"window": ..., "single": ..., "cap": ..., "channel_cap": ...,
+        "within": true}. For a test machine with no ffmpeg on PATH, where the two sounds were decoded by the browser.
+"""
+
+import json
+import sys
+import zlib
+
+import numpy as np
+
+from sensorium.profile import load_profile
+from sensorium.sound import synth
+from sensorium.cli import ROUNDING
+from sensorium.sound.guard import caps, channel_levels, guard, window_levels
+from sensorium.sound.render import render_sound
+
+
+def _read(path, channels):
+    return np.fromfile(path, dtype="<f8").reshape(-1, int(channels))
+
+
+def _raw(samples):
+    return np.ascontiguousarray(samples, dtype="<f8").tobytes()
+
+
+def _seeds(profile, seed=0):
+    """The first number of each `sound` entry's stream, as `render_sound` sets it up: the seed the voices draw."""
+    out = []
+    for position, use in enumerate(profile.sound):
+        stream = np.random.SeedSequence([seed, position, zlib.crc32(use.effect.name.encode()), 1])
+        out.append(int(np.random.default_rng(stream).integers(0, 2**32)))
+    return out
+
+
+def _answer(result, changed, **more):
+    head = {
+        "changed": changed,
+        "cap": result.cap,
+        "channel_cap": result.channel_cap,
+        "ceiling": result.ceiling,
+        "level_gain": result.level_gain,
+        "peak_gain": result.peak_gain,
+        "not_finite": result.not_finite,
+        **more,
+    }
+    return json.dumps(head).encode() + b"\n" + _raw(result.samples)
+
+
+def run(argv):
+    op, *rest = argv
+    if op == "synth":
+        name, rate, seconds, channels, *amplitude = rest
+        kwargs = {"seconds": float(seconds), "channels": int(channels)}
+        if amplitude:
+            kwargs["amplitude"] = float(amplitude[0])
+        return _raw(synth.SOUNDS[name](int(rate), **kwargs))
+    if op == "render":
+        path, rate, channels, profile, intensity, *rise = rest
+        samples = _read(path, channels)
+        loaded = load_profile(profile)
+        result = render_sound(samples, int(rate), loaded, float(intensity), rise=float(rise[0]) if rise else 0.0)
+        return _answer(result, result.samples is not samples, seeds=_seeds(loaded))
+    if op == "guard":
+        path, reference, rate, channels = rest
+        return _answer(guard(_read(path, channels), int(rate), _read(reference, channels)), True)
+    if op == "caps":
+        path, rate, channels = rest
+        limits = caps(_read(path, channels), int(rate))
+        return json.dumps({"cap": limits.cap, "channel_cap": limits.channel_cap, "ceiling": limits.ceiling}) + "\n"
+    if op == "loudness":
+        out_path, in_path, rate, channels = rest
+        out, original = _read(out_path, channels), _read(in_path, channels)
+        limits = caps(original[: len(out)], int(rate))
+        window = float(window_levels(out, int(rate)).max())
+        single = float(channel_levels(out, int(rate)).max())
+        within = window <= limits.cap * ROUNDING and single <= limits.channel_cap * ROUNDING
+        return json.dumps({"window": window, "single": single, "cap": limits.cap, "channel_cap": limits.channel_cap, "within": within}) + "\n"
+    raise ValueError(f"unknown op {op!r}")
+
+
+if __name__ == "__main__":
+    answer = run(sys.argv[1:])
+    sys.stdout.buffer.write(answer if isinstance(answer, bytes) else answer.encode())

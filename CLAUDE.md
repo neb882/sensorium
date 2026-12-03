@@ -7,7 +7,7 @@ the profile format, the effects listed in `docs/EFFECTS.md` ("What is built") an
 substance profiles `web/profiles/index.json` lists: ketamine, and copies of the bold drafts (`docs/drafts/`, DR-03) for psilocybin, LSD,
 DMT, ketamine, and diphenhydramine and datura together. Each draft below 0.5 is its earlier, fainter tuning, and from 0.5 it climbs to a bold
 setting at 1. Every figure of the drafts is a guess that nobody has rated. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged,
-unless a profile's `sound` list changes it; three sound effects are built (`auditory-suppression`, a swept comb, the first part of `auditory-distortion`, and voices with no words, a part of `auditory-hallucination`, `docs/SOUND.md`). The newest drafts in `docs/drafts/` use them, and no profile the page offers does.
+unless a profile's `sound` list changes it; three sound effects are built (`auditory-suppression`, a swept comb, the first part of `auditory-distortion`, and voices with no words, a part of `auditory-hallucination`, `docs/SOUND.md`). The newest drafts in `docs/drafts/` use them, and so do the page's copies of five of them in `web/profiles/` (WB-28). The page plays a profile's `sound` list over a chosen video's sound, under the same loudness guard, with a tick box that turns it off, and puts it in a saved video (WB-28, `web/README.md`, "Sound").
 
 ## Start here
 
@@ -53,7 +53,7 @@ uv run sensorium effects --sound   # the sound effects (three built); add --json
 uv run sensorium loudness out.mkv --against in.mkv   # measure a written file's sound against its input's caps; ends with status 1 if it is louder, 2 if either has no sound
 uv run sensorium effects --json --output web/effects.json          # the list the page reads; this command is the only thing that writes the file
 uv run sensorium check tests/profiles/example.json                         # does a profile hold its shape
-uv run sensorium flash out.mp4                                            # count the flashing of a clip: a video file, or a folder of frames with --fps; ends with status 1 if a block flashes more than 3 times in a second (`render` counts a clip it writes by itself, and ends with status 3 and keeps it as out.flashing.mp4 if the effects made a block flash over that more than the input's worst block, or made a quarter of the blocks or more do so, a larger share than the input's, unless --allow-flicker; a folder of frames is written only to a new or empty folder)
+uv run sensorium flash out.mp4                                            # count the flashing of a clip: a video file, or a folder of frames with --fps; ends with status 1 if a quarter of a window (6 by 6 blocks of 18 by 32, counted by its 9th most-flashing block) flashes more than 3 times in a second, or a quarter of all the blocks do (`render` counts a clip it writes by itself, and ends with status 3 and keeps it as out.flashing.mp4 if the effects made a window flash over that more than the input's worst window, or made a quarter of all the blocks or more do so, a larger share than the input's, unless --allow-flicker; a folder of frames is written only to a new or empty folder)
 uv run sensorium synth scene out/scene.png                                 # a test picture: chart, scene, or the clip disc
 uv run sensorium render out/scene.png -p tests/profiles/example.json -i 0.5 -o out/scene-0.5.png
 uv run sensorium render in.mp4 -p web/profiles/ketamine.json -i 0.5 -o out.mp4                      # a video file in and out (.mp4 .mov .mkv .webm); needs ffmpeg on PATH
@@ -111,16 +111,19 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   anyone watches their output. [They can trigger seizures.]
 - **No render reaches a person before its flashing has been counted** over the whole clip at its final frame
   rate. Every clip `sensorium render` writes (a video or a folder of frames) is counted as it is written, and one
-  that the effects made flash over the limit (a block flashing more than 3 times in a second, with a worst block
-  higher than the input's, or a quarter of the blocks or more doing so, a larger share than the input's) is kept as
+  that the effects made flash over the limit (a quarter of a window of 6 by 6 blocks of an 18 by 32 grid flashing more than
+  3 times in a second, with a worst window higher than the input's, or a quarter of all the blocks or more doing so, a larger
+  share than the input's; the window follows [WCAG 2.2's general flash threshold](https://www.w3.org/TR/WCAG22/#dfn-general-flash-and-red-flash-thresholds), FL-05, a quarter of a 10-degree field on a frame that fills a 24-inch or 27-inch screen at 60 cm being about 8 to 10
+  blocks, and the count has not been checked against an established flash tester) is kept as
   `NAME.flashing` and not written under the name asked for, unless the caller gave `--allow-flicker`. A folder of
   frames is written only to a new or empty folder, so that it holds no frame that was not counted. `uv run sensorium flash` counts any other clip. Not held: a clip made by the library
   without the command line is not counted unless its maker counts it, the page counts flashing as it draws and
-  softens what it draws when a block nears the limit (WB-09, WB-10, `web/README.md`, "The flash guard"), a softening that a
+  softens what it draws when a quarter of a window nears the limit and flashes more than the input's own worst window (WB-09, WB-10, FL-05, `web/README.md`, "The flash guard"), a softening that a
   visitor can switch off with the tick box beside its warning (WB-26), and can save a video now, counted whole
   as the command line counts one and offered only under the limit or with that box ticked (WB-27), but does not
   count a clip whole before it is shown, does not look for saturated red, does not act on a paused frame or a
-  still, and an effect that makes a flash of the input larger without raising the worst block's count is not caught.
+  still, an effect that makes a flash of the input larger without raising the worst window's count is not caught, and
+  fine patterns are missed: stripes 4 pixels wide that reverse every frame count 0.0 flashes on the 18 by 32 grid, where a grid of 2-pixel blocks counts 12 a second (measured by the orchestrator's adviser, 2026-12-03), and a finer grid is not built yet.
   [An effect that is not meant to flash can still do it: the grain did at its coarsest, before it was capped.]
 - **Sound gets a loudness guard** (a cap on how loud the output can get) before anyone listens to processed
   sound. [High ringing tones and bursts of loud static can hurt hearing, as flashing can trigger seizures. The
@@ -164,6 +167,8 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
     itself. [Their rule on misinformation weighs clear disclaimers and cited sources.]
   - Nobody else's work: no reference video, frame or sound, and no copied text beyond short marked
     quotations with their source. Videos are linked and their makers credited as the videos credit them.
+    The one exception is LibriVox readings, which are public domain and whose readers released them, credited
+    in `web/sounds/voices/SOURCES.md`.
   - No private details of anyone, and no secrets.
   - The page is a static showcase of the project. It sells nothing, collects nothing and sends nothing
     anywhere. Actions only test and publish this project.

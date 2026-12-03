@@ -76,7 +76,7 @@ def test_a_clip_counted_over_the_limit_is_not_encoded_and_the_script_ends_with_3
     def over(frames, fps):
         frames = list(frames)
         seen.append((len(frames), fps, frames))
-        return flash.FlashCount(len(frames), 4.0, 0.0, 1.0, 0.0, 4.0, True, True)
+        return flash.FlashCount(len(frames), worst_area=4.0, worst_area_at=0.0, worst_block=4.0, worst_block_at=0.0, worst_share=1.0, worst_share_at=0.0, whole_frame=4.0, over=True, over_area=True)
 
     monkeypatch.setattr(flash, "measure", over)
     clip, video = tmp_path / "clip", tmp_path / "videos" / "out.mp4"

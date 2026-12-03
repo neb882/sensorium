@@ -81,6 +81,7 @@ def _comb(x: np.ndarray, g: np.ndarray, d: np.ndarray, history: list[float]) -> 
 @register_sound
 class AuditoryDistortion(SoundEffect):
     name = "auditory-distortion"
+    title = "A sweeping metallic ring"
     summary = "Puts a hollow, metallic ring over the sound that slides slowly up and down."
     params = (
         Param(
