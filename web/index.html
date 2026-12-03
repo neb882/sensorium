@@ -85,7 +85,12 @@
       <p id="guard-off-warning">Flashing pictures can trigger seizures in people with photosensitive epilepsy. With this ticked, the page still counts the flashing but no longer softens it.</p>
     </div>
 
-    <div id="sound-gate" hidden>
+    <div id="level-gate" class="sound-box" hidden>
+      <label for="sound-level"><input type="checkbox" id="sound-level" autocomplete="off" checked> Level the sound</label>
+      <p id="level-note"></p>
+    </div>
+
+    <div id="sound-gate" class="sound-box" hidden>
       <label for="sound-on"><input type="checkbox" id="sound-on" autocomplete="off" checked> Change the sound as the profile does</label>
       <p id="sound-note"></p>
     </div>

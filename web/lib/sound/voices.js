@@ -9,14 +9,17 @@ import { RECORDINGS, FILE_RATE } from './auditory-hallucination.js';
 /** Where the readings are, relative to this file. */
 export const FOLDER = new URL('../../sounds/voices/', import.meta.url);
 
+// The sound effects whose phrases can be cut from the readings: the voices, and the misheard phrases (AU-14).
+const READERS = new Set(['auditory-hallucination', 'auditory-misinterpretation']);
+
 /**
- * True when the sound entries of `profile` can play a recorded phrase: an `auditory-hallucination` entry whose `recorded`
- * is above 0 at some point of its curve or of a wave's depth, or that a slider has set above 0 (`fixed` is one object of
- * hand-set values for each entry).
+ * True when the sound entries of `profile` can play a recorded phrase: an `auditory-hallucination` or
+ * `auditory-misinterpretation` entry whose `recorded` is above 0 at some point of its curve or of a wave's depth, or that
+ * a slider has set above 0 (`fixed` is one object of hand-set values for each entry).
  */
 export function usesRecorded(profile, fixed = []) {
   return (profile?.sound ?? []).some((use, place) => {
-    if (use.effect.name !== 'auditory-hallucination') return false;
+    if (!READERS.has(use.effect.name)) return false;
     const held = fixed[place]?.recorded;
     if (held !== undefined) return held > 0;
     return Boolean(use.curves.recorded?.some(([, y]) => y > 0) || use.waves?.recorded?.some((wave) => wave.depth.some(([, y]) => y > 0)));
