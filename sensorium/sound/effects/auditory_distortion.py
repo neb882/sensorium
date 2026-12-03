@@ -16,7 +16,7 @@ works on what the one before it gave. The figures of every part are guessed, and
 A part whose strength is at its default (0) at every sample is skipped and changes no bit, and with every strength at
 its default the effect returns the very array it was given. No part takes random numbers.
 
-No louder by itself. In the comb, the echo and the room, each changed sample is a mix of past input samples whose
+No louder by itself, at `keep` 0 (its default). In the comb, the echo and the room, each changed sample is a mix of past input samples whose
 weights are none below 0 and add up to at most 1, and the output mixes the input and that changed copy, so no sample of
 it is larger than the input's largest. The waver's output is a straight-line read between two input samples, with
 weights none below 0 adding up to 1, so no sample of it is larger either. What is not proven: that no window of 0.4
@@ -26,6 +26,35 @@ settings mixes moved copies of the input, and a moved window can start between t
 input, where a window can be a hair louder. Measured on the test sounds at the top of each part, a window came out at
 most 0.0026 dB louder than the input's loudest (the waver; `docs/reports/AU-06.md`). The loudness guard runs on every
 changed sound (`sensorium/sound/render.py`) and turns such a window down.
+
+`keep` (order AU-15) gives up that bound to keep the level. The bound holds the peaks, and on broad sound it costs
+the average: on a room clip the ketamine draft at intensity 1 came out 13.2 dB under its input (measured by the main
+session, `docs/PLAN.md`, item 2). At `keep` 1 the comb's, the echo's and the room's changed copies (`c`, `e` and `r`
+below, before they are mixed with the input) are each multiplied by `1 / sqrt(P)`, where `P` is the copy's power for
+white noise against its input's, worked out in closed form at each sample from that sample's settings; at a `keep`
+between, by `1 + keep * (1 / sqrt(P) - 1)`. The scale is outside every loop, so no loop's state changes, and at `keep`
+0 it is not applied and no sample changes. The waver is left as it is. Then a copy can be larger than the input's
+largest sample, and the loudness guard holds the peaks, as it holds every changed sound.
+
+The closed forms. A read between samples, `(1 - f) * s[n - k] + f * s[n - k - 1]`, keeps `u(w) = 1 - c * (1 - cos w)` of
+a tone's power, `c = 2 * f * (1 - f)`. A loop fed back at `g` has peaks so close that averaged over them a tone of power
+`v` going round comes out `v / (1 - g**2 * u)` (for `|z| < 1`, the mean of `1 / |1 - z * exp(i * t)|**2` over `t` is
+`1 / (1 - |z|**2)`), and `mean_w(1 / (A - B * cos w)) = 1 / sqrt(A**2 - B**2)`. So:
+
+    comb   P = (1 - g)**2 / sqrt(A**2 - g**4 * c**2),  A = 1 - g**2 + g**2 * c      (its input taken whole)
+    echo   P = (1 - r)**2 / r**2 * (1 / sqrt(A**2 - r**4 * c**2) - 1),  A = 1 - r**2 + r**2 * c,  and 1 - c at r 0
+    room   each comb i: first sample 1 - g_i, tail (1 - g_i)**2 * K_i / sqrt(B_i**2 - 4 * a**2),
+           K_i = g_i**2 * (1 - a)**2,  B_i = 1 + a**2 - K_i;
+           P = ((sum of 1 - g_i)**2 + sum of tails) / 8**2       (the combs share their first sample; tails unrelated)
+
+At `c` 0 the comb's and the echo's are `(1 - g) / (1 + g)`. The comb's `c` is the mean over its sweep: a sweep across
+a whole sample or more passes every `f` alike and `2 * f * (1 - f)` averages 1/3; a sweep narrower than a sample takes
+its middle's `c`, with a straight line between (`sweep_share`). The echo's is its gap's own. Measured on white noise
+at 44100 and 48000 (`tests/test_auditory_distortion.py`), each part alone at the top of its strength at `keep` 1 kept
+the level within 0.3 dB, where at `keep` 0 the comb took 15.7 dB, the echo 9.6 and the room up to 28.2. The forms
+are for white noise: on sound whose power lies in a few notes the level moves more, and the comb then the room, both
+at their tops, came out 1.2 dB over white noise's level; all three at their tops, 8 dB over (the echo's and the room's
+forms are for white noise and the comb's copy is not white). The guard holds such sound.
 
 The arithmetic, for each channel on its own, with every value read at its own sample `n` of a clip at `rate` samples a
 second, `x` the part's input, `y` its output, and every sample before the clip 0. A delay `d` in samples that falls
@@ -295,6 +324,64 @@ def _waver(samples: np.ndarray, values: dict[str, np.ndarray], rate: int) -> np.
 # --- the comb ------------------------------------------------------------------------------------------------------
 
 
+def kept(power: np.ndarray, keep: np.ndarray) -> np.ndarray:
+    """`keep`'s scale of a changed copy whose power for white noise is `power` times its input's: 1 at `keep` 0, the
+    power brought back to the input's at 1, and a straight line between."""
+    return 1.0 + keep * (1.0 / np.sqrt(power) - 1.0)
+
+
+def loop_power(g: np.ndarray, c: np.ndarray) -> np.ndarray:
+    """The power for white noise, against its input's, of a copy fed back at `g` through a read between samples, its
+    input taken whole: the comb's. The read `(1 - f) * s[n - k] + f * s[n - k - 1]` keeps `1 - c * (1 - cos w)` of a tone's power,
+    `c = 2 * f * (1 - f)`, on each pass. Averaged over the loop's close peaks the power is `(1 - g)**2 / sqrt(A**2 -
+    g**4 * c**2)` with `A = 1 - g**2 + g**2 * c`; at `c` 0 (a whole delay) it is `(1 - g) / (1 + g)`."""
+    big = 1.0 - g * g + g * g * c
+    return (1.0 - g) * (1.0 - g) / np.sqrt(big * big - g**4 * c * c)
+
+
+def echo_power(r: np.ndarray, c: np.ndarray) -> np.ndarray:
+    """The power for white noise, against its input's, of the echo's copy, whose input is read between samples as its
+    loop is. A tone keeps `u = 1 - c * (1 - cos w)` of its power on each read, and the copy's power averaged over the
+    loop's close peaks is `(1 - r)**2 * mean(u / (1 - r**2 * u))`, which is `(1 - r)**2 / r**2 * (1 / sqrt(A**2 - r**4 *
+    c**2) - 1)` with `A = 1 - r**2 + r**2 * c`, and `(1 - c)` at `r` 0 (one read and no loop)."""
+    small = r < 1e-6
+    safe = np.where(small, 0.5, r)
+    big = 1.0 - safe * safe + safe * safe * c
+    looped = (1.0 - safe) * (1.0 - safe) / (safe * safe) * (1.0 / np.sqrt(big * big - safe**4 * c * c) - 1.0)
+    return np.where(small, 1.0 - c, looped)
+
+
+def read_share(d: np.ndarray) -> np.ndarray:
+    """`c = 2 * f * (1 - f)` of a delay of `d` samples, `f` its part between samples."""
+    f = d - np.floor(d)
+    return 2.0 * f * (1.0 - f)
+
+
+def sweep_share(delay: np.ndarray, sweep: np.ndarray, rate: int) -> np.ndarray:
+    """The comb's `c`: a delay that sweeps across a whole sample or more passes every `f` alike, and `2 * f * (1 - f)`
+    averages 1/3 over them; a sweep narrower than a sample has its middle's `c`, and between the two a straight line."""
+    middle = delay / 1000.0 * rate
+    t = np.minimum(sweep * middle, 1.0)
+    return (1.0 - t) * read_share(middle) + t / 3.0
+
+
+def room_power(gains: list[np.ndarray], a: np.ndarray) -> np.ndarray:
+    """The power for white noise, against its input's, of the room's tail: the mean of combs with loop gains `gains`
+    (one array a comb) and the average's share `a`. Each comb's first sample is `1 - g`; its tail's power, averaged over
+    the comb's close peaks, is `(1 - g)**2 * K / sqrt(B**2 - 4 * a**2)` with `K = g**2 * (1 - a)**2` and
+    `B = 1 + a**2 - K`. The combs share their first sample and their tails are taken as unrelated."""
+    first = None
+    tails = None
+    for g in gains:
+        k = g * g * (1.0 - a) * (1.0 - a)
+        b = 1.0 + a * a - k
+        tail = (1.0 - g) * (1.0 - g) * k / np.sqrt(b * b - 4.0 * a * a)
+        first = (1.0 - g) if first is None else first + (1.0 - g)
+        tails = tail if tails is None else tails + tail
+    n = len(gains)
+    return (first * first + tails) / (n * n)
+
+
 def _comb(x: np.ndarray, g: np.ndarray, d: np.ndarray, history: list[float]) -> np.ndarray:
     """The combed copy `c` of one channel's piece. `history` holds the combed samples before the piece (zeros before
     the clip), at least as many as the longest delay and one more; the piece's are added to it."""
@@ -324,6 +411,9 @@ def _combed(samples: np.ndarray, values: dict[str, np.ndarray], rate: int) -> np
         copy = np.stack([_comb(x[:, c], g, d, histories[c]) for c in range(channels)], axis=1)
         for c in range(channels):
             del histories[c][:-keep]
+        level = values["keep"][start:stop]
+        if np.any(level != 0.0):
+            copy = copy * kept(loop_power(g, sweep_share(values["delay"][start:stop], values["sweep"][start:stop], rate)), level)[:, None]
         out[start:stop] = (1.0 - m) * x + m * copy
     return out
 
@@ -360,6 +450,9 @@ def _echoed(samples: np.ndarray, values: dict[str, np.ndarray], rate: int) -> np
         for c in range(channels):
             del histories[c][:-keep]
         x = samples[start:stop]
+        level = values["keep"][start:stop]
+        if np.any(level != 0.0):
+            copy = copy * kept(echo_power(r, read_share(d)), level)[:, None]
         out[start:stop] = (1.0 - m) * x + m * copy
     return out
 
@@ -403,6 +496,10 @@ def _roomed(samples: np.ndarray, values: dict[str, np.ndarray], rate: int) -> np
                 piece = np.array(made, dtype=np.float64)
                 total = piece if total is None else total + piece
             tails[:, c] = total / len(ROOM_DELAYS)
+            level = values["keep"][start:stop]
+            if np.any(level != 0.0):
+                power = room_power([np.array(gains[delay]) for delay in sets[c]], np.array(a))
+                tails[:, c] = tails[:, c] * kept(power, level)
         out[start:stop] = (1.0 - m) * x + m * tails
     return out
 
@@ -555,6 +652,16 @@ class AuditoryDistortion(SoundEffect):
             "blocks of 5 ms, is compared with its own average over about a second: a band that rises this far over it, "
             "or the whole sound falling this far under it, is a change. It changes nothing while `follow` is 0. "
             "Standing: guessed.",
+        ),
+        Param(
+            "keep",
+            0.0,
+            1.0,
+            0.0,
+            "How far the comb's, the echo's and the room's changed copies keep the sound's level. At 0 each is a mix of "
+            "past samples whose weights add up to at most 1, which holds the peaks and, on broad sound, costs the level. "
+            "At 1 each copy is scaled so that its power for white noise equals its input's; the guard then holds the "
+            "peaks. The waver is left as it is. Standing: guessed.",
         ),
     )
 

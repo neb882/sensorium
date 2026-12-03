@@ -148,6 +148,15 @@
         "does": "In dB: what counts as a change. The level of the sound in three bands (split at 300 and 2500 Hz), over blocks of 5 ms, is compared with its own average over about a second: a band that rises this far over it, or the whole sound falling this far under it, is a change. It changes nothing while `follow` is 0. Standing: guessed.",
         "strength": false,
         "steady": false
+      },
+      {
+        "name": "keep",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How far the comb's, the echo's and the room's changed copies keep the sound's level. At 0 each is a mix of past samples whose weights add up to at most 1, which holds the peaks and, on broad sound, costs the level. At 1 each copy is scaled so that its power for white noise equals its input's; the guard then holds the peaks. The waver is left as it is. Standing: guessed.",
+        "strength": false,
+        "steady": false
       }
     ]
   },

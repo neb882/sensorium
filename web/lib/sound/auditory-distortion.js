@@ -82,6 +82,51 @@ function waver(sound, values, rate) {
   return out;
 }
 
+/** `kept`: `keep`'s scale of a changed copy whose power for white noise is `power` times its input's (AU-15). */
+export function kept(power, keep) {
+  return 1.0 + keep * (1.0 / Math.sqrt(power) - 1.0);
+}
+
+/** `loop_power`: the comb's copy, fed back at `g` through a read between samples whose share is `c`. */
+export function loopPower(g, c) {
+  const big = 1.0 - g * g + g * g * c;
+  return (1.0 - g) * (1.0 - g) / Math.sqrt(big * big - g ** 4 * c * c);
+}
+
+/** `echo_power`: the echo's copy, its input read between samples as its loop is. */
+export function echoPower(r, c) {
+  if (r < 1e-6) return 1.0 - c;
+  const big = 1.0 - r * r + r * r * c;
+  return (1.0 - r) * (1.0 - r) / (r * r) * (1.0 / Math.sqrt(big * big - r ** 4 * c * c) - 1.0);
+}
+
+/** `read_share`: `2 * f * (1 - f)` of a delay of `d` samples. */
+export function readShare(d) {
+  const f = d - Math.floor(d);
+  return 2.0 * f * (1.0 - f);
+}
+
+/** `sweep_share`: the comb's `c`, 1/3 for a sweep across a whole sample or more, the middle's below, a line between. */
+export function sweepShare(delay, sweep, rate) {
+  const middle = delay / 1000.0 * rate;
+  const t = Math.min(sweep * middle, 1.0);
+  return (1.0 - t) * readShare(middle) + t / 3.0;
+}
+
+/** `room_power`: the room's tail, the mean of combs with loop gains `gains` at one sample and the average's share `a`. */
+export function roomPower(gains, a) {
+  let first = 0.0;
+  let tails = 0.0;
+  gains.forEach((g, j) => {
+    const k = g * g * (1.0 - a) * (1.0 - a);
+    const b = 1.0 + a * a - k;
+    const tail = (1.0 - g) * (1.0 - g) * k / Math.sqrt(b * b - 4.0 * a * a);
+    first = j === 0 ? 1.0 - g : first + (1.0 - g);
+    tails = j === 0 ? tail : tails + tail;
+  });
+  return (first * first + tails) / (gains.length * gains.length);
+}
+
 /** `_combed`: the sound mixed with a copy of itself fed back through a short delay that sweeps. */
 function combed(sound, values, rate) {
   const size = sound[0].length;
@@ -101,7 +146,8 @@ function combed(sound, values, rate) {
         const g = v.feedback[i];
         c[n] = (1.0 - g) * x[n] + g * read(c, n, d[i]);
         const m = v.mix[i];
-        y[n] = (1.0 - m) * x[n] + m * c[n];
+        const k = v.keep[i];
+        y[n] = (1.0 - m) * x[n] + m * (k !== 0.0 ? c[n] * kept(loopPower(g, sweepShare(v.delay[i], v.sweep[i], rate)), k) : c[n]);
       }
     });
   }
@@ -118,6 +164,7 @@ function echoed(sound, values, rate) {
     const gap = values.one('gap', start, stop);
     const repeats = values.one('repeats', start, stop);
     const echo = values.one('echo', start, stop);
+    const keep = values.one('keep', start, stop);
     sound.forEach((x, ch) => {
       const e = copies[ch];
       const y = out[ch];
@@ -126,7 +173,7 @@ function echoed(sound, values, rate) {
         const r = repeats[i];
         e[n] = (1.0 - r) * read(x, n, d) + r * read(e, n, d);
         const m = echo[i];
-        y[n] = (1.0 - m) * x[n] + m * e[n];
+        y[n] = (1.0 - m) * x[n] + m * (keep[i] !== 0.0 ? e[n] * kept(echoPower(r, readShare(d)), keep[i]) : e[n]);
       }
     });
   }
@@ -145,6 +192,7 @@ function roomed(sound, values, rate) {
     const decay = values.one('decay', start, stop);
     const damping = values.one('damping', start, stop);
     const room = values.one('room', start, stop);
+    const keep = values.one('keep', start, stop);
     const a = damping.map((v) => (0.4 * v) ** (44100.0 / rate));
     const gains = new Map();
     for (const delay of new Set(sets.flat())) gains.set(delay, decay.map((v) => 10.0 ** (-3.0 * delay / (v * rate))));
@@ -166,7 +214,8 @@ function roomed(sound, values, rate) {
       const y = out[ch];
       for (let i = 0, n = start; n < stop; i++, n++) {
         const m = room[i];
-        y[n] = (1.0 - m) * x[n] + m * (total[i] / ROOM_DELAYS.length);
+        const tail = total[i] / ROOM_DELAYS.length;
+        y[n] = (1.0 - m) * x[n] + m * (keep[i] !== 0.0 ? tail * kept(roomPower(sets[ch].map((delay) => gains.get(delay)[i]), a[i]), keep[i]) : tail);
       }
     });
   }

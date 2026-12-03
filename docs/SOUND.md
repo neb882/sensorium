@@ -111,7 +111,7 @@ as `tests/profiles/comb.json` does, gets the comb's sound to the bit. No part ta
 nobody has listened to any of it. The module's text gives each part's arithmetic, sample by sample. Every line of it is a plain recurrence, so that
 the page can run the same lines (the page does not play sound yet).
 
-No louder by itself, what is proven and what is measured. In the comb, the echo and the room, each changed sample is a mix of past input samples
+No louder by itself at `keep` 0 (below, "Keeping the level"), what is proven and what is measured. In the comb, the echo and the room, each changed sample is a mix of past input samples
 with weights none below 0 that add up to at most 1, and the waver's output is a straight-line read between two input samples, so no sample of the
 output is larger than the input's largest (tested before the guard, with a break of the echo's `1 - repeats` and of the room's `1 - g`). That no
 window of 0.4 seconds is louder than the input's loudest is not proven: the waver moves a tone's pitch, so that a window no longer holds whole cycles
@@ -233,6 +233,29 @@ has listened to it.
 | `follow` | 0 to 1 | 0 | How much the parts follow the envelope. At 0 the envelope is not worked out and no bit changes (the hashes of `comb.json` and `distortion.json` hold). Not a strength: it switches nothing on. Guessed. |
 | `build` | 0.5 to 10 s | 3 | After a change the envelope rises from 0 as `1 - exp(-t / build)`. Guessed. |
 | `jump` | 3 to 20 dB | 8 | What counts as a change. Guessed. |
+
+#### Keeping the level (`keep`, AU-15)
+
+| Parameter | Range | Default | What it does |
+|---|---|---|---|
+| `keep` | 0 to 1 | 0 | How far the comb's, the echo's and the room's changed copies keep the sound's level. At 0 no sample changes (the hashes of `comb.json` and `distortion.json` hold). At 1 each copy is scaled so that its power for white noise equals its input's. The waver is left as it is. Guessed. |
+
+Why. Each part's copy is a mix of past samples whose weights add up to at most 1. That holds the peaks, and on broad sound it costs
+the level: the main session measured the page's ketamine draft at intensity 1 13.2 dB under its input on a room clip (`docs/PLAN.md`,
+item 2), where its muffling and quieting meant 3.5 dB. With `keep` the guard holds the peaks instead, as it holds every changed sound.
+
+How. Each copy is multiplied, outside its loop, by `1 + keep * (1 / sqrt(P) - 1)`, where `P` is the copy's power for white noise
+against its input's, worked out in closed form at each sample from that sample's settings: the comb's and the echo's from their
+feedback and the share of a read between samples, the room's from its eight combs' loop gains and the average's share. The module's
+text writes the forms out. The page runs the same lines (`web/lib/sound/auditory-distortion.js`).
+
+Measured on white noise at 44100 and 48000 (`tests/test_auditory_distortion.py`): each part alone at the top of its strength at `keep`
+1 keeps the level within 0.3 dB, where at `keep` 0 the comb takes 15.7 dB, the echo 9.6 and the room up to 28.2. The forms are for
+white noise. On sound whose power lies in a few notes the level moves more: the comb and then the room, both at their tops, came out
+1.2 dB over white noise's level, and all three at their tops 8 dB over, since the comb's copy is not white when the echo and the room
+take it in. ketamine-32 (`docs/drafts/ketamine-32.json`) at intensity 1, over 30 seconds of the photograph pan with a dim room made in
+code, is 3.3 dB under its input, with the guard's level, peak and tone gains all 1.0; over loud white noise it is 10.3 dB under, the
+muffling at 1200 Hz taking most of white noise's power, as it is meant to. Nobody has listened to it.
 
 How a change is found. The envelope is worked on the effect's input, before the waver, over the guard's blocks of 5 ms. The sound of every
 channel is split by one-pole low-passes at 300 and 2500 Hz into three bands, and the mean square of each band and of the whole sound, all channels
