@@ -458,7 +458,7 @@ for (const [label, order] of [['second', ['dark-edge', 'drifting']], ['third, af
     assert.equal(seeds.length, order.length);
     const place = order.indexOf('drifting');
     assert.ok(Number.isInteger(seeds[place]), 'a seed for drifting');
-    assert.deepEqual(seeds.map((value) => value !== null), order.map((effect) => effect === 'drifting' || effect === 'visual-noise' || effect === 'visual-haze'), 'a seed for each effect that draws one and nothing for the others');
+    assert.deepEqual(seeds.map((value) => value !== null), order.map((effect) => effect === 'drifting' || effect === 'visual-noise' || effect === 'visual-haze' || effect === 'dark-edge'), 'a seed for each effect that draws one and nothing for the others');
     const wanted = referenceRender(pictures.scene.file, file, 1, folder, `places-${order.join('-')}-ref`);
     const got = await pageRender(session.page, pictures.scene, data, 1, undefined, { seeds });
     holdsBound(assert, `drifting in the ${label} place`, got, wanted);
