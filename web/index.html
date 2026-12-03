@@ -24,7 +24,7 @@
       <button type="button" id="save" disabled>Save picture</button>
       <button type="button" id="save-video" hidden>Save video</button>
       <span id="save-note" hidden></span>
-      <span id="save-video-note" hidden>"Save picture" saves the frame on show. "Save video" draws every frame of the video through the effects and makes a WebM file with the video's own sound, unchanged: the page does not change sound, so a profile's sound is not applied. The file is counted for flashing before it is offered.</span>
+      <span id="save-video-note" hidden>"Save picture" saves the frame on show. "Save video" draws every frame of the video through the effects and makes a WebM file with sound: a profile that changes the sound puts its changed sound in the file, under the loudness guard, while the box below is ticked, and the video's own sound otherwise. The file is counted for flashing before it is offered.</span>
     </div>
 
     <div id="save-video-box" class="group" hidden>
@@ -62,6 +62,11 @@
     <div id="guard-off-gate" class="gate" hidden>
       <label for="guard-off"><input type="checkbox" id="guard-off" autocomplete="off"> Don't turn the effects down when the picture flashes.</label>
       <p id="guard-off-warning">Flashing pictures can trigger seizures in people with photosensitive epilepsy. With this ticked, the page still counts the flashing but no longer softens it.</p>
+    </div>
+
+    <div id="sound-gate" hidden>
+      <label for="sound-on"><input type="checkbox" id="sound-on" autocomplete="off" checked> Change the sound as the profile does</label>
+      <p id="sound-note"></p>
     </div>
 
     <p id="message" role="alert" hidden></p>

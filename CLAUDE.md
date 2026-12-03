@@ -7,7 +7,7 @@ the profile format, the effects listed in `docs/EFFECTS.md` ("What is built") an
 substance profiles `web/profiles/index.json` lists: ketamine, and copies of the bold drafts (`docs/drafts/`, DR-03) for psilocybin, LSD,
 DMT, ketamine, and diphenhydramine and datura together. Each draft below 0.5 is its earlier, fainter tuning, and from 0.5 it climbs to a bold
 setting at 1. Every figure of the drafts is a guess that nobody has rated. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged,
-unless a profile's `sound` list changes it; three sound effects are built (`auditory-suppression`, a swept comb, the first part of `auditory-distortion`, and voices with no words, a part of `auditory-hallucination`, `docs/SOUND.md`). The newest drafts in `docs/drafts/` use them, and no profile the page offers does.
+unless a profile's `sound` list changes it; three sound effects are built (`auditory-suppression`, a swept comb, the first part of `auditory-distortion`, and voices with no words, a part of `auditory-hallucination`, `docs/SOUND.md`). The newest drafts in `docs/drafts/` use them, and so do the page's copies of five of them in `web/profiles/` (WB-28). The page plays a profile's `sound` list over a chosen video's sound, under the same loudness guard, with a tick box that turns it off, and puts it in a saved video (WB-28, `web/README.md`, "Sound").
 
 ## Start here
 

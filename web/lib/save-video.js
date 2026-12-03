@@ -3,7 +3,10 @@
 // frame to frame (one Session, as `clip` does), off-screen and without the flash guard's softening, encodes it with
 // WebCodecs (`VideoEncoder`, VP8) and writes a WebM file with the page's own writer (lib/webm.js). The video's sound goes
 // into the file as it is, in time (decoded with `decodeAudioData` and encoded as Opus with `AudioEncoder`), where the
-// browser can; a profile's `sound` list is not applied, as the page applies none. The whole clip is counted for flashing
+// browser can. Where the profile changes the sound and the visitor has not turned that off (WB-28), the sound put in the
+// file is the changed sound, made from the decoded sound cut to the picture's length by the same modules that make what is
+// heard (lib/sound/render.js and its loudness guard), and written `LOSSY_MARGIN` down, as the command line writes Opus.
+// The whole clip is counted for flashing
 // by the page's counter (lib/flash.js) as it is drawn, and the result says whether it breaks the command line's rule.
 //
 // How each frame of a chosen video is reached: a second <video> of the same file, muted, plays; in the
@@ -15,6 +18,7 @@ import { Session } from './render.js';
 import { profileValues } from './profile.js';
 import { FlashCounter, LIMIT, AREA, shareOver } from './flash.js';
 import { WebmWriter, chunkBytes, opusHead } from './webm.js';
+import { renderSound, MOST_CHANNELS } from './sound/render.js';
 import { makeFrame, FPS as TEST_FPS, FRAMES as TEST_FRAMES, WIDTH as TEST_WIDTH, HEIGHT as TEST_HEIGHT } from './test-clip.js';
 
 export const SOUND_RATE = 48000; // Opus's own rate: the sound is decoded at it
@@ -22,6 +26,9 @@ const KEY_EVERY = 2; // seconds between key frames
 const RETRIES = 3; // starts again at half the speed after a dropped frame, this many times
 const STALL = 15000; // milliseconds with no frame and no end: the video has stopped giving frames
 const VIDEO_CODEC = 'vp8';
+// Changed sound is written this much under the guard's caps in a lossy file: 0.25 dB, the command line's `LOSSY_MARGIN`
+// (sensorium/io.py), measured once there to bring every Opus and AAC file it tried back under the caps.
+export const LOSSY_MARGIN = 10 ** (-0.25 / 20);
 
 /** The save was stopped by the visitor. */
 export class Stopped extends Error {
@@ -226,10 +233,25 @@ export function rateOf(times) {
 }
 
 /**
- * The sound of `file`, the first `seconds` of it, encoded as Opus: { chunks, head, channels } or, where there is none or
- * the browser cannot, { reason } (`none`: no sound could be read from the file; `cannot`: the browser cannot encode it).
+ * The samples to put in the file: the decoded sound's first `length` samples of at most two channels, as 32-bit planes,
+ * changed as `change` says ({ profile, intensity, fixed, on }, the sound as the page plays it) where the profile changes
+ * the sound and `on` is true. Returns { planes, changed }.
  */
-async function encodeSound(file, seconds, signal) {
+export function soundToWrite(buffer, length, change) {
+  const channels = Math.min(MOST_CHANNELS, buffer.numberOfChannels);
+  const cut = Array.from({ length: channels }, (_, c) => buffer.getChannelData(c).subarray(0, length));
+  if (!change?.on || !change.profile?.sound?.length || buffer.numberOfChannels > MOST_CHANNELS || !length) return { planes: cut, changed: false };
+  const result = renderSound(cut.map((x) => Float64Array.from(x)), buffer.sampleRate, change.profile, change.intensity, { fixed: change.fixed ?? [] });
+  if (!result.changed) return { planes: cut, changed: false };
+  return { planes: result.samples.map((x) => Float32Array.from(x, (v) => v * LOSSY_MARGIN)), changed: true };
+}
+
+/**
+ * The sound of `file`, the first `seconds` of it, encoded as Opus: { chunks, head, channels, changed } or, where there is
+ * none or the browser cannot, { reason } (`none`: no sound could be read from the file; `cannot`: the browser cannot encode
+ * it). `change` is the sound as the page plays it (`soundToWrite`).
+ */
+async function encodeSound(file, seconds, signal, change = null) {
   let buffer;
   try {
     const context = new OfflineAudioContext(1, 1, SOUND_RATE);
@@ -258,12 +280,13 @@ async function encodeSound(file, seconds, signal) {
   });
   encoder.configure(config);
   const length = Math.min(buffer.length, Math.round(seconds * SOUND_RATE));
+  const { planes, changed } = soundToWrite(buffer, length, change);
   const piece = SOUND_RATE / 10;
   for (let start = 0; start < length; start += piece) {
     if (signal?.aborted) { encoder.close(); throw new Stopped(); }
     const n = Math.min(piece, length - start);
     const planar = new Float32Array(n * channels);
-    for (let c = 0; c < channels; c++) planar.set(buffer.getChannelData(c).subarray(start, start + n), c * n);
+    for (let c = 0; c < channels; c++) planar.set(planes[c].subarray(start, start + n), c * n);
     const data = new AudioData({ format: 'f32-planar', sampleRate: SOUND_RATE, numberOfFrames: n, numberOfChannels: channels, timestamp: Math.round((start / SOUND_RATE) * 1e6), data: planar });
     encoder.encode(data);
     data.close();
@@ -272,7 +295,7 @@ async function encodeSound(file, seconds, signal) {
   encoder.close();
   if (failure) return { reason: 'cannot' };
   const isHead = description && description.length >= 19 && new TextDecoder().decode(description.subarray(0, 8)) === 'OpusHead';
-  return { chunks, channels, head: isHead ? description : opusHead(channels, SOUND_RATE) };
+  return { chunks, channels, changed, head: isHead ? description : opusHead(channels, SOUND_RATE) };
 }
 
 /**
@@ -339,11 +362,12 @@ async function drawAll({ frames, renderer, profile, intensity, overrides, signal
  * `profile` is a parsed profile (the page's `current()`), with `intensity` and `overrides` as the page draws it.
  * `signal` (an AbortSignal) stops it: the promise then rejects with `Stopped`. `onProgress({ frames, seconds, duration })`
  * is called after each frame. Resolves with { blob, frames, seconds, fps, width, height, sound, flash: { output, input,
- * over } }: `sound` is 'kept', 'none' (the file has no sound the browser could read) or 'cannot' (it cannot encode
- * Opus); `over` is true when the clip breaks the command line's rule (a quarter of a window over LIMIT flashes in a second
- * with a worst window higher than the input's, or AREA of all the blocks or more over it, a larger share than the input's).
+ * over } }: `sound` is 'changed' (the profile's changed sound, WB-28), 'kept', 'none' (the file has no sound the browser
+ * could read) or 'cannot' (it cannot encode Opus); `over` is true when the clip breaks the command line's rule (a quarter
+ * of a window over LIMIT flashes in a second with a worst window higher than the input's, or AREA of all the blocks or
+ * more over it, a larger share than the input's).
  */
-export async function saveVideo({ source, renderer, profile, intensity, overrides, signal, onProgress, onFrame }) {
+export async function saveVideo({ source, renderer, profile, intensity, overrides, signal, onProgress, onFrame, sound: soundChange = null }) {
   if (!canSave()) throw new Error('This browser cannot save a video: it has no WebCodecs video encoder.');
   const test = Boolean(source.photo);
   const width = test ? TEST_WIDTH : source.width;
@@ -372,7 +396,7 @@ export async function saveVideo({ source, renderer, profile, intensity, override
   const fps = test ? TEST_FPS : rateOf(drawn.times);
   // The picture lasts to the end of its last frame; a video of one frame lasts as long as the file says.
   const seconds = fps > 0 ? drawn.times.at(-1) + 1 / fps : Math.max(drawn.times.at(-1), duration || 0);
-  const sound = test ? { reason: 'none' } : await encodeSound(source.file, seconds, signal);
+  const sound = test ? { reason: 'none' } : await encodeSound(source.file, seconds, signal, soundChange);
   if (signal?.aborted) throw new Stopped();
 
   const writer = new WebmWriter({
@@ -392,7 +416,7 @@ export async function saveVideo({ source, renderer, profile, intensity, override
     fps,
     width,
     height,
-    sound: sound.chunks ? 'kept' : sound.reason,
+    sound: sound.chunks ? (sound.changed ? 'changed' : 'kept') : sound.reason,
     flash: { output: { worstArea: output.worstArea, worstBlock: output.worstBlock, worstShare: output.worstShare }, input: drawn.input, over },
   };
 }

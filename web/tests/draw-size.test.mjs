@@ -10,10 +10,11 @@ import { openAndWait, chooseProfile, setSlider, draws, drawnAfter } from './uito
 import { loadClip, canvasPixels } from './videotools.mjs';
 import { ready, rgbaToRgb } from './pagetools.mjs';
 import { encodedClip } from './playtools.mjs';
+import { soundClip, soundState, soundSettled } from './soundtools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 
-let site, browser, folder, big;
+let site, browser, folder, big, bigSound;
 before(async () => {
   folder = tempFolder('draw-size');
   site = await serve();
@@ -21,6 +22,7 @@ before(async () => {
   const maker = await openPage(browser, site);
   try {
     big = await encodedClip(maker.page, { width: 1920, height: 1080, seconds: 1, fps: 24 });
+    bigSound = await soundClip(maker.page, { width: 1920, height: 1080, seconds: 4, fps: 10 });
   } finally {
     await maker.page.close();
   }
@@ -142,4 +144,37 @@ pageTest('with ?timing in the address a line gives the milliseconds of a frame a
   const line = await page.locator('#timing').textContent();
   console.log(`# ${line}`);
   assert.match(line, /reading the video [\d.]+, the draw [\d.]+, the flash count [\d.]+, the read-back [\d.]+\. [\d.]+ new frames drawn a second over the last 5 seconds, at 1280 by 720/);
+});
+
+// The sound list of docs/drafts/ketamine-7.json alone, as in sound-page.test.mjs: it stands for no substance.
+const SOUND_PROFILE = {
+  format: 1,
+  name: 'sound-test',
+  class: 'test',
+  about: 'A profile for the tests: the sound list of the ketamine-7 draft and no picture effect. It stands for no substance.',
+  effects: [],
+  sound: JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/drafts/ketamine-7.json'), 'utf8')).sound,
+};
+
+pageTest('the changed sound keeps in step with a 1920 by 1080 video drawn at 1280 by 720, and after a change to 640', async (page) => {
+  await loadClip(page, bigSound, 'big-sound.webm');
+  await chooseProfile(page, SOUND_PROFILE, 'sound-test.json');
+  await page.waitForFunction(() => window.sensorium.soundState().state !== 'decoding', null, { timeout: 30000 });
+  await soundSettled(page);
+  assert.deepEqual(await canvasSize(page), [1280, 720]);
+  await page.locator('#play').click();
+  await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
+  const inStep = async (what) => {
+    const state = await soundState(page);
+    assert.ok(state.playing, `${what}: the track plays`);
+    assert.ok(Math.abs(state.position - state.videoTime) <= 0.05, `${what}: the track is at ${state.position} and the video at ${state.videoTime}`);
+  };
+  await page.waitForTimeout(700);
+  await inStep('at 1280 by 720');
+  await page.locator('#draw-size').selectOption('640');
+  await page.waitForTimeout(500);
+  assert.deepEqual(await canvasSize(page), [640, 360]);
+  await inStep('after a change to 640 by 360');
+  await page.locator('#play').click();
+  await page.waitForFunction(() => !window.sensorium.soundState().playing, null, { timeout: 5000 });
 });
