@@ -18,5 +18,4 @@ FX-33 and hands finished pieces to the main session, which merges them. Branch `
   them under the flash limit, proven by a break.
 - A clip's first blink and first jolt are at 0 seconds; a still picture is left as it is.
 - The drafts are made by the lane orchestrator after the effects merge, from the newest draft of each class.
-- The usage meter was copied into the session's mods folder at the start; it loads at the end of the first turn, so
-  the first two builders were started before it could be read.
+- The usage meter was copied into the session's mods folder at the start and loaded at the end of the first turn, after the first two builders had started. First reading, 2026-12-03: 5-hour 16%, weekly 64%.
