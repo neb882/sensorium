@@ -12,13 +12,16 @@
 //     figures on and `dark` 0, a figure on screen for all twelve frames is drawn at its place moved with the scene: its
 //     entry of `seen.placed` less the scene's place stays within 2 pixels. On a still picture every place stays where it
 //     was found. With every kind at 0 the effect is off and still feeds its follow each frame (`observe`).
+//   - Round 2 of FX-45: a thing is measured from the middle it is drawn at (`middleOf`, an insect's along its dart). On a
+//     window that moves until a followed figure's middle is further outside the frame than its size, the figure is not
+//     in `seen.placed`; on the window moving back the same `key` is there again within 2 pixels of where the scene puts it.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, rgbToRgba, tempFolder } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import { installForest } from './followtools.mjs';
-import { Schedule, onScreen, capOf, KINDS } from '../effects/apparitions.js';
+import { Schedule, onScreen, capOf, KINDS, eventOf, sizeOf, poseOf, middleOf, STREAMS } from '../effects/apparitions.js';
 
 const ALL = { figures: 1, walkers: 1, spiders: 1, insects: 1, busy: 1, blur: 0.004, dark: 0.5 };
 
@@ -227,6 +230,93 @@ test('with every kind at 0 the effect is off and still follows the scene through
   const got = await moving(session.page, { a: 12, b: 5, values: FIGURES, intensity: 0, seeds: [1] });
   const end = got.frames[11].moved;
   assert.ok(Math.abs(end.x + 132) <= 2 && Math.abs(end.y + 55) <= 2, `the follow's total is (${end.x}, ${end.y})`);
+});
+
+test('a thing is measured from the middle it is drawn at: an insect\'s along its dart, not its place', () => {
+  // Every insect of a stream darts across its place; at its start and end it is half its path from it, which is more
+  // than its own size, so a rule from the place would drop it while it is on the frame, or keep it while it is off.
+  const height = 540;
+  const place = { x: 100, y: 100 };
+  let far = 0;
+  STREAMS.forEach((kind, s) => {
+    if (kind !== 'insects') return;
+    for (let n = 0; n < 20; n++) {
+      const e = eventOf(3, s, n);
+      e.start = 0;
+      e.end = e.fin + e.hold + e.fout;
+      for (const t of [0.001, e.end / 2, e.end - 0.001]) {
+        const pose = poseOf(e, place, t, height);
+        const m = middleOf(e, place, t, height);
+        assert.deepEqual(m, { x: pose.ax, y: pose.ay });
+        if (Math.hypot(m.x - place.x, m.y - place.y) > sizeOf(e) * height) far++;
+      }
+    }
+  });
+  assert.ok(far > 0, 'no insect was ever drawn further from its place than its size');
+  // A figure's middle is half a height above its feet: its place.
+  const figure = eventOf(3, 0, 0);
+  figure.start = 0;
+  figure.end = 10;
+  const m = middleOf(figure, place, 1, height);
+  assert.ok(Math.abs(m.x - place.x) < 1e-9 && Math.abs(m.y - place.y) < 1e-9);
+});
+
+test('a figure carried further off the frame than its size is not drawn, and comes back where the scene puts it', async () => {
+  // The window moves left 40 pixels a frame for 24 frames (the scene moves right by 960), then back.
+  const got = await session.page.evaluate(async ({ values }) => {
+    const { createApi } = await import('./lib/api.js');
+    const { createGpu } = await import('./lib/gpu.js');
+    const tools = await import('./effects/apparitions.js');
+    const effects = await (await fetch('effects.json')).json();
+    const api = createApi({ effects, modules: [tools.default], gpu: createGpu(document.createElement('canvas')) }).public;
+    const params = Object.fromEntries(Object.entries(values).map(([name, v]) => [name, tools.KINDS.includes(name) ? [[0, 0], [1, v]] : [[0, v]]]));
+    const profile = { format: 1, name: 'apparitions-off', class: 'test', about: 'Made by a test.', effects: [{ effect: 'apparitions', standing: 'guessed', source: 'For a test.', params }] };
+    const { windowAt } = window.forestWindows;
+    const path = [...Array.from({ length: 25 }, (_, i) => 960 - 40 * i), ...Array.from({ length: 24 }, (_, i) => 40 * (i + 1))];
+    const runs = [];
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const clip = api.clip(profile, { seeds: [seed] });
+      const frames = [];
+      try {
+        path.forEach((x, i) => {
+          clip.frame(windowAt(x, 200), 1, {}, { seconds: 5 + i / 24 });
+          frames.push({ shift: 960 - x, placed: tools.seen.placed.map((p) => ({ ...p })) });
+        });
+      } finally {
+        clip.dispose();
+      }
+      runs.push({ seed, frames });
+    }
+    return runs;
+  }, { values: { ...FIGURES, insects: 1 } });
+  let checked = 0;
+  for (const { seed, frames } of got) {
+    // A figure on screen in the first frame and in the last (its life covers the whole walk).
+    const first = frames[0].placed.filter((p) => p.kind === 'figures');
+    for (const f0 of first) {
+      if (!frames.at(-1).placed.some((p) => p.key === f0.key)) continue;
+      const [s, n] = f0.key.split(' ').map(Number);
+      const size = sizeOf(eventOf(seed, s, n)) * 540;
+      let off = 0;
+      frames.forEach((f, i) => {
+        const x = f0.x + f.shift; // where the scene puts its middle
+        const outside = Math.max(x - 960, -x, 0);
+        const here = f.placed.find((p) => p.key === f0.key);
+        if (outside > size + 3) {
+          off++;
+          assert.equal(here, undefined, `seed ${seed}, figure ${f0.key}, frame ${i}: drawn ${outside.toFixed(0)} pixels off the frame, over its size ${size.toFixed(0)}`);
+        } else if (outside < size - 3) {
+          assert.ok(here, `seed ${seed}, figure ${f0.key}, frame ${i}: not drawn ${outside.toFixed(0)} pixels off the frame, under its size ${size.toFixed(0)}`);
+          assert.ok(Math.abs(here.x - x) <= 2 && Math.abs(here.y - f0.y) <= 2, `seed ${seed}, figure ${f0.key}, frame ${i}: at (${here.x.toFixed(1)}, ${here.y.toFixed(1)}), the scene puts it at (${x.toFixed(1)}, ${f0.y.toFixed(1)})`);
+        }
+      });
+      if (off > 0) {
+        checked++;
+        console.log(`# seed ${seed}, figure ${f0.key}: off the frame for ${off} frames, back where the scene puts it`);
+      }
+    }
+  }
+  assert.ok(checked >= 1, 'no figure was carried far enough off the frame and back');
 });
 
 test('no console errors or failed requests while the apparitions were drawn', () => {

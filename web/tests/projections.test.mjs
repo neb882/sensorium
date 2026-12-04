@@ -11,6 +11,9 @@
 //   the scene, within 2 pixels over twelve frames moving by (12, 5); after a move that carries the page wholly off the
 //   frame it is placed again inside it and comes in over FADE_IN seconds; with every strength at 0 the effect is off and
 //   still feeds its follow each frame (`observe`).
+// - Round 2 of FX-45: half a second after a page is placed again, a redraw (`repeat` true) gives the same pixels as the
+//   frame, and the frame half a second later shows the page whole; a page that the scene has carried from near the middle
+//   to a side leans by `leanOf` of where it is drawn: no pixel outside that outline changes.
 // No flash test: flashing is warned of, not capped (the owner's word of 2026-12-04).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -262,6 +265,93 @@ test('with every strength at 0 the effect is off and still follows the scene thr
   const got = await moving(session.page, { path: Array.from({ length: 12 }, (_, i) => [300 + 12 * i, 200 + 5 * i]), values: PAGE, intensity: 0, seed: 7 });
   const end = got.at(-1).moved;
   assert.ok(Math.abs(end.x + 132) <= 2 && Math.abs(end.y + 55) <= 2, `the follow's total is (${end.x}, ${end.y})`);
+});
+
+test('a redraw half a second after a page is placed again gives the same pixels, and does not start its second again', async () => {
+  await fresh(session.page);
+  const got = await session.page.evaluate(async ({ values }) => {
+    const { api, kept, profile } = window.projectionsCheck;
+    const { windowAt, W, H } = window.forestWindows;
+    const clip = api.clip(profile(values), { seeds: [7] });
+    const path = [...Array.from({ length: 25 }, (_, i) => [40 * i, 200]), ...Array.from({ length: 40 }, () => [960, 200])];
+    const change = (drawn, image, r) => {
+      let sum = 0, n = 0;
+      for (let row = Math.max(0, Math.ceil(r.y0)); row < Math.min(H, Math.floor(r.y1)); row++) {
+        for (let col = Math.max(0, Math.ceil(r.x0)); col < Math.min(W, Math.floor(r.x1)); col++) {
+          const k = 4 * (row * W + col);
+          for (let c = 0; c < 3; c++) sum += Math.abs(drawn.data[k + c] - image.data[k + c]);
+          n += 3;
+        }
+      }
+      return sum / n;
+    };
+    let jump = -1, prev = null, same = null, half = null, whole = null, last = null;
+    try {
+      path.forEach(([x, y], i) => {
+        const image = windowAt(x, y);
+        const seconds = i / 24;
+        const drawn = clip.frame(image, 1, {}, { seconds });
+        const rect = kept.at(-1).places.panels[0];
+        if (jump < 0 && prev && Math.abs(rect.x0 - prev.x0) > 60) jump = i;
+        prev = rect;
+        if (jump >= 0 && i === jump + 12) {
+          const again = clip.frame(image, 1, {}, { seconds, repeat: true });
+          same = drawn.data.every((v, k) => v === again.data[k]);
+          half = change(drawn, image, rect);
+        }
+        if (jump >= 0 && i === jump + 24) whole = change(drawn, image, rect);
+        if (i === path.length - 1) last = change(drawn, image, rect);
+      });
+    } finally {
+      clip.dispose();
+    }
+    return { jump, same, half, whole, last };
+  }, { values: PAGE });
+  console.log(`# placed again at frame ${got.jump}; the change under it half a second on ${got.half?.toFixed(1)}, a second on ${got.whole?.toFixed(1)}, at the end ${got.last?.toFixed(1)}`);
+  assert.ok(got.jump > 0 && got.jump + 24 < 65, 'the page was placed again early enough');
+  assert.equal(got.same, true, 'the redraw gives the same pixels as the frame');
+  assert.ok(got.half < 0.8 * got.last, 'half a second on, the page is still coming in');
+  assert.ok(Math.abs(got.whole - got.last) < 0.05 * got.last, `a second on, the page is whole: ${got.whole} against ${got.last}`);
+});
+
+test('a followed page leans as the wall does where it is drawn, not where it was placed', async () => {
+  await fresh(session.page);
+  const got = await session.page.evaluate(async ({ values }) => {
+    const { api, kept, tools, profile } = window.projectionsCheck;
+    const { windowAt, W, H } = window.forestWindows;
+    const clip = api.clip(profile(values), { seeds: [7] });
+    let first = null, image = null, drawn = null, rect = null;
+    try {
+      // The window moves right 20 pixels a frame for 10 frames: the page goes from near the middle toward the left side.
+      for (let i = 0; i <= 10; i++) {
+        image = windowAt(20 * i, 200);
+        drawn = clip.frame(image, 1, {}, { seconds: i / 24 });
+        rect = kept.at(-1).places.panels[0];
+        first ??= rect;
+      }
+    } finally {
+      clip.dispose();
+    }
+    const quad = tools.leaningQuad(rect, tools.leanOf(rect, values.lean, W), W);
+    const near = (q, x, y) => q.every((a, i) => {
+      const b = q[(i + 1) % 4];
+      const ex = b[0] - a[0], ey = b[1] - a[1];
+      return (ex * (y - a[1]) - ey * (x - a[0])) / Math.hypot(ex, ey) >= -1.5;
+    });
+    let outside = 0, inside = 0, insideChanged = 0;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const k = 4 * (y * W + x);
+        const changed = [0, 1, 2].some((c) => drawn.data[k + c] !== image.data[k + c]);
+        if (near(quad, x + 0.5, y + 0.5)) { inside++; if (changed) insideChanged++; } else if (changed) outside++;
+      }
+    }
+    return { leanFirst: tools.leanOf(first, values.lean, W), leanNow: tools.leanOf(rect, values.lean, W), outside, inside, insideChanged };
+  }, { values: { ...PAGE, lean: 0.3 } });
+  console.log(`# lean where it was placed ${got.leanFirst.toFixed(3)}, where it is drawn ${got.leanNow.toFixed(3)}; ${got.outside} pixels changed outside the drawn outline`);
+  assert.ok(Math.abs(got.leanNow - got.leanFirst) > 0.02, 'the two leans differ, so the test can tell them apart');
+  assert.equal(got.outside, 0, `${got.outside} pixels changed outside the outline leaning as the wall does where the page is drawn`);
+  assert.ok(got.insideChanged > 0.5 * got.inside);
 });
 
 test('no console errors or failed requests while the projections were drawn', () => {

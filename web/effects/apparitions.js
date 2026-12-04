@@ -30,7 +30,8 @@
 // off (`observe`), says how far the scene has moved on the screen. Each place keeps the follow's answer of the frame it
 // was found in, and the thing is drawn at its place plus how far the scene has moved since, so that it stays on the wall
 // it was put on. One shift of the whole picture cannot follow a camera that walks forward or turns, so a thing can slip
-// against the wall then. A thing whose drawn middle is further outside the frame than its own size is not drawn, does
+// against the wall then. A thing whose middle as drawn in this frame (`middleOf`: an insect's along its dart, a walker's
+// as it walks) is further outside the frame than its own size is not drawn, does
 // not count toward the most drawn at once and is not in the way of a new place; its place is kept, so it comes back if
 // the camera does.
 //
@@ -579,6 +580,13 @@ export function poseOf(e, place, seconds, height) {
 
 const KIND_NUMBER = { figures: 0, walkers: 1, spiders: 2, insects: 3 };
 
+/** The middle a thing is drawn at in this frame, in pixels (y down): a figure's or walker's half a height above its
+ *  feet, a spider's or insect's own middle, where `poseOf` puts it. */
+export function middleOf(e, place, seconds, height) {
+  const pose = poseOf(e, place, seconds, height);
+  return e.kind === 'figures' || e.kind === 'walkers' ? { x: pose.ax, y: pose.ay - pose.size / 2 } : { x: pose.ax, y: pose.ay };
+}
+
 export default {
   name: 'apparitions',
   prototype,
@@ -665,7 +673,9 @@ export default {
           if (!kept) continue;
           // Where it is drawn now: its place, moved as the scene has moved since it was found.
           const place = { ...kept, x: kept.x + moved.x - at.x, y: kept.y + moved.y - at.y };
-          const outside = Math.hypot(Math.max(-place.x, place.x - width, 0), Math.max(-place.y, place.y - height, 0));
+          // Measured from the middle it is drawn at in this frame: an insect darts well away from its place.
+          const middle = middleOf(t.e, place, seconds, height);
+          const outside = Math.hypot(Math.max(-middle.x, middle.x - width, 0), Math.max(-middle.y, middle.y - height, 0));
           if (outside > sizeOf(t.e) * height) continue;
           drawn.push({ e: t.e, share: t.share, place });
           seen.placed.push({ key, kind: t.e.kind, x: place.x, y: place.y, light: place.light, limit: place.limit });
