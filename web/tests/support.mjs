@@ -79,7 +79,7 @@ export async function launch() {
  * Opens the page in a new browser page. `problems` collects every console error, page error and failed
  * request, so a test can say that there were none. The page's own refusals are messages, never errors.
  */
-export async function openPage(browser, site, { width = 1280, height = 800, init = null, flashing = 'reduce', tune = true, course = 'none' } = {}) {
+export async function openPage(browser, site, { width = 1280, height = 800, init = null, flashing = 'reduce', tune = true, course = 'none', start = 'still' } = {}) {
   const page = await browser.newPage({ viewport: { width, height } });
   page.setDefaultTimeout(15000);
   const problems = [];
@@ -94,6 +94,7 @@ export async function openPage(browser, site, { width = 1280, height = 800, init
   if (flashing) await answerNotice(page, flashing);
   if (tune) await openTune(page);
   if (course) await rememberCourse(page, course);
+  if (start) await startOn(page, start);
   if (init) await page.addInitScript(init);
   await page.goto(site.url);
   return { page, problems, requests };
@@ -119,8 +120,21 @@ export function answerNotice(page, mode = 'reduce') {
  */
 export function rememberCourse(page, course = 'none') {
   return page.addInitScript((name) => {
-    try { if (localStorage.getItem('sensorium.settings') === null) localStorage.setItem('sensorium.settings', JSON.stringify({ rise: name, fall: name })); } catch { /* blocked */ }
+    // With the mark of a memory kept since the course was on by default for everyone (WB-39): without it the page gives the defaults.
+    try { if (localStorage.getItem('sensorium.settings') === null) localStorage.setItem('sensorium.settings', JSON.stringify({ rise: name, fall: name, course: 2 })); } catch { /* blocked */ }
   }, course);
+}
+
+/**
+ * Opens the page on the still sample picture, as every visit after the first opened before WB-39: the page reads the tab's
+ * sessionStorage key `sensorium.start`, which survives the tests' own reloads and visits in the same tab. `openPage` does this
+ * unless given `start: null`, so that the tests written for the still picture see it; the tests of the opening video open the
+ * page as a visitor does. A first visit opened on the test video before WB-39 too, so its tests pass `start: null`.
+ */
+export function startOn(page, start = 'still') {
+  return page.addInitScript((how) => {
+    try { if (sessionStorage.getItem('sensorium.start') === null) sessionStorage.setItem('sensorium.start', how); } catch { /* blocked */ }
+  }, start);
 }
 
 /**

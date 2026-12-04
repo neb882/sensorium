@@ -354,7 +354,8 @@ pageTest('a reload restores the profile, intensity, come-up, sound box, draw siz
   await page.locator('#flash-ok').evaluate((box) => { box.checked = true; box.dispatchEvent(new Event('change')); });
   await page.locator('#flash-mode').selectOption('made');
   const text = await stored(page);
-  assert.deepEqual(Object.keys(JSON.parse(text)).sort(), ['fall', 'intensity', 'level', 'profile', 'rise', 'size', 'soundOn'], 'only these are kept');
+  assert.deepEqual(Object.keys(JSON.parse(text)).sort(), ['course', 'fall', 'intensity', 'level', 'profile', 'rise', 'size', 'soundOn'], 'only these are kept');
+  assert.equal(JSON.parse(text).course, 2, 'with the mark of the course\'s version (WB-39)');
   assert.ok(!/flash|guard/i.test(text), 'no word of the flashing boxes is kept');
 
   await page.reload();
@@ -404,7 +405,7 @@ pageTest('a remembered state that cannot be read, or names a profile the page do
     await page.reload();
     await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
     assert.equal(await page.locator('#message').isVisible(), false, `no message for ${bad}`);
-    // A memory that cannot be read, or holds no come-down (one kept before WB-38), gives the course's defaults (WB-38).
+    // A memory that cannot be read, or has no mark of the course's version (one kept before WB-39), gives the course's defaults.
     assert.equal(await page.locator('#rise').inputValue(), 'third', bad);
     assert.equal(await page.locator('#fall').inputValue(), 'third', bad);
     assert.equal(await page.locator('#draw-size').inputValue(), '1280', bad);

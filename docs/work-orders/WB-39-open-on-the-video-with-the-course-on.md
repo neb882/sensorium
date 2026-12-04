@@ -1,8 +1,8 @@
 # WB-39: the page opens on the test video, with the come-up and the come-down on
 
-> **Status 2026-12-04:** not started. Written by the main session at the owner's word of 2026-12-04: "Have the page open the
-> video rendering as default, instead of the static image. Also, set come up and come down enabled by default". Waits for the
-> usage window that resets at 16:10 UTC.
+> **Status 2026-12-04:** built by the main session on its branch (`web/app.js`, `web/tests/opening.test.mjs`); CI and `main`
+> to come. Written by the main session at the owner's word of 2026-12-04: "Have the page open the video rendering as default,
+> instead of the static image. Also, set come up and come down enabled by default".
 
 **Why.** A first visit opens on the test video (WB-36). A later visit, one that kept its answer to the flash notice, opens on
 the still sample picture (`web/app.js`, the end of the start-up: `loadPicture(... 'sample.png')`). The owner wants the video
@@ -34,3 +34,18 @@ can no longer be told from a choice. The owner's phone most likely shows it.
 - Nothing plays behind the flash notice (FL-07).
 - Intensity 0 is the input unchanged; the loudness guard holds the sound.
 - What a visitor chose by hand after this change is kept.
+
+## What was done
+
+- `web/app.js`: the start-up opens on the test video on every visit, with the sample picture only where it cannot be made or
+  where the tab's `sessionStorage` holds `sensorium.start` = `still`. `onAnswered` (was `onFirstAnswer`) starts the test video
+  the page opened on once, where the answer is given or was kept, and not under reduced motion. `startSoundOnPress` asks for
+  the sound from inside every press until it runs. `remember` writes `course: 2`, and `rememberedCourse` gives the defaults to a
+  memory without it. `soundState().context` for the tests.
+- Step 4 was done with a tab's key, not an address part: about a dozen tests visit the page again with their own address
+  (`come-up`, `comfort`, `draw-size`, `extratools`, `guardtools`, `rate-frames`, `save-panel`, `ui`, `videotools`), which would
+  drop `?still`, and Tune's key already lives in the tab the same way. `openPage` and the opener in `extratools.mjs` take
+  `start` (`still` unless given `null`); `rememberCourse` writes the mark.
+- Tests: `web/tests/opening.test.mjs` (new, five tests); `flash-notice.test.mjs` (a second visit opens on the test video and
+  plays; with reduced motion the answered first visit waits on frame 0, drawn); `comfort.test.mjs` (the mark is kept). Each new
+  check fails with its part of the page broken.

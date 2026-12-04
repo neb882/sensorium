@@ -29,7 +29,7 @@ after(async () => {
  * puts in the page's memory of the course (WB-38): 'none' for the tests written before it, null for a first visit itself.
  */
 async function fresh(body, { reduced = false, course = 'none' } = {}) {
-  const opened = await openPage(browser, site, { flashing: null, tune: false, course });
+  const opened = await openPage(browser, site, { flashing: null, tune: false, course, start: null });
   const { page } = opened;
   try {
     if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -145,7 +145,10 @@ test('"Show as made" draws a profile within 2 levels of the Python render, keeps
     await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
     assert.equal(await page.locator('#flash-notice').isVisible(), false, 'a second visit asks nothing');
     assert.equal(await page.locator('#flash-mode').inputValue(), 'made');
-    assert.equal(await page.locator('#test-video-note').isVisible(), false, 'and opens on the sample picture with what was remembered');
+    // WB-39: a second visit opens on the test video too, with what was remembered, and plays it at once.
+    await page.locator('#test-video-note').waitFor({ state: 'visible', timeout: 30000 });
+    assert.equal(await page.locator('#profile-list').inputValue(), 'ketamine', 'what was remembered is put back');
+    await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause', null, { timeout: 20000 });
   });
 });
 
@@ -183,13 +186,18 @@ test('without reduced motion, Escape leaves the notice up', async () => {
   });
 });
 
-test('with reduced motion, "Reduce flashing" has the focus and Escape answers it', async () => {
+test('with reduced motion, "Reduce flashing" has the focus and Escape answers it; the test video then waits on its first frame, drawn, for Play', async () => {
   await fresh(async (page) => {
     assert.equal(await page.evaluate(() => document.activeElement?.id), 'flash-reduce');
     await page.keyboard.press('Escape');
     await page.locator('#flash-notice').waitFor({ state: 'hidden' });
     assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.flashing')), 'reduce');
     assert.equal(await page.locator('#flash-mode').inputValue(), 'reduce');
+    // WB-39: with reduced motion the answer does not start the video. Its first frame is drawn through the effects.
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+    await page.waitForTimeout(600);
+    assert.equal(await page.locator('#play').textContent(), 'Play', 'the video waits for a press of Play');
+    assert.equal(await page.evaluate(() => window.sensorium.shownSeconds()), 0, 'on its first frame');
   }, { reduced: true });
 });
 

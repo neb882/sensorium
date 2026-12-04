@@ -24,7 +24,7 @@ const unanswered = (page) => page.evaluate(() => Number(document.getElementById(
 const drawn = (page) => page.locator('#picture').getAttribute('data-draws');
 
 test('a video of the visitor\'s own, chosen behind the notice, is shown as it is and does not play until the notice is answered', async () => {
-  const opened = await openPage(browser, site, { flashing: null, tune: false });
+  const opened = await openPage(browser, site, { flashing: null, tune: false, start: null });
   const { page } = opened;
   try {
     await ready(page);
