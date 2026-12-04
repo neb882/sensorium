@@ -662,7 +662,7 @@
     {
       "effect": "visual-acuity-suppression",
       "standing": "guessed",
-      "source": "Described outside video 1: listed on PsychonautWiki's ketamine page (docs/SUBSTANCES.md) and reported in controlled ketamine interviews as soft edges and indistinct outlines (docs/research/neural-models/report.md, Pomarol-Clotet et al. 2006). Kept from ketamine-5.json at mild late blur 0.0008. A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: blur 0.0015 (was 0.0008). Guessed; nobody has rated it.",
+      "source": "Described outside video 1: listed on PsychonautWiki's ketamine page (docs/SUBSTANCES.md) and reported in controlled ketamine interviews as soft edges and indistinct outlines (docs/research/neural-models/report.md, Pomarol-Clotet et al. 2006). Kept from ketamine-5.json at mild late blur 0.0008. A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: blur 0.0015 (was 0.0008). Guessed; nobody has rated it. DR-10 (2026-12-04): the blur arrives from 0.3 to 0.55, with the window, where it arrived between 0.4 and 0.5.",
       "params": {
         "blur": [
           [
@@ -670,11 +670,11 @@
             0
           ],
           [
-            0.4,
+            0.3,
             0
           ],
           [
-            0.5,
+            0.55,
             0.005924
           ],
           [
@@ -687,7 +687,7 @@
     {
       "effect": "colour-suppression",
       "standing": "guessed",
-      "source": "Seen only in video 1: docs/research/neural-models/report.md notes colour loss is not backed by controlled ketamine studies, and docs/SUBSTANCES.md does not list it for ketamine. Kept from ketamine-5.json (0.24 at 0.85 recovering to 0.0 at 1.0). A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: greyness 0.2 (was 0). Reply 032 (Part B, video 13) gives 0.25 for one maker's ketamine state; 0.2 here so that the surges of colour still show. Guessed; nobody has rated it.",
+      "source": "Seen only in video 1: docs/research/neural-models/report.md notes colour loss is not backed by controlled ketamine studies, and docs/SUBSTANCES.md does not list it for ketamine. Kept from ketamine-5.json (0.24 at 0.85 recovering to 0.0 at 1.0). A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: greyness 0.2 (was 0). Reply 032 (Part B, video 13) gives 0.25 for one maker's ketamine state; 0.2 here so that the surges of colour still show. Guessed; nobody has rated it. DR-10 (2026-12-04): greyness rises once, from 0.3 to 0.15 at 0.55 and 0.2 at 1. The squeezed curve rose to 0.24 at 0.425 and was back at 0 by 0.5, so a come-up drained the colour, returned it and drained it again.",
       "params": {
         "greyness": [
           [
@@ -695,16 +695,12 @@
             0
           ],
           [
-            0.35,
+            0.3,
             0
           ],
           [
-            0.425,
-            0.24
-          ],
-          [
-            0.5,
-            0.0
+            0.55,
+            0.15
           ],
           [
             1,
@@ -716,7 +712,7 @@
     {
       "effect": "visual-haze",
       "standing": "guessed",
-      "source": "Visual haze is in the Effect Index (several classes) and clinical reports mention foggy outlines, though PsychonautWiki does not list it for ketamine; the specific late pale-green veil is seen only in video 1. Kept from ketamine-5.json (density 0.045, lightness 0.45). A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: density 0.1 (was 0.045). Guessed; nobody has rated it.",
+      "source": "Visual haze is in the Effect Index (several classes) and clinical reports mention foggy outlines, though PsychonautWiki does not list it for ketamine; the specific late pale-green veil is seen only in video 1. Kept from ketamine-5.json (density 0.045, lightness 0.45). A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: density 0.1 (was 0.045). Guessed; nobody has rated it. DR-10 (2026-12-04): the haze arrives from 0.3 to 0.55, with the window, where it arrived between 0.375 and 0.5.",
       "params": {
         "density": [
           [
@@ -724,11 +720,11 @@
             0
           ],
           [
-            0.375,
+            0.3,
             0
           ],
           [
-            0.5,
+            0.55,
             0.21875
           ],
           [
@@ -747,7 +743,7 @@
     {
       "effect": "visual-disconnection",
       "standing": "guessed",
-      "source": "The Effect Index's visual disconnection, as docs/EFFECTS.md gives it for dissociatives (near-universal): sight feels distant, as if on a screen, and a dark void at high levels; docs/REFERENCES.md, video 1's ketamine state ending in a dark tunnel. FX-33: none below intensity 0.4, a draw-back of 0.15 at 0.5 and 0.35 at 1, with a slow wave of 11 seconds and depth 0.1 at 1 (a full swing faster than about every 3 to 4 seconds can pass the flash limit, docs/EFFECTS.md), a rounded window (0.6), a soft rim (0.08), a near-black void (0.02) and the far picture flattened by 0.4. The figures are guessed; nobody has rated them. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) found the rim a tight pill-shaped mask: `soft` 0.18 and `round` 0.85 at 1, and `distance` 0.25 at 1 (was 0.35), the slow wave kept.",
+      "source": "The Effect Index's visual disconnection, as docs/EFFECTS.md gives it for dissociatives (near-universal): sight feels distant, as if on a screen, and a dark void at high levels; docs/REFERENCES.md, video 1's ketamine state ending in a dark tunnel. FX-33: none below intensity 0.4, a draw-back of 0.15 at 0.5 and 0.35 at 1, with a slow wave of 11 seconds and depth 0.1 at 1 (a full swing faster than about every 3 to 4 seconds can pass the flash limit, docs/EFFECTS.md), a rounded window (0.6), a soft rim (0.08), a near-black void (0.02) and the far picture flattened by 0.4. The figures are guessed; nobody has rated them. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) found the rim a tight pill-shaped mask: `soft` 0.18 and `round` 0.85 at 1, and `distance` 0.25 at 1 (was 0.35), the slow wave kept. DR-10 (2026-12-04): the window opens from 0.2 and reaches 0.14 at 0.6, at a nearly even pace to 0.25 at 1. It opened between 0.4 and 0.5, which in a come-up was a pause and then a slam. The rim is soft (0.18) over the whole slider: at 0.08 the first of the window was a hard-edged frame round the picture.",
       "params": {
         "distance": {
           "curve": [
@@ -756,12 +752,12 @@
               0
             ],
             [
-              0.4,
+              0.2,
               0
             ],
             [
-              0.5,
-              0.15
+              0.6,
+              0.14
             ],
             [
               1,
@@ -777,12 +773,12 @@
                   0
                 ],
                 [
-                  0.4,
+                  0.2,
                   0
                 ],
                 [
-                  0.5,
-                  0.04
+                  0.6,
+                  0.045
                 ],
                 [
                   1,
@@ -801,14 +797,6 @@
         "soft": [
           [
             0,
-            0.08
-          ],
-          [
-            0.5,
-            0.08
-          ],
-          [
-            1,
             0.18
           ]
         ],
