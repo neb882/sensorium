@@ -4,7 +4,7 @@
 // disk are not touched, and no module is registered, so the page holds the entry in its catalogue and nothing to
 // draw it with.
 
-import { answerNotice } from './support.mjs';
+import { answerNotice, openTune } from './support.mjs';
 /** An entry shaped like those of web/effects.json, for an effect that exists nowhere. */
 export const NOT_IN_THE_PAGE = {
   name: 'not-in-the-page',
@@ -31,7 +31,7 @@ const json = (route, data) => route.fulfill({ status: 200, contentType: 'applica
  * list and served as `profiles/<name>.json`.
  */
 export function opener({ extraEffects = [], extraProfiles = {} } = {}) {
-  return async function openRouted(browser, site, { width = 1280, height = 800, init = null, flashing = 'reduce' } = {}) {
+  return async function openRouted(browser, site, { width = 1280, height = 800, init = null, flashing = 'reduce', tune = true } = {}) {
     const page = await browser.newPage({ viewport: { width, height } });
     page.setDefaultTimeout(15000);
     const problems = [];
@@ -48,6 +48,7 @@ export function opener({ extraEffects = [], extraProfiles = {} } = {}) {
       for (const [name, data] of Object.entries(extraProfiles)) await page.route(`**/profiles/${name}.json`, (route) => json(route, data));
     }
     if (flashing) await answerNotice(page, flashing); // as openPage does (FL-07)
+    if (tune) await openTune(page); // and Tune open (WB-36)
     if (init) await page.addInitScript(init);
     await page.goto(site.url);
     return { page, problems, requests };

@@ -79,7 +79,7 @@ export async function launch() {
  * Opens the page in a new browser page. `problems` collects every console error, page error and failed
  * request, so a test can say that there were none. The page's own refusals are messages, never errors.
  */
-export async function openPage(browser, site, { width = 1280, height = 800, init = null, flashing = 'reduce' } = {}) {
+export async function openPage(browser, site, { width = 1280, height = 800, init = null, flashing = 'reduce', tune = true } = {}) {
   const page = await browser.newPage({ viewport: { width, height } });
   page.setDefaultTimeout(15000);
   const problems = [];
@@ -92,6 +92,7 @@ export async function openPage(browser, site, { width = 1280, height = 800, init
   page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
   page.on('requestfailed', (request) => problems.push(`request failed: ${request.url()}`));
   if (flashing) await answerNotice(page, flashing);
+  if (tune) await openTune(page);
   if (init) await page.addInitScript(init);
   await page.goto(site.url);
   return { page, problems, requests };
@@ -107,6 +108,23 @@ export function answerNotice(page, mode = 'reduce') {
   return page.addInitScript((answer) => {
     try { if (localStorage.getItem('sensorium.flashing') === null) localStorage.setItem('sensorium.flashing', answer); } catch { /* storage blocked: the notice shows, and openAndWait answers it */ }
   }, mode);
+}
+
+/**
+ * Opens Tune (WB-36) as the page starts, as a visitor who opened it earlier in the same tab: the page keeps that in the tab's
+ * sessionStorage. `openPage` does this unless given `tune: false`, so that the tests written before the redesign find every
+ * control they press where a visitor can press it.
+ */
+export function openTune(page) {
+  return page.addInitScript(() => {
+    try { if (sessionStorage.getItem('sensorium.tune') === null) sessionStorage.setItem('sensorium.tune', 'open'); } catch { /* blocked */ }
+  });
+}
+
+/** Presses a choice of "Use your own" (WB-36): the picture or video, the camera or the test video, opening the three first. */
+export async function useOwn(page, selector) {
+  if ((await page.locator('#own-open').getAttribute('aria-expanded')) !== 'true') await page.locator('#own-open').click();
+  await page.locator(selector).click();
 }
 
 // ---- the Python reference ----

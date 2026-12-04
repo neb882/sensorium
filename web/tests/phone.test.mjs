@@ -173,7 +173,9 @@ pageTest('the picture stays in view at 360 by 640: with the page scrolled to its
   await page.locator('#intensity').waitFor({ state: 'visible' });
   const measure = () => page.evaluate(() => {
     const canvas = document.getElementById('picture').getBoundingClientRect();
-    const last = [...document.querySelectorAll('#effect-controls input')].pop().getBoundingClientRect();
+    // Since WB-36 the last control is Tune's last one on show (an effect's sliders are in rows that open, and Tune has parts after them).
+    const shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+    const last = [...document.querySelectorAll('#tune :is(input:not([type="file"]), select, button, textarea, label.btn)')].filter(shown).pop().getBoundingClientRect();
     const centre = document.elementFromPoint(canvas.left + canvas.width / 2, canvas.top + canvas.height / 2);
     return { onTop: centre === document.getElementById('picture'), top: canvas.top, bottom: canvas.bottom, height: canvas.height, screen: window.innerHeight, scrollable: document.documentElement.scrollHeight - window.innerHeight, scrolled: window.scrollY, lastTop: last.top, lastBottom: last.bottom };
   });
@@ -203,14 +205,16 @@ pageTest('the picture stays in view at 360 by 640: with the page scrolled to its
   await drawnAfter(page, count);
 }, { width: 360, height: 640 });
 
-pageTest('the picture is first on a phone, and the controls are in a column beside it at 1280 by 800', async (page) => {
+// WB-36 changed the desktop layout: the controls are one band under the picture, and Tune, open, is a column beside it.
+pageTest('the picture is first on a phone, and on a desktop the controls are under it and Tune is a column beside it at 1280 by 800', async (page) => {
   const boxes = () => page.evaluate(() => {
     const r = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
-    return { controls: r('controls'), picture: r('picture') };
+    return { controls: r('controls'), picture: r('picture'), tune: r('tune') };
   });
   const wide = await boxes();
-  assert.ok(wide.controls.right <= wide.picture.left, 'the controls are left of the picture');
-  assert.ok(Math.abs(wide.controls.top - wide.picture.top) < 2, 'and they start level with it');
+  assert.ok(wide.controls.top >= wide.picture.bottom - 0.5, 'the controls are under the picture');
+  assert.ok(wide.tune.left >= wide.picture.right, 'Tune is right of the picture');
+  assert.ok(Math.abs(wide.tune.top - wide.picture.top) < 2, 'and starts level with it');
   await page.setViewportSize({ width: 360, height: 640 });
   await page.waitForTimeout(200);
   const narrow = await boxes();
@@ -218,17 +222,19 @@ pageTest('the picture is first on a phone, and the controls are in a column besi
   assert.ok(narrow.controls.left < 40 && narrow.picture.left < 40, 'in one column');
 }, { width: 1280, height: 800 });
 
-pageTest('two columns at 1280 by 800: the controls on the left, the picture on the right, and the page does not scroll sideways', async (page) => {
+// WB-36: with Tune closed the picture fills the width up to 1180 pixels, the controls in one band under it.
+pageTest('at 1440 by 900 with Tune closed the picture is centred at no more than 1180 pixels wide, with the controls in one band under it, and the page does not scroll sideways', async (page) => {
+  await page.locator('#tune-close').click();
   const found = await page.evaluate(() => {
     const c = document.getElementById('controls').getBoundingClientRect();
     const p = document.getElementById('picture').getBoundingClientRect();
-    return { controlsRight: c.right, pictureLeft: p.left, pictureWidth: p.width, controlsWidth: c.width, controlsTop: c.top, pictureTop: p.top };
+    return { c: { left: c.left, right: c.right, top: c.top }, p: { left: p.left, right: p.right, bottom: p.bottom, width: p.width } };
   });
-  assert.ok(found.controlsRight <= found.pictureLeft);
-  assert.ok(found.pictureWidth > found.controlsWidth, 'the picture has the wider column');
-  assert.ok(Math.abs(found.controlsTop - found.pictureTop) < 2);
-  await assertNoSideways(page, '1280 by 800');
-}, { width: 1280, height: 800 });
+  assert.ok(found.p.width <= 1180 && found.p.width >= 1000, `the picture is ${found.p.width} wide`);
+  assert.ok(Math.abs(found.p.left - (1440 - found.p.right)) < 2, 'and centred');
+  assert.ok(found.c.top >= found.p.bottom - 0.5 && Math.abs(found.c.left - found.p.left) < 2 && Math.abs(found.c.right - found.p.right) < 2, 'the controls are a band under it, as wide');
+  await assertNoSideways(page, '1440 by 900');
+}, { width: 1440, height: 900 });
 
 // ---- contrast ----
 
@@ -258,8 +264,10 @@ function coloursOf(page, selector) {
   });
 }
 
+// WB-36: the page is dark whatever the device's setting (as in a cinema), so both settings are held to the dark set; the selectors
+// follow the controls into Tune and the caution line under the controls.
 for (const scheme of ['light', 'dark']) {
-  pageTest(`contrast in ${scheme}: body text, a button, a muted line and the notice are at least 4.5 to 1 against their ground`, async (page) => {
+  pageTest(`contrast in ${scheme}: body text, a button, a muted line and the caution are at least 4.5 to 1 against their ground`, async (page) => {
     await page.emulateMedia({ colorScheme: scheme });
     await chooseProfile(page, example, 'example.json');
     await page.locator('#intensity').waitFor({ state: 'visible' });
@@ -267,8 +275,10 @@ for (const scheme of ['light', 'dark']) {
     await page.waitForFunction(() => !document.getElementById('message').hidden); // the message that a refusal puts on the page
     assert.ok((await messageOf(page)).length > 0);
     const checked = {
-      'body text': 'main #controls .group label[for="profile-list"]',
-      'the notice at the top': '#notice',
+      'body text': '#tune .group label[for="profile-list"]',
+      'the caution under the controls': '#caution',
+      'a substance button': '#substances .chip[aria-pressed="false"]',
+      'the intensity\'s name': 'label[for="intensity"]',
       'a button': '#save',
       'a button that is a label': 'label[for="picture-file"]',
       'a muted line': '.summary',
@@ -284,7 +294,7 @@ for (const scheme of ['light', 'dark']) {
       assert.ok(got >= 4.5, `${scheme}, ${what}: ${text} on ${ground} is ${got.toFixed(2)} to 1`);
     }
     const body = channels((await coloursOf(page, 'body')).ground);
-    assert.equal(luminance(body.rgb) > 0.5, scheme === 'light', `the ${scheme} set is the one in use`);
+    assert.ok(luminance(body.rgb) < 0.05, `the page is dark in the ${scheme} setting`);
   });
 }
 
@@ -314,7 +324,7 @@ pageTest('a file button shows a visible outline when it is tabbed to, and not ot
     return { style: style.outlineStyle, width: parseFloat(style.outlineWidth) };
   }, id);
   const tabTo = async (id) => {
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 80; i++) { // WB-36 put the file buttons under "Use your own" and Tune, with more controls before them
       await page.keyboard.press('Tab');
       if (await page.evaluate(() => document.activeElement.id) === id) return;
     }
@@ -324,6 +334,7 @@ pageTest('a file button shows a visible outline when it is tabbed to, and not ot
     const quiet = await outline(id);
     assert.ok(quiet.style === 'none' || quiet.width === 0, `${id}: no outline before it is focused`);
   }
+  await page.locator('#own-open').click(); // "Choose a picture or a video" is one of the three choices of "Use your own" (WB-36)
   await page.locator('body').click({ position: { x: 1, y: 1 } });
   await tabTo('picture-file');
   const first = await outline('picture-file');

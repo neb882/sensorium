@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { serve, launch, openPage, tempFolder, ROOT, uv } from './support.mjs';
+import { serve, launch, openPage, tempFolder, ROOT, uv, useOwn } from './support.mjs';
 import { openAndWait, chooseProfile, setSlider, draws, drawnAfter } from './uitools.mjs';
 import { loadClip, presentedFrameOf } from './videotools.mjs';
 import { readFolder } from './tracertools.mjs';
@@ -168,7 +168,7 @@ pageTest('a video that flashes by itself, through a profile that does not make i
 });
 
 pageTest('stopping a save leaves no file and the page usable: the test video, stopped part way, offers nothing, and plays and saves again', async (page) => {
-  await page.locator('#test-video').click();
+  await useOwn(page, '#test-video');
   await page.locator('#transport').waitFor({ state: 'visible' });
   await chooseProfile(page, example, 'example.json');
   await page.locator('#intensity').waitFor({ state: 'visible' });

@@ -1,5 +1,5 @@
-// FL-07: the flash notice of a first visit, and its two modes. A fresh visit shows the notice over the picture and draws the
-// input unchanged behind it; "Show as made" draws a profile as it is tuned, within 2 levels of the Python render; "Reduce
+// FL-07: the flash notice of a first visit, and its two modes, and the first visit of WB-36's step 4. A fresh visit shows the
+// notice over the test video, with the first profile chosen, and draws the input unchanged behind it until it is answered; "Show as made" draws a profile as it is tuned, within 2 levels of the Python render; "Reduce
 // flashing" softens as the guard does (guard-opt-in.test.mjs holds the softening itself); a second visit asks nothing. With
 // reduced motion set, "Reduce flashing" has the focus and Escape answers it; without, Escape leaves the notice up.
 // Nothing here is shown to a person.
@@ -10,16 +10,13 @@ import fs from 'node:fs';
 import { serve, launch, openPage, ROOT, tempFolder, uv, readPng } from './support.mjs';
 import { ready, compare } from './pagetools.mjs';
 import { lastPicture } from './uitools.mjs';
-import { chooseClip } from './videotools.mjs';
-import { greyClip } from './guardtools.mjs';
 
-let site, browser, folder, grey;
+let site, browser, folder;
 
 before(async () => {
   site = await serve();
   browser = await launch();
   folder = tempFolder('flash-notice');
-  grey = await greyClip(browser, 0.5, { seconds: 3 });
 });
 after(async () => {
   await browser?.close();
@@ -29,7 +26,7 @@ after(async () => {
 
 /** A fresh visit, the notice unanswered. `reduced` emulates a device that asks for reduced motion. */
 async function fresh(body, { reduced = false } = {}) {
-  const opened = await openPage(browser, site, { flashing: null });
+  const opened = await openPage(browser, site, { flashing: null, tune: false });
   const { page } = opened;
   try {
     if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -62,9 +59,20 @@ async function canvasRgb(page) {
   return { width: got.width, height: got.height, rgb: new Uint8Array(Buffer.from(got.base64, 'base64')) };
 }
 
-const sample = () => readPng(path.join(ROOT, 'web', 'sample.png'));
+/** The test video's frame `i`, as the page makes it, in RGB. */
+async function testFrame(page, i) {
+  const got = await page.evaluate(async (n) => {
+    const frame = await window.sensorium.testFrame(n);
+    const rgb = new Uint8Array(frame.width * frame.height * 3);
+    for (let p = 0, q = 0; p < frame.data.length; p += 4, q += 3) { rgb[q] = frame.data[p]; rgb[q + 1] = frame.data[p + 1]; rgb[q + 2] = frame.data[p + 2]; }
+    let text = '';
+    for (let p = 0; p < rgb.length; p += 8192) text += String.fromCharCode(...rgb.subarray(p, p + 8192));
+    return { width: frame.width, height: frame.height, base64: btoa(text) };
+  }, i);
+  return { width: got.width, height: got.height, rgb: new Uint8Array(Buffer.from(got.base64, 'base64')) };
+}
 
-test('a fresh visit shows the notice, with two buttons, and draws the input unchanged behind it, with no effect drawn', async () => {
+test('a fresh visit shows the notice, with two buttons, over the test video\'s first frame as it is, with no effect drawn', async () => {
   await fresh(async (page) => {
     assert.equal(await page.locator('#flash-notice h2').textContent(), 'This can flash');
     assert.match(await page.locator('#flash-notice').textContent(), /flash and flicker.*photosensitive epilepsy.*reduced flashing/s);
@@ -75,24 +83,31 @@ test('a fresh visit shows the notice, with two buttons, and draws the input unch
     assert.ok(Math.abs(made.width - reduce.width) < 1 && Math.abs(made.height - reduce.height) < 1, 'the two buttons are of one size');
     assert.equal(await page.locator('#flash-mode-group').isVisible(), false, 'the list shows once the notice is answered');
     await page.waitForFunction(() => Number(document.getElementById('picture').dataset.unanswered || 0) >= 1, null, { timeout: 20000 });
+    await page.locator('#test-video-note').waitFor({ state: 'visible' });
+    await page.waitForTimeout(300);
     assert.equal(await page.locator('#picture').getAttribute('data-draws'), null, 'nothing is drawn through the effects');
     const behind = await canvasRgb(page);
-    const input = sample();
-    const difference = compare(behind, input);
-    assert.equal(difference.max, 0, `behind the notice the picture is the input as it is (largest difference ${difference.max})`);
+    const difference = compare(behind, await testFrame(page, 0));
+    assert.equal(difference.max, 0, `behind the notice the picture is the test video's first frame as it is (largest difference ${difference.max})`);
     assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.flashing')), null, 'nothing is kept before an answer');
   });
 });
 
-test('nothing plays behind the notice: the play button and the space key leave a video paused', async () => {
+test('the first visit: the first profile at the middle of the slider, paused behind the notice, and playing once it is answered; nothing chosen for the visitor is remembered', async () => {
   await fresh(async (page) => {
-    await chooseClip(page, grey, 'grey.webm');
-    await page.locator('#transport').waitFor({ state: 'visible' });
-    await page.locator('#play').click({ force: true });
+    await page.locator('#test-video-note').waitFor({ state: 'visible' });
+    await page.waitForFunction(() => document.getElementById('profile-list').value !== '');
+    assert.equal(await page.locator('#profile-list').inputValue(), 'psilocybin-draft');
+    assert.equal(await page.locator('#intensity').inputValue(), '0.5');
+    assert.equal(await page.locator('#substances .chip[aria-pressed="true"]').textContent(), 'Psilocybin');
     await page.keyboard.press('Space');
     await page.waitForTimeout(400);
-    assert.equal(await page.locator('#play').textContent(), 'Play', 'still paused');
-    assert.equal(await page.locator('#picture').getAttribute('data-draws'), null, 'and nothing drawn through the effects');
+    assert.equal(await page.locator('#play').textContent(), 'Play', 'the space key leaves it paused behind the notice');
+    assert.equal(await page.locator('#picture').getAttribute('data-draws'), null, 'and nothing is drawn through the effects');
+    await page.locator('#flash-reduce').click();
+    await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause', null, { timeout: 10000 });
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 3, null, { timeout: 20000 });
+    assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.settings')), null, 'the profile and intensity chosen for the visitor are not written to memory');
   });
 });
 
@@ -101,10 +116,14 @@ test('"Show as made" draws a profile within 2 levels of the Python render, keeps
     await page.locator('#flash-made').click();
     assert.equal(await page.locator('#flash-notice').isVisible(), false);
     assert.equal(await page.locator('#flash-mode').inputValue(), 'made');
+    const before = Number(await page.locator('#picture').getAttribute('data-draws') || 0);
+    await page.locator('#picture-file').setInputFiles(path.join(ROOT, 'web', 'sample.png'));
+    await page.locator('#transport').waitFor({ state: 'hidden' });
+    await page.locator('#tune-open').click(); // the list of every profile, and "Flashing", are under Tune (WB-36)
     await page.locator('#profile-list').selectOption('ketamine');
-    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 2, null, { timeout: 20000 });
-    await page.waitForFunction(() => document.getElementById('intensity-value').textContent === '0.50');
+    await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) >= n + 2, before, { timeout: 20000 });
     await page.waitForTimeout(300);
+    assert.equal(await page.locator('#intensity').inputValue(), '0.5');
     const drawn = await lastPicture(page);
     const out = path.join(folder, 'made.png');
     uv(['sensorium', 'render', path.join(ROOT, 'web', 'sample.png'), '-p', path.join(ROOT, 'web', 'profiles', 'ketamine.json'), '-i', '0.5', '-o', out]);
@@ -116,6 +135,7 @@ test('"Show as made" draws a profile within 2 levels of the Python render, keeps
     await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
     assert.equal(await page.locator('#flash-notice').isVisible(), false, 'a second visit asks nothing');
     assert.equal(await page.locator('#flash-mode').inputValue(), 'made');
+    assert.equal(await page.locator('#test-video-note').isVisible(), false, 'and opens on the sample picture with what was remembered');
   });
 });
 
@@ -125,6 +145,7 @@ test('"Reduce flashing" runs the guard: the answer is kept, and the list changes
     assert.equal(await page.locator('#flash-notice').isVisible(), false);
     assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.flashing')), 'reduce');
     assert.equal(await page.locator('#app').getAttribute('data-flash-mode'), 'reduce');
+    await page.locator('#tune-open').click();
     await page.locator('#flash-mode').selectOption('made');
     assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.flashing')), 'made');
     assert.equal(await page.locator('#app').getAttribute('data-flash-mode'), 'made');
