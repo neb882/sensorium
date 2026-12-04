@@ -125,7 +125,7 @@ orchestrator reviews and merges. RV-01 is dropped.
 | done | WB-33: the camera as the input; the video bar faded while a video plays, its buttons at least 40 px (main 2026-12-04) | builder | |
 | done | FX-36: `geometry`, a page prototype: honeycomb, tunnel, spiral and cobweb lit by the scene's coarse light, at most 1.5 bright passes a second at a point (session branch 2026-12-03) | builder session | |
 | done | FX-37: surfaces redrawn into veins and eyes, a page prototype (`transformations`; three rounds, session branch 2026-12-04) | builder | |
-| DR-05 | The DMT profile rebuilt on the arc above | builder session, started 2026-12-04 01:52 UTC | |
+| done | DR-05: the DMT profile rebuilt on the arc above: sharpened vivid colour, veins and eyes, a honeycomb from the edges, a white field, a neon tunnel and a golden mandala with a face; `tools/page_clip.mjs` draws a page-only profile into an MP4 (session branch 2026-12-04, `docs/reports/DR-05.md`; kept as `docs/drafts/dmt-24.json`) | builder session | |
 | done | DR-06: a sound pass over psilocybin, LSD and ketamine: enhancement, orbit, pulse and drones, and two `hears` links (session branch 2026-12-04, `docs/reports/DR-06.md`) | builder session | |
 | done | FX-40: things that come and go, shadow figures, small walkers, pale spiders and darting insects in the dark parts of the frame (`apparitions`, a page prototype, session branch 2026-12-04) | builder session | |
 | done | FX-41: projections that stay, pages of wordless writing, diagrams, a line drawing and a row of wire frames on a wall (`projections`, a page prototype; two rounds, session branch 2026-12-04) | builder session | |
