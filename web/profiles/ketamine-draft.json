@@ -743,7 +743,7 @@
     {
       "effect": "visual-disconnection",
       "standing": "guessed",
-      "source": "The Effect Index's visual disconnection, as docs/EFFECTS.md gives it for dissociatives (near-universal): sight feels distant, as if on a screen, and a dark void at high levels; docs/REFERENCES.md, video 1's ketamine state ending in a dark tunnel. FX-33: none below intensity 0.4, a draw-back of 0.15 at 0.5 and 0.35 at 1, with a slow wave of 11 seconds and depth 0.1 at 1 (a full swing faster than about every 3 to 4 seconds can pass the flash limit, docs/EFFECTS.md), a rounded window (0.6), a soft rim (0.08), a near-black void (0.02) and the far picture flattened by 0.4. The figures are guessed; nobody has rated them. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) found the rim a tight pill-shaped mask: `soft` 0.18 and `round` 0.85 at 1, and `distance` 0.25 at 1 (was 0.35), the slow wave kept. DR-10 (2026-12-04): the window opens from 0.2 and reaches 0.14 at 0.6, at a nearly even pace to 0.25 at 1. It opened between 0.4 and 0.5, which in a come-up was a pause and then a slam. The rim is soft (0.18) over the whole slider: at 0.08 the first of the window was a hard-edged frame round the picture.",
+      "source": "The Effect Index's visual disconnection, as docs/EFFECTS.md gives it for dissociatives (near-universal): sight feels distant, as if on a screen, and a dark void at high levels; docs/REFERENCES.md, video 1's ketamine state ending in a dark tunnel. FX-33: none below intensity 0.4, a draw-back of 0.15 at 0.5 and 0.35 at 1, with a slow wave of 11 seconds and depth 0.1 at 1 (a full swing faster than about every 3 to 4 seconds can pass the flash limit, docs/EFFECTS.md), a rounded window (0.6), a soft rim (0.08), a near-black void (0.02) and the far picture flattened by 0.4. The figures are guessed; nobody has rated them. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) found the rim a tight pill-shaped mask: `soft` 0.18 and `round` 0.85 at 1, and `distance` 0.25 at 1 (was 0.35), the slow wave kept. DR-10 (2026-12-04): the window opens from 0.2 and reaches 0.14 at 0.6, at a nearly even pace to 0.25 at 1. It opened between 0.4 and 0.5, which in a come-up was a pause and then a slam. The rim is soft (0.18) over the whole slider: at 0.08 the first of the window was a hard-edged frame round the picture. After FX-46 (2026-12-04) the rim is soft and wide from the window's first appearance, so the first of the opening changes more of the picture than the rest: `distance` is 0.075 at 0.5 (was 0.105 on the straight line to 0.14 at 0.6) and the wave's depth 0.024 there, so that the picture changes at an even pace from 0.2 to 0.6 (`node tools/sweep.mjs ketamine-draft`: no marks). Guessed.",
       "params": {
         "distance": {
           "curve": [
@@ -754,6 +754,10 @@
             [
               0.2,
               0
+            ],
+            [
+              0.5,
+              0.075
             ],
             [
               0.6,
@@ -775,6 +779,10 @@
                 [
                   0.2,
                   0
+                ],
+                [
+                  0.5,
+                  0.024
                 ],
                 [
                   0.6,
