@@ -50,7 +50,11 @@ ones may let a word through, and nobody here can listen.
 How loud. While somebody speaks, the voices together are `amount` times the clip's own level over the 3 seconds before
 (the level of `sensorium/sound/guard.py`: the root of the mean square over all channels). At 1 they are about as loud
 as it, and at 0.2 about 14 dB under it. Where the clip is quieter than the guard's quiet level (`QUIET_LEVEL`, -30 dB
-of full scale), that level is used, so over silence the voices are at `amount` times it. Each phrase is made at one
+of full scale), that level is used, so over silence the voices are at `amount` times it. The clip here is the input,
+before the profile's first sound effect (`SoundContext.source`, AU-19, the owner's word of 2026-12-04 that the voices
+could not be heard): until then it was the sound as it reached this effect, so a profile that muffled the room first
+(`auditory-suppression`) took the voices down with it, about 20 dB in the deliriant draft. Run alone, with no
+`source`, the effect reads the sound it is handed. Each phrase is made at one
 level over its own length, and where several voices speak at once they share that level. The loudness guard runs after
 this effect, as after every sound effect (`sensorium/sound/render.py`).
 
@@ -493,9 +497,9 @@ class AuditoryHallucination(SoundEffect):
             0.0,
             1.0,
             0.0,
-            "How loud the voices are against the clip's own sound over the 3 seconds before: at 1 about as loud as it, "
-            "at 0.2 about 14 dB under it. Over a clip quieter than the guard's quiet level (-30 dB of full scale) they "
-            "are this times that level. Standing: guessed.",
+            "How loud the voices are against the clip's own sound over the 3 seconds before, as it was before the "
+            "profile's sound effects: at 1 about as loud as it, at 0.2 about 14 dB under it. Over a clip quieter than "
+            "the guard's quiet level (-30 dB of full scale) they are this times that level. Standing: guessed.",
             strength=True,
         ),
         Param(
@@ -581,7 +585,10 @@ class AuditoryHallucination(SoundEffect):
                 bus[start:stop, 1] += math.sqrt(2.0) * math.sin(angle) * sound
             else:
                 bus[start:stop, 0] += sound
-        level = np.asarray(values["amount"]) * np.maximum(clip_level(samples, rate), QUIET_LEVEL)
+        # The level of the input, before the profile's first sound effect (AU-19, as `tinnitus` since AU-07b): a
+        # profile that muffles the room does not muffle the voices with it. The sound handed in when run alone.
+        heard = samples if self.context.source is None else self.context.source
+        level = np.asarray(values["amount"]) * np.maximum(clip_level(heard, rate), QUIET_LEVEL)
         gain = level / np.sqrt(np.maximum(crowd, 1.0))
         out = np.array(samples, dtype=np.float64)
         out += bus * gain[:, None]  # one column is added to every channel

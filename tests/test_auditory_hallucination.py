@@ -538,3 +538,43 @@ def test_draft_14_sets_vary_and_deep_and_nothing_else_of_draft_13s_voices():
     assert (after["vary"], after["deep"]) == (0.4, 7.0)
     assert {k: v for k, v in after.items() if k not in ("vary", "deep")} == {k: v for k, v in before.items() if k not in ("vary", "deep")}
     assert two.sound[1].values(0.5) == one.sound[1].values(0.5) | {"vary": 0.4, "deep": 7.0}
+
+
+# --- the voices keep their level when the profile muffles the room first (AU-19) -------------------------------------
+
+
+def ducked_then_voices(**params):
+    """A profile of `auditory-suppression` (`quieting` 0.8 at intensity 1, 14 dB) and then the voices with `params`."""
+    data = {
+        "format": 1,
+        "name": "ducked-then-voices",
+        "class": "test",
+        "about": "A profile for a test: the scene turned down, then the voices. It stands for no substance.",
+        "effects": [],
+        "sound": [
+            {"effect": "auditory-suppression", "standing": "guessed", "source": "a test", "params": {"quieting": [[0, 0], [1, 0.8]]}},
+            {"effect": "auditory-hallucination", "standing": "guessed", "source": "a test", "params": {key: [[0, 0 if key == "amount" else value], [1, value]] for key, value in params.items()}},
+        ],
+    }
+    return parse_profile(data)
+
+
+def test_after_a_ducking_the_voices_are_set_against_the_input_not_against_the_ducked_scene():
+    """AU-19, the owner's word of 2026-12-04 (the deliriant's voices could not be heard): `auditory-suppression`
+    (`quieting` 0.8, 14 dB) before the voices at `amount` 0.1. Through `render_sound` the voices while speaking are 18 to
+    22 dB under the input, as with no ducking (6 dB under `amount` 0.2's 12 to 16); set against the ducked scene they
+    would be 32 to 36 dB under it. The guard turns nothing down, so the difference of the two renders is the voices."""
+    rate = 48000
+    x = sounds.noise(rate, 20.0, 0.25, channels=2, seed=3)
+    ducked = render_sound(x, rate, ducked_then_voices(amount=0.0, talk=1.0), 1.0, seed=2)
+    both = render_sound(x, rate, ducked_then_voices(amount=0.1, talk=1.0), 1.0, seed=2)
+    for result in (ducked, both):
+        assert (result.level_gain, result.peak_gain, result.tone_gain) == (1.0, 1.0, 1.0)
+    scene = db(window_levels(x, rate).max()) - db(window_levels(ducked.samples, rate).max())
+    assert abs(scene - 14.0) <= 0.5, scene  # the scene is ducked by 14 dB
+    under = db(window_levels(x, rate).max()) - db(speaking_level(both.samples - ducked.samples, rate))
+    assert 18.0 <= under <= 22.0, under
+    # Run alone, the effect reads the sound it is handed: 18 to 22 dB under the ducked scene.
+    handed = make(ducked.samples, rate, seed=2, amount=0.1, talk=1.0) - ducked.samples
+    under = db(window_levels(ducked.samples, rate).max()) - db(speaking_level(handed, rate))
+    assert 18.0 <= under <= 22.0, under

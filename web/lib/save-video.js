@@ -515,6 +515,22 @@ export function soundToWrite(buffer, length, change, recordings = null) {
 }
 
 /**
+ * The readings that the voices of `change` are cut from, each a Float64Array, for `soundToWrite`. Null where the sound is
+ * not changed, where the profile has no voice that can be heard (`usesRecorded`: nothing is read then), and where the
+ * readings could not be read: the voices are then left out, and none is made in code (AU-18). `read` is `readVoices`.
+ * Whatever puts the page's sound in a file calls this: the save below, and tools/page_clip.mjs, whose files had no voices
+ * at all on 2026-12-04 because it handed `soundToWrite` no readings.
+ */
+export async function recordingsFor(change, read = readVoices) {
+  if (!change?.on || !usesRecorded(change.profile, change.fixed ?? [])) return null;
+  try {
+    return (await read()).map((x) => Float64Array.from(x));
+  } catch {
+    return null;
+  }
+}
+
+/**
  * The sound of `file`, the first `seconds` of it, encoded as Opus: { chunks, head, channels, changed } or, where there is
  * none or the browser cannot, { reason } (`none`: no sound could be read from the file; `cannot`: the browser cannot encode
  * it). `change` is the sound as the page plays it (`soundToWrite`).
@@ -532,15 +548,8 @@ async function encodeSound(file, seconds, signal, change = null) {
   const length = Math.min(buffer.length, Math.round(seconds * SOUND_RATE));
   // The readings that the voices are cut from (AU-12). The page's player hands its own to its worker, so they are read
   // again here (the browser keeps them). Until 2026-12-04 a saved video was given none, and its voices were made in code.
-  let recordings = null;
-  if (change?.on && usesRecorded(change.profile, change.fixed ?? [])) {
-    try {
-      recordings = (await readVoices()).map((x) => Float64Array.from(x));
-    } catch {
-      recordings = null; // the voices are left out: none is made in code (AU-18)
-    }
-    if (signal?.aborted) throw new Stopped();
-  }
+  const recordings = await recordingsFor(change);
+  if (signal?.aborted) throw new Stopped();
   const { planes, changed } = soundToWrite(buffer, length, change, recordings);
   // The planes to write, not the decoded buffer, say how many channels: `orbit` (AU-17) makes a mono sound two.
   const channels = planes.length;
