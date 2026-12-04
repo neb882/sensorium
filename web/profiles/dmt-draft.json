@@ -2,7 +2,7 @@
   "format": 1,
   "name": "dmt-draft",
   "class": "psychedelic",
-  "about": "DMT, a working draft. The slider is the arc: set 1 with a come-up and the picture passes through four stages in order. Up to 0.3 the scene sharpens harshly, a fine coloured shimmer comes and goes, colour grows vivid and starts to cycle, and a fine mesh of pink, green and cyan cells like scales grows over the bark while nothing slides. From 0.3 to 0.6 the surfaces are redrawn: edges take crawling coloured veins, eyes form in the shaded gaps and stay, the light swings between dark and bright from second to second, and the scene's outline stays readable. From 0.6 to 0.85 the scene streaks outward from the centre, geometry grows in from the frame's edges and blooms into a white field of yellow cells with iridescent lines. From 0.85 the geometry takes the frame: neon arches and rows of dots on black, the scene's coarse light still under them, and at the top a wheel of nested patterned pods that turns and flows inward, then a being, the same left and right, made of parts within parts that never hold still, both changing their colours and drawing whole two or three times a second. The scene is never mirrored. It is built to written descriptions of two reference videos, and not fitted to either. Every figure is a guess, and nobody has rated this draft. It is an approximation, and it flashes. On a video with sound the page plays its sound too: the scene's own sound brighter under a whine that rises, then drowned, with a pulsing that quickens into a buzz on 118 Hz, crackle, and a vast bright room, never louder than the video's own loudest moment; nobody has listened to it.",
+  "about": "DMT, a working draft. The slider is the arc: set 1 with a come-up and the picture passes through four stages in order. Up to 0.3 the scene sharpens harshly, a fine coloured shimmer comes and goes, colour grows vivid and starts to cycle, and a fine mesh of pink, green and cyan cells like scales grows over the bark while nothing slides. From 0.3 to 0.6 the surfaces are redrawn: edges take crawling coloured veins, eyes form in the shaded gaps and stay, the light swings between dark and bright from second to second, and the scene's outline stays readable. From 0.6 mirrored rosettes grow on the textured surfaces and a faint honeycomb closes in from the frame's edges; from about 0.76 the scene streaks outward from the centre and the geometry blooms into a white field of yellow cells with iridescent lines. From 0.85 the geometry takes the frame: neon arches and rows of dots on black, the scene's coarse light still under them, and at the top a wheel of nested patterned pods that turns and flows inward, then a being, the same left and right, made of parts within parts that never hold still, both changing their colours and drawing whole two or three times a second. The scene is never mirrored. It is built to written descriptions of two reference videos, and not fitted to either. Every figure is a guess, and nobody has rated this draft. It is an approximation, and it flashes. On a video with sound the page plays its sound too: the scene's own sound brighter under a whine that rises, then drowned, with a pulsing that quickens into a buzz on 118 Hz, crackle, and a vast bright room, never louder than the video's own loudest moment; nobody has listened to it.",
   "effects": [
     {
       "effect": "visual-acuity-enhancement",
@@ -158,7 +158,7 @@
     {
       "effect": "environmental-patterning",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Pastel ridges creep over the textured surfaces from 0.3 (the patterning of docs/PLAN.md's DMT arc). Every figure is guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Pastel ridges creep over the textured surfaces from 0.3 (the patterning of docs/PLAN.md's DMT arc). Every figure is guessed; nobody has rated it. DR-09 (2026-12-04): the ridges deepen to 0.25 at 0.75 and 0.3 at 1, with the rosettes.",
       "params": {
         "depth": [
           [
@@ -174,8 +174,12 @@
             0.1
           ],
           [
+            0.75,
+            0.25
+          ],
+          [
             1,
-            0.2
+            0.3
           ]
         ],
         "bands": [
@@ -225,7 +229,7 @@
     {
       "effect": "symmetrical-texture-repetition",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Mirrored rosettes in the textures, never in the whole scene (the owner's word of 2026-12-03). Every figure is guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Mirrored rosettes in the textures, never in the whole scene (the owner's word of 2026-12-03). Every figure is guessed; nobody has rated it. DR-09 (2026-12-04): 0.65 solid at 0.75, so that from 0.6 the rosettes grow on the textured surfaces before the honeycomb closes in, as reference 4's level 3 shows geometry on the surfaces, 60 to 80 percent solid (docs/REFERENCES.md, described by a second model).",
       "params": {
         "solidity": [
           [
@@ -238,11 +242,19 @@
           ],
           [
             0.6,
-            0.25
+            0.3
+          ],
+          [
+            0.75,
+            0.65
+          ],
+          [
+            0.85,
+            0.7
           ],
           [
             1,
-            0.4
+            0.7
           ]
         ],
         "cell": [
@@ -803,7 +815,7 @@
     {
       "effect": "recursion",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). From 0.6 the scene streaks outward from the centre in nested copies, as it leaves in the Symmetric Vision replication (29 to 36 seconds); it never comes down at the top, where the geometry covers it. Every figure is guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). From 0.6 the scene streaks outward from the centre in nested copies, as it leaves in the Symmetric Vision replication (29 to 36 seconds); it never comes down at the top, where the geometry covers it. Every figure is guessed; nobody has rated it. DR-09 (2026-12-04): it starts at 0.76, not 0.6: from 0.6 to 0.8 the nested copies of the sky lay a grey haze over the middle of the forest clip that read as fog, not as the scene leaving; it now comes with the white field.",
       "params": {
         "amount": [
           [
@@ -811,11 +823,11 @@
             0
           ],
           [
-            0.6,
+            0.76,
             0
           ],
           [
-            0.85,
+            0.86,
             0.85
           ],
           [
@@ -907,7 +919,7 @@
     {
       "effect": "geometry",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Geometry (FX-36, a page prototype) grows in from the frame's edges from 0.6; from about 0.78 it turns into a white field of yellow cells with iridescent lines (`bloom`, the Symmetric Vision replication, 37 to 41 seconds) and fills the frame; from 0.88 the white falls to black with neon lines in turning hues over the scene's coarse light (`neon`), the tunnel's ribbed arches and rows of dots; FX-42 (2026-12-04), built to the second Symmetric Vision replication's 58 to 158 seconds: from 0.86 a wheel of nested pods fills the frame (`wheel`), each pod patterned and edged, turning, flowing inward and swelling; from 0.93 a being, the same left and right, made of parts within parts four levels deep (`nest`), never still (`morph`), with an eye or a pair under an arch, square spirals at its sides and diamonds behind (`face`; the owner allowed a face drawn in geometry on 2026-12-04). Both change their colours and drawing whole 2.5 times a second at 1 (`restyle`). Its glow and the being's light follow the sound's level (FX-35). Every figure is guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Geometry (FX-36, a page prototype) grows in from the frame's edges from 0.6; from about 0.78 it turns into a white field of yellow cells with iridescent lines (`bloom`, the Symmetric Vision replication, 37 to 41 seconds) and fills the frame; from 0.88 the white falls to black with neon lines in turning hues over the scene's coarse light (`neon`), the tunnel's ribbed arches and rows of dots; FX-42 (2026-12-04), built to the second Symmetric Vision replication's 58 to 158 seconds: from 0.86 a wheel of nested pods fills the frame (`wheel`), each pod patterned and edged, turning, flowing inward and swelling; from 0.93 a being, the same left and right, made of parts within parts four levels deep (`nest`), never still (`morph`), with an eye or a pair under an arch, square spirals at its sides and diamonds behind (`face`; the owner allowed a face drawn in geometry on 2026-12-04). Both change their colours and drawing whole 2.5 times a second at 1 (`restyle`). Its glow and the being's light follow the sound's level (FX-35). Every figure is guessed; nobody has rated it. DR-09 (2026-12-04): the honeycomb starts at 0.62 and is 0.35 solid at 0.75 (was 0.6), with its glow 0.7 up to 0.78 (was 1.2 to 1.3), so that at 0.75 it is a faint lattice at the edges and not a sheet of glass; reference 4 shows it 35 percent solid as it begins at the edges. Its cells are still far larger than the reference's 0.03 to 0.05 of the height: FX-43.",
       "params": {
         "amount": [
           [
@@ -915,12 +927,12 @@
             0
           ],
           [
-            0.6,
+            0.62,
             0
           ],
           [
             0.75,
-            0.6
+            0.35
           ],
           [
             0.85,
@@ -1098,7 +1110,11 @@
           "curve": [
             [
               0,
-              1.2
+              0.7
+            ],
+            [
+              0.78,
+              0.7
             ],
             [
               0.85,
