@@ -10,10 +10,10 @@ nothing speaks: only real sound can be misheard. Nobody has listened to what it 
 How a phrase is made (order AU-14):
 
 - The speech. A phrase of the voices of `auditory-hallucination` (`sensorium/sound/effects/auditory_hallucination.py`),
-  made by its own functions: with `recorded` 1 grains of 60 to 150 ms cut at random from the four LibriVox readings and
-  shuffled, so that no word survives (AU-08, `recorded_sound`); with `recorded` 0 a murmur made in code by formant
-  synthesis (AU-05, `phrase_sound`). It is always a murmur, near (its wall's corner at 8000 Hz), and its level is 1
-  over its length. Between them the share of phrases from the readings is `recorded`, drawn phrase by phrase.
+  made by its own function `recorded_sound`: grains of 60 to 150 ms cut at random from the four LibriVox readings and
+  shuffled, so that no word survives (AU-08). It is always a murmur, near (its wall's corner at 8000 Hz), and its level
+  is 1 over its length. No speech is made in code: until AU-18 (2026-12-04) a parameter, `recorded`, chose between the
+  readings and a murmur made by formant synthesis, and the owner asked for the ones made in code to go.
 - The bands. `bands` bands (the nearest whole number, 6 to 24), with edges spaced evenly in octaves from 150 to 6000 Hz.
   Each band is two two-pole band-passes in a row, centred on the band's middle (the square root of its edges' product)
   and as wide as the band: each pass is the voices' band-pass, `y = real(k z)`, `z[n] = p z[n-1] + x[n] - x[n-2]`, with
@@ -49,8 +49,7 @@ apart, never overlap, and each is followed by at least `PAUSE` (1 second) of the
 the clip's end is cut there.
 
 A phrase's speech. Its voice is `min(5, floor(u(1, k, 0, 1) * 6))` of the voices' six (`traits`), its number in the
-voices' draws is `k`, and it is recorded when `u(2, k, 0, 1)` is under `recorded`. Its syllables (they shape a phrase
-made in code; a recorded phrase uses only their sum) number `max(2, round(length * pace))`, `pace` its voice's, each
+voices' draws is `k`. Its syllables (the phrase uses only their sum, its length) number `max(2, round(length * pace))`, `pace` its voice's, each
 `between(0.7, 1.3, u(i, k, 0, 2))` scaled so that they add up to the phrase's length (Python's `sum`, one after another).
 
 Repeatable, and made to be repeated in JavaScript (`web/lib/sound/auditory-misinterpretation.js`). The effect takes one
@@ -58,7 +57,7 @@ number, `seed`, from the stream the renderer gives it, and nothing else from tha
 the repository's whole-number hash (`sensorium/lattice.py`): `u(a, b, n, kind)` is `height(a, b, n, seed, kind) + 0.5`.
 Everything is drawn in seconds, so a clip at 44100 and one at 48000 have their phrases at the same seconds.
 
-`every`, `length`, `bands` and `recorded` are read at the start of each phrase. `amount` is read at every sample.
+`every`, `length` and `bands` are read at the start of each phrase. `amount` is read at every sample.
 """
 
 from __future__ import annotations
@@ -74,7 +73,6 @@ from sensorium.sound.effects.auditory_hallucination import (
     DEEP_SHIFT,
     MOST,
     Phrase,
-    phrase_sound,
     recorded_sound,
     recur,
     traits,
@@ -145,7 +143,6 @@ def schedule(seed: int, seconds: float, read) -> list[Misheard]:
             whisper=False,
             corner=CORNER,
             side=0.0,
-            recorded=float(u(2, k, 0, seed, EVENT)) < float(read("recorded", t)),
             deep=DEEP_SHIFT,
         )
         bands = min(MOST_BANDS, max(FEWEST_BANDS, round(float(read("bands", t)))))
@@ -276,14 +273,6 @@ class AuditoryMisinterpretation(SoundEffect):
             "How many bands, from 150 to 6000 Hz, the clip's sound is split into and each given the level of the same "
             "band of the speech (the nearest whole number). More bands give clearer vowels. Standing: guessed.",
         ),
-        Param(
-            "recorded",
-            0.0,
-            1.0,
-            0.0,
-            "The share of the phrases whose speech is cut from the recorded readings (grains of 60 to 150 ms, shuffled, "
-            "so that no word survives); the rest are made in code. Standing: guessed.",
-        ),
     )
 
     def apply(self, samples, values):
@@ -305,10 +294,7 @@ class AuditoryMisinterpretation(SoundEffect):
             start = round(phrase.start * rate)
             if start >= size:
                 continue
-            if phrase.recorded:
-                speech = recorded_sound(phrase, voices, seed, rate)
-            else:
-                speech = phrase_sound(phrase, voices[phrase.voice], seed, rate)
+            speech = recorded_sound(phrase, voices, seed, rate)
             stop = min(size, start + len(speech))
             first = max(0, start - lead)
             carrier = np.asarray(samples[first:stop], dtype=np.float64)

@@ -2,8 +2,11 @@
 
 The tests hand the effect one array for each parameter, as `render_sound` does, and check that it is repeatable, that
 two sample rates give the same voices, how loud the voices are against the clip's own sound and over silence, that no
-band above 2 kHz holds a tone, and then the draft `docs/drafts/dph-datura-8.json` under the loudness guard. **Nobody
-listens to anything here**, and nothing here says the voices sound like anything.
+band above 2 kHz holds a tone, the rules that are meant to keep a word from surviving the grains of a reading, and then
+the drafts `docs/drafts/dph-datura-8.json` and `-12.json` under the loudness guard. Every phrase is cut from the
+readings: since AU-18 (2026-12-04) no voice is made in code, and a profile that names `recorded`, the parameter that
+chose between the two, is refused. **Nobody listens to anything here**, and nothing here says the voices sound like
+anything.
 
 The tests of `tests/test_sound_effects.py` find the effect by itself (unchanged at its defaults, repeatable, finite,
 writes into nothing).
@@ -15,7 +18,7 @@ import numpy as np
 import pytest
 
 from conftest import ROOT
-from sensorium.profile import load_profile, parse_profile
+from sensorium.profile import ProfileError, load_profile, parse_profile
 from sensorium.sound import SoundContext, get_sound_effect
 from sensorium.sound import synth as sounds
 from sensorium.sound.effects import auditory_hallucination as module
@@ -70,8 +73,8 @@ def test_it_is_repeatable_and_the_seed_sets_the_voices():
 
 @pytest.mark.parametrize("given", [{}, {"whisper": 0.0, "talk": 1.0, "near": 1.0}], ids=["defaults", "murmurs, near"])
 def test_44100_and_48000_give_the_same_voices(given):
-    """Phrases, syllables and pitches are drawn in seconds; the noise is drawn at each rate's own length, so the levels
-    over windows of 0.1 seconds agree and the samples do not."""
+    """Phrases and grains are drawn in seconds and made at the readings' own rate, then read at each clip's rate, so the
+    levels over windows of 0.1 seconds agree and the samples do not."""
     a = levels(make(sounds.silence(44100, 20.0, 2), 44100, seed=1, amount=1.0, **given), 44100)
     b = levels(make(sounds.silence(48000, 20.0, 2), 48000, seed=1, amount=1.0, **given), 48000)
     quiet_a, quiet_b = a < 1e-12, b < 1e-12
@@ -116,8 +119,9 @@ def test_over_silence_the_output_is_at_or_under_the_guards_quiet_level(rate):
     assert result.samples is not silence and result.cap == QUIET_LEVEL
     assert window_levels(result.samples, rate).max() <= QUIET_LEVEL * (1 + 1e-9)
     assert channel_levels(result.samples, rate).max() <= result.channel_cap * (1 + 1e-9)
+    assert np.abs(result.samples).max() <= result.ceiling
     # The voices are at the quiet level over a phrase, and louder over its loudest 0.4 seconds: the guard turns those
-    # down, by about 6 dB at most here (a gain of 0.50 at both rates, measured on 2026-12-03).
+    # down, by about 6 dB at most here.
     assert result.level_gain > 0.4
 
 
@@ -167,31 +171,6 @@ def test_no_band_above_2_khz_holds_over_its_neighbours_for_more_than_0_6_seconds
     assert max(longest.values()) <= 0.6, longest
 
 
-def test_a_murmurs_pitch_never_holds_for_0_6_seconds():
-    """Over every stretch of 0.6 seconds of a phrase the pitch moves by more than half a semitone."""
-    for seed in range(40):
-        voices = module.traits(seed)
-        for phrase in module.schedule(seed, 30.0, lambda name, t: {"voices": 6, "talk": 1, "whisper": 0}.get(name, 0.5)):
-            times = np.arange(math.ceil(sum(phrase.lengths) * module.POINTS) + 2) / module.POINTS
-            _, _, pitch, _ = module._syllables(phrase, voices[phrase.voice], seed, times)
-            semitones = 12.0 * np.log2(pitch)
-            reach = round(0.6 * module.POINTS)
-            for start in range(0, len(semitones) - reach):
-                part = semitones[start : start + reach]
-                assert part.max() - part.min() > 0.5, (seed, phrase.voice, phrase.number, start)
-
-
-def test_the_voiced_sound_has_nothing_above_4_khz():
-    rate = 48000
-    points = np.arange(2 * module.POINTS + 2) / module.POINTS
-    pitch = 90.0 * 2.0 ** (points)  # 90 Hz up to about 360 Hz
-    voiced = module._voiced(points, pitch, np.ones(len(points)), 0.0, 2 * rate, rate)
-    power = np.abs(np.fft.rfft(voiced * np.hanning(len(voiced)))) ** 2
-    f = np.fft.rfftfreq(len(voiced), 1.0 / rate)
-    assert power[f > module.VOICED_TOP + 50.0].sum() < 1e-6 * power.sum()
-    assert power[(f > 2000.0) & (f < module.VOICED_FADE)].sum() > 0.1 * power.sum()
-
-
 # --- the recurrences the page will repeat ---------------------------------------------------------------------------
 
 
@@ -213,15 +192,6 @@ def test_the_closed_form_gives_the_loops_numbers(rate):
     for width in (80.0, 350.0, 3000.0):
         poles = np.exp(-math.pi * width / rate) * np.exp(2j * math.pi * centres / rate)
         assert np.max(np.abs(module.recur(x, poles, size) - looped(x, poles.tolist(), size))) < 1e-9
-    # The classic resonator, worked as a loop, where the centre holds still.
-    centre, width = 700.0, 130.0
-    r, t = math.exp(-math.pi * width / rate), 2 * math.pi * centre / rate
-    gain, y1, y2, classic = 1 - 2 * r * math.cos(t) + r * r, 0.0, 0.0, []
-    for value in x.tolist():
-        y = gain * value + 2 * r * math.cos(t) * y1 - r * r * y2
-        classic.append(y)
-        y1, y2 = y, y1
-    assert np.max(np.abs(module.resonate(x, np.full(blocks, centre), width, size, rate) - classic)) < 1e-9
     # The wall: two averaging steps.
     for corner in (500.0, 8000.0):
         a, s1, s2, steps = 1 - math.exp(-2 * math.pi * corner / rate), 0.0, 0.0, []
@@ -283,38 +253,61 @@ def test_the_draft_adds_voices_after_the_muffling_and_gives_the_input_at_intensi
     draft = load_profile(DRAFT)
     assert [use.effect.name for use in draft.sound] == ["auditory-suppression", "auditory-hallucination"]
     voices = draft.sound[1]
-    assert voices.values(1.0) == {"amount": 0.25, "voices": 4.0, "whisper": 0.6, "talk": 0.5, "near": 0.25, "spread": 0.7, "recorded": 0.0, "vary": 0.0, "deep": 5.0}
+    assert voices.values(1.0) == {"amount": 0.25, "voices": 4.0, "whisper": 0.6, "talk": 0.5, "near": 0.25, "spread": 0.7, "vary": 0.0, "deep": 5.0}
     assert voices.values(0.3)["amount"] == 0.0
     x = sounds.noise(48000, 4.0, 0.1, channels=2)
     assert render_sound(x, 48000, draft, 0.0, seed=0).samples is x
     assert np.array_equal(make(x, 48000, amount=0.0), x) and make(x, 48000, amount=0.0) is x
 
 
-# --- voices from recordings (AU-08) ---------------------------------------------------------------------------------
+# --- the voices are cut from the readings (AU-08, AU-18) -------------------------------------------------------------
 #
 # Nobody here can tell by ear whether a word survives the grains. These tests hold the rules that are meant to keep
-# words from surviving: no grain longer than 220 ms of the recording, no two grains in a row within 1 second of each
+# words from surviving: no grain longer than 150 ms of the recording, no two grains in a row within 1 second of each
 # other in it, a third of them backwards, and the pitch moved.
 
 DRAFT_12 = ROOT / "docs/drafts/dph-datura-12.json"
-# AU-05's samples, rounded to 16 bits (`sound_digest`), recorded on 2026-12-03 before `recorded` was added.
-AU05 = {
-    "silence": "593972c69f347536ba2eaf1313c32dfe5f1712e1a7098d0724bcfa05b317d85c",
-    "noise": "8f82edf08f0316895e344d73346b97f0df7286c5b85807d967c6bae1d5a45ff2",
-}
 
 
-def test_recorded_0_gives_au05s_samples():
-    from soundtools import sound_digest
+@pytest.mark.parametrize("effect", ["auditory-hallucination", "auditory-misinterpretation"])
+def test_a_profile_that_names_recorded_is_refused_as_any_unknown_parameter_is(effect):
+    """`recorded` chose between phrases cut from the readings and phrases made in code until AU-18 (2026-12-04). It is
+    gone, and a profile that names it, at any value, is refused with the words an unknown parameter gets."""
+    for value in ([[0, 1], [1, 1]], [[0, 0], [1, 0]]):
+        for name in ("recorded", "unheard-of"):
+            raw = {
+                "format": 1,
+                "name": "named",
+                "class": "test",
+                "about": "x",
+                "effects": [],
+                "sound": [{"effect": effect, "standing": "guessed", "source": "x", "params": {"amount": [[0, 0], [1, 1]], name: value}}],
+            }
+            with pytest.raises(ProfileError, match=f"no parameter named '{name}'"):
+                parse_profile(raw)
+    assert "recorded" not in {p.name for p in get_sound_effect(effect).params}
 
-    silence = make(sounds.silence(48000, 12.0, 2), 48000, seed=3, amount=1.0, voices=6.0, recorded=0.0)
-    noise = make(sounds.noise(44100, 12.0, 0.1, channels=2), 44100, seed=4, amount=0.5, talk=0.8, whisper=0.0, recorded=0.0)
-    assert sound_digest(silence, 48000) == AU05["silence"]
-    assert sound_digest(noise, 44100) == AU05["noise"]
+
+def test_every_phrase_is_cut_from_the_readings(monkeypatch):
+    """Every phrase the schedule gives is made by `recorded_sound`, and no other function makes a phrase."""
+    made = []
+    original = module.recorded_sound
+
+    def spy(phrase, voices, seed, rate):
+        made.append(phrase)
+        return original(phrase, voices, seed, rate)
+
+    monkeypatch.setattr(module, "recorded_sound", spy)
+    x = sounds.noise(48000, 8.0, 0.1, channels=2)
+    make(x, 48000, seed=4, amount=0.5, talk=0.8)
+    seed = int(np.random.default_rng(4).integers(0, 2**32))
+    planned = module.schedule(seed, 8.0, lambda name, t: {"amount": 0.5, "talk": 0.8}.get(name, {p.name: p.default for p in EFFECT.params}[name]))
+    assert made == planned and len(made) >= 4
+    assert not hasattr(module, "phrase_sound"), "the code that made a voice from numbers is gone"
 
 
 def all_on(name, t):
-    return {"voices": 6, "talk": 1.0, "recorded": 1.0, "whisper": 0.5, "near": 0.3, "spread": 0.7, "vary": 0.0, "deep": 5.0}[name]
+    return {"voices": 6, "talk": 1.0, "whisper": 0.5, "near": 0.3, "spread": 0.7, "vary": 0.0, "deep": 5.0}[name]
 
 
 def recorded_grains(seeds=range(12), seconds=30.0):
@@ -322,7 +315,6 @@ def recorded_grains(seeds=range(12), seconds=30.0):
     for seed in seeds:
         voices = module.traits(seed)
         for phrase in module.schedule(seed, seconds, all_on):
-            assert phrase.recorded
             recording = module.recordings()[module.recording_for(phrase.voice, voices)]
             yield seed, phrase, voices, recording, module.grains(phrase, voices[phrase.voice], seed, recording)
 
@@ -410,28 +402,6 @@ def test_the_first_four_voices_speak_from_four_readers_the_lowest_from_the_lowes
         assert readers[lowest] == 0
 
 
-def test_recorded_voices_are_repeatable_and_the_seed_sets_them():
-    x = sounds.noise(48000, 8.0, 0.1, channels=2)
-    one = make(x, 48000, seed=4, amount=0.5, talk=0.8, recorded=1.0)
-    two = make(x, 48000, seed=4, amount=0.5, talk=0.8, recorded=1.0)
-    other = make(x, 48000, seed=5, amount=0.5, talk=0.8, recorded=1.0)
-    coded = make(x, 48000, seed=4, amount=0.5, talk=0.8, recorded=0.0)
-    assert np.array_equal(one, two)
-    assert not np.array_equal(one, other)
-    assert not np.array_equal(one, coded)
-    assert np.isfinite(one).all()
-
-
-def test_recorded_voices_take_one_number_from_the_renderers_stream_and_nothing_more():
-    x = sounds.noise(48000, 4.0, 0.1, channels=2)
-    values = {p.name: np.full(len(x), {"amount": 1.0, "recorded": 1.0}.get(p.name, p.default)) for p in EFFECT.params}
-    given = np.random.default_rng(7)
-    EFFECT(SoundContext(48000, 2, given)).apply(x, values)
-    once = np.random.default_rng(7)
-    once.integers(0, 2**32)
-    assert given.bit_generator.state == once.bit_generator.state
-
-
 def test_the_whisper_keeps_the_shape_of_the_sound_and_loses_its_pitch():
     """A vowel-like sound at 150 Hz: after the whisper its level in third-octave bands from 500 Hz to 5 kHz follows the
     input's, and it no longer repeats every pitch period. (The bands start at 500 Hz, where each holds a harmonic.)"""
@@ -443,7 +413,7 @@ def test_the_whisper_keeps_the_shape_of_the_sound_and_loses_its_pitch():
     peaks = 1.0 / (1.0 + ((harmonics * pitch - 700.0) / 120.0) ** 2) + 0.5 / (1.0 + ((harmonics * pitch - 1800.0) / 150.0) ** 2)
     sizes = (peaks + 0.01) / harmonics
     vowel = np.sum(sizes[:, None] * np.sin(2 * np.pi * pitch * harmonics[:, None] * t), axis=0)
-    phrase = module.Phrase(voice=0, number=0, start=0.0, lengths=(2.0,), whisper=True, corner=8000.0, side=0.0, recorded=True)
+    phrase = module.Phrase(voice=0, number=0, start=0.0, lengths=(2.0,), whisper=True, corner=8000.0, side=0.0)
     whispered = module.whisper(vowel, phrase, seed=0)
     part = slice(rate // 4, 7 * rate // 4)
 
@@ -464,41 +434,29 @@ def test_the_whisper_keeps_the_shape_of_the_sound_and_loses_its_pitch():
     assert abs(repeats(whispered)) < 0.3
 
 
-@pytest.mark.parametrize("rate", [44100, 48000])
-def test_recorded_voices_over_silence_stay_at_or_under_the_guards_quiet_level(rate):
-    silence = sounds.silence(rate, 20.0, 2)
-    alone = make(silence, rate, seed=0, amount=1.0, recorded=1.0)
-    assert abs(db(speaking_level(alone, rate)) - db(QUIET_LEVEL)) < 1.0
-    result = render_sound(silence, rate, profile(amount=1.0, recorded=1.0), 1.0, seed=0)
-    assert result.samples is not silence and result.cap == QUIET_LEVEL
-    assert window_levels(result.samples, rate).max() <= QUIET_LEVEL * (1 + 1e-9)
-    assert channel_levels(result.samples, rate).max() <= result.channel_cap * (1 + 1e-9)
-    assert np.abs(result.samples).max() <= result.ceiling
-
-
-def test_recorded_voices_over_a_quiet_room_are_held_to_its_caps():
+def test_the_voices_over_a_quiet_room_are_held_to_its_caps():
     """A quiet room as AU-05's listening clip has it: soft noise under a running average of 0.5 ms."""
     rate = 48000
     hiss = sounds.noise(rate, 20.0, 0.06, channels=2, seed=1)
     width = round(0.0005 * rate)
     room = np.stack([np.convolve(hiss[:, c], np.ones(width) / width, mode="same") for c in range(2)], axis=1)
     limits = caps(room, rate)
-    alone = make(room, rate, seed=0, amount=1.0, talk=1.0, recorded=1.0)
+    alone = make(room, rate, seed=0, amount=1.0, talk=1.0)
     assert window_levels(alone, rate).max() > limits.cap * 1.05, "the voices alone pass the cap, so the guard has work"
-    result = render_sound(room, rate, profile(amount=1.0, talk=1.0, recorded=1.0), 1.0, seed=0)
+    result = render_sound(room, rate, profile(amount=1.0, talk=1.0), 1.0, seed=0)
     assert window_levels(result.samples, rate).max() <= limits.cap * (1 + 1e-9)
     assert channel_levels(result.samples, rate).max() <= limits.channel_cap * (1 + 1e-9)
     assert np.abs(result.samples).max() <= limits.ceiling
 
 
-def test_draft_12_makes_every_phrase_from_recordings_and_gives_the_input_at_intensity_0():
+def test_draft_12_gives_its_voices_and_the_input_at_intensity_0():
     draft = load_profile(DRAFT_12)
     assert [use.effect.name for use in draft.sound] == ["auditory-suppression", "auditory-hallucination"]
     voices = draft.sound[1]
-    assert voices.values(1.0) == {"amount": 0.25, "voices": 4.0, "whisper": 0.6, "talk": 0.5, "near": 0.25, "spread": 0.7, "recorded": 1.0, "vary": 0.0, "deep": 5.0}
+    assert voices.values(1.0) == {"amount": 0.25, "voices": 4.0, "whisper": 0.6, "talk": 0.5, "near": 0.25, "spread": 0.7, "vary": 0.0, "deep": 5.0}
     x = sounds.noise(48000, 4.0, 0.1, channels=2)
     assert render_sound(x, 48000, draft, 0.0, seed=0).samples is x
-    assert make(x, 48000, amount=0.0, recorded=1.0) is x
+    assert make(x, 48000, amount=0.0) is x
 
 
 # --- nearer and farther, and deeper (AU-12) ----------------------------------------------------------------------------
@@ -540,8 +498,8 @@ def test_vary_draws_on_a_stream_of_its_own_so_nothing_else_of_the_schedule_moves
     for seed in range(4):
         plain = module.schedule(seed, 30.0, with_values(vary=0.0))
         moved = module.schedule(seed, 30.0, with_values(vary=0.4))
-        assert [(p.voice, p.number, p.start, p.lengths, p.whisper, p.side, p.recorded) for p in plain] == [
-            (p.voice, p.number, p.start, p.lengths, p.whisper, p.side, p.recorded) for p in moved
+        assert [(p.voice, p.number, p.start, p.lengths, p.whisper, p.side) for p in plain] == [
+            (p.voice, p.number, p.start, p.lengths, p.whisper, p.side) for p in moved
         ]
 
 
@@ -552,7 +510,7 @@ def test_the_default_of_vary_is_0_so_a_voice_made_before_is_unchanged():
     assert not np.array_equal(make(x, 48000, seed=2, amount=0.5, talk=0.8), make(x, 48000, seed=2, amount=0.5, talk=0.8, vary=0.4))
 
 
-def test_deep_sets_how_far_down_a_deep_murmurs_recorded_phrase_may_be_moved():
+def test_deep_sets_how_far_down_a_deep_murmurs_phrase_may_be_moved():
     reached = {}
     for deep in (5.0, 8.0, 12.0):
         shifts = []
@@ -571,7 +529,7 @@ def test_deep_sets_how_far_down_a_deep_murmurs_recorded_phrase_may_be_moved():
     assert reached[5.0] > -5.0 and reached[5.0] < -4.0
     assert reached[8.0] < -7.0 and reached[12.0] < -11.0
     x = sounds.noise(48000, 8.0, 0.1, channels=2)
-    assert not np.array_equal(make(x, 48000, seed=4, amount=0.5, talk=0.8, recorded=1.0, deep=5.0), make(x, 48000, seed=4, amount=0.5, talk=0.8, recorded=1.0, deep=8.0))
+    assert not np.array_equal(make(x, 48000, seed=4, amount=0.5, talk=0.8, deep=5.0), make(x, 48000, seed=4, amount=0.5, talk=0.8, deep=8.0))
 
 
 def test_draft_14_sets_vary_and_deep_and_nothing_else_of_draft_13s_voices():

@@ -2,8 +2,8 @@
 
 The tests hand the effect one array for each parameter, as `render_sound` does, and check that it is off at `amount` 0,
 repeatable, takes one number from the renderer's stream, places its phrases in seconds, says nothing over silence, is
-never louder than what it replaces, gives a steady noise the band levels of the speech, takes its recorded speech from the
-voices' grains, and, through `render_sound` with `tests/profiles/misinterpretation.json`, stays under the loudness guard's
+never louder than what it replaces, gives a steady noise the band levels of the speech, takes every phrase's speech from
+the voices' grains of the readings (since AU-18 no speech is made in code), and, through `render_sound` with `tests/profiles/misinterpretation.json`, stays under the loudness guard's
 caps. **Nobody listens to anything here**, and nothing here says the sound is like anything.
 
 The page's copy is held to this in `web/tests/sound-misinterpretation.test.mjs`.
@@ -25,7 +25,7 @@ from sensorium.sound.render import render_sound
 EFFECT = get_sound_effect("auditory-misinterpretation")
 PROFILE = ROOT / "tests/profiles/misinterpretation.json"
 DRAFT = ROOT / "docs/drafts/dph-datura-17.json"
-SETTINGS = {"every": 4.0, "length": 2.0, "bands": 16.0, "recorded": 0.0}
+SETTINGS = {"every": 4.0, "length": 2.0, "bands": 16.0}
 
 
 def make(samples, sample_rate, /, seed=0, **given):
@@ -94,8 +94,10 @@ def test_the_command_line_lists_it(capsys):
     assert main(["effects", "--sound"]) == 0
     out = capsys.readouterr().out
     assert "\nauditory-misinterpretation\n" in out
-    for name in ("amount", "every", "length", "bands", "recorded"):
+    for name in ("amount", "every", "length", "bands"):
         assert f"  {name}: " in out
+    section = out.split("\nauditory-misinterpretation\n")[1].split("\n\n")[0]
+    assert "  recorded: " not in section
 
 
 # --- when -----------------------------------------------------------------------------------------------------------
@@ -134,7 +136,7 @@ def test_the_phrases_fall_at_the_same_seconds_at_44100_and_48000():
 def test_over_silence_nothing_speaks():
     rate = 48000
     x = sounds.silence(rate, 12.0, 2)
-    assert np.array_equal(make(x, rate, amount=1.0, every=4.0, recorded=1.0), x)
+    assert np.array_equal(make(x, rate, amount=1.0, every=4.0), x)
     # Noise that stops: after it stops, the clip is as it was, though phrases still fall there.
     y = sounds.noise(rate, 24.0, 0.05, channels=2)
     y[12 * rate :] = 0.0
@@ -175,7 +177,7 @@ def test_over_a_steady_noise_a_phrase_takes_the_band_levels_and_the_rhythm_of_th
     for heard in module.schedule(seed, 12.0, read_settings()):
         phrase = heard.phrase
         start = round(phrase.start * rate)
-        speech = voices_module.phrase_sound(phrase, voices[phrase.voice], seed, rate)
+        speech = voices_module.recorded_sound(phrase, voices, seed, rate)
         if start + len(speech) > len(x):
             continue
         inner = slice(round(0.1 * rate) // b, (len(speech) - round(0.1 * rate)) // b)
@@ -195,9 +197,9 @@ def test_over_a_steady_noise_a_phrase_takes_the_band_levels_and_the_rhythm_of_th
     assert checked >= 2
 
 
-def test_its_recorded_speech_is_the_voices_grains_short_and_shuffled(monkeypatch):
-    """No word survives: a recorded phrase's speech is `recorded_sound` of the voices (AU-08), whose grains are 60 to 150 ms
-    and each starts at least a second of the reading away from the one before it."""
+def test_every_phrases_speech_is_the_voices_grains_short_and_shuffled(monkeypatch):
+    """No word survives: every phrase's speech is `recorded_sound` of the voices (AU-08), whose grains are 60 to 150 ms
+    and each starts at least a second of the reading away from the one before it. Since AU-18 there is no other speech."""
     rate = 44100
     used = []
     original = module.recorded_sound
@@ -208,12 +210,13 @@ def test_its_recorded_speech_is_the_voices_grains_short_and_shuffled(monkeypatch
 
     monkeypatch.setattr(module, "recorded_sound", spy)
     x = sounds.noise(rate, 30.0, 0.05, channels=2)
-    make(x, rate, seed=8, amount=1.0, every=4.0, recorded=1.0)
+    make(x, rate, seed=8, amount=1.0, every=4.0)
     assert len(used) >= 5
+    assert [phrase for phrase, _ in used] == [h.phrase for h in module.schedule(seed_of(8), 30.0, read_settings())]
     readings = voices_module.recordings()
     step = round(voices_module.SPACING * voices_module.FILE_RATE)
     for phrase, seed in used:
-        assert phrase.recorded and not phrase.whisper
+        assert not phrase.whisper
         voices = voices_module.traits(seed)
         reading = readings[voices_module.recording_for(phrase.voice, voices)]
         room = len(reading.samples) - round(voices_module.LONGEST_GRAIN * voices_module.FILE_RATE)
@@ -224,10 +227,7 @@ def test_its_recorded_speech_is_the_voices_grains_short_and_shuffled(monkeypatch
         for a, c in zip(grains[:-1], grains[1:]):
             apart = abs(c.start - a.start)
             assert min(apart, room - apart) >= step, "two grains follow each other in the reading"
-    # With `recorded` 0 no phrase is cut from the readings.
-    used.clear()
-    make(x, rate, seed=8, amount=1.0, every=4.0, recorded=0.0)
-    assert used == []
+    assert not hasattr(voices_module, "phrase_sound") and not hasattr(module, "phrase_sound")
 
 
 # --- under the guard ------------------------------------------------------------------------------------------------
