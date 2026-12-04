@@ -2,7 +2,7 @@
 
 `docs/research/geometry/maze_try.py` and `docs/research/geometry/cortex_try2.py` write a folder of frames and can
 encode it with ffmpeg. Each counts the frames ffmpeg will read with `sensorium.flash.measure` before ffmpeg runs,
-writes no video for a clip over the limit and ends with status 3, and refuses a frame folder that already holds
+warns of a clip over the limit and writes it all the same (FL-07), and refuses a frame folder that already holds
 files. A scan of `docs/research/` and `tools/` fails when a Python file that calls ffmpeg is on neither list below.
 It needs ffmpeg and does not skip without it."""
 
@@ -69,7 +69,7 @@ def frame_files(folder):
 
 
 @pytest.mark.parametrize(("script", "arguments"), SCRIPTS, ids=IDS)
-def test_a_clip_counted_over_the_limit_is_not_encoded_and_the_script_ends_with_3(tmp_path, monkeypatch, capsys, script, arguments):
+def test_a_clip_counted_over_the_limit_is_encoded_with_a_warning_and_the_script_ends_with_0(tmp_path, monkeypatch, capsys, script, arguments):
     module = load(script)
     seen = []
 
@@ -80,8 +80,8 @@ def test_a_clip_counted_over_the_limit_is_not_encoded_and_the_script_ends_with_3
 
     monkeypatch.setattr(flash, "measure", over)
     clip, video = tmp_path / "clip", tmp_path / "videos" / "out.mp4"
-    assert module.main(arguments(tmp_path, clip, video, 6)) == 3
-    assert not video.exists() and not video.parent.exists()
+    assert module.main(arguments(tmp_path, clip, video, 6)) == 0
+    assert video.is_file() and video.stat().st_size > 0
     files = frame_files(clip)
     ((count, fps, frames),) = seen
     # 0.5 seconds at 6 frames a second: the --fps given, and every frame the clip has, as the files ffmpeg would read.
@@ -89,7 +89,7 @@ def test_a_clip_counted_over_the_limit_is_not_encoded_and_the_script_ends_with_3
     assert all(np.array_equal(frame, np.asarray(Image.open(path).convert("RGB"))) for frame, path in zip(frames, files))
     seen_out = capsys.readouterr()
     assert "the most flashes any one block makes in a second is 4.0; the whole frame 4.0; the limit is 3 (over it)" in seen_out.out
-    assert "not encoded" in seen_out.err
+    assert f"warning: {video} flashes over the limit; it is written all the same" in seen_out.err and "not encoded" not in seen_out.err
 
 
 @pytest.mark.parametrize(("script", "arguments"), SCRIPTS, ids=IDS)
