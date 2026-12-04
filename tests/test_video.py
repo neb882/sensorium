@@ -103,9 +103,9 @@ def test_the_seed_and_the_frame_rate_of_a_clip_reach_the_effects_as_they_do_from
     clip = tmp_path / "disc.mp4"
     io.write_video(clip, synth.disc(frames=6), 25)
     decoded = list(io.read_video(clip))
-    expected = list(render(decoded, load_profile(profile), 1, seed=9, fps=25, allow_flicker=True))
+    expected = list(render(decoded, load_profile(profile), 1, seed=9, fps=25))
     wanted, Flash.seen = Flash.seen, []
-    arguments = ["render", str(clip), "-p", str(profile), "-i", "1", "--seed", "9", "--allow-flicker"]
+    arguments = ["render", str(clip), "-p", str(profile), "-i", "1", "--seed", "9"]
     assert main([*arguments, "-o", str(tmp_path / "out")]) == 0
     assert Flash.seen == wanted and len(wanted) == 6
     assert wanted[1][0].seconds == pytest.approx(1 / 25) and wanted[1][1] == 25

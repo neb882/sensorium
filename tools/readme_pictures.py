@@ -133,7 +133,7 @@ def one_effect_profile(name: str, setting: dict[str, float]):
 
 
 def render_still(picture: np.ndarray, profile, intensity: float) -> np.ndarray:
-    return next(render([picture], profile, intensity, seed=0, fps=None, allow_flicker=True))
+    return next(render([picture], profile, intensity, seed=0, fps=None))
 
 
 def mean_change(a: np.ndarray, b: np.ndarray) -> float:

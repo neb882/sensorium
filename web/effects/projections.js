@@ -1,0 +1,796 @@
+// Projections (FX-41), a page prototype (HK-02): flat pages that stay on a wall of the room from the first frame to the
+// last, a faint line drawing, and a row of pale wire frames along the floor. A plain name: the nearest entry is the
+// Effect Index's entry for external hallucination (effectindex.com/effects/external-hallucination), things seen in the
+// room that are not there; this effect draws the kind that stays put and does not come and go. Every figure here is
+// guessed. The look is built to Stas Constantine's deliriant rooms (docs/REFERENCES.md, "What a second model saw and
+// heard in the two deliriant rooms"): pages of writing, diagrams and posters on a wall, 0.5 to 0.85 of the height tall,
+// 15 to 65 percent solid, scrolling up or changing slowly, not lit like the room; a pale line-drawn head; a row of
+// wire-frame carts 0.22 to 0.28 tall. Every mark is made here, from the hash. No page, picture or drawing of the videos
+// is used, and the writing holds no letter: its marks are made-up shapes of strokes and rings (MARKS below), checked by
+// eye against the Latin, Greek and Cyrillic letters and the digits.
+//
+// How it is drawn:
+// - Where. On the first frame the clip is given (drawn or only watched), the frame's linear luminance is averaged into
+//   cells of a 36th of the height, with each cell's spread. A cell costs more the lighter it is (against the frame's
+//   lightest cell) and the more texture it holds (its spread and its step from its neighbours, against its light). Each
+//   panel is put where a rectangle of its size costs least, with the spread of light over the rectangle added and a
+//   little of the hash so the seed moves it. Two rules are hard: a panel overlaps no panel placed before it, and it
+//   crosses no seam (a straight change of light across it larger than MAX_SEAM, where a wall meets the floor or another
+//   wall). A panel with no such place at its size, or at any smaller down to 0.5 of the height, is not drawn. The
+//   drawing is placed the same way, after the first panel and before the other two; the row of frames on the cheapest stretch of the floor. Places are
+//   kept for the clip's life, so they do not jump when the scene changes: a video's places are its first frame's.
+// - Leaning. Each panel and the drawing are a rectangle on a wall seen from an angle: a keystone whose side nearer the
+//   frame's middle is shorter, drawn with a projective map so that what is on the panel is foreshortened with it. How
+//   much it leans grows with its distance from the middle across (`leanOf`): none at the middle, where a back wall is
+//   seen straight on, and `lean` (up to 0.3) from 0.3 of the width off it, on the side walls.
+// - What a panel holds, in turns from the hash: writing with no words (rows of made-up marks in words of 2 to 9, with
+//   headings and bulleted lists, in one or two columns), a diagram (a circle with chords and dots, a grid, or boxes
+//   joined by lines, under two rows of writing), or a plate (a rectangle of slow coloured cloud in a border, over a
+//   caption). Most pages are pale with dark marks; some are dark with pale marks.
+// - How it moves. The writing scrolls up at `scroll`; each panel cross-fades to new content every 6 to 12 seconds (the
+//   hash), over 1.5 seconds. Nothing holds the scroll's speed: flashing is warned of, not capped (the owner's word of
+//   2026-12-04, CLAUDE.md).
+// - How it is laid on. In linear light, mixed over the scene by `solid` times the panel's share (`panels` 1.5 is one
+//   whole panel and half of a second). A panel has its own flat light, set once from the frame's mean light, so the
+//   room's shadows do not darken it. Its edge is soft over 0.01 of the height. Outside every panel, drawing and frame,
+//   the pixel is the input's, bit for bit.
+import { COLOUR_GLSL } from '../lib/colour-glsl.js';
+import { HASH_GLSL } from '../lib/hash-glsl.js';
+import { grainHash } from '../lib/hash.js';
+
+export const prototype = true;
+
+/** The fewest rows a page of writing holds is ROWS_LOW, the most ROWS_LOW + ROWS_SPAN - 1. */
+export const ROWS_LOW = 13;
+export const ROWS_SPAN = 4;
+
+/** The largest keystone, the top of `lean`. */
+export const MAX_LEAN = 0.3;
+
+/** The seconds a cross-fade to new content takes. */
+export const FADE_SECONDS = 1.5;
+
+/** Cells of the wall map: this many to the height. */
+const CELLS_TALL = 36;
+
+/** The hash's own streams for this module. */
+const STREAM = 4141;
+
+const unit = (seed, a, b, k) => grainHash(a, b, STREAM, seed, k) / 2 ** 32;
+
+/** A panel's content at `seconds`: the turn it shows (`epoch`) and how far it has faded to the next (0 to 1). */
+export function contentAt(seed, item, seconds) {
+  const period = 6 + 6 * unit(seed, item, 0, 1);
+  const shifted = seconds + period * unit(seed, item, 0, 2);
+  const epoch = Math.floor(shifted / period);
+  const into = shifted - epoch * period;
+  const left = period - into;
+  const x = Math.min(Math.max(1 - left / FADE_SECONDS, 0), 1);
+  return { epoch, fade: x * x * (3 - 2 * x), period };
+}
+
+// --- where things go ------------------------------------------------------------------------------------------------
+
+/** The cost of each cell (row 0 the top), from the cells' mean linear luminance and mean of its square. */
+export function cellCosts(floats, gw, gh) {
+  const mean = new Float64Array(gw * gh);
+  const spread = new Float64Array(gw * gh);
+  let top = 1e-4;
+  let total = 0;
+  for (let i = 0; i < gw * gh; i++) {
+    mean[i] = floats[4 * i];
+    spread[i] = Math.sqrt(Math.max(floats[4 * i + 1] - mean[i] * mean[i], 0));
+    top = Math.max(top, mean[i]);
+    total += mean[i];
+  }
+  const cost = new Float64Array(gw * gh);
+  for (let y = 0; y < gh; y++) {
+    for (let x = 0; x < gw; x++) {
+      const i = y * gw + x;
+      let step = 0;
+      let n = 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const ax = x + dx;
+        const ay = y + dy;
+        if (ax < 0 || ay < 0 || ax >= gw || ay >= gh) continue;
+        step += Math.abs(mean[ay * gw + ax] - mean[i]);
+        n += 1;
+      }
+      const texture = (spread[i] + step / Math.max(n, 1)) / (mean[i] + 0.02);
+      cost[i] = 0.35 * (mean[i] / top) + Math.min(texture, 1.5);
+    }
+  }
+  return { cost, mean, meanLight: total / (gw * gh) };
+}
+
+/** A table of sums of `values` (gw by gh) over every rectangle from the top left, for sums over any rectangle at once. */
+function summed(values, gw, gh) {
+  const t = new Float64Array((gw + 1) * (gh + 1));
+  for (let y = 0; y < gh; y++) {
+    let row = 0;
+    for (let x = 0; x < gw; x++) {
+      row += values[y * gw + x];
+      t[(y + 1) * (gw + 1) + x + 1] = t[y * (gw + 1) + x + 1] + row;
+    }
+  }
+  return t;
+}
+
+/** The mean over cells [x0, x1) by [y0, y1) from a table of `summed`. */
+function meanOf(t, gw, x0, y0, x1, y1) {
+  const w = gw + 1;
+  return (t[y1 * w + x1] - t[y0 * w + x1] - t[y1 * w + x0] + t[y0 * w + x0]) / Math.max((x1 - x0) * (y1 - y0), 1);
+}
+
+/** The strongest straight change of light across a rectangle: for each row (and column) r inside it, the light of row r
+ *  and of row r + 2 over the rectangle's width, their difference over their mean. A line where a wall meets the floor or
+ *  another wall gives a large one; texture, averaged along the line, a small one. The row between is skipped, so that a
+ *  line that cuts a cell is still seen whole. */
+function seamOf(lights, gw, x0, y0, x1, y1) {
+  let most = 0;
+  const step = (a, b) => Math.abs(a - b) / ((a + b) / 2 + 0.01);
+  for (let r = y0; r + 2 < y1; r++) most = Math.max(most, step(meanOf(lights, gw, x0, r, x1, r + 1), meanOf(lights, gw, x0, r + 2, x1, r + 3)));
+  for (let c = x0; c + 2 < x1; c++) most = Math.max(most, step(meanOf(lights, gw, c, y0, c + 1, y1), meanOf(lights, gw, c + 2, y0, c + 3, y1)));
+  return most;
+}
+
+/** The largest change of light across a rectangle that a page may lie over: above it, the rectangle is taken to cross
+ *  from one surface to another. */
+export const MAX_SEAM = 0.3;
+
+function overlaps(a, b) {
+  return Math.min(a.x1, b.x1) > Math.max(a.x0, b.x0) && Math.min(a.y1, b.y1) > Math.max(a.y0, b.y0);
+}
+
+/** The cheapest place, in cells, for a rectangle of `cw` by `ch` cells within rows [rowLow, rowHigh) that overlaps
+ *  nothing in `taken` and, with `flat`, crosses no seam; null where there is none. */
+function cheapest(seed, item, maps, gw, gh, cw, ch, taken, { rowLow = 0, rowHigh = gh, flat = true } = {}) {
+  const { costs, lights, squares } = maps;
+  let best = null;
+  for (let y = rowLow; y + ch <= rowHigh; y++) {
+    for (let x = 0; x + cw <= gw; x++) {
+      const rect = { x0: x, y0: y, x1: x + cw, y1: y + ch };
+      if (taken.some((t) => overlaps(rect, t))) continue;
+      const m = meanOf(lights, gw, x, y, x + cw, y + ch);
+      const spread = Math.sqrt(Math.max(meanOf(squares, gw, x, y, x + cw, y + ch) - m * m, 0)) / (m + 0.02);
+      const c = meanOf(costs, gw, x, y, x + cw, y + ch) + 1.2 * Math.min(spread, 1) + 0.12 * unit(seed, item * 1000 + x, y, 3);
+      if (best && c >= best.c) continue;
+      if (flat && seamOf(lights, gw, x, y, x + cw, y + ch) > MAX_SEAM) continue;
+      best = { ...rect, c };
+    }
+  }
+  return best;
+}
+
+/** How much of `lean` a thing at `rect` takes: none at the frame's middle across, where a wall is seen straight on, and
+ *  all of it from 0.3 of the width off the middle, where the side walls are; times the thing's own share from the hash. */
+export function leanOf(rect, lean, width) {
+  const off = Math.abs((rect.x0 + rect.x1) / 2 - width / 2) / (0.3 * width);
+  return lean * rect.lean * Math.min(off, 1);
+}
+
+/** Where the panels, the drawing and the frames go, in pixels (y down from the top), for a frame of `width` by `height`
+ *  whose cells (each `cell` pixels) cost `cost` and have the mean light `mean`. A panel or the drawing that has no place
+ *  that overlaps nothing placed before it and crosses no seam, at its own size or any smaller down to 0.5 of the
+ *  height, is null: it is not drawn. */
+export function placeAll(seed, cost, mean, gw, gh, cell, width, height) {
+  const maps = { costs: summed(cost, gw, gh), lights: summed(mean, gw, gh), squares: summed(mean.map((v) => v * v), gw, gh) };
+  // A place in pixels, with its own light: a little above the mean linear light of its cells, so that a page is dim on a
+  // dim wall and is still seen, and is flat over the whole page.
+  const toPixels = (r) => ({
+    x0: r.x0 * cell,
+    y0: r.y0 * cell,
+    x1: Math.min(r.x1 * cell, width),
+    y1: Math.min(r.y1 * cell, height),
+    paper: Math.min(Math.max(1.5 * meanOf(maps.lights, gw, r.x0, r.y0, r.x1, r.y1) + 0.012, 0.02), 0.25),
+  });
+  const cells = (x) => Math.min(gh, Math.max(2, Math.round((x * height) / cell)));
+  const taken = [];
+  /** The largest of the sizes from `tall` down to 0.5 that has a place, or null. */
+  const fit = (item, tall, ratio) => {
+    for (let t = tall; t >= 0.5 - 1e-9; t -= 0.05) {
+      const found = cheapest(seed, item, maps, gw, gh, Math.min(gw, cells(t * ratio)), cells(t), taken);
+      if (found) return found;
+    }
+    return null;
+  };
+  // The first panel, then the drawing, then the other two panels: the drawing is placed before the panels that show
+  // only at the top of `panels`.
+  const panels = [];
+  let drawing = null;
+  for (const i of [0, 7, 1, 2]) {
+    const found = i === 7 ? fit(7, 0.5 + 0.2 * unit(seed, 7, 1, 4), 0.8) : fit(i, 0.5 + 0.35 * unit(seed, i, 1, 4), 0.6 + 0.45 * unit(seed, i, 1, 5));
+    if (found) taken.push(found);
+    const place = found && { ...toPixels(found), lean: 0.6 + 0.4 * unit(seed, i, 1, 6) };
+    if (i === 7) drawing = place;
+    else panels.push(place);
+  }
+  // The frames: carts `cart` tall (video 4's row: 0.22 to 0.28 of the height), a row of 4 to 7 of them, their feet
+  // between 0.88 and 0.96 of the height, on the cheapest stretch of the lower part. They stand on the floor across the
+  // room, so they may cross seams and overlap pages.
+  const cart = 0.22 + 0.06 * unit(seed, 8, 1, 4);
+  const count = 4 + Math.floor(4 * unit(seed, 8, 1, 5));
+  const span = count * 1.55 * cart * height + 0.1 * cart * height;
+  const spanCells = Math.min(gw, Math.max(2, Math.round(span / cell)));
+  const bottom = Math.min(height * (0.88 + 0.08 * unit(seed, 8, 1, 6)), height - 2);
+  const lowRow = Math.min(gh - 1, Math.floor((bottom - cart * height) / cell));
+  const band = cheapest(seed, 8, maps, gw, gh, spanCells, gh - lowRow, [], { rowLow: lowRow, rowHigh: gh, flat: false });
+  const frames = { paper: toPixels(band).paper, x0: band.x0 * cell, x1: Math.min(band.x0 * cell + span, width), y0: bottom - cart * height, y1: bottom, lean: 0 };
+  return { panels, drawing, frames };
+}
+
+// --- the projective map ---------------------------------------------------------------------------------------------
+
+/** The map from the unit square (s right, t down) to a quadrilateral [top left, top right, bottom right, bottom left],
+ *  as the rows of a 3 by 3 matrix: x = (a s + b t + c) / (g s + h t + 1), y likewise. */
+export function squareToQuad(q) {
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q;
+  const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3;
+  const dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+  let g = 0, h = 0;
+  if (Math.abs(dx3) > 1e-9 || Math.abs(dy3) > 1e-9) {
+    const den = dx1 * dy2 - dx2 * dy1;
+    g = (dx3 * dy2 - dx2 * dy3) / den;
+    h = (dx1 * dy3 - dx3 * dy1) / den;
+  }
+  return [
+    [x1 - x0 + g * x1, x3 - x0 + h * x3, x0],
+    [y1 - y0 + g * y1, y3 - y0 + h * y3, y0],
+    [g, h, 1],
+  ];
+}
+
+/** The inverse of a 3 by 3 matrix given as rows. */
+export function invert3(m) {
+  const [[a, b, c], [d, e, f], [g, h, i]] = m;
+  const A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g;
+  const det = a * A + b * B + c * C;
+  return [
+    [A / det, -(b * i - c * h) / det, (b * f - c * e) / det],
+    [B / det, (a * i - c * g) / det, -(a * f - c * d) / det],
+    [C / det, -(a * h - b * g) / det, (a * e - b * d) / det],
+  ];
+}
+
+/** The quadrilateral of a rectangle leaning by `k` (0 to MAX_LEAN): its side nearer the frame's middle is shorter by
+ *  `k` of its height, about the rectangle's middle row. */
+export function leaningQuad(rect, k, width) {
+  const { x0, y0, x1, y1 } = rect;
+  const mid = (y0 + y1) / 2;
+  const half = (y1 - y0) / 2;
+  const short = half * (1 - k);
+  const farRight = (x0 + x1) / 2 < width / 2;
+  const left = farRight ? half : short;
+  const right = farRight ? short : half;
+  return [[x0, mid - left], [x1, mid - right], [x1, mid + right], [x0, mid + left]];
+}
+
+// --- the shaders ----------------------------------------------------------------------------------------------------
+
+// The frame's linear luminance averaged over cells of uCell pixels, and the mean of its square (the part of a cell
+// outside the frame left out). Row 0 is the top of the picture, as the input's is.
+const WALL_MAP = `
+uniform sampler2D uImage;
+uniform int uCell;
+out vec4 outColour;
+${COLOUR_GLSL}
+void main() {
+  ivec2 size = textureSize(uImage, 0);
+  ivec2 corner = ivec2(gl_FragCoord.xy) * uCell;
+  float sum = 0.0;
+  float squares = 0.0;
+  float count = 0.0;
+  for (int y = 0; y < uCell; y++) {
+    for (int x = 0; x < uCell; x++) {
+      ivec2 at = corner + ivec2(x, y);
+      if (at.x < size.x && at.y < size.y) {
+        float l = dot(srgbToLinear(texelFetch(uImage, at, 0).rgb), LUMINANCE);
+        sum += l;
+        squares += l * l;
+        count += 1.0;
+      }
+    }
+  }
+  count = max(count, 1.0);
+  outColour = vec4(sum / count, squares / count, 0.0, 1.0);
+}`;
+
+// One panel, the drawing or the row of frames, over the input. uMode 0 is a page, 1 the line drawing, 2 the frames.
+// (s, t) is the place on the item, from 0 to 1 across and down; P = (s * aspect, t) is in heights of the item.
+const FRAGMENT = `
+uniform sampler2D uImage;
+uniform vec3 uInv0;
+uniform vec3 uInv1;
+uniform vec3 uInv2;
+uniform float uAspect;
+uniform float uAlpha;
+uniform float uEdge;
+uniform int uMode;
+uniform int uSeed;
+uniform int uItem;
+uniform int uEpoch;
+uniform float uFade;
+uniform float uScroll;
+uniform float uSeconds;
+uniform float uPaper;
+uniform vec2 uSize;
+out vec4 outColour;
+${COLOUR_GLSL}
+${HASH_GLSL}
+const float PI = 3.14159265358979;
+
+float h(int a, int b, int c, int k) {
+  return float(grainHash(a, b, c + 7919 * uItem, uSeed, k + ${STREAM})) / 4294967296.0;
+}
+
+float seg(vec2 p, vec2 a, vec2 b) {
+  vec2 pa = p - a;
+  vec2 ba = b - a;
+  float f = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-9), 0.0, 1.0);
+  return length(pa - ba * f);
+}
+float ring(vec2 p, vec2 c, float r) { return abs(length(p - c) - r); }
+float spot(vec2 p, vec2 c, float r) { return max(length(p - c) - r, 0.0); }
+float ellipse(vec2 p, vec2 c, vec2 r) {
+  vec2 q = (p - c) / r;
+  float l = length(q);
+  return abs(l - 1.0) * min(r.x, r.y);
+}
+
+// A stroke's cover at distance d (item heights) for a half-width w, with pp item heights to a pixel.
+float cover(float d, float w, float pp) {
+  w = max(w, 0.5 * pp);
+  return 1.0 - smoothstep(w - 0.5 * pp, w + 0.5 * pp, d);
+}
+
+// The made-up marks, in units of the mark's height: x from 0 to 0.75, y up from the baseline (0) to 1, the body to 0.6.
+// None is a letter or a digit of the Latin, Greek or Cyrillic scripts (checked by eye at a large size).
+const int MARKS = 10;
+float markDist(int id, vec2 q) {
+  float d = 1e3;
+  if (id == 0) { // a small ring over a wave
+    d = ring(q, vec2(0.375, 0.5), 0.13);
+    d = min(d, min(min(seg(q, vec2(0.0, 0.1), vec2(0.19, 0.24)), seg(q, vec2(0.19, 0.24), vec2(0.38, 0.1))), min(seg(q, vec2(0.38, 0.1), vec2(0.56, -0.04)), seg(q, vec2(0.56, -0.04), vec2(0.75, 0.1)))));
+  } else if (id == 1) { // a V over a bar
+    d = min(min(seg(q, vec2(0.05, 0.6), vec2(0.375, 0.18)), seg(q, vec2(0.375, 0.18), vec2(0.7, 0.6))), seg(q, vec2(0.08, 0.0), vec2(0.67, 0.0)));
+  } else if (id == 2) { // a wave with a dot above
+    d = min(min(seg(q, vec2(0.0, 0.25), vec2(0.19, 0.42)), seg(q, vec2(0.19, 0.42), vec2(0.38, 0.25))), min(seg(q, vec2(0.38, 0.25), vec2(0.56, 0.08)), seg(q, vec2(0.56, 0.08), vec2(0.75, 0.25))));
+    d = min(d, spot(q, vec2(0.38, 0.72), 0.05));
+  } else if (id == 3) { // a chevron with a bar through its point
+    d = min(min(seg(q, vec2(0.1, 0.58), vec2(0.68, 0.3)), seg(q, vec2(0.68, 0.3), vec2(0.1, 0.02))), seg(q, vec2(0.0, 0.3), vec2(0.45, 0.3)));
+  } else if (id == 4) { // a ring with a bar off its top to the left
+    d = min(ring(q, vec2(0.45, 0.25), 0.2), seg(q, vec2(0.0, 0.47), vec2(0.42, 0.47)));
+  } else if (id == 5) { // a ring on top of a short stem
+    d = min(ring(q, vec2(0.37, 0.8), 0.14), seg(q, vec2(0.37, 0.0), vec2(0.37, 0.66)));
+    d = min(d, seg(q, vec2(0.15, 0.0), vec2(0.6, 0.0)));
+  } else if (id == 6) { // a cross with a small ring over it
+    d = min(min(seg(q, vec2(0.1, 0.0), vec2(0.65, 0.5)), seg(q, vec2(0.65, 0.0), vec2(0.1, 0.5))), ring(q, vec2(0.375, 0.78), 0.11));
+  } else if (id == 7) { // an arch with a dot under it
+    float a = q.y >= 0.1 ? ring(q, vec2(0.375, 0.1), 0.33) : min(length(q - vec2(0.045, 0.1)), length(q - vec2(0.705, 0.1)));
+    d = min(a, spot(q, vec2(0.375, 0.2), 0.06));
+  } else if (id == 8) { // two slants crossed by a bar
+    d = min(min(seg(q, vec2(0.05, 0.0), vec2(0.3, 0.6)), seg(q, vec2(0.4, 0.0), vec2(0.65, 0.6))), seg(q, vec2(0.0, 0.3), vec2(0.75, 0.3)));
+  } else { // a wave over a bar
+    d = min(min(seg(q, vec2(0.0, 0.35), vec2(0.19, 0.52)), seg(q, vec2(0.19, 0.52), vec2(0.38, 0.35))), min(seg(q, vec2(0.38, 0.35), vec2(0.56, 0.18)), seg(q, vec2(0.56, 0.18), vec2(0.75, 0.35))));
+    d = min(d, seg(q, vec2(0.05, 0.0), vec2(0.7, 0.0)));
+  }
+  return d;
+}
+
+// Rows of writing with no words, in the box [x0, x1] by [y0, y1] of the item, scrolled by \`scroll\` item heights.
+float writing(vec2 P, int e, float x0, float x1, float y0, float y1, float scroll, int cols, float rows, float pp) {
+  if (P.x < x0 || P.x > x1 || P.y < y0 || P.y > y1) return 0.0;
+  float rp = 1.0 / rows;
+  float gutter = 0.05;
+  float inner = x1 - x0;
+  float colW = cols == 2 ? (inner - gutter) * 0.5 : inner;
+  float x = P.x - x0;
+  int col = 0;
+  if (cols == 2) {
+    if (x > colW + gutter) { x -= colW + gutter; col = 1; }
+    else if (x > colW) return 0.0;
+  }
+  float y = P.y - y0 + scroll;
+  float rowf = floor(y / rp);
+  int row = int(mod(rowf, 4096.0));
+  float yin = y - rowf * rp;
+  float kind = h(e, col, row, 1);
+  float markH = 0.42 * rp;
+  float weight = 0.075;
+  float len = colW * (0.85 + 0.15 * h(e, col, row, 2));
+  float indent = 0.0;
+  if (kind < 0.08) { // a heading
+    markH = 0.62 * rp;
+    weight = 0.1;
+    len = colW * (0.3 + 0.35 * h(e, col, row, 2));
+  } else if (kind < 0.17) {
+    return 0.0; // a blank row between paragraphs
+  } else if (kind < 0.33) { // a line of a list, with a bullet
+    indent = 0.9 * markH + 0.01;
+    len = colW * (0.35 + 0.5 * h(e, col, row, 2));
+  } else if (kind < 0.45) { // the end of a paragraph
+    len = colW * (0.2 + 0.5 * h(e, col, row, 2));
+  }
+  float base = 0.74 * rp;
+  float ink = 0.0;
+  if (indent > 0.0) ink = cover(spot(vec2(x, yin), vec2(0.35 * markH, base - 0.3 * markH), 0.1 * markH), 0.0, pp);
+  float xr = x - indent;
+  if (xr < 0.0 || xr > len) return ink;
+  float adv = 0.92 * markH;
+  float space = 0.75 * markH;
+  float cursor = 0.0;
+  for (int w = 0; w < 40; w++) {
+    int n = 2 + int(8.0 * h(e, row * 4 + col, w, 3));
+    float wl = float(n) * adv;
+    if (cursor + wl > len) break;
+    if (xr < cursor) break;
+    if (xr < cursor + wl) {
+      int i = int((xr - cursor) / adv);
+      int id = int(float(MARKS) * h(e, row * 4 + col, w * 16 + i, 4));
+      vec2 q = vec2((xr - cursor - float(i) * adv) / markH, (base - yin) / markH);
+      ink = max(ink, cover(markDist(id, q) * markH, 0.5 * weight * markH, pp));
+      break;
+    }
+    cursor += wl + space;
+  }
+  return ink;
+}
+
+// Value noise from the hash, smooth between whole numbers.
+float noise(vec2 p, int k) {
+  vec2 i = floor(p);
+  vec2 f = p - i;
+  f = f * f * (3.0 - 2.0 * f);
+  ivec2 c = ivec2(i);
+  float a = h(c.x, c.y, 11, k);
+  float b = h(c.x + 1, c.y, 11, k);
+  float cc = h(c.x, c.y + 1, 11, k);
+  float d = h(c.x + 1, c.y + 1, 11, k);
+  return mix(mix(a, b, f.x), mix(cc, d, f.x), f.y);
+}
+float cloud(vec2 p, int k) {
+  return 0.5 * noise(p, k) + 0.3 * noise(2.03 * p + 5.1, k + 1) + 0.2 * noise(4.1 * p + 9.7, k + 2);
+}
+
+// A diagram: a circle with chords and dots, a grid, or boxes joined by lines, in the box [x0, x1] by [y0, y1].
+float diagram(vec2 P, int e, float x0, float x1, float y0, float y1, float pp) {
+  float lw = 0.0025;
+  float form = h(e, 0, 0, 20);
+  float ink = 0.0;
+  if (form < 0.4) {
+    vec2 c = vec2(0.5 * (x0 + x1), 0.5 * (y0 + y1));
+    float r = 0.45 * min(x1 - x0, y1 - y0);
+    float d = ring(P, c, r);
+    if (h(e, 0, 1, 21) < 0.6) d = min(d, ring(P, c, r * (0.45 + 0.2 * h(e, 0, 2, 21))));
+    int n = 6 + int(5.0 * h(e, 0, 3, 21));
+    float dots = 1e3;
+    for (int i = 0; i < 10; i++) {
+      if (i >= n) break;
+      float a = 2.0 * PI * (float(i) + 0.6 * h(e, i, 4, 21)) / float(n);
+      float b = 2.0 * PI * (float(i + 2 + int(3.0 * h(e, i, 5, 21))) + 0.6 * h(e, i, 6, 21)) / float(n);
+      vec2 pa = c + r * vec2(cos(a), sin(a));
+      vec2 pb = c + r * vec2(cos(b), sin(b));
+      d = min(d, seg(P, pa, pb));
+      dots = min(dots, spot(P, pa, 0.012));
+    }
+    ink = max(cover(d, lw, pp), cover(dots, 0.0, pp));
+  } else if (form < 0.7) {
+    float nx = 3.0 + floor(5.0 * h(e, 0, 1, 22));
+    float ny = 5.0 + floor(6.0 * h(e, 0, 2, 22));
+    vec2 q = (P - vec2(x0, y0)) / vec2(x1 - x0, y1 - y0);
+    vec2 cellAt = floor(q * vec2(nx, ny));
+    vec2 f = q * vec2(nx, ny) - cellAt;
+    vec2 size = vec2(x1 - x0, y1 - y0) / vec2(nx, ny);
+    float d = min(min(f.x, 1.0 - f.x) * size.x, min(f.y, 1.0 - f.y) * size.y);
+    ink = 0.7 * cover(d, lw, pp);
+    // A table: the top row a band of tone, and most cells a short line of marks.
+    if (cellAt.y < 0.5) ink = max(ink, 0.25);
+    else if (h(int(cellAt.x), int(cellAt.y), e, 23) < 0.7) {
+      vec2 c0 = vec2(x0, y0) + cellAt * size;
+      ink = max(ink, writing(P, e + int(cellAt.x) * 31 + int(cellAt.y) * 7, c0.x + 0.15 * size.y, c0.x + size.x - 0.1 * size.y, c0.y + 0.1 * size.y, c0.y + 0.9 * size.y, 0.0, 1, 2.6 / size.y, pp));
+    }
+  } else {
+    float d = 1e3;
+    float inside = 0.0;
+    vec2 prev = vec2(-1.0);
+    for (int j = 0; j < 9; j++) {
+      if (h(e, j, 0, 24) > 0.65) continue;
+      vec2 c = vec2(x0 + (x1 - x0) * (float(j % 3) + 0.5) / 3.0, y0 + (y1 - y0) * (float(j / 3) + 0.5) / 3.0);
+      c += vec2(0.06 * (h(e, j, 1, 24) - 0.5), 0.04 * (h(e, j, 2, 24) - 0.5));
+      vec2 half_ = vec2(0.32 * (x1 - x0) / 3.0, 0.22 * (y1 - y0) / 3.0);
+      vec2 a = abs(P - c) - half_;
+      float box = abs(max(a.x, a.y));
+      if (a.x < 0.0 && a.y < 0.0) inside = 1.0;
+      d = min(d, box);
+      if (prev.x >= 0.0) d = min(d, seg(P, prev, c) + inside * 1e3);
+      prev = c;
+    }
+    ink = cover(d, lw, pp);
+  }
+  return ink;
+}
+
+// A curve through three points (a quadratic Bezier), as the nearest of 8 straight pieces.
+float curve(vec2 p, vec2 a, vec2 b, vec2 c) {
+  float d = 1e3;
+  vec2 prev = a;
+  for (int i = 1; i <= 8; i++) {
+    float t = float(i) / 8.0;
+    vec2 q = mix(mix(a, b, t), mix(b, c, t), t);
+    d = min(d, seg(p, prev, q));
+    prev = q;
+  }
+  return d;
+}
+
+// The strokes of the drawing at p, about a centre line x = cx: the head's outline narrowing to the chin, the ears, a
+// few strokes of hair, brows, almond eyes, a nose with a nostril's curve, the lips, the neck and the shoulders. A face of
+// nobody in particular, drawn loosely; the hash moves its proportions a little.
+float face(vec2 p, float cx) {
+  float top = 0.06;
+  float chin = 0.6 + 0.03 * h(0, 0, 1, 30);
+  float wide = 0.15 + 0.025 * h(0, 0, 2, 30);
+  float eyeY = top + 0.47 * (chin - top);
+  // The outline: the crown, the temples and cheeks, the jaw and the chin, each side.
+  float d = 1e3;
+  for (int side = 0; side < 2; side++) {
+    float s = side == 0 ? -1.0 : 1.0;
+    d = min(d, curve(p, vec2(cx, top), vec2(cx + s * wide * 1.05, top + 0.01), vec2(cx + s * wide, eyeY - 0.04)));
+    d = min(d, curve(p, vec2(cx + s * wide, eyeY - 0.04), vec2(cx + s * wide * 1.02, eyeY + 0.1), vec2(cx + s * wide * 0.72, chin - 0.07)));
+    d = min(d, curve(p, vec2(cx + s * wide * 0.72, chin - 0.07), vec2(cx + s * wide * 0.4, chin), vec2(cx, chin)));
+    // The ear.
+    d = min(d, curve(p, vec2(cx + s * wide, eyeY - 0.015), vec2(cx + s * (wide + 0.04), eyeY + 0.02), vec2(cx + s * wide * 0.98, eyeY + 0.09)));
+    // The brow, the eye (an upper lid, a lower lid, a pupil) and a crease under it.
+    float ex = cx + s * 0.065;
+    d = min(d, curve(p, vec2(ex - s * 0.04, eyeY - 0.035), vec2(ex, eyeY - 0.055), vec2(ex + s * 0.045, eyeY - 0.03)));
+    d = min(d, curve(p, vec2(ex - 0.035, eyeY), vec2(ex, eyeY - 0.022), vec2(ex + 0.035, eyeY)));
+    d = min(d, curve(p, vec2(ex - 0.035, eyeY), vec2(ex, eyeY + 0.016), vec2(ex + 0.035, eyeY)));
+    d = min(d, ring(p, vec2(ex + 0.004, eyeY - 0.003), 0.009));
+    // The neck and the shoulder.
+    d = min(d, curve(p, vec2(cx + s * wide * 0.55, chin - 0.05), vec2(cx + s * wide * 0.55, chin + 0.07), vec2(cx + s * wide * 0.62, chin + 0.12)));
+    d = min(d, curve(p, vec2(cx + s * wide * 0.62, chin + 0.12), vec2(cx + s * wide * 1.9, chin + 0.15), vec2(cx + s * wide * 2.5, 0.99)));
+  }
+  // The hair: a few strokes over the crown.
+  for (int i = 0; i < 7; i++) {
+    float f = (float(i) - 3.0) / 3.0;
+    float y = top + 0.012 + 0.06 * f * f;
+    d = min(d, curve(p, vec2(cx + f * wide * 0.85, y), vec2(cx + f * wide * 0.95 + 0.03, y - 0.02), vec2(cx + f * wide * 1.02 + 0.05, y + 0.03 + 0.04 * f * f)));
+  }
+  // The nose, its nostril, and the lips.
+  float noseY = eyeY + 0.12;
+  d = min(d, curve(p, vec2(cx + 0.008, eyeY + 0.01), vec2(cx + 0.012, noseY - 0.04), vec2(cx + 0.022, noseY)));
+  d = min(d, curve(p, vec2(cx + 0.022, noseY), vec2(cx, noseY + 0.018), vec2(cx - 0.02, noseY + 0.004)));
+  float mouthY = noseY + 0.065;
+  d = min(d, curve(p, vec2(cx - 0.05, mouthY), vec2(cx, mouthY - 0.012), vec2(cx + 0.05, mouthY)));
+  d = min(d, curve(p, vec2(cx - 0.03, mouthY + 0.018), vec2(cx, mouthY + 0.03), vec2(cx + 0.03, mouthY + 0.018)));
+  return d;
+}
+
+// The line drawing: the face drawn twice, loosely, the second pass fainter, in strokes whose chalk is uneven.
+float drawing(vec2 P, float aspect, float pp) {
+  float cx = 0.5 * aspect;
+  vec2 p1 = P + 0.008 * (vec2(noise(P * 6.0, 40), noise(P * 6.0 + 3.3, 41)) - 0.5);
+  vec2 p2 = P + 0.018 * (vec2(noise(P * 4.0 + 7.0, 42), noise(P * 4.0 + 9.0, 43)) - 0.5) + vec2(0.004, 0.003);
+  float chalk = smoothstep(0.15, 0.75, noise(P * 60.0, 44)) * (0.6 + 0.4 * noise(P * 9.0, 45));
+  float first = cover(face(p1, cx), 0.0032, pp);
+  float second = cover(face(p2, cx), 0.002, pp);
+  return chalk * max(first, 0.55 * second);
+}
+
+// One wire cart, of height 1, from x = 0 to 1.3. P is in heights of the cart, y down from its top.
+float cart(vec2 p) {
+  // The basket: a front face wider at the top, and a back face up and to the right of it.
+  vec2 a = vec2(0.0, 0.12), b = vec2(1.0, 0.12), c = vec2(0.88, 0.6), d0 = vec2(0.12, 0.6);
+  vec2 o = vec2(0.26, -0.1);
+  float d = min(min(seg(p, a, b), seg(p, b, c)), min(seg(p, c, d0), seg(p, d0, a)));
+  d = min(d, min(min(seg(p, a + o, b + o), seg(p, b + o, c + o)), seg(p, a, a + o)));
+  d = min(d, min(seg(p, b, b + o), seg(p, c, c + o)));
+  // The mesh on the front face.
+  for (int i = 1; i < 7; i++) {
+    float f = float(i) / 7.0;
+    d = min(d, seg(p, mix(a, b, f), mix(d0, c, f)));
+  }
+  d = min(d, seg(p, mix(a, d0, 0.5), mix(b, c, 0.5)));
+  // The handle, the frame under the basket and the wheels.
+  d = min(d, seg(p, b + o, b + o + vec2(0.12, -0.04)));
+  d = min(d, min(seg(p, d0, vec2(0.14, 0.9)), seg(p, c, vec2(0.92, 0.9))));
+  d = min(d, seg(p, vec2(0.1, 0.9), vec2(1.0, 0.9)));
+  d = min(d, min(ring(p, vec2(0.16, 0.95), 0.045), ring(p, vec2(0.9, 0.95), 0.045)));
+  return d;
+}
+
+float frames(vec2 P, float aspect, float pp) {
+  float pitch = 1.55;
+  float x = P.x - 0.05;
+  float k = floor(x / pitch);
+  if (k < 0.0 || (k + 1.0) * pitch > aspect + 0.01) return 0.0;
+  vec2 p = vec2(x - k * pitch, P.y);
+  return cover(cart(p), 0.006, pp);
+}
+
+void main() {
+  vec3 texel = texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb;
+  vec3 v = mat3(uInv0.x, uInv1.x, uInv2.x, uInv0.y, uInv1.y, uInv2.y, uInv0.z, uInv1.z, uInv2.z) * vec3(gl_FragCoord.xy, 1.0);
+  vec2 st = v.xy / v.z;
+  vec2 P = vec2(st.x * uAspect, st.y);
+  // Item heights to a pixel, and pixels to the item's nearest edge (worked out before any branch, as derivatives need).
+  float pp = max(length(vec2(dFdx(P.y), dFdy(P.y))), length(vec2(dFdx(P.x), dFdy(P.x))));
+  vec2 perPixel = vec2(length(vec2(dFdx(st.x), dFdy(st.x))), length(vec2(dFdx(st.y), dFdy(st.y))));
+  if (v.z <= 0.0 || st.x < 0.0 || st.x > 1.0 || st.y < 0.0 || st.y > 1.0) {
+    outColour = vec4(texel, 1.0);
+    return;
+  }
+  float toEdge = min(min(st.x, 1.0 - st.x) / max(perPixel.x, 1e-9), min(st.y, 1.0 - st.y) / max(perPixel.y, 1e-9));
+  float edge = smoothstep(0.0, uEdge, toEdge);
+
+  vec3 colour;
+  float share;
+  if (uMode == 1) {
+    colour = vec3(0.55, 0.53, 0.5) * clamp(8.0 * uPaper, 0.25, 1.0);
+    share = uAlpha * drawing(P, uAspect, pp);
+  } else if (uMode == 2) {
+    colour = vec3(0.5, 0.52, 0.55) * clamp(8.0 * uPaper, 0.25, 1.0);
+    share = uAlpha * frames(P, uAspect, pp);
+  } else {
+    vec3 pages[2];
+    for (int j = 0; j < 2; j++) {
+      int e = uEpoch + j;
+      // The paper: pale with dark marks, or now and then dark with pale ones; a muted tint.
+      bool dark = h(e, 0, 0, 10) < 0.25;
+      float tint = h(e, 0, 1, 10);
+      vec3 hue = tint < 0.3 ? vec3(1.0, 0.9, 0.75) : tint < 0.55 ? vec3(0.82, 0.9, 1.0) : tint < 0.75 ? vec3(0.9, 1.0, 0.88) : vec3(1.0);
+      vec3 paper = (dark ? 0.12 : 1.0) * uPaper * hue;
+      vec3 ink = dark ? uPaper * 1.6 * hue : uPaper * 0.08 * hue;
+      float kind = h(e, 0, 2, 10);
+      int cols = h(e, 0, 3, 10) < 0.45 && uAspect > 0.62 ? 2 : 1;
+      float rows = ${ROWS_LOW}.0 + floor(${ROWS_SPAN}.0 * h(e, 0, 4, 10));
+      float m = 0.06;
+      vec3 page = paper;
+      if (kind < 0.65) {
+        page = mix(paper, ink, writing(P, e, m, uAspect - m, m, 1.0 - m, uScroll, cols, rows, pp));
+      } else if (kind < 0.87) {
+        float top = writing(P, e, m, uAspect - m, m, 0.2, 0.0, 1, 11.0, pp);
+        page = mix(paper, ink, max(top, diagram(P, e, m + 0.02, uAspect - m - 0.02, 0.24, 1.0 - m, pp)));
+      } else {
+        vec2 lo = vec2(m, m);
+        vec2 hi = vec2(uAspect - m, 0.8);
+        vec2 a = max(lo - P, P - hi);
+        float border = abs(max(a.x, a.y));
+        vec3 c1 = uPaper * (0.6 + 1.4 * vec3(h(e, 1, 0, 11), h(e, 1, 1, 11), h(e, 1, 2, 11)));
+        vec3 c2 = uPaper * (0.05 + 0.5 * vec3(h(e, 2, 0, 11), h(e, 2, 1, 11), h(e, 2, 2, 11)));
+        float n = cloud(P * 3.0 + vec2(0.02 * uSeconds, 0.013 * uSeconds) + float(e % 97), e % 31);
+        if (a.x < 0.0 && a.y < 0.0) page = mix(c2, c1, smoothstep(0.3, 0.7, n));
+        page = mix(page, ink, max(cover(border, 0.004, pp), writing(P, e, m, uAspect - m, 0.82, 1.0 - m, 0.0, 1, 18.0, pp)));
+      }
+      pages[j] = page;
+    }
+    colour = mix(pages[0], pages[1], uFade);
+    share = uAlpha;
+  }
+  share *= edge;
+  vec3 scene = srgbToLinear(texel);
+  // Light thrown on a wall takes the wall's fine grain: the projection is times the scene's light over its local mean
+  // (16 points at 0.02 and 0.045 of the height round the pixel), held to 0.4 to 1.8 and taken at 0.7. The room's
+  // shadows, which are larger than that, do not reach it. A page is a little brighter in its middle, as a beam is.
+  float here = dot(scene, LUMINANCE);
+  float around = 0.0;
+  for (int i = 0; i < 8; i++) {
+    float a = 2.0 * PI * (float(i) + 0.5) / 8.0;
+    vec2 dir = vec2(cos(a), sin(a)) * uSize.y;
+    ivec2 limit = ivec2(uSize) - 1;
+    around += dot(srgbToLinear(texelFetch(uImage, clamp(ivec2(gl_FragCoord.xy + 0.02 * dir), ivec2(0), limit), 0).rgb), LUMINANCE);
+    around += dot(srgbToLinear(texelFetch(uImage, clamp(ivec2(gl_FragCoord.xy + 0.045 * dir), ivec2(0), limit), 0).rgb), LUMINANCE);
+  }
+  around /= 16.0;
+  float grain = clamp((here + 0.002) / (around + 0.002), 0.4, 1.8);
+  colour *= mix(1.0, grain, 0.7);
+  if (uMode == 0) {
+    vec2 c = st - 0.5;
+    colour *= 0.8 + 0.35 * exp(-3.0 * dot(c, c));
+  }
+  outColour = vec4(clamp(linearToSrgb(mix(scene, colour, share)), 0.0, 1.0), 1.0);
+}`;
+
+export default {
+  name: 'projections',
+  prototype,
+  title: 'Projections',
+  summary:
+    'Flat pages that stay on a wall of the room, leaning with the wall: rows of made-up writing with no letters, diagrams and dim posters, scrolling up or changing slowly, in their own flat light; a faint line drawing of a head; a row of pale wire frames along the floor. Every figure is guessed.',
+  flicker: false,
+  built_to:
+    'the deliriant rooms of reference videos 2 and 4: pages, drawings and faces on a wall that stay from the first frame to the last, 0.5 to 0.85 of the height tall, 15 to 65 percent solid, scrolling up, not lit like the room; and a row of pale wire-frame carts along the floor',
+  params: [
+    { name: 'panels', low: 0, high: 3, default: 0, does: 'How many pages are on the walls: 1.5 is one whole page and a second at half strength.', strength: true },
+    { name: 'drawing', low: 0, high: 1, default: 0, does: 'How strong the faint line drawing of a head is.', strength: true },
+    { name: 'frames', low: 0, high: 1, default: 0, does: 'How strong the row of pale wire frames along the floor is (at 1, 10 to 20 percent solid).', strength: true },
+    { name: 'solid', low: 0.15, high: 0.65, default: 0.35, does: 'How solid a page is over the wall behind it.' },
+    { name: 'lean', low: 0, high: MAX_LEAN, default: 0.15, does: 'How much a page and the drawing lean with the wall: their far side is shorter by up to this share of their height.' },
+    { name: 'scroll', low: 0, high: 0.05, default: 0.01, does: 'How fast the writing scrolls up, in heights of the frame a second.', steady: true },
+  ],
+  create(gpu, { seed }) {
+    const mapProgram = gpu.program('projections/wall-map', WALL_MAP);
+    const draw = gpu.program('projections/draw', FRAGMENT);
+    let places = null;
+
+    /** Places everything from this frame, once. */
+    function place(input, width, height) {
+      if (places) return;
+      const cell = Math.max(1, Math.round(height / CELLS_TALL));
+      const gw = Math.ceil(width / cell);
+      const gh = Math.ceil(height / cell);
+      const map = gpu.acquire(gw, gh, 'rgba32f');
+      gpu.pass({ program: mapProgram, inputs: { uImage: input }, uniforms: { uCell: cell }, target: map });
+      const floats = gpu.readFloats(map);
+      gpu.release(map);
+      const { cost, mean } = cellCosts(floats, gw, gh);
+      places = placeAll(seed, cost, mean, gw, gh, cell, width, height);
+    }
+
+    return {
+      /** Where everything was put (null before the first frame), for the tests. */
+      get places() {
+        return places;
+      },
+      observe({ input, width, height }) {
+        place(input, width, height);
+      },
+      apply({ input, output, values, info, width, height }) {
+        place(input, width, height);
+        const seconds = info?.seconds ?? 0;
+        const items = [];
+        places.panels.forEach((rect, i) => {
+          const share = Math.min(Math.max(values.panels - i, 0), 1);
+          if (rect && share > 0) items.push({ mode: 0, item: i, rect, alpha: share * values.solid, lean: leanOf(rect, values.lean, width) });
+        });
+        if (places.drawing && values.drawing > 0) items.push({ mode: 1, item: 7, rect: places.drawing, alpha: 0.4 * values.drawing, lean: leanOf(places.drawing, values.lean, width) });
+        if (values.frames > 0) {
+          const solid = 0.1 + 0.1 * unit(seed, 8, 2, 4);
+          items.push({ mode: 2, item: 8, rect: places.frames, alpha: solid * values.frames, lean: 0 });
+        }
+        if (!items.length) {
+          gpu.pass({ program: draw, inputs: { uImage: input }, uniforms: { uInv2: [0, 0, -1], uAspect: 1 }, target: output });
+          return;
+        }
+        let current = input;
+        const temps = [];
+        items.forEach((it, n) => {
+          const target = n === items.length - 1 ? output : gpu.acquire(width, height, 'rgba32f');
+          if (target !== output) temps.push(target);
+          const { x0, y0, x1, y1 } = it.rect;
+          const quad = leaningQuad(it.rect, it.lean, width);
+          const inv = invert3(squareToQuad(quad));
+          const aspect = (x1 - x0) / Math.max(y1 - y0, 1);
+          const content = contentAt(seed, it.item, seconds);
+          // The scroll, from heights of the frame a second to heights of the panel scrolled by now.
+          const scroll = (Math.max(values.scroll, 0) * seconds * height) / Math.max(y1 - y0, 1);
+          gpu.pass({
+            program: draw,
+            inputs: { uImage: current },
+            uniforms: {
+              uInv0: inv[0],
+              uInv1: inv[1],
+              uInv2: inv[2],
+              uAspect: aspect,
+              uAlpha: it.alpha,
+              uEdge: 0.01 * height,
+              uMode: it.mode,
+              uSeed: seed,
+              uItem: it.item,
+              uEpoch: content.epoch,
+              uFade: content.fade,
+              uScroll: scroll,
+              uSeconds: seconds,
+              uPaper: it.rect.paper,
+              uSize: [width, height],
+            },
+            target,
+          });
+          current = target;
+        });
+        temps.forEach((t) => gpu.release(t));
+      },
+      dispose() {},
+    };
+  },
+};
