@@ -111,13 +111,16 @@ export function answerNotice(page, mode = 'reduce') {
 }
 
 /**
- * Opens Tune (WB-36) as the page starts, as a visitor who opened it earlier in the same tab: the page keeps that in the tab's
- * sessionStorage. `openPage` does this unless given `tune: false`, so that the tests written before the redesign find every
- * control they press where a visitor can press it.
+ * Opens Tune (WB-36) and the Save panel of the main row as the page starts, as a visitor who opened them earlier in the same
+ * tab: the page keeps each in the tab's sessionStorage. `openPage` does this unless given `tune: false`, so that the tests
+ * written before the redesign find every control they press where a visitor can press it.
  */
 export function openTune(page) {
   return page.addInitScript(() => {
-    try { if (sessionStorage.getItem('sensorium.tune') === null) sessionStorage.setItem('sensorium.tune', 'open'); } catch { /* blocked */ }
+    try {
+      if (sessionStorage.getItem('sensorium.tune') === null) sessionStorage.setItem('sensorium.tune', 'open');
+      if (sessionStorage.getItem('sensorium.saving') === null) sessionStorage.setItem('sensorium.saving', 'open');
+    } catch { /* blocked */ }
   });
 }
 

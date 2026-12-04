@@ -69,6 +69,7 @@
 
     <div class="actions">
       <button type="button" id="own-open" class="btn" aria-expanded="false" aria-controls="own"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 16V5M7 9l5-5 5 5M5 19h14"/></svg>Use your own</button>
+      <button type="button" id="save-open" class="btn" aria-expanded="false" aria-controls="saving"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span id="save-open-words">Save</span></button>
       <button type="button" id="tune-open" class="btn" aria-expanded="false" aria-controls="tune"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Tune</button>
     </div>
 
@@ -79,6 +80,27 @@
       <button type="button" id="test-video" class="btn">The test video</button>
       <span id="camera-note" role="status" hidden></span>
       <p class="note">A picture or a video can also be dropped on the page. It stays on your device.</p>
+    </div>
+
+    <div id="saving" class="own" hidden>
+      <button type="button" id="save" class="btn" disabled>Save picture</button>
+      <button type="button" id="save-video" class="btn" hidden>Save video</button>
+      <div class="group save-choices">
+        <label for="save-size" id="save-size-label" hidden>Size</label>
+        <select id="save-size" hidden><option value="0">Full size</option></select>
+        <label for="save-file">File</label>
+        <select id="save-file"><option value="best">Best quality</option><option value="smaller">Smaller file</option></select>
+      </div>
+      <p id="save-note" class="note" hidden></p>
+      <p id="save-video-note" class="note" hidden>"Save picture" saves the frame on show. "Save video" draws every frame of the video through the effects and makes a WebM file with sound: a profile that changes the sound puts its changed sound in the file, under the loudness guard, while the box under Tune, Sound is ticked, and the video's own sound otherwise. The file is counted for flashing before it is offered.</p>
+      <p id="save-choices-note" class="note">"Smaller file" saves a picture as a JPEG and a video with coarser detail. A smaller size, where one is offered, is quicker to save.</p>
+      <div id="save-video-box" class="group" hidden>
+        <progress id="save-video-progress" max="1" value="0"></progress>
+        <span id="save-video-status" role="status"></span>
+        <button type="button" id="save-video-stop" class="btn">Stop</button>
+        <a id="save-video-link" class="btn" download="sensorium.webm" hidden>Download the video</a>
+        <p id="save-video-warning" hidden>This video flashes: a part of it flashes more than three times in a second. Flashing pictures can trigger seizures in people with photosensitive epilepsy.</p>
+      </div>
     </div>
 
     <p id="message" role="alert" hidden></p>
@@ -95,7 +117,7 @@
       <button type="button" data-part="tune-effects" aria-current="true">Effects</button>
       <button type="button" data-part="tune-sound">Sound</button>
       <button type="button" data-part="tune-playback">Playback</button>
-      <button type="button" data-part="tune-save">Save</button>
+      <button type="button" data-part="tune-save">Share</button>
     </nav>
 
     <div id="tune-effects" class="part">
@@ -169,20 +191,8 @@
     </div>
 
     <div id="tune-save" class="part">
-      <h3 class="label">Save</h3>
-      <div class="group">
-        <button type="button" id="save" class="btn" disabled>Save picture</button>
-        <button type="button" id="save-video" class="btn" hidden>Save video</button>
-        <span id="save-note" hidden></span>
-        <span id="save-video-note" hidden>"Save picture" saves the frame on show. "Save video" draws every frame of the video through the effects and makes a WebM file with sound: a profile that changes the sound puts its changed sound in the file, under the loudness guard, while the box under Sound is ticked, and the video's own sound otherwise. The file is counted for flashing before it is offered.</span>
-      </div>
-      <div id="save-video-box" class="group" hidden>
-        <progress id="save-video-progress" max="1" value="0"></progress>
-        <span id="save-video-status" role="status"></span>
-        <button type="button" id="save-video-stop" class="btn">Stop</button>
-        <a id="save-video-link" class="btn" download="sensorium.webm" hidden>Download the video</a>
-        <p id="save-video-warning" hidden>This video flashes: a part of it flashes more than three times in a second. Flashing pictures can trigger seizures in people with photosensitive epilepsy.</p>
-      </div>
+      <h3 class="label">Share</h3>
+      <p id="keep-none" class="note">With a substance chosen, its settings can be copied or saved here, and a link to them copied.</p>
       <div class="group" id="keep-group" hidden>
         <button type="button" id="copy-settings" class="btn">Copy settings</button>
         <button type="button" id="save-settings" class="btn">Save settings</button>

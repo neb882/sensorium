@@ -18,9 +18,31 @@ export async function decodePicture(blob) {
 
 /** A picture's PNG file, from RGBA bytes. */
 export function encodePng(image) {
-  const canvas = document.createElement('canvas');
+  return encodePicture(image);
+}
+
+// The quality a JPEG is written at (the Save panel's "Smaller file"). Guessed.
+export const JPEG_QUALITY = 0.9;
+
+/**
+ * A picture's file, from RGBA bytes: a PNG, or a JPEG where `jpeg` is true, at `width` by `height` where they are given and
+ * differ from the picture's own (made smaller by the browser's own scaling, at its best quality).
+ */
+export function encodePicture(image, { jpeg = false, width = image.width, height = image.height } = {}) {
+  let canvas = document.createElement('canvas');
   canvas.width = image.width;
   canvas.height = image.height;
   canvas.getContext('2d', { colorSpace: 'srgb' }).putImageData(image, 0, 0);
-  return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('the picture could not be written as a PNG'))), 'image/png'));
+  if (width !== image.width || height !== image.height) {
+    const small = document.createElement('canvas');
+    small.width = width;
+    small.height = height;
+    const context = small.getContext('2d', { colorSpace: 'srgb' });
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(canvas, 0, 0, width, height);
+    canvas = small;
+  }
+  const what = jpeg ? 'JPEG' : 'PNG';
+  return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error(`the picture could not be written as a ${what}`))), jpeg ? 'image/jpeg' : 'image/png', jpeg ? JPEG_QUALITY : undefined));
 }

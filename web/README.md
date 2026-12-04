@@ -486,11 +486,21 @@ whatever the device's setting, and the picture is the page.
   video. A file dropped on the page is taken as before.
 - **The line under them**: the profile's name and what it says of itself, cut to two lines until "More" is pressed, and one
   line: an approximation that nobody has rated, nothing leaves the device, and a link to About.
+- **"Save"** (`#save-open`), in the main row between "Use your own" and "Tune" (the owner's word of 2026-12-04: saving was
+  hard to find under Tune's fourth part). It opens a panel under the row (`#saving`), as "Use your own" opens its own: "Save
+  picture", "Save video" while a video or the test video is loaded, a size and a file choice, and a save's progress. Closing
+  the panel stops nothing: while a save is under way the button reads "Saving", and the panel opens again when the save
+  ends. Whether it is open is kept in the tab's `sessionStorage`, as Tune's is.
+  - **Size** (`#save-size`): "Full size", and 1080, 720, 480 and 360 pixels high where that is below the height of the picture
+    or the video on show; the list is not shown where none is. A video's frames are made smaller by the browser's own scaling
+    as they are read and the effects are drawn at that size, as "Drawn at" does for the screen. A picture is drawn at its own
+    size and the file made smaller.
+  - **File** (`#save-file`): "Best quality" (a PNG; a video at the quantizers of WB-37) or "Smaller file" (a JPEG at quality
+    0.9; a video with its quantizer 18 higher, or VP8 at 0.4 of its bit rate). Guessed: nobody has compared the files by eye.
 - **"Tune"** (`#tune-open`), closed at first, holds the rest in four parts, with a row of their names that brings each into
   view: Effects (the profile list, the effect list with no profile, the flash box, each effect's row, "Reset", "Load a
   profile file"), Sound (the levelling box, the profile's sound box, each sound effect's row), Playback ("Flashing", the
-  come-up, the size a video is drawn at) and Save ("Save picture", "Save video" and its progress, copy and save the settings, a
-  link). An effect's row shows its name and a bar of its first strength parameter; opened, it shows what the effect does, a
+  come-up, the size a video is drawn at) and Share (copy and save the settings, a link). An effect's row shows its name and a bar of its first strength parameter; opened, it shows what the effect does, a
   fold with where the profile's figures come from, and its sliders. What a slider does is said to a reader of the screen with
   it and shown as its title. The first row is open until the visitor opens one, and a row the visitor opened stays open when
   the profile changes. On a desktop Tune is a column beside the picture; on a phone it is under the controls. Whether it is open
@@ -541,7 +551,7 @@ settings of that moment. A slider moved while it plays changes the next frame dr
   Full (the video's own size), 1280 or 640. The frame is made smaller by the browser's own scaling as it is read through the 2D
   canvas (`Clip.limit`, `lib/video.js`), so the effects, the flash count and "Save picture" all work at the drawn size. A new
   size makes a new session, as a clip of another size does. A video already within the cap is drawn at its own size, and the
-  test video (512 by 288) has no choice. "Save video" draws at the video's own size, whatever is chosen. In the tests' Chromium,
+  test video (512 by 288) has no choice. "Save video" draws at the video's own size, whatever is chosen here, or at the size chosen in the Save panel. In the tests' Chromium,
   which draws WebGL in software, lsd-draft at 1 on a 1920 by 1080 clip drew 0.12 new frames a second before the cap and 0.52
   at 1280 by 720 (`web/tests/measure_live_play.mjs`, on a machine other work shared, 2026-12-03; `docs/reports/WB-29.md`).
 - **No whole frame is read back** while a video plays (WB-29). `Session.frame(..., { read: false })` draws the frame onto the
@@ -556,7 +566,7 @@ settings of that moment. A slider moved while it plays changes the next frame dr
   of the newest. Nothing queues.
 - The video's sound plays as it is, unless the profile has a `sound` list (below, "Sound").
 - "Save picture" saves the whole frame on show as it is drawn, at the capped size: what was on show, tracers included.
-  "Save video" saves the whole video at its own size (below, "Saving a video").
+  "Save video" saves the whole video at its own size, or at the size chosen in the Save panel (below, "Saving a video").
 - A file the browser cannot play is refused with a message that names MP4 with H.264 and WebM. The object address
   of a file is released when another file replaces it, and at once for a file that could not be played.
 - `window.sensorium.lastRender()` is the last picture drawn through the API, not a video's frame. A test reads a
@@ -795,7 +805,7 @@ frames in the Python. The tests hold the two to the same bytes. Its sound is a q
 
 ## Saving a video
 
-"Save video" (`#save-video`, beside "Save picture") shows while a video or the test video is loaded (WB-27). It makes a WebM
+"Save video" (`#save-video`, beside "Save picture" in the Save panel of the main row) shows while a video or the test video is loaded (WB-27). It makes a WebM
 file of the video drawn through what the page draws now: the profile or the single effect, the intensity and the sliders as
 they are when the button is pressed. It is in `lib/save-video.js`, with the file written by `lib/webm.js`.
 

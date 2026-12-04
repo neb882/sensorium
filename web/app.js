@@ -1,14 +1,14 @@
 // The page: controls on top of window.sensorium. Every name, range and default comes from effects.json.
 import { createGpu, CannotDraw } from './lib/gpu.js';
 import { createApi, FLASH_WARNING } from './lib/api.js';
-import { decodePicture, encodePng } from './lib/image.js';
+import { decodePicture, encodePicture } from './lib/image.js';
 import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
 import { openTestClip } from './lib/test-clip.js';
 import { openCamera, cameraWords } from './lib/camera.js';
 import { profileValues, valuesOf, soundParamInPage, comeUp } from './lib/profile.js';
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
-import { saveVideo, Stopped } from './lib/save-video.js';
+import { saveVideo, Stopped, sizeFor, SAVE_HEIGHTS } from './lib/save-video.js';
 import { SoundPlayer } from './lib/sound/player.js';
 import { heardAt } from './lib/sound/features.js';
 import { matchedProfile, matchedName, writeLink, readLink } from './lib/settings.js';
@@ -580,6 +580,7 @@ function buildControls() {
   $('single').hidden = Boolean(state.profile);
   $('reset-group').hidden = !state.profile; // with no profile there is nothing to go back to
   $('keep-group').hidden = !state.profile; // what is kept is a profile (WB-32)
+  $('keep-none').hidden = Boolean(state.profile);
   showAbout();
   syncChips();
   if (!profile) return;
@@ -1085,10 +1086,44 @@ async function readAndApply(hash, remembered = false) {
 
 const TUNE_KEY = 'sensorium.tune'; // in this tab's sessionStorage: Tune stays open over a reload of the tab, and nowhere else
 
+const SAVING_KEY = 'sensorium.saving'; // in this tab's sessionStorage, as Tune's: the Save panel stays open over a reload of the tab
+
 /** Opens or closes the three choices of "Use your own". */
 function showOwn(open) {
   $('own').hidden = !open;
   $('own-open').setAttribute('aria-expanded', String(open));
+}
+
+/**
+ * The sizes the Save panel offers: "Full size" and the heights of SAVE_HEIGHTS below `height`, the height of what is saved (a
+ * video's own, or a picture's). With none below it the list is not shown. A choice that is still offered is kept. "Save
+ * picture" on a video saves the frame as it is drawn (the size under Tune's Playback), or the height chosen where that is lower.
+ */
+function showSaveSizes(height) {
+  const list = $('save-size');
+  const kept = list.value;
+  const heights = SAVE_HEIGHTS.filter((h) => h < height);
+  list.replaceChildren();
+  for (const h of [0, ...heights]) {
+    const option = document.createElement('option');
+    option.value = String(h);
+    option.textContent = h ? `${h} pixels high` : 'Full size';
+    list.append(option);
+  }
+  list.value = heights.map(String).includes(kept) ? kept : '0';
+  list.hidden = !heights.length;
+  $('save-size-label').hidden = !heights.length;
+}
+
+/**
+ * Opens or closes the Save panel under the main row: "Save picture", "Save video", the size and the file, and a save's
+ * progress. Closing it stops nothing: a save under way goes on, the button says so, and the panel opens again when the
+ * save ends (`saveBox`).
+ */
+function showSaving(open) {
+  $('saving').hidden = !open;
+  $('save-open').setAttribute('aria-expanded', String(open));
+  try { if (open) sessionStorage.setItem(SAVING_KEY, 'open'); else sessionStorage.removeItem(SAVING_KEY); } catch { /* not kept */ }
 }
 
 /** Opens or closes Tune. Open, it is a column beside the picture on a desktop, and under the controls on a phone. */
@@ -1120,6 +1155,7 @@ function showAboutPanel(open, opener = null) {
 
 function setUpPanels() {
   $('own-open').addEventListener('click', () => showOwn($('own').hidden));
+  $('save-open').addEventListener('click', () => showSaving($('saving').hidden));
   $('tune-open').addEventListener('click', () => showTune($('tune').hidden, { focus: true }));
   $('tune-close').addEventListener('click', () => showTune(false, { focus: true }));
   let opener = null;
@@ -1143,8 +1179,10 @@ function setUpPanels() {
     });
   }
   let open = false;
-  try { open = sessionStorage.getItem(TUNE_KEY) === 'open'; } catch { /* not kept */ }
+  let saving = false;
+  try { open = sessionStorage.getItem(TUNE_KEY) === 'open'; saving = sessionStorage.getItem(SAVING_KEY) === 'open'; } catch { /* not kept */ }
   showTune(open);
+  showSaving(saving);
 }
 
 // ---- loading things ----
@@ -1213,6 +1251,7 @@ function show(image, clip, test) {
   sound.attach(clip).catch(() => {}); // a chosen video's sound is read, the test video's quiet room made; a picture has none
   updateSound();
   $('transport').hidden = !clip;
+  showSaveSizes(clip ? (live ? 0 : clip.height ?? 0) : image?.height ?? 0);
   showRise();
   // The camera's video is not saved in this order (WB-33): "Save picture" saves the frame on show.
   $('save-video-note').hidden = !clip || live;
@@ -1289,6 +1328,9 @@ function saveBox(stateName, words) {
   box.dataset.state = stateName;
   $('save-video-status').textContent = words;
   $('save-video-stop').hidden = stateName !== 'saving';
+  // The button of the main row says that a save is under way, and a save that ends with the panel closed opens it.
+  $('save-open-words').textContent = stateName === 'saving' ? 'Saving' : 'Save';
+  if (stateName !== 'saving' && $('saving').hidden) showSaving(true);
 }
 
 /** Stops a save under way and lets go of a file made before: a new video, picture, profile or effect does this. */
@@ -1298,6 +1340,7 @@ function forgetSave() {
   if (state.saved) URL.revokeObjectURL(state.saved.url);
   state.saved = null;
   $('save-video-box').hidden = true;
+  $('save-open-words').textContent = 'Save';
   $('save-video-link').hidden = true;
   $('save-video-link').removeAttribute('href');
   $('save-video-warning').hidden = true;
@@ -1350,6 +1393,8 @@ async function startSave() {
       sound: { ...soundSettings(), fixed: structuredClone(soundSettings().fixed), pictureFixed: structuredClone(soundSettings().pictureFixed) }, // the sound as it is heard now (WB-28)
       overrides: structuredClone(state.overrides), // the settings when the button was pressed, whatever moves later
       features: state.clip ? sound.features : null, // what the picture hears (FX-35), as on the screen
+      height: Number($('save-size').value), // the Save panel's size: 0 is the video's own
+      smaller: $('save-file').value === 'smaller',
       signal: controller.signal,
       onProgress: ({ frames, seconds, duration }) => {
         if (state.saving !== controller) return;
@@ -1829,8 +1874,10 @@ async function start() {
   $('save').addEventListener('click', async () => {
     if (!state.shown) { showMessage('There is no picture to save yet.'); return; }
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(await encodePng(state.shown === 'canvas' ? canvasPicture() : state.shown));
-    link.download = 'sensorium.png';
+    const picture = state.shown === 'canvas' ? canvasPicture() : state.shown;
+    const jpeg = $('save-file').value === 'smaller';
+    link.href = URL.createObjectURL(await encodePicture(picture, { jpeg, ...sizeFor(picture.width, picture.height, Number($('save-size').value)) }));
+    link.download = jpeg ? 'sensorium.jpg' : 'sensorium.png';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   });

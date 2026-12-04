@@ -90,6 +90,25 @@ export function bitrateFor(width, height, fps) {
 }
 
 /**
+ * A smaller file (the Save panel's "Smaller file"): the quantizer of AV1 and VP9 is this much higher, and VP8's bit rate
+ * this share of `bitrateFor`'s. Guessed: nobody has compared the files by eye.
+ */
+export const SMALLER = { quantizer: 18, bitrate: 0.4 };
+
+/** The heights the Save panel offers below a picture's or a video's own. */
+export const SAVE_HEIGHTS = [1080, 720, 480, 360];
+
+/**
+ * The size a picture of `width` by `height` is saved at for a wanted height: its own where `wanted` is 0 or not below its
+ * height, and otherwise `wanted` high and as wide as keeps its shape, both rounded to even numbers of at least 2.
+ */
+export function sizeFor(width, height, wanted = 0) {
+  if (!(wanted > 0) || wanted >= height) return { width, height };
+  const even = (v) => Math.max(2, 2 * Math.round(v / 2));
+  return { width: even((width * wanted) / height), height: even(wanted) };
+}
+
+/**
  * The colour space the saved picture is written in: BT.601's matrix at limited range (16 to 235), with sRGB's primaries and
  * curve, since the bytes are sRGB. The page makes the YUV itself (`toI420`) and the file says so (lib/webm.js, Colour).
  * [The encoder's own conversion of RGBA wrote full range, which ffmpeg read as limited: every frame came out 14 levels dark.
@@ -148,24 +167,26 @@ export function ditherAt(x, y) {
   return (h >>> 0) / 4294967296 - 0.5;
 }
 
-/** The encoder's settings for `plan` (one of VIDEO_CODECS) at this size. */
-export function videoConfig(plan, width, height) {
+/** The encoder's settings for `plan` (one of VIDEO_CODECS) at this size, for a smaller file where `smaller` is true. */
+export function videoConfig(plan, width, height, smaller = false) {
   const big = width * height > 2048 * 1152;
   const config = { codec: plan.codec(big), width, height, framerate: 30, latencyMode: 'quality' };
-  return plan.quantizer === null ? { ...config, bitrate: bitrateFor(width, height, 30) } : { ...config, bitrateMode: 'quantizer' };
+  const rate = Math.round(bitrateFor(width, height, 30) * (smaller ? SMALLER.bitrate : 1));
+  return plan.quantizer === null ? { ...config, bitrate: rate } : { ...config, bitrateMode: 'quantizer' };
 }
 
 /**
  * The first of VIDEO_CODECS (or of those named in `names`, e.g. ['VP9', 'VP8']) that this browser can encode at this size,
- * as { plan, config }, or null.
+ * as { plan, config, quantizer }, or null. `quantizer` is the one its frames are held at (null for VP8), higher for a
+ * smaller file where `smaller` is true.
  */
-export async function chooseVideoCodec(width, height, names = null) {
+export async function chooseVideoCodec(width, height, names = null, smaller = false) {
   for (const plan of VIDEO_CODECS) {
     if (names && !names.includes(plan.name)) continue;
-    const config = videoConfig(plan, width, height);
+    const config = videoConfig(plan, width, height, smaller);
     let supported = false;
     try { supported = (await VideoEncoder.isConfigSupported(config)).supported === true; } catch { supported = false; }
-    if (supported) return { plan, config };
+    if (supported) return { plan, config, quantizer: plan.quantizer === null ? null : plan.quantizer + (smaller ? SMALLER.quantizer : 0) };
   }
   return null;
 }
@@ -494,7 +515,7 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, over
     // The frame rate is not known before the frames have been seen: the encoder is told the nominal 30, which only steers
     // its rate control; each frame carries its own time.
     encoder.configure(video.config);
-    const held = video.plan.option ? { [video.plan.option]: { quantizer: video.plan.quantizer } } : {};
+    const held = video.plan.option ? { [video.plan.option]: { quantizer: video.quantizer ?? video.plan.quantizer } } : {};
     let lastKey = -Infinity;
     for (let index = 0; ; ) {
       if (signal?.aborted) throw new Stopped();
@@ -539,20 +560,23 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, over
  * `profile` is a parsed profile (the page's `current()`), with `intensity`, `rise` (the come-up in seconds, 0 for none) and
  * `overrides` as the page draws it.
  * `signal` (an AbortSignal) stops it: the promise then rejects with `Stopped`. `onProgress({ frames, seconds, duration })`
- * is called after each frame. `codecs`, when given, names the codecs to try (of VIDEO_CODECS, in their order). Resolves
+ * is called after each frame. `codecs`, when given, names the codecs to try (of VIDEO_CODECS, in their order). `height`,
+ * when given and lower than a chosen video's own, is the height it is saved at (`sizeFor`); `smaller` asks for a smaller
+ * file (`SMALLER`). Resolves
  * with { blob, frames, seconds, fps, width, height, codec, sound, flash: { output, input, over } }: `codec` is the name of
  * the one used ('AV1', 'VP9' or 'VP8'); `sound` is 'changed' (the profile's changed sound, WB-28), 'kept', 'none' (the file has no sound the browser
  * could read) or 'cannot' (it cannot encode Opus); `over` is true when the clip breaks the command line's rule (a quarter
  * of a window over LIMIT flashes in a second with a worst window higher than the input's, or AREA of all the blocks or
  * more over it, a larger share than the input's).
  */
-export async function saveVideo({ source, renderer, profile, intensity, rise = 0, overrides, signal, onProgress, onFrame, sound: soundChange = null, features = null, codecs = null }) {
+export async function saveVideo({ source, renderer, profile, intensity, rise = 0, overrides, signal, onProgress, onFrame, sound: soundChange = null, features = null, codecs = null, height: wanted = 0, smaller = false }) {
   if (!canSave()) throw new Error('This browser cannot save a video: it has no WebCodecs video encoder.');
   const test = Boolean(source.photo);
-  const width = test ? TEST_WIDTH : source.width;
-  const height = test ? TEST_HEIGHT : source.height;
+  // A chosen video is saved at its own size, or `wanted` high where that is lower (`sizeFor`): its frames are made smaller by
+  // the browser's own scaling as they are read, as the page's "Drawn at" makes them, and the effects are drawn at that size.
+  const { width, height } = test ? { width: TEST_WIDTH, height: TEST_HEIGHT } : sizeFor(source.width, source.height, wanted);
   const duration = test ? TEST_FRAMES / TEST_FPS : source.duration;
-  const video = await chooseVideoCodec(width, height, codecs);
+  const video = await chooseVideoCodec(width, height, codecs, smaller);
   if (!video) throw new Error(`This browser cannot encode a video of ${width} by ${height} as AV1, VP9 or VP8, so it cannot be saved here.`);
 
   let drawn = null;
