@@ -10,8 +10,11 @@
 //     linear light. That mean is summed on the card, 16 by 16 texels a pass, to one texel (`sumToOne`), and the last pass
 //     reads it there: nothing is read back.
 //   - The window is the frame's rectangle made s times its size, its corners rounded by `round` (quarter circles of
-//     radius `round` in parts of the half-size, an ellipse at 1). Below distance GROW, `round` and `soft` are scaled
-//     by `grown(distance)`, so that the window's shape grows out of the whole frame. How far a pixel is inside its
+//     radius `round` in parts of the half-size, an ellipse at 1). Below distance GROW, `round` is scaled by
+//     `grown(distance)`, so that the window's shape grows out of the whole frame, and below distance RIM, `soft` is
+//     scaled by `rimGrown(distance)`, so that the rim grows in step with the void's border. The roundness is never less
+//     than `leastRound`, the rim's width plus half a pixel as a part of the window's smaller half-size, so that the
+//     lines along which the depth breaks lie where the picture is shown whole and the fade has no seam. How far a pixel is inside its
 //     edge, in pixels, is the Python's `inside`, and the picture fades into the void along its `window`: a smooth step
 //     from half a pixel outside the edge to `soft` times the fitted height (`span` of nystagmus) plus half a pixel
 //     inside it.
@@ -22,15 +25,33 @@ import { span } from './nystagmus.js';
 
 const BLOCK = 16;
 
-// The distance by which the window's shape has grown out of the whole frame: below it `round` and `soft` are their set
-// values times a smooth step from 0 at distance 0 to 1 here, as `GROW` and `grown` in the Python. The one-pixel edge is
-// not scaled.
+// The distance by which the window's shape has grown out of the whole frame: below it `round` is its set value times a
+// smooth step from 0 at distance 0 to 1 here, as `GROW` and `grown` in the Python. The one-pixel edge is not scaled.
 export const GROW = 0.25;
+
+// The distance by which the rim has its set width: below it `soft` is its set value times distance / RIM, as `RIM` and
+// `rim_grown` in the Python.
+export const RIM = 0.1;
 
 /** `grown` in the Python: how far the window's shape has grown, from 0 at distance 0 to 1 at GROW and above. */
 export function grown(distance) {
   const t = Math.min(distance / GROW, 1);
   return t * t * (3 - 2 * t);
+}
+
+/** `rim_grown` in the Python: how far the rim has grown, from 0 at distance 0 to 1 at RIM and above. */
+export function rimGrown(distance) {
+  return Math.min(distance / RIM, 1);
+}
+
+/**
+ * `least_round` in the Python: the least roundness of the window's corners for a rim `fade` pixels wide, the rim's width
+ * plus half a pixel as a part of the window's smaller half-size, and 0 with no rim. At this roundness or more the lines
+ * along which the window's depth breaks lie where the picture is shown whole, so the fade has no seam (FX-46, round 2).
+ */
+export function leastRound(height, width, scale, fade) {
+  if (fade <= 0) return 0;
+  return Math.min((fade + 0.5) / Math.min(scale * width / 2, scale * height / 2), 1);
 }
 
 // The sum of the light in each BLOCK by BLOCK texels, in the red: of the relative luminance on the first pass
@@ -169,7 +190,8 @@ export default {
       apply({ input, output, values, width, height }) {
         const scale = 1 - 0.6 * values.distance;
         const keep = 1 - values.dim * values.distance;
-        const grow = grown(values.distance);
+        const fade = values.soft * span(height, width) * rimGrown(values.distance);
+        const roundness = Math.max(values.round * grown(values.distance), leastRound(height, width, scale, fade));
         const linear = gpu.acquire(width, height, 'rgba32f');
         const columns = gpu.acquire(width, height, 'rgba32f');
         gpu.pass({ program: toLinear, inputs: { uImage: input }, target: linear });
@@ -181,8 +203,8 @@ export default {
           uniforms: {
             uScale: scale,
             uKeep: keep,
-            uRound: values.round * grow,
-            uFade: values.soft * span(height, width) * grow,
+            uRound: roundness,
+            uFade: fade,
             uVoid: values.void,
           },
           target: output,

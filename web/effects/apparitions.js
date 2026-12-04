@@ -26,6 +26,15 @@
 // such place is not drawn. It keeps its place for its life; a walker walks from it, a spider creeps from it, an insect
 // darts across it.
 //
+// Where the camera moves (FX-45): the module's own follow (lib/follow.js), fed this effect's input on every frame, on or
+// off (`observe`), says how far the scene has moved on the screen. Each place keeps the follow's answer of the frame it
+// was found in, and the thing is drawn at its place plus how far the scene has moved since, so that it stays on the wall
+// it was put on. One shift of the whole picture cannot follow a camera that walks forward or turns, so a thing can slip
+// against the wall then. A thing whose middle as drawn in this frame (`middleOf`: an insect's along its dart, a walker's
+// as it walks) is further outside the frame than its own size is not drawn, does
+// not count toward the most drawn at once and is not in the way of a new place; its place is kept, so it comes back if
+// the camera does.
+//
 // How it is laid on: in linear light. A dark thing multiplies the light under it by one less its share, so the room's
 // grain still shows through it. A spider is mixed toward a pale grey a little brighter than the room's coarse light
 // where it sits, which carries half of the grain under it. Every edge is softened by the thing's own soft edge plus
@@ -35,6 +44,7 @@
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { grainHash } from '../lib/hash.js';
+import { createFollow } from '../lib/follow.js';
 import { blurPass, kernelOf } from './visual-acuity-suppression.js';
 
 export const prototype = true;
@@ -302,7 +312,8 @@ export function placeOf(e, grid, width, height, dark, others, seed) {
   return { x: take.x, y: take.y, light: take.light, limit };
 }
 
-/** For the tests: the places found on the last frame drawn, { kind, x, y, light, limit } each. */
+/** For the tests: where things are drawn on the last frame drawn, { key, kind, x, y, light, limit } each (`key` the thing's
+ *  own name in `places`). */
 export const seen = { placed: [] };
 
 // The input in linear light, averaged over boxes of uStep by uStep pixels (the part of a box outside the frame is left out).
@@ -569,12 +580,19 @@ export function poseOf(e, place, seconds, height) {
 
 const KIND_NUMBER = { figures: 0, walkers: 1, spiders: 2, insects: 3 };
 
+/** The middle a thing is drawn at in this frame, in pixels (y down): a figure's or walker's half a height above its
+ *  feet, a spider's or insect's own middle, where `poseOf` puts it. */
+export function middleOf(e, place, seconds, height) {
+  const pose = poseOf(e, place, seconds, height);
+  return e.kind === 'figures' || e.kind === 'walkers' ? { x: pose.ax, y: pose.ay - pose.size / 2 } : { x: pose.ax, y: pose.ay };
+}
+
 export default {
   name: 'apparitions',
   prototype,
   title: 'Apparitions',
   summary:
-    'Things that come and go in the dark parts of the frame: standing shadow figures, small dark figures walking away, pale spiders and small dark insects that dart. Drawn by the page\'s own code; the sizes and times are a second model\'s by eye, the rest guessed.',
+    'Things that come and go in the dark parts of the frame: standing shadow figures, small dark figures walking away, pale spiders and small dark insects that dart. Each stays where it was put in the room when the camera moves, as far as one shift of the whole picture follows it. Drawn by the page\'s own code; the sizes and times are a second model\'s by eye, the rest guessed.',
   flicker: false,
   built_to:
     'the things that come and go in reference videos 2 and 4 (docs/REFERENCES.md, "What a second model saw and heard in the two deliriant rooms")',
@@ -593,7 +611,9 @@ export default {
     const draw = gpu.program('apparitions/draw', FRAGMENT);
     const copy = gpu.program('apparitions/copy', COPY);
     const schedule = new Schedule(seed);
-    const places = new Map(); // `${s} ${n}` -> { end, place }, the place null where none was dark enough
+    const places = new Map(); // `${s} ${n}` -> { end, place, at }, the place null where none was dark enough, `at` the follow's answer then
+    const follow = createFollow(gpu);
+    let moved = { x: 0, y: 0 }; // the follow's answer of the last frame
 
     /** The coarse light of `input`: { w, h, step, lum } with rows from the top. */
     function coarseLight(input, width, height) {
@@ -625,7 +645,16 @@ export default {
     }
 
     return {
+      /** The follow's answer of the last frame, for the tests. */
+      get moved() {
+        return { ...moved };
+      },
+      /** For a frame where the effect is off: the follow still sees it. */
+      observe({ input, info, width, height }) {
+        moved = follow.at(input, width, height, info);
+      },
       apply({ input, output, values, info, width, height }) {
+        moved = follow.at(input, width, height, info);
         const seconds = info?.repeat === undefined ? STILL_AT : info.seconds;
         const things = onScreen(schedule, seconds, values);
         // Forget the places of things gone.
@@ -638,12 +667,18 @@ export default {
           if (!places.has(key)) {
             grid ??= coarseLight(input, width, height);
             const others = drawn.map((d) => ({ x: d.place.x, y: d.place.y, size: sizeOf(d.e) * height }));
-            places.set(key, { end: t.e.end, place: placeOf(t.e, grid, width, height, values.dark, others, seed) });
+            places.set(key, { end: t.e.end, place: placeOf(t.e, grid, width, height, values.dark, others, seed), at: moved });
           }
-          const { place } = places.get(key);
-          if (!place) continue;
+          const { place: kept, at } = places.get(key);
+          if (!kept) continue;
+          // Where it is drawn now: its place, moved as the scene has moved since it was found.
+          const place = { ...kept, x: kept.x + moved.x - at.x, y: kept.y + moved.y - at.y };
+          // Measured from the middle it is drawn at in this frame: an insect darts well away from its place.
+          const middle = middleOf(t.e, place, seconds, height);
+          const outside = Math.hypot(Math.max(-middle.x, middle.x - width, 0), Math.max(-middle.y, middle.y - height, 0));
+          if (outside > sizeOf(t.e) * height) continue;
           drawn.push({ e: t.e, share: t.share, place });
-          seen.placed.push({ kind: t.e.kind, x: place.x, y: place.y, light: place.light, limit: place.limit });
+          seen.placed.push({ key, kind: t.e.kind, x: place.x, y: place.y, light: place.light, limit: place.limit });
           if (drawn.length >= SLOTS) break;
         }
         if (drawn.length === 0) {

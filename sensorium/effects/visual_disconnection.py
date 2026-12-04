@@ -39,9 +39,18 @@ linear light, goes to g + (1 - d * distance) * (value - g), where g is the mean 
 frame in linear light. The void is the grey `void`, given sRGB-encoded, mixed in linear light. The effect holds no
 state; a profile's waves can make it breathe. At `distance` 0 it returns the very array.
 
-The window's shape grows out of the whole frame. Below `distance` `GROW` (0.25) the roundness and the rim are their
-set values times a smooth step of `distance` from 0 to `GROW` (`grown`), so that as `distance` leaves 0 the corners
-and the rim come in gradually and the picture changes by little more than its own slight shrink. The one-pixel edge is
+The window's shape grows out of the whole frame. Below `distance` `GROW` (0.25) the roundness is its set value times a
+smooth step of `distance` from 0 to `GROW` (`grown`), so that as `distance` leaves 0 the corners come in gradually.
+Below `distance` `RIM` (0.1) the rim is its set width times `distance / RIM` (`rim_grown`): it grows in step with the
+void's border, which is 0.3 of `distance` of the height, so that the frame's edge is a soft dark rim from its first
+appearance and never a hard line (docs/work-orders/FX-46-the-windows-rim-is-soft-from-the-first.md). The picture
+changes by little more than its own slight shrink as `distance` leaves 0.
+
+A window's corner is at least as round as its rim is wide: the roundness handed to `inside` is the larger of `round`
+times `grown` and `least_round`, the rim's width plus half a pixel as a part of the window's smaller half-size. `inside`
+breaks along lines that lie at least the roundness times that half-size inside the edge, so at this roundness each break
+lies where the picture is shown whole and no seam shows in the fade. With a rim and `round` 0 the rim's inner edge is a
+rectangle with square corners and its outer edge has corners rounded by the rim's own width (FX-46, round 2). The one-pixel edge is
 not scaled: at `distance` 0 every pixel is wholly inside the window, and as the picture shrinks the outer pixels lose
 the part of them that the window leaves, which is the shrink itself (docs/reports/FX-33.md, "Round 2").
 """
@@ -64,11 +73,16 @@ SHRINK = 0.6
 # pixels long, which spans at most 4 pixels.
 CELLS = 5
 
-# The `distance` by which the window's shape has grown out of the whole frame: below it the window's roundness and its
-# rim are their set values times a smooth step from 0 at `distance` 0 to 1 here (`grown`), so that the corners and the
-# rim do not turn to the void at once as `distance` leaves 0. Guessed. The one-pixel edge is not scaled: it stands for
-# the part of a pixel the window covers, which is whole at `distance` 0 and falls with the shrink by itself.
+# The `distance` by which the window's shape has grown out of the whole frame: below it the window's roundness is its
+# set value times a smooth step from 0 at `distance` 0 to 1 here (`grown`), so that the corners do not turn to the void
+# at once as `distance` leaves 0. Guessed. The one-pixel edge is not scaled: it stands for the part of a pixel the
+# window covers, which is whole at `distance` 0 and falls with the shrink by itself.
 GROW = 0.25
+
+# The `distance` by which the rim has its set width: below it the rim is its set width times `distance / RIM`
+# (`rim_grown`), growing in step with the void's border (0.3 of `distance` of the height), so that at a `soft` of 0.18
+# the rim is six times as wide as the border. Guessed (FX-46).
+RIM = 0.1
 
 
 def scale(distance: float) -> float:
@@ -126,9 +140,26 @@ def inside(height: int, width: int, s: float, roundness: float) -> np.ndarray:
 
 def grown(distance: float) -> float:
     """How far the window's shape has grown out of the whole frame, from 0 at `distance` 0 to 1 at `GROW` and above,
-    along a smooth step. The window's roundness and its rim are their set values times this."""
+    along a smooth step. The window's roundness is its set value times this."""
     t = min(distance / GROW, 1.0)
     return t * t * (3.0 - 2.0 * t)
+
+
+def rim_grown(distance: float) -> float:
+    """How far the rim has grown, from 0 at `distance` 0 to 1 at `RIM` and above, in step with the distance. The rim's
+    width is its set value times this."""
+    return min(distance / RIM, 1.0)
+
+
+def least_round(height: int, width: int, s: float, fade: float) -> float:
+    """The least roundness of the window's corners for a rim `fade` pixels wide: the rim's width plus the half pixel of
+    `window`, as a part of the window's smaller half-size, and 0 when there is no rim. `inside` breaks along lines at
+    least the roundness times the smaller half-size inside the edge (the diagonal where the nearer edge changes, the
+    middle of a corner's round part, the band beside it); at this roundness or more each break lies where the picture
+    is shown whole, so no line shows in the fade (FX-46, round 2)."""
+    if fade <= 0.0:
+        return 0.0
+    return min((fade + 0.5) / min(s * width / 2.0, s * height / 2.0), 1.0)
 
 
 def window(depth: np.ndarray, fade: float) -> np.ndarray:
@@ -168,8 +199,9 @@ class VisualDisconnection(Effect):
             0.03,
             "How far in from its edge the far picture fades into the void, as a part of the frame's fitted height "
             "(the height of the largest 16 by 9 frame that fits inside it). At 0 the edge is sharp, drawn over one "
-            "pixel. Below a distance of 0.25 the fade is narrower, growing from none at distance 0. It changes "
-            "nothing while distance is 0.",
+            "pixel. Below a distance of 0.1 the fade is narrower, growing from none at distance 0 in step with the "
+            "distance. The window's corners are always at least as round as the fade is wide. It changes nothing while "
+            "distance is 0.",
         ),
         Param(
             "round",
@@ -178,8 +210,8 @@ class VisualDisconnection(Effect):
             0.0,
             "How round the far picture's window is: at 0 it is the frame's own rectangle, and raising it rounds the "
             "corners until at 1 the window is the ellipse inscribed in that rectangle, the mouth of a tunnel. Below a "
-            "distance of 0.25 the window is less round, growing from the rectangle at distance 0. It changes nothing "
-            "while distance is 0.",
+            "distance of 0.25 the window is less round, growing from the rectangle at distance 0. The corners are never "
+            "less round than the soft fade is wide, so the fade has no seam. It changes nothing while distance is 0.",
         ),
         Param(
             "dim",
@@ -203,8 +235,9 @@ class VisualDisconnection(Effect):
         if keep != 1.0:
             grey = float((linear[..., 0] * LUMINANCE[0] + linear[..., 1] * LUMINANCE[1] + linear[..., 2] * LUMINANCE[2]).mean())
             far = grey + keep * (far - grey)
-        grow = grown(distance)
-        depth = inside(height, width, s, values["round"] * grow)
-        shown = window(depth, values["soft"] * span(height, width) * grow)[..., None]
+        fade = values["soft"] * span(height, width) * rim_grown(distance)
+        roundness = max(values["round"] * grown(distance), least_round(height, width, s, fade))
+        depth = inside(height, width, s, roundness)
+        shown = window(depth, fade)[..., None]
         void = float(srgb_to_linear(np.array(values["void"])))
         return np.clip(linear_to_srgb(shown * far + (1.0 - shown) * void), 0.0, 1.0)
