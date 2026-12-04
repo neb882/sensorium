@@ -82,6 +82,11 @@ const PARAMETERS = [
   ['dark-edge', 'reach 1', { reach: [[0, 1]] }],
   ['brightness-alteration', 'swell 0.6 (at 0 seconds)', { swell: [[0, 0.6]] }],
   ['brightness-alteration', 'stops +1.5, swell 0.3 (at 0 seconds)', { stops: [[0, 0], [1, 1.5]], swell: [[0, 0.3]] }],
+  // DR-08: the colour of the light, warm with the light dimmed, cool with it raised (the roll-off from three gains), and
+  // warm alone (red's gain passes 1 with no stops).
+  ['brightness-alteration', 'warmth 0.8 (dimmed)', { warmth: [[0, 0], [1, 0.8]] }],
+  ['brightness-alteration', 'warmth -0.7, stops +1', { stops: [[0, 0], [1, 1]], warmth: [[0, 0], [1, -0.7]] }],
+  ['brightness-alteration', 'warmth 1 alone', { stops: undefined, warmth: [[0, 0], [1, 1]] }],
   ['double-vision', 'angle 35', { angle: [[0, 35]] }],
   ['double-vision', 'angle -70', { angle: [[0, -70]] }],
   ['double-vision', 'balance 0.2', { balance: [[0, 0.2]] }],
