@@ -189,6 +189,10 @@ pageTest('a first visit to a video starts with a third up and a third down, whic
   await page.waitForFunction(() => document.getElementById('app').dataset.link === 'applied', null, { timeout: 20000 });
   assert.equal(await page.locator('#rise').inputValue(), 'fifth');
   assert.equal(await page.locator('#fall').inputValue(), 'none', 'a link with no `down` has no come-down');
+  // And it draws as it did before WB-38: with no come-down the climb is a fifth of each pass of the video, 2 of its 10 seconds.
+  await loadTestVideo(page);
+  const old = await courseState(page);
+  assert.deepEqual([old.loops, old.span.rise, old.span.fall, old.span.length], [1, 2, 0, 10]);
   await page.goto('about:blank');
   await page.goto(`${site.url}#p=ketamine-draft&i=0.4`);
   await ready(page);

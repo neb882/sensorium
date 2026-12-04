@@ -118,17 +118,18 @@ function riseVideoWords(duration) {
   const over = loops > 1
     ? `over ${loops} loops of this video (${Math.round(loops * duration)} seconds), the fewest that last ${LEAST_COURSE} seconds,`
     : 'over one pass of this video';
-  return `The course: the effects climb from nothing to the intensity set, hold it, and come down to nothing again, ${over} and then it starts again. The lists give the shares of the course. A saved video is one pass of the video, so its course runs over the video's own length once.`;
+  return `The course: the effects climb from nothing to the intensity set, hold it, and come down to nothing again, ${over} and then it starts again. The lists give the shares of the course. With no come-down the climb is over each pass of the video. A saved video is one pass of the video, so its course runs over the video's own length once.`;
 }
 
 /** The camera's first seconds, shown as they are while the flash guard counts the input's own flashing (WB-33). */
 const WARM = 3;
 
 /**
- * How many loops of the video the course runs over (WB-38): the fewest whole loops that last LEAST_COURSE seconds while
- * either list is set, and 1 with neither, for the camera, which has no end, and for a picture.
+ * How many loops of the video the course runs over (WB-38): the fewest whole loops that last LEAST_COURSE seconds while there
+ * is a come-down, and 1 with none, for the camera, which has no end, and for a picture. [With no come-down the climb is over
+ * each pass of the video, as WB-30's come-up was: a link or a memory of before WB-38 then draws as it did.]
  */
-const courseLoopCount = () => (state.clip && !state.clip.live && (state.rise > 0 || state.fall > 0) ? courseLoops(state.clip.duration) : 1);
+const courseLoopCount = () => (state.clip && !state.clip.live && state.fall > 0 ? courseLoops(state.clip.duration) : 1);
 
 /**
  * The course in seconds (WB-38): `rise` and `fall` are their shares of its `length`, which is the video's length times its

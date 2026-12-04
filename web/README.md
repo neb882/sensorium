@@ -253,10 +253,14 @@ of the video it runs over, and that a saved video is one pass. It is the command
   `s(t / rise)` and `s((length - t) / fall)`, with `s(x) = x * x * (3 - 2 * x)` held to 0 to 1 (`course` in `lib/profile.js`,
   the Python's to the last bit). `rise` and `fall` are the lists' shares of the course's `length`. Standing: the shape is the
   command line's, itself a guess (nobody has rated it); the shares offered are guessed.
-- **The length, across loops.** A video's course runs over the fewest whole loops of it that last at least `LEAST_COURSE`
-  seconds, 30 (guessed; `courseLoops` in `lib/profile.js`): the built-in 10-second video runs one course over three loops,
-  10 seconds up, 10 held and 10 down with a third and a third. Then the course starts again. A video of 30 seconds or more
-  runs one course over one pass. With both lists at None there is no course and nothing changes from before WB-38.
+- **The length, across loops.** With a come-down, a video's course runs over the fewest whole loops of it that last at least
+  `LEAST_COURSE` seconds, 30 (guessed; `courseLoops` in `lib/profile.js`): the built-in 10-second video runs one course over
+  three loops, 10 seconds up, 10 held and 10 down with a third and a third. Then the course starts again. A video of 30
+  seconds or more runs one course over one pass. With no come-down the course is one pass of the video, and the climb comes
+  again each time round, as WB-30's come-up did: a link or a memory of before WB-38, which has no come-down, draws as it did.
+  [The builder's choice: the order asked for both, a course over several loops and an old link drawn as it did, and a
+  come-up that is a share of a 30-second course would have tripled an old link's climb on the test video.] With both lists
+  at None there is no course and nothing changes from before WB-38.
   The page counts the loops from the frames it is shown (`seeLap` in `app.js`): the time of the frame on show going back by
   more than half the video, with no move by the visitor, is a loop (the test video's own, or a chosen video played on from
   its end, which stops at its end and does not loop by itself). A move of the position slider, or by the keys, stays in the
