@@ -30,6 +30,7 @@
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { blurPass, kernelOf } from './visual-acuity-suppression.js';
 import { grainHash } from '../lib/hash.js';
+import { HASH_GLSL } from '../lib/hash-glsl.js';
 
 export const prototype = true;
 
@@ -85,6 +86,20 @@ export const MORPH_RATES = [1, 3, 5, 7, 8, 10, 13, 15, 17].map((k) => 0.17 * Mat
 /** FX-42: the wheel's motion at `morph` 1: its flow inward in rings a second, its turn in turns a second, and the
  *  pods' swelling in swells a second. Not held to HELD_SWINGS (FX-42 lifts that hold for the new parts). */
 export const WHEEL_RATES = { flow: 0.45, spin: 0.035, swell: 0.6 };
+
+/** FX-43: the gain on the scene's fine detail (the mean of |luminance minus the coarse light's luminance|, both as
+ *  encoded light from 0 to 1, over seven points of a flat cell). Chosen on the forest clip (docs/reports/FX-43.md): about
+ *  1 on its bark and dead trunks, near 0 on its flat sky. A guess fitted to one clip. */
+export const DETAIL_GAIN = 18;
+
+/** FX-43: a flat cell's threshold, or a log-polar cell's for the white field, as a share of 0 to 1 from the seed and
+ *  the cell's place: the same number as the shader's `cellThreshold`. */
+export function cellThreshold(seed, x, y) {
+  return grainHash(x, y, 0, seed, CELL_STREAM) / 4294967296;
+}
+
+/** FX-43: the hash's stream for the cells' thresholds. */
+export const CELL_STREAM = 4300;
 
 /** How long a change of look takes, in seconds. */
 export const LOOK_FADE = 0.1;
@@ -174,8 +189,17 @@ uniform float uBloom;
 uniform float uNeon;
 uniform float uFace;
 uniform float uFaceGlow;
+uniform float uFine;
+uniform float uCell;
+uniform float uRooted;
+uniform float uPiecemeal;
+uniform float uDetailGain;
+uniform float uTravelWhole;
+uniform float uTurnWhole;
+uniform int uSeed;
 out vec4 outColour;
 ${COLOUR_GLSL}
+${HASH_GLSL}
 const float PI = 3.14159265358979;
 const float SQRT3 = 1.7320508075688772;
 
@@ -218,6 +242,32 @@ float honeycomb(vec2 uv, float w) {
   float corner = length(q - vec2(cos(c), sin(c)) / SQRT3);
   return line(edge, w) + dotAt(corner, 2.2 * w);
 }
+
+// FX-43: a honeycomb fixed to the screen, its cells all one size. p is the place in units of the distance between two
+// neighbouring cells' centres, measured from the geometry's centre. The same drawing as honeycomb(), which is left as
+// it is. Returns the light; centre is the cell's centre (in the same units) and place a whole-number name for the cell.
+float flatHoneycomb(vec2 p, float w, out vec2 centre, out ivec2 place) {
+  const vec2 s = vec2(1.0, SQRT3);
+  vec2 ca = (floor(p / s) + 0.5) * s;
+  vec2 cb = floor(p / s + 0.5) * s;
+  vec2 qa = p - ca;
+  vec2 qb = p - cb;
+  bool nearA = dot(qa, qa) < dot(qb, qb);
+  vec2 q = nearA ? qa : qb;
+  centre = nearA ? ca : cb;
+  // The centres fall on a grid of half units across and half of sqrt(3) down, so these are whole numbers.
+  place = ivec2(int(round(centre.x * 2.0)), int(round(centre.y * 2.0 / SQRT3)));
+  vec2 a = abs(q);
+  float edge = 0.5 - max(a.x, dot(a, vec2(0.5, 0.5 * SQRT3)));
+  float angle = atan(q.y, q.x);
+  float k = floor((angle - PI / 6.0) / (PI / 3.0) + 0.5);
+  float c = PI / 6.0 + k * PI / 3.0;
+  float corner = length(q - vec2(cos(c), sin(c)) / SQRT3);
+  return line(edge, w) + dotAt(corner, 2.2 * w);
+}
+
+// FX-43: a cell's threshold, even between 0 and 1, from the seed and the cell's place.
+float cellThreshold(ivec2 place) { return float(grainHash(place.x, place.y, 0, uSeed, ${CELL_STREAM})) / 4294967296.0; }
 
 // 1: a tunnel. Rings at whole u, lit as ribs, ribs at whole v, and dots where they cross.
 float tunnel(vec2 uv, float w) {
@@ -279,6 +329,39 @@ vec3 bloomField(float g, vec2 uv, float hue) {
   vec3 field = mix(vec3(0.95, 0.93, 0.85), vec3(1.0, 0.82, 0.18), 0.75 * inner);
   vec3 film = 0.55 + 0.45 * pureHue(hue + 0.9 * uv.x + 0.35 * g);
   return mix(field, film, clamp(0.55 * g, 0.0, 0.85));
+}
+
+// FX-43: the white field in a flat cell: its yellow at the cell's centre (dist is the distance to it, in units of the
+// distance between two cells' centres), its film's colour from the cell's place on the screen (u) and its hue.
+vec3 bloomFlat(float g, float dist, float u, float hue) {
+  float c = cos(PI * min(dist, 0.5));
+  float inner = pow(c * c, 2.0);
+  vec3 field = mix(vec3(0.95, 0.93, 0.85), vec3(1.0, 0.82, 0.18), 0.75 * inner);
+  vec3 film = 0.55 + 0.45 * pureHue(hue + 0.9 * u + 0.35 * g);
+  return mix(field, film, clamp(0.55 * g, 0.0, 0.85));
+}
+
+// The edge mask at a pixel: 1 everywhere at edge 0; at edge 1, 1 at the frame's edges falling to 0 at the middle.
+float maskAt(vec2 pixel) {
+  float fromEdge = min(min(pixel.x, uSize.x - pixel.x), min(pixel.y, uSize.y - pixel.y)) / (0.5 * uSize.y);
+  return 1.0 - uEdge * smoothstep(0.12, 0.75, fromEdge);
+}
+
+// Light as encoded (about as the eye sees steps of it), from a colour in linear light.
+float seenLight(vec3 linear) { return pow(max(dot(linear, LUMINANCE), 0.0), 1.0 / 2.2); }
+
+// FX-43: the scene's fine detail about a point (pixels): the mean of |its light minus the coarse light| at the point and
+// at six points round it, 0.3 of a cell's spacing away (cellPx pixels), times the gain.
+float fineDetailAt(vec2 at, float cellPx) {
+  float sum = 0.0;
+  for (int i = 0; i < 7; i++) {
+    float a = float(i) * PI / 3.0;
+    vec2 p = i == 0 ? at : at + 0.3 * cellPx * vec2(cos(a), sin(a));
+    p = clamp(p, vec2(0.5), uSize - 0.5);
+    vec3 here = srgbToLinear(texelFetch(uImage, ivec2(p), 0).rgb);
+    sum += abs(seenLight(here) - seenLight(coarse(p)));
+  }
+  return uDetailGain * sum / 7.0;
 }
 
 // ---- FX-42: the wheel of nested pods and the being. ----
@@ -628,7 +711,9 @@ void main() {
   float fromEdge = min(min(pixel.x, uSize.x - pixel.x), min(pixel.y, uSize.y - pixel.y)) / (0.5 * uSize.y);
   float mask = 1.0 - uEdge * smoothstep(0.12, 0.75, fromEdge);
   float share = uAmount * mask;
-  if (share <= 0.0 && uFace <= 0.0 && uWheel <= 0.0) {
+  // FX-43: with fine above 0 a cell is drawn whole, so a pixel where the mask is 0 can still be in a drawn cell.
+  bool none = uFine > 0.0 ? uAmount <= 0.0 : share <= 0.0;
+  if (none && uFace <= 0.0 && uWheel <= 0.0) {
     outColour = vec4(texel, 1.0);
     return;
   }
@@ -648,11 +733,48 @@ void main() {
   float wt = max(0.0, 1.0 - abs(uForm - 1.0));
   float ws = max(0.0, 1.0 - abs(uForm - 2.0));
   float wc = max(0.0, 1.0 - abs(uForm - 3.0));
-  if (wh > 0.0) g += wh * honeycomb(uv, w);
+  float logHoney = wh > 0.0 ? honeycomb(uv, w) : 0.0;
+  if (wh > 0.0) g += wh * logHoney;
   if (wt > 0.0) g += wt * tunnel(uv, w);
   if (ws > 0.0) g += ws * spiral(uv, w);
   if (wc > 0.0) g += wc * cobweb(uv, w);
   g = mix(0.45, g, fade);
+
+  // FX-43: the flat honeycomb, its cells one size on the screen, each drawn or not as a whole.
+  float cellShare = 0.0;
+  float flatWhite = 0.0;
+  vec3 flatField = vec3(0.0);
+  if (uFine > 0.0) {
+    float cellPx = uCell * uSize.y;
+    vec2 centre;
+    ivec2 place;
+    vec2 fp = d / cellPx;
+    float wf = (1.5 + cellPx / 60.0) / cellPx;
+    float flatLight = mix(0.45, flatHoneycomb(fp, wf, centre, place), smoothstep(3.0, 10.0, cellPx));
+    // The two honeycombs' light mixed by fine; the other families stay as they are.
+    if (wh > 0.0) g += wh * uFine * (flatLight - mix(0.45, logHoney, fade));
+    vec2 centrePx = uCentre + centre * cellPx;
+    // The threshold, lowered by rooted times the scene's fine detail at the cell; scaled to 0 to 0.9, so that every
+    // cell has grown by the time amount times the mask reaches 1.
+    float detail = min(fineDetailAt(centrePx, cellPx), 1.0);
+    float threshold = max(0.9 * cellThreshold(place) - uRooted * detail, 0.0);
+    float growth = clamp((uAmount * maskAt(centrePx) - threshold) / 0.1, 0.0, 1.0);
+    // It grows from its middle (0) to its rim (1), with an edge of about a pixel.
+    vec2 q = abs(fp - centre);
+    float rim = 2.0 * max(q.x, dot(q, vec2(0.5, 0.5 * SQRT3)));
+    float soft = 2.0 / cellPx;
+    float inside = growth >= 1.0 ? 1.0 : 1.0 - smoothstep(growth - soft, growth, rim);
+    cellShare = growth * inside;
+    share = mix(share, cellShare, uFine);
+    // The white field, cell by cell: each cell turns white as bloom passes its own threshold (before rooted lowered it,
+    // so that the field fills at bloom's own pace), over 0.1 of bloom.
+    flatWhite = clamp((uBloom - 0.9 * cellThreshold(place)) / 0.1, 0.0, 1.0);
+    // Its yellow at the cell's centre, its hue and film read from the cell's place on the screen.
+    vec2 dc = centrePx - uCentre;
+    float uc = uScale * k * log(max(length(dc), 0.5) / uSize.y);
+    float hc = uHue + 0.22 * uc + 0.3 * sin(2.0 * PI * (k * atan(dc.y, dc.x)) / max(uFolds, 1.0) * 2.0);
+    flatField = bloomFlat(g, length(fp - centre), uc, hc);
+  }
 
   // The colour: a hue about grey with no luminance of its own, turning over time and across the pattern.
   float hue = uHue + 0.22 * uv.x + 0.3 * sin(2.0 * PI * uv.y / max(uFolds, 1.0) * 2.0);
@@ -669,7 +791,23 @@ void main() {
   vec3 gap = lumaOf(base * mix(vec3(1.0), tint, 0.5 * uTakeover), base);
   vec3 drawn = gap + uGlow * g * lit * 1.4;
   // The white-out and the neon (DR-05): at 0 each leaves what is drawn as it was.
-  if (uBloom > 0.0) drawn = mix(drawn, bloomField(g, uv, hue), uBloom);
+  if (uBloom > 0.0) {
+    if (uFine <= 0.0 && uPiecemeal <= 0.0) {
+      drawn = mix(drawn, bloomField(g, uv, hue), uBloom);
+    } else {
+      // FX-43: the field in the cells the frame shows at this fine, and at piecemeal 1 cell by cell.
+      vec3 field = bloomField(g, uv, hue);
+      if (uFine > 0.0) field = mix(field, flatField, uFine);
+      float white = uBloom;
+      if (uPiecemeal > 0.0) {
+        // The log-polar cells are the white field's own (one unit of u by one of v), named as they travel and turn.
+        ivec2 logPlace = ivec2(int(floor(uv.x) + uTravelWhole), int(mod(floor(uv.y) + uTurnWhole, max(uFolds, 1.0))));
+        float logWhite = clamp((uBloom - 0.9 * cellThreshold(logPlace)) / 0.1, 0.0, 1.0);
+        white = mix(uBloom, mix(logWhite, flatWhite, uFine), uPiecemeal);
+      }
+      drawn = mix(drawn, field, white);
+    }
+  }
   if (uNeon > 0.0) {
     // Lines in pure, turning hues at their own light, over gaps fallen towards black; the coarse light still shows a little.
     float y = dot(light, LUMINANCE);
@@ -719,6 +857,10 @@ export default {
     { name: 'nest', low: 1, high: 6, default: 3, does: 'How many levels deep the wheel\'s pods and the being\'s parts hold smaller copies (a whole number).' },
     { name: 'morph', low: 0, high: 3, default: 1, does: 'How fast the being\'s folds move, swell and turn, and how fast the wheel turns, flows and swells (1 is as drawn; FX-42).', steady: true },
     { name: 'restyle', low: 0, high: 4, default: 0, does: 'How many times a second the wheel and the being change their look whole: new colours (three hues well apart, or gold and red on black) and one of three drawings, filled, outlines on black, or one colour (FX-42). At 0 the look holds.', steady: true },
+    { name: 'fine', low: 0, high: 1, default: 0, does: 'At 1 the honeycomb\'s cells are all one size on the screen (`cell`) and fixed to it, and each is drawn or not as a whole as `amount` passes its own threshold; between, the two honeycombs\' light is mixed. The other families stay as they are (FX-43). At 0 nothing changes.' },
+    { name: 'cell', low: 0.02, high: 0.2, default: 0.05, does: 'The distance between the centres of two neighbouring flat cells, as a part of the frame\'s height (FX-43). Only with `fine` above 0.' },
+    { name: 'rooted', low: 0, high: 1, default: 0, does: 'How far the scene\'s fine detail (bark, branches, the edges of clouds) brings a flat cell on before others: its threshold is lowered by this times the detail at the cell (FX-43). At 0 the cells come in an order from the seed alone.' },
+    { name: 'piecemeal', low: 0, high: 1, default: 0, does: 'At 1 the white field (`bloom`) fills cell by cell, each cell turning white as `bloom` passes its own threshold, in place of an even wash (FX-43). At 0 nothing changes.' },
     { name: 'shine', low: 0, high: 2, default: 1, does: 'How bright the wheel and the being are (DR-05, FX-42).' },
     { name: 'x', low: 0, high: 1, default: 0.5, does: 'The centre, across the width from the left.' },
     { name: 'y', low: 0, high: 1, default: 0.5, does: 'The centre, down the height from the top.' },
@@ -772,6 +914,16 @@ export default {
             uFace: values.face,
             uFaceGlow: values.shine,
             uWheel: values.wheel ?? 0,
+            // FX-43: the flat honeycomb, its cells' order and the white field cell by cell.
+            uFine: values.fine ?? 0,
+            uCell: values.cell ?? 0.05,
+            uRooted: values.rooted ?? 0,
+            uPiecemeal: values.piecemeal ?? 0,
+            uDetailGain: DETAIL_GAIN,
+            uSeed: seed | 0,
+            // The whole cells travelled and turned, so that a log-polar cell keeps its name when the travel wraps.
+            uTravelWhole: Math.floor(speed.inward * seconds) % 65536,
+            uTurnWhole: Math.floor(speed.turn * seconds) % 65536,
             uNest: Math.round(values.nest ?? 3),
             // The flow wraps after six rings, a whole number of the pods' patterns (3) and of the turning rings (2).
             uFlow: 6 * fract((WHEEL_RATES.flow * morph * seconds) / 6),
