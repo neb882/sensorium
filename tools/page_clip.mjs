@@ -35,9 +35,10 @@
 // counts). The browser draws WebGL in software here (SwiftShader): about 0.6 seconds a frame at 1280 by 720 on a shared
 // machine, so a 30-second clip takes about 8 minutes.
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { serve, launch, ROOT } from '../web/tests/support.mjs';
+import { launch, ROOT } from '../web/tests/support.mjs';
 
 function usage(message) {
   if (message) console.error(`page_clip: ${message}`);
@@ -131,7 +132,30 @@ const input = probe(inputCut);
 console.log(`input: ${input.width} by ${input.height}, ${input.fps.toFixed(3)} frames a second, ${input.duration.toFixed(2)} seconds, ${input.sound ? 'with' : 'without'} sound`);
 
 // 2. The page draws it.
-const site = await serve();
+// The page and the cut input are served from one local origin: web/ as the browser tests serve it, and the cut at
+// /__page_clip__/input.webm, streamed from the file. [A large file handed to the page through Playwright's route closed the
+// page (a 110 MB cut, 2026-12-04), and a second port was refused by the browser.]
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.md': 'text/markdown; charset=utf-8' };
+const WEB = path.join(ROOT, 'web');
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  if (url.pathname === '/__page_clip__/input.webm') {
+    res.writeHead(200, { 'content-type': 'video/webm', 'content-length': fs.statSync(inputCut).size, 'cache-control': 'no-store' });
+    fs.createReadStream(inputCut).pipe(res);
+    return;
+  }
+  let file = path.join(WEB, decodeURIComponent(url.pathname));
+  if (!file.startsWith(WEB)) { res.writeHead(403).end(); return; }
+  if (url.pathname.endsWith('/')) file = path.join(file, 'index.html');
+  fs.readFile(file, (error, body) => {
+    if (error) { res.writeHead(404).end('not found'); return; }
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
+    res.end(body);
+  });
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const site = { url: `http://127.0.0.1:${server.address().port}/`, close: () => new Promise((done) => { server.closeAllConnections(); server.close(done); }) };
+const clipUrl = '__page_clip__/input.webm';
 const browser = await launch();
 let result;
 try {
@@ -139,8 +163,6 @@ try {
   page.setDefaultTimeout(60000);
   const problems = [];
   page.on('pageerror', (error) => problems.push(error.message));
-  const clipBytes = fs.readFileSync(inputCut);
-  await page.route('**/__page_clip__/input.webm', (route) => route.fulfill({ status: 200, contentType: 'video/webm', body: clipBytes }));
   await page.goto(site.url);
   // Each frame as saveVideo draws it, before the page's encoder, as base64 of RGB bytes, into one ffmpeg: H.264, and PNG
   // files with --frames. A save that the browser made start again (a dropped frame) sends frame 0 again: the ffmpeg is
@@ -190,7 +212,7 @@ try {
   });
   console.log('drawing in the page');
   const started = Date.now();
-  result = await page.evaluate(async ({ profileData, fileName, intensity, rise, soundChange, width, height, duration }) => {
+  result = await page.evaluate(async ({ clipUrl, profileData, fileName, intensity, rise, soundChange, width, height, duration }) => {
     const { createGpu } = await import('./lib/gpu.js');
     const { createRenderer } = await import('./lib/render.js');
     const { parseProfile } = await import('./lib/profile.js');
@@ -206,7 +228,7 @@ try {
     const profile = parseProfile(profileData, catalogue, (name) => moduleMap.has(name), fileName, soundEffects);
     const canvas = document.createElement('canvas');
     const renderer = createRenderer(createGpu(canvas), (name) => moduleMap.get(name));
-    const bytes = await (await fetch('__page_clip__/input.webm')).arrayBuffer();
+    const bytes = await (await fetch(clipUrl)).arrayBuffer();
     const file = new File([bytes], 'input.webm', { type: 'video/webm' });
     // What the picture hears (FX-35): the features of the levelled sound, as the page works them out with the box ticked.
     let features = null;
@@ -257,7 +279,7 @@ try {
       });
     }
     return { frames: saved.frames, seconds: saved.seconds, fps: saved.fps, sound: saved.sound, flash: saved.flash, size: saved.blob.size, planes, rate: buffer?.sampleRate ?? null };
-  }, { profileData, fileName: path.basename(options.profile, '.json'), intensity: options.intensity, rise: options.rise, soundChange: options.soundChange, width: input.width, height: input.height, duration: input.duration });
+  }, { clipUrl, profileData, fileName: path.basename(options.profile, '.json'), intensity: options.intensity, rise: options.rise, soundChange: options.soundChange, width: input.width, height: input.height, duration: input.duration });
   console.log(`drawn: ${result.frames} frames, ${result.seconds.toFixed(2)} seconds at ${result.fps} frames a second, sound ${result.sound}, in ${((Date.now() - started) / 60000).toFixed(1)} minutes`);
   if (!encoder || received !== result.frames) throw new Error(`the page drew ${result.frames} frames and ${received} came out of it`);
   encoder.stdin.end();
