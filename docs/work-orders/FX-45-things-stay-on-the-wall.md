@@ -1,6 +1,6 @@
 # FX-45: a thing put on a wall stays on the wall when the camera moves
 
-> **Status 2026-12-04:** written and read by a reader, not started.
+> **Status 2026-12-04:** round 1 built on `fx-45` (`docs/reports/FX-45.md`) and reviewed. Round 2, below, is with its builder.
 > **2026-12-04:** written by the main session after a look at the deliriant draft on a hand-held clip of a room. For a
 > builder: it changes how a picture is computed.
 
@@ -132,3 +132,37 @@ for every frame of an effect that is off, as it does today.
 - Look at every picture you make. The report says what each shows, in plain words, and not whether it is plausible.
 - The tests you touched, the quick tests of `CLAUDE.md`, and CI on your head.
 - `docs/reports/FX-45.md`.
+
+## Round 2: three rules get a test, and an insect is measured where it is drawn
+
+> **2026-12-04:** written by the main session from a reviewer's breaks of round 1. For the same builder, on the same
+> branch. Small. The main session read the report and looked at both strips: the figure rides up the screen beside the
+> painting as the camera tilts, as ordered.
+
+A reviewer broke round 1's code and ran its tests. No fault stops the merge. Three rules that a person would see
+have no test that fails when they are broken, and one rule is not the order's.
+
+1. **An insect is measured where it is drawn.** `apparitions.js` decides whether a thing is outside the frame from
+   its place. For a figure that is its middle. An insect darts up to 0.125 of the height either side of its place
+   (`poseOf`), and the margin it is given is its own size, 0.015 to 0.035 of the height. So an insect is dropped while
+   its path crosses the frame, or drawn and counted while it is wholly off it. Measure every thing from the middle it
+   is drawn at in this frame.
+2. **A test of the rule for things off the frame** (`web/tests/apparitions.test.mjs`): on a window that moves until
+   a followed figure's middle is further outside the frame than its size, the figure is not in `seen.placed`, and
+   another thing can take its slot. On the window moving back, the same `key` is in `seen.placed` again within 2
+   pixels of where the scene puts it. The reviewer's break (the line that skips such a thing deleted) must fail it.
+3. **A test that a redraw does not start a page's second again** (`web/tests/projections.test.mjs`): after a page
+   is placed again, the frame half a second later is drawn twice, the second time with `info.repeat` true. The two
+   draws are the same pixels, and the frame half a second after that shows the page whole. The reviewer's break
+   (`born` set on every redraw) must fail it.
+4. **A test that a page leans as the wall does where it is drawn** (`web/tests/projections.test.mjs`), if one frame
+   can show it: the lean of a followed page is `leanOf` of its drawn rectangle and not of the rectangle it was placed
+   at. If no picture in the tests has two leans, say so in the report and leave it.
+5. **The report:** a section for round 2; "the thing's centre" corrected to what the code does; and the CI result
+   on the head, which round 1's report promises and does not give.
+
+Left as they are, and said in the report: a step can reach 0.1 of the height and 1.5 small pixels more; a shift past
+the reach is cut short and not marked a cut; a page with no new place reads a fresh wall map each frame; at a cut a
+thing keeps its place on the screen over the new scene (the main session may order that separately).
+
+Checks: the tests touched, the quick tests of `CLAUDE.md`, CI on your head. No new strip.
