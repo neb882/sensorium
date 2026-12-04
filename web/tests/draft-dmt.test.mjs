@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT } from './support.mjs';
-import { pageRender, ready, compare, samePixels, pictureArgs } from './pagetools.mjs';
+import { pageRender, ready, compare, samePixels, differentPixels, pictureArgs } from './pagetools.mjs';
 import { draftTests } from './drafttools.mjs';
 
 draftTests('dmt-draft');
@@ -93,18 +93,19 @@ test('geometry\'s bloom whitens the picture, neon darkens its gaps, and each cha
   assert.ok(mean(neon) < mean(bloom) - 40, `neon covers the white-out with dark gaps: ${mean(neon).toFixed(1)} against ${mean(bloom).toFixed(1)}`);
 });
 
-/** Geometry drawn alone at intensity 1 with each value held (the strength values climb from 0), at `seconds` and a seed. */
-function drawGeometry(page, picture, values, seconds, seed = 7) {
-  return page.evaluate(async ({ picture, values, seconds, seed }) => {
+/** Geometry drawn alone at intensity 1 with each value held (the strength values climb from 0), at `seconds` and a seed.
+ *  `options` hands on `sinceTop` and `topLasts` (FX-44) and an `intensity` other than 1. */
+function drawGeometry(page, picture, values, seconds, seed = 7, { sinceTop = null, topLasts = null, intensity = 1 } = {}) {
+  return page.evaluate(async ({ picture, values, seconds, seed, sinceTop, topLasts, intensity }) => {
     const STRENGTH = ['amount', 'takeover', 'bloom', 'neon', 'face', 'wheel'];
     const params = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, [[0, STRENGTH.includes(k) ? 0 : v], [1, v]]]));
     const data = { format: 1, name: 'made-for-a-test', class: 'test', about: 'x', effects: [{ effect: 'geometry', standing: 'guessed', source: 'x', params }] };
     const bytes = Uint8ClampedArray.from(atob(picture.base64), (c) => c.charCodeAt(0));
-    const out = await window.sensorium.render(new ImageData(bytes, picture.width, picture.height), data, 1, undefined, { seconds, seeds: [seed] });
+    const out = await window.sensorium.render(new ImageData(bytes, picture.width, picture.height), data, intensity, undefined, { seconds, seeds: [seed], sinceTop, topLasts });
     const rgb = [];
     for (let k = 0; k < out.data.length; k += 4) rgb.push(out.data[k], out.data[k + 1], out.data[k + 2]);
     return { width: out.width, height: out.height, rgb };
-  }, { picture: pictureArgs(picture), values, seconds, seed });
+  }, { picture: pictureArgs(picture), values, seconds, seed, sinceTop, topLasts, intensity });
 }
 
 /** The largest difference between a picture and its mirror image, left for right, in levels. */
@@ -478,6 +479,54 @@ test('FX-43: the flat cells draw the same pixels twice for the same seed and tim
   t.diagnostic(`seeds 7 and 8 drew ${a.size} and ${b.size} cells whole, ${differ} of ${cells.length} different`);
   assert.ok(a.size > 0 && b.size > 0, `${a.size} and ${b.size} cells drawn`);
   assert.ok(differ >= 0.2 * cells.length, `seeds 7 and 8 drew ${a.size} and ${b.size} cells, ${differ} of ${cells.length} different`);
+});
+
+const TOP = { amount: 1, takeover: 1, form: 1, folds: 12, glow: 1.4, neon: 1, wheel: 1, face: 1, shine: 1.1, nest: 3, morph: 1, restyle: 1 };
+
+test('FX-44: with visits 10 the frames are the being\'s or the wheel\'s alone, by turns, to the last level', async () => {
+  const draw = (values, seconds, options) => drawGeometry(session.page, pictures.scene, { ...TOP, ...values }, seconds, 7, options);
+  const turns = { visits: 10, burst: 1 };
+  // No sinceTop: the being from the first frame, then the wheel.
+  samePixels(await draw(turns, 2), await draw({ visits: 0 }, 2), 'at 2 seconds the being is not whole');
+  samePixels(await draw(turns, 13), await draw({ face: 0 }, 13), 'at 13 seconds the wheel is not alone');
+  // With sinceTop: the wheel first, then the being.
+  samePixels(await draw(turns, 13, { sinceTop: 3 }), await draw({ face: 0 }, 13), 'at sinceTop 3 the wheel is not alone');
+  samePixels(await draw(turns, 23, { sinceTop: 13 }), await draw({ visits: 0 }, 23), 'at sinceTop 13 the being is not whole');
+  differentPixels(await draw({ face: 0 }, 13), await draw({ visits: 0 }, 13), 'the wheel and the being drew the same frame');
+});
+
+test('FX-44: the burst lightens the frame as the being arrives and not once it is whole', async () => {
+  const draw = (values, sinceTop) => drawGeometry(session.page, pictures.scene, { ...TOP, visits: 10, ...values }, sinceTop + 10, 7, { sinceTop });
+  const mean = (picture) => picture.rgb.reduce((a, b) => a + b, 0) / picture.rgb.length;
+  const flared = await draw({ burst: 1 }, 10.6);
+  const plain = await draw({ burst: 0 }, 10.6);
+  assert.ok(mean(flared) > mean(plain) + 20, `the flare is lighter: ${mean(flared).toFixed(1)} against ${mean(plain).toFixed(1)}`);
+  samePixels(await draw({ burst: 1 }, 11.5), await draw({ burst: 0 }, 11.5), 'the burst changed the frame once the being was whole');
+});
+
+test('FX-44: at intensity 0 with visits, burst and sinceTop in the middle of the flare the frame is the input, and with no being nothing flares', async () => {
+  const got = await drawGeometry(session.page, pictures.scene, { ...TOP, visits: 10, burst: 1 }, 20.6, 7, { sinceTop: 10.6, intensity: 0 });
+  samePixels(got, pictures.scene, 'intensity 0 changed the scene');
+  // The renderer skips an effect whose strengths are all 0, so this second frame reaches the shader: `takeover` is up but
+  // draws nothing with `amount` 0, and with no being (`face` 0) nothing may flare.
+  const none = { amount: 0, takeover: 1, wheel: 0, face: 0, visits: 10, burst: 1 };
+  samePixels(await drawGeometry(session.page, pictures.scene, none, 20.6, 7, { sinceTop: 10.6 }), pictures.scene, 'the frame flared with no being');
+});
+
+test('FX-44: the API refuses a sinceTop that is not a number and a topLasts under 0, naming the option', async () => {
+  for (const [options, name] of [[{ sinceTop: '3' }, 'sinceTop'], [{ sinceTop: NaN }, 'sinceTop'], [{ topLasts: -1 }, 'topLasts'], [{ topLasts: Infinity }, 'topLasts']]) {
+    const refused = await session.page.evaluate(async ({ picture, profile, options }) => {
+      const bytes = Uint8ClampedArray.from(atob(picture.base64), (c) => c.charCodeAt(0));
+      try {
+        await window.sensorium.render(new ImageData(bytes, picture.width, picture.height), profile, 1, undefined, options);
+        return null;
+      } catch (error) {
+        return { message: error.message, name: error.name };
+      }
+    }, { picture: pictureArgs(pictures.chart), profile, options });
+    assert.ok(refused, `${JSON.stringify(options)} was not refused`);
+    assert.match(refused.message, new RegExp(name), `the refusal of ${JSON.stringify(options)} does not name ${name}: ${refused.message}`);
+  }
 });
 
 test('no console errors or failed requests while dmt-draft and geometry were drawn', () => {
