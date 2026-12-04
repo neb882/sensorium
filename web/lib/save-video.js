@@ -15,9 +15,13 @@
 //
 // How each frame of a chosen video is reached: a second <video> of the same file, muted, plays; in the
 // `requestVideoFrameCallback` that presents a frame it is paused at once, the frame is read and drawn, and only then does
-// it play on to the next. The video waits while a frame is drawn, so a slow card skips nothing. A frame the browser drops
-// all the same (`getVideoPlaybackQuality().droppedVideoFrames` rises, or `presentedFrames` steps by more than 1) starts the
-// save again from the first frame at half the speed, up to RETRIES times. The test video is made frame by frame.
+// it play on to the next. The video waits while a frame is drawn, so a slow card skips nothing. A frame the browser skips
+// all the same (`getVideoPlaybackQuality().droppedVideoFrames` rises, or `presentedFrames` steps by more than 1) is gone
+// back for: the paused video is moved to just before the frame it reached, which shows the frame before it, and so on back to
+// the last frame given; those frames are then read in order and the video plays on (`VideoFrames.skipped`). [Until
+// 2026-12-04 one skipped frame started the whole save again at half the speed, and after three such starts the save gave
+// up: a long or heavy video could not be saved at all.] Only where a frame gone back for is not the one the browser then
+// shows does the save start again at half the speed, up to RETRIES times. The test video is made frame by frame.
 import { Session } from './render.js';
 import { profileValues, comeUp } from './profile.js';
 import { heardAt } from './sound/features.js';
@@ -29,7 +33,11 @@ import { makeFrame, FPS as TEST_FPS, FRAMES as TEST_FRAMES, WIDTH as TEST_WIDTH,
 
 export const SOUND_RATE = 48000; // Opus's own rate: the sound is decoded at it
 const KEY_EVERY = 2; // seconds between key frames
-const RETRIES = 3; // starts again at half the speed after a dropped frame, this many times
+const RETRIES = 3; // starts again at half the speed after a frame that could not be gone back for, this many times
+const BEFORE = 0.001; // seconds before a frame's time: a move there shows the frame before it
+const WITHIN = 0.0005; // seconds after a frame's time: a move there shows that frame, whatever the rounding of its time
+const SETTLE = 250; // milliseconds after a move has ended with no new frame presented: the frame on show is the one there
+const MOST_BACK = 600; // the most frames gone back for after one skip
 const STALL = 15000; // milliseconds with no frame and no end: the video has stopped giving frames
 
 /**
@@ -175,6 +183,9 @@ class VideoFrames {
     this.video = null;
     this.presented = null;
     this.dropped = 0;
+    this.last = null; // the time of the last frame given
+    this.back = []; // the times of frames to go back for, in order: the ones the browser skipped, then the one it showed
+    this.ended = false; // the video has played to its end, and its end has been looked at for a skipped last frame
   }
 
   async open() {
@@ -218,18 +229,60 @@ class VideoFrames {
     }
   }
 
-  /** The next frame, { image, seconds }, or null after the last. Throws `Dropped` if the browser skipped one. */
-  async next() {
+  /**
+   * Moves the paused video to `seconds` and resolves with what the browser presents there (the metadata of its frame), or
+   * with null where the move ends and no new frame comes: the frame on show is the one there. A frame later than the place
+   * asked for was on its way before the move, and is passed over.
+   */
+  seek(seconds) {
     const video = this.video;
-    if (!this.firstTaken) {
-      this.firstTaken = true;
-      if (this.first) {
-        // Presented as the video loaded: it is on show, and the video has not played.
-        this.presented = this.first.presentedFrames;
-        return { image: await this.grab(), seconds: this.first.mediaTime };
-      }
+    return new Promise((resolve, reject) => {
+      let done = false;
+      let settle = null;
+      const finish = (value, error) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        clearTimeout(settle);
+        video.removeEventListener('seeked', onSeeked);
+        if (error) reject(error); else resolve(value);
+      };
+      const onSeeked = () => { settle = setTimeout(() => finish(null), SETTLE); };
+      const timer = setTimeout(() => finish(null, new Error('the video stopped giving frames while it was being saved')), STALL);
+      const onFrame = (now, metadata) => {
+        if (done) return;
+        if (metadata.mediaTime > seconds + WITHIN) { video.requestVideoFrameCallback(onFrame); return; }
+        finish(metadata);
+      };
+      video.requestVideoFrameCallback(onFrame);
+      video.addEventListener('seeked', onSeeked);
+      video.currentTime = seconds;
+    });
+  }
+
+  /**
+   * The times of the frames between the last frame given and the frame at `shown`, in order, with `shown` last: the frames
+   * the browser skipped. Found by stepping back from `shown`, a move to just before a frame's time showing the frame before
+   * it, until the last frame given is reached. Nothing is assumed of the video's frame rate. Throws `Dropped` where the
+   * steps do not go back.
+   */
+  async skipped(shown) {
+    const times = [shown];
+    for (let edge = shown; edge > 0;) {
+      const meta = await this.seek(Math.max(0, edge - BEFORE));
+      if (!meta || meta.mediaTime >= edge) break; // nothing before it
+      if (this.last !== null && meta.mediaTime <= this.last) break; // back at the last frame given
+      if (times.length > MOST_BACK) throw new Dropped();
+      edge = meta.mediaTime;
+      times.unshift(edge);
     }
-    const meta = await new Promise((resolve, reject) => {
+    return times;
+  }
+
+  /** Plays on until the browser presents a frame, pauses there, and resolves with its metadata, or null at the end. */
+  play() {
+    const video = this.video;
+    return new Promise((resolve, reject) => {
       let done = false;
       const finish = (value, error) => {
         if (done) return;
@@ -249,11 +302,59 @@ class VideoFrames {
       video.playbackRate = this.rate;
       video.play().catch((error) => finish(null, error));
     });
-    if (!meta) return null;
-    const dropped = this.droppedNow();
-    if (dropped > this.dropped || (this.presented !== null && meta.presentedFrames - this.presented > 1)) throw new Dropped();
-    this.presented = meta.presentedFrames;
-    return { image: await this.grab(), seconds: meta.mediaTime };
+  }
+
+  /**
+   * The next frame, { image, seconds }, or null after the last. Where the browser skipped a frame, the frames it skipped
+   * are gone back for one at a time (`skipped`), and the video then plays on from the frame it had reached. Throws `Dropped`
+   * where a frame gone back for is not the one the browser then shows.
+   */
+  async next() {
+    if (!this.firstTaken) {
+      this.firstTaken = true;
+      if (this.first) {
+        // Presented as the video loaded: it is on show, and the video has not played.
+        this.presented = this.first.presentedFrames;
+        this.last = this.first.mediaTime;
+        return { image: await this.grab(), seconds: this.first.mediaTime };
+      }
+    }
+    for (;;) {
+      if (this.back.length) {
+        const seconds = this.back.shift();
+        const meta = await this.seek(seconds + WITHIN);
+        if (meta && Math.abs(meta.mediaTime - seconds) > WITHIN) throw new Dropped();
+        if (!this.back.length) {
+          // On the frame the browser had reached: it plays on from here, and a skip is counted from here.
+          this.presented = meta ? meta.presentedFrames : null;
+          this.dropped = this.droppedNow();
+        }
+        this.last = seconds;
+        return { image: await this.grab(), seconds };
+      }
+      const meta = await this.play();
+      if (!meta) {
+        // The end. A last frame the browser skipped is told by no later frame: the video is moved to its end once, and what
+        // is shown there, if it is later than the last frame given, is gone back for with the frames before it.
+        if (this.ended) return null;
+        this.ended = true;
+        const end = await this.seek(this.video.duration);
+        if (!end || (this.last !== null && end.mediaTime <= this.last)) return null;
+        this.back = await this.skipped(end.mediaTime);
+        continue;
+      }
+      if (this.last !== null && meta.mediaTime <= this.last) { this.presented = meta.presentedFrames; continue; } // the frame given last, shown again
+      const dropped = this.droppedNow();
+      const skipped = dropped > this.dropped || (this.presented !== null && meta.presentedFrames - this.presented > 1);
+      this.dropped = dropped;
+      this.presented = meta.presentedFrames;
+      if (skipped) {
+        this.back = await this.skipped(meta.mediaTime);
+        continue;
+      }
+      this.last = meta.mediaTime;
+      return { image: await this.grab(), seconds: meta.mediaTime };
+    }
   }
 
   close() {

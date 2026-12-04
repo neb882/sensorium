@@ -802,9 +802,14 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
 - **Every frame, exactly.** The save does not record the screen. For a chosen video it opens a second `<video>` of the same
   file, muted, and plays it; in the `requestVideoFrameCallback` that presents a frame it pauses at once, reads that frame and
   draws it, and only then plays on to the next. The video waits while a frame is drawn, so a slow card skips nothing. A frame
-  presented as the video loads, before it plays, is taken first. If the browser drops a frame all the same
-  (`getVideoPlaybackQuality().droppedVideoFrames` rises, or `presentedFrames` steps by more than one), the save starts again
-  from the first frame at half the speed, up to three times. The test video is made frame by frame, 240 frames at `i / 24`
+  presented as the video loads, before it plays, is taken first. If the browser skips a frame all the same
+  (`getVideoPlaybackQuality().droppedVideoFrames` rises, or `presentedFrames` steps by more than one), the save goes back
+  for it: the paused video is moved to just before the frame it reached, which shows the frame before it, and so on back to
+  the last frame read; those frames are then read in order and the video plays on. At the end the video is moved to its
+  end once, so that a skipped last frame is read too. Only where a frame gone back for is not the one the browser then
+  shows does the save start again from the first frame at half the speed, up to three times. [Until 2026-12-04 one skipped
+  frame started the whole save again, and a fourth gave up with "The browser kept skipping frames of this video": the
+  owner met that with a 30-second video through the DMT draft.] The test video is made frame by frame, 240 frames at `i / 24`
   seconds.
 - **Drawn as the page draws.** Each frame goes through one `Session` for the whole save, with its own `mediaTime` as
   `seconds`, `index` counting from 0 and `repeat` false, so an effect with memory (tracers) carries it from frame to frame as

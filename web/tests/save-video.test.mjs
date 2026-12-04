@@ -111,6 +111,55 @@ pageTest('the disc, 2 seconds at 24 frames a second, through the example profile
   assert.ok(neighbour > means[10] + 1, `frame 10 is nearer its own render (${means[10].toFixed(2)}) than frame 11's (${neighbour.toFixed(2)})`);
 });
 
+/**
+ * Makes the test browser skip frames of a video that plays outside the page, as the save's own reader does: of the frames
+ * presented while it plays, the third, the eighth and every fifth after are passed over, and the video plays on to the next,
+ * which is the first the save is told of (`presentedFrames` has then stepped by 2). In a clip of 48 frames the last is one of
+ * them. `window.skippedFrames` counts them.
+ */
+function skipFrames() {
+  const original = HTMLVideoElement.prototype.requestVideoFrameCallback;
+  let calls = 0;
+  window.skippedFrames = 0;
+  HTMLVideoElement.prototype.requestVideoFrameCallback = function request(callback) {
+    const video = this;
+    return original.call(video, function wrapped(now, metadata) {
+      if (!video.isConnected && !video.paused && !video.seeking && ++calls % 5 === 2) {
+        window.skippedFrames += 1;
+        original.call(video, wrapped);
+        return;
+      }
+      callback(now, metadata);
+    });
+  };
+}
+
+pageTest('a browser that skips frames while a video is saved (the owner\'s report of 2026-12-04): the save goes back for each, the last frame too, and the file has every frame, each its own', async (page) => {
+  await chooseProfile(page, example, 'example.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadClip(page, discClip, 'disc.webm');
+  const ended = await saveAndWait(page);
+  assert.equal(ended.state, 'done', ended.words);
+  const skipped = await page.evaluate(() => window.skippedFrames);
+  assert.ok(skipped >= 9, `the browser skipped ${skipped} frames during the save`);
+  assert.match(ended.words, /48 frames/);
+  const file = path.join(folder, 'disc-skipped.webm');
+  await download(page, file);
+  const saved = decodeWebm(ffmpeg, file, path.join(folder, 'disc-skipped'));
+  assert.equal(saved.count, 48, `the saved file has ${saved.count} frames`);
+  assert.equal(saved.fps, 24, `ffmpeg reads ${saved.fps} frames a second (${saved.video})`);
+  const times = Array.from({ length: 48 }, (_, i) => msOf(i));
+  const wanted = await pageRender(page, example, 1, await inputFrames(page, discClip, times), times);
+  const means = saved.rgb.map((rgb, i) => meanLevels(rgb, wanted[i]));
+  means.forEach((mean, i) => assert.ok(mean <= 3, `frame ${i} is ${mean.toFixed(2)} levels off on average`));
+  // The frames gone back for are their own frames, in their places: frames 2, 7 and 47 were skipped.
+  for (const i of [2, 7, 47]) {
+    const neighbour = meanLevels(saved.rgb[i], wanted[i - 1]);
+    assert.ok(neighbour > means[i] + 1, `frame ${i} is nearer its own render (${means[i].toFixed(2)}) than frame ${i - 1}'s (${neighbour.toFixed(2)})`);
+  }
+}, { init: skipFrames });
+
 test('setVp9Colour writes BT.601 at limited range into a VP9 key frame of profile 0, and leaves the bytes alone for RGB, which profile 0 does not allow, and for a frame that is not a key frame', async () => {
   const { setVp9Colour } = await import('../lib/webm.js');
   // frame_marker 2, profile 0, a shown key frame; the sync code; color_space BT.709 (2) at limited range, then the rest.
