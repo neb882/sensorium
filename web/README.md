@@ -851,7 +851,9 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   the last frame read; those frames are then read in order and the video plays on. At the end the video is moved to its
   end once, so that a skipped last frame is read too. Each move waits for the frame it asked for and passes over any other
   (a frame of an earlier move can be presented late), for a second after the move has ended. A move that shows nothing is
-  made again from another frame, three times in all (`find`: on CI's runner a move back to a frame showed nothing). Only
+  made again from another frame, three times in all (`find`: on CI's runner a move back to a frame showed nothing). A
+  frame gone back for is asked for at the middle of its span, half way to the frame after it (`moveTargets`: on CI's
+  runner a move to just after a frame's own time showed the frame before it, since a file keeps rounded times). Only
   where that frame is never shown does the save start again from the first frame at half the speed, up to three times, and the message of a
   save that then gives up ends with what was not shown, where, and what the browser showed in its place ("What stopped it: ..."). [Until 2026-12-04 one skipped
   frame started the whole save again, and a fourth gave up with "The browser kept skipping frames of this video": the

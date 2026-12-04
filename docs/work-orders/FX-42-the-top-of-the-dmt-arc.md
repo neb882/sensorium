@@ -1,6 +1,6 @@
 # FX-42: the top of the DMT arc, a wheel of nested pods and a being that never holds still
 
-> **Status 2026-12-04:** round 2 (8ff1a99) passes the look check (12:27 UTC); to merge once its clip is drawn and CI passes. Before it: round 2 asked for at 12:13 UTC. The wheel passes the look. The being does not yet: its head is one egg with one fill at every `nest`, its large shapes hold still across the strip, most looks are one family of hue, and two round eyes on an egg read as a cartoon. The builder was asked to fold the whole head into smaller heads, move the outline and the lattice, give the filled drawing three or more hues, and make the eyes smaller, almond-shaped and of a changing number.
+> **Status 2026-12-04:** done. Round 2 (8ff1a99) passed the look check (12:27 UTC) and is merged into the session branch at a45346a. Before it: round 2 asked for at 12:13 UTC. The wheel passes the look. The being does not yet: its head is one egg with one fill at every `nest`, its large shapes hold still across the strip, most looks are one family of hue, and two round eyes on an egg read as a cartoon. The builder was asked to fold the whole head into smaller heads, move the outline and the lattice, give the filled drawing three or more hues, and make the eyes smaller, almond-shaped and of a changing number.
 > **2026-12-04:** written by the main session from the owner's word of 2026-12-04 and a second reference. For a builder.
 
 **Branch:** `fx-42`, from `ccr-3336c323-o8d9o0`.

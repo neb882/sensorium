@@ -36,7 +36,7 @@ export const SOUND_RATE = 48000; // Opus's own rate: the sound is decoded at it
 const KEY_EVERY = 2; // seconds between key frames
 const RETRIES = 3; // starts again at half the speed after a frame that could not be gone back for, this many times
 const BEFORE = 0.001; // seconds before a frame's time: a move there shows the frame before it
-const WITHIN = 0.0005; // seconds after a frame's time: a move there shows that frame, whatever the rounding of its time
+const WITHIN = 0.0005; // seconds: two frame times this close are one frame's, whatever the rounding
 const TRIES = 3; // a move that shows no frame asked for is made again, from another frame, this many times in all
 const SETTLE = 1000; // milliseconds after a move has ended with no frame taken: none is coming
 const MOST_BACK = 600; // the most frames gone back for after one skip
@@ -203,6 +203,24 @@ export async function chooseVideoCodec(width, height, names = null, smaller = fa
 
 const nextTask = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+/**
+ * Where to move the video to be shown each frame of `times` (frame times in order): { seconds, to }, with `to` the middle
+ * of the frame's span, half way to the frame after it. For the last of them, which has no known frame after it, the span
+ * is taken to be as long as the one before it (from `before`, the frame given last, where it is the only one), and `to`
+ * is never past `duration`. [A move to just after a frame's own time showed the frame before it on CI's runner, three
+ * times in three (2026-12-04): a frame's time in a file is rounded, and so is the length of the frame before it, so the
+ * browser can take the frame before to reach that far. The middle is clear of both roundings.]
+ */
+export function moveTargets(times, before, duration) {
+  return times.map((seconds, i) => {
+    if (i + 1 < times.length) return { seconds, to: (seconds + times[i + 1]) / 2 };
+    const earlier = i > 0 ? times[i - 1] : before;
+    const span = earlier === null || earlier === undefined ? 2 * WITHIN : seconds - earlier;
+    const to = seconds + span / 2;
+    return { seconds, to: Number.isFinite(duration) ? Math.max(seconds, Math.min(to, duration)) : to };
+  });
+}
+
 /** The frames of a chosen video file, one at a time, each read while the video is paused on it. */
 class VideoFrames {
   constructor(file, width, height, rate) {
@@ -215,7 +233,7 @@ class VideoFrames {
     this.presented = null;
     this.dropped = 0;
     this.last = null; // the time of the last frame given
-    this.back = []; // the times of frames to go back for, in order: the ones the browser skipped, then the one it showed
+    this.back = []; // the frames to go back for, in order, each { seconds, to }: the ones the browser skipped, then the one it showed
     this.ended = false; // the video has played to its end, and its end has been looked at for a skipped last frame
     this.onShow = null; // the time of the frame the browser presented last, taken or passed over: the one on show
     this.passed = []; // the times of the frames the last `find` passed over, for the words of a save that gives up
@@ -328,6 +346,11 @@ class VideoFrames {
    * Throws `Dropped` where a step shows nothing earlier, or the steps do not end.
    */
   async skipped(shown) {
+    return moveTargets(await this.walk(shown), this.last, this.video.duration);
+  }
+
+  /** The frame times `skipped` gives, found by stepping back from `shown`. */
+  async walk(shown) {
     const times = [shown];
     for (let edge = shown; ;) {
       if (this.last === null && edge - BEFORE <= 0) break; // the first frame of the video
@@ -387,9 +410,10 @@ class VideoFrames {
     }
     for (;;) {
       if (this.back.length) {
-        const seconds = this.back.shift();
-        // The frame at `seconds` itself, and no other: a late frame of an earlier move is passed over.
-        const meta = await this.find(seconds + WITHIN, (time) => Math.abs(time - seconds) <= WITHIN, Math.max(0, seconds - BEFORE));
+        const { seconds, to } = this.back.shift();
+        // The frame at `seconds` itself, and no other: a late frame of an earlier move is passed over. The move is to the
+        // middle of the frame's span (`targets`).
+        const meta = await this.find(to, (time) => Math.abs(time - seconds) <= WITHIN, Math.max(0, seconds - BEFORE));
         // No new frame is presented where the frame asked for is the one already on show.
         if (!meta && (this.onShow === null || Math.abs(this.onShow - seconds) > WITHIN)) {
           throw new Dropped(`the frame at ${at(seconds)} was not shown when the video was moved back to it (${this.seen()})`);
