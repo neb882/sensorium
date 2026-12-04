@@ -19,7 +19,8 @@ import pytest
 from conftest import ROOT, substance_profiles
 from sensorium.effects import Effect, Param, all_effects, effect_index, register, unregister
 from sensorium.profile import ProfileError, load_profile, parse_profile
-from sensorium.render import _smoothstep
+from sensorium.render import _smoothstep, course, course_dark, course_heard
+from sensorium.profile import Comedown
 from sensorium.sound import SoundEffect, all_sound_effects, register_sound
 from sensorium.sound import synth
 from sensorium.sound.guard import caps, guard
@@ -357,6 +358,32 @@ def test_a_fall_brings_the_sound_down_to_the_input_over_its_last_seconds(stand_i
     assert np.array_equal(render_sound(tone, rate, profile, 1.0, rise=0.5, fall=0.0).samples, render_sound(tone, rate, profile, 1.0, rise=0.5).samples)
     with pytest.raises(ValueError, match="fall"):
         render_sound(tone, rate, profile, 1.0, fall=-1.0)
+
+
+def test_the_sound_of_a_come_down_through_black_slides_to_its_from_over_the_dip_and_then_follows_the_picture():
+    """WB-40: a 3-second clip, a come-down of 2 seconds, a dip of half of it, back at 0.25. The sound is not dipped: over
+    the dip it slides in a straight line from the intensity set to 0.25, and after it is the picture's intensity."""
+    dip = Comedown(0.25, 0.5)
+    at = {t: course_heard(1.0, t, 0.0, 2.0, 3.0, dip) for t in (1.0, 1.25, 1.5, 2.0, 3.0)}
+    assert at == {1.0: 1.0, 1.25: 0.8125, 1.5: 0.625, 2.0: 0.25, 3.0: 0.0}
+    for t in (2.0, 2.25, 2.5, 3.0):
+        assert course_heard(1.0, t, 0.0, 2.0, 3.0, dip) == course_dark(1.0, t, 0.0, 2.0, 3.0, dip)[0]
+    for t in (0.0, 1.25, 1.5, 2.75):
+        assert course_heard(1.0, t, 1.0, 2.0, 3.0, None) == course(1.0, t, 1.0, 2.0, 3.0)
+        assert course_heard(1.0, t, 1.0, 0.0, 3.0, dip) == course(1.0, t, 1.0, 0.0, 3.0)
+        assert course_heard(0.25, t, 1.0, 2.0, 3.0, dip) == course(0.25, t, 1.0, 2.0, 3.0)
+
+
+def test_a_profiles_comedown_reaches_the_sounds_values(stand_ins):
+    rate = 8000
+    data = sound_data(sound_use("test-quieter", amount=[[0, 0], [1, 0.5]]))
+    plain, through = parse_profile(data), parse_profile({**data, "comedown": {"from": 0.25, "dip": 0.5}})
+    samples = 3 * rate
+    (values,) = sound_values(through, 1.0, samples, rate, fall=2.0)
+    for t in (1.25, 1.5, 2.0, 2.5):
+        assert values["amount"][int(t * rate)] == pytest.approx(0.5 * course_heard(1.0, t, 0.0, 2.0, 3.0, through.comedown), abs=1e-12)
+    # Without a fall the come-down is not there, and the values are those of the profile without a `comedown`.
+    assert all(np.array_equal(a, b) for a, b in zip(sound_values(through, 1.0, samples, rate)[0].values(), sound_values(plain, 1.0, samples, rate)[0].values()))
 
 
 def test_a_loud_sound_under_a_course_stays_under_the_caps(stand_ins):

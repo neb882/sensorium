@@ -12,7 +12,7 @@ from collections.abc import Iterable, Iterator
 import numpy as np
 
 from sensorium.effects import Context, FrameInfo
-from sensorium.profile import Profile
+from sensorium.profile import Comedown, Profile
 from sensorium.sound.features import Hearing
 
 
@@ -56,7 +56,8 @@ def render(
     the same curve run backwards: the frame at `t` is at `intensity * s((length - t) / fall)`, where `length` is the
     clip's length in seconds, its number of frames over `fps` (WB-38). Where the climb and the fall overlap, a frame
     takes the lower of the two (`course`). `length` is worked out from `frames` where it has a length (a list);
-    otherwise it must be given.
+    otherwise it must be given. A profile with a `comedown` (WB-40) comes down by way of black instead (`course_dark`):
+    the finished frame is darkened, and the effects come back at the profile's own intensity.
 
     `hearing` is the features of the input's sound (`sensorium.sound.features.hearing`), which a parameter with `hears`
     follows (FX-35): each frame takes them at its own seconds. `None` is a clip with no sound, and a still: every feature
@@ -107,6 +108,56 @@ def course(intensity: float, seconds: float, rise: float = 0.0, fall: float = 0.
     return intensity * min(up, down) if rise > 0 or fall > 0 else intensity
 
 
+def _down(intensity: float, seconds: float, fall: float, length: float, comedown: Comedown | None) -> float | None:
+    """The part of the come-down gone by at `seconds` (`u`, from 0 to 1), or None where the course is `course`'s: no
+    `comedown`, no come-down, or an intensity set at or under the intensity the come-down comes back at (WB-40)."""
+    if comedown is None or not fall > 0 or intensity <= comedown.start:
+        return None
+    return 1.0 - min(max(length - seconds, 0.0) / fall, 1.0)
+
+
+def course_dark(
+    intensity: float, seconds: float, rise: float = 0.0, fall: float = 0.0, length: float = 0.0, comedown: Comedown | None = None
+) -> tuple[float, float]:
+    """The intensity and the darkness at `seconds` of a course whose come-down goes by way of black (WB-40, the profile's
+    `comedown`). With `u` the part of the come-down gone by, `s(x) = x * x * (3 - 2 * x)` and `dip` the share of the
+    come-down spent going to black and back: under `dip / 2` the intensity set, darkening by s(u / (dip / 2)); to `dip`,
+    the intensity `comedown.start`, lightening by s; after it, that intensity coming down to 0 by s over the rest, with no
+    darkness. The frame takes the lower of that and the come-up's side. Where `course` holds (no `comedown`, no come-down,
+    or an intensity set at or under `comedown.start`) it is `course` and a darkness of 0, to the last bit.
+    `courseDark` of web/lib/profile.js is this, to the last bit."""
+    u = _down(intensity, seconds, fall, length, comedown)
+    if u is None:
+        return course(intensity, seconds, rise, fall, length), 0.0
+    up = _smoothstep(min(seconds / rise, 1.0)) if rise > 0 else 1.0
+    half = comedown.dip / 2.0
+    if u < half:
+        down, dark = intensity, _smoothstep(u / half)
+    elif u < comedown.dip:
+        down, dark = comedown.start, 1.0 - _smoothstep((u - half) / half)
+    else:
+        down, dark = comedown.start * _smoothstep(1.0 - (u - comedown.dip) / (1.0 - comedown.dip)), 0.0
+    return min(down, intensity * up), dark
+
+
+def course_heard(
+    intensity: float, seconds: float, rise: float = 0.0, fall: float = 0.0, length: float = 0.0, comedown: Comedown | None = None
+) -> float:
+    """The intensity the sound's values are read at, at `seconds` of a course (WB-40). Where `course_dark` is `course`, it is
+    `course`. Otherwise the sound is not dipped: over the dip it slides in a straight line from the intensity set to
+    `comedown.start`, and after it follows the picture's intensity; the lower of that and the come-up's side.
+    `courseHeard` of web/lib/profile.js is this, to the last bit."""
+    u = _down(intensity, seconds, fall, length, comedown)
+    if u is None:
+        return course(intensity, seconds, rise, fall, length)
+    up = _smoothstep(min(seconds / rise, 1.0)) if rise > 0 else 1.0
+    if u < comedown.dip:
+        down = intensity + (comedown.start - intensity) * min(u / comedown.dip, 1.0)
+    else:
+        down = comedown.start * _smoothstep(1.0 - (u - comedown.dip) / (1.0 - comedown.dip))
+    return min(down, intensity * up)
+
+
 def _render(frames, profile, intensity, seed, fps, span, hearing) -> Iterator[np.ndarray]:
     instances = None
     shape = None
@@ -125,8 +176,9 @@ def _render(frames, profile, intensity, seed, fps, span, hearing) -> Iterator[np
             raise ValueError(f"frame {index}: its size {frame.shape} differs from the first frame's {shape}")
         info = FrameInfo(index, index / fps if fps else 0.0)
         picture = frame.astype(np.float64) / 255.0
-        # The values are worked out for each frame, at its time (waves) and, in a rise or a fall, its intensity.
-        now = course(intensity, info.seconds, *span)
+        # The values are worked out for each frame, at its time (waves) and, in a rise or a fall, its intensity. A profile
+        # whose come-down goes by way of black (WB-40) gives a darkness as well.
+        now, dark = course_dark(intensity, info.seconds, *span, profile.comedown)
         heard = hearing.at(info.seconds) if hearing is not None and fps else None
         for use, instance in zip(profile.effects, instances):
             effect_values = use.values(now, info.seconds, intensity, heard)
@@ -135,4 +187,9 @@ def _render(frames, profile, intensity, seed, fps, span, hearing) -> Iterator[np
             if changed.shape != picture.shape:
                 raise ValueError(f"{use.effect.name} changed the frame's size")
             picture = changed
-        yield np.rint(np.clip(picture, 0.0, 1.0) * 255.0).astype(np.uint8)
+        picture = np.clip(picture, 0.0, 1.0)
+        if dark > 0:
+            # The darkness of a come-down by way of black (WB-40), on the finished frame. Only where it is above 0, so
+            # that every other frame is to the bit what it was.
+            picture = picture * (1.0 - dark)
+        yield np.rint(picture * 255.0).astype(np.uint8)
