@@ -8,8 +8,11 @@
 //   { type: 'level', on }                                      level the video's sound (guard.js, `level`) or not: the sound
 //                                                               the effects start from and the caps are made again from it,
 //                                                               and the last track made is that sound (AU-16)
-//   { type: 'render', profile, intensity, fixed, rise, on, pictureFixed }
-//                                                               make the track these settings give (the sound the effects
+//   { type: 'render', profile, intensity, fixed, rise, fall, loops, on, pictureFixed }
+//                                                               make the track these settings give over `loops` loops of the
+//                                                               clip (a course, WB-38: the sound the effects start from laid
+//                                                               end to end that many times, with the rise and the fall in
+//                                                               seconds of the whole; 1 for none) (the sound the effects
 //                                                               start from when `on` is false or the profile leaves it as it is);
 //                                                               `profile` has its `sound` list and its picture's `effects`, whose
 //                                                               `blinks` the sound follows (AU-13), with the picture's hand-set
@@ -44,6 +47,16 @@ let proposed = null;
 let serial = 0; // how many tracks have been made: the newest made track's number, so that the page can tell which one it plays
 
 const float32 = (channels) => channels.map((x) => Float32Array.from(x));
+
+/** The sound laid end to end `loops` times (WB-38): the course's input, as the clip plays it over that many loops. */
+function tiled(channels, loops) {
+  if (!(loops > 1)) return channels;
+  return channels.map((x) => {
+    const out = new Float64Array(x.length * loops);
+    for (let k = 0; k < loops; k++) out.set(x, k * x.length);
+    return out;
+  });
+}
 const buffers = (channels) => channels.map((x) => x.buffer);
 
 self.onmessage = ({ data }) => {
@@ -67,12 +80,14 @@ self.onmessage = ({ data }) => {
       self.postMessage({ id, type, gain: levelled.gain, ...limits });
     } else if (type === 'render') {
       const start = performance.now();
-      const result = renderSound(input, rate, data.profile, data.intensity, { fixed: data.fixed, rise: data.rise ?? 0, pictureFixed: data.pictureFixed ?? [] });
-      made = data.on && result.changed ? result.samples : input;
+      const source = tiled(input, data.loops ?? 1);
+      const result = renderSound(source, rate, data.profile, data.intensity, { fixed: data.fixed, rise: data.rise ?? 0, fall: data.fall ?? 0, pictureFixed: data.pictureFixed ?? [] });
+      made = data.on && result.changed ? result.samples : source;
       serial += 1;
-      self.postMessage({ id, type, serial, changed: result.changed, used: made !== input, levelGain: result.levelGain, peakGain: result.peakGain, took: performance.now() - start });
+      self.postMessage({ id, type, serial, changed: result.changed, used: made !== source, length: made[0].length, levelGain: result.levelGain, peakGain: result.peakGain, took: performance.now() - start });
     } else if (type === 'switch') {
-      const change = data.whole ? { samples: made, from: 0 } : crossfade(playing, made, data.at, rate, limits);
+      // A track of another length (a course turned on or off, WB-38) comes in whole: there is no one place in both to cross at.
+      const change = data.whole || playing[0].length !== made[0].length ? { samples: made, from: 0 } : crossfade(playing, made, data.at, rate, limits);
       proposed = change.samples;
       const samples = float32(proposed);
       self.postMessage({ id, type, from: change.from, at: data.at, samples }, buffers(samples));

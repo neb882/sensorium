@@ -5,7 +5,7 @@ import { decodePicture, encodePng } from './lib/image.js';
 import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
 import { openTestClip } from './lib/test-clip.js';
 import { openCamera, cameraWords } from './lib/camera.js';
-import { profileValues, valuesOf, soundParamInPage, comeUp } from './lib/profile.js';
+import { profileValues, valuesOf, soundParamInPage, course, courseLoops, LEAST_COURSE } from './lib/profile.js';
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
 import { saveVideo, Stopped } from './lib/save-video.js';
@@ -34,7 +34,10 @@ const state = {
   profileName: '',
   raw: null, // the profile's JSON as it was read, which "Copy settings" writes the moved sliders into (WB-32)
   intensity: 0.5,
-  rise: 0, // the come-up of a video: the share of its length over which the intensity climbs from 0 to `intensity` (WB-30); 0 for none
+  rise: 0, // the come-up of a video: the share of its course over which the intensity climbs from 0 to `intensity` (WB-30, WB-38); 0 for none
+  fall: 0, // the come-down: the share of the course, at its end, over which the intensity comes down to 0 (WB-38); 0 for none
+  lap: 0, // the loop of the video's course that the frame on show is in, from 0 (WB-38)
+  lapLast: null, // the time of the last frame seen, from which a loop is counted when the time goes back; null after a move
   overrides: {}, // {place: {parameter: value}}: sliders the visitor has moved
   soundOverrides: {}, // the same for the sound effects of the profile's `sound` list (WB-28)
   single: null, // the effect picked when there is no profile
@@ -54,6 +57,7 @@ const state = {
 let api = null;
 let renderer = null; // the renderer a video's sessions are made with (lib/render.js)
 const sound = new SoundPlayer(); // a video's changed sound, played in step with it (lib/sound/player.js, WB-28)
+sound.lapAt = (seconds) => lapAt(seconds); // the sound of a course over several loops plays at the loop the picture is in (WB-38)
 
 // Who wrote the message: a draw ('draw'), a picture that could not be read ('picture'), or a load or the like. A draw that works takes away only a
 // message from a draw, so that the refusal of a profile is not wiped by a draw that was already on its way.
@@ -93,8 +97,12 @@ function needsFlashBox(profile) {
 /** The time of what is on show: the video's frame on show, which is when its waves are read, or 0 for a picture. */
 const shownSeconds = () => (state.clip ? state.clip.frameTime : 0);
 
-/** The come-up's shares of a video's length, by the name the list gives them (WB-30). Guessed. */
+/** The shares of a video's course that "Come up" and "Come down" offer, by the names the lists give them (WB-30, WB-38). Guessed. */
 const RISES = { none: 0, fifth: 1 / 5, third: 1 / 3, half: 1 / 2 };
+
+/** What both lists start at on a first visit, for a video (WB-38): a third up and a third down. */
+const DEFAULT_RISE = 'third';
+const DEFAULT_FALL = 'third';
 
 /**
  * The camera has no length, so its come-up is the same share of CAMERA_SPAN, timed from when the camera started (WB-33): 12, 20 or
@@ -102,21 +110,120 @@ const RISES = { none: 0, fifth: 1 / 5, third: 1 / 3, half: 1 / 2 };
  */
 const CAMERA_SPAN = 60;
 
-const RISE_VIDEO = 'The effects start from nothing and climb to the intensity set over that part of the video, and the rest plays at the intensity set. A video that loops climbs again each time round.';
-const RISE_CAMERA = `The camera has no length, so the climb is timed from when it started, over that part of ${CAMERA_SPAN} seconds: 12, 20 or 30 seconds. It climbs once.`;
+const RISE_CAMERA = `The camera has no length, so the climb is timed from when it started, over that part of ${CAMERA_SPAN} seconds: 12, 20 or 30 seconds. It climbs once, and it has no come-down: the camera has no end.`;
+
+/** What the line under the two lists says for a video of `duration` seconds (WB-38). */
+function riseVideoWords(duration) {
+  const loops = courseLoops(duration);
+  const over = loops > 1
+    ? `over ${loops} loops of this video (${Math.round(loops * duration)} seconds), the fewest that last ${LEAST_COURSE} seconds,`
+    : 'over one pass of this video';
+  return `The course: the effects climb from nothing to the intensity set, hold it, and come down to nothing again, ${over} and then it starts again. The lists give the shares of the course. A saved video is one pass of the video, so its course runs over the video's own length once.`;
+}
 
 /** The camera's first seconds, shown as they are while the flash guard counts the input's own flashing (WB-33). */
 const WARM = 3;
 
-/** The come-up in seconds: its share of the video's length, or 0 for none and for a picture, which has no length. */
-const riseSeconds = () => (state.clip && state.profile && state.rise > 0 ? state.rise * (state.clip.live ? CAMERA_SPAN : state.clip.duration) : 0);
+/**
+ * How many loops of the video the course runs over (WB-38): the fewest whole loops that last LEAST_COURSE seconds while
+ * either list is set, and 1 with neither, for the camera, which has no end, and for a picture.
+ */
+const courseLoopCount = () => (state.clip && !state.clip.live && (state.rise > 0 || state.fall > 0) ? courseLoops(state.clip.duration) : 1);
 
-/** The intensity the frame at `seconds` is drawn at: the one set, or, in a come-up, the part of it the climb has reached. */
-const frameIntensity = (seconds) => comeUp(state.profile ? state.intensity : 0, seconds, riseSeconds());
+/**
+ * The course in seconds (WB-38): `rise` and `fall` are their shares of its `length`, which is the video's length times its
+ * loops. The camera's come-up is its share of CAMERA_SPAN, and it has no fall. Nothing for a picture or with no profile.
+ */
+function courseSpan() {
+  if (!state.clip || !state.profile) return { rise: 0, fall: 0, length: 0 };
+  if (state.clip.live) return { rise: state.rise * CAMERA_SPAN, fall: 0, length: 0 };
+  const length = courseLoopCount() * state.clip.duration;
+  return { rise: state.rise * length, fall: state.fall * length, length };
+}
 
-/** The list "Come up" shows beside Intensity for a video, the test video included, and not for a picture or with no profile. */
+/** The course of one pass of the video, which a saved video is (WB-38): the same shares of the video's own length. */
+function passSpan() {
+  if (!state.clip || !state.profile || state.clip.live) return { rise: 0, fall: 0, length: 0 };
+  const length = state.clip.duration;
+  return { rise: state.rise * length, fall: state.fall * length, length };
+}
+
+/**
+ * The loop of the course that a time read from the clip is in (WB-38). The page counts loops from the frames it is shown
+ * (`seeLap`); a time read from the clip's own clock can be a frame ahead of the one on show, across the loop's end, or a frame
+ * behind it, and is put in its own loop.
+ */
+function lapAt(seconds) {
+  const loops = courseLoopCount();
+  const lap = state.lap % loops;
+  if (state.lapLast === null || !state.clip || state.clip.live) return lap;
+  const half = state.clip.duration / 2;
+  if (seconds < state.lapLast - half) return (lap + 1) % loops;
+  if (seconds > state.lapLast + half) return (lap + loops - 1) % loops;
+  return lap;
+}
+
+/**
+ * A frame of the clip at `seconds` is on show (WB-38). The time going back by more than half the video without a move by
+ * the visitor is the video looping, or playing on from its end: the course goes on to its next loop, and after the last
+ * starts again. A move by the visitor (`startJump`) stays in the loop the video is in.
+ */
+function seeLap(seconds) {
+  if (!state.clip || state.clip.live) return;
+  state.lap = lapAt(seconds);
+  state.lapLast = seconds;
+}
+
+/** The time in the course of the frame at `seconds` of the video: the loops before the one it is in, and its own time. */
+const courseSeconds = (seconds) => (state.clip && !state.clip.live ? lapAt(seconds) * state.clip.duration + seconds : seconds);
+
+/** The intensity the frame at `seconds` is drawn at: the one set, or, in a course, the part of it the course has reached. */
+const frameIntensity = (seconds) => course(state.profile ? state.intensity : 0, courseSeconds(seconds), courseSpan());
+
+/**
+ * The number beside Intensity (WB-38): while a course climbs or falls, the frame's own intensity and the one set ("0.32 of
+ * 1.00"); while it holds, and with no course, the one set alone. The frame's part is hidden from a screen reader, which is
+ * not told on every frame; the slider's thumb stays at the intensity set.
+ */
+function showFrameIntensity(now) {
+  const part = $('intensity-now');
+  const moving = state.profile && state.clip && now < state.intensity;
+  const words = moving ? `${now.toFixed(2)} of ` : '';
+  if (part.textContent !== words) part.textContent = words;
+  if (part.hidden === Boolean(moving)) part.hidden = !moving;
+}
+
+/** Sets the two lists and the shares they give (WB-38); a name a list does not have is taken as None. */
+function setCourse(rise, fall) {
+  const up = Object.hasOwn(RISES, rise) ? rise : 'none';
+  const down = Object.hasOwn(RISES, fall) ? fall : 'none';
+  $('rise').value = up;
+  $('fall').value = down;
+  state.rise = RISES[up];
+  state.fall = RISES[down];
+  if (state.clip && !state.clip.live) state.lap %= courseLoopCount();
+  if (state.clip) $('rise-note').textContent = state.clip.live ? RISE_CAMERA : riseVideoWords(state.clip.duration);
+}
+
+/**
+ * The course a visitor's memory gives (WB-38). Each list takes the name kept for it. A memory kept before WB-38 has no
+ * come-down, and its come-up of None was the page's default then and not a choice: both lists take the defaults, unless a
+ * come-up was chosen, which is kept with a come-down of None, as that visitor last saw the page.
+ */
+function rememberedCourse(memory) {
+  const named = (value) => typeof value === 'string' && Object.hasOwn(RISES, value);
+  if (!('fall' in memory)) {
+    return named(memory.rise) && memory.rise !== 'none' ? { rise: memory.rise, fall: 'none' } : { rise: DEFAULT_RISE, fall: DEFAULT_FALL };
+  }
+  return { rise: named(memory.rise) ? memory.rise : DEFAULT_RISE, fall: named(memory.fall) ? memory.fall : DEFAULT_FALL };
+}
+
+/** "Come up" and "Come down" show beside Intensity for a video, the test video included, and not for a picture or with no profile. The camera has no come-down. */
 function showRise() {
   $('rise-group').hidden = !(state.profile && state.clip);
+  $('fall-group').hidden = !(state.profile && state.clip) || Boolean(state.clip?.live);
+  if (state.clip) $('rise-note').textContent = state.clip.live ? RISE_CAMERA : riseVideoWords(state.clip.duration);
+  if (!state.clip) showFrameIntensity(state.intensity);
 }
 
 /**
@@ -211,10 +318,13 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   }
   const repeat = state.last !== null && state.last.seconds === seconds;
   const index = repeat ? state.last.index : state.frames++;
-  // The waves are read at this frame's own time and, in a come-up, the intensity is the climb's at that time, with the steady
-  // parameters at the intensity set, as the Python's `--rise` does.
+  // The waves are read at this frame's own time and, in a course, the intensity is the course's at that time, with the steady
+  // parameters at the intensity set, as the Python's `--rise` and `--fall` do (WB-38: the time in the course counts the loops
+  // before this one).
   // A parameter that hears the sound (FX-35) reads its features at this frame's time.
-  const values = profileValues(profile, comeUp(intensity, seconds, riseSeconds()), state.overrides, seconds, intensity, heardNow(seconds));
+  const now = course(intensity, courseSeconds(seconds), courseSpan());
+  showFrameIntensity(now);
+  const values = profileValues(profile, now, state.overrides, seconds, intensity, heardNow(seconds));
   // The flash guard (WB-10): the frame is drawn with the `d` that the frames before it set, and counted once it is drawn.
   // The camera's first WARM seconds are drawn as they are (a `d` of 0), so that the guard has counted the room's own flashing
   // before any effect is drawn (WB-33). The guard still decides on every frame after, as it does for a video.
@@ -308,6 +418,7 @@ function resetGuard() {
  */
 function startJump() {
   if (!state.clip) return;
+  state.lapLast = null; // a move stays in the loop of the course the video is in (WB-38)
   state.guard.jump(); // the next new frame has a step of 0; `d`, the stay and the counter's window stay (the counter runs on the guard's clock)
   dropSession();
   if (state.jump) {
@@ -736,7 +847,9 @@ function soundSettings() {
     profile: state.profile,
     intensity: state.profile ? state.intensity : 0,
     fixed: uses.map((_, place) => ({ ...(state.soundOverrides[place] ?? {}) })),
-    rise: riseSeconds(), // the come-up, in seconds of the video's own time, which is the sound's (WB-30)
+    rise: courseSpan().rise, // the come-up and the come-down, in seconds of the course (WB-30, WB-38)
+    fall: courseSpan().fall,
+    loops: courseLoopCount(), // the loops of the video the course runs over: the sound's track is that many loops long
     on: $('sound-on').checked,
     level: $('sound-level').checked, // "Level the sound" (AU-16)
     // The picture's hand-set values, for its blinks, which the sound follows (AU-13).
@@ -844,6 +957,7 @@ function remember() {
       profile: state.listValue === '#file' ? '' : state.listValue,
       intensity: state.intensity,
       rise: $('rise').value,
+      fall: $('fall').value,
       soundOn: $('sound-on').checked,
       level: $('sound-level').checked,
       size: $('draw-size').value,
@@ -890,18 +1004,17 @@ function applyRememberedBoxes(memory) {
 async function applyRemembered(memory) {
   if (!memory) return 'none';
   const intensity = typeof memory.intensity === 'number' && memory.intensity >= 0 && memory.intensity <= 1 ? memory.intensity : 0.5;
-  const rise = typeof memory.rise === 'string' && memory.rise in RISES ? memory.rise : 'none';
+  const { rise, fall } = rememberedCourse(memory);
   const soundOn = memory.soundOn !== false;
   if (typeof memory.profile === 'string' && memory.profile) {
-    const result = await readAndApply(writeLink({ profile: memory.profile, intensity, rise, soundOn }), true);
+    const result = await readAndApply(writeLink({ profile: memory.profile, intensity, rise, fall, soundOn }), true);
     if (result === 'applied') return 'applied';
   }
   state.intensity = intensity;
   $('intensity').value = String(intensity);
   $('intensity-value').textContent = intensity.toFixed(2);
   fillOf($('intensity'));
-  $('rise').value = rise;
-  state.rise = RISES[rise];
+  setCourse(rise, fall);
   return 'applied';
 }
 
@@ -1008,6 +1121,7 @@ function linkText() {
     profile: state.listValue,
     intensity: state.intensity,
     rise: $('rise').value,
+    fall: $('fall').value,
     soundOn: $('sound-on').checked,
     overrides: state.overrides,
     soundOverrides: state.soundOverrides,
@@ -1069,8 +1183,7 @@ async function readAndApply(hash, remembered = false) {
   $('intensity').value = String(read.intensity);
   $('intensity-value').textContent = read.intensity.toFixed(2);
   fillOf($('intensity'));
-  $('rise').value = read.rise;
-  state.rise = RISES[read.rise];
+  setCourse(read.rise, read.fall);
   $('sound-on').checked = read.soundOn;
   state.overrides = structuredClone(read.overrides);
   state.soundOverrides = structuredClone(read.soundOverrides);
@@ -1134,17 +1247,62 @@ function setUpPanels() {
     $('about-more').setAttribute('aria-expanded', String(open));
     $('about-more').textContent = open ? 'Less' : 'More';
   });
-  // The row of names under Tune's title brings each part into view, and marks it.
-  for (const button of document.querySelectorAll('#tune .tabs button')) {
+  // The row of names under Tune's title brings each part into view, and marks it. A scroll by the visitor marks the part then in
+  // view (WB-38: the mark stayed on the name last pressed); the scroll a press makes keeps the name pressed marked.
+  const tabs = [...document.querySelectorAll('#tune .tabs button')];
+  let pinned = 0; // until when (performance.now()) the name pressed keeps the mark while its own scroll runs
+  for (const button of tabs) {
     button.addEventListener('click', () => {
-      for (const other of document.querySelectorAll('#tune .tabs button')) other.removeAttribute('aria-current');
-      button.setAttribute('aria-current', 'true');
+      markTab(tabs, button.dataset.part);
+      pinned = performance.now() + 1000;
       $(button.dataset.part).scrollIntoView({ block: 'start', behavior: 'smooth' });
     });
   }
+  document.addEventListener('scroll', (event) => {
+    if ($('tune').hidden) return;
+    // Only a scroll of the page or of what holds Tune moves its parts: not the row of names itself, nor a list.
+    const target = event.target;
+    if (!(target === document || (target instanceof Element && target.contains($('tune'))))) return;
+    const now = performance.now();
+    if (now < pinned) { pinned = Math.max(pinned, now + 150); return; } // the press's own scroll, until it has stopped
+    const part = partInView(tabs);
+    if (part) markTab(tabs, part);
+  }, { capture: true, passive: true });
   let open = false;
   try { open = sessionStorage.getItem(TUNE_KEY) === 'open'; } catch { /* not kept */ }
   showTune(open);
+}
+
+/** Marks the name of Tune's part `id` (`aria-current`), and no other. */
+function markTab(tabs, id) {
+  for (const button of tabs) {
+    if (button.dataset.part === id) button.setAttribute('aria-current', 'true');
+    else button.removeAttribute('aria-current');
+  }
+}
+
+/**
+ * The part of Tune in view (WB-38): the last part whose top has passed a line a little under the row of names, or, where
+ * what scrolls is at its end, the last part whose top is on screen, so that a short last part can be marked.
+ */
+function partInView(tabs) {
+  const tune = $('tune');
+  const row = tune.querySelector('.tabs').getBoundingClientRect();
+  const box = tune.getBoundingClientRect();
+  const top = Math.max(row.bottom, box.top, 0);
+  const bottom = Math.min(box.bottom, window.innerHeight);
+  if (bottom <= top) return null;
+  const line = top + Math.min(80, (bottom - top) / 4);
+  const parts = tabs.map((button) => $(button.dataset.part)).filter((part) => part && part.getClientRects().length);
+  let chosen = parts[0] ?? null;
+  for (const part of parts) if (part.getBoundingClientRect().top <= line) chosen = part;
+  const scrolls = tune.scrollHeight > tune.clientHeight + 1;
+  const page = document.scrollingElement;
+  const atEnd = scrolls
+    ? tune.scrollTop > 0 && tune.scrollTop + tune.clientHeight >= tune.scrollHeight - 2
+    : page.scrollTop > 0 && page.scrollTop + window.innerHeight >= page.scrollHeight - 2;
+  if (atEnd) for (const part of parts) if (part.getBoundingClientRect().top < bottom - 24) chosen = part;
+  return chosen?.id ?? null;
 }
 
 // ---- loading things ----
@@ -1208,6 +1366,8 @@ function show(image, clip, test) {
   delete canvas.dataset.warm;
   state.image = image;
   state.clip = clip;
+  state.lap = 0; // a new video starts its course from the start (WB-38)
+  state.lapLast = null;
   clip?.limit?.(Number($('draw-size').value)); // a chosen video is drawn at the size picked beside Play (WB-29)
   if (clip) watchClip(clip);
   sound.attach(clip).catch(() => {}); // a chosen video's sound is read, the test video's quiet room made; a picture has none
@@ -1223,7 +1383,6 @@ function show(image, clip, test) {
   $('camera').textContent = live ? 'Stop the camera' : 'Camera';
   $('camera').setAttribute('aria-pressed', String(live));
   $('camera-note').hidden = !live;
-  $('rise-note').textContent = live ? RISE_CAMERA : RISE_VIDEO;
   if (live) {
     $('camera-note').textContent = CAMERA_WARM;
     clip.onEnded = () => { if (state.clip === clip) stopCamera('The camera stopped.'); };
@@ -1346,8 +1505,11 @@ async function startSave() {
       renderer,
       profile,
       intensity: state.profile ? state.intensity : 0,
-      rise: riseSeconds(), // the come-up as it is now: the picture and the sound of the file climb as they do here (WB-30)
-      sound: { ...soundSettings(), fixed: structuredClone(soundSettings().fixed), pictureFixed: structuredClone(soundSettings().pictureFixed) }, // the sound as it is heard now (WB-28)
+      // The course as it is now, over one pass of the video (WB-38): the picture and the sound of the file climb and come down
+      // over the file's own length, which is the video's.
+      rise: passSpan().rise,
+      fall: passSpan().fall,
+      sound: { ...soundSettings(), rise: passSpan().rise, fall: passSpan().fall, loops: 1, fixed: structuredClone(soundSettings().fixed), pictureFixed: structuredClone(soundSettings().pictureFixed) }, // the sound as it is heard now (WB-28)
       overrides: structuredClone(state.overrides), // the settings when the button was pressed, whatever moves later
       features: state.clip ? sound.features : null, // what the picture hears (FX-35), as on the screen
       signal: controller.signal,
@@ -1421,6 +1583,7 @@ function watchClip(clip) {
   // and no queue builds up. A frame is not drawn again when it is the one drawn last and the video is paused:
   // a slider moved or a pause draws it again by its own request.
   state.stopWatching = clip.watch(() => {
+    seeLap(clip.frameTime); // every frame shown counts the course's loops, drawn through the effects or not (WB-38)
     if (clip.paused && state.last !== null && state.last.seconds === clip.frameTime) return;
     try {
       draw(true);
@@ -1616,6 +1779,8 @@ async function start() {
   // them out; and the time of the frame on show, at which the sliders read them.
   window.sensorium.soundFeatures = () => sound.features && Object.fromEntries(Object.entries(sound.features).map(([k, v]) => [k, typeof v === 'number' ? v : v && Array.from(v)]));
   window.sensorium.shownSeconds = () => shownSeconds();
+  // The course (WB-38), for the tests: the loop the frame on show is in, the loops, the course in seconds, and the frame's intensity.
+  window.sensorium.courseState = () => ({ lap: lapAt(shownSeconds()), loops: courseLoopCount(), span: courseSpan(), seconds: shownSeconds(), now: frameIntensity(shownSeconds()) });
   // The track follows another <video> element, with the sound already read (`SoundPlayer.follow`).
   window.sensorium.soundFollow = (video) => sound.follow(video);
   window.sensorium.videoElement = () => state.clip?.video ?? null; // the page's own <video>, which is not in the document
@@ -1695,13 +1860,15 @@ async function start() {
   });
   $('intensity').addEventListener('input', (event) => setIntensity(Number(event.target.value)));
   fillOf($('intensity'));
-  $('rise').value = 'none'; // a browser may give a list back its choice on a reload
-  $('rise').addEventListener('change', (event) => {
-    state.rise = RISES[event.target.value] ?? 0;
-    scheduleDraw();
-    updateSound();
-    remember();
-  });
+  setCourse(DEFAULT_RISE, DEFAULT_FALL); // a browser may give a list back its choice on a reload; what was remembered is put back later
+  for (const id of ['rise', 'fall']) {
+    $(id).addEventListener('change', () => {
+      setCourse($('rise').value, $('fall').value);
+      scheduleDraw();
+      updateSound();
+      remember();
+    });
+  }
   $('flash-ok').addEventListener('change', scheduleDraw);
   $('sound-on').checked = true;
   $('sound-on').addEventListener('change', () => { updateSound(); remember(); showSoundToggle(); });

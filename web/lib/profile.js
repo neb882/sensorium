@@ -379,9 +379,34 @@ export function profileValues(profile, intensity, overrides = {}, seconds = 0, h
  * `s(x) = x * x * (3 - 2 * x)` of `x = seconds / rise`, held at 1 from `rise` on. With no rise, the intensity itself.
  */
 export function comeUp(intensity, seconds, rise = 0) {
-  if (!(rise > 0)) return intensity;
-  const x = Math.min(seconds / rise, 1.0);
-  return intensity * (x * x * (3.0 - 2.0 * x));
+  return course(intensity, seconds, { rise });
+}
+
+const smoothstep = (x) => x * x * (3.0 - 2.0 * x);
+
+/**
+ * The intensity at `seconds` of a course (WB-38, `course` of the Python's `sensorium/render.py`): a climb from 0 over the
+ * first `rise` seconds, the intensity set held, and a fall to 0 over the last `fall` seconds of `length` seconds, each by
+ * `s(x) = x * x * (3 - 2 * x)`. Where the climb and the fall overlap, the lower of the two. With no rise and no fall, the
+ * intensity itself; with no fall, what `comeUp` gave before WB-38, to the last bit.
+ */
+export function course(intensity, seconds, { rise = 0, fall = 0, length = 0 } = {}) {
+  if (!(rise > 0) && !(fall > 0)) return intensity;
+  const up = rise > 0 ? smoothstep(Math.min(seconds / rise, 1.0)) : 1.0;
+  const down = fall > 0 ? smoothstep(Math.min(Math.max(length - seconds, 0.0) / fall, 1.0)) : 1.0;
+  return intensity * Math.min(up, down);
+}
+
+/**
+ * The shortest course, in seconds (WB-38). A video's course runs over as many whole loops of it as make it at least this
+ * long: the built-in 10-second video runs one course over three loops. Guessed.
+ */
+export const LEAST_COURSE = 30;
+
+/** How many loops of a video `duration` seconds long one course runs over: the fewest whole loops that last `LEAST_COURSE`. */
+export function courseLoops(duration) {
+  if (!(duration > 0) || !Number.isFinite(duration)) return 1;
+  return Math.max(1, Math.ceil(LEAST_COURSE / duration - 1e-9));
 }
 
 /** True if these values leave the picture unchanged (`Effect.off`): every strength parameter is at its default. */
