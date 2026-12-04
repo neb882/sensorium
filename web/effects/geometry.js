@@ -100,22 +100,21 @@ function hsvLinear(h, s, v) {
 }
 
 /** FX-42: the look after the `count`th change, drawn from the seed and the count and nothing else: its drawing (an index
- *  of STYLES) and three colours in linear light (two or three hues; with two, the third repeats the first). About one
- *  change in five is gold and red on black. */
+ *  of STYLES: filled about one look in two, outlines on black one in three, one colour one in six) and three colours in
+ *  linear light. About one look in six is gold and red on black, never two in a row; the others take three hues well apart round the
+ *  wheel (about a third of a turn from each other, give or take a twentieth), so that one frame carries several. */
 export function lookOf(seed, count) {
   const at = (k) => grainHash(count, 0, 0, seed, 4200 + k) / 4294967296;
-  // The drawing moves on by one or two places of STYLES at every change, so it is never the one before it: count plus a
-  // count that grows by 0 or 1 at each change and never repeats (the whole part of 0.618 times a number), both shifted
-  // by the seed.
-  const shift = grainHash(0, 0, 0, seed, 4201) % 3000;
-  const style = (((count + shift + Math.floor((count + shift) * 0.6180339887)) % 3) + 3) % 3;
-  if (at(0) < 0.2) {
-    // Gold and red on black.
+  const pick = at(1);
+  const style = pick < 0.5 ? 0 : pick < 5 / 6 ? 1 : 2;
+  // Gold never follows gold, so that every change brings new colours.
+  const goldDraw = (n) => grainHash(n, 0, 0, seed, 4200) / 4294967296 < 0.2;
+  if (goldDraw(count) && !goldDraw(count - 1)) {
     return { style, gold: true, colours: [[1.0, 0.55, 0.08], [0.9, 0.03, 0.01], [0.09, 0.04, 0.005]] };
   }
   const base = at(2);
-  const step = 0.2 + 0.3 * at(3);
-  const hues = at(4) < 0.5 ? [base, base + step, base] : [base, base + step, base + 2 * step];
+  const turn = at(3) < 0.5 ? 1 : -1; // the order of the three round the wheel
+  const hues = [base, base + turn * (1 / 3 + 0.1 * (at(4) - 0.5)), base + turn * (2 / 3 + 0.1 * (at(6) - 0.5))];
   return { style, gold: false, colours: hues.map((h) => hsvLinear(fract(h), 0.8 + 0.2 * at(5), 1)) };
 }
 
@@ -422,29 +421,64 @@ Paint wheelPaint(vec2 d, float h) {
   return p;
 }
 
+// The outline of a head, which changes form with the phases: a blend of an egg (an almond), a diamond and a wide mask,
+// whose two halves can part and meet. h is the place in the head's own units (it is used as (|x|, y)); w the blend
+// (egg, diamond, mask), part how far the halves stand apart. Roughly a signed distance, negative inside.
+float headShape(vec2 h, vec3 w, float part, float hl, float hw) {
+  vec2 a = vec2(abs(abs(h.x) - part), h.y);
+  float egg = almondY(a, hl, hw);
+  float diamond = (a.x / hw + abs(a.y) / hl - 1.0) * 0.55 * hw;
+  float mask = (length(a / vec2(1.3 * hw, 0.72 * hl)) - 1.0) * 0.8 * hw;
+  return (w.x * egg + w.y * diamond + w.z * mask) / (w.x + w.y + w.z);
+}
+
+// An eye across: an almond half as long as 0.13 * size, with an iris of stripes and a pupil that looks along look.
+void eyeAt(inout Paint p, vec2 e, float size, float ps, vec2 look, float region, float shown) {
+  float de = almondY(vec2(e.y, e.x), 0.13 * size, 0.055 * size);
+  float inEye = shown * (1.0 - smoothstep(-ps, ps, de));
+  vec2 wp = pattern(0.0, e * 30.0 / size, ps * 30.0 / size);
+  p = over(p, Paint(0.3 * wp.x, wp.y, 0.0, region, 1.0), inEye);
+  p.edge = max(p.edge, shown * aline(abs(de), ps, 0.008 * size));
+  vec2 ie = e - look * size;
+  float dIris = length(ie) - 0.045 * size;
+  vec2 irp = pattern(2.0, vec2(atan(ie.y, ie.x) * 4.0, length(ie) * 50.0 / size), ps * 50.0 / size);
+  p = over(p, Paint(irp.x, irp.y, 0.0, mod(region + 1.0, 3.0), 1.0), inEye * (1.0 - smoothstep(-ps, ps, dIris)));
+  p.edge = max(p.edge, inEye * aline(abs(dIris), ps, 0.005 * size));
+  float pupil = inEye * (1.0 - smoothstep(0.02 * size - ps, 0.02 * size + ps, length(ie)));
+  p.fill *= 1.0 - pupil;
+  p.pline *= 1.0 - pupil;
+}
+
 // The being: the same left and right and not the same all round. b is the place in units of half the frame's height
 // from the centre (y up), px those units to a pixel. Its parts: a lattice of diamonds behind, a band of square spirals
-// at each side, feelers, a head that holds smaller copies of itself uNest levels deep (each with an eye), jaws and a
-// tongue, an arch, and an eye or a pair high in the middle with an iris and a pupil that wanders. The morph phases move
-// the folds' places and angles at rates that do not line up.
+// at each side, feelers, a head made of smaller heads (each with its own eyes and arch) uNest levels deep, jaws and a
+// tongue, an arch, and one eye, a pair or a stack of three high in the middle. The whole comes towards the viewer and
+// falls back, leans, and bends; the head's outline changes form; all of it follows the morph phases, whose rates do
+// not line up.
 Paint beingPaint(vec2 b, float px) {
   vec3 sa = sin(TAU * uMorphA);
   vec3 sb = sin(TAU * uMorphB);
   vec3 sc = sin(TAU * uMorphC);
+  // The whole comes towards the viewer and falls back, and leans towards and away (a tilt, so it stays the same left
+  // and right).
+  float zoom = 1.0 + 0.22 * sin(TAU * uMorphC.x + 0.4);
+  float tilt = 0.28 * sin(TAU * uMorphB.y + 1.3);
+  float persp = 1.0 + tilt * b.y;
+  b = b / (zoom * persp);
+  px = px / (zoom * persp);
   vec2 q = vec2(abs(b.x), b.y);
-  // A slow warp, the same either side, so that the parts swell and slide.
-  q += 0.06 * vec2(sin(3.1 * q.y + TAU * uMorphA.x), sin(2.3 * q.x + 3.7 * q.y + TAU * uMorphA.y));
+  // The plane bends and flows, the same either side.
+  q += vec2(0.1 * sin(2.6 * q.y + TAU * uMorphC.z), 0.09 * sin(2.1 * q.x + 3.3 * q.y + TAU * uMorphB.z));
 
-  // A lattice of diamonds behind, each filled with a pattern of its own.
-  float n = 3.2 + 0.5 * sa.z;
+  // A lattice of diamonds behind, each filled with a pattern of its own, with smaller diamonds inside.
+  float n = 3.2 + 0.9 * sa.z;
   vec2 g = vec2(q.x + q.y, q.y - q.x) * n * 0.70710678 + vec2(uMorphC.z * 2.0, uMorphC.z * 2.0);
   vec2 cell = floor(g);
   vec2 f = fract(g) - 0.5;
   float kind = mod(cell.x + 2.0 * cell.y, 3.0);
-  float pc = px * n; // diamond units to a pixel
+  float pc = px * n;
   vec2 pat = pattern(kind, turnBy(0.785398) * f * 4.0, pc * 4.0);
   Paint p = Paint(pat.x, pat.y, aline(0.5 - max(abs(f.x), abs(f.y)), pc, 0.03), kind, 0.5);
-  // Smaller diamonds inside each, a level down each, turning against each other.
   vec2 fd = f;
   float ds = 1.0;
   for (int i = 1; i < 6; i++) {
@@ -460,17 +494,17 @@ Paint beingPaint(vec2 b, float px) {
     p.edge = max(p.edge, shownD * aline(abs(inner), pc * ds, 0.02));
   }
 
-  // A band of square spirals (a meander) at each side, swaying.
-  float cx = 1.3 + 0.07 * sin(2.0 * q.y + TAU * uMorphB.x);
-  float bw = 0.17 + 0.02 * sb.y;
+  // A band of square spirals (a meander) at each side, bending and swaying.
+  float cx = 1.3 + 0.15 * sin(1.6 * q.y + TAU * uMorphB.x);
+  float bw = 0.17 + 0.04 * sb.y;
   float ax = abs(q.x - cx);
   float inBand = 1.0 - smoothstep(bw - px, bw + px, ax);
   vec2 t = vec2((q.x - cx) / (2.0 * bw), q.y / (2.0 * bw) + 2.0 * uMorphC.x);
   vec2 tf = fract(t) - 0.5;
   float ringT = max(abs(tf.x), abs(tf.y));
   float spiral = fract(ringT * 6.0 - (atan(tf.y, tf.x) / TAU + 0.5));
-  float sp = 2.0 * bw / px; // pixels to a tile
-  Paint band = Paint(0.2 + 0.8 * smoothstep(0.35, 0.5, spiral) * (1.0 - smoothstep(0.85, 0.95, spiral)), aline(abs(spiral - 0.5), 6.0 / sp, 0.06), 0.0, 1.0, 0.9);
+  float sp = 2.0 * bw / px;
+  Paint band = Paint(0.2 + 0.8 * smoothstep(0.35, 0.5, spiral) * (1.0 - smoothstep(0.85, 0.95, spiral)), aline(abs(spiral - 0.5), 6.0 / sp, 0.06), 0.0, mod(floor(t.y), 3.0), 0.9);
   p = over(p, band, inBand);
   p.edge = max(p.edge, aline(abs(ax - bw), px, 0.01));
 
@@ -478,93 +512,91 @@ Paint beingPaint(vec2 b, float px) {
   for (int k = 0; k < 2; k++) {
     float up = k == 0 ? 1.0 : -1.0;
     float x0 = k == 0 ? 0.3 : 0.25;
-    float yc = (k == 0 ? 0.78 : -0.72) + up * 0.3 * (q.x - x0) * (1.0 + 0.4 * sc.y) + 0.09 * sin(6.5 * q.x + TAU * (k == 0 ? uMorphC.y : uMorphB.y));
+    float yc = (k == 0 ? 0.78 : -0.72) + up * 0.3 * (q.x - x0) * (1.0 + 0.6 * sc.y) + 0.12 * sin(6.5 * q.x + TAU * (k == 0 ? uMorphC.y : uMorphB.y));
     float thick = 0.045 * clamp(1.25 - q.x, 0.0, 1.0) * smoothstep(x0 - 0.05, x0 + 0.05, q.x);
     float dy = abs(q.y - yc) - thick;
     vec2 fp = pattern(2.0, vec2(q.x * 14.0, (q.y - yc) * 14.0), px * 14.0);
-    p = over(p, Paint(fp.x, fp.y, 0.0, 2.0, 0.95), 1.0 - smoothstep(-px, px, dy));
+    p = over(p, Paint(fp.x, fp.y, 0.0, float(k) + 1.0, 0.95), 1.0 - smoothstep(-px, px, dy));
     p.edge = max(p.edge, thick > 0.004 ? aline(abs(dy), px, 0.008) : 0.0);
   }
 
-  // The head, and in it smaller copies of itself, each a level down, each with an eye. Each level folds the plane (left
-  // and right), turns it, moves it and shrinks it; the turn and the move follow the morph phases.
-  vec2 h = q - vec2(0.0, 0.02);
-  float s = 1.0;
-  for (int i = 0; i < 6; i++) {
-    if (float(i) >= uNest) break;
-    float fi = float(i);
-    if (i > 0) {
-      vec3 ph = i == 1 ? sa : i == 2 ? sb : i == 3 ? sc : i == 4 ? sa.yzx : sb.zxy;
-      // Four copies a level: folded left and right, and up and down about the parent's middle.
-      h = abs(h);
-      vec2 off = i == 1 ? vec2(0.3 + 0.08 * ph.x, 0.36 + 0.12 * ph.y) : vec2(0.2 + 0.06 * ph.x, 0.3 + 0.1 * ph.y);
-      h = turnBy(0.8 * ph.z) * (h - off) * 2.1;
-      s *= 2.1;
-    }
-    float hl = (i == 0 ? 0.97 : 0.8) * (1.0 + 0.1 * sin(TAU * uMorphB.z + fi));
-    float hwid = (i == 0 ? 0.6 : 0.42) * (1.0 + 0.12 * sin(TAU * uMorphA.z + 1.7 * fi));
-    float dp = almondY(h, hl, hwid);
-    float ps = px * s;
-    // A part fades in as it grows past a few pixels long, so that the smallest copies do not merge into a glare.
-    float shown = smoothstep(4.0, 12.0, hwid / ps);
-    if (shown <= 0.0) break;
-    float inside = shown * (1.0 - smoothstep(-ps, ps, dp));
-    float k = mod(fi + 1.0, 3.0);
-    // The pattern follows the pod: rings along its edge for the stripes, a grid or cells otherwise.
-    vec2 hp = k > 1.5 ? pattern(2.0, vec2(dp * 9.0 + uMorphA.x * 2.0, h.y), ps * 9.0) : pattern(k, h * 7.0 + vec2(0.0, 2.0 * uMorphC.z), ps * 7.0);
-    p = over(p, Paint(hp.x, hp.y, 0.0, k, 1.0), inside);
-    p.edge = max(p.edge, shown * aline(abs(dp), ps, 0.015));
-    if (i > 0) {
-      // An eye in each smaller copy.
-      vec2 e = h - vec2(0.0, 0.18 * hl);
-      float de = length(e) - 0.17;
-      float inEye = 1.0 - smoothstep(-ps, ps, de);
-      float ang = atan(e.y, e.x);
-      vec2 ip = pattern(2.0, vec2(ang * 3.0, length(e) * 4.0), ps * 4.0);
-      float pupil = 1.0 - smoothstep(0.06 - ps, 0.06 + ps, length(e - 0.05 * vec2(sb.x, sc.y)));
-      p = over(p, Paint(ip.x * (1.0 - pupil), ip.y * (1.0 - pupil), 0.0, mod(k + 1.0, 3.0), 1.0), shown * inEye);
-      p.edge = max(p.edge, shown * aline(abs(de), ps, 0.012));
-    }
-  }
-
   // Jaws and a tongue under the head.
-  vec2 jaw = turnBy(-0.5 - 0.25 * sa.y) * (q - vec2(0.28, -0.78));
+  vec2 jaw = turnBy(-0.5 - 0.35 * sa.y) * (q - vec2(0.28 + 0.06 * sb.x, -0.78));
   float dj = almondY(jaw, 0.26, 0.09);
   vec2 jp = pattern(0.0, jaw * 16.0, px * 16.0);
   p = over(p, Paint(jp.x, jp.y, 0.0, 0.0, 1.0), 1.0 - smoothstep(-px, px, dj));
   p.edge = max(p.edge, aline(abs(dj), px, 0.008));
-  float tl = 0.22 + 0.08 * sc.x;
+  float tl = 0.22 + 0.1 * sc.x;
   float dt = almondY(q - vec2(0.0, -0.84 - 0.5 * (tl - 0.22)), tl, 0.07);
   vec2 tp = pattern(2.0, vec2(q.y * 20.0, q.x * 20.0), px * 20.0);
   p = over(p, Paint(tp.x, tp.y, 0.0, 1.0, 1.0), 1.0 - smoothstep(-px, px, dt));
   p.edge = max(p.edge, aline(abs(dt), px, 0.008));
 
-  // An arch over the eye, filled with dots.
+  // The head, made of smaller heads, and those of smaller ones. Each level: the head's outline (its form follows the
+  // phases), its own fill, its own eyes and arch below the top level; then the place moves into the nearest of six
+  // smaller heads that fill it (two across, mirrored, three down), turned, slid and shrunk by 3.1.
+  vec2 h = q - vec2(0.0, 0.02);
+  float s = 1.0;
+  float within = 1.0;
+  float tag = 0.0; // which smaller head a place is in, so that neighbours take different colours
+  for (int i = 0; i < 6; i++) {
+    if (float(i) >= uNest) break;
+    float fi = float(i);
+    vec3 ph = i == 0 ? sb : i == 1 ? sa.yzx : i == 2 ? sc.zxy : i == 3 ? sb.yzx : i == 4 ? sa : sc;
+    float hl = i == 0 ? 0.97 : 0.95;
+    float hw = i == 0 ? 0.62 : 0.6;
+    vec3 form = vec3(0.6 + 0.5 * sin(TAU * uMorphB.y + 0.9 * fi), 0.5 + 0.5 * sin(TAU * uMorphC.x + 2.0 + 1.3 * fi), 0.5 + 0.5 * sin(TAU * uMorphC.y + 4.0 + 0.7 * fi));
+    form = max(form, 0.0) + 0.05;
+    float part = 0.16 * max(0.0, sin(TAU * uMorphB.z + 0.6 * fi)) * hw;
+    float swell = 1.0 + 0.12 * ph.x;
+    float dp = headShape(h, form, part, hl * swell, hw * swell);
+    float ps = px * s;
+    float shown = smoothstep(4.0, 12.0, hw / ps);
+    if (shown <= 0.0) break;
+    float inside = shown * (1.0 - smoothstep(-ps, ps, dp));
+    float k = mod(fi + tag, 3.0);
+    vec2 hp = k > 1.5 ? pattern(2.0, vec2(dp * 9.0 + uMorphA.x * 2.0, h.y), ps * 9.0) : pattern(k, h * 8.0 + vec2(0.0, 2.0 * uMorphC.z), ps * 8.0);
+    p = over(p, Paint(hp.x, hp.y, 0.0, k, 1.0), inside * within);
+    p.edge = max(p.edge, within * shown * aline(abs(dp), ps, 0.015));
+    if (i > 0) {
+      // Its own arch and eyes: one, or a pair, by its own phase.
+      vec2 ac = vec2(abs(h.x), h.y) - vec2(0.0, 0.1);
+      float da = abs(length(ac) - 0.5) - 0.04;
+      float archUp = smoothstep(0.0, 0.12, ac.y);
+      vec2 dpat = pattern(0.0, vec2(atan(ac.x, ac.y) * 14.0, (length(ac) - 0.5) * 14.0), ps * 14.0);
+      p = over(p, Paint(dpat.x, dpat.y, 0.0, mod(k + 2.0, 3.0), 1.0), within * inside * archUp * (1.0 - smoothstep(-ps, ps, da)));
+      p.edge = max(p.edge, within * inside * archUp * aline(abs(da), ps, 0.01));
+      float pair = 0.5 + 0.5 * ph.y;
+      eyeAt(p, vec2(abs(h.x) - 0.17 * pair, h.y - 0.22), 1.4, ps, vec2(0.03 * ph.z, 0.015 * ph.x), mod(k + 1.0, 3.0), within * inside);
+    }
+    within *= inside;
+    // Into the nearest smaller head.
+    vec2 a = vec2(abs(h.x), h.y);
+    float row = clamp(floor((a.y + 0.05 * ph.y) / 0.6 + 0.5), -1.0, 1.0);
+    vec2 c = vec2(0.27 + 0.05 * ph.x, row * 0.6 - 0.05 * ph.y);
+    h = turnBy(0.45 * ph.z + 0.3 * row * ph.y) * (a - c) * 3.1;
+    s *= 3.1;
+    tag += row + 1.0 + fi;
+  }
+
+  // An arch over the eyes, filled with dots.
   vec2 ac = q - vec2(0.0, 0.3);
-  float ar = 0.7 + 0.05 * sb.z;
-  float da = abs(length(ac) - ar) - 0.055;
+  float ar = 0.7 + 0.08 * sb.z;
+  float da = abs(length(ac) - ar) - 0.05;
   float archUp = smoothstep(-0.12, -0.02, ac.y);
   vec2 dpat = pattern(0.0, vec2(atan(ac.x, ac.y) * ar * 18.0, (length(ac) - ar) * 18.0), px * 18.0);
   p = over(p, Paint(dpat.x, dpat.y, 0.0, 2.0, 1.0), archUp * (1.0 - smoothstep(-px, px, da)));
   p.edge = max(p.edge, archUp * aline(abs(da), px, 0.01));
 
-  // The eye or the pair of eyes, high in the middle: an almond across, an iris of stripes and a pupil that wanders.
-  float ex = 0.21 * (0.5 + 0.5 * sin(TAU * uMorphC.y + 1.0));
-  vec2 e = q - vec2(ex, 0.38);
-  float dEye = almondY(vec2(e.y, e.x), 0.2, 0.11);
-  float inEye = 1.0 - smoothstep(-px, px, dEye);
-  vec2 wp = pattern(0.0, e * 26.0, px * 26.0);
-  p = over(p, Paint(0.35 * wp.x, wp.y, 0.0, 1.0, 1.0), inEye);
-  p.edge = max(p.edge, aline(abs(dEye), px, 0.01));
-  vec2 look = vec2(0.035 * sb.x, 0.025 * sc.z);
-  vec2 ie = e - 0.5 * look;
-  float dIris = length(ie) - 0.085;
-  vec2 irp = pattern(2.0, vec2(atan(ie.y, ie.x) * 4.0, length(ie) * 30.0), px * 30.0);
-  p = over(p, Paint(irp.x, irp.y, 0.0, 0.0, 1.0), inEye * (1.0 - smoothstep(-px, px, dIris)));
-  p.edge = max(p.edge, inEye * aline(abs(dIris), px, 0.006));
-  float pupil = 1.0 - smoothstep(0.035 - px, 0.035 + px, length(e - look));
-  p.fill *= 1.0 - pupil;
-  p.pline *= 1.0 - pupil;
+  // The eyes high in the middle: one, a pair that slides apart and together, or a stack of three, by the phases.
+  float pairing = 0.5 + 0.5 * sin(TAU * uMorphA.y);
+  float stack = smoothstep(0.2, 0.7, sin(TAU * uMorphA.x + 0.5)) * (1.0 - pairing);
+  vec2 look = vec2(0.035 * sb.x, 0.02 * sc.z);
+  eyeAt(p, vec2(q.x - 0.16 * pairing, q.y - 0.4), 1.0, px, look, 1.0, 1.0);
+  if (stack > 0.0) {
+    eyeAt(p, vec2(q.x, q.y - 0.58), 0.75 * stack, px, look, 0.0, stack);
+    eyeAt(p, vec2(q.x, q.y - 0.22), 0.75 * stack, px, look, 2.0, stack);
+  }
   return p;
 }
 

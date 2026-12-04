@@ -165,6 +165,36 @@ test('the wheel and the being draw the same pixels twice for the same seed and t
   }
 });
 
+/** Where a picture's luminance changes by more than 40 levels to the next pixel across or down: its outlines. */
+function outlines(got) {
+  const { width, height, rgb } = got;
+  const y = (i) => 0.2126 * rgb[i * 3] + 0.7152 * rgb[i * 3 + 1] + 0.0722 * rgb[i * 3 + 2];
+  const edge = new Uint8Array(width * height);
+  for (let row = 0; row < height - 1; row++) {
+    for (let x = 0; x < width - 1; x++) {
+      const i = row * width + x;
+      edge[i] = Math.abs(y(i) - y(i + 1)) > 40 || Math.abs(y(i) - y(i + width)) > 40 ? 1 : 0;
+    }
+  }
+  return edge;
+}
+
+test('with the look held, the being\'s outlines move: frames half a second apart differ in their edges, not only in colour', async () => {
+  const held = { ...BEING, restyle: 0 };
+  for (const seconds of [4.1, 17.6]) {
+    const a = outlines(await drawGeometry(session.page, pictures.scene, held, seconds));
+    const b = outlines(await drawGeometry(session.page, pictures.scene, held, seconds + 0.5));
+    let either = 0;
+    let both = 0;
+    for (let i = 0; i < a.length; i++) {
+      if (a[i] || b[i]) either += 1;
+      if (a[i] && b[i]) both += 1;
+    }
+    const kept = both / either;
+    assert.ok(kept < 0.5, `at ${seconds} s, ${(100 * kept).toFixed(0)} percent of the edges are where they were half a second before`);
+  }
+});
+
 test('nest at its top draws more fine detail than at 1, in the being and the wheel', async () => {
   // A plain grey frame of 960 by 540, which the wheel and the being cover: the test pictures are too small for the
   // deeper levels, which fade out under a few pixels.

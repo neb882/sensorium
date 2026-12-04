@@ -19,16 +19,33 @@ test('the speeds are slowed together so that no point swings more than 1.5 times
   assert.equal(at({ hue: 1 }).hue, 1);
 });
 
-test('FX-42: a look comes from the seed and the count of changes alone, and each change brings a new drawing', () => {
+test('FX-42: a look comes from the seed and the count of changes alone, with three hues well apart, and one colour is rare', () => {
   assert.deepEqual(lookOf(7, 40), lookOf(7, 40), 'the same seed and count give the same look');
+  const hueOf = ([r, g, b]) => {
+    const [R, G, B] = [r, g, b].map((c) => c ** (1 / 2.2));
+    const top = Math.max(R, G, B), low = Math.min(R, G, B), d = top - low;
+    const h = top === R ? ((G - B) / d) % 6 : top === G ? (B - R) / d + 2 : (R - G) / d + 4;
+    return ((h / 6) % 1 + 1) % 1;
+  };
+  const apart = (a, b) => Math.min(Math.abs(a - b), 1 - Math.abs(a - b));
   let gold = 0;
-  for (let n = 1; n < 400; n++) {
+  let one = 0;
+  let changed = 0;
+  const N = 600;
+  for (let n = 0; n < N; n++) {
     const look = lookOf(7, n);
-    assert.notEqual(look.style, lookOf(7, n - 1).style, `change ${n} kept the drawing of the one before`);
     assert.equal(look.colours.length, 3);
     if (look.gold) gold += 1;
+    else {
+      const hues = look.colours.map(hueOf);
+      for (let i = 0; i < 3; i++) for (let j = 0; j < i; j++) assert.ok(apart(hues[i], hues[j]) > 0.22, `look ${n}: hues ${hues[i].toFixed(2)} and ${hues[j].toFixed(2)} are near each other`);
+    }
+    if (look.style === 2) one += 1;
+    if (n > 0 && JSON.stringify(look) !== JSON.stringify(lookOf(7, n - 1))) changed += 1;
   }
-  assert.ok(gold > 40 && gold < 120, `${gold} of 399 looks are gold on black`);
+  assert.ok(gold > 0.1 * N && gold < 0.25 * N, `${gold} of ${N} looks are gold on black`);
+  assert.ok(one > 0.1 * N && one < 0.23 * N, `${one} of ${N} looks are one colour`);
+  assert.equal(changed, N - 1, 'every change brings a new look');
   assert.notDeepEqual(lookOf(7, 5), lookOf(8, 5), 'another seed gives other looks');
 });
 
