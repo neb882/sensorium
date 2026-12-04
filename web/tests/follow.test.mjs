@@ -1,6 +1,7 @@
 // The follow (FX-45, web/lib/follow.js): how far the scene has moved on the screen, summed over a clip.
 // - In Node, `stepBetween`: two copies of one picture give exactly { x: 0, y: 0, cut: false }, a zero being +0; a flat grey
-//   picture, a black one and one under 16 small pixels the same; the forest upside down is a cut.
+//   picture, a black one and one under 16 small pixels the same; a change of exposure alone (the light doubled, or cut by
+//   a fifth less a little) moves under 0.05 of a small pixel and is no cut; the forest upside down is a cut.
 // - Through the page, on windows of 960 by 540 cut from docs/images/forest.png made 1920 by 1080 in the page's canvas, at
 //   1/24 of a second a frame: windows moving by (3, 1), (12, 5) and (30, 12) a frame give a total within 2 pixels each way
 //   of the truth after twelve frames (a window that moves by (a, b) moves the scene by (-a, -b)); the same window with a
@@ -54,6 +55,15 @@ test('stepBetween: two copies of one picture give exactly no step, and so do a f
   assert.deepEqual(fromBlack, { x: 0, y: 0, cut: false });
   const tiny = { w: 15, h: 40, lum: Float64Array.from({ length: 600 }, (_, i) => (i * 37) % 11 / 11) };
   assert.deepEqual(stepBetween(tiny, { ...tiny, lum: tiny.lum.map((v, i) => tiny.lum[(i + 1) % 600]) }), { x: 0, y: 0, cut: false });
+});
+
+test('stepBetween: the same picture at twice the light, or darker by a fifth and less a little, is no move and no cut', () => {
+  const forest = forestSmall();
+  for (const [gain, less] of [[2, 0], [0.8, 0.002]]) {
+    const step = stepBetween(forest, { ...forest, lum: forest.lum.map((v) => Math.max(gain * v - less, 0)) });
+    assert.equal(step.cut, false);
+    assert.ok(Math.hypot(step.x, step.y) < 0.05, `gain ${gain}: a step of (${step.x}, ${step.y}) small pixels`);
+  }
 });
 
 test('stepBetween: another picture (the forest upside down) is a cut, with a step of 0', () => {

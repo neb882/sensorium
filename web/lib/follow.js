@@ -5,15 +5,18 @@
 // - `stepBetween(before, now)` is a pure function of two small pictures of light ({ w, h, lum }, rows from the top),
 //   for Node as well as the page. It returns { x, y, cut }: the shift, in small pixels, x to the right and y down, that
 //   carries `before` onto `now` (a point of the scene at p in `before` is at p + (x, y) in `now`).
-//   - Each picture is taken as the square root of its light (so that a lit window does not drown a dim wall), less the
-//     two pictures' mean, over their spread (the mean distance from the mean).
-//   - A search by whole small pixels from coarse to fine: the pictures are halved until they are under 24 rows, every
-//     shift out to 0.1 of the height (and one more) is tried on the smallest, and each finer level tries the shifts
-//     one either side of twice the one found. A shift costs the mean over the overlap of each pixel's difference, held
-//     to at most HELD, so that a part that moves on its own adds at most its share and does not drag the answer.
-//   - Then REFINE steps of Lucas-Kanade on the full small picture: the shift that best explains the differences by the
-//     picture's own gradients, each pixel weighed down by its difference (a Cauchy weight, at CAUCHY times the median
-//     difference), held within 1.5 small pixels of the whole shift.
+//   - Each picture is taken as the square root of its light (so that a lit window does not drown a dim wall).
+//   - A search by whole small pixels from coarse to fine, each picture less its own mean over its own spread (its mean
+//     distance from its mean), so that a change of exposure is not read as a move: the pictures are halved until they
+//     are under 24 rows, every shift out to 0.1 of the height is tried on the smallest, and each finer level tries the
+//     shifts one either side of twice the one found, never past 0.1 of the height. A shift costs the mean over the
+//     overlap of each pixel's difference, held to at most HELD, so that a part that moves on its own adds at most its
+//     share and does not drag the answer.
+//   - Then REFINE steps of Lucas-Kanade on the full small picture, both pictures less their joint mean over their joint
+//     spread and softened by a binomial of 1 4 6 4 1, leaving out 3 rows and columns at each edge: the shift, with a
+//     change of gain and level between the two, that best explains the differences by the picture's own gradients, each
+//     pixel weighed down by its difference (a Cauchy weight, at CAUCHY times the median difference), held within 1.5
+//     small pixels of the whole shift.
 //   - A cut: the mean difference at the shift found is over CUT of the spread; the step is then 0.
 //   - A picture under 16 small pixels either way, or with almost no contrast (a spread under FLAT), gives a step of 0
 //     and is not a cut. No answer is NaN, and a zero is +0.
@@ -108,11 +111,12 @@ function costAt(a, b, dx, dy) {
   return { held: held / count, plain: plain / count };
 }
 
-/** The whole shift of least held cost among those from (cx, cy) out to `r` either way; ties go to the smaller shift. */
-function search(a, b, cx, cy, r) {
+/** The whole shift of least held cost among those from (cx, cy) out to `r` either way and no further than `bound` from 0
+ *  either way; ties go to the smaller shift. */
+function search(a, b, cx, cy, r, bound) {
   let best = null;
-  for (let dy = cy - r; dy <= cy + r; dy++) {
-    for (let dx = cx - r; dx <= cx + r; dx++) {
+  for (let dy = Math.max(cy - r, -bound); dy <= Math.min(cy + r, bound); dy++) {
+    for (let dx = Math.max(cx - r, -bound); dx <= Math.min(cx + r, bound); dx++) {
       const c = costAt(a, b, dx, dy);
       const size = Math.abs(dx) + Math.abs(dy);
       if (!best || c.held < best.held - 1e-12 || (Math.abs(c.held - best.held) <= 1e-12 && size < best.size)) best = { dx, dy, size, ...c };
@@ -155,8 +159,32 @@ function soften({ w, h, v }) {
   return { w, h, v: out };
 }
 
-/** Steps of Lucas-Kanade from the whole shift (dx, dy): the shift that explains the differences by the gradients of
- *  `b`, each pixel weighed down by its difference. */
+/** The solution of the 4 by 4 system `m` x = `v` (rows of `m`), by elimination with the largest pivot; null where it
+ *  has none. */
+function solve4(m, v) {
+  const a = m.map((row, i) => [...row, v[i]]);
+  for (let c = 0; c < 4; c++) {
+    let p = c;
+    for (let r = c + 1; r < 4; r++) if (Math.abs(a[r][c]) > Math.abs(a[p][c])) p = r;
+    if (!(Math.abs(a[p][c]) > 1e-12)) return null;
+    [a[c], a[p]] = [a[p], a[c]];
+    for (let r = c + 1; r < 4; r++) {
+      const f = a[r][c] / a[c][c];
+      for (let k = c; k < 5; k++) a[r][k] -= f * a[c][k];
+    }
+  }
+  const x = [0, 0, 0, 0];
+  for (let r = 3; r >= 0; r--) {
+    let sum = a[r][4];
+    for (let k = r + 1; k < 4; k++) sum -= a[r][k] * x[k];
+    x[r] = sum / a[r][r];
+  }
+  return x.every(Number.isFinite) ? x : null;
+}
+
+/** Steps of Lucas-Kanade from the whole shift (dx, dy): the shift, with a change of gain and of level between the two
+ *  pictures (a camera that opens up or a light that comes on), that explains the differences by the gradients of `b`,
+ *  each pixel weighed down by its difference. */
 function refine(a, b, dx, dy) {
   const { w, h } = a;
   // The gradients of `b` by central differences, inside a border of one.
@@ -171,6 +199,8 @@ function refine(a, b, dx, dy) {
   }
   let sx = dx;
   let sy = dy;
+  let gain = 0;
+  let level = 0;
   const residuals = new Float64Array(w * h);
   for (let step = 0; step < REFINE; step++) {
     // The differences at the shift so far, and their median size.
@@ -183,41 +213,36 @@ function refine(a, b, dx, dy) {
         const X = x + sx;
         const Y = y + sy;
         if (X < EDGE || Y < EDGE || X > w - 1 - EDGE || Y > h - 1 - EDGE) continue;
-        const r = bilinear(b, X, Y) - a.v[y * w + x];
+        const here = a.v[y * w + x];
+        const r = bilinear(b, X, Y) - (1 + gain) * here - level;
         residuals[count++] = Math.abs(r);
-        at.push(x, y, r);
+        at.push(x, y, r, here);
       }
     }
     if (count < 16) break;
     const sorted = residuals.subarray(0, count).slice().sort();
     const scale = Math.max(CAUCHY * sorted[count >> 1], 1e-3);
-    let xx = 0;
-    let xy = 0;
-    let yy = 0;
-    let bx = 0;
-    let by = 0;
-    for (let k = 0; k < at.length; k += 3) {
+    const m = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+    const v = [0, 0, 0, 0];
+    for (let k = 0; k < at.length; k += 4) {
       const X = at[k] + sx;
       const Y = at[k + 1] + sy;
       const r = at[k + 2];
-      const u = bilinear(gx, X, Y);
-      const v = bilinear(gy, X, Y);
+      const J = [bilinear(gx, X, Y), bilinear(gy, X, Y), -at[k + 3], -1];
       const q = r / scale;
       const weight = 1 / (1 + q * q);
-      xx += weight * u * u;
-      xy += weight * u * v;
-      yy += weight * v * v;
-      bx += weight * u * r;
-      by += weight * v * r;
+      for (let i = 0; i < 4; i++) {
+        v[i] -= weight * J[i] * r;
+        for (let j = 0; j < 4; j++) m[i][j] += weight * J[i] * J[j];
+      }
     }
-    const det = xx * yy - xy * xy;
-    if (!(det > 1e-9 * (xx + yy) * (xx + yy)) || !(det > 0)) break;
-    const ux = -(yy * bx - xy * by) / det;
-    const uy = -(xx * by - xy * bx) / det;
-    if (!Number.isFinite(ux) || !Number.isFinite(uy)) break;
-    sx = Math.min(Math.max(sx + ux, dx - 1.5), dx + 1.5);
-    sy = Math.min(Math.max(sy + uy, dy - 1.5), dy + 1.5);
-    if (Math.abs(ux) < 1e-4 && Math.abs(uy) < 1e-4) break;
+    const u = solve4(m, v);
+    if (!u) break;
+    sx = Math.min(Math.max(sx + u[0], dx - 1.5), dx + 1.5);
+    sy = Math.min(Math.max(sy + u[1], dy - 1.5), dy + 1.5);
+    gain += u[2];
+    level += u[3];
+    if (Math.abs(u[0]) < 1e-4 && Math.abs(u[1]) < 1e-4) break;
   }
   return { x: sx, y: sy };
 }
@@ -230,20 +255,23 @@ export function stepBetween(before, now) {
   const ra = rooted(before);
   const rb = rooted(now);
   if (!(ra.spread >= FLAT && rb.spread >= FLAT)) return { ...NONE };
-  const a = scaled(ra, (ra.mean + rb.mean) / 2, (ra.spread + rb.spread) / 2);
-  const b = scaled(rb, (ra.mean + rb.mean) / 2, (ra.spread + rb.spread) / 2);
-  // The levels, from the full small picture to the smallest of under 24 rows (and at least 8 either way).
-  const levels = [[a, b]];
+  // The search takes each picture over its own mean and spread, so that a change of exposure is not read as a move.
+  const levels = [[scaled(ra, ra.mean, ra.spread), scaled(rb, rb.mean, rb.spread)]];
   while (levels[levels.length - 1][0].h >= 24 && levels[levels.length - 1][0].w >= 16) {
     const [p, q] = levels[levels.length - 1];
     levels.push([halve(p), halve(q)]);
   }
   const top = levels.length - 1;
   const reach = Math.max(1, Math.round(REACH * h));
-  let found = search(levels[top][0], levels[top][1], 0, 0, Math.ceil(reach / 2 ** top) + 1);
-  for (let l = top - 1; l >= 0; l--) found = search(levels[l][0], levels[l][1], 2 * found.dx, 2 * found.dy, 1);
+  const bound = (l) => Math.ceil(reach / 2 ** l);
+  let found = search(levels[top][0], levels[top][1], 0, 0, bound(top), bound(top));
+  for (let l = top - 1; l >= 0; l--) found = search(levels[l][0], levels[l][1], 2 * found.dx, 2 * found.dy, 1, bound(l));
   if (!(found.plain <= CUT)) return { x: 0, y: 0, cut: true };
-  const { x, y } = refine(soften(a), soften(b), found.dx, found.dy);
+  // The refinement takes both over their joint mean and spread, so that where they overlap a shift of one gives the
+  // other exactly, and finds the change of gain and level between them itself.
+  const mean = (ra.mean + rb.mean) / 2;
+  const spread = (ra.spread + rb.spread) / 2;
+  const { x, y } = refine(soften(scaled(ra, mean, spread)), soften(scaled(rb, mean, spread)), found.dx, found.dy);
   return { x: plus(x), y: plus(y), cut: false };
 }
 
