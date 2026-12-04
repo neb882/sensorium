@@ -8,8 +8,8 @@ guessed and unrated.
 
 Video (--clip FOLDER --mp4 FILE): the frames written to FOLDER are counted for flashing, at --fps, before
 ffmpeg runs, and one line gives the worst block, the whole frame and the limit. A clip over the limit (a block
-flashing more than 3 times in a second, or the area rule broken) is not encoded: the frames stay and the
-script ends with status 3. There is no opt-in. FOLDER must be new or empty, since ffmpeg reads every numbered
+flashing more than 3 times in a second, or the area rule broken) is encoded all the same, with one warning
+line (FL-07). FOLDER must be new or empty, since ffmpeg reads every numbered
 frame there up to the first gap and frames left by a longer run would be encoded without being counted; a
 FOLDER that holds anything, or a file under its name, ends the script with status 2 before anything is drawn.
 
@@ -564,8 +564,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.mp4 is not None:
             counted = count_flashing(args.clip, [f"frame_{i:04d}.png" for i in range(n_frames)], args.fps)
             if counted.over or counted.over_area:
-                print(f"not encoded: {args.mp4} is not written, because the clip flashes over the limit; the frames stay in {args.clip}", file=sys.stderr)
-                return 3
+                print(f"warning: {args.mp4} flashes over the limit; it is written all the same. Flashing pictures can trigger seizures in people with photosensitive epilepsy. Do not show it to anyone who has not been told.", file=sys.stderr)
             ff = shutil.which("ffmpeg")
             if ff is None:
                 raise RuntimeError("ffmpeg not found on PATH")
