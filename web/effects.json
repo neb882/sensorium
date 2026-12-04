@@ -1451,7 +1451,7 @@
         "low": 0.0,
         "high": 0.2,
         "default": 0.03,
-        "does": "How far in from its edge the far picture fades into the void, as a part of the frame's fitted height (the height of the largest 16 by 9 frame that fits inside it). At 0 the edge is sharp, drawn over one pixel. Below a distance of 0.25 the fade is narrower, growing from none at distance 0. It changes nothing while distance is 0.",
+        "does": "How far in from its edge the far picture fades into the void, as a part of the frame's fitted height (the height of the largest 16 by 9 frame that fits inside it). At 0 the edge is sharp, drawn over one pixel. Below a distance of 0.1 the fade is narrower, growing from none at distance 0 in step with the distance. The window's corners are always at least as round as the fade is wide. It changes nothing while distance is 0.",
         "strength": false,
         "steady": false
       },
@@ -1460,7 +1460,7 @@
         "low": 0.0,
         "high": 1.0,
         "default": 0.0,
-        "does": "How round the far picture's window is: at 0 it is the frame's own rectangle, and raising it rounds the corners until at 1 the window is the ellipse inscribed in that rectangle, the mouth of a tunnel. Below a distance of 0.25 the window is less round, growing from the rectangle at distance 0. It changes nothing while distance is 0.",
+        "does": "How round the far picture's window is: at 0 it is the frame's own rectangle, and raising it rounds the corners until at 1 the window is the ellipse inscribed in that rectangle, the mouth of a tunnel. Below a distance of 0.25 the window is less round, growing from the rectangle at distance 0. The corners are never less round than the soft fade is wide, so the fade has no seam. It changes nothing while distance is 0.",
         "strength": false,
         "steady": false
       },

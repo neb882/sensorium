@@ -3,6 +3,8 @@
 //   - Through `tests/profiles/disconnection.json` on both pictures at three intensities, and on two odd shapes.
 //   - Every parameter at the top of its range but `soft` (0, the sharpest edge), on the scene.
 //   - The roundest window and the widest rim at distances 0.01 and 0.2, where the window's shape is still growing.
+//   - The ketamine draft's own case (about intensity 0.3): distance 0.035, soft 0.18, round 0.25, where the corners are
+//     made at least as round as the rim is wide (FX-46, round 2).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -72,6 +74,17 @@ test('a window still growing out of the whole frame matches the reference', asyn
     const wanted = referenceRender(pictures.scene.file, file, intensity, folder, `growing-${intensity}`);
     const got = await pageRender(page(), pictures.scene, data, intensity);
     holdsBound(assert, `growing ${intensity}`, got, wanted);
+  }
+});
+
+test('the ketamine draft\'s window, its corners as round as its rim is wide, matches the reference', async () => {
+  const flat = (v) => [[0, v], [1, v]];
+  const data = profileOf('visual-disconnection', { distance: [[0, 0], [1, 0.035]], soft: flat(0.18), round: flat(0.25) });
+  const file = writeProfile(folder, data, 'least-round');
+  for (const name of PICTURES) {
+    const wanted = referenceRender(pictures[name].file, file, 1, folder, `least-round-${name}`);
+    const got = await pageRender(page(), pictures[name], data, 1);
+    holdsBound(assert, `least round ${name}`, got, wanted);
   }
 });
 
