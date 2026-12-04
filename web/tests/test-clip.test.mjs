@@ -14,7 +14,7 @@ import { ready, compare, samePixels, rgbaToRgb } from './pagetools.mjs';
 import { readFolder } from './tracertools.mjs';
 import { MAX_LEVELS, MEAN_LEVELS } from './effecttools.mjs';
 
-const KETAMINE = path.join(ROOT, 'web/profiles/ketamine.json');
+const KETAMINE = path.join(ROOT, 'tests/profiles/ketamine.json');
 const WAVES = path.join(ROOT, 'tests/profiles/waves.json');
 const EXAMPLE = path.join(ROOT, 'tests/profiles/example.json');
 const ketamine = JSON.parse(fs.readFileSync(KETAMINE, 'utf8'));

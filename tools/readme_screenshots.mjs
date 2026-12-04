@@ -34,7 +34,7 @@ const SCREENSHOT_QUALITY = 80; // of Playwright's
 const LIMIT = 400000;
 
 /** The name a row is labelled with. */
-const rowName = (profile) => (profile.name === 'ketamine' ? 'ketamine, first version' : profile.name);
+const rowName = (profile) => profile.name;
 
 const site = await serve();
 const browser = await launch();

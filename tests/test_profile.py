@@ -108,6 +108,11 @@ def test_every_profile_in_the_repository_loads():
     for path in paths:
         profile = load_profile(path)
         # A substance profile or a draft is never of the class kept for the tests' own profiles, and the reverse.
+        # The one exception is the first ketamine version (HK-07): it left the page's list and lives in tests/profiles/
+        # as a real substance profile (class `dissociative`), which the page and the Python render are both held to.
+        if path == ROOT / "tests/profiles/ketamine.json":
+            assert profile.drug_class == "dissociative", path
+            continue
         assert (profile.drug_class == "test") == (path.parent == ROOT / "tests/profiles"), path
 
 

@@ -24,7 +24,7 @@ function forbidden() {
   const effects = JSON.parse(fs.readFileSync(path.join(WEB, 'effects.json'), 'utf8'));
   const used = new Set();
   for (const name of Object.keys(shortSet.profiles)) {
-    for (const use of JSON.parse(fs.readFileSync(path.join(WEB, 'profiles', `${name}.json`), 'utf8')).effects) used.add(use.effect);
+    for (const use of JSON.parse(fs.readFileSync(path.join(WEB, 'tests', 'rate-set-24', `${name}.json`), 'utf8')).effects) used.add(use.effect);
   }
   const words = ['ketamine-draft', 'psilocybin-draft', 'psilocybin', 'draft', '0.5', 'ketamine-1', 'rate-set-24', 'parity.png', 'sets/'];
   for (const effect of effects.filter((e) => used.has(e.name))) words.push(effect.name, effect.title);

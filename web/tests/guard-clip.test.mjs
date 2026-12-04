@@ -10,7 +10,7 @@ import { serve, launch, openPage, tempFolder, ROOT } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import { registerSquare, squareProfile, installGuarded, pythonCount, secondsOf } from './guardtools.mjs';
 
-const ketamine = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/ketamine.json'), 'utf8'));
+const ketamine = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/ketamine.json'), 'utf8'));
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 
 let site, browser, session, folder;

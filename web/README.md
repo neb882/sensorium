@@ -20,7 +20,7 @@ on taking anything.
 | `prototypes.json` | The names of the page's prototypes, effects the page draws that have no Python effect yet (below, "Prototypes"). A test (`tests/test_prototypes.py`) holds it equal to the modules in `effects/` that export `prototype = true`. |
 | `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `settings.js` (a profile with the moved sliders written in, and the link's state after `#`, below, "Keeping your settings"), `api.js` (`window.sensorium`), `prototypes.js` (the catalogue entries of the modules that are prototypes), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `camera.js` (the camera, read a frame at a time as a video is, below, "The camera"), `test-clip.js` (the test video, made frame by frame in script from `photo.png`, and `frameAt`, the pans of the rating page), `sitting.js` (the rating page's set and its count), `colour-glsl.js` (the Python colour conversions as shader source), `follow.js` (how far the scene has moved on the screen, summed over a clip: one shift of the whole picture a frame, for the things apparitions and projections put on a wall, FX-45), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `cloud-glsl.js` (the smooth cloud of `visual_haze.py` for mist that moves and static in patches), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter), `guard.js` (the flash guard's state: the damper), `save-video.js` (saving a video: every frame drawn, counted and encoded) and `webm.js` (the page's own WebM writer). |
 | `rate.html`, `rate.css`, `rate.js`, `lib/sitting.js`, `rate/` | The rating page, its count of every clip before one is shown, and its set and parity frame (below, "The rating page"). |
-| `profiles/` | The substance profiles. `index.json` lists their names, and the profile for a name is `profiles/<name>.json`. It holds `ketamine.json` (the first version, which does not change), the page's working drafts, tuned in place and with no numbered copy (HK-02), and `index.json`. |
+| `profiles/` | The substance profiles. `index.json` lists their names, and the profile for a name is `profiles/<name>.json`. It holds the page's five working drafts, tuned in place and with no numbered copy (HK-02), and `index.json`. The first ketamine version, which does not change, is `tests/profiles/ketamine.json` since HK-07: not in the list, but drawn by the page through the file chooser in the tests that hold the page to the Python render. |
 | `sample.png` | The picture the page starts with. It is synthetic: made by the project's own code, it shows no people and copies nothing. Make it again with `uv run sensorium synth scene web/sample.png`. |
 | `icon.svg`, `icon-32.png`, `apple-touch-icon.png` | The page's icon, which both documents name in their heads: an iris in the page's amber shading to violet at the rim, with dark rays, a dark pupil and a glint, drawn by hand in SVG for this project. The two PNGs are made from the SVG by `node tools/page_icons.mjs`: 32 by 32 for a browser that does not draw an SVG icon, and 180 by 180 for a phone's home screen. |
 | `photo.png` | The photograph the test video is made from (below, "The test video"): "Path through moss into Gullmarsskogen ravine", from <https://commons.wikimedia.org/wiki/File:Path_through_moss_into_Gullmarsskogen_ravine.jpg>, by W.carter ("Own work", as the Commons page gives it), under CC0 1.0 (<http://creativecommons.org/publicdomain/zero/1.0/>). It shows moss beside a path in a spruce wood and no people. It is `docs/images/source.png` (640 by 360; `docs/images/README.md` says how that was cut from the original) made smaller and written without its colour profile, so that a browser and Pillow read the same numbers and the file is under the repository's 400,000 bytes (`tests/test_file_sizes.py`): `Image.open("docs/images/source.png").convert("RGB").resize((512, 288), Image.LANCZOS).save("web/photo.png", optimize=True, icc_profile=None)`, which `tests/photo_resize.py` does (342,282 bytes). The test video is still 640 by 360: `frame_at` reads a picture of any size. The file has the pixels that call gives with the Pillow on record in `uv.lock`, and no `iCCP`, `gAMA`, `cHRM` or `sRGB` chunk (`tests/test-clip.test.mjs` holds both). |
@@ -44,7 +44,7 @@ An effect in `effects.json` with a module in `effects/` (listed in `effects/inde
 not in the page yet. The page's list of effects shows which it has, and `tests/ui.test.mjs` holds that list. This
 sentence names no effect and gives no number, so that it need not change when a module is added. A profile that names
 an effect with no module is marked in the profile list as needing an effect the page does not have yet, and cannot be
-chosen; every profile in `profiles/` can be drawn today, `ketamine.json` among them. Each module is held to the Python render of the same picture by the tests, to at most 2 levels in any
+chosen; every profile in `profiles/` can be drawn today. Each module is held to the Python render of the same picture by the tests, to at most 2 levels in any
 channel and under 0.5 on average.
 
 | Effect | Module | What the shader does |
@@ -531,7 +531,7 @@ whatever the device's setting, and the picture is the page.
 - **Two controls, always in view.** The substance as a row of buttons (`#substances`): one for each draft of
   `profiles/index.json`, a profile loaded from a file, and "None". A press chooses the entry of the profile list
   (`#profile-list`), which stays the page's record of what is chosen, for the keys, a link and a file; the list itself is
-  under Tune and holds the profiles that have no button (the first ketamine). The intensity is one wide slider. No profile gives
+  under Tune and holds the profiles that have no button (none today). The intensity is one wide slider. No profile gives
   named ranges yet, so none are marked along it (`#intensity-steps` stays hidden: not built yet).
 - **"Use your own"** (`#own-open`) opens three choices (`#own`): a picture or a video from the device, the camera, and the test
   video. A file dropped on the page is taken as before.
@@ -647,7 +647,7 @@ settings of that moment. A slider moved while it plays changes the next frame dr
 The page changes a chosen video's sound, and the test video's, when the profile has a `sound` list (WB-28). It is built to
 the Python's `render_sound` (`sensorium/sound/render.py`) and nobody has listened to what it makes. The five drafts in
 `profiles/` have the `sound` lists of the drafts in `docs/drafts/` they copy, so their sound is heard on any video with sound
-and on the test video; `ketamine.json` has none.
+and on the test video.
 
 - **What it plays.** Every sound effect of `sound-effects.json` (AU-06b): `auditory-suppression`, `auditory-distortion` in its
   four parts (a wavering pitch, a swept comb, echoes and a distant room, `lib/sound/auditory-distortion.js`, whose parts
@@ -944,7 +944,7 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   sound. Where the first is missing, pressing the button says the browser cannot save a video. Only the tests' Chromium has
   been tried; other browsers are not verified.
 - **How long it takes.** In the tests' Chromium, which draws WebGL in software, a frame of 1280 by 720 took 0.15 seconds
-  through `ketamine` and 0.06 seconds with every effect off (60 frames, on the shared four-core machine, 2026-12-02).
+  through the first ketamine version and 0.06 seconds with every effect off (60 frames, on the shared four-core machine, 2026-12-02).
 - **Tests.** `tests/save-video.test.mjs` (with `savetools.mjs`) makes a clip of the disc (2 seconds at 24 frames a second) in
   the test browser, saves it through the page and decodes the file with ffmpeg (the one on PATH, or Playwright's own): every frame is there, at 24 frames a second and 160 by 120, each within 3 levels on average of
   the page's own render of the frame as the page decodes it (about 1 level, measured). A clip with sound keeps it, as long as
@@ -1033,7 +1033,7 @@ WB-31. Tuning by eye and ear needs a quick before and after, and a page that doe
   video is drawn at, with the mark of the course's version, `course: 2` (WB-39, above, "The course"). They are written when the visitor changes them by hand, and put back as the page starts. Never
   remembered: the box that lets a flashing effect be drawn (`#flash-ok`), which is
   asked each visit. Every read and write is in `try`, so a private window or blocked storage gives a page that works and
-  remembers nothing. A remembered profile the page no longer has, or a value out of range, is passed over without a word.
+  remembers nothing. A value out of range is passed over without a word. So is a remembered profile name the list does not have (the first ketamine version left the list in HK-07, so a visitor who chose it before has that name): the page opens on the first listed profile, at the remembered intensity, with no message and no error.
   Where a link (`#p=...`, "Keeping your settings") and the remembered settings disagree the link wins, in everything it
   carries; the draw size and the levelling box, which a link does not carry, are put back either way. AU-16 kept the levelling box
   under a key of its own, `sensorium.level-sound`: it is read once for a visitor who has it and whose settings hold no value for it,
@@ -1105,7 +1105,7 @@ page's Content Security Policy word for word, and it sends nothing anywhere and 
 relative addresses, and the one thing it writes is the file the rater saves through the browser's own download.
 
 - **The set.** `rate/sets/ketamine-1.json` says what a sitting shows: two scenes of the photograph, five sides (a profile of
-  `profiles/`, the effects taken out of it, an intensity) under neutral ids, four comparisons of two sides, the seeds of each
+  `profiles/` or `tests/profiles/`, the effects taken out of it, an intensity) under neutral ids, four comparisons of two sides, the seeds of each
   side, and the Python's count of each clip's flashing. It keeps its own copy of each profile it shows, exactly as the file of `profiles/` was when the set was made
   (`rate/sets/ketamine-1/PROFILE.json` for `rate/sets/ketamine-1.json`, WB-35), and names each copy, and the photograph, with
   the sha256 of the file's bytes. The page reads the copies: a set rates the profiles as they were when it was made, so a
@@ -1241,7 +1241,7 @@ the head of `sensorium/effects/tracers.py`). What is built:
   `soft` 0 both passes are the hard threshold, as before. `tracers.test.mjs` and `tracers-copies.test.mjs` hold the
   page to the Python at the default.
 - **Where it sits in the profile matters.** The page matches the Python within 2 levels while tracers reads the 8-bit
-  picture, that is, while it comes first, as it does in `profiles/ketamine.json`. After another effect it did not until WB-34:
+  picture, that is, while it comes first, as it does in `tests/profiles/ketamine.json`. After another effect it did not until WB-34:
   the page handed tracers a 16-bit float texture (each effect wrote `RGBA16F` until WB-34) where the Python hands it 64-bit numbers,
   and tracers' kept test (is the faded trail further from the ground than the frame?) flipped pixels on that small
   difference, and a flipped pixel is a visible difference. Measured before FX-39 and WB-34, visual haze then tracers on
@@ -1294,7 +1294,7 @@ the timing line; its 1920 by 1080 clip is made in the browser with WebCodecs at 
 
 Tracers has four test files of its own, all against the Python render of the same frames
 (`uv run sensorium render <folder of frames> --fps ...`): `tracers.test.mjs` (the disc, the inverted disc and a pan of
-the scene through `tests/profiles/tracers.json` and `profiles/ketamine.json`, every frame on its own, and still
+the scene through `tests/profiles/tracers.json` and `tests/profiles/ketamine.json`, every frame on its own, and still
 pictures), `tracers-memory.test.mjs` (an effect that is off still sees the frames, redraws, time that does not rise, an
 instance's own memory), `tracers-api.test.mjs` (`clip` and `observe`) and `tracers-video.test.mjs` (the page's video: trails,
 redraws, and jumps). The clips are made at test time by `web/tests/clips.py` and `sensorium synth disc`. Tests that need
@@ -1313,7 +1313,7 @@ flash by design. They are counted and never shown.
 
 The test video has three test files. `test-clip.test.mjs` holds `photo.png` to `docs/images/source.png` resized as above (the
 same pixels as `tests/photo_resize.py` writes now, no colour chunk, and the same bytes read by the page), nine frames of `testFrame` to `tests/testclip.py`'s to the byte, a frame
-to the same bytes however it is reached, frames 0 to 48 through `profiles/ketamine.json` at 0.5 and 1 and three frames
+to the same bytes however it is reached, frames 0 to 48 through `tests/profiles/ketamine.json` at 0.5 and 1 and three frames
 through `tests/profiles/waves.json` to the Python render, and the clip's own flashing (`tests/testclip_flash.py`) to the
 page's counter. Through ketamine one allowance is made, for tracers' kept test on a near tie: where the two sides of the
 test (the faded trail's squared distance from the ground, and the frame's) lie within 1e-5 of each other, the page's 32-bit

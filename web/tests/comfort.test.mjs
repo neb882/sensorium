@@ -413,6 +413,20 @@ pageTest('a remembered state that cannot be read, or names a profile the page do
   }
 });
 
+pageTest('a visitor who chose ketamine before it left the list (HK-07), or any name the list does not have, comes back to the first listed profile at their intensity, with no message', async (page) => {
+  assert.ok(!LIST.includes('ketamine'), 'ketamine is not listed since HK-07');
+  assert.ok(LIST.includes('ketamine-draft'), 'the ketamine draft is');
+  for (const name of ['ketamine', 'no-such-profile']) {
+    await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEPT, JSON.stringify({ profile: name, intensity: 0.3, course: 2 })]);
+    await page.reload();
+    await page.waitForFunction((first) => document.getElementById('profile-list').value === first, LIST[0], { timeout: 30000 });
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+    assert.equal(await page.locator('#profile-list').inputValue(), LIST[0], `${name}: the first listed profile is chosen`);
+    assert.equal(await page.locator('#intensity').inputValue(), '0.3', `${name}: at the intensity that was remembered`);
+    assert.equal(await page.locator('#message').isVisible(), false, `${name}: no message`);
+  }
+});
+
 pageTest('where storage is blocked the page still works, and nothing is thrown', async (page) => {
   await chooseProfileByList(page, LIST[1]);
   await setSlider(page, '#intensity', 0.4);
