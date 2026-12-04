@@ -2,7 +2,7 @@
   "format": 1,
   "name": "dmt-draft",
   "class": "psychedelic",
-  "about": "DMT, a bold trial (docs/drafts/dmt-23.json, 2026-12-03, without its scene mirror: the owner found the fold of the whole scene tacky and unlike what is reported, and it was taken out that day). The orchestrator and the sound lane set it from the written sources, what the second model saw in reference videos and the owner's wish that the drafts be bold, and did not fit it to a video: trails, a slow enlargement, fine ridges on textured surfaces, sharper detail, eddies, texture smoothed like paint, colour fringes, mirrored rosettes, washes of hue, and vivid colour under a thin pale haze; past the middle the scene is pulled into a spiralling tunnel of soft-edged nested copies of itself. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (a slowly sweeping ring, a wavering pitch and a distant room; a high whine that rises and fades to a thin thread, then a low buzz with a crackle while the video's own sound is turned down under it), never louder than the video's own loudest moment; nobody has listened to it.",
+  "about": "DMT, a bold trial (docs/drafts/dmt-23.json, 2026-12-03, without its scene mirror: the owner found the fold of the whole scene tacky and unlike what is reported, and it was taken out that day). The orchestrator and the sound lane set it from the written sources, what the second model saw in reference videos and the owner's wish that the drafts be bold, and did not fit it to a video: trails, a slow enlargement, fine ridges on textured surfaces, sharper detail, eddies, texture smoothed like paint, colour fringes, mirrored rosettes, strong washes of hue that turn round the loop as it plays, and vivid colour under a thin pale haze; past the middle the scene is pulled into a spiralling tunnel of soft-edged nested copies of itself. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (a slowly sweeping ring, a wavering pitch and a distant room; a high whine that rises and fades to a thin thread, then a low buzz with a crackle while the video's own sound is turned down under it), never louder than the video's own loudest moment; nobody has listened to it.",
   "effects": [
     {
       "effect": "tracers",
@@ -69,7 +69,7 @@
     {
       "effect": "environmental-patterning",
       "standing": "guessed",
-      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. dmt-3 keeps the ridges to textured surfaces and off the brightest parts (texture 1, ceiling 0.8, FX-24), the code change reply 033 asked for; both values are guessed. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: depth 0.35 (was 0.1). Guessed; nobody has rated it.",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. dmt-3 keeps the ridges to textured surfaces and off the brightest parts (texture 1, ceiling 0.8, FX-24), the code change reply 033 asked for; both values are guessed. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: depth 0.35 (was 0.1). Guessed; nobody has rated it. On 2026-12-04 the owner asked for much more colour in the DMT draft (\"there should definitely be more color nonsense going on\"), and the references agree: video 1's DMT state replaces colours and cycles them, and the Symmetric Vision replication runs pink, green and cyan lines through its mesh and fills the frame with iridescent rings (docs/REFERENCES.md). The main session raised the pastel colour on the ridges' light sides to 0.35 at 0.5 and 0.7 at 1 (was 0.2 throughout). Guessed; nobody has rated it.",
       "params": {
         "depth": [
           [
@@ -117,6 +117,14 @@
           [
             0,
             0.2
+          ],
+          [
+            0.5,
+            0.35
+          ],
+          [
+            1,
+            0.7
           ]
         ],
         "texture": [
@@ -465,7 +473,7 @@
     {
       "effect": "colour-shifting",
       "standing": "guessed",
-      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.2 (was 0.08), tint 0.15 (was 0.08). Guessed; nobody has rated it.",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.2 (was 0.08), tint 0.15 (was 0.08). Guessed; nobody has rated it. On 2026-12-04 the owner asked for much more colour in the DMT draft (\"there should definitely be more color nonsense going on\"), and the references agree: video 1's DMT state replaces colours and cycles them, and the Symmetric Vision replication runs pink, green and cyan lines through its mesh and fills the frame with iridescent rings (docs/REFERENCES.md). The main session raised the turn to 0.6 of the loop at 1 (red past cyan; was 0.2) and 0.3 at 0.5, the wash of pale patches to 0.6 (was 0.15), smaller patches (0.8 at 1, was 2) replaced faster (0.25 a second, was 0.08), and added a march of every hue round the loop from 0.15, 8 degrees a second at 0.5 and 24 at 1 (a loop in 15 seconds). Guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
@@ -474,27 +482,47 @@
           ],
           [
             0.15,
-            0.02
+            0.04
+          ],
+          [
+            0.3,
+            0.12
           ],
           [
             0.5,
-            0.08
+            0.3
           ],
           [
             1,
-            0.2
+            0.6
           ]
         ],
         "size": [
           [
             0,
             2.0
+          ],
+          [
+            0.5,
+            1.2
+          ],
+          [
+            1,
+            0.8
           ]
         ],
         "speed": [
           [
             0,
             0.08
+          ],
+          [
+            0.5,
+            0.15
+          ],
+          [
+            1,
+            0.25
           ]
         ],
         "tint": [
@@ -504,15 +532,33 @@
           ],
           [
             0.2,
-            0.02
+            0.04
           ],
           [
             0.5,
-            0.08
+            0.25
           ],
           [
             1,
-            0.15
+            0.6
+          ]
+        ],
+        "march": [
+          [
+            0,
+            0
+          ],
+          [
+            0.15,
+            0
+          ],
+          [
+            0.5,
+            8
+          ],
+          [
+            1,
+            24
           ]
         ]
       }
@@ -520,7 +566,7 @@
     {
       "effect": "colour-enhancement",
       "standing": "guessed",
-      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: vividness 0.6 (was 0.25), the depth of vividness's 3.5-second wave 0.15 (was 0.06). Reply 032 (Part B) gives 0.25 to 0.35 for video 10 and 0.35 to 0.50 for video 17, whose saturation triples. Guessed; nobody has rated it. FX-38b (2026-12-03) made colour enhancement spend only vividness / (1 + vividness) of each colour's room, so that no colour is pushed to the edge; the orchestrator doubled this curve and its wave's depth to win back the colourfulness lost (at 1: vividness 1.2, was 0.6; depth 0.3, was 0.15). On the photograph it brings back about half of the mean Oklab chroma the change took, and the rest was colour pushed to the edge. Guessed; nobody has rated it.",
+      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: vividness 0.6 (was 0.25), the depth of vividness's 3.5-second wave 0.15 (was 0.06). Reply 032 (Part B) gives 0.25 to 0.35 for video 10 and 0.35 to 0.50 for video 17, whose saturation triples. Guessed; nobody has rated it. FX-38b (2026-12-03) made colour enhancement spend only vividness / (1 + vividness) of each colour's room, so that no colour is pushed to the edge; the orchestrator doubled this curve and its wave's depth to win back the colourfulness lost (at 1: vividness 1.2, was 0.6; depth 0.3, was 0.15). On the photograph it brings back about half of the mean Oklab chroma the change took, and the rest was colour pushed to the edge. Guessed; nobody has rated it. On 2026-12-04 the owner asked for much more colour in the DMT draft (\"there should definitely be more color nonsense going on\"), and the references agree: video 1's DMT state replaces colours and cycles them, and the Symmetric Vision replication runs pink, green and cyan lines through its mesh and fills the frame with iridescent rings (docs/REFERENCES.md). The main session raised vividness to 0.8 at 0.5 (was 0.5) and 1.8 at 1 (was 1.2), so that its 3.5-second wave reaches the top of the range. Guessed; nobody has rated it.",
       "params": {
         "vividness": {
           "curve": [
@@ -534,11 +580,11 @@
             ],
             [
               0.5,
-              0.5
+              0.8
             ],
             [
               1,
-              1.2
+              1.8
             ]
           ],
           "waves": [

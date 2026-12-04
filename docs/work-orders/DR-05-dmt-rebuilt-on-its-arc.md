@@ -1,6 +1,8 @@
 # DR-05: the DMT profile rebuilt on its arc
 
-> **Status 2026-12-03:** written by the main session (`docs/PLAN.md`, "The bar for each profile"). For a builder, after FX-36, FX-37 and AU-17. The owner said on 2026-12-03 that the DMT profile is still lacking.
+> **Status 2026-12-04:** colour, the recursion fix, flashing and the face brought up to the owner's word of 2026-12-04.
+>
+> **2026-12-03:** written by the main session (`docs/PLAN.md`, "The bar for each profile"). For a builder, after FX-36, FX-37 and AU-17. The owner said on 2026-12-03 that the DMT profile is still lacking.
 
 **Branch:** `dr-05`, from the branch that holds FX-37 and AU-17, or `ccr-3336c323-o8d9o0` once both are merged.
 
@@ -21,8 +23,20 @@ set; these are the stages it must show, and what `docs/REFERENCES.md` gives for 
 | 0.6 to 0.85 | Geometry (FX-36) grows in from the frame's edges, lit by the scene. | The pulse quickens into a buzz that locks on 118 Hz (video 1, measured by the second model). Crackle. |
 | 0.85 to 1 | The geometry takes the whole frame: a tunnel of ribbed arches and rows of glowing dots, the scene's coarse light and colour still under it. | The buzz at its fullest, in a vast bright room. At the very top, a rising tear of noise. |
 
-- Drop what does not serve the arc. dmt-23's recursion peaks at 0.9 and falls at 1; its haze softens what should
-  be harsh.
+- Drop what does not serve the arc. dmt-23's haze softens what should be harsh. Its recursion fell from 0.85 at 0.9
+  to 0.35 at 1, and the owner saw the draft stronger at 0.9 than at 1 (2026-12-04): the main session held it near its
+  peak to the top, and `tests/test_profile.py` now holds every page profile so that no strength parameter comes down
+  over the top half of the slider. If the arc needs an effect to give way near the top, say so in the report and the
+  main session asks the owner.
+- **Much more colour (the owner, 2026-12-04: "there should definitely be more color nonsense going on").** The
+  references agree: video 1's DMT state replaces colours and cycles them, and the Symmetric Vision replication runs
+  pink, green and cyan lines through its mesh, then fills the frame with iridescent rings. On the same day the main
+  session raised the draft's colour as a stopgap: `colour-shifting` turns 0.6 of the loop at 1 with a `march` of up to
+  24 degrees a second, a wash of pale patches (`tint`) of 0.6, `colour-enhancement` to 1.8 and the ridges' pastel
+  `tint` to 0.7. Take that as the floor, not the aim. Colour is one of the arc's main carriers at every stage: it
+  cycles from the first stage, the redrawn surfaces' lines and veins are saturated and many-hued (FX-37), the white-out
+  is iridescent, and the geometry is neon on black. Where colour cannot reach what the references show with built
+  parameters, say what is missing in the report rather than stop.
 - No `scene-mirroring`, its kaleidoscope included. On 2026-12-03 the owner found the fold of the whole scene tacky and
   unlike what is reported, and it was taken out of the page's draft (`tests/test_profile.py` keeps it out of every page
   profile). The symmetry DMT is reported to show belongs to the geometry and to textures (`symmetrical-texture-repetition`).
@@ -31,16 +45,19 @@ set; these are the stages it must show, and what `docs/REFERENCES.md` gives for 
   a frame a second. Where it and the table above differ, it wins:
   - The come-up is carried by the surfaces: a fine mesh like scales grows over the bark and follows it, with thin
     lines of pink, green and cyan, while the scene stays sharp and readable for about 15 seconds.
-  - The light swings between a dark, high-contrast picture and a bright one from second to second. Build it as a
-    slow swing, at most once in two seconds, so that it does not flash.
+  - The light swings between a dark, high-contrast picture and a bright one from second to second. Build it as the
+    reference does: flashing is warned of, not capped, since 2026-12-04 (`CLAUDE.md`, "Flashing is warned of, not
+    capped").
   - The scene is never mirrored. It leaves by streaking outward from the centre and blooming to white.
   - Symmetry comes only after the scene has gone: the geometry is the same left and right.
   - A middle stage the table lacks: a white field of yellow cells, between the scene and the geometry and again on
     the way back.
-  - Its peak is a face with eyes in a golden mandala on black. Not built here without the owner's word
-    (`docs/PROGRESS.json`, `open_questions`).
+  - Its peak is a face with eyes in a golden mandala on black. The owner allowed a face-like form in a line drawing or
+    in geometry on 2026-12-04 (`docs/PROGRESS.json`, `decisions_in_force`): it may go into the geometry (FX-36's
+    prototype), drawn by the project's own code and nobody's likeness.
 - Where FX-35 has merged, let the geometry's glow and the colour's cycling hear the sound (`level`, `onset`).
-- Flashing: the references flash. This profile must not. Count every render.
+- Flashing: the references flash, and this profile may (`CLAUDE.md`, "Flashing is warned of, not capped"). Count
+  every render and send the count with each clip.
 
 ## Checks and what to send
 
