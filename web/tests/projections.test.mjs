@@ -1,7 +1,9 @@
 // Projections (FX-41), a page prototype: its own checks, beside those every prototype gets (prototype.test.mjs: unchanged
 // at 0, the same twice).
-// - With every strength at 0 but `panels`, every pixel outside the panels' leaning outlines is the input's, bit for bit,
-//   and the panels change what is inside them.
+// - With every strength at 0 but `panels`, on a made-up wall over a floor, every pixel outside the panels' leaning
+//   outlines is the input's, bit for bit, and the panels change what is inside them.
+// - On that wall and floor, for five seeds, no place crosses the line between them and no two places overlap.
+// - A page leans none at the middle of the frame across and in full from 0.3 of the width off it.
 // - The panels go on the dim, even part of a picture: on a frame whose left third is bright and busy and whose rest is
 //   a flat dim grey, the first panel and the drawing stand wholly in the dim part.
 // - A panel's content turns no faster than every 6 seconds and fades over FADE_SECONDS.
@@ -10,7 +12,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
 import { ready } from './pagetools.mjs';
-import { contentAt, FADE_SECONDS } from '../effects/projections.js';
+import { contentAt, FADE_SECONDS, leanOf } from '../effects/projections.js';
 
 let site, browser, session;
 before(async () => {
@@ -51,12 +53,21 @@ function fresh(page) {
 test('with only panels on, every pixel outside the panels is the input\'s, and the panels change what is inside', async () => {
   const got = (await fresh(session.page), await session.page.evaluate(async () => {
     const { api, kept, tools, profile } = window.projectionsCheck;
-    const image = await api.testFrame(60);
+    // A wall of grey 90 with a faint mottle over a floor of grey 45: the test video's moss has no surface to hold a page.
+    const width = 640, height = 360;
+    const data = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const i = 4 * (y * width + x);
+        data[i] = data[i + 1] = data[i + 2] = y < 230 ? 90 + ((x * 7 + y * 13) % 5) : 45;
+        data[i + 3] = 255;
+      }
+    }
+    const image = new ImageData(data, width, height);
     const clip = api.clip(profile({ panels: 3, solid: 0.65, lean: 0.3, scroll: 0.05 }), { seeds: [7] });
     let drawn;
     try { drawn = clip.frame(image, 1, {}, { seconds: 7.5 }); } finally { clip.dispose(); }
-    const { width, height } = image;
-    const quads = kept[0].places.panels.map((rect) => tools.leaningQuad(rect, 0.3 * rect.lean, width));
+    const quads = kept[0].places.panels.filter(Boolean).map((rect) => tools.leaningQuad(rect, tools.leanOf(rect, 0.3, width), width));
     // A pixel is inside a quad when its centre is on the inner side of all four edges, with a pixel to spare.
     const near = (quad, x, y) => quad.every((a, i) => {
       const b = quad[(i + 1) % 4];
@@ -82,7 +93,7 @@ test('with only panels on, every pixel outside the panels is the input\'s, and t
 test('the first panel and the drawing go on the dim, even part of a frame and not on its bright, busy third', async () => {
   const got = (await fresh(session.page), await session.page.evaluate(async () => {
     const { api, kept, tools, profile } = window.projectionsCheck;
-    const width = 320, height = 180;
+    const width = 480, height = 180;
     const data = new Uint8ClampedArray(width * height * 4);
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
@@ -97,9 +108,56 @@ test('the first panel and the drawing go on the dim, even part of a frame and no
     const clip = api.clip(profile({ panels: 1, drawing: 1, solid: 0.65 }), { seeds: [7] });
     try { clip.frame(image, 1, {}, { seconds: 1 }); } finally { clip.dispose(); }
     const { panels, drawing } = kept[0].places;
-    return { width, centres: [panels[0], drawing].map((r) => (r.x0 + r.x1) / 2), lefts: [panels[0], drawing].map((r) => r.x0) };
+    return { width, placed: Boolean(panels[0] && drawing), lefts: [panels[0], drawing].filter(Boolean).map((r) => r.x0) };
   }));
+  assert.ok(got.placed, 'the first panel and the drawing were placed');
   for (const left of got.lefts) assert.ok(left >= got.width / 3 - 1, `a place whose left side is at ${left} of ${got.width}`);
+});
+
+test('pages lie on one surface each and never overlap: on a wall over a floor, no panel crosses the line between them', async () => {
+  await fresh(session.page);
+  const got = await session.page.evaluate(async () => {
+    const { api, kept } = window.projectionsCheck;
+    const width = 640, height = 360, seam = 230;
+    const data = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const i = 4 * (y * width + x);
+        // A wall of grey 90 with a faint mottle down to row `seam`, a floor of grey 45 below it.
+        const v = y < seam ? 90 + ((x * 7 + y * 13) % 5) : 45;
+        data[i] = data[i + 1] = data[i + 2] = v;
+        data[i + 3] = 255;
+      }
+    }
+    const results = [];
+    for (const seed of [1, 2, 3, 7, 11]) {
+      const clip = api.clip({ format: 1, name: 'seam', class: 'test', about: 'x', effects: [{ effect: 'projections', standing: 'guessed', source: 'x', params: { panels: [[0, 0], [1, 3]], drawing: [[0, 0], [1, 1]] } }] }, { seeds: [seed] });
+      try { clip.frame(new ImageData(new Uint8ClampedArray(data), width, height), 1, {}, { seconds: 1 }); } finally { clip.dispose(); }
+      const { panels, drawing } = kept[kept.length - 1].places;
+      results.push([...panels, drawing].filter(Boolean).map(({ x0, y0, x1, y1 }) => ({ x0, y0, x1, y1 })));
+    }
+    return { seam, results };
+  });
+  for (const rects of got.results) {
+    assert.ok(rects.length >= 1, 'something was placed');
+    for (const r of rects) assert.ok(r.y1 <= got.seam + 1 || r.y0 >= got.seam - 1, `a place from row ${r.y0} to ${r.y1} crosses the line at ${got.seam}`);
+    for (let i = 0; i < rects.length; i++) {
+      for (let j = 0; j < i; j++) {
+        const [a, b] = [rects[i], rects[j]];
+        const crossed = Math.min(a.x1, b.x1) > Math.max(a.x0, b.x0) && Math.min(a.y1, b.y1) > Math.max(a.y0, b.y0);
+        assert.ok(!crossed, 'two places overlap');
+      }
+    }
+  }
+});
+
+test('a page leans none at the middle of the frame across and in full at the sides', () => {
+  const width = 1000;
+  const at = (x0, x1) => leanOf({ x0, x1, y0: 0, y1: 500, lean: 1 }, 0.3, width);
+  assert.equal(at(400, 600), 0);
+  assert.equal(at(0, 300), 0.3);
+  assert.equal(at(700, 1000), 0.3);
+  assert.ok(at(500, 800) > 0 && at(500, 800) < 0.3);
 });
 
 test('a panel\'s content changes no faster than every 6 seconds and fades over FADE_SECONDS', () => {

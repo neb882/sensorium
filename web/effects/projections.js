@@ -1,25 +1,28 @@
 // Projections (FX-41), a page prototype (HK-02): flat pages that stay on a wall of the room from the first frame to the
-// last, a faint line drawing, and a row of pale wire frames along the floor. A plain name: the nearest Effect Index entry
-// is external hallucination (docs/EFFECTS.md links it), things seen in the room that are
-// not there; this effect draws the kind that stays put and does not come and go. Every figure here is guessed. The look
-// is built to Stas Constantine's deliriant rooms (docs/REFERENCES.md, "What a second model saw and heard in the two
-// deliriant rooms"): pages of writing, diagrams and posters on a wall, 0.5 to 0.85 of the height tall, 15 to 65 percent
-// solid, scrolling up or changing slowly, not lit like the room; a pale line-drawn head; a row of wire-frame carts.
-// Every mark is made here, from the hash. No page, picture or drawing of the videos is used, and the writing holds no
-// letter: its marks are made-up shapes of strokes and rings (MARKS below), checked by eye against the Latin, Greek and
-// Cyrillic letters and the digits.
+// last, a faint line drawing, and a row of pale wire frames along the floor. A plain name: the nearest entry is the
+// Effect Index's entry for external hallucination (effectindex.com/effects/external-hallucination), things seen in the
+// room that are not there; this effect draws the kind that stays put and does not come and go. Every figure here is
+// guessed. The look is built to Stas Constantine's deliriant rooms (docs/REFERENCES.md, "What a second model saw and
+// heard in the two deliriant rooms"): pages of writing, diagrams and posters on a wall, 0.5 to 0.85 of the height tall,
+// 15 to 65 percent solid, scrolling up or changing slowly, not lit like the room; a pale line-drawn head; a row of
+// wire-frame carts 0.22 to 0.28 tall. Every mark is made here, from the hash. No page, picture or drawing of the videos
+// is used, and the writing holds no letter: its marks are made-up shapes of strokes and rings (MARKS below), checked by
+// eye against the Latin, Greek and Cyrillic letters and the digits.
 //
 // How it is drawn:
 // - Where. On the first frame the clip is given (drawn or only watched), the frame's linear luminance is averaged into
-//   cells of a eighteenth of the height, with each cell's spread. A cell costs more the lighter it is (against the
-//   frame's lightest cell) and the more texture it holds (its spread and its step from its neighbours, against its
-//   light). Each panel is put where a rectangle of its size costs least, with a little of the hash added so the seed
-//   moves it, and with a cost for covering a panel placed before it. The drawing goes on the cheapest place left; the
-//   row of frames on the cheapest stretch of the lower third. Places are kept for the clip's life, so they do not jump
-//   when the scene changes: a video's places are its first frame's.
-// - Leaning. Each panel and the drawing are a rectangle on a wall seen from an angle: a keystone whose far side is
-//   shorter by up to `lean` (0.3), on the side nearer the frame's middle, drawn with a projective map so that what is
-//   on the panel is foreshortened with it.
+//   cells of a 36th of the height, with each cell's spread. A cell costs more the lighter it is (against the frame's
+//   lightest cell) and the more texture it holds (its spread and its step from its neighbours, against its light). Each
+//   panel is put where a rectangle of its size costs least, with the spread of light over the rectangle added and a
+//   little of the hash so the seed moves it. Two rules are hard: a panel overlaps no panel placed before it, and it
+//   crosses no seam (a straight change of light across it larger than MAX_SEAM, where a wall meets the floor or another
+//   wall). A panel with no such place at its size, or at any smaller down to 0.5 of the height, is not drawn. The
+//   drawing is placed the same way, after the first panel and before the other two; the row of frames on the cheapest stretch of the floor. Places are
+//   kept for the clip's life, so they do not jump when the scene changes: a video's places are its first frame's.
+// - Leaning. Each panel and the drawing are a rectangle on a wall seen from an angle: a keystone whose side nearer the
+//   frame's middle is shorter, drawn with a projective map so that what is on the panel is foreshortened with it. How
+//   much it leans grows with its distance from the middle across (`leanOf`): none at the middle, where a back wall is
+//   seen straight on, and `lean` (up to 0.3) from 0.3 of the width off it, on the side walls.
 // - What a panel holds, in turns from the hash: writing with no words (rows of made-up marks in words of 2 to 9, with
 //   headings and bulleted lists, in one or two columns), a diagram (a circle with chords and dots, a grid, or boxes
 //   joined by lines, under two rows of writing), or a plate (a rectangle of slow coloured cloud in a border, over a
@@ -48,7 +51,7 @@ export const MAX_LEAN = 0.3;
 export const FADE_SECONDS = 1.5;
 
 /** Cells of the wall map: this many to the height. */
-const CELLS_TALL = 18;
+const CELLS_TALL = 36;
 
 /** The hash's own streams for this module. */
 const STREAM = 4141;
@@ -100,44 +103,78 @@ export function cellCosts(floats, gw, gh) {
   return { cost, mean, meanLight: total / (gw * gh) };
 }
 
-/** The mean of a rectangle of cells, [x0, x1) by [y0, y1). */
-function rectCost(cost, gw, x0, y0, x1, y1) {
-  let sum = 0;
-  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) sum += cost[y * gw + x];
-  return sum / Math.max((x1 - x0) * (y1 - y0), 1);
+/** A table of sums of `values` (gw by gh) over every rectangle from the top left, for sums over any rectangle at once. */
+function summed(values, gw, gh) {
+  const t = new Float64Array((gw + 1) * (gh + 1));
+  for (let y = 0; y < gh; y++) {
+    let row = 0;
+    for (let x = 0; x < gw; x++) {
+      row += values[y * gw + x];
+      t[(y + 1) * (gw + 1) + x + 1] = t[y * (gw + 1) + x + 1] + row;
+    }
+  }
+  return t;
 }
 
-/** The spread of the cells' light over a rectangle, against its mean: high where it crosses from one wall to another. */
-function rectSpread(mean, gw, x0, y0, x1, y1) {
-  const m = rectCost(mean, gw, x0, y0, x1, y1);
-  let sum = 0;
-  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) sum += (mean[y * gw + x] - m) ** 2;
-  return Math.sqrt(sum / Math.max((x1 - x0) * (y1 - y0), 1)) / (m + 0.02);
+/** The mean over cells [x0, x1) by [y0, y1) from a table of `summed`. */
+function meanOf(t, gw, x0, y0, x1, y1) {
+  const w = gw + 1;
+  return (t[y1 * w + x1] - t[y0 * w + x1] - t[y1 * w + x0] + t[y0 * w + x0]) / Math.max((x1 - x0) * (y1 - y0), 1);
 }
 
-function overlap(a, b) {
-  const w = Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0));
-  const h = Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
-  return (w * h) / Math.max((a.x1 - a.x0) * (a.y1 - a.y0), 1);
+/** The strongest straight change of light across a rectangle: for each row (and column) r inside it, the light of row r
+ *  and of row r + 2 over the rectangle's width, their difference over their mean. A line where a wall meets the floor or
+ *  another wall gives a large one; texture, averaged along the line, a small one. The row between is skipped, so that a
+ *  line that cuts a cell is still seen whole. */
+function seamOf(lights, gw, x0, y0, x1, y1) {
+  let most = 0;
+  const step = (a, b) => Math.abs(a - b) / ((a + b) / 2 + 0.01);
+  for (let r = y0; r + 2 < y1; r++) most = Math.max(most, step(meanOf(lights, gw, x0, r, x1, r + 1), meanOf(lights, gw, x0, r + 2, x1, r + 3)));
+  for (let c = x0; c + 2 < x1; c++) most = Math.max(most, step(meanOf(lights, gw, c, y0, c + 1, y1), meanOf(lights, gw, c + 2, y0, c + 3, y1)));
+  return most;
 }
 
-/** The cheapest place, in cells, for a rectangle of `cw` by `ch` cells within rows [rowLow, rowHigh), away from `taken`. */
-function cheapest(seed, item, cost, mean, gw, gh, cw, ch, taken, rowLow = 0, rowHigh = gh, avoid = 4) {
+/** The largest change of light across a rectangle that a page may lie over: above it, the rectangle is taken to cross
+ *  from one surface to another. */
+export const MAX_SEAM = 0.3;
+
+function overlaps(a, b) {
+  return Math.min(a.x1, b.x1) > Math.max(a.x0, b.x0) && Math.min(a.y1, b.y1) > Math.max(a.y0, b.y0);
+}
+
+/** The cheapest place, in cells, for a rectangle of `cw` by `ch` cells within rows [rowLow, rowHigh) that overlaps
+ *  nothing in `taken` and, with `flat`, crosses no seam; null where there is none. */
+function cheapest(seed, item, maps, gw, gh, cw, ch, taken, { rowLow = 0, rowHigh = gh, flat = true } = {}) {
+  const { costs, lights, squares } = maps;
   let best = null;
   for (let y = rowLow; y + ch <= rowHigh; y++) {
     for (let x = 0; x + cw <= gw; x++) {
       const rect = { x0: x, y0: y, x1: x + cw, y1: y + ch };
-      let c = rectCost(cost, gw, x, y, x + cw, y + ch) + 1.2 * Math.min(rectSpread(mean, gw, x, y, x + cw, y + ch), 1) + 0.12 * unit(seed, item * 1000 + x, y, 3);
-      for (const t of taken) c += avoid * overlap(rect, t);
-      if (!best || c < best.c) best = { ...rect, c };
+      if (taken.some((t) => overlaps(rect, t))) continue;
+      const m = meanOf(lights, gw, x, y, x + cw, y + ch);
+      const spread = Math.sqrt(Math.max(meanOf(squares, gw, x, y, x + cw, y + ch) - m * m, 0)) / (m + 0.02);
+      const c = meanOf(costs, gw, x, y, x + cw, y + ch) + 1.2 * Math.min(spread, 1) + 0.12 * unit(seed, item * 1000 + x, y, 3);
+      if (best && c >= best.c) continue;
+      if (flat && seamOf(lights, gw, x, y, x + cw, y + ch) > MAX_SEAM) continue;
+      best = { ...rect, c };
     }
   }
   return best;
 }
 
+/** How much of `lean` a thing at `rect` takes: none at the frame's middle across, where a wall is seen straight on, and
+ *  all of it from 0.3 of the width off the middle, where the side walls are; times the thing's own share from the hash. */
+export function leanOf(rect, lean, width) {
+  const off = Math.abs((rect.x0 + rect.x1) / 2 - width / 2) / (0.3 * width);
+  return lean * rect.lean * Math.min(off, 1);
+}
+
 /** Where the panels, the drawing and the frames go, in pixels (y down from the top), for a frame of `width` by `height`
- *  whose cells (each `cell` pixels) cost `cost`. */
+ *  whose cells (each `cell` pixels) cost `cost` and have the mean light `mean`. A panel or the drawing that has no place
+ *  that overlaps nothing placed before it and crosses no seam, at its own size or any smaller down to 0.5 of the
+ *  height, is null: it is not drawn. */
 export function placeAll(seed, cost, mean, gw, gh, cell, width, height) {
+  const maps = { costs: summed(cost, gw, gh), lights: summed(mean, gw, gh), squares: summed(mean.map((v) => v * v), gw, gh) };
   // A place in pixels, with its own light: a little above the mean linear light of its cells, so that a page is dim on a
   // dim wall and is still seen, and is flat over the whole page.
   const toPixels = (r) => ({
@@ -145,32 +182,40 @@ export function placeAll(seed, cost, mean, gw, gh, cell, width, height) {
     y0: r.y0 * cell,
     x1: Math.min(r.x1 * cell, width),
     y1: Math.min(r.y1 * cell, height),
-    paper: Math.min(Math.max(1.5 * rectCost(mean, gw, r.x0, r.y0, r.x1, r.y1) + 0.012, 0.02), 0.25),
+    paper: Math.min(Math.max(1.5 * meanOf(maps.lights, gw, r.x0, r.y0, r.x1, r.y1) + 0.012, 0.02), 0.25),
   });
+  const cells = (x) => Math.min(gh, Math.max(2, Math.round((x * height) / cell)));
   const taken = [];
+  /** The largest of the sizes from `tall` down to 0.5 that has a place, or null. */
+  const fit = (item, tall, ratio) => {
+    for (let t = tall; t >= 0.5 - 1e-9; t -= 0.05) {
+      const found = cheapest(seed, item, maps, gw, gh, Math.min(gw, cells(t * ratio)), cells(t), taken);
+      if (found) return found;
+    }
+    return null;
+  };
+  // The first panel, then the drawing, then the other two panels: the drawing is placed before the panels that show
+  // only at the top of `panels`.
   const panels = [];
-  for (let i = 0; i < 3; i++) {
-    const tall = 0.5 + 0.35 * unit(seed, i, 1, 4);
-    const wide = tall * (0.6 + 0.45 * unit(seed, i, 1, 5));
-    const ch = Math.min(gh, Math.max(2, Math.round((tall * height) / cell)));
-    const cw = Math.min(gw, Math.max(2, Math.round((wide * height) / cell)));
-    const found = cheapest(seed, i, cost, mean, gw, gh, cw, ch, taken);
-    taken.push(found);
-    panels.push({ ...toPixels(found), lean: 0.6 + 0.4 * unit(seed, i, 1, 6) });
+  let drawing = null;
+  for (const i of [0, 7, 1, 2]) {
+    const found = i === 7 ? fit(7, 0.5 + 0.2 * unit(seed, 7, 1, 4), 0.8) : fit(i, 0.5 + 0.35 * unit(seed, i, 1, 4), 0.6 + 0.45 * unit(seed, i, 1, 5));
+    if (found) taken.push(found);
+    const place = found && { ...toPixels(found), lean: 0.6 + 0.4 * unit(seed, i, 1, 6) };
+    if (i === 7) drawing = place;
+    else panels.push(place);
   }
-  const tall = 0.5 + 0.2 * unit(seed, 7, 1, 4);
-  const ch = Math.min(gh, Math.max(2, Math.round((tall * height) / cell)));
-  const cw = Math.min(gw, Math.max(2, Math.round((0.8 * tall * height) / cell)));
-  const drawing = { ...toPixels(cheapest(seed, 7, cost, mean, gw, gh, cw, ch, taken, 0, gh, 10)), lean: 0.6 + 0.4 * unit(seed, 7, 1, 6) };
-  // The frames: carts `cart` tall, a row of 4 to 7 of them, standing in the lower third.
-  const cart = 0.12 + 0.06 * unit(seed, 8, 1, 4);
+  // The frames: carts `cart` tall (video 4's row: 0.22 to 0.28 of the height), a row of 4 to 7 of them, their feet
+  // between 0.88 and 0.96 of the height, on the cheapest stretch of the lower part. They stand on the floor across the
+  // room, so they may cross seams and overlap pages.
+  const cart = 0.22 + 0.06 * unit(seed, 8, 1, 4);
   const count = 4 + Math.floor(4 * unit(seed, 8, 1, 5));
-  const spanCells = Math.min(gw, Math.max(2, Math.round((count * 1.55 * cart * height + 0.1 * cart * height) / cell)));
-  const rowCells = Math.max(1, Math.round((cart * height) / cell));
-  const lowRow = Math.floor((2 * gh) / 3);
-  const band = cheapest(seed, 8, cost, mean, gw, gh, spanCells, Math.min(rowCells, gh - lowRow), [], lowRow, gh);
-  const bottom = Math.min(height * (0.84 + 0.08 * unit(seed, 8, 1, 6)), height - 2);
-  const frames = { paper: toPixels(band).paper, x0: band.x0 * cell, x1: Math.min(band.x0 * cell + count * 1.55 * cart * height + 0.1 * cart * height, width), y0: bottom - cart * height, y1: bottom, lean: 0 };
+  const span = count * 1.55 * cart * height + 0.1 * cart * height;
+  const spanCells = Math.min(gw, Math.max(2, Math.round(span / cell)));
+  const bottom = Math.min(height * (0.88 + 0.08 * unit(seed, 8, 1, 6)), height - 2);
+  const lowRow = Math.min(gh - 1, Math.floor((bottom - cart * height) / cell));
+  const band = cheapest(seed, 8, maps, gw, gh, spanCells, gh - lowRow, [], { rowLow: lowRow, rowHigh: gh, flat: false });
+  const frames = { paper: toPixels(band).paper, x0: band.x0 * cell, x1: Math.min(band.x0 * cell + span, width), y0: bottom - cart * height, y1: bottom, lean: 0 };
   return { panels, drawing, frames };
 }
 
@@ -696,9 +741,9 @@ export default {
         const items = [];
         places.panels.forEach((rect, i) => {
           const share = Math.min(Math.max(values.panels - i, 0), 1);
-          if (share > 0) items.push({ mode: 0, item: i, rect, alpha: share * values.solid, lean: values.lean * rect.lean });
+          if (rect && share > 0) items.push({ mode: 0, item: i, rect, alpha: share * values.solid, lean: leanOf(rect, values.lean, width) });
         });
-        if (values.drawing > 0) items.push({ mode: 1, item: 7, rect: places.drawing, alpha: 0.4 * values.drawing, lean: values.lean * places.drawing.lean });
+        if (places.drawing && values.drawing > 0) items.push({ mode: 1, item: 7, rect: places.drawing, alpha: 0.4 * values.drawing, lean: leanOf(places.drawing, values.lean, width) });
         if (values.frames > 0) {
           const solid = 0.1 + 0.1 * unit(seed, 8, 2, 4);
           items.push({ mode: 2, item: 8, rect: places.frames, alpha: solid * values.frames, lean: 0 });
