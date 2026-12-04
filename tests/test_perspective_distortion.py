@@ -108,25 +108,3 @@ def test_odd_and_thin_shapes_come_back_finite():
         assert out.shape == frame.shape and np.isfinite(out).all() and out.min() >= 0 and out.max() <= 1
 
 
-def _flashes(profile):
-    fps = 24.0
-    inputs = pan()[:96]
-    outputs = list(render(inputs, parse_profile(profile), 1.0, fps=fps))
-    assert any(not np.array_equal(a, b) for a, b in zip(inputs, outputs)), "the clip was not bent"
-    return measure(inputs, fps), measure(outputs, fps)
-
-
-@pytest.mark.parametrize("wave", [False, True], ids=["held", "waves of 2 seconds"])
-def test_bending_a_pan_adds_no_flashing(wave):
-    tops = {"stretch": 0.15, "lean": 0.03, "keystone": 0.1}
-    if wave:
-        # Each strength swings from 0 to the top of its range and back every 2 seconds, the shortest period a profile
-        # may have. A swing from the bottom of the range to the top (a depth of the whole top) makes 2.5 flashes a
-        # second in one block of this pan, from the stretch alone: that is the bottom of the picture carried 60 pixels
-        # up and down each second (docs/reports/FX-26.md).
-        params = {name: {"curve": [[0, 0], [1, top / 2]], "waves": [{"period": 2.0, "depth": [[0, 0], [1, top / 2]]}]} for name, top in tops.items()}
-    else:
-        params = {name: [[0, 0], [1, top]] for name, top in tops.items()}
-    before, after = _flashes(profile_data(use("perspective-distortion", **params)))
-    print("worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after")
-    assert after.worst_block <= before.worst_block + 1 and after.worst_block < 2.5, (before, after)

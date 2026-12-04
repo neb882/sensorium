@@ -138,12 +138,14 @@ def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def profile_data(side):
+def profile_data(side, copies=None):
     """The profile a side draws, as data: the named profile with the effects in `without` taken out, or one with no
-    effects for the unaltered clip."""
+    effects for the unaltered clip. With `copies`, a set's folder of copies, it is read from the set's own copy, as the
+    page reads it (WB-35); without, from `web/profiles/`, as when a set is made."""
     if side["profile"] is None:
         return {"format": 1, "name": "unaltered", "class": "test", "about": "No effects: the clip as it is.", "effects": []}
-    data = json.loads((WEB / "profiles" / f"{side['profile']}.json").read_text())
+    folder = WEB / "profiles" if copies is None else Path(copies)
+    data = json.loads((folder / f"{side['profile']}.json").read_text())
     if side["without"]:
         data["effects"] = [use for use in data["effects"] if use["effect"] not in side["without"]]
     return data

@@ -1,0 +1,211 @@
+// WB-33: the camera as the input, through Chromium's fake camera. The page draws the camera's frames; its first 3 seconds are
+// shown as they are while the guard counts them, and the effects come after; intensity 0 shows the frame read from the camera
+// byte for byte; the guard counts every frame; "Stop the camera" ends its track and goes back to the picture before. A camera
+// that is refused leaves the page as it was, with one line. On a phone the buttons on the picture are small and fade while a
+// video plays. Nothing here is shown to a person.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { chromium } from 'playwright';
+import { serve, openPage, BROWSER_FLAGS, ROOT } from './support.mjs';
+import { openAndWait, setSlider, draws, drawnAfter, messageOf } from './uitools.mjs';
+import { canvasPixels } from './videotools.mjs';
+
+// The fake camera draws a moving test pattern; the fake prompt allows it without asking.
+const CAMERA_FLAGS = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
+const PROFILE = 'ketamine-draft'; // none of its picture effects can flash, so no box needs ticking
+
+let site, browser;
+before(async () => {
+  site = await serve();
+  const args = [...BROWSER_FLAGS, ...CAMERA_FLAGS];
+  try {
+    browser = await chromium.launch({ args });
+  } catch (error) {
+    if (!process.env.CHROMIUM_EXECUTABLE) throw error;
+    browser = await chromium.launch({ args, executablePath: process.env.CHROMIUM_EXECUTABLE });
+  }
+});
+after(async () => {
+  await browser?.close();
+  await site?.close();
+});
+
+function pageTest(name, body, options = {}) {
+  test(name, { timeout: 180000 }, async () => {
+    const opened = await openAndWait(browser, site, openPage, options);
+    try {
+      await body(opened.page, opened);
+      assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
+    } finally {
+      await opened.page.close();
+    }
+  });
+}
+
+const cameraState = (page) => page.evaluate(() => window.sensorium.cameraState());
+
+async function chooseProfile(page, name) {
+  const before = await draws(page);
+  await page.locator('#profile-list').selectOption(name);
+  await drawnAfter(page, before);
+}
+
+/** Turns the camera on and waits for its warm-up to end: the effects are drawn from then on. */
+async function cameraOn(page) {
+  await page.locator('#camera').click();
+  await page.waitForFunction(() => window.sensorium.cameraState().on, null, { timeout: 20000 });
+  await page.waitForFunction(() => document.getElementById('picture').dataset.warm === 'done', null, { timeout: 30000 });
+}
+
+/** In one task: the canvas and the frame last read from the camera, and how many bytes differ between them. */
+const canvasAgainstCamera = (page) => page.evaluate(() => {
+  const canvas = document.getElementById('picture');
+  const frame = window.sensorium.cameraFrame();
+  const copy = document.createElement('canvas');
+  copy.width = canvas.width;
+  copy.height = canvas.height;
+  const context = copy.getContext('2d', { willReadFrequently: true });
+  context.drawImage(canvas, 0, 0);
+  const data = context.getImageData(0, 0, copy.width, copy.height).data;
+  let differ = 0;
+  if (frame.width !== copy.width || frame.height !== copy.height) return { differ: -1, size: [copy.width, copy.height, frame.width, frame.height] };
+  for (let i = 0; i < data.length; i++) if (data[i] !== frame.data[i]) differ += 1;
+  return { differ, size: [copy.width, copy.height] };
+});
+
+pageTest('the camera is drawn: its first seconds as they are and counted, then through the effects, at 0 unchanged; Stop ends its track', async (page) => {
+  await chooseProfile(page, PROFILE);
+  await setSlider(page, '#intensity', 0.6);
+  await draws(page);
+  const picture = await canvasPixels(page);
+  // The camera is drawn at 640 on its longer side, the draw size a visitor can pick, so that software drawing on a shared runner
+  // still draws a few frames in the warm-up (at 1280 by 720 CI drew 2 in 3 seconds).
+  await page.evaluate(() => { document.getElementById('draw-size').value = '640'; });
+  await page.locator('#camera').click();
+  await page.waitForFunction(() => window.sensorium.cameraState().on, null, { timeout: 20000 });
+  assert.equal(await page.locator('#camera').textContent(), 'Stop the camera');
+  assert.equal(await page.locator('#save-video').isVisible(), false, 'no video is saved from the camera');
+  for (const id of ['play', 'position', 'time']) assert.equal(await page.locator(`#${id}`).isVisible(), false, `the camera has no #${id}`);
+  assert.equal(await page.locator('#camera-note').isVisible(), true);
+
+  // The warm-up: frames are drawn with a `d` of 0, which is the frame as it was read, and the guard counts each one.
+  await page.waitForFunction(() => document.getElementById('picture').dataset.warm === 'counting', null, { timeout: 20000 });
+  const warming = await canvasAgainstCamera(page);
+  assert.equal(warming.differ, 0, `while warming the canvas is the camera's frame (${JSON.stringify(warming)})`);
+  await page.waitForFunction(() => document.getElementById('picture').dataset.warm === 'done', null, { timeout: 30000 });
+  const warm = await cameraState(page);
+  assert.ok(warm.warm.frames >= 2, `the warm-up counted ${warm.warm.frames} frames`);
+  // The fake camera's pattern changes a little each second (1 flash in its worst window was measured here): it is counted, not judged.
+  assert.ok(Number.isFinite(warm.warm.worstArea) && warm.warm.worstArea >= 0, `the room's worst window is ${warm.warm.worstArea}`);
+
+  // The guard counts every frame drawn, and the effects are on.
+  const before = await cameraState(page);
+  await page.waitForFunction((n) => window.sensorium.cameraState().guardDrawn >= n + 5, before.guardDrawn, { timeout: 20000 });
+  const after = await cameraState(page);
+  assert.ok(after.guardClock > before.guardClock, 'the guard\'s clock moves with the camera\'s frames');
+  assert.ok(after.counted >= before.counted + 5, `the flash counter took in ${after.counted - before.counted} frames`);
+  assert.equal(after.counted, after.guardDrawn, 'every frame drawn is counted');
+  assert.ok(after.seconds > 3, `the camera's time is ${after.seconds} seconds`);
+  assert.equal(after.damp, 1, 'nothing flashes, so nothing is softened');
+  const drawn = await canvasAgainstCamera(page);
+  assert.ok(drawn.differ > 0, 'at 0.6 the effects change the camera\'s picture');
+
+  // Intensity 0 is the camera's frame unchanged.
+  await setSlider(page, '#intensity', 0);
+  const n = await draws(page);
+  await drawnAfter(page, n + 2);
+  const zero = await canvasAgainstCamera(page);
+  assert.equal(zero.differ, 0, `at intensity 0 the canvas is the camera's frame (${JSON.stringify(zero)})`);
+
+  // "Save picture" saves the frame on show.
+  assert.equal(await page.locator('#save').isDisabled(), false);
+  const download = page.waitForEvent('download');
+  await page.locator('#save').click();
+  assert.equal((await download).suggestedFilename(), 'sensorium.png');
+
+  // Stop: the track ends and the picture from before is back.
+  const tracks = (await cameraState(page)).tracks;
+  assert.deepEqual(tracks.map((t) => [t.kind, t.state]), [['video', 'live']], 'the picture only, no microphone');
+  const stopped = await draws(page);
+  await page.locator('#camera').click();
+  await drawnAfter(page, stopped);
+  const done = await cameraState(page);
+  assert.equal(done.on, false);
+  assert.deepEqual(done.tracks.map((t) => t.state), ['ended'], 'stopping ends the camera\'s track');
+  assert.equal(await page.locator('#camera').textContent(), 'Camera');
+  assert.equal(await page.locator('#camera-note').isVisible(), false);
+  await setSlider(page, '#intensity', 0.6);
+  await draws(page); // its frame callback runs after the draw the slider asked for
+  const back = await canvasPixels(page);
+  assert.equal(back.hash, picture.hash, 'the picture from before the camera is drawn again, as it was');
+});
+
+pageTest('a camera that is refused leaves the page as it was, with one line', async (page) => {
+  const before = await canvasPixels(page);
+  const count = await draws(page);
+  await page.locator('#camera').click();
+  await page.waitForFunction(() => !document.getElementById('message').hidden, null, { timeout: 10000 });
+  assert.equal(await messageOf(page), 'The camera was not allowed, so the picture is as it was.');
+  assert.equal(await page.locator('#camera').textContent(), 'Camera');
+  assert.equal(await page.locator('#transport').isVisible(), false);
+  assert.equal(await draws(page), count, 'nothing was drawn again');
+  assert.equal((await canvasPixels(page)).hash, before.hash);
+}, {
+  init: () => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('refused for a test', 'NotAllowedError'));
+  },
+});
+
+pageTest('at 390 by 844 the buttons on the picture are icons of 40 pixels, cover under 8 percent of it, and fade while the camera plays', async (page) => {
+  for (const id of ['compare', 'full-screen']) {
+    const label = await page.locator(`#${id}`).getAttribute('aria-label');
+    assert.ok(label && label.length > 4, `#${id} has its words in aria-label`);
+    assert.ok((await page.locator(`#${id}`).getAttribute('title'))?.length > 4, `#${id} has its words in title`);
+  }
+  await cameraOn(page);
+  await page.mouse.move(380, 830); // off the picture
+  await page.waitForTimeout(3000); // past the moment a touch keeps them up
+  const measured = await page.evaluate(() => {
+    const box = (id) => document.getElementById(id).getBoundingClientRect();
+    const picture = box('picture');
+    const buttons = ['compare', 'full-screen'].filter((id) => !document.getElementById(id).hidden).map((id) => {
+      const b = box(id);
+      return { id, width: b.width, height: b.height, x: b.x, y: b.y };
+    });
+    const opacity = Number(getComputedStyle(document.getElementById('stage-tools')).opacity);
+    return { picture: { width: picture.width, height: picture.height, x: picture.x, y: picture.y }, buttons, opacity, wide: document.documentElement.scrollWidth <= innerWidth };
+  });
+  assert.equal(measured.wide, true, 'nothing scrolls sideways');
+  let covered = 0;
+  for (const b of measured.buttons) {
+    assert.ok(b.width >= 40 && b.height >= 40, `#${b.id} is ${b.width} by ${b.height}`);
+    covered += b.width * b.height;
+  }
+  const share = covered / (measured.picture.width * measured.picture.height);
+  assert.ok(share < 0.08, `the buttons cover ${(share * 100).toFixed(1)} percent of the picture`);
+  assert.ok(measured.opacity < 0.5, `while the camera plays the buttons fade (opacity ${measured.opacity})`);
+  if (process.env.SENSORIUM_SHOT) await page.screenshot({ path: path.join(process.env.SENSORIUM_SHOT, 'phone-camera-faded.png') });
+  // A touch on the picture brings them back.
+  await page.locator('#picture').dispatchEvent('pointerdown', { pointerType: 'touch' });
+  await page.waitForFunction(() => Number(getComputedStyle(document.getElementById('stage-tools')).opacity) > 0.99, null, { timeout: 5000 });
+  if (process.env.SENSORIUM_SHOT) await page.screenshot({ path: path.join(process.env.SENSORIUM_SHOT, 'phone-camera-touched.png') });
+
+  // A video that plays fades them too.
+  await page.locator('#test-video').click();
+  await page.locator('#play').waitFor({ state: 'visible' });
+  await page.locator('#play').click();
+  await page.mouse.move(380, 830);
+  await page.waitForTimeout(3000);
+  assert.ok(Number(await page.locator('#stage-tools').evaluate((e) => getComputedStyle(e).opacity)) < 0.5, 'while a video plays the buttons fade');
+  await page.locator('#play').click(); // paused: back to full
+  await page.waitForFunction(() => Number(getComputedStyle(document.getElementById('stage-tools')).opacity) > 0.99, null, { timeout: 5000 });
+}, { width: 390, height: 844 });
+
+test('the README and TESTS name the camera, and the page says its picture never leaves the device', () => {
+  const readme = fs.readFileSync(path.join(ROOT, 'web/README.md'), 'utf8');
+  assert.match(readme, /## The camera/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'docs/TESTS.md'), 'utf8'), /web\/tests\/camera\.test\.mjs/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8'), /camera[^<]*never leaves it/);
+});

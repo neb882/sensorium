@@ -1,8 +1,7 @@
 """Slow blinks (FX-30): now and then the view closes to black and opens again.
 
 At `closed` 1 the shut is black and a frame between blinks is the input; with `lids` 1 the lids close from the top and
-the bottom and the middle row is the last to go; the gaps between blinks never fall under the floor; and at the ends
-of the ranges the blinks add no flashing to a pan of the photograph past one flash a second.
+the bottom and the middle row is the last to go; the gaps between blinks never fall under the floor.
 """
 
 import numpy as np
@@ -90,36 +89,9 @@ def test_a_still_picture_and_the_effect_off_come_back_as_they_are():
     assert make(EFFECT, 160, 90, fps=24.0).apply(frame, values(closed=0.0), FrameInfo(0, 0.0)) is frame
 
 
-def long_pan(seconds):
-    """The photograph pan, forward and back again as often as it takes to fill `seconds` at 24 frames a second."""
-    there = pan()
-    loop = there + there[::-1]
-    return (loop * (1 + int(seconds * 24) // len(loop)))[: int(seconds * 24)]
-
-
 def blinking(**params):
     held = {name: [[0, value], [1, value]] for name, value in params.items() if name != "closed"}
     return parse_profile(profile_data(use("blinks", closed=[[0, 0], [1, params["closed"]]], **held)))
 
 
 TOP = {p.name: p.high for p in EFFECT.params}
-CASES = {
-    "the top of every range": (TOP, 48),
-    "the least gap, closing and opening fast": ({**TOP, "every": PARAMS["every"].low, "close": PARAMS["close"].low, "shut": PARAMS["shut"].low, "lids": 0.0}, 24),
-    "the least gap with lids": ({**TOP, "every": PARAMS["every"].low, "close": PARAMS["close"].low, "shut": PARAMS["shut"].low}, 24),
-    "the least gap, at the defaults of close and shut": ({**TOP, "every": PARAMS["every"].low, "close": PARAMS["close"].default, "shut": PARAMS["shut"].default, "lids": 0.0}, 24),
-}
-
-
-@pytest.mark.parametrize("case", CASES)
-def test_blinking_a_pan_adds_no_flashing_past_one_a_second(case):
-    params, seconds = CASES[case]
-    fps = 24.0
-    inputs = long_pan(seconds)
-    outputs = list(render(inputs, blinking(**params), 1.0, fps=fps))
-    dark = sum(o.mean() < 5 for o in outputs)
-    assert dark > 0, "the view never closed"
-    before, after = measure(inputs, fps), measure(outputs, fps)
-    print(case, "worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after; whole frame", after.whole_frame)
-    assert after.worst_block <= 3 and not after.over_area, after
-    assert after.worst_block <= before.worst_block + 1, (before, after)

@@ -34,3 +34,25 @@ def test_the_browser_tests_are_split_in_shards_that_cover_every_file():
 def test_the_result_job_judges_the_browser_shards():
     result = job("result")
     assert re.search(r"needs: \[[^\]]*\bbrowser\b", result) and "needs.browser.result" in result
+
+
+def test_ffmpeg_comes_from_kept_packages_before_anything_else_runs_apt():
+    # On 2026-12-04 two runs failed before any test had run. In one the runner's package mirror took over 20 minutes
+    # for ffmpeg (run 47232014532). In the other the browser's system packages timed out and left their apt-get holding
+    # the package lock, and the ffmpeg step after it gave up waiting (run 47232553302). Since then the packages are kept
+    # in GitHub's cache for each image of the runner, and ffmpeg is installed before the browser's system packages.
+    script = ROOT / "tools/install_ffmpeg.sh"
+    assert script.stat().st_mode & 0o111, "the install script is not executable"
+    key = "key: ffmpeg-debs-${{ steps.image.outputs.name }}"
+    for name in ("test", "browser"):
+        steps = job(name)
+        assert "sudo apt-get" not in steps, f"the {name} job reads the mirror for ffmpeg itself"
+        assert 'echo "name=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"' in steps, name
+        restore = steps.find("uses: actions/cache/restore@")
+        install = steps.find("tools/install_ffmpeg.sh ~/ffmpeg-debs")
+        save = steps.find("uses: actions/cache/save@")
+        assert -1 < restore < install < save, f"the {name} job does not restore, install and keep in that order"
+        assert steps.count(key) == 2, f"the {name} job restores and keeps under different keys"
+        assert "if: steps.ffmpeg-cache.outputs.cache-hit != 'true'" in steps[restore:], name
+        deps = steps.find("install-deps")
+        assert deps == -1 or deps > install, f"the {name} job runs apt for the browser before ffmpeg"

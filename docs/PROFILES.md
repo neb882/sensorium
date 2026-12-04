@@ -43,7 +43,7 @@ Each entry of `effects`:
 | `effect` | The effect's name, which is its Effect Index slug (`docs/EFFECTS.md`). |
 | `standing` | Where this entry's figures come from: `described`, `matched`, `rated` or `guessed` (`CLAUDE.md`, "Writing the documents"). |
 | `source` | One or two sentences: the entry, report or rating session behind the figures, or a plain statement that they are a guess. The history of a tune is the commit log, not this field (HK-02). Existing entries are not rewritten. |
-| `params` | One curve, or one curve with waves (see "Waves"), for each parameter the profile sets. A parameter left out stays at its default. |
+| `params` | One curve, or one curve with waves (see "Waves"), what it hears of the sound (see "Hearing the sound") or both, for each parameter the profile sets. A parameter left out stays at its default. |
 
 An entry may name a prototype, an effect that only the page draws (`web/prototypes.json`, `docs/EFFECTS.md`, "A
 prototype"). The loader checks the entry's shape and takes any number for its parameters, whose ranges are the page's to
@@ -123,6 +123,54 @@ effect multiplies by something else. Two cases were measured and neither is a pr
 (`CLAUDE.md`, hard rules). Measured: a wave of the shortest period and the deepest swing on `stops` of
 `brightness-alteration` gave 0.5 flashes a second on a flat grey. The same wave together with that effect's own
 swell at its shortest period gave 1.0, twice the single wave, because the effect's swell multiplies the wave.
+
+## Hearing the sound
+
+A picture parameter's entry may hold `hears` beside `curve` and `waves` (FX-35). The parameter then follows a feature
+of the input's sound: the colour can swell on each new sound, or the surfaces flow further as it grows louder.
+Synaesthesia is among the most reported psychedelic effects (<https://effectindex.com/effects/synaesthesia>): described.
+How a parameter should follow the sound, and every figure below, is guessed.
+
+```json
+"vividness": {
+  "curve": [[0, 0], [1, 0.5]],
+  "hears": [{"feature": "onset", "depth": [[0, 0], [0.5, 0.1], [1, 0.25]]}]
+}
+```
+
+| Key | What it holds |
+|---|---|
+| `hears` | One or two entries (`MAX_HEARS`). May be left out. |
+| `feature` | `level`, `onset`, `low` or `high` (below). Needed. |
+| `depth` | A curve over intensity, in the parameter's own units: how far the value moves when the feature is at 1. Every value is from minus to plus the width of the parameter's range; below 0 turns the parameter down as the feature rises. For a strength parameter its first value is 0. Needed. |
+
+In words: the value is the curve, plus the waves, plus for each entry of `hears` its depth at the intensity times the
+feature at the frame's seconds, held to the parameter's range:
+
+    clip(curve(i) + waves + sum over hears of depth(i) * feature(t), low, high)
+
+The features are worked out from the input's sound before any sound effect, after `--level` (and the page's "Level the
+sound" box) where that is on, by `sensorium/sound/features.py` and, in the page, by `web/lib/sound/features.js` in the
+sound worker. Each runs from 0 to 1 and is worked out 100 times a second (every two of the guard's 5 ms blocks); a frame
+between two samples takes the straight line between them. All guessed:
+
+| Feature | What it is |
+|---|---|
+| `level` | The loudness of the 50 ms around the time, in dB, set from 0 at the clip's 10th percentile to 1 at its 99th (over at least 3 dB), and smoothed over 100 ms. |
+| `onset` | How far that 50 ms rose over the mean of the half second before it: 1 at 6 dB or more, falling back to 0 over 0.3 seconds. The clip's 10th percentile is added to both, so that a rise out of the quiet floor counts for little. The start of a clip whose sound starts at once is an onset. |
+| `low` | As `level`, of the sound under 300 Hz. |
+| `high` | As `level`, of the sound over 2.5 kHz. 0 at a rate of 5000 or under. |
+
+- A clip with no sound, a still picture, and a render through the library that is given no sound has every feature
+  at 0: the parameter is its curve and waves. `sensorium render` reads the input's sound once for a profile that
+  hears it, also with `--no-sound`, which only drops the sound from the output.
+- A parameter with no `hears` has the value it had before, to the last bit.
+- A steady parameter hears nothing, and neither does a parameter of the `sound` list.
+- `sensorium check` warns of `hears` on an effect in `docs/EFFECTS.md`, "Effects that can flash", or on a parameter
+  that sets brightness or contrast (`LIGHT_PARAMS` in `sensorium/profile.py`). A parameter that follows the sound can
+  swing on every beat. The render's flash count and the page's guard hold the rest.
+- `tests/profiles/hears.json` is the test profile: `vividness` of `colour-enhancement` and `amount` of `drifting`
+  hearing `onset` and `level`.
 
 ## Steady parameters
 

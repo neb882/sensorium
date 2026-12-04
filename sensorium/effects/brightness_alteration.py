@@ -8,11 +8,11 @@ video's measurement (docs/REFERENCES.md), and the range of `period` is a guess.
 
 Photosensitivity. `flicker` stays False, and may. The shortest `period` is 2 seconds, and the change rises from
 nothing to its whole size and falls back once in a period, so a pixel can rise and fall at most once in 2
-seconds. That is half a flash a second, against a limit of three a second (WCAG 2.x, 2.3.1).
-tests/test_brightness_alteration.py counts the flashes at the top of every range.
+seconds. That is half a flash a second, against WCAG 2.x's three a second (2.3.1). Its flash test went with HK-03,
+when the owner lifted the cap on flashing (2026-12-04).
 
-Not built yet: a change of contrast, a tint, and bursts that come at uneven times. Here the swell is one smooth
-wave of one length, the same over the whole picture. The entry also names pupil dilation and photophobia as
+Not built yet: a change of contrast, and bursts that come at uneven times. Here the swell is one smooth wave of one
+length, the same over the whole picture. The entry also names pupil dilation and photophobia as
 companions: neither is built.
 
 How it works. In linear light every pixel is multiplied by the gain 2 ** (stops * level). `level` is how much of
@@ -29,29 +29,58 @@ scaled by one number, so a pixel keeps the ratio between its channels everywhere
 falls as the gain rises: 0.71 at +1 stop and 0.5 at +2. White in the input comes out within 0.000002 of white at any
 gain above 1. Dimming (a gain below 1) cannot pass white and is the plain multiplication. Standing of the knee's
 rule: guessed. Nobody has rated it.
+
+The colour of the light (DR-08, 2026-12-04). `warmth` lights the picture warmer (above 0) or cooler (below 0), as the
+light of a low sun or of shade does. In linear light each channel takes a gain of its own: red 1 + 0.25 w and blue
+1 - 0.35 w, where w is `warmth` times `level`, and green the gain that keeps the luminance of a grey as it was. At a
+warmth of 1 that is red 1.25, green 0.961 and blue 0.65. It swells with `stops`, as one change of the light. The
+roll-off above acts whenever any channel's gain, `stops` included, is above 1, with the knee taken from the largest,
+so a white lit warm keeps the ratio between its channels and stays under 1. At a warmth of 0 the gains are exactly 1
+and nothing differs from before. Built because the psilocybin draft lost its warm cast when FX-38b kept colours
+within what the screen can show, and the draft's source for this effect calls it a warm bright lift. The sizes of
+the two gains are guessed. Nobody has rated them.
 """
 
 from __future__ import annotations
 
 import numpy as np
 
-from sensorium.colour import linear_to_srgb, srgb_to_linear
+from sensorium.colour import LUMINANCE, linear_to_srgb, srgb_to_linear
 from sensorium.effects import Effect, FrameInfo, Param, register
 
 
-def shoulder(linear: np.ndarray, gain: float) -> np.ndarray:
-    """Light multiplied by `gain` and, for a gain above 1, rolled off above the knee so that no channel passes 1
-    and each pixel keeps the ratio between its channels."""
-    out = linear * gain
-    if gain <= 1.0:
+def shoulder(linear: np.ndarray, gain) -> np.ndarray:
+    """Light multiplied by `gain` (one number, or three, one a channel) and, where a gain is above 1, rolled off
+    above the knee of the largest gain so that no channel passes 1 and each pixel keeps the ratio between its
+    channels."""
+    gains = np.asarray(gain, dtype=np.float64)
+    out = linear * gains
+    most = float(gains.max())
+    if most <= 1.0:
         return out
-    knee = 1.0 / np.sqrt(gain)
+    knee = 1.0 / np.sqrt(most)
     top = out.max(axis=-1, keepdims=True)
     over = top > knee
     with np.errstate(divide="ignore", invalid="ignore"):
         rolled = knee + (1.0 - knee) * np.tanh((top - knee) / (1.0 - knee))
         scale = np.where(over, rolled / top, 1.0)
     return out * scale
+
+
+# How far red and blue move at a warmth of 1 (DR-08). Guessed.
+WARM_RED = 0.25
+WARM_BLUE = -0.35
+
+
+def tint(warmth: float) -> np.ndarray:
+    """The gain of each channel for a warmth: red and blue as `WARM_RED` and `WARM_BLUE` say, green the gain that
+    keeps a grey's luminance. Exactly 1, 1 and 1 at a warmth of 0."""
+    if warmth == 0.0:
+        return np.ones(3)
+    red = 1.0 + WARM_RED * warmth
+    blue = 1.0 + WARM_BLUE * warmth
+    green = (1.0 - LUMINANCE[0] * red - LUMINANCE[2] * blue) / LUMINANCE[1]
+    return np.array([red, green, blue])
 
 
 def level(swell: float, period: float, seconds: float) -> float:
@@ -91,12 +120,23 @@ class BrightnessAlteration(Effect):
             "The seconds one swell takes. A still picture is at 0 seconds, where a swell has not begun.",
             steady=True,
         ),
+        Param(
+            "warmth",
+            -1.0,
+            1.0,
+            0.0,
+            "The colour of the light. Above 0 the picture is lit warmer, more red and yellow and less blue, and below "
+            "0 cooler; a grey keeps its luminance. At 1 red takes 1.25 times the light and blue 0.65 times. It comes "
+            "and goes with the swell, as `stops` does.",
+            strength=True,
+        ),
     )
 
     def apply(self, frame: np.ndarray, values: dict[str, float], info: FrameInfo) -> np.ndarray:
-        stops = values["stops"]
-        if stops == 0.0:
+        stops, warmth = values["stops"], values["warmth"]
+        if stops == 0.0 and warmth == 0.0:
             return frame
         now = level(values["swell"], values["period"], info.seconds)
-        linear = shoulder(srgb_to_linear(frame), float(2.0 ** (stops * now)))
+        gain = float(2.0 ** (stops * now))
+        linear = shoulder(srgb_to_linear(frame), gain if warmth == 0.0 else gain * tint(warmth * now))
         return np.clip(linear_to_srgb(linear), 0.0, 1.0)

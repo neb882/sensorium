@@ -173,19 +173,3 @@ def slicing(**params):
 
 
 TOP = {p.name: p.high for p in EFFECT.params}
-CASES = {
-    "the top of every range, cycles of 2 seconds": {**TOP, "cycle": PARAMS["cycle"].low},
-    "the same with upright cuts": {**TOP, "cycle": PARAMS["cycle"].low, "angle": 90.0},
-}
-
-
-@pytest.mark.parametrize("case", CASES)
-def test_slicing_a_pan_adds_no_flashing_past_one_a_second(case):
-    fps = 24.0
-    inputs = pan()
-    outputs = list(render(inputs, slicing(**CASES[case]), 1.0, fps=fps))
-    assert sum(not np.array_equal(a, b) for a, b in zip(inputs, outputs)) > len(inputs) // 4, "nothing was sliced"
-    before, after = measure(inputs, fps), measure(outputs, fps)
-    print(case, "worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after; whole frame", after.whole_frame)
-    assert after.worst_block <= 2.5 and not after.over_area, after
-    assert after.worst_block <= before.worst_block + 1, (before, after)

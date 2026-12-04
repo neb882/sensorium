@@ -131,15 +131,3 @@ def test_off_it_returns_the_very_array():
     frame = noise()
     assert drawn(frame, kaleido=0.0, spin=30.0, segments=16.0) is frame
 
-
-@pytest.mark.parametrize("clip", ["pan", "disc"])
-def test_the_kaleidoscope_at_the_top_of_its_ranges_adds_no_flashing(clip):
-    fps = 24.0
-    inputs = pan()[:96] if clip == "pan" else synth.disc()
-    profile = parse_profile(profile_data(use("scene-mirroring", kaleido=[[0, 0], [1, 1]], segments=[[0, 16], [1, 16]],
-                                             spin=[[0, 30], [1, 30]])))
-    outputs = list(render(inputs, profile, 1.0, fps=fps))
-    assert any(not np.array_equal(a, b) for a, b in zip(inputs, outputs)), "the clip was not changed"
-    before, after = measure(inputs, fps), measure(outputs, fps)
-    print(clip, "worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after")
-    assert after.worst_block <= before.worst_block + 1 and after.worst_block < 2.5, (before, after)

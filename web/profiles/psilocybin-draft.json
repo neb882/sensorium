@@ -506,7 +506,7 @@
     {
       "effect": "brightness-alteration",
       "standing": "guessed",
-      "source": "Warm bright lift matching video 13 shrooms (+14 percent mean luma). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stops 0.3 (was 0.18). Guessed; nobody has rated it.",
+      "source": "Warm bright lift matching video 13 shrooms (+14 percent mean luma). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stops 0.3 (was 0.18). Guessed; nobody has rated it. DR-08 (2026-12-04): the draft lost some of its warm cast when FX-38b kept colours within what the screen can show (on the moss photograph at 0.5 the mean b* fell from 34.9 to 32.8, and the path turned from orange-brown toward salmon). The main session added `warmth`, the colour of the light, at 0.15 at 0.5 and 0.3 at 1: at 1 the moss's b* is 35.8 (34.9 without it) and the path is orange-brown again. Guessed; nobody has rated it.",
       "params": {
         "stops": [
           [
@@ -520,6 +520,24 @@
           [
             0.5,
             0.18
+          ],
+          [
+            1,
+            0.3
+          ]
+        ],
+        "warmth": [
+          [
+            0,
+            0
+          ],
+          [
+            0.15,
+            0.036
+          ],
+          [
+            0.5,
+            0.15
           ],
           [
             1,

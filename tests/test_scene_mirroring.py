@@ -110,14 +110,6 @@ def test_two_sizes_of_frame_fold_the_same_part_of_the_picture():
         assert changed_small == changed_large, part
 
 
-def test_a_fold_that_comes_and_goes_adds_no_flashing_to_a_pan():
-    wide = scene(480, 90)
-    frames = [wide[:, 4 * k : 4 * k + 160] for k in range(48)]
-    profile = load_profile(ROOT / "tests/profiles/mirrored.json")
-    out = list(render(frames, profile, 1.0, fps=24.0))
-    assert flash.measure(out, 24.0).worst_block <= max(flash.measure(frames, 24.0).worst_block, 1.0)
-
-
 def test_it_is_what_the_test_profile_renders():
     frame = read_image(ROOT / "docs/images/source.png")
     profile = load_profile(ROOT / "tests/profiles/mirrored.json")

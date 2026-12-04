@@ -15,10 +15,10 @@ on taking anything.
 | `index.html`, `style.css`, `app.js` | The page, its styles and its controls. |
 | `effects.json` | Every effect's name, range and default, written by `uv run sensorium effects --json --output web/effects.json`. Nothing else writes it, and a test (`tests/test_web_manifest.py`) fails when it is out of date. The page defines none of these itself. |
 | `sound-effects.json` | Every sound effect's name, range and default, written by `uv run sensorium effects --sound --json --output web/sound-effects.json` and by nothing else. A test (`tests/sound.test.mjs`) fails when it is not what the command prints now. |
-| `lib/sound/` | The page's sound (WB-28, below, "Sound"): `guard.js` (the loudness guard), `auditory-suppression.js`, `auditory-distortion.js`, `auditory-hallucination.js`, `tinnitus.js`, `knocks.js`, `heartbeat.js`, `auditory-misinterpretation.js`, `auditory-enhancement.js`, `orbit.js` and `pulse.js` (the ten sound effects, `knocks.js` and `heartbeat.js` with `modal.js`, their resonators), `render.js` (a profile's `sound` list over a clip's samples), `compose.js` (the crossfade from one track to the next, under the guard), `room.js` (the test video's quiet room), `worker.js` (the worker that makes the tracks) and `player.js` (the track played in step with the video). The first fifteen use no Web Audio node, so that the tests run them in node. |
+| `lib/sound/` | The page's sound (WB-28, below, "Sound"): `guard.js` (the loudness guard), `auditory-suppression.js`, `auditory-distortion.js`, `auditory-hallucination.js`, `tinnitus.js`, `knocks.js`, `heartbeat.js`, `auditory-misinterpretation.js`, `auditory-enhancement.js`, `orbit.js` and `pulse.js` (the ten sound effects, `knocks.js` and `heartbeat.js` with `modal.js`, their resonators), `render.js` (a profile's `sound` list over a clip's samples), `compose.js` (the crossfade from one track to the next, under the guard), `room.js` (the test video's quiet room), `features.js` (the features of the sound a picture parameter hears, FX-35), `worker.js` (the worker that makes the tracks and works out the features) and `player.js` (the track played in step with the video). The first sixteen use no Web Audio node, so that the tests run them in node. |
 | `effects/` | One module for each effect the page can draw, named as the effect is, and `index.js` that lists them. An effect in `effects.json` with no module is "not in the page yet". |
 | `prototypes.json` | The names of the page's prototypes, effects the page draws that have no Python effect yet (below, "Prototypes"). A test (`tests/test_prototypes.py`) holds it equal to the modules in `effects/` that export `prototype = true`. |
-| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `settings.js` (a profile with the moved sliders written in, and the link's state after `#`, below, "Keeping your settings"), `api.js` (`window.sensorium`), `prototypes.js` (the catalogue entries of the modules that are prototypes), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `test-clip.js` (the test video, made frame by frame in script from `photo.png`, and `frameAt`, the pans of the rating page), `sitting.js` (the rating page's set and its count), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `cloud-glsl.js` (the smooth cloud of `visual_haze.py` for mist that moves and static in patches), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter), `guard.js` (the flash guard's state: the damper), `save-video.js` (saving a video: every frame drawn, counted and encoded) and `webm.js` (the page's own WebM writer). |
+| `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `settings.js` (a profile with the moved sliders written in, and the link's state after `#`, below, "Keeping your settings"), `api.js` (`window.sensorium`), `prototypes.js` (the catalogue entries of the modules that are prototypes), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `camera.js` (the camera, read a frame at a time as a video is, below, "The camera"), `test-clip.js` (the test video, made frame by frame in script from `photo.png`, and `frameAt`, the pans of the rating page), `sitting.js` (the rating page's set and its count), `colour-glsl.js` (the Python colour conversions as shader source), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `cloud-glsl.js` (the smooth cloud of `visual_haze.py` for mist that moves and static in patches), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter), `guard.js` (the flash guard's state: the damper), `save-video.js` (saving a video: every frame drawn, counted and encoded) and `webm.js` (the page's own WebM writer). |
 | `rate.html`, `rate.css`, `rate.js`, `lib/sitting.js`, `rate/` | The rating page, its count of every clip before one is shown, and its set and parity frame (below, "The rating page"). |
 | `profiles/` | The substance profiles. `index.json` lists their names, and the profile for a name is `profiles/<name>.json`. It holds `ketamine.json` (the first version, which does not change), the page's working drafts, tuned in place and with no numbered copy (HK-02), and `index.json`. |
 | `sample.png` | The picture the page starts with. It is synthetic: made by the project's own code, it shows no people and copies nothing. Make it again with `uv run sensorium synth scene web/sample.png`. |
@@ -226,6 +226,15 @@ none itself.
   paused video shows the values of the frame it is paused on. A parameter that has been set by hand shows that value.
 - **The flashing of a profile with waves is not counted by the page.** The shortest period (2 seconds) is the only guard, as
   in the Python (`docs/PROFILES.md`, "The shortest period and flashing").
+- **A parameter that hears the sound** (FX-35, `docs/PROFILES.md`, "Hearing the sound"). A parameter's entry may hold
+  `hears`, checked as the Python checks it. When a video with sound is loaded, the sound worker works out the four features
+  of the sound the effects start from (`lib/sound/features.js`, held to the Python within 1e-9 by `tests/hears.test.mjs`)
+  and posts them; the player keeps them (`features`), and works them out again when the levelling box changes. The draw,
+  the sliders and a saved video read them at each frame's own time (`heardAt`), so that a slider of a parameter that hears
+  moves with the sound and a paused video shows the value of the frame it is paused on. Until they come, and for a picture
+  or a video with no sound, every feature is 0. `values(profile, intensity, seconds, heard)` of the API and `clip`'s
+  `frame(..., {heard})` take them for the tests. The page's flash guard counts and softens what such a parameter draws, as
+  it does any other.
 - **A profile's `sound` list.** A profile may hold one more key, `sound`, a list of entries shaped like those of `effects`
   (order AU-02a). Since WB-28 the page checks its entries against `sound-effects.json` as the Python loader checks them,
   with the Python's words, and plays them over a video's sound (below, "Sound"). The list changes no pixel: a profile with
@@ -900,6 +909,48 @@ were after a hold, playing and paused; each key does its action and none does wh
 what is remembered and not `#flash-ok` or `#guard-off`, with only six keys stored (the levelling box among them); AU-16's own key read once and dropped; a link wins; storage that throws leaves
 a working page; full screen and its bar; and the new buttons are at least 40 pixels high and sit on the picture at 360 by 640 and 320 by 568.
 Break check: letting `#guard-off` be written to memory fails the reload test.
+
+## The camera
+
+WB-33. A replication of the room the visitor sits in, with no file.
+
+- **The button.** "Camera" asks the browser for the camera's picture only (`getUserMedia` with `audio: false`): never the
+  microphone, since the page's changed sound would come out of the speakers and back into it. The live picture is drawn as a
+  video is drawn (`lib/camera.js`, `CameraClip`, which has what the page uses of `Clip`): each frame the browser presents is
+  read through a 2D canvas at the size picked beside the picture ("1280" unless changed) and drawn through one session, the
+  guard and the effects. Its time is the seconds since the camera started, read when each frame is presented, and only rises.
+  It cannot be paused or moved, so Play, the position slider and the time are hidden, and Space and Left and Right do nothing.
+  The button then reads "Stop the camera". Stop ends every track of the camera (the browser's sign that the camera is on goes)
+  and goes back to what was on show before: the picture, the chosen video (read again from its file) or the test video. A
+  camera that stops by itself (unplugged) does the same, with a line that says so.
+- **What leaves the device.** Nothing. The camera's picture goes into a `<video>` element that is not in the document, is read
+  into the page's own canvases and is drawn on this device. Nothing is recorded, kept or sent: the page has no address to send
+  it to (its Content-Security-Policy allows only its own files). The notice at the top of the page says so.
+- **The come-up.** The camera has no length, so "Come up" takes its share of 60 seconds (12, 20 or 30), timed from when the
+  camera started, and climbs once. The 60 is guessed.
+- **The flash guard.** It counts and softens the camera's frames exactly as a video's (above, "The flash guard"): every frame
+  drawn is counted (`Guard.finish`), compared with the camera's own worst window over the same second, and softened when the
+  output flashes over the line and more than the input. The camera's first 3 seconds are drawn as they are, with a `d` of 0,
+  while the guard counts them: the counter's window is full of the room's own flashing before any effect is drawn, and `#picture`
+  carries `data-warm` (`counting`, then `done`). The worst window the room made in those seconds is kept (`cameraState().warm`).
+  [The order asked for the input's worst window to be counted from the first 3 seconds. The guard's comparison is left as it is
+  for a video, with the input's window of the same second, and not raised to the first seconds' worst: that would let the
+  effects flash as much as a flicker the room made once at the start. The 3 seconds are guessed.]
+- **Saving.** "Save picture" saves the frame on show. "Save video" is not offered for the camera (not built yet).
+- **Refused or missing.** One line says why (not allowed, no camera, or it could not be started) and nothing else changes: the
+  picture on show stays, and nothing is drawn again.
+- **The buttons on the picture, on a phone.** Below 480 pixels wide, "Hold to compare" and "Full screen" are icons 40 by 40
+  pixels, with their words in `aria-label` and `title`. While a video or the camera plays (`#stage` carries `data-playing`) they
+  fade to 0.3, and come back to full on a touch on the picture (for 2.5 seconds, `data-active`, as in full screen), on a pointer
+  over the picture and on keyboard focus. At 390 by 844 they cover 4.4 percent of a 16 by 9 picture 358 pixels wide (measured with the fake camera), and before this order the two words-buttons covered about a quarter of it (the orchestrator's screenshot).
+
+**Tests** (`tests/camera.test.mjs`, with Chromium's fake camera, `--use-fake-device-for-media-stream`): the camera is drawn,
+its first seconds byte for byte the frame read from it, then through `ketamine-draft` at 0.6, which changes it; the guard's
+counter takes in every frame drawn; intensity 0 gives the frame read from the camera byte for byte; "Save picture" saves; the
+picture only is asked for; Stop ends the track and draws the picture from before as it was; a refused camera leaves the canvas
+and the draw count as they were, with one line; at 390 by 844 the buttons are at least 40 by 40, cover under 8 percent of the
+picture, and fade while the camera and the test video play and not while paused. Break checks: drawing the camera at an
+intensity other than the one set fails the intensity 0 check; drawing the warm-up with the guard's `d` fails the warm-up check.
 
 ## The rating page
 

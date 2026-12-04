@@ -148,23 +148,6 @@ def pan(frames=240):
     return [photo[40:310, x : x + 480] for x in (int(160 * i / 287) for i in range(288))][:frames]
 
 
-@pytest.mark.parametrize("clip", ["grey", "pan"])
-def test_the_top_of_the_ranges_does_not_flash(clip):
-    """10 seconds at 24 frames a second, at the top of every range, of a flat grey of 0.8 and of a slow pan of the
-    photograph: no block flashes more than 2.5 times a second."""
-    fps = 24.0
-    if clip == "grey":
-        inputs = [np.full((180, 320, 3), round(0.8 * 255), np.uint8)] * 240
-    else:
-        inputs = pan()
-    outputs = list(render(inputs, profile(TOP), 1.0, fps=fps))
-    changed = sum(not np.array_equal(a, b) for a, b in zip(inputs, outputs))
-    assert changed > 60, "the blobs are drawn"
-    before, after = measure(inputs, fps), measure(outputs, fps)
-    print(clip, "worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after")
-    assert after.worst_block <= 2.5, after
-
-
 def test_the_photograph_is_darkened_where_the_blobs_are(tmp_path):
     """Renders the photograph at the middle of the first burst and checks the change is a darkening of a part of it."""
     photo = read_image(ROOT / "docs/images/source.png")

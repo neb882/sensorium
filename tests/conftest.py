@@ -98,3 +98,4 @@ def profile_data(*uses):
 
 def use(effect, **params):
     return {"effect": effect, "standing": "guessed", "source": "For a test.", "params": params}
+

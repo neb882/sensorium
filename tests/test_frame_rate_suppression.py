@@ -99,12 +99,3 @@ def test_a_still_picture_and_a_short_hold_come_back_as_they_are():
         other = frame * (i / 30)
         assert effect.apply(other, {"hold": 0.0005, "uneven": 0.0}, FrameInfo(i, i / 24)) is other
 
-
-def test_stuttering_a_pan_adds_no_flashing():
-    fps = 24.0
-    inputs = pan()[:96]
-    outputs = list(render(inputs, stutter(0.5, 1.0), 1.0, fps=fps))
-    assert any(not np.array_equal(a, b) for a, b in zip(inputs, outputs)), "the clip did not stutter"
-    before, after = measure(inputs, fps), measure(outputs, fps)
-    print("worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after")
-    assert after.worst_block <= before.worst_block + 1 and after.worst_block < 2.5, (before, after)

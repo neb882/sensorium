@@ -222,29 +222,3 @@ def test_the_grey_series_is_the_render():
             rendered = np.array([flash.block_luminance(f) for f in out])
             assert np.abs(straight[colour, patchy, g] - rendered).max() < 1e-12, (colour, patchy)
 
-
-@pytest.mark.parametrize("width, height", [(320, 180), (180, 320)])
-def test_static_in_patches_flashes_no_more_than_the_grain_everywhere_on_flat_greys(width, height):
-    # The clips of the grain's own tests (tests/test_visual_noise.py) at two of its shapes: four greys, grey grain at
-    # 24 and 60 frames a second and coloured grain at 60. The worst block over the clips of a shape at patchy 1 is no
-    # higher than at patchy 0, and each is under the grain's line of 2.5. A single clip can rise (at grey 0.5 from 0
-    # to 1 flash a second): the grain makes a flat grey's light larger, so a patch that comes or goes over a block
-    # moves its light, slowly, by about the size of a swing (docs/reports/FX-23.md).
-    worst = {0.0: [], 1.0: []}
-    for fps, colours in [(24, (0.0,)), (60, (0.0, 1.0))]:
-        for (colour, patchy, g), blocks in grey_series(width, height, fps, colours).items():
-            worst[patchy].append(flash.count(blocks, fps=fps).worst_block)
-    print("worst block, flashes a second, everywhere:", worst[0.0], "in patches:", worst[1.0])
-    assert max(worst[1.0]) <= max(worst[0.0]) and max(worst[1.0]) <= 2.5
-
-
-@pytest.mark.parametrize("colour", [0.0, 1.0])
-def test_static_in_patches_flashes_no_more_than_the_grain_everywhere_on_the_pan(colour):
-    fps = 24.0
-    inputs = pan()
-    counts = [
-        flash.measure(render(inputs, profile("visual-noise", noise_values(0.3, 0.005, fps, colour, p)), 1.0, fps=fps), fps)
-        for p in (0.0, 1.0)
-    ]
-    print("worst block, flashes a second, everywhere:", counts[0].worst_block, "in patches:", counts[1].worst_block)
-    assert counts[1].worst_block <= counts[0].worst_block and counts[1].worst_block <= 2.0

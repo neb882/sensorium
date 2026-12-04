@@ -19,6 +19,7 @@
 // save again from the first frame at half the speed, up to RETRIES times. The test video is made frame by frame.
 import { Session } from './render.js';
 import { profileValues, comeUp } from './profile.js';
+import { heardAt } from './sound/features.js';
 import { FlashCounter, LIMIT, AREA, shareOver } from './flash.js';
 import { WebmWriter, chunkBytes, opusHead } from './webm.js';
 import { renderSound, MOST_CHANNELS } from './sound/render.js';
@@ -314,7 +315,7 @@ async function encodeSound(file, seconds, signal, change = null) {
  * One pass through every frame at `rate`: draws, counts and encodes each. Returns what the file needs and the counts.
  * `onFrame(out, seconds, index)`, when given, is handed each drawn frame (`{ width, height, data }`) before it is encoded.
  */
-async function drawAll({ frames, renderer, profile, intensity, rise, overrides, signal, onProgress, onFrame, width, height, duration }) {
+async function drawAll({ frames, renderer, profile, intensity, rise, overrides, signal, onProgress, onFrame, width, height, duration, features = null }) {
   await frames.open();
   const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect));
   const counter = new FlashCounter();
@@ -342,7 +343,8 @@ async function drawAll({ frames, renderer, profile, intensity, rise, overrides, 
       const { image, seconds } = frame;
       if (times.length && seconds <= times.at(-1)) continue; // the same frame again: it is in already
       // In a come-up each frame is at the climb's intensity for its own time, the steady parameters at the intensity set.
-      const values = profileValues(profile, comeUp(intensity, seconds, rise), overrides, seconds, intensity);
+      // A parameter that hears the sound follows its features at this frame's time (FX-35), as on the screen.
+      const values = profileValues(profile, comeUp(intensity, seconds, rise), overrides, seconds, intensity, heardAt(features, seconds));
       const out = session.frame(image, values, { index, seconds, repeat: false }, { blocks: true, show: false });
       const figures = counter.push(out.blocks, seconds);
       input.worstArea = Math.max(input.worstArea, figures.window.input.worstArea);
@@ -381,7 +383,7 @@ async function drawAll({ frames, renderer, profile, intensity, rise, overrides, 
  * of a window over LIMIT flashes in a second with a worst window higher than the input's, or AREA of all the blocks or
  * more over it, a larger share than the input's).
  */
-export async function saveVideo({ source, renderer, profile, intensity, rise = 0, overrides, signal, onProgress, onFrame, sound: soundChange = null }) {
+export async function saveVideo({ source, renderer, profile, intensity, rise = 0, overrides, signal, onProgress, onFrame, sound: soundChange = null, features = null }) {
   if (!canSave()) throw new Error('This browser cannot save a video: it has no WebCodecs video encoder.');
   const test = Boolean(source.photo);
   const width = test ? TEST_WIDTH : source.width;
@@ -397,7 +399,7 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
   for (let attempt = 0; ; attempt++) {
     const frames = test ? new TestFrames(source.photo) : new VideoFrames(source.file, width, height, rate);
     try {
-      drawn = await drawAll({ frames, renderer, profile, intensity, rise, overrides, signal, onProgress, onFrame, width, height, duration });
+      drawn = await drawAll({ frames, renderer, profile, intensity, rise, overrides, signal, onProgress, onFrame, width, height, duration, features });
       break;
     } catch (error) {
       if (!(error instanceof Dropped)) throw error;

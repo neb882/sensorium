@@ -161,14 +161,3 @@ def pan():
     photo = read_image(ROOT / "docs/images/source.png")
     return [photo[40:310, x : x + 480] for x in (int(160 * i / 287) for i in range(288))]
 
-
-@pytest.mark.parametrize("clip", ["pan", "disc"])
-def test_sharpening_a_clip_does_not_make_it_flash(clip):
-    fps = 24.0
-    inputs = pan() if clip == "pan" else synth.disc()
-    outputs = list(render(inputs, _profile(0.01), 1.0, fps=fps))
-    assert any(not np.array_equal(a, b) for a, b in zip(inputs, outputs)), "the clip was not sharpened"
-    before, after = measure(inputs, fps), measure(outputs, fps)
-    print(clip, "worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after")
-    assert after.worst_block <= before.worst_block and after.worst_block <= 3, (before, after)
-
