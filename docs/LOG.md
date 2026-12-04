@@ -7,6 +7,8 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-04, the day (the main session)
 
+13:08 UTC. CI on 2b7b1ce: the skipped-frames test passed on the runner for the first time, so the save fix holds there. The run still failed, in another shard and another test: `web/tests/video.test.mjs`, "one Session serves a video...", which played 0.2 seconds of a clip and wanted five drawn frames. The runner drew fewer, as a slow page is built to. The same test had passed on the two pushes before with the same page code. The test now plays until five frames are drawn. Not re-run: the next push is judged afresh.
+
 13:00 UTC. The harsh look (the owner's go of 2026-12-04): each of the five drafts drawn by the page at 0.25, 0.5, 0.75 and 1 over a second and a half of the forest clip (a daylit hillside of bare trunks, `out/clips/`, not committed), and looked at by the main session. These are one reader's faults against each draft's own description, and no evidence that a draft is plausible or not.
 
 | Draft | What the frames show | Fault | What was done |
