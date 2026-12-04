@@ -36,7 +36,8 @@ each, drawn by the page as the profiles are made (not with reduced flashing), at
 Four effects are drawn by the page only (`web/prototypes.json`): `apparitions`, `geometry`, `projections` and
 `transformations`. The Python renderer cannot draw them, so the grid of effects above cannot show them. In the grid of
 profiles, `geometry` makes the DMT row's cells at 0.75 and its figure at 1, and `transformations` its round shapes at
-0.5. `apparitions` and `projections` are in the deliriant row, and are faint on a still picture: they are seen in video.
+0.5. In the deliriant row at 1, `apparitions` makes the large dark shape at the top left, and `projections` a faint
+lattice like a fence over the ground at the bottom left. Both move in video.
 
 The grid of effects is of one photograph of a path through moss in a spruce wood, and the other three pictures of one
 frame of a drone flight over a burnt hillside. Both are CC0 and show no people; their sources are written in
