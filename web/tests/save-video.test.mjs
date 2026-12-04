@@ -111,6 +111,21 @@ pageTest('the disc, 2 seconds at 24 frames a second, through the example profile
   assert.ok(neighbour > means[10] + 1, `frame 10 is nearer its own render (${means[10].toFixed(2)}) than frame 11's (${neighbour.toFixed(2)})`);
 });
 
+test('setVp9Colour writes BT.601 at limited range into a VP9 key frame of profile 0, and leaves the bytes alone for RGB, which profile 0 does not allow, and for a frame that is not a key frame', async () => {
+  const { setVp9Colour } = await import('../lib/webm.js');
+  // frame_marker 2, profile 0, a shown key frame; the sync code; color_space BT.709 (2) at limited range, then the rest.
+  const frame = () => Uint8Array.from([0x82, 0x49, 0x83, 0x42, 0x40 | 0x05, 0x77]);
+  const bt601 = frame();
+  assert.equal(setVp9Colour(bt601, { matrix: 'smpte170m', fullRange: false }), true);
+  assert.deepEqual([...bt601], [0x82, 0x49, 0x83, 0x42, 0x60 | 0x05, 0x77]);
+  const rgb = frame();
+  assert.equal(setVp9Colour(rgb, { matrix: 'rgb', fullRange: true }), false);
+  assert.deepEqual([...rgb], [...frame()], 'an RGB colour leaves the frame as it was');
+  const inter = Uint8Array.from([0x86, 0x49, 0x83, 0x42, 0x45]);
+  assert.equal(setVp9Colour(inter, { matrix: 'smpte170m', fullRange: false }), false);
+  assert.deepEqual([...inter], [0x86, 0x49, 0x83, 0x42, 0x45]);
+});
+
 /** Refuses AV1 (and VP9 with `vp9`) in `VideoEncoder.isConfigSupported`, as a browser without those encoders would. */
 const without = (vp9 = false) => `{
   const own = VideoEncoder.isConfigSupported.bind(VideoEncoder);

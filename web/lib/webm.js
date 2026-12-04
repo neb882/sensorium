@@ -196,8 +196,9 @@ export function av1CodecPrivate(keyFrame) {
   return out;
 }
 
-// WebCodecs' names for a matrix as VP9's color_space (the VP9 bitstream specification, section 7.2.2).
-const VP9_COLOUR_SPACE = { bt470bg: 1, bt709: 2, smpte170m: 3, 'bt2020-ncl': 5, rgb: 7 };
+// WebCodecs' names for a matrix as VP9's color_space (the VP9 bitstream specification, section 7.2.2). Not RGB (7): profile
+// 0 does not allow it, and a color_space of 7 has no color_range bit after it, so the fields that follow would move.
+const VP9_COLOUR_SPACE = { bt470bg: 1, bt709: 2, smpte170m: 3, 'bt2020-ncl': 5 };
 
 /**
  * A VP9 key frame of profile 0 with its color_space and color_range set from `colour` (a VideoColorSpaceInit), in place.
