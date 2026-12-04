@@ -484,6 +484,11 @@
       "date": "2026-12-04",
       "what": "FL-06 (a flash count on a finer grid) is not merged, for the command line or the page. Its branch `fl-06` stays as it is. No further work goes into flash protection beyond the guards that exist: the page's softening with its tick box, the command line's count, Save video's count.",
       "why": "The owner's words of 2026-12-04, told that it slows the page by up to 30 percent and softens the LSD draft: \"I don't want to dedicate a bunch of time, effort, and overhead for flash protection needlessly\"."
+    },
+    {
+      "date": "2026-12-04",
+      "what": "Flashing is warned of, not capped (CLAUDE.md's rule, rewritten). Effects may flash, pulse and shimmer as the references do: the rule of two swings a second (FX-36's) is lifted, and no effect or profile is tested for flashing. The page asks a first-time visitor to choose \"Show as made\" or \"Reduce flashing\" and softens only in the second; the command line counts and warns and no longer sets a clip aside (FL-07, not built yet). A clip sent to a person goes with its count. This replaces the decisions of 2026-12-03 on the guards where they differ.",
+      "why": "The owner's words of 2026-12-04: \"hallucinogen replications are generally intense, flashy, colorful, and potentially risky for epilepsy. that's the nature of the art form\", then, to the main session's proposal of a warning and a choice in place of the caps: \"do what you think is best\"."
     }
   ],
   "open_questions": [

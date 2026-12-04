@@ -110,28 +110,23 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   common, strong, heavy), each with its source. It is never a milligram figure or any other amount, and no
   document says how to take anything. [The tool shows what an effect looks like. It is not a guide to taking
   anything. The owner chose named ranges on 2026-12-01, "as long as they're accurate".]
-- **Flicker and strobe effects get a photosensitivity guard** (a warning, and a cap or an opt-in) before
-  anyone watches their output. [They can trigger seizures.]
-  The guards are held at run time, not by tests of each effect: since 2026-12-03 (the owner's word) an effect is
-  not tested for flashing at the top of every range, and the page's drafts are not run through the counter in the
-  browser tests. A flash test that remains is one short, small clip. [Those tests took two thirds of the browser
-  tests' time; the page's softening and the command line's count stand between a viewer and a flashing render.]
-- **No render reaches a person before its flashing has been counted** over the whole clip at its final frame
-  rate. Every clip `sensorium render` writes (a video or a folder of frames) is counted as it is written, and one
-  that the effects made flash over the limit (a quarter of a window of 6 by 6 blocks of an 18 by 32 grid flashing more than
-  3 times in a second, with a worst window higher than the input's, or a quarter of all the blocks or more doing so, a larger
-  share than the input's; the window follows [WCAG 2.2's general flash threshold](https://www.w3.org/TR/WCAG22/#dfn-general-flash-and-red-flash-thresholds), FL-05, a quarter of a 10-degree field on a frame that fills a 24-inch or 27-inch screen at 60 cm being about 8 to 10
-  blocks, and the count has not been checked against an established flash tester) is kept as
-  `NAME.flashing` and not written under the name asked for, unless the caller gave `--allow-flicker`. A folder of
-  frames is written only to a new or empty folder, so that it holds no frame that was not counted. `uv run sensorium flash` counts any other clip. Not held: a clip made by the library
-  without the command line is not counted unless its maker counts it, the page counts flashing as it draws and
-  softens what it draws when a quarter of a window nears the limit and flashes more than the input's own worst window (WB-09, WB-10, FL-05, `web/README.md`, "The flash guard"), a softening that a
-  visitor can switch off with the tick box beside its warning (WB-26), and can save a video now, counted whole
-  as the command line counts one and offered only under the limit or with that box ticked (WB-27), but does not
-  count a clip whole before it is shown, does not look for saturated red, does not act on a paused frame or a
-  still, an effect that makes a flash of the input larger without raising the worst window's count is not caught, and
-  fine patterns are missed: stripes 4 pixels wide that reverse every frame count 0.0 flashes on the 18 by 32 grid, where a grid of 2-pixel blocks counts 12 a second (measured by the orchestrator's adviser, 2026-12-03), and a finer grid was built on the branch `fl-06` and left unmerged at the owner's word of 2026-12-04 (it cost the page up to 30 percent of its speed and softened the LSD draft).
-  [An effect that is not meant to flash can still do it: the grain did at its coarsest, before it was capped.]
+- **Flashing is warned of, not capped.** The owner's word of 2026-12-04, after the main session's advice: an effect may
+  flash, pulse and shimmer as the references do, no effect is held to a speed, and no effect is tested for flashing.
+  What stands between a viewer and a flashing picture is a warning and a choice:
+  - **The page** tells a first-time visitor that it can flash and offers two buttons, the profiles as made or reduced
+    flashing (the softening of WB-09 and WB-10). It remembers the answer, and starts on reduced flashing where the
+    device asks for reduced motion. Not built yet (FL-07): until it lands the page softens by default and a visitor
+    unticks a box beside the warning (WB-26).
+  - **The command line** counts every clip it writes and prints the count, with a warning over the limit. Not built
+    yet (FL-07): until it lands a clip over the limit is kept as `NAME.flashing` unless `--allow-flicker` is given.
+  - **A clip sent to a person** goes with its count and, over the limit, a line that says it flashes.
+  [Replications are flashing, vivid pictures by nature, and a cap kept the profiles from moving as the references
+  do. Photosensitive epilepsy is rare, but a first seizure is often how it is found, so the warning stays. Until
+  2026-12-04 the rule was a guard with a cap or an opt-in; a finer count (FL-06) was built and left unmerged.]
+  What the count is: a quarter of a window of 6 by 6 blocks of an 18 by 32 grid flashing more than 3 times in a second,
+  after [WCAG 2.2's general flash threshold](https://www.w3.org/TR/WCAG22/#dfn-general-flash-and-red-flash-thresholds)
+  (FL-05). It has not been checked against an established flash tester, does not look for saturated red, and misses
+  patterns finer than a block.
 - **Sound gets a loudness guard** (a cap on how loud the output can get) before anyone listens to processed
   sound. [High ringing tones and bursts of loud static can hurt hearing, as flashing can trigger seizures. The
   reference videos' sound has both.] Changed sound is never louder than the loudest moment of the sound before the

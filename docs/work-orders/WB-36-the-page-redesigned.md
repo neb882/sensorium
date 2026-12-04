@@ -26,8 +26,8 @@ Guessed, until the owner has seen the mock. One idea: the picture first, two con
 1. **The picture is the page.** A dark page. On a phone the picture is as wide as the screen and stays at the top
    while the rest scrolls under it. On a desktop it fills the width up to about 1200 pixels, with the controls in one
    band under it and not in a column beside it.
-2. **It opens moving.** The test video plays, with the first profile at a middle intensity, softened by the flash
-   guard as now. No drawn test picture on the first visit.
+2. **It opens moving.** The test video plays, with the first profile at a middle intensity, once the visitor
+   has answered the flash notice (FL-07). No drawn test picture on the first visit.
 3. **Two controls, always in view.**
    - The substance, as a row of named buttons (psilocybin, LSD, DMT, ketamine, deliriant, and "none"), not a list
      that drops down.
@@ -41,15 +41,15 @@ Guessed, until the owner has seen the mock. One idea: the picture first, two con
    description shows when its row is opened, not under every slider.
 7. **The cautions are kept and shortened.** One line under the title: an approximation nobody has rated, and nothing
    leaves the device. "About" holds the rest: the sources, what is guessed, no information on taking anything, the
-   keys. The flash warning and its tick box stay where they are needed, beside the picture, and are not moved into
-   "About".
+   keys. The flash notice of FL-07 ("This can flash", with "Show as made" and "Reduce flashing") is the first thing a
+   new visitor sees, over the picture, and the choice can be changed under "Tune".
 8. **One look.** One typeface from the device's own (no font from another site), one accent colour, the same spacing
    steps everywhere, and motion only where it explains something (a panel opening).
 
 ## What must not change
 
 - No build step, no framework, no script or font from another site, relative URLs only (`CLAUDE.md`).
-- The flash guard, its warning and its tick box, the loudness guard, and intensity 0 as the input.
+- The flash notice and its two modes (FL-07), the loudness guard, and intensity 0 as the input.
 - What a link after `#` holds, and what the page remembers (WB-31, WB-32).
 - The rating page (`rate.html`) keeps its own plain look: a rater must not be led by the design.
 - `window.sensorium` (`lib/api.js`), which the tests drive.
