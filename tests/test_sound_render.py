@@ -386,6 +386,48 @@ def test_a_profiles_comedown_reaches_the_sounds_values(stand_ins):
     assert all(np.array_equal(a, b) for a, b in zip(sound_values(through, 1.0, samples, rate)[0].values(), sound_values(plain, 1.0, samples, rate)[0].values()))
 
 
+# WB-40 round 2: a profile with blinks that are shut most of the time (every 2, even, closing in 0.1 s, shut 3 s) and a
+# `closed` that is the intensity itself, so that the view at a point is the intensity read there times the closedness.
+BLINKS_DOWN = {
+    "format": 1,
+    "name": "blinks-down",
+    "class": "test",
+    "about": "For a test.",
+    "effects": [
+        {
+            "effect": "blinks",
+            "standing": "guessed",
+            "source": "For a test.",
+            "params": {"closed": [[0, 0], [1, 1]], "every": [[0, 2]], "uneven": [[0, 0]], "close": [[0, 0.1]], "shut": [[0, 3]]},
+        }
+    ],
+    "comedown": {"from": 0.25, "dip": 0.5},
+}
+
+
+def test_the_blinks_view_follows_the_pictures_course_through_black_and_not_the_sounds():
+    """WB-40 round 2: over the dip of a come-down through black, `view_closed` is `closed` read at `course_dark`'s
+    intensity (the picture's), and not at `course_heard`'s (the sound's). A 12-second clip with a come-down of 8 seconds:
+    the dip runs from 4 to 8 seconds."""
+    from sensorium.effects.blinks import view_closed
+
+    through = parse_profile(BLINKS_DOWN)
+    plain = parse_profile({k: v for k, v in BLINKS_DOWN.items() if k != "comedown"})
+    points = np.arange(400, 801) / 100.0  # control points over the dip
+    seconds = np.arange(1200) / 100.0
+    view = view_closed(through, 1.0, seconds, fall=8.0, length=12.0)
+    shut = view_closed(plain, 1.0, seconds)  # `closed` at 1 throughout: the closedness alone, from the same schedule
+    picked = [t for t in points if shut[int(round(t * 100))] > 0.5]
+    assert len(picked) > 100, "the view is shut over most of the dip"
+    for t in picked:
+        n = int(round(t * 100))
+        dark = course_dark(1.0, t, 0.0, 8.0, 12.0, through.comedown)[0]
+        heard = course_heard(1.0, t, 0.0, 8.0, 12.0, through.comedown)
+        assert view[n] == pytest.approx(dark * shut[n], abs=1e-12), t
+        if abs(dark - heard) > 0.05:
+            assert abs(view[n] - heard * shut[n]) > 0.025, t
+
+
 def test_a_loud_sound_under_a_course_stays_under_the_caps(stand_ins):
     from sensorium.sound.guard import caps
 
