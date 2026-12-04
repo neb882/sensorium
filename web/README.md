@@ -404,19 +404,27 @@ flashes by itself with nothing acting is drawn unchanged and the guard stays at 
 that on a phone they are in the held top part with the picture. They show while `d` is below 1, and while the video itself
 flashes. The tick box for effects marked `flicker` stays as it is, beside the guard.
 
-**The visitor's opt-in (WB-26).** The owner asked on 2026-12-02 for a way to switch the softening off, for a video they want
-to watch whole. A tick box, "Don't turn the effects down when the picture flashes." (`#guard-off`), sits under the flash box in
-the controls, in the same warning frame, with its warning beside it: flashing pictures can trigger seizures in people with
-photosensitive epilepsy. It shows while a video or the test video is loaded, since the guard acts only on a video's frames.
-It is off at every load of the page, and nothing remembers it, not even the page's memory of the visitor's settings
-(WB-31, "Compare, keys and what the page remembers"): the page unticks it as it starts, since a browser may give a
-tick box back its state on a reload. Ticked, the guard (`Guard.setOff(true)`) draws every frame with `d` 1,
-decides nothing and shows none of its words or its button; the counter goes on counting, and the note that the video itself
-flashes still shows. Unticked, the guard starts afresh, as a new load starts it (`d` 1, no stay, no acts, a new counter), and
-acts from the next frame. Being off is kept through a new video, profile or effect. The box does not touch the flash box
-(`#flash-ok`): the flash box lets a profile or effect marked `flicker` be drawn at all, and this one stops the page turning
-down whatever is drawn when it flashes, so a visitor who wants a flashing effect drawn in full ticks both.
-`web/tests/guard-opt-in.test.mjs` holds it.
+**The flash notice and its two modes (FL-07).** The owner's word of 2026-12-04: flashing is warned of, not capped. A visitor
+who has not answered before meets a notice over the picture (`#flash-notice`): "This can flash", two sentences (the pictures here
+can flash and flicker; with photosensitive epilepsy, or unsure, choose reduced flashing) and two buttons of one size, "Show as
+made" (`#flash-made`) and "Reduce flashing" (`#flash-reduce`). Until it is answered the picture behind it is the input as it is
+(`renderer.showInput`, counted in `data-unanswered` on the canvas and not in `data-draws`), no frame goes through the effects or the
+guard, a video stays paused (Play and the space key do nothing) and no other key of the page's acts. Where the device asks for
+reduced motion (`prefers-reduced-motion: reduce`) "Reduce flashing" has the focus and Escape answers it; otherwise the heading has
+the focus and Escape leaves the notice up. The answer is kept in this browser's `localStorage` under `sensorium.flashing` (`made`
+or `reduce`), beside what WB-31 keeps, and the notice is not shown again; where storage is blocked it is asked each visit. A list,
+"Flashing" (`#flash-mode`), shows the answer once it is given and changes it. `#app` carries `data-flash-mode`.
+
+- **"Reduce flashing"** is the guard of this section, as it was before FL-07.
+- **"Show as made"** draws the profile as it is tuned: the guard (`Guard.setOff(true)`) draws every frame with `d` 1, decides
+  nothing and shows none of its words or its button. The counter goes on counting, and the note that the video itself flashes
+  still shows. Back to "Reduce flashing", the guard starts afresh (`d` 1, no stay, no acts, a new counter) and acts from the next
+  frame. The mode is kept through a new video, profile or effect.
+
+The mode replaced WB-26's tick box, "Don't turn the effects down when the picture flashes." (`#guard-off`), which was off at every
+load and never kept. The box for effects marked `flicker` (`#flash-ok`) stays as it was: no effect of `effects.json` is so marked
+now, and the box is still asked each visit. `web/tests/flash-notice.test.mjs` holds the notice, and `web/tests/guard-opt-in.test.mjs`
+the two modes on a flashing video.
 
 **`clip`.** `clip(profile, { guard: true })` runs the same guard on its frames and turns `blocks` on; each frame's ImageData then
 has `damp`, the `d` it was drawn with, beside `blocks`, and `clip.guard` is the guard (`acts`, `stay`, `retry()`). It is off by
@@ -781,10 +789,9 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   of its input and of what was drawn, goes to a `FlashCounter` (`lib/flash.js`) at the frame's own second. The rule is the
   command line's: the clip breaks it when a quarter of a window flashes more than 3 times in a second and its worst window is
   higher than the input's, or when a quarter of all the blocks or more do, a larger share than the input's. A clip under the rule is offered as a
-  link, "Download the video". A clip over it is offered only while the opt-in of WB-26 (`#guard-off`, "Don't turn the effects
-  down when the picture flashes") is ticked, with a warning beside the link that it flashes and that flashing pictures can
-  trigger seizures in people with photosensitive epilepsy. Otherwise the page says the clip flashes and offers nothing; ticking
-  the box then offers the file, and unticking it takes it away again.
+  link, "Download the video". A clip over it is offered in "Show as made" (FL-07), with a warning beside the link that it flashes and that flashing
+  pictures can trigger seizures in people with photosensitive epilepsy. In "Reduce flashing" the page says the clip flashes and
+  offers nothing; choosing "Show as made" then offers the file, and going back takes it away again.
 - **Its progress and "Stop".** A progress bar and the frame and second reached show while it runs. "Stop" ends it: nothing is
   offered and the page goes on as before. A new video, picture, profile or effect stops a save under way and lets go of a file
   made before.
@@ -876,7 +883,7 @@ WB-31. Tuning by eye and ear needs a quick before and after, and a page that doe
 - **What the page remembers.** In this browser's own `localStorage` under `sensorium.settings`, and nowhere else: the
   profile (from the list; a profile from a file is not kept), the intensity, the come-up, the sound box, the levelling box ("Level the sound") and the size a
   video is drawn at. They are written when the visitor changes them by hand, and put back as the page starts. Never
-  remembered: the box that lets flashing through (`#flash-ok`) and the box that stops the softening (`#guard-off`), which are
+  remembered: the box that lets a flashing effect be drawn (`#flash-ok`), which is
   asked each visit. Every read and write is in `try`, so a private window or blocked storage gives a page that works and
   remembers nothing. A remembered profile the page no longer has, or a value out of range, is passed over without a word.
   Where a link (`#p=...`, "Keeping your settings") and the remembered settings disagree the link wins, in everything it
@@ -897,9 +904,9 @@ the effects frame back, for a picture, by key and by mouse on the button; on a v
 while held (the draw count does not move), the sound heard is the sound the effects start from, sample for sample (the levelled input for a quiet clip with the box ticked, the clip's own sound when it is unticked, also when it is unticked during the hold), and after release the sound
 heard is the one heard before with no new ask and no new track; on a flashing video the guard's words and `d` are as they
 were after a hold, playing and paused; each key does its action and none does while a field is typed in; a reload restores
-what is remembered and not `#flash-ok` or `#guard-off`, with only six keys stored (the levelling box among them); AU-16's own key read once and dropped; a link wins; storage that throws leaves
+what is remembered and not `#flash-ok`, with the answer about flashing kept under its own key (FL-07) and only six keys stored (the levelling box among them); AU-16's own key read once and dropped; a link wins; storage that throws leaves
 a working page; full screen and its bar; and the new buttons are at least 40 pixels high and sit on the picture at 360 by 640 and 320 by 568.
-Break check: letting `#guard-off` be written to memory fails the reload test.
+Break check (before FL-07): letting `#guard-off` be written to memory failed the reload test.
 
 ## The camera
 

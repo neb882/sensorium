@@ -82,9 +82,13 @@
       <label for="flash-ok"><input type="checkbox" id="flash-ok"> <span id="flash-warning"></span></label>
     </div>
 
-    <div id="guard-off-gate" class="gate" hidden>
-      <label for="guard-off"><input type="checkbox" id="guard-off" autocomplete="off"> Don't turn the effects down when the picture flashes.</label>
-      <p id="guard-off-warning">Flashing pictures can trigger seizures in people with photosensitive epilepsy. With this ticked, the page still counts the flashing but no longer softens it.</p>
+    <div id="flash-mode-group" class="group" hidden>
+      <label for="flash-mode">Flashing</label>
+      <select id="flash-mode" autocomplete="off">
+        <option value="reduce">Reduce flashing</option>
+        <option value="made">Show as made</option>
+      </select>
+      <p id="flash-mode-note">Reduce flashing turns the effects down for a moment when a video flashes. Show as made draws them as they are tuned. Flashing pictures can trigger seizures in people with photosensitive epilepsy.</p>
     </div>
 
     <div id="level-gate" class="sound-box" hidden>
@@ -111,6 +115,16 @@
     <div id="stage">
       <div id="frame">
         <canvas id="picture" aria-label="The picture, with the profile applied"></canvas>
+        <div id="flash-notice" role="dialog" aria-labelledby="flash-notice-title" aria-describedby="flash-notice-words" hidden>
+          <div class="notice">
+            <h2 id="flash-notice-title" tabindex="-1">This can flash</h2>
+            <p id="flash-notice-words">The pictures here can flash and flicker. If you have photosensitive epilepsy, or are not sure, choose reduced flashing.</p>
+            <div class="notice-row">
+              <button type="button" id="flash-made">Show as made</button>
+              <button type="button" id="flash-reduce">Reduce flashing</button>
+            </div>
+          </div>
+        </div>
         <div id="stage-tools">
           <button type="button" id="compare" aria-pressed="false" aria-label="Hold to compare with the original" title="Hold to see the picture as it was, and to hear its own sound. The C key does the same."><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4.5h7a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-7z" fill="currentColor"/></svg><span class="words">Hold to compare</span></button>
           <button type="button" id="full-screen" aria-label="Full screen" title="Full screen" hidden><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="words">Full screen</span></button>
@@ -136,7 +150,7 @@
         </div>
       </div>
     </div>
-    <p id="keys"><strong>Keys.</strong> <kbd>Space</kbd> plays or pauses. <kbd>Left</kbd> and <kbd>Right</kbd> go 5 seconds back or on. <kbd>Up</kbd> and <kbd>Down</kbd> change the intensity by 0.05. Hold <kbd>C</kbd> to compare with the original. <kbd>F</kbd> is full screen. <kbd>M</kbd> turns the changed sound on or off. <kbd>1</kbd> to <kbd>9</kbd> pick the profiles in the list's order. The keys do nothing while you type in a field. The page remembers the profile, the intensity, the come-up, the sound box and the size the video is drawn at on this device only, and never the boxes that let flashing through.</p>
+    <p id="keys"><strong>Keys.</strong> <kbd>Space</kbd> plays or pauses. <kbd>Left</kbd> and <kbd>Right</kbd> go 5 seconds back or on. <kbd>Up</kbd> and <kbd>Down</kbd> change the intensity by 0.05. Hold <kbd>C</kbd> to compare with the original. <kbd>F</kbd> is full screen. <kbd>M</kbd> turns the changed sound on or off. <kbd>1</kbd> to <kbd>9</kbd> pick the profiles in the list's order. The keys do nothing while you type in a field. The page remembers the profile, the intensity, the come-up, the sound box, the size the video is drawn at and your answer about flashing on this device only, and never the box that lets a flashing effect be drawn.</p>
     <p id="about"></p>
   </section>
 </main>

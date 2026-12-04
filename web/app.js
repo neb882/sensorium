@@ -47,6 +47,7 @@ const state = {
   before: null, // what was on show before the camera (WB-33), which "Stop the camera" goes back to: {image}, {file} or {test: true}
   warm: null, // the camera's first WARM seconds (WB-33): {worstArea, frames}, the input's own worst window counted while it is shown as it is
   cameraTracks: [], // the last camera's tracks, kept so that the tests can see that stopping it ended them
+  flashMode: null, // the visitor's answer to the flash notice (FL-07): 'made', 'reduce', or null while it is not given
 };
 let api = null;
 let renderer = null; // the renderer a video's sessions are made with (lib/render.js)
@@ -255,7 +256,7 @@ function showGuard() {
   // The text is set only when it changes, so that a reader of the screen is not told the same words each frame.
   if ($('guard-words').textContent !== words) $('guard-words').textContent = words;
   $('guard-note').hidden = !guard.softened;
-  $('guard-retry').hidden = !guard.stay || guard.off; // the visitor's opt-in (WB-26) hides the guard's words and its button
+  $('guard-retry').hidden = !guard.stay || guard.off; // in "Show as made" (FL-07) the guard says nothing and shows no button
   if ($('video-flash-note').textContent !== VIDEO_FLASHES) $('video-flash-note').textContent = VIDEO_FLASHES;
   $('video-flash-note').hidden = !guard.videoFlash;
 }
@@ -335,6 +336,7 @@ function draw(fromFrame = false) {
   if (!profile) return;
   if (jumpHolds(fromFrame)) return; // the video has been moved and its new frame has not come: nothing of the old frame is drawn
   if (state.compare) { drawInput(); return; }
+  if (!state.flashMode) { drawUnanswered(); return; } // the flash notice is up: the input as it is, and no effect (FL-07)
   const gate = needsFlashBox(profile);
   $('flash-gate').hidden = !gate;
   try {
@@ -378,6 +380,65 @@ function drawInput() {
     showMessage(`The original could not be shown: ${error.message}`, 'draw');
   }
 }
+
+/** The input as it is, behind the flash notice (FL-07): no effect, no guard, no draw counted. */
+function drawUnanswered() {
+  try {
+    const source = state.clip ? state.clip.grab() : state.image;
+    if (!source) return;
+    renderer.showInput(source);
+    canvas.dataset.unanswered = String(Number(canvas.dataset.unanswered || 0) + 1);
+  } catch (error) {
+    showMessage(`The picture could not be shown: ${error.message}`, 'draw');
+  }
+}
+
+// ---- the flash notice and its two modes (FL-07) ----
+
+const FLASH_KEY = 'sensorium.flashing';
+const MODES = ['made', 'reduce'];
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+function readFlashMode() {
+  try {
+    const value = localStorage.getItem(FLASH_KEY);
+    return MODES.includes(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Shows the notice over the picture. With reduced motion asked for, "Reduce flashing" has the focus. */
+function openNotice() {
+  $('flash-notice').hidden = false;
+  $('flash-mode-group').hidden = true;
+  $('stage').dataset.notice = 'open';
+  (reducedMotion() ? $('flash-reduce') : $('flash-notice-title')).focus({ preventScroll: true });
+}
+
+/**
+ * The visitor's answer, from the notice or the control under it: 'made' draws the profile as it is tuned, with no softening;
+ * 'reduce' runs the flash guard (WB-09, WB-10). The answer is kept on this device and the notice is not shown again.
+ */
+function setFlashMode(mode) {
+  if (!MODES.includes(mode)) return;
+  const first = !state.flashMode;
+  state.flashMode = mode;
+  state.guard.setOff(mode === 'made'); // back to 'reduce', the guard starts afresh and acts from the next frame
+  try { localStorage.setItem(FLASH_KEY, mode); } catch { /* not kept: the notice is shown on the next visit */ }
+  $('flash-notice').hidden = true;
+  delete $('stage').dataset.notice;
+  $('flash-mode').value = mode;
+  $('flash-mode-group').hidden = false;
+  $('app').dataset.flashMode = mode;
+  showGuard();
+  offerSaved(); // a saved video that flashes is offered in "Show as made"
+  scheduleDraw();
+  if (first) onFirstAnswer();
+}
+
+/** What follows the first answer of a visit: nothing for now; the first visit's test video starts here (WB-36, step 4). */
+function onFirstAnswer() {}
 
 /** The compare button or key goes down: the input is shown and its own sound is heard. */
 function startCompare() {
@@ -610,7 +671,8 @@ const MEMORY = 'sensorium.settings';
 
 /**
  * What a visitor chose by hand is kept in this browser's own storage: the profile (from the list), the intensity, the come-up, the sound
- * box and the size a video is drawn at. Never the boxes that let flashing through (`#flash-ok`, `#guard-off`): they are asked each visit.
+ * box and the size a video is drawn at. Never the box that lets a flashing effect be drawn (`#flash-ok`): it is asked each visit. The
+ * answer to the flash notice is kept beside these, under its own key (FL-07, `setFlashMode`).
  * Every read and write may fail (a private window, blocked storage), and the page then goes on without.
  */
 function remember() {
@@ -705,6 +767,12 @@ function pickProfile(n) {
 
 function onKey(event) {
   if (event.ctrlKey || event.metaKey || event.altKey || !api) return;
+  if (!state.flashMode) {
+    // The flash notice is up (FL-07): Escape answers "Reduce flashing" where the device asks for reduced motion, and leaves the
+    // notice up otherwise. No other key of the page's acts behind it.
+    if (event.key === 'Escape' && reducedMotion()) { event.preventDefault(); setFlashMode('reduce'); }
+    return;
+  }
   const target = event.target;
   if (typingIn(target)) return;
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
@@ -915,7 +983,6 @@ function show(image, clip, test) {
   updateSound();
   $('transport').hidden = !clip;
   showRise();
-  $('guard-off-gate').hidden = !clip; // the guard acts only on a video's frames, so its opt-in shows with one
   // The camera's video is not saved in this order (WB-33): "Save picture" saves the frame on show.
   $('save-video-note').hidden = !clip || live;
   $('save-video').hidden = !clip || live;
@@ -1006,14 +1073,14 @@ function forgetSave() {
 }
 
 /**
- * Offers the saved video, counted: one that does not break the rule as a download; one that does only while the visitor's
- * opt-in (`#guard-off`, WB-26) is ticked, with the warning beside the link, and otherwise not at all.
+ * Offers the saved video, counted: one that does not break the rule as a download; one that does in "Show as made" (FL-07), with
+ * the warning beside the link, and in "Reduce flashing" not at all.
  */
 function offerSaved() {
   const saved = state.saved;
   if (!saved) return;
   const { over } = saved.flash;
-  const allowed = !over || $('guard-off').checked;
+  const allowed = !over || state.flashMode === 'made';
   const link = $('save-video-link');
   if (allowed) link.href = saved.url; else link.removeAttribute('href');
   link.hidden = !allowed;
@@ -1021,7 +1088,7 @@ function offerSaved() {
   const made = `${saved.frames} frames, ${saved.seconds.toFixed(1)} seconds, ${saved.width} by ${saved.height}. ${SOUND_WORDS[saved.soundWords]}`;
   if (!over) saveBox('done', `The video is ready: ${made}`);
   else if (allowed) saveBox('offered', `The video is ready, and it flashes: ${made}`);
-  else saveBox('flashing', `This video flashes: a part of it flashes more than three times in a second, more than the video itself does, so the page does not offer it. To save it all the same, tick "Don't turn the effects down when the picture flashes" below, which shows the file with a warning.`);
+  else saveBox('flashing', `This video flashes: a part of it flashes more than three times in a second, more than the video itself does, so the page does not offer it while flashing is reduced. To save it all the same, choose "Show as made" under "Flashing", which shows the file with a warning.`);
 }
 
 /** Saves the video on show through what is drawn now: every frame, counted, then offered (lib/save-video.js). */
@@ -1134,7 +1201,7 @@ function watchClip(clip) {
 
 /** Play or pause: the button's press, and the space key's. */
 async function togglePlay() {
-  if (!state.clip || state.clip.live) return;
+  if (!state.clip || state.clip.live || !state.flashMode) return; // nothing plays behind the flash notice (FL-07)
   sound.resume(); // the visitor's own press lets the browser start the sound
   if (state.clip.paused) await state.clip.play(); else state.clip.pause();
   showPosition();
@@ -1394,15 +1461,10 @@ async function start() {
     remember();
   });
   sound.onChange = showSoundGate;
-  // The opt-in that stops the softening (WB-26). It is off at every load of the page and never remembered: the box is
-  // unticked here, since a browser may give a tick box back its state on a reload.
-  $('guard-off').checked = false;
-  $('guard-off').addEventListener('change', (event) => {
-    state.guard.setOff(event.target.checked); // unticked, the guard starts afresh and acts from the next frame
-    showGuard();
-    offerSaved(); // a saved video that flashes is offered only while the box is ticked
-    scheduleDraw();
-  });
+  // The flash notice and the control that changes its answer (FL-07).
+  $('flash-made').addEventListener('click', () => setFlashMode('made'));
+  $('flash-reduce').addEventListener('click', () => setFlashMode('reduce'));
+  $('flash-mode').addEventListener('change', (event) => setFlashMode(event.target.value));
   $('guard-retry').addEventListener('click', () => {
     state.guard.retry(); // `d` climbs from the next new frame of the video
     showGuard();
@@ -1535,6 +1597,8 @@ async function start() {
   buildControls();
   // A link's settings are applied before the sample picture is loaded, so that its first draw is drawn with them. Where there is
   // none, what the page remembered is put back (WB-31); a link wins where the two disagree.
+  const answer = readFlashMode();
+  if (answer) setFlashMode(answer); else openNotice();
   const memory = readMemory();
   applyRememberedBoxes(memory);
   const linked = await applyLink(location.hash);

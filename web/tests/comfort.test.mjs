@@ -335,7 +335,7 @@ pageTest('the Keys line lists the keys, under the transport', async (page) => {
 const KEPT = 'sensorium.settings';
 const stored = (page) => page.evaluate((key) => localStorage.getItem(key), KEPT);
 
-pageTest('a reload restores the profile, intensity, come-up, sound box and draw size, and never the boxes that let flashing through; a link wins', async (page) => {
+pageTest('a reload restores the profile, intensity, come-up, sound box, draw size and the answer about flashing, and never the box that lets a flashing effect be drawn; a link wins', async (page) => {
   const second = LIST[1];
   await chooseProfileByList(page, second);
   await setSlider(page, '#intensity', 0.7);
@@ -343,9 +343,10 @@ pageTest('a reload restores the profile, intensity, come-up, sound box and draw 
   await page.locator('#sound-on').evaluate((box) => { box.checked = false; box.dispatchEvent(new Event('change')); });
   await page.locator('#sound-level').evaluate((box) => { box.checked = false; box.dispatchEvent(new Event('change')); });
   await page.locator('#draw-size').evaluate((list) => { list.value = '640'; list.dispatchEvent(new Event('change')); });
-  // The boxes that let flashing through are ticked, in the page.
+  // The box that lets a flashing effect be drawn is ticked, and the answer about flashing changed (FL-07: it replaced WB-26's box,
+  // which was never kept; the answer is kept under its own key).
   await page.locator('#flash-ok').evaluate((box) => { box.checked = true; box.dispatchEvent(new Event('change')); });
-  await page.locator('#guard-off').evaluate((box) => { box.checked = true; box.dispatchEvent(new Event('change')); });
+  await page.locator('#flash-mode').selectOption('made');
   const text = await stored(page);
   assert.deepEqual(Object.keys(JSON.parse(text)).sort(), ['intensity', 'level', 'profile', 'rise', 'size', 'soundOn'], 'only these are kept');
   assert.ok(!/flash|guard/i.test(text), 'no word of the flashing boxes is kept');
@@ -360,7 +361,7 @@ pageTest('a reload restores the profile, intensity, come-up, sound box and draw 
   assert.equal(await page.locator('#sound-level').isChecked(), false);
   assert.equal(await page.locator('#draw-size').inputValue(), '640');
   assert.equal(await page.locator('#flash-ok').isChecked(), false, 'the flash box is asked again');
-  assert.equal(await page.locator('#guard-off').isChecked(), false, 'and so is the guard\'s');
+  assert.equal(await page.locator('#flash-mode').inputValue(), 'made', 'and the answer about flashing is kept');
 
   // A link and what was remembered disagree: the link wins in what it carries, and the draw size, which it does not carry, stays.
   await page.goto('about:blank');

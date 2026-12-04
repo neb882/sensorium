@@ -102,8 +102,20 @@ output { min-width: 3.5em; font-variant-numeric: tabular-nums; }
 #save-video-link { text-decoration: none; }
 #save-video-warning { flex: 1 1 100%; margin: 0; padding: 6px 12px; border-left: 4px solid var(--warn-line); background: var(--warn-bg); font-size: 0.9rem; overflow-wrap: anywhere; }
 
-#guard-off-warning { margin: 0 0 6px; font-size: 0.9rem; overflow-wrap: anywhere; }
-#guard-off-gate[hidden] { display: none; }
+/* The flash notice (FL-07): over the picture until the visitor answers, in the look of the redesign's mock (WB-36). */
+#flash-notice { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; padding: 16px; background: rgba(8, 8, 9, 0.82); color: #ecebe6; border-radius: inherit; overflow: auto; }
+#flash-notice[hidden] { display: none; }
+#flash-notice .notice { max-width: 340px; text-align: center; }
+#flash-notice h2 { margin: 0 0 8px; font-size: 19px; font-weight: 600; }
+#flash-notice h2:focus { outline: none; }
+#flash-notice p { margin: 0 0 16px; color: #c9c7c0; font-size: 14px; line-height: 1.45; }
+.notice-row { display: flex; gap: 8px; }
+.notice-row button { flex: 1; min-height: 44px; border-radius: 12px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.22); color: #ecebe6; font-size: 14px; }
+.notice-row button:focus-visible { outline: 2px solid #f0b548; outline-offset: 2px; }
+#stage[data-notice="open"] #frame { min-height: 220px; }
+#stage[data-notice="open"] #stage-tools { display: none; }
+#flash-mode-group[hidden] { display: none; }
+#flash-mode-note { margin: 0; flex: 1 1 100%; font-size: 0.9rem; color: var(--muted); overflow-wrap: anywhere; }
 /* The tick boxes of the sound, that turn the profile's sound off (WB-28) and level it (AU-16): not warnings, so in the page's plain colours. */
 .sound-box { padding: 4px 12px; border: 1px solid var(--line); border-radius: 6px; }
 .sound-box label { display: flex; gap: 12px; align-items: center; min-height: var(--hit); font-weight: 600; }

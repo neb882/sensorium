@@ -33,7 +33,7 @@
 // nothing and cannot act: while a video is paused `d` stays where it is, so a slider moved on a paused frame is not
 // damped (WB-08's point 6 is left open for paused frames, and the report says so).
 //
-// The visitor's opt-in (WB-26): `setOff(true)` stops the guard softening. It then draws every frame with 1, decides
+// "Show as made" (FL-07; before it, the visitor's opt-in of WB-26): `setOff(true)` stops the guard softening. It then draws every frame with 1, decides
 // nothing and says nothing (`softened` is false), while the counter goes on counting and `videoFlash` goes on being set.
 // `setOff(false)` starts it afresh, as a new load does. Being off is kept through `reset()`: a new video, profile or
 // effect does not tick the box again.
