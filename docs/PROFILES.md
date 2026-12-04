@@ -35,6 +35,7 @@ line read the same files, and `web/profiles/index.json` lists them for the page.
 | `class` | `psychedelic`, `dissociative` or `deliriant`. `test` is for the tests' own profiles. A test fails if one is put in `web/profiles/`. |
 | `about` | What the profile is, in a sentence or two. |
 | `effects` | The effects, applied to each frame in the order listed. |
+| `comedown` | May be left out. How a course comes down (WB-40, below, "The come-down by way of black"): `{"from": F, "dip": D}`. |
 
 Each entry of `effects`:
 
@@ -205,6 +206,28 @@ from the unaltered shot over 30 to 40 seconds (`docs/REFERENCES.md`, measured). 
   when `render` is called, and the command line ends with status 2 and the same message.
 - The waves, the rise and the steady parameters together: a wave's depth is read at the frame's intensity, so
   waves also swell in with the rise.
+
+## The come-down by way of black
+
+A profile may hold one more key, `comedown` (WB-40): `{"from": 0.25, "dip": 0.12}`. Without it a come-down is the come-up run
+backwards (`course` in `sensorium/render.py`). With it, and a come-down (`render(..., fall=SECONDS)`, `--fall`, or the page's
+"Come down"), and an intensity set above `from`, the come-down goes by way of black (`course_dark`):
+
+- `u` is the part of the come-down gone by, from 0 at its start to 1 at the clip's end, and `s(x) = x * x * (3 - 2 * x)`.
+- While `u` is under `dip / 2` the effects stay at the intensity set and the finished frame darkens by `s(u / (dip / 2))`.
+- While `u` is under `dip` the effects are at `from` and the frame lightens again by `s`: it is black at `dip / 2`.
+- After the dip the effects come down from `from` to 0 by `s` over the rest, with no darkness. The last frame of a clip is the
+  input.
+- The frame takes the lower of that and the come-up's side. The steady parameters are read at the intensity set.
+- The darkness is applied to the finished frame: its values are held to 0 and 1, multiplied by `1 - darkness` and rounded.
+- The sound is not dipped (`course_heard`): over the dip its values slide in a straight line from the intensity set to `from`,
+  and after it they follow the picture's intensity. The picture's blinks, which the sound follows, use the picture's.
+- `from` is a number above 0 and under 1, and `dip` a number above 0 and at most 0.5. Anything else is refused:
+  `comedown: must be an object with "from" and "dip"`, `comedown: unknown key 'NAME'`, `comedown.from: must be a number above
+  0 and under 1` and `comedown.dip: must be a number above 0 and at most 0.5`. The page refuses the same in the same words.
+
+Standing: the shape is built to the owner's second Symmetric Vision DMT reference (`docs/REFERENCES.md`), which fades to
+black and comes back with a fine coloured mesh (described). Every figure a profile gives it is guessed.
 
 ## Sound
 

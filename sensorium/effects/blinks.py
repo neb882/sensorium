@@ -140,7 +140,7 @@ def view_closed(profile, intensity: float, seconds, *, seed: int = 0, rise: floa
     apart and run in straight lines between, as every sound value is (`sensorium.sound.render`): at a moment on a
     point, or with a `closed` that does not change, it is the picture's own number. The sound effects read it
     (`auditory-suppression`'s `blinks` and `dip`, order AU-13)."""
-    from sensorium.render import course, effect_stream
+    from sensorium.render import course_dark, effect_stream
 
     found = [(place, use) for place, use in enumerate(profile.effects) if use.effect.name == Blinks.name]
     if not found:
@@ -159,7 +159,7 @@ def view_closed(profile, intensity: float, seconds, *, seed: int = 0, rise: floa
     points = np.arange(int(np.ceil(last * 100)) + 1) / 100.0
     closed = np.empty(len(points))
     for k, t in enumerate(points):
-        now = course(intensity, float(t), rise, fall, length)
+        now = course_dark(intensity, float(t), rise, fall, length, profile.comedown)[0]  # the picture's intensity (WB-40)
         closed[k] = use.values(now, float(t), intensity)["closed"]
     return np.interp(seconds, points, closed) * shut_now
 

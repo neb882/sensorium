@@ -5,7 +5,7 @@ import { decodePicture, encodePicture } from './lib/image.js';
 import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
 import { openTestClip } from './lib/test-clip.js';
 import { openCamera, cameraWords } from './lib/camera.js';
-import { profileValues, valuesOf, soundParamInPage, course, courseLoops, LEAST_COURSE } from './lib/profile.js';
+import { profileValues, valuesOf, soundParamInPage, courseDark, courseInfo, courseLoops, LEAST_COURSE } from './lib/profile.js';
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
 import { saveVideo, Stopped, sizeFor, SAVE_HEIGHTS } from './lib/save-video.js';
@@ -127,6 +127,13 @@ function riseVideoWords(duration) {
   return `The course: the effects climb from nothing to the intensity set, hold it, and come down to nothing again, ${over} and then it starts again. The lists give the shares of the course. With no come-down the climb is over each pass of the video. A saved video is one pass of the video, so its course runs over the video's own length once.`;
 }
 
+/** The words under the two lists for the clip (WB-38), with a sentence more where the profile comes down by way of black (WB-40). */
+function riseNote() {
+  if (state.clip.live) return RISE_CAMERA;
+  const black = state.profile?.comedown && state.fall > 0 ? ' This profile comes down by way of black.' : '';
+  return riseVideoWords(state.clip.duration) + black;
+}
+
 /** The camera's first seconds, shown as they are while the flash guard counts the input's own flashing (WB-33). */
 const WARM = 3;
 
@@ -184,8 +191,14 @@ function seeLap(seconds) {
 /** The time in the course of the frame at `seconds` of the video: the loops before the one it is in, and its own time. */
 const courseSeconds = (seconds) => (state.clip && !state.clip.live ? lapAt(seconds) * state.clip.duration + seconds : seconds);
 
-/** The intensity the frame at `seconds` is drawn at: the one set, or, in a course, the part of it the course has reached. */
-const frameIntensity = (seconds) => course(state.profile ? state.intensity : 0, courseSeconds(seconds), courseSpan());
+/**
+ * The intensity the frame at `seconds` is drawn at and its darkness, as `{ intensity, dark }`: the one set, or, in a course, the
+ * part of it the course has reached; and, in a come-down by way of black (WB-40, the profile's `comedown`), how dark it is.
+ */
+const frameCourse = (seconds) => courseDark(state.profile ? state.intensity : 0, courseSeconds(seconds), courseSpan(), state.profile?.comedown ?? null);
+
+/** The intensity the frame at `seconds` is drawn at (`frameCourse`). */
+const frameIntensity = (seconds) => frameCourse(seconds).intensity;
 
 /**
  * The number beside Intensity (WB-38): while a course climbs or falls, the frame's own intensity and the one set ("0.32 of
@@ -209,7 +222,7 @@ function setCourse(rise, fall) {
   state.rise = RISES[up];
   state.fall = RISES[down];
   if (state.clip && !state.clip.live) state.lap %= courseLoopCount();
-  if (state.clip) $('rise-note').textContent = state.clip.live ? RISE_CAMERA : riseVideoWords(state.clip.duration);
+  if (state.clip) $('rise-note').textContent = riseNote();
 }
 
 /**
@@ -228,7 +241,7 @@ function rememberedCourse(memory) {
 function showRise() {
   $('rise-group').hidden = !(state.profile && state.clip);
   $('fall-group').hidden = !(state.profile && state.clip) || Boolean(state.clip?.live);
-  if (state.clip) $('rise-note').textContent = state.clip.live ? RISE_CAMERA : riseVideoWords(state.clip.duration);
+  if (state.clip) $('rise-note').textContent = riseNote();
   if (!state.clip) showFrameIntensity(state.intensity);
 }
 
@@ -328,7 +341,8 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   // parameters at the intensity set, as the Python's `--rise` and `--fall` do (WB-38: the time in the course counts the loops
   // before this one).
   // A parameter that hears the sound (FX-35) reads its features at this frame's time.
-  const now = course(intensity, courseSeconds(seconds), courseSpan());
+  // A come-down by way of black (WB-40) gives the frame a darkness too, and the effects' info says where the top of the course is.
+  const { intensity: now, dark } = courseDark(intensity, courseSeconds(seconds), courseSpan(), profile.comedown ?? null);
   showFrameIntensity(now);
   const values = profileValues(profile, now, state.overrides, seconds, intensity, heardNow(seconds));
   // The flash guard (WB-10): the frame is drawn with the `d` that the frames before it set, and counted once it is drawn.
@@ -339,7 +353,8 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   const damp = warming ? 0 : guardD;
   // The whole frame is not read back (WB-29): it is on the canvas, and "Save picture" reads it from there.
   const timing = timings ? {} : null;
-  const out = state.session.session.frame(image, values, { index, seconds, repeat }, { blocks: true, damp, read: false, timing });
+  const info = { index, seconds, repeat, ...courseInfo(courseSpan(), courseSeconds(seconds)) };
+  const out = state.session.session.frame(image, values, info, { blocks: true, damp, read: false, timing, dark });
   const figures = state.guard.finish(out.blocks, seconds, repeat);
   if (state.clip?.live) noteWarm(warming, figures);
   state.last = { index, seconds };
@@ -1870,7 +1885,7 @@ async function start() {
   window.sensorium.soundFeatures = () => sound.features && Object.fromEntries(Object.entries(sound.features).map(([k, v]) => [k, typeof v === 'number' ? v : v && Array.from(v)]));
   window.sensorium.shownSeconds = () => shownSeconds();
   // The course (WB-38), for the tests: the loop the frame on show is in, the loops, the course in seconds, and the frame's intensity.
-  window.sensorium.courseState = () => ({ lap: lapAt(shownSeconds()), loops: courseLoopCount(), span: courseSpan(), seconds: shownSeconds(), now: frameIntensity(shownSeconds()) });
+  window.sensorium.courseState = () => ({ lap: lapAt(shownSeconds()), loops: courseLoopCount(), span: courseSpan(), seconds: shownSeconds(), now: frameIntensity(shownSeconds()), dark: frameCourse(shownSeconds()).dark });
   // The track follows another <video> element, with the sound already read (`SoundPlayer.follow`).
   window.sensorium.soundFollow = (video) => sound.follow(video);
   window.sensorium.videoElement = () => state.clip?.video ?? null; // the page's own <video>, which is not in the document

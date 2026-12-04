@@ -17,7 +17,7 @@ import numpy as np
 
 from sensorium.effects.blinks import view_closed
 from sensorium.profile import EffectUse, Profile
-from sensorium.render import course
+from sensorium.render import course_heard
 from sensorium.sound import SoundContext
 from sensorium.sound.guard import Guarded, caps, guard
 
@@ -31,13 +31,16 @@ def control_times(seconds: float) -> np.ndarray:
     return np.arange(math.ceil(seconds * 100) + 1) / 100.0
 
 
-def _at_points(use: EffectUse, intensity: float, times: np.ndarray, rise: float, fall: float = 0.0, length: float = 0.0) -> dict[str, np.ndarray]:
+def _at_points(
+    use: EffectUse, intensity: float, times: np.ndarray, rise: float, fall: float = 0.0, length: float = 0.0, comedown=None
+) -> dict[str, np.ndarray]:
     """One entry's values at each control point: `use.values(now, t, intensity)`, with `now` the intensity
-    that the rise and the fall (`sensorium.render.course`) give at `t` seconds."""
+    that the rise and the fall give at `t` seconds: `sensorium.render.course_heard`, which is `course` unless the profile
+    comes down by way of black (`comedown`, WB-40)."""
     names = [p.name for p in use.effect.params]
     out = {name: np.empty(len(times)) for name in names}
     for k, t in enumerate(times):
-        now = course(intensity, float(t), rise, fall, length)
+        now = course_heard(intensity, float(t), rise, fall, length, comedown)
         got = use.values(now, float(t), intensity)
         for name in names:
             out[name][k] = got[name]
@@ -51,7 +54,7 @@ def sound_values(profile: Profile, intensity: float, samples: int, rate: int, ri
     times = control_times(samples / rate)
     at = np.arange(samples) / rate
     return [
-        {name: np.interp(at, times, points) for name, points in _at_points(use, intensity, times, rise, fall, samples / rate).items()}
+        {name: np.interp(at, times, points) for name, points in _at_points(use, intensity, times, rise, fall, samples / rate, profile.comedown).items()}
         for use in profile.sound
     ]
 
@@ -60,7 +63,7 @@ def changes_sound(profile: Profile, intensity: float, seconds: float, rise: floa
     """False when the profile has no `sound` entries, or when every one of them is off at every control point of
     `control_times(seconds)`. It needs no samples. [A caller can ask it before it decodes anything.]"""
     times = control_times(seconds)
-    return any(not use.effect.off(_at_points(use, intensity, times, rise, fall, seconds)) for use in profile.sound)
+    return any(not use.effect.off(_at_points(use, intensity, times, rise, fall, seconds, profile.comedown)) for use in profile.sound)
 
 
 def _checked(samples, rate: int, intensity: float, rise: float, fall: float = 0.0) -> np.ndarray:

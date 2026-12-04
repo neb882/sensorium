@@ -123,6 +123,38 @@ class EffectUse:
 
 
 @dataclass(frozen=True)
+class Comedown:
+    """A come-down by way of black (WB-40, the profile's `comedown`): the picture goes to black over the first half of
+    `dip` (a share of the come-down), comes back over its second half at the intensity `start` (the key `from`), and comes
+    down from there to the input over the rest. Every figure a profile gives it is a guess."""
+
+    start: float
+    dip: float
+
+
+def _comedown(raw, problems: list[str]) -> Comedown | None:
+    """The profile's `comedown`, checked: the page's `checkComedown` refuses the same things in the same words. No message
+    repeats the value given, since the Python and the page print a number differently."""
+    if not isinstance(raw, dict):
+        problems.append('comedown: must be an object with "from" and "dip"')
+        return None
+    for key in sorted(set(raw) - {"from", "dip"}):
+        problems.append(f"comedown: unknown key {key!r}")
+    if "from" not in raw or "dip" not in raw:
+        problems.append('comedown: must be an object with "from" and "dip"')
+        return None
+    start, dip = raw["from"], raw["dip"]
+    good = True
+    if not (_number(start) and 0 < start < 1):
+        problems.append("comedown.from: must be a number above 0 and under 1")
+        good = False
+    if not (_number(dip) and 0 < dip <= 0.5):
+        problems.append("comedown.dip: must be a number above 0 and at most 0.5")
+        good = False
+    return Comedown(float(start), float(dip)) if good else None
+
+
+@dataclass(frozen=True)
 class Profile:
     name: str
     drug_class: str
@@ -131,6 +163,9 @@ class Profile:
     sound: tuple[EffectUse, ...] = ()
     # The prototypes the profile names, in their order. They are not in `effects`: the page draws them, the renderer cannot.
     prototypes: tuple[str, ...] = ()
+    # How the profile comes down (WB-40): by way of black, back at an intensity of its own. None comes down as the come-up
+    # run backwards (`sensorium.render.course`).
+    comedown: Comedown | None = None
 
     @property
     def hears(self) -> bool:
@@ -359,10 +394,10 @@ def parse_profile(data, name: str | None = None) -> Profile:
     problems: list[str] = []
     if not isinstance(data, dict):
         raise ProfileError("a profile is a JSON object")
-    # `sound` is allowed and not needed. There is no key that switches the loudness guard off, and an unknown key
+    # `sound` and `comedown` (WB-40) are allowed and not needed. There is no key that switches the loudness guard off, and an unknown key
     # is refused.
     needed = {"format", "name", "class", "about", "effects"}
-    known = needed | {"sound"}
+    known = needed | {"sound", "comedown"}
     for key in sorted(set(data) - known):
         problems.append(f"unknown key {key!r}")
     for key in sorted(needed - set(data)):
@@ -393,9 +428,10 @@ def parse_profile(data, name: str | None = None) -> Profile:
             sound = _entries(data["sound"], "sound", all_sound_effects(), "sound", "sound effect", problems)
         else:
             problems.append("sound must be a list")
+    comedown = _comedown(data["comedown"], problems) if "comedown" in data else None
     if problems:
         raise ProfileError("; ".join(problems))
-    return Profile(data["name"], data["class"], data["about"], tuple(uses), tuple(sound), tuple(prototypes))
+    return Profile(data["name"], data["class"], data["about"], tuple(uses), tuple(sound), tuple(prototypes), comedown)
 
 
 def load_profile(path: str | Path) -> Profile:

@@ -7,7 +7,8 @@ from conftest import ROOT, profile_data, substance_profiles, use
 from sensorium import synth
 from sensorium.flash import swings
 from sensorium.profile import load_profile, parse_profile
-from sensorium.render import render
+from sensorium.profile import Comedown, ProfileError
+from sensorium.render import course, course_dark, render
 
 
 ALL_PROFILES = substance_profiles() + sorted((ROOT / "tests/profiles").glob("*.json"))
@@ -277,6 +278,90 @@ def test_a_fall_with_a_steady_march_comes_down_to_the_input_and_a_steady_render_
     plain = list(render(clip, profile, 1, fps=4))
     assert all(np.array_equal(a, b) for a, b in zip(fallen[:4], plain[:4]))
     assert float(np.abs(plain[-1].astype(int) - clip[-1].astype(int)).mean()) > 15
+
+
+# WB-40: a come-down by way of black. A 3-second clip with a come-down of 2 seconds and a dip of half of it: u, the part of
+# the come-down gone by, is 0 at 1 second, a quarter of the dip (0.125) at 1.25, its middle at 1.5, its end at 2, and 1 at 3.
+DIP = Comedown(0.25, 0.5)
+
+
+def with_comedown(data, start=0.25, dip=0.5):
+    return parse_profile({**data, "comedown": {"from": start, "dip": dip}})
+
+
+def test_a_course_through_black_gives_these_intensities_and_darknesses():
+    at = {t: course_dark(1.0, t, 0.0, 2.0, 3.0, DIP) for t in (1.0, 1.25, 1.5, 2.0, 3.0)}
+    assert at == {1.0: (1.0, 0.0), 1.25: (1.0, 0.5), 1.5: (0.25, 1.0), 2.0: (0.25, 0.0), 3.0: (0.0, 0.0)}
+    # Past the dip the intensity comes down from 0.25 by s over the rest: at 2.5 seconds, u = 0.75, half of the rest.
+    assert course_dark(1.0, 2.5, 0.0, 2.0, 3.0, DIP) == (0.25 * 0.5, 0.0)
+    # A come-up that has not reached the top holds the frame lower.
+    assert course_dark(1.0, 1.25, 2.5, 2.0, 3.0, DIP)[0] == pytest.approx(smooth(1.25 / 2.5))
+
+
+def test_with_no_comedown_no_come_down_or_an_intensity_at_or_under_its_from_the_course_is_courses_and_no_darkness():
+    for t in (0.0, 0.5, 1.0, 1.25, 1.5, 2.0, 2.75, 3.0):
+        assert course_dark(1.0, t, 1.0, 2.0, 3.0, None) == (course(1.0, t, 1.0, 2.0, 3.0), 0.0)
+        assert course_dark(1.0, t, 1.0, 0.0, 3.0, DIP) == (course(1.0, t, 1.0, 0.0, 3.0), 0.0)
+        for low in (0.25, 0.1):
+            assert course_dark(low, t, 1.0, 2.0, 3.0, DIP) == (course(low, t, 1.0, 2.0, 3.0), 0.0)
+
+
+def test_a_come_down_through_black_is_black_at_the_dips_middle_and_half_the_light_at_a_quarter_of_it(example):
+    clip = [synth.scene()] * 12  # 3 seconds at 4 frames a second
+    profile = with_comedown(json_of("tests/profiles/example.json"))
+    plain = list(render(clip, example, 1, fps=4))
+    dark = list(render(clip, profile, 1, fps=4, fall=2))
+    assert all(np.array_equal(a, b) for a, b in zip(dark[:5], plain[:5])), "up to a quarter of the dip, the effects at the intensity set"
+    assert not dark[6].any(), "the dip's middle, 1.5 seconds, is black"
+    # A quarter of the dip, 1.25 seconds: half the light of the same frame without the darkness, within a level.
+    assert np.abs(dark[5].astype(int) - np.rint(plain[5] * 0.5).astype(int)).max() <= 1
+    assert dark[5].astype(int).sum() > 0
+    # After the dip, the effects at the profile's own intensity, from 0.25 down: no darkness.
+    (back,) = render([synth.scene()], example, 0.25)
+    assert np.array_equal(dark[8], back), "the dip's end, 2 seconds: the render at 0.25"
+
+
+def test_a_come_down_through_black_ends_on_the_input(example):
+    """Intensity 0: with `length` the last frame's own time, the last frame of a come-down through black is the input."""
+    clip = [synth.scene()] * 12
+    profile = with_comedown(json_of("tests/profiles/example.json"))
+    fallen = list(render((f for f in clip), profile, 1, fps=4, fall=2, length=2.75))
+    assert np.array_equal(fallen[-1], clip[-1]), "the last frame of the come-down is not the input"
+    for out, inp in zip(render(clip, profile, 0, fps=4, rise=1, fall=2), clip):
+        assert np.array_equal(out, inp), "intensity 0 under a come-down through black is the input"
+
+
+def test_a_profile_with_a_comedown_renders_as_without_one_where_there_is_no_come_down_or_the_intensity_is_at_its_from(example):
+    clip = [synth.scene()] * 8
+    profile = with_comedown(json_of("tests/profiles/example.json"))
+    for kwargs, level in (({"rise": 1}, 1), ({"rise": 1, "fall": 1}, 0.25), ({"fall": 1}, 0.2)):
+        a, b = render(clip, profile, level, fps=4, **kwargs), render(clip, example, level, fps=4, **kwargs)
+        assert all(np.array_equal(x, y) for x, y in zip(a, b)), kwargs
+
+
+@pytest.mark.parametrize(
+    "comedown, says",
+    [
+        (0.25, 'comedown: must be an object with "from" and "dip"'),
+        ({"from": 0.25}, 'comedown: must be an object with "from" and "dip"'),
+        ({"from": 0.25, "dip": 0.1, "to": 0}, "comedown: unknown key 'to'"),
+        ({"from": 1, "dip": 0.1}, "comedown.from: must be a number above 0 and under 1"),
+        ({"from": True, "dip": 0.1}, "comedown.from: must be a number above 0 and under 1"),
+        ({"from": 0.25, "dip": 0.6}, "comedown.dip: must be a number above 0 and at most 0.5"),
+        ({"from": 0.25, "dip": 0}, "comedown.dip: must be a number above 0 and at most 0.5"),
+    ],
+)
+def test_a_comedown_that_does_not_hold_its_shape_is_refused_with_these_words(comedown, says):
+    with pytest.raises(ProfileError) as refused:
+        parse_profile({**json_of("tests/profiles/example.json"), "comedown": comedown})
+    assert says in str(refused.value)
+    assert parse_profile({**json_of("tests/profiles/example.json"), "comedown": {"from": 0.5, "dip": 0.5}}).comedown == Comedown(0.5, 0.5)
+
+
+def json_of(path):
+    import json
+
+    return json.loads((ROOT / path).read_text(encoding="utf8"))
 
 
 def test_a_fall_for_a_still_picture_below_0_or_with_no_length_is_refused(example):

@@ -289,6 +289,20 @@ of the video it runs over, and that a saved video is one pass. It is the command
   guard are as they were: they count what is drawn.
 - **The camera** has no end. "Come up" takes its share of 60 seconds (12, 20 or 30), timed from when the camera started, and
   climbs once (above, "The camera"). "Come down" is hidden for it.
+- **A come-down by way of black** (WB-40, `docs/PROFILES.md`, "The come-down by way of black"). A profile with `comedown`
+  comes down through black: `courseDark` in `lib/profile.js` (the Python's `course_dark` to the last bit) gives each frame
+  an intensity and a darkness. Every caller of the course for a picture uses it: the draw (`frameCourse`, `renderClipFrame`),
+  the sliders, which follow the picture's intensity, the number beside Intensity, and Save video (`drawAll`).
+  `courseState()` gains `dark`. The darkness is drawn by `Session.frame`'s `dark` option in `lib/render.js`: the finished
+  frame, after the flash guard's blend, is multiplied by `1 - dark`, in what is shown, read back and counted, and with every
+  effect off too. The two programs that learn it set it on every pass, so that compare with the original is never dark.
+  The sound's values follow `courseHeard` (`atPoints`), which is not dipped, and the sound worker is sent the profile's
+  `comedown`. The line under the lists ends "This profile comes down by way of black." where the profile has `comedown` and
+  a come-down is chosen.
+- **What an effect is told of the course** (WB-40). In a course the effects' `info` gains `sinceTop`, the course's own seconds
+  less the come-up, and `topLasts`, the course's length less the come-up and the come-down, never under 0 (with no come-down,
+  the length less the come-up). The camera's course has no length, so it has `sinceTop` alone; with no course neither is
+  there (`courseInfo` in `lib/profile.js`). Nothing reads them yet.
 - **On by default.** A visitor with nothing kept starts with a third up and a third down (`DEFAULT_RISE`, `DEFAULT_FALL` in
   `app.js`), and that is not written to memory until the visitor changes something. What the visitor chooses is remembered
   (below, "What the page remembers"), with the mark `course: 2` (WB-39). A memory without the mark was kept before the course
