@@ -1,6 +1,8 @@
 # DR-05: the DMT profile rebuilt on its arc
 
-> **Status 2026-12-04:** colour, the recursion fix, flashing and the face brought up to the owner's word of 2026-12-04.
+> **Status 2026-12-04:** done. Merged into the session branch at bfcb103 (CI 47268309583 green); report `docs/reports/DR-05.md`. Kept as `docs/drafts/dmt-24.json` for the clip sent to the owner. Left open: colour on near-black scenes, the rising tear of noise, a quiet buzz at the top, and no eyes on a clip dark nearly everywhere.
+>
+> **2026-12-04:** colour, the recursion fix, flashing and the face brought up to the owner's word of 2026-12-04.
 >
 > **2026-12-03:** written by the main session (`docs/PLAN.md`, "The bar for each profile"). For a builder, after FX-36, FX-37 and AU-17. The owner said on 2026-12-03 that the DMT profile is still lacking.
 
