@@ -3,7 +3,7 @@
 // HK-03 when the owner lifted the flash cap (CLAUDE.md, "Flashing is warned of, not capped").
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { speeds, MAX_SWINGS, HELD_SWINGS, lookOf, looksAt, LOOK_FADE, MORPH_RATES } from '../effects/geometry.js';
+import geometry, { speeds, MAX_SWINGS, HELD_SWINGS, lookOf, looksAt, LOOK_FADE, MORPH_RATES, cellThreshold } from '../effects/geometry.js';
 
 test('the speeds are slowed together so that no point swings more than 1.5 times a second, whatever is asked', () => {
   assert.ok(HELD_SWINGS <= MAX_SWINGS);
@@ -65,4 +65,24 @@ test('FX-42: within a change the look holds, a change takes LOOK_FADE seconds, a
       }
     }
   }
+});
+
+test('FX-43: fine, rooted and piecemeal default to 0, and a cell\'s threshold is even between 0 and 1 and comes from the seed and its place', () => {
+  const param = (name) => geometry.params.find((p) => p.name === name);
+  for (const name of ['fine', 'rooted', 'piecemeal']) assert.equal(param(name).default, 0, `${name} is 0 by default`);
+  for (const name of ['fine', 'cell', 'rooted', 'piecemeal']) assert.ok(!param(name).strength, `${name} is not a strength`);
+  assert.deepEqual([param('cell').low, param('cell').high], [0.02, 0.2]);
+  const counts = new Array(10).fill(0);
+  let differ = 0;
+  for (let x = -40; x < 40; x++) {
+    for (let y = -30; y < 30; y++) {
+      const t = cellThreshold(7, x, y);
+      assert.ok(t >= 0 && t < 1);
+      assert.equal(t, cellThreshold(7, x, y));
+      counts[Math.floor(t * 10)] += 1;
+      if (Math.abs(t - cellThreshold(8, x, y)) > 1e-9) differ += 1;
+    }
+  }
+  for (const c of counts) assert.ok(Math.abs(c - 480) < 80, `tenths of the thresholds: ${counts}`);
+  assert.ok(differ > 4700, `another seed changed ${differ} of 4800 thresholds`);
 });

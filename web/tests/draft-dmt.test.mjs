@@ -4,6 +4,8 @@
 // stage changes the picture; geometry with FX-42's wheel and being at 0 draws the pixels it drew before them
 // (geometry-before.mjs, the module as DR-05 left it), so no other profile moves; and FX-42's being is the same left and
 // right, is repeatable, never holds still, shows more fine detail with more levels, and changes its look only at a change.
+// FX-43's flat honeycomb: at 0 it draws today's pixels; at 1 its cells are one size, come whole, come first over fine
+// detail at `rooted`, turn white one by one at `piecemeal`, and come from the seed.
 // Nothing here is shown to a person.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -219,6 +221,174 @@ test('restyle changes the colours between two changes and not within one', async
     const held = await drawGeometry(session.page, pictures.scene, { ...values, restyle: 0 }, 0.65);
     samePixels(await drawGeometry(session.page, pictures.scene, { ...values, restyle: 0 }, 1.7), held, 'at restyle 0 the look changed');
   }
+});
+
+// ---- FX-43: the flat honeycomb (`fine`, `cell`), its cells one at a time (`rooted`) and the white field cell by cell
+// (`piecemeal`). The pictures here are 256 by 192, so `cell` is 0.1 or more: below about 10 pixels the shader fades a cell
+// to its mean.
+
+test('FX-43: with fine, rooted and piecemeal at 0, geometry draws the pixels it drew before, in each form', async () => {
+  for (const [form, bloom, neon] of [[0, 0, 0], [0, 0.5, 0], [1, 0.7, 0], [2.5, 0.4, 0.8]]) {
+    const params = { amount: 0.8, takeover: 0.6, form, folds: 12, glow: 1.3, bloom, neon };
+    const now = await drawGeometry(session.page, pictures.scene, { ...params, fine: 0, rooted: 0, piecemeal: 0, cell: 0.13 }, 1.3);
+    const before = await drawAlone(session.page, pictures.scene, 'geometry-before', params, ['./tests/geometry-before.mjs']);
+    samePixels(now, before, `form ${form}, bloom ${bloom}: geometry moved with FX-43's parameters at 0`);
+  }
+});
+
+/** The flat cells of a frame, as the shader finds them about the centre (x, y as fractions): for each cell its place,
+ *  the column of its centre, and the pixels of its inner part (rim under 0.7, where the cell's own pixels are). */
+function flatCells(width, height, cell, x = 0.5, y = 0.5) {
+  const px = cell * height;
+  const s3 = Math.sqrt(3);
+  const cells = new Map();
+  for (let row = 0; row < height; row++) {
+    for (let col = 0; col < width; col++) {
+      // The shader's pixel, counted from the bottom, less the centre.
+      const p = [(col + 0.5 - x * width) / px, (height - row - 0.5 - (1 - y) * height) / px];
+      const ca = [(Math.floor(p[0]) + 0.5), (Math.floor(p[1] / s3) + 0.5) * s3];
+      const cb = [Math.floor(p[0] + 0.5), Math.floor(p[1] / s3 + 0.5) * s3];
+      const da = (p[0] - ca[0]) ** 2 + (p[1] - ca[1]) ** 2;
+      const db = (p[0] - cb[0]) ** 2 + (p[1] - cb[1]) ** 2;
+      const c = da < db ? ca : cb;
+      const q = [Math.abs(p[0] - c[0]), Math.abs(p[1] - c[1])];
+      const rim = 2 * Math.max(q[0], 0.5 * q[0] + 0.5 * s3 * q[1]);
+      if (rim > 0.7) continue;
+      const key = `${Math.round(2 * c[0])},${Math.round((2 * c[1]) / s3)}`;
+      if (!cells.has(key)) cells.set(key, { key, column: x * width + c[0] * px, row: (1 - y) * height - c[1] * px, pixels: [] });
+      cells.get(key).pixels.push(row * width + col);
+    }
+  }
+  // Only whole cells, inside the frame.
+  return [...cells.values()].filter((c) => c.pixels.length > 0.3 * px * px && c.column > 0.4 * px && c.column < width - 0.4 * px && c.row > 0.4 * px && c.row < height - 0.4 * px);
+}
+
+/** The share of a cell's pixels (each channel) within `levels` of another picture. */
+function within(a, b, cell, levels = 3) {
+  let near = 0;
+  for (const i of cell.pixels) {
+    if ([0, 1, 2].every((c) => Math.abs(a.rgb[i * 3 + c] - b.rgb[i * 3 + c]) <= levels)) near += 1;
+  }
+  return near / cell.pixels.length;
+}
+
+/** How many cells are drawn whole (as at amount 1), absent (the input), and neither. */
+function wholeOrAbsent(got, full, input, cells) {
+  const counts = { whole: 0, absent: 0, neither: 0, drawn: new Set() };
+  for (const cell of cells) {
+    if (within(got, full, cell) > 0.9) {
+      counts.whole += 1;
+      counts.drawn.add(cell.key);
+    } else if (within(got, input, cell) > 0.9) counts.absent += 1;
+    else counts.neither += 1;
+  }
+  return counts;
+}
+
+const FLAT = { takeover: 1, form: 0, folds: 12, glow: 1.3, fine: 1, cell: 0.12, edge: 0 };
+
+test('FX-43: at fine 1 the cells near the frame\'s edge and near its middle are one size, within a tenth', async (t) => {
+  // A plain grey frame, so that the lines are the only edges; the centre row runs through a row of cells' centres and
+  // crosses their upright sides.
+  const grey = { width: 256, height: 192, rgb: new Uint8Array(256 * 192 * 3).fill(128) };
+  const got = await drawGeometry(session.page, grey, { ...FLAT, amount: 1, cell: 0.1 }, 1.3);
+  const row = 96;
+  const light = Array.from({ length: 256 }, (_, x) => { const i = (row * 256 + x) * 3; return 0.2126 * got.rgb[i] + 0.7152 * got.rgb[i + 1] + 0.0722 * got.rgb[i + 2]; });
+  const mean = light.reduce((a, b) => a + b, 0) / light.length;
+  // The crossings: the brightest pixel of each run brighter than the row's mean by 20 levels.
+  const crossings = [];
+  for (let x = 0; x < 256;) {
+    if (light[x] > mean + 20) {
+      let top = x;
+      while (x < 256 && light[x] > mean + 20) { if (light[x] > light[top]) top = x; x += 1; }
+      crossings.push(top);
+    } else x += 1;
+  }
+  const spacing = (from, to) => {
+    const at = crossings.filter((x) => x >= from && x < to);
+    assert.ok(at.length >= 3, `only ${at.length} crossings between ${from} and ${to}: ${crossings}`);
+    return (at[at.length - 1] - at[0]) / (at.length - 1);
+  };
+  const edge = spacing(0, 80);
+  const middle = spacing(88, 168);
+  t.diagnostic(`crossings ${edge.toFixed(2)} pixels apart at the edge, ${middle.toFixed(2)} in the middle (19.2 asked)`);
+  assert.ok(Math.abs(edge - 19.2) < 1.92 && Math.abs(middle - 19.2) < 1.92, `crossings ${edge.toFixed(1)} pixels apart at the edge and ${middle.toFixed(1)} in the middle, against 19.2`);
+  assert.ok(Math.abs(edge - middle) < 0.1 * middle, `crossings ${edge.toFixed(1)} pixels apart at the edge and ${middle.toFixed(1)} in the middle`);
+});
+
+test('FX-43: at fine 1 and amount 0.4 most cells are drawn whole or absent, not all at part strength', async (t) => {
+  const cells = flatCells(256, 192, FLAT.cell);
+  const full = await drawGeometry(session.page, pictures.scene, { ...FLAT, amount: 1 }, 1.3);
+  const got = await drawGeometry(session.page, pictures.scene, { ...FLAT, amount: 0.4 }, 1.3);
+  const counts = wholeOrAbsent(got, full, pictures.scene, cells);
+  t.diagnostic(`of ${cells.length} cells ${counts.whole} whole, ${counts.absent} absent, ${counts.neither} neither`);
+  assert.ok(counts.whole + counts.absent >= 0.75 * cells.length, `of ${cells.length} cells ${counts.whole} are whole, ${counts.absent} absent and ${counts.neither} neither`);
+  assert.ok(counts.whole >= 0.15 * cells.length && counts.absent >= 0.15 * cells.length, `of ${cells.length} cells ${counts.whole} are whole and ${counts.absent} absent`);
+});
+
+test('FX-43: at rooted 1 and amount 0.3 the cells come first where the scene has fine detail', async (t) => {
+  // Fine noise in 2-pixel blocks on the left half, finer than the coarse light's blur, and flat grey of the same mean
+  // on the right half.
+  const width = 256;
+  const height = 192;
+  const rgb = new Uint8Array(width * height * 3).fill(128);
+  let state = 12345;
+  const next = () => { state = (Math.imul(state, 1103515245) + 12345) >>> 0; return state / 4294967296; };
+  for (let by = 0; by < height / 2; by++) {
+    for (let bx = 0; bx < width / 4; bx++) {
+      const v = Math.round(255 * next());
+      for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) rgb.fill(v, ((2 * by + dy) * width + 2 * bx + dx) * 3, ((2 * by + dy) * width + 2 * bx + dx) * 3 + 3);
+    }
+  }
+  let sum = 0;
+  for (let row = 0; row < height; row++) for (let x = 0; x < width / 2; x++) sum += rgb[(row * width + x) * 3];
+  for (let row = 0; row < height; row++) rgb.fill(Math.round(sum / (height * width / 2)), (row * width + width / 2) * 3, (row * width + width) * 3);
+  const picture = { width, height, rgb };
+  const values = { ...FLAT, cell: 0.1, amount: 0.3, rooted: 1 };
+  const got = await drawGeometry(session.page, picture, values, 1.3);
+  // A cell is drawn where its pixels have moved from the input by more than 10 levels on average. Cells within 20
+  // pixels of the halves' border are left out: the coarse light reaches across it.
+  const cells = flatCells(width, height, values.cell).filter((c) => Math.abs(c.column - width / 2) > 20);
+  const drawn = { left: 0, right: 0 };
+  const all = { left: 0, right: 0 };
+  for (const cell of cells) {
+    const side = cell.column < width / 2 ? 'left' : 'right';
+    all[side] += 1;
+    let moved = 0;
+    for (const i of cell.pixels) for (let c = 0; c < 3; c++) moved += Math.abs(got.rgb[i * 3 + c] - picture.rgb[i * 3 + c]);
+    if (moved / (3 * cell.pixels.length) > 10) drawn[side] += 1;
+  }
+  const share = (side) => drawn[side] / all[side];
+  t.diagnostic(`drawn: ${drawn.left} of ${all.left} cells on the noise, ${drawn.right} of ${all.right} on the grey`);
+  assert.ok(share('left') >= 2 * share('right') && drawn.left >= 2 * drawn.right, `drawn: ${drawn.left} of ${all.left} cells on the noise, ${drawn.right} of ${all.right} on the grey`);
+});
+
+test('FX-43: at piecemeal 1 and bloom 0.5 most cells are white or not, and not all half white', async (t) => {
+  const cells = flatCells(256, 192, FLAT.cell);
+  const values = { ...FLAT, amount: 1, piecemeal: 1 };
+  const none = await drawGeometry(session.page, pictures.scene, { ...values, bloom: 0 }, 1.3);
+  const white = await drawGeometry(session.page, pictures.scene, { ...values, bloom: 1 }, 1.3);
+  const got = await drawGeometry(session.page, pictures.scene, { ...values, bloom: 0.5 }, 1.3);
+  const counts = wholeOrAbsent(got, white, none, cells);
+  t.diagnostic(`of ${cells.length} cells ${counts.whole} white, ${counts.absent} not, ${counts.neither} neither`);
+  assert.ok(counts.whole + counts.absent >= 0.75 * cells.length, `of ${cells.length} cells ${counts.whole} are white, ${counts.absent} not and ${counts.neither} neither`);
+  assert.ok(counts.whole >= 0.15 * cells.length && counts.absent >= 0.15 * cells.length, `of ${cells.length} cells ${counts.whole} are white and ${counts.absent} not`);
+});
+
+test('FX-43: the flat cells draw the same pixels twice for the same seed and time, and another seed brings other cells first', async (t) => {
+  const cells = flatCells(256, 192, FLAT.cell);
+  const values = { ...FLAT, amount: 0.4, rooted: 0.8, piecemeal: 1, bloom: 0.5 };
+  const one = await drawGeometry(session.page, pictures.scene, values, 2.1, 7);
+  samePixels(await drawGeometry(session.page, pictures.scene, values, 2.1, 7), one, 'the same seed and time drew different pixels');
+  const full = await drawGeometry(session.page, pictures.scene, { ...values, amount: 1 }, 2.1, 7);
+  const fullOther = await drawGeometry(session.page, pictures.scene, { ...values, amount: 1 }, 2.1, 8);
+  const other = await drawGeometry(session.page, pictures.scene, values, 2.1, 8);
+  const a = wholeOrAbsent(one, full, pictures.scene, cells).drawn;
+  const b = wholeOrAbsent(other, fullOther, pictures.scene, cells).drawn;
+  const differ = [...a].filter((k) => !b.has(k)).length + [...b].filter((k) => !a.has(k)).length;
+  t.diagnostic(`seeds 7 and 8 drew ${a.size} and ${b.size} cells whole, ${differ} of ${cells.length} different`);
+  assert.ok(a.size > 0 && b.size > 0, `${a.size} and ${b.size} cells drawn`);
+  assert.ok(differ >= 0.2 * cells.length, `seeds 7 and 8 drew ${a.size} and ${b.size} cells, ${differ} of ${cells.length} different`);
 });
 
 test('no console errors or failed requests while dmt-draft and geometry were drawn', () => {
