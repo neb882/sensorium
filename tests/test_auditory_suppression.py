@@ -476,6 +476,21 @@ def test_with_a_rise_the_sounds_closed_follows_it():
     assert np.array_equal(rising[times > rise + 0.01], plain[times > rise + 0.01])
 
 
+def test_with_a_fall_the_sounds_closed_follows_it():
+    from sensorium.effects.blinks import view_closed
+
+    profile = blink_profile()
+    rate, fall, length = 8000, 4.0, 12.0
+    times = np.arange(0, int(length * rate)) / rate
+    plain = view_closed(profile, 1.0, times)
+    falling = view_closed(profile, 1.0, times, fall=fall, length=length)
+    assert plain[times > length - fall].max() > 0.5, "the view closes in the fall, so the check below proves something"
+    late = times > length - 1.0  # s(1 / 4) is 0.16: the closing is held under that
+    assert np.all(falling[late] <= 0.16 * plain[late] + 1e-9)
+    assert np.all(falling <= plain + 1e-12)
+    assert np.array_equal(falling[times < length - fall - 0.01], plain[times < length - fall - 0.01])
+
+
 def test_blinks_and_dip_stay_under_the_levelled_sounds_caps():
     """AU-16 levels a quiet clip before the effects (`--level`), and the caps are then the levelled sound's: the dips
     stay under them, and fully closed the levelled sound is more than 12 dB down at `dip` 0.75."""

@@ -82,7 +82,7 @@ def _changed_sound(args, profile, source: Path, fps: float, count: int, clip=Non
     works its caps out from the levelled sound; the result is written as changed sound even where nothing else changed
     it (AU-16). Without it `render_sound` has the last word on whether the sound changed: a sound shorter than its
     picture can be unchanged where `changes_sound`, asked with the picture's length, said otherwise."""
-    if not args.level and not changes_sound(profile, args.intensity, count / fps, args.rise):
+    if not args.level and not changes_sound(profile, args.intensity, count / fps, args.rise, args.fall):
         return None
     if io.probe_sound(source).channels > 2:
         raise ValueError("changing sound with more than two channels is not built yet; give --no-sound to render without sound")
@@ -95,7 +95,7 @@ def _changed_sound(args, profile, source: Path, fps: float, count: int, clip=Non
     gain = 1.0
     if args.level:
         cut, gain = level(cut, clip.rate)
-    result = render_sound(cut, clip.rate, profile, args.intensity, seed=args.seed, rise=args.rise)
+    result = render_sound(cut, clip.rate, profile, args.intensity, seed=args.seed, rise=args.rise, fall=args.fall)
     changed = result.samples is not cut
     return (result, clip.rate, gain, changed) if changed or args.level else None
 
@@ -154,7 +154,7 @@ def _render(args) -> int:
         )
     if args.allow_flicker:
         print("--allow-flicker is no longer needed: a clip over the limit is written under the name asked for, with a warning. It is ignored.", file=sys.stderr)
-    options = dict(seed=args.seed, rise=args.rise)
+    options = dict(seed=args.seed, rise=args.rise, fall=args.fall)
     is_clip = video_in or source.is_dir()
     if is_clip:
         # The clip is written beside its name and moved to it once it has been counted. The type stays last, since
@@ -187,6 +187,8 @@ def _render(args) -> int:
             else:
                 sound_from, sound_count = source, io.count_video_frames(source)
         names, source_frames = None, io.read_video(source, info)
+        if args.fall > 0:  # a fall is counted back from the clip's end (WB-38)
+            options["length"] = (sound_count if sound_count is not None else io.count_video_frames(source)) / fps
         if profile.hears and info.has_sound:
             # The sound is read once (FX-35): for the features, and again for the sound effects below.
             heard_clip = io.read_sound(source)
@@ -201,6 +203,8 @@ def _render(args) -> int:
         if not paths:
             raise SystemExit(f"error: no PNG frames in {source}")
         fps, names, source_frames = args.fps, [p.name for p in paths], io.read_frames(paths)
+        if args.fall > 0:
+            options["length"] = len(paths) / fps
     else:
         if video_out:
             raise SystemExit("error: a single picture cannot be written as a video; give a folder or a video as the input")
@@ -573,6 +577,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--no-sound", action="store_true", help="drop the sound of a video file instead of carrying it to the output")
     r.add_argument("--level", action="store_true", help="level the video's sound before the effects: one gain for the whole clip that brings it to -23 dB of full scale, its largest sample to at most -1 dB, by at most +24 dB, and never down; the loudness guard's caps are then the levelled sound's. Off by default, so that intensity 0 is the input (AU-16)")
     r.add_argument("--rise", type=float, default=0.0, metavar="SECONDS", help="climb from intensity 0 to the intensity over this many seconds (a clip only; default 0, no rise)")
+    r.add_argument("--fall", type=float, default=0.0, metavar="SECONDS", help="come down from the intensity to 0 over the clip's last this many seconds, by the curve of --rise run backwards; where a rise and a fall overlap a frame takes the lower (a clip only; default 0, no fall)")
     r.add_argument("--allow-flicker", action="store_true", help="no longer needed, and ignored: a clip is written under the name asked for, with a warning over the limit")
     r.set_defaults(run=_render)
 
