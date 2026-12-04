@@ -100,9 +100,15 @@ const shownSeconds = () => (state.clip ? state.clip.frameTime : 0);
 /** The shares of a video's course that "Come up" and "Come down" offer, by the names the lists give them (WB-30, WB-38). Guessed. */
 const RISES = { none: 0, fifth: 1 / 5, third: 1 / 3, half: 1 / 2 };
 
-/** What both lists start at on a first visit, for a video (WB-38): a third up and a third down. */
+/** What both lists start at, for a video (WB-38): a third up and a third down. */
 const DEFAULT_RISE = 'third';
 const DEFAULT_FALL = 'third';
+
+/**
+ * The mark of the course's version in the page's memory (WB-39): a memory kept since the course was on by default for everyone
+ * holds `course: 2`, and its come-up and come-down are what the visitor chose. See `rememberedCourse`.
+ */
+const COURSE_MARK = 2;
 
 /**
  * The camera has no length, so its come-up is the same share of CAMERA_SPAN, timed from when the camera started (WB-33): 12, 20 or
@@ -207,15 +213,14 @@ function setCourse(rise, fall) {
 }
 
 /**
- * The course a visitor's memory gives (WB-38). Each list takes the name kept for it. A memory kept before WB-38 has no
- * come-down, and its come-up of None was the page's default then and not a choice: both lists take the defaults, unless a
- * come-up was chosen, which is kept with a come-down of None, as that visitor last saw the page.
+ * The course a visitor's memory gives (WB-38, WB-39). A memory with the mark `course: 2` was kept since the course was on by
+ * default for everyone: each list takes the name kept for it, None included. A memory without the mark was kept before, when a
+ * come-up or come-down of None was the page's default and could not be told from a choice, since every change of a setting
+ * wrote the course again: both lists take the defaults, whatever it holds. The next change of a setting writes the mark.
  */
 function rememberedCourse(memory) {
   const named = (value) => typeof value === 'string' && Object.hasOwn(RISES, value);
-  if (!('fall' in memory)) {
-    return named(memory.rise) && memory.rise !== 'none' ? { rise: memory.rise, fall: 'none' } : { rise: DEFAULT_RISE, fall: DEFAULT_FALL };
-  }
+  if (memory.course !== COURSE_MARK) return { rise: DEFAULT_RISE, fall: DEFAULT_FALL };
   return { rise: named(memory.rise) ? memory.rise : DEFAULT_RISE, fall: named(memory.fall) ? memory.fall : DEFAULT_FALL };
 }
 
@@ -575,16 +580,52 @@ function setFlashMode(mode) {
   showGuard();
   offerSaved(); // a saved video that flashes is offered in "Show as made"
   scheduleDraw();
-  if (first) onFirstAnswer();
+  if (first) onAnswered();
 }
 
-/** The first visit (WB-36, step 4): the test video, which waited paused behind the notice, plays once it is answered. */
-function onFirstAnswer() {
-  if (firstVisit && state.before?.test && state.clip && !state.clip.live && state.clip.paused) togglePlay();
+/**
+ * The test video the page opened on (WB-36, step 4; WB-39 for every visit) plays once the flash notice is answered, on a first
+ * visit, or at once where the answer was kept. Where the device asks for reduced motion it waits on its first frame, drawn,
+ * for a press of Play. It is started once: nothing is started again by a later call.
+ */
+function onAnswered() {
+  if (!opening || !state.flashMode || !state.before?.test || !state.clip || state.clip.live || !state.clip.paused) return;
+  opening = false;
+  if (!reducedMotion()) togglePlay();
 }
 
-/** True for a visit that found no answer to the flash notice kept: the page opens on the test video with the first profile. */
+/** True for a visit that found no answer to the flash notice kept: the page opens with the first profile (WB-36). */
 let firstVisit = false;
+
+/** True until the test video the page opened on has been started (`onAnswered`). */
+let opening = true;
+
+/**
+ * This tab's sessionStorage key that opens the page on the still sample picture, as every later visit opened before WB-39. The
+ * browser tests written for the picture set it (`openPage`'s `start`, web/tests/support.mjs); a visitor's page never does.
+ */
+const START_KEY = 'sensorium.start';
+
+function startsStill() {
+  try { return sessionStorage.getItem(START_KEY) === 'still'; } catch { return false; }
+}
+
+/**
+ * The sound starts with the visitor's first press (WB-39). A browser holds sound back until a tap, a click or a key, and the
+ * test video plays at once on a later visit, before anything is pressed. Each press anywhere on the page asks for the sound,
+ * from inside the press, until the sound runs; then the page stops listening.
+ */
+function startSoundOnPress() {
+  const presses = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
+  const press = () => {
+    if (sound.context?.state === 'running') {
+      for (const type of presses) document.removeEventListener(type, press, true);
+      return;
+    }
+    sound.resume();
+  };
+  for (const type of presses) document.addEventListener(type, press, true);
+}
 
 /** The compare button or key goes down: the input is shown and its own sound is heard. */
 function startCompare() {
@@ -963,6 +1004,7 @@ function remember() {
       soundOn: $('sound-on').checked,
       level: $('sound-level').checked,
       size: $('draw-size').value,
+      course: COURSE_MARK, // the come-up and come-down were chosen on a page with the course on by default (WB-39)
     }));
   } catch { /* nothing is kept, and nothing is wrong */ }
 }
@@ -1378,7 +1420,7 @@ async function loadPicture(blob) {
 
 /**
  * Loads the test video (lib/test-clip.js), as `loadPicture` loads a video: the newest choice wins, whether it is this or
- * a file chosen while the photograph is read, and what was loaded before is let go of.
+ * a file chosen while the photograph is read, and what was loaded before is let go of. False where it could not be made.
  */
 async function loadTestVideo() {
   const mine = ++state.pictureSeq;
@@ -1387,10 +1429,11 @@ async function loadTestVideo() {
     clip = await openTestClip();
   } catch {
     if (mine === state.pictureSeq) showMessage('The test video could not be made: its photograph could not be read.', 'picture');
-    return;
+    return false;
   }
-  if (mine !== state.pictureSeq) { clip.dispose(); return; } // a later choice was made while the photograph was read
+  if (mine !== state.pictureSeq) { clip.dispose(); return true; } // a later choice was made while the photograph was read
   show(null, clip, true);
+  return true;
 }
 
 /** Shows a picture or a clip that has been read, in place of what was on show. `test` is true for the test video. */
@@ -1820,6 +1863,7 @@ async function start() {
     hearing: sound.mode === 'web' ? (sound.buffer === sound.start ? 'start' : 'made') : 'element', // the sound the effects start from, a track made here, or the element's own
     levelling: sound.levelling, // the gain levelling gives this video's sound (AU-16), 1 for none
     levelled: sound.levelled, // whether the track is made from the levelled sound
+    context: sound.context?.state ?? null, // the browser's sound: 'suspended' until a press lets it start (WB-39)
   });
   // For the tests (FX-35): the features of the sound the picture hears, as plain lists, or null until the worker has worked
   // them out; and the time of the frame on show, at which the sliders read them.
@@ -2067,8 +2111,9 @@ async function start() {
   status.dataset.state = 'ready';
   $('app').hidden = false;
   buildControls();
-  // A link's settings are applied before the sample picture is loaded, so that its first draw is drawn with them. Where there is
-  // none, what the page remembered is put back (WB-31); a link wins where the two disagree.
+  startSoundOnPress();
+  // A link's settings are applied before the test video or the sample picture is loaded, so that its first draw is drawn with
+  // them. Where there is none, what the page remembered is put back (WB-31); a link wins where the two disagree.
   const answer = readFlashMode();
   firstVisit = !answer;
   if (answer) setFlashMode(answer); else openNotice();
@@ -2076,12 +2121,13 @@ async function start() {
   applyRememberedBoxes(memory);
   const linked = await applyLink(location.hash);
   $('app').dataset.memory = linked !== 'applied' && memory ? await applyRemembered(memory) : 'none';
-  if (firstVisit) {
-    // The first visit (WB-36, step 4): the test video with the first profile at the middle of the slider, which plays once the
-    // flash notice is answered. A link or what was remembered wins over the profile.
-    if (linked !== 'applied' && !(memory && memory.profile)) await chooseFirstProfile();
-    await loadTestVideo();
-    if (state.flashMode) onFirstAnswer(); // answered while the test video was made
+  // The first visit (WB-36, step 4) starts with the first profile at the middle of the slider. A link or what was remembered
+  // wins over it.
+  if (firstVisit && linked !== 'applied' && !(memory && memory.profile)) await chooseFirstProfile();
+  // Every visit opens on the test video (WB-39), which plays once the flash notice is answered (`onAnswered`). The sample picture
+  // is shown where the test video cannot be made, and in a tab that asks for it (START_KEY).
+  if (!startsStill() && await loadTestVideo()) {
+    onAnswered(); // the answer was kept, or given while the test video was made
     return;
   }
   try {

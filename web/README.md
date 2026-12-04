@@ -287,12 +287,14 @@ of the video it runs over, and that a saved video is one pass. It is the command
   climbs once (above, "The camera"). "Come down" is hidden for it.
 - **On by default.** A visitor with nothing kept starts with a third up and a third down (`DEFAULT_RISE`, `DEFAULT_FALL` in
   `app.js`), and that is not written to memory until the visitor changes something. What the visitor chooses is remembered
-  (below, "What the page remembers"). A memory kept before WB-38 has no come-down: its come-up of None was the page's default
-  then, so it takes the defaults, and a come-up it chose is kept with no come-down. A link with no `down`, one made before
-  WB-38 among them, has no come-down, and one with no `up` no come-up. The rating page and its sets are not touched.
+  (below, "What the page remembers"), with the mark `course: 2` (WB-39). A memory without the mark was kept before the course
+  was on by default for everyone, when None was the page's default and every change of a setting wrote it again, so a None
+  kept then cannot be told from a choice: both lists take the defaults, whatever it holds (`rememberedCourse`), and the next
+  change of a setting writes the mark. A memory with the mark keeps what was chosen, None included. A link with no `down`, one
+  made before WB-38 among them, has no come-down, and one with no `up` no come-up. The rating page and its sets are not touched.
 - **Intensity 0** is the input unchanged, whatever the course. A frame at 0 seconds of a climb is the input too.
-- **The tests' pages.** `openPage` (`tests/support.mjs`) keeps a course of None in memory before the page starts, as it
-  answers the flash notice, so that the tests written before WB-38 see the page they were written for; the tests of the
+- **The tests' pages.** `openPage` (`tests/support.mjs`) keeps a course of None in memory, with the mark, before the page
+  starts, as it answers the flash notice, so that the tests written before WB-38 see the page they were written for; the tests of the
   default open with `course: null`.
 - **Checks.** `tests/come-up.test.mjs` holds frames of the test video's first loop drawn under a course to the Python's render
   of the same frame with a rise and a fall over 30 seconds (`render_at.py`), within the bounds of the other page-against-Python
@@ -544,8 +546,21 @@ whatever the device's setting, and the picture is the page.
   least 40 pixels high (`--hit`). The page loads no picture or font of its own.
 - **The first visit** (WB-36, step 4). A visitor with no answer to the flash notice kept opens on the test video with the first
   profile of the list that the page can draw, at 0.5, paused behind the notice; it plays once the notice is answered. A link,
-  or a profile remembered, wins over the first profile. Nothing chosen for the visitor is written to memory. A later visit
-  opens on the sample picture with what was remembered, as before.
+  or a profile remembered, wins over the first profile. Nothing chosen for the visitor is written to memory.
+- **Every visit opens on the test video** (WB-39, at the owner's word of 2026-12-04). A later visit opens on it too, with what
+  was remembered or linked put back first, and plays it at once, since the answer to the flash notice was kept. Where the
+  device asks for reduced motion the video waits on its first frame, drawn through the effects, for a press of Play, on a first
+  visit as on a later one. The sample picture is shown only where the test video cannot be made. A browser holds sound back
+  until a press: every press anywhere on the page (a pointer down or up, a touch's end, a click, a key) asks for the sound from
+  inside the press, until it runs (`startSoundOnPress`), so the first tap starts it and not only a press of Play.
+  `soundState().context` gives the browser's state of the sound for the tests. Until WB-39 a later visit opened on the still
+  sample picture.
+- **The tests' still picture.** A tab whose `sessionStorage` holds `sensorium.start` = `still` opens on the sample picture, as
+  every later visit did before WB-39. `openPage` and `extratools.mjs`'s opener set it unless given `start: null`, so that the
+  tests written for the still picture see it; the key survives their reloads and their own visits in the same tab. The tests of
+  the opening (`tests/opening.test.mjs`) and of a first visit pass `start: null`. A visitor's page never sets it. [The order
+  preferred an address part such as `?still`. About a dozen tests visit the page again with their own address, which would
+  drop it; a tab's key does not, as Tune's does not.]
 
 ## Video
 
@@ -996,7 +1011,7 @@ WB-31. Tuning by eye and ear needs a quick before and after, and a page that doe
 
 - **What the page remembers.** In this browser's own `localStorage` under `sensorium.settings`, and nowhere else: the
   profile (from the list; a profile from a file is not kept), the intensity, the come-up, the come-down (WB-38), the sound box, the levelling box ("Level the sound") and the size a
-  video is drawn at. They are written when the visitor changes them by hand, and put back as the page starts. Never
+  video is drawn at, with the mark of the course's version, `course: 2` (WB-39, above, "The course"). They are written when the visitor changes them by hand, and put back as the page starts. Never
   remembered: the box that lets a flashing effect be drawn (`#flash-ok`), which is
   asked each visit. Every read and write is in `try`, so a private window or blocked storage gives a page that works and
   remembers nothing. A remembered profile the page no longer has, or a value out of range, is passed over without a word.

@@ -387,7 +387,10 @@ at most (a gain of 0.55 at 44100 and 48000, measured on 2026-12-04). The loudnes
 voices take their level from the input, before the profile's first sound effect (AU-19, 2026-12-04, tested in the Python and the page): after
 an `auditory-suppression` that takes the room 14 dB down they are as loud as with none. Until then they took it from the sound as it reached
 them, and the owner could not hear the deliriant draft's voices. An effect listed after the voices still changes them: the room of
-`auditory-distortion` at 0.6 took their loudest moments about 7 dB down (measured), so the page's deliriant draft now lists the voices last. The rules
+`auditory-distortion` at 0.6 took their loudest moments about 7 dB down (measured), so the page's deliriant draft now lists the voices last,
+with a room after them, the list's last entry, through which the whole sound goes (`room` 0.3, `decay` 3 seconds, `keep` 1), so that they
+trail into a dark tail as reply 036 describes. A room
+at `keep` 0 has a tail up to 28 dB under the sound it trails, and mostly turns the sound down. The rules
 above are meant to leave no word whole, and **nobody here has checked by ear that none survives**. Whether it sounds like the references is
 not known: the owner has listened to recorded murmurs and whispers and did not object to them (2026-12-04), and nobody has rated them.
 

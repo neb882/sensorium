@@ -140,6 +140,10 @@ test('the draft\'s sound through the page is the Python\'s render_sound within 1
     const kept = data.sound.map((_, i) => i).filter((i) => i !== place);
     const without = renderSound(sound, rate, profileOf({ ...data, sound: kept.map((i) => data.sound[i]) }), intensity, { seeds: kept.map((i) => theirs.head.seeds[i]), recordings: readings });
     assert.ok(differenceIn(mine.samples, without.samples, rate, 14, 18) > 1e-4, 'the static is heard round 16 seconds');
-    assert.equal(differenceIn(mine.samples, without.samples, rate, 7, 11), 0, 'and adds nothing from 7 to 11 seconds');
+    // Since 2026-12-04 a room is the draft's last entry (the voices' tail, AU-19), so the tail of the static's small burst at 4 to
+    // 6 seconds reaches these seconds: 1.1e-6 at most, about -119 dB of full scale, falling 60 dB in under 3 seconds (measured).
+    // Static that went on through these seconds would be a thousand times over this.
+    const quiet = differenceIn(mine.samples, without.samples, rate, 7, 11);
+    assert.ok(quiet < 1e-5, `and adds nothing over -100 dB from 7 to 11 seconds (${quiet})`);
   }
 });
