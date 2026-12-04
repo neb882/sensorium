@@ -1,6 +1,7 @@
 # WB-36: the page redesigned
 
-> **Status 2026-12-03:** a plan, written by the main session at the owner's word ("lets also plan to rework/overhaul
+> **Status 2026-12-04:** the owner said yes to the mock (step 1). Steps 2 to 4 are for a builder, after WB-33.
+> Written on 2026-12-03 as a plan, written by the main session at the owner's word ("lets also plan to rework/overhaul
 > the webpage. I want it designed well"). Nothing is built. Step 1 is the main session's own; steps 2 to 4 go to a
 > builder only after the owner has said yes to the mock.
 
@@ -26,8 +27,8 @@ Guessed, until the owner has seen the mock. One idea: the picture first, two con
 1. **The picture is the page.** A dark page. On a phone the picture is as wide as the screen and stays at the top
    while the rest scrolls under it. On a desktop it fills the width up to about 1200 pixels, with the controls in one
    band under it and not in a column beside it.
-2. **It opens moving.** The test video plays, with the first profile at a middle intensity, softened by the flash
-   guard as now. No drawn test picture on the first visit.
+2. **It opens moving.** The test video plays, with the first profile at a middle intensity, once the visitor
+   has answered the flash notice (FL-07). No drawn test picture on the first visit.
 3. **Two controls, always in view.**
    - The substance, as a row of named buttons (psilocybin, LSD, DMT, ketamine, deliriant, and "none"), not a list
      that drops down.
@@ -41,23 +42,26 @@ Guessed, until the owner has seen the mock. One idea: the picture first, two con
    description shows when its row is opened, not under every slider.
 7. **The cautions are kept and shortened.** One line under the title: an approximation nobody has rated, and nothing
    leaves the device. "About" holds the rest: the sources, what is guessed, no information on taking anything, the
-   keys. The flash warning and its tick box stay where they are needed, beside the picture, and are not moved into
-   "About".
+   keys. The flash notice of FL-07 ("This can flash", with "Show as made" and "Reduce flashing") is the first thing a
+   new visitor sees, over the picture, and the choice can be changed under "Tune".
 8. **One look.** One typeface from the device's own (no font from another site), one accent colour, the same spacing
    steps everywhere, and motion only where it explains something (a panel opening).
 
 ## What must not change
 
 - No build step, no framework, no script or font from another site, relative URLs only (`CLAUDE.md`).
-- The flash guard, its warning and its tick box, the loudness guard, and intensity 0 as the input.
+- The flash notice and its two modes (FL-07), the loudness guard, and intensity 0 as the input.
 - What a link after `#` holds, and what the page remembers (WB-31, WB-32).
 - The rating page (`rate.html`) keeps its own plain look: a rater must not be led by the design.
 - `window.sensorium` (`lib/api.js`), which the tests drive.
 
 ## Steps
 
-1. **The mock (the main session).** One static file each for the phone and the desktop, no logic, with a real frame of
-   the test video in it. Sent to the owner as pictures. Nothing below starts before the owner's yes.
+1. **The mock (the main session).** Drawn on 2026-12-04 and sent to the owner as pictures: `docs/work-orders/WB-36/mock.html`
+   (static, no logic; open it with `#notice-on` or `#tune-on` after the name for the other states), with
+   `phones.jpg` (the first-visit notice, the page, "Tune" open), `desktop.jpg` and `desktop-tune.jpg`. Its frame is
+   the project's CC0 photograph under the psilocybin draft. The mock's colours, sizes and spacing are the design: take
+   them from its style sheet. The owner saw it on 2026-12-04 and said "looks good": steps 2 to 4 may start once WB-33 is merged.
 2. **Structure (a builder).** `index.html` and `style.css` to the mock, with every control's `id` kept so that
    `app.js` and the browser tests keep working. Where a test reads a layout (`ui.test.mjs`), the test changes with a
    line saying why.
@@ -67,7 +71,8 @@ Guessed, until the owner has seen the mock. One idea: the picture first, two con
 ## Checks
 
 - Screenshots at 390 by 844, 768 by 1024 and 1440 by 900, opened and compared with the mock.
-- The picture's height on the phone is at least 40 percent of the screen with the controls in view.
+- On the phone the picture is as wide as the screen, and the substance and the intensity are in view under it without
+  scrolling at 390 by 844.
 - Every control is reachable by keyboard, has a name a screen reader can say, and text meets WCAG 2.2's contrast of
   4.5 to 1.
 - The whole browser suite passes, with no test skipped.
