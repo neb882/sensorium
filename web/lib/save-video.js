@@ -440,7 +440,10 @@ class VideoFrames {
       }
       if (this.last !== null && meta.mediaTime <= this.last) { this.presented = meta.presentedFrames; continue; } // the frame given last, shown again
       const dropped = this.droppedNow();
-      const skipped = dropped > this.dropped || (this.presented !== null && meta.presentedFrames - this.presented > 1);
+      // No frame given yet, and the first on show was not told of (it came after the wait in `open`, on a slow machine, or not at
+      // all): the frame the browser presents now is a later one, and the frames before it are gone back for like skipped ones.
+      const missedFirst = this.last === null && meta.mediaTime > BEFORE;
+      const skipped = missedFirst || dropped > this.dropped || (this.presented !== null && meta.presentedFrames - this.presented > 1);
       this.dropped = dropped;
       this.presented = meta.presentedFrames;
       if (skipped) {
