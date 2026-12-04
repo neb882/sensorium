@@ -23,7 +23,7 @@
 // up: a long or heavy video could not be saved at all.] Only where a frame gone back for is not the one the browser then
 // shows does the save start again at half the speed, up to RETRIES times. The test video is made frame by frame.
 import { Session } from './render.js';
-import { profileValues, course } from './profile.js';
+import { profileValues, courseDark, courseInfo } from './profile.js';
 import { heardAt } from './sound/features.js';
 import { FlashCounter, LIMIT, AREA, shareOver } from './flash.js';
 import { WebmWriter, chunkBytes, opusHead } from './webm.js';
@@ -622,8 +622,13 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, fall
       // In a course each frame is at the course's intensity for its own time, the steady parameters at the intensity set: the
       // file is one pass of the video, so its course runs over the video's own length once (WB-38).
       // A parameter that hears the sound follows its features at this frame's time (FX-35), as on the screen.
-      const values = profileValues(profile, course(intensity, seconds, { rise, fall, length: duration }), overrides, seconds, intensity, heardAt(features, seconds));
-      const out = session.frame(image, values, { index, seconds, repeat: false }, { blocks: true, show: false });
+      // A come-down by way of black (WB-40, the profile's `comedown`) darkens the frame too, and the effects' info says where the
+      // top of the course is.
+      const span = { rise, fall, length: duration };
+      const { intensity: now, dark } = courseDark(intensity, seconds, span, profile.comedown ?? null);
+      const values = profileValues(profile, now, overrides, seconds, intensity, heardAt(features, seconds));
+      const info = { index, seconds, repeat: false, ...courseInfo(span, seconds) };
+      const out = session.frame(image, values, info, { blocks: true, show: false, dark });
       const figures = counter.push(out.blocks, seconds);
       input.worstArea = Math.max(input.worstArea, figures.window.input.worstArea);
       input.worstBlock = Math.max(input.worstBlock, figures.window.input.worstBlock);

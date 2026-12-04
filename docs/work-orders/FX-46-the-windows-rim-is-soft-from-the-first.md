@@ -1,6 +1,6 @@
 # FX-46: the window's rim is soft from its first appearance
 
-> **Status 2026-12-04:** written and read by a reader, not started.
+> **Status 2026-12-04:** round 1 built on `fx-46` (`docs/reports/FX-46.md`). Round 2, below, is with its builder.
 > **2026-12-04:** written by the main session, which missed the fault in DR-10's look. For a builder. Small.
 
 **Branch:** `fx-46`, from the commit this order is on.
@@ -70,3 +70,71 @@ Touch none of those.
 - Look at every picture you make. The report says what each shows, in plain words, and not whether it is plausible.
 - The tests of the files touched, the quick tests of `CLAUDE.md`, and CI on your head.
 - `docs/reports/FX-46.md`.
+
+## Round 2: a window's corner is at least as round as its rim is wide
+
+> **2026-12-04:** written by the main session from round 1's report. For the same builder, on the same branch.
+
+**Why.** Round 1's strip shows a hard diagonal seam across the rim at the window's corners from 0.25 to 0.4. The
+builder found the cause (`docs/reports/FX-46.md`, "The corner seam"): `inside` is not one distance. It breaks along
+three places, and each is hidden only while the rim is narrower than the corner is round:
+
+- the diagonal inside the window where the nearer edge changes from a side to the top. Depth jumps there by the
+  frame's proportions;
+- the middle of a corner's round part, where the depth depends on the direction it is reached from;
+- the band beside a corner, where the side edge is taken for the nearer although the top is nearer in pixels.
+
+Every one of them lies at least `roundness` times the window's smaller half-size inside the edge, in pixels. So if
+that is no less than the rim's width plus the half pixel of `window`, every pixel on either side of a break is shown
+whole, and no break can be seen. The old law kept this by growing the rim and the roundness together. Round 1's rim
+grows sooner than the roundness.
+
+Choosing the nearer edge in pixels, the builder's trial, leaves a mitre and ticks, as its strip shows. It is not
+taken.
+
+### Do
+
+1. **The rule,** the same in the Python and the page and in one commit. With `fade = soft * span * rim_grown(distance)`
+   and `ax`, `ay` the window's half-sizes in pixels as `inside` has them (`s * width / 2`, `s * height / 2`):
+
+   ```
+   least = min((fade + 0.5) / min(ax, ay), 1) if fade > 0 else 0
+   roundness = max(round * grown(distance), least)
+   ```
+
+   `inside` and the shader are handed that roundness. `inside`, `window` and the shader's own arithmetic do not
+   change. With `soft` 0 nothing changes. A function beside `rim_grown` holds it (`least_round`, `leastRound`), worked
+   out in 64-bit numbers on both sides.
+2. **What it does to the picture:** a rim's inner edge is a rectangle with square corners, its outer edge has corners
+   rounded by the rim's own width, and between them the fade has no line in it. A profile whose `round` is already
+   larger is drawn as before.
+3. **A test that fails without it** (`tests/test_visual_disconnection.py`): a flat white frame of 360 by 640 with a
+   black void, `distance` 0.05, `soft` 0.18, `round` 0, `dim` 0. Decode the output to linear light: on this frame it
+   is the share shown. Take the largest difference between two neighbouring pixels, across or down. The report gives
+   it with the rule and without. The test holds it under a figure between the two, no looser than the rule needs.
+   The same at `distance` 0.3 with `round` 0.2. The main session tried the rule on round 1's code: the largest
+   step is 0.0565 with the rule and 0.493 without at `distance` 0.05, and 0.0288 against 0.485 at 0.3. The rim's own
+   steepest step is `1.5 / (fade + 1)`, 0.045 and 0.023 there. At 720 by 1280, 1080 by 1920 and 640 by 360 upright
+   the step with the rule is about 1.25 times the rim's own as well, at seven pairs of `distance` and `round`.
+4. **The page's test** (`web/tests/visual-disconnection.test.mjs`): add the ketamine draft's own case to the
+   comparisons with the Python, `distance` 0.035, `soft` 0.18, `round` 0.25 (the draft at about 0.3), within the
+   level the file's other cases hold.
+5. **Hashes.** By the main session's arithmetic no hash moves beyond round 1's two:
+   `tests/profiles/disconnection.json` at 0.25, 0.5 and 1 has a roundness of 0.54 to 0.6 against a least of 0.14 to
+   0.23. If round 1's two move again, or any other, stop and say so in the report.
+6. **The rating set's parity picture** moves with the Python. Write it once, after this round, with the tool that
+   wrote it, and say in the report which files of `web/rate/` changed and by how much.
+7. **Words:** the two headers, `round`'s and `soft`'s descriptions (then `web/effects.json` written again),
+   `web/README.md`, `docs/EFFECTS.md`, `docs/TESTS.md`.
+
+### Checks
+
+- Round 1's strip drawn again (`strip-rim-0.1.jpg` replaced), with the corner crops. No seam, mitre or tick at any
+  of the seven intensities. `strip-rim-0.05.jpg` and `strip-rim-0.1-corner-in-pixels.jpg` are deleted: the report
+  keeps what they showed in words.
+- One more strip of the same seven intensities at 1280 by 720 (the forest picture drawn larger in the page's canvas
+  first), each corner crop 160 by 90 pixels at twice its size: the rim is as soft there.
+- `node tools/sweep.mjs ketamine-draft` again, its rows and marks in the report.
+- The report gains a section for round 2. Look at every picture, and say what each shows in plain words.
+- The tests of the files touched, the quick tests of `CLAUDE.md`, and CI on your head, the whole run.
+

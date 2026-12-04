@@ -279,6 +279,33 @@ pageTest('a course: the page\'s track runs over 5 loops of the 6-second clip and
   await page.locator('#play').click();
 });
 
+pageTest('a come-down by way of black: the page\'s track is the Python\'s render_sound with the profile\'s comedown within 1e-5, and not the track without it (WB-40)', async (page) => {
+  // The sound list of ketamine-7 with a come-down through black: the sound is not dipped, but slides to 0.25 over the dip.
+  const down = { ...SOUND_PROFILE, name: 'sound-down-test', comedown: { from: 0.25, dip: 0.5 } };
+  const downFile = path.join(folder, 'sound-down-test.json');
+  fs.writeFileSync(downFile, JSON.stringify(down));
+  await loadClip(page, clip, 'sound.webm');
+  let mark = await soundMark(page);
+  await chooseProfile(page, down, 'sound-down-test.json');
+  await soundSettled(page, mark);
+  mark = await soundMark(page);
+  await page.locator('#rise').selectOption('none');
+  await page.locator('#fall').selectOption('half');
+  const state = await soundSettled(page, mark);
+  assert.equal(state.made.used, true);
+  const input = await pageTrack(page, 'input');
+  const made = await pageTrack(page, 'made');
+  const loops = 5; // the 6-second clip's course is 5 loops, 30 seconds; the come-down is its last 15
+  const python = pythonTrack(folder, f64(input.channels), input.rate, downFile, 0.5, 'input', 0, 15, loops);
+  assert.equal(python.head.changed, true);
+  const worst = largestDifference(made.channels, python.channels);
+  console.log(`# the track of a come-down through black over 5 loops is ${worst.toExponential(2)} from the Python's render_sound`);
+  assert.ok(worst <= 1e-5, `the page's track is ${worst} from the Python's`);
+  assertUnderCaps(made.channels, input.channels, input.rate, 'a come-down through black');
+  const plain = pythonTrack(folder, f64(input.channels), input.rate, profileFile, 0.5, 'input', 0, 15, loops);
+  assert.ok(largestDifference(made.channels, plain.channels) > 1e-3, 'the comedown changes the track');
+});
+
 pageTest('Save video puts the course in the file\'s sound, over one pass: its start and its end are the Python\'s render with the rise and the fall and not the render without (WB-30, WB-38)', async (page) => {
   await loadWithSound(page);
   await page.locator('#rise').selectOption('third'); // 2 of the clip\'s 6 seconds: a saved video is one pass of the clip (WB-38)

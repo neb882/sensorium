@@ -11,15 +11,20 @@ import { blockLuminance } from './blocks-glsl.js';
 // (lib/gpu.js), which makes RGBA32F as drawable as RGBA16F, so there is no half-float path to fall back to.
 export const BETWEEN = 'rgba32f';
 
+// `uDark` is the darkness of a come-down by way of black (WB-40): the clamped values are multiplied by 1 - uDark. A program keeps
+// a uniform's last value, so every pass of these two programs sets it, 0 where there is none; at 0 nothing drawn differs.
 const PRESENT = `
 uniform sampler2D uImage;
 uniform bool uFlip;
+uniform float uDark;
 out vec4 outColour;
 void main() {
   ivec2 here = ivec2(gl_FragCoord.xy);
   // The picture's first row is texture row 0. The visible canvas has its first row at the bottom.
   if (uFlip) here.y = textureSize(uImage, 0).y - 1 - here.y;
-  outColour = vec4(clamp(texelFetch(uImage, here, 0).rgb, 0.0, 1.0), 1.0);
+  vec3 colour = clamp(texelFetch(uImage, here, 0).rgb, 0.0, 1.0);
+  if (uDark > 0.0) colour *= 1.0 - uDark;
+  outColour = vec4(colour, 1.0);
 }`;
 
 // The flash guard's last pass (WB-10): what is drawn is the input frame mixed with the render by `d`, on the sRGB-encoded
@@ -30,13 +35,16 @@ uniform sampler2D uImage;
 uniform sampler2D uInput;
 uniform float uDamp;
 uniform bool uFlip;
+uniform float uDark;
 out vec4 outColour;
 void main() {
   ivec2 here = ivec2(gl_FragCoord.xy);
   if (uFlip) here.y = textureSize(uImage, 0).y - 1 - here.y;
   vec3 render = clamp(texelFetch(uImage, here, 0).rgb, 0.0, 1.0);
   vec3 base = texelFetch(uInput, here, 0).rgb;
-  outColour = vec4(base + uDamp * (render - base), 1.0);
+  vec3 colour = base + uDamp * (render - base);
+  if (uDark > 0.0) colour *= 1.0 - uDark;
+  outColour = vec4(colour, 1.0);
 }`;
 
 /** A copy of the pixels made without the graphics card, with every alpha set to 255 (alpha in a loaded picture is ignored). */
@@ -83,8 +91,11 @@ export class Session {
    * the visible canvas, and the blocks are read back as before. With `timing` (an object) its `draw`, `count` and `read` are
    * set to the milliseconds of this frame's draw (the upload and the effects, waited for by a read of one pixel), its block
    * means and its read-back.
+   * With `dark` above 0 (WB-40, the darkness of a come-down by way of black, `courseDark` of lib/profile.js) the finished frame,
+   * after the guard's blend, is clamped to 0 to 1 and multiplied by 1 - dark, as the Python's `render` does: in what is shown,
+   * read back and counted. With every effect off it is still drawn. At 0, the default, nothing drawn differs.
    */
-  frame(image, values, info, { blocks = false, damp = 1, show = true, read = true, timing = null } = {}) {
+  frame(image, values, info, { blocks = false, damp = 1, show = true, read = true, timing = null, dark = 0 } = {}) {
     info = checkedInfo(info);
     const began = timing ? performance.now() : 0;
     let counted = 0;
@@ -108,11 +119,11 @@ export class Session {
     const present = this.renderer.present;
     const inputBlocks = blocks ? countBlocks(source) : null;
 
-    if (!active.some(Boolean)) {
+    if (!active.some(Boolean) && !(dark > 0)) {
       // Every effect is off: the output is the input's pixels, copied on the processor. An effect that watches
       // the frames while it is off still sees this one.
       this.instances.forEach((instance, i) => instance.observe?.({ input: source, values: values[i], info, width, height }));
-      if (show) gpu.pass({ program: present, inputs: { uImage: source }, uniforms: { uFlip: true }, target: null });
+      if (show) gpu.pass({ program: present, inputs: { uImage: source }, uniforms: { uFlip: true, uDark: 0 }, target: null });
       gpu.release(source);
       if (timing) Object.assign(timing, { draw: performance.now() - began - counted, count: counted, read: 0 });
       // The output is the input's pixels, so its blocks are the input's.
@@ -136,18 +147,19 @@ export class Session {
     const result = gpu.acquire(width, height, 'rgba8');
     if (damp < 1) {
       // The blend is drawn once into the 8-bit result, which is what is read back, counted and shown (copied to the canvas).
-      gpu.pass({ program: this.renderer.blend, inputs: { uImage: current, uInput: source }, uniforms: { uDamp: damp, uFlip: false }, target: result });
+      gpu.pass({ program: this.renderer.blend, inputs: { uImage: current, uInput: source }, uniforms: { uDamp: damp, uFlip: false, uDark: dark }, target: result });
     } else {
-      gpu.pass({ program: present, inputs: { uImage: current }, uniforms: { uFlip: false }, target: result });
+      gpu.pass({ program: present, inputs: { uImage: current }, uniforms: { uFlip: false, uDark: dark }, target: result });
     }
     if (timing) gpu.readPixel(result); // waits for the effects, so that their time is the draw's and not the count's
     const drawn = timing ? performance.now() : 0;
     const bytes = read ? gpu.readback(result) : null;
     const readTime = timing ? performance.now() - drawn : 0;
     const outputBlocks = blocks ? countBlocks(result) : null;
-    if (show) gpu.pass({ program: present, inputs: { uImage: damp < 1 ? result : current }, uniforms: { uFlip: true }, target: null });
+    // The canvas is drawn from the float texture, and takes the darkness here; from the blend's result, which has it already.
+    if (show) gpu.pass({ program: present, inputs: { uImage: damp < 1 ? result : current }, uniforms: { uFlip: true, uDark: damp < 1 ? 0 : dark }, target: null });
     gpu.release(result);
-    gpu.release(held);
+    if (held) gpu.release(held);
     gpu.release(source);
     const out = { width, height, data: bytes && new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.byteLength) };
     if (blocks) out.blocks = { input: inputBlocks, output: outputBlocks };
@@ -183,7 +195,7 @@ export function createRenderer(gpu, moduleFor) {
       const source = gpu.acquire(width, height, 'rgba8');
       try {
         gpu.upload(source, width, height, image.data);
-        gpu.pass({ program: present, inputs: { uImage: source }, uniforms: { uFlip: true }, target: null });
+        gpu.pass({ program: present, inputs: { uImage: source }, uniforms: { uFlip: true, uDark: 0 }, target: null });
       } finally {
         gpu.release(source);
       }
