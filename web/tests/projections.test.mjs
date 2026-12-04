@@ -1,17 +1,16 @@
 // Projections (FX-41), a page prototype: its own checks, beside those every prototype gets (prototype.test.mjs: unchanged
-// at 0, the same twice, under the flash limit on the test video at its defaults).
+// at 0, the same twice).
 // - With every strength at 0 but `panels`, every pixel outside the panels' leaning outlines is the input's, bit for bit,
 //   and the panels change what is inside them.
 // - The panels go on the dim, even part of a picture: on a frame whose left third is bright and busy and whose rest is
 //   a flat dim grey, the first panel and the drawing stand wholly in the dim part.
-// - The top of every range (all three things, `solid` 0.65, `lean` 0.3, `scroll` 0.05, which the module holds) over the
-//   240 frames of the test video: the page's flash counter finds no block at 3 flashes a second.
-// - The scroll is held so that rows go past a point at most HELD_SWINGS / ROW_SWINGS times a second.
+// - A panel's content turns no faster than every 6 seconds and fades over FADE_SECONDS.
+// No flash test: flashing is warned of, not capped (the owner's word of 2026-12-04).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
 import { ready } from './pagetools.mjs';
-import { heldScroll, HELD_SWINGS, ROW_SWINGS, contentAt, FADE_SECONDS } from '../effects/projections.js';
+import { contentAt, FADE_SECONDS } from '../effects/projections.js';
 
 let site, browser, session;
 before(async () => {
@@ -26,12 +25,11 @@ after(async () => {
 });
 
 /** Makes, in the page, an api whose projections module keeps its instances, as `window.projectionsCheck`:
- *  { api, kept, tools, profile(values), FlashCounter }. Each test starts with a fresh one. */
+ *  { api, kept, tools, profile(values) }. Each test starts with a fresh one. */
 function fresh(page) {
   return page.evaluate(async () => {
     const { createApi } = await import('./lib/api.js');
     const { createGpu } = await import('./lib/gpu.js');
-    const { FlashCounter } = await import('./lib/flash.js');
     const tools = await import('./effects/projections.js');
     const kept = [];
     const module = { ...tools.default, create(gpu, options) { const instance = tools.default.create(gpu, options); kept.push(instance); return instance; } };
@@ -46,13 +44,13 @@ function fresh(page) {
       }
       return { format: 1, name: 'projections-check', class: 'test', about: 'Made by a test.', effects: [{ effect: 'projections', standing: 'guessed', source: 'For a test.', params }] };
     };
-    window.projectionsCheck = { api, kept, tools, profile, FlashCounter };
+    window.projectionsCheck = { api, kept, tools, profile };
   });
 }
 
 test('with only panels on, every pixel outside the panels is the input\'s, and the panels change what is inside', async () => {
   const got = (await fresh(session.page), await session.page.evaluate(async () => {
-    const { api, kept, tools, profile, FlashCounter } = window.projectionsCheck;
+    const { api, kept, tools, profile } = window.projectionsCheck;
     const image = await api.testFrame(60);
     const clip = api.clip(profile({ panels: 3, solid: 0.65, lean: 0.3, scroll: 0.05 }), { seeds: [7] });
     let drawn;
@@ -83,7 +81,7 @@ test('with only panels on, every pixel outside the panels is the input\'s, and t
 
 test('the first panel and the drawing go on the dim, even part of a frame and not on its bright, busy third', async () => {
   const got = (await fresh(session.page), await session.page.evaluate(async () => {
-    const { api, kept, tools, profile, FlashCounter } = window.projectionsCheck;
+    const { api, kept, tools, profile } = window.projectionsCheck;
     const width = 320, height = 180;
     const data = new Uint8ClampedArray(width * height * 4);
     for (let y = 0; y < height; y++) {
@@ -102,34 +100,6 @@ test('the first panel and the drawing go on the dim, even part of a frame and no
     return { width, centres: [panels[0], drawing].map((r) => (r.x0 + r.x1) / 2), lefts: [panels[0], drawing].map((r) => r.x0) };
   }));
   for (const left of got.lefts) assert.ok(left >= got.width / 3 - 1, `a place whose left side is at ${left} of ${got.width}`);
-});
-
-test('the top of every range on the test video: no block of the page\'s flash count reaches 3 flashes a second', async () => {
-  const worst = (await fresh(session.page), await session.page.evaluate(async () => {
-    const { api, kept, tools, profile, FlashCounter } = window.projectionsCheck;
-    const clip = api.clip(profile({ panels: 3, drawing: 1, frames: 1, solid: 0.65, lean: 0.3, scroll: 0.05 }), { blocks: true, seeds: [7] });
-    const counter = new FlashCounter();
-    let latest;
-    try {
-      for (let i = 0; i < 240; i++) {
-        const frame = await api.testFrame(i);
-        latest = counter.push(clip.frame(frame, 1, {}, { seconds: i / 24 }).blocks, i / 24).worst;
-      }
-    } finally { clip.dispose(); }
-    return latest.output.worstBlock;
-  }));
-  console.log(`# projections at the top of every range on the test video: worst block ${worst} flashes a second`);
-  assert.ok(worst < 3, `the worst block flashes ${worst} times a second`);
-});
-
-test('the scroll is held so that rows go past a point at most HELD_SWINGS / ROW_SWINGS times a second', () => {
-  for (const pitch of [0.01, 0.02, 0.05, 0.2]) {
-    for (const scroll of [0, 0.01, 0.05]) {
-      const held = heldScroll(scroll, pitch);
-      assert.ok(held <= scroll + 1e-12 && (held / pitch) * ROW_SWINGS <= HELD_SWINGS + 1e-9, `${scroll} at a pitch of ${pitch}`);
-    }
-  }
-  assert.ok(HELD_SWINGS < 2);
 });
 
 test('a panel\'s content changes no faster than every 6 seconds and fades over FADE_SECONDS', () => {

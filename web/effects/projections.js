@@ -25,9 +25,8 @@
 //   joined by lines, under two rows of writing), or a plate (a rectangle of slow coloured cloud in a border, over a
 //   caption). Most pages are pale with dark marks; some are dark with pale marks.
 // - How it moves. The writing scrolls up at `scroll`; each panel cross-fades to new content every 6 to 12 seconds (the
-//   hash), over 1.5 seconds. The scroll is held in the module so that no point sees more than HELD_SWINGS rows' worth of
-//   marks go by in a second (ROW_SWINGS swings a row, counted generously), whatever a profile asks: the rule of
-//   docs/PLAN.md, "The flash question the geometry waited on, answered".
+//   hash), over 1.5 seconds. Nothing holds the scroll's speed: flashing is warned of, not capped (the owner's word of
+//   2026-12-04, CLAUDE.md).
 // - How it is laid on. In linear light, mixed over the scene by `solid` times the panel's share (`panels` 1.5 is one
 //   whole panel and half of a second). A panel has its own flat light, set once from the frame's mean light, so the
 //   room's shadows do not darken it. Its edge is soft over 0.01 of the height. Outside every panel, drawing and frame,
@@ -37,13 +36,6 @@ import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { grainHash } from '../lib/hash.js';
 
 export const prototype = true;
-
-/** The most times a second a scrolling row's marks may swing a point's light: under the rule's 2 (docs/PLAN.md). */
-export const HELD_SWINGS = 1.5;
-
-/** The swings of a point's light as one row of writing goes past it, counted generously: a mark's top, its loop or
- *  bar, and its foot. */
-export const ROW_SWINGS = 3;
 
 /** The fewest rows a page of writing holds is ROWS_LOW, the most ROWS_LOW + ROWS_SPAN - 1. */
 export const ROWS_LOW = 13;
@@ -62,12 +54,6 @@ const CELLS_TALL = 18;
 const STREAM = 4141;
 
 const unit = (seed, a, b, k) => grainHash(a, b, STREAM, seed, k) / 2 ** 32;
-
-/** The scroll actually drawn, in frame heights a second, for a page whose rows are `pitch` frame heights apart at their
- *  smallest: `scroll` held so that rows go past a point at most HELD_SWINGS / ROW_SWINGS times a second. */
-export function heldScroll(scroll, pitch) {
-  return Math.min(Math.max(scroll, 0), (HELD_SWINGS / ROW_SWINGS) * pitch);
-}
 
 /** A panel's content at `seconds`: the turn it shows (`epoch`) and how far it has faded to the next (0 to 1). */
 export function contentAt(seed, item, seconds) {
@@ -675,7 +661,7 @@ export default {
     { name: 'frames', low: 0, high: 1, default: 0, does: 'How strong the row of pale wire frames along the floor is (at 1, 10 to 20 percent solid).', strength: true },
     { name: 'solid', low: 0.15, high: 0.65, default: 0.35, does: 'How solid a page is over the wall behind it.' },
     { name: 'lean', low: 0, high: MAX_LEAN, default: 0.15, does: 'How much a page and the drawing lean with the wall: their far side is shorter by up to this share of their height.' },
-    { name: 'scroll', low: 0, high: 0.05, default: 0.01, does: 'How fast the writing scrolls up, in heights of the frame a second. Slowed in the module so that rows of marks go past a point at most half a time a second.', steady: true },
+    { name: 'scroll', low: 0, high: 0.05, default: 0.01, does: 'How fast the writing scrolls up, in heights of the frame a second.', steady: true },
   ],
   create(gpu, { seed }) {
     const mapProgram = gpu.program('projections/wall-map', WALL_MAP);
@@ -731,9 +717,8 @@ export default {
           const inv = invert3(squareToQuad(quad));
           const aspect = (x1 - x0) / Math.max(y1 - y0, 1);
           const content = contentAt(seed, it.item, seconds);
-          // The scroll, held: the smallest row pitch in frame heights is the panel's far side over the most rows.
-          const pitch = ((y1 - y0) * (1 - it.lean)) / height / (ROWS_LOW + ROWS_SPAN - 1);
-          const scroll = (heldScroll(values.scroll, pitch) * seconds * height) / Math.max(y1 - y0, 1);
+          // The scroll, from heights of the frame a second to heights of the panel scrolled by now.
+          const scroll = (Math.max(values.scroll, 0) * seconds * height) / Math.max(y1 - y0, 1);
           gpu.pass({
             program: draw,
             inputs: { uImage: current },
