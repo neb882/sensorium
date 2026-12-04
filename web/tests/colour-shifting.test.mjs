@@ -97,6 +97,24 @@ test('march: the frames of a clip match the reference at 1 and 2 seconds', async
   assert.ok(compare(two, still).max > 2, 'march 20 gave the same frame at 2 seconds as march 0');
 });
 
+// The march in a course: it is steady, so its rate is held at the intensity set, and its turn is weighted by its share
+// (its curve at the frame's intensity over its curve at the intensity set). Before the share a come-down ended with every
+// hue still turned by the march's whole rate times the seconds gone (on 2026-12-04, 180 degrees at the end of a 30-second
+// DMT course).
+test("march in a course: halfway down a come-down the frame is the Python's, and the come-down's end is the picture", async () => {
+  const file = writeProfile(folder, MARCHED, 'marched-course');
+  const seeds = pythonSeeds(file);
+  // At 2 seconds of a 3-second clip with a 2-second come-down the course is at 0.5 (render_at.py: SEED RISE FALL LENGTH).
+  const out = path.join(folder, 'marched-course.png');
+  uv(['web/tests/render_at.py', pictures.scene.file, file, '1', '2', out, '0', '0', '2', '3']);
+  const got = await pageRender(session.page, pictures.scene, MARCHED, 0.5, undefined, { seeds, seconds: 2, hold: 1 });
+  holdsBound(assert, 'march halfway down a come-down', got, readPng(out));
+  // At the come-down's end the course is at 0 and the march's rate still held: the picture itself.
+  const end = await pageRender(session.page, pictures.scene, MARCHED, 0, undefined, { seeds, seconds: 2.75, hold: 1 });
+  const left = compare(end, pictures.scene);
+  assert.ok(left.max <= 1, `the come-down's end left the picture changed by up to ${left.max} levels`);
+});
+
 // FX-27: `spare` 1 keeps the turn of `amount` and `march` off the highlights.
 const SPARED = profileOf('colour-shifting', { ...JSON.parse(fs.readFileSync(PROFILE, 'utf8')).effects[0].params, spare: [[0, 1]] });
 

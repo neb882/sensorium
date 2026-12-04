@@ -218,7 +218,8 @@ none itself.
 - **Overrides.** A parameter the visitor has set by hand ("fixed" on the page) is that value at every time: it replaces the
   curve and its waves.
 - **The API.** `window.sensorium.values(profile, intensity, seconds)` (`seconds` is 0 if left out) is refused for a time
-  that is not a finite number from 0 up, with the words `render` uses. `render` reads the values at its `seconds` option,
+  that is not a finite number from 0 up, with the words `render` uses. `render` reads the values at its `seconds` option (and the steady
+  ones at its `hold` option, the intensity set, for a frame of a course),
   and `clip` at each frame's `seconds`.
 - **The page.** A still picture is at 0 seconds. Each frame of a video is drawn with the values at that frame's own time (the
   `seconds` the session is given, `clip.frameTime`), whether it is a new frame or a redraw of the one on show. **A slider and
@@ -267,8 +268,10 @@ of the video it runs over, and that a saved video is one pass. It is the command
   loop the video is in. A new video starts its course from the start.
 - **The picture.** Each frame is drawn at the intensity of its own time in the course, with the waves read at the frame's own
   time in the video (not the course's) and at that intensity, and the steady parameters at the intensity set
-  (`profileValues(..., hold)`), as the Python's `use.values(now, seconds, intensity)` does. The sliders show the values of
-  the frame on show.
+  (`profileValues(..., hold)`), as the Python's `use.values(now, seconds, intensity)` does. A steady parameter that is also
+  a strength (`march` of `colour-shifting`) is handed its share as well, `march_share` (`valuesOf`): its curve at the
+  frame's intensity over its curve at the intensity set. `colour-shifting` weights the march's turn by it, so that a
+  come-down ends on the input (`docs/PROFILES.md`, "Steady parameters"). The sliders show the values of the frame on show.
 - **The number beside Intensity.** While a course climbs or falls, it shows the frame's own intensity and the one set, for
   example "0.32 of 1.00" (`#intensity-now`, then the `<output>`). While it holds, and with no course, it shows the one number.
   The slider's thumb stays at the intensity set. The frame's part is `aria-hidden`, so that a screen reader is told the

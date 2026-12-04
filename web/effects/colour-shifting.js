@@ -93,6 +93,7 @@ uniform float uCell;     // size times the fitted height, in pixels
 uniform float uAmount;
 uniform float uTint;
 uniform float uMarch;    // the march's turn, in radians
+uniform float uMarchShare; // the march's share in a course (1 outside one): its turn is weighted by it
 uniform float uSpare;
 uniform int uSeed;
 uniform int uStep;
@@ -125,15 +126,25 @@ float highlights(float grey, float start, float end) {
 void main() {
   vec3 linear = srgbToLinear(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb);
   float angle = ${float(2 * Math.PI)} * uAmount * turns(1.0, ${STREAM}, vec2(1.0, 0.0));
-  if (uMarch != 0.0) angle += uMarch;
+  if (uMarch != 0.0 && uMarchShare == 1.0) angle += uMarch;
   float grey = dot(linear, LUMINANCE);
   // The turn falls away on the highlights, by the share uSpare.
-  if (uSpare > 0.0) angle *= 1.0 - uSpare * (1.0 - highlights(grey, ${float(SPARE_FROM)}, ${float(SPARE_NONE)}));
+  float spared = 1.0;
+  if (uSpare > 0.0) {
+    spared = 1.0 - uSpare * (1.0 - highlights(grey, ${float(SPARE_FROM)}, ${float(SPARE_NONE)}));
+    angle *= spared;
+  }
   vec3 away = linear - grey;
   // The part along the axis stays, and the part across it is turned (Rodrigues' formula).
   vec3 along = dot(away, AXIS) * AXIS;
   vec3 across = away - along;
   vec3 turned = along + cos(angle) * across + sin(angle) * cross(AXIS, across);
+  if (uMarch != 0.0 && uMarchShare < 1.0) {
+    // A part of the march's turn: the colour across the axis mixed, by the share, with itself turned by the march.
+    float march = uMarch * spared;
+    across = turned - along;
+    turned = along + (1.0 - uMarchShare + uMarchShare * cos(march)) * across + uMarchShare * sin(march) * cross(AXIS, across);
+  }
   if (uTint > 0.0) {
     float wide = turns(0.5, ${PATCH_STREAM}, vec2(${float(Math.cos(TURN_WIDE))}, ${float(Math.sin(TURN_WIDE))}));
     float fine = turns(0.25, ${PATCH_STREAM + 2}, vec2(${float(Math.cos(TURN_FINE))}, ${float(Math.sin(TURN_FINE))}));
@@ -176,7 +187,10 @@ export default {
             uCell: values.size * span(height, width),
             uAmount: values.amount,
             uTint: values.tint,
-            uMarch: marchOf(info.seconds, values.march),
+            // In a course the march's rate is held and its turn weighted by its share (lib/profile.js, `valuesOf`); at
+            // 0 it is no turn at all.
+            uMarch: (values.march_share ?? 1.0) === 0 ? 0.0 : marchOf(info.seconds, values.march),
+            uMarchShare: values.march_share ?? 1.0,
             uSpare: values.spare,
             uSeed: seed,
             uStep: n,

@@ -201,23 +201,36 @@ class ColourShifting(Effect):
         seconds = 0.0 if self.context.fps is None else info.seconds
         # The march's turn, in radians, less its whole turns (the same in the page).
         march = np.deg2rad((values["march"] * seconds) % 360.0)
+        # In a rise or a fall the march's rate is held (it is steady), and its turn is weighted by its share
+        # (`EffectUse.values`): at 1, the march's whole turn; at 0, none, so that a fall comes down to the input.
+        share = values.get("march_share", 1.0)
+        if share == 0.0:
+            march = 0.0
         if amount == 0.0 and tint == 0.0 and march == 0.0:
             return frame
         height, width = frame.shape[:2]
         size, speed = values["size"], values["speed"]
         angle = (2.0 * np.pi * amount * self.turns(height, width, size, speed, seconds))[..., None]
-        if march != 0.0:
+        if march != 0.0 and share == 1.0:
             angle = angle + march
         linear = srgb_to_linear(frame)
         grey = (linear @ LUMINANCE)[..., None]
+        spared = 1.0
         if values["spare"] > 0.0:
             # The turn falls away on the highlights, by the share `spare`.
-            angle = angle * (1.0 - values["spare"] * (1.0 - highlights(grey, SPARE_FROM, SPARE_NONE)))
+            spared = 1.0 - values["spare"] * (1.0 - highlights(grey, SPARE_FROM, SPARE_NONE))
+            angle = angle * spared
         away = linear - grey
         # The part along the axis stays, and the part across it is turned (Rodrigues' formula).
         along = (away @ AXIS)[..., None] * AXIS
         across = away - along
         turned = along + np.cos(angle) * across + np.sin(angle) * np.cross(AXIS, across)
+        if march != 0.0 and share < 1.0:
+            # A part of the march's turn: the colour across the axis mixed, by the share, with itself turned by the
+            # march. The mix runs along a straight line, so it never turns past the march.
+            march = march * spared
+            across = turned - along
+            turned = along + (1.0 - share + share * np.cos(march)) * across + share * np.sin(march) * np.cross(AXIS, across)
         if tint > 0.0:
             patch = self.patches(height, width, size, speed, seconds)
             # Half a turn each way at the surface's ends: neighbouring patches differ, and no patch holds the

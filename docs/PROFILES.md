@@ -183,6 +183,11 @@ effect would jump, and late in a clip a slow change would become a fast one, whi
 - A steady parameter takes no wave. The loader refuses one, and says which parameter and where.
 - In a render with a rise, a steady parameter is read from its curve at the render's own intensity and not at
   the frame's.
+- A steady parameter that is also a strength (`march` of `colour-shifting`, the only one) is held the same way, and
+  its effect is handed its share as well, as `NAME_share`: its curve at the frame's intensity over its curve at the
+  render's, held to 0 to 1. The effect weights what it does by the share, so that a fall comes down to the input.
+  [Until 2026-12-04 the march turned whole to the end of a fall: a 30-second DMT course ended with every hue turned
+  half round the loop.]
 - The word is not "fixed": the page uses that word for a value the visitor has set by hand, which is another
   thing.
 
