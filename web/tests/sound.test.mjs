@@ -11,6 +11,8 @@ import { blockLength, caps, guard, windowLevels, channelLevels, toneLevels, leve
 import { renderSound, changesSound, MODULES } from '../lib/sound/render.js';
 import { crossfade, holdAfter, joined, FADE } from '../lib/sound/compose.js';
 import { defaultSeed } from '../lib/seed.js';
+import { prototypeEntries } from '../lib/prototypes.js';
+import pageModules from '../effects/index.js';
 import { room, LEVEL as ROOM_LEVEL } from '../lib/sound/room.js';
 
 const folder = tempFolder('sound');
@@ -619,7 +621,9 @@ test('every draft in docs/drafts plays its sound in the page, those that set `re
   let recorded = 0;
   for (const file of fs.readdirSync(folder).filter((f) => f.endsWith('.json')).sort()) {
     const data = JSON.parse(fs.readFileSync(path.join(folder, file), 'utf8'));
-    const profile = parseProfile(data, EFFECTS, () => true, null, SOUND_EFFECTS);
+    // A draft may name a page prototype (dph-datura-31 names two): the catalogue is the page's, prototypes and all, as
+    // lib/api.js makes it.
+    const profile = parseProfile(data, [...EFFECTS, ...prototypeEntries(pageModules, EFFECTS)], () => true, null, SOUND_EFFECTS);
     for (const use of profile.sound) assert.ok(MODULES.has(use.effect.name), `${file}: the page has ${use.effect.name}`);
     if (profile.sound.some((use) => use.curves.recorded?.some(([, y]) => y > 0))) recorded += 1;
   }

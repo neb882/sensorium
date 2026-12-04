@@ -2,74 +2,163 @@
   "format": 1,
   "name": "dmt-draft",
   "class": "psychedelic",
-  "about": "DMT, a bold trial (docs/drafts/dmt-23.json, 2026-12-03, without its scene mirror: the owner found the fold of the whole scene tacky and unlike what is reported, and it was taken out that day). The orchestrator and the sound lane set it from the written sources, what the second model saw in reference videos and the owner's wish that the drafts be bold, and did not fit it to a video: trails, a slow enlargement, fine ridges on textured surfaces, sharper detail, eddies, texture smoothed like paint, colour fringes, mirrored rosettes, strong washes of hue that turn round the loop as it plays, and vivid colour under a thin pale haze; past the middle the scene is pulled into a spiralling tunnel of soft-edged nested copies of itself. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (a slowly sweeping ring, a wavering pitch and a distant room; a high whine that rises and fades to a thin thread, then a low buzz with a crackle while the video's own sound is turned down under it), never louder than the video's own loudest moment; nobody has listened to it.",
+  "about": "DMT, rebuilt on its arc (DR-05, 2026-12-04). The slider is the arc: set 1 with a come-up and the picture passes through four stages in order. Up to 0.3 the scene sharpens harshly, a fine coloured shimmer comes and goes, colour grows vivid and starts to cycle, and a fine mesh of pink, green and cyan cells like scales grows over the bark while nothing slides. From 0.3 to 0.6 the surfaces are redrawn: edges take crawling coloured veins, eyes form in the shaded gaps and stay, the light swings between dark and bright from second to second, and the scene's outline stays readable. From 0.6 to 0.85 the scene streaks outward from the centre, geometry grows in from the frame's edges and blooms into a white field of yellow cells with iridescent lines. From 0.85 the geometry takes the frame: neon arches and rows of dots on black, the scene's coarse light still under them, and at the top a golden mandala with a face and red eyes, drawn here, the same left and right. The scene is never mirrored. It is built to the written descriptions of two reference videos and the owner's wish for much more colour, not fitted to a video. Every figure is a guess, and nobody has rated this draft. It is an approximation, and it flashes. On a video with sound the page plays its sound too: the scene's own sound brighter under a whine that rises, then drowned, with a pulsing that quickens into a buzz on 118 Hz, crackle, and a vast bright room, never louder than the video's own loudest moment; nobody has listened to it.",
   "effects": [
     {
-      "effect": "tracers",
+      "effect": "visual-acuity-enhancement",
       "standing": "guessed",
-      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: opacity 0.6 (was 0.35). Guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Up to 0.3 the scene sharpens harshly (video 1). Every figure is guessed; nobody has rated it.",
       "params": {
-        "opacity": [
+        "amount": [
           [
-            0.05,
+            0,
             0
           ],
           [
-            0.5,
-            0.35
+            0.12,
+            0.8
+          ],
+          [
+            0.3,
+            1.3
+          ],
+          [
+            0.6,
+            1.6
           ],
           [
             1,
-            0.6
+            1.8
           ]
         ],
-        "persistence": [
+        "radius": [
           [
             0,
-            0.2
-          ],
-          [
-            0.5,
-            0.35
+            0.0015
           ]
         ]
       }
     },
     {
-      "effect": "magnification",
+      "effect": "contrast",
       "standing": "guessed",
-      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: zoom 0.1 (was 0.05). Reply 032 (Part B, effect 10.1) gives a zoom that ramps 0.0 to 0.10 in video 10. Guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). A hard picture, its contrast swinging with the light (the Symmetric Vision replication, 21 to 28 seconds). Every figure is guessed; nobody has rated it.",
       "params": {
-        "zoom": [
-          [
-            0,
-            0
+        "amount": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.3
+            ],
+            [
+              0.6,
+              0.5
+            ],
+            [
+              1,
+              0.6
+            ]
           ],
-          [
-            0.15,
-            0.01
-          ],
-          [
-            0.5,
-            0.05
-          ],
-          [
-            1,
-            0.1
+          "waves": [
+            {
+              "period": 2.0,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.3,
+                  0
+                ],
+                [
+                  0.5,
+                  0.25
+                ],
+                [
+                  0.85,
+                  0.35
+                ],
+                [
+                  1,
+                  0.4
+                ]
+              ],
+              "phase": 0.0
+            }
           ]
-        ],
-        "widen": [
+        },
+        "pivot": [
           [
             0,
-            1.0
+            0.45
           ]
         ]
+      }
+    },
+    {
+      "effect": "colour-enhancement",
+      "standing": "guessed",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Colour grows vivid from the first stage (video 1's DMT state replaces and cycles colours). Every figure is guessed; nobody has rated it.",
+      "params": {
+        "vividness": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              0.8
+            ],
+            [
+              0.3,
+              1.4
+            ],
+            [
+              0.6,
+              1.9
+            ],
+            [
+              1,
+              2.0
+            ]
+          ],
+          "waves": [
+            {
+              "period": 2.0,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.3,
+                  0.1
+                ],
+                [
+                  0.6,
+                  0.2
+                ],
+                [
+                  1,
+                  0.2
+                ]
+              ],
+              "phase": 0.0
+            }
+          ]
+        }
       }
     },
     {
       "effect": "environmental-patterning",
       "standing": "guessed",
-      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. dmt-3 keeps the ridges to textured surfaces and off the brightest parts (texture 1, ceiling 0.8, FX-24), the code change reply 033 asked for; both values are guessed. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: depth 0.35 (was 0.1). Guessed; nobody has rated it. On 2026-12-04 the owner asked for much more colour in the DMT draft (\"there should definitely be more color nonsense going on\"), and the references agree: video 1's DMT state replaces colours and cycles them, and the Symmetric Vision replication runs pink, green and cyan lines through its mesh and fills the frame with iridescent rings (docs/REFERENCES.md). The main session raised the pastel colour on the ridges' light sides to 0.35 at 0.5 and 0.7 at 1 (was 0.2 throughout). Guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Pastel ridges creep over the textured surfaces from 0.3 (the patterning of docs/PLAN.md's DMT arc). Every figure is guessed; nobody has rated it.",
       "params": {
         "depth": [
           [
@@ -77,8 +166,8 @@
             0
           ],
           [
-            0.15,
-            0.03
+            0.3,
+            0
           ],
           [
             0.5,
@@ -86,13 +175,13 @@
           ],
           [
             1,
-            0.35
+            0.2
           ]
         ],
         "bands": [
           [
             0,
-            16
+            14
           ]
         ],
         "radius": [
@@ -104,27 +193,19 @@
         "detail": [
           [
             0,
-            0.25
+            0.3
           ]
         ],
         "speed": [
           [
             0,
-            0.12
+            0.3
           ]
         ],
         "tint": [
           [
             0,
-            0.2
-          ],
-          [
-            0.5,
-            0.35
-          ],
-          [
-            1,
-            0.7
+            1.0
           ]
         ],
         "texture": [
@@ -136,189 +217,7 @@
         "ceiling": [
           [
             0,
-            0.8
-          ]
-        ]
-      }
-    },
-    {
-      "effect": "visual-acuity-enhancement",
-      "standing": "guessed",
-      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.7 (was 0.3). Guessed; nobody has rated it.",
-      "params": {
-        "amount": [
-          [
-            0,
-            0
-          ],
-          [
-            0.1,
-            0.1
-          ],
-          [
-            0.5,
-            0.3
-          ],
-          [
-            1,
-            0.7
-          ]
-        ],
-        "radius": [
-          [
-            0,
-            0.003
-          ]
-        ],
-        "place": [
-          [
-            0,
-            0
-          ]
-        ]
-      }
-    },
-    {
-      "effect": "drifting",
-      "standing": "guessed",
-      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.026 (was 0.014), the depth of amount's 3.5-second wave 0.006 (was 0.004), smear 0.004 (was 0.002). Guessed; nobody has rated it.",
-      "params": {
-        "amount": {
-          "curve": [
-            [
-              0,
-              0
-            ],
-            [
-              0.1,
-              0.004
-            ],
-            [
-              0.5,
-              0.014
-            ],
-            [
-              1,
-              0.026
-            ]
-          ],
-          "waves": [
-            {
-              "period": 3.5,
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.5,
-                  0.004
-                ],
-                [
-                  1,
-                  0.006
-                ]
-              ],
-              "phase": 0.0
-            }
-          ]
-        },
-        "smear": [
-          [
-            0,
-            0
-          ],
-          [
-            0.5,
-            0.002
-          ],
-          [
-            1,
-            0.004
-          ]
-        ],
-        "size": [
-          [
-            0,
-            0.22
-          ]
-        ],
-        "speed": [
-          [
-            0,
-            0.14
-          ]
-        ],
-        "reach": [
-          [
-            0,
-            0.8
-          ]
-        ]
-      }
-    },
-    {
-      "effect": "texture-liquidation",
-      "standing": "guessed",
-      "source": "Texture liquidation is the Effect Index's entry for textures that smudge and simplify like a painting (docs/EFFECTS.md). Reply 033 (section 4, difference 3) and reply 032 (videos 13 and 16) found the reference video smoothing fine texture into soft, glossy patches with clean edges, as an oil-paint filter does, where the drafts sharpened it (FX-25). Coming in from intensity 0.3, the radius and the strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.6 (was 0.5). Guessed; nobody has rated it.",
-      "params": {
-        "amount": [
-          [
-            0,
-            0
-          ],
-          [
-            0.15,
-            0
-          ],
-          [
-            0.5,
-            0.5
-          ],
-          [
-            1,
-            0.6
-          ]
-        ],
-        "radius": [
-          [
-            0,
-            0.01
-          ],
-          [
-            0.5,
-            0.01
-          ]
-        ]
-      }
-    },
-    {
-      "effect": "chromatic-aberration",
-      "standing": "guessed",
-      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: spread 0.015 (was 0.003). Guessed; nobody has rated it.",
-      "params": {
-        "spread": [
-          [
-            0,
-            0
-          ],
-          [
-            0.175,
-            0
-          ],
-          [
-            0.5,
-            0.003
-          ],
-          [
-            1,
-            0.015
-          ]
-        ],
-        "outward": [
-          [
-            0,
-            1.0
+            0.85
           ]
         ]
       }
@@ -326,48 +225,26 @@
     {
       "effect": "symmetrical-texture-repetition",
       "standing": "guessed",
-      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: solidity 0.4 (was 0.12), the depth of solidity's 3.5-second wave 0.1 (was 0.04). Guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Mirrored rosettes in the textures, never in the whole scene (the owner's word of 2026-12-03). Every figure is guessed; nobody has rated it.",
       "params": {
-        "solidity": {
-          "curve": [
-            [
-              0,
-              0
-            ],
-            [
-              0.2,
-              0.03
-            ],
-            [
-              0.5,
-              0.12
-            ],
-            [
-              1,
-              0.4
-            ]
+        "solidity": [
+          [
+            0,
+            0
           ],
-          "waves": [
-            {
-              "period": 3.5,
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.5,
-                  0.04
-                ],
-                [
-                  1,
-                  0.1
-                ]
-              ],
-              "phase": 0.0
-            }
+          [
+            0.35,
+            0
+          ],
+          [
+            0.6,
+            0.25
+          ],
+          [
+            1,
+            0.4
           ]
-        },
+        ],
         "cell": [
           [
             0,
@@ -401,52 +278,9 @@
       }
     },
     {
-      "effect": "brightness-alteration",
+      "effect": "drifting",
       "standing": "guessed",
-      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stops 0.1 (was 0.05), the depth of stops's 3.1-second wave 0.12 (was 0.06). Guessed; nobody has rated it.",
-      "params": {
-        "stops": {
-          "curve": [
-            [
-              0,
-              0
-            ],
-            [
-              0.5,
-              0.05
-            ],
-            [
-              1,
-              0.1
-            ]
-          ],
-          "waves": [
-            {
-              "period": 3.1,
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.5,
-                  0.06
-                ],
-                [
-                  1,
-                  0.12
-                ]
-              ],
-              "phase": 0.0
-            }
-          ]
-        }
-      }
-    },
-    {
-      "effect": "contrast",
-      "standing": "guessed",
-      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.3 (was 0.15). Guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Nothing slides before 0.3 (video 1's DMT state moves no patch in its first 15 seconds); past it the surfaces flow. Every figure is guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
@@ -454,18 +288,110 @@
             0
           ],
           [
-            0.5,
-            0.15
+            0.3,
+            0
+          ],
+          [
+            0.6,
+            0.02
           ],
           [
             1,
-            0.3
+            0.035
           ]
         ],
-        "pivot": [
+        "smear": [
           [
             0,
-            0.5
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            1,
+            0.006
+          ]
+        ],
+        "size": [
+          [
+            0,
+            0.22
+          ]
+        ],
+        "speed": [
+          [
+            0,
+            0.2
+          ]
+        ],
+        "reach": [
+          [
+            0,
+            0.8
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "magnification",
+      "standing": "guessed",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). From 0.3 the scene swells toward the viewer as it streaks outward. Every figure is guessed; nobody has rated it.",
+      "params": {
+        "zoom": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            0.85,
+            0.12
+          ],
+          [
+            1,
+            0.18
+          ]
+        ],
+        "widen": [
+          [
+            0,
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "tracers",
+      "standing": "guessed",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Trails from 0.3, as the surfaces start to move. Every figure is guessed; nobody has rated it.",
+      "params": {
+        "opacity": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            0.6,
+            0.45
+          ],
+          [
+            1,
+            0.7
+          ]
+        ],
+        "persistence": [
+          [
+            0,
+            0.4
           ]
         ]
       }
@@ -473,56 +399,69 @@
     {
       "effect": "colour-shifting",
       "standing": "guessed",
-      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.2 (was 0.08), tint 0.15 (was 0.08). Guessed; nobody has rated it. On 2026-12-04 the owner asked for much more colour in the DMT draft (\"there should definitely be more color nonsense going on\"), and the references agree: video 1's DMT state replaces colours and cycles them, and the Symmetric Vision replication runs pink, green and cyan lines through its mesh and fills the frame with iridescent rings (docs/REFERENCES.md). The main session raised the turn to 0.6 of the loop at 1 (red past cyan; was 0.2) and 0.3 at 0.5, the wash of pale patches to 0.6 (was 0.15), smaller patches (0.8 at 1, was 2) replaced faster (0.25 a second, was 0.08), and added a march of every hue round the loop from 0.15, 8 degrees a second at 0.5 and 24 at 1 (a loop in 15 seconds). Guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Colour cycles from the first stage and keeps cycling: hues turn round the loop together (`march`) and in patches, and grey surfaces take washes of colour; each new sound pushes the turn on (FX-35). The owner asked for much more colour on 2026-12-04. Every figure is guessed; nobody has rated it.",
       "params": {
-        "amount": [
-          [
-            0,
-            0
+        "amount": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              0.2
+            ],
+            [
+              0.3,
+              0.4
+            ],
+            [
+              0.6,
+              0.75
+            ],
+            [
+              1,
+              1.0
+            ]
           ],
-          [
-            0.15,
-            0.04
-          ],
-          [
-            0.3,
-            0.12
-          ],
-          [
-            0.5,
-            0.3
-          ],
-          [
-            1,
-            0.6
+          "hears": [
+            {
+              "feature": "onset",
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.3,
+                  0.1
+                ],
+                [
+                  1,
+                  0.25
+                ]
+              ]
+            }
           ]
-        ],
+        },
         "size": [
           [
             0,
-            2.0
+            1.0
           ],
           [
-            0.5,
-            1.2
+            0.6,
+            0.6
           ],
           [
             1,
-            0.8
+            0.45
           ]
         ],
         "speed": [
           [
             0,
-            0.08
-          ],
-          [
-            0.5,
-            0.15
-          ],
-          [
-            1,
-            0.25
+            0.35
           ]
         ],
         "tint": [
@@ -531,16 +470,20 @@
             0
           ],
           [
-            0.2,
-            0.04
-          ],
-          [
-            0.5,
+            0.1,
             0.25
           ],
           [
-            1,
+            0.3,
+            0.4
+          ],
+          [
+            0.6,
             0.6
+          ],
+          [
+            1,
+            0.7
           ]
         ],
         "march": [
@@ -549,71 +492,269 @@
             0
           ],
           [
-            0.15,
-            0
+            0.1,
+            14
           ],
           [
             0.5,
-            8
+            26
           ],
           [
             1,
-            24
+            30
+          ]
+        ],
+        "spare": [
+          [
+            0,
+            0
           ]
         ]
       }
     },
     {
-      "effect": "colour-enhancement",
+      "effect": "brightness-alteration",
       "standing": "guessed",
-      "source": "docs/SUBSTANCES.md (PsychonautWiki's DMT page: its list is close to LSD's and psilocybin's; trails are the longest-lasting of its visual effects) and docs/exchange/032-how-the-new-references-were-made.reply.md (Part B, videos 10, 16 and 17). The strengths are guesses. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: vividness 0.6 (was 0.25), the depth of vividness's 3.5-second wave 0.15 (was 0.06). Reply 032 (Part B) gives 0.25 to 0.35 for video 10 and 0.35 to 0.50 for video 17, whose saturation triples. Guessed; nobody has rated it. FX-38b (2026-12-03) made colour enhancement spend only vividness / (1 + vividness) of each colour's room, so that no colour is pushed to the edge; the orchestrator doubled this curve and its wave's depth to win back the colourfulness lost (at 1: vividness 1.2, was 0.6; depth 0.3, was 0.15). On the photograph it brings back about half of the mean Oklab chroma the change took, and the rest was colour pushed to the edge. Guessed; nobody has rated it. On 2026-12-04 the owner asked for much more colour in the DMT draft (\"there should definitely be more color nonsense going on\"), and the references agree: video 1's DMT state replaces colours and cycles them, and the Symmetric Vision replication runs pink, green and cyan lines through its mesh and fills the frame with iridescent rings (docs/REFERENCES.md). The main session raised vividness to 0.8 at 0.5 (was 0.5) and 1.8 at 1 (was 1.2), so that its 3.5-second wave reaches the top of the range. Guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). The light swings between dark and bright from second to second past 0.3, and with each new sound (the Symmetric Vision replication, 21 to 28 seconds). Every figure is guessed; nobody has rated it.",
       "params": {
-        "vividness": {
+        "stops": {
           "curve": [
             [
               0,
               0
             ],
             [
-              0.1,
-              0.16
-            ],
-            [
-              0.5,
-              0.8
+              0.3,
+              0
             ],
             [
               1,
-              1.8
+              -0.15
             ]
           ],
           "waves": [
             {
-              "period": 3.5,
+              "period": 2.0,
               "depth": [
                 [
                   0,
                   0
                 ],
                 [
+                  0.3,
+                  0
+                ],
+                [
                   0.5,
-                  0.12
+                  0.4
+                ],
+                [
+                  0.85,
+                  0.65
+                ],
+                [
+                  1,
+                  0.75
+                ]
+              ],
+              "phase": 0.0
+            },
+            {
+              "period": 3.3,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.3,
+                  0
+                ],
+                [
+                  0.6,
+                  0.25
                 ],
                 [
                   1,
                   0.3
                 ]
               ],
-              "phase": 0.0
+              "phase": 0.25
+            }
+          ],
+          "hears": [
+            {
+              "feature": "onset",
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.3,
+                  0
+                ],
+                [
+                  0.6,
+                  0.4
+                ],
+                [
+                  1,
+                  0.5
+                ]
+              ]
             }
           ]
-        }
+        },
+        "warmth": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ]
       }
     },
     {
-      "effect": "recursion",
+      "effect": "transformations",
       "standing": "guessed",
-      "source": "docs/exchange/032-how-the-new-references-were-made.reply.md, Part B, effect 10.2: reference video 10 pulls its forest into a spiralling tunnel of 12 to 20 nested copies of the frame, each scaled by 0.92 to 0.95, turned 5 to 8 degrees and darkened by 0.85 to 0.92 a step (estimated by eye). The figures here are guesses inside those ranges, and the rise from intensity 0.55 is a guess. FX-34 (2026-12-03), from reply 038 (part 1, difference 2: the copies' rectangular edges stepped round the frame): each copy fades out over the last 0.3 of the way from its edge at intensity 1 (`feather`, from 0 at 0.5), and the turn a step runs from 6 degrees at 0.5 to 3 at 1. On 2026-12-04 the owner found the draft stronger at 0.9 than at 1: the tunnel fell from 0.85 at 0.9 to 0.35 at 1 to make way for the scene mirror, and still fell once the mirror was out. It now holds near its peak to the top (0.9 at 1). Guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). The come-up is carried by the surfaces (FX-37): a fine mesh of pink, green and cyan cells like scales grows over the bark from about 0.12 while the scene stays sharp; from 0.3 edges take coloured veins that crawl and eyes form in the shaded gaps, up to 40, and stay. Every figure is guessed; nobody has rated it.",
+      "params": {
+        "sharpen": [
+          [
+            0,
+            0
+          ],
+          [
+            0.1,
+            0.4
+          ],
+          [
+            0.3,
+            0.7
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "mesh": [
+          [
+            0,
+            0
+          ],
+          [
+            0.1,
+            0
+          ],
+          [
+            0.3,
+            0.6
+          ],
+          [
+            0.5,
+            0.9
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "cell": [
+          [
+            0,
+            0.012
+          ]
+        ],
+        "veins": [
+          [
+            0,
+            0
+          ],
+          [
+            0.28,
+            0
+          ],
+          [
+            0.42,
+            0.7
+          ],
+          [
+            0.6,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "width": [
+          [
+            0,
+            0.008
+          ]
+        ],
+        "crawl": [
+          [
+            0,
+            0.08
+          ]
+        ],
+        "eyes": [
+          [
+            0,
+            0
+          ],
+          [
+            0.33,
+            0
+          ],
+          [
+            0.45,
+            0.7
+          ],
+          [
+            0.6,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "size": [
+          [
+            0,
+            0.06
+          ]
+        ],
+        "count": [
+          [
+            0,
+            40
+          ]
+        ],
+        "grow": [
+          [
+            0,
+            3
+          ]
+        ],
+        "hue": [
+          [
+            0,
+            0.25
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "visual-noise",
+      "standing": "guessed",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). A fine shimmer of coloured grain that changes every two thirds of a second, from the first stage, with no slow swell (video 1, by eye: every 0.5 to 1 second). Every figure is guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
@@ -621,11 +762,60 @@
             0
           ],
           [
-            0.55,
+            0.08,
+            0.035
+          ],
+          [
+            0.3,
+            0.05
+          ],
+          [
+            1,
+            0.06
+          ]
+        ],
+        "size": [
+          [
+            0,
+            0.0015
+          ]
+        ],
+        "rate": [
+          [
+            0,
+            1.5
+          ]
+        ],
+        "colour": [
+          [
+            0,
+            1
+          ]
+        ],
+        "patchy": [
+          [
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "recursion",
+      "standing": "guessed",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). From 0.6 the scene streaks outward from the centre in nested copies, as it leaves in the Symmetric Vision replication (29 to 36 seconds); it never comes down at the top, where the geometry covers it. Every figure is guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
             0
           ],
           [
-            0.9,
+            0.6,
+            0
+          ],
+          [
+            0.85,
             0.85
           ],
           [
@@ -637,63 +827,41 @@
           [
             0,
             16
-          ],
-          [
-            1,
-            16
           ]
         ],
         "scale": [
           [
             0,
             0.93
-          ],
-          [
-            1,
-            0.93
           ]
         ],
         "turn": [
           [
             0,
-            6
-          ],
-          [
-            0.5,
-            6
-          ],
-          [
-            1,
-            3
+            4
           ]
         ],
         "fade": [
           [
             0,
-            0.88
-          ],
-          [
-            1,
-            0.88
+            0.9
           ]
         ],
         "pull": [
           [
             0,
-            0.4
-          ],
+            0.5
+          ]
+        ],
+        "feather": [
           [
-            1,
-            0.4
+            0,
+            0.3
           ]
         ],
         "x": [
           [
             0,
-            0.5
-          ],
-          [
-            1,
             0.5
           ]
         ],
@@ -701,55 +869,270 @@
           [
             0,
             0.5
-          ],
-          [
-            1,
-            0.5
-          ]
-        ],
-        "feather": [
-          [
-            0,
-            0
-          ],
-          [
-            0.5,
-            0
-          ],
-          [
-            1,
-            0.3
           ]
         ]
       }
     },
     {
-      "effect": "visual-haze",
+      "effect": "chromatic-aberration",
       "standing": "guessed",
-      "source": "Subtle luminous highlight bloom matching video 16 sunset glow. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dmt-4's squeezed into half the range (the value at i is dmt-4's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: density 0.05 (was 0.04). Guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Colour fringes that part outward from the centre, wider as the scene streaks away. Every figure is guessed; nobody has rated it.",
       "params": {
-        "density": [
+        "spread": [
           [
             0,
             0
           ],
           [
-            0.2,
-            0.065329
+            0.3,
+            0.003
           ],
           [
-            0.5,
-            0.201328
+            0.6,
+            0.01
           ],
           [
             1,
-            0.235155
+            0.025
           ]
         ],
-        "lightness": [
+        "outward": [
           [
             0,
-            0.85
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "geometry",
+      "standing": "guessed",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Geometry (FX-36, a page prototype) grows in from the frame's edges from 0.6; from about 0.78 it turns into a white field of yellow cells with iridescent lines (`bloom`, the Symmetric Vision replication, 37 to 41 seconds) and fills the frame; from 0.88 the white falls to black with neon lines in turning hues over the scene's coarse light (`neon`), the tunnel's ribbed arches and rows of dots; from 0.93 a golden mandala with a face and red eyes, drawn here and the same left and right, rises in the middle (`face`, 42 to 50 seconds; the owner allowed a face drawn in geometry on 2026-12-04). Its glow follows the sound's level (FX-35). Every figure is guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.6,
+            0
+          ],
+          [
+            0.75,
+            0.6
+          ],
+          [
+            0.85,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "takeover": [
+          [
+            0,
+            0
+          ],
+          [
+            0.6,
+            0
+          ],
+          [
+            0.85,
+            0.6
+          ],
+          [
+            0.92,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "edge": [
+          [
+            0,
+            1
+          ],
+          [
+            0.75,
+            1
+          ],
+          [
+            0.88,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "bloom": [
+          [
+            0,
+            0
+          ],
+          [
+            0.76,
+            0
+          ],
+          [
+            0.86,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "neon": [
+          [
+            0,
+            0
+          ],
+          [
+            0.88,
+            0
+          ],
+          [
+            0.95,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "face": [
+          [
+            0,
+            0
+          ],
+          [
+            0.93,
+            0
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "shine": {
+          "curve": [
+            [
+              0,
+              1.1
+            ],
+            [
+              1,
+              1.1
+            ]
+          ],
+          "hears": [
+            {
+              "feature": "level",
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.9,
+                  0.3
+                ],
+                [
+                  1,
+                  0.6
+                ]
+              ]
+            }
+          ]
+        },
+        "form": [
+          [
+            0,
+            0
+          ],
+          [
+            0.86,
+            0
+          ],
+          [
+            0.95,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "folds": [
+          [
+            0,
+            12
+          ]
+        ],
+        "scale": [
+          [
+            0,
+            1
+          ]
+        ],
+        "inward": [
+          [
+            0,
+            0.5
+          ]
+        ],
+        "turn": [
+          [
+            0,
+            8
+          ]
+        ],
+        "glow": {
+          "curve": [
+            [
+              0,
+              1.2
+            ],
+            [
+              0.85,
+              1.4
+            ],
+            [
+              1,
+              1.6
+            ]
+          ],
+          "hears": [
+            {
+              "feature": "level",
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.6,
+                  0.2
+                ],
+                [
+                  1,
+                  0.4
+                ]
+              ]
+            }
+          ]
+        },
+        "hue": [
+          [
+            0,
+            0.2
           ]
         ]
       }
@@ -757,123 +1140,54 @@
   ],
   "sound": [
     {
-      "effect": "auditory-distortion",
+      "effect": "auditory-enhancement",
       "standing": "guessed",
-      "source": "docs/SOUND.md, 'What is built' and 'Beside the sound of the reference videos', and reply 032's shared-technique list, item 2: four makers put a short comb swept 0.2 to 0.5 times a second, with 40 to 65 percent fed back and 30 to 50 percent mixed, on the scene's own sound in psychedelic states. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them. AU-06 parts: docs/SOUND.md, 'Figures the description gives for video 1' (by ear: the psilocybin state's pitch wavering 15 to 40 cents 0.3 to 0.8 times a second, echoes 150 to 350 ms apart fed back 35 to 50 percent and a reverb 2 to 4 seconds long; the ketamine state's distant-room reverb; the lysergamide state's short metallic echoes), and docs/reports/AU-06.md. The figures here are the lane's guesses inside those ranges, and nobody has listened to them. AU-11 (2026-12-03): every part follows the sound, falling back toward nothing over 30 ms when a sound changes or stops and building again over 3 seconds (`follow` from 0 at intensity 0.3 to 0.8 at 1, `build` 3, `jump` 8), built to the Effect Index entry's account of distortion that starts over (docs/SOUND.md, 'Distortion starts over'). The figures are the lane's guesses, and nobody has listened to them.",
+      "source": "DR-05 (2026-12-04): the sound of the arc in docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, from video 1 and video 10 (docs/REFERENCES.md; the whine and buzz figures measured by the second model). The scene's own sound grows brighter from the first stage. Nobody has listened to it.",
       "params": {
-        "mix": [
+        "amount": [
           [
             0,
             0
           ],
           [
-            0.25,
-            0
-          ],
-          [
-            1,
-            0.45
-          ]
-        ],
-        "feedback": [
-          [
-            0,
+            0.1,
             0.5
           ],
           [
+            0.3,
+            0.8
+          ],
+          [
             1,
-            0.65
+            1
           ]
         ],
-        "delay": [
+        "bright": [
           [
             0,
-            3.0
-          ],
-          [
-            1,
-            3.0
+            1
           ]
         ],
-        "sweep": [
+        "warm": [
           [
             0,
-            0.7
-          ],
-          [
-            1,
-            0.7
+            0.3
           ]
         ],
-        "rate": [
-          [
-            0,
-            0.4
-          ],
-          [
-            1,
-            0.4
-          ]
-        ],
-        "waver": [
-          [
-            0,
-            0
-          ],
-          [
-            0.4,
-            0
-          ],
-          [
-            1,
-            30
-          ]
-        ],
-        "pace": [
-          [
-            0,
-            0.4
-          ],
-          [
-            1,
-            0.4
-          ]
-        ],
-        "room": [
-          [
-            0,
-            0
-          ],
-          [
-            0.4,
-            0
-          ],
-          [
-            1,
-            0.35
-          ]
-        ],
-        "decay": [
-          [
-            0,
-            3.5
-          ],
-          [
-            1,
-            3.5
-          ]
-        ],
-        "damping": [
+        "wide": [
           [
             0,
             0.5
-          ],
-          [
-            1,
-            0.5
           ]
-        ],
-        "follow": [
+        ]
+      }
+    },
+    {
+      "effect": "auditory-suppression",
+      "standing": "guessed",
+      "source": "DR-05 (2026-12-04): the sound of the arc in docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, from video 1 and video 10 (docs/REFERENCES.md; the whine and buzz figures measured by the second model). From 0.3 the scene's sound is drowned, by 14 dB at 0.6 and 16.5 dB at 1 (video 10: 13 to 19 dB, measured by the second model). Nobody has listened to it.",
+      "params": {
+        "quieting": [
           [
             0,
             0
@@ -883,49 +1197,77 @@
             0
           ],
           [
-            1,
+            0.6,
             0.8
-          ]
-        ],
-        "build": [
-          [
-            0,
-            3
           ],
           [
             1,
-            3
-          ]
-        ],
-        "jump": [
-          [
-            0,
-            8
-          ],
-          [
-            1,
-            8
+            0.85
           ]
         ]
       }
     },
     {
-      "effect": "auditory-suppression",
+      "effect": "pulse",
       "standing": "guessed",
-      "source": "docs/research/sound/report.md, DMT, order 4: the reference's scene sound is drowned, and video 10 ducks it by 13 to 19 dB (measured by a second model). The figure is the lane's guess inside that (order AU-07 part 2), and nobody has listened to it. FX-34 (2026-12-03), from reply 038 (part 1, difference 3: the output sat 17 dB under the input): `quieting` runs straight from 0 at intensity 0.5 to 0.55 at 1 (was 0.8). Guessed; nobody has listened to it.",
+      "source": "DR-05 (2026-12-04): the sound of the arc in docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, from video 1 and video 10 (docs/REFERENCES.md; the whine and buzz figures measured by the second model). From 0.35 a pulsing starts at 2 beats a second and quickens to 30 at 0.85, where it runs into the buzz (AU-17). Nobody has listened to it.",
       "params": {
-        "quieting": [
+        "pulse": [
           [
             0,
             0
           ],
           [
-            0.5,
+            0.35,
             0
           ],
           [
+            0.5,
+            0.6
+          ],
+          [
             1,
-            0.55
+            0.8
+          ]
+        ],
+        "pace": [
+          [
+            0,
+            2
+          ],
+          [
+            0.35,
+            2
+          ],
+          [
+            0.6,
+            6
+          ],
+          [
+            0.85,
+            30
+          ],
+          [
+            1,
+            30
+          ]
+        ],
+        "wah": [
+          [
+            0,
+            0
+          ],
+          [
+            0.35,
+            0
+          ],
+          [
+            0.6,
+            0.4
+          ],
+          [
+            1,
+            0.5
           ]
         ]
       }
@@ -933,7 +1275,7 @@
     {
       "effect": "tinnitus",
       "standing": "guessed",
-      "source": "docs/research/sound/report.md, `tinnitus` and DMT: an onset whine that rises and turns into a beating buzz, with crackle (ringing or buzzing in about one report in six, Lawrence et al. 2022; a whine at onset in about half of early clinical subjects, Strassman et al. 1994 as cited there). The DMT reference: a whine near 3.8 to 4.7 kHz, then a buzz locked on 118 Hz (measured by a second model); the whine rose from about 1.5 kHz and wavered 4 to 10 times a second (by ear). The figures are the lane's guesses inside those (order AU-07 part 2), and nobody has listened to them. FX-34 (2026-12-03), from reply 038 (part 1, difference 3: the whine was gone above intensity 0.8): the whine keeps 0.2 at intensity 0.8 and 1. Guessed; nobody has listened to it.",
+      "source": "DR-05 (2026-12-04): the sound of the arc in docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, from video 1 and video 10 (docs/REFERENCES.md; the whine and buzz figures measured by the second model). A whine starts low at 1.5 kHz and rises to 4.3 kHz by 0.5 (by ear: from about 1.5 kHz; measured: 3.8 to 4.7 kHz); from 0.6 a buzz on 118 Hz (measured) with crackle, at its fullest at 1, where the clicks come 60 a second as a rising tear of noise (the nearest the built parameters come). Nobody has listened to it.",
       "params": {
         "whine": [
           [
@@ -941,24 +1283,20 @@
             0
           ],
           [
-            0.2,
-            0
+            0.05,
+            0.3
           ],
           [
-            0.45,
-            1
+            0.3,
+            0.8
           ],
           [
             0.6,
             1
           ],
           [
-            0.8,
-            0.2
-          ],
-          [
             1,
-            0.2
+            1
           ]
         ],
         "pitch": [
@@ -967,16 +1305,28 @@
             1500
           ],
           [
-            0.2,
-            1500
+            0.3,
+            3000
           ],
           [
-            0.6,
+            0.5,
             4300
           ],
           [
             1,
             4300
+          ]
+        ],
+        "wobble": [
+          [
+            0,
+            30
+          ]
+        ],
+        "trill": [
+          [
+            0,
+            7
           ]
         ],
         "drone": [
@@ -985,8 +1335,12 @@
             0
           ],
           [
-            0.55,
+            0.6,
             0
+          ],
+          [
+            0.85,
+            0.9
           ],
           [
             1,
@@ -997,29 +1351,17 @@
           [
             0,
             118
-          ],
-          [
-            1,
-            118
           ]
         ],
         "edge": [
           [
             0,
             1
-          ],
-          [
-            1,
-            1
           ]
         ],
         "beat": [
           [
             0,
-            1.5
-          ],
-          [
-            1,
             1.5
           ]
         ],
@@ -1029,16 +1371,63 @@
             0
           ],
           [
-            0.3,
+            0.6,
             0
           ],
           [
-            0.6,
-            0.8
+            0.75,
+            0.6
           ],
           [
             1,
-            0.3
+            1
+          ]
+        ],
+        "rate": [
+          [
+            0,
+            15
+          ],
+          [
+            0.9,
+            15
+          ],
+          [
+            1,
+            60
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "auditory-distortion",
+      "standing": "guessed",
+      "source": "DR-05 (2026-12-04): the sound of the arc in docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, from video 1 and video 10 (docs/REFERENCES.md; the whine and buzz figures measured by the second model). A vast bright room from 0.7: a long tail whose high notes die late. Nobody has listened to it.",
+      "params": {
+        "room": [
+          [
+            0,
+            0
+          ],
+          [
+            0.7,
+            0
+          ],
+          [
+            1,
+            0.6
+          ]
+        ],
+        "decay": [
+          [
+            0,
+            6.0
+          ]
+        ],
+        "damping": [
+          [
+            0,
+            0.1
           ]
         ]
       }
