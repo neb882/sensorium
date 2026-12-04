@@ -12,6 +12,9 @@ What is built:
   diphenhydramine and datura together, and the first ketamine version. Each draft is tuned in place over its whole
   slider (since 2026-12-03, HK-02, `docs/PLAN.md`) and equals no numbered draft. A numbered snapshot goes into
   `docs/drafts/` only when the owner is sent a clip of one. Every figure of the drafts is a guess that nobody has rated.
+- **A come-down of its own.** A profile may come down by way of black (`comedown`, WB-40, `docs/PROFILES.md`): the
+  picture goes to black, comes back at the profile's own intensity and comes down from there. The DMT draft does, back
+  at 0.25 (guessed).
 - **Sound**, in scope since 2026-12-01. A video's sound is carried to the output unchanged unless a profile's `sound`
   list changes it. Ten sound effects are built (`docs/SOUND.md`):
   - `auditory-suppression`;
@@ -60,7 +63,7 @@ What is built:
   marks a profile that needs one, and substance profiles
   live in `web/profiles/`. `web/effects.json` is written by `uv run sensorium effects --json` and by nothing
   else: write it again whenever an effect or a parameter changes, or a test fails. `web/prototypes.json` lists the page's prototypes, effects with no Python effect yet (HK-02, `docs/EFFECTS.md`).
-- `sensorium/`: the code. `render.py` is the render loop, `profile.py` the profile loader, `effects/` one file
+- `sensorium/`: the code. `render.py` is the render loop (with `course`, `course_dark` and `course_heard`, a clip's come-up and come-down), `profile.py` the profile loader, `effects/` one file
   per effect, `warp.py` the read of a picture at shifted points that every pixel-moving effect uses, `synth.py` the test
   pictures, `lattice.py` the whole-number hash and the lattice surfaces that effects draw from, `flash.py` the count of flashing
   (the luminance of blocks, the swings, the figures a clip comes to, and `Counter`, which `render` feeds as it writes), `cli.py` the command line,
