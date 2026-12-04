@@ -28,6 +28,7 @@ import { heardAt } from './sound/features.js';
 import { FlashCounter, LIMIT, AREA, shareOver } from './flash.js';
 import { WebmWriter, chunkBytes, opusHead } from './webm.js';
 import { renderSound, MOST_CHANNELS } from './sound/render.js';
+import { readVoices, usesRecorded } from './sound/voices.js';
 import { level } from './sound/guard.js';
 import { makeFrame, FPS as TEST_FPS, FRAMES as TEST_FRAMES, WIDTH as TEST_WIDTH, HEIGHT as TEST_HEIGHT } from './test-clip.js';
 
@@ -36,6 +37,7 @@ const KEY_EVERY = 2; // seconds between key frames
 const RETRIES = 3; // starts again at half the speed after a frame that could not be gone back for, this many times
 const BEFORE = 0.001; // seconds before a frame's time: a move there shows the frame before it
 const WITHIN = 0.0005; // seconds after a frame's time: a move there shows that frame, whatever the rounding of its time
+const TRIES = 3; // a move that shows no frame asked for is made again, from another frame, this many times in all
 const SETTLE = 1000; // milliseconds after a move has ended with no frame taken: none is coming
 const MOST_BACK = 600; // the most frames gone back for after one skip
 const STALL = 15000; // milliseconds with no frame and no end: the video has stopped giving frames
@@ -216,6 +218,7 @@ class VideoFrames {
     this.back = []; // the times of frames to go back for, in order: the ones the browser skipped, then the one it showed
     this.ended = false; // the video has played to its end, and its end has been looked at for a skipped last frame
     this.onShow = null; // the time of the frame the browser presented last, taken or passed over: the one on show
+    this.passed = []; // the times of the frames the last `find` passed over, for the words of a save that gives up
   }
 
   async open() {
@@ -283,13 +286,38 @@ class VideoFrames {
       const onFrame = (now, metadata) => {
         if (done) return;
         this.onShow = metadata.mediaTime;
-        if (!wanted(metadata.mediaTime)) { video.requestVideoFrameCallback(onFrame); return; }
+        if (!wanted(metadata.mediaTime)) {
+          this.passed.push(metadata.mediaTime);
+          video.requestVideoFrameCallback(onFrame);
+          return;
+        }
         finish(metadata);
       };
       video.requestVideoFrameCallback(onFrame);
       video.addEventListener('seeked', onSeeked);
       video.currentTime = seconds;
     });
+  }
+
+  /**
+   * `seek`, tried again where it shows nothing: the browser presents no new frame where the frame asked for is the one it
+   * already holds (on CI's runner a move back to a frame showed nothing, 2026-12-04), so the video is first moved `away`
+   * (a time on another frame) and then back. Resolves with the frame's metadata, or null after `TRIES` tries.
+   */
+  async find(seconds, wanted, away) {
+    this.passed = [];
+    for (let attempt = 0; attempt < TRIES; attempt++) {
+      if (attempt) await this.seek(away, () => true);
+      const meta = await this.seek(seconds, wanted);
+      if (meta) return meta;
+    }
+    return null;
+  }
+
+  /** What a save that gives up says of the frames it was shown in place of the one it asked for. */
+  seen() {
+    const times = [...new Set(this.passed.map((time) => time.toFixed(3)))].slice(-6);
+    return times.length ? `the browser showed the frames at ${times.join(', ')} seconds in its place` : 'the browser showed no frame in its place';
   }
 
   /**
@@ -303,10 +331,10 @@ class VideoFrames {
     const times = [shown];
     for (let edge = shown; ;) {
       if (this.last === null && edge - BEFORE <= 0) break; // the first frame of the video
-      const meta = await this.seek(Math.max(0, edge - BEFORE), (time) => time < edge);
+      const meta = await this.find(Math.max(0, edge - BEFORE), (time) => time < edge, edge + WITHIN);
       if (!meta) {
         if (this.last === null) break; // no frame given yet, and nothing earlier is shown: the first frame
-        throw new Dropped(`the frame before ${at(edge)} was not shown when the video was moved back to it`);
+        throw new Dropped(`the frame before ${at(edge)} was not shown when the video was moved back to it (${this.seen()})`);
       }
       if (this.last !== null && meta.mediaTime <= this.last) break; // back at the last frame given
       if (times.length > MOST_BACK) throw new Dropped(`more than ${MOST_BACK} frames in a row were skipped before ${at(shown)}`);
@@ -361,10 +389,10 @@ class VideoFrames {
       if (this.back.length) {
         const seconds = this.back.shift();
         // The frame at `seconds` itself, and no other: a late frame of an earlier move is passed over.
-        const meta = await this.seek(seconds + WITHIN, (time) => Math.abs(time - seconds) <= WITHIN);
+        const meta = await this.find(seconds + WITHIN, (time) => Math.abs(time - seconds) <= WITHIN, Math.max(0, seconds - BEFORE));
         // No new frame is presented where the frame asked for is the one already on show.
         if (!meta && (this.onShow === null || Math.abs(this.onShow - seconds) > WITHIN)) {
-          throw new Dropped(`the frame at ${at(seconds)} was not shown when the video was moved back to it`);
+          throw new Dropped(`the frame at ${at(seconds)} was not shown when the video was moved back to it (${this.seen()})`);
         }
         if (!this.back.length) {
           // On the frame the browser had reached: it plays on from here, and a skip is counted from here.
@@ -448,7 +476,7 @@ export function rateOf(times) {
  * Returns { planes, changed, gain }: `changed` is 'changed' (by the profile), 'levelled' (levelling alone raised it) or
  * false, and `gain` the levelling's gain, 1 for none.
  */
-export function soundToWrite(buffer, length, change) {
+export function soundToWrite(buffer, length, change, recordings = null) {
   const channels = Math.min(MOST_CHANNELS, buffer.numberOfChannels);
   const cut = Array.from({ length: channels }, (_, c) => buffer.getChannelData(c).subarray(0, length));
   if (buffer.numberOfChannels > MOST_CHANNELS || !length) return { planes: cut, changed: false, gain: 1 };
@@ -457,7 +485,7 @@ export function soundToWrite(buffer, length, change) {
   const plain = levelled.gain > 1 ? { planes: down(levelled.samples), changed: 'levelled', gain: levelled.gain } : { planes: cut, changed: false, gain: 1 };
   if (!change?.on || !change.profile?.sound?.length) return plain;
   const start = levelled.samples ?? cut.map((x) => Float64Array.from(x));
-  const result = renderSound(start, buffer.sampleRate, change.profile, change.intensity, { fixed: change.fixed ?? [], rise: change.rise ?? 0, fall: change.fall ?? 0, pictureFixed: change.pictureFixed ?? [] });
+  const result = renderSound(start, buffer.sampleRate, change.profile, change.intensity, { fixed: change.fixed ?? [], rise: change.rise ?? 0, fall: change.fall ?? 0, pictureFixed: change.pictureFixed ?? [], recordings });
   if (!result.changed) return plain;
   return { planes: down(result.samples), changed: 'changed', gain: levelled.gain };
 }
@@ -478,7 +506,18 @@ async function encodeSound(file, seconds, signal, change = null) {
   if (signal?.aborted) throw new Stopped();
   if (typeof AudioEncoder !== 'function' || typeof AudioData !== 'function') return { reason: 'cannot' };
   const length = Math.min(buffer.length, Math.round(seconds * SOUND_RATE));
-  const { planes, changed } = soundToWrite(buffer, length, change);
+  // The readings that recorded voices are cut from (AU-12). The page's player hands its own to its worker, so they are read
+  // again here (the browser keeps them). Until 2026-12-04 a saved video was given none, and its voices were made in code.
+  let recordings = null;
+  if (change?.on && usesRecorded(change.profile, change.fixed ?? [])) {
+    try {
+      recordings = (await readVoices()).map((x) => Float64Array.from(x));
+    } catch {
+      recordings = null; // the phrases that would be recorded are left out
+    }
+    if (signal?.aborted) throw new Stopped();
+  }
+  const { planes, changed } = soundToWrite(buffer, length, change, recordings);
   // The planes to write, not the decoded buffer, say how many channels: `orbit` (AU-17) makes a mono sound two.
   const channels = planes.length;
   const config = { codec: 'opus', sampleRate: SOUND_RATE, numberOfChannels: channels, bitrate: 128000 * channels };

@@ -850,9 +850,10 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   for it: the paused video is moved to just before the frame it reached, which shows the frame before it, and so on back to
   the last frame read; those frames are then read in order and the video plays on. At the end the video is moved to its
   end once, so that a skipped last frame is read too. Each move waits for the frame it asked for and passes over any other
-  (a frame of an earlier move can be presented late), for a second after the move has ended. Only where that frame is
-  never shown does the save start again from the first frame at half the speed, up to three times, and the message of a
-  save that then gives up ends with what was not shown and where ("What stopped it: ..."). [Until 2026-12-04 one skipped
+  (a frame of an earlier move can be presented late), for a second after the move has ended. A move that shows nothing is
+  made again from another frame, three times in all (`find`: on CI's runner a move back to a frame showed nothing). Only
+  where that frame is never shown does the save start again from the first frame at half the speed, up to three times, and the message of a
+  save that then gives up ends with what was not shown, where, and what the browser showed in its place ("What stopped it: ..."). [Until 2026-12-04 one skipped
   frame started the whole save again, and a fourth gave up with "The browser kept skipping frames of this video": the
   owner met that with a 30-second video through the DMT draft. The first fix took the first frame presented after a move
   and failed on CI's runner; why a frame was late there is not known.] The test video is made frame by frame, 240 frames at `i / 24`
@@ -1298,11 +1299,12 @@ for a 60-second clip with and without the voices. It also plays the test video, 
 `lib/sound/room.js` and is changed by a profile in step with the clip across its loop, and moves the track to a second
 `<video>` element (`soundFollow`). `sound.test.mjs` holds the room to -40 dB, its knocks, the same samples twice, and three
 drafts' sound lists over it under its caps. `sound-recorded.test.mjs` (node) holds the recorded voices to the Python's
-`render_sound` (the readings as the Python reads them), the fall back to voices made in code when there are none, the sliders, when
+`render_sound` (the readings as the Python reads them), that a phrase that would be recorded is left out when there are none (never made in code in its place, the owner's word of 2026-12-04), the sliders, when
 the readings are asked for, and `wholeSteps`. `sound-recorded-page.test.mjs` decodes the four readings in the test browser and
 compares them to the Python's sample by sample, checks that the page asks for them once and only when a profile or a slider can
 play a recorded phrase, holds its track to the sound code in node with the page's seed, and aborts the requests to see the words and
-the voices made in code. `come-up.test.mjs` (WB-30) holds the list "Come up", the frames drawn with a come-up and a saved file's frames to the Python's render with a rise.
+that no voice is then heard, and checks that a save reads the readings for itself (until 2026-12-04 a saved video was
+given none, and its voices were made in code). `come-up.test.mjs` (WB-30) holds the list "Come up", the frames drawn with a come-up and a saved file's frames to the Python's render with a rise.
 
 The flash guard has three test files, and the made-up effect and the clips they use flash by design: they are only counted, or
 watched by the test through one pixel of the canvas, and never shown to a person. `guard.test.mjs` holds the guard's rules with no

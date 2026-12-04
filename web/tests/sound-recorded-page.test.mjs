@@ -11,7 +11,9 @@ import path from 'node:path';
 import { serve, launch, openPage, uv } from './support.mjs';
 import { openAndWait, chooseProfile, setSlider } from './uitools.mjs';
 import { loadClip } from './videotools.mjs';
-import { soundClip, soundMark, soundSettled, pageTrack, largestDifference } from './soundtools.mjs';
+import { soundClip, soundMark, soundSettled, pageTrack, largestDifference, browserDecode } from './soundtools.mjs';
+import { saveAndWait, download } from './savetools.mjs';
+import { tempFolder } from './support.mjs';
 import { RECORDINGS, FILE_RATE } from '../lib/sound/auditory-hallucination.js';
 import { parseProfile } from '../lib/profile.js';
 import { renderSound } from '../lib/sound/render.js';
@@ -220,7 +222,28 @@ pageTest('a visitor who moves the `recorded` slider above 0 on a profile that ho
   assert.ok(largestDifference(before.channels, after.channels) > 1e-3, 'the recorded phrases change the track');
 });
 
-test('when the readings cannot be read the page says so in the sound\'s line and plays those phrases made in code, as `recorded` 0 does; nothing is refused (AU-12)', { timeout: 240000 }, async () => {
+pageTest('a saved video has the recorded voices too: the save reads the four readings for itself, and hands them to the saved sound (until 2026-12-04 a saved video was given no readings, and its voices were made in code: the owner heard them)', async (page, { requests }) => {
+  const folder = tempFolder('recorded-saved');
+  try {
+    await ready(page);
+    const mark = await soundMark(page);
+    await chooseProfile(page, RECORDED, 'recorded-voices.json');
+    await soundSettled(page, mark);
+    assert.equal(asked(requests).length, 4, 'the player read the readings');
+    const ended = await saveAndWait(page);
+    assert.equal(ended.state, 'done', ended.words);
+    assert.match(ended.words, /the sound the profile gives/, ended.words);
+    assert.deepEqual(asked(requests).slice(4).map((url) => path.basename(url)).sort(), RECORDINGS.map(([file]) => file).sort(), 'the save read each reading for itself');
+    // What the save writes with the readings is held in node (sound-recorded.test.mjs, `soundToWrite`); the file's own
+    // sound is only checked to be there.
+    const saved = await browserDecode(page, await download(page, path.join(folder, 'saved.webm')));
+    assert.ok(saved && saved[0].length > 0, 'the saved file has sound the browser decodes');
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('when the readings cannot be read the page says so in the sound\'s line and leaves those phrases out, never made in code in their place (the owner\'s word of 2026-12-04); nothing is refused (AU-12)', { timeout: 240000 }, async () => {
   const opened = await openAndWait(browser, site, openPage);
   const { page } = opened;
   try {
@@ -231,12 +254,13 @@ test('when the readings cannot be read the page says so in the sound\'s line and
     await soundSettled(page, mark);
     const line = await page.locator('#sound-note').textContent();
     assert.match(line, /could not be read/, line);
-    assert.match(line, /made in code instead/, line);
+    assert.match(line, /those voices are left out/, line);
+    assert.doesNotMatch(line, /made in code/, line);
     assert.equal(await page.locator('#sound-gate').isVisible(), true, 'the sound is still changed');
-    // The track is what `recorded` 0 gives.
-    // The same profile with its readings missing: the track is what `recorded` 0 gives.
-    const { made, input } = await assertReference(page, CODED, null, 'the readings missing');
-    assert.ok(largestDifference(made.channels, input.channels) > 1e-3, 'the voices are still heard');
+    // The same profile with its readings missing: the track is the page's sound code with no readings, which leaves every
+    // phrase out, so no voice is heard and the track is the clip's own sound under the guard.
+    const { made, input } = await assertReference(page, RECORDED, null, 'the readings missing');
+    assert.ok(largestDifference(made.channels, input.channels) < 1e-4, 'no voice is heard: the track is the clip\'s own sound');
     // Only the readings' own requests failed.
     assert.ok(opened.problems.length > 0 && opened.problems.every((p) => p.includes('/sounds/voices/') || p.includes('net::ERR_FAILED')), opened.problems.join('; '));
     // The words stay while a slider moves. The page writes the line afresh on every change, before the new track is made;

@@ -151,6 +151,19 @@ test('the draft dph-datura-17 through the page is the Python\'s render_sound wit
   }
 });
 
+test('with no readings a misheard phrase that would be recorded is left out, never made in code in its place (the owner\'s word of 2026-12-04): the clip\'s sound is its own', () => {
+  const rate = 44100;
+  const sound = wind(rate, 8, 2);
+  const set = { seeds: [12345] };
+  const none = renderSound(sound, rate, recordedProfile().profile, 1, { ...set, recordings: null });
+  const coded = renderSound(sound, rate, fileProfile(TEST_PROFILE), 1, { ...set, recordings: null });
+  const had = renderSound(sound, rate, recordedProfile().profile, 1, { ...set, recordings: readings });
+  assert.ok(largestDifference(coded.samples, sound) > 1e-3, 'the phrases made in code by the profile\'s own choice are heard');
+  assert.ok(largestDifference(had.samples, sound) > 1e-3, 'and so are the ones from the readings');
+  assert.ok(largestDifference(none.samples, coded.samples) > 1e-3, 'with no readings, no phrase is made in code in a recorded one\'s place');
+  assert.ok(largestDifference(none.samples, sound) < 1e-9, `and the track is the clip's own sound (${largestDifference(none.samples, sound)} from it)`);
+});
+
 test('the misheard phrases are the same for the same seed and differ for another, and the page seeds them as it seeds a picture effect', () => {
   const rate = 44100;
   const sound = wind(rate, 8, 2);

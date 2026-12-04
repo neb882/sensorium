@@ -28,7 +28,7 @@ import { ALLOWANCE, Schedule, closedness, floorGap } from '../../effects/blinks.
 export const MOST_CHANNELS = 2;
 
 // The four readings that recorded phrases are cut from, as the sound worker holds them (`useRecordings`), or null: a phrase
-// that would be recorded is then made in code.
+// that would be recorded is then left out.
 let readings = null;
 
 /** Keeps the readings (a list of four Float64Array at 24000 a second, or null) for every `renderSound` that is given none. */
@@ -222,7 +222,7 @@ export function changesSound(profile, intensity, seconds, { rise = 0, fall = 0, 
  *
  * `recordings` is the four LibriVox readings the voices cut recorded phrases from (AU-12), each a Float64Array at 24000 a
  * second in the order of `RECORDINGS` in auditory-hallucination.js; with none (the default is what `useRecordings` was given,
- * or null) a phrase that would be recorded is made in code, as `recorded` 0 makes it. `auditory-misinterpretation` takes
+ * or null) a phrase that would be recorded is left out (never made in code in its place). `auditory-misinterpretation` takes
  * its speech from the same readings (AU-14).
  *
  * `orbit` (AU-17) turns a sound of one channel into two, as the Python's does: `samples` then has two channels where `sound`

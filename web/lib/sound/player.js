@@ -367,7 +367,7 @@ export class SoundPlayer {
    * Reads the four LibriVox readings that the voices' recorded phrases are cut from (`voices.js`) and hands them to the
    * worker, once a page and only when the sound is to be changed by a profile that can play a recorded phrase (`recorded`
    * above 0 at some intensity, or a slider set above 0). If they cannot be read the worker is told so, the words are kept for
-   * `voicesNote`, and the phrases that would be recorded are made in code. Nothing is refused.
+   * `voicesNote`, and the phrases that would be recorded are left out. Nothing is refused.
    */
   async readVoices(profile, fixed, wanted) {
     if (!wanted || this.voices !== 'unread' || !usesRecorded(profile, fixed)) return;
@@ -384,9 +384,9 @@ export class SoundPlayer {
     this.onChange();
   }
 
-  /** What the sound's line adds when the readings could not be read: the voices are made in code instead. */
+  /** What the sound's line adds when the readings could not be read: those voices are left out. */
   get voicesNote() {
-    return this.voices === 'failed' ? ` The recorded readings that some voices are cut from could not be read (${this.voicesWhy}), so those voices are made in code instead.` : '';
+    return this.voices === 'failed' ? ` The recorded readings that some voices are cut from could not be read (${this.voicesWhy}), so those voices are left out.` : '';
   }
 
   /**
