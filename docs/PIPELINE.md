@@ -68,6 +68,9 @@ The owner decided this on 2026-12-01.
   render, merges and keeps PROGRESS. Since 2026-12-02 it runs on Opus 5.5 at extra-high effort, the owner's
   choice. [The strongest model costs twice as much a token, and most of the orchestrator's turns are reading
   reports and merging, where checks and readers catch what judgment would.]
+  The owner moves it to the strongest model for a review now and then. While it is there it does no large work
+  itself unless the work needs that model or the owner says otherwise, and hands the rest to cheaper workers (the
+  owner's word of 2026-12-04).
 - **An adviser on the strongest model is consulted for judgment,** one question at a time (`sn-adviser`, on
   Fable 5.2): a design that changes how renders are computed (a new family of effects, a tone curve), a root
   cause still not found after a round, a choice between references that disagree, or the plan for a new kind
