@@ -254,8 +254,8 @@ export function parseProfile(data, catalogue, inPage = () => true, fileName = nu
   const problems = [];
   if (!isObject(data)) throw new ProfileError('a profile is a JSON object');
   const known = ['format', 'name', 'class', 'about', 'effects'];
-  // `sound` (order AU-02a) is allowed and not needed.
-  const allowed = [...known, 'sound'];
+  // `sound` (order AU-02a) and `comedown` (WB-40) are allowed and not needed.
+  const allowed = [...known, 'sound', 'comedown'];
   for (const key of Object.keys(data).filter((k) => !allowed.includes(k)).sort()) problems.push(`unknown key ${quote(key)}`);
   for (const key of known.filter((k) => !(k in data)).sort()) problems.push(`missing key ${quote(key)}`);
   if (problems.length) throw new ProfileError(problems.join('; '));
@@ -275,8 +275,36 @@ export function parseProfile(data, catalogue, inPage = () => true, fileName = nu
   else if (Array.isArray(data.sound) && soundCatalogue !== null) {
     sound = checkEntries(data.sound, 'sound', new Map(soundCatalogue.map((entry) => [entry.name, entry])), 'sound', 'sound effect', problems, () => true, SOUND_PARAMS_LACKING);
   }
+  const comedown = 'comedown' in data ? checkComedown(data.comedown, problems) : null;
   if (problems.length) throw new ProfileError(problems.join('; '));
-  return { name: data.name, class: data.class, about: data.about, effects: uses, sound };
+  return { name: data.name, class: data.class, about: data.about, effects: uses, sound, comedown };
+}
+
+/**
+ * `_comedown` of the Python (WB-40): the profile's `comedown`, checked, as `{ from, dip }`, or null. The same refusals in the
+ * same words; no message repeats the value given, since the Python and the page print a number differently.
+ */
+function checkComedown(raw, problems) {
+  const shape = 'comedown: must be an object with "from" and "dip"';
+  if (!isObject(raw)) {
+    problems.push(shape);
+    return null;
+  }
+  for (const key of Object.keys(raw).filter((k) => !['from', 'dip'].includes(k)).sort()) problems.push(`comedown: unknown key ${quote(key)}`);
+  if (!('from' in raw) || !('dip' in raw)) {
+    problems.push(shape);
+    return null;
+  }
+  let good = true;
+  if (!(isNumber(raw.from) && raw.from > 0 && raw.from < 1)) {
+    problems.push('comedown.from: must be a number above 0 and under 1');
+    good = false;
+  }
+  if (!(isNumber(raw.dip) && raw.dip > 0 && raw.dip <= 0.5)) {
+    problems.push('comedown.dip: must be a number above 0 and at most 0.5');
+    good = false;
+  }
+  return good ? { from: raw.from, dip: raw.dip } : null;
 }
 
 /** What `numpy.interp` gives: the first value below the curve, the last above it, a straight line between. */
@@ -402,6 +430,67 @@ export function course(intensity, seconds, { rise = 0, fall = 0, length = 0 } = 
   const up = rise > 0 ? smoothstep(Math.min(seconds / rise, 1.0)) : 1.0;
   const down = fall > 0 ? smoothstep(Math.min(Math.max(length - seconds, 0.0) / fall, 1.0)) : 1.0;
   return intensity * Math.min(up, down);
+}
+
+/** The part of the come-down gone by at `seconds` (`_down` of the Python), or null where the course is `course`'s (WB-40). */
+function downPart(intensity, seconds, fall, length, comedown) {
+  if (!comedown || !(fall > 0) || intensity <= comedown.from) return null;
+  return 1.0 - Math.min(Math.max(length - seconds, 0.0) / fall, 1.0);
+}
+
+/**
+ * The intensity and the darkness at `seconds` of a course whose come-down goes by way of black (WB-40, `course_dark` of the
+ * Python's `sensorium/render.py`, to the last bit), as `{ intensity, dark }`. `comedown` is the profile's (`{ from, dip }`) or
+ * null. With `u` the part of the come-down gone by: under `dip / 2` the intensity set, darkening by s(u / (dip / 2)); to `dip`,
+ * the intensity `from`, lightening by s; after it, `from` coming down to 0 by s over the rest, with no darkness. The frame
+ * takes the lower of that and the come-up's side. With no `comedown`, no come-down, or an intensity set at or under `from`, it
+ * is `course` and a darkness of 0.
+ */
+export function courseDark(intensity, seconds, { rise = 0, fall = 0, length = 0 } = {}, comedown = null) {
+  const u = downPart(intensity, seconds, fall, length, comedown);
+  if (u === null) return { intensity: course(intensity, seconds, { rise, fall, length }), dark: 0 };
+  const up = rise > 0 ? smoothstep(Math.min(seconds / rise, 1.0)) : 1.0;
+  const half = comedown.dip / 2.0;
+  let down;
+  let dark;
+  if (u < half) {
+    down = intensity;
+    dark = smoothstep(u / half);
+  } else if (u < comedown.dip) {
+    down = comedown.from;
+    dark = 1.0 - smoothstep((u - half) / half);
+  } else {
+    down = comedown.from * smoothstep(1.0 - (u - comedown.dip) / (1.0 - comedown.dip));
+    dark = 0.0;
+  }
+  return { intensity: Math.min(down, intensity * up), dark };
+}
+
+/**
+ * The intensity the sound's values are read at (WB-40, `course_heard` of the Python, to the last bit). Where `courseDark` is
+ * `course`, `course`. Otherwise the sound is not dipped: over the dip it slides in a straight line from the intensity set to
+ * `from`, and after it follows the picture's intensity; the lower of that and the come-up's side.
+ */
+export function courseHeard(intensity, seconds, { rise = 0, fall = 0, length = 0 } = {}, comedown = null) {
+  const u = downPart(intensity, seconds, fall, length, comedown);
+  if (u === null) return course(intensity, seconds, { rise, fall, length });
+  const up = rise > 0 ? smoothstep(Math.min(seconds / rise, 1.0)) : 1.0;
+  const down = u < comedown.dip
+    ? intensity + (comedown.from - intensity) * Math.min(u / comedown.dip, 1.0)
+    : comedown.from * smoothstep(1.0 - (u - comedown.dip) / (1.0 - comedown.dip));
+  return Math.min(down, intensity * up);
+}
+
+/**
+ * What the effects' `info` gains in a course (WB-40), for an effect that times itself by the top of the course: `sinceTop`, the
+ * course's own `seconds` less the come-up, and `topLasts`, the course's length less the come-up and the come-down, never under 0.
+ * With neither a come-up nor a come-down, nothing; with no length (the camera), `sinceTop` alone.
+ */
+export function courseInfo({ rise = 0, fall = 0, length = 0 } = {}, seconds = 0) {
+  if (!(rise > 0) && !(fall > 0)) return {};
+  const out = { sinceTop: seconds - rise };
+  if (length > 0) out.topLasts = Math.max(length - rise - fall, 0);
+  return out;
 }
 
 /**

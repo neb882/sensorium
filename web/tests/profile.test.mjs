@@ -130,6 +130,11 @@ const REFUSALS = [
   ['an effect the page does not have yet', (p) => { p.effects[0].effect = NOT_IN_THE_PAGE.name; p.effects[0].params = { amount: [[0, 0], [1, 1]] }; }, `the page does not have ${NOT_IN_THE_PAGE.name} yet`],
   ['a missing key', (p) => { delete p.about; }, "missing key 'about'"],
   ['a standing that is not one of the four', (p) => { p.effects[0].standing = 'certain'; }, 'standing must be one of'],
+  // WB-40: a come-down by way of black, `comedown`.
+  ['a comedown that is not an object with from and dip', (p) => { p.comedown = { from: 0.25 }; }, 'comedown: must be an object with "from" and "dip"'],
+  ['a comedown with an unknown key', (p) => { p.comedown = { from: 0.25, dip: 0.1, to: 0 }; }, "comedown: unknown key 'to'"],
+  ['a comedown from that is not above 0 and under 1', (p) => { p.comedown = { from: 1, dip: 0.1 }; }, 'comedown.from: must be a number above 0 and under 1'],
+  ['a comedown dip that is not above 0 and at most 0.5', (p) => { p.comedown = { from: 0.25, dip: 0.6 }; }, 'comedown.dip: must be a number above 0 and at most 0.5'],
 ];
 
 for (const [what, break_, message] of REFUSALS) {

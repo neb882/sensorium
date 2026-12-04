@@ -1,0 +1,287 @@
+// WB-40: a come-down by way of black. A profile's `comedown` ({from, dip}) takes the picture to black over the first half of
+// the dip, brings it back at the intensity `from` over the second, and comes down from there to the input. `courseDark` and
+// `courseHeard` of lib/profile.js are held to the Python's `course_dark` and `course_heard` to the last bit; frames of the test
+// video under a come-down through black are held to the Python's renders of the same frames (`render_at.py`); every effect off
+// at `from` still leaves the dip dark; compare with the original is not dark; the effects' info carries `sinceTop` and
+// `topLasts`; and the note under the two lists says the profile comes down by way of black. Nothing here is shown to a person.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { chromium } from 'playwright';
+import { serve, launch, openPage, uv, readPng, tempFolder, ROOT, useOwn, BROWSER_FLAGS } from './support.mjs';
+import { compare, rgbaToRgb } from './pagetools.mjs';
+import { draws, drawnAfter, openAndWait, chooseProfile, setSlider } from './uitools.mjs';
+import { canvasPixels } from './videotools.mjs';
+import { MAX_LEVELS, MEAN_LEVELS } from './effecttools.mjs';
+import { courseDark, courseHeard } from '../lib/profile.js';
+
+const FPS = 24;
+const COURSE = 30; // the test video's course with a come-down: three loops of its 10 seconds (WB-38)
+const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
+// The example profile with a come-down through black: back at 0.25, half the come-down spent going to black and back. With
+// "Come down" over the last half (15 seconds of the 30), the dip is 7.5 seconds from 15: black at 18.75, back at 22.5.
+const PROFILE = { ...example, name: 'come-down-test', comedown: { from: 0.25, dip: 0.5 } };
+// Every effect off at 0.25: the curve is 0 under 0.3.
+const OFF = { ...example, name: 'come-down-off', effects: [{ ...example.effects[0], params: { vividness: [[0, 0], [0.3, 0], [1, 1.2]] } }], comedown: { from: 0.25, dip: 0.5 } };
+
+let site, browser, folder;
+before(async () => {
+  folder = tempFolder('come-down');
+  for (const profile of [PROFILE, OFF]) fs.writeFileSync(path.join(folder, `${profile.name}.json`), JSON.stringify(profile));
+  site = await serve();
+  browser = await launch();
+});
+after(async () => {
+  await browser?.close();
+  await site?.close();
+  if (folder) fs.rmSync(folder, { recursive: true, force: true });
+});
+
+test('courseDark and courseHeard are the Python\'s course_dark and course_heard to the last bit, at 50 times of a clip, with and without a comedown', () => {
+  const cases = [
+    { intensity: 0.9, span: { rise: 6, fall: 12, length: 30 }, comedown: { from: 0.25, dip: 0.12 } },
+    { intensity: 1, span: { rise: 20, fall: 15, length: 30 }, comedown: { from: 0.4, dip: 0.5 } }, // the climb and the fall overlap
+    { intensity: 0.7, span: { rise: 0, fall: 10, length: 30 }, comedown: { from: 0.3, dip: 0.2 } },
+    { intensity: 0.2, span: { rise: 3, fall: 10, length: 30 }, comedown: { from: 0.25, dip: 0.12 } }, // at or under `from`: `course`
+    { intensity: 0.9, span: { rise: 6, fall: 12, length: 30 }, comedown: null },
+  ];
+  for (const { intensity, span, comedown } of cases) {
+    const times = Array.from({ length: 50 }, (_, k) => (k * 30.4) / 49 - 0.2).map((t) => Math.max(t, 0));
+    const lines = uv(['web/tests/course_at.py', intensity, span.rise, span.fall, span.length, comedown?.from ?? 0, comedown?.dip ?? 0, ...times]).trim().split('\n');
+    assert.equal(lines.length, 50);
+    lines.forEach((line, k) => {
+      const [now, dark, heard] = line.split(' ').map(Number);
+      const page = courseDark(intensity, times[k], span, comedown);
+      assert.equal(page.intensity, now, `courseDark's intensity at ${times[k]} s of ${JSON.stringify({ intensity, span, comedown })}`);
+      assert.equal(page.dark, dark, `courseDark's darkness at ${times[k]} s`);
+      assert.equal(courseHeard(intensity, times[k], span, comedown), heard, `courseHeard at ${times[k]} s`);
+    });
+  }
+});
+
+/** A test with its own page, closed afterwards, that must end with no console errors. `options` go to `openPage`. */
+function pageTest(name, body, options = undefined, where = () => browser) {
+  test(name, { timeout: 300000 }, async () => {
+    const opened = await openAndWait(where(), site, openPage, options);
+    try {
+      await body(opened.page, opened);
+      assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
+    } finally {
+      await opened.page.close();
+    }
+  });
+}
+
+async function loadTestVideo(page) {
+  const before = await draws(page);
+  await useOwn(page, '#test-video');
+  await page.locator('#transport').waitFor({ state: 'visible' });
+  await drawnAfter(page, before);
+}
+
+async function seekFrame(page, i) {
+  const before = await draws(page);
+  await setSlider(page, '#position', i / FPS);
+  await drawnAfter(page, before);
+  await page.waitForTimeout(400);
+  const position = Number(await page.locator('#position').inputValue());
+  assert.equal(Math.round(position * FPS), i, `the slider shows frame ${i}'s second (${position})`);
+}
+
+async function chooseList(page, list, name) {
+  if ((await page.locator(list).inputValue()) === name) return;
+  const before = await draws(page);
+  await page.locator(list).selectOption(name);
+  await drawnAfter(page, before);
+  await page.waitForTimeout(300);
+}
+
+async function playToLap(page, lap, from = 0) {
+  await page.locator('#play').click();
+  await page.waitForFunction(([want, at]) => { const c = window.sensorium.courseState(); return c.lap === want && c.seconds >= at; }, [lap, from], { timeout: 60000, polling: 50 });
+  await page.locator('#play').click();
+  await page.waitForTimeout(300);
+}
+
+const rgbOf = (pixels) => ({ width: pixels.width, height: pixels.height, rgb: rgbaToRgb(pixels.rgba) });
+const courseState = (page) => page.evaluate(() => window.sensorium.courseState());
+
+function pythonFrame(i) {
+  const out = path.join(folder, `frame-${i}`);
+  if (!fs.existsSync(out)) uv(['web/tests/testclip.py', out, String(i), '1']);
+  return path.join(out, '0000.png');
+}
+
+/** The Python's render of frame i of the test video through `profile` at 1, at `seconds` of a 30-second course with a fall of 15. */
+function pythonAt(i, profile, seconds) {
+  const out = path.join(folder, `at-${profile.name}-${i}-${seconds}.png`);
+  uv(['web/tests/render_at.py', pythonFrame(i), path.join(folder, `${profile.name}.json`), '1', String(seconds), out, '0', '0', '15', String(COURSE)]);
+  return readPng(out);
+}
+
+function held(shown, want, what) {
+  const difference = compare(shown, want);
+  console.log(`# ${what}: largest ${difference.max} levels, mean ${difference.mean.toFixed(4)}`);
+  assert.ok(difference.max <= MAX_LEVELS && difference.mean < MEAN_LEVELS, `${what}: largest ${difference.max} at ${JSON.stringify(difference.at)}, mean ${difference.mean}`);
+}
+
+const brightest = (shown) => shown.rgb.reduce((a, v) => Math.max(a, v), 0);
+
+/** Loads `profile` from a file, sets the intensity to 1, loads the test video and chooses no come-up and a come-down over the last half. */
+async function setUp(page, profile) {
+  await chooseProfile(page, profile, `${profile.name}.json`);
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadTestVideo(page);
+  await chooseList(page, '#rise', 'none');
+  await chooseList(page, '#fall', 'half');
+}
+
+pageTest('through the test video: a frame at a quarter of the dip is the Python\'s, at its middle black, after it the Python\'s again; compare with the original after a dark frame is not dark', async (page) => {
+  await setUp(page, PROFILE);
+  await playToLap(page, 1, 1);
+  // Frame 165 of loop 2 is at 16.875 s of the course: u = 0.125, a quarter of the dip. The intensity set, half dark.
+  await seekFrame(page, 165);
+  let state = await courseState(page);
+  assert.equal(state.lap, 1);
+  assert.ok(Math.abs(state.dark - 0.5) < 1e-6 && state.now === 1, `a quarter of the dip: ${JSON.stringify(state)}`);
+  held(rgbOf(await canvasPixels(page)), pythonAt(165, PROFILE, 10 + 165 / FPS), 'a quarter of the dip');
+  // Frame 210 is at 18.75 s: the dip's middle, black.
+  await seekFrame(page, 210);
+  state = await courseState(page);
+  assert.ok(state.dark > 0.999, `the dip's middle: ${JSON.stringify(state)}`);
+  const black = rgbOf(await canvasPixels(page));
+  assert.ok(brightest(black) <= MAX_LEVELS, `the frame at the dip's middle is black: its brightest level is ${brightest(black)}`);
+  held(black, pythonAt(210, PROFILE, 10 + 210 / FPS), 'the dip\'s middle');
+  // Compare with the original, held after the dark frame: the input, not dark.
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.down('c');
+  assert.equal(await page.locator('#compare').getAttribute('aria-pressed'), 'true');
+  await page.waitForTimeout(300);
+  const original = rgbOf(await canvasPixels(page));
+  held(original, readPng(pythonFrame(210)), 'compare with the original after a dark frame');
+  assert.ok(brightest(original) > 100, 'compare with the original is not dark');
+  await page.keyboard.up('c');
+  await page.waitForTimeout(300);
+  assert.ok(brightest(rgbOf(await canvasPixels(page))) <= MAX_LEVELS, 'let go: the dark frame again');
+  // Frame 96 of loop 3 is at 24 s: u = 0.6, after the dip. The intensity 0.25 * s(0.8), no darkness.
+  await playToLap(page, 2, 1);
+  await seekFrame(page, 96);
+  state = await courseState(page);
+  assert.equal(state.lap, 2);
+  assert.equal(state.dark, 0);
+  assert.ok(Math.abs(state.now - 0.25 * 0.896) < 1e-9, `after the dip: ${JSON.stringify(state)}`);
+  held(rgbOf(await canvasPixels(page)), pythonAt(96, PROFILE, 20 + 96 / FPS), 'after the dip');
+});
+
+pageTest('with every effect off at `from`, the second half of the dip is still dark: the Python\'s frame', async (page) => {
+  await setUp(page, OFF);
+  await playToLap(page, 1, 1);
+  // Frame 228 of loop 2 is at 19.5 s: u = 0.3, in the dip's second half, at 0.25, where every effect is off.
+  await seekFrame(page, 228);
+  const state = await courseState(page);
+  assert.equal(state.now, 0.25);
+  assert.ok(Math.abs(state.dark - (1 - 0.104)) < 1e-9, `the dip's second half: ${JSON.stringify(state)}`);
+  const shown = rgbOf(await canvasPixels(page));
+  held(shown, pythonAt(228, OFF, 10 + 228 / FPS), 'every effect off, in the dip\'s second half');
+  const input = readPng(pythonFrame(228));
+  const mean = (picture) => picture.rgb.reduce((a, v) => a + v, 0) / picture.rgb.length;
+  assert.ok(mean(shown) < 0.15 * mean(input), `the frame is dark: ${mean(shown)} against the input's ${mean(input)}`);
+});
+
+/** Registers a made-up effect that passes the picture through and keeps the info of every frame it is given, on or off. */
+function registerInfo(page) {
+  return page.evaluate(() => {
+    window.infos = [];
+    window.sensorium.register(
+      { name: 'test-info', summary: 'Passes the picture through and keeps what it is told. Made up, for a test.', flicker: false, built_to: '', params: [{ name: 'amount', low: 0, high: 1, default: 0, does: 'Nothing.', strength: true }] },
+      {
+        create(gpu) {
+          const program = gpu.program('test-info', 'uniform sampler2D uImage; out vec4 outColour; void main() { outColour = vec4(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb, 1.0); }');
+          return {
+            apply({ input, output, info }) { window.infos.push({ ...info }); gpu.pass({ program, inputs: { uImage: input }, target: output }); },
+            observe({ info }) { window.infos.push({ ...info }); },
+            dispose() {},
+          };
+        },
+      },
+    );
+  });
+}
+
+const INFO = {
+  format: 1,
+  name: 'info-test',
+  class: 'test',
+  about: 'A profile for the test of the info: a made-up effect that passes the picture through. It stands for no substance.',
+  effects: [{ effect: 'test-info', standing: 'guessed', source: 'For a test.', params: { amount: [[0, 0], [1, 1]] } }],
+};
+
+const lastInfo = (page) => page.evaluate(() => window.infos.at(-1));
+
+pageTest('the info: a course with a length gives sinceTop and topLasts, no course neither', async (page) => {
+  await registerInfo(page);
+  await chooseProfile(page, INFO, 'info-test.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await loadTestVideo(page);
+  await chooseList(page, '#rise', 'third');
+  await chooseList(page, '#fall', 'third');
+  await seekFrame(page, 120);
+  let info = await lastInfo(page);
+  const state = await courseState(page);
+  assert.equal(info.sinceTop, state.seconds - 10, `sinceTop is the course's own seconds less the come-up: ${JSON.stringify(info)}`);
+  assert.equal(info.topLasts, 10, 'topLasts is the course less the come-up and the come-down');
+  await chooseList(page, '#fall', 'none');
+  await seekFrame(page, 60);
+  info = await lastInfo(page);
+  assert.ok(Math.abs(info.topLasts - 20 / 3) < 1e-9, 'a come-up of a third of a 10-second pass, and no come-down: the pass less the come-up');
+  assert.ok(Math.abs(info.sinceTop - (2.5 - 10 / 3)) < 1e-9, `sinceTop with no come-down: ${info.sinceTop}`);
+  await chooseList(page, '#rise', 'none');
+  await seekFrame(page, 72);
+  info = await lastInfo(page);
+  assert.equal('sinceTop' in info, false, 'no course: no sinceTop');
+  assert.equal('topLasts' in info, false, 'no course: no topLasts');
+});
+
+// A browser with a made-up camera, as camera.test.mjs starts one.
+let cameraBrowser = null;
+const camera = () => cameraBrowser;
+before(async () => {
+  const args = [...BROWSER_FLAGS, '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'];
+  try {
+    cameraBrowser = await chromium.launch({ args });
+  } catch (error) {
+    if (!process.env.CHROMIUM_EXECUTABLE) throw error;
+    cameraBrowser = await chromium.launch({ args, executablePath: process.env.CHROMIUM_EXECUTABLE });
+  }
+});
+after(async () => { await cameraBrowser?.close(); });
+
+pageTest('the info: the camera\'s come-up, a course with no length, gives sinceTop alone', async (page) => {
+  await registerInfo(page);
+  await chooseProfile(page, INFO, 'info-test.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await useOwn(page, '#camera');
+  await page.waitForFunction(() => window.sensorium.cameraState().on, null, { timeout: 20000 });
+  await page.locator('#rise').selectOption('third');
+  await page.waitForFunction(() => window.infos.length > 5 && 'sinceTop' in window.infos.at(-1), null, { timeout: 20000 });
+  const info = await lastInfo(page);
+  assert.ok(Math.abs(info.sinceTop - (info.seconds - 20)) < 1e-9, `sinceTop is the camera's seconds less its come-up of 20: ${JSON.stringify(info)}`);
+  assert.equal('topLasts' in info, false, 'the camera has no length: no topLasts');
+  await useOwn(page, '#camera');
+}, undefined, camera);
+
+pageTest('the note under the two lists says the profile comes down by way of black, with a comedown and a come-down chosen only', async (page) => {
+  const sentence = 'This profile comes down by way of black.';
+  await setUp(page, PROFILE);
+  assert.ok((await page.locator('#rise-note').textContent()).endsWith(` ${sentence}`), 'a comedown and a come-down');
+  assert.match(await page.locator('#rise-note').textContent(), /The course: the effects climb from nothing/, 'its other words stay');
+  await chooseList(page, '#fall', 'none');
+  assert.equal((await page.locator('#rise-note').textContent()).includes(sentence), false, 'the come-down at None');
+  await chooseList(page, '#fall', 'third');
+  assert.ok((await page.locator('#rise-note').textContent()).includes(sentence));
+  await chooseProfile(page, example, 'example.json');
+  await page.waitForTimeout(500);
+  assert.equal((await page.locator('#rise-note').textContent()).includes(sentence), false, 'a profile with no comedown');
+});
