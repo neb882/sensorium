@@ -7,7 +7,7 @@ from conftest import ROOT, profile_data, substance_profiles, use
 from sensorium import synth
 from sensorium.flash import swings
 from sensorium.profile import load_profile, parse_profile
-from sensorium.render import FlickerNotAllowed, render
+from sensorium.render import render
 
 
 ALL_PROFILES = substance_profiles() + sorted((ROOT / "tests/profiles").glob("*.json"))
@@ -20,10 +20,10 @@ def test_intensity_0_gives_the_input_back_for_every_profile_in_the_repository(pa
         # The page draws a prototype and the renderer cannot (HK-02): the page's tests hold intensity 0 for it.
         pytest.skip(f"{path.stem} uses the page-only prototype {', '.join(profile.prototypes)}")
     for picture in (synth.chart(), synth.scene()):
-        (out,) = render([picture], profile, 0, allow_flicker=True)
+        (out,) = render([picture], profile, 0)
         assert np.array_equal(out, picture), path
     clip = synth.disc(5)
-    assert all(np.array_equal(a, b) for a, b in zip(render(clip, profile, 0, fps=24, allow_flicker=True), clip)), path
+    assert all(np.array_equal(a, b) for a, b in zip(render(clip, profile, 0, fps=24), clip)), path
 
 
 def test_a_render_changes_the_picture_and_two_renders_agree(example):
@@ -52,10 +52,9 @@ def test_an_effect_keeps_what_it_remembers_for_one_render_only(stand_ins):
     assert np.array_equal(again[0], clip[0]), "a second render began with the first one's last frame"
 
 
-def test_a_profile_whose_effects_can_flash_renders_only_by_opting_in(stand_ins):
+def test_a_profile_whose_effects_can_flash_renders_without_an_opt_in_and_the_flag_is_ignored(stand_ins):
     profile = parse_profile(profile_data(use("test-flash", depth=[[0, 0], [1, 1]])))
-    with pytest.raises(FlickerNotAllowed, match="seizures"):
-        render(synth.disc(2), profile, 0.5, fps=24)
+    assert len(list(render(synth.disc(2), profile, 0.5, fps=24))) == 2
     assert len(list(render(synth.disc(2), profile, 0.5, fps=24, allow_flicker=True))) == 2
 
 
@@ -66,7 +65,7 @@ def test_each_effect_is_told_the_time_in_seconds_and_draws_from_its_own_seeded_s
 
     def draws(seed, fps):
         Flash.seen = []
-        list(render(synth.disc(3), profile, 1, seed=seed, fps=fps, allow_flicker=True))
+        list(render(synth.disc(3), profile, 1, seed=seed, fps=fps))
         return Flash.seen
 
     seen = draws(1, 12)
