@@ -16,10 +16,11 @@ import numpy as np
 
 from sensorium import flash, io, sheet, synth
 from sensorium.effects import all_effects
-from sensorium.profile import ProfileError, load_profile
+from sensorium.profile import ProfileError, hearing_warnings, load_profile
 from sensorium.render import refuse_prototypes, render
 from sensorium.sound import all_sound_effects
 from sensorium.sound.guard import TONE_CORNER, caps, channel_levels, level, tone_levels, window_levels
+from sensorium.sound.features import hearing
 from sensorium.sound.render import changes_sound, render_sound
 
 # The longest picture whose sound sensorium changes, in seconds. The sound is held in memory whole, and a render
@@ -70,7 +71,7 @@ def _refuse_taken_folder(target: Path) -> None:
     )
 
 
-def _changed_sound(args, profile, source: Path, fps: float, count: int):
+def _changed_sound(args, profile, source: Path, fps: float, count: int, clip=None):
     """The sound of the video `source` with the profile's `sound` list applied and held to the loudness guard, as
     `(Guarded, rate, gain)`, or None where the sound is to be carried packet for packet. `count` is the picture's
     frames, and `gain` the gain of `--level` (1 without it).
@@ -87,7 +88,7 @@ def _changed_sound(args, profile, source: Path, fps: float, count: int):
         raise ValueError("changing sound with more than two channels is not built yet; give --no-sound to render without sound")
     if count / fps > MAX_SOUND_SECONDS:
         raise ValueError(f"changing the sound of a clip longer than {MAX_SOUND_SECONDS} seconds is not built yet; give --no-sound to render without sound")
-    clip = io.read_sound(source)
+    clip = clip if clip is not None else io.read_sound(source)
     cut = clip.samples[: io.picture_samples(count, fps, clip.rate)]
     if not len(cut):
         return None
@@ -167,6 +168,7 @@ def _render(args) -> int:
         if not video_out:
             _refuse_taken_folder(target)
     sound_from, sound_note, sound_count = None, None, None  # the file to take sound from, and what to say about the sound
+    heard_clip = None  # the input's sound, read for a profile that hears it (FX-35)
     if video_in:
         info = io.probe_video(source)
         if info.uneven:
@@ -185,6 +187,13 @@ def _render(args) -> int:
             else:
                 sound_from, sound_count = source, io.count_video_frames(source)
         names, source_frames = None, io.read_video(source, info)
+        if profile.hears and info.has_sound:
+            # The sound is read once (FX-35): for the features, and again for the sound effects below.
+            heard_clip = io.read_sound(source)
+            heard = heard_clip.samples[: io.picture_samples(io.count_video_frames(source), fps, heard_clip.rate)]
+            if args.level and len(heard):
+                heard, _ = level(heard, heard_clip.rate)
+            options["hearing"] = hearing(heard, heard_clip.rate)
     elif source.is_dir():
         if args.fps is None:
             raise SystemExit("error: a folder of frames is a clip, and a clip needs --fps")
@@ -206,7 +215,7 @@ def _render(args) -> int:
     try:
         # Each frame is counted as it passes: the input's on its way into the render, the output's on its way to the writer.
         frames = _counted(render(_counted(source_frames, counted_in), profile, args.intensity, fps=fps, **options), counted_out)
-        changed_sound = _changed_sound(args, profile, sound_from, fps, sound_count) if sound_from else None
+        changed_sound = _changed_sound(args, profile, sound_from, fps, sound_count, heard_clip) if sound_from else None
         if changed_sound is not None:  # the sound the profile changed, as the guard left it
             sound_from = None
         if video_out:
@@ -363,6 +372,8 @@ def _check(args) -> int:
         sound = f", {len(profile.sound)} sound effects" if profile.sound else ""
         page_only = f", page only: {', '.join(dict.fromkeys(profile.prototypes))}" if profile.prototypes else ""
         print(f"{path}: ok ({profile.drug_class}, {len(profile.effects)} effects{sound}{page_only})")
+        for line in hearing_warnings(profile):
+            print(f"warning: {line}", file=sys.stderr)
     return 0
 
 

@@ -24,6 +24,8 @@ from conftest import ROOT
 from sensorium import synth
 from sensorium.profile import load_profile
 from sensorium.render import render
+from sensorium.sound import synth as sounds
+from sensorium.sound.features import hearing
 
 GOLDEN = ROOT / "tests/golden"
 HASHED_SUBSTANCES = [ROOT / "web/profiles/ketamine.json"]
@@ -62,7 +64,16 @@ def test_renders_through_a_profile_have_the_pixels_on_record(name):
         made[f"scene, {intensity}"] = digest(render([synth.scene()], profile, intensity))
     for intensity in (0.5, 1.0):
         made[f"disc, {intensity}, 24 fps"] = digest(render(synth.disc(), profile, intensity, fps=24))
+    if profile.hears:
+        # A profile that hears the sound (FX-35) is rendered over one test sound as well: quiet noise, then louder from 0.5 s.
+        heard = hearing(heard_sound(), 48000)
+        made["disc, 1.0, 24 fps, hearing"] = digest(render(synth.disc(), profile, 1.0, fps=24, hearing=heard))
     check(name, made)
+
+
+def heard_sound():
+    """The sound a profile that hears is rendered over: half a second of quiet noise, then half a second of loud."""
+    return np.concatenate([sounds.noise(48000, 0.5, amplitude=0.01), sounds.noise(48000, 0.5, amplitude=0.3, seed=1)])
 
 
 def test_every_file_of_hashes_belongs_to_a_profile():

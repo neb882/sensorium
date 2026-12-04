@@ -52,12 +52,13 @@ profiles are the working drafts with no numbered copy or hash for each tune, eff
 prototypes, sound effects may make up their own level under the guard, and drawn eyes and figures are allowed. Its
 section "How the orchestrator works" stands over this file where they differ.
 
-## An outside agent (2026-12-03)
+## Outside agents: none (2026-12-04)
 
-The owner let ChatGPT 6.2 Astra work on the project on 2026-12-03. `AGENTS.md` at the top is its brief: its queue,
-its branches (`astra-ORDER`), the fixed identity of its commits and its reports. It is treated as a builder whose
-judgment is asked for. The orchestrator reads its diffs and merges them. Its work does not draw on the project's
-own usage, so heavy builds go to it first.
+The project's work is done by its own sessions, with Gemini on the owner's computer for watching and listening
+(`docs/EXCHANGE.md`). No other model takes an order. [The owner's word of 2026-12-04: "just plan for us to do it
+ourself. messing with other models besides ourself and gemini is a pain for this project". ChatGPT 6.2 Astra
+(2026-12-03) and GPT-6.2 Sol (2026-12-04, DR-06) each stopped before pushing anything.] `AGENTS.md` stays as the
+record of the brief they were given.
 
 ## Who does what
 

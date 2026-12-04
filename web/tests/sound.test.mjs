@@ -339,6 +339,7 @@ test('a profile\'s sound list through the page is the Python\'s render_sound wit
   const profiles = [
     path.join(ROOT, 'tests/profiles/comb.json'),
     path.join(ROOT, 'tests/profiles/muffled.json'),
+    path.join(ROOT, 'tests/profiles/kept.json'),
     path.join(ROOT, 'docs/drafts/ketamine-7.json'),
     wavesFile,
   ];
@@ -372,7 +373,7 @@ test('a profile\'s sound list through the page is the Python\'s render_sound wit
       }
     }
   }
-  assert.equal(compared, 3 * 4 * 3);
+  assert.equal(compared, 3 * 5 * 3);
 });
 
 // AU-13: the clip's own sound dulls and dips while the picture's blinks close the view. A profile written at test time:

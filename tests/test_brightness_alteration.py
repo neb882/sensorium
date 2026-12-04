@@ -18,9 +18,10 @@ CHART = synth.chart().astype(np.float64) / 255.0
 STOPS = [-3.0, -1.0, 0.5, 2.0]
 
 
-def run(frame, stops, swell=0.0, period=4.0, seconds=0.0, fps=None):
+def run(frame, stops, swell=0.0, period=4.0, seconds=0.0, fps=None, warmth=0.0):
     instance = make(EFFECT, frame.shape[1], frame.shape[0], fps=fps)
-    return instance.apply(frame, {"stops": stops, "swell": swell, "period": period}, FrameInfo(0, seconds))
+    values = {"stops": stops, "swell": swell, "period": period, "warmth": warmth}
+    return instance.apply(frame, values, FrameInfo(0, seconds))
 
 
 def linear(frame):
@@ -132,7 +133,7 @@ def test_a_still_picture_is_at_zero_seconds_so_a_full_swell_leaves_it_as_it_is()
 @pytest.mark.parametrize("seconds", [1.0, 2.0, 3.5])
 def test_the_same_clip_at_12_and_at_48_frames_a_second_gives_the_same_picture_at_the_same_second(seconds):
     picture = synth.scene()
-    profile = {"stops": 1.5, "swell": 1.0, "period": 4.0}
+    profile = {"stops": 1.5, "swell": 1.0, "period": 4.0, "warmth": 0.0}
     pictures = {}
     for fps in (12.0, 48.0):
         instance = make(EFFECT, picture.shape[1], picture.shape[0], fps=fps)
@@ -198,7 +199,7 @@ def test_the_flash_count_is_not_blind_to_a_fast_swell():
     fps = 24.0
     frame = np.full((8, 8, 3), 0.5)
     instance = make(EFFECT, 8, 8, fps=fps)
-    values = {"stops": 2.0, "swell": 1.0, "period": 0.2}
+    values = {"stops": 2.0, "swell": 1.0, "period": 0.2, "warmth": 0.0}
     series = [
         (srgb_to_linear(instance.apply(frame, values, FrameInfo(i, i / fps))) @ LUMINANCE).mean() for i in range(int(fps * 6))
     ]
@@ -209,3 +210,47 @@ def test_the_shortest_period_is_two_seconds_and_the_effect_is_not_marked_as_flas
     # The effect's reason for leaving `flicker` False is that no pixel can rise and fall more than once in 2 s.
     assert PARAMS["period"].low == 2.0
     assert EFFECT.flicker is False
+
+
+# ---- the colour of the light (DR-08) ----
+
+
+@pytest.mark.parametrize("warmth", [-1.0, -0.4, 0.3, 1.0])
+def test_warmth_lights_a_grey_warmer_or_cooler_and_keeps_its_luminance(warmth):
+    greys = np.repeat(np.linspace(0.05, 0.6, 12)[:, None, None], 3, axis=-1).repeat(4, axis=1)
+    before, after = linear(greys), linear(run(greys, 0.0, warmth=warmth))
+    assert np.allclose(after @ LUMINANCE, before @ LUMINANCE, atol=1e-9), "a grey's luminance changed"
+    red, green, blue = after[..., 0], after[..., 1], after[..., 2]
+    if warmth > 0:
+        assert (red > green).all() and (green > blue).all(), "warm light is not more red and less blue"
+    else:
+        assert (blue > green).all() and (green > red).all(), "cool light is not more blue and less red"
+    # The red and blue gains are 1 + 0.25 w and 1 - 0.35 w, for a grey well below white.
+    assert np.allclose(red / before[..., 0], 1 + 0.25 * warmth, atol=1e-9)
+    assert np.allclose(blue / before[..., 2], 1 - 0.35 * warmth, atol=1e-9)
+
+
+@pytest.mark.parametrize("stops", [0.0, 1.0])
+def test_warm_light_rolls_off_below_white_and_each_pixel_keeps_the_ratio_of_its_channels_to_the_light(stops):
+    # Red's gain passes 1 at any warmth above 0, so white would be cut on one channel: it rolls off instead.
+    gains = np.array([1.25, (1 - LUMINANCE[0] * 1.25 - LUMINANCE[2] * 0.65) / LUMINANCE[1], 0.65]) * 2.0**stops
+    before, out = linear(CHART), run(CHART, stops, warmth=1.0)
+    after = linear(out)
+    assert out.max() <= 1.0 and out.min() >= 0.0
+    lit = (before > 1e-6).all(axis=-1)
+    share = after[lit] / (before[lit] * gains)
+    assert np.abs(share - share[:, :1]).max() < 1e-9, "a pixel's channels were scaled unevenly"
+    white = (before == 1.0).all(axis=-1)
+    assert white.any() and (after[white].max(axis=-1) < 1.0).all()
+
+
+def test_warmth_swells_with_the_change_and_is_nothing_where_the_swell_has_not_begun():
+    assert np.allclose(run(CHART, 0.0, swell=1.0, seconds=0.0, warmth=0.8), CHART, atol=1e-12)
+    half = linear(run(CHART, 0.0, swell=1.0, period=4.0, seconds=1.0, warmth=0.8))
+    whole = linear(run(CHART, 0.0, warmth=0.4))
+    assert np.allclose(half, whole, atol=1e-12), "at half the swell the warmth is not half"
+
+
+def test_at_a_warmth_of_0_the_light_is_as_it_was_to_the_last_bit():
+    for stops in STOPS:
+        assert np.array_equal(run(CHART, stops, warmth=0.0), run(CHART, stops))

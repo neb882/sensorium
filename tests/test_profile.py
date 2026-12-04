@@ -129,8 +129,9 @@ def test_no_page_profile_folds_the_whole_scene():
 
 
 def weakened_over_the_top_half(path):
-    """The strength parameters of a profile file whose curve, or a wave's depth, comes down anywhere from intensity
-    0.5 to 1, as "effect parameter" strings. A prototype's parameters are the page's, and it is passed over."""
+    """The strength parameters of a profile file whose curve, a wave's depth or the depth it hears the sound by (FX-35)
+    comes down anywhere from intensity 0.5 to 1, as "effect parameter" strings. A prototype's parameters are the
+    page's, and it is passed over."""
     found = []
     for one in json.loads(path.read_text(encoding="utf8"))["effects"]:
         try:
@@ -140,7 +141,11 @@ def weakened_over_the_top_half(path):
         for name, given in one["params"].items():
             if name not in strengths:
                 continue
-            curves = [given["curve"], *(wave["depth"] for wave in given.get("waves", []))] if isinstance(given, dict) else [given]
+            if isinstance(given, dict):
+                depths = [one["depth"] for one in (*given.get("waves", []), *given.get("hears", []))]
+                curves = [given["curve"], *depths]
+            else:
+                curves = [given]
             for curve in curves:
                 at = np.linspace(0.5, 1.0, 101)
                 sizes = np.abs(np.interp(at, [point[0] for point in curve], [point[1] for point in curve]))
@@ -161,6 +166,13 @@ def test_no_page_profile_weakens_an_effect_over_the_top_half_of_the_slider(tmp_p
     data = json.loads((ROOT / "web/profiles/dmt-draft.json").read_text(encoding="utf8"))
     [tunnel] = [one for one in data["effects"] if one["effect"] == "recursion"]
     tunnel["params"]["amount"] = [[0, 0], [0.55, 0], [0.9, 0.85], [1, 0.35]]
+    (tmp_path / "dmt-draft.json").write_text(json.dumps(data), encoding="utf8")
+    assert weakened_over_the_top_half(tmp_path / "dmt-draft.json") == ["recursion amount"]
+    # And a depth by which a parameter hears the sound that falls over the top half.
+    tunnel["params"]["amount"] = {
+        "curve": [[0, 0], [0.55, 0], [0.9, 0.85], [1, 0.9]],
+        "hears": [{"feature": "onset", "depth": [[0, 0], [0.9, 0.1], [1, 0.02]]}],
+    }
     (tmp_path / "dmt-draft.json").write_text(json.dumps(data), encoding="utf8")
     assert weakened_over_the_top_half(tmp_path / "dmt-draft.json") == ["recursion amount"]
 

@@ -1,0 +1,156 @@
+{
+  "format": 1,
+  "name": "kept",
+  "class": "test",
+  "about": "A profile for the tests. It changes the sound alone with the comb, the echo and the room of auditory distortion keeping the sound's level (`keep`, AU-15), leaves the picture as it is, stands for no substance and its figures mean nothing.",
+  "effects": [],
+  "sound": [
+    {
+      "effect": "auditory-distortion",
+      "standing": "guessed",
+      "source": "Chosen to exercise `keep` with all three of the parts it scales, the echo's gap between samples.",
+      "params": {
+        "mix": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0.5
+          ]
+        ],
+        "feedback": [
+          [
+            0,
+            0.4
+          ],
+          [
+            1,
+            0.7
+          ]
+        ],
+        "delay": [
+          [
+            0,
+            4
+          ],
+          [
+            1,
+            4
+          ]
+        ],
+        "sweep": [
+          [
+            0,
+            0.6
+          ],
+          [
+            1,
+            0.6
+          ]
+        ],
+        "rate": [
+          [
+            0,
+            0.3
+          ],
+          [
+            1,
+            0.3
+          ]
+        ],
+        "waver": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "pace": [
+          [
+            0,
+            0.5
+          ],
+          [
+            1,
+            0.5
+          ]
+        ],
+        "echo": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0.4
+          ]
+        ],
+        "gap": [
+          [
+            0,
+            50.01
+          ],
+          [
+            1,
+            50.01
+          ]
+        ],
+        "repeats": [
+          [
+            0,
+            0.45
+          ],
+          [
+            1,
+            0.45
+          ]
+        ],
+        "room": [
+          [
+            0,
+            0
+          ],
+          [
+            1,
+            0.4
+          ]
+        ],
+        "decay": [
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "damping": [
+          [
+            0,
+            0.5
+          ],
+          [
+            1,
+            0.5
+          ]
+        ],
+        "keep": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      }
+    }
+  ]
+}
