@@ -11,12 +11,12 @@ import { openAndWait, chooseProfile, setSlider, draws, drawnAfter } from './uito
 import { loadClip, presentedFrameOf } from './videotools.mjs';
 import { readFolder } from './tracertools.mjs';
 import { registerSquare, greyClip, flashingClip } from './guardtools.mjs';
-import { findFfmpeg, decodeWebm, encodeClip, saveAndWait, download, meanLevels, soundSeconds } from './savetools.mjs';
+import { findFfmpeg, decodeWebm, encodeClip, saveAndWait, download, meanLevels, soundSeconds, dimWall, flatShare, videoCodec } from './savetools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 const FPS = 24;
 
-let site, browser, folder, ffmpeg, disc, discClip, discWithSound, grey, flashing;
+let site, browser, folder, ffmpeg, disc, discClip, discWithSound, grey, flashing, wall;
 before(async () => {
   ffmpeg = findFfmpeg();
   folder = tempFolder('save-video');
@@ -34,6 +34,7 @@ before(async () => {
   }
   grey = await greyClip(browser, 0.5, { seconds: 3 });
   flashing = await flashingClip(browser, 4, { seconds: 3 }); // flashes 4 times a second by itself
+  wall = dimWall(ffmpeg, path.join(folder, 'wall.webm')); // 1 second of a dim, smooth wall, lossless
 });
 after(async () => {
   await browser?.close();
@@ -42,8 +43,8 @@ after(async () => {
 });
 
 /** A test with its own page, closed afterwards, that must end with no console errors. */
-function pageTest(name, body, options) {
-  test(name, { timeout: 240000 }, async () => {
+function pageTest(name, body, options, timeout = 240000) {
+  test(name, { timeout }, async () => {
     const opened = await openAndWait(browser, site, openPage, options);
     try {
       await body(opened.page, opened);
@@ -99,6 +100,7 @@ pageTest('the disc, 2 seconds at 24 frames a second, through the example profile
   assert.deepEqual([saved.width, saved.height], [160, 120]);
   assert.equal(saved.fps, 24, `ffmpeg reads ${saved.fps} frames a second (${saved.video})`);
   assert.equal(saved.audio, null, 'a clip with no sound is saved with none');
+  assert.match(saved.video, /Video: av1/, `the test browser has an AV1 encoder, and the page uses it (WB-37): ${saved.video}`);
   const times = Array.from({ length: 48 }, (_, i) => msOf(i));
   const wanted = await pageRender(page, example, 1, await inputFrames(page, discClip, times), times);
   const means = saved.rgb.map((rgb, i) => meanLevels(rgb, wanted[i]));
@@ -108,6 +110,82 @@ pageTest('the disc, 2 seconds at 24 frames a second, through the example profile
   const neighbour = meanLevels(saved.rgb[10], wanted[11]);
   assert.ok(neighbour > means[10] + 1, `frame 10 is nearer its own render (${means[10].toFixed(2)}) than frame 11's (${neighbour.toFixed(2)})`);
 });
+
+test('setVp9Colour writes BT.601 at limited range into a VP9 key frame of profile 0, and leaves the bytes alone for RGB, which profile 0 does not allow, and for a frame that is not a key frame', async () => {
+  const { setVp9Colour } = await import('../lib/webm.js');
+  // frame_marker 2, profile 0, a shown key frame; the sync code; color_space BT.709 (2) at limited range, then the rest.
+  const frame = () => Uint8Array.from([0x82, 0x49, 0x83, 0x42, 0x40 | 0x05, 0x77]);
+  const bt601 = frame();
+  assert.equal(setVp9Colour(bt601, { matrix: 'smpte170m', fullRange: false }), true);
+  assert.deepEqual([...bt601], [0x82, 0x49, 0x83, 0x42, 0x60 | 0x05, 0x77]);
+  const rgb = frame();
+  assert.equal(setVp9Colour(rgb, { matrix: 'rgb', fullRange: true }), false);
+  assert.deepEqual([...rgb], [...frame()], 'an RGB colour leaves the frame as it was');
+  const inter = Uint8Array.from([0x86, 0x49, 0x83, 0x42, 0x45]);
+  assert.equal(setVp9Colour(inter, { matrix: 'smpte170m', fullRange: false }), false);
+  assert.deepEqual([...inter], [0x86, 0x49, 0x83, 0x42, 0x45]);
+});
+
+/** Refuses AV1 (and VP9 with `vp9`) in `VideoEncoder.isConfigSupported`, as a browser without those encoders would. */
+const without = (vp9 = false) => `{
+  const own = VideoEncoder.isConfigSupported.bind(VideoEncoder);
+  VideoEncoder.isConfigSupported = async (config) => (/^av01/.test(config.codec) || (${vp9} && /^vp09/.test(config.codec)) ? { supported: false, config } : own(config));
+}`;
+
+/**
+ * Saves the wall through dph-datura-draft at 0.05 (DR-05's clip), measures frame 25's flat blocks, and plays the saved file
+ * in the page. Returns { share, bytes, codec }.
+ */
+async function saveWall(page, name) {
+  await page.locator('#profile-list').selectOption('dph-datura-draft');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 0.05);
+  assert.equal(await page.locator('#intensity').inputValue(), '0.05');
+  await loadClip(page, wall, 'wall.webm');
+  const ended = await saveAndWait(page, 360000);
+  assert.equal(ended.state, 'done', ended.words);
+  assert.match(ended.words, /30 frames/);
+  const file = path.join(folder, `${name}.webm`);
+  const bytes = await download(page, file);
+  const share = flatShare(ffmpeg, file);
+  const { codec, line } = videoCodec(ffmpeg, file);
+  console.log(`# ${name}: ${codec}, ${bytes.length} bytes, ${share.toFixed(3)} of frame 25's blocks flat (${line.trim()})`);
+  // The test browser plays it: the page draws the saved file as a video of its own.
+  await loadClip(page, bytes, `${name}.webm`);
+  assert.equal(await page.locator('#transport').isVisible(), true);
+  return { share, bytes, codec, line };
+}
+
+pageTest('a dim, smooth wall saved through dph-datura-draft at 0.05 (WB-37): at most 0.04 of frame 25\'s 8 by 8 blocks are flat to within 0.6 of a level (the page\'s VP8 left 0.43), the file is AV1 with its colour tags, and the test browser plays it', async (page) => {
+  const { share, codec, line } = await saveWall(page, 'wall-saved');
+  assert.ok(share <= 0.04, `${share.toFixed(3)} of the blocks are flat`);
+  assert.equal(codec, 'av1', line);
+  assert.match(line, /tv, smpte170m\/bt709\/iec61966-2-1/, `the file says BT.601 at limited range: ${line}`);
+}, undefined, 480000);
+
+pageTest('a browser with no AV1 encoder saves the wall as VP9, fewer flat blocks than VP8 left, and plays it', async (page) => {
+  const { share, codec, line } = await saveWall(page, 'wall-saved-vp9');
+  assert.equal(codec, 'vp9', line);
+  assert.match(line, /tv, smpte170m\/bt709\/iec61966-2-1/, `the file says BT.601 at limited range, in its frames as in its Colour element: ${line}`);
+  assert.ok(share <= 0.25, `${share.toFixed(3)} of the blocks are flat`);
+}, { init: without(false) }, 480000);
+
+pageTest('a browser with neither AV1 nor VP9 saves the disc as VP8, every frame within 3 levels on average of the page\'s own render', async (page) => {
+  await chooseProfile(page, example, 'example.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadClip(page, discClip, 'disc.webm');
+  const ended = await saveAndWait(page);
+  assert.equal(ended.state, 'done', ended.words);
+  const file = path.join(folder, 'disc-saved-vp8.webm');
+  await download(page, file);
+  const saved = decodeWebm(ffmpeg, file, path.join(folder, 'disc-saved-vp8'));
+  assert.match(saved.video, /Video: vp8/, saved.video);
+  assert.equal(saved.count, 48);
+  const times = Array.from({ length: 48 }, (_, i) => msOf(i));
+  const wanted = await pageRender(page, example, 1, await inputFrames(page, discClip, times), times);
+  saved.rgb.forEach((rgb, i) => assert.ok(meanLevels(rgb, wanted[i]) <= 3, `frame ${i}`));
+}, { init: without(true) });
 
 pageTest('a clip with sound keeps it: the saved file has an Opus stream, and its sound lasts as long as the input\'s, within a frame', async (page) => {
   await chooseProfile(page, example, 'example.json');

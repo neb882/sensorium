@@ -2,6 +2,11 @@
 runner's YAML reader is not a dependency of the project."""
 
 import re
+import shutil
+import subprocess
+import textwrap
+
+import pytest
 
 from conftest import ROOT
 
@@ -56,3 +61,25 @@ def test_ffmpeg_comes_from_kept_packages_before_anything_else_runs_apt():
         assert "if: steps.ffmpeg-cache.outputs.cache-hit != 'true'" in steps[restore:], name
         deps = steps.find("install-deps")
         assert deps == -1 or deps > install, f"the {name} job runs apt for the browser before ffmpeg"
+
+
+def kind_of_change(path):
+    """What test.yml's `changes` job makes of a branch that changes only `path`: its own `case` block, run in bash."""
+    block = re.search(r'(?ms)^( +)case "\$path" in\n.*?^\1esac$', job("changes"))
+    assert block, "the changes job has no case over the paths"
+    script = 'everything() { echo everything; exit 0; }\npath="$1"\n' + textwrap.dedent(block.group(0)) + "\necho documents\n"
+    run = subprocess.run(["bash", "-c", script, "bash", path], capture_output=True, text=True, check=True)
+    return run.stdout.strip()
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="needs bash, as the runner has")
+def test_a_change_to_the_drafts_runs_every_test():
+    # On 2026-12-04 docs/drafts/dph-datura-31.json named two page prototypes and failed sound.test.mjs's test of every
+    # draft. The branch had changed nothing outside docs/ since main, so its run took the quick path and passed
+    # (run 47266474126); DR-05's branch, which had changed code, found the failure (run 47266851158).
+    assert kind_of_change("docs/drafts/dmt-24.json") == "everything"
+    assert kind_of_change("docs/drafts/README.md") == "everything"
+    assert kind_of_change("docs/images/page.png") == "everything"
+    assert kind_of_change("web/app.js") == "everything"
+    assert kind_of_change("docs/PLAN.md") == "documents"
+    assert kind_of_change("README.md") == "documents"

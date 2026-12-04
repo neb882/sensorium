@@ -1,7 +1,8 @@
 // Saving a video from the page (WB-27). The save does not record the screen: it goes through the video's frames one by
 // one at their own times, draws each through the render with that frame's seconds and the effects' memory carried from
 // frame to frame (one Session, as `clip` does), off-screen and without the flash guard's softening, encodes it with
-// WebCodecs (`VideoEncoder`, VP8) and writes a WebM file with the page's own writer (lib/webm.js). The video's sound goes
+// WebCodecs (`VideoEncoder`: AV1 where the browser has it, else VP9, else VP8; WB-37, `VIDEO_CODECS`) and writes a WebM
+// file with the page's own writer (lib/webm.js). The video's sound goes
 // into the file as it is, in time (decoded with `decodeAudioData` and encoded as Opus with `AudioEncoder`), where the
 // browser can. Where the profile changes the sound and the visitor has not turned that off (WB-28), the sound put in the
 // file is the changed sound, made from the decoded sound cut to the picture's length by the same modules that make what is
@@ -30,7 +31,31 @@ export const SOUND_RATE = 48000; // Opus's own rate: the sound is decoded at it
 const KEY_EVERY = 2; // seconds between key frames
 const RETRIES = 3; // starts again at half the speed after a dropped frame, this many times
 const STALL = 15000; // milliseconds with no frame and no end: the video has stopped giving frames
-const VIDEO_CODEC = 'vp8';
+
+/**
+ * The codecs a save tries, in order, and how each is driven (WB-37): the first that `VideoEncoder.isConfigSupported` takes
+ * for the picture's size is used. AV1 and VP9 are held at a fixed quantizer (WebCodecs' `bitrateMode: 'quantizer'`, 0 to 63),
+ * since their rate control spent far less than the bit rate asked on a dim, smooth wall and left it in flat 8 by 8 patches.
+ * VP8 takes no quantizer in the browsers tried, and is driven by `bitrateFor`'s rate, as before. `codec(big)` is the
+ * codec string, at level 4.0 for a picture of at most 2048 by 1152 and at level 5.1 for a larger one (`big`).
+ * [Measured in WB-37 on a dim wall through dph-datura-draft at 0.05, frame 25 (docs/reports/WB-37.md): VP8 left 0.43 of
+ * its blocks flat, VP9 at quantizer 16 with the dither 0.15, AV1 at 12 with the dither 0.02, at 1.5 times VP8's size. AV1
+ * at 14 and 16 gave the same file as each other, 0.06 flat; at 10 the same as at 12.]
+ */
+export const VIDEO_CODECS = [
+  { name: 'AV1', track: 'V_AV1', option: 'av1', quantizer: 12, codec: (big) => (big ? 'av01.0.13M.08' : 'av01.0.08M.08') },
+  { name: 'VP9', track: 'V_VP9', option: 'vp9', quantizer: 16, codec: (big) => (big ? 'vp09.00.51.08' : 'vp09.00.40.08') },
+  { name: 'VP8', track: 'V_VP8', option: null, quantizer: null, codec: () => 'vp8' },
+];
+
+/**
+ * The dither added to the luma before it is rounded (`toI420`), in levels from crest to trough: under one level, so that
+ * no pixel moves by more than half a level. It is the same fixed pattern on every frame (`ditherAt`, a whole-number hash
+ * of the place), so a save stays repeatable and a still picture stays still. [It breaks the runs of equal values that a
+ * smooth dim surface rounds to, which the encoders otherwise keep as flat blocks (WB-37). A pattern that changed every frame
+ * cost more bits and left more flat blocks than a fixed one.]
+ */
+export const DITHER = 0.9;
 // Changed sound is written this much under the guard's caps in a lossy file: 0.25 dB, the command line's `LOSSY_MARGIN`
 // (sensorium/io.py), measured once there to bring every Opus and AAC file it tried back under the caps.
 export const LOSSY_MARGIN = 10 ** (-0.25 / 20);
@@ -66,15 +91,19 @@ export const COLOUR = { matrix: 'smpte170m', primaries: 'bt709', transfer: 'iec6
 
 /**
  * RGBA bytes to the planes of I420 (Y, then U and V at half the width and height, rounded up) in BT.601 at limited range.
- * The chroma of each 2 by 2 square is that of the mean of its pixels.
+ * The chroma of each 2 by 2 square is that of the mean of its pixels. `dither` (levels, crest to trough) adds
+ * `dither * ditherAt(x, y)` to each luma before it is rounded; 0, the default, adds nothing.
  */
-export function toI420(data, width, height) {
+export function toI420(data, width, height, dither = 0) {
   const cw = Math.ceil(width / 2);
   const ch = Math.ceil(height / 2);
   const out = new Uint8Array(width * height + 2 * cw * ch);
   const clamp = (v) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));
-  for (let p = 0, q = 0; p < width * height; p++, q += 4) {
-    out[p] = clamp(16 + 0.256788 * data[q] + 0.504129 * data[q + 1] + 0.0979059 * data[q + 2]);
+  for (let y = 0, p = 0, q = 0; y < height; y++) {
+    for (let x = 0; x < width; x++, p++, q += 4) {
+      const d = dither ? dither * ditherAt(x, y) : 0;
+      out[p] = clamp(16 + 0.256788 * data[q] + 0.504129 * data[q + 1] + 0.0979059 * data[q + 2] + d);
+    }
   }
   const u = width * height;
   const v = u + cw * ch;
@@ -100,6 +129,37 @@ export function toI420(data, width, height) {
     }
   }
   return out;
+}
+
+/** A number from -0.5 to under 0.5 for the pixel at (x, y): a whole-number hash of the place, the same every time. */
+export function ditherAt(x, y) {
+  let h = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1);
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296 - 0.5;
+}
+
+/** The encoder's settings for `plan` (one of VIDEO_CODECS) at this size. */
+export function videoConfig(plan, width, height) {
+  const big = width * height > 2048 * 1152;
+  const config = { codec: plan.codec(big), width, height, framerate: 30, latencyMode: 'quality' };
+  return plan.quantizer === null ? { ...config, bitrate: bitrateFor(width, height, 30) } : { ...config, bitrateMode: 'quantizer' };
+}
+
+/**
+ * The first of VIDEO_CODECS (or of those named in `names`, e.g. ['VP9', 'VP8']) that this browser can encode at this size,
+ * as { plan, config }, or null.
+ */
+export async function chooseVideoCodec(width, height, names = null) {
+  for (const plan of VIDEO_CODECS) {
+    if (names && !names.includes(plan.name)) continue;
+    const config = videoConfig(plan, width, height);
+    let supported = false;
+    try { supported = (await VideoEncoder.isConfigSupported(config)).supported === true; } catch { supported = false; }
+    if (supported) return { plan, config };
+  }
+  return null;
 }
 
 const nextTask = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -315,7 +375,7 @@ async function encodeSound(file, seconds, signal, change = null) {
  * One pass through every frame at `rate`: draws, counts and encodes each. Returns what the file needs and the counts.
  * `onFrame(out, seconds, index)`, when given, is handed each drawn frame (`{ width, height, data }`) before it is encoded.
  */
-async function drawAll({ frames, renderer, profile, intensity, rise, overrides, signal, onProgress, onFrame, width, height, duration, features = null }) {
+async function drawAll({ video, frames, renderer, profile, intensity, rise, overrides, signal, onProgress, onFrame, width, height, duration, features = null }) {
   await frames.open();
   const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect));
   const counter = new FlashCounter();
@@ -332,7 +392,8 @@ async function drawAll({ frames, renderer, profile, intensity, rise, overrides, 
   try {
     // The frame rate is not known before the frames have been seen: the encoder is told the nominal 30, which only steers
     // its rate control; each frame carries its own time.
-    encoder.configure({ codec: VIDEO_CODEC, width, height, bitrate: bitrateFor(width, height, 30), framerate: 30, latencyMode: 'quality' });
+    encoder.configure(video.config);
+    const held = video.plan.option ? { [video.plan.option]: { quantizer: video.plan.quantizer } } : {};
     let lastKey = -Infinity;
     for (let index = 0; ; ) {
       if (signal?.aborted) throw new Stopped();
@@ -352,10 +413,10 @@ async function drawAll({ frames, renderer, profile, intensity, rise, overrides, 
       input.worstShare = Math.max(input.worstShare, shareOver(figures.window.input.flashes));
       onFrame?.(out, seconds, index);
       const microseconds = Math.round(seconds * 1e6);
-      const picture = new VideoFrame(toI420(out.data, width, height), { format: 'I420', codedWidth: width, codedHeight: height, timestamp: microseconds, colorSpace: COLOUR });
+      const picture = new VideoFrame(toI420(out.data, width, height, DITHER), { format: 'I420', codedWidth: width, codedHeight: height, timestamp: microseconds, colorSpace: COLOUR });
       const key = seconds - lastKey >= KEY_EVERY - 1e-6;
       if (key) lastKey = seconds;
-      encoder.encode(picture, { keyFrame: key });
+      encoder.encode(picture, { keyFrame: key, ...held });
       picture.close();
       times.push(seconds);
       index += 1;
@@ -377,29 +438,28 @@ async function drawAll({ frames, renderer, profile, intensity, rise, overrides, 
  * `profile` is a parsed profile (the page's `current()`), with `intensity`, `rise` (the come-up in seconds, 0 for none) and
  * `overrides` as the page draws it.
  * `signal` (an AbortSignal) stops it: the promise then rejects with `Stopped`. `onProgress({ frames, seconds, duration })`
- * is called after each frame. Resolves with { blob, frames, seconds, fps, width, height, sound, flash: { output, input,
- * over } }: `sound` is 'changed' (the profile's changed sound, WB-28), 'kept', 'none' (the file has no sound the browser
+ * is called after each frame. `codecs`, when given, names the codecs to try (of VIDEO_CODECS, in their order). Resolves
+ * with { blob, frames, seconds, fps, width, height, codec, sound, flash: { output, input, over } }: `codec` is the name of
+ * the one used ('AV1', 'VP9' or 'VP8'); `sound` is 'changed' (the profile's changed sound, WB-28), 'kept', 'none' (the file has no sound the browser
  * could read) or 'cannot' (it cannot encode Opus); `over` is true when the clip breaks the command line's rule (a quarter
  * of a window over LIMIT flashes in a second with a worst window higher than the input's, or AREA of all the blocks or
  * more over it, a larger share than the input's).
  */
-export async function saveVideo({ source, renderer, profile, intensity, rise = 0, overrides, signal, onProgress, onFrame, sound: soundChange = null, features = null }) {
+export async function saveVideo({ source, renderer, profile, intensity, rise = 0, overrides, signal, onProgress, onFrame, sound: soundChange = null, features = null, codecs = null }) {
   if (!canSave()) throw new Error('This browser cannot save a video: it has no WebCodecs video encoder.');
   const test = Boolean(source.photo);
   const width = test ? TEST_WIDTH : source.width;
   const height = test ? TEST_HEIGHT : source.height;
   const duration = test ? TEST_FRAMES / TEST_FPS : source.duration;
-  const probe = { codec: VIDEO_CODEC, width, height, bitrate: bitrateFor(width, height, 30), framerate: 30 };
-  let supported = false;
-  try { supported = (await VideoEncoder.isConfigSupported(probe)).supported; } catch { supported = false; }
-  if (!supported) throw new Error(`This browser cannot encode a video of ${width} by ${height} as VP8, so it cannot be saved here.`);
+  const video = await chooseVideoCodec(width, height, codecs);
+  if (!video) throw new Error(`This browser cannot encode a video of ${width} by ${height} as AV1, VP9 or VP8, so it cannot be saved here.`);
 
   let drawn = null;
   let rate = 1;
   for (let attempt = 0; ; attempt++) {
     const frames = test ? new TestFrames(source.photo) : new VideoFrames(source.file, width, height, rate);
     try {
-      drawn = await drawAll({ frames, renderer, profile, intensity, rise, overrides, signal, onProgress, onFrame, width, height, duration, features });
+      drawn = await drawAll({ video, frames, renderer, profile, intensity, rise, overrides, signal, onProgress, onFrame, width, height, duration, features });
       break;
     } catch (error) {
       if (!(error instanceof Dropped)) throw error;
@@ -416,7 +476,7 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
   if (signal?.aborted) throw new Stopped();
 
   const writer = new WebmWriter({
-    video: { codec: 'V_VP8', width, height, fps, colour: COLOUR },
+    video: { codec: video.plan.track, width, height, fps, colour: COLOUR },
     audio: sound.chunks ? { sampleRate: SOUND_RATE, channels: sound.channels, head: sound.head } : null,
   });
   for (const chunk of drawn.chunks) writer.addVideo(chunk.data, chunk.timestamp, chunk.key);
@@ -432,6 +492,7 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
     fps,
     width,
     height,
+    codec: video.plan.name,
     sound: sound.chunks ? (sound.changed || 'kept') : sound.reason, // 'changed', 'levelled' (AU-16) or 'kept'
     flash: { output: { worstArea: output.worstArea, worstBlock: output.worstBlock, worstShare: output.worstShare }, input: drawn.input, over },
   };
