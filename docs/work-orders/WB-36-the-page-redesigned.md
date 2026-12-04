@@ -1,11 +1,18 @@
 # WB-36: the page redesigned
 
-> **Status 2026-12-04:** the owner said yes to the mock (step 1). Steps 2 to 4 are for a builder, after WB-33.
+> **Status 2026-12-04:** the owner said yes to the mock (step 1). Steps 2 to 4, with FL-07's page half, went to a builder
+> after WB-33 was merged.
 > Written on 2026-12-03 as a plan, written by the main session at the owner's word ("lets also plan to rework/overhaul
 > the webpage. I want it designed well"). Nothing is built. Step 1 is the main session's own; steps 2 to 4 go to a
 > builder only after the owner has said yes to the mock.
 
-**Branch:** `wb-36`, from `ccr-3336c323-o8d9o0` once WB-33 is merged there (WB-33 changes the same controls).
+**Branch:** `wb-36`, from `ccr-3336c323-o8d9o0` at db14e15 or later (WB-33 is merged there).
+
+**Also the page's half of FL-07** (split on 2026-12-04): its steps 1 to 3 and the page's tests of its step 5
+(`docs/work-orders/FL-07-a-warning-and-a-choice.md`), the first-visit notice with "Show as made" and "Reduce
+flashing", in the look of the mock's `#notice-on` state. A builder on `fl-07` does the command line at the same time
+and does not touch `web/`. Build the notice and the two modes first, on the page as it stands, and push: they are a
+change of behaviour that the owner wants soon, and the redesign of steps 2 to 4 follows on the same branch.
 
 ## What is wrong with the page as it stands
 

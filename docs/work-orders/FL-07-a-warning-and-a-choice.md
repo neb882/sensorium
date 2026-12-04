@@ -4,7 +4,12 @@
 > warned of, not capped"; `docs/PROGRESS.json`, `decisions_in_force`). For a builder, after HK-03 is merged (both
 > change the flash tests).
 
-**Branch:** `fl-07`, from `ccr-3336c323-o8d9o0` once HK-03 is merged there.
+> **Split on 2026-12-04 by the main session.** This order's builder does the command line: step 4, step 5 for the
+> Python tests, and step 6 for `README.md`, `docs/TESTS.md` and what the command line's documents say. The page
+> (steps 1 to 3, and step 5 for the page's tests) goes to WB-36's builder, who builds the notice in the look of the
+> approved mock, so that the page has one owner of `web/app.js` and the notice is built once. HK-03 is merged.
+
+**Branch:** `fl-07`, from `ccr-3336c323-o8d9o0` at db14e15 or later (HK-03 is merged there).
 
 **Why.** Replications flash, pulse and shimmer by nature. The page softens by default what nears the flash limit, the
 command line sets a flashing clip aside, and new effects were held to two swings a second, so no profile could move
