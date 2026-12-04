@@ -186,7 +186,11 @@ async function readFrame(page, buffer, want) {
     // two tests, where the same tree had passed an hour before. So when one video gives nothing, a second, new <video>
     // tries again; the read is still taken only from a presentation of the frame asked for. Its use is printed.
     try {
-      for (let video = 0; video < 2; video++) {
+      // HK-04: three videos, the later ones after a pause. On a run of 2026-12-04 (run 47250496864) both videos presented
+      // only frame 0 for every seek near 0.066 s, for ten seeks; the stall is the browser's decoder and not a page's, and
+      // a third video after a pause gives it time to recover. It could not be made to fail here (see docs/reports/HK-04.md).
+      for (let video = 0; video < 3; video++) {
+        if (video > 0) await new Promise((later) => setTimeout(later, 500 * video));
         const element = document.createElement('video');
         element.muted = true;
         const stalled = (window.__stallVideoReads ?? 0) > 0;
@@ -204,7 +208,7 @@ async function readFrame(page, buffer, want) {
           element.load();
         }
       }
-      throw new Error(`no frame of the clip presented at ${JSON.stringify(want)}, in two videos; seen [seek, mediaTime]: ${JSON.stringify(seen)}`);
+      throw new Error(`no frame of the clip presented at ${JSON.stringify(want)}, in three videos, so the browser presented no such frame (a decoder stall, not the page); seen [seek, mediaTime]: ${JSON.stringify(seen)}`);
     } finally {
       URL.revokeObjectURL(url);
     }
