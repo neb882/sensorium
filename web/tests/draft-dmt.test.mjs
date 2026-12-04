@@ -1,5 +1,5 @@
-// The DMT draft in the page (AU-07b, FX-34): the copy of docs/drafts/dmt-23.json, with recursion (FX-28, feathered by
-// FX-34) and the kaleidoscope (FX-29). drafttools.mjs's tests (it can be chosen and is drawn at 1, and the page's flash counter over the test video),
+// The DMT draft in the page (AU-07b, FX-34): docs/drafts/dmt-23.json with recursion (FX-28, feathered by FX-34), less its
+// scene mirror and kaleidoscope (the owner's word, 2026-12-03). drafttools.mjs's tests (it can be chosen and is drawn at 1),
 // and the page held to the Python renderer on both test pictures at three intensities: at most 2 levels in any channel
 // of any pixel, and under 0.5 on average, with the seeds the Python's effects drew. Nothing here is shown to a person.
 import { test, before, after } from 'node:test';

@@ -18,11 +18,27 @@ set; these are the stages it must show, and what `docs/REFERENCES.md` gives for 
 |---|---|---|
 | 0 to 0.3 | The scene sharpens harshly. Colour grows vivid and starts to cycle. A fine shimmer every 0.5 to 1 second (video 1, by eye), with no slow swell. Nothing slides: video 1's DMT state moves no patch in its first 15 seconds. | The scene's own sound, brighter. A high whine starts low and rises (from about 1.5 kHz toward 4 kHz, by ear). |
 | 0.3 to 0.6 | Surfaces are redrawn (FX-37): edges take coloured lines, veins crawl, eyes form in the shaded gaps and stay, from about 10 to about 40. The forest's outline stays readable. | The scene's sound is drowned by 13 to 19 dB (video 10, measured by the second model). The whine holds near 3.8 to 4.7 kHz. A pulse starts and quickens (AU-17). |
-| 0.6 to 0.85 | Geometry (FX-36) grows in from the frame's edges, lit by the scene. Mirroring folds the scene left to right. | The pulse quickens into a buzz that locks on 118 Hz (video 1, measured by the second model). Crackle. |
+| 0.6 to 0.85 | Geometry (FX-36) grows in from the frame's edges, lit by the scene. | The pulse quickens into a buzz that locks on 118 Hz (video 1, measured by the second model). Crackle. |
 | 0.85 to 1 | The geometry takes the whole frame: a tunnel of ribbed arches and rows of glowing dots, the scene's coarse light and colour still under it. | The buzz at its fullest, in a vast bright room. At the very top, a rising tear of noise. |
 
 - Drop what does not serve the arc. dmt-23's recursion peaks at 0.9 and falls at 1; its haze softens what should
-  be harsh. Keep the kaleidoscope only if it helps the third stage.
+  be harsh.
+- No `scene-mirroring`, its kaleidoscope included. On 2026-12-03 the owner found the fold of the whole scene tacky and
+  unlike what is reported, and it was taken out of the page's draft (`tests/test_profile.py` keeps it out of every page
+  profile). The symmetry DMT is reported to show belongs to the geometry and to textures (`symmetrical-texture-repetition`).
+- **A further reference (2026-12-03).** The owner shared a DMT replication by Symmetric Vision and called its maker
+  among the most accurate (`docs/REFERENCES.md`, "A Symmetric Vision DMT replication"). The main session looked at
+  a frame a second. Where it and the table above differ, it wins:
+  - The come-up is carried by the surfaces: a fine mesh like scales grows over the bark and follows it, with thin
+    lines of pink, green and cyan, while the scene stays sharp and readable for about 15 seconds.
+  - The light swings between a dark, high-contrast picture and a bright one from second to second. Build it as a
+    slow swing, at most once in two seconds, so that it does not flash.
+  - The scene is never mirrored. It leaves by streaking outward from the centre and blooming to white.
+  - Symmetry comes only after the scene has gone: the geometry is the same left and right.
+  - A middle stage the table lacks: a white field of yellow cells, between the scene and the geometry and again on
+    the way back.
+  - Its peak is a face with eyes in a golden mandala on black. Not built here without the owner's word
+    (`docs/PROGRESS.json`, `open_questions`).
 - Where FX-35 has merged, let the geometry's glow and the colour's cycling hear the sound (`level`, `onset`).
 - Flashing: the references flash. This profile must not. Count every render.
 

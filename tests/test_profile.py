@@ -118,6 +118,15 @@ def test_the_list_the_page_reads_names_every_substance_profile_and_nothing_else(
     assert sorted(listed) == sorted(path.stem for path in substance_profiles())
 
 
+def test_no_page_profile_folds_the_whole_scene():
+    # The owner's word of 2026-12-03: the fold of the whole scene (`scene-mirroring`, its kaleidoscope with it) looked
+    # tacky and unlike what is reported, and it was taken out of the page's DMT draft. The effect stays, with the
+    # tests' own profiles; a page profile takes it back only on the owner's word.
+    for path in substance_profiles():
+        used = {use["effect"] for use in json.loads(path.read_text(encoding="utf8"))["effects"]}
+        assert "scene-mirroring" not in used, path.name
+
+
 # --- waves ---------------------------------------------------------------------------------------------------
 
 

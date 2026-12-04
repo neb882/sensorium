@@ -25,7 +25,7 @@ is on screen. The videos themselves are linked and never committed (`CLAUDE.md`)
 | 1 | <https://youtu.be/vHluVgSyNK8> | Symmetric Vision | 05:05 | One locked-off shot of a woodland path, shown unaltered and then as seven labelled states in turn: lysergamides, psilocybin, mescaline, ketamine, "deliriants, sleep deprivation, stimulant abuse", DMT and alcohol. |
 | 2 | <https://www.youtube.com/watch?v=vZ3MS5itfmE> | Stas Constantine | 01:00 | A dim room with things added to it: pages scrolling on a wall, a drawn face, shadow figures, tiny walking figures. Titled as deliriant open-eye visuals. |
 | 3 | <https://www.youtube.com/watch?v=qQ3xIf5BGAA> | not given | 00:50 | A flight down a grey tunnel, made wholly by computer with no footage under it. Titled as a dissociative "hole". |
-| 4 | <https://www.youtube.com/watch?v=apeH0Cw2H-4> | not given | 01:30 | A dim empty room with scrolling pages on the back wall, pale spiders, shadow figures and smoke at the borders. Titled as a deliriant replication. |
+| 4 | <https://www.youtube.com/watch?v=apeH0Cw2H-4> | not given in the report; video 5 credits its excerpt of it to Stas Constantine (`docs/exchange/004-deliriant-compilation.reply.md`) | 01:30 | A dim empty room with scrolling pages on the back wall, pale spiders, shadow figures and smoke at the borders. Titled as a deliriant replication. |
 
 ## Video 1, state by state
 
@@ -833,6 +833,31 @@ What they add, by the reply's reading:
 
 Nothing in this section has been measured from the files by the orchestrator. The second model is to be asked
 how each video's effects were made, as request 030 asks for video 1, as far as its allowance goes.
+
+## A Symmetric Vision DMT replication
+
+On 2026-12-03 the owner shared a DMT replication whose frames carry the mark "Symmetric Vision", and said its maker
+makes some of the most accurate replications they have seen. The file is kept out of the repository, and its public
+link is still to be found. It is 71.6 seconds long, 3840 by 2160, 30 frames a second, with sound.
+
+Everything below is "described": what the main session saw in one frame a second. Its sound has not been listened
+to, and its flashing has not been counted; the light swings from dark to bright within a second in places, so it
+may flash.
+
+| Seconds | What is on screen |
+|---|---|
+| 0 to 13 | A walk among tree trunks in a sunny wood, unchanged. |
+| 14 to 20 | A fine mesh like scales grows over the bark and follows the trunks. Thin lines of pink, green and cyan run in it. The scene stays sharp. |
+| 21 to 28 | The picture swings between dark with glittering bark and bright with vivid greens. The mesh covers the bark and reaches the leaves. |
+| 29 to 36 | The scene streaks outward from the centre and blooms to white. Iridescent rings like the eyes of peacock feathers fill it, the same left and right. |
+| 37 to 41 | A white field of yellow cells. |
+| 42 to 50 | A black field. A golden, spiked mandala with a face and two red eyes sits in the middle, with coloured shards round it, the same left and right. It swings between dark and bright. |
+| 51 to 53 | The white field of yellow cells again. |
+| 54 to 71 | The wood returns, the mesh fades from the bark, and the last ten seconds are unchanged. |
+
+What it changes for sensorium: the real scene is never mirrored, which agrees with the owner's word of the same day
+that took `scene-mirroring` out of the DMT draft. Symmetry belongs to the geometry, after the scene has gone. The
+come-up belongs to the surfaces (FX-37). `docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md` carries the list.
 
 ## Dreamed pictures beside the references
 
