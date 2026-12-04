@@ -32,7 +32,9 @@ What is built:
 - `docs/PLAN.md`: the plan of 2026-12-03 for perfecting the profiles. What is going wrong, the rules lifted, the bar
   each profile must reach, the queue of orders and how the orchestrator works. It stands over PROGRESS's `next`.
 - `docs/PROGRESS.json`: where things stand, what is next, and the questions waiting on the owner. Read it
-  first. Update it when an order, a decision or a dead end lands.
+  first. Update it when an order, a decision or a dead end lands, and keep its `next` to what is next.
+- `docs/LOG.md`: what happened, day by day, newest first. It stood in `docs/PROGRESS.json`'s `next` until 2026-12-04.
+  Add a dated line there when something lands.
 - `BRIEF.md`: the handoff from the planning conversation of 2026-12-01. The goal, prior art, feasibility, a
   proposed design and the open questions.
 - `docs/PIPELINE.md`: how work is run, including unattended and multi-agent work. Read it before starting
