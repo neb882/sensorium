@@ -766,8 +766,9 @@ void main() {
     float inside = growth >= 1.0 ? 1.0 : 1.0 - smoothstep(growth - soft, growth, rim);
     cellShare = growth * inside;
     share = mix(share, cellShare, uFine);
-    // The white field, cell by cell: each cell turns white as bloom passes its own threshold, over 0.1 of bloom.
-    flatWhite = clamp((uBloom - threshold) / 0.1, 0.0, 1.0);
+    // The white field, cell by cell: each cell turns white as bloom passes its own threshold (before rooted lowered it,
+    // so that the field fills at bloom's own pace), over 0.1 of bloom.
+    flatWhite = clamp((uBloom - 0.9 * cellThreshold(place)) / 0.1, 0.0, 1.0);
     // Its yellow at the cell's centre, its hue and film read from the cell's place on the screen.
     vec2 dc = centrePx - uCentre;
     float uc = uScale * k * log(max(length(dc), 0.5) / uSize.y);

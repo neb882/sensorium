@@ -326,9 +326,9 @@ test('FX-43: at fine 1 and amount 0.4 most cells are drawn whole or absent, not 
   assert.ok(counts.whole >= 0.15 * cells.length && counts.absent >= 0.15 * cells.length, `of ${cells.length} cells ${counts.whole} are whole and ${counts.absent} absent`);
 });
 
-test('FX-43: at rooted 1 and amount 0.3 the cells come first where the scene has fine detail', async (t) => {
-  // Fine noise in 2-pixel blocks on the left half, finer than the coarse light's blur, and flat grey of the same mean
-  // on the right half.
+/** Fine noise in 2-pixel blocks on the left half, finer than the coarse light's blur, and flat grey of the same mean
+ *  on the right half, 256 by 192. */
+function noiseAndGrey() {
   const width = 256;
   const height = 192;
   const rgb = new Uint8Array(width * height * 3).fill(128);
@@ -344,6 +344,12 @@ test('FX-43: at rooted 1 and amount 0.3 the cells come first where the scene has
   for (let row = 0; row < height; row++) for (let x = 0; x < width / 2; x++) sum += rgb[(row * width + x) * 3];
   for (let row = 0; row < height; row++) rgb.fill(Math.round(sum / (height * width / 2)), (row * width + width / 2) * 3, (row * width + width) * 3);
   const picture = { width, height, rgb };
+  return picture;
+}
+
+test('FX-43: at rooted 1 and amount 0.3 the cells come first where the scene has fine detail', async (t) => {
+  const picture = noiseAndGrey();
+  const { width, height } = picture;
   const values = { ...FLAT, cell: 0.1, amount: 0.3, rooted: 1 };
   const got = await drawGeometry(session.page, picture, values, 1.3);
   // A cell is drawn where its pixels have moved from the input by more than 10 levels on average. Cells within 20
@@ -373,6 +379,25 @@ test('FX-43: at piecemeal 1 and bloom 0.5 most cells are white or not, and not a
   t.diagnostic(`of ${cells.length} cells ${counts.whole} white, ${counts.absent} not, ${counts.neither} neither`);
   assert.ok(counts.whole + counts.absent >= 0.75 * cells.length, `of ${cells.length} cells ${counts.whole} are white, ${counts.absent} not and ${counts.neither} neither`);
   assert.ok(counts.whole >= 0.15 * cells.length && counts.absent >= 0.15 * cells.length, `of ${cells.length} cells ${counts.whole} are white and ${counts.absent} not`);
+});
+
+test('FX-43: at rooted 1 the white field still fills at bloom\'s pace: at bloom 0.5 a third to two thirds of the cells on each half are white', async (t) => {
+  const picture = noiseAndGrey();
+  const values = { ...FLAT, cell: 0.1, amount: 1, rooted: 1, piecemeal: 1 };
+  const white = await drawGeometry(session.page, picture, { ...values, bloom: 1 }, 1.3);
+  const got = await drawGeometry(session.page, picture, { ...values, bloom: 0.5 }, 1.3);
+  const cells = flatCells(picture.width, picture.height, values.cell).filter((c) => Math.abs(c.column - picture.width / 2) > 20);
+  const counts = { left: [0, 0], right: [0, 0] };
+  for (const cell of cells) {
+    const side = cell.column < picture.width / 2 ? 'left' : 'right';
+    counts[side][1] += 1;
+    if (within(got, white, cell) > 0.9) counts[side][0] += 1;
+  }
+  t.diagnostic(`white: ${counts.left[0]} of ${counts.left[1]} cells on the noise, ${counts.right[0]} of ${counts.right[1]} on the grey`);
+  for (const side of ['left', 'right']) {
+    const share = counts[side][0] / counts[side][1];
+    assert.ok(share >= 0.3 && share <= 0.7, `${counts[side][0]} of ${counts[side][1]} cells on the ${side} are white`);
+  }
 });
 
 test('FX-43: the flat cells draw the same pixels twice for the same seed and time, and another seed brings other cells first', async (t) => {
