@@ -19,6 +19,14 @@
 //   wall). A panel with no such place at its size, or at any smaller down to 0.5 of the height, is not drawn. The
 //   drawing is placed the same way, after the first panel and before the other two; the row of frames on the cheapest stretch of the floor. Places are
 //   kept for the clip's life, so they do not jump when the scene changes: a video's places are its first frame's.
+// - Where the camera moves (FX-45). The module's own follow (lib/follow.js), fed this effect's input on every frame, on
+//   or off (`observe`), says how far the scene has moved on the screen. Each item keeps the rectangle it was placed at
+//   (not held to the frame's edges) and the follow's answer of that frame, and is drawn at the rectangle plus how far the
+//   scene has moved since, its lean taken from where it is drawn. One shift of the whole picture cannot follow a camera
+//   that walks forward or turns, so an item can slip against the wall then. An item that is wholly outside the frame
+//   when it is to be drawn is placed again from that frame (`placeItem`, with the other items' drawn rectangles as
+//   taken, on a fresh wall map) and comes in over FADE_IN seconds from the first frame it is drawn in. Only a frame that
+//   is drawn places again; a still camera places once.
 // - Leaning. Each panel and the drawing are a rectangle on a wall seen from an angle: a keystone whose side nearer the
 //   frame's middle is shorter, drawn with a projective map so that what is on the panel is foreshortened with it. How
 //   much it leans grows with its distance from the middle across (`leanOf`): none at the middle, where a back wall is
@@ -37,6 +45,7 @@
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { grainHash } from '../lib/hash.js';
+import { createFollow } from '../lib/follow.js';
 
 export const prototype = true;
 
@@ -46,6 +55,9 @@ export const ROWS_SPAN = 4;
 
 /** The largest keystone, the top of `lean`. */
 export const MAX_LEAN = 0.3;
+
+/** The seconds an item placed again comes in over. */
+export const FADE_IN = 1;
 
 /** The seconds a cross-fade to new content takes. */
 export const FADE_SECONDS = 1.5;
@@ -169,12 +181,17 @@ export function leanOf(rect, lean, width) {
   return lean * rect.lean * Math.min(off, 1);
 }
 
-/** Where the panels, the drawing and the frames go, in pixels (y down from the top), for a frame of `width` by `height`
- *  whose cells (each `cell` pixels) cost `cost` and have the mean light `mean`. A panel or the drawing that has no place
- *  that overlaps nothing placed before it and crosses no seam, at its own size or any smaller down to 0.5 of the
- *  height, is null: it is not drawn. */
-export function placeAll(seed, cost, mean, gw, gh, cell, width, height) {
-  const maps = { costs: summed(cost, gw, gh), lights: summed(mean, gw, gh), squares: summed(mean.map((v) => v * v), gw, gh) };
+/** The sums over rectangles of the wall map's costs, lights and squares of lights. */
+export function mapsOf(cost, mean, gw, gh) {
+  return { costs: summed(cost, gw, gh), lights: summed(mean, gw, gh), squares: summed(mean.map((v) => v * v), gw, gh) };
+}
+
+/** Where item `item` goes (0 to 2 a panel, 7 the drawing, 8 the row of frames), in pixels (y down from the top), on the
+ *  wall map `maps` of cells of `cell` pixels, for a frame of `width` by `height`: { place, cells }, `cells` the place in
+ *  cells for `taken`, or null. A panel or the drawing overlaps nothing in `taken` (rectangles in cells) and crosses no
+ *  seam, at its own size or any smaller down to 0.5 of the height; with none such it is null. The frames stand on the
+ *  floor across the room and take no notice of `taken`. */
+export function placeItem(seed, item, maps, gw, gh, cell, width, height, taken = []) {
   // A place in pixels, with its own light: a little above the mean linear light of its cells, so that a page is dim on a
   // dim wall and is still seen, and is flat over the whole page.
   const toPixels = (r) => ({
@@ -185,37 +202,51 @@ export function placeAll(seed, cost, mean, gw, gh, cell, width, height) {
     paper: Math.min(Math.max(1.5 * meanOf(maps.lights, gw, r.x0, r.y0, r.x1, r.y1) + 0.012, 0.02), 0.25),
   });
   const cells = (x) => Math.min(gh, Math.max(2, Math.round((x * height) / cell)));
-  const taken = [];
   /** The largest of the sizes from `tall` down to 0.5 that has a place, or null. */
-  const fit = (item, tall, ratio) => {
+  const fit = (tall, ratio) => {
     for (let t = tall; t >= 0.5 - 1e-9; t -= 0.05) {
       const found = cheapest(seed, item, maps, gw, gh, Math.min(gw, cells(t * ratio)), cells(t), taken);
       if (found) return found;
     }
     return null;
   };
+  if (item === 8) {
+    // The frames: carts `cart` tall (video 4's row: 0.22 to 0.28 of the height), a row of 4 to 7 of them, their feet
+    // between 0.88 and 0.96 of the height, on the cheapest stretch of the lower part. They stand on the floor across the
+    // room, so they may cross seams and overlap pages.
+    const cart = 0.22 + 0.06 * unit(seed, 8, 1, 4);
+    const count = 4 + Math.floor(4 * unit(seed, 8, 1, 5));
+    const span = count * 1.55 * cart * height + 0.1 * cart * height;
+    const spanCells = Math.min(gw, Math.max(2, Math.round(span / cell)));
+    const bottom = Math.min(height * (0.88 + 0.08 * unit(seed, 8, 1, 6)), height - 2);
+    const lowRow = Math.min(gh - 1, Math.floor((bottom - cart * height) / cell));
+    const band = cheapest(seed, 8, maps, gw, gh, spanCells, gh - lowRow, [], { rowLow: lowRow, rowHigh: gh, flat: false });
+    const place = { paper: toPixels(band).paper, x0: band.x0 * cell, x1: Math.min(band.x0 * cell + span, width), y0: bottom - cart * height, y1: bottom, lean: 0 };
+    return { place, cells: band };
+  }
+  const found = item === 7 ? fit(0.5 + 0.2 * unit(seed, 7, 1, 4), 0.8) : fit(0.5 + 0.35 * unit(seed, item, 1, 4), 0.6 + 0.45 * unit(seed, item, 1, 5));
+  return found && { place: { ...toPixels(found), lean: 0.6 + 0.4 * unit(seed, item, 1, 6) }, cells: found };
+}
+
+/** Where the panels, the drawing and the frames go, in pixels (y down from the top), for a frame of `width` by `height`
+ *  whose cells (each `cell` pixels) cost `cost` and have the mean light `mean`. A panel or the drawing that has no place
+ *  that overlaps nothing placed before it and crosses no seam, at its own size or any smaller down to 0.5 of the
+ *  height, is null: it is not drawn. */
+export function placeAll(seed, cost, mean, gw, gh, cell, width, height) {
+  const maps = mapsOf(cost, mean, gw, gh);
+  const taken = [];
   // The first panel, then the drawing, then the other two panels: the drawing is placed before the panels that show
   // only at the top of `panels`.
   const panels = [];
   let drawing = null;
   for (const i of [0, 7, 1, 2]) {
-    const found = i === 7 ? fit(7, 0.5 + 0.2 * unit(seed, 7, 1, 4), 0.8) : fit(i, 0.5 + 0.35 * unit(seed, i, 1, 4), 0.6 + 0.45 * unit(seed, i, 1, 5));
-    if (found) taken.push(found);
-    const place = found && { ...toPixels(found), lean: 0.6 + 0.4 * unit(seed, i, 1, 6) };
+    const found = placeItem(seed, i, maps, gw, gh, cell, width, height, taken);
+    if (found) taken.push(found.cells);
+    const place = found && found.place;
     if (i === 7) drawing = place;
     else panels.push(place);
   }
-  // The frames: carts `cart` tall (video 4's row: 0.22 to 0.28 of the height), a row of 4 to 7 of them, their feet
-  // between 0.88 and 0.96 of the height, on the cheapest stretch of the lower part. They stand on the floor across the
-  // room, so they may cross seams and overlap pages.
-  const cart = 0.22 + 0.06 * unit(seed, 8, 1, 4);
-  const count = 4 + Math.floor(4 * unit(seed, 8, 1, 5));
-  const span = count * 1.55 * cart * height + 0.1 * cart * height;
-  const spanCells = Math.min(gw, Math.max(2, Math.round(span / cell)));
-  const bottom = Math.min(height * (0.88 + 0.08 * unit(seed, 8, 1, 6)), height - 2);
-  const lowRow = Math.min(gh - 1, Math.floor((bottom - cart * height) / cell));
-  const band = cheapest(seed, 8, maps, gw, gh, spanCells, gh - lowRow, [], { rowLow: lowRow, rowHigh: gh, flat: false });
-  const frames = { paper: toPixels(band).paper, x0: band.x0 * cell, x1: Math.min(band.x0 * cell + span, width), y0: bottom - cart * height, y1: bottom, lean: 0 };
+  const frames = placeItem(seed, 8, maps, gw, gh, cell, width, height).place;
   return { panels, drawing, frames };
 }
 
@@ -696,7 +727,7 @@ export default {
   prototype,
   title: 'Projections',
   summary:
-    'Flat pages that stay on a wall of the room, leaning with the wall: rows of made-up writing with no letters, diagrams and dim posters, scrolling up or changing slowly, in their own flat light; a faint line drawing of a head; a row of pale wire frames along the floor. Every figure is guessed.',
+    'Flat pages that stay on a wall of the room, moving with the wall when the camera moves as far as one shift of the whole picture follows it, and leaning with the wall: rows of made-up writing with no letters, diagrams and dim posters, scrolling up or changing slowly, in their own flat light; a faint line drawing of a head; a row of pale wire frames along the floor. Every figure is guessed.',
   flicker: false,
   built_to:
     'the deliriant rooms of reference videos 2 and 4: pages, drawings and faces on a wall that stay from the first frame to the last, 0.5 to 0.85 of the height tall, 15 to 65 percent solid, scrolling up, not lit like the room; and a row of pale wire-frame carts along the floor',
@@ -711,11 +742,12 @@ export default {
   create(gpu, { seed }) {
     const mapProgram = gpu.program('projections/wall-map', WALL_MAP);
     const draw = gpu.program('projections/draw', FRAGMENT);
-    let places = null;
+    const follow = createFollow(gpu);
+    let kept = null; // item number -> { rect, at, born }: the rectangle it was placed at, the follow's answer then, and the seconds it was placed again (null for the first frame's places)
+    let moved = { x: 0, y: 0 }; // the follow's answer of the last frame
 
-    /** Places everything from this frame, once. */
-    function place(input, width, height) {
-      if (places) return;
+    /** The wall map of this frame: { maps, gw, gh, cell }. */
+    function wallMap(input, width, height) {
       const cell = Math.max(1, Math.round(height / CELLS_TALL));
       const gw = Math.ceil(width / cell);
       const gh = Math.ceil(height / cell);
@@ -724,29 +756,78 @@ export default {
       const floats = gpu.readFloats(map);
       gpu.release(map);
       const { cost, mean } = cellCosts(floats, gw, gh);
-      places = placeAll(seed, cost, mean, gw, gh, cell, width, height);
+      return { cost, mean, gw, gh, cell };
+    }
+
+    /** Places everything from this frame, once. */
+    function place(input, width, height) {
+      if (kept) return;
+      const { cost, mean, gw, gh, cell } = wallMap(input, width, height);
+      const all = placeAll(seed, cost, mean, gw, gh, cell, width, height);
+      kept = new Map();
+      all.panels.forEach((rect, i) => kept.set(i, { rect, at: moved, born: null }));
+      kept.set(7, { rect: all.drawing, at: moved, born: null });
+      kept.set(8, { rect: all.frames, at: moved, born: null });
+    }
+
+    /** Where item `item` is drawn now: its rectangle moved as the scene has moved since it was placed, or null. */
+    function drawnRect(item) {
+      const k = kept.get(item);
+      if (!k.rect) return null;
+      const dx = moved.x - k.at.x;
+      const dy = moved.y - k.at.y;
+      return { ...k.rect, x0: k.rect.x0 + dx, x1: k.rect.x1 + dx, y0: k.rect.y0 + dy, y1: k.rect.y1 + dy };
     }
 
     return {
-      /** Where everything was put (null before the first frame), for the tests. */
+      /** Where everything is drawn on the last frame (null before the first frame), for the tests. */
       get places() {
-        return places;
+        if (!kept) return null;
+        return { panels: [0, 1, 2].map(drawnRect), drawing: drawnRect(7), frames: drawnRect(8) };
       },
-      observe({ input, width, height }) {
+      /** The follow's answer of the last frame, for the tests. */
+      get moved() {
+        return { ...moved };
+      },
+      observe({ input, info, width, height }) {
+        moved = follow.at(input, width, height, info);
         place(input, width, height);
       },
       apply({ input, output, values, info, width, height }) {
+        moved = follow.at(input, width, height, info);
         place(input, width, height);
         const seconds = info?.seconds ?? 0;
-        const items = [];
-        places.panels.forEach((rect, i) => {
+        const wanted = [];
+        [0, 1, 2].forEach((i) => {
           const share = Math.min(Math.max(values.panels - i, 0), 1);
-          if (rect && share > 0) items.push({ mode: 0, item: i, rect, alpha: share * values.solid, lean: leanOf(rect, values.lean, width) });
+          if (share > 0) wanted.push({ mode: 0, item: i, alpha: share * values.solid });
         });
-        if (places.drawing && values.drawing > 0) items.push({ mode: 1, item: 7, rect: places.drawing, alpha: 0.4 * values.drawing, lean: leanOf(places.drawing, values.lean, width) });
-        if (values.frames > 0) {
-          const solid = 0.1 + 0.1 * unit(seed, 8, 2, 4);
-          items.push({ mode: 2, item: 8, rect: places.frames, alpha: solid * values.frames, lean: 0 });
+        if (values.drawing > 0) wanted.push({ mode: 1, item: 7, alpha: 0.4 * values.drawing });
+        if (values.frames > 0) wanted.push({ mode: 2, item: 8, alpha: (0.1 + 0.1 * unit(seed, 8, 2, 4)) * values.frames });
+        // An item wholly outside the frame is placed again from this frame, clear of where the others are drawn.
+        let map = null;
+        for (const w of wanted) {
+          const rect = drawnRect(w.item);
+          if (!rect || (rect.x1 > 0 && rect.x0 < width && rect.y1 > 0 && rect.y0 < height)) continue;
+          map ??= wallMap(input, width, height);
+          const { cost, mean, gw, gh, cell } = map;
+          const toCells = (r) => ({ x0: Math.floor(r.x0 / cell), y0: Math.floor(r.y0 / cell), x1: Math.ceil(r.x1 / cell), y1: Math.ceil(r.y1 / cell) });
+          const taken = w.item === 8 ? [] : [0, 1, 2, 7].filter((i) => i !== w.item).map(drawnRect).filter(Boolean).map(toCells);
+          map.maps ??= mapsOf(cost, mean, gw, gh);
+          const found = placeItem(seed, w.item, map.maps, gw, gh, cell, width, height, taken);
+          if (found) kept.set(w.item, { rect: found.place, at: moved, born: seconds });
+        }
+        const items = [];
+        for (const w of wanted) {
+          const rect = drawnRect(w.item);
+          if (!rect || !(rect.x1 > 0 && rect.x0 < width && rect.y1 > 0 && rect.y0 < height)) continue;
+          const k = kept.get(w.item);
+          // An item placed again comes in over FADE_IN seconds from the frame it was placed in (a clip sought back to
+          // before that starts it again there). A redraw has the same seconds, so it does not start it again.
+          if (k.born !== null && seconds < k.born) k.born = seconds;
+          const fade = k.born === null ? 1 : Math.min((seconds - k.born) / FADE_IN, 1);
+          const alpha = w.alpha * fade * fade * (3 - 2 * fade);
+          if (alpha > 0) items.push({ ...w, rect, alpha, lean: w.mode === 2 ? 0 : leanOf(rect, values.lean, width) });
         }
         if (!items.length) {
           gpu.pass({ program: draw, inputs: { uImage: input }, uniforms: { uInv2: [0, 0, -1], uAspect: 1 }, target: output });

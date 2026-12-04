@@ -9,13 +9,10 @@
 //   one 0.3 seconds after the last give a step of 0, and two runs of the same frames give equal totals.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { serve, launch, openPage, readPng, ROOT } from './support.mjs';
+import { serve, launch, openPage, readPng } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import { stepBetween } from '../lib/follow.js';
-
-const FOREST = path.join(ROOT, 'docs', 'images', 'forest.png');
+import { FOREST, installForest } from './followtools.mjs';
 
 /** The forest's small picture of light, box-averaged over 4 pixels: { w, h, lum } with rows from the top. */
 function forestSmall() {
@@ -71,42 +68,12 @@ before(async () => {
   browser = await launch();
   session = await openPage(browser, site);
   await ready(session.page);
-  // The forest made 1920 by 1080 in the page's canvas, kept as `window.followCheck`.
-  const b64 = fs.readFileSync(FOREST).toString('base64');
-  await session.page.evaluate(async (b64) => {
+  await installForest(session.page);
+  await session.page.evaluate(async () => {
     const { createGpu } = await import('./lib/gpu.js');
     const { createFollow } = await import('./lib/follow.js');
-    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
-    const canvas = document.createElement('canvas');
-    canvas.width = 1920;
-    canvas.height = 1080;
-    const context = canvas.getContext('2d', { willReadFrequently: true });
-    context.imageSmoothingEnabled = true;
-    context.imageSmoothingQuality = 'high';
-    context.drawImage(bitmap, 0, 0, 1920, 1080);
+    const { windowAt, W, H } = window.forestWindows;
     const gpu = createGpu(document.createElement('canvas'));
-    const W = 960;
-    const H = 540;
-    /** The window at (x, y), with a block of the forest at (bx, by) over its left third if `block`, and a seeded noise. */
-    const windowAt = (x, y, { block = null, noise = 0, seed = 1 } = {}) => {
-      const image = context.getImageData(x, y, W, H);
-      if (block) {
-        const over = context.getImageData(block[0], block[1], W / 3, H);
-        for (let row = 0; row < H; row++) image.data.set(over.data.subarray(row * (W / 3) * 4, (row + 1) * (W / 3) * 4), row * W * 4);
-      }
-      if (noise) {
-        let s = seed >>> 0;
-        for (let i = 0; i < image.data.length; i += 4) {
-          s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-          const n = Math.round(((s / 2 ** 32) * 2 - 1) * noise);
-          image.data[i] += n;
-          image.data[i + 1] += n;
-          image.data[i + 2] += n;
-        }
-      }
-      return image;
-    };
     /** Feeds `frames` ({ image, index, seconds, repeat }) to a new follow; returns each answer and step. */
     const run = (frames) => {
       const follow = createFollow(gpu);
@@ -124,7 +91,7 @@ before(async () => {
       return out;
     };
     window.followCheck = { windowAt, run };
-  }, b64);
+  });
 });
 after(async () => {
   await browser?.close();

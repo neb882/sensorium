@@ -7,12 +7,17 @@
 // - The panels go on the dim, even part of a picture: on a frame whose left third is bright and busy and whose rest is
 //   a flat dim grey, the first panel and the drawing stand wholly in the dim part.
 // - A panel's content turns no faster than every 6 seconds and fades over FADE_SECONDS.
+// - The camera (FX-45), on windows of the forest that move (web/tests/followtools.mjs): a page's drawn rectangle moves with
+//   the scene, within 2 pixels over twelve frames moving by (12, 5); after a move that carries the page wholly off the
+//   frame it is placed again inside it and comes in over FADE_IN seconds; with every strength at 0 the effect is off and
+//   still feeds its follow each frame (`observe`).
 // No flash test: flashing is warned of, not capped (the owner's word of 2026-12-04).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
 import { ready } from './pagetools.mjs';
-import { contentAt, FADE_SECONDS, leanOf } from '../effects/projections.js';
+import { installForest } from './followtools.mjs';
+import { contentAt, FADE_SECONDS, FADE_IN, leanOf } from '../effects/projections.js';
 
 let site, browser, session;
 before(async () => {
@@ -20,6 +25,7 @@ before(async () => {
   browser = await launch();
   session = await openPage(browser, site);
   await ready(session.page);
+  await installForest(session.page);
 });
 after(async () => {
   await browser?.close();
@@ -176,6 +182,86 @@ test('a panel\'s content changes no faster than every 6 seconds and fades over F
     }
   }
   assert.ok(FADE_SECONDS >= 1);
+});
+
+
+/** Draws windows of the forest through a fresh api: frame i is the window at `path[i]`, at i / 24 seconds. Returns, a
+ *  frame each, the first panel's drawn rectangle, the follow's answer, and the mean change of the pixels inside the
+ *  rectangle (the part inside the frame). */
+function moving(page, { path, values, intensity = 1, seed }) {
+  return page.evaluate(async ({ path, values, intensity, seed }) => {
+    const { api, kept, profile } = window.projectionsCheck;
+    const { windowAt, W, H } = window.forestWindows;
+    const clip = api.clip(profile(values), { seeds: [seed] });
+    const out = [];
+    try {
+      path.forEach(([x, y], i) => {
+        const image = windowAt(x, y);
+        const drawn = clip.frame(image, intensity, {}, { seconds: i / 24 });
+        const instance = kept.at(-1);
+        const rect = instance.places?.panels[0] ?? null;
+        let change = null;
+        if (rect) {
+          let sum = 0;
+          let n = 0;
+          for (let row = Math.max(0, Math.ceil(rect.y0)); row < Math.min(H, Math.floor(rect.y1)); row++) {
+            for (let col = Math.max(0, Math.ceil(rect.x0)); col < Math.min(W, Math.floor(rect.x1)); col++) {
+              const k = 4 * (row * W + col);
+              sum += Math.abs(drawn.data[k] - image.data[k]) + Math.abs(drawn.data[k + 1] - image.data[k + 1]) + Math.abs(drawn.data[k + 2] - image.data[k + 2]);
+              n += 3;
+            }
+          }
+          change = n ? sum / n : null;
+        }
+        out.push({ rect: rect && { x0: rect.x0, y0: rect.y0, x1: rect.x1, y1: rect.y1 }, moved: instance.moved, change });
+      });
+    } finally {
+      clip.dispose();
+    }
+    return out;
+  }, { path, values, intensity, seed });
+}
+
+const PAGE = { panels: 1, solid: 0.65, lean: 0.15, scroll: 0 };
+
+test('a page drawn on a window moving by (12, 5) a frame moves with the scene, within 2 pixels', async () => {
+  await fresh(session.page);
+  const got = await moving(session.page, { path: Array.from({ length: 12 }, (_, i) => [300 + 12 * i, 200 + 5 * i]), values: PAGE, seed: 7 });
+  assert.ok(got.every((f) => f.rect), 'the first panel was placed and kept');
+  const most = Math.max(...got.map((f, i) => Math.hypot(f.rect.x0 + 12 * i - got[0].rect.x0, f.rect.y0 + 5 * i - got[0].rect.y0)));
+  console.log(`# the page moved at most ${most.toFixed(2)} pixels against the scene; first at (${got[0].rect.x0}, ${got[0].rect.y0})`);
+  assert.ok(most <= 2, `the page moved ${most} pixels against the scene`);
+});
+
+test('a page carried wholly off the frame is placed again inside it and comes in over FADE_IN seconds', async () => {
+  await fresh(session.page);
+  // 24 frames that move the window 40 pixels right a frame, then 40 frames held still.
+  const path = [...Array.from({ length: 25 }, (_, i) => [40 * i, 200]), ...Array.from({ length: 40 }, () => [960, 200])];
+  const got = await moving(session.page, { path, values: PAGE, seed: 7 });
+  const width = 960;
+  const height = 540;
+  const inside = (r) => r.x1 > 0 && r.x0 < width && r.y1 > 0 && r.y0 < height;
+  // The frame it was placed again in: its rectangle jumps (it no longer moves with the scene).
+  const jump = got.findIndex((f, i) => i > 0 && Math.abs(f.rect.x0 - got[i - 1].rect.x0) > 60);
+  console.log(`# first at x ${got[0].rect.x0} to ${got[0].rect.x1}; placed again at frame ${jump}, at x ${got[jump]?.rect.x0} to ${got[jump]?.rect.x1}; the change inside it ${got.slice(jump, jump + 30).map((f) => f.change.toFixed(1)).join(' ')}`);
+  assert.ok(jump > 0, 'the page was placed again');
+  assert.ok(got[jump - 1].rect.x1 < 40, 'it was placed again only once it had gone (or was going) off the frame');
+  for (let i = jump; i < got.length; i++) assert.ok(inside(got[i].rect), `frame ${i}: the page is placed outside the frame`);
+  // It comes in over FADE_IN seconds from the frame it was placed in: hardly any change there, more half way, all of it
+  // from FADE_IN on (the window held still, so what is under it is the same).
+  const at = (seconds) => got[jump + Math.round(seconds * 24)].change;
+  const full = got.at(-1).change;
+  assert.ok(full > 5, `the page, once in, changes the pixels under it by ${full} levels`);
+  assert.ok(got[jump].change < 0.1 * full, `the first frame drawn changes ${got[jump].change}, against ${full} once in`);
+  assert.ok(at(FADE_IN / 2) > 0.2 * full && at(FADE_IN / 2) < 0.8 * full, `half way in it changes ${at(FADE_IN / 2)}, against ${full}`);
+  assert.ok(Math.abs(at(FADE_IN + 0.25) - full) < 0.1 * full, `after FADE_IN it changes ${at(FADE_IN + 0.25)}, against ${full}`);
+});
+
+test('with every strength at 0 the effect is off and still follows the scene through observe', async () => {
+  await fresh(session.page);
+  const got = await moving(session.page, { path: Array.from({ length: 12 }, (_, i) => [300 + 12 * i, 200 + 5 * i]), values: PAGE, intensity: 0, seed: 7 });
+  const end = got.at(-1).moved;
+  assert.ok(Math.abs(end.x + 132) <= 2 && Math.abs(end.y + 55) <= 2, `the follow's total is (${end.x}, ${end.y})`);
 });
 
 test('no console errors or failed requests while the projections were drawn', () => {
