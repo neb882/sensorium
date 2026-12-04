@@ -773,7 +773,7 @@ at intensities 0.5 and 1 moved by at most 1 level on the scene, the chart and th
 ### A prototype: an effect that lands in the page first (HK-02, 2026-12-03)
 
 The steps above put the Python first, so an effect costs two implementations before anyone sees it. An effect may
-land in the page alone, as a prototype, and be ported once the owner keeps its look.
+land in the page alone, as a prototype. A prototype is not owed a Python port (the owner's word of 2026-12-04).
 
 1. Write `web/effects/<name>.js` with `export const prototype = true;` and a default export that carries its own entry,
    because `web/effects.json` is written from the Python effects and has none: `{ name, prototype, title, summary,

@@ -512,6 +512,11 @@
       "date": "2026-12-04",
       "what": "The page gets a come-down to match the come-up, and a course of both is on by default for a video (WB-38).",
       "why": "The owner's word of 2026-12-04, after the main session's proposal: the drafts are written as arcs, a loop then joins cleanly, and the second DMT reference comes down."
+    },
+    {
+      "date": "2026-12-04",
+      "what": "A page prototype is not owed a Python port. The Python renderer stays the reference for the effects it has, with its tests and hashes; a profile that names a prototype is drawn only by the page.",
+      "why": "The owner's word of 2026-12-04, asked whether the four page-only effects under DMT and the deliriant should be ported or the rule narrowed: \"I'm not too worried about the python pipeline\"."
     }
   ],
   "open_questions": [

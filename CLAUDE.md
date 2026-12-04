@@ -146,11 +146,13 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   known.] The rule is for the effects. Levelling a clip's sound (AU-16) is a change of volume, not an effect: with it
   off the page and the command line give the input itself at intensity 0, and with the page's box on (the default)
   intensity 0 gives the levelled input, with no effect applied.
-- **The page is the primary interface, and the Python renderer is the reference.** Each effect is settled in
-  Python first, with its tests and hashes. The page's version is checked against the Python render of the same
-  picture. Since 2026-12-03 an effect may land in the page first as a prototype, with page tests only, and is
-  ported to Python once the owner keeps its look (HK-02, `docs/PLAN.md`). [The owner chose a page on 2026-12-01. Graphics cards do not give the same pixels as one another,
-  so only the Python path can be held to exact hashes.]
+- **The page is the primary interface, and the Python renderer is the reference for the effects it has.** An
+  effect built in Python has its tests and hashes there, and the page's version is checked against the Python render
+  of the same picture. Since 2026-12-03 an effect may land in the page first as a prototype, with page tests only
+  (HK-02, `docs/PLAN.md`). A prototype is not owed a Python port: the owner's word of 2026-12-04 ("I'm not too worried
+  about the python pipeline"). A profile that names one is drawn only by the page. [The owner chose a page on
+  2026-12-01. Graphics cards do not give the same pixels as one another, so only the Python path can be held to exact
+  hashes; a page-only effect is held by its page tests instead.]
 - **Everything under `web/` runs in a browser from a subfolder:** relative URLs only, no build step, no
   framework, no script or font from another site. What a visitor loads into the page stays on their device.
   [GitHub Pages serves the folder as it is. People will put their own pictures and videos into the page.]
