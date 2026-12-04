@@ -47,7 +47,7 @@ body.dropping #picture { outline: 3px dashed var(--accent); outline-offset: -3px
 #transport { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s2); }
 #stage-tools { display: flex; gap: var(--s2); margin-left: auto; user-select: none; -webkit-user-select: none; }
 #transport, #stage-tools { transition: opacity 0.3s; }
-.ib { width: var(--hit); height: var(--hit); min-width: var(--hit); flex: none; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(20, 20, 20, 0.55); color: #fff; backdrop-filter: blur(6px); -webkit-touch-callout: none; touch-action: manipulation; }
+.ib { width: var(--hit); height: var(--hit); min-width: var(--hit); flex: none; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(20, 20, 20, 0.62); color: #fff; /* no backdrop blur: drawn in software it costs a video frames */ -webkit-touch-callout: none; touch-action: manipulation; }
 .ib .words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ib .icon { width: 18px; height: 18px; }
 #play .icon { fill: #fff; stroke: none; }

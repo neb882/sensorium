@@ -31,6 +31,9 @@ PROTOTYPES_FILE = Path(__file__).resolve().parent.parent / "web" / "prototypes.j
 MIN_PERIOD = 2.0
 MAX_PERIOD = 600.0
 MAX_WAVES = 4
+# What a parameter can follow in the sound (FX-35, `sensorium/sound/features.py`), and how many it may follow at once.
+HEARD = ("level", "onset", "low", "high")
+MAX_HEARS = 2
 
 
 class ProfileError(ValueError):
@@ -56,6 +59,15 @@ class Wave:
     phase: float = 0.0
 
 
+@dataclass(frozen=True)
+class Hears:
+    """A parameter following a feature of the input's sound (FX-35): `depth` (over intensity) times the feature, which
+    runs from 0 to 1. A depth below 0 turns the parameter down as the feature rises."""
+
+    feature: str
+    depth: Curve
+
+
 def _read(curve: Curve, at: float) -> float:
     xs, ys = zip(*curve)
     return float(np.interp(at, xs, ys))
@@ -68,13 +80,18 @@ class EffectUse:
     source: str
     curves: dict[str, Curve]
     waves: dict[str, tuple[Wave, ...]] = field(default_factory=dict)
+    hears: dict[str, tuple[Hears, ...]] = field(default_factory=dict)
 
-    def values(self, intensity: float, seconds: float = 0.0, hold: float | None = None) -> dict[str, float]:
+    def values(
+        self, intensity: float, seconds: float = 0.0, hold: float | None = None, heard: dict[str, float] | None = None
+    ) -> dict[str, float]:
         """Each of the effect's parameters at this intensity and this many seconds into the render.
 
         One the profile leaves out is at its default. A parameter with waves is its curve plus each wave's depth
-        times the sine of its place in the swing, held to the parameter's range. A steady parameter is read at
-        `hold` (the render's own intensity; `None` means `intensity`) and takes no wave.
+        times the sine of its place in the swing, held to the parameter's range. A parameter that hears (FX-35) adds,
+        for each of its `hears`, the depth at the intensity times the feature in `heard` (the features at this frame's
+        seconds, `Hearing.at`; `None` is a clip with no sound, every feature 0), and is held to the range too. A steady
+        parameter is read at `hold` (the render's own intensity; `None` means `intensity`) and takes no wave.
         """
         out = {}
         for param in self.effect.params:
@@ -87,6 +104,11 @@ class EffectUse:
             if waves:
                 for wave in waves:
                     value += _read(wave.depth, intensity) * math.sin(2.0 * math.pi * (seconds / wave.period + wave.phase))
+            hears = self.hears.get(param.name)
+            if hears:
+                for one in hears:
+                    value += _read(one.depth, intensity) * (heard[one.feature] if heard else 0.0)
+            if waves or hears:
                 value = min(max(value, param.low), param.high)
             out[param.name] = value
         return out
@@ -101,6 +123,11 @@ class Profile:
     sound: tuple[EffectUse, ...] = ()
     # The prototypes the profile names, in their order. They are not in `effects`: the page draws them, the renderer cannot.
     prototypes: tuple[str, ...] = ()
+
+    @property
+    def hears(self) -> bool:
+        """Whether any picture parameter follows the sound (FX-35)."""
+        return any(use.hears for use in self.effects)
 
 
 def _number(value) -> bool:
@@ -193,17 +220,66 @@ def _waves(raw, where: str, param, problems: list[str], noun: str = "picture") -
     return tuple(w for w in waves if w is not None)
 
 
-def _param(raw, where: str, param, problems: list[str], noun: str = "picture") -> tuple[Curve | None, tuple[Wave, ...]]:
-    """A parameter's entry: a curve, or an object of a curve and waves."""
+def _hear(raw, where: str, param, problems: list[str], noun: str = "picture") -> Hears | None:
     if not isinstance(raw, dict):
-        return _curve(raw, where, param, problems, noun), ()
-    for key in sorted(set(raw) - {"curve", "waves"}):
+        problems.append(f"{where}: a hears entry is an object with feature and depth")
+        return None
+    for key in sorted(set(raw) - {"feature", "depth"}):
+        problems.append(f"{where}: unknown key {key!r}")
+    for key in ("feature", "depth"):
+        if key not in raw:
+            problems.append(f"{where}: missing key {key!r}")
+    feature, depth = None, None
+    if "feature" in raw:
+        if raw["feature"] in HEARD:
+            feature = raw["feature"]
+        else:
+            problems.append(f"{where}.feature: {raw['feature']!r} is not one of {', '.join(HEARD)}")
+    if "depth" in raw:
+        depth = _points(raw["depth"], f"{where}.depth", problems)
+        if depth is not None:
+            width = param.high - param.low
+            for _, y in depth:
+                if not -width <= y <= width:
+                    problems.append(f"{where}.depth: {y} is outside {-width} to {width}, the width of the parameter's range either way")
+            if param.strength and depth[0][1] != 0:
+                problems.append(
+                    f"{where}.depth: a strength parameter's depth starts at 0, so that intensity 0 leaves the {noun} unchanged"
+                )
+    if feature is None or depth is None:
+        return None
+    return Hears(feature, depth)
+
+
+def _hears(raw, where: str, param, problems: list[str], noun: str = "picture") -> tuple[Hears, ...]:
+    if noun != "picture":
+        problems.append(f"{where}: only a picture parameter hears the sound")
+        return ()
+    if param.steady:
+        problems.append(f"{where}: {param.name} is steady (the effect multiplies it by time), so it hears nothing")
+    if not isinstance(raw, list) or not raw:
+        problems.append(f"{where}: hears is a list of one to {MAX_HEARS} entries")
+        return ()
+    if len(raw) > MAX_HEARS:
+        problems.append(f"{where}: {len(raw)} entries; at most {MAX_HEARS}")
+    hears = (_hear(item, f"{where}[{n}]", param, problems, noun) for n, item in enumerate(raw))
+    return tuple(h for h in hears if h is not None)
+
+
+def _param(
+    raw, where: str, param, problems: list[str], noun: str = "picture"
+) -> tuple[Curve | None, tuple[Wave, ...], tuple[Hears, ...]]:
+    """A parameter's entry: a curve, or an object of a curve with waves, hears or both."""
+    if not isinstance(raw, dict):
+        return _curve(raw, where, param, problems, noun), (), ()
+    for key in sorted(set(raw) - {"curve", "waves", "hears"}):
         problems.append(f"{where}: unknown key {key!r}")
     if "curve" not in raw:
         problems.append(f"{where}: missing key 'curve'")
     curve = _curve(raw["curve"], f"{where}.curve", param, problems, noun) if "curve" in raw else None
     waves = _waves(raw["waves"], f"{where}.waves", param, problems, noun) if "waves" in raw else ()
-    return curve, waves
+    hears = _hears(raw["hears"], f"{where}.hears", param, problems, noun) if "hears" in raw else ()
+    return curve, waves, hears
 
 
 # A prototype's parameter, as far as the Python knows it: any number. Its range and its strength are the page's to check.
@@ -238,7 +314,7 @@ def _entries(
         if not (isinstance(raw.get("source"), str) and raw["source"].strip()):
             problems.append(f"{where}: source must say where the figures come from")
         params = {} if prototype else {p.name: p for p in effect.params}
-        curves, waves = {}, {}
+        curves, waves, hears = {}, {}, {}
         raw_params = raw.get("params")
         if not isinstance(raw_params, dict):
             problems.append(f"{where}: params must be an object")
@@ -254,17 +330,19 @@ def _entries(
                 continue
             else:
                 param = params[key]
-            curve, these = _param(raw_curve, f"{where}.{key}", param, problems, noun)
+            curve, these, heard = _param(raw_curve, f"{where}.{key}", param, problems, noun)
             if prototype:
                 continue
             if curve is not None:
                 curves[key] = curve
                 if these:
                     waves[key] = these
+                if heard:
+                    hears[key] = heard
         if prototype:
             prototypes.append(raw["effect"])
             continue
-        uses.append(EffectUse(effect, raw.get("standing", ""), raw.get("source", ""), curves, waves))
+        uses.append(EffectUse(effect, raw.get("standing", ""), raw.get("source", ""), curves, waves, hears))
     return uses
 
 
@@ -322,3 +400,54 @@ def load_profile(path: str | Path) -> Profile:
         return parse_profile(data, path.stem)
     except ProfileError as error:
         raise ProfileError(f"{path}: {error}") from error
+
+
+# The effects of `docs/EFFECTS.md`, "Effects that can flash" (FX-35): a parameter of one of these that follows the sound
+# can swing on every sound, so `sensorium check` warns of it. `tests/test_hears.py` holds this to the table.
+FLASH_TABLE = (
+    "visual-strobing",
+    "geometry",
+    "frame-rate-suppression",
+    "scenery-slicing",
+    "visual-noise",
+    "drifting",
+    "nystagmus",
+    "external-hallucination",
+    "blinks",
+    "jolts",
+    "visual-disconnection",
+)
+# The parameters that brighten, darken or set the contrast of the picture: every one of `brightness-alteration` and
+# `contrast` (None), and these of other effects. Chosen by reading each effect's parameters; a guess at what a flash is made of.
+LIGHT_PARAMS = {
+    "brightness-alteration": None,
+    "contrast": None,
+    "colour-suppression": ("darkening",),
+    "dark-edge": ("darkness", "surge"),
+    "external-hallucination": ("darkness",),
+    "visual-disconnection": ("dim",),
+    "visual-haze": ("density", "lightness"),
+    "blinks": ("closed",),
+}
+
+
+def hearing_warnings(profile: Profile) -> list[str]:
+    """One line for each parameter that hears the sound (FX-35) and could make the picture flash on it: a parameter of
+    an effect that can flash, or flags `flicker`, or one that sets brightness or contrast. The render's flash count and
+    the page's guard hold the rest."""
+    lines = []
+    for position, use in enumerate(profile.effects):
+        name = use.effect.name
+        for param in use.hears:
+            light = name in LIGHT_PARAMS and (LIGHT_PARAMS[name] is None or param in LIGHT_PARAMS[name])
+            if name in FLASH_TABLE or use.effect.flicker:
+                why = f"{name} is in docs/EFFECTS.md, \"Effects that can flash\""
+            elif light:
+                why = "it sets the picture's brightness or contrast"
+            else:
+                continue
+            lines.append(
+                f"effects[{position}] ({name}).{param} hears the sound, and {why}: a parameter that follows the sound can "
+                "swing on every sound, so count the flashing of what it renders (the render does)"
+            )
+    return lines

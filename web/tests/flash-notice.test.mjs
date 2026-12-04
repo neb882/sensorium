@@ -33,6 +33,10 @@ async function fresh(body, { reduced = false } = {}) {
     if (reduced) await page.reload();
     await ready(page);
     await page.locator('#flash-notice').waitFor({ state: 'visible' });
+    // The first visit has made its test video behind the notice before anything is pressed: on CI's slower runner a press
+    // while the page was still starting waited on it past the click's time.
+    await page.locator('#test-video-note').waitFor({ state: 'visible', timeout: 30000 });
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.unanswered || 0) >= 1, null, { timeout: 30000 });
     await body(page);
     assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
   } finally {

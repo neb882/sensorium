@@ -95,6 +95,15 @@
         "does": "The seconds one swell takes. A still picture is at 0 seconds, where a swell has not begun.",
         "strength": false,
         "steady": true
+      },
+      {
+        "name": "warmth",
+        "low": -1.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "The colour of the light. Above 0 the picture is lit warmer, more red and yellow and less blue, and below 0 cooler; a grey keeps its luminance. At 1 red takes 1.25 times the light and blue 0.65 times. It comes and goes with the swell, as `stops` does.",
+        "strength": true,
+        "steady": false
       }
     ]
   },

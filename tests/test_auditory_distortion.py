@@ -212,3 +212,56 @@ def test_the_effect_says_what_it_is_built_to_and_that_the_comb_is_one_of_four_pa
     assert "built in four parts" in module.__doc__
     (use,) = load_profile(COMB).sound
     assert use.effect is EFFECT and set(use.curves) == {"mix", "feedback", "delay", "sweep", "rate"}
+
+
+# --- `keep` (AU-15): the comb's, the echo's and the room's copies keep the level -------------------------------------
+
+
+def white(rate, seconds=6.0, channels=2):
+    """White noise from a fixed seed, 0.1 of full scale."""
+    return np.random.default_rng(15).standard_normal((int(rate * seconds), channels)) * 0.1
+
+
+def level_change(x, y, rate):
+    """The change in decibels of the power over every channel, the first second left out (the loops filling)."""
+    return 10.0 * math.log10(np.mean(y[rate:] ** 2) / np.mean(x[rate:] ** 2))
+
+
+KEEP_PARTS = {
+    "the comb": dict(mix=1.0, feedback=0.9),
+    "the comb, a still delay between samples": dict(mix=1.0, feedback=0.9, sweep=0.0, delay=4.0104),
+    "the comb, short and wide": dict(mix=1.0, feedback=0.9, delay=0.5, sweep=0.9),
+    "the echo": dict(echo=1.0, repeats=0.8),
+    "the echo, a gap between samples": dict(echo=1.0, repeats=0.8, gap=50.01),
+    "the echo, no repeats": dict(echo=1.0, repeats=0.0, gap=50.0104),
+    "the room, longest and dullest": dict(room=1.0, decay=6.0, damping=1.0),
+    "the room, short and bright": dict(room=1.0, decay=0.5, damping=0.0),
+}
+
+
+@pytest.mark.parametrize("rate", RATES)
+@pytest.mark.parametrize("part", KEEP_PARTS)
+def test_at_keep_1_each_part_alone_at_its_top_keeps_the_level_of_white_noise_and_of_the_test_noise(part, rate):
+    for x in (white(rate), sounds.noise(rate, 6.0, 0.1, 2)):
+        before = level_change(x, make(x, rate, **KEEP_PARTS[part]), rate)
+        after = level_change(x, make(x, rate, keep=1.0, **KEEP_PARTS[part]), rate)
+        assert abs(after) <= 1.5, (part, rate, before, after)
+        assert before < after, (part, rate, before, after)
+
+
+def test_at_keep_0_the_samples_are_todays_bit_for_bit():
+    rate = 44100
+    x = white(rate, 2.0)
+    settings = dict(mix=0.6, feedback=0.8, echo=0.4, repeats=0.5, gap=50.01, room=0.45, decay=3.0, damping=0.6, waver=20.0)
+    assert np.array_equal(make(x, rate, keep=0.0, **settings), make(x, rate, **settings))
+
+
+def test_keep_scales_the_copy_by_the_closed_forms():
+    # At a whole delay and no read between samples, the comb's and the echo's powers are (1 - g) / (1 + g); the room's
+    # with no average is each comb's (1 - g) / (1 + g) less its first sample, over 64, with the first samples' sum squared.
+    g = np.array([0.2, 0.55, 0.9])
+    assert np.allclose(module.loop_power(g, np.zeros(3)), (1.0 - g) / (1.0 + g), rtol=1e-12)
+    assert np.allclose(module.echo_power(g, np.zeros(3)), (1.0 - g) / (1.0 + g), rtol=1e-12)
+    assert module.echo_power(np.array([0.0]), np.array([0.3]))[0] == pytest.approx(0.7)
+    assert module.kept(np.array([0.25]), np.array([1.0]))[0] == pytest.approx(2.0)
+    assert module.kept(np.array([0.25]), np.array([0.0]))[0] == 1.0

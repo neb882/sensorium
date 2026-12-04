@@ -3,25 +3,44 @@
 // (FX-38, `shoulder` in the Python): the brightest channel m becomes k + (1 - k) * tanh((m - k) / (1 - k)) and all
 // three channels are scaled by the same number. `level` is how much of the change is on at this
 // moment, worked out here from the frame's seconds as the Python does, in 64-bit numbers. The shader gets the
-// gain. The name, range and default of `stops`, `swell` and `period` are in web/effects.json, not here.
+// gain. `warmth` (DR-08) gives each channel a gain of its own, red 1 + 0.25 w and blue 1 - 0.35 w with green keeping
+// a grey's luminance, where w is the warmth times `level`; the roll-off then acts when the largest of the three gains
+// is above 1, with the knee from that gain. At a warmth of 0 the three gains are the one gain, as before.
+// The name, range and default of `stops`, `swell`, `period` and `warmth` are in web/effects.json, not here.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 
 const FRAGMENT = `
 uniform sampler2D uImage;
-uniform float uGain;
+uniform vec3 uGains;
 uniform float uKnee;
+uniform float uRoll;
 out vec4 outColour;
 ${COLOUR_GLSL}
 void main() {
-  vec3 linear = srgbToLinear(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb) * uGain;
+  vec3 linear = srgbToLinear(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb) * uGains;
   float top = max(linear.r, max(linear.g, linear.b));
-  if (uGain > 1.0 && top > uKnee) {
+  if (uRoll > 0.5 && top > uKnee) {
     // tanh of anything above 20 is 1; the cap keeps the ratio finite when the knee is all but 1.
     float rolled = uKnee + (1.0 - uKnee) * tanh(min((top - uKnee) / (1.0 - uKnee), 20.0));
     linear *= rolled / top;
   }
   outColour = vec4(clamp(linearToSrgb(linear), 0.0, 1.0), 1.0);
 }`;
+
+// How far red and blue move at a warmth of 1, and the luminance weights: `WARM_RED`, `WARM_BLUE` and `LUMINANCE` in
+// the Python.
+const WARM_RED = 0.25;
+const WARM_BLUE = -0.35;
+const LUMINANCE = [0.2126, 0.7152, 0.0722];
+
+/** The gain of each channel for a warmth: `tint` in the Python. Exactly 1, 1 and 1 at a warmth of 0. */
+export function tint(warmth) {
+  if (warmth === 0) return [1, 1, 1];
+  const red = 1.0 + WARM_RED * warmth;
+  const blue = 1.0 + WARM_BLUE * warmth;
+  const green = (1.0 - LUMINANCE[0] * red - LUMINANCE[2] * blue) / LUMINANCE[1];
+  return [red, green, blue];
+}
 
 /** How much of the change is on at this moment, from 0 (none) to 1 (all of it): `level` in the Python. */
 export function level(swell, period, seconds) {
@@ -37,8 +56,15 @@ export default {
       apply({ input, output, values, info }) {
         const now = level(values.swell, values.period, info.seconds);
         const gain = 2.0 ** (values.stops * now);
-        const knee = gain > 1.0 ? 1.0 / Math.sqrt(gain) : 1.0;
-        gpu.pass({ program, inputs: { uImage: input }, uniforms: { uGain: gain, uKnee: knee }, target: output });
+        const gains = tint((values.warmth ?? 0) * now).map((each) => each * gain);
+        const most = Math.max(...gains);
+        const knee = most > 1.0 ? 1.0 / Math.sqrt(most) : 1.0;
+        gpu.pass({
+          program,
+          inputs: { uImage: input },
+          uniforms: { uGains: gains, uKnee: knee, uRoll: most > 1.0 ? 1 : 0 },
+          target: output,
+        });
       },
       dispose() {},
     };

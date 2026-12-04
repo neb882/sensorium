@@ -35,6 +35,9 @@ import blinks from './blinks.js';
 import jolts from './jolts.js';
 import visualDisconnection from './visual-disconnection.js';
 import geometry from './geometry.js';
+import apparitions from './apparitions.js';
+import projections from './projections.js';
+import transformations from './transformations.js';
 
 export default [
   colourEnhancement,
@@ -66,5 +69,8 @@ export default [
   jolts,
   scenerySlicing,
   visualDisconnection,
+  apparitions,
   geometry,
+  projections,
+  transformations,
 ];

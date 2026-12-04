@@ -624,7 +624,7 @@ def test_every_profile_in_the_repository_still_loads_and_only_muffled_comb_disto
         sound = load_profile(path).sound
         if path in tests and path.name == "muffled.json":
             assert [use.effect.name for use in sound] == ["auditory-suppression"], path
-        elif path in tests and path.name in ("comb.json", "distortion.json"):
+        elif path in tests and path.name in ("comb.json", "distortion.json", "kept.json"):
             assert [use.effect.name for use in sound] == ["auditory-distortion"], path
         elif path in tests and path.name == "tinnitus.json":
             assert [use.effect.name for use in sound] == ["tinnitus"], path

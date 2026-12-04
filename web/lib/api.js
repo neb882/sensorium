@@ -104,7 +104,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     const guarding = guard ? new Guard() : null;
     return {
       guard: guarding,
-      frame(image, intensity, overrides = {}, { seconds = 0, repeat = false } = {}) {
+      frame(image, intensity, overrides = {}, { seconds = 0, repeat = false, heard = null } = {}) {
         if (disposed) throw new ProfileError('this clip has been disposed');
         asImage(image);
         checkSeconds(seconds);
@@ -113,7 +113,8 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
         if (session && (image.width !== session.width || image.height !== session.height)) {
           throw new ProfileError(`this clip's frames are ${session.width} by ${session.height}, and this one is ${image.width} by ${image.height}`);
         }
-        const values = profileValues(parsed, intensity, overrides, seconds);
+        // `heard`: the sound's features at this frame's time (FX-35, `heardAt`), or null for no sound.
+        const values = profileValues(parsed, intensity, overrides, seconds, null, heard);
         if (!session) {
           gpu.trim();
           session = new Session(renderer, image.width, image.height, parsed.effects.map((use) => use.effect), seeds ?? undefined);
@@ -136,10 +137,11 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     };
   }
 
-  /** The values a profile gives at an intensity and a time (`seconds`, default 0), as `EffectUse.values` does. They
-   *  need no shader, so this works for every effect in the list, whether or not the page has a module for it yet. */
-  function values(profile, intensity, seconds = 0) {
-    return profileValues(parseProfile(profile, catalogue, () => true), intensity, {}, seconds);
+  /** The values a profile gives at an intensity and a time (`seconds`, default 0), as `EffectUse.values` does, with the
+   *  sound's features `heard` at that time (FX-35; null for none). They need no shader, so this works for every effect in
+   *  the list, whether or not the page has a module for it yet. */
+  function values(profile, intensity, seconds = 0, heard = null) {
+    return profileValues(parseProfile(profile, catalogue, () => true), intensity, {}, seconds, null, heard);
   }
 
   /** Adds an effect at run time: its entry in the shape of web/effects.json, and its module. For tests. */

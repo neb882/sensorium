@@ -2,7 +2,7 @@
   "format": 1,
   "name": "ketamine-draft",
   "class": "dissociative",
-  "about": "Ketamine, a bold trial (docs/drafts/ketamine-31.json, 2026-12-03). The orchestrator and the deliriant and ketamine lane set it from the second model's tuning against reference videos, what it measured in a second maker's video and the owner's wish that the drafts be bold: the room stretches and sways, a slow enlargement, the view cut into level slices that slide apart and come back, stepped copies that come in bursts, a darker picture whose light and contrast swing, surges of colour, less colour, a little blur and haze, the whole view drawn back into a soft dark rounded window that breathes slowly, and a stutter in which frames are held. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (muffled and quieter, a slowly sweeping ring and a distant room), never louder than the video's own loudest moment; nobody has rated it.",
+  "about": "Ketamine, a bold trial (docs/drafts/ketamine-32.json, 2026-12-03). The orchestrator and the deliriant and ketamine lane set it from the second model's tuning against reference videos, what it measured in a second maker's video and the owner's wish that the drafts be bold: the room stretches and sways, a slow enlargement, the view cut into level slices that slide apart and come back, stepped copies that come in bursts, a darker picture whose light and contrast swing, surges of colour, less colour, a little blur and haze, the whole view drawn back into a soft dark rounded window that breathes slowly, and a stutter in which frames are held. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (muffled, a slowly sweeping ring and a distant room, kept near the video's own level), never louder than the video's own loudest moment; nobody has rated it.",
   "effects": [
     {
       "effect": "perspective-distortion",
@@ -907,7 +907,7 @@
     {
       "effect": "auditory-distortion",
       "standing": "guessed",
-      "source": "docs/SOUND.md: the ketamine state of the first reference video has a strong metallic, tube-like hollowness, growing muffling and a distant sound; its comb is estimated at 2 to 12 ms, swept 0.1 to 0.25 times a second, 65 to 85 percent fed back and 50 to 70 percent mixed. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) heard no distant room behind the comb, as video 1 has: AU-06's `room` from 0 at intensity 0.3 to 0.45 at 1, `decay` 3.0 seconds, `damping` 0.6.",
+      "source": "docs/SOUND.md: the ketamine state of the first reference video has a strong metallic, tube-like hollowness, growing muffling and a distant sound; its comb is estimated at 2 to 12 ms, swept 0.1 to 0.25 times a second, 65 to 85 percent fed back and 50 to 70 percent mixed. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) heard no distant room behind the comb, as video 1 has: AU-06's `room` from 0 at intensity 0.3 to 0.45 at 1, `decay` 3.0 seconds, `damping` 0.6. ketamine-32 (AU-15): `keep` 1, the comb's and the room's copies scaled to keep the level of white noise. The main session measured ketamine-31's sound at intensity 1 13.2 dB under its input on a room clip (docs/PLAN.md, item 2). Its muffling and comb are as ketamine-31's.",
       "params": {
         "mix": [
           [
@@ -987,6 +987,12 @@
           [
             0,
             0.6
+          ]
+        ],
+        "keep": [
+          [
+            0,
+            1.0
           ]
         ]
       }
