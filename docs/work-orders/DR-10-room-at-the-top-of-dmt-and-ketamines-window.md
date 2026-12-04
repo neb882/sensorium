@@ -1,6 +1,7 @@
 # DR-10: room at the top of DMT's arc, and a ketamine window that arrives gradually
 
-> **Status 2026-12-04:** taken by the main session, at the owner's word ("Anything you want to do yourself?"). Begun.
+> **Status 2026-12-04:** done by the main session, at the owner's word ("Anything you want to do yourself?"):
+> `docs/reports/DR-10.md`. The clip of its checks is the owner's clip (the whole forest clip, 10 seconds up and 10 down).
 > **2026-12-04:** written by the main session after a sweep of every draft's slider, and read by a reader, whose
 > findings are written in.
 

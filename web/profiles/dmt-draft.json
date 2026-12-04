@@ -2,12 +2,12 @@
   "format": 1,
   "name": "dmt-draft",
   "class": "psychedelic",
-  "about": "DMT, a working draft. The slider is the arc: set 1 with a come-up and the picture passes through four stages in order. Up to 0.3 the scene sharpens harshly, a fine coloured shimmer comes and goes, colour grows vivid and starts to cycle, and a fine mesh of pink, green and cyan cells like scales grows over the bark while nothing slides. From 0.3 to 0.6 the surfaces are redrawn: edges take crawling coloured veins, eyes form in the shaded gaps and stay, the light swings between dark and bright from second to second, and the scene's outline stays readable. From 0.6 mirrored rosettes grow on the textured surfaces, and a honeycomb of small cells spreads one cell at a time from the frame's edges and over the bark and trunks, the scene still showing inside each cell; from about 0.76 the scene streaks outward from the centre and the cells turn one by one into a white field of yellow cells with iridescent lines. From 0.85 the geometry takes the frame: neon arches and rows of dots on black, the scene's coarse light still under them, and at the top a wheel of nested patterned pods that turns and flows inward, then a being, the same left and right, made of parts within parts that never hold still, both changing their colours and drawing whole two or three times a second. The scene is never mirrored. It is built to written descriptions of two reference videos, and not fitted to either. Every figure is a guess, and nobody has rated this draft. It is an approximation, and it flashes. On a video with sound the page plays its sound too: the scene's own sound brighter under a whine that rises, then drowned, with a pulsing that quickens into a buzz on 118 Hz, crackle, and a vast bright room, never louder than the video's own loudest moment; nobody has listened to it.",
+  "about": "DMT, a working draft. The slider is the arc: set 1 with a come-up and the picture passes through its stages in order. Up to 0.25 the scene sharpens harshly, a fine coloured shimmer comes and goes, colour grows vivid and starts to cycle, and a fine mesh of pink, green and cyan cells like scales grows over the bark. From 0.25 to 0.45 the surfaces are redrawn: edges take crawling coloured veins, eyes form in the shaded gaps and stay, the light swings between dark and bright from second to second, and the scene's outline stays readable. From 0.45 mirrored rosettes grow on the textured surfaces, and a honeycomb of small cells spreads one cell at a time from the frame's edges and over the bark and trunks, the scene still showing inside each cell; from about 0.58 the scene streaks outward from the centre and the cells turn one by one into a white field of yellow cells with iridescent lines. From 0.66 the geometry takes the frame: a wheel of nested patterned pods that turns and flows inward, whole by about 0.75 and then drawn in neon lines on black. From 0.8 a being grows out of the wheel, the same left and right, made of parts within parts that never hold still, and from 0.92 it fills the frame. The wheel and the being change their colours and drawing whole, two or three times a second at the top. The scene is never mirrored. It is built to written descriptions of two reference videos, and not fitted to either. Every figure is a guess, and nobody has rated this draft. It is an approximation, and it flashes. On a video with sound the page plays its sound too: the scene's own sound brighter under a whine that rises, then drowned, with a pulsing that quickens into a buzz on 118 Hz, crackle, and a vast bright room, never louder than the video's own loudest moment; nobody has listened to it.",
   "effects": [
     {
       "effect": "visual-acuity-enhancement",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Up to 0.3 the scene sharpens harshly (video 1). Every figure is guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Up to 0.3 the scene sharpens harshly (video 1). Every figure is guessed; nobody has rated it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
       "params": {
         "amount": [
           [
@@ -15,16 +15,32 @@
             0
           ],
           [
-            0.12,
+            0.1,
             0.8
           ],
           [
-            0.3,
+            0.25,
             1.3
           ],
           [
-            0.6,
+            0.4375,
             1.6
+          ],
+          [
+            0.45,
+            1.61
+          ],
+          [
+            0.58,
+            1.68
+          ],
+          [
+            0.66,
+            1.73
+          ],
+          [
+            0.84,
+            1.775
           ],
           [
             1,
@@ -42,7 +58,7 @@
     {
       "effect": "contrast",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). A hard picture, its contrast swinging with the light (the Symmetric Vision replication, 21 to 28 seconds). Every figure is guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). A hard picture, its contrast swinging with the light (the Symmetric Vision replication, 21 to 28 seconds). Every figure is guessed; nobody has rated it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
       "params": {
         "amount": {
           "curve": [
@@ -51,12 +67,28 @@
               0
             ],
             [
-              0.3,
+              0.25,
               0.3
             ],
             [
-              0.6,
+              0.4375,
               0.5
+            ],
+            [
+              0.45,
+              0.505
+            ],
+            [
+              0.58,
+              0.54
+            ],
+            [
+              0.66,
+              0.565
+            ],
+            [
+              0.84,
+              0.5875
             ],
             [
               1,
@@ -72,16 +104,32 @@
                   0
                 ],
                 [
-                  0.3,
+                  0.25,
                   0
                 ],
                 [
-                  0.5,
+                  0.375,
                   0.25
                 ],
                 [
-                  0.85,
+                  0.45,
+                  0.284286
+                ],
+                [
+                  0.58,
+                  0.324286
+                ],
+                [
+                  0.652,
                   0.35
+                ],
+                [
+                  0.66,
+                  0.353333
+                ],
+                [
+                  0.84,
+                  0.383333
                 ],
                 [
                   1,
@@ -103,7 +151,7 @@
     {
       "effect": "colour-enhancement",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Colour grows vivid from the first stage (video 1's DMT state replaces and cycles colours). Every figure is guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Colour grows vivid from the first stage (video 1's DMT state replaces and cycles colours). Every figure is guessed; nobody has rated it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
       "params": {
         "vividness": {
           "curve": [
@@ -112,20 +160,36 @@
               0
             ],
             [
-              0.1,
+              0.0833,
               0.8
             ],
             [
-              0.3,
+              0.25,
               1.4
             ],
             [
-              0.6,
+              0.4375,
               1.9
             ],
             [
+              0.45,
+              1.905
+            ],
+            [
+              0.58,
+              1.94
+            ],
+            [
+              0.66,
+              1.965
+            ],
+            [
+              0.84,
+              1.9875
+            ],
+            [
               1,
-              2.0
+              2
             ]
           ],
           "waves": [
@@ -137,11 +201,11 @@
                   0
                 ],
                 [
-                  0.3,
+                  0.25,
                   0.1
                 ],
                 [
-                  0.6,
+                  0.4375,
                   0.2
                 ],
                 [
@@ -158,7 +222,7 @@
     {
       "effect": "environmental-patterning",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Pastel ridges creep over the textured surfaces from 0.3 (the patterning of docs/PLAN.md's DMT arc). Every figure is guessed; nobody has rated it. DR-09 (2026-12-04): the ridges deepen to 0.25 at 0.75 and 0.3 at 1, with the rosettes.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Pastel ridges creep over the textured surfaces from 0.3 (the patterning of docs/PLAN.md's DMT arc). Every figure is guessed; nobody has rated it. DR-09 (2026-12-04): the ridges deepen to 0.25 at 0.75 and 0.3 at 1, with the rosettes. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
       "params": {
         "depth": [
           [
@@ -166,16 +230,32 @@
             0
           ],
           [
-            0.3,
+            0.25,
             0
           ],
           [
-            0.5,
+            0.375,
             0.1
           ],
           [
-            0.75,
+            0.45,
+            0.172
+          ],
+          [
+            0.5707,
             0.25
+          ],
+          [
+            0.58,
+            0.252
+          ],
+          [
+            0.66,
+            0.272
+          ],
+          [
+            0.84,
+            0.29
           ],
           [
             1,
@@ -229,7 +309,7 @@
     {
       "effect": "symmetrical-texture-repetition",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Mirrored rosettes in the textures, never in the whole scene (the owner's word of 2026-12-03). Every figure is guessed; nobody has rated it. DR-09 (2026-12-04): 0.65 solid at 0.75, so that from 0.6 the rosettes grow on the textured surfaces before the honeycomb closes in, as reference 4's level 3 shows geometry on the surfaces, 60 to 80 percent solid (docs/REFERENCES.md, described by a second model).",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Mirrored rosettes in the textures, never in the whole scene (the owner's word of 2026-12-03). Every figure is guessed; nobody has rated it. DR-09 (2026-12-04): 0.65 solid at 0.75, so that from 0.6 the rosettes grow on the textured surfaces before the honeycomb closes in, as reference 4's level 3 shows geometry on the surfaces, 60 to 80 percent solid (docs/REFERENCES.md, described by a second model). DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
       "params": {
         "solidity": [
           [
@@ -237,19 +317,27 @@
             0
           ],
           [
-            0.35,
+            0.2812,
             0
           ],
           [
-            0.6,
+            0.4375,
             0.3
           ],
           [
-            0.75,
+            0.45,
+            0.346667
+          ],
+          [
+            0.5707,
             0.65
           ],
           [
-            0.85,
+            0.58,
+            0.655
+          ],
+          [
+            0.652,
             0.7
           ],
           [
@@ -292,7 +380,7 @@
     {
       "effect": "drifting",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Nothing slides before 0.3 (video 1's DMT state moves no patch in its first 15 seconds); past it the surfaces flow. Every figure is guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Nothing slides before 0.3 (video 1's DMT state moves no patch in its first 15 seconds); past it the surfaces flow. Every figure is guessed; nobody has rated it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map. The drift also eases in over the tenth of the old slider before its old start (0.001 by then, under a pixel at the page's sizes), for the same reason as the swell of `magnification`.",
       "params": {
         "amount": [
           [
@@ -300,12 +388,32 @@
             0
           ],
           [
-            0.3,
+            0.1667,
             0
           ],
           [
-            0.6,
+            0.25,
+            0.001
+          ],
+          [
+            0.4375,
             0.02
+          ],
+          [
+            0.45,
+            0.02075
+          ],
+          [
+            0.58,
+            0.026
+          ],
+          [
+            0.66,
+            0.02975
+          ],
+          [
+            0.84,
+            0.033125
           ],
           [
             1,
@@ -318,8 +426,24 @@
             0
           ],
           [
-            0.3,
+            0.25,
             0
+          ],
+          [
+            0.45,
+            0.002743
+          ],
+          [
+            0.58,
+            0.003943
+          ],
+          [
+            0.66,
+            0.0048
+          ],
+          [
+            0.84,
+            0.005571
           ],
           [
             1,
@@ -349,7 +473,7 @@
     {
       "effect": "magnification",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). From 0.3 the scene swells toward the viewer as it streaks outward. Every figure is guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). From 0.3 the scene swells toward the viewer as it streaks outward. Every figure is guessed; nobody has rated it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map. The swell also eases in over the tenth of the old slider before its old start (0.004 by then): begun at once, its resampling softened the whole sharpened picture within 0.01 of the slider.",
       "params": {
         "zoom": [
           [
@@ -357,12 +481,32 @@
             0
           ],
           [
-            0.3,
+            0.1667,
             0
           ],
           [
-            0.85,
+            0.25,
+            0.004
+          ],
+          [
+            0.45,
+            0.071491
+          ],
+          [
+            0.58,
+            0.101018
+          ],
+          [
+            0.652,
             0.12
+          ],
+          [
+            0.66,
+            0.124
+          ],
+          [
+            0.84,
+            0.16
           ],
           [
             1,
@@ -380,7 +524,7 @@
     {
       "effect": "tracers",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Trails from 0.3, as the surfaces start to move. Every figure is guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Trails from 0.3, as the surfaces start to move. Every figure is guessed; nobody has rated it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
       "params": {
         "opacity": [
           [
@@ -388,12 +532,28 @@
             0
           ],
           [
-            0.3,
+            0.25,
             0
           ],
           [
-            0.6,
+            0.4375,
             0.45
+          ],
+          [
+            0.45,
+            0.4625
+          ],
+          [
+            0.58,
+            0.55
+          ],
+          [
+            0.66,
+            0.6125
+          ],
+          [
+            0.84,
+            0.66875
           ],
           [
             1,
@@ -411,7 +571,7 @@
     {
       "effect": "colour-shifting",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Colour cycles from the first stage and keeps cycling: hues turn round the loop together (`march`) and in patches, and grey surfaces take washes of colour; each new sound pushes the turn on (FX-35). The owner asked for much more colour on 2026-12-04. Every figure is guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Colour cycles from the first stage and keeps cycling: hues turn round the loop together (`march`) and in patches, and grey surfaces take washes of colour; each new sound pushes the turn on (FX-35). The owner asked for much more colour on 2026-12-04. Every figure is guessed; nobody has rated it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
       "params": {
         "amount": {
           "curve": [
@@ -420,20 +580,36 @@
               0
             ],
             [
-              0.1,
+              0.0833,
               0.2
             ],
             [
-              0.3,
+              0.25,
               0.4
             ],
             [
-              0.6,
+              0.4375,
               0.75
             ],
             [
+              0.45,
+              0.7625
+            ],
+            [
+              0.58,
+              0.85
+            ],
+            [
+              0.66,
+              0.9125
+            ],
+            [
+              0.84,
+              0.96875
+            ],
+            [
               1,
-              1.0
+              1
             ]
           ],
           "hears": [
@@ -445,8 +621,24 @@
                   0
                 ],
                 [
-                  0.3,
+                  0.25,
                   0.1
+                ],
+                [
+                  0.45,
+                  0.168571
+                ],
+                [
+                  0.58,
+                  0.198571
+                ],
+                [
+                  0.66,
+                  0.22
+                ],
+                [
+                  0.84,
+                  0.239286
                 ],
                 [
                   1,
@@ -459,11 +651,31 @@
         "size": [
           [
             0,
-            1.0
+            1
           ],
           [
-            0.6,
+            0.25,
+            0.8
+          ],
+          [
+            0.4375,
             0.6
+          ],
+          [
+            0.45,
+            0.5925
+          ],
+          [
+            0.58,
+            0.54
+          ],
+          [
+            0.66,
+            0.5025
+          ],
+          [
+            0.84,
+            0.46875
           ],
           [
             1,
@@ -482,16 +694,32 @@
             0
           ],
           [
-            0.1,
+            0.0833,
             0.25
           ],
           [
-            0.3,
+            0.25,
             0.4
           ],
           [
-            0.6,
+            0.4375,
             0.6
+          ],
+          [
+            0.45,
+            0.605
+          ],
+          [
+            0.58,
+            0.64
+          ],
+          [
+            0.66,
+            0.665
+          ],
+          [
+            0.84,
+            0.6875
           ],
           [
             1,
@@ -504,12 +732,32 @@
             0
           ],
           [
-            0.1,
+            0.0833,
             14
           ],
           [
-            0.5,
+            0.25,
+            20
+          ],
+          [
+            0.375,
             26
+          ],
+          [
+            0.45,
+            26.96
+          ],
+          [
+            0.58,
+            28.08
+          ],
+          [
+            0.66,
+            28.88
+          ],
+          [
+            0.84,
+            29.6
           ],
           [
             1,
@@ -527,7 +775,7 @@
     {
       "effect": "brightness-alteration",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). The light swings between dark and bright from second to second past 0.3, and with each new sound (the Symmetric Vision replication, 21 to 28 seconds). Every figure is guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). The light swings between dark and bright from second to second past 0.3, and with each new sound (the Symmetric Vision replication, 21 to 28 seconds). Every figure is guessed; nobody has rated it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
       "params": {
         "stops": {
           "curve": [
@@ -536,8 +784,24 @@
               0
             ],
             [
-              0.3,
+              0.25,
               0
+            ],
+            [
+              0.45,
+              -0.068571
+            ],
+            [
+              0.58,
+              -0.098571
+            ],
+            [
+              0.66,
+              -0.12
+            ],
+            [
+              0.84,
+              -0.139286
             ],
             [
               1,
@@ -553,16 +817,32 @@
                   0
                 ],
                 [
-                  0.3,
+                  0.25,
                   0
                 ],
                 [
-                  0.5,
+                  0.375,
                   0.4
                 ],
                 [
-                  0.85,
+                  0.45,
+                  0.485714
+                ],
+                [
+                  0.58,
+                  0.585714
+                ],
+                [
+                  0.652,
                   0.65
+                ],
+                [
+                  0.66,
+                  0.656667
+                ],
+                [
+                  0.84,
+                  0.716667
                 ],
                 [
                   1,
@@ -579,12 +859,28 @@
                   0
                 ],
                 [
-                  0.3,
+                  0.25,
                   0
                 ],
                 [
-                  0.6,
+                  0.4375,
                   0.25
+                ],
+                [
+                  0.45,
+                  0.2525
+                ],
+                [
+                  0.58,
+                  0.27
+                ],
+                [
+                  0.66,
+                  0.2825
+                ],
+                [
+                  0.84,
+                  0.29375
                 ],
                 [
                   1,
@@ -603,12 +899,28 @@
                   0
                 ],
                 [
-                  0.3,
+                  0.25,
                   0
                 ],
                 [
-                  0.6,
+                  0.4375,
                   0.4
+                ],
+                [
+                  0.45,
+                  0.405
+                ],
+                [
+                  0.58,
+                  0.44
+                ],
+                [
+                  0.66,
+                  0.465
+                ],
+                [
+                  0.84,
+                  0.4875
                 ],
                 [
                   1,
@@ -633,7 +945,7 @@
     {
       "effect": "transformations",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). The come-up is carried by the surfaces (FX-37): a fine mesh of pink, green and cyan cells like scales grows over the bark from about 0.12 while the scene stays sharp; from 0.3 edges take coloured veins that crawl and eyes form in the shaded gaps, up to 40, and stay. Every figure is guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). The come-up is carried by the surfaces (FX-37): a fine mesh of pink, green and cyan cells like scales grows over the bark from about 0.12 while the scene stays sharp; from 0.3 edges take coloured veins that crawl and eyes form in the shaded gaps, up to 40, and stay. Every figure is guessed; nobody has rated it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
       "params": {
         "sharpen": [
           [
@@ -641,12 +953,28 @@
             0
           ],
           [
-            0.1,
+            0.0833,
             0.4
           ],
           [
-            0.3,
+            0.25,
             0.7
+          ],
+          [
+            0.45,
+            0.837143
+          ],
+          [
+            0.58,
+            0.897143
+          ],
+          [
+            0.66,
+            0.94
+          ],
+          [
+            0.84,
+            0.978571
           ],
           [
             1,
@@ -659,16 +987,32 @@
             0
           ],
           [
-            0.1,
+            0.0833,
             0
           ],
           [
-            0.3,
+            0.25,
             0.6
           ],
           [
-            0.5,
+            0.375,
             0.9
+          ],
+          [
+            0.45,
+            0.924
+          ],
+          [
+            0.58,
+            0.952
+          ],
+          [
+            0.66,
+            0.972
+          ],
+          [
+            0.84,
+            0.99
           ],
           [
             1,
@@ -687,15 +1031,19 @@
             0
           ],
           [
-            0.28,
+            0.2333,
             0
           ],
           [
-            0.42,
+            0.25,
+            0.1
+          ],
+          [
+            0.325,
             0.7
           ],
           [
-            0.6,
+            0.4375,
             1
           ],
           [
@@ -721,15 +1069,15 @@
             0
           ],
           [
-            0.33,
+            0.2687,
             0
           ],
           [
-            0.45,
+            0.3438,
             0.7
           ],
           [
-            0.6,
+            0.4375,
             1
           ],
           [
@@ -766,7 +1114,7 @@
     {
       "effect": "visual-noise",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). A fine shimmer of coloured grain that changes every two thirds of a second, from the first stage, with no slow swell (video 1, by eye: every 0.5 to 1 second). Every figure is guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). A fine shimmer of coloured grain that changes every two thirds of a second, from the first stage, with no slow swell (video 1, by eye: every 0.5 to 1 second). Every figure is guessed; nobody has rated it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
       "params": {
         "amount": [
           [
@@ -774,12 +1122,28 @@
             0
           ],
           [
-            0.08,
+            0.0667,
             0.035
           ],
           [
-            0.3,
+            0.25,
             0.05
+          ],
+          [
+            0.45,
+            0.054571
+          ],
+          [
+            0.58,
+            0.056571
+          ],
+          [
+            0.66,
+            0.058
+          ],
+          [
+            0.84,
+            0.059286
           ],
           [
             1,
@@ -815,7 +1179,7 @@
     {
       "effect": "recursion",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). From 0.6 the scene streaks outward from the centre in nested copies, as it leaves in the Symmetric Vision replication (29 to 36 seconds); it never comes down at the top, where the geometry covers it. Every figure is guessed; nobody has rated it. DR-09 (2026-12-04): it starts at 0.76, not 0.6: from 0.6 to 0.8 the nested copies of the sky lay a grey haze over the middle of the forest clip that read as fog, not as the scene leaving; it now comes with the white field.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). From 0.6 the scene streaks outward from the centre in nested copies, as it leaves in the Symmetric Vision replication (29 to 36 seconds); it never comes down at the top, where the geometry covers it. Every figure is guessed; nobody has rated it. DR-09 (2026-12-04): it starts at 0.76, not 0.6: from 0.6 to 0.8 the nested copies of the sky lay a grey haze over the middle of the forest clip that read as fog, not as the scene leaving; it now comes with the white field. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
       "params": {
         "amount": [
           [
@@ -823,12 +1187,16 @@
             0
           ],
           [
-            0.76,
+            0.58,
             0
           ],
           [
-            0.86,
+            0.66,
             0.85
+          ],
+          [
+            0.84,
+            0.882143
           ],
           [
             1,
@@ -888,7 +1256,7 @@
     {
       "effect": "chromatic-aberration",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Colour fringes that part outward from the centre, wider as the scene streaks away. Every figure is guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Colour fringes that part outward from the centre, wider as the scene streaks away. Every figure is guessed; nobody has rated it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
       "params": {
         "spread": [
           [
@@ -896,12 +1264,28 @@
             0
           ],
           [
-            0.3,
+            0.25,
             0.003
           ],
           [
-            0.6,
+            0.4375,
             0.01
+          ],
+          [
+            0.45,
+            0.01075
+          ],
+          [
+            0.58,
+            0.016
+          ],
+          [
+            0.66,
+            0.01975
+          ],
+          [
+            0.84,
+            0.023125
           ],
           [
             1,
@@ -919,7 +1303,7 @@
     {
       "effect": "geometry",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Geometry (FX-36, a page prototype) grows in from the frame's edges from 0.6; from about 0.78 it turns into a white field of yellow cells with iridescent lines (`bloom`, the Symmetric Vision replication, 37 to 41 seconds) and fills the frame; from 0.88 the white falls to black with neon lines in turning hues over the scene's coarse light (`neon`), the tunnel's ribbed arches and rows of dots; FX-42 (2026-12-04), built to the second Symmetric Vision replication's 58 to 158 seconds: from 0.86 a wheel of nested pods fills the frame (`wheel`), each pod patterned and edged, turning, flowing inward and swelling; from 0.93 a being, the same left and right, made of parts within parts four levels deep (`nest`), never still (`morph`), with an eye or a pair under an arch, square spirals at its sides and diamonds behind (`face`; the owner allowed a face drawn in geometry on 2026-12-04). Both change their colours and drawing whole 2.5 times a second at 1 (`restyle`). Its glow and the being's light follow the sound's level (FX-35). Every figure is guessed; nobody has rated it. DR-09 (2026-12-04): the honeycomb starts at 0.62 and is 0.35 solid at 0.75 (was 0.6), with its glow 0.7 up to 0.78 (was 1.2 to 1.3), so that at 0.75 it is a faint lattice at the edges and not a sheet of glass; reference 4 shows it 35 percent solid as it begins at the edges. Its cells are still far larger than the reference's 0.03 to 0.05 of the height: FX-43. FX-43 (2026-12-04): from 0.6 the honeycomb is flat (`fine` 1): its cells are one size on the screen, about 0.04 of the height at 0.62 growing to 0.08 by 0.84 (`cell`; reference 4 shows 0.03 to 0.05 early), and each comes whole, first where the scene has fine detail such as bark, branches and the edges of clouds (`rooted` 0.8), last over flat sky; the white field fills cell by cell (`piecemeal` 1). `fine` falls to 0 between 0.84 and 0.9 as `form` rises and the white field fills. FX-43 round 2: `takeover` is 0 until 0.8, so that a drawn cell shows the scene's own texture with its rim and dots on it until the white field, and `edge` falls from 1 at 0.62 to 0.5 at 0.8, so that cells reach in over the textured middle before the flat sky. FX-43 round 3: the cells over textured ground keep their own order (`rooted` scales a threshold down, not to 0), and their front is a ragged ellipse about the frame's centre, not a rectangle.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Geometry (FX-36, a page prototype) grows in from the frame's edges from 0.6; from about 0.78 it turns into a white field of yellow cells with iridescent lines (`bloom`, the Symmetric Vision replication, 37 to 41 seconds) and fills the frame; from 0.88 the white falls to black with neon lines in turning hues over the scene's coarse light (`neon`), the tunnel's ribbed arches and rows of dots; FX-42 (2026-12-04), built to the second Symmetric Vision replication's 58 to 158 seconds: from 0.86 a wheel of nested pods fills the frame (`wheel`), each pod patterned and edged, turning, flowing inward and swelling; from 0.93 a being, the same left and right, made of parts within parts four levels deep (`nest`), never still (`morph`), with an eye or a pair under an arch, square spirals at its sides and diamonds behind (`face`; the owner allowed a face drawn in geometry on 2026-12-04). Both change their colours and drawing whole 2.5 times a second at 1 (`restyle`). Its glow and the being's light follow the sound's level (FX-35). Every figure is guessed; nobody has rated it. DR-09 (2026-12-04): the honeycomb starts at 0.62 and is 0.35 solid at 0.75 (was 0.6), with its glow 0.7 up to 0.78 (was 1.2 to 1.3), so that at 0.75 it is a faint lattice at the edges and not a sheet of glass; reference 4 shows it 35 percent solid as it begins at the edges. Its cells are still far larger than the reference's 0.03 to 0.05 of the height: FX-43. FX-43 (2026-12-04): from 0.6 the honeycomb is flat (`fine` 1): its cells are one size on the screen, about 0.04 of the height at 0.62 growing to 0.08 by 0.84 (`cell`; reference 4 shows 0.03 to 0.05 early), and each comes whole, first where the scene has fine detail such as bark, branches and the edges of clouds (`rooted` 0.8), last over flat sky; the white field fills cell by cell (`piecemeal` 1). `fine` falls to 0 between 0.84 and 0.9 as `form` rises and the white field fills. FX-43 round 2: `takeover` is 0 until 0.8, so that a drawn cell shows the scene's own texture with its rim and dots on it until the white field, and `edge` falls from 1 at 0.62 to 0.5 at 0.8, so that cells reach in over the textured middle before the flat sky. FX-43 round 3: the cells over textured ground keep their own order (`rooted` scales a threshold down, not to 0), and their front is a ragged ellipse about the frame's centre, not a rectangle. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
       "params": {
         "amount": [
           [
@@ -927,15 +1311,19 @@
             0
           ],
           [
-            0.62,
+            0.45,
             0
           ],
           [
-            0.75,
+            0.5707,
             0.35
           ],
           [
-            0.85,
+            0.58,
+            0.415
+          ],
+          [
+            0.652,
             1
           ],
           [
@@ -949,15 +1337,19 @@
             0
           ],
           [
-            0.8,
+            0.612,
             0
           ],
           [
-            0.85,
+            0.652,
             0.6
           ],
           [
-            0.92,
+            0.66,
+            0.657143
+          ],
+          [
+            0.78,
             1
           ],
           [
@@ -971,15 +1363,23 @@
             1
           ],
           [
-            0.62,
+            0.45,
             1
           ],
           [
-            0.8,
+            0.58,
+            0.611111
+          ],
+          [
+            0.612,
             0.5
           ],
           [
-            0.88,
+            0.66,
+            0.125
+          ],
+          [
+            0.7,
             0
           ],
           [
@@ -993,11 +1393,11 @@
             0
           ],
           [
-            0.76,
+            0.58,
             0
           ],
           [
-            0.86,
+            0.66,
             1
           ],
           [
@@ -1011,11 +1411,11 @@
             0
           ],
           [
-            0.88,
+            0.7,
             0
           ],
           [
-            0.95,
+            0.84,
             1
           ],
           [
@@ -1029,8 +1429,16 @@
             0
           ],
           [
-            0.93,
+            0.8,
             0
+          ],
+          [
+            0.84,
+            0.285714
+          ],
+          [
+            0.92,
+            1
           ],
           [
             1,
@@ -1057,8 +1465,28 @@
                   0
                 ],
                 [
-                  0.9,
+                  0.25,
+                  0.1
+                ],
+                [
+                  0.45,
+                  0.206667
+                ],
+                [
+                  0.58,
+                  0.253333
+                ],
+                [
+                  0.66,
+                  0.286667
+                ],
+                [
+                  0.74,
                   0.3
+                ],
+                [
+                  0.84,
+                  0.45
                 ],
                 [
                   1,
@@ -1074,11 +1502,11 @@
             0
           ],
           [
-            0.86,
+            0.66,
             0
           ],
           [
-            0.95,
+            0.84,
             1
           ],
           [
@@ -1117,12 +1545,20 @@
               0.7
             ],
             [
-              0.78,
+              0.596,
               0.7
             ],
             [
-              0.85,
+              0.652,
               1.4
+            ],
+            [
+              0.66,
+              1.413333
+            ],
+            [
+              0.84,
+              1.533333
             ],
             [
               1,
@@ -1138,8 +1574,28 @@
                   0
                 ],
                 [
-                  0.6,
+                  0.25,
+                  0.1
+                ],
+                [
+                  0.4375,
                   0.2
+                ],
+                [
+                  0.45,
+                  0.21
+                ],
+                [
+                  0.58,
+                  0.28
+                ],
+                [
+                  0.66,
+                  0.33
+                ],
+                [
+                  0.84,
+                  0.375
                 ],
                 [
                   1,
@@ -1161,11 +1617,11 @@
             0
           ],
           [
-            0.86,
+            0.66,
             0
           ],
           [
-            0.9,
+            0.74,
             1
           ],
           [
@@ -1191,8 +1647,16 @@
             0
           ],
           [
-            0.85,
+            0.652,
             0
+          ],
+          [
+            0.66,
+            0.166667
+          ],
+          [
+            0.84,
+            1.666667
           ],
           [
             1,
@@ -1205,11 +1669,15 @@
             1
           ],
           [
-            0.84,
+            0.644,
             1
           ],
           [
-            0.9,
+            0.66,
+            0.666667
+          ],
+          [
+            0.74,
             0
           ],
           [
@@ -1223,11 +1691,15 @@
             0.04
           ],
           [
-            0.62,
+            0.45,
             0.04
           ],
           [
-            0.84,
+            0.58,
+            0.065455
+          ],
+          [
+            0.644,
             0.08
           ],
           [
@@ -1254,7 +1726,7 @@
     {
       "effect": "auditory-enhancement",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the sound of the arc in docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, from video 1 and video 10 (docs/REFERENCES.md; the whine and buzz figures measured by the second model). The scene's own sound grows brighter from the first stage. Nobody has listened to it.",
+      "source": "DR-05 (2026-12-04): the sound of the arc in docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, from video 1 and video 10 (docs/REFERENCES.md; the whine and buzz figures measured by the second model). The scene's own sound grows brighter from the first stage. Nobody has listened to it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
       "params": {
         "amount": [
           [
@@ -1262,12 +1734,28 @@
             0
           ],
           [
-            0.1,
+            0.0833,
             0.5
           ],
           [
-            0.3,
+            0.25,
             0.8
+          ],
+          [
+            0.45,
+            0.891429
+          ],
+          [
+            0.58,
+            0.931429
+          ],
+          [
+            0.66,
+            0.96
+          ],
+          [
+            0.84,
+            0.985714
           ],
           [
             1,
@@ -1297,7 +1785,7 @@
     {
       "effect": "auditory-suppression",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the sound of the arc in docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, from video 1 and video 10 (docs/REFERENCES.md; the whine and buzz figures measured by the second model). From 0.3 the scene's sound is drowned, by 14 dB at 0.6 and 16.5 dB at 1 (video 10: 13 to 19 dB, measured by the second model). Nobody has listened to it.",
+      "source": "DR-05 (2026-12-04): the sound of the arc in docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, from video 1 and video 10 (docs/REFERENCES.md; the whine and buzz figures measured by the second model). From 0.3 the scene's sound is drowned, by 14 dB at 0.6 and 16.5 dB at 1 (video 10: 13 to 19 dB, measured by the second model). Nobody has listened to it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
       "params": {
         "quieting": [
           [
@@ -1305,12 +1793,28 @@
             0
           ],
           [
-            0.3,
+            0.25,
             0
           ],
           [
-            0.6,
+            0.4375,
             0.8
+          ],
+          [
+            0.45,
+            0.8025
+          ],
+          [
+            0.58,
+            0.82
+          ],
+          [
+            0.66,
+            0.8325
+          ],
+          [
+            0.84,
+            0.84375
           ],
           [
             1,
@@ -1322,7 +1826,7 @@
     {
       "effect": "pulse",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the sound of the arc in docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, from video 1 and video 10 (docs/REFERENCES.md; the whine and buzz figures measured by the second model). From 0.35 a pulsing starts at 2 beats a second and quickens to 30 at 0.85, where it runs into the buzz (AU-17). Nobody has listened to it.",
+      "source": "DR-05 (2026-12-04): the sound of the arc in docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, from video 1 and video 10 (docs/REFERENCES.md; the whine and buzz figures measured by the second model). From 0.35 a pulsing starts at 2 beats a second and quickens to 30 at 0.85, where it runs into the buzz (AU-17). Nobody has listened to it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
       "params": {
         "pulse": [
           [
@@ -1330,12 +1834,28 @@
             0
           ],
           [
-            0.35,
+            0.2812,
             0
           ],
           [
-            0.5,
+            0.375,
             0.6
+          ],
+          [
+            0.45,
+            0.648
+          ],
+          [
+            0.58,
+            0.704
+          ],
+          [
+            0.66,
+            0.744
+          ],
+          [
+            0.84,
+            0.78
           ],
           [
             1,
@@ -1348,15 +1868,23 @@
             2
           ],
           [
-            0.35,
+            0.2812,
             2
           ],
           [
-            0.6,
+            0.4375,
             6
           ],
           [
-            0.85,
+            0.45,
+            7.92
+          ],
+          [
+            0.58,
+            21.36
+          ],
+          [
+            0.652,
             30
           ],
           [
@@ -1370,12 +1898,28 @@
             0
           ],
           [
-            0.35,
+            0.2812,
             0
           ],
           [
-            0.6,
+            0.4375,
             0.4
+          ],
+          [
+            0.45,
+            0.405
+          ],
+          [
+            0.58,
+            0.44
+          ],
+          [
+            0.66,
+            0.465
+          ],
+          [
+            0.84,
+            0.4875
           ],
           [
             1,
@@ -1387,7 +1931,7 @@
     {
       "effect": "tinnitus",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the sound of the arc in docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, from video 1 and video 10 (docs/REFERENCES.md; the whine and buzz figures measured by the second model). A whine starts low at 1.5 kHz and rises to 4.3 kHz by 0.5 (by ear: from about 1.5 kHz; measured: 3.8 to 4.7 kHz); from 0.6 a buzz on 118 Hz (measured) with crackle, at its fullest at 1, where the clicks come 60 a second as a rising tear of noise (the nearest the built parameters come). Nobody has listened to it.",
+      "source": "DR-05 (2026-12-04): the sound of the arc in docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, from video 1 and video 10 (docs/REFERENCES.md; the whine and buzz figures measured by the second model). A whine starts low at 1.5 kHz and rises to 4.3 kHz by 0.5 (by ear: from about 1.5 kHz; measured: 3.8 to 4.7 kHz); from 0.6 a buzz on 118 Hz (measured) with crackle, at its fullest at 1, where the clicks come 60 a second as a rising tear of noise (the nearest the built parameters come). Nobody has listened to it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
       "params": {
         "whine": [
           [
@@ -1395,15 +1939,15 @@
             0
           ],
           [
-            0.05,
+            0.0417,
             0.3
           ],
           [
-            0.3,
+            0.25,
             0.8
           ],
           [
-            0.6,
+            0.4375,
             1
           ],
           [
@@ -1417,11 +1961,11 @@
             1500
           ],
           [
-            0.3,
+            0.25,
             3000
           ],
           [
-            0.5,
+            0.375,
             4300
           ],
           [
@@ -1447,12 +1991,28 @@
             0
           ],
           [
-            0.6,
+            0.4375,
             0
           ],
           [
-            0.85,
+            0.45,
+            0.072
+          ],
+          [
+            0.58,
+            0.576
+          ],
+          [
+            0.652,
             0.9
+          ],
+          [
+            0.66,
+            0.906667
+          ],
+          [
+            0.84,
+            0.966667
           ],
           [
             1,
@@ -1483,12 +2043,28 @@
             0
           ],
           [
-            0.6,
+            0.4375,
             0
           ],
           [
-            0.75,
+            0.45,
+            0.08
+          ],
+          [
+            0.5707,
             0.6
+          ],
+          [
+            0.58,
+            0.616
+          ],
+          [
+            0.66,
+            0.776
+          ],
+          [
+            0.84,
+            0.92
           ],
           [
             1,
@@ -1501,8 +2077,12 @@
             15
           ],
           [
-            0.9,
+            0.74,
             15
+          ],
+          [
+            0.84,
+            37.5
           ],
           [
             1,
@@ -1514,7 +2094,7 @@
     {
       "effect": "auditory-distortion",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the sound of the arc in docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, from video 1 and video 10 (docs/REFERENCES.md; the whine and buzz figures measured by the second model). A vast bright room from 0.7: a long tail whose high notes die late. Nobody has listened to it.",
+      "source": "DR-05 (2026-12-04): the sound of the arc in docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, from video 1 and video 10 (docs/REFERENCES.md; the whine and buzz figures measured by the second model). A vast bright room from 0.7: a long tail whose high notes die late. Nobody has listened to it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
       "params": {
         "room": [
           [
@@ -1522,8 +2102,20 @@
             0
           ],
           [
-            0.7,
+            0.5243,
             0
+          ],
+          [
+            0.58,
+            0.12
+          ],
+          [
+            0.66,
+            0.32
+          ],
+          [
+            0.84,
+            0.5
           ],
           [
             1,
