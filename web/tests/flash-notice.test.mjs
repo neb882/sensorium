@@ -143,9 +143,21 @@ test('"Show as made" draws a profile within 2 levels of the Python render, keeps
   });
 });
 
+/**
+ * Pauses the first visit's test video, which plays once the notice is answered. A test that does not need it playing pauses it,
+ * so that the drawing of each frame in software (the psilocybin draft, on CI's shared runner) does not hold up the presses that
+ * follow: CI saw a press on "Tune" time out while it played.
+ */
+async function holdStill(page) {
+  await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause', null, { timeout: 20000 });
+  await page.evaluate(() => document.getElementById('play').click());
+  await page.waitForFunction(() => document.getElementById('play').textContent === 'Play', null, { timeout: 20000 });
+}
+
 test('"Reduce flashing" runs the guard: the answer is kept, and the list changes it', async () => {
   await fresh(async (page) => {
     await page.locator('#flash-reduce').click();
+    await holdStill(page);
     assert.equal(await page.locator('#flash-notice').isVisible(), false);
     assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.flashing')), 'reduce');
     assert.equal(await page.locator('#app').getAttribute('data-flash-mode'), 'reduce');
