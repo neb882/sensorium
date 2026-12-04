@@ -55,7 +55,7 @@ uv run sensorium loudness out.mkv --against in.mkv   # measure a written file's 
 uv run sensorium effects --json --output web/effects.json          # the list the page reads; this command is the only thing that writes the file
 uv run sensorium inspect out.mkv --against in.mkv -o sheet.png --label "profile and intensity"   # one PNG for a reader who cannot play the clip (TL-04): frames of input over output, spectrograms, levels with the input's caps, and the figures of `loudness` and `flash`; not a render, it moves no pixel
 uv run sensorium check tests/profiles/example.json                         # does a profile hold its shape; says `page only: NAME` for a prototype (an effect only the page draws)
-uv run sensorium flash out.mp4                                            # count the flashing of a clip: a video file, or a folder of frames with --fps; ends with status 1 if a quarter of a window (6 by 6 blocks of 18 by 32, counted by its 9th most-flashing block) flashes more than 3 times in a second, or a quarter of all the blocks do (`render` counts a clip it writes by itself, and ends with status 3 and keeps it as out.flashing.mp4 if the effects made a window flash over that more than the input's worst window, or made a quarter of all the blocks or more do so, a larger share than the input's, unless --allow-flicker; a folder of frames is written only to a new or empty folder)
+uv run sensorium flash out.mp4                                            # count the flashing of a clip: a video file, or a folder of frames with --fps; ends with status 1 if a quarter of a window (6 by 6 blocks of 18 by 32, counted by its 9th most-flashing block) flashes more than 3 times in a second, or a quarter of all the blocks do (`render` counts a clip it writes by itself, and prints a warning if the effects made a window flash over that more than the input's worst window, or made a quarter of all the blocks or more do so, a larger share than the input's; the clip is written under its name all the same, FL-07; a folder of frames is written only to a new or empty folder)
 uv run sensorium synth scene out/scene.png                                 # a test picture: chart, scene, or the clip disc
 uv run sensorium render out/scene.png -p tests/profiles/example.json -i 0.5 -o out/scene-0.5.png
 uv run sensorium render in.mp4 -p web/profiles/ketamine.json -i 0.5 -o out.mp4                      # a video file in and out (.mp4 .mov .mkv .webm); needs ffmpeg on PATH
@@ -117,8 +117,8 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
     flashing (the softening of WB-09 and WB-10). It remembers the answer, and starts on reduced flashing where the
     device asks for reduced motion. Not built yet (FL-07): until it lands the page softens by default and a visitor
     unticks a box beside the warning (WB-26).
-  - **The command line** counts every clip it writes and prints the count, with a warning over the limit. Not built
-    yet (FL-07): until it lands a clip over the limit is kept as `NAME.flashing` unless `--allow-flicker` is given.
+  - **The command line** counts every clip it writes and prints the count, with a warning over the limit. The clip is
+    written under the name asked for, with status 0 (FL-07). `--allow-flicker` is accepted and ignored.
   - **A clip sent to a person** goes with its count and, over the limit, a line that says it flashes.
   [Replications are flashing, vivid pictures by nature, and a cap kept the profiles from moving as the references
   do. Photosensitive epilepsy is rare, but a first seizure is often how it is found, so the warning stays. Until

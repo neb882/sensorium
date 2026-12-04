@@ -298,6 +298,9 @@ pageTest('each key does its action, and none does while a field is typed in', as
   // F: full screen on the stage, and out again.
   await page.keyboard.press('f');
   await page.waitForFunction(() => document.fullscreenElement?.id === 'stage', null, { timeout: 5000 });
+  // The label follows the `fullscreenchange` event, which comes after `fullscreenElement` is set: on a slow runner the label
+  // was read in between (deploy run 47246686044 read 'Full screen'). Wait for it, then say what it is.
+  await page.waitForFunction(() => document.getElementById('full-screen').textContent === 'Leave full screen', null, { timeout: 5000 }).catch(() => {});
   assert.equal(await page.locator('#full-screen').textContent(), 'Leave full screen');
   await page.keyboard.press('f');
   await page.waitForFunction(() => !document.fullscreenElement, null, { timeout: 5000 });

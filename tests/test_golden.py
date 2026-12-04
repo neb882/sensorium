@@ -60,14 +60,14 @@ def test_renders_through_a_profile_have_the_pixels_on_record(name):
     profile = load_profile(PROFILE_PATHS[name])
     made = {}
     for intensity in (0.25, 0.5, 1.0):
-        made[f"chart, {intensity}"] = digest(render([synth.chart()], profile, intensity, allow_flicker=True))
-        made[f"scene, {intensity}"] = digest(render([synth.scene()], profile, intensity, allow_flicker=True))
+        made[f"chart, {intensity}"] = digest(render([synth.chart()], profile, intensity))
+        made[f"scene, {intensity}"] = digest(render([synth.scene()], profile, intensity))
     for intensity in (0.5, 1.0):
-        made[f"disc, {intensity}, 24 fps"] = digest(render(synth.disc(), profile, intensity, fps=24, allow_flicker=True))
+        made[f"disc, {intensity}, 24 fps"] = digest(render(synth.disc(), profile, intensity, fps=24))
     if profile.hears:
         # A profile that hears the sound (FX-35) is rendered over one test sound as well: quiet noise, then louder from 0.5 s.
         heard = hearing(heard_sound(), 48000)
-        made["disc, 1.0, 24 fps, hearing"] = digest(render(synth.disc(), profile, 1.0, fps=24, allow_flicker=True, hearing=heard))
+        made["disc, 1.0, 24 fps, hearing"] = digest(render(synth.disc(), profile, 1.0, fps=24, hearing=heard))
     check(name, made)
 
 

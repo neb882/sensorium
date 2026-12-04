@@ -65,7 +65,7 @@ class Effect:
     built_to: str = ""  # for such an effect: the written description or reference it is built to
     summary: str = ""  # what it does to the picture, in one sentence
     params: tuple[Param, ...] = ()
-    flicker: bool = False  # True if it can make the picture flash; the renderer then asks for an opt-in
+    flicker: bool = False  # True if it can make the picture flash; it marks the effect for a reader; the renderer asks for nothing (FL-07)
 
     def __init__(self, context: Context):
         self.context = context
