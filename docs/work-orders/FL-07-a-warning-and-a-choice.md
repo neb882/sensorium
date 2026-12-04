@@ -1,6 +1,9 @@
 # FL-07: flashing is warned of, not capped
 
-> **Status 2026-12-04:** written by the main session at the owner's word of that day (`CLAUDE.md`, "Flashing is
+> **Status 2026-12-04:** done in part. The command line's half is merged (cb6be2a, on main at 8f967a1; `docs/reports/FL-07.md`).
+> The page's half is built with WB-36 on `wb-36` and is under review.
+
+> **2026-12-04:** written by the main session at the owner's word of that day (`CLAUDE.md`, "Flashing is
 > warned of, not capped"; `docs/PROGRESS.json`, `decisions_in_force`). For a builder, after HK-03 is merged (both
 > change the flash tests).
 
