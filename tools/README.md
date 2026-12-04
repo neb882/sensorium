@@ -44,6 +44,13 @@ It is how a clip of a profile that names a prototype is made, since `sensorium r
 as `OUT.input.webm` and prints the counts of `uv run sensorium flash` and `uv run sensorium loudness --against` that input,
 with and without `--level`. It needs `npm ci`, `uv sync --locked` and ffmpeg with libx264, libvpx-vp9 and libopus.
 
+## The page's icon
+
+`page_icons.mjs` writes `web/icon-32.png` and `web/apple-touch-icon.png` from `web/icon.svg` in the pre-installed Chromium,
+through Playwright: run it as `node tools/page_icons.mjs` after a change to the SVG. The 32-pixel one keeps the SVG's
+rounded corners clear; the 180-pixel one, for a phone's home screen, fills them in the page's ground colour, since the
+phone rounds the corners itself. It needs `npm ci`. `web/tests/ui.test.mjs` holds the icons' links and sizes.
+
 ## ffmpeg on CI
 
 `install_ffmpeg.sh FOLDER` installs ffmpeg on a GitHub runner for the `test` and `browser` jobs of
