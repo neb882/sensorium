@@ -127,21 +127,3 @@ def test_odd_and_thin_shapes_come_back_finite():
         out = drawn(frame, distance=1.0, soft=0.2, round=1.0, dim=1.0, void=0.5)
         assert out.shape == frame.shape and np.isfinite(out).all() and out.min() >= 0 and out.max() <= 1
 
-
-def test_a_pan_swung_in_and_out_every_2_seconds_adds_no_flashing():
-    # Every parameter at the top of its range, and `distance` swung from 0 to 1 and back every 2 seconds, the shortest
-    # period a profile may have.
-    params = {
-        "distance": {"curve": [[0, 0], [1, 0.5]], "waves": [{"period": 2.0, "depth": [[0, 0], [1, 0.5]]}]},
-        "void": [[0, 0.5], [1, 0.5]],
-        "soft": [[0, 0.2], [1, 0.2]],
-        "round": [[0, 1], [1, 1]],
-        "dim": [[0, 1], [1, 1]],
-    }
-    fps = 24.0
-    inputs = pan()
-    outputs = list(render(inputs, parse_profile(profile_data(use("visual-disconnection", **params))), 1.0, fps=fps))
-    assert any(not np.array_equal(a, b) for a, b in zip(inputs, outputs)), "the clip was not changed"
-    before, after = measure(inputs, fps), measure(outputs, fps)
-    print("worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after")
-    assert after.worst_block <= before.worst_block + 1 and after.worst_block < 2.5, (before, after)

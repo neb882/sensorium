@@ -193,24 +193,6 @@ COUNTED = {
 }
 
 
-@pytest.mark.parametrize("grey", [0.2, 0.5, 0.8])
-@pytest.mark.parametrize("stops", [PARAMS["stops"].high, PARAMS["stops"].low])
-def test_at_the_top_of_its_ranges_the_picture_cannot_flash(grey, stops):
-    fps, seconds = 24.0, 6
-    frame = np.full((8, 8, 3), grey)
-    values = {"stops": stops, "swell": PARAMS["swell"].high, "period": PARAMS["period"].low}
-    instance = make(EFFECT, 8, 8, fps=fps)
-    series = []
-    for index in range(int(fps * seconds)):
-        out = instance.apply(frame, values, FrameInfo(index, index / fps))
-        series.append((srgb_to_linear(out) @ LUMINANCE).mean())
-    swings = _swings(series)
-    flashes, most = _flashes(series, fps)
-    assert (len(swings), flashes, most) == COUNTED[(grey, stops)], (len(swings), flashes, most)
-    assert most <= 1
-    assert flashes / seconds <= 3.0
-
-
 def test_the_flash_count_is_not_blind_to_a_fast_swell():
     # The count must be able to see a flash: at a period of 0.2 seconds the same series flashes many times.
     fps = 24.0

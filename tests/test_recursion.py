@@ -179,16 +179,3 @@ def test_odd_and_thin_shapes_come_back_finite():
         out = drawn(frame, fps=24.0, seconds=0.3, amount=1.0, copies=24.0, scale=0.8, turn=15.0, fade=0.6)
         assert out.shape == frame.shape and np.isfinite(out).all() and out.min() >= 0 and out.max() <= 1
 
-
-@pytest.mark.parametrize("feather", [0.0, 0.3])
-@pytest.mark.parametrize("clip", ["pan", "disc"])
-def test_the_tunnel_at_the_top_of_its_ranges_adds_no_flashing(clip, feather):
-    fps = 24.0
-    inputs = pan()[:96] if clip == "pan" else synth.disc()
-    profile = parse_profile(profile_data(use("recursion", amount=[[0, 0], [1, 1]], pull=[[0, 1.5], [1, 1.5]],
-                                             fade=[[0, 0.6], [1, 0.6]], feather=[[0, feather], [1, feather]])))
-    outputs = list(render(inputs, profile, 1.0, fps=fps))
-    assert any(not np.array_equal(a, b) for a, b in zip(inputs, outputs)), "the clip was not changed"
-    before, after = measure(inputs, fps), measure(outputs, fps)
-    print(clip, feather, "worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after")
-    assert after.worst_block <= before.worst_block + 1 and after.worst_block < 2.5, (before, after)

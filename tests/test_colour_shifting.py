@@ -100,16 +100,6 @@ def test_it_wanders_over_time_without_a_jump_and_a_still_is_the_frame_at_no_seco
     assert across < 0.08 and across < middle
 
 
-def test_it_adds_no_flashing_to_a_clip():
-    assert EFFECT.flicker is False
-    # A pan across the test scene, 4 pixels a frame.
-    wide = scene(352, 90)
-    frames = [wide[:, 4 * i : 4 * i + 160] for i in range(48)]
-    profile = load_profile(ROOT / "tests/profiles/shifting.json")
-    out = list(render(frames, profile, 1.0, fps=24.0, seed=0))
-    assert flash.measure(out, 24.0).worst_block <= flash.measure(frames, 24.0).worst_block
-
-
 # --- FX-24: the tint keeps off the highlights, and a steady march of hue ------------------------------------------
 
 

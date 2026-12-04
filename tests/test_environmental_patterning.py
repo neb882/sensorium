@@ -95,18 +95,6 @@ def test_the_ridges_creep_with_speed_and_stand_still_without_it():
     assert np.abs(one_on - still).max() < 0.1
 
 
-def test_at_the_top_of_its_range_it_stays_under_the_flash_limit_on_a_pan():
-    assert EFFECT.flicker is False
-    wide = photograph(512, 180)
-    frames, out = [], []
-    for i in range(48):
-        frame = wide[:, 4 * i : 4 * i + 320]
-        frames.append((frame * 255.0).round().astype(np.uint8))
-        shown = patterned(frame, 0.6, speed=1.0, tint=1.0, fps=24.0, info=FrameInfo(i, i / 24.0))
-        out.append((shown * 255.0).round().astype(np.uint8))
-    assert flash.measure(out, 24.0).worst_block <= flash.LIMIT
-
-
 # --- FX-24: where the ridges sit ---------------------------------------------------------------------------------
 
 

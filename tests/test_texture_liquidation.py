@@ -92,25 +92,6 @@ def test_two_sizes_of_frame_give_the_same_picture():
     assert difference < 0.01 and change > 3 * difference
 
 
-def test_the_top_of_the_ranges_does_not_make_a_pan_flash():
-    # Every third frame of the pan of the photograph, 96 frames at 24 a second (a pan three times as fast).
-    fps = 24.0
-    inputs = pan()[::3]
-    assert len(inputs) == 96
-    profile = parse_profile({
-        "format": 1, "name": "liquid", "class": "test", "about": "For this test.",
-        "effects": [{
-            "effect": "texture-liquidation", "standing": "guessed", "source": "The top of the ranges.",
-            "params": {"amount": [[0, 0], [1, 1]], "radius": [[0, 0.03], [1, 0.03]], "sharpness": [[0, 16], [1, 16]]},
-        }],
-    })
-    outputs = list(render(inputs, profile, 1.0, fps=fps))
-    assert any(not np.array_equal(a, b) for a, b in zip(inputs, outputs)), "the pan was not smoothed"
-    before, after = measure(inputs, fps), measure(outputs, fps)
-    print("worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after")
-    assert after.worst_block <= before.worst_block + 1 and after.worst_block < 2.5, (before, after)
-
-
 def test_new_grain_on_a_still_does_not_make_pixels_jump():
     # A filter that picks a side outright jumps from one side to the other where two sides are alike, and a
     # change of a level is enough to make it. Four frames of the photograph, each with new grain of a level, at

@@ -1,8 +1,7 @@
 """Sudden jolts (FX-30): now and then the whole picture is knocked a small way in one direction and settles back.
 
 At the height of a knock a dot moves by `size` times the fitted height, and `settle` after the start it is back; the
-gaps between jolts never fall under the floor; and at the ends of the ranges the jolts add no flashing to a pan of the
-photograph past one flash a second.
+gaps between jolts never fall under the floor.
 """
 
 import math
@@ -16,7 +15,7 @@ from sensorium.effects import FrameInfo, get_effect
 from sensorium.flash import measure
 from sensorium.profile import parse_profile
 from sensorium.render import render
-from test_blinks import long_pan
+from test_visual_acuity_enhancement import pan
 
 EFFECT = get_effect("jolts")
 PARAMS = {p.name: p for p in EFFECT.params}
@@ -98,22 +97,3 @@ def jolting(**params):
 
 
 TOP = {p.name: p.high for p in EFFECT.params}
-CASES = {
-    "the top of every range": (TOP, 48),
-    "the least gap, settling slowly": ({**TOP, "every": PARAMS["every"].low}, 24),
-    "the least gap, settling fast": ({**TOP, "every": PARAMS["every"].low, "settle": PARAMS["settle"].low}, 24),
-    "the least gap, at the default settle": ({**TOP, "every": PARAMS["every"].low, "settle": PARAMS["settle"].default}, 24),
-}
-
-
-@pytest.mark.parametrize("case", CASES)
-def test_jolting_a_pan_adds_no_flashing_past_one_a_second(case):
-    params, seconds = CASES[case]
-    fps = 24.0
-    inputs = long_pan(seconds)
-    outputs = list(render(inputs, jolting(**params), 1.0, fps=fps))
-    assert sum(not np.array_equal(a, b) for a, b in zip(inputs, outputs)) > 2, "nothing was knocked"
-    before, after = measure(inputs, fps), measure(outputs, fps)
-    print(case, "worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after; whole frame", after.whole_frame)
-    assert after.worst_block <= 3 and not after.over_area, after
-    assert after.worst_block <= before.worst_block + 1, (before, after)

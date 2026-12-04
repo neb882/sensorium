@@ -129,17 +129,3 @@ def pan():
     photo = read_image(ROOT / "docs/images/source.png")
     return [photo[40:310, x : x + 480] for x in (int(160 * i / 287) for i in range(288))]
 
-
-# The order's eight cases are the two clips at 3 and 6 copies, at 24 and 60 frames a second, at opacity 1. All eight
-# were measured (docs/reports/FX-20.md). The pan takes a quarter of a minute to render, so two of its four run here.
-FLASH_CASES = [("disc", 3, 24.0), ("disc", 3, 60.0), ("disc", 6, 24.0), ("disc", 6, 60.0), ("pan", 3, 24.0), ("pan", 6, 60.0)]
-
-
-@pytest.mark.parametrize("clip, copies, fps", FLASH_CASES)
-def test_separate_copies_do_not_make_a_clip_flash(clip, copies, fps):
-    inputs = synth.disc() if clip == "disc" else pan()
-    outputs = list(render(inputs, tracers(copies), 1.0, fps=fps))
-    assert any(not np.array_equal(a, b) for a, b in zip(inputs, outputs)), "no copy was drawn"
-    before, after = measure(inputs, fps), measure(outputs, fps)
-    print(clip, copies, fps, "worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after")
-    assert after.worst_block <= 3 and after.worst_block <= before.worst_block + 1, (before, after)

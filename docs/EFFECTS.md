@@ -114,6 +114,8 @@ These are candidates for later orders. Nothing here is decided.
 
 ## What a person sees, entry by entry
 
+> **Flash figures (HK-03, 2026-12-04).** The tests that counted an effect's flashing were deleted by HK-03 (the owner lifted the flash cap: `CLAUDE.md`, "Flashing is warned of, not capped"). A flash figure quoted here or in a report was measured on 2026-12-03 or before and is no longer tested. The counter's own tests, the command line's count and the page's guard stand.
+
 "Moves" is yes where the entry describes change, motion or dependence on movement, and no where it says the
 change is still. A dash means the entry does not say.
 
@@ -173,6 +175,8 @@ Some entries describe what a person believes or recognises, not what the picture
 (`BRIEF.md`, section 3).
 
 ## Effects that can flash
+
+> **Flash figures (HK-03, 2026-12-04).** The tests that counted an effect's flashing were deleted by HK-03 (the owner lifted the flash cap: `CLAUDE.md`, "Flashing is warned of, not capped"). A flash figure quoted here or in a report was measured on 2026-12-03 or before and is no longer tested. The counter's own tests, the command line's count and the page's guard stand.
 
 An effect that can make the picture flash sets `flicker = True`. The renderer then refuses the profile unless
 the caller opts in, and the command line prints a warning (`CLAUDE.md`, the photosensitivity rule).
