@@ -512,13 +512,36 @@ test('when effects.json cannot be fetched the page says so in plain words and th
 });
 
 // GP-12 (2026-12-03): on the owner's computer every load of the page asked for /favicon.ico and got a 404, since the page
-// named no icon. The test browser does not ask for one, so this holds the line that stops it.
-test('each of the page\'s two documents names its icon as an empty data address, so no browser asks for /favicon.ico', () => {
+// named no icon. Since 2026-12-04 each document names the page's own icon (the owner asked for one), so no browser asks
+// for /favicon.ico. The test browser does not ask for an icon by itself, so these two tests hold the lines and the files.
+const ICON_LINKS = [
+  '<link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">',
+  '<link rel="icon" href="icon.svg" type="image/svg+xml">',
+  '<link rel="apple-touch-icon" href="apple-touch-icon.png">',
+];
+test('each of the page\'s two documents names the page\'s three icon files in its head, so no browser asks for /favicon.ico', () => {
   for (const name of ['index.html', 'rate.html']) {
     const html = fs.readFileSync(path.join(WEB, name), 'utf8');
     const head = html.slice(0, html.indexOf('</head>'));
-    assert.ok(head.includes('<link rel="icon" href="data:,">'), `${name} names no icon in its head`);
+    for (const line of ICON_LINKS) assert.ok(head.includes(line), `${name} does not name ${line}`);
   }
+  // The icon is drawn by hand: shapes only, no text, no script, and nothing read from outside the file (its gradient is
+  // named inside it, as url(#iris)).
+  const svg = fs.readFileSync(path.join(WEB, 'icon.svg'), 'utf8');
+  assert.equal(/<script|<text|<image|href=|url\((?!#)/i.test(svg), false);
+});
+
+pageTest('the page\'s icons are its own files, and the browser draws each at the size its link gives', async (page) => {
+  const icons = await page.evaluate(() => Promise.all([...document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]')].map(async (link) => {
+    const picture = new Image();
+    picture.src = link.href;
+    // decode() fails on a file the browser cannot draw: a missing file, or an SVG that is not well-formed XML.
+    const drawn = await picture.decode().then(() => true, () => false);
+    return { href: link.getAttribute('href'), drawn, width: picture.naturalWidth, height: picture.naturalHeight };
+  })));
+  assert.deepEqual(icons.map(({ href, drawn }) => [href, drawn]), [['icon-32.png', true], ['icon.svg', true], ['apple-touch-icon.png', true]]);
+  assert.deepEqual([icons[0].width, icons[0].height], [32, 32]);
+  assert.deepEqual([icons[2].width, icons[2].height], [180, 180], 'the size a phone asks for its home screen');
 });
 
 test('the page\'s files carry the rules: the policy, no inline script or style, no address of another site', () => {

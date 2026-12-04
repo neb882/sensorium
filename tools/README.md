@@ -22,14 +22,14 @@ Flashing is counted by the command `uv run sensorium flash PATH [--fps N]` (`sen
 
 ## The README's pictures
 
-Two scripts make the pictures in `README.md` from the photograph in `docs/images/`, whose source and licence are in
-`docs/images/README.md`. Unlike the scripts above, they are held by a test, `tests/test_readme.py`, and the first
-runs in the project's own environment.
+Two scripts make the pictures in `README.md`, from the moss photograph and the forest frame in `docs/images/`, whose
+sources and licences are in `docs/images/README.md`. Unlike the scripts above, they are held by a test,
+`tests/test_readme.py`, and the first runs in the project's own environment.
 
 | Script | What it writes |
 |---|---|
-| `readme_pictures.py [--out DIR]` | `effects.jpg` (the photograph, then through each effect that changes a still, one tile each, a JPEG under 400,000 bytes) and `profile.png` (through the ketamine profile at intensity 0, 0.5 and 1). Each effect's setting is in the table `SETTINGS` in the script, and an effect with no entry stops the script, so a new effect has to be given a setting. Run it as `uv run python tools/readme_pictures.py`. It gives the same bytes each time. |
-| `readme_screenshots.mjs` | `page.png` and `phone.png`: the page from this checkout, with the photograph chosen, `chromatic-aberration` picked and its slider moved, at 1280 by 800 and 390 by 844, in light colours. It uses the page tests' server and browser (`web/tests/support.mjs`), so it needs `npm ci` once. Run it as `node tools/readme_screenshots.mjs`. |
+| `readme_pictures.py [--out DIR]` | `effects.jpg`: the moss photograph, then through each effect that changes a still, one tile each, a JPEG under 400,000 bytes. Each effect's setting is in the table `SETTINGS` in the script, and an effect with no entry stops the script, so a new effect has to be given a setting. Run it as `uv run python tools/readme_pictures.py`. It gives the same bytes each time. |
+| `readme_screenshots.mjs` | `profiles.jpg` (the forest frame through each profile in `web/profiles/index.json` at intensity 0, 0.25, 0.5, 0.75 and 1, drawn by the page's own API as the profiles are made) and `page.jpg` and `phone.jpg` (the page from this checkout at 1280 by 800 and 390 by 844, with "Reduce flashing" chosen, the forest frame chosen and the LSD draft at 0.75), each a JPEG under 400,000 bytes. It uses the page tests' server and browser (`web/tests/support.mjs`), so it needs `npm ci` and `uv sync --locked` once. Run it as `node tools/readme_screenshots.mjs`. |
 
 ## Clips drawn in the page
 
@@ -43,6 +43,13 @@ input first, for a quicker draw). [The page's own WebM puts flat patches on smoo
 It is how a clip of a profile that names a prototype is made, since `sensorium render` refuses one. It keeps the cut input
 as `OUT.input.webm` and prints the counts of `uv run sensorium flash` and `uv run sensorium loudness --against` that input,
 with and without `--level`. It needs `npm ci`, `uv sync --locked` and ffmpeg with libx264, libvpx-vp9 and libopus.
+
+## The page's icon
+
+`page_icons.mjs` writes `web/icon-32.png` and `web/apple-touch-icon.png` from `web/icon.svg` in the pre-installed Chromium,
+through Playwright: run it as `node tools/page_icons.mjs` after a change to the SVG. The 32-pixel one keeps the SVG's
+rounded corners clear; the 180-pixel one, for a phone's home screen, fills them in the page's ground colour, since the
+phone rounds the corners itself. It needs `npm ci`. `web/tests/ui.test.mjs` holds the icons' links and sizes.
 
 ## ffmpeg on CI
 

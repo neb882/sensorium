@@ -29,7 +29,7 @@ def flat(text):
 def test_the_readme_links_its_pictures():
     # Without this the other checks could pass over nothing.
     targets = {target for _, target in pictures()}
-    assert {"docs/images/effects.jpg", "docs/images/page.png", "docs/images/phone.png", "docs/images/profile.png"} <= targets
+    assert {"docs/images/effects.jpg", "docs/images/page.jpg", "docs/images/phone.jpg", "docs/images/profiles.jpg"} <= targets
 
 
 def test_every_picture_the_readme_links_exists_and_is_under_a_megabyte():
@@ -58,6 +58,16 @@ def test_the_photograph_names_its_licence_and_its_source():
     assert "CC0" in text, "the photograph's licence is not named"
     assert re.search(r"https://commons\.wikimedia\.org/wiki/File:\S+", text), "the photograph's source address is not given"
     assert "Author" in text and "W.carter" in text, "the photograph's author is not named"
+
+
+def test_the_forest_frame_names_its_licence_and_its_source():
+    text = (IMAGES / "README.md").read_text(encoding="utf8")
+    assert (IMAGES / "forest.png").is_file()
+    section = text[text.index("## The forest frame"):]
+    section = section[: section.index("\n## ", 1)]
+    assert "CC0" in section, "the forest frame's licence is not named"
+    assert "https://archive.org/details/postfire15years" in section, "the forest frame's source address is not given"
+    assert "postfire2.webm" in section, "the video the frame is taken from is not named"
 
 
 def test_the_readme_still_says_it_is_an_approximation_that_nobody_has_rated():
@@ -100,8 +110,7 @@ def make_pictures(script, folder):
     shutil.copy(IMAGES / "source.png", folder / "source.png")
     source = script.read_image(folder / "source.png")
     script.make_effects(source, folder)
-    script.make_profile(source, folder)
-    return {name: (folder / name).read_bytes() for name in ("effects.jpg", "profile.png")}
+    return {name: (folder / name).read_bytes() for name in ("effects.jpg",)}
 
 
 def test_the_script_gives_the_same_bytes_twice(script, tmp_path):
