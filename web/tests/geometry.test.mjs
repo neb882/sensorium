@@ -3,7 +3,7 @@
 // HK-03 when the owner lifted the flash cap (CLAUDE.md, "Flashing is warned of, not capped").
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import geometry, { speeds, MAX_SWINGS, HELD_SWINGS, lookOf, looksAt, LOOK_FADE, MORPH_RATES, cellThreshold } from '../effects/geometry.js';
+import geometry, { speeds, MAX_SWINGS, HELD_SWINGS, lookOf, looksAt, LOOK_FADE, MORPH_RATES, cellThreshold, turnOf } from '../effects/geometry.js';
 
 test('the speeds are slowed together so that no point swings more than 1.5 times a second, whatever is asked', () => {
   assert.ok(HELD_SWINGS <= MAX_SWINGS);
@@ -85,4 +85,59 @@ test('FX-43: fine, rooted and piecemeal default to 0, and a cell\'s threshold is
   }
   for (const c of counts) assert.ok(Math.abs(c - 480) < 80, `tenths of the thresholds: ${counts}`);
   assert.ok(differ > 4700, `another seed changed ${differ} of 4800 thresholds`);
+});
+
+test('FX-44: visits and burst default to 0, visits is steady, and at visits 0 the being is there whatever the info holds', () => {
+  const param = (name) => geometry.params.find((p) => p.name === name);
+  assert.deepEqual([param('visits').low, param('visits').high, param('visits').default, param('visits').steady], [0, 120, 0, true]);
+  assert.deepEqual([param('burst').low, param('burst').high, param('burst').default], [0, 1, 0]);
+  assert.ok(!param('burst').steady && !param('burst').strength && !param('visits').strength);
+  for (const info of [{}, { seconds: 13 }, { seconds: 3, sinceTop: -3 }, { sinceTop: 10.6, topLasts: 20 }, undefined]) {
+    assert.deepEqual(turnOf({ visits: 0, burst: 1 }, info), { presence: 1, burst: 0 });
+  }
+});
+
+const near = (got, want, what) => assert.ok(Math.abs(got - want) < 1e-9, `${what}: ${got}, not ${want}`);
+
+test('FX-44: with no sinceTop a stay of the being is first, its middle at 0 seconds, then the wheel, then the being again', () => {
+  const at = (seconds) => turnOf({ visits: 10, burst: 0 }, { seconds }).presence;
+  for (const s of [0, 2, 4.9]) near(at(s), 1, `at ${s} seconds`);
+  for (const s of [7, 13]) near(at(s), 0, `at ${s} seconds`);
+  near(at(17), 1, 'at 17 seconds');
+});
+
+test('FX-44: with sinceTop the wheel is first, the being eases in over 1.2 seconds, and the wheel comes back', () => {
+  const at = (sinceTop) => turnOf({ visits: 10, burst: 0 }, { seconds: 99, sinceTop }).presence;
+  for (const s of [-3, 0, 3]) near(at(s), 0, `at sinceTop ${s}`);
+  near(at(10.6), 0.5, 'half way through the arrival');
+  for (const s of [11.5, 13]) near(at(s), 1, `at sinceTop ${s}`);
+  near(at(23), 0, 'at sinceTop 23');
+});
+
+test('FX-44: with topLasts the hold is cut into a whole number of stays, and the end of the hold keeps the last stay whole', () => {
+  const at = (sinceTop, topLasts) => turnOf({ visits: 14, burst: 1 }, { sinceTop, topLasts });
+  near(at(2, 10).presence, 0, 'a stay of 5: the wheel at 2');
+  for (const s of [8, 10, 12, 14]) near(at(s, 10).presence, 1, `a stay of 5: the being at ${s}`);
+  for (const s of [42.5, 50, 1000]) {
+    near(at(s, 42.5).presence, 0, `three stays: the wheel at ${s}`);
+    assert.equal(at(s, 42.5).burst, 0);
+  }
+});
+
+test('FX-44: the burst rises and falls as the being arrives, and is 0 as it leaves and with no sinceTop', () => {
+  const at = (info) => turnOf({ visits: 10, burst: 1 }, info).burst;
+  near(at({ sinceTop: 10.6 }), 1, 'the middle of the arrival');
+  near(at({ sinceTop: 11.5 }), 0, 'the being whole');
+  near(at({ sinceTop: 20.6 }), 0, 'the being leaving');
+  for (let s = 0; s < 15; s += 0.05) assert.equal(at({ seconds: s }), 0, `at ${s} seconds with no sinceTop`);
+  near(turnOf({ visits: 10, burst: 0.6 }, { sinceTop: 10.6 }).burst, 0.6, 'burst 0.6');
+});
+
+test('FX-44: a topLasts of 0 or under 0.1, a NaN and an infinite sinceTop are taken as not given', () => {
+  const values = { visits: 10, burst: 1 };
+  assert.deepEqual(turnOf(values, { seconds: 7, sinceTop: 3, topLasts: 0 }), turnOf(values, { seconds: 7, sinceTop: 3 }));
+  assert.deepEqual(turnOf(values, { seconds: 7, sinceTop: 3, topLasts: 0.05 }), turnOf(values, { seconds: 7, sinceTop: 3 }));
+  assert.deepEqual(turnOf(values, { seconds: 7, sinceTop: 23, topLasts: NaN }), turnOf(values, { seconds: 7, sinceTop: 23 }));
+  for (const sinceTop of [NaN, Infinity, -Infinity, '3']) assert.deepEqual(turnOf(values, { seconds: 7, sinceTop }), turnOf(values, { seconds: 7 }));
+  near(turnOf(values, { seconds: 7, sinceTop: NaN }).presence, 0, 'with no sinceTop, 7 seconds is the wheel');
 });

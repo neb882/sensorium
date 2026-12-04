@@ -27,6 +27,13 @@
 // families that show. `speeds` holds that to HELD_SWINGS (1.5, under the rule's 2) by slowing both speeds by one factor,
 // whatever a profile asks.
 // The hue is held to MAX_SWINGS turns a second as well, though it moves no light but where a channel clips.
+//
+// Turns at the top (FX-44): with `visits` above 0 the wheel and the being take turns. The hold at the top is cut into
+// stays of about `visits` seconds; the wheel shows alone in the even stays and the being over it in the odd ones, each
+// change eased over the first seconds of a stay (`turnOf`). As the being arrives the whole frame flares yellow and white
+// (`burst`), built to the second Symmetric Vision replication's second at about 94 (docs/REFERENCES.md, described). The
+// turns are worked out from the frame's own `info` (`sinceTop`, `topLasts`, `seconds`), and nothing is kept from frame to
+// frame. The taking of turns is not in the reference, which goes from the wheel to the being once. Every figure is guessed.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { blurPass, kernelOf } from './visual-acuity-suppression.js';
 import { grainHash } from '../lib/hash.js';
@@ -115,6 +122,40 @@ export const LOOK_FADE = 0.1;
 /** The three drawings a look can take. */
 export const STYLES = ['filled', 'outlines', 'one colour'];
 
+/** FX-44: is a figure given in a frame's info: a finite number. */
+const given = (x) => typeof x === 'number' && Number.isFinite(x);
+
+/** FX-44: how far the being is there (`presence`, 0 to 1) and how far the frame flares as it arrives (`burst`, 0 to 1),
+ *  from the profile's `visits` and `burst` and the frame's `info` (`sinceTop`, `topLasts`, `seconds`). With `visits` 0
+ *  the being is there whenever `face` is up. An even stay at the top is the wheel's (0), an odd one the being's (1); the
+ *  presence moves to a stay's value over its first min(1.2, stay / 3) seconds. Pure: nothing is kept between frames. */
+export function turnOf(values, info) {
+  const visits = values.visits ?? 0;
+  if (!(visits > 0)) return { presence: 1, burst: 0 };
+  const since = given(info?.sinceTop) ? info.sinceTop : null;
+  const lasts = given(info?.topLasts) && info.topLasts >= 0.1 ? info.topLasts : null;
+  let count = null;
+  let stay = visits;
+  if (lasts !== null) {
+    count = Math.max(2, Math.round(lasts / visits));
+    stay = lasts / count;
+  }
+  const seconds = given(info?.seconds) ? info.seconds : 0;
+  const clock = since !== null ? since : seconds + 1.5 * stay;
+  if (clock < 0) return { presence: 0, burst: 0 };
+  const valueOf = (n) => n % 2; // the wheel's stays are even (0), the being's odd (1)
+  if (lasts !== null && clock >= lasts) return { presence: valueOf(count - 1), burst: 0 };
+  const number = Math.floor(clock / stay);
+  const ease = Math.min(1.2, stay / 3);
+  const x = Math.min(1, Math.max(0, (clock - number * stay) / ease));
+  const now = valueOf(number);
+  const before = number === 0 ? 0 : valueOf(number - 1);
+  const presence = before + (now - before) * x * x * (3 - 2 * x);
+  const rising = number > 0 && now === 1 && before === 0;
+  const burst = rising ? (values.burst ?? 0) * 4 * presence * (1 - presence) : 0;
+  return { presence, burst };
+}
+
 // A colour from a hue (0 to 1), a saturation and a value, in linear light.
 function hsvLinear(h, s, v) {
   const k = (n) => (n + h * 6) % 6;
@@ -197,6 +238,7 @@ uniform float uBloom;
 uniform float uNeon;
 uniform float uFace;
 uniform float uFaceGlow;
+uniform float uBurst;
 uniform float uFine;
 uniform float uCell;
 uniform float uRooted;
@@ -743,7 +785,7 @@ void main() {
   float share = uAmount * mask;
   // FX-43: with fine above 0 a cell is drawn whole, so a pixel where the mask is 0 can still be in a drawn cell.
   bool none = uFine > 0.0 ? uAmount <= 0.0 : share <= 0.0;
-  if (none && uFace <= 0.0 && uWheel <= 0.0) {
+  if (none && uFace <= 0.0 && uWheel <= 0.0 && uBurst <= 0.0) {
     outColour = vec4(texel, 1.0);
     return;
   }
@@ -858,6 +900,11 @@ void main() {
     float unit = 0.5 * uSize.y;
     linear = intoGamut(mix(linear, looked(beingPaint(up / unit, 1.0 / unit)) * uFaceGlow, uFace));
   }
+  // FX-44: the flare as the being arrives: dark ground lifts to yellow and white, bright dots and lines stay bright.
+  if (uBurst > 0.0) {
+    const vec3 FLARE = vec3(1.0, 0.82, 0.18);
+    linear = intoGamut(vec3(1.0) - (vec3(1.0) - linear) * (vec3(1.0) - uBurst * FLARE));
+  }
   outColour = vec4(clamp(linearToSrgb(linear), 0.0, 1.0), 1.0);
 }`;
 
@@ -892,6 +939,8 @@ export default {
     { name: 'cell', low: 0.02, high: 0.2, default: 0.05, does: 'The distance between the centres of two neighbouring flat cells, as a part of the frame\'s height (FX-43). Only with `fine` above 0.' },
     { name: 'rooted', low: 0, high: 1, default: 0, does: 'How far the scene\'s fine detail (bark, branches, the edges of clouds) brings a flat cell on before others: its threshold is lowered by this times the detail at the cell (FX-43). At 0 the cells come in an order from the seed alone.' },
     { name: 'piecemeal', low: 0, high: 1, default: 0, does: 'At 1 the white field (`bloom`) fills cell by cell, each cell turning white as `bloom` passes its own threshold, in place of an even wash (FX-43). At 0 nothing changes.' },
+    { name: 'visits', low: 0, high: 120, default: 0, does: 'The seconds one stay lasts at the top: the hold is cut into stays in which the wheel shows alone and the being over it by turns, the wheel first, each change eased over the first seconds of a stay (FX-44). At 0 the being is there whenever `face` is up.', steady: true },
+    { name: 'burst', low: 0, high: 1, default: 0, does: 'How far the whole frame flares yellow and white as the being arrives in a turn, one rise and fall over the change; bright dots and lines stay bright over it (FX-44). At 0 nothing changes.' },
     { name: 'shine', low: 0, high: 2, default: 1, does: 'How bright the wheel and the being are (DR-05, FX-42).' },
     { name: 'x', low: 0, high: 1, default: 0.5, does: 'The centre, across the width from the left.' },
     { name: 'y', low: 0, high: 1, default: 0.5, does: 'The centre, down the height from the top.' },
@@ -920,6 +969,8 @@ export default {
         const morph = values.morph ?? 1;
         const phase = MORPH_RATES.map((rate) => fract(rate * morph * seconds));
         const look = looksAt(values.restyle ?? 0, seconds, seed);
+        // FX-44: the wheel and the being take turns at the top; the flare carries `face`, so nothing flares with no being.
+        const turn = turnOf(values, info);
         const [a0, a1, a2] = look.before.colours;
         const [b0, b1, b2] = look.after.colours;
         gpu.pass({
@@ -942,7 +993,8 @@ export default {
             uEdge: values.edge,
             uBloom: values.bloom,
             uNeon: values.neon,
-            uFace: values.face,
+            uFace: values.face * turn.presence,
+            uBurst: values.face * turn.burst,
             uFaceGlow: values.shine,
             uWheel: values.wheel ?? 0,
             // FX-43: the flat honeycomb, its cells' order and the white field cell by cell.

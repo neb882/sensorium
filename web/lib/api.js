@@ -47,11 +47,15 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
   /** Draws a parsed profile at an intensity. Refuses a profile that can flash unless `allowFlicker` is true.
    *  `seconds` is this frame's time (default 0) and `seeds` has a seed, or nothing, for each effect of the profile.
    *  `hold` (none unless given) is the intensity set when `intensity` is a frame's own in a course: the steady parameters
-   *  are read there, as `profileValues` reads them. */
-  function renderParsed(image, profile, intensity, overrides = {}, { allowFlicker = false, seconds = 0, seeds, hold = null } = {}) {
+   *  are read there, as `profileValues` reads them. `sinceTop` (the seconds since the course reached its top, under 0
+   *  during the come-up) and `topLasts` (the length of the hold at the top, 0 or more) are left out, null or a finite
+   *  number; each that is given goes into the frame's `info` under its own name (FX-44). */
+  function renderParsed(image, profile, intensity, overrides = {}, { allowFlicker = false, seconds = 0, seeds, hold = null, sinceTop = null, topLasts = null } = {}) {
     asImage(image);
     checkSeconds(seconds);
     if (hold !== null && !(typeof hold === 'number' && hold >= 0 && hold <= 1)) throw new ProfileError(`hold is the intensity set, from 0 to 1, not ${hold}`);
+    if (sinceTop !== null && !(typeof sinceTop === 'number' && Number.isFinite(sinceTop))) throw new ProfileError(`sinceTop is the seconds since the top, a finite number, not ${JSON.stringify(sinceTop)}`);
+    if (topLasts !== null && !(typeof topLasts === 'number' && Number.isFinite(topLasts) && topLasts >= 0)) throw new ProfileError(`topLasts is the length of the hold at the top, a finite number of seconds from 0, not ${JSON.stringify(topLasts)}`);
     checkSeeds(seeds, profile.effects.length);
     const flash = flashing(profile);
     if (flash.length && !allowFlicker) {
@@ -62,7 +66,10 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     }
     const values = profileValues(profile, intensity, overrides, seconds, hold);
     const steps = profile.effects.map((use, i) => ({ effect: use.effect, values: values[i] }));
-    const out = renderer.render(image, steps, { index: 0, seconds }, seeds ?? undefined);
+    const info = { index: 0, seconds };
+    if (sinceTop !== null) info.sinceTop = sinceTop;
+    if (topLasts !== null) info.topLasts = topLasts;
+    const out = renderer.render(image, steps, info, seeds ?? undefined);
     last = new ImageData(out.data, out.width, out.height);
     return last;
   }
