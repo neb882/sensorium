@@ -12,9 +12,12 @@ import { chromium } from 'playwright';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT, useOwn, BROWSER_FLAGS } from './support.mjs';
 import { compare, rgbaToRgb } from './pagetools.mjs';
 import { draws, drawnAfter, openAndWait, chooseProfile, setSlider } from './uitools.mjs';
-import { canvasPixels } from './videotools.mjs';
+import { canvasPixels, loadClip } from './videotools.mjs';
+import { readFolder } from './tracertools.mjs';
+import { findFfmpeg, decodeWebm, encodeClip, saveAndWait, download, meanLevels } from './savetools.mjs';
 import { MAX_LEVELS, MEAN_LEVELS } from './effecttools.mjs';
-import { courseDark, courseHeard } from '../lib/profile.js';
+import { courseDark, courseHeard, parseProfile } from '../lib/profile.js';
+import { viewClosed } from '../lib/sound/render.js';
 
 const FPS = 24;
 const COURSE = 30; // the test video's course with a come-down: three loops of its 10 seconds (WB-38)
@@ -58,6 +61,33 @@ test('courseDark and courseHeard are the Python\'s course_dark and course_heard 
       assert.equal(courseHeard(intensity, times[k], span, comedown), heard, `courseHeard at ${times[k]} s`);
     });
   }
+});
+
+// WB-40 round 2: blinks shut most of the time and a `closed` that is the intensity itself, with a come-down through black.
+const BLINKS_DOWN = {
+  format: 1,
+  name: 'blinks-down',
+  class: 'test',
+  about: 'For a test of the blinks\' view over a come-down through black. It stands for no substance.',
+  effects: [{ effect: 'blinks', standing: 'guessed', source: 'For a test.', params: { closed: [[0, 0], [1, 1]], every: [[0, 2]], uneven: [[0, 0]], close: [[0, 0.1]], shut: [[0, 3]] } }],
+  comedown: { from: 0.25, dip: 0.5 },
+};
+
+test('the blinks\' view, which the sound follows, is the Python\'s view_closed over a come-down through black within 1e-9: the picture\'s course, not the sound\'s', () => {
+  const file = path.join(folder, 'blinks-down.json');
+  fs.writeFileSync(file, JSON.stringify(BLINKS_DOWN));
+  const rate = 100;
+  const size = 1200; // 12 seconds; a come-down of 8, so the dip runs from 4 to 8 seconds
+  const [seed, ...python] = uv(['web/tests/view_at.py', file, 1, 8, size, rate]).trim().split('\n').map(Number);
+  const catalogue = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/effects.json'), 'utf8'));
+  const profile = parseProfile(BLINKS_DOWN, catalogue);
+  const view = viewClosed(profile.effects, 1, size, rate, { seed, fall: 8, comedown: profile.comedown });
+  assert.equal(view.length, size);
+  let worst = 0;
+  for (let n = 0; n < size; n++) worst = Math.max(worst, Math.abs(view[n] - python[n]));
+  console.log(`# the page's view is ${worst.toExponential(2)} from the Python's`);
+  assert.ok(worst <= 1e-9, `the page's view is ${worst} from the Python's`);
+  assert.ok(python.slice(400, 800).filter((v) => v > 0.1 && v < 0.95).length > 50, 'the view over the dip is neither open nor fully shut: the course shows in it');
 });
 
 /** A test with its own page, closed afterwards, that must end with no console errors. `options` go to `openPage`. */
@@ -173,6 +203,86 @@ pageTest('through the test video: a frame at a quarter of the dip is the Python\
   assert.equal(state.dark, 0);
   assert.ok(Math.abs(state.now - 0.25 * 0.896) < 1e-9, `after the dip: ${JSON.stringify(state)}`);
   held(rgbOf(await canvasPixels(page)), pythonAt(96, PROFILE, 20 + 96 / FPS), 'after the dip');
+});
+
+pageTest('under the flash guard (damp 0.5), Session.frame at the dip\'s middle is black on the canvas and in what is read back, and at a quarter of the dip both are the undarkened blend times the darkness within 2 levels', async (page) => {
+  const result = await page.evaluate(async () => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { createRenderer, Session } = await import('./lib/render.js');
+    const modules = (await import('./effects/index.js')).default;
+    const catalogue = await (await fetch('effects.json')).json();
+    const canvas = document.createElement('canvas');
+    const gpu = createGpu(canvas);
+    const renderer = createRenderer(gpu, (name) => modules.find((m) => m.name === name));
+    const effects = catalogue.filter((e) => e.name === 'colour-enhancement');
+    const values = [{ vividness: 1.2 }];
+    const width = 96;
+    const height = 54;
+    const data = new Uint8ClampedArray(width * height * 4);
+    for (let i = 0; i < width * height; i++) data.set([(i * 7) % 256, (i * 13) % 256, 40 + ((i * 3) % 200), 255], i * 4);
+    const image = new ImageData(data, width, height);
+    const shownNow = () => {
+      const reader = document.createElement('canvas');
+      reader.width = width;
+      reader.height = height;
+      const context = reader.getContext('2d', { willReadFrequently: true });
+      context.drawImage(canvas, 0, 0);
+      return Array.from(context.getImageData(0, 0, width, height).data);
+    };
+    const draw = (dark) => {
+      const session = new Session(renderer, width, height, effects);
+      try {
+        const out = session.frame(image, values, { index: 0, seconds: 0 }, { damp: 0.5, dark });
+        return { read: Array.from(out.data), shown: shownNow() };
+      } finally {
+        session.dispose();
+      }
+    };
+    return { plain: draw(0), half: draw(0.5), black: draw(1), input: Array.from(data) };
+  });
+  const colour = (rgba) => rgba.filter((_, i) => i % 4 !== 3);
+  const worst = (a, b) => colour(a).reduce((m, v, i) => Math.max(m, Math.abs(v - colour(b)[i])), 0);
+  const blend = result.plain.read;
+  assert.ok(worst(blend, result.input) > 10, 'the damped render differs from the input, so the checks below mean something');
+  assert.equal(worst(result.plain.shown, blend), 0, 'with no darkness the canvas is the read-back');
+  for (const what of ['read', 'shown']) {
+    const black = Math.max(...colour(result.black[what]));
+    assert.ok(black <= 2, `the dip's middle under the guard is black ${what === 'read' ? 'in what is read back' : 'on the canvas'}: ${black}`);
+    const half = worst(result.half[what], blend.map((v) => Math.round(v * 0.5)));
+    assert.ok(half <= 2, `a quarter of the dip under the guard is the blend times 0.5 ${what === 'read' ? 'in what is read back' : 'on the canvas'}: ${half} levels`);
+  }
+});
+
+pageTest('Save video puts the come-down through black in the file: the frame at the dip\'s middle is black, and the last frame is the input within the encoding\'s floor', async (page) => {
+  // The disc clip, one turn of 24 frames played twice: 2 seconds at 24 a second, 160 by 120 (as come-up.test.mjs saves it).
+  // A come-down over the last half, 1 second: the dip of 0.5 runs from 1 to 1.5 s and is black at 1.25 s, frame 30.
+  const ffmpeg = findFfmpeg();
+  const frames = path.join(folder, 'disc');
+  if (!fs.existsSync(frames)) uv(['sensorium', 'synth', 'disc', frames]);
+  const disc = readFolder(frames);
+  const clip = await encodeClip(page, disc, { fps: FPS, repeat: 2 });
+  await chooseProfile(page, PROFILE, `${PROFILE.name}.json`);
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadClip(page, clip, 'disc.webm');
+  await chooseList(page, '#rise', 'none');
+  await chooseList(page, '#fall', 'half');
+  const ended = await saveAndWait(page);
+  assert.equal(ended.state, 'done', ended.words);
+  const file = path.join(folder, 'disc-down.webm');
+  await download(page, file);
+  const saved = decodeWebm(ffmpeg, file, path.join(folder, 'disc-down'));
+  assert.equal(saved.count, 48);
+  const mean = (rgb) => rgb.reduce((a, v) => a + v, 0) / rgb.length;
+  const black = saved.rgb[30];
+  console.log(`# the saved frame at the dip's middle: mean ${mean(black).toFixed(3)} levels, brightest ${Math.max(...black)}; the input's mean ${mean(disc.rgb[6]).toFixed(1)}`);
+  assert.ok(mean(black) <= 1 && Math.max(...black) <= 16, `the saved frame at the dip's middle is black: mean ${mean(black)}, brightest ${Math.max(...black)}`);
+  assert.ok(mean(saved.rgb[24]) > 20, 'the frame at the come-down\'s start is not black');
+  // The last frame, at 47/24 s, is at an intensity of 0.25 * s(1/12), 0.005: the input, within the 3 levels on average the
+  // saved files of the page's tests are held to.
+  const last = meanLevels(saved.rgb[47], disc.rgb[23]);
+  console.log(`# the saved last frame is ${last.toFixed(3)} levels from the input on average`);
+  assert.ok(last <= 3, `the saved last frame is ${last} levels from the input on average`);
 });
 
 pageTest('with every effect off at `from`, the second half of the dip is still dark: the Python\'s frame', async (page) => {
