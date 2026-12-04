@@ -387,8 +387,10 @@ export function clipLevel(sound, rate) {
  * `seed` is the effect's own number, a whole number below 2**32. `render.js` does not call this for an entry that is off.
  * `recordings` is the four readings of `RECORDINGS`, in that order, each a Float64Array at `FILE_RATE` (`voices.js`), or
  * null or absent where they could not be read: every phrase is then left out, and the sound comes back as it was.
+ * `source` is the clip's sound before the profile's first sound effect (`render.js` hands it to every effect): the voices
+ * take their level from it, so a profile that muffles the room first does not muffle the voices (AU-19). Absent, `sound` is read.
  */
-export function apply(sound, values, { rate, seed, recordings = null }) {
+export function apply(sound, values, { rate, seed, recordings = null, source = null }) {
   if (!(Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32)) throw new Error(`${name} takes a whole number below 2**32 as its seed, not ${seed}`);
   const size = sound[0].length;
   const channels = sound.length;
@@ -418,7 +420,8 @@ export function apply(sound, values, { rate, seed, recordings = null }) {
       for (let i = 0; i < length; i++) bus[0][start + i] += made[i];
     }
   }
-  const clipped = clipLevel(sound, rate);
+  // The level of the input, before the profile's first sound effect (AU-19, as the Python): the sound handed in when run alone.
+  const clipped = clipLevel(source ?? sound, rate);
   const amount = values.one('amount', 0, size);
   const out = sound.map((x) => Float64Array.from(x));
   for (let n = 0; n < size; n++) {

@@ -641,6 +641,9 @@ and on the test video; `ketamine.json` has none.
   and 4.2 seconds through the suppression and the voices of the dph-datura-8 draft at 1 (about 4.4). The old track plays
   meanwhile.
 - **The voices** (`auditory-hallucination.js`, WB-28 step 4) are the Python's arithmetic, with its recurrences worked as plain
+  loops. Since AU-19 (2026-12-04) they take their level from the clip's sound before the profile's first sound effect (`source`,
+  which `render.js` hands every effect), as the Python does, so a profile that muffles the room first does not muffle them
+  (tested in `tests/sound-recorded.test.mjs`). The rest of the arithmetic is as before: recurrences as plain
   loops, its rounding of a half to the even number and NumPy's sums in pairs, so that the same phrases start at the same
   samples. They draw every number from the whole-number hash (`lib/hash.js`) and one seed. The Python draws that seed from
   the stream its renderer gives the effect, which the page does not have; the page takes `defaultSeed(place, name)` of

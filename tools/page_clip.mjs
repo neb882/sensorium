@@ -220,7 +220,8 @@ try {
     const { createRenderer } = await import('./lib/render.js');
     const { parseProfile } = await import('./lib/profile.js');
     const { prototypeEntries } = await import('./lib/prototypes.js');
-    const { saveVideo, soundToWrite, SOUND_RATE } = await import('./lib/save-video.js');
+    const { saveVideo, soundToWrite, recordingsFor, SOUND_RATE } = await import('./lib/save-video.js');
+    const { usesRecorded } = await import('./lib/sound/voices.js');
     const { hearing } = await import('./lib/sound/features.js');
     const { level } = await import('./lib/sound/guard.js');
     const modules = (await import('./effects/index.js')).default;
@@ -272,19 +273,29 @@ try {
     window.pageClipBlob = saved.blob;
     // The sound the page puts in a saved video, before its encoder: levelled, changed by the profile, under the loudness
     // guard and 0.25 dB under its caps (lib/save-video.js, `soundToWrite`), cut to the picture's length.
+    // The readings the voices are cut from, read as the save reads them (`recordingsFor`). Until 2026-12-04 this tool
+    // handed `soundToWrite` none, and since no voice is made in code (AU-18) its files had no voices at all: the owner
+    // was sent one. A profile whose voices can be heard and whose readings cannot be read stops the tool.
     let planes = null;
+    let voices = 'none in the profile';
     if (buffer) {
       const length = Math.min(buffer.length, Math.round(saved.seconds * SOUND_RATE));
-      planes = soundToWrite(buffer, length, sound).planes.map((plane) => {
+      const recordings = await recordingsFor(sound);
+      if (sound.on && usesRecorded(profile, sound.fixed)) {
+        if (!recordings) throw new Error('the profile has voices and the readings they are cut from (sounds/voices/) could not be read, so the clip would have none');
+        voices = `cut from ${recordings.length} readings`;
+      }
+      planes = soundToWrite(buffer, length, sound, recordings).planes.map((plane) => {
         const raw = new Uint8Array(Float32Array.from(plane).buffer);
         let text = '';
         for (let i = 0; i < raw.length; i += 8192) text += String.fromCharCode(...raw.subarray(i, i + 8192));
         return btoa(text);
       });
     }
-    return { frames: saved.frames, seconds: saved.seconds, fps: saved.fps, sound: saved.sound, flash: saved.flash, size: saved.blob.size, planes, rate: buffer?.sampleRate ?? null };
+    return { frames: saved.frames, seconds: saved.seconds, fps: saved.fps, sound: saved.sound, flash: saved.flash, size: saved.blob.size, planes, voices, rate: buffer?.sampleRate ?? null };
   }, { clipUrl, profileData, fileName: path.basename(options.profile, '.json'), intensity: options.intensity, rise: options.rise, fall: options.fall, soundChange: options.soundChange, width: input.width, height: input.height, duration: input.duration });
   console.log(`drawn: ${result.frames} frames, ${result.seconds.toFixed(2)} seconds at ${result.fps} frames a second, sound ${result.sound}, in ${((Date.now() - started) / 60000).toFixed(1)} minutes`);
+  console.log(`voices: ${result.voices}`);
   if (!encoder || received !== result.frames) throw new Error(`the page drew ${result.frames} frames and ${received} came out of it`);
   encoder.stdin.end();
   await encoder.done;

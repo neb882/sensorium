@@ -59,8 +59,8 @@ async function cameraOn(page) {
   await page.waitForFunction(() => document.getElementById('picture').dataset.warm === 'done', null, { timeout: 30000 });
 }
 
-/** In one task: the canvas and the frame last read from the camera, and how many bytes differ between them. */
-const canvasAgainstCamera = (page) => page.evaluate(() => {
+/** In one task: the canvas and the frame last read from the camera, and how many bytes differ between them. Run in the page. */
+const AGAINST = `() => {
   const canvas = document.getElementById('picture');
   const frame = window.sensorium.cameraFrame();
   const copy = document.createElement('canvas');
@@ -72,8 +72,28 @@ const canvasAgainstCamera = (page) => page.evaluate(() => {
   let differ = 0;
   if (frame.width !== copy.width || frame.height !== copy.height) return { differ: -1, size: [copy.width, copy.height, frame.width, frame.height] };
   for (let i = 0; i < data.length; i++) if (data[i] !== frame.data[i]) differ += 1;
-  return { differ, size: [copy.width, copy.height], damp: Number(canvas.dataset.damp ?? 1) };
-});
+  return { differ, size: [copy.width, copy.height], damp: Number(canvas.dataset.damp ?? 1), warm: canvas.dataset.warm ?? null };
+}`;
+const canvasAgainstCamera = (page) => page.evaluate(`(${AGAINST})()`);
+
+/**
+ * Starts a watch in the page and gives its promise: at the first animation frame on which the picture says the camera is
+ * warming, the canvas is held against the camera's frame in that same task. The page grabs a frame, draws it and marks the
+ * picture in one task, so nothing is drawn between the look and the comparison. [Until 2026-12-04 the test waited for the
+ * mark and compared in a second call. On CI the warm-up's 3 seconds ended between the two, twice (229f326, c6884ec): the
+ * canvas then held a frame drawn through the effects, and the message's own \`damp\` of 1 said so.] `{ missed: true }` if the
+ * warm-up was over before any warming frame was seen.
+ */
+const whileWarming = (page) => page.evaluate(`new Promise((resolve) => {
+  const against = ${AGAINST};
+  const look = () => {
+    const warm = document.getElementById('picture').dataset.warm;
+    if (warm === 'counting') resolve(against());
+    else if (warm === 'done') resolve({ missed: true });
+    else requestAnimationFrame(look);
+  };
+  look();
+})`);
 
 pageTest('the camera is drawn: its first seconds as they are and counted, then through the effects, at 0 unchanged; Stop ends its track', async (page) => {
   await chooseProfile(page, PROFILE);
@@ -83,6 +103,7 @@ pageTest('the camera is drawn: its first seconds as they are and counted, then t
   // The camera is drawn at 640 on its longer side, the draw size a visitor can pick, so that software drawing on a shared runner
   // still draws a few frames in the warm-up (at 1280 by 720 CI drew 2 in 3 seconds).
   await page.evaluate(() => { document.getElementById('draw-size').value = '640'; });
+  const watched = whileWarming(page); // started before the camera, so that its first warming frame is the one compared
   await useOwn(page, '#camera');
   await page.waitForFunction(() => window.sensorium.cameraState().on, null, { timeout: 20000 });
   assert.equal(await page.locator('#camera').textContent(), 'Stop the camera');
@@ -91,8 +112,9 @@ pageTest('the camera is drawn: its first seconds as they are and counted, then t
   assert.equal(await page.locator('#camera-note').isVisible(), true);
 
   // The warm-up: frames are drawn with a `d` of 0, which is the frame as it was read, and the guard counts each one.
-  await page.waitForFunction(() => document.getElementById('picture').dataset.warm === 'counting', null, { timeout: 20000 });
-  const warming = await canvasAgainstCamera(page);
+  // The look and the comparison are one task in the page (`whileWarming`), so the warm-up cannot end between them.
+  const warming = await watched;
+  assert.deepEqual([warming.missed ?? false, warming.warm, warming.damp], [false, 'counting', 0], `a warming frame was seen, drawn with a damper of 0 (${JSON.stringify(warming)})`);
   assert.equal(warming.differ, 0, `while warming the canvas is the camera's frame (${JSON.stringify(warming)})`);
   await page.waitForFunction(() => document.getElementById('picture').dataset.warm === 'done', null, { timeout: 30000 });
   const warm = await cameraState(page);

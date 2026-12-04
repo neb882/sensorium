@@ -215,7 +215,7 @@
         "low": 0.0,
         "high": 1.0,
         "default": 0.0,
-        "does": "How loud the voices are against the clip's own sound over the 3 seconds before: at 1 about as loud as it, at 0.2 about 14 dB under it. Over a clip quieter than the guard's quiet level (-30 dB of full scale) they are this times that level. Standing: guessed.",
+        "does": "How loud the voices are against the clip's own sound over the 3 seconds before, as it was before the profile's sound effects: at 1 about as loud as it, at 0.2 about 14 dB under it. Over a clip quieter than the guard's quiet level (-30 dB of full scale) they are this times that level. Standing: guessed.",
         "strength": true,
         "steady": false
       },

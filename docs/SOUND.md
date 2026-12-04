@@ -336,7 +336,7 @@ one that names any unknown parameter is (tested, in the Python and in the page).
 
 | Parameter | Range | Default | What it does |
 |---|---|---|---|
-| `amount` | 0 to 1 | 0 | How loud the voices are against the clip's own level over the 3 seconds before: at 1 about as loud, at 0.2 about 14 dB under. Over a clip quieter than the guard's quiet level (-30 dB of full scale) it is this times that level. The strength. |
+| `amount` | 0 to 1 | 0 | How loud the voices are against the clip's own level over the 3 seconds before, as the clip was before the profile's sound effects (AU-19): at 1 about as loud, at 0.2 about 14 dB under. Over a clip quieter than the guard's quiet level (-30 dB of full scale) it is this times that level. The strength. |
 | `voices` | 1 to 6 | 3 | How many voices can speak at once (the nearest whole number). |
 | `whisper` | 0 to 1 | 0.5 | The share of the voices that whisper; the rest murmur. |
 | `talk` | 0 to 1 | 0.5 | The part of the time somebody is speaking. |
@@ -383,7 +383,11 @@ held at 3 kHz, the measure finds it (tested).
 
 How loud, measured. Over steady noise at `amount` 0.2, the voices while speaking are 12 to 16 dB under the noise (tested). Over silence at
 `amount` 1 they are at the guard's quiet level over a phrase and louder over its loudest 0.4 seconds, so the guard turns those down, by about 5 dB
-at most (a gain of 0.55 at 44100 and 48000, measured on 2026-12-04). The loudness guard runs on it as on every changed sound (tested). The rules
+at most (a gain of 0.55 at 44100 and 48000, measured on 2026-12-04). The loudness guard runs on it as on every changed sound (tested). The
+voices take their level from the input, before the profile's first sound effect (AU-19, 2026-12-04, tested in the Python and the page): after
+an `auditory-suppression` that takes the room 14 dB down they are as loud as with none. Until then they took it from the sound as it reached
+them, and the owner could not hear the deliriant draft's voices. An effect listed after the voices still changes them: the room of
+`auditory-distortion` at 0.6 took their loudest moments about 7 dB down (measured), so the page's deliriant draft now lists the voices last. The rules
 above are meant to leave no word whole, and **nobody here has checked by ear that none survives**. Whether it sounds like the references is
 not known: the owner has listened to recorded murmurs and whispers and did not object to them (2026-12-04), and nobody has rated them.
 

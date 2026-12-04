@@ -11,7 +11,7 @@ import path from 'node:path';
 import { ROOT, WEB, uv, tempFolder } from './support.mjs';
 import { parseProfile, soundParamInPage, ProfileError } from '../lib/profile.js';
 import { windowLevels, channelLevels } from '../lib/sound/guard.js';
-import { soundToWrite } from '../lib/save-video.js';
+import { soundToWrite, recordingsFor } from '../lib/save-video.js';
 import { renderSound, useRecordings } from '../lib/sound/render.js';
 import { RECORDINGS, FILE_RATE } from '../lib/sound/auditory-hallucination.js';
 import { usesRecorded, wholeSteps } from '../lib/sound/voices.js';
@@ -140,6 +140,30 @@ test('the draft dph-datura-14 (recorded voices, vary 0.4, deep 7) through the pa
   }
 });
 
+test('after a muffling the voices are set against the input: the same voices over a room taken 14 dB down and one taken less far down (AU-19, the owner\'s word of 2026-12-04)', () => {
+  // `auditory-suppression` turns the room down, then the voices at a small amount, so that the guard turns nothing down.
+  // Until AU-19 the voices took their level from the sound as it reached them, and were quieter over the quieter room.
+  const rate = 48000;
+  const sound = synth('noise', rate, 8, 2);
+  const voices = voicesProfile('voices', { amount: [[0, 0], [1, 0.05]] }).sound[0];
+  const ducking = (quieting) => ({ effect: 'auditory-suppression', standing: 'guessed', source: 'Chosen to exercise the page.', params: { quieting: [[0, 0], [1, quieting]] } });
+  const of = (list) => profileOf({ ...voicesProfile('ducked-then-voices', {}), sound: list });
+  const level = (channels) => Math.sqrt(channels.reduce((a, x) => a + x.reduce((b, v) => b + v * v, 0), 0) / (channels.length * channels[0].length));
+  const down = (channels) => 20 * Math.log10(level(sound) / level(channels));
+  const over = (a, b) => a.map((x, c) => x.map((v, n) => v - b[c][n]));
+  const heard = [0.8, 0.4].map((quieting) => {
+    const ducked = renderSound(sound, rate, of([ducking(quieting)]), 1, { seeds: [3], recordings: readings });
+    const both = renderSound(sound, rate, of([ducking(quieting), voices]), 1, { seeds: [3, 7], recordings: readings });
+    for (const result of [ducked, both]) assert.deepEqual([result.levelGain, result.peakGain], [1, 1], 'the guard turns nothing down');
+    return { room: down(ducked.samples), voices: over(both.samples, ducked.samples) };
+  });
+  assert.ok(Math.abs(heard[0].room - 14) <= 0.5 && heard[0].room - heard[1].room > 6, `the rooms are ${heard[0].room} and ${heard[1].room} dB down`);
+  // Six voices that talk all the time at `amount` 0.05: about 26 dB under the input, not under the muffled room.
+  assert.ok(Math.abs(down(heard[0].voices) - 26) <= 3, `the voices are ${down(heard[0].voices)} dB under the input`);
+  const worst = largestDifference(heard[0].voices, heard[1].voices);
+  assert.ok(worst <= 1e-12, `the voices over the two rooms are ${worst} apart`);
+});
+
 test('with no readings every phrase is left out, none is made in code in its place (the owner\'s word of 2026-12-04), and nothing is refused', () => {
   const rate = 44100;
   const sound = synth('noise', rate, 6, 2);
@@ -176,6 +200,28 @@ test('the sound a saved video is given holds the recorded voices when the save h
   const own = planes.map((x) => Float32Array.from(x, (v) => v * (without.changed === 'changed' ? scale : 1)));
   assert.ok(largestDifference(without.planes, own) < 1e-5, 'with no readings no voice is in it: the clip\'s own sound');
   assert.ok(largestDifference(withReadings.planes, without.planes) > 1e-3, 'and with them the voices are');
+});
+
+test('whatever writes the page\'s sound to a file is handed the readings by `recordingsFor`: read only for a profile whose voices can be heard, none when they cannot be read, and tools/page_clip.mjs asks it (its clips had no voices on 2026-12-04)', async () => {
+  let asked = 0;
+  const read = async () => { asked += 1; return readings.map((x) => Float32Array.from(x)); };
+  const voiced = { profile: profileOf(voicesProfile('saved', {})), intensity: 1, on: true };
+  const got = await recordingsFor(voiced, read);
+  assert.equal(asked, 1);
+  assert.equal(got.length, readings.length);
+  assert.ok(got.every((x, i) => x instanceof Float64Array && x.length === readings[i].length && x[1000] === Math.fround(readings[i][1000])));
+  // The sound not changed, or a profile with no voice to hear: nothing is read.
+  assert.equal(await recordingsFor({ ...voiced, on: false }, read), null);
+  assert.equal(await recordingsFor({ ...voiced, profile: profileOf(voicesProfile('silent', { amount: [[0, 0], [1, 0]] })) }, read), null);
+  assert.equal(await recordingsFor(null, read), null);
+  assert.equal(asked, 1);
+  // Readings that cannot be read: none, and nothing is thrown (the voices are left out).
+  assert.equal(await recordingsFor(voiced, async () => { throw new Error('offline'); }), null);
+  // The clip tool takes its file's sound from `soundToWrite` itself, so it has to hand it the readings too.
+  const tool = fs.readFileSync(path.join(ROOT, 'tools/page_clip.mjs'), 'utf8');
+  assert.match(tool, /const recordings = await recordingsFor\(sound\);/);
+  assert.match(tool, /soundToWrite\(buffer, length, sound, recordings\)/);
+  assert.doesNotMatch(tool, /soundToWrite\(buffer, length, sound\)/);
 });
 
 test('a profile that names `recorded` is refused as any unknown parameter is, for the voices and the misheard phrases (AU-18); vary and deep have sliders', () => {
