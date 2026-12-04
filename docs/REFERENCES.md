@@ -25,7 +25,7 @@ is on screen. The videos themselves are linked and never committed (`CLAUDE.md`)
 | 1 | <https://youtu.be/vHluVgSyNK8> | Symmetric Vision | 05:05 | One locked-off shot of a woodland path, shown unaltered and then as seven labelled states in turn: lysergamides, psilocybin, mescaline, ketamine, "deliriants, sleep deprivation, stimulant abuse", DMT and alcohol. |
 | 2 | <https://www.youtube.com/watch?v=vZ3MS5itfmE> | Stas Constantine | 01:00 | A dim room with things added to it: pages scrolling on a wall, a drawn face, shadow figures, tiny walking figures. Titled as deliriant open-eye visuals. |
 | 3 | <https://www.youtube.com/watch?v=qQ3xIf5BGAA> | not given | 00:50 | A flight down a grey tunnel, made wholly by computer with no footage under it. Titled as a dissociative "hole". |
-| 4 | <https://www.youtube.com/watch?v=apeH0Cw2H-4> | not given | 01:30 | A dim empty room with scrolling pages on the back wall, pale spiders, shadow figures and smoke at the borders. Titled as a deliriant replication. |
+| 4 | <https://www.youtube.com/watch?v=apeH0Cw2H-4> | not given in the report; video 5 credits its excerpt of it to Stas Constantine (`docs/exchange/004-deliriant-compilation.reply.md`) | 01:30 | A dim empty room with scrolling pages on the back wall, pale spiders, shadow figures and smoke at the borders. Titled as a deliriant replication. |
 
 ## Video 1, state by state
 
