@@ -5,9 +5,10 @@ name: tests
 # time.
 #
 # What runs depends on what the change touches (the job `changes`). A change that touches only documents (every path
-# under docs/ but docs/images/, a Markdown file at the top of the repository, LICENSE or LICENSE-DOCS.md) runs the
-# job `quick`, the tests that read documents. docs/images/ holds the photograph that tests/test_contrast.py and the
-# README's pictures read, so a change there runs everything. Every other change runs `test` and `browser`, the whole suite and the browser tests.
+# under docs/ but docs/images/ and docs/drafts/, a Markdown file at the top of the repository, LICENSE or
+# LICENSE-DOCS.md) runs the job `quick`, the tests that read documents. docs/images/ holds the photograph that
+# tests/test_contrast.py and the README's pictures read, and docs/drafts/ the profiles that Python and browser tests
+# load and play, so a change in either runs everything. Every other change runs `test` and `browser`, the whole suite and the browser tests.
 #   - A branch is judged on all it has changed since it left main (the merge base of origin/main and the pushed
 #     commit, to the pushed commit), because a newer push cancels the run of the older one. A branch that has
 #     changed any code since main runs everything on every push, even a push that adds only a document.
@@ -76,6 +77,7 @@ jobs:
             echo "changed: $path"
             case "$path" in
               docs/images/*) everything "$path is a picture the tests read" ;;
+              docs/drafts/*) everything "$path is in docs/drafts, which the Python and browser tests load" ;;
               docs/*|LICENSE|LICENSE-DOCS.md) ;;
               */*) everything "$path is not a document" ;;
               *.md) ;;

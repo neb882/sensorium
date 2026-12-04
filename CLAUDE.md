@@ -79,7 +79,7 @@ What each test file proves is in `docs/TESTS.md`, one row a file. Read the rows 
   four builders on four shared cores each run took 10 to 15 minutes, and CI ran the same tests again.]
 - **CI is the inspection.** Every push to a branch runs the `tests` workflow on a clean runner: the whole suite
   and the browser tests, except that a branch whose changes since it left `main` are all documents (paths under
-  `docs/` but `docs/images/`, Markdown files at the top, `LICENSE`, `LICENSE-DOCS.md`) runs only the tests that read documents
+  `docs/` but `docs/images/` and `docs/drafts/`, Markdown files at the top, `LICENSE`, `LICENSE-DOCS.md`) runs only the tests that read documents
   (`.github/workflows/test.yml`). A push to `main` is judged against the push before it. A push to
   `main` runs "Deploy to GitHub Pages", which runs the same tests and publishes the page only if they pass.
   After a push, read the run on the head commit yourself, its conclusion and its head SHA. After a push to
