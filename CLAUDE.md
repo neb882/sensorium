@@ -130,7 +130,7 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   as the command line counts one and offered only under the limit or with that box ticked (WB-27), but does not
   count a clip whole before it is shown, does not look for saturated red, does not act on a paused frame or a
   still, an effect that makes a flash of the input larger without raising the worst window's count is not caught, and
-  fine patterns are missed: stripes 4 pixels wide that reverse every frame count 0.0 flashes on the 18 by 32 grid, where a grid of 2-pixel blocks counts 12 a second (measured by the orchestrator's adviser, 2026-12-03), and a finer grid is not built yet.
+  fine patterns are missed: stripes 4 pixels wide that reverse every frame count 0.0 flashes on the 18 by 32 grid, where a grid of 2-pixel blocks counts 12 a second (measured by the orchestrator's adviser, 2026-12-03), and a finer grid was built on the branch `fl-06` and left unmerged at the owner's word of 2026-12-04 (it cost the page up to 30 percent of its speed and softened the LSD draft).
   [An effect that is not meant to flash can still do it: the grain did at its coarsest, before it was capped.]
 - **Sound gets a loudness guard** (a cap on how loud the output can get) before anyone listens to processed
   sound. [High ringing tones and bursts of loud static can hurt hearing, as flashing can trigger seizures. The
