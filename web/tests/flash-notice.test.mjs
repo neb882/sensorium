@@ -159,6 +159,7 @@ test('"Show as made" draws a profile within 2 levels of the Python render, keeps
 test('a second visit puts back the listed profile that was chosen on the first', async () => {
   await fresh(async (page) => {
     await page.locator('#flash-made').click();
+    await holdStill(page); // the test video plays once the notice is answered; a slow runner then times out a press on Tune
     await page.locator('#tune-open').click();
     await page.locator('#profile-list').selectOption('ketamine-draft');
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('sensorium.settings') || '{}').profile === 'ketamine-draft', null, { timeout: 20000 }); // written once the draft is adopted
