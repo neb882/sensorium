@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { serve, launch, openPage, tempFolder, ROOT, uv } from './support.mjs';
+import { serve, launch, openPage, tempFolder, ROOT, uv, useOwn } from './support.mjs';
 import { openAndWait, chooseProfile, setSlider, draws, drawnAfter } from './uitools.mjs';
 import { loadClip, presentedFrameOf } from './videotools.mjs';
 import { readFolder } from './tracertools.mjs';
@@ -137,7 +137,7 @@ async function pickSquare(page) {
   await setSlider(page, '#param-0-depth', 1);
 }
 
-pageTest('a save that flashes over the limit: with the opt-in off no file is offered and the words say why; ticked, the file is offered with the warning', async (page) => {
+pageTest('a save that flashes over the limit: in "Reduce flashing" no file is offered and the words say why; in "Show as made" (FL-07) the file is offered with the warning', async (page) => {
   await loadClip(page, grey, 'grey.webm');
   await pickSquare(page);
   const ended = await saveAndWait(page);
@@ -145,16 +145,17 @@ pageTest('a save that flashes over the limit: with the opt-in off no file is off
   assert.match(ended.words, /flashes more than three times in a second/);
   assert.equal(await page.locator('#save-video-link').isVisible(), false, 'no file is offered');
   assert.equal(await page.locator('#save-video-link').getAttribute('href'), null, 'and the link has no address');
-  await page.locator('#guard-off').check();
-  assert.equal(await page.locator('#save-video-link').isVisible(), true, 'ticked, the file is offered');
+  assert.match(ended.words, /choose "Show as made"/);
+  await page.locator('#flash-mode').selectOption('made');
+  assert.equal(await page.locator('#save-video-link').isVisible(), true, 'in "Show as made" the file is offered');
   assert.equal(await page.locator('#save-video-warning').isVisible(), true, 'with the warning beside it');
   assert.match(await page.locator('#save-video-warning').textContent(), /seizures in people with photosensitive epilepsy/);
   const file = path.join(folder, 'flashing-saved.webm');
   await download(page, file);
   const saved = decodeWebm(ffmpeg, file, path.join(folder, 'flashing-saved'));
   assert.ok(saved.count >= 60, `the offered file is the clip (${saved.count} frames)`);
-  await page.locator('#guard-off').uncheck();
-  assert.equal(await page.locator('#save-video-link').isVisible(), false, 'unticked, it is taken away again');
+  await page.locator('#flash-mode').selectOption('reduce');
+  assert.equal(await page.locator('#save-video-link').isVisible(), false, 'back in "Reduce flashing", it is taken away again');
 });
 
 pageTest('a video that flashes by itself, through a profile that does not make it flash more, is offered: the rule counts what the effects raise over the input\'s own worst', async (page) => {
@@ -167,7 +168,7 @@ pageTest('a video that flashes by itself, through a profile that does not make i
 });
 
 pageTest('stopping a save leaves no file and the page usable: the test video, stopped part way, offers nothing, and plays and saves again', async (page) => {
-  await page.locator('#test-video').click();
+  await useOwn(page, '#test-video');
   await page.locator('#transport').waitFor({ state: 'visible' });
   await chooseProfile(page, example, 'example.json');
   await page.locator('#intensity').waitFor({ state: 'visible' });

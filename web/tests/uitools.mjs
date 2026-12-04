@@ -19,6 +19,10 @@ export async function drawnAfter(page, before) {
 export async function openAndWait(browser, site, openPage, options) {
   const opened = await openPage(browser, site, options);
   await ready(opened.page);
+  // Where storage is blocked the answer could not be kept, and the flash notice (FL-07) is up: it is answered as `openPage` would.
+  if (options?.flashing !== null && await opened.page.locator('#flash-notice').isVisible()) {
+    await opened.page.locator(options?.flashing === 'made' ? '#flash-made' : '#flash-reduce').click();
+  }
   await opened.page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
   return opened;
 }

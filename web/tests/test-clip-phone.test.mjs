@@ -4,7 +4,7 @@
 // video shows only a CC0 photograph and a yellow disc.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { serve, launch, openPage } from './support.mjs';
+import { serve, launch, openPage, useOwn } from './support.mjs';
 import { draws, drawnAfter, openAndWait, setSlider } from './uitools.mjs';
 import { registerSquare } from './guardtools.mjs';
 
@@ -48,10 +48,12 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844]]) {
     const opened = await openAndWait(browser, site, openPage, { width, height });
     const { page } = opened;
     try {
+      // The test video's button is under "Use your own" since WB-36: the three choices are opened before it is measured.
+      await page.locator('#own-open').click();
       const button = await measure(page);
       assert.ok(button.button.height >= 40 - 0.01, `the button is ${button.button.height} pixels high`);
       const before = await draws(page);
-      await page.locator('#test-video').click();
+      await useOwn(page, '#test-video');
       await page.locator('#transport').waitFor({ state: 'visible' });
       await drawnAfter(page, before);
       await page.locator('#play').click();
@@ -99,7 +101,7 @@ for (const font of [null, 'DejaVu Sans']) test(`at 320 by 568 with the guard's w
     await page.locator('#flash-ok').check();
     await setSlider(page, '#param-0-depth', 1);
     const before = await draws(page);
-    await page.locator('#test-video').click();
+    await useOwn(page, '#test-video');
     await page.locator('#transport').waitFor({ state: 'visible' });
     await drawnAfter(page, before);
     await page.locator('#play').click();

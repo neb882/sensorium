@@ -49,6 +49,7 @@ const state = {
   before: null, // what was on show before the camera (WB-33), which "Stop the camera" goes back to: {image}, {file} or {test: true}
   warm: null, // the camera's first WARM seconds (WB-33): {worstArea, frames}, the input's own worst window counted while it is shown as it is
   cameraTracks: [], // the last camera's tracks, kept so that the tests can see that stopping it ended them
+  flashMode: null, // the visitor's answer to the flash notice (FL-07): 'made', 'reduce', or null while it is not given
 };
 let api = null;
 let renderer = null; // the renderer a video's sessions are made with (lib/render.js)
@@ -139,6 +140,17 @@ function updateSliders(seconds = shownSeconds()) {
     row.classList.toggle('fixed', held);
     if (!held || document.activeElement !== slider) slider.value = String(values[place][name]);
     row.querySelector('output').textContent = shorten(values[place][name]);
+    fillOf(slider);
+  });
+  // Each effect's row shows the strength it is drawn at as a bar (WB-36): its first strength parameter, within its range.
+  document.querySelectorAll('#effect-controls .fx').forEach((row) => {
+    const place = Number(row.dataset.place);
+    const use = profile.effects[place];
+    const param = use?.effect.params.find((p) => p.strength) ?? use?.effect.params[0];
+    const bar = row.querySelector('.mini b');
+    if (!param || !bar) return;
+    const share = param.high > param.low ? (values[place][param.name] - param.low) / (param.high - param.low) : 0;
+    bar.style.width = `${Math.round(Math.min(1, Math.max(0, share)) * 100)}%`;
   });
   const uses = state.profile?.sound ?? [];
   document.querySelectorAll('.sound-param').forEach((row) => {
@@ -152,7 +164,16 @@ function updateSliders(seconds = shownSeconds()) {
     row.classList.toggle('fixed', held);
     if (!held || document.activeElement !== slider) slider.value = String(value);
     row.querySelector('output').textContent = shorten(value);
+    fillOf(slider);
   });
+}
+
+/** A slider's track is drawn filled up to its knob (WB-36): the share of its range, in `--fill`. */
+function fillOf(slider) {
+  const low = Number(slider.min || 0);
+  const high = Number(slider.max || 1);
+  const share = high > low ? (Number(slider.value) - low) / (high - low) : 0;
+  slider.style.setProperty('--fill', `${(Math.min(1, Math.max(0, share)) * 100).toFixed(2)}%`);
 }
 
 /** Nothing is drawn for these settings: say why, and take away what "Save picture" would save. */
@@ -264,7 +285,7 @@ function showGuard() {
   // The text is set only when it changes, so that a reader of the screen is not told the same words each frame.
   if ($('guard-words').textContent !== words) $('guard-words').textContent = words;
   $('guard-note').hidden = !guard.softened;
-  $('guard-retry').hidden = !guard.stay || guard.off; // the visitor's opt-in (WB-26) hides the guard's words and its button
+  $('guard-retry').hidden = !guard.stay || guard.off; // in "Show as made" (FL-07) the guard says nothing and shows no button
   if ($('video-flash-note').textContent !== VIDEO_FLASHES) $('video-flash-note').textContent = VIDEO_FLASHES;
   $('video-flash-note').hidden = !guard.videoFlash;
 }
@@ -344,6 +365,7 @@ function draw(fromFrame = false) {
   if (!profile) return;
   if (jumpHolds(fromFrame)) return; // the video has been moved and its new frame has not come: nothing of the old frame is drawn
   if (state.compare) { drawInput(); return; }
+  if (!state.flashMode) { drawUnanswered(); return; } // the flash notice is up: the input as it is, and no effect (FL-07)
   const gate = needsFlashBox(profile);
   $('flash-gate').hidden = !gate;
   try {
@@ -388,6 +410,70 @@ function drawInput() {
   }
 }
 
+/** The input as it is, behind the flash notice (FL-07): no effect, no guard, no draw counted. */
+function drawUnanswered() {
+  try {
+    const source = state.clip ? state.clip.grab() : state.image;
+    if (!source) return;
+    renderer.showInput(source);
+    canvas.dataset.unanswered = String(Number(canvas.dataset.unanswered || 0) + 1);
+  } catch (error) {
+    showMessage(`The picture could not be shown: ${error.message}`, 'draw');
+  }
+}
+
+// ---- the flash notice and its two modes (FL-07) ----
+
+const FLASH_KEY = 'sensorium.flashing';
+const MODES = ['made', 'reduce'];
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+function readFlashMode() {
+  try {
+    const value = localStorage.getItem(FLASH_KEY);
+    return MODES.includes(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Shows the notice over the picture. With reduced motion asked for, "Reduce flashing" has the focus. */
+function openNotice() {
+  $('flash-notice').hidden = false;
+  $('flash-mode-group').hidden = true;
+  $('stage').dataset.notice = 'open';
+  (reducedMotion() ? $('flash-reduce') : $('flash-notice-title')).focus({ preventScroll: true });
+}
+
+/**
+ * The visitor's answer, from the notice or the control under it: 'made' draws the profile as it is tuned, with no softening;
+ * 'reduce' runs the flash guard (WB-09, WB-10). The answer is kept on this device and the notice is not shown again.
+ */
+function setFlashMode(mode) {
+  if (!MODES.includes(mode)) return;
+  const first = !state.flashMode;
+  state.flashMode = mode;
+  state.guard.setOff(mode === 'made'); // back to 'reduce', the guard starts afresh and acts from the next frame
+  try { localStorage.setItem(FLASH_KEY, mode); } catch { /* not kept: the notice is shown on the next visit */ }
+  $('flash-notice').hidden = true;
+  delete $('stage').dataset.notice;
+  $('flash-mode').value = mode;
+  $('flash-mode-group').hidden = false;
+  $('app').dataset.flashMode = mode;
+  showGuard();
+  offerSaved(); // a saved video that flashes is offered in "Show as made"
+  scheduleDraw();
+  if (first) onFirstAnswer();
+}
+
+/** The first visit (WB-36, step 4): the test video, which waited paused behind the notice, plays once it is answered. */
+function onFirstAnswer() {
+  if (firstVisit && state.before?.test && state.clip && !state.clip.live && state.clip.paused) togglePlay();
+}
+
+/** True for a visit that found no answer to the flash notice kept: the page opens on the test video with the first profile. */
+let firstVisit = false;
+
 /** The compare button or key goes down: the input is shown and its own sound is heard. */
 function startCompare() {
   if (state.compare || !api) return;
@@ -427,16 +513,75 @@ function scheduleDraw() {
 
 // ---- the controls for the current profile or effect ----
 
+/** The effect rows a visitor has opened, by kind and effect name, so that a row stays open when the controls are built again. */
+const openRows = new Set();
+
+/**
+ * An effect's row under Tune (WB-36): a button with its name and a bar of its strength, which opens what it does, where its
+ * figures come from and its sliders. `key` names the row in `openRows`; `first` opens it while the visitor has opened none.
+ */
+function effectRow(kind, place, name, title, key, first) {
+  const row = document.createElement('section');
+  row.className = 'fx';
+  row.dataset.place = String(place);
+  row.dataset.effect = name;
+  const head = document.createElement('button');
+  head.type = 'button';
+  head.className = 'fx-head';
+  const bodyId = `${kind}-row-${place}`;
+  head.setAttribute('aria-controls', bodyId);
+  const words = document.createElement('span');
+  words.textContent = title;
+  const mini = document.createElement('span');
+  mini.className = 'mini';
+  mini.setAttribute('aria-hidden', 'true');
+  mini.append(document.createElement('b'));
+  const chev = document.createElement('span');
+  chev.className = 'chev';
+  chev.setAttribute('aria-hidden', 'true');
+  chev.textContent = '⌄';
+  head.append(words, mini, chev);
+  const body = document.createElement('div');
+  body.className = 'fx-body';
+  body.id = bodyId;
+  const open = openRows.has(key) || (first && openRows.size === 0);
+  head.setAttribute('aria-expanded', String(open));
+  body.hidden = !open;
+  head.addEventListener('click', () => {
+    const now = head.getAttribute('aria-expanded') !== 'true';
+    head.setAttribute('aria-expanded', String(now));
+    body.hidden = !now;
+    if (now) openRows.add(key); else openRows.delete(key);
+  });
+  row.append(head, body);
+  return { row, body };
+}
+
+/** Where an effect's figures in the profile come from, folded: the sources run long, and are there for whoever tunes. */
+function figuresOf(use) {
+  const fold = document.createElement('details');
+  fold.className = 'from';
+  const summary = document.createElement('summary');
+  summary.textContent = `Figures ${use.standing}: where they come from`;
+  const figures = document.createElement('p');
+  figures.className = 'figures';
+  figures.textContent = `Standing of these figures: ${use.standing}. Source: ${use.source}`;
+  fold.append(summary, figures);
+  return fold;
+}
+
 function buildControls() {
   const profile = current();
   const holder = $('effect-controls');
   holder.replaceChildren();
+  $('sound-controls').replaceChildren();
   $('intensity-group').hidden = !state.profile;
   showRise();
   $('single').hidden = Boolean(state.profile);
   $('reset-group').hidden = !state.profile; // with no profile there is nothing to go back to
   $('keep-group').hidden = !state.profile; // what is kept is a profile (WB-32)
-  $('about').textContent = state.profile ? state.profile.about : '';
+  showAbout();
+  syncChips();
   if (!profile) return;
   const sliderRow = (param, place, kind, onValue) => {
     const row = document.createElement('div');
@@ -456,9 +601,14 @@ function buildControls() {
     slider.value = String(param.default);
     const output = document.createElement('output');
     output.htmlFor = id;
+    // What the parameter does is said to a reader of the screen with the slider, and shown when the pointer rests on it: on the
+    // page, an effect's own description is shown once, when its row is opened (WB-36).
     const does = document.createElement('p');
     does.className = 'does';
+    does.id = `${id}-does`;
     does.textContent = param.does;
+    slider.setAttribute('aria-describedby', does.id);
+    row.title = param.does;
     slider.addEventListener('input', () => {
       // The slider moves in hundredths of the span, and a default or an end of the range may lie between two
       // of them. A slider within half a step of one of those three has that exact value.
@@ -466,61 +616,115 @@ function buildControls() {
       let value = Number(slider.value);
       const nearest = [param.default, param.low, param.high].reduce((a, b) => (Math.abs(b - value) < Math.abs(a - value) ? b : a));
       if (Math.abs(value - nearest) <= half) value = nearest;
+      fillOf(slider);
       onValue(value);
     });
     row.append(label, slider, output, does);
     return row;
   };
   profile.effects.forEach((use, place) => {
-    const set = document.createElement('fieldset');
-    const legend = document.createElement('legend');
-    legend.textContent = use.effect.name;
-    set.append(legend);
+    const { row, body } = effectRow('effect', place, use.effect.name, use.effect.name, `effect:${use.effect.name}`, place === 0);
     const summary = document.createElement('p');
     summary.className = 'summary';
     summary.textContent = use.effect.summary;
-    set.append(summary);
-    if (state.profile) {
-      const figures = document.createElement('p');
-      figures.className = 'figures';
-      figures.textContent = `Standing of these figures: ${use.standing}. Source: ${use.source}`;
-      set.append(figures);
-    }
+    body.append(summary);
+    if (state.profile) body.append(figuresOf(use));
     for (const param of use.effect.params) {
-      set.append(sliderRow(param, place, 'picture', (value) => {
+      body.append(sliderRow(param, place, 'picture', (value) => {
         (state.overrides[place] ??= {})[param.name] = value;
         scheduleDraw();
         if (use.effect.name === 'blinks') updateSound(); // the sound follows the picture's blinks (AU-13)
       }));
     }
-    holder.append(set);
+    holder.append(row);
   });
-  // The sound effects of the profile's `sound` list (WB-28), each in a box of its own, after the picture's.
+  // The sound effects of the profile's `sound` list (WB-28), each in a row of its own, under Tune's "Sound".
   (state.profile?.sound ?? []).forEach((use, place) => {
-    const set = document.createElement('fieldset');
-    set.className = 'sound';
-    const legend = document.createElement('legend');
-    legend.textContent = `${use.effect.title || use.effect.name} (sound)`; // the title of web/sound-effects.json
-    set.append(legend);
+    const { row, body } = effectRow('sound', place, use.effect.name, `${use.effect.title || use.effect.name}`, `sound:${use.effect.name}`, false);
+    row.classList.add('sound');
     const summary = document.createElement('p');
     summary.className = 'summary';
     summary.textContent = `${use.effect.summary} It changes a video's sound, and nothing in the picture.`;
-    set.append(summary);
-    const figures = document.createElement('p');
-    figures.className = 'figures';
-    figures.textContent = `Standing of these figures: ${use.standing}. Source: ${use.source}`;
-    set.append(figures);
+    body.append(summary);
+    body.append(figuresOf(use));
     // Every sound parameter the page makes has a slider (`soundParamInPage`); since AU-12 that is all of them.
     for (const param of use.effect.params.filter((p) => soundParamInPage(use.effect.name, p.name))) {
-      set.append(sliderRow(param, place, 'sound', (value) => {
+      body.append(sliderRow(param, place, 'sound', (value) => {
         (state.soundOverrides[place] ??= {})[param.name] = value;
         updateSliders();
         updateSound();
       }));
     }
-    holder.append(set);
+    $('sound-controls').append(row);
   });
   updateSliders();
+}
+
+// ---- the substance buttons and what the profile is (WB-36) ----
+
+/** The names the substance buttons show, by profile. A profile not named here shows its own name. */
+const LABELS = {
+  'psilocybin-draft': 'Psilocybin',
+  'lsd-draft': 'LSD',
+  'dmt-draft': 'DMT',
+  'ketamine-draft': 'Ketamine',
+  'dph-datura-draft': 'Deliriant',
+  ketamine: 'Ketamine, first',
+};
+const labelOf = (name) => LABELS[name] ?? name;
+
+/**
+ * The row of substance buttons (WB-36): the drafts of the profile list, a profile from a file, and "None". The list, under Tune,
+ * stays the page's record of what is chosen, for the keys, a link and a file, and holds the profiles that have no button (the
+ * first ketamine). A press chooses the entry, as choosing it in the list does.
+ */
+function buildChips() {
+  const row = $('substances');
+  row.replaceChildren();
+  // A button for each draft (the page's substances), a profile from a file, and "None". The list under Tune has every entry.
+  const options = [...$('profile-list').options];
+  const entries = [...options.filter((o) => /-draft$/.test(o.value) || o.value === '#file'), options.find((o) => o.value === '')];
+  for (const option of entries) {
+    if (!option) continue;
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip';
+    chip.dataset.profile = option.value;
+    chip.textContent = option.value === '' ? 'None' : option.value === '#file' ? option.textContent : labelOf(option.value);
+    if (option.title) chip.title = option.title;
+    chip.disabled = option.disabled;
+    chip.addEventListener('click', () => {
+      const list = $('profile-list');
+      if (list.value === option.value || option.value === '#file') return;
+      list.value = option.value;
+      list.dispatchEvent(new Event('change', { bubbles: true }));
+      syncChips();
+    });
+    row.append(chip);
+  }
+  syncChips();
+}
+
+/** Marks the button of the entry in use. */
+function syncChips() {
+  const value = $('profile-list').value;
+  for (const chip of document.querySelectorAll('#substances .chip')) chip.setAttribute('aria-pressed', String(chip.dataset.profile === value));
+}
+
+/** The line under the controls: the profile's name and what it says of itself, cut to two lines until "More" is pressed. */
+function showAbout() {
+  const what = $('what');
+  if (state.profile) {
+    const name = state.listValue === '#file' ? state.profileName : labelOf(state.listValue || state.profile.name);
+    $('profile-title').textContent = `${name}${/-draft$/.test(state.listValue) ? ', a draft.' : '.'}`;
+    $('about').textContent = state.profile.about;
+  } else {
+    $('profile-title').textContent = 'No profile.';
+    $('about').textContent = '';
+  }
+  const long = $('about').textContent.length > 140;
+  $('about-more').hidden = !long;
+  if (!long) { what.classList.remove('open'); $('about-more').setAttribute('aria-expanded', 'false'); $('about-more').textContent = 'More'; }
 }
 
 // ---- the sound (WB-28) ----
@@ -558,6 +762,8 @@ function showSoundGate() {
   }
   const shown = ready && uses.length > 0;
   $('sound-gate').hidden = !shown;
+  $('sound-none').hidden = ready;
+  showSoundToggle();
   if (!shown) return;
   const what = uses.map((use) => `${use.effect.name} (${use.effect.summary.replace(/\.$/, '').toLowerCase()})`).join(', then ');
   // `voicesNote` says when the recorded readings could not be read (AU-12). It is part of the line here, so that a line
@@ -565,6 +771,14 @@ function showSoundGate() {
   const own = $('sound-level').checked ? 'the levelled sound\'s loudest moment' : 'the video\'s own loudest moment';
   const words = `This profile changes the video's sound: ${what}. The changed sound is never louder than ${own}. Untick the box to hear the video's own sound${$('sound-level').checked ? ', levelled' : ''}.${sound.voicesNote}`;
   if ($('sound-note').textContent !== words) $('sound-note').textContent = words;
+}
+
+/** The button on the picture that turns the changed sound on or off, as the M key does: shown where the box under Tune shows. */
+function showSoundToggle() {
+  const button = $('sound-toggle');
+  button.hidden = $('sound-gate').hidden;
+  button.setAttribute('aria-pressed', String($('sound-on').checked));
+  button.title = `The changed sound is ${$('sound-on').checked ? 'on' : 'off'}. The M key does the same.`;
 }
 
 let soundTimer = null;
@@ -608,6 +822,7 @@ function setIntensity(value) {
   state.intensity = value;
   $('intensity').value = String(value);
   $('intensity-value').textContent = value.toFixed(2);
+  fillOf($('intensity'));
   scheduleDraw();
   updateSound();
   remember();
@@ -619,7 +834,8 @@ const MEMORY = 'sensorium.settings';
 
 /**
  * What a visitor chose by hand is kept in this browser's own storage: the profile (from the list), the intensity, the come-up, the sound
- * box and the size a video is drawn at. Never the boxes that let flashing through (`#flash-ok`, `#guard-off`): they are asked each visit.
+ * box and the size a video is drawn at. Never the box that lets a flashing effect be drawn (`#flash-ok`): it is asked each visit. The
+ * answer to the flash notice is kept beside these, under its own key (FL-07, `setFlashMode`).
  * Every read and write may fail (a private window, blocked storage), and the page then goes on without.
  */
 function remember() {
@@ -683,6 +899,7 @@ async function applyRemembered(memory) {
   state.intensity = intensity;
   $('intensity').value = String(intensity);
   $('intensity-value').textContent = intensity.toFixed(2);
+  fillOf($('intensity'));
   $('rise').value = rise;
   state.rise = RISES[rise];
   return 'applied';
@@ -714,6 +931,12 @@ function pickProfile(n) {
 
 function onKey(event) {
   if (event.ctrlKey || event.metaKey || event.altKey || !api) return;
+  if (!state.flashMode) {
+    // The flash notice is up (FL-07): Escape answers "Reduce flashing" where the device asks for reduced motion, and leaves the
+    // notice up otherwise. No other key of the page's acts behind it.
+    if (event.key === 'Escape' && reducedMotion()) { event.preventDefault(); setFlashMode('reduce'); }
+    return;
+  }
   const target = event.target;
   if (typingIn(target)) return;
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
@@ -845,6 +1068,7 @@ async function readAndApply(hash, remembered = false) {
   state.intensity = read.intensity;
   $('intensity').value = String(read.intensity);
   $('intensity-value').textContent = read.intensity.toFixed(2);
+  fillOf($('intensity'));
   $('rise').value = read.rise;
   state.rise = RISES[read.rise];
   $('sound-on').checked = read.soundOn;
@@ -855,6 +1079,72 @@ async function readAndApply(hash, remembered = false) {
   scheduleDraw();
   updateSound();
   return 'applied';
+}
+
+// ---- the panels: "Use your own", "Tune" and "About" (WB-36) ----
+
+const TUNE_KEY = 'sensorium.tune'; // in this tab's sessionStorage: Tune stays open over a reload of the tab, and nowhere else
+
+/** Opens or closes the three choices of "Use your own". */
+function showOwn(open) {
+  $('own').hidden = !open;
+  $('own-open').setAttribute('aria-expanded', String(open));
+}
+
+/** Opens or closes Tune. Open, it is a column beside the picture on a desktop, and under the controls on a phone. */
+function showTune(open, { focus = false } = {}) {
+  $('tune').hidden = !open;
+  $('tune-open').setAttribute('aria-expanded', String(open));
+  $('app').dataset.tune = open ? 'open' : 'closed';
+  try { if (open) sessionStorage.setItem(TUNE_KEY, 'open'); else sessionStorage.removeItem(TUNE_KEY); } catch { /* not kept */ }
+  if (open && focus) {
+    $('tune-title').setAttribute('tabindex', '-1');
+    $('tune').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    $('tune-title').focus({ preventScroll: true });
+  }
+  if (!open && focus) $('tune-open').focus();
+}
+
+/** Opens or closes About, and brings it into view. */
+function showAboutPanel(open, opener = null) {
+  $('about-panel').hidden = !open;
+  $('about-open').setAttribute('aria-expanded', String(open));
+  if (open) {
+    $('about-title').setAttribute('tabindex', '-1');
+    $('about-panel').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    $('about-title').focus({ preventScroll: true });
+  } else if (opener) {
+    opener.focus();
+  }
+}
+
+function setUpPanels() {
+  $('own-open').addEventListener('click', () => showOwn($('own').hidden));
+  $('tune-open').addEventListener('click', () => showTune($('tune').hidden, { focus: true }));
+  $('tune-close').addEventListener('click', () => showTune(false, { focus: true }));
+  let opener = null;
+  for (const id of ['about-open', 'about-link']) {
+    $(id).addEventListener('click', (event) => { opener = event.currentTarget; showAboutPanel($('about-panel').hidden); });
+  }
+  $('about-close').addEventListener('click', () => showAboutPanel(false, opener ?? $('about-open')));
+  $('about-more').addEventListener('click', () => {
+    const what = $('what');
+    const open = !what.classList.contains('open');
+    what.classList.toggle('open', open);
+    $('about-more').setAttribute('aria-expanded', String(open));
+    $('about-more').textContent = open ? 'Less' : 'More';
+  });
+  // The row of names under Tune's title brings each part into view, and marks it.
+  for (const button of document.querySelectorAll('#tune .tabs button')) {
+    button.addEventListener('click', () => {
+      for (const other of document.querySelectorAll('#tune .tabs button')) other.removeAttribute('aria-current');
+      button.setAttribute('aria-current', 'true');
+      $(button.dataset.part).scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+  }
+  let open = false;
+  try { open = sessionStorage.getItem(TUNE_KEY) === 'open'; } catch { /* not kept */ }
+  showTune(open);
 }
 
 // ---- loading things ----
@@ -924,11 +1214,11 @@ function show(image, clip, test) {
   updateSound();
   $('transport').hidden = !clip;
   showRise();
-  $('guard-off-gate').hidden = !clip; // the guard acts only on a video's frames, so its opt-in shows with one
   // The camera's video is not saved in this order (WB-33): "Save picture" saves the frame on show.
   $('save-video-note').hidden = !clip || live;
   $('save-video').hidden = !clip || live;
   $('draw-size').hidden = !clip || test; // the test video is 512 by 288, within every cap
+  $('draw-size-group').hidden = $('draw-size').hidden;
   for (const id of ['play', 'position', 'time']) $(id).hidden = live; // the camera cannot be paused or moved
   $('camera').textContent = live ? 'Stop the camera' : 'Camera';
   $('camera').setAttribute('aria-pressed', String(live));
@@ -1015,14 +1305,14 @@ function forgetSave() {
 }
 
 /**
- * Offers the saved video, counted: one that does not break the rule as a download; one that does only while the visitor's
- * opt-in (`#guard-off`, WB-26) is ticked, with the warning beside the link, and otherwise not at all.
+ * Offers the saved video, counted: one that does not break the rule as a download; one that does in "Show as made" (FL-07), with
+ * the warning beside the link, and in "Reduce flashing" not at all.
  */
 function offerSaved() {
   const saved = state.saved;
   if (!saved) return;
   const { over } = saved.flash;
-  const allowed = !over || $('guard-off').checked;
+  const allowed = !over || state.flashMode === 'made';
   const link = $('save-video-link');
   if (allowed) link.href = saved.url; else link.removeAttribute('href');
   link.hidden = !allowed;
@@ -1030,7 +1320,7 @@ function offerSaved() {
   const made = `${saved.frames} frames, ${saved.seconds.toFixed(1)} seconds, ${saved.width} by ${saved.height}. ${SOUND_WORDS[saved.soundWords]}`;
   if (!over) saveBox('done', `The video is ready: ${made}`);
   else if (allowed) saveBox('offered', `The video is ready, and it flashes: ${made}`);
-  else saveBox('flashing', `This video flashes: a part of it flashes more than three times in a second, more than the video itself does, so the page does not offer it. To save it all the same, tick "Don't turn the effects down when the picture flashes" below, which shows the file with a warning.`);
+  else saveBox('flashing', `This video flashes: a part of it flashes more than three times in a second, more than the video itself does, so the page does not offer it while flashing is reduced. To save it all the same, choose "Show as made" under "Flashing", which shows the file with a warning.`);
 }
 
 /** Saves the video on show through what is drawn now: every frame, counted, then offered (lib/save-video.js). */
@@ -1108,7 +1398,14 @@ function showPosition() {
   if (!clip) return;
   if (!state.scrubbing) $('position').value = String(clip.time);
   $('time').textContent = `${clock(clip.time)} / ${clock(clip.duration)}`;
-  $('play').textContent = clip.paused ? 'Play' : 'Pause';
+  fillOf($('position'));
+  const words = clip.paused ? 'Play' : 'Pause';
+  const play = $('play');
+  if (play.querySelector('.words').textContent !== words) {
+    play.querySelector('.words').textContent = words;
+    play.setAttribute('aria-label', words);
+  }
+  play.dataset.playing = String(!clip.paused);
 }
 
 function watchClip(clip) {
@@ -1144,7 +1441,7 @@ function watchClip(clip) {
 
 /** Play or pause: the button's press, and the space key's. */
 async function togglePlay() {
-  if (!state.clip || state.clip.live) return;
+  if (!state.clip || state.clip.live || !state.flashMode) return; // nothing plays behind the flash notice (FL-07)
   sound.resume(); // the visitor's own press lets the browser start the sound
   if (state.clip.paused) await state.clip.play(); else state.clip.pause();
   showPosition();
@@ -1165,6 +1462,7 @@ function skip(delta) {
 function refuse(text) {
   showMessage(text);
   $('profile-list').value = state.listValue;
+  syncChips();
 }
 
 /**
@@ -1212,6 +1510,7 @@ function showFileEntry(label) {
     list.append(entry);
   }
   entry.textContent = `From a file: ${label}`;
+  buildChips();
 }
 
 // The profiles the list names, each read once, so that one the page cannot draw yet can be marked as such.
@@ -1225,6 +1524,7 @@ function markListed() {
     option.textContent = missing.length ? `${option.value} (needs effects this page does not have yet)` : option.value;
     option.title = missing.length ? `Not in the page yet: ${missing.join(', ')}` : '';
   }
+  buildChips();
 }
 
 async function readListed(name) {
@@ -1348,6 +1648,8 @@ async function start() {
   };
 
   $('flash-warning').textContent = FLASH_WARNING;
+  setUpPanels();
+  $('sound-toggle').addEventListener('click', () => $('sound-on').click());
   fillEffectList();
   api.onRegister(() => { fillEffectList(); if (!state.profile) buildControls(); markListed(); });
 
@@ -1392,6 +1694,7 @@ async function start() {
     scheduleDraw();
   });
   $('intensity').addEventListener('input', (event) => setIntensity(Number(event.target.value)));
+  fillOf($('intensity'));
   $('rise').value = 'none'; // a browser may give a list back its choice on a reload
   $('rise').addEventListener('change', (event) => {
     state.rise = RISES[event.target.value] ?? 0;
@@ -1401,7 +1704,7 @@ async function start() {
   });
   $('flash-ok').addEventListener('change', scheduleDraw);
   $('sound-on').checked = true;
-  $('sound-on').addEventListener('change', () => { updateSound(); remember(); });
+  $('sound-on').addEventListener('change', () => { updateSound(); remember(); showSoundToggle(); });
   $('sound-level').checked = true; // the page's memory (WB-31) puts back a visitor's choice once the page is built
   $('sound-level').addEventListener('change', () => {
     updateSound();
@@ -1415,15 +1718,10 @@ async function start() {
       if (state.clip && current()?.effects.some((use) => Object.keys(use.hears ?? {}).length)) draw();
     }
   };
-  // The opt-in that stops the softening (WB-26). It is off at every load of the page and never remembered: the box is
-  // unticked here, since a browser may give a tick box back its state on a reload.
-  $('guard-off').checked = false;
-  $('guard-off').addEventListener('change', (event) => {
-    state.guard.setOff(event.target.checked); // unticked, the guard starts afresh and acts from the next frame
-    showGuard();
-    offerSaved(); // a saved video that flashes is offered only while the box is ticked
-    scheduleDraw();
-  });
+  // The flash notice and the control that changes its answer (FL-07).
+  $('flash-made').addEventListener('click', () => setFlashMode('made'));
+  $('flash-reduce').addEventListener('click', () => setFlashMode('reduce'));
+  $('flash-mode').addEventListener('change', (event) => setFlashMode(event.target.value));
   $('guard-retry').addEventListener('click', () => {
     state.guard.retry(); // `d` climbs from the next new frame of the video
     showGuard();
@@ -1556,15 +1854,44 @@ async function start() {
   buildControls();
   // A link's settings are applied before the sample picture is loaded, so that its first draw is drawn with them. Where there is
   // none, what the page remembered is put back (WB-31); a link wins where the two disagree.
+  const answer = readFlashMode();
+  firstVisit = !answer;
+  if (answer) setFlashMode(answer); else openNotice();
   const memory = readMemory();
   applyRememberedBoxes(memory);
   const linked = await applyLink(location.hash);
   $('app').dataset.memory = linked !== 'applied' && memory ? await applyRemembered(memory) : 'none';
+  if (firstVisit) {
+    // The first visit (WB-36, step 4): the test video with the first profile at the middle of the slider, which plays once the
+    // flash notice is answered. A link or what was remembered wins over the profile.
+    if (linked !== 'applied' && !(memory && memory.profile)) await chooseFirstProfile();
+    await loadTestVideo();
+    if (state.flashMode) onFirstAnswer(); // answered while the test video was made
+    return;
+  }
   try {
     await loadPicture(await (await fetch('sample.png')).blob());
   } catch {
     showMessage('The sample picture could not be read.');
   }
+}
+
+/** Chooses the first profile of the list that the page can draw, at the middle of the slider, as a press of its button does. */
+async function chooseFirstProfile() {
+  const option = [...$('profile-list').options].find((o) => o.value && o.value !== '#file' && !o.disabled);
+  if (!option) return;
+  const name = option.value;
+  await loadProfile(async () => {
+    const response = await fetch(`profiles/${encodeURIComponent(name)}.json`);
+    if (!response.ok) throw new Error(`the page has no profile named ${name}`);
+    return response.text();
+  }, name, name, name);
+  // Not `setIntensity`, which keeps what a visitor chose by hand: nothing chosen for them is written to memory.
+  state.intensity = 0.5;
+  $('intensity').value = '0.5';
+  $('intensity-value').textContent = '0.50';
+  fillOf($('intensity'));
+  updateSound();
 }
 
 start().catch((error) => stop('failed', `This page stopped: ${error.message}`));

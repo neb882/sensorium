@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { serve, openPage, BROWSER_FLAGS, ROOT } from './support.mjs';
+import { serve, openPage, BROWSER_FLAGS, ROOT, useOwn } from './support.mjs';
 import { openAndWait, setSlider, draws, drawnAfter, messageOf } from './uitools.mjs';
 import { canvasPixels } from './videotools.mjs';
 
@@ -54,7 +54,7 @@ async function chooseProfile(page, name) {
 
 /** Turns the camera on and waits for its warm-up to end: the effects are drawn from then on. */
 async function cameraOn(page) {
-  await page.locator('#camera').click();
+  await useOwn(page, '#camera');
   await page.waitForFunction(() => window.sensorium.cameraState().on, null, { timeout: 20000 });
   await page.waitForFunction(() => document.getElementById('picture').dataset.warm === 'done', null, { timeout: 30000 });
 }
@@ -83,7 +83,7 @@ pageTest('the camera is drawn: its first seconds as they are and counted, then t
   // The camera is drawn at 640 on its longer side, the draw size a visitor can pick, so that software drawing on a shared runner
   // still draws a few frames in the warm-up (at 1280 by 720 CI drew 2 in 3 seconds).
   await page.evaluate(() => { document.getElementById('draw-size').value = '640'; });
-  await page.locator('#camera').click();
+  await useOwn(page, '#camera');
   await page.waitForFunction(() => window.sensorium.cameraState().on, null, { timeout: 20000 });
   assert.equal(await page.locator('#camera').textContent(), 'Stop the camera');
   assert.equal(await page.locator('#save-video').isVisible(), false, 'no video is saved from the camera');
@@ -129,7 +129,7 @@ pageTest('the camera is drawn: its first seconds as they are and counted, then t
   const tracks = (await cameraState(page)).tracks;
   assert.deepEqual(tracks.map((t) => [t.kind, t.state]), [['video', 'live']], 'the picture only, no microphone');
   const stopped = await draws(page);
-  await page.locator('#camera').click();
+  await useOwn(page, '#camera');
   await drawnAfter(page, stopped);
   const done = await cameraState(page);
   assert.equal(done.on, false);
@@ -145,7 +145,7 @@ pageTest('the camera is drawn: its first seconds as they are and counted, then t
 pageTest('a camera that is refused leaves the page as it was, with one line', async (page) => {
   const before = await canvasPixels(page);
   const count = await draws(page);
-  await page.locator('#camera').click();
+  await useOwn(page, '#camera');
   await page.waitForFunction(() => !document.getElementById('message').hidden, null, { timeout: 10000 });
   assert.equal(await messageOf(page), 'The camera was not allowed, so the picture is as it was.');
   assert.equal(await page.locator('#camera').textContent(), 'Camera');
@@ -193,7 +193,7 @@ pageTest('at 390 by 844 the buttons on the picture are icons of 40 pixels, cover
   if (process.env.SENSORIUM_SHOT) await page.screenshot({ path: path.join(process.env.SENSORIUM_SHOT, 'phone-camera-touched.png') });
 
   // A video that plays fades them too.
-  await page.locator('#test-video').click();
+  await useOwn(page, '#test-video');
   await page.locator('#play').waitFor({ state: 'visible' });
   await page.locator('#play').click();
   await page.mouse.move(380, 830);
