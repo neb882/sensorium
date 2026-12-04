@@ -1,19 +1,20 @@
-"""The two pictures of the README that the Python renderer makes. Not part of the sensorium package.
+"""The picture of the README that the Python renderer makes. Not part of the sensorium package.
 
 usage: uv run python tools/readme_pictures.py [--out docs/images]
 
 Reads `docs/images/source.png` (a photograph of a path through moss, CC0, the source in `docs/images/README.md`)
-and writes, beside it:
+and writes, beside it,
 
-- `effects.jpg`: the photograph unaltered, then through each effect that changes a still picture, one tile each,
+`effects.jpg`: the photograph unaltered, then through each effect that changes a still picture, one tile each,
   four tiles wide, each labelled with the effect's name and the setting used. The effects come from
   `all_effects()`, and `SETTINGS` below gives each one's setting for the picture. An effect with no entry makes
   the script stop. An entry of `None` says that the effect does nothing to a still picture (it needs earlier
   frames or time), and the script checks that it does not. An entry of `MotionOnly` says that the effect's motion
   needs time and that all a still picture shows of it is a faint softening; the script checks both halves of that.
-- `profile.png`: the photograph through `web/profiles/ketamine.json` at intensity 0, 0.5 and 1.
 
-Every render uses seed 0 and a still picture, and the files are written without a date, so running the script
+The pictures of the profiles and of the page are drawn by the page: `node tools/readme_screenshots.mjs`.
+
+Every render uses seed 0 and a still picture, and the file is written without a date, so running the script
 twice gives the same bytes. The output is an approximation that nobody has rated.
 """
 
@@ -28,7 +29,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from sensorium.effects import all_effects
 from sensorium.io import read_image
-from sensorium.profile import load_profile, parse_profile
+from sensorium.profile import parse_profile
 from sensorium.render import render
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -106,7 +107,6 @@ LEAST_SHARE = 0.02
 
 TILE = (320, 180)       # one tile of effects.jpg
 JPEG_QUALITY = 68
-PROFILE_TILE = (400, 225)
 GAP = 8
 LABEL = 38              # the height of the words under a tile
 BACKGROUND = (244, 244, 240)
@@ -187,13 +187,6 @@ def sheet(tiles: list[tuple[np.ndarray, str, str]], columns: int, size: tuple[in
     return image
 
 
-def save(image: Image.Image, path: Path) -> None:
-    """A PNG kept under 1 MB by reducing it to 256 colours (a fixed median-cut palette, no dithering), so that it is
-    the same bytes every time."""
-    reduced = image.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-    reduced.save(path, format="PNG", optimize=True)
-
-
 def save_jpeg(image: Image.Image, path: Path) -> None:
     """A JPEG under the repository's limit of 400,000 bytes for a new file (tests/test_file_sizes.py): 354,000 bytes
     at quality 80 with the colour at half size (4:2:0) on 2026-12-02, with seventeen tiles (417,000 at quality 85).
@@ -246,24 +239,14 @@ def make_effects(source: np.ndarray, out: Path) -> list[str]:
     return video_only
 
 
-def make_profile(source: np.ndarray, out: Path) -> None:
-    profile = load_profile(ROOT / "web" / "profiles" / "ketamine.json")
-    tiles = []
-    for intensity in (0.0, 0.5, 1.0):
-        words = "the photograph, unaltered" if intensity == 0 else "first version of the profile"
-        tiles.append((render_still(source, profile, intensity), f"ketamine profile, intensity {intensity:g}", words))
-    save(sheet(tiles, 3, PROFILE_TILE), out / "profile.png")
-
-
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Make the README's pictures that the Python renderer draws.")
+    parser = argparse.ArgumentParser(description="Make the README's picture that the Python renderer draws.")
     parser.add_argument("--out", default=str(ROOT / "docs" / "images"), help="the folder of source.png, and where the pictures go")
     args = parser.parse_args()
     out = Path(args.out)
     source = read_image(out / "source.png")
     video_only = make_effects(source, out)
-    make_profile(source, out)
-    print(f"wrote {out / 'effects.jpg'} and {out / 'profile.png'}")
+    print(f"wrote {out / 'effects.jpg'}")
     print(f"seen in video only: {', '.join(video_only) if video_only else 'none'}")
 
 

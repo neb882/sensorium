@@ -1,9 +1,9 @@
 # The pictures in the README
 
-Four of the five pictures here are made by the project's own code, from one photograph. The fifth is that
-photograph.
+Four of the six pictures here are made by the project's own code, from two freely licensed pictures. The other two are
+those pictures.
 
-## The photograph
+## The moss photograph
 
 `source.png` is a 640 by 360 copy of a freely licensed photograph. It shows mounds of bright green moss beside a
 path of brown needles in a spruce wood, with one trunk at the top left. It shows no people.
@@ -19,18 +19,34 @@ path of brown needles in a spruce wood, with one trunk at the top left. It shows
 The original is 4391 by 2589. The copy was cut to 16 by 9 about its middle and resized with Lanczos
 (`docs/reports/GP-01.md` says how). `source.png` is the same file as `docs/reports/GP-01/photo-640x360.png`.
 
-## The pictures made from it
+## The forest frame
+
+`forest.png` is one frame of a freely licensed video, at 640 by 360. It shows a burnt hillside with dead, bare trunks
+standing and fallen, green young trees at the left and a cloudy sky. It shows no people.
+
+| What | Value |
+|---|---|
+| Title | Aerial View of Kelowna Mountain Forests in Early Winter 15 Years after the fire |
+| Source address | <https://archive.org/details/postfire15years> |
+| Author, as the page gives it | not given |
+| File | `postfire2.webm` (<https://archive.org/download/postfire15years/postfire2.webm>), 1920 by 1080, a drone flight of 30 seconds |
+| Licence | CC0 1.0, <http://creativecommons.org/publicdomain/zero/1.0/>, as the item's page gives it |
+| Read | 2026-12-04, through the Internet Archive's metadata (`https://archive.org/metadata/postfire15years`) |
+
+The frame is the one at 8 seconds, scaled to 640 by 360 with Lanczos: `ffmpeg -ss 8 -i postfire2.webm -frames:v 1 -vf
+scale=640:360:flags=lanczos -pix_fmt rgb24 forest.png`. No other part of the video is in the repository.
+
+## The pictures made from them
 
 | File | What it shows | Made by |
 |---|---|---|
-| `effects.jpg` | The photograph unaltered, then through each effect that changes a still picture, one tile each, with the effect's name and the setting used under it. | `uv run python tools/readme_pictures.py` |
-| `profile.png` | The photograph through `web/profiles/ketamine.json` at intensity 0, 0.5 and 1. | `uv run python tools/readme_pictures.py` |
-| `page.png` | The page at 1280 by 800 with the photograph chosen, the effect `chromatic-aberration` picked and its `spread` slider moved. | `node tools/readme_screenshots.mjs` |
-| `phone.png` | The same at 390 by 844. | `node tools/readme_screenshots.mjs` |
+| `effects.jpg` | The moss photograph unaltered, then through each effect that changes a still picture, one tile each, with the effect's name and the setting used under it. | `uv run python tools/readme_pictures.py` |
+| `profiles.jpg` | The forest frame through each profile in `web/profiles/index.json`, one row each: unaltered, then at intensity 0.25, 0.5, 0.75 and 1, drawn by the page's own API as the profiles are made (not with reduced flashing). | `node tools/readme_screenshots.mjs` |
+| `page.jpg` | The page at 1280 by 800, with "Reduce flashing" chosen, the forest frame chosen as the picture and the LSD draft at intensity 0.75. | `node tools/readme_screenshots.mjs` |
+| `phone.jpg` | The same at 390 by 844. | `node tools/readme_screenshots.mjs` |
 
-The renders use seed 0, so the first script gives the same bytes each time it is run. The second photographs the
-page in a browser and is not held to the same bytes. Each picture is a PNG under 1 MB. The two that the first
-script writes are reduced to 256 colours, with a fixed palette and no dithering, to stay under that.
+The first script renders with seed 0, so it gives the same bytes each time it is run. The second draws in a browser, in
+software, and is not held to the same bytes. Each made picture is a JPEG under 400,000 bytes.
 
-Every picture is an approximation that nobody has rated. The settings in `effects.jpg` were chosen only to be
-plain to see at the size of a tile.
+Every picture is an approximation that nobody has rated. The settings in `effects.jpg` were chosen only to be plain to
+see at the size of a tile.
