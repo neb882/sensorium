@@ -1,6 +1,7 @@
 # WB-38: a come-down, and a course that is on by default
 
-> **Status 2026-12-04:** written by the main session at the owner's word of 2026-12-04 ("go on the come down and default course"). For a builder.
+> **Status 2026-12-04:** done. Built on `wb-38` (3568a57), report in `docs/reports/WB-38.md`, merged into the session branch at 19d95e2.
+> Written by the main session at the owner's word of 2026-12-04 ("go on the come down and default course"). For a builder.
 
 **Branch:** `wb-38`, from `ccr-3336c323-o8d9o0`.
 
