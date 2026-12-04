@@ -406,9 +406,20 @@ pageTest('the track follows another video element, with the sound already read',
   await page.waitForFunction(() => !window.sensorium.soundState().playing, null, { timeout: 5000 });
 });
 
-pageTest('the voices: the page\'s track is the modules\' own render with the seed of lib/seed.js, and under the caps', async (page) => {
+/** The four readings the voices are cut from, as the Python reads them, which `readVoices` in the page equals bit for bit. */
+function pythonReadings() {
+  const bytes = uv(['web/tests/sound_values.py', 'recordings'], { encoding: 'buffer' });
+  const end = bytes.indexOf(10);
+  const head = JSON.parse(bytes.subarray(0, end).toString('utf8'));
+  const all = new Float64Array(bytes.buffer.slice(bytes.byteOffset + end + 1, bytes.byteOffset + bytes.byteLength));
+  let at = 0;
+  return head.lengths.map((n) => { const part = all.slice(at, at + n); at += n; return part; });
+}
+
+pageTest('the voices: the page\'s track is the modules\' own render with the seed of lib/seed.js and the readings, and under the caps', async (page) => {
   // The Python draws the voices' seed from its own stream, which the page does not have (lib/sound/render.js), so the
-  // track is held to the page's modules in node with the page's seed; sound.test.mjs holds those to the Python.
+  // track is held to the page's modules in node with the page's seed; sound.test.mjs holds those to the Python. Since
+  // AU-18 every phrase is cut from the readings, which the page reads for these voices, so node is given them too.
   const voices = { ...SOUND_PROFILE, name: 'voices-test', sound: dphDatura8.sound };
   await loadClip(page, clip, 'sound.webm');
   const mark = await soundMark(page);
@@ -418,7 +429,7 @@ pageTest('the voices: the page\'s track is the modules\' own render with the see
   const input = await pageTrack(page, 'input');
   const made = await pageTrack(page, 'made');
   const profile = parseProfile(voices, EFFECTS, () => true, null, SOUND_EFFECTS);
-  const mine = renderSound(f64(input.channels), input.rate, profile, 0.5);
+  const mine = renderSound(f64(input.channels), input.rate, profile, 0.5, { recordings: pythonReadings() });
   assert.equal(mine.changed, true);
   const worst = largestDifference(made.channels, mine.samples);
   assert.ok(worst <= 1e-5, `the page's track is ${worst} from the modules' render in node`);
