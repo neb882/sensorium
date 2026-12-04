@@ -5,7 +5,8 @@
 **Branch:** `dr-06`, from the branch that holds those orders, or `ccr-3336c323-o8d9o0` once they are merged.
 
 **Split on 2026-12-04.** FX-35, AU-17 and AU-15 (ketamine-32) are on `ccr-3336c323-o8d9o0`, so psilocybin, LSD and
-ketamine can start now. They may go to an outside agent (`AGENTS.md`) on `astra-dr-06`, from `ccr-3336c323-o8d9o0`.
+ketamine can start now. They went to a builder on `dr-06`, from `ccr-3336c323-o8d9o0`, on 2026-12-04 (an outside agent
+took them first and stopped before pushing anything).
 DPH and datura goes with DR-07, which rebuilds that profile. DMT is DR-05. Touch only
 `web/profiles/psilocybin-draft.json`, `web/profiles/lsd-draft.json`, `web/profiles/ketamine-draft.json` and the report:
 other builders hold the rest. A change to `ketamine-draft.json` needs no new rating set (WB-35: a set keeps its own
