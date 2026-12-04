@@ -506,14 +506,14 @@ async function encodeSound(file, seconds, signal, change = null) {
   if (signal?.aborted) throw new Stopped();
   if (typeof AudioEncoder !== 'function' || typeof AudioData !== 'function') return { reason: 'cannot' };
   const length = Math.min(buffer.length, Math.round(seconds * SOUND_RATE));
-  // The readings that recorded voices are cut from (AU-12). The page's player hands its own to its worker, so they are read
+  // The readings that the voices are cut from (AU-12). The page's player hands its own to its worker, so they are read
   // again here (the browser keeps them). Until 2026-12-04 a saved video was given none, and its voices were made in code.
   let recordings = null;
   if (change?.on && usesRecorded(change.profile, change.fixed ?? [])) {
     try {
       recordings = (await readVoices()).map((x) => Float64Array.from(x));
     } catch {
-      recordings = null; // the phrases that would be recorded are left out
+      recordings = null; // the voices are left out: none is made in code (AU-18)
     }
     if (signal?.aborted) throw new Stopped();
   }

@@ -27,8 +27,8 @@ import { ALLOWANCE, Schedule, closedness, floorGap } from '../../effects/blinks.
 // Most channels changed: the command line changes the sound of one or two channels and refuses more.
 export const MOST_CHANNELS = 2;
 
-// The four readings that recorded phrases are cut from, as the sound worker holds them (`useRecordings`), or null: a phrase
-// that would be recorded is then left out.
+// The four readings that the voices' phrases are cut from, as the sound worker holds them (`useRecordings`), or null: every
+// phrase is then left out.
 let readings = null;
 
 /** Keeps the readings (a list of four Float64Array at 24000 a second, or null) for every `renderSound` that is given none. */
@@ -220,9 +220,9 @@ export function changesSound(profile, intensity, seconds, { rise = 0, fall = 0, 
  * the profile has none. `blinksSeed` is the seed the page gave the picture's blinks (`defaultSeed` of its place where none
  * is given, as the page's picture does), and `pictureFixed` one object for each picture effect, its sliders set by hand.
  *
- * `recordings` is the four LibriVox readings the voices cut recorded phrases from (AU-12), each a Float64Array at 24000 a
+ * `recordings` is the four LibriVox readings the voices cut every phrase from (AU-12), each a Float64Array at 24000 a
  * second in the order of `RECORDINGS` in auditory-hallucination.js; with none (the default is what `useRecordings` was given,
- * or null) a phrase that would be recorded is left out (never made in code in its place). `auditory-misinterpretation` takes
+ * or null) every phrase is left out. No voice is made in code (AU-18). `auditory-misinterpretation` takes
  * its speech from the same readings (AU-14).
  *
  * `orbit` (AU-17) turns a sound of one channel into two, as the Python's does: `samples` then has two channels where `sound`

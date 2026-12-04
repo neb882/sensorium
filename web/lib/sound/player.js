@@ -103,7 +103,7 @@ export class SoundPlayer {
     this.made = null; // what the worker said of the last track made: {serial, changed, used, took}
     this.features = null; // the features of the sound the effects start from (FX-35, features.js), for the picture to follow; null until worked out
     this.heard = null; // the last track that came in (committed): {serial, at}, `at` in seconds of the clip. For the tests
-    this.voices = 'unread'; // the readings of recorded phrases (voices.js): 'unread', 'reading', 'ready' or 'failed', once a page
+    this.voices = 'unread'; // the readings the voices are cut from (voices.js): 'unread', 'reading', 'ready' or 'failed', once a page
     this.voicesWhy = ''; // why they could not be read
     this.busy = null; // a promise while the worker makes a track or a change
     this.again = false; // the settings changed while the worker was busy
@@ -364,10 +364,10 @@ export class SoundPlayer {
   }
 
   /**
-   * Reads the four LibriVox readings that the voices' recorded phrases are cut from (`voices.js`) and hands them to the
-   * worker, once a page and only when the sound is to be changed by a profile that can play a recorded phrase (`recorded`
-   * above 0 at some intensity, or a slider set above 0). If they cannot be read the worker is told so, the words are kept for
-   * `voicesNote`, and the phrases that would be recorded are left out. Nothing is refused.
+   * Reads the four LibriVox readings that every phrase of the voices is cut from (`voices.js`) and hands them to the
+   * worker, once a page and only when the sound is to be changed by a profile that can play a voice (the voices' or the
+   * misheard phrases' `amount` above 0 at some intensity, or a slider set above 0). If they cannot be read the worker is told
+   * so, the words are kept for `voicesNote`, and the voices are left out: none is made in code (AU-18). Nothing is refused.
    */
   async readVoices(profile, fixed, wanted) {
     if (!wanted || this.voices !== 'unread' || !usesRecorded(profile, fixed)) return;
@@ -384,9 +384,9 @@ export class SoundPlayer {
     this.onChange();
   }
 
-  /** What the sound's line adds when the readings could not be read: those voices are left out. */
+  /** What the sound's line adds when the readings could not be read: the voices are left out. */
   get voicesNote() {
-    return this.voices === 'failed' ? ` The recorded readings that some voices are cut from could not be read (${this.voicesWhy}), so those voices are left out.` : '';
+    return this.voices === 'failed' ? ` The recorded readings that the voices are cut from could not be read (${this.voicesWhy}), so the voices are left out.` : '';
   }
 
   /**
