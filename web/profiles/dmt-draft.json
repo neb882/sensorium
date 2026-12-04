@@ -567,7 +567,7 @@
     {
       "effect": "recursion",
       "standing": "guessed",
-      "source": "docs/exchange/032-how-the-new-references-were-made.reply.md, Part B, effect 10.2: reference video 10 pulls its forest into a spiralling tunnel of 12 to 20 nested copies of the frame, each scaled by 0.92 to 0.95, turned 5 to 8 degrees and darkened by 0.85 to 0.92 a step (estimated by eye). The figures here are guesses inside those ranges, and the rise from intensity 0.55 is a guess. FX-34 (2026-12-03), from reply 038 (part 1, difference 2: the copies' rectangular edges stepped round the frame): each copy fades out over the last 0.3 of the way from its edge at intensity 1 (`feather`, from 0 at 0.5), and the turn a step runs from 6 degrees at 0.5 to 3 at 1. Guessed; nobody has rated it.",
+      "source": "docs/exchange/032-how-the-new-references-were-made.reply.md, Part B, effect 10.2: reference video 10 pulls its forest into a spiralling tunnel of 12 to 20 nested copies of the frame, each scaled by 0.92 to 0.95, turned 5 to 8 degrees and darkened by 0.85 to 0.92 a step (estimated by eye). The figures here are guesses inside those ranges, and the rise from intensity 0.55 is a guess. FX-34 (2026-12-03), from reply 038 (part 1, difference 2: the copies' rectangular edges stepped round the frame): each copy fades out over the last 0.3 of the way from its edge at intensity 1 (`feather`, from 0 at 0.5), and the turn a step runs from 6 degrees at 0.5 to 3 at 1. On 2026-12-04 the owner found the draft stronger at 0.9 than at 1: the tunnel fell from 0.85 at 0.9 to 0.35 at 1 to make way for the scene mirror, and still fell once the mirror was out. It now holds near its peak to the top (0.9 at 1). Guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
@@ -584,7 +584,7 @@
           ],
           [
             1,
-            0.35
+            0.9
           ]
         ],
         "copies": [

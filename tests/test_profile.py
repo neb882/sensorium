@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from conftest import ROOT, profile_data, substance_profiles, use
+from sensorium.effects import get_effect
 from sensorium.profile import ProfileError, load_profile, parse_profile
 
 GOOD = json.loads((ROOT / "tests/profiles/example.json").read_text(encoding="utf8"))
@@ -125,6 +126,43 @@ def test_no_page_profile_folds_the_whole_scene():
     for path in substance_profiles():
         used = {use["effect"] for use in json.loads(path.read_text(encoding="utf8"))["effects"]}
         assert "scene-mirroring" not in used, path.name
+
+
+def weakened_over_the_top_half(path):
+    """The strength parameters of a profile file whose curve, or a wave's depth, comes down anywhere from intensity
+    0.5 to 1, as "effect parameter" strings. A prototype's parameters are the page's, and it is passed over."""
+    found = []
+    for one in json.loads(path.read_text(encoding="utf8"))["effects"]:
+        try:
+            strengths = {param.name for param in get_effect(one["effect"]).params if param.strength}
+        except KeyError:
+            continue
+        for name, given in one["params"].items():
+            if name not in strengths:
+                continue
+            curves = [given["curve"], *(wave["depth"] for wave in given.get("waves", []))] if isinstance(given, dict) else [given]
+            for curve in curves:
+                at = np.linspace(0.5, 1.0, 101)
+                sizes = np.abs(np.interp(at, [point[0] for point in curve], [point[1] for point in curve]))
+                if np.any(np.diff(sizes) < -1e-12):
+                    found.append(f"{one['effect']} {name}")
+    return found
+
+
+def test_no_page_profile_weakens_an_effect_over_the_top_half_of_the_slider(tmp_path):
+    # The owner's word of 2026-12-04: the DMT draft looked stronger at 0.9 than at 1, a bug. Its tunnel (`recursion`)
+    # fell from 0.85 at 0.9 to 0.35 at 1 to make way for the scene mirror, and still fell once the mirror was out.
+    # Since DR-03 the drafts say that from the middle of the slider to the top every effect grows, so over that half
+    # no strength parameter comes down. Ketamine's arc through its states falls and rises below the middle, which
+    # this leaves alone. A profile that needs an effect to give way near the top says so to the owner first.
+    for path in substance_profiles():
+        assert weakened_over_the_top_half(path) == [], path.name
+    # The check finds the curve that was the bug.
+    data = json.loads((ROOT / "web/profiles/dmt-draft.json").read_text(encoding="utf8"))
+    [tunnel] = [one for one in data["effects"] if one["effect"] == "recursion"]
+    tunnel["params"]["amount"] = [[0, 0], [0.55, 0], [0.9, 0.85], [1, 0.35]]
+    (tmp_path / "dmt-draft.json").write_text(json.dumps(data), encoding="utf8")
+    assert weakened_over_the_top_half(tmp_path / "dmt-draft.json") == ["recursion amount"]
 
 
 # --- waves ---------------------------------------------------------------------------------------------------
