@@ -265,15 +265,6 @@
         "steady": false
       },
       {
-        "name": "recorded",
-        "low": 0.0,
-        "high": 1.0,
-        "default": 0.0,
-        "does": "The share of the phrases made from recorded readings (cut into grains shorter than a word, shuffled, some played backwards, moved in pitch, and whispered over noise where the phrase is a whisper); the rest are made in code. Standing: guessed.",
-        "strength": false,
-        "steady": false
-      },
-      {
         "name": "vary",
         "low": 0.0,
         "high": 1.0,
@@ -287,7 +278,7 @@
         "low": 0.0,
         "high": 12.0,
         "default": 5.0,
-        "does": "How many semitones a deep voice's recorded murmur may be moved down, at most (a phrase is moved by a draw from none up to this); it changes recorded phrases only. Standing: guessed.",
+        "does": "How many semitones a deep voice's murmur may be moved down, at most (a phrase is moved by a draw from none up to this). Standing: guessed.",
         "strength": false,
         "steady": false
       }
@@ -332,15 +323,6 @@
         "high": 24.0,
         "default": 16.0,
         "does": "How many bands, from 150 to 6000 Hz, the clip's sound is split into and each given the level of the same band of the speech (the nearest whole number). More bands give clearer vowels. Standing: guessed.",
-        "strength": false,
-        "steady": false
-      },
-      {
-        "name": "recorded",
-        "low": 0.0,
-        "high": 1.0,
-        "default": 0.0,
-        "does": "The share of the phrases whose speech is cut from the recorded readings (grains of 60 to 150 ms, shuffled, so that no word survives); the rest are made in code. Standing: guessed.",
         "strength": false,
         "steady": false
       }

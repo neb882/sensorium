@@ -1,5 +1,5 @@
 // AU-12: the recorded voices in the page. The page reads the four LibriVox readings (web/sounds/voices/) only when a profile
-// can play a recorded phrase, decodes them with the browser at 24000 a second, and hands them to the sound worker. These
+// can play a voice (since AU-18 every phrase is cut from them, and none is made in code), decodes them with the browser at 24000 a second, and hands them to the sound worker. These
 // tests hold what the browser decodes to what the Python reads, sample for sample, the track the page makes with them to
 // the page's own sound code run in node on the Python's readings with the seed the page uses (sound-recorded.test.mjs holds
 // that code to the Python's `render_sound`), and the page's words and track when the readings cannot be read. Nobody
@@ -46,8 +46,11 @@ function voices(name, params) {
   };
 }
 
-const RECORDED = voices('recorded-voices', { recorded: [[0, 1], [1, 1]] });
-const CODED = voices('coded-voices', { recorded: [[0, 0], [1, 0]] });
+const RECORDED = voices('recorded-voices', {});
+// The voices held at an amount of 0 at every intensity, after a muffling that changes the sound: a track is made, and no
+// voice can be heard in it.
+const QUIET = voices('quiet-voices', { amount: [[0, 0], [1, 0]] });
+QUIET.sound.push({ effect: 'auditory-suppression', standing: 'guessed', source: 'Chosen to exercise the page.', params: { muffling: [[0, 0], [1, 0.5]], cutoff: [[0, 800]] } });
 
 let site, browser, clip;
 before(async () => {
@@ -181,45 +184,47 @@ pageTest('what the browser decodes of each reading, at 24000 a second, is what t
 });
 
 
-pageTest('a profile that sets `recorded` above 0 makes the page read the four readings once, and its track is the Python\'s within 1e-5 (AU-12)', async (page, { requests }) => {
+pageTest('a profile whose voices can be heard makes the page read the four readings once, and its track is the Python\'s within 1e-5 (AU-12, AU-18)', async (page, { requests }) => {
   await ready(page);
   const readings = pythonReadings().each;
   assert.equal(asked(requests).length, 0, 'the readings are not read until a profile can play them');
   let mark = await soundMark(page);
-  await chooseProfile(page, CODED, 'coded-voices.json');
+  await chooseProfile(page, QUIET, 'quiet-voices.json');
   await soundSettled(page, mark);
-  assert.equal(asked(requests).length, 0, 'a profile that holds `recorded` at 0 does not read them');
-  await assertReference(page, CODED, readings, 'recorded 0');
+  assert.equal(asked(requests).length, 0, 'a profile that holds the voices\' amount at 0 does not read them');
+  await assertReference(page, QUIET, readings, 'amount 0');
   mark = await soundMark(page);
   await chooseProfile(page, RECORDED, 'recorded-voices.json');
   await soundSettled(page, mark);
   assert.deepEqual(asked(requests).map((url) => path.basename(url)).sort(), RECORDINGS.map(([file]) => file).sort(), 'each reading once');
-  const { reference } = await assertReference(page, RECORDED, readings, 'recorded 1');
-  const coded = renderSound(f64((await pageTrack(page, 'input')).channels), (await pageTrack(page, 'input')).rate, parseProfile(CODED, EFFECTS, () => true, null, SOUND_EFFECTS), 1, { seeds: [defaultSeed(0, 'auditory-hallucination')] });
-  assert.ok(largestDifference(reference.samples, coded.samples) > 1e-3, 'the readings are heard in the track');
+  const { reference } = await assertReference(page, RECORDED, readings, 'the voices');
+  const input = await pageTrack(page, 'input');
+  const none = renderSound(f64(input.channels), input.rate, parseProfile(RECORDED, EFFECTS, () => true, null, SOUND_EFFECTS), 1, { seeds: [defaultSeed(0, 'auditory-hallucination')], recordings: null });
+  assert.ok(largestDifference(reference.samples, none.samples) > 1e-3, 'the readings are heard in the track');
   // A move of the sliders asks again and reads nothing more.
   mark = await soundMark(page);
   await setSlider(page, '#intensity', 0.7);
   await soundSettled(page, mark);
   assert.equal(asked(requests).length, 4, 'still once a page');
-  // The sliders of the three parameters are there.
-  for (const name of ['recorded', 'vary', 'deep']) assert.equal(await page.locator(`#sound-0-${name}`).count(), 1, `a slider for ${name}`);
+  // The sliders of vary and deep are there, and none for `recorded`, which is gone (AU-18).
+  for (const name of ['vary', 'deep']) assert.equal(await page.locator(`#sound-0-${name}`).count(), 1, `a slider for ${name}`);
+  assert.equal(await page.locator('#sound-0-recorded').count(), 0, 'no slider for recorded');
   assert.equal(await page.locator('#sound-note').textContent().then((t) => t.includes('could not be read')), false, 'no complaint');
 });
 
-pageTest('a visitor who moves the `recorded` slider above 0 on a profile that holds it at 0 gets the readings read and a track that differs', async (page, { requests }) => {
+pageTest('a visitor who moves the voices\' `amount` slider above 0 on a profile that holds it at 0 gets the readings read and a track that differs', async (page, { requests }) => {
   await ready(page);
   let mark = await soundMark(page);
-  await chooseProfile(page, CODED, 'coded-voices.json');
+  await chooseProfile(page, QUIET, 'quiet-voices.json');
   await soundSettled(page, mark);
   const before = await pageTrack(page, 'made');
   assert.equal(asked(requests).length, 0);
   mark = await soundMark(page);
-  await setSlider(page, '#sound-0-recorded', 1);
+  await setSlider(page, '#sound-0-amount', 0.9);
   await soundSettled(page, mark);
   assert.equal(asked(requests).length, 4, 'the readings were read for the slider');
   const after = await pageTrack(page, 'made');
-  assert.ok(largestDifference(before.channels, after.channels) > 1e-3, 'the recorded phrases change the track');
+  assert.ok(largestDifference(before.channels, after.channels) > 1e-3, 'the voices change the track');
 });
 
 pageTest('a saved video has the recorded voices too: the save reads the four readings for itself, and hands them to the saved sound (until 2026-12-04 a saved video was given no readings, and its voices were made in code: the owner heard them)', async (page, { requests }) => {
@@ -243,7 +248,7 @@ pageTest('a saved video has the recorded voices too: the save reads the four rea
   }
 });
 
-test('when the readings cannot be read the page says so in the sound\'s line and leaves those phrases out, never made in code in their place (the owner\'s word of 2026-12-04); nothing is refused (AU-12)', { timeout: 240000 }, async () => {
+test('when the readings cannot be read the page says so in the sound\'s line and leaves the voices out, never made in code in their place (the owner\'s word of 2026-12-04, AU-18); nothing is refused (AU-12)', { timeout: 240000 }, async () => {
   const opened = await openAndWait(browser, site, openPage);
   const { page } = opened;
   try {
@@ -254,7 +259,7 @@ test('when the readings cannot be read the page says so in the sound\'s line and
     await soundSettled(page, mark);
     const line = await page.locator('#sound-note').textContent();
     assert.match(line, /could not be read/, line);
-    assert.match(line, /those voices are left out/, line);
+    assert.match(line, /so the voices are left out/, line);
     assert.doesNotMatch(line, /made in code/, line);
     assert.equal(await page.locator('#sound-gate').isVisible(), true, 'the sound is still changed');
     // The same profile with its readings missing: the track is the page's sound code with no readings, which leaves every

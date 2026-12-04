@@ -1,14 +1,15 @@
 // Auditory misinterpretation: now and then, for a phrase, the clip's own sound takes on the rhythm and vowels of speech. The
 // arithmetic of sensorium/sound/effects/auditory_misinterpretation.py in 64-bit numbers; its text says what the effect is
 // built to, how a phrase is made and when. The clip's sound is the carrier, and the band levels of a phrase of the voices
-// (auditory-hallucination.js) shape it, a vocoder. Where the clip is silent, nothing speaks. Nobody has listened to it.
+// (auditory-hallucination.js), cut from the readings, shape it, a vocoder. Where the clip is silent, nothing speaks. No
+// speech is made in code (AU-18, 2026-12-04). Nobody has listened to it.
 //
 // The effect takes one number, its seed (`seed` below), and draws every other number from the repository's whole-number
 // hash (lib/hash.js). The Python draws that seed from the stream the renderer gives it; the page is given it as the voices'
 // seed is (`render.js`). With the Python's seed, and the readings the Python reads, the samples are the Python's. Plain
 // loops stand for the Python's recurrences in closed form; they agree to about 1 part in 10**10.
 
-import { MOST, DEEP_SHIFT, phraseSound, pyRound, recordedSound, recordingFor, traits, u } from './auditory-hallucination.js';
+import { MOST, DEEP_SHIFT, pyRound, recordedSound, recordingFor, traits, u } from './auditory-hallucination.js';
 import { wall } from './modal.js';
 import { blockLength } from './guard.js';
 
@@ -57,7 +58,6 @@ export function schedule(seed, seconds, read) {
       whisper: false,
       corner: CORNER,
       side: 0.0,
-      recorded: u(2, k, 0, seed, EVENT) < read('recorded', t),
       deep: DEEP_SHIFT,
     };
     const bands = Math.min(MOST_BANDS, Math.max(FEWEST_BANDS, pyRound(read('bands', t))));
@@ -193,8 +193,8 @@ export function shaped(carrier, high, speech, start, bands, rate) {
  * The sound with the phrases misheard: one new Float64Array for each channel. `sound` is never written into.
  * `values.one(name, start, stop)` gives one parameter's values at those samples and `values.at(name, n)` at one sample.
  * `seed` is the effect's own number, a whole number below 2**32. `render.js` does not call this for an entry that is off.
- * `recordings` is the four readings, as the voices take them, or null: a phrase that would be recorded is then left out,
- * and the clip's sound there is its own (the voices' rule, the owner's word of 2026-12-04).
+ * `recordings` is the four readings, as the voices take them, or null: every phrase is then left out, and the clip's sound
+ * is its own (the voices' rule, the owner's word of 2026-12-04).
  */
 export function apply(sound, values, { rate, seed, recordings = null }) {
   if (!(Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32)) throw new Error(`${name} takes a whole number below 2**32 as its seed, not ${seed}`);
@@ -206,10 +206,8 @@ export function apply(sound, values, { rate, seed, recordings = null }) {
   for (const { phrase, bands } of schedule(seed, size / rate, read)) {
     const start = pyRound(phrase.start * rate);
     if (start >= size) continue;
-    if (phrase.recorded && !recordings) continue; // left out, never made in code in its place
-    const speech = phrase.recorded
-      ? recordedSound(phrase, voices, seed, rate, recordings[recordingFor(phrase.voice, voices)])
-      : phraseSound(phrase, voices[phrase.voice], seed, rate);
+    if (!recordings) continue; // left out: no speech is made in code
+    const speech = recordedSound(phrase, voices, seed, rate, recordings[recordingFor(phrase.voice, voices)]);
     const stop = Math.min(size, start + speech.length);
     const first = Math.max(0, start - lead);
     const carrier = sound.map((x) => x.subarray(first, stop));

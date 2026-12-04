@@ -2,13 +2,14 @@
 // readings as the Python reads them (web/tests/sound_values.py, `recordings`), and its track is held to the Python's
 // `render_sound` of the same input within the tolerance the other sound tests use (1e-6), for a whisper-heavy and a
 // murmur-heavy setting, under the caps. The same readings as a browser decodes them are held to the Python's in
-// sound-recorded-page.test.mjs. Nobody listens to anything here.
+// sound-recorded-page.test.mjs. Since AU-18 (2026-12-04) every phrase is cut from the readings: no voice is made in code, and
+// a profile that names `recorded`, the parameter that chose between the two, is refused. Nobody listens to anything here.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, WEB, uv, tempFolder } from './support.mjs';
-import { parseProfile, soundParamInPage } from '../lib/profile.js';
+import { parseProfile, soundParamInPage, ProfileError } from '../lib/profile.js';
 import { windowLevels, channelLevels } from '../lib/sound/guard.js';
 import { soundToWrite } from '../lib/save-video.js';
 import { renderSound, useRecordings } from '../lib/sound/render.js';
@@ -66,7 +67,6 @@ function voicesProfile(name, params) {
           talk: [[0, 1], [1, 1]],
           near: [[0, 0.3], [1, 0.3]],
           spread: [[0, 0.7], [1, 0.7]],
-          recorded: [[0, 1], [1, 1]],
           vary: [[0, 0.4], [1, 0.4]],
           deep: [[0, 7], [1, 7]],
           ...params,
@@ -112,9 +112,9 @@ test('the recorded voices through the page are the Python\'s render_sound within
       assert.ok(worst <= 1e-6, `${what}: the page is ${worst} from the Python`);
       assert.ok(Math.abs(mine.levelGain - theirs.head.level_gain) <= 1e-9 && Math.abs(mine.peakGain - theirs.head.peak_gain) <= 1e-9, `${what}: gains`);
       assertUnderCaps(mine, rate, what);
-      // The recorded phrases are heard: the same profile with every phrase made in code is another sound.
-      const coded = renderSound(sound, rate, profileOf(voicesProfile(kind, { ...params, recorded: [[0, 0], [1, 0]] })), 1, { seeds: theirs.head.seeds, recordings: readings });
-      assert.ok(largestDifference(mine.samples, coded.samples) > 1e-3, `${what}: the readings are used`);
+      // The phrases are heard: with no readings, every phrase is left out and the track is another sound.
+      const none = renderSound(sound, rate, profile, 1, { seeds: theirs.head.seeds, recordings: null });
+      assert.ok(largestDifference(mine.samples, none.samples) > 1e-3, `${what}: the readings are used`);
       compared += 1;
     }
   }
@@ -140,23 +140,17 @@ test('the draft dph-datura-14 (recorded voices, vary 0.4, deep 7) through the pa
   }
 });
 
-test('with no readings a phrase that would be recorded is left out, never made in code in its place (the owner\'s word of 2026-12-04), and nothing is refused', () => {
+test('with no readings every phrase is left out, none is made in code in its place (the owner\'s word of 2026-12-04), and nothing is refused', () => {
   const rate = 44100;
   const sound = synth('noise', rate, 6, 2);
   const set = { seeds: [4321] };
-  // Every phrase recorded: with no readings no voice is heard, and the track is the one with the voices at nothing.
+  // With no readings no voice is heard, and the track is the one with the voices at nothing: the clip's own sound.
   const none = renderSound(sound, rate, profileOf(voicesProfile('fallback', {})), 1, { ...set, recordings: null });
   const silent = renderSound(sound, rate, profileOf(voicesProfile('fallback', { amount: [[0, 0], [1, 0]] })), 1, { ...set, recordings: readings });
-  assert.equal(largestDifference(none.samples, silent.samples), 0, 'the same samples as the voices at an amount of 0');
-  const zero = renderSound(sound, rate, profileOf(voicesProfile('fallback', { recorded: [[0, 0], [1, 0]] })), 1, { ...set, recordings: readings });
-  assert.ok(largestDifference(none.samples, zero.samples) > 1e-3, 'and not the voices made in code');
+  assert.equal(silent.changed, false, 'the voices at an amount of 0 change nothing');
+  assert.ok(largestDifference(none.samples, sound) < 1e-9, `the clip's own sound (${largestDifference(none.samples, sound)} from it)`);
   const had = renderSound(sound, rate, profileOf(voicesProfile('fallback', {})), 1, { ...set, recordings: readings });
   assert.ok(largestDifference(none.samples, had.samples) > 1e-3, 'and not what the readings make');
-  // Half the phrases recorded: with no readings those are left out, and the ones made in code by the profile's own choice stay.
-  const half = { recorded: [[0, 0.5], [1, 0.5]] };
-  const mixed = renderSound(sound, rate, profileOf(voicesProfile('fallback', half)), 1, { ...set, recordings: null });
-  assert.ok(largestDifference(mixed.samples, silent.samples) > 1e-3, 'the phrases the profile makes in code are heard');
-  assert.ok(largestDifference(mixed.samples, zero.samples) > 1e-3, 'and the ones that would be recorded are not made in code');
   // What the worker holds is used by default (`useRecordings`), and let go of again.
   useRecordings(readings);
   try {
@@ -184,29 +178,35 @@ test('the sound a saved video is given holds the recorded voices when the save h
   assert.ok(largestDifference(withReadings.planes, without.planes) > 1e-3, 'and with them the voices are');
 });
 
-test('`recorded` is no longer refused, and has a slider like any sound parameter; vary and deep are there too', () => {
-  const withRecorded = (recorded) => voicesProfile('accepted', { recorded });
-  for (const recorded of [[[0, 0], [1, 0.5]], { curve: [[0, 0], [1, 0]], waves: [{ period: 4, depth: [[0, 0], [1, 0.2]] }] }]) {
-    assert.equal(profileOf(withRecorded(recorded)).sound.length, 1, JSON.stringify(recorded));
+test('a profile that names `recorded` is refused as any unknown parameter is, for the voices and the misheard phrases (AU-18); vary and deep have sliders', () => {
+  for (const effect of ['auditory-hallucination', 'auditory-misinterpretation']) {
+    for (const recorded of [[[0, 1], [1, 1]], [[0, 0], [1, 0]], { curve: [[0, 0], [1, 0]], waves: [{ period: 4, depth: [[0, 0], [1, 0.2]] }] }]) {
+      for (const name of ['recorded', 'unheard-of']) {
+        const data = voicesProfile('refused', {});
+        data.sound[0] = { effect, standing: 'guessed', source: 'x', params: { amount: [[0, 0], [1, 1]], [name]: recorded } };
+        assert.throws(() => profileOf(data), (error) => error instanceof ProfileError && error.message.includes(`no parameter named '${name}'`), `${effect}, ${name}: ${JSON.stringify(recorded)}`);
+      }
+    }
+    assert.ok(!SOUND_EFFECTS.find((e) => e.name === effect).params.some((p) => p.name === 'recorded'), `${effect} has no recorded`);
   }
-  for (const name of ['recorded', 'vary', 'deep']) assert.ok(soundParamInPage('auditory-hallucination', name), `a slider for ${name}`);
+  for (const name of ['vary', 'deep']) assert.ok(soundParamInPage('auditory-hallucination', name), `a slider for ${name}`);
   const entry = SOUND_EFFECTS.find((e) => e.name === 'auditory-hallucination');
   const byName = Object.fromEntries(entry.params.map((p) => [p.name, p]));
   assert.deepEqual([byName.vary.low, byName.vary.high, byName.vary.default], [0, 1, 0]);
   assert.deepEqual([byName.deep.low, byName.deep.high, byName.deep.default], [0, 12, 5]);
 });
 
-test('the page reads the readings only for a profile that sets `recorded` above 0 at some intensity, or a slider that does', () => {
-  const off = profileOf(voicesProfile('off', { recorded: [[0, 0], [1, 0]] }));
-  const unset = profileOf((() => { const d = voicesProfile('unset', {}); delete d.sound[0].params.recorded; return d; })());
-  const curve = profileOf(voicesProfile('curve', { recorded: [[0, 0], [0.5, 0], [1, 0.2]] }));
-  const wave = profileOf(voicesProfile('wave', { recorded: { curve: [[0, 0], [1, 0]], waves: [{ period: 4, depth: [[0, 0], [1, 0.2]] }] } }));
+test('the page reads the readings only for a profile whose voices have an amount above 0 at some intensity, or a slider that does (AU-18; it read `recorded` before)', () => {
+  const off = profileOf(voicesProfile('off', { amount: [[0, 0], [1, 0]] }));
+  const unset = profileOf((() => { const d = voicesProfile('unset', {}); delete d.sound[0].params.amount; return d; })());
+  const curve = profileOf(voicesProfile('curve', { amount: [[0, 0], [0.5, 0], [1, 0.2]] }));
+  const wave = profileOf(voicesProfile('wave', { amount: { curve: [[0, 0], [1, 0]], waves: [{ period: 4, depth: [[0, 0], [1, 0.2]] }] } }));
   assert.equal(usesRecorded(off, [{}]), false);
   assert.equal(usesRecorded(unset, [{}]), false);
   assert.equal(usesRecorded(curve, [{}]), true);
   assert.equal(usesRecorded(wave, [{}]), true);
-  assert.equal(usesRecorded(off, [{ recorded: 0.4 }]), true, 'a slider set above 0');
-  assert.equal(usesRecorded(curve, [{ recorded: 0 }]), false, 'a slider held at 0');
+  assert.equal(usesRecorded(off, [{ amount: 0.4 }]), true, 'a slider set above 0');
+  assert.equal(usesRecorded(curve, [{ amount: 0 }]), false, 'a slider held at 0');
   assert.equal(usesRecorded(profileOf({ ...voicesProfile('none', {}), sound: [] }), []), false);
   assert.equal(RECORDINGS.length, 4);
 });

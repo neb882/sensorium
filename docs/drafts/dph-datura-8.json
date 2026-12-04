@@ -402,7 +402,7 @@
     {
       "effect": "auditory-hallucination",
       "standing": "guessed",
-      "source": "The owner's request of 2026-12-02 for incoherent whispering and talking, and the voices of the deliriant references in docs/SOUND.md (videos 1, 4, 5 and 12, described). The level is guessed inside the 10 to 19 dB under the scene that docs/REFERENCES.md gives for added sound. Nobody has listened to it.",
+      "source": "The owner's request of 2026-12-02 for incoherent whispering and talking, and the voices of the deliriant references in docs/SOUND.md (videos 1, 4, 5 and 12, described). The level is guessed inside the 10 to 19 dB under the scene that docs/REFERENCES.md gives for added sound. Nobody has listened to it. Until AU-18 (2026-12-04) its voices were made in code (formant synthesis); since AU-18 every phrase is cut from the LibriVox readings, with its other figures unchanged.",
       "params": {
         "amount": [
           [

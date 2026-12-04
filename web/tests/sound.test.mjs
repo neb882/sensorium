@@ -57,6 +57,19 @@ function pythonRender(sound, rate, profileFile, intensity, rise = 0) {
   return answer(uv([SCRIPT, 'render', fileOf(sound), rate, sound.length, profileFile, intensity, rise], { encoding: 'buffer' }), sound.length);
 }
 
+/** The four readings the voices are cut from, as the Python reads them (`sound_values.py recordings`), read once. */
+let readingsRead = null;
+function readings() {
+  if (readingsRead) return readingsRead;
+  const bytes = uv([SCRIPT, 'recordings'], { encoding: 'buffer' });
+  const end = bytes.indexOf(10);
+  const head = JSON.parse(bytes.subarray(0, end).toString('utf8'));
+  const all = new Float64Array(bytes.buffer.slice(bytes.byteOffset + end + 1, bytes.byteOffset + bytes.byteLength));
+  let at = 0;
+  readingsRead = head.lengths.map((n) => { const part = all.slice(at, at + n); at += n; return part; });
+  return readingsRead;
+}
+
 function pythonGuard(sound, reference, rate) {
   return answer(uv([SCRIPT, 'guard', fileOf(sound), fileOf(reference), rate, sound.length], { encoding: 'buffer' }), sound.length);
 }
@@ -455,13 +468,12 @@ const VOICES = {
         talk: { curve: [[0, 0.6], [1, 0.9]], waves: [{ period: 3, depth: [[0, 0.1], [1, 0.1]] }] },
         near: [[0, 0], [1, 1]],
         spread: [[0, 0.3], [1, 1]],
-        recorded: [[0, 0], [1, 0]], // set, at 0: every phrase made in code, as the page makes them
       },
     },
   ],
 };
 
-test('the voices through the page are the Python\'s render_sound within 1e-6 with the Python\'s seed, under the caps', () => {
+test('the voices through the page are the Python\'s render_sound within 1e-6 with the Python\'s seed and readings, under the caps', () => {
   const voicesFile = path.join(folder, 'sound-voices.json');
   fs.writeFileSync(voicesFile, JSON.stringify(VOICES));
   const profiles = [path.join(ROOT, 'docs/drafts/dph-datura-8.json'), voicesFile];
@@ -479,7 +491,7 @@ test('the voices through the page are the Python\'s render_sound within 1e-6 wit
       for (const [intensity, rise] of [[0.6, 0], [1, 0], [1, 2.5]]) {
         const what = `${name} at ${rate} through ${path.basename(file)} at ${intensity}${rise ? `, rising over ${rise} s` : ''}`;
         const theirs = pythonRender(sound, rate, file, intensity, rise);
-        const mine = renderSound(sound, rate, profile, intensity, { rise, seeds: theirs.seeds });
+        const mine = renderSound(sound, rate, profile, intensity, { rise, seeds: theirs.seeds, recordings: readings() });
         assert.equal(mine.changed, theirs.changed, `${what}: changed`);
         const worst = largestDifference(mine.samples, theirs.samples);
         assert.ok(worst <= 1e-6, `${what}: the page is ${worst} from the Python`);
@@ -616,18 +628,19 @@ test('tinnitus is the same for the same seed and differs for another, and every 
   assert.ok(largestDifference(once.samples, renderSound(sound, rate, profile, 1, { seeds: [12345] }).samples) > 1e-4, 'another seed, other clicks');
 });
 
-test('every draft in docs/drafts plays its sound in the page, those that set `recorded` above 0 too (AU-12)', () => {
+test('every draft in docs/drafts plays its sound in the page, its voices too, and none names `recorded` (AU-12, AU-18)', () => {
   const folder = path.join(ROOT, 'docs/drafts');
-  let recorded = 0;
+  let voiced = 0;
   for (const file of fs.readdirSync(folder).filter((f) => f.endsWith('.json')).sort()) {
     const data = JSON.parse(fs.readFileSync(path.join(folder, file), 'utf8'));
     // A draft may name a page prototype (dph-datura-31 names two): the catalogue is the page's, prototypes and all, as
     // lib/api.js makes it.
     const profile = parseProfile(data, [...EFFECTS, ...prototypeEntries(pageModules, EFFECTS)], () => true, null, SOUND_EFFECTS);
     for (const use of profile.sound) assert.ok(MODULES.has(use.effect.name), `${file}: the page has ${use.effect.name}`);
-    if (profile.sound.some((use) => use.curves.recorded?.some(([, y]) => y > 0))) recorded += 1;
+    for (const use of data.sound ?? []) assert.ok(!('recorded' in use.params), `${file}: ${use.effect} names recorded`);
+    if (profile.sound.some((use) => use.effect.name === 'auditory-hallucination')) voiced += 1;
   }
-  assert.ok(recorded >= 2, `${recorded} drafts set recorded above 0`);
+  assert.ok(voiced >= 10, `${voiced} drafts have voices`);
 });
 
 test('the time of the tone step and of the caps for 60 seconds of stereo at 48000 (measured, not held)', () => {
@@ -673,7 +686,7 @@ test('the knocks and the heartbeat through the page are the Python\'s render_sou
       for (const intensity of [0, 0.5, 1]) {
         const what = `${name} at ${rate} through ${path.basename(file)} at ${intensity}`;
         const theirs = pythonRender(sound, rate, file, intensity);
-        const mine = renderSound(sound, rate, profile, intensity, { seeds: theirs.seeds });
+        const mine = renderSound(sound, rate, profile, intensity, { seeds: theirs.seeds, recordings: readings() });
         assert.equal(mine.changed, theirs.changed, `${what}: changed`);
         if (intensity === 0) {
           assert.equal(mine.changed, false, `${what}: nothing changes at 0`);
@@ -729,11 +742,12 @@ test('the voices are the same for the same seed and differ for another, and the 
   const rate = 44100;
   const sound = synth('noise', rate, 5, 2);
   const profile = profileOf(path.join(ROOT, 'docs/drafts/dph-datura-8.json'));
-  const once = renderSound(sound, rate, profile, 1);
-  assert.equal(largestDifference(once.samples, renderSound(sound, rate, profile, 1).samples), 0, 'the same samples twice');
-  const given = renderSound(sound, rate, profile, 1, { seeds: [0, defaultSeed(1, 'auditory-hallucination')] });
+  const recordings = readings();
+  const once = renderSound(sound, rate, profile, 1, { recordings });
+  assert.equal(largestDifference(once.samples, renderSound(sound, rate, profile, 1, { recordings }).samples), 0, 'the same samples twice');
+  const given = renderSound(sound, rate, profile, 1, { seeds: [0, defaultSeed(1, 'auditory-hallucination')], recordings });
   assert.equal(largestDifference(once.samples, given.samples), 0, 'with no seed given, the seed is defaultSeed(place, name)');
-  assert.ok(largestDifference(once.samples, renderSound(sound, rate, profile, 1, { seeds: [0, 12345] }).samples) > 1e-3, 'another seed, other voices');
+  assert.ok(largestDifference(once.samples, renderSound(sound, rate, profile, 1, { seeds: [0, 12345], recordings }).samples) > 1e-3, 'another seed, other voices');
 });
 
 test('the test video\'s quiet room is near -40 dB, has its knocks, is the same every time, and the sound lists change it under its caps', () => {

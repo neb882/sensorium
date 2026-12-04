@@ -2,7 +2,8 @@
 // browser. The carriers are made in code: a steady noise from sensorium/sound/synth.py as the wind, and the test video's
 // quiet room (web/lib/sound/room.js), handed to the Python as the same 64-bit numbers. The page's `renderSound` is given the
 // four readings as the Python reads them (web/tests/sound_values.py, `recordings`), and its track is held to the Python's
-// `render_sound` within the tolerance the other sound tests use (1e-6), under the caps. Nobody listens to anything here.
+// `render_sound` within the tolerance the other sound tests use (1e-6), under the caps. Every phrase's speech is cut from the
+// readings: since AU-18 (2026-12-04) none is made in code. Nobody listens to anything here.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -50,16 +51,6 @@ const readings = pythonReadings();
 const profileOf = (data) => parseProfile(data, EFFECTS, () => true, null, SOUND_EFFECTS);
 const fileProfile = (file) => profileOf(JSON.parse(fs.readFileSync(file, 'utf8')));
 
-/** The test profile with its speech from the readings. */
-function recordedProfile() {
-  const data = JSON.parse(fs.readFileSync(TEST_PROFILE, 'utf8'));
-  data.name = 'misinterpretation-recorded';
-  data.sound[0].params.recorded = [[0, 1], [1, 1]];
-  const file = path.join(folder, 'misinterpretation-recorded.json');
-  fs.writeFileSync(file, JSON.stringify(data));
-  return { file, profile: profileOf(data) };
-}
-
 function assertUnderCaps(result, rate, what) {
   const slack = 1 + 1e-12;
   const both = Math.max(...windowLevels(result.samples, rate));
@@ -77,24 +68,22 @@ function differenceIn(a, b, rate, from, to) {
   return worst;
 }
 
-test('the page has the effect, and reads the readings for a profile that sets its `recorded` above 0', () => {
+test('the page has the effect, and reads the readings for a profile whose misheard phrases have an amount above 0 (AU-18)', () => {
   assert.ok(MODULES.has('auditory-misinterpretation'));
   assert.ok(SOUND_EFFECTS.some((e) => e.name === 'auditory-misinterpretation'));
-  assert.equal(usesRecorded(fileProfile(TEST_PROFILE), [{}]), false, 'the test profile makes its speech in code');
-  assert.equal(usesRecorded(recordedProfile().profile, [{}]), true);
-  assert.equal(usesRecorded(fileProfile(TEST_PROFILE), [{ recorded: 0.5 }]), true, 'a slider set above 0');
+  assert.equal(usesRecorded(fileProfile(TEST_PROFILE), [{}]), true, 'the test profile\'s speech is cut from the readings');
+  const quiet = JSON.parse(fs.readFileSync(TEST_PROFILE, 'utf8'));
+  quiet.sound[0].params.amount = [[0, 0], [1, 0]];
+  assert.equal(usesRecorded(profileOf(quiet), [{}]), false, 'held at an amount of 0, no phrase is heard');
+  assert.equal(usesRecorded(profileOf(quiet), [{ amount: 0.5 }]), true, 'a slider set above 0');
 });
 
-test('the misheard phrases through the page are the Python\'s render_sound within 1e-6 with the Python\'s seed, over the wind and the room, in code and from the readings, under the caps, and the input at intensity 0', () => {
+test('the misheard phrases through the page are the Python\'s render_sound within 1e-6 with the Python\'s seed, over the wind and the room, under the caps, and the input at intensity 0', () => {
   const carriers = [
     { what: 'the wind', rate: 48000, sound: wind(48000, 10, 2) },
     { what: 'the room', rate: 44100, sound: room(44100, 10, 2).map((x) => Float64Array.from(x)) },
   ];
-  const recorded = recordedProfile();
-  const settings = [
-    { what: 'in code', file: TEST_PROFILE, profile: fileProfile(TEST_PROFILE) },
-    { what: 'from the readings', file: recorded.file, profile: recorded.profile },
-  ];
+  const settings = [{ what: 'from the readings', file: TEST_PROFILE, profile: fileProfile(TEST_PROFILE) }];
   let compared = 0;
   let worstOverall = 0;
   for (const { what: carrier, rate, sound } of carriers) {
@@ -119,7 +108,7 @@ test('the misheard phrases through the page are the Python\'s render_sound withi
       }
     }
   }
-  assert.equal(compared, 2 * 2 * 2);
+  assert.equal(compared, 2 * 1 * 2);
   console.log(`# AU-14: the largest difference of the page from the Python, over every comparison: ${worstOverall}`);
 });
 
@@ -143,7 +132,7 @@ test('the draft dph-datura-17 through the page is the Python\'s render_sound wit
     const kept = source.sound.map((_, i) => i).filter((i) => source.sound[i].effect !== 'auditory-misinterpretation');
     const without = renderSound(sound, rate, profileOf({ ...source, sound: kept.map((i) => source.sound[i]) }), intensity, { seeds: kept.map((i) => theirs.head.seeds[i]), recordings: readings });
     const place = source.sound.findIndex((e) => e.effect === 'auditory-misinterpretation');
-    const values = { at: (key) => ({ every: 6, length: 2, bands: 16, recorded: 1 })[key] };
+    const values = { at: (key) => ({ every: 6, length: 2, bands: 16 })[key] };
     const [first] = schedule(theirs.head.seeds[place], 12, (key, t) => values.at(key, t));
     assert.ok(first, 'a phrase falls in 12 seconds');
     const from = first.phrase.start, to = first.phrase.start + 1.0;
@@ -151,28 +140,25 @@ test('the draft dph-datura-17 through the page is the Python\'s render_sound wit
   }
 });
 
-test('with no readings a misheard phrase that would be recorded is left out, never made in code in its place (the owner\'s word of 2026-12-04): the clip\'s sound is its own', () => {
+test('with no readings every misheard phrase is left out, none is made in code in its place (the owner\'s word of 2026-12-04, AU-18): the clip\'s sound is its own', () => {
   const rate = 44100;
   const sound = wind(rate, 8, 2);
   const set = { seeds: [12345] };
-  const none = renderSound(sound, rate, recordedProfile().profile, 1, { ...set, recordings: null });
-  const coded = renderSound(sound, rate, fileProfile(TEST_PROFILE), 1, { ...set, recordings: null });
-  const had = renderSound(sound, rate, recordedProfile().profile, 1, { ...set, recordings: readings });
-  assert.ok(largestDifference(coded.samples, sound) > 1e-3, 'the phrases made in code by the profile\'s own choice are heard');
-  assert.ok(largestDifference(had.samples, sound) > 1e-3, 'and so are the ones from the readings');
-  assert.ok(largestDifference(none.samples, coded.samples) > 1e-3, 'with no readings, no phrase is made in code in a recorded one\'s place');
-  assert.ok(largestDifference(none.samples, sound) < 1e-9, `and the track is the clip's own sound (${largestDifference(none.samples, sound)} from it)`);
+  const none = renderSound(sound, rate, fileProfile(TEST_PROFILE), 1, { ...set, recordings: null });
+  const had = renderSound(sound, rate, fileProfile(TEST_PROFILE), 1, { ...set, recordings: readings });
+  assert.ok(largestDifference(had.samples, sound) > 1e-3, 'the phrases from the readings are heard');
+  assert.ok(largestDifference(none.samples, sound) < 1e-9, `with no readings the track is the clip's own sound (${largestDifference(none.samples, sound)} from it)`);
 });
 
 test('the misheard phrases are the same for the same seed and differ for another, and the page seeds them as it seeds a picture effect', () => {
   const rate = 44100;
   const sound = wind(rate, 8, 2);
   const profile = fileProfile(TEST_PROFILE);
-  const a = renderSound(sound, rate, profile, 1, { seeds: [12345] });
-  const b = renderSound(sound, rate, profile, 1, { seeds: [12345] });
-  const c = renderSound(sound, rate, profile, 1, { seeds: [54321] });
+  const a = renderSound(sound, rate, profile, 1, { seeds: [12345], recordings: readings });
+  const b = renderSound(sound, rate, profile, 1, { seeds: [12345], recordings: readings });
+  const c = renderSound(sound, rate, profile, 1, { seeds: [54321], recordings: readings });
   assert.equal(largestDifference(a.samples, b.samples), 0, 'the same seed');
   assert.ok(largestDifference(a.samples, c.samples) > 1e-4, 'another seed');
-  const given = renderSound(sound, rate, profile, 1, { seeds: [defaultSeed(0, 'auditory-misinterpretation')] });
-  assert.equal(largestDifference(given.samples, renderSound(sound, rate, profile, 1).samples), 0, 'no seed given');
+  const given = renderSound(sound, rate, profile, 1, { seeds: [defaultSeed(0, 'auditory-misinterpretation')], recordings: readings });
+  assert.equal(largestDifference(given.samples, renderSound(sound, rate, profile, 1, { recordings: readings }).samples), 0, 'no seed given');
 });
