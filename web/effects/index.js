@@ -36,6 +36,7 @@ import jolts from './jolts.js';
 import visualDisconnection from './visual-disconnection.js';
 import geometry from './geometry.js';
 import transformations from './transformations.js';
+import projections from './projections.js';
 
 export default [
   colourEnhancement,
@@ -69,4 +70,5 @@ export default [
   visualDisconnection,
   geometry,
   transformations,
+  projections,
 ];
