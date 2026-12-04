@@ -29,6 +29,7 @@
 // The hue is held to MAX_SWINGS turns a second as well, though it moves no light but where a channel clips.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { blurPass, kernelOf } from './visual-acuity-suppression.js';
+import { grainHash } from '../lib/hash.js';
 
 export const prototype = true;
 
@@ -76,6 +77,59 @@ export function speeds(values) {
 
 /** The fractional part, for a phase worked out in 64-bit numbers before it goes to the shader. */
 const fract = (x) => x - Math.floor(x);
+
+/** FX-42: the rates (turns a second, at `morph` 1) of the nine phases that move the being's folds and parts. Each is
+ *  0.17 times the square root of a different number (chosen so that no two are within 0.002 of a ratio of whole numbers up to 12), so that no two line up and the whole never comes back. */
+export const MORPH_RATES = [1, 3, 5, 7, 8, 10, 13, 15, 17].map((k) => 0.17 * Math.sqrt(k + 0.3));
+
+/** FX-42: the wheel's motion at `morph` 1: its flow inward in rings a second, its turn in turns a second, and the
+ *  pods' swelling in swells a second. Not held to HELD_SWINGS (FX-42 lifts that hold for the new parts). */
+export const WHEEL_RATES = { flow: 0.45, spin: 0.035, swell: 0.6 };
+
+/** How long a change of look takes, in seconds. */
+export const LOOK_FADE = 0.1;
+
+/** The three drawings a look can take. */
+export const STYLES = ['filled', 'outlines', 'one colour'];
+
+// A colour from a hue (0 to 1), a saturation and a value, in linear light.
+function hsvLinear(h, s, v) {
+  const k = (n) => (n + h * 6) % 6;
+  const f = (n) => v - v * s * Math.max(0, Math.min(k(n), 4 - k(n), 1));
+  return [f(5), f(3), f(1)].map((c) => c ** 2.2);
+}
+
+/** FX-42: the look after the `count`th change, drawn from the seed and the count and nothing else: its drawing (an index
+ *  of STYLES: filled about one look in two, outlines on black one in three, one colour one in six) and three colours in
+ *  linear light. About one look in six is gold and red on black, never two in a row; the others take three hues well apart round the
+ *  wheel (about a third of a turn from each other, give or take a twentieth), so that one frame carries several. */
+export function lookOf(seed, count) {
+  const at = (k) => grainHash(count, 0, 0, seed, 4200 + k) / 4294967296;
+  const pick = at(1);
+  const style = pick < 0.5 ? 0 : pick < 5 / 6 ? 1 : 2;
+  // Gold never follows gold, so that every change brings new colours.
+  const goldDraw = (n) => grainHash(n, 0, 0, seed, 4200) / 4294967296 < 0.2;
+  if (goldDraw(count) && !goldDraw(count - 1)) {
+    return { style, gold: true, colours: [[1.0, 0.55, 0.08], [0.9, 0.03, 0.01], [0.09, 0.04, 0.005]] };
+  }
+  const base = at(2);
+  const turn = at(3) < 0.5 ? 1 : -1; // the order of the three round the wheel
+  const hues = [base, base + turn * (1 / 3 + 0.1 * (at(4) - 0.5)), base + turn * (2 / 3 + 0.1 * (at(6) - 0.5))];
+  return { style, gold: false, colours: hues.map((h) => hsvLinear(fract(h), 0.8 + 0.2 * at(5), 1)) };
+}
+
+/** FX-42: the looks to draw at `seconds`: the one before the last change, the one after it, and how far the change has
+ *  gone (0 to 1 over LOOK_FADE). `restyle` is changes a second; at 0 the look is the first one, held. */
+export function looksAt(restyle, seconds, seed) {
+  if (!(restyle > 0)) {
+    const only = lookOf(seed, 0);
+    return { before: only, after: only, mix: 1, count: 0 };
+  }
+  const count = Math.floor(restyle * seconds);
+  const since = seconds - count / restyle;
+  const mix = Math.min(1, Math.max(0, since / LOOK_FADE));
+  return { before: lookOf(seed, count - 1), after: lookOf(seed, count), mix, count };
+}
 
 // The input in linear light, averaged over boxes of uStep by uStep pixels (the part of a box outside the frame is left out).
 const TO_LINEAR_SMALL = `
@@ -227,62 +281,344 @@ vec3 bloomField(float g, vec2 uv, float hue) {
   return mix(field, film, clamp(0.55 * g, 0.0, 0.85));
 }
 
-// The face in a golden mandala (DR-05, face): drawn here, nobody's likeness, the same left and right. p is the place
-// in parts of the mandala's radius from its middle (y up). Returns the colour in linear light and, in w, how much of the
-// place it covers (1 inside the mandala, falling to 0 just outside its spikes).
-// 1 between lo and hi, falling to 0 over 0.02 at either end.
-float window(float x, float lo, float hi) { return smoothstep(lo - 0.02, lo, x) * (1.0 - smoothstep(hi, hi + 0.02, x)); }
-float glowLine(float d, float w) { return exp(-(d * d) / (w * w)) + 0.4 * exp(-(d * d) / (16.0 * w * w)); }
-vec4 mandala(vec2 p, float glow) {
-  vec2 q = vec2(abs(p.x), p.y);
-  float r = length(p);
-  float a = atan(q.x, q.y); // 0 straight up, the same either side
-  const vec3 GOLD = vec3(1.0, 0.6, 0.12);
-  const vec3 RED = vec3(1.0, 0.04, 0.02);
-  float w = 0.008;
-  float gold = 0.0;
-  // Sixteen spikes round the rim, and eight longer ones between, their outline drawn in gold.
-  float spikes = 0.78 + 0.16 * pow(abs(cos(8.0 * a)), 6.0) + 0.12 * pow(abs(cos(4.0 * a)), 24.0);
-  gold += glowLine(r - spikes, w);
-  gold += 0.8 * glowLine(r - 0.66, w) + 0.6 * glowLine(r - 0.6, 0.6 * w);
-  // A ring of 24 dots between the rings.
-  float dots = 24.0 / (2.0 * PI);
-  float at = abs(fract(a * dots + 0.5) - 0.5) / dots;
-  gold += 1.2 * exp(-(pow(r - 0.63, 2.0) + pow(at * 0.63, 2.0)) / (0.012 * 0.012));
-  // Petals between the inner ring and the face.
-  float petal = 0.5 + 0.06 * cos(12.0 * a);
-  gold += 0.5 * glowLine(r - petal, w);
-  // The face: an oval with a dim golden ground, brows that arch over almond eyes with red irises, a nose, lips and a dot
-  // on the brow.
-  vec2 o = vec2(q.x / 0.3, (q.y + 0.02) / 0.42);
-  float oval = length(o);
-  gold += glowLine(oval - 1.0, w / 0.33);
-  // Each eye an almond: the overlap of two circles, 0.2 wide and 0.1 high.
-  vec2 e = q - vec2(0.12, 0.07);
-  const float HALF_W = 0.1;
-  const float HALF_H = 0.05;
-  const float BEND = (HALF_W * HALF_W + HALF_H * HALF_H) / (2.0 * HALF_H);
-  float almond = max(length(e + vec2(0.0, BEND - HALF_H)) - BEND, length(e - vec2(0.0, BEND - HALF_H)) - BEND);
-  gold += glowLine(almond, w);
-  float eye = 1.0 - smoothstep(-0.004, 0.002, almond);
-  float iris = length(e);
-  // The strokes fade in and out at their ends, so that no halo is cut off square.
-  vec2 b = e + vec2(0.0, 0.03);
-  gold += 0.9 * glowLine(length(b) - 0.11, w) * smoothstep(0.06, 0.09, b.y);
-  gold += 0.8 * glowLine(q.x - 0.022 - 0.12 * (0.02 - q.y), w) * window(q.y, -0.1, 0.02);
-  gold += 0.8 * glowLine(length(q - vec2(0.0, -0.085)) - 0.045, w) * (1.0 - smoothstep(0.03, 0.06, q.x)) * (1.0 - smoothstep(-0.09, -0.06, q.y));
-  gold += 0.9 * glowLine(q.y - (-0.2 + 0.035 * pow(q.x / 0.11, 2.0)), w) * (1.0 - smoothstep(0.09, 0.12, q.x));
-  gold += 0.7 * glowLine(q.y - (-0.235 - 0.012 * (1.0 - pow(q.x / 0.08, 2.0))), w) * (1.0 - smoothstep(0.06, 0.09, q.x));
-  gold += 1.4 * exp(-(pow(q.x, 2.0) + pow(q.y - 0.26, 2.0)) / (0.018 * 0.018));
-  vec3 colour = GOLD * gold * glow;
-  // The irises glow red, with a dark pupil; the eyes' whites are dark gold.
-  colour = mix(colour, GOLD * 0.25 * glow, eye * 0.8);
-  colour += RED * glow * eye * (1.6 * exp(-(iris * iris) / (0.032 * 0.032)));
-  colour *= 1.0 - eye * exp(-(iris * iris) / (0.012 * 0.012));
-  // A dim golden ground on the face and between the rings, black between the face and the rings.
-  colour += GOLD * glow * (0.1 * (1.0 - smoothstep(0.95, 1.0, oval)) * (1.0 - eye) + 0.06 * smoothstep(0.5, 0.62, r));
-  float cover = 1.0 - smoothstep(spikes, spikes + 0.06, r);
-  return vec4(colour, cover);
+// ---- FX-42: the wheel of nested pods and the being. ----
+// Both are drawn as a Paint: how lit a region's pattern is (fill), the pattern's own lines (pline), the bright lines that
+// edge every part (edge), which of the look's colours the region takes (region, 0 to 2) and how dim it sits (dim, 1 at
+// the front). The look (restyle) turns a Paint into colour, so the same drawing can be filled, outlines alone on black,
+// or one colour only.
+struct Paint { float fill; float pline; float edge; float region; float dim; };
+
+Paint over(Paint under, Paint top, float m) {
+  Paint p;
+  p.fill = mix(under.fill, top.fill, m);
+  p.pline = mix(under.pline, top.pline, m);
+  p.edge = mix(under.edge, top.edge, m);
+  p.region = m > 0.5 ? top.region : under.region;
+  p.dim = mix(under.dim, top.dim, m);
+  return p;
+}
+
+// A line at distance d (in some unit) from its middle, with a core wide across each side, never under about a pixel (px is the unit
+// per pixel), with a soft halo.
+float aline(float d, float px, float wide) {
+  float w = max(wide, 0.75 * px);
+  return 1.0 - smoothstep(w, w + 1.5 * px, d) + 0.12 * exp(-(d * d) / (9.0 * w * w));
+}
+
+// An almond pointing along y: half as long as hl and half as wide as hw. The signed distance, negative inside.
+float almondY(vec2 p, float hl, float hw) {
+  float bend = (hl * hl + hw * hw) / (2.0 * hw);
+  vec2 c = vec2(bend - hw, 0.0);
+  return max(length(p - c), length(p + c)) - bend;
+}
+
+mat2 turnBy(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
+
+// The three patterns that fill every region (kind 0 a grid of dots, 1 a lattice of cells, 2 fine curved stripes), at p
+// in units of the pattern's period, px of those units to a pixel. Returns (how lit, its own lines). Where a period is
+// smaller than about four pixels it fades to its mean, so that it does not alias into noise.
+vec2 pattern(float kind, vec2 p, float px) {
+  vec2 got;
+  if (kind < 0.5) {
+    float d = length(fract(p) - 0.5);
+    got = vec2(1.0 - smoothstep(0.24 - px, 0.24 + px, d), aline(abs(d - 0.3), px, 0.04));
+  } else if (kind < 1.5) {
+    vec2 h = vec2(p.x, p.y * SQRT3);
+    const vec2 s = vec2(1.0, SQRT3);
+    vec2 qa = h - (floor(h / s) + 0.5) * s;
+    vec2 qb = h - floor(h / s + 0.5) * s;
+    vec2 q = dot(qa, qa) < dot(qb, qb) ? qa : qb;
+    vec2 a = abs(q);
+    float e = 0.5 - max(a.x, dot(a, vec2(0.5, 0.5 * SQRT3)));
+    got = vec2(0.25 + 0.75 * smoothstep(0.02, 0.3, e), aline(e, px, 0.04));
+  } else {
+    float f = fract(p.x + 0.45 * sin(1.3 * p.y) + 0.2 * sin(0.7 * p.y + 1.7 * p.x));
+    float d = abs(f - 0.5);
+    got = vec2(smoothstep(0.22 - px, 0.22 + px, d), aline(abs(d - 0.22), px, 0.035));
+  }
+  return mix(vec2(0.5, 0.3), got, 1.0 - smoothstep(0.12, 0.3, px));
+}
+
+uniform float uWheel;
+uniform float uNest;
+uniform float uFlow;
+uniform float uSpin;
+uniform float uSwell;
+uniform vec3 uMorphA;
+uniform vec3 uMorphB;
+uniform vec3 uMorphC;
+uniform vec3 uLookA0;
+uniform vec3 uLookA1;
+uniform vec3 uLookA2;
+uniform vec3 uLookB0;
+uniform vec3 uLookB1;
+uniform vec3 uLookB2;
+uniform float uStyleA;
+uniform float uStyleB;
+uniform float uLookMix;
+
+const float TAU = 6.28318530717959;
+// How far apart the rings of the wheel are: each ring's pods are this much the size of the ring outside it.
+const float RING = 0.56;
+
+// The wheel: folds pods round the centre, a ring of smaller pods inside them and smaller ones inside those, down to a
+// star at the centre. d is the place in pixels from the centre (y up), h the frame's height.
+Paint wheelPaint(vec2 d, float h) {
+  float r = max(length(d), 0.5);
+  float a = atan(d.y, d.x);
+  float ls = log(1.0 / RING);
+  // The ring coordinate grows inward, and the pods flow inward with uFlow.
+  float rp = log(0.5 * h / r) / ls - uFlow;
+  float ring = floor(rp);
+  float fy = fract(rp) - 0.5;
+  // Every other ring turns the other way and sits half a pod round.
+  float dir = mod(ring, 2.0) < 0.5 ? 1.0 : -1.0;
+  float th = (a / TAU + dir * uSpin) * uFolds + 0.5 * ring;
+  float idx = mod(floor(th), uFolds);
+  float fx = fract(th) - 0.5;
+  float across = (TAU / uFolds) / ls; // a pod's width against its depth
+  vec2 lp = vec2(fx * across, fy);
+  float px = 1.0 / (r * ls); // local units to a pixel
+  // Between the pods: fine stripes that run round, dim.
+  Paint p = Paint(0.0, 0.0, 0.0, 2.0, 0.45);
+  vec2 back = pattern(2.0, vec2(lp.y * 9.0, lp.x * 9.0), px * 9.0);
+  p.fill = back.x * 0.6;
+  p.pline = back.y;
+  // A thin line between the rings, where each turns against the next.
+  p.edge = 0.6 * aline(0.5 - abs(fy), px, 0.008);
+  float swell = 1.0 + 0.2 * sin(TAU * (uSwell + 0.137 * idx + 0.291 * ring));
+  float hw = min(0.32, 0.46 * across) * swell;
+  float hl = 0.5 * swell;
+  float scale = 1.0;
+  vec2 at = lp;
+  for (int j = 0; j < 6; j++) {
+    if (float(j) >= uNest) break;
+    if (j > 0) {
+      // Three smaller pods along each pod's length, a level down, each turning a little against its parent.
+      float c = clamp(floor(at.y / (0.6 * hl) + 0.5), -1.0, 1.0);
+      at.y -= c * 0.6 * hl;
+      at = turnBy(0.4 * sin(TAU * (uSwell * 0.7 + 0.21 * float(j) + 0.11 * idx + 0.3 * c))) * at * 2.4;
+      scale *= 2.4;
+    }
+    float dp = almondY(at, hl, hw) / scale;
+    float shown = smoothstep(4.0, 12.0, hw / (scale * px));
+    if (shown <= 0.0) break;
+    float inside = shown * (1.0 - smoothstep(-px, px, dp));
+    float kind = mod(ring + idx + float(j), 3.0);
+    vec2 pat = pattern(kind, at * (5.0 + float(j)) + vec2(0.0, 2.0 * uSwell), px * scale * (5.0 + float(j)));
+    Paint top = Paint(pat.x, pat.y, 0.0, mod(kind + float(j), 3.0), 1.0);
+    p = over(p, top, inside);
+    p.edge = max(p.edge, shown * aline(abs(dp), px, 0.012 + 0.004 / scale));
+  }
+  // The star at the centre, with as many points as there are pods.
+  float rs = 0.08 * h;
+  float sa = a + TAU * uSpin;
+  float star = r - rs * (0.5 + 0.5 * pow(0.5 + 0.5 * cos(sa * uFolds), 3.0));
+  float inStar = 1.0 - smoothstep(-1.0, 1.0, star);
+  vec2 sp = pattern(0.0, vec2(r / (0.012 * h), sa * uFolds / TAU * 2.0), 1.0 / (0.012 * h));
+  p = over(p, Paint(sp.x, sp.y, 0.0, 0.0, 1.0), inStar);
+  p.edge = max(p.edge, aline(abs(star), 1.0, 1.5));
+  return p;
+}
+
+// The outline of a head, which changes form with the phases: a blend of an egg (an almond), a diamond and a wide mask,
+// whose two halves can part and meet. h is the place in the head's own units (it is used as (|x|, y)); w the blend
+// (egg, diamond, mask), part how far the halves stand apart. Roughly a signed distance, negative inside.
+float headShape(vec2 h, vec3 w, float part, float hl, float hw) {
+  vec2 a = vec2(abs(abs(h.x) - part), h.y);
+  float egg = almondY(a, hl, hw);
+  float diamond = (a.x / hw + abs(a.y) / hl - 1.0) * 0.55 * hw;
+  float mask = (length(a / vec2(1.3 * hw, 0.72 * hl)) - 1.0) * 0.8 * hw;
+  return (w.x * egg + w.y * diamond + w.z * mask) / (w.x + w.y + w.z);
+}
+
+// An eye across: an almond half as long as 0.13 * size, with an iris of stripes and a pupil that looks along look.
+void eyeAt(inout Paint p, vec2 e, float size, float ps, vec2 look, float region, float shown) {
+  float de = almondY(vec2(e.y, e.x), 0.13 * size, 0.055 * size);
+  float inEye = shown * (1.0 - smoothstep(-ps, ps, de));
+  vec2 wp = pattern(0.0, e * 30.0 / size, ps * 30.0 / size);
+  p = over(p, Paint(0.3 * wp.x, wp.y, 0.0, region, 1.0), inEye);
+  p.edge = max(p.edge, shown * aline(abs(de), ps, 0.008 * size));
+  vec2 ie = e - look * size;
+  float dIris = length(ie) - 0.045 * size;
+  vec2 irp = pattern(2.0, vec2(atan(ie.y, ie.x) * 4.0, length(ie) * 50.0 / size), ps * 50.0 / size);
+  p = over(p, Paint(irp.x, irp.y, 0.0, mod(region + 1.0, 3.0), 1.0), inEye * (1.0 - smoothstep(-ps, ps, dIris)));
+  p.edge = max(p.edge, inEye * aline(abs(dIris), ps, 0.005 * size));
+  float pupil = inEye * (1.0 - smoothstep(0.02 * size - ps, 0.02 * size + ps, length(ie)));
+  p.fill *= 1.0 - pupil;
+  p.pline *= 1.0 - pupil;
+}
+
+// The being: the same left and right and not the same all round. b is the place in units of half the frame's height
+// from the centre (y up), px those units to a pixel. Its parts: a lattice of diamonds behind, a band of square spirals
+// at each side, feelers, a head made of smaller heads (each with its own eyes and arch) uNest levels deep, jaws and a
+// tongue, an arch, and one eye, a pair or a stack of three high in the middle. The whole comes towards the viewer and
+// falls back, leans, and bends; the head's outline changes form; all of it follows the morph phases, whose rates do
+// not line up.
+Paint beingPaint(vec2 b, float px) {
+  vec3 sa = sin(TAU * uMorphA);
+  vec3 sb = sin(TAU * uMorphB);
+  vec3 sc = sin(TAU * uMorphC);
+  // The whole comes towards the viewer and falls back, and leans towards and away (a tilt, so it stays the same left
+  // and right).
+  float zoom = 1.0 + 0.22 * sin(TAU * uMorphC.x + 0.4);
+  float tilt = 0.28 * sin(TAU * uMorphB.y + 1.3);
+  float persp = 1.0 + tilt * b.y;
+  b = b / (zoom * persp);
+  px = px / (zoom * persp);
+  vec2 q = vec2(abs(b.x), b.y);
+  // The plane bends and flows, the same either side.
+  q += vec2(0.1 * sin(2.6 * q.y + TAU * uMorphC.z), 0.09 * sin(2.1 * q.x + 3.3 * q.y + TAU * uMorphB.z));
+
+  // A lattice of diamonds behind, each filled with a pattern of its own, with smaller diamonds inside.
+  float n = 3.2 + 0.9 * sa.z;
+  vec2 g = vec2(q.x + q.y, q.y - q.x) * n * 0.70710678 + vec2(uMorphC.z * 2.0, uMorphC.z * 2.0);
+  vec2 cell = floor(g);
+  vec2 f = fract(g) - 0.5;
+  float kind = mod(cell.x + 2.0 * cell.y, 3.0);
+  float pc = px * n;
+  vec2 pat = pattern(kind, turnBy(0.785398) * f * 4.0, pc * 4.0);
+  Paint p = Paint(pat.x, pat.y, aline(0.5 - max(abs(f.x), abs(f.y)), pc, 0.03), kind, 0.5);
+  vec2 fd = f;
+  float ds = 1.0;
+  for (int i = 1; i < 6; i++) {
+    if (float(i) >= uNest) break;
+    fd = turnBy(0.785398 + 0.5 * sb.z) * fd * 1.9;
+    ds *= 1.9;
+    float shownD = smoothstep(4.0, 12.0, 0.42 / (pc * ds));
+    if (shownD <= 0.0) break;
+    float inner = 0.42 - max(abs(fd.x), abs(fd.y));
+    float ki = mod(kind + float(i), 3.0);
+    vec2 ip = pattern(ki, fd * 4.0, pc * ds * 4.0);
+    p = over(p, Paint(ip.x, ip.y, 0.0, ki, 0.5 + 0.08 * float(i)), shownD * smoothstep(-pc * ds, pc * ds, inner));
+    p.edge = max(p.edge, shownD * aline(abs(inner), pc * ds, 0.02));
+  }
+
+  // A band of square spirals (a meander) at each side, bending and swaying.
+  float cx = 1.3 + 0.15 * sin(1.6 * q.y + TAU * uMorphB.x);
+  float bw = 0.17 + 0.04 * sb.y;
+  float ax = abs(q.x - cx);
+  float inBand = 1.0 - smoothstep(bw - px, bw + px, ax);
+  vec2 t = vec2((q.x - cx) / (2.0 * bw), q.y / (2.0 * bw) + 2.0 * uMorphC.x);
+  vec2 tf = fract(t) - 0.5;
+  float ringT = max(abs(tf.x), abs(tf.y));
+  float spiral = fract(ringT * 6.0 - (atan(tf.y, tf.x) / TAU + 0.5));
+  float sp = 2.0 * bw / px;
+  Paint band = Paint(0.2 + 0.8 * smoothstep(0.35, 0.5, spiral) * (1.0 - smoothstep(0.85, 0.95, spiral)), aline(abs(spiral - 0.5), 6.0 / sp, 0.06), 0.0, mod(floor(t.y), 3.0), 0.9);
+  p = over(p, band, inBand);
+  p.edge = max(p.edge, aline(abs(ax - bw), px, 0.01));
+
+  // Feelers: two from the top of the head and two below, waving.
+  for (int k = 0; k < 2; k++) {
+    float up = k == 0 ? 1.0 : -1.0;
+    float x0 = k == 0 ? 0.3 : 0.25;
+    float yc = (k == 0 ? 0.78 : -0.72) + up * 0.3 * (q.x - x0) * (1.0 + 0.6 * sc.y) + 0.12 * sin(6.5 * q.x + TAU * (k == 0 ? uMorphC.y : uMorphB.y));
+    float thick = 0.045 * clamp(1.25 - q.x, 0.0, 1.0) * smoothstep(x0 - 0.05, x0 + 0.05, q.x);
+    float dy = abs(q.y - yc) - thick;
+    vec2 fp = pattern(2.0, vec2(q.x * 14.0, (q.y - yc) * 14.0), px * 14.0);
+    p = over(p, Paint(fp.x, fp.y, 0.0, float(k) + 1.0, 0.95), 1.0 - smoothstep(-px, px, dy));
+    p.edge = max(p.edge, thick > 0.004 ? aline(abs(dy), px, 0.008) : 0.0);
+  }
+
+  // Jaws and a tongue under the head.
+  vec2 jaw = turnBy(-0.5 - 0.35 * sa.y) * (q - vec2(0.28 + 0.06 * sb.x, -0.78));
+  float dj = almondY(jaw, 0.26, 0.09);
+  vec2 jp = pattern(0.0, jaw * 16.0, px * 16.0);
+  p = over(p, Paint(jp.x, jp.y, 0.0, 0.0, 1.0), 1.0 - smoothstep(-px, px, dj));
+  p.edge = max(p.edge, aline(abs(dj), px, 0.008));
+  float tl = 0.22 + 0.1 * sc.x;
+  float dt = almondY(q - vec2(0.0, -0.84 - 0.5 * (tl - 0.22)), tl, 0.07);
+  vec2 tp = pattern(2.0, vec2(q.y * 20.0, q.x * 20.0), px * 20.0);
+  p = over(p, Paint(tp.x, tp.y, 0.0, 1.0, 1.0), 1.0 - smoothstep(-px, px, dt));
+  p.edge = max(p.edge, aline(abs(dt), px, 0.008));
+
+  // The head, made of smaller heads, and those of smaller ones. Each level: the head's outline (its form follows the
+  // phases), its own fill, its own eyes and arch below the top level; then the place moves into the nearest of six
+  // smaller heads that fill it (two across, mirrored, three down), turned, slid and shrunk by 3.1.
+  vec2 h = q - vec2(0.0, 0.02);
+  float s = 1.0;
+  float within = 1.0;
+  float tag = 0.0; // which smaller head a place is in, so that neighbours take different colours
+  for (int i = 0; i < 6; i++) {
+    if (float(i) >= uNest) break;
+    float fi = float(i);
+    vec3 ph = i == 0 ? sb : i == 1 ? sa.yzx : i == 2 ? sc.zxy : i == 3 ? sb.yzx : i == 4 ? sa : sc;
+    float hl = i == 0 ? 0.97 : 0.95;
+    float hw = i == 0 ? 0.62 : 0.6;
+    vec3 form = vec3(0.6 + 0.5 * sin(TAU * uMorphB.y + 0.9 * fi), 0.5 + 0.5 * sin(TAU * uMorphC.x + 2.0 + 1.3 * fi), 0.5 + 0.5 * sin(TAU * uMorphC.y + 4.0 + 0.7 * fi));
+    form = max(form, 0.0) + 0.05;
+    float part = 0.16 * max(0.0, sin(TAU * uMorphB.z + 0.6 * fi)) * hw;
+    float swell = 1.0 + 0.12 * ph.x;
+    float dp = headShape(h, form, part, hl * swell, hw * swell);
+    float ps = px * s;
+    float shown = smoothstep(4.0, 12.0, hw / ps);
+    if (shown <= 0.0) break;
+    float inside = shown * (1.0 - smoothstep(-ps, ps, dp));
+    float k = mod(fi + tag, 3.0);
+    vec2 hp = k > 1.5 ? pattern(2.0, vec2(dp * 9.0 + uMorphA.x * 2.0, h.y), ps * 9.0) : pattern(k, h * 8.0 + vec2(0.0, 2.0 * uMorphC.z), ps * 8.0);
+    p = over(p, Paint(hp.x, hp.y, 0.0, k, 1.0), inside * within);
+    p.edge = max(p.edge, within * shown * aline(abs(dp), ps, 0.015));
+    if (i > 0) {
+      // Its own arch and eyes: one, or a pair, by its own phase.
+      vec2 ac = vec2(abs(h.x), h.y) - vec2(0.0, 0.1);
+      float da = abs(length(ac) - 0.5) - 0.04;
+      float archUp = smoothstep(0.0, 0.12, ac.y);
+      vec2 dpat = pattern(0.0, vec2(atan(ac.x, ac.y) * 14.0, (length(ac) - 0.5) * 14.0), ps * 14.0);
+      p = over(p, Paint(dpat.x, dpat.y, 0.0, mod(k + 2.0, 3.0), 1.0), within * inside * archUp * (1.0 - smoothstep(-ps, ps, da)));
+      p.edge = max(p.edge, within * inside * archUp * aline(abs(da), ps, 0.01));
+      float pair = 0.5 + 0.5 * ph.y;
+      eyeAt(p, vec2(abs(h.x) - 0.17 * pair, h.y - 0.22), 1.4, ps, vec2(0.03 * ph.z, 0.015 * ph.x), mod(k + 1.0, 3.0), within * inside);
+    }
+    within *= inside;
+    // Into the nearest smaller head.
+    vec2 a = vec2(abs(h.x), h.y);
+    float row = clamp(floor((a.y + 0.05 * ph.y) / 0.6 + 0.5), -1.0, 1.0);
+    vec2 c = vec2(0.27 + 0.05 * ph.x, row * 0.6 - 0.05 * ph.y);
+    h = turnBy(0.45 * ph.z + 0.3 * row * ph.y) * (a - c) * 3.1;
+    s *= 3.1;
+    tag += row + 1.0 + fi;
+  }
+
+  // An arch over the eyes, filled with dots.
+  vec2 ac = q - vec2(0.0, 0.3);
+  float ar = 0.7 + 0.08 * sb.z;
+  float da = abs(length(ac) - ar) - 0.05;
+  float archUp = smoothstep(-0.12, -0.02, ac.y);
+  vec2 dpat = pattern(0.0, vec2(atan(ac.x, ac.y) * ar * 18.0, (length(ac) - ar) * 18.0), px * 18.0);
+  p = over(p, Paint(dpat.x, dpat.y, 0.0, 2.0, 1.0), archUp * (1.0 - smoothstep(-px, px, da)));
+  p.edge = max(p.edge, archUp * aline(abs(da), px, 0.01));
+
+  // The eyes high in the middle: one, a pair that slides apart and together, or a stack of three, by the phases.
+  float pairing = 0.5 + 0.5 * sin(TAU * uMorphA.y);
+  float stack = smoothstep(0.2, 0.7, sin(TAU * uMorphA.x + 0.5)) * (1.0 - pairing);
+  vec2 look = vec2(0.035 * sb.x, 0.02 * sc.z);
+  eyeAt(p, vec2(q.x - 0.16 * pairing, q.y - 0.4), 1.0, px, look, 1.0, 1.0);
+  if (stack > 0.0) {
+    eyeAt(p, vec2(q.x, q.y - 0.58), 0.75 * stack, px, look, 0.0, stack);
+    eyeAt(p, vec2(q.x, q.y - 0.22), 0.75 * stack, px, look, 2.0, stack);
+  }
+  return p;
+}
+
+// One look: the colour of a Paint drawn in one of three ways (0 filled shapes, 1 bright outlines alone on black, 2 one
+// colour only), with its colours c0, c1 and c2.
+vec3 drawLook(Paint p, float style, vec3 c0, vec3 c1, vec3 c2) {
+  vec3 rc = p.region < 0.5 ? c0 : p.region < 1.5 ? c1 : c2;
+  vec3 lc = p.region < 0.5 ? c1 : p.region < 1.5 ? c2 : c0;
+  float edge = min(p.edge, 1.0);
+  if (style < 0.5) {
+    vec3 c = rc * (0.02 + 0.75 * p.fill * p.fill) * (1.0 - 0.6 * p.pline) + lc * 0.45 * p.pline;
+    return mix(c * p.dim, 0.15 + 0.85 * lc, edge);
+  }
+  if (style < 1.5) return mix(rc * 0.3 * p.pline * p.dim * p.dim * p.dim, lc * 1.2, edge);
+  float y = (0.02 + 0.6 * p.fill * p.fill * (1.0 - 0.5 * p.pline) + 0.3 * p.pline) * p.dim;
+  return c0 * 1.2 * mix(y, 1.0, edge);
+}
+
+vec3 looked(Paint p) {
+  vec3 a = drawLook(p, uStyleA, uLookA0, uLookA1, uLookA2);
+  vec3 b = drawLook(p, uStyleB, uLookB0, uLookB1, uLookB2);
+  return mix(a, b, uLookMix);
 }
 
 void main() {
@@ -292,7 +628,7 @@ void main() {
   float fromEdge = min(min(pixel.x, uSize.x - pixel.x), min(pixel.y, uSize.y - pixel.y)) / (0.5 * uSize.y);
   float mask = 1.0 - uEdge * smoothstep(0.12, 0.75, fromEdge);
   float share = uAmount * mask;
-  if (share <= 0.0 && uFace <= 0.0) {
+  if (share <= 0.0 && uFace <= 0.0 && uWheel <= 0.0) {
     outColour = vec4(texel, 1.0);
     return;
   }
@@ -342,11 +678,16 @@ void main() {
     drawn = mix(drawn, ground + neon, uNeon);
   }
   vec3 linear = intoGamut(mix(scene, drawn, share));
+  // The page's frames run from the top row down, so up is the frame's row 0.
+  vec2 up = vec2(d.x, -d.y);
+  if (uWheel > 0.0) {
+    // FX-42: the wheel of nested pods fills the frame.
+    linear = intoGamut(mix(linear, looked(wheelPaint(up, uSize.y)) * uFaceGlow, uWheel));
+  }
   if (uFace > 0.0) {
-    // The mandala sits over the middle, its radius 0.45 of the height.
-    // The page's frames run from the top row down, so the face's up is the frame's row 0.
-    vec4 m = mandala(vec2(d.x, -d.y) / (0.45 * uSize.y), uFaceGlow);
-    linear = intoGamut(mix(linear, m.rgb, uFace * m.w));
+    // FX-42: the being fills the frame over the wheel, the same left and right.
+    float unit = 0.5 * uSize.y;
+    linear = intoGamut(mix(linear, looked(beingPaint(up / unit, 1.0 / unit)) * uFaceGlow, uFace));
   }
   outColour = vec4(clamp(linearToSrgb(linear), 0.0, 1.0), 1.0);
 }`;
@@ -373,12 +714,16 @@ export default {
     { name: 'edge', low: 0, high: 1, default: 0, does: 'At 1 the geometry grows in from the frame\'s edges and the middle stays clear; at 0 it fills the frame.' },
     { name: 'bloom', low: 0, high: 1, default: 0, does: 'The white-out: how far the geometry turns into a white field of yellow cells with iridescent lines (DR-05). At 0 nothing changes.', strength: true },
     { name: 'neon', low: 0, high: 1, default: 0, does: 'How far the lines turn to pure, turning hues over gaps fallen towards black, the coarse light still showing a little (DR-05). It covers the white-out. At 0 nothing changes.', strength: true },
-    { name: 'face', low: 0, high: 1, default: 0, does: 'How much of a golden mandala with a face and red eyes, drawn here and the same left and right, sits over the middle, 0.45 of the height across in radius (DR-05). At 0 there is none.', strength: true },
-    { name: 'shine', low: 0, high: 2, default: 1, does: 'How bright the mandala\'s gold and the eyes\' red are (DR-05).' },
+    { name: 'wheel', low: 0, high: 1, default: 0, does: 'How much of a wheel of nested pods fills the frame: `folds` pods round the centre, smaller rings of pods inside, down to a star, each pod filled with dots, cells or curved stripes and edged with a bright line; it turns, flows inward and its pods swell (FX-42). At 0 there is none.', strength: true },
+    { name: 'face', low: 0, high: 1, default: 0, does: 'How much of a being fills the frame, drawn here and the same left and right, coming and going, leaning and bending: one eye, a pair or a stack of three high in the middle under an arch, a head whose outline changes form and which is made of smaller heads with their own eyes and arches, jaws, feelers, a band of square spirals at each side and a lattice of diamonds behind, every part patterned and never still (FX-42; DR-05 drew a golden mandala here). At 0 there is none.', strength: true },
+    { name: 'nest', low: 1, high: 6, default: 3, does: 'How many levels deep the wheel\'s pods and the being\'s parts hold smaller copies (a whole number).' },
+    { name: 'morph', low: 0, high: 3, default: 1, does: 'How fast the being\'s folds move, swell and turn, and how fast the wheel turns, flows and swells (1 is as drawn; FX-42).', steady: true },
+    { name: 'restyle', low: 0, high: 4, default: 0, does: 'How many times a second the wheel and the being change their look whole: new colours (three hues well apart, or gold and red on black) and one of three drawings, filled, outlines on black, or one colour (FX-42). At 0 the look holds.', steady: true },
+    { name: 'shine', low: 0, high: 2, default: 1, does: 'How bright the wheel and the being are (DR-05, FX-42).' },
     { name: 'x', low: 0, high: 1, default: 0.5, does: 'The centre, across the width from the left.' },
     { name: 'y', low: 0, high: 1, default: 0.5, does: 'The centre, down the height from the top.' },
   ],
-  create(gpu) {
+  create(gpu, { seed = 0 } = {}) {
     const toSmall = gpu.program('geometry/to-small', TO_LINEAR_SMALL);
     const blur = gpu.program('geometry/blur', blurPass(false));
     const draw = gpu.program('geometry/draw', FRAGMENT);
@@ -398,6 +743,12 @@ export default {
         gpu.pass({ program: blur, inputs: { uImage: wide }, uniforms: { ...shared, uStep: [0, 1] }, target: light });
         const speed = speeds(values);
         const seconds = info?.seconds ?? 0;
+        // FX-42: the being's phases, the wheel's motion and the look, worked out in 64-bit numbers.
+        const morph = values.morph ?? 1;
+        const phase = MORPH_RATES.map((rate) => fract(rate * morph * seconds));
+        const look = looksAt(values.restyle ?? 0, seconds, seed);
+        const [a0, a1, a2] = look.before.colours;
+        const [b0, b1, b2] = look.after.colours;
         gpu.pass({
           program: draw,
           inputs: { uImage: input, uLight: light },
@@ -420,6 +771,24 @@ export default {
             uNeon: values.neon,
             uFace: values.face,
             uFaceGlow: values.shine,
+            uWheel: values.wheel ?? 0,
+            uNest: Math.round(values.nest ?? 3),
+            // The flow wraps after six rings, a whole number of the pods' patterns (3) and of the turning rings (2).
+            uFlow: 6 * fract((WHEEL_RATES.flow * morph * seconds) / 6),
+            uSpin: fract(WHEEL_RATES.spin * morph * seconds),
+            uSwell: fract(WHEEL_RATES.swell * morph * seconds),
+            uMorphA: phase.slice(0, 3),
+            uMorphB: phase.slice(3, 6),
+            uMorphC: phase.slice(6, 9),
+            uLookA0: a0,
+            uLookA1: a1,
+            uLookA2: a2,
+            uLookB0: b0,
+            uLookB1: b1,
+            uLookB2: b2,
+            uStyleA: look.before.style,
+            uStyleB: look.after.style,
+            uLookMix: look.mix,
           },
           target: output,
         });

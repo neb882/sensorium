@@ -1,6 +1,6 @@
-// Geometry as it was before DR-05 (web/effects/geometry.js at bbef719), under the name geometry-before, so that
-// draft-dmt.test.mjs can hold the module as it is, with its new parameters at 0, to the pixels it drew before. Not a
-// module of the page: only that test loads it.
+// Geometry as it was before FX-42 (web/effects/geometry.js at 0660443, with DR-05's bloom, neon and the golden mandala),
+// under the name geometry-before, so that draft-dmt.test.mjs can hold the module as it is, with FX-42's new parameters
+// and `face` at 0, to the pixels it drew before. Not a module of the page: only that test loads it.
 // Geometry (FX-36), a page prototype (HK-02): full-frame symmetrical geometry, drawn as a tunnel going in, lit by the
 // scene's own coarse light. Effect Index entry: geometry (docs/EFFECTS.md links it). Every figure here is guessed; the
 // look is built to the DMT references' top (docs/REFERENCES.md: video 1's DMT state, videos 10 and 17): ribbed arches,
@@ -119,6 +119,10 @@ uniform float uAmount;
 uniform float uTakeover;
 uniform float uGlow;
 uniform float uEdge;
+uniform float uBloom;
+uniform float uNeon;
+uniform float uFace;
+uniform float uFaceGlow;
 out vec4 outColour;
 ${COLOUR_GLSL}
 const float PI = 3.14159265358979;
@@ -210,6 +214,80 @@ vec3 intoGamut(vec3 colour) {
   return mix(colour, vec3(y), clamp(t, 0.0, 1.0));
 }
 
+// A pure hue (one channel at 1, one at 0) at a place on the hue circle, in linear light.
+vec3 pureHue(float h) {
+  return clamp(abs(fract(h + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+}
+
+// The white-out (DR-05, bloom): a white field of yellow cells, the pattern's lines in iridescent colour that turns with
+// the distance from the centre and along the lines, as on a film of oil. g is the pattern's light, uv the cell
+// coordinates, hue the turning hue.
+vec3 bloomField(float g, vec2 uv, float hue) {
+  // Inside a cell, pale yellow towards its middle and white at its rim.
+  float inner = pow(cos(PI * toWhole(uv.x)) * cos(PI * toWhole(uv.y)), 2.0);
+  vec3 field = mix(vec3(0.95, 0.93, 0.85), vec3(1.0, 0.82, 0.18), 0.75 * inner);
+  vec3 film = 0.55 + 0.45 * pureHue(hue + 0.9 * uv.x + 0.35 * g);
+  return mix(field, film, clamp(0.55 * g, 0.0, 0.85));
+}
+
+// The face in a golden mandala (DR-05, face): drawn here, nobody's likeness, the same left and right. p is the place
+// in parts of the mandala's radius from its middle (y up). Returns the colour in linear light and, in w, how much of the
+// place it covers (1 inside the mandala, falling to 0 just outside its spikes).
+// 1 between lo and hi, falling to 0 over 0.02 at either end.
+float window(float x, float lo, float hi) { return smoothstep(lo - 0.02, lo, x) * (1.0 - smoothstep(hi, hi + 0.02, x)); }
+float glowLine(float d, float w) { return exp(-(d * d) / (w * w)) + 0.4 * exp(-(d * d) / (16.0 * w * w)); }
+vec4 mandala(vec2 p, float glow) {
+  vec2 q = vec2(abs(p.x), p.y);
+  float r = length(p);
+  float a = atan(q.x, q.y); // 0 straight up, the same either side
+  const vec3 GOLD = vec3(1.0, 0.6, 0.12);
+  const vec3 RED = vec3(1.0, 0.04, 0.02);
+  float w = 0.008;
+  float gold = 0.0;
+  // Sixteen spikes round the rim, and eight longer ones between, their outline drawn in gold.
+  float spikes = 0.78 + 0.16 * pow(abs(cos(8.0 * a)), 6.0) + 0.12 * pow(abs(cos(4.0 * a)), 24.0);
+  gold += glowLine(r - spikes, w);
+  gold += 0.8 * glowLine(r - 0.66, w) + 0.6 * glowLine(r - 0.6, 0.6 * w);
+  // A ring of 24 dots between the rings.
+  float dots = 24.0 / (2.0 * PI);
+  float at = abs(fract(a * dots + 0.5) - 0.5) / dots;
+  gold += 1.2 * exp(-(pow(r - 0.63, 2.0) + pow(at * 0.63, 2.0)) / (0.012 * 0.012));
+  // Petals between the inner ring and the face.
+  float petal = 0.5 + 0.06 * cos(12.0 * a);
+  gold += 0.5 * glowLine(r - petal, w);
+  // The face: an oval with a dim golden ground, brows that arch over almond eyes with red irises, a nose, lips and a dot
+  // on the brow.
+  vec2 o = vec2(q.x / 0.3, (q.y + 0.02) / 0.42);
+  float oval = length(o);
+  gold += glowLine(oval - 1.0, w / 0.33);
+  // Each eye an almond: the overlap of two circles, 0.2 wide and 0.1 high.
+  vec2 e = q - vec2(0.12, 0.07);
+  const float HALF_W = 0.1;
+  const float HALF_H = 0.05;
+  const float BEND = (HALF_W * HALF_W + HALF_H * HALF_H) / (2.0 * HALF_H);
+  float almond = max(length(e + vec2(0.0, BEND - HALF_H)) - BEND, length(e - vec2(0.0, BEND - HALF_H)) - BEND);
+  gold += glowLine(almond, w);
+  float eye = 1.0 - smoothstep(-0.004, 0.002, almond);
+  float iris = length(e);
+  // The strokes fade in and out at their ends, so that no halo is cut off square.
+  vec2 b = e + vec2(0.0, 0.03);
+  gold += 0.9 * glowLine(length(b) - 0.11, w) * smoothstep(0.06, 0.09, b.y);
+  gold += 0.8 * glowLine(q.x - 0.022 - 0.12 * (0.02 - q.y), w) * window(q.y, -0.1, 0.02);
+  gold += 0.8 * glowLine(length(q - vec2(0.0, -0.085)) - 0.045, w) * (1.0 - smoothstep(0.03, 0.06, q.x)) * (1.0 - smoothstep(-0.09, -0.06, q.y));
+  gold += 0.9 * glowLine(q.y - (-0.2 + 0.035 * pow(q.x / 0.11, 2.0)), w) * (1.0 - smoothstep(0.09, 0.12, q.x));
+  gold += 0.7 * glowLine(q.y - (-0.235 - 0.012 * (1.0 - pow(q.x / 0.08, 2.0))), w) * (1.0 - smoothstep(0.06, 0.09, q.x));
+  gold += 1.4 * exp(-(pow(q.x, 2.0) + pow(q.y - 0.26, 2.0)) / (0.018 * 0.018));
+  vec3 colour = GOLD * gold * glow;
+  // The irises glow red, with a dark pupil; the eyes' whites are dark gold.
+  colour = mix(colour, GOLD * 0.25 * glow, eye * 0.8);
+  colour += RED * glow * eye * (1.6 * exp(-(iris * iris) / (0.032 * 0.032)));
+  colour *= 1.0 - eye * exp(-(iris * iris) / (0.012 * 0.012));
+  // A dim golden ground on the face and between the rings, black between the face and the rings.
+  colour += GOLD * glow * (0.1 * (1.0 - smoothstep(0.95, 1.0, oval)) * (1.0 - eye) + 0.06 * smoothstep(0.5, 0.62, r));
+  float cover = 1.0 - smoothstep(spikes, spikes + 0.06, r);
+  return vec4(colour, cover);
+}
+
 void main() {
   vec3 texel = texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb;
   vec2 pixel = gl_FragCoord.xy;
@@ -217,7 +295,7 @@ void main() {
   float fromEdge = min(min(pixel.x, uSize.x - pixel.x), min(pixel.y, uSize.y - pixel.y)) / (0.5 * uSize.y);
   float mask = 1.0 - uEdge * smoothstep(0.12, 0.75, fromEdge);
   float share = uAmount * mask;
-  if (share <= 0.0) {
+  if (share <= 0.0 && uFace <= 0.0) {
     outColour = vec4(texel, 1.0);
     return;
   }
@@ -257,7 +335,22 @@ void main() {
   vec3 lit = mix(lumaOf(light * tint, light), lumaOf(tint, light), 0.5);
   vec3 gap = lumaOf(base * mix(vec3(1.0), tint, 0.5 * uTakeover), base);
   vec3 drawn = gap + uGlow * g * lit * 1.4;
+  // The white-out and the neon (DR-05): at 0 each leaves what is drawn as it was.
+  if (uBloom > 0.0) drawn = mix(drawn, bloomField(g, uv, hue), uBloom);
+  if (uNeon > 0.0) {
+    // Lines in pure, turning hues at their own light, over gaps fallen towards black; the coarse light still shows a little.
+    float y = dot(light, LUMINANCE);
+    vec3 neon = pureHue(hue) * min(g, 1.2) * uGlow * (0.3 + 0.5 * sqrt(clamp(y, 0.0, 1.0)));
+    vec3 ground = 0.12 * light * mix(vec3(1.0), tint, 0.5);
+    drawn = mix(drawn, ground + neon, uNeon);
+  }
   vec3 linear = intoGamut(mix(scene, drawn, share));
+  if (uFace > 0.0) {
+    // The mandala sits over the middle, its radius 0.45 of the height.
+    // The page's frames run from the top row down, so the face's up is the frame's row 0.
+    vec4 m = mandala(vec2(d.x, -d.y) / (0.45 * uSize.y), uFaceGlow);
+    linear = intoGamut(mix(linear, m.rgb, uFace * m.w));
+  }
   outColour = vec4(clamp(linearToSrgb(linear), 0.0, 1.0), 1.0);
 }`;
 
@@ -281,6 +374,10 @@ export default {
     { name: 'glow', low: 0, high: 2, default: 1, does: 'How bright the lines and dots are, against the scene\'s coarse light.' },
     { name: 'hue', low: -1, high: 1, default: 0.05, does: 'How many turns a second the colour makes round the hue circle.', steady: true },
     { name: 'edge', low: 0, high: 1, default: 0, does: 'At 1 the geometry grows in from the frame\'s edges and the middle stays clear; at 0 it fills the frame.' },
+    { name: 'bloom', low: 0, high: 1, default: 0, does: 'The white-out: how far the geometry turns into a white field of yellow cells with iridescent lines (DR-05). At 0 nothing changes.', strength: true },
+    { name: 'neon', low: 0, high: 1, default: 0, does: 'How far the lines turn to pure, turning hues over gaps fallen towards black, the coarse light still showing a little (DR-05). It covers the white-out. At 0 nothing changes.', strength: true },
+    { name: 'face', low: 0, high: 1, default: 0, does: 'How much of a golden mandala with a face and red eyes, drawn here and the same left and right, sits over the middle, 0.45 of the height across in radius (DR-05). At 0 there is none.', strength: true },
+    { name: 'shine', low: 0, high: 2, default: 1, does: 'How bright the mandala\'s gold and the eyes\' red are (DR-05).' },
     { name: 'x', low: 0, high: 1, default: 0.5, does: 'The centre, across the width from the left.' },
     { name: 'y', low: 0, high: 1, default: 0.5, does: 'The centre, down the height from the top.' },
   ],
@@ -322,6 +419,10 @@ export default {
             uTakeover: values.takeover,
             uGlow: values.glow,
             uEdge: values.edge,
+            uBloom: values.bloom,
+            uNeon: values.neon,
+            uFace: values.face,
+            uFaceGlow: values.shine,
           },
           target: output,
         });
