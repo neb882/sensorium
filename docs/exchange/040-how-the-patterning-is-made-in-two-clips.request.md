@@ -1,4 +1,4 @@
-# Request 040 (a watching job): how the patterning is made in two clips, with figures
+# Request 040 (a watching job): how the patterning and the sound are made in two clips, with figures
 
 **Asked:** 2026-12-04. **Kind:** watching two references closely. No render and no tuning. It replaces the first
 request 040 (colour in the LSD clips), which reply 039 mostly answered and which was never taken. It is sized to about
@@ -49,6 +49,16 @@ Open with the clip's length and what is on screen at 00:30, so that it is plain 
    seconds), and anything else an eagle-eyed person would notice.
 8. **How you think it was made** (the technique, and the program's named effect where that shows), with the
    evidence in the frames.
+
+9. **The sound,** which nobody here can hear. Reply 039 heard a sweeping metallic pulse on the water in one clip
+   and an echo on birdsong in another. Say what is done to the clip's own sound and what is added to it: a sweep
+   (the seconds of one sweep, and whether it is a comb, a phaser or a moving filter), a waver of pitch (how far
+   and how fast), echoes (the gap between them and how many are heard), a room, a ringing tone (its pitch as high,
+   middle or low, steady or rising), a throb in the level (beats a second), movement between the ears. Say what
+   in the sound moves in time with the picture. The sound effects built are `auditory-distortion` (a wavering
+   pitch, a swept comb, echoes, a distant room), `tinnitus` (a drone, a whine, crackle), `auditory-enhancement`
+   (clearer, warmer, wider), `orbit` (circling the head) and `pulse` (a throb in the level): say which of them the
+   clip's sound is nearest to, and what none of them does.
 
 Then, for each clip, **the settings you would try**: values for `environmental-patterning`'s settings above if
 ridges can draw it, or the plain steps of a new motif if they cannot, and the three things a first try is most
