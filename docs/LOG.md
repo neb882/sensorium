@@ -7,7 +7,9 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-04, the day (the main session)
 
-13:08 UTC. CI on 2b7b1ce: the skipped-frames test passed on the runner for the first time, so the save fix holds there. The run still failed, in another shard and another test: `web/tests/video.test.mjs`, "one Session serves a video...", which played 0.2 seconds of a clip and wanted five drawn frames. The runner drew fewer, as a slow page is built to. The same test had passed on the two pushes before with the same page code. The test now plays until five frames are drawn. Not re-run: the next push is judged afresh.
+13:12 UTC. The owner was sent a 20-second clip of the DMT arc after FX-42 (the forest clip, a come-up of 14 seconds to intensity 1, drawn by the page's save path, 960 by 540), with its count: a quarter of a window flashes 4.5 times in a second from 13.9 s, over the limit, and the message said it flashes. Its sound is within the caps of the levelled input. The draft it was drawn from is kept as `docs/drafts/dmt-25.json`.
+
+13:06 UTC. CI on 2b7b1ce: the skipped-frames test passed on the runner for the first time, so the save fix holds there. The run still failed, in another shard and another test: `web/tests/video.test.mjs`, "one Session serves a video...", which played 0.2 seconds of a clip and wanted five drawn frames. The runner drew fewer, as a slow page is built to. The same test had passed on the two pushes before with the same page code. The test now plays until five frames are drawn. Not re-run: the next push is judged afresh.
 
 13:00 UTC. The harsh look (the owner's go of 2026-12-04): each of the five drafts drawn by the page at 0.25, 0.5, 0.75 and 1 over a second and a half of the forest clip (a daylit hillside of bare trunks, `out/clips/`, not committed), and looked at by the main session. These are one reader's faults against each draft's own description, and no evidence that a draft is plausible or not.
 
