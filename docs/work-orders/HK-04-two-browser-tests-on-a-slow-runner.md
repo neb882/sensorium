@@ -1,6 +1,8 @@
 # HK-04: two browser tests that fail on a slow runner
 
-> **Status 2026-12-04:** written by the main session during the night of 2026-12-04. For a builder.
+> **Status 2026-12-04:** done. Merged into the session branch from `hk-04` at c1db995 (`docs/reports/HK-04.md`). The seek stall was not made to fail here: the third video is a guard, not a found cause.
+
+> **2026-12-04:** written by the main session during the night of 2026-12-04. For a builder.
 
 **Branch:** `hk-04`, from `ccr-3336c323-o8d9o0` at dcd0a61 or later.
 
