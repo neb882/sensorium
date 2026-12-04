@@ -139,6 +139,12 @@ pageTest('a video of 640 by 480 saved at 360 pixels high as a smaller file: 480 
   const fullBytes = await download(page, fullFile);
   const full = decodeWebm(ffmpeg, fullFile, path.join(folder, 'clip-full'));
   assert.deepEqual([full.width, full.height], [640, 480]);
+  // The clip is recorded at real time, so a loaded runner gives it fewer frames (5 or 6 in one sighting, 15 or 16 in another):
+  // each save is held to the clip's own count, from the file's bytes, and not only to the other save's (HK-06).
+  const clipFile = path.join(folder, 'clip-own.webm');
+  fs.writeFileSync(clipFile, clip);
+  const own = decodeWebm(ffmpeg, clipFile, path.join(folder, 'clip-own'));
+  assert.equal(full.count, own.count, `the full save has ${full.count} frames, the clip itself ${own.count}`);
 
   await page.locator('#save-size').selectOption('360');
   await page.locator('#save-file').selectOption('smaller');
@@ -156,6 +162,6 @@ pageTest('a video of 640 by 480 saved at 360 pixels high as a smaller file: 480 
   const smallBytes = await download(page, smallFile);
   const small = decodeWebm(ffmpeg, smallFile, path.join(folder, 'clip-small'));
   assert.deepEqual([small.width, small.height], [480, 360]);
-  assert.equal(small.count, full.count, `the smaller save has ${small.count} frames, the full one ${full.count}`);
+  assert.equal(small.count, own.count, `the smaller save has ${small.count} frames, the clip itself ${own.count} (the full one ${full.count})`);
   assert.ok(smallBytes.length < fullBytes.length, `the smaller file is ${smallBytes.length} bytes against ${fullBytes.length}`);
 });

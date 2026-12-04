@@ -175,6 +175,42 @@ pageTest('a browser that skips frames while a video is saved (the owner\'s repor
   }
 }, { init: skipFrames });
 
+/**
+ * Makes the first frame of the save's own video (the first call for a frame it makes, before the video has an address) come
+ * 1.2 seconds late, as a loaded runner's can: later than the wait in the save's `open` (500 ms). HK-06: such a save gave 9
+ * frames of a clip of 10.
+ */
+function lateFirstFrame() {
+  const original = HTMLVideoElement.prototype.requestVideoFrameCallback;
+  const seen = new WeakSet();
+  window.lateFirsts = 0;
+  HTMLVideoElement.prototype.requestVideoFrameCallback = function request(callback) {
+    if (this.isConnected || seen.has(this)) return original.call(this, callback);
+    seen.add(this);
+    return original.call(this, (now, metadata) => { window.lateFirsts += 1; setTimeout(() => callback(now, metadata), 1200); });
+  };
+}
+
+pageTest('a first frame that the browser tells the save of late, after the save has waited for it (HK-06): the save still gives it, and the file has every frame of the clip, the first its own', async (page) => {
+  await chooseProfile(page, example, 'example.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadClip(page, discClip, 'disc.webm');
+  const ended = await saveAndWait(page);
+  assert.equal(ended.state, 'done', ended.words);
+  assert.ok(await page.evaluate(() => window.lateFirsts) >= 1, 'the first frame was told late');
+  assert.match(ended.words, /48 frames/);
+  const file = path.join(folder, 'disc-late-first.webm');
+  await download(page, file);
+  const saved = decodeWebm(ffmpeg, file, path.join(folder, 'disc-late-first'));
+  assert.equal(saved.count, 48, `the saved file has ${saved.count} frames`);
+  const times = [msOf(0), msOf(1)];
+  const wanted = await pageRender(page, example, 1, await inputFrames(page, discClip, times), times);
+  const own = meanLevels(saved.rgb[0], wanted[0]);
+  const next = meanLevels(saved.rgb[0], wanted[1]);
+  assert.ok(own <= 3 && next > own + 1, `frame 0 is ${own.toFixed(2)} levels off its own render and ${next.toFixed(2)} off frame 1's`);
+}, { init: lateFirstFrame });
+
 test('a frame gone back for is asked for at the middle of its span, clear of the rounding of its time and of the frame before it; the last one by the span before it, and never past the video\'s end', async () => {
   const { moveTargets } = await import('../lib/save-video.js');
   // Frames 4, 5 and 6 of a video at 24 frames a second with its times kept to the millisecond, after frame 3 was given.

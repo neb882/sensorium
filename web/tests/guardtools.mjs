@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { uv } from './support.mjs';
+import { encodeClip } from './savetools.mjs';
 
 /** The made-up effect's name, and the profile that uses it. */
 export const SQUARE = 'test-square';
@@ -111,6 +112,23 @@ export const flashingClip = (browser, cycles = 4, options, [low, high] = [0.25, 
   context.fillStyle = `rgb(${grey}, ${grey}, ${grey})`;
   context.fillRect(0, 0, width, height);
 }, { cycles, low, high }, options);
+
+/**
+ * The same clip as `flashingClip`, made frame by frame and not recorded at real time (HK-06): `fps` frames a second for
+ * `seconds`, each a flat grey of `low` or `high` (sRGB), changing `cycles * 2` times a second, encoded with the page's own
+ * writer and the browser's VP8 encoder at exact times (`encodeClip`). `page` must be on the site. A recording at real time
+ * on a loaded runner holds fewer frames (5 a second and fewer were seen, at 30 asked for), which sample a 4 a second flash
+ * so thinly that the clip itself flashes 1 or 2 times a second: the guard rightly does not act on it, and a test that waits
+ * for it fails.
+ */
+export function exactFlashingClip(page, { cycles = 4, seconds = 3, fps = 30, width = 160, height = 90 } = {}, [low, high] = [0.25, 0.75]) {
+  const count = Math.round(seconds * fps);
+  const rgb = Array.from({ length: count }, (_, i) => {
+    const light = Math.floor((i / fps) * 2 * cycles + 1e-9) % 2 === 1;
+    return new Uint8Array(width * height * 3).fill(Math.round(255 * (light ? high : low)));
+  });
+  return encodeClip(page, { count, width, height, rgb }, { fps });
+}
 
 /**
  * Notes, for each draw of the page's picture, what the guard drew it with and what the page said, in `window.__trace`:
