@@ -4,6 +4,7 @@ import { createApi, FLASH_WARNING } from './lib/api.js';
 import { decodePicture, encodePng } from './lib/image.js';
 import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
 import { openTestClip } from './lib/test-clip.js';
+import { openCamera, cameraWords } from './lib/camera.js';
 import { profileValues, valuesOf, soundParamInPage, comeUp } from './lib/profile.js';
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
@@ -43,6 +44,9 @@ const state = {
   saving: null, // the AbortController of a save of the video under way (WB-27), or null
   saved: null, // the last saved video: what saveVideo gave, with `url`, its object address; kept to be offered
   compare: false, // the visitor holds "compare with the original" (WB-31): the input is on show, and nothing else here moves
+  before: null, // what was on show before the camera (WB-33), which "Stop the camera" goes back to: {image}, {file} or {test: true}
+  warm: null, // the camera's first WARM seconds (WB-33): {worstArea, frames}, the input's own worst window counted while it is shown as it is
+  cameraTracks: [], // the last camera's tracks, kept so that the tests can see that stopping it ended them
 };
 let api = null;
 let renderer = null; // the renderer a video's sessions are made with (lib/render.js)
@@ -89,8 +93,20 @@ const shownSeconds = () => (state.clip ? state.clip.frameTime : 0);
 /** The come-up's shares of a video's length, by the name the list gives them (WB-30). Guessed. */
 const RISES = { none: 0, fifth: 1 / 5, third: 1 / 3, half: 1 / 2 };
 
+/**
+ * The camera has no length, so its come-up is the same share of CAMERA_SPAN, timed from when the camera started (WB-33): 12, 20 or
+ * 30 seconds. Guessed.
+ */
+const CAMERA_SPAN = 60;
+
+const RISE_VIDEO = 'The effects start from nothing and climb to the intensity set over that part of the video, and the rest plays at the intensity set. A video that loops climbs again each time round.';
+const RISE_CAMERA = `The camera has no length, so the climb is timed from when it started, over that part of ${CAMERA_SPAN} seconds: 12, 20 or 30 seconds. It climbs once.`;
+
+/** The camera's first seconds, shown as they are while the flash guard counts the input's own flashing (WB-33). */
+const WARM = 3;
+
 /** The come-up in seconds: its share of the video's length, or 0 for none and for a picture, which has no length. */
-const riseSeconds = () => (state.clip && state.profile && state.rise > 0 ? state.rise * state.clip.duration : 0);
+const riseSeconds = () => (state.clip && state.profile && state.rise > 0 ? state.rise * (state.clip.live ? CAMERA_SPAN : state.clip.duration) : 0);
 
 /** The intensity the frame at `seconds` is drawn at: the one set, or, in a come-up, the part of it the climb has reached. */
 const frameIntensity = (seconds) => comeUp(state.profile ? state.intensity : 0, seconds, riseSeconds());
@@ -170,16 +186,35 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   // parameters at the intensity set, as the Python's `--rise` does.
   const values = profileValues(profile, comeUp(intensity, seconds, riseSeconds()), state.overrides, seconds, intensity);
   // The flash guard (WB-10): the frame is drawn with the `d` that the frames before it set, and counted once it is drawn.
-  const damp = state.guard.begin(seconds, repeat);
+  // The camera's first WARM seconds are drawn as they are (a `d` of 0), so that the guard has counted the room's own flashing
+  // before any effect is drawn (WB-33). The guard still decides on every frame after, as it does for a video.
+  const warming = Boolean(state.clip?.live) && seconds < WARM;
+  const guardD = state.guard.begin(seconds, repeat);
+  const damp = warming ? 0 : guardD;
   // The whole frame is not read back (WB-29): it is on the canvas, and "Save picture" reads it from there.
   const timing = timings ? {} : null;
   const out = state.session.session.frame(image, values, { index, seconds, repeat }, { blocks: true, damp, read: false, timing });
-  state.guard.finish(out.blocks, seconds, repeat);
+  const figures = state.guard.finish(out.blocks, seconds, repeat);
+  if (state.clip?.live) noteWarm(warming, figures);
   state.last = { index, seconds };
   canvas.dataset.damp = String(damp);
   showGuard();
   if (timing) noteTiming(timing, repeat);
   return 'canvas';
+}
+
+/** Notes the camera's warm-up: the input's worst window over its first WARM seconds, and whether the effects are on yet. */
+function noteWarm(warming, figures) {
+  if (!state.warm) state.warm = { worstArea: 0, frames: 0, done: false };
+  if (warming) {
+    state.warm.worstArea = Math.max(state.warm.worstArea, figures.window.input.worstArea);
+    state.warm.frames += 1;
+  } else {
+    state.warm.done = true;
+  }
+  canvas.dataset.warm = state.warm.done ? 'done' : 'counting';
+  const words = state.warm.done ? CAMERA_ON : CAMERA_WARM;
+  if ($('camera-note').textContent !== words) $('camera-note').textContent = words; // not the same words each frame to a reader of the screen
 }
 
 // ---- the timing line (WB-29): with `?timing` in the address, the milliseconds of a video's frame and the frames a second ----
@@ -677,10 +712,10 @@ function onKey(event) {
   if (key === ' ') {
     // A button, a link and a tick box act on the space themselves.
     if (target instanceof HTMLElement && target.matches('button, a, summary, input[type="checkbox"], input[type="file"]')) return;
-    if (state.clip) act(togglePlay);
+    if (state.clip && !state.clip.live) act(togglePlay);
   } else if (key === 'ArrowLeft' || key === 'ArrowRight') {
     if (target instanceof HTMLElement && target.matches('input[type="range"]')) return; // the slider's own keys
-    if (state.clip) act(() => skip(key === 'ArrowLeft' ? -5 : 5));
+    if (state.clip && !state.clip.live) act(() => skip(key === 'ArrowLeft' ? -5 : 5));
   } else if (key === 'ArrowUp' || key === 'ArrowDown') {
     if (target instanceof HTMLElement && target.matches('input[type="range"]')) return;
     if (state.profile) act(() => setIntensity(Math.min(1, Math.max(0, Math.round((state.intensity + (key === 'ArrowUp' ? 0.05 : -0.05)) * 100) / 100))));
@@ -867,6 +902,11 @@ function show(image, clip, test) {
   forgetSave();
   releaseClip();
   resetGuard();
+  const live = Boolean(clip?.live);
+  // What is on show now is what "Stop the camera" goes back to (WB-33).
+  if (!live) state.before = image ? { image } : clip?.file ? { file: clip.file } : clip ? { test: true } : null;
+  state.warm = null;
+  delete canvas.dataset.warm;
   state.image = image;
   state.clip = clip;
   clip?.limit?.(Number($('draw-size').value)); // a chosen video is drawn at the size picked beside Play (WB-29)
@@ -876,12 +916,60 @@ function show(image, clip, test) {
   $('transport').hidden = !clip;
   showRise();
   $('guard-off-gate').hidden = !clip; // the guard acts only on a video's frames, so its opt-in shows with one
-  $('save-video-note').hidden = !clip;
-  $('save-video').hidden = !clip;
+  // The camera's video is not saved in this order (WB-33): "Save picture" saves the frame on show.
+  $('save-video-note').hidden = !clip || live;
+  $('save-video').hidden = !clip || live;
   $('draw-size').hidden = !clip || test; // the test video is 512 by 288, within every cap
+  for (const id of ['play', 'position', 'time']) $(id).hidden = live; // the camera cannot be paused or moved
+  $('camera').textContent = live ? 'Stop the camera' : 'Camera';
+  $('camera').setAttribute('aria-pressed', String(live));
+  $('camera-note').hidden = !live;
+  $('rise-note').textContent = live ? RISE_CAMERA : RISE_VIDEO;
+  if (live) {
+    $('camera-note').textContent = CAMERA_WARM;
+    clip.onEnded = () => { if (state.clip === clip) stopCamera('The camera stopped.'); };
+    state.cameraTracks = clip.stream.getTracks();
+  }
+  $('stage').dataset.playing = String(playing());
   $('test-video-note').hidden = !test;
   if (messageFrom === 'picture') showMessage('');
   scheduleDraw();
+}
+
+// ---- the camera (WB-33) ----
+
+const CAMERA_WARM = `The camera's first ${WARM} seconds are shown as they are, while the page counts how much the room itself flashes. The effects come after. The camera's picture never leaves this device.`;
+const CAMERA_ON = 'The camera\'s picture is drawn on this device and never leaves it. Nothing is recorded or sent.';
+
+/** Asks for the camera and shows it in place of what was on show. Refused or missing, one line says so and nothing else changes. */
+async function startCamera() {
+  const mine = ++state.pictureSeq;
+  let clip;
+  try {
+    clip = await openCamera();
+  } catch (error) {
+    if (mine === state.pictureSeq) showMessage(cameraWords(error), 'picture');
+    return;
+  }
+  if (mine !== state.pictureSeq) { clip.dispose(); return; } // a picture or video chosen while the browser asked
+  show(null, clip, false);
+}
+
+/** Stops the camera, ending its tracks, and goes back to what was on show before it. `why`, if given, is said in a line. */
+async function stopCamera(why = '') {
+  if (!state.clip?.live) return;
+  const before = state.before;
+  if (before?.file) {
+    await loadPicture(before.file);
+  } else if (before?.test) {
+    await loadTestVideo();
+  } else {
+    ++state.pictureSeq;
+    show(before?.image ?? null, null, false);
+  }
+  // A camera still on (the last input could not be read again) is stopped all the same, and the picture left empty.
+  if (state.clip?.live) { ++state.pictureSeq; show(null, null, false); }
+  if (why) showMessage(why, 'picture');
 }
 
 // ---- saving a video (WB-27) ----
@@ -940,7 +1028,7 @@ function offerSaved() {
 async function startSave() {
   const clip = state.clip;
   const profile = current();
-  if (!clip || !profile || state.saving) return;
+  if (!clip || clip.live || !profile || state.saving) return;
   if (needsFlashBox(profile) && !$('flash-ok').checked) {
     saveBox('failed', 'This can flash, so nothing is drawn or saved until you tick the box below.');
     return;
@@ -1006,6 +1094,7 @@ function releaseClip() {
 
 function showPosition() {
   const clip = state.clip;
+  $('stage').dataset.playing = String(playing()); // the buttons on the picture fade on a phone while it plays (WB-33)
   if (!clip) return;
   if (!state.scrubbing) $('position').value = String(clip.time);
   $('time').textContent = `${clock(clip.time)} / ${clock(clip.duration)}`;
@@ -1045,7 +1134,7 @@ function watchClip(clip) {
 
 /** Play or pause: the button's press, and the space key's. */
 async function togglePlay() {
-  if (!state.clip) return;
+  if (!state.clip || state.clip.live) return;
   sound.resume(); // the visitor's own press lets the browser start the sound
   if (state.clip.paused) await state.clip.play(); else state.clip.pause();
   showPosition();
@@ -1054,7 +1143,7 @@ async function togglePlay() {
 /** Moves the video by `delta` seconds, as the position slider moves it (a jump, `startJump`). */
 function skip(delta) {
   const clip = state.clip;
-  if (!clip) return;
+  if (!clip || clip.live) return;
   const at = Math.min(Math.max(clip.time + delta, 0), clip.duration || clip.time);
   $('position').value = String(at);
   $('time').textContent = `${clock(at)} / ${clock(clip.duration)}`;
@@ -1216,6 +1305,18 @@ async function start() {
   // The track follows another <video> element, with the sound already read (`SoundPlayer.follow`).
   window.sensorium.soundFollow = (video) => sound.follow(video);
   window.sensorium.videoElement = () => state.clip?.video ?? null; // the page's own <video>, which is not in the document
+  // For the tests (WB-33): the camera, its warm-up and the guard's count, and the last frame read from it.
+  window.sensorium.cameraState = () => ({
+    on: Boolean(state.clip?.live),
+    seconds: state.clip?.live ? state.clip.frameTime : null,
+    warm: state.warm ? { ...state.warm } : null,
+    guardDrawn: state.guard.drawn,
+    counted: state.guard.counter.frames, // the frames the guard's flash counter has taken in
+    guardClock: state.guard.clock,
+    damp: Number(canvas.dataset.damp ?? 1),
+    tracks: state.cameraTracks.map((track) => ({ kind: track.kind, state: track.readyState })),
+  });
+  window.sensorium.cameraFrame = () => (state.clip?.live ? state.clip.last : null);
   window.sensorium.soundTrack = async (which) => {
     // 'playing' is the buffer that is heard now, as it is (WB-31), and the others are the worker's.
     const heard = sound.buffer;
@@ -1242,6 +1343,7 @@ async function start() {
     if (file) await loadPicture(file);
   });
   $('test-video').addEventListener('click', () => loadTestVideo());
+  $('camera').addEventListener('click', () => (state.clip?.live ? stopCamera() : startCamera()));
   $('profile-file').addEventListener('change', async (event) => {
     const [file] = event.target.files;
     event.target.value = '';
@@ -1364,7 +1466,10 @@ async function start() {
   $('stage').addEventListener('pointerdown', wake);
   document.addEventListener('fullscreenchange', () => {
     const on = document.fullscreenElement === $('stage');
-    full.textContent = on ? 'Leave full screen' : 'Full screen';
+    const words = on ? 'Leave full screen' : 'Full screen';
+    full.querySelector('.words').textContent = words;
+    full.setAttribute('aria-label', words);
+    full.title = words;
     if (on) wake(); else { clearTimeout(fade); $('stage').dataset.active = 'false'; }
   });
   $('save-video').addEventListener('click', () => startSave());

@@ -165,6 +165,20 @@ body.dropping #picture { outline: 3px dashed var(--accent); outline-offset: -3px
 #compare { touch-action: none; }
 #compare[aria-pressed="true"] { background: #fff; color: #000; }
 #full-screen[hidden] { display: none; }
+/* On a phone (WB-33) the two buttons are icons, their words kept in aria-label and title, at least 40 pixels a side. While a video
+   or the camera plays they fade, and come back on a touch (the page sets data-active for a moment) or a pointer over the picture. */
+#stage-tools .icon { display: none; width: 22px; height: 22px; flex: none; }
+#camera-note { flex-basis: 100%; margin: 0; }
+#camera-note[hidden] { display: none; }
+#transport [hidden] { display: none; } /* the camera has no Play, position or time (WB-33) */
+@media (max-width: 479.98px) {
+  #stage-tools button { width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0; }
+  #stage-tools .icon { display: block; }
+  #stage-tools .words { display: none; }
+  #stage:not(:fullscreen) #stage-tools { transition: opacity 0.3s; }
+  #stage:not(:fullscreen)[data-playing="true"]:not([data-active="true"]) #stage-tools:not(:hover):not(:has(:focus-visible)) { opacity: 0.3; }
+  #stage:not(:fullscreen)[data-playing="true"] #frame:hover #stage-tools { opacity: 1; }
+}
 #keys { order: 1; margin: 0; color: var(--muted); font-size: 0.9rem; }
 kbd { font: inherit; font-size: 0.85em; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; white-space: nowrap; }
 
