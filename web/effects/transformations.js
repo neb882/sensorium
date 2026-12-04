@@ -21,13 +21,19 @@
 //   over `grow` seconds and holds its place. When its blob leaves (under HOLD) it fades over FADE seconds and the cell
 //   is free. An eye is an almond of two arcs with a glowing outline, a pale white lit by the scene's coarse light, an
 //   iris ring in the palette and a dark pupil.
+// - Mesh (`mesh`, cells of `cell` of the height): a fine mesh of closed cells like scales over the scene's textured
+//   surfaces, built to the come-up of the Symmetric Vision DMT replication (docs/REFERENCES.md). The cells are a Voronoi
+//   pattern of hashed points, bent by the scene's light blurred over a cell, so that they bulge and crowd with the
+//   surface's shading; their thin edges glow pink, green and cyan. It lies where the surface has texture (the veins'
+//   edge contrast, blurred over the vein's width): the higher `mesh`, the smoother the surface it reaches, so it grows
+//   from bark to leaves. The scene under it is not blurred. The cells are drawn on the screen, not tracked: on moving
+//   footage the surface slides under them.
 // - Colour: a palette whose hue turns `hue` times a second, changing across the frame. Each colour is held to a set
 //   luminance, so the turning hue moves colour and not light.
 //
-// The flash rule (docs/PLAN.md, FX-36): no part whose light contrast is above 0.1 swings any point more than 2 times a
-// second. The crawl is held to HELD_SWINGS (1.5) ripples a second in `speeds`, whatever a profile asks. An eye's light
-// rises once over `grow` seconds (at least 0.5) and falls once over FADE seconds: it does not blink. The hue is held to
-// MAX_SWINGS turns a second.
+// Flashing (CLAUDE.md, "Flashing is warned of, not capped", the owner's word of 2026-12-04): nothing here is held to a
+// speed. The veins' layer follows the scene over SMOOTH seconds, so that a line on an edge that slides past steadies
+// rather than shimmers; that is for the look.
 //
 // Frames: a still (info with no `repeat`, as blinks.js tells it) shows every eye it finds fully grown; a clip's first
 // frame, a frame whose time is not after the last one's or more than a second after it, starts the eyes afresh; a redraw
@@ -38,10 +44,6 @@ import { blurPass, kernelOf } from './visual-acuity-suppression.js';
 
 export const prototype = true;
 
-/** The most times a second any point's light may swing (docs/PLAN.md). */
-export const MAX_SWINGS = 2;
-/** What the crawl is held to, as FX-36's geometry holds its travel: room under the rule for the scene's own changes. */
-export const HELD_SWINGS = 1.5;
 /** The period of the veins' crawling ripple, in parts of the height. */
 export const RIPPLE = 0.05;
 /** The blur of the scene's light that the veins are found on and sharpening takes off, in parts of the height. */
@@ -65,13 +67,9 @@ export function cellsOf(count, width, height) {
   return { cols, rows, cells: cols * rows };
 }
 
-/** The speeds the shader draws with: the crawl (parts of the height a second) held so that no point swings more than
- *  HELD_SWINGS times a second, and the hue (turns a second) held to MAX_SWINGS. */
+/** The speeds the shader draws with: the crawl (parts of the height a second) and the hue (turns a second), as asked. */
 export function speeds(values) {
-  const limit = HELD_SWINGS * RIPPLE;
-  const crawl = Math.sign(values.crawl) * Math.min(Math.abs(values.crawl), limit);
-  const hue = Math.sign(values.hue) * Math.min(Math.abs(values.hue), MAX_SWINGS);
-  return { crawl, hue, swings: Math.abs(crawl) / RIPPLE };
+  return { crawl: values.crawl, hue: values.hue, swings: Math.abs(values.crawl) / RIPPLE };
 }
 
 const fract = (x) => x - Math.floor(x);
@@ -208,6 +206,9 @@ uniform sampler2D uImage;
 uniform sampler2D uFine;
 uniform sampler2D uTensor;
 uniform sampler2D uLayer;
+uniform sampler2D uCoarse;
+uniform float uMesh;
+uniform float uCell;
 uniform int uMode;
 uniform sampler2D uState;
 uniform sampler2D uFar;
@@ -279,6 +280,40 @@ vec3 intoGamut(vec3 colour) {
   return mix(colour, vec3(y), clamp(t, 0.0, 1.0));
 }
 
+// The mesh's light at a pixel: (colour, how much of it shows). Voronoi cells of uCell pixels, their points hashed, read at
+// the pixel moved by the scene's coarse light so that the cells bend with the surface; the edge is where the nearest two
+// points are nearly as near.
+vec4 meshAt(vec2 pixel, ivec2 here) {
+  vec3 t = texelFetch(uTensor, here, 0).rgb;
+  float grain = sqrt(max(t.r + t.g, 0.0)) * uLineScale;
+  float reach = mix(0.22, 0.03, uMesh);
+  float on = smoothstep(reach, reach + 0.08, grain);
+  if (on <= 0.001) return vec4(0.0);
+  float light = dot(texelFetch(uCoarse, here, 0).rgb, LUMINANCE);
+  vec2 p = pixel / uCell + vec2(1.4 * light, 0.9 * light);
+  vec2 cell = floor(p);
+  float f1 = 9.0;
+  float f2 = 9.0;
+  vec2 nearest = cell;
+  for (int y = -1; y <= 1; y++) {
+    for (int x = -1; x <= 1; x++) {
+      vec2 c = cell + vec2(x, y);
+      ivec2 ic = ivec2(c);
+      vec2 point = c + 0.15 + 0.7 * vec2(hash01(ic.x, ic.y, 7), hash01(ic.x, ic.y, 8));
+      float d = length(p - point);
+      if (d < f1) { f2 = f1; f1 = d; nearest = c; }
+      else if (d < f2) { f2 = d; }
+    }
+  }
+  float width = (0.7 + 0.04 * uCell) / uCell;
+  float edge = 1.0 - smoothstep(0.0, width, f2 - f1);
+  ivec2 n = ivec2(nearest);
+  float pick = floor(3.0 * hash01(n.x, n.y, 9));
+  // Pink, green and cyan, turning together with the palette.
+  float h = uHue + 0.92 + pick / 3.0 + 0.08 * hash01(n.x, n.y, 10);
+  return vec4(paletteAt(h, 0.55), edge * on);
+}
+
 vec4 veinLayer(vec2 pixel, ivec2 here) {
     vec3 t = texelFetch(uTensor, here, 0).rgb;
     float contrast = sqrt(max(t.r + t.g, 0.0)) * uLineScale;
@@ -324,7 +359,7 @@ void main() {
     return;
   }
   vec3 texel = texelFetch(uImage, here, 0).rgb;
-  if (uVeins <= 0.0 && uEyes <= 0.0 && uSharpen <= 0.0) {
+  if (uVeins <= 0.0 && uEyes <= 0.0 && uSharpen <= 0.0 && uMesh <= 0.0) {
     outColour = vec4(texel, 1.0);
     return;
   }
@@ -336,6 +371,11 @@ void main() {
   if (uVeins > 0.0) {
     vec4 layer = texelFetch(uLayer, here, 0);
     lin = lin * (1.0 - 0.35 * uVeins * layer.a) + uVeins * layer.rgb;
+  }
+
+  if (uMesh > 0.0) {
+    vec4 m = meshAt(pixel, here);
+    lin = mix(lin, lin * 0.6 + m.rgb, uMesh * m.a);
   }
 
   if (uEyes > 0.0) {
@@ -386,16 +426,18 @@ export default {
   prototype,
   title: 'Transformations',
   summary:
-    'The scene\'s surfaces redrawn into crawling coloured veins along its own edges and eyes that grow in its dark gaps and stay where they formed, with its edges sharpened, in a turning palette. Every figure is guessed.',
+    'The scene\'s surfaces redrawn into crawling coloured veins along its own edges, a fine mesh of cells like scales over its textured surfaces, and eyes that grow in its dark gaps and stay where they formed, with its edges sharpened, in a turning palette. Every figure is guessed.',
   flicker: false,
   built_to:
-    'the DMT state of reference video 1: edges that sharpen and take coloured lines, shaded gaps that round into eyes 0.03 to 0.14 of the height across, growing from about 10 to about 40, and veins 0.006 to 0.018 of the height wide that follow the footage\'s edges and crawl',
+    'the DMT state of reference video 1: edges that sharpen and take coloured lines, shaded gaps that round into eyes 0.03 to 0.14 of the height across, growing from about 10 to about 40, and veins 0.006 to 0.018 of the height wide that follow the footage\'s edges and crawl; and the come-up of the Symmetric Vision DMT replication: a fine mesh like scales over the bark with thin pink, green and cyan lines, the scene sharp under it',
   params: [
     { name: 'veins', low: 0, high: 1, default: 0, does: 'How strongly the scene\'s edges are drawn as glowing coloured veins.', strength: true },
     { name: 'eyes', low: 0, high: 1, default: 0, does: 'How strongly eyes are drawn in the scene\'s dark gaps.', strength: true },
     { name: 'sharpen', low: 0, high: 1, default: 0, does: 'How much the scene under them is sharpened.', strength: true },
+    { name: 'mesh', low: 0, high: 1, default: 0, does: 'How strongly a fine mesh of closed cells like scales is drawn over the scene\'s textured surfaces; the higher, the smoother the surfaces it reaches.', strength: true },
+    { name: 'cell', low: 0.008, high: 0.05, default: 0.018, does: 'The size of the mesh\'s cells, in parts of the height across.' },
     { name: 'width', low: 0.006, high: 0.018, default: 0.01, does: 'The veins\' width, in parts of the height.' },
-    { name: 'crawl', low: 0, high: 0.2, default: 0.03, does: 'How fast the veins\' light crawls along them, in parts of the height a second. Held in the module so that no point swings more than 1.5 times a second.', steady: true },
+    { name: 'crawl', low: 0, high: 0.2, default: 0.03, does: 'How fast the veins\' light crawls along them, in parts of the height a second.', steady: true },
     { name: 'size', low: 0.03, high: 0.14, default: 0.07, does: 'The size of the dark gaps that become eyes, and of the eyes, in parts of the height across.' },
     { name: 'count', low: 1, high: 40, default: 24, does: 'The most eyes there can be (a whole number).', steady: true },
     { name: 'grow', low: 0.5, high: 20, default: 4, does: 'The seconds an eye takes to grow; eyes start at times spread over twice this.', steady: true },
@@ -434,7 +476,7 @@ export default {
 
     return {
       apply({ input, output, values, info, width, height }) {
-        const veinsOn = values.veins > 0 || values.sharpen > 0;
+        const veinsOn = values.veins > 0 || values.sharpen > 0 || values.mesh > 0;
         const eyesOn = values.eyes > 0;
         const held = [];
         const take = (w, h) => { const t = gpu.acquire(w, h, 'rgba32f'); held.push(t); return t; };
@@ -507,9 +549,17 @@ export default {
           }
         }
 
+        let coarse = input;
+        if (values.mesh > 0) {
+          const temp = take(width, height);
+          coarse = take(width, height);
+          blur2(input, Math.max(1, values.cell * height), temp, coarse);
+        }
         const speed = speeds(values);
         const seconds = info?.seconds ?? 0;
         const uniforms = {
+          uMesh: values.mesh,
+          uCell: Math.max(2, values.cell * height),
           uSize: [width, height],
           uCount: state ? cellCount : 0,
           uVeins: values.veins,
@@ -543,7 +593,7 @@ export default {
         }
         gpu.pass({
           program: draw,
-          inputs: { uImage: input, uFine: fine, uTensor: tensorWide, uLayer: layers ? layers[0] : input, uState: state ? state[0] : input, uFar: far },
+          inputs: { uImage: input, uFine: fine, uTensor: tensorWide, uCoarse: coarse, uLayer: layers ? layers[0] : input, uState: state ? state[0] : input, uFar: far },
           uniforms: { ...uniforms, uMode: 0 },
           target: output,
         });
