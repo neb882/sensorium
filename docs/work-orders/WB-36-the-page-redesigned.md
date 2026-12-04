@@ -1,6 +1,7 @@
 # WB-36: the page redesigned
 
-> **Status 2026-12-03:** a plan, written by the main session at the owner's word ("lets also plan to rework/overhaul
+> **Status 2026-12-04:** the owner said yes to the mock (step 1). Steps 2 to 4 are for a builder, after WB-33.
+> Written on 2026-12-03 as a plan, written by the main session at the owner's word ("lets also plan to rework/overhaul
 > the webpage. I want it designed well"). Nothing is built. Step 1 is the main session's own; steps 2 to 4 go to a
 > builder only after the owner has said yes to the mock.
 
@@ -60,7 +61,7 @@ Guessed, until the owner has seen the mock. One idea: the picture first, two con
    (static, no logic; open it with `#notice-on` or `#tune-on` after the name for the other states), with
    `phones.jpg` (the first-visit notice, the page, "Tune" open), `desktop.jpg` and `desktop-tune.jpg`. Its frame is
    the project's CC0 photograph under the psilocybin draft. The mock's colours, sizes and spacing are the design: take
-   them from its style sheet. Nothing below starts before the owner's yes.
+   them from its style sheet. The owner saw it on 2026-12-04 and said "looks good": steps 2 to 4 may start once WB-33 is merged.
 2. **Structure (a builder).** `index.html` and `style.css` to the mock, with every control's `id` kept so that
    `app.js` and the browser tests keep working. Where a test reads a layout (`ui.test.mjs`), the test changes with a
    line saying why.
