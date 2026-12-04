@@ -1451,7 +1451,7 @@
         "low": 0.0,
         "high": 0.2,
         "default": 0.03,
-        "does": "How far in from its edge the far picture fades into the void, as a part of the frame's fitted height (the height of the largest 16 by 9 frame that fits inside it). At 0 the edge is sharp, drawn over one pixel. Below a distance of 0.25 the fade is narrower, growing from none at distance 0. It changes nothing while distance is 0.",
+        "does": "How far in from its edge the far picture fades into the void, as a part of the frame's fitted height (the height of the largest 16 by 9 frame that fits inside it). At 0 the edge is sharp, drawn over one pixel. Below a distance of 0.1 the fade is narrower, growing from none at distance 0 in step with the distance. It changes nothing while distance is 0.",
         "strength": false,
         "steady": false
       },

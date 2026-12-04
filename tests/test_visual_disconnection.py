@@ -81,22 +81,45 @@ def test_dim_flattens_the_window_of_the_chart():
 
 
 def test_the_window_grows_out_of_the_whole_frame():
-    # As distance leaves 0 the corners and the rim come in gradually, and do not turn to the void at once. On a flat
-    # frame, where the shrink itself moves nothing, at distance 0.001 with the roundest window and the widest rim every
-    # pixel is within 2 levels of the input; at 0.01 every pixel more than one pixel in from the frame's edge is (the
-    # outer pixels lose what the shrink of 0.6 percent leaves of them, about three quarters of a pixel).
+    # As distance leaves 0 the corners and the rim come in gradually, and do not turn to the void at once: the corners
+    # along a smooth step to distance 0.25, the rim in step with the distance to 0.1 (FX-46). On a flat frame, where the
+    # shrink itself moves nothing, with the roundest window and the widest rim: at distance 0.001 every pixel is within
+    # 14 levels of the input (14, measured) and every pixel more than one pixel in from the frame's edge within 2 (0,
+    # measured); at 0.01 every pixel more than four pixels in is within 2 (0, measured; the rim is then 2.9 pixels
+    # wide). With the rim at its set width from the first, those are 150, 141 and 111.
     grey = np.full((192, 256, 3), 0.6)
     level = np.round(grey * 255)
-    tiny = np.round(drawn(grey, distance=0.001, round=1.0, soft=0.2) * 255)
-    assert np.abs(tiny - level).max() <= 2, np.abs(tiny - level).max()
-    small = np.round(drawn(grey, distance=0.01, round=1.0, soft=0.2) * 255)
-    assert np.abs(small - level)[1:-1, 1:-1].max() <= 2, np.abs(small - level)[1:-1, 1:-1].max()
+    tiny = np.abs(np.round(drawn(grey, distance=0.001, round=1.0, soft=0.2) * 255) - level)
+    assert tiny.max() <= 14, tiny.max()
+    assert tiny[1:-1, 1:-1].max() <= 2, tiny[1:-1, 1:-1].max()
+    small = np.abs(np.round(drawn(grey, distance=0.01, round=1.0, soft=0.2) * 255) - level)
+    assert small[4:-4, 4:-4].max() <= 2, small[4:-4, 4:-4].max()
+
+
+def test_at_a_ten_thousandth_of_distance_the_picture_is_the_input():
+    # Guards intensity 0: as distance leaves 0 the picture is the input's within a level, with the roundest window and
+    # the widest rim (0 levels, measured). A rim at its set width from the first fails it (FX-46).
+    grey = np.full((192, 256, 3), 0.6)
+    out = np.round(drawn(grey, distance=0.0001, round=1.0, soft=0.2) * 255)
+    assert np.abs(out - np.round(grey * 255)).max() <= 1, np.abs(out - np.round(grey * 255)).max()
+
+
+def test_the_rim_is_soft_from_its_first_appearance():
+    # At distance 0.05 and soft 0.18, a flat white frame's middle column fades into the black void over at least 0.08
+    # of the height: rows whose value as written is between 0.05 and 0.95 (0.139, measured; 0.033 under the law before
+    # FX-46, which grew the rim with a smooth step to 0.25).
+    white = np.ones((360, 640, 3))
+    column = drawn(white, distance=0.05, soft=0.18)[:, 320, 0]
+    share = ((column > 0.05) & (column < 0.95)).sum() / 360
+    assert share >= 0.08, share
 
 
 def test_the_scene_changes_smoothly_with_distance():
     # With the roundest window and the widest rim, the scene through distances 0, 0.01, 0.02 ... 1 changes by little in
-    # each step: under 6 levels on average over the picture (4.5 at most, measured), and the first step, from the input,
-    # under 5 (3.2, measured; with the window's shape at its set values from the first step, 45.5).
+    # each step: under 6 levels on average over the picture (5.4 at most, measured, in the first step), and the first
+    # step, from the input, under 5.5 (5.4, measured; with the rim at its set width from the first step, 24.1, and with
+    # the window's whole shape at its set values, 45.5). Before FX-46 the rim grew along a smooth step to distance 0.25,
+    # and the figures were 3.2 for the first step and 4.5 at most.
     scene = synth.scene() / 255.0
     before = np.round(scene * 255)
     steps = []
@@ -105,7 +128,7 @@ def test_the_scene_changes_smoothly_with_distance():
         steps.append(np.abs(out - before).mean())
         before = out
     print("mean change a step of 0.01: first", steps[0], "largest", max(steps))
-    assert steps[0] < 5.0 and max(steps) < 6.0, (steps[0], max(steps))
+    assert steps[0] < 5.5 and max(steps) < 6.0, (steps[0], max(steps))
 
 
 def test_off_it_returns_the_very_array():
