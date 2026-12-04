@@ -7,8 +7,8 @@ flashing before it is encoded, so run it with `uv run` from the repository
 
 Video (--clip FOLDER --mp4 FILE): the frames written to FOLDER are counted for flashing, at --fps, before
 ffmpeg runs, and one line gives the worst block, the whole frame and the limit. A clip over the limit (a block
-flashing more than 3 times in a second, or the area rule broken) is not encoded: the frames stay and the
-script ends with status 3. There is no opt-in. FOLDER must be new or empty, since ffmpeg reads every numbered
+flashing more than 3 times in a second, or the area rule broken) is encoded all the same, with one warning
+line (FL-07). FOLDER must be new or empty, since ffmpeg reads every numbered
 frame there up to the first gap and frames left by a longer run would be encoded without being counted; a
 FOLDER that holds anything, or a file under its name, ends the script with status 2 before anything is drawn.
 
@@ -398,8 +398,7 @@ def render_progression_clip(
         return n_frames, None
     counted = count_flashing(out_folder, [f"{i:04d}.png" for i in range(n_frames)], fps)
     if counted.over or counted.over_area:
-        print(f"not encoded: {mp4_path} is not written, because the clip flashes over the limit; the frames stay in {out_folder}", file=sys.stderr)
-        return n_frames, counted
+        print(f"warning: {mp4_path} flashes over the limit; it is written all the same. Flashing pictures can trigger seizures in people with photosensitive epilepsy. Do not show it to anyone who has not been told.", file=sys.stderr)
     mp4_path.parent.mkdir(parents=True, exist_ok=True)
     subprocess.check_call([
         "ffmpeg", "-y", "-v", "error", "-framerate", str(fps),
@@ -501,8 +500,6 @@ def main(argv: list[str] | None = None) -> int:
             seed=args.seed, mp4_path=args.mp4,
         )
         print(f"wrote {n} frames to {args.clip}")
-        if counted is not None and (counted.over or counted.over_area):
-            return 3
         if counted is not None:
             print(f"wrote {args.mp4}")
         return 0

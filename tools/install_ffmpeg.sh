@@ -3,7 +3,8 @@
 #
 # Usage: tools/install_ffmpeg.sh FOLDER
 #
-# FOLDER holds the packages between runs (the workflow keeps it in GitHub's cache, keyed on the runner's image).
+# FOLDER holds the packages between runs (the workflow keeps it in GitHub's cache, keyed on the runner's image). A
+# cache saved on `main` is read by every branch; one saved on another branch only by that branch.
 # With packages in it, they are installed from there and the runner's package mirror is not read at all. Without, they
 # come from the mirror and are copied into it for the next run.
 #
@@ -18,9 +19,17 @@ apt=(sudo apt-get -o Acquire::Retries=5 -o DPkg::Lock::Timeout=900)
 
 from_cache() {
   compgen -G "$folder/*.deb" > /dev/null || return 1
-  # apt-get takes the files' own paths and needs no package list when every package the files need is among them
-  # or already on the runner.
-  "${apt[@]}" install -y --no-install-recommends "$folder"/*.deb
+  # apt-get takes the files' own paths. It is shown no package list and no source, so it can choose only among the kept
+  # files and what is installed, and fetches nothing: a package missing from both ends it at once, and the mirror is
+  # tried. Shown the runner's own lists beside the same files, it planned to fetch 66.2 of their 66.4 MB again from the
+  # mirror and ran past the step's 20 minutes (run 47251588069, 2026-12-04). Checked on Ubuntu 24.04 with sox and its
+  # libraries: "Need to get 0 B", and with one library left out, status 100 without a download.
+  local bare
+  bare=$(mktemp -d)
+  mkdir -p "$bare/lists/partial" "$bare/sources.list.d"
+  touch "$bare/sources.list"
+  "${apt[@]}" -o Dir::Etc::SourceList="$bare/sources.list" -o Dir::Etc::SourceParts="$bare/sources.list.d" \
+    -o Dir::State::Lists="$bare/lists" install -y --no-install-recommends "$folder"/*.deb
 }
 
 from_mirror() {

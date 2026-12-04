@@ -117,23 +117,24 @@ orchestrator reviews and merges. RV-01 is dropped.
 | done | AU-16: level the clip (on main 2026-12-03; the page's box on by default) | sound lane | |
 | done | AU-14: `auditory-misinterpretation` (on main 2026-12-03, in `dph-datura-17` only) | builder (Opus) | |
 | done | AU-17: `auditory-enhancement`, `orbit` and `pulse`, used by no profile yet (session branch 2026-12-03) | builder session | |
-| AU-15 | The distortion keeps the level; round 2 to make `keep`'s scale cheap (it made the page's ketamine sound about 40 percent slower) | deliriant lane | |
+| done | AU-15: the distortion keeps the level, `keep`'s scale made cheap in round 2; the page's ketamine draft is ketamine-32 (main 2026-12-04) | deliriant lane | |
 | done | AU-13: the deliriant's sound follows its blinks (`dph-datura-16`, the page's deliriant draft; session branch 2026-12-03) | builder session | |
-| FX-35 | The picture hears the sound | builder | AU-13 |
+| done | FX-35: the picture hears the sound (`hears`, main 2026-12-04) | builder | |
 | done | WB-32: keep my settings (on main 2026-12-03) | page lane | |
 | done | WB-31: compare, keys, memory, full screen (session branch 2026-12-03) | builder (Sonnet) | |
-| WB-33 | The camera as the input; on a phone, the compare and full-screen buttons shorter below 480 px and faded while a video plays, still at least 40 px tall (WB-31's buttons cover about a quarter of the picture there) | builder | WB-31 |
+| done | WB-33: the camera as the input; the video bar faded while a video plays, its buttons at least 40 px (main 2026-12-04) | builder | |
 | done | FX-36: `geometry`, a page prototype: honeycomb, tunnel, spiral and cobweb lit by the scene's coarse light, at most 1.5 bright passes a second at a point (session branch 2026-12-03) | builder session | |
-| FX-37 | Surfaces redrawn into veins and eyes (page prototype first), from the session branch | builder | |
-| DR-05 | The DMT profile rebuilt on the arc above | builder | FX-36, FX-37, AU-17 |
-| DR-06 | A sound pass over every profile, to the table above | builder | AU-14 to AU-17, FX-35 |
-| FX-40 | Things that come and go: shadow figures, small walkers, pale spiders and darting insects in the dark parts of the frame (a page prototype) | builder session, started 2026-12-04 | |
-| FX-41 | Projections that stay: pages of wordless writing, diagrams, a line drawing and a row of wire frames on a wall (a page prototype) | builder session, started 2026-12-04 | |
-| DR-07 | The deliriant profile rebuilt mainly on Stas Constantine's replications (videos 2 and 4, his parts of video 5): no grain, a smoky edge that surges, floor mist, tears, the things and the projections | builder | FX-40, FX-41 |
-| DR-08 | Psilocybin's warm colour back: FX-38b keeps colour within what the screen can show, and the draft lost its warm yellow-green on the photograph and the drone clip (the main session's before-and-after stills, 2026-12-03); a warm tint, not more vividness | main session | built 2026-12-04: `warmth` on `brightness-alteration` (Python and page), 0.3 at 1 in the psilocybin draft |
-| WB-36 | The page redesigned: the picture first, two controls, everything else under "Tune" (`docs/work-orders/WB-36-the-page-redesigned.md`). The owner said yes to the mock on 2026-12-04 (`docs/work-orders/WB-36/`) | builder | WB-33 |
-| HK-03 | The flash tests cut to size: the guards' own tests stay whole, each effect keeps one short, small flash test (the owner's decision of 2026-12-03; the page's three per-draft flash tests are already gone) | builder session (Sonnet), started 2026-12-03 23:45 UTC | |
-| FL-07 | Flashing is warned of, not capped: a first-visit notice with "Show as made" and "Reduce flashing", the softening only in the second, the command line warns and no longer sets a clip aside, no effect held to a speed or tested for flashing (the owner's word, 2026-12-04) | builder | HK-03 |
+| done | FX-37: surfaces redrawn into veins and eyes, a page prototype (`transformations`; three rounds, session branch 2026-12-04) | builder | |
+| DR-05 | The DMT profile rebuilt on the arc above | builder session, started 2026-12-04 01:52 UTC | |
+| DR-06 | A sound pass over psilocybin, LSD and ketamine, to the table above (DPH and datura goes with DR-07) | builder session, started 2026-12-04 01:10 UTC | |
+| done | FX-40: things that come and go, shadow figures, small walkers, pale spiders and darting insects in the dark parts of the frame (`apparitions`, a page prototype, session branch 2026-12-04) | builder session | |
+| done | FX-41: projections that stay, pages of wordless writing, diagrams, a line drawing and a row of wire frames on a wall (`projections`, a page prototype; two rounds, session branch 2026-12-04) | builder session | |
+| DR-07 | The deliriant profile rebuilt mainly on Stas Constantine's replications (videos 2 and 4, his parts of video 5): no grain, a smoky edge that surges, floor mist, tears, the things and the projections | builder session, started 2026-12-04 01:52 UTC | |
+| done | DR-08: psilocybin's warm colour back, `warmth` on `brightness-alteration` (Python and page), 0.3 at 1 in the psilocybin draft (main 2026-12-04) | main session | |
+| WB-36 | The page redesigned: the picture first, two controls, everything else under "Tune" (`docs/work-orders/WB-36-the-page-redesigned.md`). The owner said yes to the mock on 2026-12-04 (`docs/work-orders/WB-36/`) | builder session, started 2026-12-04 00:28 UTC | |
+| done | HK-03: the flash tests cut to size (main 2026-12-04) | builder session (Sonnet) | |
+| FL-07 | Flashing is warned of, not capped: a first-visit notice with "Show as made" and "Reduce flashing", the softening only in the second, the command line warns and no longer sets a clip aside, no effect held to a speed or tested for flashing (the owner's word, 2026-12-04). The command line on `fl-07`, the page with WB-36 | two builder sessions, started 2026-12-04 00:28 UTC | |
+| HK-04 | Two browser tests that fail on a slow runner: the camera's damper, a seek near 0.07 s (`docs/work-orders/HK-04-two-browser-tests-on-a-slow-runner.md`) | builder session (Sonnet), started 2026-12-04 03:01 UTC | |
 | dropped | FL-06: the flash count that sees patterns smaller than a block. Built on the branch `fl-06`, not merged: the owner's word of 2026-12-04 | | |
 | done | FX-38: the oldest faults in the picture. `fx-38a`: a read beyond the frame drops out, grain keeps the mean light, no jolt found at the end of a rise. `fx-38b`: haze and blur in even steps, highlights that roll off, colour within its room; the vivid drafts' vividness doubled after it (session branch 2026-12-03). Carrying a pattern with the picture's movement (faults 1 and 3) is a proposal in `docs/reports/FX-38a.md`, not built yet | two builder sessions | |
 | done | FX-39: tracers with a soft threshold (`soft` 0.5), and fault 9 (session branch 2026-12-03) | builder session | |
