@@ -56,8 +56,11 @@ Guessed, until the owner has seen the mock. One idea: the picture first, two con
 
 ## Steps
 
-1. **The mock (the main session).** One static file each for the phone and the desktop, no logic, with a real frame of
-   the test video in it. Sent to the owner as pictures. Nothing below starts before the owner's yes.
+1. **The mock (the main session).** Drawn on 2026-12-04 and sent to the owner as pictures: `docs/work-orders/WB-36/mock.html`
+   (static, no logic; open it with `#notice-on` or `#tune-on` after the name for the other states), with
+   `phones.jpg` (the first-visit notice, the page, "Tune" open), `desktop.jpg` and `desktop-tune.jpg`. Its frame is
+   the project's CC0 photograph under the psilocybin draft. The mock's colours, sizes and spacing are the design: take
+   them from its style sheet. Nothing below starts before the owner's yes.
 2. **Structure (a builder).** `index.html` and `style.css` to the mock, with every control's `id` kept so that
    `app.js` and the browser tests keep working. Where a test reads a layout (`ui.test.mjs`), the test changes with a
    line saying why.
@@ -67,7 +70,8 @@ Guessed, until the owner has seen the mock. One idea: the picture first, two con
 ## Checks
 
 - Screenshots at 390 by 844, 768 by 1024 and 1440 by 900, opened and compared with the mock.
-- The picture's height on the phone is at least 40 percent of the screen with the controls in view.
+- On the phone the picture is as wide as the screen, and the substance and the intensity are in view under it without
+  scrolling at 390 by 844.
 - Every control is reachable by keyboard, has a name a screen reader can say, and text meets WCAG 2.2's contrast of
   4.5 to 1.
 - The whole browser suite passes, with no test skipped.
