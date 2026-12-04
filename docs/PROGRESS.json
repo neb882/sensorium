@@ -516,8 +516,7 @@
     "Sound, how the owner will listen (headphones or speakers, which player): it decides whether .mkv with FLAC is acceptable for the first files.",
     "Alcohol's muffled sound is the clearest described match for auditory suppression, and the first reference video has an alcohol state, but alcohol is outside the three classes the project names. Is it in scope?",
     "From the research: two patents cover phase-based motion processing, which one proposal for breathing surfaces would use. The project's own licences (MIT for code, CC BY 4.0 for documents) grant nothing about patents held by others. Is such a method off limits?",
-    "Asked 2026-12-04: should 1.0 on the psilocybin and LSD drafts mean a heavy level? Both top out low beside DMT and ketamine (a sweep of 2026-12-04, docs/LOG.md), and a top third for each from about 0.65 is proposed and not approved.",
-    "Asked 2026-12-04: the first ketamine profile (web/profiles/ketamine.json). The main session advises taking it out of the page's list and the README's grid and keeping the file under tests/profiles/ for the page tests and the rating set that use it. Waiting on the owner's word."
+    "Asked 2026-12-04: should 1.0 on the psilocybin and LSD drafts mean a heavy level? Both top out low beside DMT and ketamine (a sweep of 2026-12-04, docs/LOG.md), and a top third for each from about 0.65 is proposed and not approved."
   ],
   "dead_ends": [
     "Tracers as a brighter-only trail (trail = frame + max(0, trail - frame) * fade). It follows a long exposure, and like one it loses a dark object that moves over a bright ground: the ground's fading light covered the dark disc itself (FX-02, round 1, 2026-12-01). The trail has to be held against a learned ground instead.",
