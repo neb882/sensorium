@@ -365,12 +365,3 @@ def test_the_count_straight_from_the_grain_is_the_count_of_the_render():
     assert np.abs(straight - rendered).max() < 1e-12
     assert flash.count(straight, fps=fps).worst_block == flash.count(rendered, fps=fps).worst_block
 
-
-def test_at_the_top_of_its_ranges_no_block_of_a_flat_grey_flashes_more_than_two_and_a_half_times_a_second():
-    # HK-03: one clip, grey grain at 24 frames a second, 160 by 90, 2 seconds, four greys. The worst one-second window
-    # of any block, counted as `sensorium.flash` counts a clip. Grain whose cells were drawn each on its own made up
-    # to 5.5 a second at 24 frames a second. The other sizes, rates, colours and seeds were measured on 2026-12-03 or
-    # before and are not tested now.
-    for g, blocks in straight_blocks(160, 90, 24, 0.0, (0.1, 0.5, 0.8, 0.95), effect_seed(0), seconds=2).items():
-        worst = flash.count(blocks, fps=24).worst_block
-        assert worst <= 2.5, (g, worst)

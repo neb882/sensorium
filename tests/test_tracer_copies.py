@@ -7,7 +7,7 @@ on the disc clip as they were before `copies` was added.
 import numpy as np
 import pytest
 
-from conftest import ROOT, make, short_clip
+from conftest import ROOT, make
 from sensorium import synth
 from sensorium.colour import srgb_to_linear
 from sensorium.effects import FrameInfo, get_effect
@@ -129,15 +129,3 @@ def pan():
     photo = read_image(ROOT / "docs/images/source.png")
     return [photo[40:310, x : x + 480] for x in (int(160 * i / 287) for i in range(288))]
 
-
-# One clip (HK-03): the pan, six times as fast, 2 seconds at 24 frames a second and 160 by 90, with six copies at
-# opacity 1. The order's eight longer cases were measured on 2026-12-03 or before (docs/reports/FX-20.md) and are not
-# tested now.
-def test_separate_copies_do_not_make_a_clip_flash():
-    fps = 24.0
-    inputs = short_clip(pan(), step=6)
-    outputs = list(render(inputs, tracers(6), 1.0, fps=fps))
-    assert any(not np.array_equal(a, b) for a, b in zip(inputs, outputs)), "no copy was drawn"
-    before, after = measure(inputs, fps), measure(outputs, fps)
-    print("worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after")
-    assert after.worst_block <= 3 and after.worst_block <= before.worst_block + 1, (before, after)

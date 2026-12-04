@@ -148,20 +148,6 @@ def pan(frames=240):
     return [photo[40:310, x : x + 480] for x in (int(160 * i / 287) for i in range(288))][:frames]
 
 
-def test_the_top_of_the_ranges_does_not_flash():
-    """HK-03: 2 seconds at 24 frames a second and 160 by 90, at the top of every range, of a flat grey of 0.8: no
-    block flashes more than 2.5 times a second. (The 10-second clips of a grey and of a pan were measured on
-    2026-12-03 or before and are not tested now.)"""
-    fps = 24.0
-    inputs = [np.full((90, 160, 3), round(0.8 * 255), np.uint8)] * 48
-    outputs = list(render(inputs, profile(TOP), 1.0, fps=fps))
-    changed = sum(not np.array_equal(a, b) for a, b in zip(inputs, outputs))
-    assert changed > 10, "the blobs are drawn"
-    before, after = measure(inputs, fps), measure(outputs, fps)
-    print("worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after")
-    assert after.worst_block <= 2.5, after
-
-
 def test_the_photograph_is_darkened_where_the_blobs_are(tmp_path):
     """Renders the photograph at the middle of the first burst and checks the change is a darkening of a part of it."""
     photo = read_image(ROOT / "docs/images/source.png")

@@ -10,7 +10,7 @@ adds no flashing to a pan of the photograph or to the disc at the top of its ran
 import numpy as np
 import pytest
 
-from conftest import make, profile_data, short_clip, use
+from conftest import make, profile_data, use
 from sensorium import synth
 from sensorium.colour import srgb_to_linear
 from sensorium.effects import FrameInfo, get_effect
@@ -131,14 +131,3 @@ def test_off_it_returns_the_very_array():
     frame = noise()
     assert drawn(frame, kaleido=0.0, spin=30.0, segments=16.0) is frame
 
-
-def test_the_kaleidoscope_at_the_top_of_its_ranges_adds_no_flashing():
-    fps = 24.0
-    inputs = short_clip(pan(), step=1)  # HK-03: 2 seconds, 160 by 90
-    profile = parse_profile(profile_data(use("scene-mirroring", kaleido=[[0, 0], [1, 1]], segments=[[0, 16], [1, 16]],
-                                             spin=[[0, 30], [1, 30]])))
-    outputs = list(render(inputs, profile, 1.0, fps=fps))
-    assert any(not np.array_equal(a, b) for a, b in zip(inputs, outputs)), "the clip was not changed"
-    before, after = measure(inputs, fps), measure(outputs, fps)
-    print("worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after")
-    assert after.worst_block < 3, (before, after)  # the limit (HK-03); the longer clips' bounds were measured before

@@ -9,7 +9,7 @@ import math
 import numpy as np
 import pytest
 
-from conftest import make, profile_data, short_clip, use
+from conftest import make, profile_data, use
 from sensorium.effects import FrameInfo, get_effect
 from sensorium.effects.frame_rate_suppression import EDGE, length
 from sensorium.flash import measure
@@ -99,12 +99,3 @@ def test_a_still_picture_and_a_short_hold_come_back_as_they_are():
         other = frame * (i / 30)
         assert effect.apply(other, {"hold": 0.0005, "uneven": 0.0}, FrameInfo(i, i / 24)) is other
 
-
-def test_stuttering_a_pan_adds_no_flashing():
-    fps = 24.0
-    inputs = short_clip(pan(), step=1)  # HK-03: 2 seconds, 160 by 90
-    outputs = list(render(inputs, stutter(0.5, 1.0), 1.0, fps=fps))
-    assert any(not np.array_equal(a, b) for a, b in zip(inputs, outputs)), "the clip did not stutter"
-    before, after = measure(inputs, fps), measure(outputs, fps)
-    print("worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after")
-    assert after.worst_block <= before.worst_block + 1 and after.worst_block < 2.5, (before, after)

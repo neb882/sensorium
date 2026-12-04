@@ -99,17 +99,3 @@ def profile_data(*uses):
 def use(effect, **params):
     return {"effect": effect, "standing": "guessed", "source": "For a test.", "params": params}
 
-
-def short_clip(frames, step=1, count=48):
-    """A clip cut to the size the flash tests use (HK-03): every `step`th frame, at most `count` of them (2 seconds
-    at 24 a second), and no more than 160 by 90 pixels (the mean of each 3 by 3 block of the 480 by 270 pan, so that
-    the small clip is the same picture and does not alias; the top rows of a taller clip). The flash grid is 18 by 32
-    blocks whatever the size."""
-    clip = list(frames)[::step][:count]
-    k = max(1, -(-clip[0].shape[1] // 160))
-    out = []
-    for frame in clip:
-        h, w = frame.shape[0] // k * k, frame.shape[1] // k * k
-        small = frame[:h, :w].reshape(h // k, k, w // k, k, 3).mean(axis=(1, 3)) if k > 1 else frame
-        out.append(np.rint(small).astype(np.uint8)[:90, :160])
-    return out

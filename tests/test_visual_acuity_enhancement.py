@@ -6,7 +6,7 @@ import math
 import numpy as np
 import pytest
 
-from conftest import INFO, ROOT, make, short_clip
+from conftest import INFO, ROOT, make
 from sensorium import synth
 from sensorium.colour import linear_to_srgb, srgb_to_linear
 from sensorium.effects import get_effect
@@ -160,14 +160,4 @@ def pan():
     """The photograph, a window of 480 by 270 at row 40, moved 160 pixels sideways over 288 frames."""
     photo = read_image(ROOT / "docs/images/source.png")
     return [photo[40:310, x : x + 480] for x in (int(160 * i / 287) for i in range(288))]
-
-
-def test_sharpening_a_clip_does_not_make_it_flash():
-    fps = 24.0
-    inputs = short_clip(pan(), step=2)  # HK-03: 2 seconds, 160 by 90
-    outputs = list(render(inputs, _profile(0.01), 1.0, fps=fps))
-    assert any(not np.array_equal(a, b) for a, b in zip(inputs, outputs)), "the clip was not sharpened"
-    before, after = measure(inputs, fps), measure(outputs, fps)
-    print("worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after")
-    assert after.worst_block < 3, (before, after)  # the limit (HK-03); the longer clip's bound was measured before
 

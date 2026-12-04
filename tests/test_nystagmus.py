@@ -381,22 +381,6 @@ def test_a_stand_in_frame_gives_the_lines_of_the_full_frame(shape, direction, fu
     assert not np.allclose(outs[0], striped(full, direction, 3, 1), atol=1e-3), "the stripes were not moved at all"
 
 
-def test_no_block_makes_more_than_two_and_a_half_flashes_a_second_at_the_top_of_the_ranges():
-    # HK-03: one clip, 2 seconds on the stand-in of a frame of 16 by 9, sliding down, the fastest slide at the fastest
-    # rate, stripes 3 pixels tall (the worst of the sweeps, docs/reports/FX-12.md, "Round 3"). The limit is more than
-    # three; 2.5 is what the rule gives on a frame of 16 by 9. The other shapes, directions, stripes, rates and the
-    # second frame rate were measured on 2026-12-03 or before and are not tested now.
-    worst = worst_flashes("16 by 9", DOWN, MAX_SPEED, MAX_RATE, 24.0, 3, 0, seconds=2)
-    assert worst <= 2.5, worst
-
-
-def test_a_speed_past_the_cap_does_pass_three_flashes_a_second_so_the_cap_is_what_holds_it():
-    # Measured: 4.5 at a speed of 0.05 on a frame of 16 by 9, rate 2, stripes 3 pixels tall, 30000/1001 frames a
-    # second. If this file's counter could not see such a slide, the tests above would prove nothing.
-    worst = max(worst_flashes("16 by 9", DOWN, 0.05, 2.0, 30000 / 1001, 3, shift) for shift in (0, 1))
-    assert worst > 3.0, worst
-
-
 # --- through the profile -------------------------------------------------------------------------------------
 
 

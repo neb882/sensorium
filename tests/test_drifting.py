@@ -7,7 +7,7 @@ put a known flow in its place, so that what the picture does can be told from wh
 import numpy as np
 import pytest
 
-from conftest import INFO, ROOT, make, short_clip
+from conftest import INFO, ROOT, make
 from sensorium import synth
 from sensorium.colour import LUMINANCE, srgb_to_linear
 from sensorium.effects import Context, FrameInfo, get_effect
@@ -610,25 +610,3 @@ def _flashes_a_second(series, threshold=0.1):
     WCAG 2.x, 2.3.1, is three a second)."""
     return swings(np.asarray(series, dtype=np.float64), threshold).sum() / 2
 
-
-def test_breathing_at_the_top_of_the_ranges_keeps_a_pan_under_the_line():
-    # FX-19 measured 2.0 flashes a second in the worst block at `breathe` 1 on a pan of the photograph, against 1.0 for
-    # the pan. The order asked for no more than the input's, which the effect as it was (`breathe` 0) does not keep on
-    # every pan either, so the line held here is the one the other effects' flash tests hold: under 2.5 a second at the
-    # top of the ranges. The pan is the one tests/test_visual_acuity_enhancement.py uses, its first 2 seconds at 160 by 90 (HK-03; the 4-second clip at 480 by 270 and the still scene's test, 0.5 flashes a second, were measured on 2026-12-03 or before and are not tested now); the
-    # made-up scene's pan flashes 5.5 a second by itself (its chessboard) and is no use here. Measured on
-    # 2026-12-02: 2.0 at `breathe` 1 and 1.5 at 0 with `size` 0.1; 1.0 and 1.0 with `size` 0.03.
-    from sensorium import flash
-    from sensorium.io import read_image
-
-    photo = read_image(ROOT / "docs/images/source.png")
-    frames = short_clip([photo[40:310, x : x + 480] for x in (int(160 * i / 287) for i in range(48))])
-    assert flash.measure(frames, 24.0).worst_block <= 1.0
-    effect = make(EFFECT, 160, 90, fps=24.0, seed=0)
-    top = values(amount=0.08, size=0.1, speed=1.0, reach=1.0, breathe=1.0)
-    out = []
-    for k, frame in enumerate(frames):
-        shown = effect.apply(frame.astype(np.float64) / 255.0, top, FrameInfo(index=k, seconds=k / 24.0))
-        out.append((shown * 255.0).round().astype(np.uint8))
-    assert flash.measure(out, 24.0).worst_block < 2.5
-    assert not np.array_equal(out[0], frames[0]), "the picture does change"

@@ -3,8 +3,8 @@
 //   - it has an entry in the page's catalogue, marked `prototype`;
 //   - at intensity 0 the picture comes back as it went in;
 //   - two renders of the same frame, by two clips of one profile, are the same pixels;
-//   - at intensity 1 it changes the picture, and the page's flash counter, fed the first 48 frames of the test video (2 seconds, HK-03) drawn
-//     through it at 24 frames a second, finds no block at 3 flashes a second (the page's rule, FL-05).
+//   - at intensity 1 it changes the picture. (Its flash was counted on the test video until HK-03; that test went when the
+//     owner lifted the flash cap.)
 // The profile is made from the prototype's own list of parameters: each strength parameter climbs from its default to its
 // top, the others stay at their defaults. The checks run in the page, in an api of its own made from the modules given,
 // so they go through the same `createApi` that the page does. A prototype whose Python effect is built is held by the
@@ -22,7 +22,6 @@ export function measurePrototype(page, name, modulePath) {
   return page.evaluate(async ({ name, modulePath, fps }) => {
     const { createApi } = await import('./lib/api.js');
     const { createGpu } = await import('./lib/gpu.js');
-    const { FlashCounter } = await import('./lib/flash.js');
     const modules = modulePath ? [(await import(modulePath)).default] : (await import('./effects/index.js')).default;
     const effects = await (await fetch('effects.json')).json();
     const api = createApi({ effects, modules, gpu: createGpu(document.createElement('canvas')) }).public;
@@ -41,24 +40,11 @@ export function measurePrototype(page, name, modulePath) {
     const atZero = drawOnce(0);
     const one = drawOnce(1);
     const again = drawOnce(1);
-    const counter = new FlashCounter();
-    const clip = api.clip(profile, { allowFlicker: true, blocks: true, seeds: [7] });
-    let worst;
-    try {
-      for (let i = 0; i < 48; i++) {
-        const drawn = clip.frame(await api.testFrame(i), 1, {}, { seconds: i / fps });
-        worst = counter.push(drawn.blocks, i / fps).worst;
-      }
-    } finally {
-      clip.dispose();
-    }
     return {
       entry: { prototype: entry.prototype, flicker: entry.flicker, params: entry.params.length },
       unchangedAtZero: diff(atZero, first),
       repeatable: same(one, again),
       changedAtOne: diff(one, first),
-      worstBlock: worst.output.worstBlock,
-      over: worst.output.over,
     };
   }, { name, modulePath, fps: FPS });
 }
@@ -77,16 +63,13 @@ export function prototypeTests(list) {
     await site?.close();
   });
   for (const { name, modulePath } of list) {
-    test(`prototype ${name}: unchanged at 0, the same twice, under the flash limit at 1`, async () => {
+    test(`prototype ${name}: unchanged at 0, the same twice, changed at 1`, async () => {
       const got = await measurePrototype(session.page, name, modulePath);
       assert.equal(got.error, undefined, got.error);
       assert.equal(got.entry.prototype, true, 'the catalogue marks it a prototype');
       assert.equal(got.unchangedAtZero, 0, 'at intensity 0 the picture is the input');
       assert.ok(got.repeatable, 'two renders of the same frame differ');
       assert.ok(got.changedAtOne > 2, 'at intensity 1 it changes the picture');
-      console.log(`# ${name} on the test video at 1: worst block ${got.worstBlock} flashes a second`);
-      assert.ok(got.worstBlock < 3, `the worst block flashes ${got.worstBlock} times in a second`);
-      assert.equal(got.over, false);
     });
   }
   test('no console errors or failed requests while the prototypes were drawn', () => {

@@ -1,14 +1,13 @@
 """Slow blinks (FX-30): now and then the view closes to black and opens again.
 
 At `closed` 1 the shut is black and a frame between blinks is the input; with `lids` 1 the lids close from the top and
-the bottom and the middle row is the last to go; the gaps between blinks never fall under the floor; and at the ends
-of the ranges the blinks add no flashing to a pan of the photograph past one flash a second.
+the bottom and the middle row is the last to go; the gaps between blinks never fall under the floor.
 """
 
 import numpy as np
 import pytest
 
-from conftest import make, profile_data, short_clip, use
+from conftest import make, profile_data, use
 from sensorium.effects import FrameInfo, get_effect
 from sensorium.flash import measure
 from sensorium.profile import parse_profile
@@ -96,18 +95,3 @@ def blinking(**params):
 
 
 TOP = {p.name: p.high for p in EFFECT.params}
-# HK-03: one case, the top of every range, over a pan of 2 seconds at 24 frames a second and 160 by 90. The cases
-# of the least gap were measured on 2026-12-03 or before and are not tested now.
-CASE = TOP
-
-
-def test_blinking_a_pan_adds_no_flashing_past_one_a_second():
-    params, fps = CASE, 24.0
-    inputs = short_clip(pan(), step=6)
-    outputs = list(render(inputs, blinking(**params), 1.0, fps=fps))
-    dark = sum(o.mean() < 5 for o in outputs)
-    assert dark > 0, "the view never closed"
-    before, after = measure(inputs, fps), measure(outputs, fps)
-    print("worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after; whole frame", after.whole_frame)
-    assert after.worst_block <= 3 and not after.over_area, after
-    assert after.worst_block <= before.worst_block + 1, (before, after)

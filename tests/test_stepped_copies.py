@@ -309,14 +309,7 @@ def test_it_does_not_write_into_its_input():
     assert np.array_equal(frame, before)
 
 
-def _flashes_a_second(series, threshold=0.1):
-    """Flashes in one block's luminance, as many as the swings halved (sensorium.flash.swings: a swing is a rise
-    or fall of the threshold or more with its darker end under 0.8, and two swings make a flash; the limit in
-    WCAG 2.x, 2.3.1, is three a second)."""
-    return swings(np.asarray(series, dtype=np.float64), threshold).sum() / 2
-
-
-def test_a_wave_on_reach_makes_the_copies_come_and_go_without_flashing(tmp_path):
+def test_a_wave_on_reach_makes_the_copies_come_and_go(tmp_path):
     # One wave of period 2 on `reach`, from a curve flat at 0 and a depth of the range's whole width: the low half
     # of each swing is cut off at 0, so the copies are out for one second and gone for one.
     path = tmp_path / "burst.json"
@@ -340,16 +333,6 @@ def test_a_wave_on_reach_makes_the_copies_come_and_go_without_flashing(tmp_path)
             assert np.array_equal(out, inputs[index]), f"frame {index} at {t:.3f} s is in the low half"
         elif 0.1 < swing < 0.9:
             assert not np.array_equal(out, inputs[index]), f"frame {index} at {t:.3f} s should show copies"
-    height, width = 90, 160
-    blocks = []
-    for out in outputs:
-        luminance = srgb_to_linear(floats(out)) @ LUMINANCE
-        blocks.append(luminance.reshape(18, height // 18, 32, width // 32).mean(axis=(1, 3)))
-    series = np.stack(blocks).reshape(len(blocks), -1)
-    worst = max(_flashes_a_second(series[:, block]) / seconds for block in range(series.shape[1]))
-    whole = _flashes_a_second(np.array([b.mean() for b in blocks])) / seconds
-    assert worst < 1.0, worst
-    assert whole < 1.0, whole
 
 
 # Stepped copies along rays from the frame's centre (FX-15).

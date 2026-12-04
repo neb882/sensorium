@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from conftest import INFO, ROOT, make, short_clip
+from conftest import INFO, ROOT, make
 from sensorium.colour import srgb_to_linear
 from sensorium.effects import get_effect
 from sensorium.effects.texture_liquidation import mirrored_pad, read
@@ -90,26 +90,6 @@ def test_two_sizes_of_frame_give_the_same_picture():
     difference, change = np.abs(halved - out).mean(), np.abs(out - small).mean()
     print("mean difference between the sizes:", difference, "and the change the effect makes:", change)
     assert difference < 0.01 and change > 3 * difference
-
-
-def test_the_top_of_the_ranges_does_not_make_a_pan_flash():
-    # Every sixth frame of the pan of the photograph, 48 frames at 24 a second (a pan six times as fast), at 160 by 90
-    # (HK-03; the longer clip's figures were measured on 2026-12-03 or before and are not tested now).
-    fps = 24.0
-    inputs = short_clip(pan(), step=6)
-    assert len(inputs) == 48
-    profile = parse_profile({
-        "format": 1, "name": "liquid", "class": "test", "about": "For this test.",
-        "effects": [{
-            "effect": "texture-liquidation", "standing": "guessed", "source": "The top of the ranges.",
-            "params": {"amount": [[0, 0], [1, 1]], "radius": [[0, 0.03], [1, 0.03]], "sharpness": [[0, 16], [1, 16]]},
-        }],
-    })
-    outputs = list(render(inputs, profile, 1.0, fps=fps))
-    assert any(not np.array_equal(a, b) for a, b in zip(inputs, outputs)), "the pan was not smoothed"
-    before, after = measure(inputs, fps), measure(outputs, fps)
-    print("worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after")
-    assert after.worst_block <= before.worst_block + 1 and after.worst_block < 2.5, (before, after)
 
 
 def test_new_grain_on_a_still_does_not_make_pixels_jump():

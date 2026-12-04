@@ -321,29 +321,6 @@ def test_odd_shapes_come_back_finite_under_the_line_blur(shape):
     assert out.shape == frame.shape and np.isfinite(out).all() and out.min() >= 0 and out.max() <= 1
 
 
-def test_a_turning_blur_does_not_flash(tmp_path):
-    # The angle swings over the whole range once in 2 seconds, cut off at 0 and 180.
-    path = tmp_path / "turning.json"
-    path.write_text(json.dumps({
-        "format": 1, "name": "turning", "class": "test", "about": "For this test.",
-        "effects": [{
-            "effect": "visual-acuity-suppression", "standing": "guessed", "source": "Chosen to exercise the effect.",
-            "params": {
-                "blur": [[0, 0], [1, 0.02]],
-                "across": [[0, 0.15], [1, 0.15]],
-                "angle": {"curve": [[0, 90], [1, 90]], "waves": [{"period": 2.0, "depth": [[0, 90], [1, 90]]}]},
-            },
-        }],
-    }), encoding="utf8")
-    fps = 24.0
-    inputs = [synth.scene()] * 48
-    outputs = list(render(inputs, load_profile(path), 1.0, fps=fps))
-    assert len({out.tobytes() for out in outputs}) > 10, "the blur did not turn"
-    before, after = measure(inputs, fps), measure(outputs, fps)
-    print("worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after")
-    assert after.worst_block <= before.worst_block and after.worst_block < 3, (before, after)
-
-
 # --- FX-38: equal steps of blur are near-equal steps of what is seen ------------------------------------------------
 
 

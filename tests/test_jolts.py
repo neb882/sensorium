@@ -1,8 +1,7 @@
 """Sudden jolts (FX-30): now and then the whole picture is knocked a small way in one direction and settles back.
 
 At the height of a knock a dot moves by `size` times the fitted height, and `settle` after the start it is back; the
-gaps between jolts never fall under the floor; and at the ends of the ranges the jolts add no flashing to a pan of the
-photograph past one flash a second.
+gaps between jolts never fall under the floor.
 """
 
 import math
@@ -10,7 +9,7 @@ import math
 import numpy as np
 import pytest
 
-from conftest import make, profile_data, short_clip, use
+from conftest import make, profile_data, use
 from sensorium.colour import srgb_to_linear
 from sensorium.effects import FrameInfo, get_effect
 from sensorium.flash import measure
@@ -98,14 +97,3 @@ def jolting(**params):
 
 
 TOP = {p.name: p.high for p in EFFECT.params}
-# HK-03: one case, the top of every range, over a pan of 2 seconds at 24 frames a second and 160 by 90. The cases
-# of the least gap were measured on 2026-12-03 or before and are not tested now.
-def test_jolting_a_pan_adds_no_flashing_past_one_a_second():
-    params, fps = TOP, 24.0
-    inputs = short_clip(pan(), step=6)
-    outputs = list(render(inputs, jolting(**params), 1.0, fps=fps))
-    assert sum(not np.array_equal(a, b) for a, b in zip(inputs, outputs)) > 2, "nothing was knocked"
-    before, after = measure(inputs, fps), measure(outputs, fps)
-    print("worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after; whole frame", after.whole_frame)
-    assert after.worst_block <= 3 and not after.over_area, after
-    assert after.worst_block <= before.worst_block + 1, (before, after)
