@@ -1,6 +1,6 @@
 # WB-40: a come-down of its own, by way of black
 
-> **Status 2026-12-04:** written and read by a reader, not started.
+> **Status 2026-12-04:** round 1 built on `wb-40` (`docs/reports/WB-40.md`), reviewed and merged into the session branch. Round 2, below, is with its builder.
 > **2026-12-04:** designed and written by the main session. For a builder: it changes how a clip is computed, in the
 > Python and in the page.
 
@@ -136,3 +136,33 @@ files.
 - Look at every picture you make. The report says what each shows, in plain words, and not whether it is plausible.
 - The tests you touched, the quick tests of `CLAUDE.md`, and CI on your head.
 - `docs/reports/WB-40.md`.
+
+## Round 2: three tests the darkness lacks
+
+> **2026-12-04:** written by the main session from a reviewer's breaks of round 1. For the same builder, on the same
+> branch, which first takes in the session branch (`git merge origin/ccr-3336c323-o8d9o0`: it holds round 1 and FX-44).
+> Small. No code of the page or the Python is expected to change.
+
+A reviewer broke round 1's code and ran its tests. It found no wrong pixel and no broken rule. Three breaks went
+unnoticed, each in something a person would see or hear:
+
+1. **The darkness under the flash guard** (`web/lib/render.js`, the blend pass). With "Reduce flashing" chosen the
+   guard damps a frame (`damp` under 1), and the darkness is then in the blend. Setting `uDark` to 0 there failed no
+   test. A test in `web/tests/come-down.test.mjs`: `Session.frame` at the dip's middle with `damp` 0.5 is black on the
+   canvas and in what is read back, and at a quarter of the dip both are the undarkened blend times the darkness,
+   within 2 levels.
+2. **The darkness in what is read back and saved.** The page tests read only the canvas. Leaving `dark` out of
+   `save-video.js`'s call, or out of the pass that fills the result, failed no test. One test that saves a short video
+   of the test clip with a `comedown` (as `web/tests/save-video.test.mjs` saves one, at its smallest size), and finds
+   the frame at the dip's middle black in the saved file and its last frame the input within the encoding's own
+   floor. And in the test of item 1, the bytes `frame` returns with `read` true are compared as well as the canvas.
+3. **The blinks' view follows the picture and not the sound** (`view_closed`, `viewClosed`). Making it ignore
+   `comedown` failed no test: `docs/drafts/ketamine-7.json` has no `blinks`. A Python test with a profile that has
+   `blinks` and a `comedown`: over the dip, `view_closed` equals the value read at `course_dark`'s intensity and
+   differs from the value read at `course_heard`'s. The page's `viewClosed` equals the Python's at the same points,
+   within 1e-9.
+
+Each test is proved by the reviewer's break of the code it covers, restored after. The report gains a section for
+round 2 with the breaks and the CI result on the head.
+
+Checks: the tests touched, the quick tests of `CLAUDE.md`, CI on your head.
