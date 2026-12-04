@@ -1,6 +1,6 @@
 # FX-43: geometry that grows out of the scene, in small cells, one cell at a time
 
-> **Status 2026-12-04:** done. Two rounds; round 2 (3c6f111) passed the look check and CI (ab86308), and the branch is merged into the session branch at 9695210. Round 2 asked for the white field at bloom's own pace, the scene's texture inside the cells (`takeover` 0 until 0.8) and cells over the textured middle (`edge` 0.5 at 0.8).
+> **Status 2026-12-04:** done. Three rounds. Round 3 (1bfe61c, branch `fx-43b`, CI green) took away the box the owner found at about 0.65 to 0.7 and is merged into the session branch at 8f7c4df. Round 2 (3c6f111) passed the look check and CI (ab86308), and the branch is merged into the session branch at 9695210. Round 2 asked for the white field at bloom's own pace, the scene's texture inside the cells (`takeover` 0 until 0.8) and cells over the textured middle (`edge` 0.5 at 0.8).
 > **2026-12-04:** written by the main session for DR-09, step 3 (`docs/PLAN.md`), and read by a reader before it went
 > out. For a builder.
 

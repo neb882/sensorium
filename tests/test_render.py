@@ -259,6 +259,26 @@ def test_without_a_fall_the_render_is_what_it_was_and_intensity_0_is_the_input_u
         assert np.array_equal(out, inp)
 
 
+def test_a_fall_with_a_steady_march_comes_down_to_the_input_and_a_steady_render_keeps_the_whole_march():
+    """The march of colour-shifting is steady and a strength: a fall holds its rate, and weights its turn by its share
+    (its curve at the frame's intensity over its curve at the render's), so that the frame at the fall's end is the
+    input. Before the share, the last frame here was turned by the whole march, 30 degrees a second for 2.75 seconds."""
+    profile = parse_profile(profile_data(use("colour-shifting", march=[[0, 0], [1, 30]])))
+    clip = [synth.scene()] * 12  # 3 seconds at 4 frames a second
+    # `length` set to the last frame's time, so that the fall reaches 0 on that frame.
+    fallen = list(render((f for f in clip), profile, 1, fps=4, fall=2, length=2.75))
+    assert np.array_equal(fallen[-1], clip[-1]), "the last frame of the fall is not the input"
+    # Over the fall's second half the turn shrinks to nothing, frame by frame (measured: 22.2, 21.0, 17.8, 13.1, 7.7,
+    # 2.6 and 0 levels from the input, on average, from 1.25 seconds).
+    away = [float(np.abs(f.astype(int) - clip[0].astype(int)).mean()) for f in fallen]
+    assert away[5] > 15 and all(a > b for a, b in zip(away[5:], away[6:])), away
+    # Before the fall (0.75 seconds) and without one, the share is 1 and the march turns whole: the frames are those
+    # the effect drew before the share.
+    plain = list(render(clip, profile, 1, fps=4))
+    assert all(np.array_equal(a, b) for a, b in zip(fallen[:4], plain[:4]))
+    assert float(np.abs(plain[-1].astype(int) - clip[-1].astype(int)).mean()) > 15
+
+
 def test_a_fall_for_a_still_picture_below_0_or_with_no_length_is_refused(example):
     with pytest.raises(ValueError, match="fall.*frame rate"):
         render([synth.scene()], example, 1, fall=2)

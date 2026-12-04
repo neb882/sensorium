@@ -45,10 +45,13 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
   const flashing = (profile) => profile.effects.filter((use) => use.effect.flicker).map((use) => use.effect.name);
 
   /** Draws a parsed profile at an intensity. Refuses a profile that can flash unless `allowFlicker` is true.
-   *  `seconds` is this frame's time (default 0) and `seeds` has a seed, or nothing, for each effect of the profile. */
-  function renderParsed(image, profile, intensity, overrides = {}, { allowFlicker = false, seconds = 0, seeds } = {}) {
+   *  `seconds` is this frame's time (default 0) and `seeds` has a seed, or nothing, for each effect of the profile.
+   *  `hold` (none unless given) is the intensity set when `intensity` is a frame's own in a course: the steady parameters
+   *  are read there, as `profileValues` reads them. */
+  function renderParsed(image, profile, intensity, overrides = {}, { allowFlicker = false, seconds = 0, seeds, hold = null } = {}) {
     asImage(image);
     checkSeconds(seconds);
+    if (hold !== null && !(typeof hold === 'number' && hold >= 0 && hold <= 1)) throw new ProfileError(`hold is the intensity set, from 0 to 1, not ${hold}`);
     checkSeeds(seeds, profile.effects.length);
     const flash = flashing(profile);
     if (flash.length && !allowFlicker) {
@@ -57,7 +60,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     if (image.width > gpu.gl.getParameter(gpu.gl.MAX_TEXTURE_SIZE) || image.height > gpu.gl.getParameter(gpu.gl.MAX_TEXTURE_SIZE)) {
       throw new ProfileError(`the picture is larger than this browser's graphics limit of ${gpu.gl.getParameter(gpu.gl.MAX_TEXTURE_SIZE)} pixels on a side`);
     }
-    const values = profileValues(profile, intensity, overrides, seconds);
+    const values = profileValues(profile, intensity, overrides, seconds, hold);
     const steps = profile.effects.map((use, i) => ({ effect: use.effect, values: values[i] }));
     const out = renderer.render(image, steps, { index: 0, seconds }, seeds ?? undefined);
     last = new ImageData(out.data, out.width, out.height);

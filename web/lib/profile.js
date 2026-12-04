@@ -324,6 +324,13 @@ export function valuesOf(use, intensity, fixed = {}, seconds = 0, hold = null, h
     }
     if (waves?.length || hears?.length) value = Math.min(Math.max(value, param.low), param.high);
     out[param.name] = value;
+    if (param.steady && param.strength && hold !== null && hold !== intensity) {
+      // A steady strength (the march of colour-shifting) is held at the intensity set, so its effect is handed its share
+      // as well: its value at the frame's intensity over the held one, 0 to 1. The effect weights what it does by the
+      // share, so that a come-down comes back to the input (`EffectUse.values` of the Python).
+      const now = interpolate(intensity, curve);
+      out[`${param.name}_share`] = value !== 0 ? Math.min(Math.max(now / value, 0.0), 1.0) : 1.0;
+    }
   }
   return out;
 }

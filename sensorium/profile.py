@@ -91,7 +91,9 @@ class EffectUse:
         times the sine of its place in the swing, held to the parameter's range. A parameter that hears (FX-35) adds,
         for each of its `hears`, the depth at the intensity times the feature in `heard` (the features at this frame's
         seconds, `Hearing.at`; `None` is a clip with no sound, every feature 0), and is held to the range too. A steady
-        parameter is read at `hold` (the render's own intensity; `None` means `intensity`) and takes no wave.
+        parameter is read at `hold` (the render's own intensity; `None` means `intensity`) and takes no wave. Where
+        `hold` is not `intensity`, a steady parameter that is also a strength adds `NAME_share`: its curve at
+        `intensity` over its curve at `hold`, held to 0 to 1 (1 where the held value is 0).
         """
         out = {}
         for param in self.effect.params:
@@ -111,6 +113,12 @@ class EffectUse:
             if waves or hears:
                 value = min(max(value, param.low), param.high)
             out[param.name] = value
+            if param.steady and param.strength and hold is not None and hold != intensity:
+                # A steady strength (the march of colour-shifting) is held at the render's intensity, so its effect
+                # is handed its share as well: its value at the frame's intensity over the held one, 0 to 1. The
+                # effect weights what it does by the share, so that a fall comes down to the input.
+                now = _read(curve, intensity)
+                out[f"{param.name}_share"] = min(max(now / value, 0.0), 1.0) if value != 0.0 else 1.0
         return out
 
 
