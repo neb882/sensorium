@@ -15,10 +15,6 @@ from sensorium.effects import Context, FrameInfo
 from sensorium.profile import Profile
 
 
-class FlickerNotAllowed(RuntimeError):
-    """The profile uses an effect that can make the picture flash, and the caller has not opted in."""
-
-
 class PagePrototype(ValueError):
     """The profile names an effect that only the page draws (a prototype, `web/prototypes.json`)."""
 
@@ -40,7 +36,7 @@ def render(
     *,
     seed: int = 0,
     fps: float | None = None,
-    allow_flicker: bool = False,
+    allow_flicker: bool = False,  # accepted and ignored since FL-07: nothing is refused for flashing
     rise: float = 0.0,
 ) -> Iterator[np.ndarray]:
     """Yield each frame with the profile applied.
@@ -61,13 +57,6 @@ def render(
         raise ValueError(f"rise is a number of seconds from 0 up, not {rise}")
     if rise > 0 and fps is None:
         raise ValueError("a rise is over seconds, so it needs a frame rate; a still picture has none")
-    flashing = [use.effect.name for use in profile.effects if use.effect.flicker]
-    if flashing and not allow_flicker:
-        raise FlickerNotAllowed(
-            f"profile {profile.name!r} uses {', '.join(flashing)}, which can make the picture flash. "
-            "Flashing pictures can trigger seizures in people with photosensitive epilepsy. "
-            "Render it only by opting in (allow_flicker=True, or --allow-flicker)."
-        )
     return _render(frames, profile, float(intensity), seed, fps, float(rise))
 
 

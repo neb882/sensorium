@@ -81,11 +81,14 @@ def test_effects_json_lists_each_effect_by_name_with_its_parameters(capsys):
     assert vividness["does"].startswith("A colour far from")
 
 
-def test_opting_in_to_flicker_prints_the_warning(tmp_path, capsys):
+def test_allow_flicker_is_accepted_and_ignored_with_one_line_saying_it_is_no_longer_needed(tmp_path, capsys):
     source = tmp_path / "in.png"
     main(["synth", "chart", str(source)])
-    main(["render", str(source), "-o", str(tmp_path / "o.png"), "-p", EXAMPLE, "-i", "1", "--allow-flicker"])
-    assert "seizures" in capsys.readouterr().err
+    capsys.readouterr()
+    assert main(["render", str(source), "-o", str(tmp_path / "o.png"), "-p", EXAMPLE, "-i", "1", "--allow-flicker"]) == 0
+    (line,) = [l for l in capsys.readouterr().err.splitlines() if "--allow-flicker" in l]
+    assert "no longer needed" in line and "ignored" in line
+    assert (tmp_path / "o.png").exists()
 
 
 def test_rise_on_a_folder_of_frames_gives_the_librarys_frames(tmp_path):
@@ -190,7 +193,7 @@ SPREAD = EIGHT + [(3, 10)]  # and one more 6 columns from the first: no window h
 
 @pytest.mark.parametrize(
     "blocks, status",
-    [([(9, 16)], 0), (EIGHT, 0), (SPREAD, 0), (NINE, 1)],
+    [([(9, 16)], False), (EIGHT, 0), (SPREAD, 0), (NINE, 1)],
     ids=["one block", "8 in a window", "9 spread", "9 in a window"],
 )
 def test_flash_ends_with_1_only_when_a_quarter_of_a_window_flashes_more_than_3_times_a_second(tmp_path, capsys, blocks, status):
@@ -361,33 +364,30 @@ def test_the_figures_printed_are_the_counts_of_the_frames_the_render_made(tmp_pa
 
 
 @pytest.mark.parametrize("name", TARGETS)
-def test_a_clip_the_effects_made_flash_over_the_limit_is_kept_under_the_flashing_name_and_the_command_ends_with_3(tmp_path, capsys, monkeypatch, name):
+def test_a_clip_the_effects_made_flash_over_the_limit_is_written_under_its_name_with_one_warning_line_and_status_0(tmp_path, capsys, monkeypatch, name):
     source, target = still_clip(tmp_path / "in"), tmp_path / name
     monkeypatch.setattr(cli, "render", stand_in(steps_6_times_a_second))
-    assert run(source, target) == 3
-    kept = named(tmp_path, name, "flashing")
-    assert not target.exists()
-    assert frame_count(kept) == 48
-    assert leftovers(tmp_path, ".uncounted") == []
+    assert run(source, target) == 0
+    assert frame_count(target) == 48
+    assert leftovers(tmp_path, ".uncounted") == [] and leftovers(tmp_path, ".flashing") == []
     seen = capsys.readouterr()
-    assert f"48 frames written to {kept}" in seen.out
+    assert f"48 frames written to {target}" in seen.out
     assert "a quarter of any window makes in a second is 6.0" in seen.out and "(over it)" in seen.out
-    (line,) = [l for l in seen.err.splitlines() if l.startswith("not written to")]
-    assert line.startswith(f"not written to {target}:") and "6.0 times" in line and "limit of 3" in line
-    assert f"kept as {kept}" in line and "--allow-flicker writes it under the name asked for" in line
+    (line,) = [l for l in seen.err.splitlines() if l.startswith("warning:")]
+    assert line.startswith(f"warning: {target} flashes. ") and "6.0 times" in line and "limit of 3" in line
     assert FLICKER_WARNING in line
-    assert "error:" not in seen.err
+    assert "not written" not in seen.err and "error:" not in seen.err
 
 
 @pytest.mark.parametrize("name", TARGETS)
-def test_with_allow_flicker_the_same_clip_is_written_under_its_name_and_the_warning_is_printed(tmp_path, capsys, monkeypatch, name):
+def test_with_allow_flicker_the_same_clip_is_written_the_same_and_the_flag_is_noted_as_ignored(tmp_path, capsys, monkeypatch, name):
     source, target = still_clip(tmp_path / "in"), tmp_path / name
     monkeypatch.setattr(cli, "render", stand_in(steps_6_times_a_second))
     assert run(source, target, "--allow-flicker") == 0
     assert frame_count(target) == 48
     assert leftovers(tmp_path, ".uncounted") == [] and leftovers(tmp_path, ".flashing") == []
     seen = capsys.readouterr()
-    assert FLICKER_WARNING in seen.err and "not written to" not in seen.err
+    assert "no longer needed" in seen.err and f"warning: {target} flashes." in seen.err
     assert f"48 frames written to {target}" in seen.out and "(over it)" in seen.out
 
 
@@ -400,9 +400,9 @@ def test_an_input_that_flashes_over_the_limit_is_written_as_asked_when_the_effec
     assert frame_count(target) == 48
     assert leftovers(tmp_path, ".uncounted") == [] and leftovers(tmp_path, ".flashing") == []
     seen = capsys.readouterr()
-    assert "not written to" not in seen.err
+    assert "warning:" not in seen.err
     (line,) = [l for l in seen.out.splitlines() if l.startswith("the input itself")]
-    assert "is 6.0" in line and "over the limit" in line and "written as asked" in line
+    assert "is 6.0" in line and "over the limit" in line and "no warning" in line
 
 
 @pytest.mark.parametrize("name", TARGETS)
@@ -416,8 +416,8 @@ def test_one_block_flashing_more_than_the_inputs_worst_block_is_written_as_asked
     seen = capsys.readouterr()
     assert "the most flashes any one block makes in a second is 12.0" in seen.out
     (line,) = [l for l in seen.out.splitlines() if l.startswith("the input itself")]
-    assert "is 6.0" in line and "written as asked" in line
-    assert "not written to" not in seen.err
+    assert "is 6.0" in line and "no warning" in line
+    assert "warning:" not in seen.err
 
 
 def blocks_flash_over_a_still_input(blocks):
@@ -432,47 +432,36 @@ def blocks_flash_over_a_still_input(blocks):
 
 
 @pytest.mark.parametrize(
-    "blocks, status",
-    [([(9, 16)], 0), (EIGHT, 0), (SPREAD, 0), (NINE, 3)],
+    "blocks, warned",
+    [([(9, 16)], False), (EIGHT, False), (SPREAD, False), (NINE, True)],
     ids=["one block", "8 in a window", "9 spread", "9 in a window"],
 )
-def test_the_effects_making_a_quarter_of_a_window_flash_5_times_a_second_is_refused_and_less_than_that_is_written(tmp_path, capsys, monkeypatch, blocks, status):
+def test_the_effects_making_a_quarter_of_a_window_flash_5_times_a_second_is_warned_of_and_less_than_that_is_not(tmp_path, capsys, monkeypatch, blocks, warned):
     source, target = still_clip(tmp_path / "in"), tmp_path / "out.mp4"
     monkeypatch.setattr(cli, "render", stand_in(blocks_flash_over_a_still_input(blocks)))
-    assert run(source, target) == status
+    assert run(source, target) == 0
     seen = capsys.readouterr()
     assert "the most flashes any one block makes in a second is 5.0" in seen.out
-    if status:
-        assert not target.exists() and frame_count(named(tmp_path, "out.mp4", "flashing")) == 48
-        (line,) = [l for l in seen.err.splitlines() if l.startswith("not written to")]
-        assert line.startswith(f"not written to {target}: a quarter of a window of the frame flashes 5.0 times in the second from ")
+    assert frame_count(target) == 48
+    if warned:
+        (line,) = [l for l in seen.err.splitlines() if l.startswith("warning:")]
+        assert line.startswith(f"warning: {target} flashes. a quarter of a window of the frame flashes 5.0 times in the second from ")
         assert "over the limit of 3, and the input's own worst window is 0.0." in line
     else:
-        assert frame_count(target) == 48 and "not written to" not in seen.err and "(over it)" not in seen.out
+        assert "warning:" not in seen.err and "(over it)" not in seen.out
 
 
 @pytest.mark.parametrize("name", TARGETS)
-def test_what_is_already_under_the_name_asked_for_is_untouched_by_a_run_that_ends_with_3_and_an_old_flashing_name_is_replaced(tmp_path, monkeypatch, name):
+def test_a_flashing_clip_replaces_an_earlier_file_under_the_name_asked_for_and_leaves_no_flashing_name(tmp_path, monkeypatch, name):
     source, target = still_clip(tmp_path / "in"), tmp_path / name
-    kept = named(tmp_path, name, "flashing")
     if name.endswith(".mp4"):
         target.write_bytes(b"an earlier render")
-        kept.write_bytes(b"an earlier flashing clip")
     else:
-        # A folder output may only be an empty folder: one that holds anything is refused before the render (the
-        # test after this one).
-        target.mkdir()
-        kept.mkdir()
-        (kept / "stale.png").write_bytes(b"an earlier flashing clip")
+        target.mkdir()  # a folder output may only be an empty folder
     monkeypatch.setattr(cli, "render", stand_in(steps_6_times_a_second))
-    assert run(source, target) == 3
-    if name.endswith(".mp4"):
-        assert target.read_bytes() == b"an earlier render"
-    else:
-        assert target.is_dir() and list(target.iterdir()) == []
-        assert not (kept / "stale.png").exists()
-    assert frame_count(kept) == 48
-    assert leftovers(tmp_path, ".uncounted") == []
+    assert run(source, target) == 0
+    assert frame_count(target) == 48
+    assert leftovers(tmp_path, ".uncounted") == [] and leftovers(tmp_path, ".flashing") == []
 
 
 def test_a_folder_that_holds_files_under_the_name_asked_for_is_untouched_and_the_command_ends_with_2(tmp_path, capsys, monkeypatch):
@@ -572,53 +561,40 @@ def area_input(folder):
 
 
 @pytest.mark.parametrize("name", TARGETS)
-def test_a_clip_the_effects_made_break_the_area_rule_is_kept_as_flashing_when_its_worst_block_is_the_inputs(tmp_path, capsys, monkeypatch, name):
+def test_a_clip_the_effects_made_break_the_area_rule_is_warned_of_when_its_worst_block_is_the_inputs(tmp_path, capsys, monkeypatch, name):
     source, target = tmp_path / "in", tmp_path / name
     frames = area_input(source)
     inp, out = flash.measure(frames, 24), flash.measure(a_quarter_of_the_blocks_toggle(frames, 24), 24)
     # The worst window is the input's (its patch of 4 by 8 blocks fills 32 of a window), so the window rule cannot be
-    # what refuses it.
+    # what warns.
     assert inp.worst_area == out.worst_area == 4.0 and inp.over and not inp.over_area
     assert out.over_area and out.worst_share == 0.25 and inp.worst_share == 32 / 576
     monkeypatch.setattr(cli, "render", stand_in(a_quarter_of_the_blocks_toggle))
-    assert run(source, target) == 3
-    kept = named(tmp_path, name, "flashing")
-    assert not target.exists() and frame_count(kept) == 48
-    assert leftovers(tmp_path, ".uncounted") == []
-    seen = capsys.readouterr()
-    (line,) = [l for l in seen.err.splitlines() if l.startswith("not written to")]
-    assert line.startswith(
-        f"not written to {target}: 25.0% of the blocks flash more than 3 times in the second from {out.worst_share_at:.2f} s, "
-        "which breaks the share rule (a quarter of all the blocks or more), and the input's own share is 5.6%."
-    )
-    assert "a quarter of a window" not in line
-    assert f"kept as {kept}" in line and "--allow-flicker writes it under the name asked for" in line and FLICKER_WARNING in line
-
-
-@pytest.mark.parametrize("name", TARGETS)
-def test_with_allow_flicker_a_clip_that_breaks_the_area_rule_is_written_under_its_name(tmp_path, capsys, monkeypatch, name):
-    source, target = tmp_path / "in", tmp_path / name
-    area_input(source)
-    monkeypatch.setattr(cli, "render", stand_in(a_quarter_of_the_blocks_toggle))
-    assert run(source, target, "--allow-flicker") == 0
+    assert run(source, target) == 0
     assert frame_count(target) == 48
     assert leftovers(tmp_path, ".uncounted") == [] and leftovers(tmp_path, ".flashing") == []
-    assert "not written to" not in capsys.readouterr().err
+    seen = capsys.readouterr()
+    (line,) = [l for l in seen.err.splitlines() if l.startswith("warning:")]
+    assert line.startswith(
+        f"warning: {target} flashes. 25.0% of the blocks flash more than 3 times in the second from {out.worst_share_at:.2f} s, "
+        "which breaks the share rule (a quarter of all the blocks or more), and the input's own share is 5.6%."
+    )
+    assert "a quarter of a window" not in line and FLICKER_WARNING in line
 
 
 def test_when_both_rules_break_the_block_rules_words_stay_and_one_sentence_gives_the_shares(tmp_path, capsys, monkeypatch):
     source, target = still_clip(tmp_path / "in"), tmp_path / "out.mp4"
     monkeypatch.setattr(cli, "render", stand_in(steps_6_times_a_second))
-    assert run(source, target) == 3
-    (line,) = [l for l in capsys.readouterr().err.splitlines() if l.startswith("not written to")]
+    assert run(source, target) == 0
+    (line,) = [l for l in capsys.readouterr().err.splitlines() if l.startswith("warning:")]
     assert line.startswith(
-        f"not written to {target}: a quarter of a window of the frame flashes 6.0 times in the second from 0.04 s, over the limit of 3, and the input's own worst window is 0.0. "
+        f"warning: {target} flashes. a quarter of a window of the frame flashes 6.0 times in the second from 0.04 s, over the limit of 3, and the input's own worst window is 0.0. "
         "The share rule is broken as well: 100.0% of the blocks flash more than 3 times in the second from 0.00 s, "
-        "which breaks the share rule (a quarter of all the blocks or more), and the input's own share is 0.0%. The clip is kept as "
+        "which breaks the share rule (a quarter of all the blocks or more), and the input's own share is 0.0%. "
     )
 
 
-def test_a_profile_that_can_flash_needs_allow_flicker_through_the_real_render(tmp_path, capsys, stand_ins):
+def test_a_profile_that_can_flash_renders_through_the_real_render_with_no_flag(tmp_path, capsys, stand_ins):
     import json
 
     from conftest import Flash, profile_data, use
@@ -626,15 +602,9 @@ def test_a_profile_that_can_flash_needs_allow_flicker_through_the_real_render(tm
     profile = tmp_path / "made-up.json"
     profile.write_text(json.dumps(profile_data(use("test-flash"))), encoding="utf8")  # depth 0: the frames come back as they were
     source, target = still_clip(tmp_path / "in"), tmp_path / "out"
-    command = ["render", str(source), "-o", str(target), "-p", str(profile), "-i", "1", "--fps", "24"]
-    assert main(command) == 2
-    error = capsys.readouterr().err
-    assert error.startswith("error: profile 'made-up' uses test-flash, which can make the picture flash")
-    assert not target.exists()
+    assert main(["render", str(source), "-o", str(target), "-p", str(profile), "-i", "1", "--fps", "24"]) == 0
+    assert "error:" not in capsys.readouterr().err
     assert leftovers(tmp_path, ".uncounted") == [] and leftovers(tmp_path, ".flashing") == []
-    assert Flash.seen == []
-    assert main([*command, "--allow-flicker"]) == 0
-    assert FLICKER_WARNING in capsys.readouterr().err
     written = [io.read_image(p) for p in io.frame_paths(target)]
     assert len(written) == 48 and all(np.array_equal(w, io.read_image(p)) for w, p in zip(written, io.frame_paths(source)))
     assert Flash.seen != []
@@ -686,9 +656,9 @@ def test_a_render_that_breaks_leaves_what_was_under_the_name_asked_for(tmp_path,
     assert target.read_bytes() == b"an earlier render"
 
 
-@pytest.mark.parametrize("word", ["uncounted", "flashing"])
 @pytest.mark.parametrize("name", TARGETS)
-def test_an_input_that_is_the_uncounted_or_flashing_name_of_the_output_is_refused_and_stays(tmp_path, capsys, name, word):
+def test_an_input_that_is_the_uncounted_name_of_the_output_is_refused_and_stays(tmp_path, capsys, name):
+    word = "uncounted"
     target = tmp_path / name
     source = named(tmp_path, name, word)
     if name.endswith(".mp4"):
@@ -705,8 +675,8 @@ def test_an_input_that_is_the_uncounted_or_flashing_name_of_the_output_is_refuse
     assert not target.exists()
 
 
-@pytest.mark.parametrize("word", ["uncounted", "flashing"])
-def test_an_input_that_lies_inside_either_name_is_refused_and_stays(tmp_path, capsys, word):
+def test_an_input_that_lies_inside_the_uncounted_name_is_refused_and_stays(tmp_path, capsys):
+    word = "uncounted"
     target = tmp_path / "out"
     folder = named(tmp_path, "out", word)
     folder.mkdir()

@@ -353,8 +353,8 @@ are the points taken up. Each says where it comes from.
 - **No render reaches a person before its flashing has been counted,** over the whole clip at its final frame
   rate. [pantheon-video: a chorus flashed ten times in a third of a second for a whole revision, because each
   order measured only its own seconds. `uv run sensorium flash` is the count (`sensorium/flash.py`); `sensorium render`
-  counts every clip it writes and keeps one the effects made flash over the limit as `NAME.flashing`, unless
-  `--allow-flicker` is given (FL-02). A clip made by the library alone is not counted. The page counts flashing as it draws and softens what it draws when a block nears the limit (WB-09, WB-10), but it does not count a clip whole before it is shown, does not look for saturated red, does not act on a paused frame or a still, and cannot save a video yet (not built yet).]
+  counts every clip it writes and prints a warning with the count over the limit; the clip is written under the name asked
+  for, with status 0 (FL-07; before it, `NAME.flashing` and status 3, FL-02). A clip made by the library alone is not counted. The page counts flashing as it draws and softens what it draws when a block nears the limit (WB-09, WB-10), but it does not count a clip whole before it is shown, does not look for saturated red, does not act on a paused frame or a still, and cannot save a video yet (not built yet).]
 - **A check is tried once before the order that holds it is sent.** [pantheon-video had three orders with a
   check that could not be met. Here, FX-06's check at two sizes could not be met either.]
 - **A moment in time becomes a step with a small allowance,** never `floor(seconds * rate)` alone. [Frame

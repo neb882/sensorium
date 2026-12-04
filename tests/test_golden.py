@@ -58,10 +58,10 @@ def test_renders_through_a_profile_have_the_pixels_on_record(name):
     profile = load_profile(PROFILE_PATHS[name])
     made = {}
     for intensity in (0.25, 0.5, 1.0):
-        made[f"chart, {intensity}"] = digest(render([synth.chart()], profile, intensity, allow_flicker=True))
-        made[f"scene, {intensity}"] = digest(render([synth.scene()], profile, intensity, allow_flicker=True))
+        made[f"chart, {intensity}"] = digest(render([synth.chart()], profile, intensity))
+        made[f"scene, {intensity}"] = digest(render([synth.scene()], profile, intensity))
     for intensity in (0.5, 1.0):
-        made[f"disc, {intensity}, 24 fps"] = digest(render(synth.disc(), profile, intensity, fps=24, allow_flicker=True))
+        made[f"disc, {intensity}, 24 fps"] = digest(render(synth.disc(), profile, intensity, fps=24))
     check(name, made)
 
 

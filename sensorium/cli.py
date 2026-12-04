@@ -17,7 +17,7 @@ import numpy as np
 from sensorium import flash, io, sheet, synth
 from sensorium.effects import all_effects
 from sensorium.profile import ProfileError, load_profile
-from sensorium.render import FlickerNotAllowed, refuse_prototypes, render
+from sensorium.render import refuse_prototypes, render
 from sensorium.sound import all_sound_effects
 from sensorium.sound.guard import TONE_CORNER, caps, channel_levels, level, tone_levels, window_levels
 from sensorium.sound.render import changes_sound, render_sound
@@ -30,8 +30,8 @@ from sensorium.sound.render import changes_sound, render_sound
 MAX_SOUND_SECONDS = 360
 
 FLICKER_WARNING = (
-    "warning: this render may flash. Flashing pictures can trigger seizures in people with photosensitive "
-    "epilepsy. Do not show it to anyone who has not been told."
+    "Flashing pictures can trigger seizures in people with photosensitive epilepsy. "
+    "Do not show it to anyone who has not been told."
 )
 
 
@@ -152,20 +152,18 @@ def _render(args) -> int:
             + (" (--no-sound was given)" if args.no_sound else " (a folder of frames or a picture holds no sound)")
         )
     if args.allow_flicker:
-        print(FLICKER_WARNING, file=sys.stderr)
-    options = dict(seed=args.seed, allow_flicker=args.allow_flicker, rise=args.rise)
+        print("--allow-flicker is no longer needed: a clip over the limit is written under the name asked for, with a warning. It is ignored.", file=sys.stderr)
+    options = dict(seed=args.seed, rise=args.rise)
     is_clip = video_in or source.is_dir()
     if is_clip:
         # The clip is written beside its name and moved to it once it has been counted. The type stays last, since
         # the writer picks the container by it.
         if video_out:
             work = target.with_name(f"{target.stem}.uncounted{target.suffix}")
-            flashing = target.with_name(f"{target.stem}.flashing{target.suffix}")
         else:
-            work, flashing = target.with_name(f"{target.name}.uncounted"), target.with_name(f"{target.name}.flashing")
-        for kind, place in (("uncounted", work), ("flashing", flashing)):
-            if _lies_in(source, place):
-                raise ValueError(f"the input {source} is, or lies inside, {place}, the {kind} name of the output {target}; this run removes or replaces it, so give the input another name")
+            work = target.with_name(f"{target.name}.uncounted")
+        if _lies_in(source, work):
+            raise ValueError(f"the input {source} is, or lies inside, {work}, the uncounted name of the output {target}; this run removes or replaces it, so give the input another name")
         if not video_out:
             _refuse_taken_folder(target)
     sound_from, sound_note, sound_count = None, None, None  # the file to take sound from, and what to say about the sound
@@ -227,16 +225,15 @@ def _render(args) -> int:
             padded = None
         out, inp = counted_out.result(fps), counted_in.result(fps)
         # Over, and made worse by the effects: what the input already did is not hidden, and is not added to. Either
-        # rule refuses: the worst window raised over the limit and above the input's worst window, or a larger share of
-        # all the blocks than the input's over the limit for a quarter of the blocks or more (the share rule).
+        # rule warns: the worst window raised over the limit and above the input's worst window, or a larger share of
+        # all the blocks than the input's over the limit for a quarter of the blocks or more (the share rule). The
+        # clip is written under the name asked for either way.
         window_raised = out.over and out.worst_area > inp.worst_area
         share_raised = out.over_area and out.worst_share > inp.worst_share
-        refused = (window_raised or share_raised) and not args.allow_flicker
-        place = flashing if refused else target
-        if refused:
-            _remove(flashing)
-        if video_out or refused:
-            os.replace(work, place)  # a file, or the folder itself, whose new name is free
+        warned = window_raised or share_raised
+        place = target
+        if video_out:
+            os.replace(work, place)  # a file, whose name is free to replace
         else:
             place.mkdir(parents=True, exist_ok=True)
             for moved in sorted(work.iterdir()):
@@ -266,9 +263,9 @@ def _render(args) -> int:
     if inp.worst_area > 1:
         print(
             f"the input itself: the most flashes a quarter of any window makes in a second is {inp.worst_area:.1f}, in the second from {inp.worst_area_at:.2f} s"
-            + (f", which is over the limit; the effects do not raise it, so the clip is written as asked" if out.over and not refused and out.worst_area <= inp.worst_area else "")
+            + (f", which is over the limit; the effects do not raise it, so there is no warning" if out.over and not warned and out.worst_area <= inp.worst_area else "")
         )
-    if refused:
+    if warned:
         share = (
             f"{100 * out.worst_share:.1f}% of the blocks flash more than {flash.LIMIT:g} times in the second from {out.worst_share_at:.2f} s, "
             f"which breaks the share rule (a quarter of all the blocks or more), and the input's own share is {100 * inp.worst_share:.1f}%."
@@ -281,12 +278,7 @@ def _render(args) -> int:
             )
         else:
             reason = share
-        print(
-            f"not written to {target}: {reason} The clip is kept as {place}. "
-            f"--allow-flicker writes it under the name asked for. {FLICKER_WARNING}",
-            file=sys.stderr,
-        )
-        return 3
+        print(f"warning: {place} flashes. {reason} {FLICKER_WARNING}", file=sys.stderr)
     return 0
 
 
@@ -543,10 +535,10 @@ def main(argv: list[str] | None = None) -> int:
             "are each counted, and the worst window's flashes a second are printed. A window is 6 by 6 blocks of an 18 by 32 grid, "
             "at every position, and its flashes are those of its 9th most-flashing block: at least a quarter of it flashes that "
             "often (the area of WCAG 2.2's general flash threshold, for a frame that fills the screen). The clip is written beside its name "
-            "first (NAME.uncounted.mp4, or NAME.uncounted for a folder). If a window of the output flashes more than 3 times a second "
+            "first (NAME.uncounted.mp4, or NAME.uncounted for a folder) and moved to its name when counted. If a window of the output flashes more than 3 times a second "
             "and the effects made the worst window flash more than the input's did, or a quarter of all the blocks or "
-            "more flash more than 3 times in a second (the share rule) and that share is larger than the input's, the clip is kept as "
-            "NAME.flashing.mp4 (or NAME.flashing) and the command ends with status 3, unless --allow-flicker is given. "
+            "more flash more than 3 times in a second (the share rule) and that share is larger than the input's, the command prints "
+            "one warning line with the count; the clip is written under the name asked for all the same, and the command ends with status 0. "
             "A folder of frames is not written into a folder that holds anything, nor over a file: the command ends with "
             "status 2 before it reads anything. "
             "What is counted is the frames the render made, not the encoded file, so `sensorium flash FILE` on the "
@@ -568,7 +560,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--no-sound", action="store_true", help="drop the sound of a video file instead of carrying it to the output")
     r.add_argument("--level", action="store_true", help="level the video's sound before the effects: one gain for the whole clip that brings it to -23 dB of full scale, its largest sample to at most -1 dB, by at most +24 dB, and never down; the loudness guard's caps are then the levelled sound's. Off by default, so that intensity 0 is the input (AU-16)")
     r.add_argument("--rise", type=float, default=0.0, metavar="SECONDS", help="climb from intensity 0 to the intensity over this many seconds (a clip only; default 0, no rise)")
-    r.add_argument("--allow-flicker", action="store_true", help="render a profile whose effects can flash, and write a clip that the effects made flash over the limit under the name asked for")
+    r.add_argument("--allow-flicker", action="store_true", help="no longer needed, and ignored: a clip is written under the name asked for, with a warning over the limit")
     r.set_defaults(run=_render)
 
     e = commands.add_parser("effects", help="list the effects and their parameters")
@@ -630,6 +622,6 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.run(args)
-    except (ProfileError, FlickerNotAllowed, io.FfmpegMissing, ValueError, OSError) as error:
+    except (ProfileError, io.FfmpegMissing, ValueError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
