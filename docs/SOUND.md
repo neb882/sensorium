@@ -2,8 +2,8 @@
 
 > **Status 2026-12-01:** drafted by a planning agent and filed by the orchestrator, who checked the table's first
 > rows against the saved pages. Ten sound effects are built, `auditory-suppression`, `auditory-distortion` in four
-> parts (a wavering pitch, a swept comb, echoes and a distant room), voices with no words, a part of `auditory-hallucination`, made in code
-> or cut from recordings, `tinnitus` in three parts (a drone or buzz, a wavering whine and a crackle), `knocks` and `heartbeat`, sounds added
+> parts (a wavering pitch, a swept comb, echoes and a distant room), voices with no words, a part of `auditory-hallucination`, cut from
+> recordings (none made in code since AU-18), `tinnitus` in three parts (a drone or buzz, a wavering whine and a crackle), `knocks` and `heartbeat`, sounds added
 > to the room (AU-10), `auditory-misinterpretation`, the clip's own sound shaped now and then by the band levels of the voices (AU-14),
 > and `auditory-enhancement`, `orbit` and `pulse`, the clip's own sound made clearer and wider, moved round the head and made to throb (AU-17);
 > nobody has listened to any of them. The orders are `docs/work-orders/AU-02a-sound-guard-and-render.md`,
@@ -39,7 +39,7 @@ text adds after that. A dash means the entry does not say.
 | Entry | What a person hears | Classes named first | Also named | Levels and sub-types the entry defines | How it could be built |
 |---|---|---|---|---|---|
 | [`auditory-distortion`](https://effectindex.com/effects/auditory-distortion) | Real sounds come altered: echoes and murmurs trail after them, and their speed and pitch waver. | psychedelics | less commonly dissociatives | 3: mild, distinct, all-encompassing. At the top the original sound can no longer be made out. | A plain signal operation: echo, reverb, a short swept delay, wavering pitch. |
-| [`auditory-hallucination`](https://effectindex.com/effects/auditory-hallucination) | Sounds that nothing made: voices, music, tones, pops, scraping. | psychedelics, deliriants and dissociatives, named together | less commonly stimulant psychosis, cannabinoids, sleep deprivation | 2 sub-types, each with 3 levels. Internal, heard inside the head: fleeting, partially defined, fully defined. External, placed in the surroundings: partially defined and heard inside real sounds, partially defined on a layer of its own, fully defined. | Sound has to be made up. A tone can be made in code. Voices are made in code by formant synthesis, with no words (built, AU-05), or cut from LibriVox readings into grains shorter than a word (built, AU-08). Music needs material, made here or freely licensed. |
+| [`auditory-hallucination`](https://effectindex.com/effects/auditory-hallucination) | Sounds that nothing made: voices, music, tones, pops, scraping. | psychedelics, deliriants and dissociatives, named together | less commonly stimulant psychosis, cannabinoids, sleep deprivation | 2 sub-types, each with 3 levels. Internal, heard inside the head: fleeting, partially defined, fully defined. External, placed in the surroundings: partially defined and heard inside real sounds, partially defined on a layer of its own, fully defined. | Sound has to be made up. A tone can be made in code. Voices are cut from LibriVox readings into grains shorter than a word (built, AU-08). Voices made in code by formant synthesis (AU-05) were deleted in AU-18, at the owner's word. Music needs material, made here or freely licensed. |
 | [`auditory-enhancement`](https://effectindex.com/effects/auditory-enhancement) | Sounds seem clearer and more detailed, and their layers and directions are easier to tell apart. Music is where it is felt most. | psychedelics | less commonly stimulants, cannabinoids, dissociatives | none | Partly a plain signal operation (a brighter balance, a wider stereo picture): guessed, the entry names no such thing. Much of it is attention, which a file cannot carry. |
 | [`auditory-misinterpretation`](https://effectindex.com/effects/auditory-misinterpretation) | A real sound is taken for a different one for a moment, for instance noise heard as voices or music. It ends when the person notices. | deliriants | psychedelics, dissociatives, heavy or paranoid cannabis experiences | none | It is a mistake of recognition, as `peripheral-information-misinterpretation` is for sight, so what is heard cannot be shown exactly. Built as an approximation (AU-14): for a phrase now and then, the clip's own sound is given the band levels of speech, so that its noise takes on speech's rhythm and vowels. |
 | [`auditory-suppression`](https://effectindex.com/effects/auditory-suppression) | Sounds seem farther off, quieter and muffled, and are harder to follow. | dissociatives | less commonly depressants and antipsychotics; the entry names alcohol | none | A plain signal operation: turn the level down and take out the high notes. A room's echo could add the distance. |
@@ -77,7 +77,7 @@ Three things the entries say that matter for building:
 | Kind | Entries | What it needs |
 |---|---|---|
 | Changes the clip's own sound and adds nothing | `auditory-suppression`, `auditory-distortion`, the brighter, warmer, wider balance of `auditory-enhancement` (built, AU-17, guessed), `orbit` and `pulse` (built, AU-17, no entry of their own), and `auditory-misinterpretation` (built, AU-14: the clip's sound shaped by the band levels of the voices, which are not heard themselves) | Filters, delays and gains. Suppression can only take sound away. Distortion can add level, so it leans on the loudness guard. |
-| Adds sound made in code | `tinnitus`, the tones of `auditory-hallucination`, and its voices (built: formant synthesis with random syllables) | A tone or noise source with a seed. A high tone held for long is what the loudness rule warns of, so a guard for held tones comes first. That guard is built (order AU-07): the loudness guard's last step holds the band over 1250 Hz of changed sound to the input's loudest 0.4 seconds and 8 seconds of that band, or to 12 dB under the input's loudest 8 seconds weighted above 500 Hz, or to -42 dBFS, whichever is the most (the 12 dB and the floor are guessed; `sensorium/sound/guard.py`, "The tone step", says what it does not hold). `tinnitus` (AU-07) is the first effect that adds a tone, and it keeps its high parts at half of the held cap by itself. |
+| Adds sound made in code | `tinnitus` and the tones of `auditory-hallucination` (the voices made in code by formant synthesis were built in AU-05 and deleted in AU-18) | A tone or noise source with a seed. A high tone held for long is what the loudness rule warns of, so a guard for held tones comes first. That guard is built (order AU-07): the loudness guard's last step holds the band over 1250 Hz of changed sound to the input's loudest 0.4 seconds and 8 seconds of that band, or to 12 dB under the input's loudest 8 seconds weighted above 500 Hz, or to -42 dBFS, whichever is the most (the 12 dB and the floor are guessed; `sensorium/sound/guard.py`, "The tone step", says what it does not hold). `tinnitus` (AU-07) is the first effect that adds a tone, and it keeps its high parts at half of the held cap by itself. |
 | Adds sound that needs material | the music of `auditory-hallucination`; the voices from recordings (built, AU-08), whose band levels `auditory-misinterpretation` also uses; knocks, steps and a heartbeat are made in code instead (`knocks` and `heartbeat`, below) | Recordings made for the project or freely licensed, with the source noted beside each. The voices use four LibriVox readings, public domain and released by their readers (`web/sounds/voices/SOURCES.md`). Music is not planned yet. |
 
 ## What is built
@@ -327,10 +327,12 @@ The drafts `docs/drafts/psilocybin-21.json` and `dmt-22.json` set `follow` from 
 
 ### `auditory-hallucination`, one part: voices with no words
 
-`sensorium/sound/effects/auditory_hallucination.py`, order AU-05. Whispers and murmurs of several voices are added over the clip's own sound.
-Music, pops and tones, the other parts of the entry, are not built yet; knocks and steps are the separate effect `knocks`, below. By default every voice is made in code: no recording, no word
-list and no text-to-speech. The syllables are drawn at random, so they form no language. With `recorded` above 0, that share of the phrases
-is cut from recordings instead (AU-08, below).
+`sensorium/sound/effects/auditory_hallucination.py`, orders AU-05, AU-08, AU-12 and AU-18. Whispers and murmurs of several voices are added
+over the clip's own sound. Music, pops and tones, the other parts of the entry, are not built yet; knocks and steps are the separate effect
+`knocks`, below. Every phrase is cut from four LibriVox readings (below): there is no word list and no text-to-speech, and no voice is made in
+code. Until AU-18 (2026-12-04) a parameter, `recorded`, chose between the readings and voices made in code by formant synthesis (AU-05). The
+owner heard both on 2026-12-04 and asked for the ones made in code to go, and they are deleted. A profile that names `recorded` is refused as
+one that names any unknown parameter is (tested, in the Python and in the page).
 
 | Parameter | Range | Default | What it does |
 |---|---|---|---|
@@ -340,39 +342,18 @@ is cut from recordings instead (AU-08, below).
 | `talk` | 0 to 1 | 0.5 | The part of the time somebody is speaking. |
 | `near` | 0 to 1 | 0.3 | 0 far off and muffled, as through a wall; 1 close and clear. |
 | `spread` | 0 to 1 | 0.7 | How far apart the voices sit between the ears. |
-| `recorded` | 0 to 1 | 0 | The share of the phrases cut from recorded readings; the rest are made in code. At 0 the effect gives AU-05's samples exactly (tested). |
-| `vary` | 0 to 1 | 0 | How far each phrase's nearness moves from its voice's own, phrase to phrase (AU-12). At 0 a voice keeps its distance and the samples are those made before (tested); at 0.4 one phrase can be at the ear and the next through the wall. Guessed. |
-| `deep` | 0 to 12 | 5 | How many semitones a deep voice's recorded murmur may be moved down, at most (AU-12). At 5, the constant it replaced, the samples are those made before (tested). Reply 036 asked for 4 to 8. Guessed. |
+| `vary` | 0 to 1 | 0 | How far each phrase's nearness moves from its voice's own, phrase to phrase (AU-12). At 0 a voice keeps its distance; at 0.4 one phrase can be at the ear and the next through the wall. Guessed. |
+| `deep` | 0 to 12 | 5 | How many semitones a deep voice's murmur may be moved down, at most (AU-12). Reply 036 asked for 4 to 8. Guessed. |
 
-How a voice is made, as formant synthesis makes speech. A whisper's source is noise. A murmur's is a pulse train at a low pitch, each voice its
-own between 85 and 220 Hz, with a little breath noise in it: a sum of harmonics with none above 4000 Hz. The pitch glides over each phrase, rises
-or falls with each syllable and wavers. Four formant resonators in a row (two-pole recurrences, their coefficients worked out every 5
-milliseconds) shape the source. The formants move between vowel-like targets drawn at random, one a syllable, at 3 to 6 syllables a second, and
-glide between them. A short burst of band-passed noise like an s, a sh or a t falls between about a third of the syllables. Phrases of 1 to 4
-seconds are parted by pauses set so that somebody speaks for about `talk` of the time. A far voice passes through two averaging steps whose corner
-runs from 500 Hz (far) to 8000 Hz (near). Each voice has its own pitch, timbre, pace, distance and place between the ears. All of these figures
-are guessed. The module's text writes out the recurrences, so that the page can repeat them.
+Voices and phrases. Each voice has its own drawn pitch (85 to 220 Hz, which picks its reader and whether a murmur is deep), pace, distance and
+place between the ears. Phrases of 1 to 4 seconds are parted by pauses set so that somebody speaks for about `talk` of the time. A far voice
+passes through two averaging steps whose corner runs from 500 Hz (far) to 8000 Hz (near). All of these figures are guessed. The module's text
+writes out the recurrence, so that the page can repeat it.
 
-Repeatable. The effect takes one number from the renderer's stream, and every other number, the noise included, comes from the repository's
-whole-number hash (`sensorium/lattice.py`). Phrases, syllables and pitches are drawn in seconds, so a clip at 44100 and one at 48000 have the same
-voices: their levels over windows of 0.1 seconds differ by a median under 0.6 dB (tested).
-
-No held tone. Over 30 seconds at `amount` 1 and `voices` 6, no third-octave band from 2 kHz up holds more than 3 dB over its neighbours for more
-than 0.6 seconds (tested; the longest was 0.45 seconds over 16 trials). With one voice's pitch held at 3 kHz, the test fails. The voiced sound
-has nothing above 4 kHz (tested). This is not the guard for held high tones, which is not built yet.
-
-How loud, measured. Over steady noise at `amount` 0.2, the voices while speaking are 12 to 16 dB under the noise (tested). Over silence at
-`amount` 1 they are at the guard's quiet level over a phrase and louder over its loudest 0.4 seconds, so the guard turns those down, by about 6 dB
-at most (a gain of 0.50, measured). The loudness guard runs on it as on every changed sound. Nobody has listened to what it makes, and whether it
-sounds like the references is not known.
-
-What it is built to: the voices of the deliriant references in the table below (videos 1, 4, 5 and 12), described by a second model, and the
-owner's request of 2026-12-02 for incoherent whispering and talking in the deliriant profiles. The draft `docs/drafts/dph-datura-8.json` uses it.
-
-Voices from recordings (AU-08, the owner's ask of 2026-12-03). Four LibriVox readings of 30 seconds each are in `web/sounds/voices/`, mono at
+The readings (AU-08, the owner's ask of 2026-12-03). Four LibriVox readings of 30 seconds each are in `web/sounds/voices/`, mono at
 24000 a second, each credited in `web/sounds/voices/SOURCES.md` with its item, file, licence (CC0 or the public-domain mark, from the item's
 metadata) and what was cut. Two are male voices (median pitch 93 and 118 Hz, measured) and two female (182 and 207 Hz). The first four voices
-of the effect each speak from a different reader, the lowest voice from the lowest. A recorded phrase:
+of the effect each speak from a different reader, the lowest voice from the lowest. A phrase:
 
 - is a run of grains, each 60 to 150 ms of a reading, cut at places drawn at random, with no grain starting within 1 second of the previous
   grain's start in the same reading (tested). Cuts at the quietest places were tried first and dropped: the quiet falls between words, so
@@ -385,22 +366,37 @@ of the effect each speak from a different reader, the lowest voice from the lowe
 - if it is a whisper, keeps the grains' spectral shape and loses their pitch: linear prediction of order 24 over frames of 20 ms every
   10 ms, laid on white noise from the hash. On a made vowel at 150 Hz the third-octave shape is kept and the repeat at the pitch period is
   gone (tested);
-- has its phrases, pauses, `talk`, wall, place between the ears and level as a phrase made in code.
+- is read at the clip's rate, put through its wall, set to one level over its length and faded in and out over 30 ms at its ends.
 
 Nearer and farther (AU-12, reply 036's second difference: the references' voices swing from at the ear to through a wall, where each voice here
 kept one distance). With `vary` above 0 a phrase's nearness is its voice's own (`near` plus the voice's own small offset) plus `vary` times a
 draw from -1 to 1 made for the phrase, held to 0 to 1, drawn from the hash on a stream no other draw uses (tested: nothing else in a clip's
-schedule moves). It applies to phrases made in code and to recorded ones. The grains stay 60 to 150 ms, since longer ones may let a word through
-and nobody here can listen.
+schedule moves). The grains stay 60 to 150 ms, since longer ones may let a word through and nobody here can listen.
 
-All its draws come from the hash with the effect's one seed, so renders are repeatable (tested). Its figures are guessed. The rules above
-are meant to leave no word whole, and **nobody here has checked by ear that none survives**: the owner and the second model will listen.
-The loudness guard runs after it as after every sound effect. The draft `docs/drafts/dph-datura-12.json` makes every phrase from the
-recordings, and `dph-datura-14.json` does with `vary` 0.4 and `deep` 7. The page plays recorded phrases since AU-12: it reads the four readings from
-`sounds/voices/` the first time a profile can play one (`recorded` above 0 at some intensity, or its slider moved above 0), decodes them at 24000 a
-second, and makes the phrases in its sound worker (`web/README.md`, "Sound"). The page's track with `recorded` 1, `vary` 0.4 and `deep` 7 is the
-Python's within 1e-6 over two sounds and three settings (a whisper-heavy, a murmur-heavy and a mixed one), measured: 1.3e-9 at most for whispers (the
-FFT and the linear prediction differ from NumPy's in the last digits) and 1.2e-14 for murmurs.
+Repeatable. The effect takes one number from the renderer's stream, and every other number, a whisper's noise included, comes from the
+repository's whole-number hash (`sensorium/lattice.py`) (tested). Phrases and grains are drawn in seconds and made at the readings' own rate, so
+a clip at 44100 and one at 48000 have the same voices: their levels over windows of 0.1 seconds differ by a median under 0.6 dB (tested).
+
+No held tone. Over 30 seconds at `amount` 1 and `voices` 6, no third-octave band from 2 kHz up holds more than 3 dB over its neighbours for more
+than 0.6 seconds (tested; the longest was 0.45 seconds at the defaults and with every voice murmuring, measured on 2026-12-04). With a tone
+held at 3 kHz, the measure finds it (tested).
+
+How loud, measured. Over steady noise at `amount` 0.2, the voices while speaking are 12 to 16 dB under the noise (tested). Over silence at
+`amount` 1 they are at the guard's quiet level over a phrase and louder over its loudest 0.4 seconds, so the guard turns those down, by about 5 dB
+at most (a gain of 0.55 at 44100 and 48000, measured on 2026-12-04). The loudness guard runs on it as on every changed sound (tested). The rules
+above are meant to leave no word whole, and **nobody here has checked by ear that none survives**. Whether it sounds like the references is
+not known: the owner has listened to recorded murmurs and whispers and did not object to them (2026-12-04), and nobody has rated them.
+
+What it is built to: the voices of the deliriant references in the table below (videos 1, 4, 5 and 12), described by a second model, and the
+owner's request of 2026-12-02 for incoherent whispering and talking in the deliriant profiles. Every draft with voices plays recorded phrases:
+`dph-datura-12` to `-17` and `-31` held `recorded` at 1, and `dph-datura-8`, `-10`, `-11` and `-30`, whose voices were made in code until AU-18,
+play recorded phrases with their other figures unchanged. `dph-datura-14.json` sets `vary` 0.4 and `deep` 7. The page plays the voices since
+AU-12: it reads the four readings from `sounds/voices/` the first time a profile can play a voice (the voices' or the misheard phrases' `amount`
+above 0 at some intensity, or its slider moved above 0), decodes them at 24000 a second, and makes the phrases in its sound worker
+(`web/README.md`, "Sound"). Where the readings cannot be read every phrase is left out, and the sound's line says so. The page's track with
+`vary` 0.4 and `deep` 7 is the Python's within 1e-6 over two sounds and three settings (a whisper-heavy, a murmur-heavy and a mixed one),
+measured at AU-12: 1.3e-9 at most for whispers (the FFT and the linear prediction differ from NumPy's in the last digits) and 1.2e-14 for
+murmurs.
 
 ### `tinnitus`, three parts: a drone or buzz, a wavering whine and a crackle
 
@@ -554,12 +550,12 @@ exactly. All of its figures are guessed.
 | `every` | 3 to 60 s | 12 | The mean time between the starts of phrases, uneven from one to the next. Each phrase is followed by at least 1 second of the clip as it is. |
 | `length` | 1 to 3 s | 2 | How long a phrase lasts, each 0.85 to 1.15 times this and held to 1 to 3 seconds. It fades in and out over 80 ms. |
 | `bands` | 6 to 24 | 16 | How many bands, spaced evenly in octaves from 150 to 6000 Hz (the nearest whole number). |
-| `recorded` | 0 to 1 | 0 | The share of the phrases whose speech is cut from the LibriVox readings, as the voices' recorded phrases are (AU-08); the rest are made in code (AU-05). |
 
 How a phrase is made:
 
-- The speech is a phrase of the voices, made by their own code: with `recorded`, grains of 60 to 150 ms cut at random from the four readings
-  and shuffled, so that no word survives; without, a murmur made in code with random syllables. It is always a murmur, and near.
+- The speech is a phrase of the voices, made by their own code: grains of 60 to 150 ms cut at random from the four readings and shuffled, so
+  that no word survives. It is always a murmur, and near. No speech is made in code: until AU-18 (2026-12-04) a parameter, `recorded`, chose
+  between the readings and a murmur made by formant synthesis, and a profile that names it is now refused (tested).
 - The clip's sound is split at 150 Hz. Below it, the rumble stays as it is. Above it is the carrier.
 - The carrier and the speech go through the same bank of band-passes: each band two two-pole band-passes in a row, centred on the band and as
   wide as it. Each band's level is taken over blocks of 5 ms and smoothed over three blocks (15 ms).
@@ -579,7 +575,7 @@ unevenly, and never overlap; over silence the output is the input; over a steady
 follow the speech's (a correlation of their logarithms of at least 0.6 on average, band by band, where the noise's own are near 0) and the level
 above 150 Hz swings by at least 2 dB (its spread over 15-ms blocks) where the noise's is under 0.5 dB; over the four test sounds the shaped
 part is within 0.5 dB of the part it replaces in every 0.4-second window. The page is the Python within 1e-6 over a steady noise and the
-test video's room, in code and from the readings (`web/tests/sound-misinterpretation.test.mjs`). Nobody has listened to what it makes.
+test video's room, with its speech from the readings (`web/tests/sound-misinterpretation.test.mjs`). Nobody has listened to what it makes.
 
 ### `auditory-enhancement`, `orbit` and `pulse`: the clip's own sound clearer, circling and throbbing
 
@@ -705,8 +701,9 @@ All of this is a proposal. Its standing is "guessed".
    It is the case the loudness rule was written for. The guard is built (AU-07, part 1), and `tinnitus` in three parts after it
    (AU-07, part 2).
 4. **Hallucinated voices last, and only with material that may be used.** The deliriant references rest on
-   them, as their pictures rest on added figures. Built in AU-05 with no material at all: the voices are made in
-   code by formant synthesis. AU-08 adds voices cut from LibriVox readings, which are public domain.
+   them, as their pictures rest on added figures. Built in AU-05 with no material at all: the voices were made in
+   code by formant synthesis. AU-08 added voices cut from LibriVox readings, which are public domain, and AU-18 deleted the ones made in
+   code at the owner's word (2026-12-04).
 
 Things the references have that no auditory entry names: low drones and rumbles under the final patterns, and
 bursts of static. If they are built, each takes a plain name, is marked `index_entry = False` and says what it
