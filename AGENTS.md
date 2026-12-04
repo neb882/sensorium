@@ -4,8 +4,8 @@
 > project's own builders (`docs/PLAN.md`). The rules below still hold for any outside agent the owner brings; the queue
 > below is not current.
 >
-> **2026-12-04: the one order open to an outside agent now** is DR-06's first half, the sound of the psilocybin and LSD
-> drafts with their pictures following the sound (`docs/work-orders/DR-06-a-sound-pass-over-every-profile.md`, "Split
+> **2026-12-04: the one order open to an outside agent now** is most of DR-06: the sound of the psilocybin, LSD and ketamine
+> drafts, with the first two's pictures following the sound (`docs/work-orders/DR-06-a-sound-pass-over-every-profile.md`, "Split
 > on 2026-12-04"). Branch `astra-dr-06`, from `ccr-3336c323-o8d9o0`, not from `main`: what it builds on is not on
 > `main` yet. Everything else under "How you work" holds. Every other order is held by one of the project's builders.
 
