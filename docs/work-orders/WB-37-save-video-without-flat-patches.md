@@ -1,6 +1,8 @@
 # WB-37: a saved video without flat patches on dim, smooth surfaces
 
-> **Status 2026-12-04:** written by the main session during the night of 2026-12-04, from DR-05's finding. For a builder.
+> **Status 2026-12-04:** done. Merged into the session branch at f75a42e (CI 47271724645 green); report `docs/reports/WB-37.md`. A save is AV1 at quantizer 12 where the browser can encode it, then VP9, then VP8, each with a fixed dither under a level. The main session kept AV1 first and quantizer 12, though a busy clip comes to about 3 times VP8's size. Not tried: Firefox, Safari, and the encode time on a graphics card.
+>
+> **2026-12-04:** written by the main session during the night of 2026-12-04, from DR-05's finding. For a builder.
 
 **Branch:** `wb-37`, from `ccr-3336c323-o8d9o0` at 5dd72be or later.
 
