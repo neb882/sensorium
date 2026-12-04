@@ -48,6 +48,10 @@ paragraph each:
 - What is laid over it: patterning on surfaces (its shape: rounded and flowing, or angular and fine; its colours;
   whether it keeps to surfaces or floats in front), drift and breathing (how fast, in your own measure), trails,
   colour changes, anything else.
+- **Colour, for every LSD clip** (added 2026-12-04, the owner's question: is the LSD draft too rainbow-like?). Say
+  how the colours differ from an ordinary picture of the scene: only more vivid, one steady tint, or hues that
+  change. If hues change, say how much of the frame does at once, through how many colours, and how many seconds
+  one change takes. The draft at its top turns the whole picture's hues through purple and olive and back, slowly.
 - The times of any steady shot of ten seconds or more.
 
 ## Rules
