@@ -32,8 +32,8 @@
 //
 // It needs: Node with `npm ci` done (Playwright, at the version on record), the pre-installed Chromium or Playwright's own,
 // ffmpeg on PATH with libx264, libvpx-vp9, libopus and the AAC encoder, and uv with `uv sync --locked` done (for the two
-// counts). The browser draws WebGL in software here (SwiftShader): about 0.6 seconds a frame at 1280 by 720 on a shared
-// machine, so a 30-second clip takes about 8 minutes.
+// counts). The browser draws WebGL in software here (SwiftShader): 2 to 4 seconds a frame of the DMT draft at 1280 by 720
+// on a shared machine (2026-12-04), so a 30-second clip takes 20 to 30 minutes; `--height 540` is quicker.
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
