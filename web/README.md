@@ -849,10 +849,13 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   (`getVideoPlaybackQuality().droppedVideoFrames` rises, or `presentedFrames` steps by more than one), the save goes back
   for it: the paused video is moved to just before the frame it reached, which shows the frame before it, and so on back to
   the last frame read; those frames are then read in order and the video plays on. At the end the video is moved to its
-  end once, so that a skipped last frame is read too. Only where a frame gone back for is not the one the browser then
-  shows does the save start again from the first frame at half the speed, up to three times. [Until 2026-12-04 one skipped
+  end once, so that a skipped last frame is read too. Each move waits for the frame it asked for and passes over any other
+  (a frame of an earlier move can be presented late), for a second after the move has ended. Only where that frame is
+  never shown does the save start again from the first frame at half the speed, up to three times, and the message of a
+  save that then gives up ends with what was not shown and where ("What stopped it: ..."). [Until 2026-12-04 one skipped
   frame started the whole save again, and a fourth gave up with "The browser kept skipping frames of this video": the
-  owner met that with a 30-second video through the DMT draft.] The test video is made frame by frame, 240 frames at `i / 24`
+  owner met that with a 30-second video through the DMT draft. The first fix took the first frame presented after a move
+  and failed on CI's runner; why a frame was late there is not known.] The test video is made frame by frame, 240 frames at `i / 24`
   seconds.
 - **Drawn as the page draws.** Each frame goes through one `Session` for the whole save, with its own `mediaTime` as
   `seconds`, `index` counting from 0 and `repeat` false, so an effect with memory (tracers) carries it from frame to frame as

@@ -36,7 +36,7 @@ const KEY_EVERY = 2; // seconds between key frames
 const RETRIES = 3; // starts again at half the speed after a frame that could not be gone back for, this many times
 const BEFORE = 0.001; // seconds before a frame's time: a move there shows the frame before it
 const WITHIN = 0.0005; // seconds after a frame's time: a move there shows that frame, whatever the rounding of its time
-const SETTLE = 250; // milliseconds after a move has ended with no new frame presented: the frame on show is the one there
+const SETTLE = 1000; // milliseconds after a move has ended with no frame taken: none is coming
 const MOST_BACK = 600; // the most frames gone back for after one skip
 const STALL = 15000; // milliseconds with no frame and no end: the video has stopped giving frames
 
@@ -77,7 +77,15 @@ export class Stopped extends Error {
 }
 
 /** The browser dropped a frame while the save went through them. */
-class Dropped extends Error {}
+class Dropped extends Error {
+  /** `why`: what was not shown, in words a visitor can pass on. It ends the page's message where the save gives up. */
+  constructor(why) {
+    super(why);
+    this.why = why;
+  }
+}
+
+const at = (seconds) => `${seconds.toFixed(3)} seconds`;
 
 /** Whether this browser has what a save needs: WebCodecs' video encoder and frames made from bytes. */
 export function canSave() {
@@ -207,6 +215,7 @@ class VideoFrames {
     this.last = null; // the time of the last frame given
     this.back = []; // the times of frames to go back for, in order: the ones the browser skipped, then the one it showed
     this.ended = false; // the video has played to its end, and its end has been looked at for a skipped last frame
+    this.onShow = null; // the time of the frame the browser presented last, taken or passed over: the one on show
   }
 
   async open() {
@@ -251,28 +260,30 @@ class VideoFrames {
   }
 
   /**
-   * Moves the paused video to `seconds` and resolves with what the browser presents there (the metadata of its frame), or
-   * with null where the move ends and no new frame comes: the frame on show is the one there. A frame later than the place
-   * asked for was on its way before the move, and is passed over.
+   * Moves the paused video to `seconds` and resolves with the metadata of the first frame the browser then presents that
+   * `wanted(mediaTime)` takes, or with null where the move has ended and no such frame has come within SETTLE (or nothing
+   * at all within STALL). Frames that `wanted` refuses are passed over: a frame of an earlier move, or of the play before
+   * it, can be presented late, and on a slow machine was taken for the frame asked for (CI, 2026-12-04).
    */
-  seek(seconds) {
+  seek(seconds, wanted) {
     const video = this.video;
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
       let done = false;
       let settle = null;
-      const finish = (value, error) => {
+      const finish = (value) => {
         if (done) return;
         done = true;
         clearTimeout(timer);
         clearTimeout(settle);
         video.removeEventListener('seeked', onSeeked);
-        if (error) reject(error); else resolve(value);
+        resolve(value);
       };
       const onSeeked = () => { settle = setTimeout(() => finish(null), SETTLE); };
-      const timer = setTimeout(() => finish(null, new Error('the video stopped giving frames while it was being saved')), STALL);
+      const timer = setTimeout(() => finish(null), STALL);
       const onFrame = (now, metadata) => {
         if (done) return;
-        if (metadata.mediaTime > seconds + WITHIN) { video.requestVideoFrameCallback(onFrame); return; }
+        this.onShow = metadata.mediaTime;
+        if (!wanted(metadata.mediaTime)) { video.requestVideoFrameCallback(onFrame); return; }
         finish(metadata);
       };
       video.requestVideoFrameCallback(onFrame);
@@ -283,17 +294,22 @@ class VideoFrames {
 
   /**
    * The times of the frames between the last frame given and the frame at `shown`, in order, with `shown` last: the frames
-   * the browser skipped. Found by stepping back from `shown`, a move to just before a frame's time showing the frame before
-   * it, until the last frame given is reached. Nothing is assumed of the video's frame rate. Throws `Dropped` where the
-   * steps do not go back.
+   * the browser skipped. Found by stepping back from `shown`: a move to just before a frame's time shows the frame before
+   * it, and any frame that is not earlier is a late one and is passed over. The steps end at the last frame given, and only
+   * there (or at the start of the video where no frame has been given yet). Nothing is assumed of the video's frame rate.
+   * Throws `Dropped` where a step shows nothing earlier, or the steps do not end.
    */
   async skipped(shown) {
     const times = [shown];
-    for (let edge = shown; edge > 0;) {
-      const meta = await this.seek(Math.max(0, edge - BEFORE));
-      if (!meta || meta.mediaTime >= edge) break; // nothing before it
+    for (let edge = shown; ;) {
+      if (this.last === null && edge - BEFORE <= 0) break; // the first frame of the video
+      const meta = await this.seek(Math.max(0, edge - BEFORE), (time) => time < edge);
+      if (!meta) {
+        if (this.last === null) break; // no frame given yet, and nothing earlier is shown: the first frame
+        throw new Dropped(`the frame before ${at(edge)} was not shown when the video was moved back to it`);
+      }
       if (this.last !== null && meta.mediaTime <= this.last) break; // back at the last frame given
-      if (times.length > MOST_BACK) throw new Dropped();
+      if (times.length > MOST_BACK) throw new Dropped(`more than ${MOST_BACK} frames in a row were skipped before ${at(shown)}`);
       edge = meta.mediaTime;
       times.unshift(edge);
     }
@@ -316,6 +332,7 @@ class VideoFrames {
       const timer = setTimeout(() => finish(null, new Error('the video stopped giving frames while it was being saved')), STALL / this.rate);
       video.requestVideoFrameCallback((now, metadata) => {
         video.pause(); // at once, in the callback that presents the frame: nothing moves on while it is drawn
+        this.onShow = metadata.mediaTime;
         finish(metadata);
       });
       video.addEventListener('ended', onEnded);
@@ -343,8 +360,12 @@ class VideoFrames {
     for (;;) {
       if (this.back.length) {
         const seconds = this.back.shift();
-        const meta = await this.seek(seconds + WITHIN);
-        if (meta && Math.abs(meta.mediaTime - seconds) > WITHIN) throw new Dropped();
+        // The frame at `seconds` itself, and no other: a late frame of an earlier move is passed over.
+        const meta = await this.seek(seconds + WITHIN, (time) => Math.abs(time - seconds) <= WITHIN);
+        // No new frame is presented where the frame asked for is the one already on show.
+        if (!meta && (this.onShow === null || Math.abs(this.onShow - seconds) > WITHIN)) {
+          throw new Dropped(`the frame at ${at(seconds)} was not shown when the video was moved back to it`);
+        }
         if (!this.back.length) {
           // On the frame the browser had reached: it plays on from here, and a skip is counted from here.
           this.presented = meta ? meta.presentedFrames : null;
@@ -359,8 +380,9 @@ class VideoFrames {
         // is shown there, if it is later than the last frame given, is gone back for with the frames before it.
         if (this.ended) return null;
         this.ended = true;
-        const end = await this.seek(this.video.duration);
-        if (!end || (this.last !== null && end.mediaTime <= this.last)) return null;
+        const last = this.last;
+        const end = await this.seek(this.video.duration, (time) => last === null || time > last);
+        if (!end) return null;
         this.back = await this.skipped(end.mediaTime);
         continue;
       }
@@ -590,7 +612,7 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
       break;
     } catch (error) {
       if (!(error instanceof Dropped)) throw error;
-      if (attempt >= RETRIES) throw new Error('The browser kept skipping frames of this video, so it could not be saved whole.');
+      if (attempt >= RETRIES) throw new Error(`The browser kept skipping frames of this video, so it could not be saved whole. What stopped it: ${error.why}.`);
       rate /= 2;
     }
   }
