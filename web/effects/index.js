@@ -67,6 +67,6 @@ export default [
   jolts,
   scenerySlicing,
   visualDisconnection,
-  geometry,
   apparitions,
+  geometry,
 ];
