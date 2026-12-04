@@ -1,5 +1,5 @@
 // A small WebM writer (WB-27): the page's own, so that saving a video loads no script from another site. It takes the
-// chunks that WebCodecs' encoders give (VP8 or VP9 picture, Opus sound) and writes one WebM file in memory: the EBML
+// chunks that WebCodecs' encoders give (AV1, VP9 or VP8 picture, Opus sound) and writes one WebM file in memory: the EBML
 // header, then a Segment of a SeekHead, Info, Tracks, Clusters of SimpleBlocks and Cues. It reads numbers and bytes and
 // nothing else (no graphics, no page).
 //
@@ -114,12 +114,115 @@ export function opusHead(channels, sampleRate, preSkip = 312) {
   return out;
 }
 
+/**
+ * The OBUs of an AV1 temporal unit, as { type, start, end } (byte offsets of the whole OBU, header included). An OBU with
+ * no size field runs to the end. [The AV1 bitstream specification, section 5.3.]
+ */
+export function av1Obus(data) {
+  const out = [];
+  for (let at = 0; at < data.length; ) {
+    const start = at;
+    const header = data[at++];
+    const type = (header >> 3) & 15;
+    if (header & 4) at += 1; // the extension byte
+    let size = data.length - at;
+    if (header & 2) {
+      size = 0;
+      for (let i = 0; ; i++) {
+        const byte = data[at++];
+        size += (byte & 127) * 2 ** (7 * i);
+        if (!(byte & 128) || i >= 7) break;
+      }
+    }
+    at = Math.min(data.length, at + size);
+    out.push({ type, start, end: at });
+  }
+  return out;
+}
+
+const OBU_SEQUENCE_HEADER = 1;
+const OBU_TEMPORAL_DELIMITER = 2;
+
+/**
+ * A temporal unit with its temporal delimiters taken out, as Matroska's mapping of AV1 asks of a block. Returns `data`
+ * itself when there is none.
+ */
+export function withoutTemporalDelimiters(data) {
+  const obus = av1Obus(data);
+  if (!obus.some((o) => o.type === OBU_TEMPORAL_DELIMITER)) return data;
+  const kept = obus.filter((o) => o.type !== OBU_TEMPORAL_DELIMITER);
+  const out = new Uint8Array(kept.reduce((sum, o) => sum + o.end - o.start, 0));
+  let at = 0;
+  for (const o of kept) { out.set(data.subarray(o.start, o.end), at); at += o.end - o.start; }
+  return out;
+}
+
+/**
+ * The CodecPrivate of an AV1 track (the `av1C` record of AV1's ISOBMFF binding, which Matroska's mapping uses) from the
+ * first key frame's temporal unit: its sequence header OBU, with the profile and level read from it. The picture is 8-bit
+ * 4:2:0, as the page writes it (lib/save-video.js, `toI420`). Throws when the unit has no sequence header.
+ */
+export function av1CodecPrivate(keyFrame) {
+  const header = av1Obus(keyFrame).find((o) => o.type === OBU_SEQUENCE_HEADER);
+  if (!header) throw new Error('the first AV1 key frame has no sequence header');
+  const obu = keyFrame.subarray(header.start, header.end);
+  // The payload starts after the OBU's header byte, its extension byte and its size.
+  let at = 1 + (obu[0] & 4 ? 1 : 0);
+  if (obu[0] & 2) while (obu[at++] & 128);
+  let bit = at * 8;
+  const read = (n) => {
+    let v = 0;
+    for (let i = 0; i < n; i++, bit++) v = v * 2 + ((obu[bit >> 3] >> (7 - (bit & 7))) & 1);
+    return v;
+  };
+  const profile = read(3);
+  read(1); // still_picture
+  const reduced = read(1);
+  let level = 31; // no level given: "maximum parameters"
+  let tier = 0;
+  if (reduced) level = read(5);
+  else if (!read(1) && !read(1)) { // no timing info and no initial display delay: the first operating point is plain
+    read(5); // operating_points_cnt_minus_1
+    read(12); // operating_point_idc[0]
+    level = read(5);
+    if (level > 7) tier = read(1);
+  }
+  const out = new Uint8Array(4 + obu.length);
+  out[0] = 0x81; // marker and version 1
+  out[1] = (profile << 5) | level;
+  out[2] = (tier << 7) | (1 << 3) | (1 << 2); // 8-bit, not monochrome, subsampled across and down
+  out[3] = 0;
+  out.set(obu, 4);
+  return out;
+}
+
+// WebCodecs' names for a matrix as VP9's color_space (the VP9 bitstream specification, section 7.2.2).
+const VP9_COLOUR_SPACE = { bt470bg: 1, bt709: 2, smpte170m: 3, 'bt2020-ncl': 5, rgb: 7 };
+
+/**
+ * A VP9 key frame of profile 0 with its color_space and color_range set from `colour` (a VideoColorSpaceInit), in place.
+ * Returns true when it was set. [The test browser's VP9 encoder wrote BT.709 there whatever the frame's colour space, and
+ * ffmpeg reads a VP9 picture by what its frames say before the file's Colour element. The fields only describe the picture:
+ * nothing is decoded from them.] A superframe's first frame is the key frame; other frames, other profiles and a colour
+ * with no matrix VP9 names are left as they are.
+ */
+export function setVp9Colour(data, colour) {
+  const space = VP9_COLOUR_SPACE[colour?.matrix];
+  if (!space || data.length < 5) return false;
+  // frame_marker 2, profile 0 (two bits 0), show_existing_frame 0, frame_type 0 (a key frame): the top six bits 100000.
+  if ((data[0] & 0xfc) !== 0x80) return false;
+  if (data[1] !== 0x49 || data[2] !== 0x83 || data[3] !== 0x42) return false; // the frame sync code
+  data[4] = (data[4] & 0x0f) | (space << 5) | (colour.fullRange ? 0x10 : 0);
+  return true;
+}
+
 /** The pre-skip of an OpusHead, in samples at 48 kHz. */
 export const opusPreSkip = (head) => new DataView(head.buffer, head.byteOffset, head.byteLength).getUint16(10, true);
 
 /**
- * Writes one WebM file. `video` is { codec: 'V_VP8' or 'V_VP9', width, height, fps, colour (a VideoColorSpaceInit, or
- * null) }; `audio`, when there is sound, is { sampleRate, channels, head (the OpusHead) }. Add each chunk in the order the
+ * Writes one WebM file. `video` is { codec: 'V_AV1', 'V_VP9' or 'V_VP8', width, height, fps, colour (a
+ * VideoColorSpaceInit, or null) }; an AV1 track's CodecPrivate is made from its first key frame (`av1CodecPrivate`) and its
+ * blocks lose their temporal delimiters; a VP9 key frame's own colour fields are set from `colour` (`setVp9Colour`); `audio`, when there is sound, is { sampleRate, channels, head (the OpusHead) }. Add each chunk in the order the
  * encoder gives it; `finish(durationSeconds)` returns the file as a Blob of type video/webm.
  */
 export class WebmWriter {
@@ -131,7 +234,16 @@ export class WebmWriter {
 
   /** A picture chunk: its bytes, its time in microseconds and whether it is a key frame. */
   addVideo(data, microseconds, key) {
-    this.blocks.push({ track: 1, ms: Math.round(microseconds / 1000), key: Boolean(key), data: bytesOf(data) });
+    let bytes = bytesOf(data);
+    if (this.video.codec === 'V_AV1') {
+      if (key && !this.codecPrivate) this.codecPrivate = av1CodecPrivate(bytes);
+      bytes = withoutTemporalDelimiters(bytes);
+    }
+    if (this.video.codec === 'V_VP9' && key && this.video.colour) {
+      bytes = Uint8Array.from(bytes);
+      setVp9Colour(bytes, this.video.colour);
+    }
+    this.blocks.push({ track: 1, ms: Math.round(microseconds / 1000), key: Boolean(key), data: bytes });
   }
 
   /** A sound chunk: its bytes and its time in microseconds. Every Opus packet stands alone. */
@@ -160,6 +272,7 @@ export class WebmWriter {
       uint(ID.TrackType, 1),
       uint(ID.FlagLacing, 0),
       string(ID.CodecID, video.codec),
+      this.codecPrivate ? element(ID.CodecPrivate, this.codecPrivate) : [],
       video.fps ? uint(ID.DefaultDuration, Math.round(1e9 / video.fps)) : [],
       element(ID.Video, [uint(ID.PixelWidth, video.width), uint(ID.PixelHeight, video.height), lengthOf(colour) ? element(ID.Colour, colour) : []]),
     ])];

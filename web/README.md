@@ -810,10 +810,17 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   `seconds`, `index` counting from 0 and `repeat` false, so an effect with memory (tracers) carries it from frame to frame as
   `clip` does. It is drawn off-screen (`Session.frame(..., { show: false })`): the canvas is not touched, and the video on show
   is paused while the save runs.
-- **Encoded.** WebCodecs' `VideoEncoder`, VP8, at the video's size, with a bit rate of half a bit for each pixel of each
-  frame at 30 a second (at least 2 and at most 40 million a second), a key frame every 2 seconds. Each frame keeps its own
-  time. The page turns each frame into YUV itself (`toI420`): BT.601's matrix at limited range, which is what a player assumes
-  of a video that says nothing, and the file says so in its Colour element. [The encoder's own conversion of RGBA wrote full
+- **Encoded.** WebCodecs' `VideoEncoder` at the video's size, a key frame every 2 seconds, with the first codec of three
+  that the browser can encode at that size (`VIDEO_CODECS`, WB-37): AV1 held at quantizer 12, else VP9 held at quantizer 16
+  (both with `bitrateMode: 'quantizer'`), else VP8 with a bit rate of half a bit for each pixel of each frame at 30 a second
+  (at least 2 and at most 40 million a second), as before WB-37. Each frame keeps its own time. The page turns each frame into
+  YUV itself (`toI420`): BT.601's matrix at limited range, which is what a player assumes of a video that says nothing, and
+  the file says so in its Colour element. A fixed dither of under one level (0.9 of a level from crest to trough, the same
+  pattern on every frame, from a whole-number hash of the place) is added to the luma before it is rounded.
+  [VP8 at its bit rate left smooth, dim surfaces in flat 8 by 8 patches with hard edges: its rate control spent a tenth of
+  the bit rate asked and the detail under a level went (DR-05). On a dim wall through `dph-datura-draft` at 0.05, frame 25,
+  VP8 left 0.43 of the blocks flat, VP9 at 16 with the dither 0.15, and AV1 at 12 with the dither 0.02, at 1.5 times VP8's
+  size (`docs/reports/WB-37.md`). On a busy clip AV1 at 12 came to 3 times VP8's size.] [The encoder's own conversion of RGBA wrote full
   range, which ffmpeg read as limited, 14 levels dark.] The file's frame rate is the frames over the time they span, taken as
   23.976, 24, 25, 29.97, 30, 48, 50, 59.94 or 60 when it is within 0.2 percent of one.
 - **The sound.** The chosen file is read again with `decodeAudioData` at 48,000 a second, cut to the picture's length (the
@@ -825,8 +832,10 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   cannot encode Opus, the file has none and the words when it is ready say which. A sound that starts later than the picture
   is not kept in its place: `decodeAudioData` gives it from 0 (not handled yet).
 - **The file.** `lib/webm.js` writes it in memory: the EBML header, then a Segment of a SeekHead, Info (milliseconds), Tracks
-  (VP8 with its size and colour, Opus with its pre-skip as `CodecDelay`), Clusters that start at each key frame and at least
-  every 5 seconds, and Cues for the key frames. The whole file is held in memory until it is offered.
+  (AV1, VP9 or VP8 with its size and colour, Opus with its pre-skip as `CodecDelay`), Clusters that start at each key frame and at least
+  every 5 seconds, and Cues for the key frames. An AV1 track has the `av1C` record as its CodecPrivate, made from the
+  sequence header of the first key frame, and its blocks lose their temporal delimiters, as Matroska's mapping of AV1 asks.
+  The whole file is held in memory until it is offered.
 - **Counted before it is offered.** The save is drawn without the flash guard's softening, and every frame's block luminance,
   of its input and of what was drawn, goes to a `FlashCounter` (`lib/flash.js`) at the frame's own second. The rule is the
   command line's: the clip breaks it when a quarter of a window flashes more than 3 times in a second and its worst window is
@@ -837,18 +846,21 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
 - **Its progress and "Stop".** A progress bar and the frame and second reached show while it runs. "Stop" ends it: nothing is
   offered and the page goes on as before. A new video, picture, profile or effect stops a save under way and lets go of a file
   made before.
-- **What it needs.** WebCodecs' `VideoEncoder` able to encode VP8 at the video's size, and `AudioEncoder` with Opus for the
+- **What it needs.** WebCodecs' `VideoEncoder` able to encode AV1, VP9 or VP8 at the video's size, and `AudioEncoder` with Opus for the
   sound. Where the first is missing, pressing the button says the browser cannot save a video. Only the tests' Chromium has
   been tried; other browsers are not verified.
 - **How long it takes.** In the tests' Chromium, which draws WebGL in software, a frame of 1280 by 720 took 0.15 seconds
   through `ketamine` and 0.06 seconds with every effect off (60 frames, on the shared four-core machine, 2026-12-02).
 - **Tests.** `tests/save-video.test.mjs` (with `savetools.mjs`) makes a clip of the disc (2 seconds at 24 frames a second) in
-  the test browser, saves it through the page and decodes the file with ffmpeg (the one on PATH, or Playwright's own, which
-  reads WebM and decodes VP8): every frame is there, at 24 frames a second and 160 by 120, each within 3 levels on average of
+  the test browser, saves it through the page and decodes the file with ffmpeg (the one on PATH, or Playwright's own): every frame is there, at 24 frames a second and 160 by 120, each within 3 levels on average of
   the page's own render of the frame as the page decodes it (about 1 level, measured). A clip with sound keeps it, as long as
   the input's within a frame. The made-up flashing effect over the limit is not offered with the box off and is offered with
   the warning when it is ticked; a video that flashes by itself through a profile that adds nothing is offered; a save stopped
-  part way offers nothing and the page plays on.
+  part way offers nothing and the page plays on. A dim, smooth wall (1280 by 720, made lossless by ffmpeg, `dimWall`) saved
+  through `dph-datura-draft` at 0.05 has at most 0.04 of frame 25's 8 by 8 blocks flat to within 0.6 of a level (`flatShare`,
+  DR-05's measure; 0.025 measured, and 0.43 with VP8 before WB-37), is AV1 tagged BT.601 at limited range, and plays in the
+  page. With AV1 refused the wall is saved as VP9 (0.15 flat), with VP9 refused too the disc is saved as VP8. These tests
+  need an ffmpeg that decodes AV1: Playwright's own does not.
 
 ## Keeping your settings
 

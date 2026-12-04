@@ -1,7 +1,8 @@
 // Helpers for the tests of saving a video from the page (WB-27): a clip of known frames made into a WebM file in the test
 // browser (with the page's own writer, lib/webm.js, and the browser's encoders), and a decoder that is not the browser's:
-// ffmpeg, the one on PATH or else the one Playwright installs beside its browser (it reads WebM and decodes VP8, which is
-// what the page writes). No clip is committed.
+// ffmpeg, the one on PATH or else the one Playwright installs beside its browser (it reads WebM and decodes VP8, but the
+// page writes AV1 where the browser has it, WB-37, so the tests need an ffmpeg that decodes AV1: the one on PATH). No clip
+// is committed.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -105,6 +106,83 @@ export async function encodeClip(page, clip, { fps = 24, repeat = 1, tone = null
     return btoa(out);
   }, { text: rgba.toString('base64'), count: clip.count, width: clip.width, height: clip.height, fps, repeat, tone });
   return Buffer.from(base64, 'base64');
+}
+
+/**
+ * A dim, smooth wall drawn in code (WB-37): 1280 by 720, `frames` frames of the same picture at 30 a second, written
+ * lossless (VP9) by ffmpeg into `file`, which the test browser plays. Its light is a sum of broad waves and a slope, from
+ * about 20 to 75 levels, a little warmer than grey, with a fixed grain of 1.5 levels from crest to trough, as a camera's
+ * picture of a wall at dusk has: none of its 8 by 8 blocks is flat to within 0.6 of a level (`flatShare`, about 0.01 of
+ * them as the page draws it through dph-datura-draft at 0.05).
+ */
+export function dimWall(ffmpeg, file, { frames = 30 } = {}) {
+  const W = 1280;
+  const H = 720;
+  const rgb = Buffer.alloc(W * H * 3);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      let h = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1);
+      h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+      h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+      const grain = ((h ^ (h >>> 16)) >>> 0) / 4294967296 - 0.5;
+      const v = 42 + 14 * Math.sin(x / 90 + y / 140) + 8 * Math.cos(y / 70 - x / 200) + (10 * x) / W + 1.5 * grain;
+      const i = (y * W + x) * 3;
+      rgb[i] = Math.round(v * 1.08);
+      rgb[i + 1] = Math.round(v);
+      rgb[i + 2] = Math.round(v * 0.86);
+    }
+  }
+  const one = `${file}.rgb`;
+  fs.writeFileSync(one, rgb);
+  const done = spawnSync(ffmpeg, ['-hide_banner', '-nostdin', '-y', '-stream_loop', String(frames - 1), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${W}x${H}`, '-framerate', '30', '-i', one,
+    '-frames:v', String(frames), '-vf', 'scale=out_color_matrix=bt601:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p',
+    '-c:v', 'libvpx-vp9', '-lossless', '1', '-color_range', 'tv', '-colorspace', 'smpte170m', file], { encoding: 'utf8' });
+  fs.rmSync(one, { force: true });
+  if (done.status !== 0) throw new Error(`ffmpeg could not write the wall: ${done.stderr}`);
+  return fs.readFileSync(file);
+}
+
+/** The region of the wall that is measured: 880 by 520 from (200, 96), on the 8 by 8 grid. */
+export const WALL_REGION = { x: 200, y: 96, width: 880, height: 520 };
+
+/**
+ * The share of the 8 by 8 blocks of `region` whose luminance (0.299 R + 0.587 G + 0.114 B, of the frame as ffmpeg decodes
+ * it to RGB) spans 0.6 of a level or less, in frame `frame` of the video `file` (DR-05's measure, docs/reports/DR-05.md).
+ */
+export function flatShare(ffmpeg, file, { frame = 25, region = WALL_REGION } = {}) {
+  const done = spawnSync(ffmpeg, ['-hide_banner', '-nostdin', '-v', 'error', '-i', file, '-vf', `select=eq(n\\,${frame})`, '-vsync', '0', '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 27 });
+  if (done.status !== 0) throw new Error(`ffmpeg could not read frame ${frame} of ${file}: ${done.stderr}`);
+  const probe = spawnSync(ffmpeg, ['-hide_banner', '-nostdin', '-i', file], { encoding: 'utf8' });
+  const size = probe.stderr.match(/Video:.*?(\d{2,5})x(\d{2,5})/);
+  const width = Number(size[1]);
+  const rgb = done.stdout;
+  if (rgb.length !== width * Number(size[2]) * 3) throw new Error(`frame ${frame} of ${file} is not there (${rgb.length} bytes)`);
+  let flat = 0;
+  let all = 0;
+  for (let by = region.y; by + 8 <= region.y + region.height; by += 8) {
+    for (let bx = region.x; bx + 8 <= region.x + region.width; bx += 8) {
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (let y = by; y < by + 8; y++) {
+        for (let x = bx; x < bx + 8; x++) {
+          const i = (y * width + x) * 3;
+          const l = 0.299 * rgb[i] + 0.587 * rgb[i + 1] + 0.114 * rgb[i + 2];
+          if (l < lo) lo = l;
+          if (l > hi) hi = l;
+        }
+      }
+      all += 1;
+      if (hi - lo <= 0.6) flat += 1;
+    }
+  }
+  return flat / all;
+}
+
+/** The codec of a file's picture as ffmpeg names it (e.g. 'av1', 'vp9', 'vp8'), and its colour words. */
+export function videoCodec(ffmpeg, file) {
+  const probe = spawnSync(ffmpeg, ['-hide_banner', '-nostdin', '-i', file], { encoding: 'utf8' });
+  const line = probe.stderr.split('\n').find((l) => /Stream #0:\d.*Video:/.test(l)) ?? '';
+  return { codec: line.match(/Video: (\w+)/)?.[1] ?? null, line };
 }
 
 /** Presses "Save video" and waits until the save has ended. Returns the save box's state and words. */
