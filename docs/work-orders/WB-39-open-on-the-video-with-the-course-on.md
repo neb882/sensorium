@@ -1,7 +1,7 @@
 # WB-39: the page opens on the test video, with the come-up and the come-down on
 
-> **Status 2026-12-04:** built by the main session on its branch (`web/app.js`, `web/tests/opening.test.mjs`); CI and `main`
-> to come. Written by the main session at the owner's word of 2026-12-04: "Have the page open the video rendering as default,
+> **Status 2026-12-04:** done. On `main` at a4b4cc6 (CI green on 70582fe, the deploy passed, the published page opened as a
+> returning visitor). Written by the main session at the owner's word of 2026-12-04: "Have the page open the video rendering as default,
 > instead of the static image. Also, set come up and come down enabled by default".
 
 **Why.** A first visit opens on the test video (WB-36). A later visit, one that kept its answer to the flash notice, opens on
