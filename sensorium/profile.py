@@ -408,6 +408,8 @@ FLASH_TABLE = (
     "visual-strobing",
     "geometry",
     "frame-rate-suppression",
+    "transformations",  # a page prototype (FX-37)
+    "apparitions",  # a page prototype (FX-40)
     "scenery-slicing",
     "visual-noise",
     "drifting",
