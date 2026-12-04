@@ -124,25 +124,41 @@ jobs:
       - name: Install dependencies
         # --locked fails if uv.lock does not match pyproject.toml, so CI runs the versions on record.
         run: uv sync --locked
+      - name: The runner's image
+        # ffmpeg's packages are kept for one image of the runner (tools/install_ffmpeg.sh); a new image gets its own.
+        id: image
+        run: echo "name=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - name: Restore ffmpeg's packages
+        id: ffmpeg-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/ffmpeg-debs
+          key: ffmpeg-debs-${{ steps.image.outputs.name }}
       - name: Install ffmpeg
         # The runner image has none (read from the first run of tests/test_video.py). The video tests need it and
         # do not skip without it, so this step fails the job if ffmpeg, ffprobe or either encoder is missing.
         # It is 81 packages from the runner's mirror, which was too slow for a limit of 5 minutes three times on
-        # 2026-12-01, each time before any test had run. Hence the longer limit and the retries.
-        # On 2026-12-03 the runner's own apt-get held the lock and the install failed at once (run 47181289397):
-        # DPkg::Lock::Timeout makes it wait up to 5 minutes for the lock instead.
+        # 2026-12-01 and for 20 minutes on 2026-12-04, each time before any test had run. So the packages are kept in
+        # GitHub's cache (the steps before and after this one), and the mirror is read once for each image of the
+        # runner (tools/install_ffmpeg.sh says how).
         timeout-minutes: 20
         run: |
-          sudo apt-get -o Acquire::Retries=5 -o DPkg::Lock::Timeout=300 update
-          sudo apt-get -o Acquire::Retries=5 -o DPkg::Lock::Timeout=300 install -y --no-install-recommends ffmpeg
-          command -v ffmpeg
-          command -v ffprobe
+          tools/install_ffmpeg.sh ~/ffmpeg-debs
           ffmpeg -hide_banner -encoders | grep -w libx264
           ffmpeg -hide_banner -encoders | grep -w libvpx-vp9
           # The sound tests encode test clips in these (tests/test_sound.py).
           ffmpeg -hide_banner -encoders | grep -w libopus
           ffmpeg -hide_banner -encoders | grep -w libvorbis
           ffmpeg -hide_banner -encoders | grep -w libmp3lame
+      - name: Keep ffmpeg's packages
+        # Saved straight after the install, so that a test that fails later does not lose them. Two jobs may race to
+        # save the same key; the one that loses only warns.
+        if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: ~/ffmpeg-debs
+          key: ffmpeg-debs-${{ steps.image.outputs.name }}
       - name: Tests
         run: uv run pytest
 
@@ -180,22 +196,38 @@ jobs:
         # download, not from the runner's package mirror.
         timeout-minutes: 5
         run: npx playwright install chromium
+      - name: The runner's image
+        # ffmpeg's packages are kept for one image of the runner (tools/install_ffmpeg.sh); a new image gets its own.
+        id: image
+        run: echo "name=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - name: Restore ffmpeg's packages
+        id: ffmpeg-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/ffmpeg-debs
+          key: ffmpeg-debs-${{ steps.image.outputs.name }}
+      - name: Install ffmpeg
+        # The page's saved video is measured by `sensorium loudness` against its input (web/tests/sound-page.test.mjs,
+        # WB-28), which reads the file with ffmpeg. The same packages, cache and limit as the `test` job's step, for
+        # the same slow mirror. It comes before the browser's system packages: on 2026-12-04 their step timed out and
+        # left its apt-get holding the package lock, and this step, after it, gave up waiting (run 47232553302).
+        timeout-minutes: 20
+        run: tools/install_ffmpeg.sh ~/ffmpeg-debs
+      - name: Keep ffmpeg's packages
+        # Saved straight after the install, so that a test that fails later does not lose them. Two jobs may race to
+        # save the same key; the one that loses only warns.
+        if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: ~/ffmpeg-debs
+          key: ffmpeg-debs-${{ steps.image.outputs.name }}
       - name: Install the browser's system packages
         # These come from the runner's package mirror, which can be slow. Most are on the runner's image already, so
         # a failure or a time out here only warns, and the browser tests that follow say if something is missing.
         timeout-minutes: 5
         continue-on-error: true
         run: timeout 180 npx playwright install-deps chromium || echo "::warning::the browser's system packages could not be installed in time"
-      - name: Install ffmpeg
-        # The page's saved video is measured by `sensorium loudness` against its input (web/tests/sound-page.test.mjs,
-        # WB-28), which reads the file with ffmpeg. The same packages and limits as the `test` job's step, for the same
-        # slow mirror.
-        timeout-minutes: 20
-        run: |
-          sudo apt-get -o Acquire::Retries=5 -o DPkg::Lock::Timeout=300 update
-          sudo apt-get -o Acquire::Retries=5 -o DPkg::Lock::Timeout=300 install -y --no-install-recommends ffmpeg
-          command -v ffmpeg
-          command -v ffprobe
       - name: Browser tests
         # `npm test` runs every file in one job; here each shard runs a third of them.
         run: node --test --test-shard=${{ matrix.shard }}/3 "web/tests/*.test.mjs"

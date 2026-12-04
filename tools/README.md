@@ -31,6 +31,14 @@ runs in the project's own environment.
 | `readme_pictures.py [--out DIR]` | `effects.jpg` (the photograph, then through each effect that changes a still, one tile each, a JPEG under 400,000 bytes) and `profile.png` (through the ketamine profile at intensity 0, 0.5 and 1). Each effect's setting is in the table `SETTINGS` in the script, and an effect with no entry stops the script, so a new effect has to be given a setting. Run it as `uv run python tools/readme_pictures.py`. It gives the same bytes each time. |
 | `readme_screenshots.mjs` | `page.png` and `phone.png`: the page from this checkout, with the photograph chosen, `chromatic-aberration` picked and its slider moved, at 1280 by 800 and 390 by 844, in light colours. It uses the page tests' server and browser (`web/tests/support.mjs`), so it needs `npm ci` once. Run it as `node tools/readme_screenshots.mjs`. |
 
+## ffmpeg on CI
+
+`install_ffmpeg.sh FOLDER` installs ffmpeg on a GitHub runner for the `test` and `browser` jobs of
+`.github/workflows/test.yml`. With packages in FOLDER it installs them from there and does not read the runner's package
+mirror; without, it reads the mirror and copies ffmpeg's packages into FOLDER. The workflow keeps FOLDER in GitHub's
+cache, one copy for each image of the runner, because the mirror took over 20 minutes on 2026-12-04. It is held by
+`tests/test_ci.py`.
+
 ## Landing a branch on `main`
 
 `land.sh MESSAGE_FILE` does what `CLAUDE.md` asks of a merge into `main`, from the working branch: every test,
