@@ -7,7 +7,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { serve, launch, openPage, uv, readPng, tempFolder, ROOT } from './support.mjs';
+import { serve, launch, openPage, uv, readPng, tempFolder, ROOT, useOwn } from './support.mjs';
 import { compare, rgbaToRgb } from './pagetools.mjs';
 import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider } from './uitools.mjs';
 import { canvasPixels, loadClip } from './videotools.mjs';
@@ -70,7 +70,7 @@ function pageTest(name, body) {
 /** Presses "Try the test video" and waits until its first frame has been drawn. */
 async function loadTestVideo(page) {
   const before = await draws(page);
-  await page.locator('#test-video').click();
+  await useOwn(page, '#test-video');
   await page.locator('#transport').waitFor({ state: 'visible' });
   await drawnAfter(page, before);
 }

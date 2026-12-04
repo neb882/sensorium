@@ -523,9 +523,11 @@ def _inspect(args) -> int:
         if len(at) > 8 or any(t < 0 for t in at):
             raise ValueError("--at takes at least one and at most eight times, none under 0")
     facts = sheet.analyse(args.path, args.against, at, args.fps)
-    picture, size = sheet.write(facts, args.label or "", args.output)
+    picture, size, colours = sheet.write(facts, args.label or "", args.output)
     for line in sheet.lines(facts):
         print(line)
+    if colours:
+        print(f"{sheet.reduced_line(colours)} For the frames in full colour, give -o a name ending in .jpg.")
     print(f"written to {args.output} ({picture.width} by {picture.height}, {size} bytes)")
     return 0
 

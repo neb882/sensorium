@@ -48,8 +48,15 @@ pageTest('the page says near the top what the output is, and that it gives no in
   assert.match(notice, /built from .*reports/);
   assert.match(notice, /nobody has rated/i);
   assert.match(notice, /no information on taking anything/);
-  const order = await page.evaluate(() => [...document.body.children].map((e) => e.tagName + '#' + e.id));
-  assert.ok(order.indexOf('HEADER#') < order.indexOf('MAIN#app'), 'the notice comes before the controls');
+  // WB-36 shortened the cautions on the page to one line under the two controls, and moved the rest into About, which the
+  // button at the top opens.
+  const caution = await page.locator('#caution').innerText();
+  assert.match(caution, /approximation/);
+  assert.match(caution, /nobody has rated/);
+  assert.match(caution, /Nothing leaves your device/);
+  assert.equal(await page.locator('#caution').isVisible(), true);
+  await page.locator('#about-open').click();
+  assert.equal(await page.locator('#notice').isVisible(), true, 'About shows the rest');
 });
 
 pageTest('it starts with the sample picture, so that it is never empty, and with no profile it offers an effect list and no intensity slider', async (page) => {

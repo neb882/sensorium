@@ -413,19 +413,27 @@ flashes by itself with nothing acting is drawn unchanged and the guard stays at 
 that on a phone they are in the held top part with the picture. They show while `d` is below 1, and while the video itself
 flashes. The tick box for effects marked `flicker` stays as it is, beside the guard.
 
-**The visitor's opt-in (WB-26).** The owner asked on 2026-12-02 for a way to switch the softening off, for a video they want
-to watch whole. A tick box, "Don't turn the effects down when the picture flashes." (`#guard-off`), sits under the flash box in
-the controls, in the same warning frame, with its warning beside it: flashing pictures can trigger seizures in people with
-photosensitive epilepsy. It shows while a video or the test video is loaded, since the guard acts only on a video's frames.
-It is off at every load of the page, and nothing remembers it, not even the page's memory of the visitor's settings
-(WB-31, "Compare, keys and what the page remembers"): the page unticks it as it starts, since a browser may give a
-tick box back its state on a reload. Ticked, the guard (`Guard.setOff(true)`) draws every frame with `d` 1,
-decides nothing and shows none of its words or its button; the counter goes on counting, and the note that the video itself
-flashes still shows. Unticked, the guard starts afresh, as a new load starts it (`d` 1, no stay, no acts, a new counter), and
-acts from the next frame. Being off is kept through a new video, profile or effect. The box does not touch the flash box
-(`#flash-ok`): the flash box lets a profile or effect marked `flicker` be drawn at all, and this one stops the page turning
-down whatever is drawn when it flashes, so a visitor who wants a flashing effect drawn in full ticks both.
-`web/tests/guard-opt-in.test.mjs` holds it.
+**The flash notice and its two modes (FL-07).** The owner's word of 2026-12-04: flashing is warned of, not capped. A visitor
+who has not answered before meets a notice over the picture (`#flash-notice`): "This can flash", two sentences (the pictures here
+can flash and flicker; with photosensitive epilepsy, or unsure, choose reduced flashing) and two buttons of one size, "Show as
+made" (`#flash-made`) and "Reduce flashing" (`#flash-reduce`). Until it is answered the picture behind it is the input as it is
+(`renderer.showInput`, counted in `data-unanswered` on the canvas and not in `data-draws`), no frame goes through the effects or the
+guard, a video stays paused (Play and the space key do nothing) and no other key of the page's acts. Where the device asks for
+reduced motion (`prefers-reduced-motion: reduce`) "Reduce flashing" has the focus and Escape answers it; otherwise the heading has
+the focus and Escape leaves the notice up. The answer is kept in this browser's `localStorage` under `sensorium.flashing` (`made`
+or `reduce`), beside what WB-31 keeps, and the notice is not shown again; where storage is blocked it is asked each visit. A list,
+"Flashing" (`#flash-mode`), shows the answer once it is given and changes it. `#app` carries `data-flash-mode`.
+
+- **"Reduce flashing"** is the guard of this section, as it was before FL-07.
+- **"Show as made"** draws the profile as it is tuned: the guard (`Guard.setOff(true)`) draws every frame with `d` 1, decides
+  nothing and shows none of its words or its button. The counter goes on counting, and the note that the video itself flashes
+  still shows. Back to "Reduce flashing", the guard starts afresh (`d` 1, no stay, no acts, a new counter) and acts from the next
+  frame. The mode is kept through a new video, profile or effect.
+
+The mode replaced WB-26's tick box, "Don't turn the effects down when the picture flashes." (`#guard-off`), which was off at every
+load and never kept. The box for effects marked `flicker` (`#flash-ok`) stays as it was: no effect of `effects.json` is so marked
+now, and the box is still asked each visit. `web/tests/flash-notice.test.mjs` holds the notice, and `web/tests/guard-opt-in.test.mjs`
+the two modes on a flashing video.
 
 **`clip`.** `clip(profile, { guard: true })` runs the same guard on its frames and turns `blocks` on; each frame's ImageData then
 has `damp`, the `d` it was drawn with, beside `blocks`, and `clip.guard` is the guard (`acts`, `stay`, `retry()`). It is off by
@@ -456,12 +464,45 @@ drawn without it, and counted whole before it is offered (below, "Saving a video
 
 ## The layout
 
-At 52rem wide or more there are two columns: the controls on the left and the picture on the right, held at the
-top of the screen while the controls scroll. Under that width there is one column, with the picture first. It
-is held at the top of the screen while the controls scroll under it, and it takes at most 45 percent of the
-screen's height, so that a slider can be moved and the picture watched at once. Every button, slider, list and
-tick box is at least 40 pixels high (`--hit` in `style.css`). The colours follow the device's light or dark
-setting. The page uses the system's font and loads no picture or font of its own.
+WB-36, to the mock the owner kept on 2026-12-04 (`docs/work-orders/WB-36/mock.html`). The page is dark, as in a cinema,
+whatever the device's setting, and the picture is the page.
+
+- **The top.** The name, and "About" (`#about-open`), which opens the About panel (`#about-panel`): what the output is, that it
+  gives no information on taking anything, the sources, and the keys (`#notice`, `#sources`, `#keys`).
+- **The picture.** On a phone it is as wide as the screen and held at the top while the rest scrolls under it, at most 45
+  percent of the screen's height. On a desktop (900 pixels wide or more) it fills the width up to 1180 pixels, with rounded
+  corners, and is not held. A bar on the picture holds Play or Pause (`#play`, an icon whose words are for a reader of the
+  screen), the position (`#position`), the time (`#time`, not on a phone under 480 pixels), compare (`#compare`), the changed
+  sound on or off (`#sound-toggle`, as the `M` key does, shown where the box under Tune is) and full screen (`#full-screen`).
+  Each is at least 40 pixels a side. While a video or the camera plays the bar fades, and comes back on a touch, a pointer over
+  the picture, or keyboard focus in it (WB-33's rule). The guard's words, the note that a video itself flashes, the timing line
+  and the test video's source are under the picture.
+- **Two controls, always in view.** The substance as a row of buttons (`#substances`): one for each draft of
+  `profiles/index.json`, a profile loaded from a file, and "None". A press chooses the entry of the profile list
+  (`#profile-list`), which stays the page's record of what is chosen, for the keys, a link and a file; the list itself is
+  under Tune and holds the profiles that have no button (the first ketamine). The intensity is one wide slider. No profile gives
+  named ranges yet, so none are marked along it (`#intensity-steps` stays hidden: not built yet).
+- **"Use your own"** (`#own-open`) opens three choices (`#own`): a picture or a video from the device, the camera, and the test
+  video. A file dropped on the page is taken as before.
+- **The line under them**: the profile's name and what it says of itself, cut to two lines until "More" is pressed, and one
+  line: an approximation that nobody has rated, nothing leaves the device, and a link to About.
+- **"Tune"** (`#tune-open`), closed at first, holds the rest in four parts, with a row of their names that brings each into
+  view: Effects (the profile list, the effect list with no profile, the flash box, each effect's row, "Reset", "Load a
+  profile file"), Sound (the levelling box, the profile's sound box, each sound effect's row), Playback ("Flashing", the
+  come-up, the size a video is drawn at) and Save ("Save picture", "Save video" and its progress, copy and save the settings, a
+  link). An effect's row shows its name and a bar of its first strength parameter; opened, it shows what the effect does, a
+  fold with where the profile's figures come from, and its sliders. What a slider does is said to a reader of the screen with
+  it and shown as its title. The first row is open until the visitor opens one, and a row the visitor opened stays open when
+  the profile changes. On a desktop Tune is a column beside the picture; on a phone it is under the controls. Whether it is open
+  is kept in the tab's `sessionStorage` (`sensorium.tune`), so that it stays open over a reload of the tab and nowhere else;
+  `#app` carries `data-tune`.
+- **One look.** The system's font, one accent colour (`--accent`), the spacing steps `--s1` to `--s6`, and motion only where a
+  panel opens or a row turns, none where the device asks for reduced motion. Every button, slider, list and tick box is at
+  least 40 pixels high (`--hit`). The page loads no picture or font of its own.
+- **The first visit** (WB-36, step 4). A visitor with no answer to the flash notice kept opens on the test video with the first
+  profile of the list that the page can draw, at 0.5, paused behind the notice; it plays once the notice is answered. A link,
+  or a profile remembered, wins over the first profile. Nothing chosen for the visitor is written to memory. A later visit
+  opens on the sample picture with what was remembered, as before.
 
 ## Video
 
@@ -496,7 +537,7 @@ settings of that moment. A slider moved while it plays changes the next frame dr
   - In a browser without `requestVideoFrameCallback` the time is `currentTime`, read when the animation frame
     notices that it has moved.
 - **The size it is drawn at** (WB-29). A chosen video is drawn with its longer side capped at 1280 pixels by default, the other
-  side in proportion and rounded: a video of 1920 by 1080 is drawn at 1280 by 720. A choice beside Play (`#draw-size`) gives
+  side in proportion and rounded: a video of 1920 by 1080 is drawn at 1280 by 720. A choice under Tune's Playback (`#draw-size`) gives
   Full (the video's own size), 1280 or 640. The frame is made smaller by the browser's own scaling as it is read through the 2D
   canvas (`Clip.limit`, `lib/video.js`), so the effects, the flash count and "Save picture" all work at the drawn size. A new
   size makes a new session, as a clip of another size does. A video already within the cap is drawn at its own size, and the
@@ -713,7 +754,7 @@ and on the test video; `ketamine.json` has none.
 
 ## The test video
 
-"Try the test video" (`#test-video`, beside "Choose a picture or a video") plays a clip that the page makes itself, so that
+"The test video" (`#test-video`, under "Use your own", beside "Choose a picture or a video") plays a clip that the page makes itself, so that
 a visitor can try the effects on something that moves without bringing a file. No video file exists: no video file is
 committed, and no sound file but the readings of `sounds/voices/` (`tests/test_rules.py` fails if one is). `lib/test-clip.js` makes each frame in script from `photo.png`
 (above, "Files"), by plain arithmetic on its bytes, with no use of the graphics card, and `tests/testclip.py` makes the same
@@ -790,10 +831,9 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   of its input and of what was drawn, goes to a `FlashCounter` (`lib/flash.js`) at the frame's own second. The rule is the
   command line's: the clip breaks it when a quarter of a window flashes more than 3 times in a second and its worst window is
   higher than the input's, or when a quarter of all the blocks or more do, a larger share than the input's. A clip under the rule is offered as a
-  link, "Download the video". A clip over it is offered only while the opt-in of WB-26 (`#guard-off`, "Don't turn the effects
-  down when the picture flashes") is ticked, with a warning beside the link that it flashes and that flashing pictures can
-  trigger seizures in people with photosensitive epilepsy. Otherwise the page says the clip flashes and offers nothing; ticking
-  the box then offers the file, and unticking it takes it away again.
+  link, "Download the video". A clip over it is offered in "Show as made" (FL-07), with a warning beside the link that it flashes and that flashing
+  pictures can trigger seizures in people with photosensitive epilepsy. In "Reduce flashing" the page says the clip flashes and
+  offers nothing; choosing "Show as made" then offers the file, and going back takes it away again.
 - **Its progress and "Stop".** A progress bar and the frame and second reached show while it runs. "Stop" ends it: nothing is
   offered and the page goes on as before. A new video, picture, profile or effect stops a save under way and lets go of a file
   made before.
@@ -868,7 +908,7 @@ WB-31. Tuning by eye and ear needs a quick before and after, and a page that doe
   (`Guard.jump`). The original needs no guard and no flash box.
   A mouse press, a finger and Space or Enter on the button each hold it, and it lets go on release, on a lost pointer, on
   losing focus and when the window loses focus.
-- **Keys.** A "Keys" line under the picture lists them. None acts while a text box, a list or a text area has focus, with
+- **Keys.** A "Keys" line in the About panel lists them. None acts while a text box, a list or a text area has focus, with
   Ctrl, Alt or Meta held, or, for Space, on a button, a link or a tick box, which act on it themselves; the arrow keys leave a
   focused slider to its own.
 
@@ -885,7 +925,7 @@ WB-31. Tuning by eye and ear needs a quick before and after, and a page that doe
 - **What the page remembers.** In this browser's own `localStorage` under `sensorium.settings`, and nowhere else: the
   profile (from the list; a profile from a file is not kept), the intensity, the come-up, the sound box, the levelling box ("Level the sound") and the size a
   video is drawn at. They are written when the visitor changes them by hand, and put back as the page starts. Never
-  remembered: the box that lets flashing through (`#flash-ok`) and the box that stops the softening (`#guard-off`), which are
+  remembered: the box that lets a flashing effect be drawn (`#flash-ok`), which is
   asked each visit. Every read and write is in `try`, so a private window or blocked storage gives a page that works and
   remembers nothing. A remembered profile the page no longer has, or a value out of range, is passed over without a word.
   Where a link (`#p=...`, "Keeping your settings") and the remembered settings disagree the link wins, in everything it
@@ -894,11 +934,10 @@ WB-31. Tuning by eye and ear needs a quick before and after, and a page that doe
   put into `sensorium.settings`, and removed (AU-16's tests read it back through the page, not the key, so removing it breaks none). A link opened is not written to memory: only
   what is chosen by hand is. `#app` carries `data-memory` (`none` or `applied`) for the tests.
 - **Full screen.** The "Full screen" button on the picture's bottom right corner (or `F`) puts the stage alone on screen,
-  on black, with the picture as large as the screen allows. The two buttons sit on the picture and not in a row of their own
+  on black, with the picture as large as the screen allows. The buttons sit on the picture and not in a row of their own
   because on a phone at 320 by 568 the held stage, with the guard's words and the test video's note both showing, may leave
-  no more than 120 pixels for the controls (`tests/test-clip-phone.test.mjs`), and a row of 40 pixels more broke that. In full
-  screen the compare button, the full-screen button and the transport come up while the pointer moves over the
-  picture or a control has keyboard focus, and go after about 2.5 seconds. The flash guard's words and the note that the
+  no more than 120 pixels for the controls (`tests/test-clip-phone.test.mjs`). In full screen the bar comes up while the
+  pointer moves over the picture or a control has keyboard focus, and goes after about 2.5 seconds. The flash guard's words and the note that the
   video itself flashes stay on the picture. The button is hidden where the browser has no full screen.
 
 **Tests** (`tests/comfort.test.mjs`): `C` held shows the frame that intensity 0 draws, byte for byte, and letting go gives
@@ -906,9 +945,9 @@ the effects frame back, for a picture, by key and by mouse on the button; on a v
 while held (the draw count does not move), the sound heard is the sound the effects start from, sample for sample (the levelled input for a quiet clip with the box ticked, the clip's own sound when it is unticked, also when it is unticked during the hold), and after release the sound
 heard is the one heard before with no new ask and no new track; on a flashing video the guard's words and `d` are as they
 were after a hold, playing and paused; each key does its action and none does while a field is typed in; a reload restores
-what is remembered and not `#flash-ok` or `#guard-off`, with only six keys stored (the levelling box among them); AU-16's own key read once and dropped; a link wins; storage that throws leaves
+what is remembered and not `#flash-ok`, with the answer about flashing kept under its own key (FL-07) and only six keys stored (the levelling box among them); AU-16's own key read once and dropped; a link wins; storage that throws leaves
 a working page; full screen and its bar; and the new buttons are at least 40 pixels high and sit on the picture at 360 by 640 and 320 by 568.
-Break check: letting `#guard-off` be written to memory fails the reload test.
+Break check (before FL-07): letting `#guard-off` be written to memory failed the reload test.
 
 ## The camera
 

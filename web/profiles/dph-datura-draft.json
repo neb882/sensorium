@@ -2,86 +2,12 @@
   "format": 1,
   "name": "dph-datura-draft",
   "class": "deliriant",
-  "about": "Diphenhydramine and datura together, a bold trial (docs/drafts/dph-datura-16.json, 2026-12-03). The orchestrator and the deliriant lane set it from the second model's tuning against reference videos and the owner's wish that the drafts be bold: a slow enlargement, a restless churn, a soft blur at the edges, a dim grey room in drifting banks of smoke, lower contrast, soft dark shapes that bloom in bursts and drift, a dark edge that moves like smoke and surges in every 10 seconds, slow blinks to black, small jolts of the whole picture, and static. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (the room's own sound plainly muffled from the middle of the slider and nearly behind a wall at the top, whispers and murmurs cut from public-domain LibriVox readings into pieces too short to hold a word, some nearer and some farther, fading into a dark room, rare knocks and footsteps somewhere in the room, and a slow heartbeat), never louder than the video's own loudest moment; nobody has rated it. The page reads the four readings the first time it needs them.",
+  "about": "Diphenhydramine and datura together, the working draft, rebuilt on 2026-12-04 (DR-07) on Stas Constantine's replications of a deliriant room, which the owner holds the most accurate. The slider is the come-up. At 0.2 a dim, soft, brown room with a dark edge and a low mist on the floor. At 0.5 the first things at the edge of sight: small dark insects darting in the dark parts, a pale spider, pages on a wall. At 1 a room full of them: standing shadow figures and small walking figures in the dark corners, spiders, insects, pages of writing that scroll on the walls, a faint line drawing of a head, a row of pale wire frames on the floor, thick smoke at the edges that surges in every 10 seconds, and now and then a jolt of the whole picture. The things that come and go and the pages are drawn only in the page, so try the test video or your own video of a dim room. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound the page plays its sound too (the room's own sound muffled, whispers and murmurs cut from public-domain LibriVox readings into pieces too short to hold a word, rare knocks and footsteps, a slow heartbeat, all in one dark room, and short bursts of crackling static), never louder than the video's own loudest moment; nobody has rated it. The page reads the four readings the first time it needs them.",
   "effects": [
-    {
-      "effect": "magnification",
-      "standing": "guessed",
-      "source": "Kept mild from dph-datura-3. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: zoom 0.05 (was 0.02). Guessed; nobody has rated it.",
-      "params": {
-        "zoom": [
-          [
-            0,
-            0
-          ],
-          [
-            0.25,
-            0
-          ],
-          [
-            0.5,
-            0.02
-          ],
-          [
-            1,
-            0.05
-          ]
-        ],
-        "widen": [
-          [
-            0,
-            1.0
-          ]
-        ]
-      }
-    },
-    {
-      "effect": "jolts",
-      "standing": "guessed",
-      "source": "Reply 032, Part A, gap 10: subtle jittery shifts in the deliriant references (videos 2 and 4). FX-30's jolts: none below intensity 0.35, then a knock of up to 0.02 of the fitted height at 1, about every 9 seconds, uneven. The figures are guessed; nobody has rated them.",
-      "params": {
-        "size": [
-          [
-            0,
-            0
-          ],
-          [
-            0.35,
-            0
-          ],
-          [
-            0.5,
-            0.008
-          ],
-          [
-            1,
-            0.02
-          ]
-        ],
-        "every": [
-          [
-            0,
-            9.0
-          ]
-        ],
-        "uneven": [
-          [
-            0,
-            0.7
-          ]
-        ],
-        "settle": [
-          [
-            0,
-            0.6
-          ]
-        ]
-      }
-    },
     {
       "effect": "drifting",
       "standing": "guessed",
-      "source": "Lowered from dph-datura-3 (0.02 at size 0.12 bent doorways into S-curves) to subtle fine jitter matching videos 4 and 12. Reply 034, section 2, difference 2: amount 0.003 at 1, size 0.1, speed 0.25, so door jambs stay nearly straight. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.02 (was 0.003), size 0.15 (was 0.1). Reply 032 (Part B, effect 12.2) gives 0.04 to 0.07 at a size of 0.12 to 0.18 for the churning ceiling of video 12. Guessed; nobody has rated it. Draft 14, after reply 038 (part 2, difference 1: the drifting bends straight door frames into S-curves): at intensity 1 amount 0.006 (was 0.02) and size 0.08 (was 0.15); below 0.5 as before, and between 0.5 and 1 straight to these. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): the walls, ceiling and floor sway by about 0.005 to 0.015 of the height, slowly and with no cycle. Small, wide and slow: amount 0.004 at 0.2, 0.008 at 0.5, 0.012 at 1, eddies 0.18 of the height replaced once in ten seconds. Guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
@@ -89,36 +15,28 @@
             0
           ],
           [
-            0.15,
-            0.0015
+            0.2,
+            0.004
           ],
           [
             0.5,
-            0.003
+            0.008
           ],
           [
             1,
-            0.006
+            0.012
           ]
         ],
         "size": [
           [
             0,
-            0.1
-          ],
-          [
-            0.5,
-            0.1
-          ],
-          [
-            1,
-            0.08
+            0.18
           ]
         ],
         "speed": [
           [
             0,
-            0.25
+            0.1
           ]
         ],
         "reach": [
@@ -130,9 +48,84 @@
       }
     },
     {
+      "effect": "projections",
+      "standing": "guessed",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): pages of writing and diagrams on a wall and a line drawing of a head, there the whole time, 15 to 65 percent solid; in video 4 a row of pale wire frames along the floor. A page prototype (FX-41). None below 0.4; one page and the drawing at half by 0.6, and at 1 a page and a half, the drawing at 0.9 and the frames at 0.8. Guessed; nobody has rated it.",
+      "params": {
+        "panels": [
+          [
+            0,
+            0
+          ],
+          [
+            0.4,
+            0
+          ],
+          [
+            0.6,
+            1.0
+          ],
+          [
+            1,
+            1.5
+          ]
+        ],
+        "drawing": [
+          [
+            0,
+            0
+          ],
+          [
+            0.4,
+            0
+          ],
+          [
+            0.6,
+            0.5
+          ],
+          [
+            1,
+            0.9
+          ]
+        ],
+        "frames": [
+          [
+            0,
+            0
+          ],
+          [
+            0.6,
+            0
+          ],
+          [
+            1,
+            0.8
+          ]
+        ],
+        "solid": [
+          [
+            0,
+            0.35
+          ]
+        ],
+        "lean": [
+          [
+            0,
+            0.15
+          ]
+        ],
+        "scroll": [
+          [
+            0,
+            0.01
+          ]
+        ]
+      }
+    },
+    {
       "effect": "visual-acuity-suppression",
       "standing": "guessed",
-      "source": "Replaced video 1 vertical-smear daylight bursts with steady mild blur matching videos 4 and 12. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: blur 0.0045 (was 0.0035). Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): soft all over and softer toward the edges. A round blur, stronger at the outer part (place -0.4): 0.006 of the height at 0.2, 0.011 at 0.5, 0.015 at 1. The things come after it with a softness of their own. Guessed; nobody has rated it.",
       "params": {
         "blur": [
           [
@@ -141,15 +134,15 @@
           ],
           [
             0.2,
-            0.009639
+            0.006
           ],
           [
             0.5,
-            0.016829
+            0.011
           ],
           [
             1,
-            0.019407
+            0.015
           ]
         ],
         "across": [
@@ -173,56 +166,104 @@
       }
     },
     {
+      "effect": "colour-suppression",
+      "standing": "guessed",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): a muted brown or grey-brown room. Most of the colour goes (0.45 at 0.2, 0.7 at 0.5, 0.8 at 1); the warm cast is laid on after it by brightness-alteration. Guessed; nobody has rated it.",
+      "params": {
+        "greyness": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0.45
+          ],
+          [
+            0.5,
+            0.7
+          ],
+          [
+            1,
+            0.8
+          ]
+        ]
+      }
+    },
+    {
       "effect": "brightness-alteration",
       "standing": "guessed",
-      "source": "Removed periodic bright glare flashes and darkened base gloom with a slow dim swell matching videos 4 and 12. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stops -0.7 (was -0.55), the depth of stops's 8.0-second wave 0.18 (was 0.12). Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): very dim and steady. The light is taken down by half a stop at 0.2, 0.9 of a stop at 0.5 and 1.2 stops at 1, and lit warmer (warmth 0.4 at 0.2, 0.6 at 0.5, 0.8 at 1) for the brown cast. No swell: his rooms are steady. Guessed; nobody has rated it.",
       "params": {
-        "stops": {
-          "curve": [
-            [
-              0,
-              0
-            ],
-            [
-              0.175,
-              -0.25
-            ],
-            [
-              0.5,
-              -0.55
-            ],
-            [
-              1,
-              -0.7
-            ]
+        "stops": [
+          [
+            0,
+            0
           ],
-          "waves": [
-            {
-              "period": 8.0,
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.5,
-                  0.12
-                ],
-                [
-                  1,
-                  0.18
-                ]
-              ],
-              "phase": 0.5
-            }
+          [
+            0.2,
+            -0.5
+          ],
+          [
+            0.5,
+            -0.9
+          ],
+          [
+            1,
+            -1.2
           ]
-        }
+        ],
+        "warmth": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0.4
+          ],
+          [
+            0.5,
+            0.6
+          ],
+          [
+            1,
+            0.8
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "contrast",
+      "standing": "guessed",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): a flat, low room. Contrast down a little about a dark pivot. Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            -0.12
+          ],
+          [
+            1,
+            -0.18
+          ]
+        ],
+        "pivot": [
+          [
+            0,
+            0.4
+          ]
+        ]
       }
     },
     {
       "effect": "visual-haze",
       "standing": "guessed",
-      "source": "Replaced bright 0.72 burst fog with steady dim smoky veil matching videos 4 and 12. dph-datura-5 gathers this dim haze into banks of smoke that drift slowly up (patchy 1, rise to 0.04 of the fitted height a second, FX-23), and thickens it to 0.25 where the banks lie, for the slow-rolling smoke of reference videos 4 and 12 (reply 033, section 2, difference 3); the thickness, the banks and the rate are guessed. Reply 034, section 2, difference 3: rise 0.07 at 1 and lightness 0.35. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: density 0.32 (was 0.25). Reply 032 (Part B, effect 12.3) gives the floor mist 0.20 to 0.35 thick. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): a low dark brown mist along the floor, drifting slowly. A dark veil (lightness 0.25) in banks, kept to the bottom (floor 0.8): density 0.2 at 0.2, 0.4 at 0.5, 0.5 at 1, rising slowly. Guessed; nobody has rated it.",
       "params": {
         "density": [
           [
@@ -230,22 +271,22 @@
             0
           ],
           [
-            0.175,
-            0.265346
+            0.2,
+            0.2
           ],
           [
             0.5,
-            0.568069
+            0.4
           ],
           [
             1,
-            0.629214
+            0.5
           ]
         ],
         "lightness": [
           [
             0,
-            0.35
+            0.25
           ]
         ],
         "patchy": [
@@ -260,149 +301,115 @@
             0
           ],
           [
-            0.15,
-            0
+            0.2,
+            0.02
           ],
           [
-            0.5,
-            0.07
+            1,
+            0.03
           ]
         ],
         "floor": [
           [
             0,
-            0.6
+            0.8
           ]
         ]
       }
     },
     {
-      "effect": "colour-suppression",
+      "effect": "apparitions",
       "standing": "guessed",
-      "source": "Steady heavy desaturation matching video 12 (sat 0.025) and video 4. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: greyness 0.85 (was 0.75). Reply 032 (Part B, effect 12.1) gives 0.75 to 0.85. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): shadow figures, small walking figures, pale spiders and darting insects in the dark parts of the room, four or five at the busiest and never none. A page prototype (FX-40). Insects from 0.3, spiders from 0.4, walking figures from 0.45 and standing figures from 0.5, each whole at 1; up to five at once. Laid on after the blur, the dimming and the mist and before the edge, with a blur of their own of 0.01 of the height, so that the room's haze does not wash them out (DR-07's stills: laid on before the haze they could not be seen). Guessed; nobody has rated it.",
       "params": {
-        "greyness": [
+        "insects": [
           [
             0,
             0
           ],
           [
-            0.15,
-            0.25
-          ],
-          [
-            0.5,
-            0.75
-          ],
-          [
-            1,
-            0.85
-          ]
-        ]
-      }
-    },
-    {
-      "effect": "contrast",
-      "standing": "guessed",
-      "source": "Kept gentle shadow/midtone flattening from dph-datura-3. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount -0.25 (was -0.2). Guessed; nobody has rated it.",
-      "params": {
-        "amount": [
-          [
-            0,
+            0.3,
             0
           ],
           [
             0.5,
-            -0.2
-          ],
-          [
-            1,
-            -0.25
-          ]
-        ],
-        "pivot": [
-          [
-            0,
-            0.4
-          ]
-        ]
-      }
-    },
-    {
-      "effect": "external-hallucination",
-      "standing": "guessed",
-      "source": "Two makers of the reference videos show soft black blobs that bloom in bursts and drift across the room (docs/exchange/032-how-the-new-references-were-made.reply.md, Part B, video 12, effect 12.3: 5 to 8 blobs a burst, 0.04 to 0.14 of the height across, gone in 2 to 3 seconds, and the likeness to videos 4 and 5 the reply finds after it; and the list of shared techniques, item 7, dark deliriant rooms with drifting smoke). PsychonautWiki lists hallucinations of things that are not there for the deliriants (docs/SUBSTANCES.md). The darkness, 8 blobs a burst, 0.15 of the height across (the top of both ranges) and a burst every 6 seconds are guessed (raised by the orchestrator on 2026-12-02 after the first look clip, where the blobs at the defaults were hard to pick out); the life of 2.5 seconds is the effect's default. Reply 034, section 2, difference 1: a burst every 12 seconds, sparse rather than rhythmic. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: every 6.0 (was 12). darkness is already at the top of its range. From 0.5 a burst lasts longer, up to 3 seconds at 1 from the default 2.5 (reply 032, Part B, effect 12.3: 2 to 3 seconds), and with a burst every 6 seconds the photograph pan of 8 seconds shows two. Guessed; nobody has rated it.",
-      "params": {
-        "darkness": [
-          [
-            0,
-            0
-          ],
-          [
-            0.1,
-            0
-          ],
-          [
-            0.35,
             0.6
           ],
           [
-            0.5,
-            0.85
+            1,
+            1
           ]
         ],
-        "count": [
+        "spiders": [
           [
             0,
-            8
+            0
           ],
           [
-            0.5,
-            8
-          ]
-        ],
-        "size": [
+            0.4,
+            0
+          ],
           [
-            0,
-            0.18
+            0.6,
+            0.6
           ],
           [
             1,
-            0.18
+            1
           ]
         ],
-        "every": [
+        "walkers": [
           [
             0,
-            12.0
+            0
           ],
           [
-            0.5,
-            12.0
+            0.45,
+            0
+          ],
+          [
+            0.7,
+            0.7
           ],
           [
             1,
-            6.0
+            1
           ]
         ],
-        "life": [
+        "figures": [
           [
             0,
-            2.5
+            0
           ],
           [
             0.5,
-            2.5
+            0
+          ],
+          [
+            0.75,
+            0.8
           ],
           [
             1,
-            3.0
+            1
           ]
         ],
-        "feather": [
+        "busy": [
           [
             0,
             1.0
+          ]
+        ],
+        "blur": [
+          [
+            0,
+            0.01
+          ]
+        ],
+        "dark": [
+          [
+            0,
+            0.5
           ]
         ]
       }
@@ -410,7 +417,7 @@
     {
       "effect": "dark-edge",
       "standing": "guessed",
-      "source": "Deepened dark border framing matching videos 4 and 12. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: darkness 0.85 (was 0.65). Guessed; nobody has rated it. dph-datura-11: FX-31's smoke (`smoke` to 1 by intensity 0.5, drifting 0.03 of the height a second), a surge once every 10 seconds (video 4's smoke surges in and pulls back every 10.0 seconds, docs/REFERENCES.md, counted) of up to 0.7, and the bottom's middle spared by 0.6 (video 4's smoke is at the top and both sides). The amounts are guessed.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): video 2's edge is soft and still, 0.12 to 0.20 of the height deep; video 4's is thick smoke at the top and sides, 0.18 to 0.30 deep, that surges in every 10.0 seconds. The edge grows from the first to the second: smoke from 0.2, the surge from 0.4, loop 10 seconds, the bottom's middle spared. The edge is a vignette from the centre to the corners, so it is deepest in the corners and cannot make his band of even depth along the top: at 1 it is as dark and reaches as far as the effect allows. Guessed; nobody has rated it.",
       "params": {
         "darkness": [
           [
@@ -418,22 +425,30 @@
             0
           ],
           [
-            0.15,
-            0.2
+            0.2,
+            0.6
           ],
           [
             0.5,
-            0.65
+            0.85
           ],
           [
             1,
-            0.85
+            1.0
           ]
         ],
         "reach": [
           [
             0,
-            0.65
+            0.55
+          ],
+          [
+            0.5,
+            0.7
+          ],
+          [
+            1,
+            0.9
           ]
         ],
         "smoke": [
@@ -442,11 +457,15 @@
             0
           ],
           [
-            0.25,
-            0.5
+            0.2,
+            0.2
           ],
           [
             0.5,
+            0.6
+          ],
+          [
+            1,
             1.0
           ]
         ],
@@ -462,16 +481,16 @@
             0
           ],
           [
-            0.25,
-            0.3
+            0.4,
+            0
           ],
           [
-            0.5,
-            0.5
+            0.7,
+            0.4
           ],
           [
             1,
-            0.7
+            0.6
           ]
         ],
         "loop": [
@@ -489,54 +508,11 @@
       }
     },
     {
-      "effect": "visual-noise",
+      "effect": "jolts",
       "standing": "guessed",
-      "source": "Lowered from heavy TV snow (0.14) to subtle dark-room chromatic grain (0.055) matching videos 4 and 15. dph-datura-5 keeps much of the grain to drifting patches (patchy 0.7, FX-23), for the dark-room chromatic static of the deliriant references (reply 032, the list of shared techniques, item 7); guessed. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.09 (was 0.055). Reply 032 (Part B, effect 9.3) gives 0.08 to 0.15. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): in video 2, five times in a minute the whole picture is torn or pinched by 0.25 to over 0.40 of the height for 0.1 to 0.4 seconds and snaps back, one jolt and no flicker. Jolts knocks the whole picture and stops at 0.05 of the height, a fifth of his smallest tear; it is at the top of its range at 1, about every 12 seconds, settling in 0.3 seconds. None below 0.3. Last, so that the things are knocked with the room. Guessed; nobody has rated it.",
       "params": {
-        "amount": [
-          [
-            0,
-            0
-          ],
-          [
-            0.1,
-            0.02
-          ],
-          [
-            0.5,
-            0.055
-          ],
-          [
-            1,
-            0.09
-          ]
-        ],
         "size": [
-          [
-            0,
-            0.003
-          ]
-        ],
-        "colour": [
-          [
-            0,
-            0.45
-          ]
-        ],
-        "patchy": [
-          [
-            0,
-            0.7
-          ]
-        ]
-      }
-    },
-    {
-      "effect": "blinks",
-      "standing": "guessed",
-      "source": "docs/REFERENCES.md: videos 1 and 5 blink, and video 1's deliriant state closes an eyelid from the top and the bottom in under half a second; reply 032, Part A, gap 10. FX-30's blinks with lids, last so that the shut covers everything: none below intensity 0.3, half closed at 0.5 and black at 1, about every 7 seconds at 0.5 and every 4 at 1 (video 1's blinks come 2 to 5.5 seconds apart), closing over 0.35 seconds and shut for 0.6. The figures are guessed; nobody has rated them. Draft 14, after reply 038 (part 2, difference 3: the blinks come too often and stay shut too long): at intensity 1 one blink about every 7.5 seconds (was 4.0) shut for 0.35 seconds (was 0.6); below 0.5 as before, and between 0.5 and 1 straight to these. Guessed; nobody has rated it.",
-      "params": {
-        "closed": [
           [
             0,
             0
@@ -546,26 +522,18 @@
             0
           ],
           [
-            0.5,
-            0.6
+            0.6,
+            0.025
           ],
           [
             1,
-            1.0
+            0.05
           ]
         ],
         "every": [
           [
             0,
-            7.0
-          ],
-          [
-            0.5,
-            7.0
-          ],
-          [
-            1,
-            7.5
+            12.0
           ]
         ],
         "uneven": [
@@ -574,30 +542,10 @@
             0.6
           ]
         ],
-        "close": [
+        "settle": [
           [
             0,
-            0.35
-          ]
-        ],
-        "shut": [
-          [
-            0,
-            0.6
-          ],
-          [
-            0.5,
-            0.6
-          ],
-          [
-            1,
-            0.35
-          ]
-        ],
-        "lids": [
-          [
-            0,
-            1.0
+            0.3
           ]
         ]
       }
@@ -607,7 +555,7 @@
     {
       "effect": "auditory-suppression",
       "standing": "guessed",
-      "source": "Reply 032, 'Effects that two or more makers built the same way', item 7: the deliriant references dim and muffle the room's sound. The figures are the orchestrator's guesses, and nobody has listened to them. dph-datura-15 (2026-12-03): the owner said the clip's own sound seemed to play unchanged; at 0.5 dph-datura-14 took about 4 dB off above 1.5 kHz. Now muffling 0.55 with the cut at 1000 Hz at intensity 0.5, and 0.85 at 800 Hz with 0.35 quieting at 1, so the room's own sound is plainly dull at 0.5 and nearly gone behind a wall at 1, as video 1's deliriant state muffles in its bursts (docs/SOUND.md). The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it. dph-datura-16 (AU-13): while the picture's blinks close the view, the muffling moves toward full by `blinks` (0.6 from intensity 0.3, 0.9 at 1) times how closed the view is, and the sound falls by `dip` (0.6 from intensity 0.3, 0.75 at 1, 12 dB with the view fully closed) times it. The blinks do not close the view below intensity 0.3, so neither does anything there. Built to video 1 (docs/SOUND.md): its deliriant state muffles suddenly in its bursts, and its alcohol state drops 6 to 12 dB while the view is dark. Guessed; nobody has listened to it.",
+      "source": "Reply 032, 'Effects that two or more makers built the same way', item 7: the deliriant references dim and muffle the room's sound. The figures are the orchestrator's guesses, and nobody has listened to them. dph-datura-15 (2026-12-03): the owner said the clip's own sound seemed to play unchanged; at 0.5 dph-datura-14 took about 4 dB off above 1.5 kHz. Now muffling 0.55 with the cut at 1000 Hz at intensity 0.5, and 0.85 at 800 Hz with 0.35 quieting at 1, so the room's own sound is plainly dull at 0.5 and nearly gone behind a wall at 1, as video 1's deliriant state muffles in its bursts (docs/SOUND.md). The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it. dph-datura-16 (AU-13): while the picture's blinks close the view, the muffling moves toward full by `blinks` (0.6 from intensity 0.3, 0.9 at 1) times how closed the view is, and the sound falls by `dip` (0.6 from intensity 0.3, 0.75 at 1, 12 dB with the view fully closed) times it. The blinks do not close the view below intensity 0.3, so neither does anything there. Built to video 1 (docs/SOUND.md): its deliriant state muffles suddenly in its bursts, and its alcohol state drops 6 to 12 dB while the view is dark. Guessed; nobody has listened to it. DR-07 (2026-12-04): the picture has no blinks now (his rooms have none), so the sound is not ducked with them.",
       "params": {
         "muffling": [
           [
@@ -657,34 +605,6 @@
           [
             1,
             800.0
-          ]
-        ],
-        "blinks": [
-          [
-            0,
-            0
-          ],
-          [
-            0.3,
-            0.6
-          ],
-          [
-            1,
-            0.9
-          ]
-        ],
-        "dip": [
-          [
-            0,
-            0
-          ],
-          [
-            0.3,
-            0.6
-          ],
-          [
-            1,
-            0.75
           ]
         ]
       }
@@ -917,6 +837,105 @@
           [
             1,
             48.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "tinnitus",
+      "standing": "guessed",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): video 4's sound breaks into harsh static for about 6 seconds on a loop of about 39 seconds, near full scale (measured by the second model). Here the crackle alone, dense (60 clicks a second), in bursts: four waves on a loop of 39 seconds that add up above 0 for about 7 seconds of each loop, centred at 16 seconds and then every 39, with nothing between. The crackle is at most 20 dB under the clip's own level and fades in and out over at least a second (the effect's own limits), so a burst is far under his. Depth 0.1 a wave at 0.5 and 0.25 at 1. After the room, so the static is dry. Guessed; nobody has listened to it.",
+      "params": {
+        "crackle": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "waves": [
+            {
+              "period": 39.0,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.1
+                ],
+                [
+                  1,
+                  0.25
+                ]
+              ],
+              "phase": 0.8397
+            },
+            {
+              "period": 19.5,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.1
+                ],
+                [
+                  1,
+                  0.25
+                ]
+              ],
+              "phase": 0.4295
+            },
+            {
+              "period": 13.0,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.1
+                ],
+                [
+                  1,
+                  0.25
+                ]
+              ],
+              "phase": 0.0192
+            },
+            {
+              "period": 9.75,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.1
+                ],
+                [
+                  1,
+                  0.25
+                ]
+              ],
+              "phase": 0.609
+            }
+          ]
+        },
+        "rate": [
+          [
+            0,
+            60.0
           ]
         ]
       }

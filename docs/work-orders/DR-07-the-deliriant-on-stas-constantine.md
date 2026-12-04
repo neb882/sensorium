@@ -1,6 +1,8 @@
 # DR-07: the deliriant profile rebuilt on Stas Constantine's replications
 
-> **Status 2026-12-04:** written by the main session at the owner's word of 2026-12-03 ("rely heavily on stas
+> **Status 2026-12-04:** done. Merged into the session branch from `dr-07` at d5ae85b (`docs/reports/DR-07.md`). Left open: the dark edge is a corner vignette, not his even band; the jolts are a fifth of his tears.
+
+> **2026-12-04:** written by the main session at the owner's word of 2026-12-03 ("rely heavily on stas
 > constantine's deliriant replications for the delirium profile"; "stas's vids are the most accurate I've seen for
 > delirium"). For a builder, after FX-40 and FX-41.
 

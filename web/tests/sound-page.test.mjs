@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { serve, launch, openPage, tempFolder, ROOT, uv } from './support.mjs';
+import { serve, launch, openPage, tempFolder, ROOT, uv, useOwn } from './support.mjs';
 import { openAndWait, chooseProfile, setSlider } from './uitools.mjs';
 import { loadClip, makeClip } from './videotools.mjs';
 import { saveAndWait, download } from './savetools.mjs';
@@ -218,7 +218,7 @@ pageTest('a change of the profile or of the intensity while a clip plays is hear
 });
 
 pageTest('the same on the test video, which loops: a change at 6 seconds of its 10 is heard within 2 seconds of the track being made (WB-30)', async (page) => {
-  await page.locator('#test-video').click();
+  await useOwn(page, '#test-video');
   await page.locator('#test-video-note').waitFor({ state: 'visible' });
   let mark = await soundMark(page);
   await chooseProfile(page, SOUND_PROFILE, 'sound-test.json');
@@ -314,7 +314,7 @@ async function roomInNode(rate) {
 }
 
 pageTest('the test video plays its quiet room, and a profile\'s sound list changes it, in step across the loop', async (page) => {
-  await page.locator('#test-video').click();
+  await useOwn(page, '#test-video');
   await page.locator('#test-video-note').waitFor({ state: 'visible' });
   let mark = await soundMark(page);
   await chooseProfile(page, example, 'example.json');
@@ -494,6 +494,8 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 844]]) {
     assert.deepEqual(found.wide, []);
     const box = await page.locator('#sound-gate label').boundingBox();
     assert.ok(box.height >= 40, `the tick box's row is ${box.height} pixels high`);
+    // Since WB-36 a sound effect's sliders are in a row under Tune that opens: it is opened before the slider is measured.
+    await page.locator('#sound-controls .fx-head').first().click();
     const slider = await page.locator('#sound-0-muffling').boundingBox();
     assert.ok(slider.height >= 40, `a sound slider is ${slider.height} pixels high`);
   }, { width, height });
