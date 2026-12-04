@@ -1,5 +1,7 @@
-// WB-26: the visitor's opt-in that stops the page softening flashing, on a recorded video played through the made-up
-// flashing effect (guardtools.mjs). The effect flashes by design. The clips of these tests are only watched by the test,
+// FL-07 (before it, WB-26's opt-in): the two modes of the flash notice, "Show as made", which stops the page softening
+// flashing, and "Reduce flashing", which runs the guard, changed with the "Flashing" list, on a recorded video played through
+// the made-up flashing effect (guardtools.mjs). The tests were WB-26's, with its tick box (`#guard-off`) replaced by the list
+// (`#flash-mode`): ticked is "Show as made", unticked "Reduce flashing". The effect flashes by design. The clips of these tests are only watched by the test,
 // which reads one pixel of the canvas and the page's words at each draw, and are never shown to a person.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,7 +47,7 @@ async function withClip(page, bytes = grey) {
   await traceDraws(page);
   await page.evaluate(() => {
     const canvas = document.getElementById('picture');
-    new MutationObserver(() => { window.__trace.at(-1).off = document.getElementById('guard-off').checked; })
+    new MutationObserver(() => { window.__trace.at(-1).off = document.getElementById('flash-mode').value === 'made'; })
       .observe(canvas, { attributes: true, attributeFilter: ['data-draws'] });
   });
 }
@@ -76,7 +78,9 @@ function clickOnDraw(page, when) {
       const all = window.__trace;
       if (holds(all.at(-1), all)) {
         watch.disconnect();
-        document.getElementById('guard-off').click();
+        const list = document.getElementById('flash-mode');
+        list.value = list.value === 'made' ? 'reduce' : 'made';
+        list.dispatchEvent(new Event('change'));
         resolve(all.length);
       }
     });
@@ -84,16 +88,16 @@ function clickOnDraw(page, when) {
   }), when.toString());
 }
 
-pageTest('the opt-in: off, the flashing effect is softened; ticked while d is 0, every draw has d 1 and no guard words; unticked, the guard starts afresh at d 1 and acts again', async (page) => {
+pageTest('the modes: in "Reduce flashing" the flashing effect is softened; "Show as made" chosen while d is 0, every draw has d 1 and no guard words; "Reduce flashing" again, the guard starts afresh at d 1 and acts again', async (page) => {
   await withClip(page);
-  assert.equal(await page.locator('#guard-off-gate').isVisible(), true, 'the box shows with a video');
-  assert.equal(await page.locator('#guard-off').isChecked(), false, 'and is off');
-  assert.match(await page.locator('#guard-off-gate').textContent(), /Flashing pictures can trigger seizures in people with photosensitive epilepsy/);
+  assert.equal(await page.locator('#flash-mode-group').isVisible(), true, 'the list shows');
+  assert.equal(await page.locator('#flash-mode').inputValue(), 'reduce', 'with the answer given');
+  assert.match(await page.locator('#flash-mode-group').textContent(), /Flashing pictures can trigger seizures in people with photosensitive epilepsy/);
   await pickSquare(page);
   await page.locator('#play').click();
   // Box off: the guard acts as it does without the box. Ticked in the draw that is down at 0 with the words showing.
   const ticked = await clickOnDraw(page, (r) => r.damp === 0 && r.note);
-  assert.equal(await page.locator('#guard-off').isChecked(), true);
+  assert.equal(await page.locator('#flash-mode').inputValue(), 'made');
   await waitFor(page, (n) => window.__trace.length >= n + 40, ticked);
   // Unticked in a draw while ticked: the next draws are the guard's afresh.
   const unticked = await clickOnDraw(page, (r) => r.off);
@@ -115,11 +119,11 @@ pageTest('the opt-in: off, the flashing effect is softened; ticked while d is 0,
   assert.ok(after.some((r) => r.damp < 1 && r.note), 'and the guard acts again, with its words');
 });
 
-pageTest('ticked, a video that flashes by itself through the flashing effect is not softened and the guard says nothing, and the note that the video itself flashes still shows', async (page) => {
+pageTest('in "Show as made", a video that flashes by itself through the flashing effect is not softened and the guard says nothing, and the note that the video itself flashes still shows', async (page) => {
   await withClip(page, flashingLight);
   await pickSquare(page);
   await setSlider(page, '#param-0-hz', 7);
-  await page.locator('#guard-off').check();
+  await page.locator('#flash-mode').selectOption('made');
   const start = (await traced(page)).length;
   await page.locator('#play').click();
   await waitFor(page, (n) => window.__trace.slice(n).some((r) => r.video), start, 15000);
@@ -131,18 +135,13 @@ pageTest('ticked, a video that flashes by itself through the flashing effect is 
   assert.equal(await page.locator('#video-flash-note').isVisible(), true);
 });
 
-pageTest('the box is off at every load of the page: ticked, then the page reloaded, it is off', async (page) => {
+pageTest('the answer is kept: "Show as made" chosen, then the page reloaded, it is still the mode, and no notice is shown', async (page) => {
   await withClip(page);
-  await page.locator('#guard-off').check();
-  assert.equal(await page.locator('#guard-off').isChecked(), true);
+  await page.locator('#flash-mode').selectOption('made');
   await page.reload();
   await ready(page);
   await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
-  assert.equal(await page.locator('#guard-off').isChecked(), false, 'off after the reload');
-  assert.equal(await page.locator('#guard-off-gate').isVisible(), false, 'and hidden beside a still picture, which the guard does not act on');
-  await loadClip(page, grey);
-  assert.equal(await page.locator('#guard-off-gate').isVisible(), true);
-  assert.equal(await page.locator('#guard-off').isChecked(), false, 'still off with a video loaded');
-  const stored = await page.evaluate(() => [localStorage.length, sessionStorage.length, document.cookie]);
-  assert.deepEqual(stored, [0, 0, ''], 'nothing is stored');
+  assert.equal(await page.locator('#flash-notice').isVisible(), false, 'no notice');
+  assert.equal(await page.locator('#flash-mode').inputValue(), 'made', 'the mode after the reload');
+  assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.flashing')), 'made');
 });

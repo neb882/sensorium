@@ -297,6 +297,8 @@ def render_sheet(facts: Facts, label: str = "", frame_colours: int | None = None
         f"sensorium inspect sheet{': ' + label if label else ' (the profile and intensity were not given)'}. An approximation of what a render does; nobody has rated it.",
         f"Top block: {count} frames of the input (first row) and of the output (second row), at the times in seconds written above each.",
     ]
+    if frame_colours:
+        intro.append(f"{reduced_line(frame_colours)} For the frames in full colour, write the sheet as a .jpg.")
     if sound:
         intro.append(
             f"Then the spectrogram of the input's sound and of the output's: frequency on a log scale (vertical, Hz), time in seconds (horizontal), colour is level in dB of full scale from {DB_LOW:g} (dark) to {DB_HIGH:g} (bright), the same scale for both."
@@ -401,16 +403,37 @@ def render_sheet(facts: Facts, label: str = "", frame_colours: int | None = None
     return sheet.crop((0, 0, width, min(sheet.height, y + 8)))
 
 
-def write(facts: Facts, label: str, path: str | Path) -> tuple[Image.Image, int]:
-    """Writes the sheet as a PNG under PNG_LIMIT bytes. A sheet whose frames are busy photographs is too large as
-    it is, so the frames are then written with 64 and then 32 colours for a row (the sheet is still PNG, in at most
-    256 colours); the colours of the spectrograms, the plot and the text are kept."""
+def reduced_line(colours: int) -> str:
+    """What the sheet and the command line say when the frames were drawn in fewer colours."""
+    return (
+        f"The frames are drawn in {colours} colours a row, to keep the PNG under {PNG_LIMIT:,} bytes: flat patches "
+        "or bands in them may come from this sheet, not from the clip."
+    )
+
+
+def write(facts: Facts, label: str, path: str | Path) -> tuple[Image.Image, int, int | None]:
+    """Writes the sheet under PNG_LIMIT bytes and gives the picture, its size in bytes and the colours a row of
+    frames was cut to (None when the frames are in full colour).
+
+    A path ending in .jpg or .jpeg is written as a JPEG, in full colour, at a quality lowered from 90 until the file
+    fits. Any other path is a PNG. A PNG sheet whose frames are busy photographs is too large as it is, so the frames
+    are then written with 64, 32, 16 and then 8 colours for a row (the sheet is still PNG, in at most 256 colours);
+    the colours of the spectrograms, the plot and the text are kept, and a line on the sheet says so. Cut to so few
+    colours, a smooth near-grey frame shows flat patches that are not in the clip: on 2026-12-04 a sheet of the
+    psilocybin draft on a snowy river showed brown and green patches its frames did not have."""
     path = Path(path)
+    if path.suffix.lower() in (".jpg", ".jpeg"):
+        picture = render_sheet(facts, label)
+        for quality in (90, 80, 70, 60, 50, 40):
+            picture.save(path, format="JPEG", quality=quality, optimize=True)
+            if path.stat().st_size <= PNG_LIMIT:
+                break
+        return picture, path.stat().st_size, None
     for colours in (None, 64, 32, 16, 8):
         picture = render_sheet(facts, label, colours)
         if colours:
             picture = picture.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-        picture.save(path, optimize=True)
+        picture.save(path, format="PNG", optimize=True)
         if path.stat().st_size <= PNG_LIMIT:
             break
-    return picture, path.stat().st_size
+    return picture, path.stat().st_size, colours

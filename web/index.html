@@ -4,140 +4,201 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'">
+<meta name="color-scheme" content="dark">
 <title>sensorium</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1>sensorium</h1>
-  <p id="notice">This page draws an approximation of the visual effects that people report under hallucinogens. It is built from those reports, and nobody has rated how close it is. It gives no information on taking anything. Your picture stays on your device: nothing is uploaded. The camera, if you turn it on, is drawn on your device and its picture never leaves it.</p>
+<header class="top">
+  <h1 class="mark"><span class="dot" aria-hidden="true"></span>sensorium</h1>
+  <button type="button" id="about-open" class="link" aria-expanded="false" aria-controls="about-panel">About</button>
 </header>
 
 <p id="status" role="status">Starting.</p>
 
-<main id="app" hidden>
-  <section id="controls" aria-label="Controls">
-    <div class="group">
-      <input type="file" id="picture-file" class="visually-hidden" accept="image/*,video/*">
-      <label class="button" for="picture-file">Choose a picture or a video</label>
-      <button type="button" id="test-video">Try the test video</button>
-      <button type="button" id="camera" aria-pressed="false">Camera</button>
-      <button type="button" id="save" disabled>Save picture</button>
-      <button type="button" id="save-video" hidden>Save video</button>
-      <span id="save-note" hidden></span>
-      <span id="camera-note" role="status" hidden></span>
-      <span id="save-video-note" hidden>"Save picture" saves the frame on show. "Save video" draws every frame of the video through the effects and makes a WebM file with sound: a profile that changes the sound puts its changed sound in the file, under the loudness guard, while the box below is ticked, and the video's own sound otherwise. The file is counted for flashing before it is offered.</span>
-    </div>
-
-    <div id="save-video-box" class="group" hidden>
-      <progress id="save-video-progress" max="1" value="0"></progress>
-      <span id="save-video-status" role="status"></span>
-      <button type="button" id="save-video-stop">Stop</button>
-      <a id="save-video-link" class="button" download="sensorium.webm" hidden>Download the video</a>
-      <p id="save-video-warning" hidden>This video flashes: a part of it flashes more than three times in a second. Flashing pictures can trigger seizures in people with photosensitive epilepsy.</p>
-    </div>
-
-    <div class="group">
-      <label for="profile-list">Profile</label>
-      <select id="profile-list">
-        <option value="">No profile</option>
-      </select>
-      <input type="file" id="profile-file" class="visually-hidden" accept=".json,application/json">
-      <label class="button" for="profile-file">Load a profile file</label>
-    </div>
-
-    <div class="group" id="keep-group" hidden>
-      <button type="button" id="copy-settings">Copy settings</button>
-      <button type="button" id="save-settings">Save settings</button>
-      <button type="button" id="copy-link">Copy link</button>
-      <span id="keep-note" role="status"></span>
-      <p id="keep-words">Send copied or saved settings to whoever tunes the profiles: each slider you moved is written into the profile. A link keeps them after the "#", which is never sent to the server.</p>
-      <textarea id="keep-text" readonly hidden aria-label="The settings, to copy by hand"></textarea>
-    </div>
-
-    <div class="group" id="single" hidden>
-      <label for="effect-list">Effect</label>
-      <select id="effect-list"></select>
-    </div>
-
-    <div class="group" id="intensity-group" hidden>
-      <label for="intensity">Intensity</label>
-      <input type="range" id="intensity" min="0" max="1" step="0.01" value="0.5">
-      <output id="intensity-value" for="intensity">0.50</output>
-    </div>
-
-    <div class="group" id="rise-group" hidden>
-      <label for="rise">Come up</label>
-      <select id="rise" autocomplete="off">
-        <option value="none" selected>None</option>
-        <option value="fifth">Over the first fifth</option>
-        <option value="third">Over the first third</option>
-        <option value="half">Over the first half</option>
-      </select>
-      <p id="rise-note">The effects start from nothing and climb to the intensity set over that part of the video, and the rest plays at the intensity set. A video that loops climbs again each time round.</p>
-    </div>
-
-    <div id="flash-gate" class="gate" hidden>
-      <label for="flash-ok"><input type="checkbox" id="flash-ok"> <span id="flash-warning"></span></label>
-    </div>
-
-    <div id="guard-off-gate" class="gate" hidden>
-      <label for="guard-off"><input type="checkbox" id="guard-off" autocomplete="off"> Don't turn the effects down when the picture flashes.</label>
-      <p id="guard-off-warning">Flashing pictures can trigger seizures in people with photosensitive epilepsy. With this ticked, the page still counts the flashing but no longer softens it.</p>
-    </div>
-
-    <div id="level-gate" class="sound-box" hidden>
-      <label for="sound-level"><input type="checkbox" id="sound-level" autocomplete="off" checked> Level the sound</label>
-      <p id="level-note"></p>
-    </div>
-
-    <div id="sound-gate" class="sound-box" hidden>
-      <label for="sound-on"><input type="checkbox" id="sound-on" autocomplete="off" checked> Change the sound as the profile does</label>
-      <p id="sound-note"></p>
-    </div>
-
-    <p id="message" role="alert" hidden></p>
-
-    <div class="group" id="reset-group" hidden>
-      <button type="button" id="reset">Reset</button>
-      <span id="reset-note">Puts every slider back to what the profile gives.</span>
-    </div>
-
-    <div id="effect-controls"></div>
-  </section>
-
+<main id="app" class="shell" hidden>
   <section id="output" aria-label="The picture">
     <div id="stage">
       <div id="frame">
         <canvas id="picture" aria-label="The picture, with the profile applied"></canvas>
-        <div id="stage-tools">
-          <button type="button" id="compare" aria-pressed="false" aria-label="Hold to compare with the original" title="Hold to see the picture as it was, and to hear its own sound. The C key does the same."><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4.5h7a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-7z" fill="currentColor"/></svg><span class="words">Hold to compare</span></button>
-          <button type="button" id="full-screen" aria-label="Full screen" title="Full screen" hidden><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="words">Full screen</span></button>
+        <div id="stage-bar">
+          <div id="transport" hidden>
+            <button type="button" id="play" class="ib" aria-label="Play"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path class="i-play" d="M8 5.5v13l11-6.5z"/><g class="i-pause"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></g></svg><span class="words">Play</span></button>
+            <input type="range" id="position" min="0" max="1" step="any" value="0" aria-label="Position in the video">
+            <output id="time" for="position">0:00 / 0:00</output>
+          </div>
+          <div id="stage-tools">
+            <button type="button" id="compare" class="ib" aria-pressed="false" aria-label="Hold to compare with the original" title="Hold to see the picture as it was, and to hear its own sound. The C key does the same."><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 3v18"/></svg><span class="words">Hold to compare</span></button>
+            <button type="button" id="sound-toggle" class="ib" aria-pressed="true" aria-label="The changed sound" title="The changed sound on or off. The M key does the same." hidden><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10z"/><path class="i-waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="i-off" d="M16 9l5 6M21 9l-5 6"/></svg><span class="words">Sound</span></button>
+            <button type="button" id="full-screen" class="ib" aria-label="Full screen" title="Full screen" hidden><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="words">Full screen</span></button>
+          </div>
+        </div>
+        <div id="flash-notice" role="dialog" aria-labelledby="flash-notice-title" aria-describedby="flash-notice-words" hidden>
+          <div class="notice">
+            <h2 id="flash-notice-title" tabindex="-1">This can flash</h2>
+            <p id="flash-notice-words">The pictures here can flash and flicker. If you have photosensitive epilepsy, or are not sure, choose reduced flashing.</p>
+            <div class="notice-row">
+              <button type="button" id="flash-made" class="btn">Show as made</button>
+              <button type="button" id="flash-reduce" class="btn">Reduce flashing</button>
+            </div>
+          </div>
         </div>
       </div>
       <div id="guard-note" role="status" hidden>
         <p id="guard-words"></p>
-        <button type="button" id="guard-retry" hidden>Try the effects again</button>
+        <button type="button" id="guard-retry" class="btn" hidden>Try the effects again</button>
       </div>
       <p id="video-flash-note" role="status" hidden></p>
       <p id="timing" hidden></p>
       <p id="test-video-note" hidden>Made in this page from "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0, <span class="address">commons.wikimedia.org/wiki/File:Path_through_moss_into_Gullmarsskogen_ravine.jpg</span></p>
-      <div id="stage-bar">
-        <div id="transport" hidden>
-          <button type="button" id="play">Play</button>
-          <select id="draw-size" aria-label="The size the video is drawn at" hidden>
-            <option value="0">Full</option>
-            <option value="1280" selected>1280</option>
-            <option value="640">640</option>
-          </select>
-          <input type="range" id="position" min="0" max="1" step="any" value="0" aria-label="Position in the video">
-          <output id="time" for="position">0:00 / 0:00</output>
-        </div>
+    </div>
+  </section>
+
+  <section id="controls" aria-label="Controls">
+    <div class="substance">
+      <h2 class="label" id="substance-label">Substance</h2>
+      <div id="substances" class="chips" role="group" aria-labelledby="substance-label"></div>
+    </div>
+
+    <div id="intensity-group" class="intensity" hidden>
+      <div class="label head"><label for="intensity">Intensity</label><output id="intensity-value" for="intensity">0.50</output></div>
+      <input type="range" id="intensity" min="0" max="1" step="0.01" value="0.5">
+      <div id="intensity-steps" class="steps" hidden></div>
+    </div>
+
+    <div class="actions">
+      <button type="button" id="own-open" class="btn" aria-expanded="false" aria-controls="own"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 16V5M7 9l5-5 5 5M5 19h14"/></svg>Use your own</button>
+      <button type="button" id="tune-open" class="btn" aria-expanded="false" aria-controls="tune"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Tune</button>
+    </div>
+
+    <div id="own" class="own" hidden>
+      <input type="file" id="picture-file" class="visually-hidden" accept="image/*,video/*">
+      <label class="btn" for="picture-file">Choose a picture or a video</label>
+      <button type="button" id="camera" class="btn" aria-pressed="false">Camera</button>
+      <button type="button" id="test-video" class="btn">The test video</button>
+      <span id="camera-note" role="status" hidden></span>
+      <p class="note">A picture or a video can also be dropped on the page. It stays on your device.</p>
+    </div>
+
+    <p id="message" role="alert" hidden></p>
+
+    <div class="wide">
+      <div class="what-box"><p class="what" id="what"><b id="profile-title"></b> <span id="about"></span></p> <button type="button" id="about-more" class="link" aria-controls="what" aria-expanded="false" hidden>More</button></div>
+      <p class="note" id="caution">An approximation that nobody has rated. Nothing leaves your device. <button type="button" id="about-link" class="link" aria-controls="about-panel">About</button></p>
+    </div>
+  </section>
+
+  <section id="tune" aria-labelledby="tune-title" hidden>
+    <div class="hd"><h2 id="tune-title">Tune</h2><button type="button" id="tune-close" class="link">Close</button></div>
+    <nav class="tabs" aria-label="Parts of Tune">
+      <button type="button" data-part="tune-effects" aria-current="true">Effects</button>
+      <button type="button" data-part="tune-sound">Sound</button>
+      <button type="button" data-part="tune-playback">Playback</button>
+      <button type="button" data-part="tune-save">Save</button>
+    </nav>
+
+    <div id="tune-effects" class="part">
+      <h3 class="label">Effects</h3>
+      <div class="group" id="profile-group">
+        <label for="profile-list">Profile</label>
+        <select id="profile-list">
+          <option value="">No profile</option>
+        </select>
+      </div>
+      <div class="group" id="single" hidden>
+        <label for="effect-list">Effect</label>
+        <select id="effect-list"></select>
+      </div>
+      <div id="flash-gate" class="gate" hidden>
+        <label for="flash-ok"><input type="checkbox" id="flash-ok"> <span id="flash-warning"></span></label>
+      </div>
+      <div id="effect-controls"></div>
+      <div class="group" id="reset-group" hidden>
+        <button type="button" id="reset" class="btn">Reset</button>
+        <span id="reset-note">Puts every slider back to what the profile gives.</span>
+      </div>
+      <div class="group">
+        <input type="file" id="profile-file" class="visually-hidden" accept=".json,application/json">
+        <label class="btn" for="profile-file">Load a profile file</label>
       </div>
     </div>
-    <p id="keys"><strong>Keys.</strong> <kbd>Space</kbd> plays or pauses. <kbd>Left</kbd> and <kbd>Right</kbd> go 5 seconds back or on. <kbd>Up</kbd> and <kbd>Down</kbd> change the intensity by 0.05. Hold <kbd>C</kbd> to compare with the original. <kbd>F</kbd> is full screen. <kbd>M</kbd> turns the changed sound on or off. <kbd>1</kbd> to <kbd>9</kbd> pick the profiles in the list's order. The keys do nothing while you type in a field. The page remembers the profile, the intensity, the come-up, the sound box and the size the video is drawn at on this device only, and never the boxes that let flashing through.</p>
-    <p id="about"></p>
+
+    <div id="tune-sound" class="part">
+      <h3 class="label">Sound</h3>
+      <p id="sound-none" class="note">The sound is changed only on a video with sound, or on the test video.</p>
+      <div id="level-gate" class="sound-box" hidden>
+        <label for="sound-level"><input type="checkbox" id="sound-level" autocomplete="off" checked> Level the sound</label>
+        <p id="level-note"></p>
+      </div>
+      <div id="sound-gate" class="sound-box" hidden>
+        <label for="sound-on"><input type="checkbox" id="sound-on" autocomplete="off" checked> Change the sound as the profile does</label>
+        <p id="sound-note"></p>
+      </div>
+      <div id="sound-controls"></div>
+    </div>
+
+    <div id="tune-playback" class="part">
+      <h3 class="label">Playback</h3>
+      <div id="flash-mode-group" class="group" hidden>
+        <label for="flash-mode">Flashing</label>
+        <select id="flash-mode" autocomplete="off">
+          <option value="reduce">Reduce flashing</option>
+          <option value="made">Show as made</option>
+        </select>
+        <p id="flash-mode-note">Reduce flashing turns the effects down for a moment when a video flashes. Show as made draws them as they are tuned. Flashing pictures can trigger seizures in people with photosensitive epilepsy.</p>
+      </div>
+      <div class="group" id="rise-group" hidden>
+        <label for="rise">Come up</label>
+        <select id="rise" autocomplete="off">
+          <option value="none" selected>None</option>
+          <option value="fifth">Over the first fifth</option>
+          <option value="third">Over the first third</option>
+          <option value="half">Over the first half</option>
+        </select>
+        <p id="rise-note">The effects start from nothing and climb to the intensity set over that part of the video, and the rest plays at the intensity set. A video that loops climbs again each time round.</p>
+      </div>
+      <div class="group" id="draw-size-group" hidden>
+        <label for="draw-size">Drawn at</label>
+        <select id="draw-size" aria-label="The size the video is drawn at" hidden>
+          <option value="0">Full</option>
+          <option value="1280" selected>1280</option>
+          <option value="640">640</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="tune-save" class="part">
+      <h3 class="label">Save</h3>
+      <div class="group">
+        <button type="button" id="save" class="btn" disabled>Save picture</button>
+        <button type="button" id="save-video" class="btn" hidden>Save video</button>
+        <span id="save-note" hidden></span>
+        <span id="save-video-note" hidden>"Save picture" saves the frame on show. "Save video" draws every frame of the video through the effects and makes a WebM file with sound: a profile that changes the sound puts its changed sound in the file, under the loudness guard, while the box under Sound is ticked, and the video's own sound otherwise. The file is counted for flashing before it is offered.</span>
+      </div>
+      <div id="save-video-box" class="group" hidden>
+        <progress id="save-video-progress" max="1" value="0"></progress>
+        <span id="save-video-status" role="status"></span>
+        <button type="button" id="save-video-stop" class="btn">Stop</button>
+        <a id="save-video-link" class="btn" download="sensorium.webm" hidden>Download the video</a>
+        <p id="save-video-warning" hidden>This video flashes: a part of it flashes more than three times in a second. Flashing pictures can trigger seizures in people with photosensitive epilepsy.</p>
+      </div>
+      <div class="group" id="keep-group" hidden>
+        <button type="button" id="copy-settings" class="btn">Copy settings</button>
+        <button type="button" id="save-settings" class="btn">Save settings</button>
+        <button type="button" id="copy-link" class="btn">Copy link</button>
+        <span id="keep-note" role="status"></span>
+        <p id="keep-words">Send copied or saved settings to whoever tunes the profiles: each slider you moved is written into the profile. A link keeps them after the "#", which is never sent to the server.</p>
+        <textarea id="keep-text" readonly hidden aria-label="The settings, to copy by hand"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <section id="about-panel" aria-labelledby="about-title" hidden>
+    <div class="hd"><h2 id="about-title">About</h2><button type="button" id="about-close" class="link">Close</button></div>
+    <p id="notice">This page draws an approximation of the visual effects that people report under hallucinogens. It is built from those reports, and nobody has rated how close it is. Every figure in a profile is a guess unless the profile says otherwise. It gives no information on taking anything. Your picture stays on your device: nothing is uploaded. The camera, if you turn it on, is drawn on your device and its picture never leaves it.</p>
+    <p id="sources">The effects take their names from the Effect Index (effectindex.com), and the profiles say in each effect's row where its figures come from. The test video is made in this page from a CC0 photograph.</p>
+    <p id="keys"><strong>Keys.</strong> <kbd>Space</kbd> plays or pauses. <kbd>Left</kbd> and <kbd>Right</kbd> go 5 seconds back or on. <kbd>Up</kbd> and <kbd>Down</kbd> change the intensity by 0.05. Hold <kbd>C</kbd> to compare with the original. <kbd>F</kbd> is full screen. <kbd>M</kbd> turns the changed sound on or off. <kbd>1</kbd> to <kbd>9</kbd> pick the profiles in the list's order. The keys do nothing while you type in a field. The page remembers the profile, the intensity, the come-up, the sound box, the size the video is drawn at and your answer about flashing on this device only, and never the box that lets a flashing effect be drawn.</p>
   </section>
 </main>
 

@@ -53,7 +53,7 @@ uv run sensorium effects  # the effects, their parameters and ranges
 uv run sensorium effects --sound   # the sound effects (ten built); add --json for the list as JSON. They are never in web/effects.json
 uv run sensorium loudness out.mkv --against in.mkv   # measure a written file's sound against its input's caps; ends with status 1 if it is louder, 2 if either has no sound
 uv run sensorium effects --json --output web/effects.json          # the list the page reads; this command is the only thing that writes the file
-uv run sensorium inspect out.mkv --against in.mkv -o sheet.png --label "profile and intensity"   # one PNG for a reader who cannot play the clip (TL-04): frames of input over output, spectrograms, levels with the input's caps, and the figures of `loudness` and `flash`; not a render, it moves no pixel
+uv run sensorium inspect out.mkv --against in.mkv -o sheet.jpg --label "profile and intensity"   # one picture for a reader who cannot play the clip (TL-04): frames of input over output, spectrograms, levels with the input's caps, and the figures of `loudness` and `flash`; not a render, it moves no pixel. A .jpg keeps the frames' colours; a .png over 400,000 bytes cuts them to a few a row and says so, and a near-grey frame then shows flat patches that are not in the clip
 uv run sensorium check tests/profiles/example.json                         # does a profile hold its shape; says `page only: NAME` for a prototype (an effect only the page draws)
 uv run sensorium flash out.mp4                                            # count the flashing of a clip: a video file, or a folder of frames with --fps; ends with status 1 if a quarter of a window (6 by 6 blocks of 18 by 32, counted by its 9th most-flashing block) flashes more than 3 times in a second, or a quarter of all the blocks do (`render` counts a clip it writes by itself, and prints a warning if the effects made a window flash over that more than the input's worst window, or made a quarter of all the blocks or more do so, a larger share than the input's; the clip is written under its name all the same, FL-07; a folder of frames is written only to a new or empty folder)
 uv run sensorium synth scene out/scene.png                                 # a test picture: chart, scene, or the clip disc
@@ -114,9 +114,9 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   flash, pulse and shimmer as the references do, no effect is held to a speed, and no effect is tested for flashing.
   What stands between a viewer and a flashing picture is a warning and a choice:
   - **The page** tells a first-time visitor that it can flash and offers two buttons, the profiles as made or reduced
-    flashing (the softening of WB-09 and WB-10). It remembers the answer, and starts on reduced flashing where the
-    device asks for reduced motion. Not built yet (FL-07): until it lands the page softens by default and a visitor
-    unticks a box beside the warning (WB-26).
+    flashing (the softening of WB-09 and WB-10). Nothing plays until it is answered. It remembers the answer, which
+    a "Flashing" list under Tune changes, and where the device asks for reduced motion "Reduce flashing" has the
+    focus and Escape answers it (FL-07 with WB-36; it replaced WB-26's tick box).
   - **The command line** counts every clip it writes and prints the count, with a warning over the limit. The clip is
     written under the name asked for, with status 0 (FL-07). `--allow-flicker` is accepted and ignored.
   - **A clip sent to a person** goes with its count and, over the limit, a line that says it flashes.

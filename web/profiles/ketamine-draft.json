@@ -2,7 +2,7 @@
   "format": 1,
   "name": "ketamine-draft",
   "class": "dissociative",
-  "about": "Ketamine, a bold trial (docs/drafts/ketamine-32.json, 2026-12-03). The orchestrator and the deliriant and ketamine lane set it from the second model's tuning against reference videos, what it measured in a second maker's video and the owner's wish that the drafts be bold: the room stretches and sways, a slow enlargement, the view cut into level slices that slide apart and come back, stepped copies that come in bursts, a darker picture whose light and contrast swing, surges of colour, less colour, a little blur and haze, the whole view drawn back into a soft dark rounded window that breathes slowly, and a stutter in which frames are held. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (muffled, a slowly sweeping ring and a distant room, kept near the video's own level), never louder than the video's own loudest moment; nobody has rated it.",
+  "about": "Ketamine, a bold trial (docs/drafts/ketamine-32.json, 2026-12-03). The orchestrator and the deliriant and ketamine lane set it from the second model's tuning against reference videos, what it measured in a second maker's video and the owner's wish that the drafts be bold: the room stretches and sways, a slow enlargement, the view cut into level slices that slide apart and come back, stepped copies that come in bursts, a darker picture whose light and contrast swing, surges of colour, less colour, a little blur and haze, the whole view drawn back into a soft dark rounded window that breathes slowly, and a stutter in which frames are held. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (muffled, a slowly sweeping ring and a distant room, a slow pulsing whose troughs are muffled further, and near the top a deep drone, about 3 to 5 dB under the video's own level at the top), never louder than the video's own loudest moment; nobody has rated it.",
   "effects": [
     {
       "effect": "perspective-distortion",
@@ -870,7 +870,7 @@
     {
       "effect": "auditory-suppression",
       "standing": "guessed",
-      "source": "docs/SOUND.md: the ketamine state of the first reference video has a strong metallic, tube-like hollowness, growing muffling and a distant sound; its comb is estimated at 2 to 12 ms, swept 0.1 to 0.25 times a second, 65 to 85 percent fed back and 50 to 70 percent mixed. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them.",
+      "source": "docs/SOUND.md: the ketamine state of the first reference video has a strong metallic, tube-like hollowness, growing muffling and a distant sound; its comb is estimated at 2 to 12 ms, swept 0.1 to 0.25 times a second, 65 to 85 percent fed back and 50 to 70 percent mixed. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them. DR-06: `quieting` 0.05 at intensity 1 (was 0.25), since the pulse's troughs and the drone now take part of the level, to keep the whole 3 to 5 dB under the input at the top (AU-15). DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
       "params": {
         "muffling": [
           [
@@ -889,7 +889,7 @@
           ],
           [
             1,
-            0.25
+            0.05
           ]
         ],
         "cutoff": [
@@ -907,7 +907,7 @@
     {
       "effect": "auditory-distortion",
       "standing": "guessed",
-      "source": "docs/SOUND.md: the ketamine state of the first reference video has a strong metallic, tube-like hollowness, growing muffling and a distant sound; its comb is estimated at 2 to 12 ms, swept 0.1 to 0.25 times a second, 65 to 85 percent fed back and 50 to 70 percent mixed. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) heard no distant room behind the comb, as video 1 has: AU-06's `room` from 0 at intensity 0.3 to 0.45 at 1, `decay` 3.0 seconds, `damping` 0.6. ketamine-32 (AU-15): `keep` 1, the comb's and the room's copies scaled to keep the level of white noise. The main session measured ketamine-31's sound at intensity 1 13.2 dB under its input on a room clip (docs/PLAN.md, item 2). Its muffling and comb are as ketamine-31's.",
+      "source": "docs/SOUND.md: the ketamine state of the first reference video has a strong metallic, tube-like hollowness, growing muffling and a distant sound; its comb is estimated at 2 to 12 ms, swept 0.1 to 0.25 times a second, 65 to 85 percent fed back and 50 to 70 percent mixed. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) heard no distant room behind the comb, as video 1 has: AU-06's `room` from 0 at intensity 0.3 to 0.45 at 1, `decay` 3.0 seconds, `damping` 0.6. ketamine-32 (AU-15): `keep` 1, the comb's and the room's copies scaled to keep the level of white noise. The main session measured ketamine-31's sound at intensity 1 13.2 dB under its input on a room clip (docs/PLAN.md, item 2). Its muffling and comb are as ketamine-31's. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
       "params": {
         "mix": [
           [
@@ -993,6 +993,98 @@
           [
             0,
             1.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "pulse",
+      "standing": "guessed",
+      "source": "docs/SOUND.md, `pulse` (AU-17): a swell in the level every 2.2 to 2.6 seconds in the first reference video's lysergamide and ketamine states (docs/REFERENCES.md, described by a second model). Ketamine's row asks for a slow pulsing, 0.5 to 1.5 a second: 0.8 here, its troughs muffled by the low-pass. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
+      "params": {
+        "pulse": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0.06
+          ],
+          [
+            0.5,
+            0.18
+          ],
+          [
+            1,
+            0.35
+          ]
+        ],
+        "pace": [
+          [
+            0,
+            0.8
+          ]
+        ],
+        "wah": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0.05
+          ],
+          [
+            0.5,
+            0.15
+          ],
+          [
+            1,
+            0.3
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "tinnitus",
+      "standing": "guessed",
+      "source": "docs/SOUND.md, the reference table: a hum under video 1's lysergamide pattern, psilocybin's warm low drone, ketamine's deep hollow rumble and video 5's low drone, described by a second model. docs/research/sound/report.md, `tinnitus`. ketamine-20's deep drone (docs/drafts/ketamine-20.json), here held back to the top of the slider, where the row asks that the scene fall away under it. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
+      "params": {
+        "drone": [
+          [
+            0,
+            0
+          ],
+          [
+            0.6,
+            0
+          ],
+          [
+            0.8,
+            0.4
+          ],
+          [
+            1,
+            1.0
+          ]
+        ],
+        "hum": [
+          [
+            0,
+            45
+          ]
+        ],
+        "edge": [
+          [
+            0,
+            0.3
+          ]
+        ],
+        "beat": [
+          [
+            0,
+            0.8
           ]
         ]
       }

@@ -1,0 +1,201 @@
+// FL-07: the flash notice of a first visit, and its two modes, and the first visit of WB-36's step 4. A fresh visit shows the
+// notice over the test video, with the first profile chosen, and draws the input unchanged behind it until it is answered; "Show as made" draws a profile as it is tuned, within 2 levels of the Python render; "Reduce
+// flashing" softens as the guard does (guard-opt-in.test.mjs holds the softening itself); a second visit asks nothing. With
+// reduced motion set, "Reduce flashing" has the focus and Escape answers it; without, Escape leaves the notice up.
+// Nothing here is shown to a person.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import fs from 'node:fs';
+import { serve, launch, openPage, ROOT, tempFolder, uv, readPng } from './support.mjs';
+import { ready, compare } from './pagetools.mjs';
+import { lastPicture } from './uitools.mjs';
+
+let site, browser, folder;
+
+before(async () => {
+  site = await serve();
+  browser = await launch();
+  folder = tempFolder('flash-notice');
+});
+after(async () => {
+  await browser?.close();
+  await site?.close();
+  if (folder) fs.rmSync(folder, { recursive: true, force: true });
+});
+
+/** A fresh visit, the notice unanswered. `reduced` emulates a device that asks for reduced motion. */
+async function fresh(body, { reduced = false } = {}) {
+  const opened = await openPage(browser, site, { flashing: null, tune: false });
+  const { page } = opened;
+  try {
+    if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
+    if (reduced) await page.reload();
+    await ready(page);
+    await page.locator('#flash-notice').waitFor({ state: 'visible' });
+    // The first visit has made its test video behind the notice before anything is pressed: on CI's slower runner a press
+    // while the page was still starting waited on it past the click's time.
+    await page.locator('#test-video-note').waitFor({ state: 'visible', timeout: 30000 });
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.unanswered || 0) >= 1, null, { timeout: 30000 });
+    await body(page);
+    assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
+  } finally {
+    await page.close();
+  }
+}
+
+/** The picture on the canvas, read back as RGB. */
+async function canvasRgb(page) {
+  const got = await page.evaluate(() => {
+    const canvas = document.getElementById('picture');
+    const reader = document.createElement('canvas');
+    reader.width = canvas.width;
+    reader.height = canvas.height;
+    const context = reader.getContext('2d', { willReadFrequently: true });
+    context.drawImage(canvas, 0, 0);
+    const data = context.getImageData(0, 0, reader.width, reader.height).data;
+    const rgb = new Uint8Array(reader.width * reader.height * 3);
+    for (let i = 0, j = 0; i < data.length; i += 4, j += 3) { rgb[j] = data[i]; rgb[j + 1] = data[i + 1]; rgb[j + 2] = data[i + 2]; }
+    let text = '';
+    for (let i = 0; i < rgb.length; i += 8192) text += String.fromCharCode(...rgb.subarray(i, i + 8192));
+    return { width: reader.width, height: reader.height, base64: btoa(text) };
+  });
+  return { width: got.width, height: got.height, rgb: new Uint8Array(Buffer.from(got.base64, 'base64')) };
+}
+
+/** The test video's frame `i`, as the page makes it, in RGB. */
+async function testFrame(page, i) {
+  const got = await page.evaluate(async (n) => {
+    const frame = await window.sensorium.testFrame(n);
+    const rgb = new Uint8Array(frame.width * frame.height * 3);
+    for (let p = 0, q = 0; p < frame.data.length; p += 4, q += 3) { rgb[q] = frame.data[p]; rgb[q + 1] = frame.data[p + 1]; rgb[q + 2] = frame.data[p + 2]; }
+    let text = '';
+    for (let p = 0; p < rgb.length; p += 8192) text += String.fromCharCode(...rgb.subarray(p, p + 8192));
+    return { width: frame.width, height: frame.height, base64: btoa(text) };
+  }, i);
+  return { width: got.width, height: got.height, rgb: new Uint8Array(Buffer.from(got.base64, 'base64')) };
+}
+
+test('a fresh visit shows the notice, with two buttons, over the test video\'s first frame as it is, with no effect drawn', async () => {
+  await fresh(async (page) => {
+    assert.equal(await page.locator('#flash-notice h2').textContent(), 'This can flash');
+    assert.match(await page.locator('#flash-notice').textContent(), /flash and flicker.*photosensitive epilepsy.*reduced flashing/s);
+    assert.equal(await page.locator('#flash-made').isVisible(), true);
+    assert.equal(await page.locator('#flash-reduce').isVisible(), true);
+    const made = await page.locator('#flash-made').boundingBox();
+    const reduce = await page.locator('#flash-reduce').boundingBox();
+    assert.ok(Math.abs(made.width - reduce.width) < 1 && Math.abs(made.height - reduce.height) < 1, 'the two buttons are of one size');
+    assert.equal(await page.locator('#flash-mode-group').isVisible(), false, 'the list shows once the notice is answered');
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.unanswered || 0) >= 1, null, { timeout: 20000 });
+    await page.locator('#test-video-note').waitFor({ state: 'visible' });
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('#picture').getAttribute('data-draws'), null, 'nothing is drawn through the effects');
+    const behind = await canvasRgb(page);
+    const difference = compare(behind, await testFrame(page, 0));
+    assert.equal(difference.max, 0, `behind the notice the picture is the test video's first frame as it is (largest difference ${difference.max})`);
+    assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.flashing')), null, 'nothing is kept before an answer');
+  });
+});
+
+test('the first visit: the first profile at the middle of the slider, paused behind the notice, and playing once it is answered; nothing chosen for the visitor is remembered', async () => {
+  await fresh(async (page) => {
+    await page.locator('#test-video-note').waitFor({ state: 'visible' });
+    await page.waitForFunction(() => document.getElementById('profile-list').value !== '');
+    assert.equal(await page.locator('#profile-list').inputValue(), 'psilocybin-draft');
+    assert.equal(await page.locator('#intensity').inputValue(), '0.5');
+    assert.equal(await page.locator('#substances .chip[aria-pressed="true"]').textContent(), 'Psilocybin');
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator('#play').textContent(), 'Play', 'the space key leaves it paused behind the notice');
+    assert.equal(await page.locator('#picture').getAttribute('data-draws'), null, 'and nothing is drawn through the effects');
+    await page.locator('#flash-reduce').click();
+    await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause', null, { timeout: 10000 });
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 3, null, { timeout: 20000 });
+    assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.settings')), null, 'the profile and intensity chosen for the visitor are not written to memory');
+  });
+});
+
+test('"Show as made" draws a profile within 2 levels of the Python render, keeps the answer and does not ask again', async () => {
+  await fresh(async (page) => {
+    await page.locator('#flash-made').click();
+    assert.equal(await page.locator('#flash-notice').isVisible(), false);
+    assert.equal(await page.locator('#flash-mode').inputValue(), 'made');
+    const before = Number(await page.locator('#picture').getAttribute('data-draws') || 0);
+    await page.locator('#picture-file').setInputFiles(path.join(ROOT, 'web', 'sample.png'));
+    await page.locator('#transport').waitFor({ state: 'hidden' });
+    await page.locator('#tune-open').click(); // the list of every profile, and "Flashing", are under Tune (WB-36)
+    await page.locator('#profile-list').selectOption('ketamine');
+    await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) >= n + 2, before, { timeout: 20000 });
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('#intensity').inputValue(), '0.5');
+    const drawn = await lastPicture(page);
+    const out = path.join(folder, 'made.png');
+    uv(['sensorium', 'render', path.join(ROOT, 'web', 'sample.png'), '-p', path.join(ROOT, 'web', 'profiles', 'ketamine.json'), '-i', '0.5', '-o', out]);
+    const difference = compare(drawn, readPng(out));
+    assert.ok(difference.max <= 2, `the page is within 2 levels of the Python render (largest ${difference.max})`);
+    assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.flashing')), 'made');
+    await page.reload();
+    await ready(page);
+    await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
+    assert.equal(await page.locator('#flash-notice').isVisible(), false, 'a second visit asks nothing');
+    assert.equal(await page.locator('#flash-mode').inputValue(), 'made');
+    assert.equal(await page.locator('#test-video-note').isVisible(), false, 'and opens on the sample picture with what was remembered');
+  });
+});
+
+/**
+ * Pauses the first visit's test video, which plays once the notice is answered. A test that does not need it playing pauses it,
+ * so that the drawing of each frame in software (the psilocybin draft, on CI's shared runner) does not hold up the presses that
+ * follow: CI saw a press on "Tune" time out while it played.
+ */
+async function holdStill(page) {
+  await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause', null, { timeout: 20000 });
+  await page.evaluate(() => document.getElementById('play').click());
+  await page.waitForFunction(() => document.getElementById('play').textContent === 'Play', null, { timeout: 20000 });
+}
+
+test('"Reduce flashing" runs the guard: the answer is kept, and the list changes it', async () => {
+  await fresh(async (page) => {
+    await page.locator('#flash-reduce').click();
+    await holdStill(page);
+    assert.equal(await page.locator('#flash-notice').isVisible(), false);
+    assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.flashing')), 'reduce');
+    assert.equal(await page.locator('#app').getAttribute('data-flash-mode'), 'reduce');
+    await page.locator('#tune-open').click();
+    await page.locator('#flash-mode').selectOption('made');
+    assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.flashing')), 'made');
+    assert.equal(await page.locator('#app').getAttribute('data-flash-mode'), 'made');
+  });
+});
+
+test('without reduced motion, Escape leaves the notice up', async () => {
+  await fresh(async (page) => {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    assert.equal(await page.locator('#flash-notice').isVisible(), true);
+    assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.flashing')), null);
+  });
+});
+
+test('with reduced motion, "Reduce flashing" has the focus and Escape answers it', async () => {
+  await fresh(async (page) => {
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'flash-reduce');
+    await page.keyboard.press('Escape');
+    await page.locator('#flash-notice').waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.flashing')), 'reduce');
+    assert.equal(await page.locator('#flash-mode').inputValue(), 'reduce');
+  }, { reduced: true });
+});
+
+test('the notice can be answered by keyboard: Tab reaches both buttons and Enter answers', async () => {
+  await fresh(async (page) => {
+    await page.keyboard.press('Tab');
+    const first = await page.evaluate(() => document.activeElement?.id);
+    assert.equal(first, 'flash-made', `Tab from the notice's heading reaches "Show as made" (it reached ${first})`);
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'flash-reduce');
+    await page.keyboard.press('Enter');
+    await page.locator('#flash-notice').waitFor({ state: 'hidden' });
+    assert.equal(await page.locator('#flash-mode').inputValue(), 'reduce');
+  });
+});

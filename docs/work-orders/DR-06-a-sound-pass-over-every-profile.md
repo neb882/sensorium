@@ -1,6 +1,8 @@
 # DR-06: a sound pass over every profile
 
-> **Status 2026-12-03:** written by the main session (`docs/PLAN.md`, "The bar for each profile"). For a builder, after AU-14 to AU-17 and FX-35. The owner said on 2026-12-03 that the audio of every profile can be fleshed out much more.
+> **Status 2026-12-04:** done. Merged into the session branch from `dr-06` at d5992ec (`docs/reports/DR-06.md`).
+
+> **2026-12-03:** written by the main session (`docs/PLAN.md`, "The bar for each profile"). For a builder, after AU-14 to AU-17 and FX-35. The owner said on 2026-12-03 that the audio of every profile can be fleshed out much more.
 
 **Branch:** `dr-06`, from the branch that holds those orders, or `ccr-3336c323-o8d9o0` once they are merged.
 

@@ -93,10 +93,43 @@ def test_at_names_the_times_and_a_folder_of_frames_needs_fps(pair, tmp_path, cap
     assert status == 2 and "--fps" in err
 
 
-def test_a_busy_picture_still_gives_a_sheet_under_the_limit(tmp_path):
+@pytest.fixture
+def noise(tmp_path):
     rng = np.random.default_rng(0)
     frames = [rng.integers(0, 256, (120, 160, 3), dtype=np.uint8) for _ in range(12)]
     io.write_video(tmp_path / "n.mp4", frames, 12)
-    facts = sheet.analyse(tmp_path / "n.mp4", tmp_path / "n.mp4")
-    _, size = sheet.write(facts, "noise", tmp_path / "n.png")
+    return tmp_path / "n.mp4"
+
+
+def test_a_busy_picture_still_gives_a_sheet_under_the_limit_and_says_its_frames_lost_colours(noise, tmp_path, capsys):
+    facts = sheet.analyse(noise, noise)
+    _, size, colours = sheet.write(facts, "noise", tmp_path / "n.png")
     assert size < sheet.PNG_LIMIT
+    assert colours in (64, 32, 16, 8)
+    # The reader is told, on the command line and on the sheet: cut to so few colours, a smooth near-grey frame shows
+    # flat patches that are not in the clip (a sheet of the psilocybin draft on a snowy river did, 2026-12-04).
+    status, text, _ = run(capsys, "inspect", str(noise), "--against", str(noise), "-o", str(tmp_path / "c.png"))
+    assert status == 0 and f"drawn in {colours} colours a row" in text and ".jpg" in text
+    plain = sheet.render_sheet(facts, "noise")
+    assert sheet.render_sheet(facts, "noise", colours).height == plain.height + 22, "one more line on the sheet"
+
+
+def test_a_sheet_named_jpg_keeps_its_frames_in_full_colour_under_the_limit(noise, tmp_path, capsys):
+    target = tmp_path / "n.jpg"
+    status, text, err = run(capsys, "inspect", str(noise), "--against", str(noise), "-o", str(target))
+    assert status == 0 and err == "" and "colours a row" not in text
+    assert target.stat().st_size < sheet.PNG_LIMIT
+    image = Image.open(target)
+    assert image.format == "JPEG" and image.mode == "RGB"
+    top = sheet.LEFT, 120, sheet.LEFT + sheet.FRAME_WIDTH, 300  # inside the first input frame
+    assert len(image.crop(top).getcolors(1 << 24)) > 1000, "the frames are not cut to a palette"
+
+
+def test_a_sheet_whose_frames_fit_says_nothing_of_colours(tmp_path, capsys):
+    # Flat frames compress well, so the sheet fits in full colour. (The test disc's grain does not: its sheet is cut to
+    # 64 colours a row.)
+    frames = [np.full((120, 160, 3), 40 + 10 * k, dtype=np.uint8) for k in range(12)]
+    io.write_video(tmp_path / "flat.mp4", frames, 12)
+    status, text, _ = run(capsys, "inspect", str(tmp_path / "flat.mp4"), "--against", str(tmp_path / "flat.mp4"), "-o", str(tmp_path / "s.png"))
+    assert status == 0 and "colours a row" not in text
+    assert Image.open(tmp_path / "s.png").mode == "RGB"

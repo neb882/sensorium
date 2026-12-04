@@ -7,7 +7,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { serve, launch, openPage, uv, readPng, tempFolder, ROOT, WEB } from './support.mjs';
+import { serve, launch, openPage, uv, readPng, tempFolder, ROOT, WEB, useOwn } from './support.mjs';
 import { compare, rgbaToRgb } from './pagetools.mjs';
 import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider } from './uitools.mjs';
 import { canvasPixels, registerCounter, counterProfile, makeClip, loadClip } from './videotools.mjs';
@@ -56,7 +56,7 @@ function pageTest(name, body, options) {
 /** Presses "Try the test video" and waits until its first frame has been drawn. */
 async function loadTestVideo(page) {
   const before = await draws(page);
-  await page.locator('#test-video').click();
+  await useOwn(page, '#test-video');
   await page.locator('#transport').waitFor({ state: 'visible' });
   await drawnAfter(page, before);
 }
@@ -365,7 +365,7 @@ pageTest('loading: the test video after a picture, a picture after the test vide
 
 pageTest('loading: a picture chosen while the photograph is still being read is the newest choice, and the test video is not shown', async (page) => {
   await noteClips(page);
-  await page.locator('#test-video').click();
+  await useOwn(page, '#test-video');
   const count = await draws(page);
   await choosePicture(page, SAMPLE);
   await drawnAfter(page, count);
@@ -400,6 +400,8 @@ pageTest('the words: #test-video-note shows the title, the author, CC0 1.0 and t
   assert.equal(await note.isVisible(), false, 'hidden once a picture is chosen');
   await loadTestVideo(page);
   assert.equal(photo(), 1, 'and not read again on a second press');
+  // The three choices of "Use your own" open first (WB-36).
+  if ((await page.locator('#own-open').getAttribute('aria-expanded')) !== 'true') await page.locator('#own-open').click();
   const button = await page.locator('#test-video').boundingBox();
   assert.ok(button.height >= 40, `the button is ${button.height} pixels high`);
 });

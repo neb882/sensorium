@@ -10,6 +10,8 @@ import { compare, pageRender, ready, samePixels, differentPixels, pictureArgs, r
 import { readFolder } from './tracertools.mjs';
 import { clone, use, profileOf, writeProfile, pythonValues, pythonRefusal, alike, largestDifference } from './wavetools.mjs';
 
+const PROTOTYPES = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/prototypes.json'), 'utf8'));
+
 const INTENSITIES = [0, 0.3, 0.75, 1];
 const SECONDS = [0, 0.4, 1.7, 2, 59.3, 3600];
 const wavesFile = path.join(ROOT, 'tests/profiles/waves.json');
@@ -266,9 +268,11 @@ test('every profile in web/profiles/ and tests/profiles/ loads in the page', asy
     const profile = JSON.parse(fs.readFileSync(file, 'utf8'));
     const got = await pageValues(profile, [0.5], [0, 1]);
     assert.equal(got['0.5@0'].length, profile.effects.length, `${path.basename(file)} loads`);
-    // and its values are the Python's
+    // and its values are the Python's. A prototype (web/prototypes.json, HK-02) has no Python effect, and the Python's
+    // loader keeps it out of its effects (DR-07, the first page profile to hold one), so it is left out here too.
+    const built = profile.effects.map((e, i) => (PROTOTYPES.includes(e.effect) ? -1 : i)).filter((i) => i >= 0);
     const wanted = pythonValues(file, [0.5], [0, 1]);
-    for (const key of Object.keys(wanted)) assert.ok(largestDifference(got[key], wanted[key], file) <= 1e-9, `${path.basename(file)} at ${key}`);
+    for (const key of Object.keys(wanted)) assert.ok(largestDifference(built.map((i) => got[key][i]), wanted[key], file) <= 1e-9, `${path.basename(file)} at ${key}`);
   }
 });
 
