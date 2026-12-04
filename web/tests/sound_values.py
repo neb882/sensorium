@@ -94,10 +94,14 @@ def run(argv):
             kwargs["amplitude"] = float(amplitude[0])
         return _raw(synth.SOUNDS[name](int(rate), **kwargs))
     if op == "render":
-        path, rate, channels, profile, intensity, *rise = rest
+        path, rate, channels, profile, intensity, *course = rest
         samples = _read(path, channels)
+        # A course over several loops (WB-38): the sound laid end to end that many times, with the rise and the fall in seconds of the whole.
+        rise, fall, loops = (float(course[0]) if course else 0.0), (float(course[1]) if len(course) > 1 else 0.0), (int(course[2]) if len(course) > 2 else 1)
+        if loops > 1:
+            samples = np.tile(samples, (loops, 1))
         loaded = load_profile(profile)
-        result = render_sound(samples, int(rate), loaded, float(intensity), rise=float(rise[0]) if rise else 0.0)
+        result = render_sound(samples, int(rate), loaded, float(intensity), rise=rise, fall=fall)
         return _answer(result, result.samples is not samples, seeds=_seeds(loaded), blinks_seed=_blinks_seed(loaded), channels=result.samples.shape[1])
     if op == "recordings":
         from sensorium.sound.effects import auditory_hallucination as voices

@@ -15,21 +15,31 @@
 //
 // How each frame of a chosen video is reached: a second <video> of the same file, muted, plays; in the
 // `requestVideoFrameCallback` that presents a frame it is paused at once, the frame is read and drawn, and only then does
-// it play on to the next. The video waits while a frame is drawn, so a slow card skips nothing. A frame the browser drops
-// all the same (`getVideoPlaybackQuality().droppedVideoFrames` rises, or `presentedFrames` steps by more than 1) starts the
-// save again from the first frame at half the speed, up to RETRIES times. The test video is made frame by frame.
+// it play on to the next. The video waits while a frame is drawn, so a slow card skips nothing. A frame the browser skips
+// all the same (`getVideoPlaybackQuality().droppedVideoFrames` rises, or `presentedFrames` steps by more than 1) is gone
+// back for: the paused video is moved to just before the frame it reached, which shows the frame before it, and so on back to
+// the last frame given; those frames are then read in order and the video plays on (`VideoFrames.skipped`). [Until
+// 2026-12-04 one skipped frame started the whole save again at half the speed, and after three such starts the save gave
+// up: a long or heavy video could not be saved at all.] Only where a frame gone back for is not the one the browser then
+// shows does the save start again at half the speed, up to RETRIES times. The test video is made frame by frame.
 import { Session } from './render.js';
-import { profileValues, comeUp } from './profile.js';
+import { profileValues, course } from './profile.js';
 import { heardAt } from './sound/features.js';
 import { FlashCounter, LIMIT, AREA, shareOver } from './flash.js';
 import { WebmWriter, chunkBytes, opusHead } from './webm.js';
 import { renderSound, MOST_CHANNELS } from './sound/render.js';
+import { readVoices, usesRecorded } from './sound/voices.js';
 import { level } from './sound/guard.js';
 import { makeFrame, FPS as TEST_FPS, FRAMES as TEST_FRAMES, WIDTH as TEST_WIDTH, HEIGHT as TEST_HEIGHT } from './test-clip.js';
 
 export const SOUND_RATE = 48000; // Opus's own rate: the sound is decoded at it
 const KEY_EVERY = 2; // seconds between key frames
-const RETRIES = 3; // starts again at half the speed after a dropped frame, this many times
+const RETRIES = 3; // starts again at half the speed after a frame that could not be gone back for, this many times
+const BEFORE = 0.001; // seconds before a frame's time: a move there shows the frame before it
+const WITHIN = 0.0005; // seconds: two frame times this close are one frame's, whatever the rounding
+const TRIES = 3; // a move that shows no frame asked for is made again, from another frame, this many times in all
+const SETTLE = 1000; // milliseconds after a move has ended with no frame taken: none is coming
+const MOST_BACK = 600; // the most frames gone back for after one skip
 const STALL = 15000; // milliseconds with no frame and no end: the video has stopped giving frames
 
 /**
@@ -69,7 +79,15 @@ export class Stopped extends Error {
 }
 
 /** The browser dropped a frame while the save went through them. */
-class Dropped extends Error {}
+class Dropped extends Error {
+  /** `why`: what was not shown, in words a visitor can pass on. It ends the page's message where the save gives up. */
+  constructor(why) {
+    super(why);
+    this.why = why;
+  }
+}
+
+const at = (seconds) => `${seconds.toFixed(3)} seconds`;
 
 /** Whether this browser has what a save needs: WebCodecs' video encoder and frames made from bytes. */
 export function canSave() {
@@ -79,6 +97,25 @@ export function canSave() {
 /** A bit rate for a picture of this size at this rate: generous, so that a frame comes back close to what was drawn. */
 export function bitrateFor(width, height, fps) {
   return Math.round(Math.min(40e6, Math.max(2e6, width * height * fps * 0.5)));
+}
+
+/**
+ * A smaller file (the Save panel's "Smaller file"): the quantizer of AV1 and VP9 is this much higher, and VP8's bit rate
+ * this share of `bitrateFor`'s. Guessed: nobody has compared the files by eye.
+ */
+export const SMALLER = { quantizer: 18, bitrate: 0.4 };
+
+/** The heights the Save panel offers below a picture's or a video's own. */
+export const SAVE_HEIGHTS = [1080, 720, 480, 360];
+
+/**
+ * The size a picture of `width` by `height` is saved at for a wanted height: its own where `wanted` is 0 or not below its
+ * height, and otherwise `wanted` high and as wide as keeps its shape, both rounded to even numbers of at least 2.
+ */
+export function sizeFor(width, height, wanted = 0) {
+  if (!(wanted > 0) || wanted >= height) return { width, height };
+  const even = (v) => Math.max(2, 2 * Math.round(v / 2));
+  return { width: even((width * wanted) / height), height: even(wanted) };
 }
 
 /**
@@ -140,29 +177,49 @@ export function ditherAt(x, y) {
   return (h >>> 0) / 4294967296 - 0.5;
 }
 
-/** The encoder's settings for `plan` (one of VIDEO_CODECS) at this size. */
-export function videoConfig(plan, width, height) {
+/** The encoder's settings for `plan` (one of VIDEO_CODECS) at this size, for a smaller file where `smaller` is true. */
+export function videoConfig(plan, width, height, smaller = false) {
   const big = width * height > 2048 * 1152;
   const config = { codec: plan.codec(big), width, height, framerate: 30, latencyMode: 'quality' };
-  return plan.quantizer === null ? { ...config, bitrate: bitrateFor(width, height, 30) } : { ...config, bitrateMode: 'quantizer' };
+  const rate = Math.round(bitrateFor(width, height, 30) * (smaller ? SMALLER.bitrate : 1));
+  return plan.quantizer === null ? { ...config, bitrate: rate } : { ...config, bitrateMode: 'quantizer' };
 }
 
 /**
  * The first of VIDEO_CODECS (or of those named in `names`, e.g. ['VP9', 'VP8']) that this browser can encode at this size,
- * as { plan, config }, or null.
+ * as { plan, config, quantizer }, or null. `quantizer` is the one its frames are held at (null for VP8), higher for a
+ * smaller file where `smaller` is true.
  */
-export async function chooseVideoCodec(width, height, names = null) {
+export async function chooseVideoCodec(width, height, names = null, smaller = false) {
   for (const plan of VIDEO_CODECS) {
     if (names && !names.includes(plan.name)) continue;
-    const config = videoConfig(plan, width, height);
+    const config = videoConfig(plan, width, height, smaller);
     let supported = false;
     try { supported = (await VideoEncoder.isConfigSupported(config)).supported === true; } catch { supported = false; }
-    if (supported) return { plan, config };
+    if (supported) return { plan, config, quantizer: plan.quantizer === null ? null : plan.quantizer + (smaller ? SMALLER.quantizer : 0) };
   }
   return null;
 }
 
 const nextTask = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+/**
+ * Where to move the video to be shown each frame of `times` (frame times in order): { seconds, to }, with `to` the middle
+ * of the frame's span, half way to the frame after it. For the last of them, which has no known frame after it, the span
+ * is taken to be as long as the one before it (from `before`, the frame given last, where it is the only one), and `to`
+ * is never past `duration`. [A move to just after a frame's own time showed the frame before it on CI's runner, three
+ * times in three (2026-12-04): a frame's time in a file is rounded, and so is the length of the frame before it, so the
+ * browser can take the frame before to reach that far. The middle is clear of both roundings.]
+ */
+export function moveTargets(times, before, duration) {
+  return times.map((seconds, i) => {
+    if (i + 1 < times.length) return { seconds, to: (seconds + times[i + 1]) / 2 };
+    const earlier = i > 0 ? times[i - 1] : before;
+    const span = earlier === null || earlier === undefined ? 2 * WITHIN : seconds - earlier;
+    const to = seconds + span / 2;
+    return { seconds, to: Number.isFinite(duration) ? Math.max(seconds, Math.min(to, duration)) : to };
+  });
+}
 
 /** The frames of a chosen video file, one at a time, each read while the video is paused on it. */
 class VideoFrames {
@@ -175,6 +232,11 @@ class VideoFrames {
     this.video = null;
     this.presented = null;
     this.dropped = 0;
+    this.last = null; // the time of the last frame given
+    this.back = []; // the frames to go back for, in order, each { seconds, to }: the ones the browser skipped, then the one it showed
+    this.ended = false; // the video has played to its end, and its end has been looked at for a skipped last frame
+    this.onShow = null; // the time of the frame the browser presented last, taken or passed over: the one on show
+    this.passed = []; // the times of the frames the last `find` passed over, for the words of a save that gives up
   }
 
   async open() {
@@ -218,18 +280,97 @@ class VideoFrames {
     }
   }
 
-  /** The next frame, { image, seconds }, or null after the last. Throws `Dropped` if the browser skipped one. */
-  async next() {
+  /**
+   * Moves the paused video to `seconds` and resolves with the metadata of the first frame the browser then presents that
+   * `wanted(mediaTime)` takes, or with null where the move has ended and no such frame has come within SETTLE (or nothing
+   * at all within STALL). Frames that `wanted` refuses are passed over: a frame of an earlier move, or of the play before
+   * it, can be presented late, and on a slow machine was taken for the frame asked for (CI, 2026-12-04).
+   */
+  seek(seconds, wanted) {
     const video = this.video;
-    if (!this.firstTaken) {
-      this.firstTaken = true;
-      if (this.first) {
-        // Presented as the video loaded: it is on show, and the video has not played.
-        this.presented = this.first.presentedFrames;
-        return { image: await this.grab(), seconds: this.first.mediaTime };
-      }
+    return new Promise((resolve) => {
+      let done = false;
+      let settle = null;
+      const finish = (value) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        clearTimeout(settle);
+        video.removeEventListener('seeked', onSeeked);
+        resolve(value);
+      };
+      const onSeeked = () => { settle = setTimeout(() => finish(null), SETTLE); };
+      const timer = setTimeout(() => finish(null), STALL);
+      const onFrame = (now, metadata) => {
+        if (done) return;
+        this.onShow = metadata.mediaTime;
+        if (!wanted(metadata.mediaTime)) {
+          this.passed.push(metadata.mediaTime);
+          video.requestVideoFrameCallback(onFrame);
+          return;
+        }
+        finish(metadata);
+      };
+      video.requestVideoFrameCallback(onFrame);
+      video.addEventListener('seeked', onSeeked);
+      video.currentTime = seconds;
+    });
+  }
+
+  /**
+   * `seek`, tried again where it shows nothing: the browser presents no new frame where the frame asked for is the one it
+   * already holds (on CI's runner a move back to a frame showed nothing, 2026-12-04), so the video is first moved `away`
+   * (a time on another frame) and then back. Resolves with the frame's metadata, or null after `TRIES` tries.
+   */
+  async find(seconds, wanted, away) {
+    this.passed = [];
+    for (let attempt = 0; attempt < TRIES; attempt++) {
+      if (attempt) await this.seek(away, () => true);
+      const meta = await this.seek(seconds, wanted);
+      if (meta) return meta;
     }
-    const meta = await new Promise((resolve, reject) => {
+    return null;
+  }
+
+  /** What a save that gives up says of the frames it was shown in place of the one it asked for. */
+  seen() {
+    const times = [...new Set(this.passed.map((time) => time.toFixed(3)))].slice(-6);
+    return times.length ? `the browser showed the frames at ${times.join(', ')} seconds in its place` : 'the browser showed no frame in its place';
+  }
+
+  /**
+   * The times of the frames between the last frame given and the frame at `shown`, in order, with `shown` last: the frames
+   * the browser skipped. Found by stepping back from `shown`: a move to just before a frame's time shows the frame before
+   * it, and any frame that is not earlier is a late one and is passed over. The steps end at the last frame given, and only
+   * there (or at the start of the video where no frame has been given yet). Nothing is assumed of the video's frame rate.
+   * Throws `Dropped` where a step shows nothing earlier, or the steps do not end.
+   */
+  async skipped(shown) {
+    return moveTargets(await this.walk(shown), this.last, this.video.duration);
+  }
+
+  /** The frame times `skipped` gives, found by stepping back from `shown`. */
+  async walk(shown) {
+    const times = [shown];
+    for (let edge = shown; ;) {
+      if (this.last === null && edge - BEFORE <= 0) break; // the first frame of the video
+      const meta = await this.find(Math.max(0, edge - BEFORE), (time) => time < edge, edge + WITHIN);
+      if (!meta) {
+        if (this.last === null) break; // no frame given yet, and nothing earlier is shown: the first frame
+        throw new Dropped(`the frame before ${at(edge)} was not shown when the video was moved back to it (${this.seen()})`);
+      }
+      if (this.last !== null && meta.mediaTime <= this.last) break; // back at the last frame given
+      if (times.length > MOST_BACK) throw new Dropped(`more than ${MOST_BACK} frames in a row were skipped before ${at(shown)}`);
+      edge = meta.mediaTime;
+      times.unshift(edge);
+    }
+    return times;
+  }
+
+  /** Plays on until the browser presents a frame, pauses there, and resolves with its metadata, or null at the end. */
+  play() {
+    const video = this.video;
+    return new Promise((resolve, reject) => {
       let done = false;
       const finish = (value, error) => {
         if (done) return;
@@ -242,6 +383,7 @@ class VideoFrames {
       const timer = setTimeout(() => finish(null, new Error('the video stopped giving frames while it was being saved')), STALL / this.rate);
       video.requestVideoFrameCallback((now, metadata) => {
         video.pause(); // at once, in the callback that presents the frame: nothing moves on while it is drawn
+        this.onShow = metadata.mediaTime;
         finish(metadata);
       });
       video.addEventListener('ended', onEnded);
@@ -249,11 +391,65 @@ class VideoFrames {
       video.playbackRate = this.rate;
       video.play().catch((error) => finish(null, error));
     });
-    if (!meta) return null;
-    const dropped = this.droppedNow();
-    if (dropped > this.dropped || (this.presented !== null && meta.presentedFrames - this.presented > 1)) throw new Dropped();
-    this.presented = meta.presentedFrames;
-    return { image: await this.grab(), seconds: meta.mediaTime };
+  }
+
+  /**
+   * The next frame, { image, seconds }, or null after the last. Where the browser skipped a frame, the frames it skipped
+   * are gone back for one at a time (`skipped`), and the video then plays on from the frame it had reached. Throws `Dropped`
+   * where a frame gone back for is not the one the browser then shows.
+   */
+  async next() {
+    if (!this.firstTaken) {
+      this.firstTaken = true;
+      if (this.first) {
+        // Presented as the video loaded: it is on show, and the video has not played.
+        this.presented = this.first.presentedFrames;
+        this.last = this.first.mediaTime;
+        return { image: await this.grab(), seconds: this.first.mediaTime };
+      }
+    }
+    for (;;) {
+      if (this.back.length) {
+        const { seconds, to } = this.back.shift();
+        // The frame at `seconds` itself, and no other: a late frame of an earlier move is passed over. The move is to the
+        // middle of the frame's span (`targets`).
+        const meta = await this.find(to, (time) => Math.abs(time - seconds) <= WITHIN, Math.max(0, seconds - BEFORE));
+        // No new frame is presented where the frame asked for is the one already on show.
+        if (!meta && (this.onShow === null || Math.abs(this.onShow - seconds) > WITHIN)) {
+          throw new Dropped(`the frame at ${at(seconds)} was not shown when the video was moved back to it (${this.seen()})`);
+        }
+        if (!this.back.length) {
+          // On the frame the browser had reached: it plays on from here, and a skip is counted from here.
+          this.presented = meta ? meta.presentedFrames : null;
+          this.dropped = this.droppedNow();
+        }
+        this.last = seconds;
+        return { image: await this.grab(), seconds };
+      }
+      const meta = await this.play();
+      if (!meta) {
+        // The end. A last frame the browser skipped is told by no later frame: the video is moved to its end once, and what
+        // is shown there, if it is later than the last frame given, is gone back for with the frames before it.
+        if (this.ended) return null;
+        this.ended = true;
+        const last = this.last;
+        const end = await this.seek(this.video.duration, (time) => last === null || time > last);
+        if (!end) return null;
+        this.back = await this.skipped(end.mediaTime);
+        continue;
+      }
+      if (this.last !== null && meta.mediaTime <= this.last) { this.presented = meta.presentedFrames; continue; } // the frame given last, shown again
+      const dropped = this.droppedNow();
+      const skipped = dropped > this.dropped || (this.presented !== null && meta.presentedFrames - this.presented > 1);
+      this.dropped = dropped;
+      this.presented = meta.presentedFrames;
+      if (skipped) {
+        this.back = await this.skipped(meta.mediaTime);
+        continue;
+      }
+      this.last = meta.mediaTime;
+      return { image: await this.grab(), seconds: meta.mediaTime };
+    }
   }
 
   close() {
@@ -300,11 +496,11 @@ export function rateOf(times) {
 /**
  * The samples to put in the file: the decoded sound's first `length` samples of at most two channels, as 32-bit planes,
  * levelled where `change.level` is true (AU-16; on unless it says false), and changed as `change` says ({ profile,
- * intensity, fixed, rise, on, level }, the sound as the page plays it) where the profile changes the sound and `on` is true.
+ * intensity, fixed, rise, fall, on, level }, the sound as the page plays it, over one pass: WB-38) where the profile changes the sound and `on` is true.
  * Returns { planes, changed, gain }: `changed` is 'changed' (by the profile), 'levelled' (levelling alone raised it) or
  * false, and `gain` the levelling's gain, 1 for none.
  */
-export function soundToWrite(buffer, length, change) {
+export function soundToWrite(buffer, length, change, recordings = null) {
   const channels = Math.min(MOST_CHANNELS, buffer.numberOfChannels);
   const cut = Array.from({ length: channels }, (_, c) => buffer.getChannelData(c).subarray(0, length));
   if (buffer.numberOfChannels > MOST_CHANNELS || !length) return { planes: cut, changed: false, gain: 1 };
@@ -313,7 +509,7 @@ export function soundToWrite(buffer, length, change) {
   const plain = levelled.gain > 1 ? { planes: down(levelled.samples), changed: 'levelled', gain: levelled.gain } : { planes: cut, changed: false, gain: 1 };
   if (!change?.on || !change.profile?.sound?.length) return plain;
   const start = levelled.samples ?? cut.map((x) => Float64Array.from(x));
-  const result = renderSound(start, buffer.sampleRate, change.profile, change.intensity, { fixed: change.fixed ?? [], rise: change.rise ?? 0, pictureFixed: change.pictureFixed ?? [] });
+  const result = renderSound(start, buffer.sampleRate, change.profile, change.intensity, { fixed: change.fixed ?? [], rise: change.rise ?? 0, fall: change.fall ?? 0, pictureFixed: change.pictureFixed ?? [], recordings });
   if (!result.changed) return plain;
   return { planes: down(result.samples), changed: 'changed', gain: levelled.gain };
 }
@@ -334,7 +530,18 @@ async function encodeSound(file, seconds, signal, change = null) {
   if (signal?.aborted) throw new Stopped();
   if (typeof AudioEncoder !== 'function' || typeof AudioData !== 'function') return { reason: 'cannot' };
   const length = Math.min(buffer.length, Math.round(seconds * SOUND_RATE));
-  const { planes, changed } = soundToWrite(buffer, length, change);
+  // The readings that recorded voices are cut from (AU-12). The page's player hands its own to its worker, so they are read
+  // again here (the browser keeps them). Until 2026-12-04 a saved video was given none, and its voices were made in code.
+  let recordings = null;
+  if (change?.on && usesRecorded(change.profile, change.fixed ?? [])) {
+    try {
+      recordings = (await readVoices()).map((x) => Float64Array.from(x));
+    } catch {
+      recordings = null; // the phrases that would be recorded are left out
+    }
+    if (signal?.aborted) throw new Stopped();
+  }
+  const { planes, changed } = soundToWrite(buffer, length, change, recordings);
   // The planes to write, not the decoded buffer, say how many channels: `orbit` (AU-17) makes a mono sound two.
   const channels = planes.length;
   const config = { codec: 'opus', sampleRate: SOUND_RATE, numberOfChannels: channels, bitrate: 128000 * channels };
@@ -375,7 +582,7 @@ async function encodeSound(file, seconds, signal, change = null) {
  * One pass through every frame at `rate`: draws, counts and encodes each. Returns what the file needs and the counts.
  * `onFrame(out, seconds, index)`, when given, is handed each drawn frame (`{ width, height, data }`) before it is encoded.
  */
-async function drawAll({ video, frames, renderer, profile, intensity, rise, overrides, signal, onProgress, onFrame, width, height, duration, features = null }) {
+async function drawAll({ video, frames, renderer, profile, intensity, rise, fall = 0, overrides, signal, onProgress, onFrame, width, height, duration, features = null }) {
   await frames.open();
   const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect));
   const counter = new FlashCounter();
@@ -393,7 +600,7 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, over
     // The frame rate is not known before the frames have been seen: the encoder is told the nominal 30, which only steers
     // its rate control; each frame carries its own time.
     encoder.configure(video.config);
-    const held = video.plan.option ? { [video.plan.option]: { quantizer: video.plan.quantizer } } : {};
+    const held = video.plan.option ? { [video.plan.option]: { quantizer: video.quantizer ?? video.plan.quantizer } } : {};
     let lastKey = -Infinity;
     for (let index = 0; ; ) {
       if (signal?.aborted) throw new Stopped();
@@ -403,9 +610,10 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, over
       if (!frame) break;
       const { image, seconds } = frame;
       if (times.length && seconds <= times.at(-1)) continue; // the same frame again: it is in already
-      // In a come-up each frame is at the climb's intensity for its own time, the steady parameters at the intensity set.
+      // In a course each frame is at the course's intensity for its own time, the steady parameters at the intensity set: the
+      // file is one pass of the video, so its course runs over the video's own length once (WB-38).
       // A parameter that hears the sound follows its features at this frame's time (FX-35), as on the screen.
-      const values = profileValues(profile, comeUp(intensity, seconds, rise), overrides, seconds, intensity, heardAt(features, seconds));
+      const values = profileValues(profile, course(intensity, seconds, { rise, fall, length: duration }), overrides, seconds, intensity, heardAt(features, seconds));
       const out = session.frame(image, values, { index, seconds, repeat: false }, { blocks: true, show: false });
       const figures = counter.push(out.blocks, seconds);
       input.worstArea = Math.max(input.worstArea, figures.window.input.worstArea);
@@ -435,23 +643,27 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, over
 
 /**
  * Saves a video. `source` is { file, width, height, duration } for a chosen video or { photo } for the test video.
- * `profile` is a parsed profile (the page's `current()`), with `intensity`, `rise` (the come-up in seconds, 0 for none) and
+ * `profile` is a parsed profile (the page's `current()`), with `intensity`, `rise` (the come-up in seconds, 0 for none), `fall`
+ * (the come-down in seconds, counted back from the end of the video, 0 for none; WB-38) and
  * `overrides` as the page draws it.
  * `signal` (an AbortSignal) stops it: the promise then rejects with `Stopped`. `onProgress({ frames, seconds, duration })`
- * is called after each frame. `codecs`, when given, names the codecs to try (of VIDEO_CODECS, in their order). Resolves
+ * is called after each frame. `codecs`, when given, names the codecs to try (of VIDEO_CODECS, in their order). `height`,
+ * when given and lower than a chosen video's own, is the height it is saved at (`sizeFor`); `smaller` asks for a smaller
+ * file (`SMALLER`). Resolves
  * with { blob, frames, seconds, fps, width, height, codec, sound, flash: { output, input, over } }: `codec` is the name of
  * the one used ('AV1', 'VP9' or 'VP8'); `sound` is 'changed' (the profile's changed sound, WB-28), 'kept', 'none' (the file has no sound the browser
  * could read) or 'cannot' (it cannot encode Opus); `over` is true when the clip breaks the command line's rule (a quarter
  * of a window over LIMIT flashes in a second with a worst window higher than the input's, or AREA of all the blocks or
  * more over it, a larger share than the input's).
  */
-export async function saveVideo({ source, renderer, profile, intensity, rise = 0, overrides, signal, onProgress, onFrame, sound: soundChange = null, features = null, codecs = null }) {
+export async function saveVideo({ source, renderer, profile, intensity, rise = 0, fall = 0, overrides, signal, onProgress, onFrame, sound: soundChange = null, features = null, codecs = null, height: wanted = 0, smaller = false }) {
   if (!canSave()) throw new Error('This browser cannot save a video: it has no WebCodecs video encoder.');
   const test = Boolean(source.photo);
-  const width = test ? TEST_WIDTH : source.width;
-  const height = test ? TEST_HEIGHT : source.height;
+  // A chosen video is saved at its own size, or `wanted` high where that is lower (`sizeFor`): its frames are made smaller by
+  // the browser's own scaling as they are read, as the page's "Drawn at" makes them, and the effects are drawn at that size.
+  const { width, height } = test ? { width: TEST_WIDTH, height: TEST_HEIGHT } : sizeFor(source.width, source.height, wanted);
   const duration = test ? TEST_FRAMES / TEST_FPS : source.duration;
-  const video = await chooseVideoCodec(width, height, codecs);
+  const video = await chooseVideoCodec(width, height, codecs, smaller);
   if (!video) throw new Error(`This browser cannot encode a video of ${width} by ${height} as AV1, VP9 or VP8, so it cannot be saved here.`);
 
   let drawn = null;
@@ -459,11 +671,11 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
   for (let attempt = 0; ; attempt++) {
     const frames = test ? new TestFrames(source.photo) : new VideoFrames(source.file, width, height, rate);
     try {
-      drawn = await drawAll({ video, frames, renderer, profile, intensity, rise, overrides, signal, onProgress, onFrame, width, height, duration, features });
+      drawn = await drawAll({ video, frames, renderer, profile, intensity, rise, fall, overrides, signal, onProgress, onFrame, width, height, duration, features });
       break;
     } catch (error) {
       if (!(error instanceof Dropped)) throw error;
-      if (attempt >= RETRIES) throw new Error('The browser kept skipping frames of this video, so it could not be saved whole.');
+      if (attempt >= RETRIES) throw new Error(`The browser kept skipping frames of this video, so it could not be saved whole. What stopped it: ${error.why}.`);
       rate /= 2;
     }
   }

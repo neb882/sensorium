@@ -103,6 +103,31 @@ def test_rise_on_a_folder_of_frames_gives_the_librarys_frames(tmp_path):
     assert not np.array_equal(written[3], plain[3]), "the rise changed nothing"
 
 
+def test_fall_on_a_folder_of_frames_gives_the_librarys_frames(tmp_path):
+    source, target = tmp_path / "clip", tmp_path / "out"
+    assert main(["synth", "disc", str(source)]) == 0
+    assert main(["render", str(source), "-o", str(target), "-p", EXAMPLE, "-i", "1", "--fps", "24", "--rise", "0.25", "--fall", "0.5"]) == 0
+    expected = list(render(synth.disc(), load_profile(EXAMPLE), 1, fps=24, rise=0.25, fall=0.5))
+    plain = list(render(synth.disc(), load_profile(EXAMPLE), 1, fps=24, rise=0.25))
+    written = [io.read_image(p) for p in io.frame_paths(target)]
+    assert len(written) == len(expected) == 24
+    assert all(np.array_equal(w, e) for w, e in zip(written, expected))
+    assert not np.array_equal(written[20], plain[20]), "the fall changed nothing"
+
+
+def test_fall_on_a_picture_or_below_0_ends_with_the_librarys_message_and_status_2(tmp_path, capsys):
+    source = tmp_path / "in.png"
+    assert main(["synth", "scene", str(source)]) == 0
+    capsys.readouterr()
+    assert main(["render", str(source), "-o", str(tmp_path / "o.png"), "-p", EXAMPLE, "-i", "1", "--fall", "2"]) == 2
+    assert "error: a fall is over seconds, so it needs a frame rate; a still picture has none" in capsys.readouterr().err
+    clip = tmp_path / "clip"
+    assert main(["synth", "disc", str(clip)]) == 0
+    capsys.readouterr()
+    assert main(["render", str(clip), "-o", str(tmp_path / "out"), "-p", EXAMPLE, "-i", "1", "--fps", "24", "--fall", "-1"]) == 2
+    assert "error: fall is a number of seconds from 0 up, not -1.0" in capsys.readouterr().err
+
+
 def test_rise_on_a_picture_or_below_0_ends_with_the_librarys_message_and_status_2(tmp_path, capsys):
     source = tmp_path / "in.png"
     assert main(["synth", "scene", str(source)]) == 0
@@ -277,7 +302,7 @@ TARGETS = ["out.mp4", "out"]  # a video out, and a folder of frames out
 
 def stand_in(make):
     """A `render` for the command to call, whose frames come from `make(frames, fps)` (it is given the input's frames)."""
-    def fake(frames, profile, intensity, *, seed=0, fps=None, allow_flicker=False, rise=0.0):
+    def fake(frames, profile, intensity, *, seed=0, fps=None, allow_flicker=False, rise=0.0, fall=0.0, length=None):
         return make(frames, fps)
     return fake
 

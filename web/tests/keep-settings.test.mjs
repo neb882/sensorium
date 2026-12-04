@@ -149,6 +149,7 @@ pageTest('Copy link gives a link that a new page opens to the same state and the
   const moved = await setUp(page);
   const shown = await sliderValues(page);
   await page.locator('#rise').evaluate((list) => { list.value = 'third'; list.dispatchEvent(new Event('change')); });
+  await page.locator('#fall').evaluate((list) => { list.value = 'fifth'; list.dispatchEvent(new Event('change')); });
   await page.locator('#sound-on').evaluate((box) => { box.checked = false; box.dispatchEvent(new Event('change')); });
   await page.locator('#copy-link').click();
   await page.waitForFunction(() => /Copied a link/.test(document.getElementById('keep-note').textContent));
@@ -161,6 +162,8 @@ pageTest('Copy link gives a link that a new page opens to the same state and the
     assert.equal(await other.locator('#profile-list').inputValue(), PROFILE);
     assert.equal(Number(await other.locator('#intensity').inputValue()), INTENSITY);
     assert.equal(await other.locator('#rise').inputValue(), 'third');
+    assert.equal(await other.locator('#fall').inputValue(), 'fifth', 'the come-down is in the link (WB-38)');
+    assert.match(link, /&down=fifth/);
     assert.equal(await other.locator('#sound-on').isChecked(), false);
     assert.equal(await other.locator('.param.fixed, .sound-param.fixed').count(), 3, 'the three sliders are held');
     assert.deepEqual(await sliderValues(other), shown, 'every slider shows what it showed');
@@ -190,6 +193,7 @@ const BAD = [
   ['a value that is not a number', `#p=${PROFILE}&i=0.5&e1.zoom=lots`],
   ['an unknown part', `#p=${PROFILE}&i=0.5&what=1`],
   ['no intensity', `#p=${PROFILE}`],
+  ['an unknown come-down', `#p=${PROFILE}&i=0.5&down=forever`], // WB-38
 ];
 pageTest('a malformed state after # changes nothing and is said in a line', async (page) => {
   const plain = await lastPicture(page);

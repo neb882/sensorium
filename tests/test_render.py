@@ -224,6 +224,51 @@ def test_a_rise_that_is_a_fraction_of_the_intensity_climbs_to_that_fraction(exam
     assert np.array_equal(risen[2], mid)
 
 
+def test_a_fall_comes_down_to_the_input_over_the_clips_last_seconds(example):
+    """WB-38: over the last `fall` seconds each frame is the render at intensity s((length - t) / fall), worked out here."""
+    clip = [synth.scene()] * 12  # 3 seconds at 4 frames a second
+    fps = 4
+    plain = list(render(clip, example, 1, fps=fps))
+    fallen = list(render(clip, example, 1, fps=fps, fall=2))
+    for index in range(4):  # the first second, before the fall
+        assert np.array_equal(fallen[index], plain[index]), index
+    for index in range(4, 12):
+        (want,) = render([synth.scene()], example, smooth((3 - index / fps) / 2))
+        assert np.array_equal(fallen[index], want), index
+    (half,) = render([synth.scene()], example, 0.5)
+    assert np.array_equal(fallen[8], half), "1 second from the end of a 2 second fall the intensity is half"
+    assert not np.array_equal(fallen[11], plain[11]), "the last frame came down"
+
+
+def test_where_a_rise_and_a_fall_overlap_a_frame_takes_the_lower(example):
+    clip = [synth.scene()] * 12
+    both = list(render(clip, example, 1, fps=4, rise=2, fall=2))
+    for index in range(12):
+        t = index / 4
+        (want,) = render([synth.scene()], example, min(smooth(t / 2), smooth((3 - t) / 2)))
+        assert np.array_equal(both[index], want), index
+    # A frame that only a list of frames gives the length of, given from a generator with `length`, is the same.
+    given = list(render((f for f in clip), example, 1, fps=4, rise=2, fall=2, length=3))
+    assert all(np.array_equal(a, b) for a, b in zip(both, given))
+
+
+def test_without_a_fall_the_render_is_what_it_was_and_intensity_0_is_the_input_under_any_course(example):
+    clip = [synth.scene()] * 8
+    assert all(np.array_equal(a, b) for a, b in zip(render(clip, example, 1, fps=4, rise=1), render(clip, example, 1, fps=4, rise=1, fall=0)))
+    for out, inp in zip(render(clip, example, 0, fps=4, rise=1, fall=1), clip):
+        assert np.array_equal(out, inp)
+
+
+def test_a_fall_for_a_still_picture_below_0_or_with_no_length_is_refused(example):
+    with pytest.raises(ValueError, match="fall.*frame rate"):
+        render([synth.scene()], example, 1, fall=2)
+    for odd in (-1, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="fall"):
+            render([synth.scene()], example, 1, fps=4, fall=odd)
+    with pytest.raises(ValueError, match="length"):
+        render((f for f in [synth.scene()]), example, 1, fps=4, fall=1)
+
+
 def test_a_rise_for_a_still_picture_or_below_0_is_refused_when_render_is_called(example):
     with pytest.raises(ValueError, match="rise.*frame rate"):
         render([synth.scene()], example, 1, rise=2)

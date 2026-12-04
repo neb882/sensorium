@@ -193,7 +193,8 @@ export function shaped(carrier, high, speech, start, bands, rate) {
  * The sound with the phrases misheard: one new Float64Array for each channel. `sound` is never written into.
  * `values.one(name, start, stop)` gives one parameter's values at those samples and `values.at(name, n)` at one sample.
  * `seed` is the effect's own number, a whole number below 2**32. `render.js` does not call this for an entry that is off.
- * `recordings` is the four readings, as the voices take them, or null: a phrase that would be recorded is then made in code.
+ * `recordings` is the four readings, as the voices take them, or null: a phrase that would be recorded is then left out,
+ * and the clip's sound there is its own (the voices' rule, the owner's word of 2026-12-04).
  */
 export function apply(sound, values, { rate, seed, recordings = null }) {
   if (!(Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32)) throw new Error(`${name} takes a whole number below 2**32 as its seed, not ${seed}`);
@@ -205,7 +206,8 @@ export function apply(sound, values, { rate, seed, recordings = null }) {
   for (const { phrase, bands } of schedule(seed, size / rate, read)) {
     const start = pyRound(phrase.start * rate);
     if (start >= size) continue;
-    const speech = phrase.recorded && recordings
+    if (phrase.recorded && !recordings) continue; // left out, never made in code in its place
+    const speech = phrase.recorded
       ? recordedSound(phrase, voices, seed, rate, recordings[recordingFor(phrase.voice, voices)])
       : phraseSound(phrase, voices[phrase.voice], seed, rate);
     const stop = Math.min(size, start + speech.length);

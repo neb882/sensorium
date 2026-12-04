@@ -3,7 +3,8 @@
 // voice is made and what is left out. A phrase is made here from numbers, or, with `recorded` above 0 and the readings
 // handed to `apply` (`recordings`), cut from the LibriVox readings of sounds/voices/ (AU-08, AU-12): the page reads and
 // decodes them (`voices.js`), and this file only makes sound from the samples it is given. Without them a phrase that would
-// be recorded is made in code, as `recorded` 0 would make it.
+// be recorded is left out: a voice made in code never stands in for a recorded one (the owner's word of 2026-12-04; until
+// then it was made in code, as `recorded` 0 makes it).
 //
 // The effect takes one number, its seed (`seed` below), and draws every other number from the repository's whole-number
 // hash (lib/hash.js, the hash of sensorium/lattice.py). The Python draws that seed from the stream the renderer gives it;
@@ -618,7 +619,7 @@ export function clipLevel(sound, rate) {
  * `values.one(name, start, stop)` gives one parameter's values at those samples and `values.at(name, n)` at one sample.
  * `seed` is the effect's own number, a whole number below 2**32. `render.js` does not call this for an entry that is off.
  * `recordings` is the four readings of `RECORDINGS`, in that order, each a Float64Array at `FILE_RATE` (`voices.js`), or
- * null or absent where they could not be read: a phrase that would be recorded is then made in code.
+ * null or absent where they could not be read: a phrase that would be recorded is then left out.
  */
 export function apply(sound, values, { rate, seed, recordings = null }) {
   if (!(Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32)) throw new Error(`${name} takes a whole number below 2**32 as its seed, not ${seed}`);
@@ -631,7 +632,8 @@ export function apply(sound, values, { rate, seed, recordings = null }) {
   for (const phrase of schedule(seed, size / rate, read)) {
     const start = pyRound(phrase.start * rate);
     if (start >= size) continue;
-    const made = phrase.recorded && recordings
+    if (phrase.recorded && !recordings) continue; // left out, never made in code in its place
+    const made = phrase.recorded
       ? recordedSound(phrase, voices, seed, rate, recordings[recordingFor(phrase.voice, voices)])
       : phraseSound(phrase, voices[phrase.voice], seed, rate);
     const length = Math.min(made.length, size - start);

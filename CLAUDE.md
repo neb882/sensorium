@@ -1,19 +1,40 @@
 # sensorium
 
 A tool that renders ordinary images and video as replications: recreations of the visual effects reported under
-hallucinogens, with selectable profiles for psychedelics, dissociatives and deliriants. It is Python: a library
-and a command line that take a picture, a folder of frames or a video file and write the same. The renderer,
-the profile format, the effects listed in `docs/EFFECTS.md` ("What is built") and the tests are built. The page offers the
-substance profiles `web/profiles/index.json` lists: ketamine, and working drafts (tuned in place since 2026-12-03, HK-02; a numbered snapshot goes into `docs/drafts/` only when the owner is sent a clip of one) for psilocybin, LSD,
-DMT, ketamine, and diphenhydramine and datura together. Until 2026-12-03 each draft kept its earlier, fainter tuning below 0.5; since then each is tuned over its whole slider (`docs/PLAN.md`). Every figure of the drafts is a guess that nobody has rated. Sound is in scope since 2026-12-01. A video's sound is carried to the output unchanged,
-unless a profile's `sound` list changes it; ten sound effects are built (`auditory-suppression`, `auditory-distortion` in four parts: a wavering pitch, a swept comb, echoes and a distant room, voices with no words, a part of `auditory-hallucination`, made in code or, with `recorded`, cut from four public-domain LibriVox readings into grains too short for a word, which the page plays too (AU-12), the clip's own sound shaped into the rhythm and bands of speech with no words, `auditory-misinterpretation` (AU-14), `tinnitus`: a low drone or buzz, a whine and crackle, `knocks` and `heartbeat`, sounds added to the room, and three that change the clip's own sound, `auditory-enhancement` (clearer, warmer, wider), `orbit` (circling the head; a mono sound comes out with two channels) and `pulse` (a throb in the level), AU-17, `docs/SOUND.md`). The newest drafts in `docs/drafts/` use the first seven, and so do the page's five drafts in `web/profiles/` (WB-28), which are tuned in place and equal no numbered draft since HK-02. The page plays a profile's `sound` list over a chosen video's sound, under the same loudness guard, with a tick box that turns it off, and puts it in a saved video (WB-28, `web/README.md`, "Sound").
+hallucinogens, with selectable profiles for psychedelics, dissociatives and deliriants. The page is the primary
+interface: <https://neb882.github.io/sensorium/>. A Python library and command line render the effects that have a
+Python version: a picture, a folder of frames or a video file in, and the same out.
+
+What is built:
+
+- **The renderer, the profile format, the effects** listed in `docs/EFFECTS.md` ("What is built"), and the tests.
+- **The profiles** that `web/profiles/index.json` lists: working drafts for psilocybin, LSD, DMT, ketamine, and
+  diphenhydramine and datura together, and the first ketamine version. Each draft is tuned in place over its whole
+  slider (since 2026-12-03, HK-02, `docs/PLAN.md`) and equals no numbered draft. A numbered snapshot goes into
+  `docs/drafts/` only when the owner is sent a clip of one. Every figure of the drafts is a guess that nobody has rated.
+- **Sound**, in scope since 2026-12-01. A video's sound is carried to the output unchanged unless a profile's `sound`
+  list changes it. Ten sound effects are built (`docs/SOUND.md`):
+  - `auditory-suppression`;
+  - `auditory-distortion`, in four parts: a wavering pitch, a swept comb, echoes and a distant room;
+  - `auditory-hallucination`: voices with no words, cut from four public-domain LibriVox readings into grains too
+    short for a word. No voice is made in code (the owner's word of 2026-12-04; AU-18 removes the code that made them);
+  - `auditory-misinterpretation`: the clip's own sound shaped into the rhythm and bands of speech with no words (AU-14);
+  - `tinnitus`: a low drone or buzz, a whine and crackle;
+  - `knocks` and `heartbeat`: sounds added to the room;
+  - `auditory-enhancement` (clearer, warmer, wider), `orbit` (circling the head; a mono sound comes out with two
+    channels) and `pulse` (a throb in the level), which change the clip's own sound (AU-17).
+- **Sound in the page.** The page plays a profile's `sound` list over a chosen video's sound, under the loudness guard,
+  with a tick box that turns it off, and puts it in a saved video (WB-28, `web/README.md`, "Sound"). The page's five
+  drafts use the first seven effects.
 
 ## Start here
 
 - `docs/PLAN.md`: the plan of 2026-12-03 for perfecting the profiles. What is going wrong, the rules lifted, the bar
   each profile must reach, the queue of orders and how the orchestrator works. It stands over PROGRESS's `next`.
 - `docs/PROGRESS.json`: where things stand, what is next, and the questions waiting on the owner. Read it
-  first. Update it when an order, a decision or a dead end lands.
+  first. Update it when an order, a decision or a dead end lands, and keep its `next` to what is next.
+- `docs/LOG.md`: what happened, day by day, newest first. It stood in `docs/PROGRESS.json`'s `next` until 2026-12-04.
+  Add a dated line there when something lands.
 - `BRIEF.md`: the handoff from the planning conversation of 2026-12-01. The goal, prior art, feasibility, a
   proposed design and the open questions.
 - `docs/PIPELINE.md`: how work is run, including unattended and multi-agent work. Read it before starting
@@ -61,6 +82,7 @@ uv run sensorium render out/scene.png -p tests/profiles/example.json -i 0.5 -o o
 uv run sensorium render in.mp4 -p web/profiles/ketamine.json -i 0.5 -o out.mp4                      # a video file in and out (.mp4 .mov .mkv .webm); needs ffmpeg on PATH
 uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --no-sound -o out.mp4          # the sound of a video is carried to a video output by default; --no-sound drops it
 uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --rise 10 -o out.mp4            # the intensity climbs from 0 to 0.5 over the first 10 seconds; a clip only
+uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --rise 10 --fall 10 -o out.mp4  # and comes down to 0 over the last 10 seconds; where the two overlap a frame takes the lower; a clip only
 SENSORIUM_UPDATE_GOLDEN=example uv run pytest -n 0 tests/test_golden.py   # write one profile's hashes again, on one core; only after looking at the frames
 npm ci && npx playwright install chromium    # once: the page's test tool, at the version on record, and its browser
 npm test                                     # the page's browser tests, against the Python render; about 26 minutes in one job on CI's runner (2026-12-03), where CI splits them in three shards (`node --test --test-shard=N/3`); needs uv on PATH and `uv sync --locked`
@@ -146,11 +168,13 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   known.] The rule is for the effects. Levelling a clip's sound (AU-16) is a change of volume, not an effect: with it
   off the page and the command line give the input itself at intensity 0, and with the page's box on (the default)
   intensity 0 gives the levelled input, with no effect applied.
-- **The page is the primary interface, and the Python renderer is the reference.** Each effect is settled in
-  Python first, with its tests and hashes. The page's version is checked against the Python render of the same
-  picture. Since 2026-12-03 an effect may land in the page first as a prototype, with page tests only, and is
-  ported to Python once the owner keeps its look (HK-02, `docs/PLAN.md`). [The owner chose a page on 2026-12-01. Graphics cards do not give the same pixels as one another,
-  so only the Python path can be held to exact hashes.]
+- **The page is the primary interface, and the Python renderer is the reference for the effects it has.** An
+  effect built in Python has its tests and hashes there, and the page's version is checked against the Python render
+  of the same picture. Since 2026-12-03 an effect may land in the page first as a prototype, with page tests only
+  (HK-02, `docs/PLAN.md`). A prototype is not owed a Python port: the owner's word of 2026-12-04 ("I'm not too worried
+  about the python pipeline"). A profile that names one is drawn only by the page. [The owner chose a page on
+  2026-12-01. Graphics cards do not give the same pixels as one another, so only the Python path can be held to exact
+  hashes; a page-only effect is held by its page tests instead.]
 - **Everything under `web/` runs in a browser from a subfolder:** relative URLs only, no build step, no
   framework, no script or font from another site. What a visitor loads into the page stays on their device.
   [GitHub Pages serves the folder as it is. People will put their own pictures and videos into the page.]

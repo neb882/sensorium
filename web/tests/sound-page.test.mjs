@@ -232,33 +232,39 @@ pageTest('the same on the test video, which loops: a change at 6 seconds of its 
   await page.locator('#play').click();
 });
 
-pageTest('a come-up: the page\'s track is the Python\'s render_sound with the rise within 1e-5, under the caps, and a change of the come-up is heard while the clip plays (WB-30)', async (page) => {
+pageTest('a course: the page\'s track runs over 5 loops of the 6-second clip and is the Python\'s render_sound of the clip laid end to end 5 times with the rise and the fall within 1e-5, under the caps, and a change of the come-up is heard while the clip plays (WB-30, WB-38)', async (page) => {
   await loadWithSound(page);
-  // The clip is 6 seconds: the first third is 2 seconds.
+  // The clip is 6 seconds, so the course runs over 5 loops of it (30 seconds): a third up is 10 seconds, a third down 10.
   let mark = await soundMark(page);
   await page.locator('#rise').selectOption('third');
+  await page.locator('#fall').selectOption('third');
   let state = await soundSettled(page, mark);
   assert.equal(state.made.used, true);
   const input = await pageTrack(page, 'input');
   const made = await pageTrack(page, 'made');
-  const rise = 6 / 3;
-  const python = pythonTrack(folder, f64(input.channels), input.rate, profileFile, 0.5, 'input', rise);
+  const loops = 5;
+  assert.equal(made.channels[0].length, loops * input.channels[0].length, 'the track is 5 loops of the clip long');
+  const python = pythonTrack(folder, f64(input.channels), input.rate, profileFile, 0.5, 'input', 10, 10, loops);
   assert.equal(python.head.changed, true);
   const worst = largestDifference(made.channels, python.channels);
-  console.log(`# the track with a come-up over the first third (${rise} s) is ${worst.toExponential(2)} from the Python's render_sound with rise`);
+  console.log(`# the track of a course a third up and a third down over 5 loops (10 s and 10 s) is ${worst.toExponential(2)} from the Python's render_sound`);
   assert.ok(worst <= 1e-5, `the page's track is ${worst} from the Python's`);
-  assertUnderCaps(made.channels, input.channels, input.rate, 'the come-up');
-  // It is not the track without a come-up, and in the climb's first part it is nearer the input than the track without is.
-  const plain = pythonTrack(folder, f64(input.channels), input.rate, profileFile, 0.5, 'input', 0);
-  assert.ok(largestDifference(made.channels, plain.channels) > 1e-3, 'the come-up changes the track');
-  const early = (a, b) => largestDifference(a.map((x) => x.subarray(0, 4800)), b.map((x) => x.subarray(0, 4800)));
-  assert.ok(early(made.channels, input.channels) < 0.5 * early(plain.channels, input.channels), 'the first 0.1 s of the track is nearer the input with a come-up');
-  // Intensity 0 with a come-up is the input.
+  assertUnderCaps(made.channels, input.channels, input.rate, 'the course');
+  // It is not the track without a course: at its start and its end it is nearer the input than the track without is.
+  const tiled = input.channels.map((x) => { const out = new Float32Array(x.length * loops); for (let k = 0; k < loops; k++) out.set(x, k * x.length); return out; });
+  const plain = pythonTrack(folder, f64(input.channels), input.rate, profileFile, 0.5, 'input', 0, 0, loops);
+  assert.ok(largestDifference(made.channels, plain.channels) > 1e-3, 'the course changes the track');
+  const size = made.channels[0].length;
+  const part = (channels, from, to) => channels.map((x) => x.subarray(from, to));
+  const near = (a, b, from, to) => largestDifference(part(a, from, to), part(b, from, to));
+  assert.ok(near(made.channels, tiled, 0, 4800) < 0.5 * near(plain.channels, tiled, 0, 4800), 'the first 0.1 s of the course is nearer the input than the track without a course is');
+  assert.ok(near(made.channels, tiled, size - 4800, size) < 0.5 * near(plain.channels, tiled, size - 4800, size), 'and so are its last 0.1 s: it comes down');
+  // Intensity 0 with a course is the input.
   mark = await soundMark(page);
   await setSlider(page, '#intensity', 0);
   state = await soundSettled(page, mark);
-  assert.equal(state.made.used, false, 'intensity 0 leaves the sound as it is, whatever the come-up: the input, levelled where the box is ticked (this clip is loud enough that levelling leaves it as it is)');
-  assert.equal(largestDifference((await pageTrack(page, 'made')).channels, input.channels), 0);
+  assert.equal(state.made.used, false, 'intensity 0 leaves the sound as it is, whatever the course: the input, levelled where the box is ticked (this clip is loud enough that levelling leaves it as it is)');
+  assert.equal(largestDifference((await pageTrack(page, 'made')).channels, tiled), 0);
   await setSlider(page, '#intensity', 0.5);
   await soundSettled(page, mark);
   // A change of the come-up while the clip plays is switched in as any other change is.
@@ -269,13 +275,14 @@ pageTest('a come-up: the page\'s track is the Python\'s render_sound with the ri
   await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
   await changeWhilePlaying(page, 'the come-up changed', () => page.locator('#rise').selectOption('half'));
   const half = await pageTrack(page, 'made');
-  assert.ok(largestDifference(half.channels, pythonTrack(folder, f64(input.channels), input.rate, profileFile, 0.5, 'input', 3).channels) <= 1e-5, 'the new track is the Python\'s with a rise of 3 seconds');
+  assert.ok(largestDifference(half.channels, pythonTrack(folder, f64(input.channels), input.rate, profileFile, 0.5, 'input', 15, 10, loops).channels) <= 1e-5, 'the new track is the Python\'s with a rise of 15 seconds and a fall of 10');
   await page.locator('#play').click();
 });
 
-pageTest('Save video puts the come-up in the file\'s sound: its start is the Python\'s render with the rise and not the render without (WB-30)', async (page) => {
+pageTest('Save video puts the course in the file\'s sound, over one pass: its start and its end are the Python\'s render with the rise and the fall and not the render without (WB-30, WB-38)', async (page) => {
   await loadWithSound(page);
-  await page.locator('#rise').selectOption('third'); // 2 of the clip\'s 6 seconds
+  await page.locator('#rise').selectOption('third'); // 2 of the clip\'s 6 seconds: a saved video is one pass of the clip (WB-38)
+  await page.locator('#fall').selectOption('third'); // and 2 down at its end
   const mark = await soundMark(page);
   await setSlider(page, '#intensity', 1);
   await soundSettled(page, mark);
@@ -284,7 +291,7 @@ pageTest('Save video puts the come-up in the file\'s sound: its start is the Pyt
   const bytes = await download(page, path.join(folder, 'saved-rise.webm'));
   const mine = await browserDecode(page, bytes);
   const theirs = f64(await browserDecode(page, clip));
-  const rise = pythonTrack(folder, theirs, 48000, profileFile, 1, 'input', 2).channels;
+  const rise = pythonTrack(folder, theirs, 48000, profileFile, 1, 'input', 2, 2).channels;
   const plain = pythonTrack(folder, theirs, 48000, profileFile, 1, 'input', 0).channels;
   // The first channel is a sweep, which the file's lossy coding keeps to within a few percent; the second is noise, which it
   // does not. The coding delays the sound by 24 samples (measured), so each comparison takes the best of a few samples either way.
@@ -304,6 +311,12 @@ pageTest('Save video puts the come-up in the file\'s sound: its start is the Pyt
   const nearPlain = rms(mine, plain, 0.1, 1);
   assert.ok(nearRise < 0.5 * nearPlain, `the start of the saved sound is nearer the render with the rise (${nearRise}) than the render without (${nearPlain})`);
   assert.ok(rms(mine, rise, 4, 5) < 0.5 * rms(mine, theirs, 4, 5), 'the end of the saved sound is the changed sound: near the render, and far from the input\'s');
+  // WB-38: its last part comes down, nearer the render with the fall than the render without.
+  const end = theirs[0].length / 48000;
+  const nearFall = rms(mine, rise, end - 0.6, end - 0.1);
+  const farFall = rms(mine, plain, end - 0.6, end - 0.1);
+  console.log(`# the last 0.6 to 0.1 s: ${nearFall.toExponential(2)} from the render with the fall, ${farFall.toExponential(2)} from the render without`);
+  assert.ok(nearFall < 0.5 * farFall, `the end of the saved sound is nearer the render with the fall (${nearFall}) than the render without (${farFall})`);
 });
 
 /** The test video's quiet room at `rate`, made by the page's own module in node. */

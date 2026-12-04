@@ -9,7 +9,7 @@
 // and run in straight lines between them, as the Python's are, so that waves and the rise move the sound as they move
 // the picture and a steady parameter holds one value.
 
-import { valuesOf } from '../profile.js';
+import { course, valuesOf } from '../profile.js';
 import { caps, checkSound, guard } from './guard.js';
 import * as suppression from './auditory-suppression.js';
 import * as distortion from './auditory-distortion.js';
@@ -28,7 +28,7 @@ import { ALLOWANCE, Schedule, closedness, floorGap } from '../../effects/blinks.
 export const MOST_CHANNELS = 2;
 
 // The four readings that recorded phrases are cut from, as the sound worker holds them (`useRecordings`), or null: a phrase
-// that would be recorded is then made in code.
+// that would be recorded is then left out.
 let readings = null;
 
 /** Keeps the readings (a list of four Float64Array at 24000 a second, or null) for every `renderSound` that is given none. */
@@ -47,18 +47,16 @@ export function controlTimes(seconds) {
   return times;
 }
 
-const smoothstep = (x) => x * x * (3.0 - 2.0 * x);
-
 /**
  * `_at_points`: one entry's values at each control point, as {parameter: Float64Array}. `now` is the intensity the
- * rise has reached at that time. `fixed` maps a parameter to a value held at every time (a slider set by hand).
+ * rise and the fall (`course` of profile.js, WB-38; the fall counted back from `length` seconds) give at that time. `fixed` maps a parameter to a value held at every time (a slider set by hand).
  */
-export function atPoints(use, intensity, times, rise = 0, fixed = {}) {
+export function atPoints(use, intensity, times, rise = 0, fixed = {}, fall = 0, length = 0) {
   const out = {};
   for (const param of use.effect.params) out[param.name] = new Float64Array(times.length);
   for (let k = 0; k < times.length; k++) {
     const t = times[k];
-    const now = rise > 0 ? intensity * smoothstep(Math.min(t / rise, 1.0)) : intensity;
+    const now = course(intensity, t, { rise, fall, length });
     const got = valuesOf(use, now, fixed, t, intensity);
     for (const param of use.effect.params) out[param.name][k] = got[param.name];
   }
@@ -106,7 +104,7 @@ function interpolateSamples(points, times, start, stop, rate) {
  * points 0.01 seconds apart and run in straight lines between, as the Python's is. `fixed` maps a parameter of the
  * picture's blinks to a value held at every time (its sliders set by hand).
  */
-export function viewClosed(effects, intensity, size, rate, { seed = null, rise = 0, fixed = {} } = {}) {
+export function viewClosed(effects, intensity, size, rate, { seed = null, rise = 0, fall = 0, fixed = {} } = {}) {
   const place = (effects ?? []).findIndex((use) => use.effect.name === 'blinks');
   if (place < 0) return null;
   const use = effects[place];
@@ -123,7 +121,7 @@ export function viewClosed(effects, intensity, size, rate, { seed = null, rise =
   for (let k = 0; k < count; k++) {
     const t = k / 100.0;
     times[k] = t;
-    const now = rise > 0 ? intensity * smoothstep(Math.min(t / rise, 1.0)) : intensity;
+    const now = course(intensity, t, { rise, fall, length: size / rate });
     closed[k] = valuesOf(use, now, fixed, t, intensity).closed;
   }
   const out = interpolateSamples(closed, times, 0, size, rate);
@@ -176,9 +174,10 @@ export class SampleValues {
   }
 }
 
-function checkArguments(sound, rate, intensity, rise) {
+function checkArguments(sound, rate, intensity, rise, fall = 0) {
   if (!(typeof intensity === 'number' && intensity >= 0 && intensity <= 1)) throw new Error(`intensity runs from 0 to 1, not ${intensity}`);
   if (!(typeof rise === 'number' && rise >= 0 && rise < Infinity)) throw new Error(`rise is a number of seconds from 0 up, not ${rise}`);
+  if (!(typeof fall === 'number' && fall >= 0 && fall < Infinity)) throw new Error(`fall is a number of seconds from 0 up, not ${fall}`);
   if (!(Number.isInteger(rate) && rate >= 1)) throw new Error(`the sample rate is a whole number of hertz from 1 up, not ${rate}`);
   checkSound(sound);
 }
@@ -188,16 +187,17 @@ function checkArguments(sound, rate, intensity, rise) {
  * point of a clip this many seconds long. It needs no samples. `fixed` is one object for each entry, as in
  * `renderSound`.
  */
-export function changesSound(profile, intensity, seconds, { rise = 0, fixed = [] } = {}) {
+export function changesSound(profile, intensity, seconds, { rise = 0, fall = 0, fixed = [] } = {}) {
   const times = controlTimes(seconds);
-  return (profile.sound ?? []).some((use, i) => !isOffAt(use.effect, atPoints(use, intensity, times, rise, fixed[i] ?? {})));
+  return (profile.sound ?? []).some((use, i) => !isOffAt(use.effect, atPoints(use, intensity, times, rise, fixed[i] ?? {}, fall, seconds)));
 }
 
 /**
  * The sound with the profile's `sound` list applied, and held to the loudness guard: `render_sound` of the Python.
  *
  * `sound` is a whole clip: a list of channels, each a Float64Array of the same length. `intensity` runs from 0 (the input
- * unchanged) to 1. With `rise` above 0 the intensity climbs from 0 as the Python's does. `fixed` is one object for each
+ * unchanged) to 1. With `rise` above 0 the intensity climbs from 0 as the Python's does, and with `fall` above 0 it comes
+ * down to 0 over the sound's last `fall` seconds as the Python's does (WB-38). `fixed` is one object for each
  * entry of the profile's `sound` list, mapping a parameter to a value held at every time (the page's sliders set by
  * hand); the Python has no such thing, and with none given the result is the Python's.
  *
@@ -222,24 +222,24 @@ export function changesSound(profile, intensity, seconds, { rise = 0, fixed = []
  *
  * `recordings` is the four LibriVox readings the voices cut recorded phrases from (AU-12), each a Float64Array at 24000 a
  * second in the order of `RECORDINGS` in auditory-hallucination.js; with none (the default is what `useRecordings` was given,
- * or null) a phrase that would be recorded is made in code, as `recorded` 0 makes it. `auditory-misinterpretation` takes
+ * or null) a phrase that would be recorded is left out (never made in code in its place). `auditory-misinterpretation` takes
  * its speech from the same readings (AU-14).
  *
  * `orbit` (AU-17) turns a sound of one channel into two, as the Python's does: `samples` then has two channels where `sound`
  * had one, and the caps are still the one channel's.
  */
-export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 0, fixed = [], seeds = [], recordings = readings, blinksSeed = null, pictureFixed = [] } = {}) {
-  checkArguments(sound, rate, intensity, rise);
+export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 0, fall = 0, fixed = [], seeds = [], recordings = readings, blinksSeed = null, pictureFixed = [] } = {}) {
+  checkArguments(sound, rate, intensity, rise, fall);
   const size = sound[0].length;
   const limits = caps(sound, rate);
   const times = controlTimes(size / rate);
-  const entries = (profile.sound ?? []).map((use, i) => ({ use, points: atPoints(use, intensity, times, rise, fixed[i] ?? {}) }));
+  const entries = (profile.sound ?? []).map((use, i) => ({ use, points: atPoints(use, intensity, times, rise, fixed[i] ?? {}, fall, size / rate) }));
   if (!entries.some(({ use, points }) => !isOffAt(use.effect, points))) {
     return { samples: sound, changed: false, notFinite: 0, ...limits, levelGain: 1.0, peakGain: 1.0, toneGain: 1.0 };
   }
   // How closed the picture's blinks hold the view at each sample (AU-13), from the seed the page gave the picture's blinks.
   const place = (profile.effects ?? []).findIndex((use) => use.effect.name === 'blinks');
-  const view = viewClosed(profile.effects, intensity, size, rate, { seed: blinksSeed, rise, fixed: pictureFixed[place] ?? {} });
+  const view = viewClosed(profile.effects, intensity, size, rate, { seed: blinksSeed, rise, fall, fixed: pictureFixed[place] ?? {} });
   let result = sound;
   for (const [i, { use, points }] of entries.entries()) {
     const module = MODULES.get(use.effect.name);

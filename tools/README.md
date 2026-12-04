@@ -34,8 +34,9 @@ runs in the project's own environment.
 ## Clips drawn in the page
 
 `page_clip.mjs` is a tool, not a test: `node tools/page_clip.mjs --profile web/profiles/dmt-draft.json --video out/in.mp4
---intensity 1 --rise 25 --seconds 30 --out out/dmt-1.mp4` draws a clip through a profile with the page's own "Save video"
+--intensity 1 --rise 10 --fall 10 --seconds 30 --out out/dmt-1.mp4` draws a clip through a profile with the page's own "Save video"
 path (`web/lib/save-video.js`, the sound list on and levelled, as the page saves by default) in the pre-installed Chromium.
+`--rise` and `--fall` are the come-up and the come-down in seconds (WB-38), over the clip once, as a saved video's are.
 It takes each frame as the page draws it, before the page's VP8 encoder, and the sound as the page writes it, before its
 Opus encoder, and encodes each once with ffmpeg into an MP4 (H.264 and AAC) at the video's own size (`--height` scales the
 input first, for a quicker draw). [The page's own WebM puts flat patches on smooth dim surfaces, `docs/reports/DR-05.md`.]

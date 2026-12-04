@@ -111,6 +111,87 @@ pageTest('the disc, 2 seconds at 24 frames a second, through the example profile
   assert.ok(neighbour > means[10] + 1, `frame 10 is nearer its own render (${means[10].toFixed(2)}) than frame 11's (${neighbour.toFixed(2)})`);
 });
 
+/**
+ * Makes the test browser skip frames of a video that plays outside the page, as the save's own reader does: of the frames
+ * presented while it plays, the third, the eighth and every fifth after are passed over, and the video plays on to the next,
+ * which is the first the save is told of (`presentedFrames` has then stepped by 2). In a clip of 48 frames the last is one of
+ * them. `window.skippedFrames` counts them.
+ */
+function skipFrames() {
+  const original = HTMLVideoElement.prototype.requestVideoFrameCallback;
+  let calls = 0;
+  window.skippedFrames = 0;
+  HTMLVideoElement.prototype.requestVideoFrameCallback = function request(callback) {
+    const video = this;
+    return original.call(video, function wrapped(now, metadata) {
+      if (!video.isConnected && !video.paused && !video.seeking && ++calls % 5 === 2) {
+        window.skippedFrames += 1;
+        original.call(video, wrapped);
+        return;
+      }
+      callback(now, metadata);
+    });
+  };
+  // And, as CI's runner did three times in three (2026-12-04), a move of the save's own video to less than a millisecond
+  // after a frame's time shows the frame before it: the times in a file are rounded, and so is each frame's length.
+  const time = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
+  window.shortMoves = 0;
+  Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', {
+    ...time,
+    set(seconds) {
+      const frame = Math.round(seconds * 24);
+      const start = Math.round((frame * 1000) / 24) / 1000;
+      const short = !this.isConnected && frame > 0 && seconds > start && seconds - start < 0.001;
+      if (short) window.shortMoves += 1;
+      time.set.call(this, short ? start - 0.002 : seconds);
+    },
+  });
+}
+
+pageTest('a browser that skips frames while a video is saved (the owner\'s report of 2026-12-04): the save goes back for each, the last frame too, and the file has every frame, each its own', async (page) => {
+  await chooseProfile(page, example, 'example.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadClip(page, discClip, 'disc.webm');
+  const ended = await saveAndWait(page);
+  assert.equal(ended.state, 'done', ended.words);
+  const skipped = await page.evaluate(() => window.skippedFrames);
+  assert.ok(skipped >= 9, `the browser skipped ${skipped} frames during the save`);
+  assert.equal(await page.evaluate(() => window.shortMoves), 0, 'no move was to just after a frame\'s time');
+  assert.match(ended.words, /48 frames/);
+  const file = path.join(folder, 'disc-skipped.webm');
+  await download(page, file);
+  const saved = decodeWebm(ffmpeg, file, path.join(folder, 'disc-skipped'));
+  assert.equal(saved.count, 48, `the saved file has ${saved.count} frames`);
+  assert.equal(saved.fps, 24, `ffmpeg reads ${saved.fps} frames a second (${saved.video})`);
+  const times = Array.from({ length: 48 }, (_, i) => msOf(i));
+  const wanted = await pageRender(page, example, 1, await inputFrames(page, discClip, times), times);
+  const means = saved.rgb.map((rgb, i) => meanLevels(rgb, wanted[i]));
+  means.forEach((mean, i) => assert.ok(mean <= 3, `frame ${i} is ${mean.toFixed(2)} levels off on average`));
+  // The frames gone back for are their own frames, in their places: frames 2, 7 and 47 were skipped.
+  for (const i of [2, 7, 47]) {
+    const neighbour = meanLevels(saved.rgb[i], wanted[i - 1]);
+    assert.ok(neighbour > means[i] + 1, `frame ${i} is nearer its own render (${means[i].toFixed(2)}) than frame ${i - 1}'s (${neighbour.toFixed(2)})`);
+  }
+}, { init: skipFrames });
+
+test('a frame gone back for is asked for at the middle of its span, clear of the rounding of its time and of the frame before it; the last one by the span before it, and never past the video\'s end', async () => {
+  const { moveTargets } = await import('../lib/save-video.js');
+  // Frames 4, 5 and 6 of a video at 24 frames a second with its times kept to the millisecond, after frame 3 was given.
+  const targets = moveTargets([0.167, 0.208, 0.25], 0.125, 2);
+  assert.deepEqual(targets.map((x) => x.seconds), [0.167, 0.208, 0.25]);
+  for (const [i, x] of targets.entries()) {
+    const next = [0.208, 0.25, 0.292][i];
+    assert.ok(x.to - x.seconds > 0.015 && next - x.to > 0.015, `frame ${i}: the move to ${x.to} is well inside ${x.seconds} to ${next}`);
+  }
+  // One frame only: its span is taken from the frame given last. With none given, the move is to just after its time.
+  assert.ok(Math.abs(moveTargets([0.208], 0.167, 2)[0].to - 0.2285) < 1e-9);
+  assert.ok(Math.abs(moveTargets([0], null, 2)[0].to - 0.0005) < 1e-9);
+  // The last frame of the video: the move is never past the end.
+  assert.equal(moveTargets([1.958], 1.917, 1.96)[0].to, 1.96);
+  assert.equal(moveTargets([1.958], 1.917, 1.9)[0].to, 1.958, 'and never before the frame itself');
+});
+
 test('setVp9Colour writes BT.601 at limited range into a VP9 key frame of profile 0, and leaves the bytes alone for RGB, which profile 0 does not allow, and for a frame that is not a key frame', async () => {
   const { setVp9Colour } = await import('../lib/webm.js');
   // frame_marker 2, profile 0, a shown key frame; the sync code; color_space BT.709 (2) at limited range, then the rest.

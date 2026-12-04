@@ -24,9 +24,12 @@ after(async () => {
   if (folder) fs.rmSync(folder, { recursive: true, force: true });
 });
 
-/** A fresh visit, the notice unanswered. `reduced` emulates a device that asks for reduced motion. */
-async function fresh(body, { reduced = false } = {}) {
-  const opened = await openPage(browser, site, { flashing: null, tune: false });
+/**
+ * A fresh visit, the notice unanswered. `reduced` emulates a device that asks for reduced motion. `course` is what `openPage`
+ * puts in the page's memory of the course (WB-38): 'none' for the tests written before it, null for a first visit itself.
+ */
+async function fresh(body, { reduced = false, course = 'none' } = {}) {
+  const opened = await openPage(browser, site, { flashing: null, tune: false, course });
   const { page } = opened;
   try {
     if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -112,7 +115,10 @@ test('the first visit: the first profile at the middle of the slider, paused beh
     await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause', null, { timeout: 10000 });
     await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 3, null, { timeout: 20000 });
     assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.settings')), null, 'the profile and intensity chosen for the visitor are not written to memory');
-  });
+    // WB-38: the test video's course is on, a third up and a third down, and is not written to memory either.
+    assert.equal(await page.locator('#rise').inputValue(), 'third');
+    assert.equal(await page.locator('#fall').inputValue(), 'third');
+  }, { course: null });
 });
 
 test('"Show as made" draws a profile within 2 levels of the Python render, keeps the answer and does not ask again', async () => {

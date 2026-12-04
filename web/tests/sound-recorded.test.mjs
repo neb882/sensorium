@@ -10,6 +10,7 @@ import path from 'node:path';
 import { ROOT, WEB, uv, tempFolder } from './support.mjs';
 import { parseProfile, soundParamInPage } from '../lib/profile.js';
 import { windowLevels, channelLevels } from '../lib/sound/guard.js';
+import { soundToWrite } from '../lib/save-video.js';
 import { renderSound, useRecordings } from '../lib/sound/render.js';
 import { RECORDINGS, FILE_RATE } from '../lib/sound/auditory-hallucination.js';
 import { usesRecorded, wholeSteps } from '../lib/sound/voices.js';
@@ -139,15 +140,23 @@ test('the draft dph-datura-14 (recorded voices, vary 0.4, deep 7) through the pa
   }
 });
 
-test('with no readings a phrase that would be recorded is made in code, as `recorded` 0 makes it, and nothing is refused', () => {
+test('with no readings a phrase that would be recorded is left out, never made in code in its place (the owner\'s word of 2026-12-04), and nothing is refused', () => {
   const rate = 44100;
   const sound = synth('noise', rate, 6, 2);
   const set = { seeds: [4321] };
+  // Every phrase recorded: with no readings no voice is heard, and the track is the one with the voices at nothing.
   const none = renderSound(sound, rate, profileOf(voicesProfile('fallback', {})), 1, { ...set, recordings: null });
+  const silent = renderSound(sound, rate, profileOf(voicesProfile('fallback', { amount: [[0, 0], [1, 0]] })), 1, { ...set, recordings: readings });
+  assert.equal(largestDifference(none.samples, silent.samples), 0, 'the same samples as the voices at an amount of 0');
   const zero = renderSound(sound, rate, profileOf(voicesProfile('fallback', { recorded: [[0, 0], [1, 0]] })), 1, { ...set, recordings: readings });
-  assert.equal(largestDifference(none.samples, zero.samples), 0, 'the same samples as `recorded` 0');
+  assert.ok(largestDifference(none.samples, zero.samples) > 1e-3, 'and not the voices made in code');
   const had = renderSound(sound, rate, profileOf(voicesProfile('fallback', {})), 1, { ...set, recordings: readings });
   assert.ok(largestDifference(none.samples, had.samples) > 1e-3, 'and not what the readings make');
+  // Half the phrases recorded: with no readings those are left out, and the ones made in code by the profile's own choice stay.
+  const half = { recorded: [[0, 0.5], [1, 0.5]] };
+  const mixed = renderSound(sound, rate, profileOf(voicesProfile('fallback', half)), 1, { ...set, recordings: null });
+  assert.ok(largestDifference(mixed.samples, silent.samples) > 1e-3, 'the phrases the profile makes in code are heard');
+  assert.ok(largestDifference(mixed.samples, zero.samples) > 1e-3, 'and the ones that would be recorded are not made in code');
   // What the worker holds is used by default (`useRecordings`), and let go of again.
   useRecordings(readings);
   try {
@@ -155,6 +164,24 @@ test('with no readings a phrase that would be recorded is made in code, as `reco
   } finally {
     useRecordings(null);
   }
+});
+
+test('the sound a saved video is given holds the recorded voices when the save hands it the readings, and no voice when it has none (until 2026-12-04 the save handed none, and the voices were made in code)', () => {
+  const rate = 48000;
+  const planes = synth('noise', rate, 6, 2).map((x) => Float32Array.from(x));
+  const buffer = { numberOfChannels: 2, sampleRate: rate, length: planes[0].length, getChannelData: (c) => planes[c] };
+  const change = { profile: profileOf(voicesProfile('saved', {})), intensity: 1, on: true, level: false };
+  const withReadings = soundToWrite(buffer, planes[0].length, change, readings);
+  assert.equal(withReadings.changed, 'changed');
+  const page = renderSound(planes.map((x) => Float64Array.from(x)), rate, change.profile, 1, { recordings: readings });
+  const scale = withReadings.planes[0].reduce((a, v) => Math.max(a, Math.abs(v)), 0) / page.samples[0].reduce((a, v) => Math.max(a, Math.abs(v)), 0);
+  assert.ok(scale > 0.9 && scale <= 1, `the saved sound is the page's, a little down (${scale})`);
+  const scaled = page.samples.map((x) => Float32Array.from(x, (v) => v * scale));
+  assert.ok(largestDifference(withReadings.planes, scaled) < 1e-5, 'the samples are the page\'s track with its recorded voices');
+  const without = soundToWrite(buffer, planes[0].length, change, null);
+  const own = planes.map((x) => Float32Array.from(x, (v) => v * (without.changed === 'changed' ? scale : 1)));
+  assert.ok(largestDifference(without.planes, own) < 1e-5, 'with no readings no voice is in it: the clip\'s own sound');
+  assert.ok(largestDifference(withReadings.planes, without.planes) > 1e-3, 'and with them the voices are');
 });
 
 test('`recorded` is no longer refused, and has a slider like any sound parameter; vary and deep are there too', () => {

@@ -2,7 +2,7 @@
 // an MP4 with AAC sound. Every clip of a profile that names a prototype (an effect only the page draws, such as `geometry`)
 // has to be made this way, since `sensorium render` refuses such a profile (`page only: NAME`).
 //
-//   node tools/page_clip.mjs --profile web/profiles/dmt-draft.json --video out/in.mp4 --intensity 1 --rise 25 \
+//   node tools/page_clip.mjs --profile web/profiles/dmt-draft.json --video out/in.mp4 --intensity 1 --rise 10 --fall 10 \
 //     --seconds 30 --out out/dmt-1.mp4
 //
 // What it does, in order:
@@ -12,7 +12,8 @@
 //   2. Opens the page (web/, served on a free local port) in the pre-installed Chromium, as the browser tests do
 //      (web/tests/support.mjs), loads the profile as the page parses it (its prototypes included), works out what the
 //      picture hears (lib/sound/features.js, from the levelled sound, as the page does with "Level the sound" ticked) and
-//      calls `saveVideo` (lib/save-video.js) with the intensity, the come-up in seconds and the sound list on and levelled:
+//      calls `saveVideo` (lib/save-video.js) with the intensity, the come-up and the come-down in seconds and the sound list on
+//      and levelled:
 //      the same function the page's "Save video" button calls, so the frames, the counts and the sound are the page's.
 //   3. Takes each frame as `saveVideo` draws it, before the page's own encoder (its `onFrame`), lossless, and the sound as
 //      the page writes it into a saved video before its encoder (`soundToWrite`, under the loudness guard and 0.25 dB
@@ -25,7 +26,8 @@
 //      ones that bind), and the page's own flash count. Nothing is held back if either is over: it is the reader's to warn.
 //
 // Options: --profile FILE (a profile, JSON, whose `name` is its file name), --video FILE (any file ffmpeg reads, with or
-// without sound), --out FILE.mp4, --intensity N (0 to 1, default 1), --rise SECONDS (the come-up, default 0), --seconds N
+// without sound), --out FILE.mp4, --intensity N (0 to 1, default 1), --rise SECONDS (the come-up, default 0), --fall SECONDS (the come-down over the
+// clip's last seconds, default 0; WB-38), --seconds N
 // (cut to the first N seconds), --start N (start the cut N seconds in, default 0), --height H (scale the input to H pixels
 // high first, even width; for a quicker draw), --input-crf N (the cut's VP9 quality, default 10; 0 is lossless),
 // --no-sound-change (the video's own sound, levelled, and not the profile's sound list), --keep-webm, --frames DIR.
@@ -42,13 +44,13 @@ import { launch, ROOT } from '../web/tests/support.mjs';
 
 function usage(message) {
   if (message) console.error(`page_clip: ${message}`);
-  console.error('usage: node tools/page_clip.mjs --profile FILE --video FILE --out FILE.mp4 [--intensity 1] [--rise SECONDS] [--seconds N] [--start N] [--height H] [--input-crf N] [--no-sound-change] [--keep-webm] [--frames DIR]');
+  console.error('usage: node tools/page_clip.mjs --profile FILE --video FILE --out FILE.mp4 [--intensity 1] [--rise SECONDS] [--fall SECONDS] [--seconds N] [--start N] [--height H] [--input-crf N] [--no-sound-change] [--keep-webm] [--frames DIR]');
   process.exit(2);
 }
 
 function parseArgs(argv) {
-  const options = { intensity: 1, rise: 0, seconds: null, start: 0, height: null, inputCrf: 10, soundChange: true, keepWebm: false, frames: null };
-  const numbers = new Set(['intensity', 'rise', 'seconds', 'start', 'height', 'input-crf']);
+  const options = { intensity: 1, rise: 0, fall: 0, seconds: null, start: 0, height: null, inputCrf: 10, soundChange: true, keepWebm: false, frames: null };
+  const numbers = new Set(['intensity', 'rise', 'fall', 'seconds', 'start', 'height', 'input-crf']);
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--no-sound-change') { options.soundChange = false; continue; }
@@ -67,6 +69,7 @@ function parseArgs(argv) {
   for (const name of ['profile', 'video', 'out']) if (!options[name]) usage(`--${name} is needed`);
   if (!(options.intensity >= 0 && options.intensity <= 1)) usage('--intensity must be from 0 to 1');
   if (!(options.rise >= 0)) usage('--rise must be 0 or more');
+  if (!(options.fall >= 0)) usage('--fall must be 0 or more');
   if (options.seconds !== null && !(options.seconds > 0)) usage('--seconds must be more than 0');
   if (!(Number.isInteger(options.inputCrf) && options.inputCrf >= 0 && options.inputCrf <= 63)) usage('--input-crf must be a whole number from 0 to 63');
   if (options.height !== null && !(Number.isInteger(options.height) && options.height >= 16)) usage('--height must be a whole number of pixels, 16 or more');
@@ -212,7 +215,7 @@ try {
   });
   console.log('drawing in the page');
   const started = Date.now();
-  result = await page.evaluate(async ({ clipUrl, profileData, fileName, intensity, rise, soundChange, width, height, duration }) => {
+  result = await page.evaluate(async ({ clipUrl, profileData, fileName, intensity, rise, fall, soundChange, width, height, duration }) => {
     const { createGpu } = await import('./lib/gpu.js');
     const { createRenderer } = await import('./lib/render.js');
     const { parseProfile } = await import('./lib/profile.js');
@@ -243,13 +246,14 @@ try {
       buffer = null;
     }
     const sent = [];
-    const sound = { profile, intensity, fixed: (profile.sound ?? []).map(() => ({})), rise, on: soundChange, level: true, pictureFixed: profile.effects.map(() => ({})) };
+    const sound = { profile, intensity, fixed: (profile.sound ?? []).map(() => ({})), rise, fall, on: soundChange, level: true, pictureFixed: profile.effects.map(() => ({})) };
     const saved = await saveVideo({
       source: { file, width, height, duration },
       renderer,
       profile,
       intensity,
       rise,
+      fall,
       overrides: {},
       sound,
       features,
@@ -279,7 +283,7 @@ try {
       });
     }
     return { frames: saved.frames, seconds: saved.seconds, fps: saved.fps, sound: saved.sound, flash: saved.flash, size: saved.blob.size, planes, rate: buffer?.sampleRate ?? null };
-  }, { clipUrl, profileData, fileName: path.basename(options.profile, '.json'), intensity: options.intensity, rise: options.rise, soundChange: options.soundChange, width: input.width, height: input.height, duration: input.duration });
+  }, { clipUrl, profileData, fileName: path.basename(options.profile, '.json'), intensity: options.intensity, rise: options.rise, fall: options.fall, soundChange: options.soundChange, width: input.width, height: input.height, duration: input.duration });
   console.log(`drawn: ${result.frames} frames, ${result.seconds.toFixed(2)} seconds at ${result.fps} frames a second, sound ${result.sound}, in ${((Date.now() - started) / 60000).toFixed(1)} minutes`);
   if (!encoder || received !== result.frames) throw new Error(`the page drew ${result.frames} frames and ${received} came out of it`);
   encoder.stdin.end();

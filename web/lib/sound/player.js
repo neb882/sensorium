@@ -93,7 +93,11 @@ export class SoundPlayer {
     this.kept = null; // a track that came in while comparing, to be heard when the visitor lets go
     this.source = null; // {node, gain, offset, when, rate}: the track as it plays
     this.mode = 'element'; // 'element': the video element plays its own sound; 'web': a track plays here
-    this.settings = null; // the last settings given: {profile, intensity, fixed, rise, on, level, pictureFixed}
+    this.settings = null; // the last settings given: {profile, intensity, fixed, rise, fall, loops, on, level, pictureFixed}
+    this.trackLength = 0; // the samples of the track playing: the clip's, or a course's over several loops of it (WB-38)
+    // The loop of the course that a time of the clip is in (WB-38), from 0: set by the page, which counts the loops as the
+    // picture plays. A track of a course over several loops is played at that loop's place.
+    this.lapAt = () => 0;
     this.levelling = 1; // the gain levelling gives the video's sound (guard.js, `level`; AU-16), 1 for none
     this.levelled = false; // whether the worker's sound is levelled now
     this.made = null; // what the worker said of the last track made: {serial, changed, used, took}
@@ -202,6 +206,7 @@ export class SoundPlayer {
       this.rate = rate;
       this.channels = channels.length;
       this.length = length;
+      this.trackLength = length;
       this.buffer = buffer;
       this.own = buffer;
       this.start = buffer;
@@ -235,6 +240,17 @@ export class SoundPlayer {
     this.features = null;
     this.levelling = 1;
     this.levelled = false;
+    this.trackLength = 0;
+  }
+
+  /**
+   * The time on the track `buffer` that the timeline's time is, in seconds. On a track of a course over several loops of the
+   * clip (WB-38) it is the clip's time plus the loops before the one it is in (`lapAt`); on a track of the clip, the clip's time.
+   */
+  timeOn(buffer = this.buffer) {
+    const t = this.timeline ? this.timeline.time : 0;
+    if (!buffer || !this.length || buffer.length <= this.length) return t;
+    return this.lapAt(t) * (this.length / this.rate) + t;
   }
 
   /**
@@ -293,7 +309,8 @@ export class SoundPlayer {
 
   /**
    * New settings: `profile` (parsed, with its `sound` list), `intensity`, `fixed` (one object of hand-set values for each
-   * entry of the `sound` list), `rise` (seconds of the come-up, 0 for none; WB-30) and `on` (the tick box). The track is made again in the worker, and comes in when it is
+   * entry of the `sound` list), `rise` (seconds of the come-up, 0 for none; WB-30), `fall` (seconds of the come-down, 0 for
+   * none), `loops` (how many loops of the clip the course runs over, 1 for none; WB-38) and `on` (the tick box). The track is made again in the worker, and comes in when it is
    * ready. Resolves when it has come in, or was passed over for newer settings.
    */
   async set(settings) {
@@ -314,7 +331,7 @@ export class SoundPlayer {
   async remake() {
     do {
       this.again = false;
-      const { profile, intensity, fixed, on, rise = 0, pictureFixed = [] } = this.settings;
+      const { profile, intensity, fixed, on, rise = 0, fall = 0, loops = 1, pictureFixed = [] } = this.settings;
       const clip = this.clip;
       // A change of the levelling box makes the track again from the start: the sound the effects start from, its caps, and
       // the track, which then comes in whole, with no crossfade across the change (AU-16).
@@ -337,10 +354,11 @@ export class SoundPlayer {
         }
       }
       await this.readVoices(profile, fixed, on && this.changing);
-      this.made = await this.ask({ type: 'render', profile: { sound: profile?.sound ?? [], effects: profile?.effects ?? [] }, intensity, fixed, rise, pictureFixed, on: on && this.changing });
+      this.made = await this.ask({ type: 'render', profile: { sound: profile?.sound ?? [], effects: profile?.effects ?? [] }, intensity, fixed, rise, fall, loops, pictureFixed, on: on && this.changing });
       if (this.clip !== clip) return;
       if (this.again && !whole) continue;
-      await this.bringIn(whole);
+      // A track of another length (a course turned on or off, WB-38) comes in whole, as after a change of levelling.
+      await this.bringIn(whole || this.made.length !== this.trackLength);
       this.onChange();
     } while (this.again && this.active);
   }
@@ -349,7 +367,7 @@ export class SoundPlayer {
    * Reads the four LibriVox readings that the voices' recorded phrases are cut from (`voices.js`) and hands them to the
    * worker, once a page and only when the sound is to be changed by a profile that can play a recorded phrase (`recorded`
    * above 0 at some intensity, or a slider set above 0). If they cannot be read the worker is told so, the words are kept for
-   * `voicesNote`, and the phrases that would be recorded are made in code. Nothing is refused.
+   * `voicesNote`, and the phrases that would be recorded are left out. Nothing is refused.
    */
   async readVoices(profile, fixed, wanted) {
     if (!wanted || this.voices !== 'unread' || !usesRecorded(profile, fixed)) return;
@@ -366,9 +384,9 @@ export class SoundPlayer {
     this.onChange();
   }
 
-  /** What the sound's line adds when the readings could not be read: the voices are made in code instead. */
+  /** What the sound's line adds when the readings could not be read: those voices are left out. */
   get voicesNote() {
-    return this.voices === 'failed' ? ` The recorded readings that some voices are cut from could not be read (${this.voicesWhy}), so those voices are made in code instead.` : '';
+    return this.voices === 'failed' ? ` The recorded readings that some voices are cut from could not be read (${this.voicesWhy}), so those voices are left out.` : '';
   }
 
   /**
@@ -383,10 +401,11 @@ export class SoundPlayer {
       const answer = await this.ask({ type: 'switch', at: 0, whole: true });
       if (this.clip !== clip) return;
       // A track can have two channels where the video's sound has one (`orbit`, AU-17).
-      const buffer = this.context.createBuffer(answer.samples.length, this.length, this.rate);
+      const buffer = this.context.createBuffer(answer.samples.length, answer.samples[0].length, this.rate);
       answer.samples.forEach((x, c) => buffer.copyToChannel(x, c));
       await this.ask({ type: 'commit' });
       if (this.clip !== clip) return;
+      this.trackLength = buffer.length;
       this.heard = { serial: this.made.serial, at: this.timeline.time };
       if (this.comparing) {
         // Held while the box was ticked or unticked: the sound the effects now start from is heard, and the track waits for the release.
@@ -401,18 +420,20 @@ export class SoundPlayer {
     for (let attempt = 0; attempt < 8; attempt++) {
       const timeline = this.timeline;
       const paused = timeline.paused;
-      const seconds = timeline.time + (paused ? 0 : LEAD);
-      // A clip that loops: a change too near the end, where the stretch the guard needs would pass it, waits for the loop.
-      if (timeline.loop && !paused && seconds + FADE + AFTER > this.length / this.rate) {
-        await wait((this.length / this.rate - timeline.time) / timeline.rate + 0.05);
+      const seconds = this.timeOn() + (paused ? 0 : LEAD);
+      // A clip that loops: a change too near the end, where the stretch the guard needs would pass it, waits for the loop
+      // (for a course over several loops, WB-38, the end of the course).
+      const end = this.trackLength / this.rate;
+      if (timeline.loop && !paused && seconds + FADE + AFTER > end) {
+        await wait((end - this.timeOn()) / timeline.rate + 0.05);
         if (this.clip !== clip) return;
         continue;
       }
-      const at = Math.round(Math.min(this.length, seconds * this.rate));
+      const at = Math.round(Math.min(this.trackLength, seconds * this.rate));
       const answer = await this.ask({ type: 'switch', at });
       if (this.clip !== clip) return;
       // A track can have two channels where the video's sound has one (`orbit`, AU-17).
-      const buffer = this.context.createBuffer(answer.samples.length, this.length, this.rate);
+      const buffer = this.context.createBuffer(answer.samples.length, answer.samples[0].length, this.rate);
       answer.samples.forEach((x, c) => buffer.copyToChannel(x, c));
       // The new track may take over anywhere before its stretch starts: up to there it is the old one, sample for sample.
       const latest = answer.from / this.rate - EDGE;
@@ -471,7 +492,7 @@ export class SoundPlayer {
   /** Where the track is, in seconds of the clip: the timeline's own time when nothing plays. */
   position() {
     const s = this.source;
-    if (!s) return this.timeline ? this.timeline.time : 0;
+    if (!s) return this.timeOn();
     const at = s.offset + Math.max(0, this.context.currentTime - s.when) * s.rate;
     return this.timeline?.loop ? at % this.buffer.duration : at;
   }
@@ -509,7 +530,7 @@ export class SoundPlayer {
       try { old.node.stop(when); } catch { /* already stopped */ }
     } else {
       when = this.stop();
-      offset = timeline.time + (when - this.context.currentTime) * rate;
+      offset = this.timeOn() + (when - this.context.currentTime) * rate;
     }
     if (timeline.loop) offset %= this.buffer.duration;
     else if (offset >= this.buffer.duration) return;
@@ -535,7 +556,7 @@ export class SoundPlayer {
     timeline.listen(this.listeners.signal, () => { if (this.mode === 'web') this.restart(false); }, () => this.stop());
     this.timer = setInterval(() => {
       if (this.mode !== 'web' || timeline.paused || !this.source) return;
-      let apart = this.position() - timeline.time;
+      let apart = this.position() - this.timeOn();
       // A clip that loops: 9.99 seconds and 0.01 are 0.02 apart.
       if (timeline.loop) apart = ((apart + 1.5 * this.buffer.duration) % this.buffer.duration) - this.buffer.duration / 2;
       if (Math.abs(apart) > DRIFT) this.restart(false);

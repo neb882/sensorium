@@ -859,6 +859,51 @@ What it changes for sensorium: the real scene is never mirrored, which agrees wi
 that took `scene-mirroring` out of the DMT draft. Symmetry belongs to the geometry, after the scene has gone. The
 come-up belongs to the surfaces (FX-37). `docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md` carries the list.
 
+## A second, longer Symmetric Vision DMT replication
+
+On 2026-12-04 the owner shared a second DMT replication with the mark "Symmetric Vision" and called it excellent. They
+shared it after seeing the DMT draft's top on a phone, and said of the draft's golden face that it "should be a lot more
+fractal, moving and disorienting". The file is kept out of the repository, and its public link is still to be found. It is
+213 seconds long, 3840 by 2160, 30 frames a second, with sound.
+
+Everything in the table is "described": what the main session saw in one frame every 4.5 seconds, and in strips of 2 to 4
+frames a second at 62 to 66 and 117 to 125 seconds. Nobody has listened to its sound.
+
+| Seconds | What is on screen |
+|---|---|
+| 0 to 27 | One locked-off shot of a stream bed under trees. Unchanged at first; from about 18 seconds the leaves and stones soften and streak a little. |
+| About 31 | The top and bottom of the frame close in dark, as eyelids do, and open again. |
+| 36 to 45 | Colour fringes on the stones. Thin curved sheets of bright lines and dots hang over the scene. |
+| 49 to 54 | Small cells of every colour cover the leaves and stones and thicken until the scene is only its coarse light, which whitens. |
+| 58 to 94 | The scene is gone. A wheel of about seven pods turns round the middle, with smaller pods inside it and smaller ones inside those, down to a star at the centre. Each pod is filled with a pattern of its own: a grid of dots, a lattice of cells, or fine curved stripes. Thin bright lines edge every pod. The whole changes its colours every quarter to half of a second (green and magenta, then cyan, then blue, then outlines alone on black, then red and green), while it turns and the pods swell and shrink. From about 81 seconds small faces and eyes sit at the centre. |
+| About 94 | The whole frame goes yellow and white for about a second, with the pods' dots still showing. |
+| 99 to 105 | The picture is now the same left and right and no longer the same all round. Tall curved columns filled with fine stripes and weaves stand at each side, and a small spiked thing sits in the middle. |
+| 108 to 140 | A being fills the middle, the same left and right: one eye or a pair, parts like a mask, jaws, feelers and a tongue, under an arch, with a band of square spirals (a meander) at each side and a lattice of diamonds behind. Every half second its colours and its drawing change whole (pink lines on black, then filled green and blue, then yellow, then a dim blue glow, then dark red), and its parts swell, slide and change into other parts. It never holds still, and it is never the same picture twice in the strips. |
+| 144 to 158 | Dense line drawings in neon on black, the same left and right: creatures, feelers and rows of marks. For a moment the whole is one colour (red). |
+| About 162 | A fade to black. |
+| 166 to 180 | The stream bed comes back with small shards of pink and teal scattered over its leaves and stones. They thin out over about 15 seconds. |
+| 180 to 213 | The scene, with a faint streaking that goes on to the end. |
+
+What was measured from the file:
+
+- **Flashing.** `sensorium flash` on a copy scaled to 480 by 270: the worst quarter of a window flashes 6.0 times in the
+  second from 93.7 s (the yellow and white second), and the worst block 8.5 times. It is over the limit of 3. A clip built
+  to this reference will be over it too, and goes with its count and a line that says it flashes (the rule in `CLAUDE.md`).
+- **Sound**, from a spectrogram, not from listening. The stream and birds alone until about 33 seconds. A thin tone that
+  rises from about 2 kHz at 33 seconds to about 3 kHz at 63. At 63 seconds a loud, low body of sound comes in at once,
+  nearly all of it under 400 Hz, with a steady line near 900 Hz, and stays until about 165 seconds, when it stops at once
+  and the stream is back. Between 85 and 105 seconds bright curved lines rise and fall between 600 and 1500 Hz, as a voice
+  or a whistle would.
+
+What it changes for sensorium:
+
+- **The top of the DMT arc is not one emblem.** It is a wheel of nested pods and then a being, both made of parts within
+  parts, both changing colour and drawing several times a second and never still. The draft's golden face is one clean
+  drawing that only glows. `docs/work-orders/FX-42-the-top-of-the-dmt-arc.md` rebuilds it.
+- **It comes down.** The last 50 seconds are a come-down with its own look: shards over the surfaces that thin out, then
+  a faint streaking. The page has a come-up and no come-down yet (not built yet; asked of the owner on 2026-12-04).
+- **Its eyelids close once on the way up** (about 31 seconds). `blinks` (FX-30) draws that, and no DMT draft uses it.
+
 ## Dreamed pictures beside the references
 
 On 2026-12-02 the second model looked at everything the dreaming scripts have made so far and set it beside the

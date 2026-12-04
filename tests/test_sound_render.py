@@ -336,6 +336,40 @@ def test_changes_sound_and_render_sound_agree(stand_ins):
     assert changes_sound(profile_of(switched_on("test-louder")), 1.0, 1.5, rise=10.0) is True
 
 
+def test_a_fall_brings_the_sound_down_to_the_input_over_its_last_seconds(stand_ins):
+    """WB-38: the sound comes down over the clip's last `fall` seconds as the picture does."""
+    rate = 8000
+    tone = synth.tone(rate, 2.0)
+    profile = profile_of(sound_use("test-quieter", amount=[[0, 0], [1, 0.5]]))
+    plain = render_sound(tone, rate, profile, 1.0)
+    fallen = render_sound(tone, rate, profile, 1.0, fall=1.0)
+    first = slice(0, rate)  # the first second, before the fall
+    assert np.array_equal(fallen.samples[first], plain.samples[first])
+    # The amount at a point is 0.5 times s((2 - t) / 1); the tone is scaled by 1 less it.
+    for t in (1.25, 1.5, 1.75):
+        n = int(t * rate)
+        amount = 0.5 * ((2 - t) ** 2 * (3 - 2 * (2 - t)))
+        assert fallen.samples[n] == pytest.approx(tone[n] * (1 - amount), abs=1e-12)
+    assert np.abs(fallen.samples[-1] - tone[-1]).max() < 1e-3, "it ends near the input"
+    assert changes_sound(profile, 1.0, 2.0, fall=1.0) is True
+    # Intensity 0 under a course is the input itself; without a fall the result is what it was.
+    assert render_sound(tone, rate, profile, 0.0, rise=0.5, fall=0.5).samples is tone
+    assert np.array_equal(render_sound(tone, rate, profile, 1.0, rise=0.5, fall=0.0).samples, render_sound(tone, rate, profile, 1.0, rise=0.5).samples)
+    with pytest.raises(ValueError, match="fall"):
+        render_sound(tone, rate, profile, 1.0, fall=-1.0)
+
+
+def test_a_loud_sound_under_a_course_stays_under_the_caps(stand_ins):
+    from sensorium.sound.guard import caps
+
+    rate = 8000
+    noise = np.random.default_rng(3).normal(0, 0.3, (rate * 3, 2))
+    profile = profile_of(switched_on("test-louder"))
+    result = render_sound(noise, rate, profile, 1.0, rise=1.0, fall=1.0)
+    assert result.samples is not noise
+    assert np.abs(result.samples).max() <= caps(noise, rate).ceiling * (1 + 1e-12)
+
+
 def test_each_channel_of_a_render_is_the_render_of_that_channel_alone(stand_ins):
     profile = profile_of(sound_use("test-quieter", amount=[[0, 0], [1, 0.6]]))
     both = synth.noise(8000, 1.0, channels=2)
@@ -414,7 +448,7 @@ def test_nothing_in_a_profile_switches_the_guard_off(stand_ins):
         with pytest.raises(ProfileError, match=where.replace("[", r"\[").replace("]", r"\]")):
             parse_profile(broken)
     names = list(inspect.signature(render_sound).parameters)
-    assert names == ["samples", "rate", "profile", "intensity", "seed", "rise"]
+    assert names == ["samples", "rate", "profile", "intensity", "seed", "rise", "fall"]
 
 
 # --- refusals ------------------------------------------------------------------------------------------------------

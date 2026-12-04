@@ -345,6 +345,7 @@ pageTest('a reload restores the profile, intensity, come-up, sound box, draw siz
   await chooseProfileByList(page, second);
   await setSlider(page, '#intensity', 0.7);
   await page.locator('#rise').evaluate((list) => { list.value = 'third'; list.dispatchEvent(new Event('change')); });
+  await page.locator('#fall').evaluate((list) => { list.value = 'half'; list.dispatchEvent(new Event('change')); });
   await page.locator('#sound-on').evaluate((box) => { box.checked = false; box.dispatchEvent(new Event('change')); });
   await page.locator('#sound-level').evaluate((box) => { box.checked = false; box.dispatchEvent(new Event('change')); });
   await page.locator('#draw-size').evaluate((list) => { list.value = '640'; list.dispatchEvent(new Event('change')); });
@@ -353,7 +354,7 @@ pageTest('a reload restores the profile, intensity, come-up, sound box, draw siz
   await page.locator('#flash-ok').evaluate((box) => { box.checked = true; box.dispatchEvent(new Event('change')); });
   await page.locator('#flash-mode').selectOption('made');
   const text = await stored(page);
-  assert.deepEqual(Object.keys(JSON.parse(text)).sort(), ['intensity', 'level', 'profile', 'rise', 'size', 'soundOn'], 'only these are kept');
+  assert.deepEqual(Object.keys(JSON.parse(text)).sort(), ['fall', 'intensity', 'level', 'profile', 'rise', 'size', 'soundOn'], 'only these are kept');
   assert.ok(!/flash|guard/i.test(text), 'no word of the flashing boxes is kept');
 
   await page.reload();
@@ -362,6 +363,7 @@ pageTest('a reload restores the profile, intensity, come-up, sound box, draw siz
   assert.equal(await page.locator('#profile-list').inputValue(), second);
   assert.equal(await page.locator('#intensity').inputValue(), '0.7');
   assert.equal(await page.locator('#rise').inputValue(), 'third');
+  assert.equal(await page.locator('#fall').inputValue(), 'half', 'the come-down is kept (WB-38)');
   assert.equal(await page.locator('#sound-on').isChecked(), false);
   assert.equal(await page.locator('#sound-level').isChecked(), false);
   assert.equal(await page.locator('#draw-size').inputValue(), '640');
@@ -376,6 +378,7 @@ pageTest('a reload restores the profile, intensity, come-up, sound box, draw siz
   assert.equal(await page.locator('#profile-list').inputValue(), LIST[0]);
   assert.equal(await page.locator('#intensity').inputValue(), '0.2');
   assert.equal(await page.locator('#rise').inputValue(), 'none');
+  assert.equal(await page.locator('#fall').inputValue(), 'none', 'a link with no `down` has no come-down');
   assert.equal(await page.locator('#sound-on').isChecked(), true);
   assert.equal(await page.locator('#sound-level').isChecked(), false, 'the levelling box, which a link does not carry, stays as it was left');
   assert.equal(await page.locator('#draw-size').inputValue(), '640');
@@ -401,7 +404,9 @@ pageTest('a remembered state that cannot be read, or names a profile the page do
     await page.reload();
     await page.waitForFunction(() => Number(document.getElementById('picture').dataset.draws || 0) >= 1, null, { timeout: 20000 });
     assert.equal(await page.locator('#message').isVisible(), false, `no message for ${bad}`);
-    assert.equal(await page.locator('#rise').inputValue(), 'none', bad);
+    // A memory that cannot be read, or holds no come-down (one kept before WB-38), gives the course's defaults (WB-38).
+    assert.equal(await page.locator('#rise').inputValue(), 'third', bad);
+    assert.equal(await page.locator('#fall').inputValue(), 'third', bad);
     assert.equal(await page.locator('#draw-size').inputValue(), '1280', bad);
     assert.ok(Number(await page.locator('#intensity').inputValue()) <= 1, bad);
   }

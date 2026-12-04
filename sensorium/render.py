@@ -39,6 +39,8 @@ def render(
     fps: float | None = None,
     allow_flicker: bool = False,  # accepted and ignored since FL-07: nothing is refused for flashing
     rise: float = 0.0,
+    fall: float = 0.0,
+    length: float | None = None,
     hearing: Hearing | None = None,
 ) -> Iterator[np.ndarray]:
     """Yield each frame with the profile applied.
@@ -49,6 +51,12 @@ def render(
     With `rise` above 0 (seconds, and a frame rate) the render climbs from intensity 0: the frame at `t` seconds
     is at `intensity * s(t / rise)`, where s(x) = x * x * (3 - 2 * x) from 0 to 1, and 1 above. The values of a
     steady parameter are read at `intensity` all the same.
+
+    With `fall` above 0 (seconds, and a frame rate) the render comes down to 0 over the clip's last `fall` seconds by
+    the same curve run backwards: the frame at `t` is at `intensity * s((length - t) / fall)`, where `length` is the
+    clip's length in seconds, its number of frames over `fps` (WB-38). Where the climb and the fall overlap, a frame
+    takes the lower of the two (`course`). `length` is worked out from `frames` where it has a length (a list);
+    otherwise it must be given.
 
     `hearing` is the features of the input's sound (`sensorium.sound.features.hearing`), which a parameter with `hears`
     follows (FX-35): each frame takes them at its own seconds. `None` is a clip with no sound, and a still: every feature
@@ -63,7 +71,19 @@ def render(
         raise ValueError(f"rise is a number of seconds from 0 up, not {rise}")
     if rise > 0 and fps is None:
         raise ValueError("a rise is over seconds, so it needs a frame rate; a still picture has none")
-    return _render(frames, profile, float(intensity), seed, fps, float(rise), hearing if profile.hears else None)
+    if not 0 <= fall < float("inf"):
+        raise ValueError(f"fall is a number of seconds from 0 up, not {fall}")
+    if fall > 0:
+        if fps is None:
+            raise ValueError("a fall is over seconds, so it needs a frame rate; a still picture has none")
+        if length is None:
+            if not hasattr(frames, "__len__"):
+                raise ValueError("a fall is counted back from the clip's end, so it needs the clip's length: give `length` in seconds")
+            length = len(frames) / fps
+        if not 0 <= length < float("inf"):
+            raise ValueError(f"length is a number of seconds from 0 up, not {length}")
+    span = (float(rise), float(fall), float(length or 0.0))
+    return _render(frames, profile, float(intensity), seed, fps, span, hearing if profile.hears else None)
 
 
 def effect_stream(seed: int, position: int, name: str) -> np.random.SeedSequence:
@@ -77,7 +97,17 @@ def _smoothstep(x: float) -> float:
     return x * x * (3.0 - 2.0 * x)
 
 
-def _render(frames, profile, intensity, seed, fps, rise, hearing) -> Iterator[np.ndarray]:
+def course(intensity: float, seconds: float, rise: float = 0.0, fall: float = 0.0, length: float = 0.0) -> float:
+    """The intensity at `seconds` of a course (WB-38): a climb from 0 over the first `rise` seconds, the intensity set
+    held, and a fall to 0 over the last `fall` seconds of a clip `length` seconds long, each by s(x) = x * x * (3 - 2 *
+    x). Where the climb and the fall overlap, the lower of the two. With no rise and no fall, `intensity` itself; with
+    no fall, what the climb alone gave before WB-38, to the last bit."""
+    up = _smoothstep(min(seconds / rise, 1.0)) if rise > 0 else 1.0
+    down = _smoothstep(min(max(length - seconds, 0.0) / fall, 1.0)) if fall > 0 else 1.0
+    return intensity * min(up, down) if rise > 0 or fall > 0 else intensity
+
+
+def _render(frames, profile, intensity, seed, fps, span, hearing) -> Iterator[np.ndarray]:
     instances = None
     shape = None
     for index, frame in enumerate(frames):
@@ -95,8 +125,8 @@ def _render(frames, profile, intensity, seed, fps, rise, hearing) -> Iterator[np
             raise ValueError(f"frame {index}: its size {frame.shape} differs from the first frame's {shape}")
         info = FrameInfo(index, index / fps if fps else 0.0)
         picture = frame.astype(np.float64) / 255.0
-        # The values are worked out for each frame, at its time (waves) and, in a rise, its intensity.
-        now = intensity * _smoothstep(min(info.seconds / rise, 1.0)) if rise > 0 else intensity
+        # The values are worked out for each frame, at its time (waves) and, in a rise or a fall, its intensity.
+        now = course(intensity, info.seconds, *span)
         heard = hearing.at(info.seconds) if hearing is not None and fps else None
         for use, instance in zip(profile.effects, instances):
             effect_values = use.values(now, info.seconds, intensity, heard)
