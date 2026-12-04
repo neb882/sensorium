@@ -31,6 +31,17 @@ runs in the project's own environment.
 | `readme_pictures.py [--out DIR]` | `effects.jpg` (the photograph, then through each effect that changes a still, one tile each, a JPEG under 400,000 bytes) and `profile.png` (through the ketamine profile at intensity 0, 0.5 and 1). Each effect's setting is in the table `SETTINGS` in the script, and an effect with no entry stops the script, so a new effect has to be given a setting. Run it as `uv run python tools/readme_pictures.py`. It gives the same bytes each time. |
 | `readme_screenshots.mjs` | `page.png` and `phone.png`: the page from this checkout, with the photograph chosen, `chromatic-aberration` picked and its slider moved, at 1280 by 800 and 390 by 844, in light colours. It uses the page tests' server and browser (`web/tests/support.mjs`), so it needs `npm ci` once. Run it as `node tools/readme_screenshots.mjs`. |
 
+## Clips drawn in the page
+
+`page_clip.mjs` is a tool, not a test: `node tools/page_clip.mjs --profile web/profiles/dmt-draft.json --video out/in.mp4
+--intensity 1 --rise 25 --seconds 30 --out out/dmt-1.mp4` draws a clip through a profile with the page's own "Save video"
+path (`web/lib/save-video.js`, the sound list on and levelled, as the page saves by default) in the pre-installed Chromium,
+and writes an MP4 with AAC sound at the video's own size (`--height` scales the input first, for a quicker draw). It is
+how a clip of a profile that names a prototype is made, since `sensorium render` refuses one. It keeps the cut input as
+`OUT.input.webm` and prints the counts of `uv run sensorium flash` and `uv run sensorium loudness --against` that input,
+with and without `--level`. It needs `npm ci`, `uv sync --locked` and ffmpeg with libx264, libvpx-vp9 and libopus
+(`docs/reports/DR-05.md`).
+
 ## ffmpeg on CI
 
 `install_ffmpeg.sh FOLDER` installs ffmpeg on a GitHub runner for the `test` and `browser` jobs of
