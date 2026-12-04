@@ -1,7 +1,7 @@
 // The four LibriVox readings that recorded phrases are cut from (AU-12; AU-08 in the Python): which profiles need them,
-// and how the page reads them. They are read from `sounds/voices/` by relative URL, only when a profile sets `recorded`
-// above 0 at some intensity (or a visitor moves its slider above 0), decoded at 24000 a second without resampling, once a
-// page, and handed to the sound worker. What a visitor loads into the page stays on their device; these four files are the
+// and how the page reads them. They are read from `sounds/voices/` by relative URL, only when a profile can play a voice
+// (an entry of the voices or of the misheard phrases whose amount is above 0 at some intensity, or a slider set above 0),
+// decoded at 24000 a second without resampling, once a page, and handed to the sound worker. What a visitor loads into the page stays on their device; these four files are the
 // site's own (credited in `sounds/voices/SOURCES.md`). Nothing here makes sound.
 
 import { RECORDINGS, FILE_RATE } from './auditory-hallucination.js';
@@ -13,16 +13,17 @@ export const FOLDER = new URL('../../sounds/voices/', import.meta.url);
 const READERS = new Set(['auditory-hallucination', 'auditory-misinterpretation']);
 
 /**
- * True when the sound entries of `profile` can play a recorded phrase: an `auditory-hallucination` or
- * `auditory-misinterpretation` entry whose `recorded` is above 0 at some point of its curve or of a wave's depth, or that
- * a slider has set above 0 (`fixed` is one object of hand-set values for each entry).
+ * True when the sound entries of `profile` can play a phrase cut from the readings: an `auditory-hallucination` or
+ * `auditory-misinterpretation` entry whose `amount` is above 0 at some point of its curve or of a wave's depth, or that a
+ * slider has set above 0 (`fixed` is one object of hand-set values for each entry). Every phrase of both is cut from the
+ * readings (AU-18; until then a parameter, `recorded`, chose between them and phrases made in code, and this read it).
  */
 export function usesRecorded(profile, fixed = []) {
   return (profile?.sound ?? []).some((use, place) => {
     if (!READERS.has(use.effect.name)) return false;
-    const held = fixed[place]?.recorded;
+    const held = fixed[place]?.amount;
     if (held !== undefined) return held > 0;
-    return Boolean(use.curves.recorded?.some(([, y]) => y > 0) || use.waves?.recorded?.some((wave) => wave.depth.some(([, y]) => y > 0)));
+    return Boolean(use.curves.amount?.some(([, y]) => y > 0) || use.waves?.amount?.some((wave) => wave.depth.some(([, y]) => y > 0)));
   });
 }
 

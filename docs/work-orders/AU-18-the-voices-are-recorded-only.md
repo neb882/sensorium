@@ -1,6 +1,6 @@
 # AU-18: the voices are recorded only
 
-> **Status 2026-12-04:** written by the main session at the owner's word of 2026-12-04 ("Get rid of the code voices entirely. I think they're horrible compared to the real ones"). For a builder.
+> **Status 2026-12-04:** done. Built by a builder (`docs/reports/AU-18.md`) and merged into the session branch by the main session, which mended one page test (`web/tests/sound-page.test.mjs`, the voices: node is now given the readings). Written at the owner's word of 2026-12-04 ("Get rid of the code voices entirely. I think they're horrible compared to the real ones").
 
 **Branch:** `au-18`, from `ccr-3336c323-o8d9o0`.
 

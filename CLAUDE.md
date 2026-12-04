@@ -17,15 +17,18 @@ What is built:
   - `auditory-suppression`;
   - `auditory-distortion`, in four parts: a wavering pitch, a swept comb, echoes and a distant room;
   - `auditory-hallucination`: voices with no words, cut from four public-domain LibriVox readings into grains too
-    short for a word. No voice is made in code (the owner's word of 2026-12-04; AU-18 removes the code that made them);
-  - `auditory-misinterpretation`: the clip's own sound shaped into the rhythm and bands of speech with no words (AU-14);
+    short for a word. No voice is made in code (the owner's word of 2026-12-04; AU-18 removed the code that made them and the
+    parameter `recorded`, which a profile may no longer name);
+  - `auditory-misinterpretation`: the clip's own sound shaped into the rhythm and bands of speech with no words, the
+    speech cut from the same readings (AU-14, AU-18);
   - `tinnitus`: a low drone or buzz, a whine and crackle;
   - `knocks` and `heartbeat`: sounds added to the room;
   - `auditory-enhancement` (clearer, warmer, wider), `orbit` (circling the head; a mono sound comes out with two
     channels) and `pulse` (a throb in the level), which change the clip's own sound (AU-17).
 - **Sound in the page.** The page plays a profile's `sound` list over a chosen video's sound, under the loudness guard,
   with a tick box that turns it off, and puts it in a saved video (WB-28, `web/README.md`, "Sound"). The page's five
-  drafts use the first seven effects.
+  drafts use the first seven effects. The page reads the four readings only when a profile's voices or misheard phrases
+  can be heard (`amount` above 0 somewhere), and with none it leaves every phrase out.
 
 ## Start here
 

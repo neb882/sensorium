@@ -418,10 +418,14 @@ pageTest('the voices: the page\'s track is the modules\' own render with the see
   const input = await pageTrack(page, 'input');
   const made = await pageTrack(page, 'made');
   const profile = parseProfile(voices, EFFECTS, () => true, null, SOUND_EFFECTS);
-  const mine = renderSound(f64(input.channels), input.rate, profile, 0.5);
+  // Every voice is cut from the readings (AU-18), so node is given them as the Python reads them; the page decodes its
+  // own in the browser. Until AU-18 this draft's voices were made in code and node was given no readings.
+  const mine = renderSound(f64(input.channels), input.rate, profile, 0.5, { recordings: pythonReadings() });
   assert.equal(mine.changed, true);
   const worst = largestDifference(made.channels, mine.samples);
   assert.ok(worst <= 1e-5, `the page's track is ${worst} from the modules' render in node`);
+  const none = renderSound(f64(input.channels), input.rate, profile, 0.5, { recordings: null });
+  assert.ok(largestDifference(mine.samples, none.samples) > 1e-3, 'and the readings are heard in it');
   assert.ok(largestDifference(made.channels, input.channels) > 1e-3, 'the voices are in the track');
   assertUnderCaps(made.channels, input.channels, input.rate, 'the voices at 0.5');
 });
@@ -540,10 +544,11 @@ pageTest('the time to make the track for a 60-second stereo clip in the page (me
   await setSlider(page, '#intensity', 1);
   const voiced = await soundSettled(page, mark, 120000);
   assert.equal(voiced.made.used, true);
-  // The voices' sliders, and since AU-12 one each for `recorded`, `vary` and `deep`.
-  for (const name of ['voices', 'recorded', 'vary', 'deep']) assert.equal(await page.locator(`.sound-param[data-param="${name}"]`).count(), 1, `a slider for ${name}`);
+  // The voices' sliders, and since AU-12 one each for `vary` and `deep`. `recorded` has none: it is gone (AU-18).
+  for (const name of ['voices', 'vary', 'deep']) assert.equal(await page.locator(`.sound-param[data-param="${name}"]`).count(), 1, `a slider for ${name}`);
+  assert.equal(await page.locator('.sound-param[data-param="recorded"]').count(), 0, 'no slider for recorded');
   console.log(`# 60 s of stereo sound at ${voiced.rate} with the voices at 1: the worker made the track in ${voiced.made.took.toFixed(0)} ms; from choosing the profile to the track in place, ${Date.now() - again} ms`);
-  // The recorded voices of dph-datura-14 at 1 (the readings are read and decoded the first time).
+  // The voices of dph-datura-14 at 1 (the readings were read and decoded for dph-datura-8's).
   const recorded = Date.now();
   const draft14 = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/drafts/dph-datura-14.json'), 'utf8'));
   mark = await soundMark(page);
@@ -552,6 +557,16 @@ pageTest('the time to make the track for a 60-second stereo clip in the page (me
   assert.equal(heard.made.used, true);
   console.log(`# 60 s of stereo sound at ${heard.rate} with the recorded voices of dph-datura-14 at 1: the worker made the track in ${heard.made.took.toFixed(0)} ms; from choosing the profile to the track in place, ${Date.now() - recorded} ms`);
 });
+
+/** The four readings as the Python reads them, in the order of `RECORDINGS` (`recordings` of sound_values.py). */
+function pythonReadings() {
+  const bytes = uv(['web/tests/sound_values.py', 'recordings'], { encoding: 'buffer' });
+  const end = bytes.indexOf(10);
+  const head = JSON.parse(bytes.subarray(0, end).toString('utf8'));
+  const all = new Float64Array(bytes.buffer.slice(bytes.byteOffset + end + 1, bytes.byteOffset + bytes.byteLength));
+  let at = 0;
+  return head.lengths.map((n) => { const part = all.slice(at, at + n); at += n; return part; });
+}
 
 /** The Python's `level` of `channels` at `rate`: { gain, same, channels }. */
 function pythonLevel(channels, rate, name = 'own') {
