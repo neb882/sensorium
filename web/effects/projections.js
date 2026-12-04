@@ -1,6 +1,6 @@
 // Projections (FX-41), a page prototype (HK-02): flat pages that stay on a wall of the room from the first frame to the
 // last, a faint line drawing, and a row of pale wire frames along the floor. A plain name: the nearest Effect Index entry
-// is external hallucination (https://effectindex.com/effects/external-hallucination), things seen in the room that are
+// is external hallucination (docs/EFFECTS.md links it), things seen in the room that are
 // not there; this effect draws the kind that stays put and does not come and go. Every figure here is guessed. The look
 // is built to Stas Constantine's deliriant rooms (docs/REFERENCES.md, "What a second model saw and heard in the two
 // deliriant rooms"): pages of writing, diagrams and posters on a wall, 0.5 to 0.85 of the height tall, 15 to 65 percent
