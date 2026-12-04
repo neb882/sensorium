@@ -3,6 +3,11 @@
 > **2026-12-03:** ChatGPT 6.2 Astra left the same day without pushing anything, and its orders went back to the
 > project's own builders (`docs/PLAN.md`). The rules below still hold for any outside agent the owner brings; the queue
 > below is not current.
+>
+> **2026-12-04: the one order open to an outside agent now** is DR-06's first half, the sound of the psilocybin and LSD
+> drafts with their pictures following the sound (`docs/work-orders/DR-06-a-sound-pass-over-every-profile.md`, "Split
+> on 2026-12-04"). Branch `astra-dr-06`, from `ccr-3336c323-o8d9o0`, not from `main`: what it builds on is not on
+> `main` yet. Everything else under "How you work" holds. Every other order is held by one of the project's builders.
 
 The owner let ChatGPT 6.2 Astra work on sensorium on 2026-12-03. This file is for it, and for any other outside
 agent the owner brings. The project's own sessions (an orchestrator and its lanes) work from `CLAUDE.md`.

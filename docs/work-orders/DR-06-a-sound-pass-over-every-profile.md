@@ -4,6 +4,18 @@
 
 **Branch:** `dr-06`, from the branch that holds those orders, or `ccr-3336c323-o8d9o0` once they are merged.
 
+**Split on 2026-12-04.** FX-35 and AU-17 are on `ccr-3336c323-o8d9o0`, so psilocybin and LSD can start now. They go
+first, and may go to an outside agent (`AGENTS.md`) on `astra-dr-06`, from `ccr-3336c323-o8d9o0`. Ketamine waits for
+AU-15, which is not merged. DPH and datura goes with DR-07, which rebuilds that profile. DMT is DR-05. Touch only
+`web/profiles/psilocybin-draft.json`, `web/profiles/lsd-draft.json` and the report: other builders hold the rest.
+
+- The two clips with sound: any two freely licensed clips with no people (Wikimedia Commons has CC0 ones), one quiet
+  and one busy, kept in `out/` and named in the report with their source and licence. Nothing from a reference video.
+- A strength parameter's curve, wave depths and `hears` depths never come down from intensity 0.5 to 1
+  (`tests/test_profile.py`, the owner's word of 2026-12-04).
+- Flashing is warned of, not capped (`CLAUDE.md`): count each clip with `uv run sensorium flash` and send the count
+  with it.
+
 **Why.** Sound is about half of the experience (the owner's word). Each profile's sound list grew one effect at a
 time, and nobody set a whole soundscape. `docs/PLAN.md`'s table says what each should be. This order sets each one
 whole, measured, with a clip for the owner.
