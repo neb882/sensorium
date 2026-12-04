@@ -19,6 +19,9 @@ the next), with no header. The answers that hold samples are one line of JSON an
         first with `level`, as `sensorium loudness --level` does),
         as `sensorium loudness` measures a file against its input: {"window": ..., "single": ..., "cap": ..., "channel_cap": ...,
         "within": true}. For a test machine with no ffmpeg on PATH, where the two sounds were decoded by the browser.
+    sound_values.py hears IN RATE CHANNELS [PROFILE INTENSITY TIMES]  the features of IN (FX-35, sensorium/sound/features.py):
+        {"step": ..., "level": [...], "onset": [...], "low": [...], "high": [...]}, and with a profile, "values": for each time of
+        TIMES (seconds joined by commas) the values of each picture effect, `EffectUse.values` with the features at that time
 """
 
 import json
@@ -130,6 +133,18 @@ def run(argv):
         single = float(channel_levels(out, int(rate)).max())
         within = window <= limits.cap * ROUNDING and single <= limits.channel_cap * ROUNDING
         return json.dumps({"window": window, "single": single, "cap": limits.cap, "channel_cap": limits.channel_cap, "within": within}) + "\n"
+    if op == "hears":
+        from sensorium.sound.features import FEATURES, hearing
+
+        path, rate, channels, *more = rest
+        heard = hearing(_read(path, channels), int(rate))
+        out = {"step": heard.step, **{name: heard.values[name].tolist() if name in heard.values else None for name in FEATURES}}
+        if more:
+            profile, intensity, times = more
+            loaded = load_profile(profile)
+            seconds = [float(t) for t in times.split(",")]
+            out["values"] = [[use.values(float(intensity), t, None, heard.at(t)) for use in loaded.effects] for t in seconds]
+        return json.dumps(out) + "\n"
     raise ValueError(f"unknown op {op!r}")
 
 

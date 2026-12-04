@@ -22,6 +22,9 @@
 //   { type: 'voices', samples }                                the four readings the voices' recorded phrases are cut from, decoded
 //                                                               (Float32Array each), or null where they could not be read; kept for
 //                                                               every render after (AU-12)
+//   { type: 'features' }                                       the features of the sound the effects start from (FX-35,
+//                                                               features.js), which the picture's parameters that hear follow:
+//                                                               { step, level, onset, low, high }, each a Float64Array
 //   { type: 'track', which }                                   a 32-bit copy of 'made' (the last track made), 'input' (the
 //                                                               sound the effects start from, levelled where levelling is on)
 //                                                               or 'own' (the video's own sound as decoded)
@@ -29,6 +32,7 @@
 import { caps, level, levelGain } from './guard.js';
 import { renderSound, useRecordings } from './render.js';
 import { crossfade } from './compose.js';
+import { hearing } from './features.js';
 
 let own = null; // the video's own sound
 let input = null; // the sound the effects start from: the video's own, levelled where levelling is on
@@ -79,6 +83,9 @@ self.onmessage = ({ data }) => {
     } else if (type === 'voices') {
       useRecordings(data.samples ? data.samples.map((x) => Float64Array.from(x)) : null);
       self.postMessage({ id, type });
+    } else if (type === 'features') {
+      const heard = hearing(input, rate);
+      self.postMessage({ id, type, ...heard }, ['level', 'onset', 'low', 'high'].map((name) => heard[name]?.buffer).filter(Boolean));
     } else if (type === 'track') {
       const samples = float32(data.which === 'input' ? input : data.which === 'own' ? own : made);
       self.postMessage({ id, type, samples, rate }, buffers(samples));
