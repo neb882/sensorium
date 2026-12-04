@@ -6,44 +6,48 @@
 //     --seconds 30 --out out/dmt-1.mp4
 //
 // What it does, in order:
-//   1. Cuts the first `--seconds` of the video (all of it without the option) with ffmpeg into OUT.input.webm (VP9 and
-//      Opus at a high quality, the video's own size unless `--height` asks for a smaller one), since the test browser
-//      cannot play H.264 or AAC. That file is the input the clip is measured against, and it is kept.
+//   1. Cuts the first `--seconds` of the video (all of it without the option) with ffmpeg into OUT.input.webm (VP9 at
+//      `--input-crf`, default 10, and Opus; the video's own size unless `--height` asks for a smaller one), since the test
+//      browser cannot play H.264 or AAC. That file is the input the clip is measured against, and it is kept.
 //   2. Opens the page (web/, served on a free local port) in the pre-installed Chromium, as the browser tests do
 //      (web/tests/support.mjs), loads the profile as the page parses it (its prototypes included), works out what the
 //      picture hears (lib/sound/features.js, from the levelled sound, as the page does with "Level the sound" ticked) and
 //      calls `saveVideo` (lib/save-video.js) with the intensity, the come-up in seconds and the sound list on and levelled:
-//      the same function the page's "Save video" button calls, so the frames, the sound and its loudness guard are the
-//      page's. The page writes a WebM file (VP8 and Opus).
-//   3. Turns that file into OUT (H.264 at CRF 16 and AAC at 192 kb/s) with ffmpeg, at the same size and frame rate.
+//      the same function the page's "Save video" button calls, so the frames, the counts and the sound are the page's.
+//   3. Takes each frame as `saveVideo` draws it, before the page's own encoder (its `onFrame`), lossless, and the sound as
+//      the page writes it into a saved video before its encoder (`soundToWrite`, under the loudness guard and 0.25 dB
+//      under its caps), and encodes each once with ffmpeg into OUT: H.264 at CRF 12 and AAC at 256 kb/s, at the video's
+//      size and frame rate. [The page's own WebM (VP8 at its bit rate) puts flat, hard-edged patches on smooth dim surfaces
+//      (docs/reports/DR-05.md, "Where the blotches came from"), and a second encode on top of it kept them.]
+//      `--keep-webm` keeps the page's WebM beside OUT as OUT.page.webm, `--frames DIR` writes the lossless frames as PNG.
 //   4. Prints the count of `uv run sensorium flash OUT` and the figures of `uv run sensorium loudness OUT --against
 //      OUT.input.webm`, with and without `--level` (the page levels the sound first, so the levelled input's caps are the
 //      ones that bind), and the page's own flash count. Nothing is held back if either is over: it is the reader's to warn.
 //
-// Options: --profile FILE (a profile, JSON), --video FILE (any file ffmpeg reads, with or without sound), --out FILE.mp4,
-// --intensity N (0 to 1, default 1), --rise SECONDS (the come-up, default 0), --seconds N (cut to the first N seconds),
-// --start N (start the cut N seconds in, default 0), --height H (scale the input to H pixels high first, even width; for a
-// quicker draw), --no-sound-change (the video's own sound, levelled, and not the profile's sound list), --keep-webm (keep the
-// page's WebM file beside OUT).
+// Options: --profile FILE (a profile, JSON, whose `name` is its file name), --video FILE (any file ffmpeg reads, with or
+// without sound), --out FILE.mp4, --intensity N (0 to 1, default 1), --rise SECONDS (the come-up, default 0), --seconds N
+// (cut to the first N seconds), --start N (start the cut N seconds in, default 0), --height H (scale the input to H pixels
+// high first, even width; for a quicker draw), --input-crf N (the cut's VP9 quality, default 10; 0 is lossless),
+// --no-sound-change (the video's own sound, levelled, and not the profile's sound list), --keep-webm, --frames DIR.
 //
 // It needs: Node with `npm ci` done (Playwright, at the version on record), the pre-installed Chromium or Playwright's own,
 // ffmpeg on PATH with libx264, libvpx-vp9, libopus and the AAC encoder, and uv with `uv sync --locked` done (for the two
-// counts). The browser draws WebGL in software here (SwiftShader), so a 30-second clip at 1280 by 720 takes a long time:
-// tens of minutes on a shared machine. `--height 540` or `360` is quicker.
+// counts). The browser draws WebGL in software here (SwiftShader): about 0.6 seconds a frame at 1280 by 720 on a shared
+// machine, so a 30-second clip takes about 8 minutes.
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { serve, launch, ROOT } from '../web/tests/support.mjs';
 
 function usage(message) {
   if (message) console.error(`page_clip: ${message}`);
-  console.error('usage: node tools/page_clip.mjs --profile FILE --video FILE --out FILE.mp4 [--intensity 1] [--rise SECONDS] [--seconds N] [--start N] [--height H] [--no-sound-change] [--keep-webm]');
+  console.error('usage: node tools/page_clip.mjs --profile FILE --video FILE --out FILE.mp4 [--intensity 1] [--rise SECONDS] [--seconds N] [--start N] [--height H] [--input-crf N] [--no-sound-change] [--keep-webm] [--frames DIR]');
   process.exit(2);
 }
 
 function parseArgs(argv) {
-  const options = { intensity: 1, rise: 0, seconds: null, start: 0, height: null, soundChange: true, keepWebm: false };
-  const numbers = new Set(['intensity', 'rise', 'seconds', 'start', 'height']);
+  const options = { intensity: 1, rise: 0, seconds: null, start: 0, height: null, inputCrf: 10, soundChange: true, keepWebm: false, frames: null };
+  const numbers = new Set(['intensity', 'rise', 'seconds', 'start', 'height', 'input-crf']);
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--no-sound-change') { options.soundChange = false; continue; }
@@ -52,17 +56,18 @@ function parseArgs(argv) {
     const name = arg.slice(2);
     const value = argv[++i];
     if (value === undefined) usage(`${arg} needs a value`);
-    if (['profile', 'video', 'out'].includes(name)) options[name] = value;
+    if (['profile', 'video', 'out', 'frames'].includes(name)) options[name] = value;
     else if (numbers.has(name)) {
       const n = Number(value);
       if (!Number.isFinite(n)) usage(`${arg} must be a number`);
-      options[name] = n;
+      options[name === 'input-crf' ? 'inputCrf' : name] = n;
     } else usage(`unknown option ${arg}`);
   }
   for (const name of ['profile', 'video', 'out']) if (!options[name]) usage(`--${name} is needed`);
   if (!(options.intensity >= 0 && options.intensity <= 1)) usage('--intensity must be from 0 to 1');
   if (!(options.rise >= 0)) usage('--rise must be 0 or more');
   if (options.seconds !== null && !(options.seconds > 0)) usage('--seconds must be more than 0');
+  if (!(Number.isInteger(options.inputCrf) && options.inputCrf >= 0 && options.inputCrf <= 63)) usage('--input-crf must be a whole number from 0 to 63');
   if (options.height !== null && !(Number.isInteger(options.height) && options.height >= 16)) usage('--height must be a whole number of pixels, 16 or more');
   return options;
 }
@@ -86,7 +91,7 @@ function probe(file) {
   const video = info.streams.find((s) => s.codec_type === 'video');
   if (!video) throw new Error(`${file} has no picture`);
   const [num, den] = video.r_frame_rate.split('/').map(Number);
-  return { width: video.width, height: video.height, fps: num / (den || 1), sound: info.streams.some((s) => s.codec_type === 'audio'), duration: Number(info.format.duration) };
+  return { width: video.width, height: video.height, fps: num / (den || 1), rate: video.r_frame_rate, sound: info.streams.some((s) => s.codec_type === 'audio'), duration: Number(info.format.duration) };
 }
 
 const options = parseArgs(process.argv.slice(2));
@@ -94,6 +99,22 @@ const out = path.resolve(options.out);
 const base = out.replace(/\.[^./]+$/, '');
 const inputCut = `${base}.input.webm`;
 const pageWebm = `${base}.page.webm`;
+const pictureOnly = `${base}.picture.mp4`;
+const soundWav = `${base}.sound.wav`;
+
+/** A WAV file of 32-bit float samples, one plane a channel. */
+function wav(planes, rate) {
+  const channels = planes.length;
+  const frames = planes[0].length;
+  const data = Buffer.alloc(frames * channels * 4);
+  for (let i = 0; i < frames; i++) for (let c = 0; c < channels; c++) data.writeFloatLE(planes[c][i], (i * channels + c) * 4);
+  const head = Buffer.alloc(44);
+  head.write('RIFF', 0); head.writeUInt32LE(36 + data.length, 4); head.write('WAVE', 8);
+  head.write('fmt ', 12); head.writeUInt32LE(16, 16); head.writeUInt16LE(3, 20); head.writeUInt16LE(channels, 22);
+  head.writeUInt32LE(rate, 24); head.writeUInt32LE(rate * channels * 4, 28); head.writeUInt16LE(channels * 4, 32); head.writeUInt16LE(32, 34);
+  head.write('data', 36); head.writeUInt32LE(data.length, 40);
+  return Buffer.concat([head, data]);
+}
 fs.mkdirSync(path.dirname(out), { recursive: true });
 const profileData = JSON.parse(fs.readFileSync(path.resolve(options.profile), 'utf8'));
 
@@ -103,7 +124,7 @@ if (options.start > 0) cut.push('-ss', String(options.start));
 cut.push('-i', path.resolve(options.video));
 if (options.seconds !== null) cut.push('-t', String(options.seconds));
 if (options.height) cut.push('-vf', `scale=-2:${options.height}:flags=lanczos`);
-cut.push('-c:v', 'libvpx-vp9', '-crf', '18', '-b:v', '0', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '4', '-pix_fmt', 'yuv420p', '-c:a', 'libopus', '-b:a', '192k', '-ar', '48000', inputCut);
+cut.push('-c:v', 'libvpx-vp9', ...(options.inputCrf === 0 ? ['-lossless', '1'] : ['-crf', String(options.inputCrf), '-b:v', '0']), '-row-mt', '1', '-deadline', 'good', '-cpu-used', '4', '-pix_fmt', 'yuv420p', '-c:a', 'libopus', '-b:a', '192k', '-ar', '48000', inputCut);
 console.log(`cutting the input into ${path.relative(ROOT, inputCut)}`);
 ffmpeg(cut, 'cutting the input');
 const input = probe(inputCut);
@@ -121,6 +142,44 @@ try {
   const clipBytes = fs.readFileSync(inputCut);
   await page.route('**/__page_clip__/input.webm', (route) => route.fulfill({ status: 200, contentType: 'video/webm', body: clipBytes }));
   await page.goto(site.url);
+  // Each frame as saveVideo draws it, before the page's encoder, as base64 of RGB bytes, into one ffmpeg: H.264, and PNG
+  // files with --frames. A save that the browser made start again (a dropped frame) sends frame 0 again: the ffmpeg is
+  // then started afresh.
+  let encoder = null;
+  let received = 0;
+  const startEncoder = async () => {
+    if (encoder) {
+      encoder.stdin.destroy();
+      await encoder.done.catch(() => {});
+    }
+    const args = ['-hide_banner', '-nostdin', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${input.width}x${input.height}`, '-framerate', input.rate, '-i', '-',
+      // Converted with BT.709's matrix at limited range, and the file says so, as sensorium/io.py writes video.
+      '-map', '0:v', '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p', '-c:v', 'libx264', '-crf', '12', '-preset', 'medium',
+      '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', pictureOnly];
+    if (options.frames) {
+      fs.rmSync(options.frames, { recursive: true, force: true });
+      fs.mkdirSync(options.frames, { recursive: true });
+      args.push('-map', '0:v', path.join(options.frames, '%05d.png'));
+    }
+    const child = spawn('ffmpeg', args, { cwd: ROOT, stdio: ['pipe', 'ignore', 'pipe'] });
+    let errors = '';
+    child.stderr.on('data', (chunk) => { errors += chunk; });
+    child.done = new Promise((resolve, reject) => child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg could not encode the frames: ${errors}`)))));
+    encoder = child;
+    received = 0;
+  };
+  // The frames are taken one after another, in the order they were drawn, whatever order their calls land in.
+  let queue = Promise.resolve();
+  const takeFrame = async (index, text) => {
+    if (index === 0 || !encoder) await startEncoder();
+    if (index !== received) throw new Error(`frame ${index} came after frame ${received - 1}`);
+    received += 1;
+    if (!encoder.stdin.write(Buffer.from(text, 'base64'))) await new Promise((resolve) => encoder.stdin.once('drain', resolve));
+  };
+  await page.exposeFunction('pageClipFrame', (index, text) => {
+    queue = queue.then(() => takeFrame(index, text));
+    return queue;
+  });
   let lastShown = 0;
   await page.exposeFunction('pageClipProgress', (frames, seconds, duration) => {
     const now = Date.now();
@@ -136,7 +195,7 @@ try {
     const { createRenderer } = await import('./lib/render.js');
     const { parseProfile } = await import('./lib/profile.js');
     const { prototypeEntries } = await import('./lib/prototypes.js');
-    const { saveVideo, SOUND_RATE } = await import('./lib/save-video.js');
+    const { saveVideo, soundToWrite, SOUND_RATE } = await import('./lib/save-video.js');
     const { hearing } = await import('./lib/sound/features.js');
     const { level } = await import('./lib/sound/guard.js');
     const modules = (await import('./effects/index.js')).default;
@@ -151,14 +210,17 @@ try {
     const file = new File([bytes], 'input.webm', { type: 'video/webm' });
     // What the picture hears (FX-35): the features of the levelled sound, as the page works them out with the box ticked.
     let features = null;
+    let buffer = null;
     try {
-      const buffer = await new OfflineAudioContext(1, 1, SOUND_RATE).decodeAudioData(bytes.slice(0));
+      buffer = await new OfflineAudioContext(1, 1, SOUND_RATE).decodeAudioData(bytes.slice(0));
       const own = Array.from({ length: buffer.numberOfChannels }, (_, c) => Float64Array.from(buffer.getChannelData(c)));
       const levelled = level(own, buffer.sampleRate);
       features = hearing(levelled.samples ?? own, buffer.sampleRate);
     } catch {
       features = null; // no sound
+      buffer = null;
     }
+    const sent = [];
     const sound = { profile, intensity, fixed: (profile.sound ?? []).map(() => ({})), rise, on: soundChange, level: true, pictureFixed: profile.effects.map(() => ({})) };
     const saved = await saveVideo({
       source: { file, width, height, duration },
@@ -170,12 +232,38 @@ try {
       sound,
       features,
       onProgress: ({ frames, seconds, duration: total }) => window.pageClipProgress(frames, seconds, total),
+      onFrame: (out, seconds, index) => {
+        const rgb = new Uint8Array(width * height * 3);
+        for (let p = 0, q = 0; q < rgb.length; p += 4, q += 3) {
+          rgb[q] = out.data[p]; rgb[q + 1] = out.data[p + 1]; rgb[q + 2] = out.data[p + 2];
+        }
+        let text = '';
+        for (let i = 0; i < rgb.length; i += 8192) text += String.fromCharCode(...rgb.subarray(i, i + 8192));
+        sent.push(window.pageClipFrame(index, btoa(text)));
+      },
     });
+    await Promise.all(sent);
     window.pageClipBlob = saved.blob;
-    return { frames: saved.frames, seconds: saved.seconds, fps: saved.fps, sound: saved.sound, flash: saved.flash, size: saved.blob.size };
+    // The sound the page puts in a saved video, before its encoder: levelled, changed by the profile, under the loudness
+    // guard and 0.25 dB under its caps (lib/save-video.js, `soundToWrite`), cut to the picture's length.
+    let planes = null;
+    if (buffer) {
+      const length = Math.min(buffer.length, Math.round(saved.seconds * SOUND_RATE));
+      planes = soundToWrite(buffer, length, sound).planes.map((plane) => {
+        const raw = new Uint8Array(Float32Array.from(plane).buffer);
+        let text = '';
+        for (let i = 0; i < raw.length; i += 8192) text += String.fromCharCode(...raw.subarray(i, i + 8192));
+        return btoa(text);
+      });
+    }
+    return { frames: saved.frames, seconds: saved.seconds, fps: saved.fps, sound: saved.sound, flash: saved.flash, size: saved.blob.size, planes, rate: buffer?.sampleRate ?? null };
   }, { profileData, fileName: path.basename(options.profile, '.json'), intensity: options.intensity, rise: options.rise, soundChange: options.soundChange, width: input.width, height: input.height, duration: input.duration });
   console.log(`drawn: ${result.frames} frames, ${result.seconds.toFixed(2)} seconds at ${result.fps} frames a second, sound ${result.sound}, in ${((Date.now() - started) / 60000).toFixed(1)} minutes`);
-  // The file comes out of the page in pieces of base64.
+  if (!encoder || received !== result.frames) throw new Error(`the page drew ${result.frames} frames and ${received} came out of it`);
+  encoder.stdin.end();
+  await encoder.done;
+  if (!options.keepWebm) result.size = 0;
+  // The page's own file, kept with --keep-webm, comes out of the page in pieces of base64.
   const pieces = [];
   const step = 4 * 1024 * 1024;
   for (let at = 0; at < result.size; at += step) {
@@ -187,17 +275,24 @@ try {
     }, { at, step });
     pieces.push(Buffer.from(text, 'base64'));
   }
-  fs.writeFileSync(pageWebm, Buffer.concat(pieces));
+  if (options.keepWebm) fs.writeFileSync(pageWebm, Buffer.concat(pieces));
   if (problems.length) console.log(`page errors: ${problems.join('; ')}`);
 } finally {
   await browser.close();
   await site.close();
 }
 
-// 3. The MP4 with AAC sound.
-ffmpeg(['-i', pageWebm, '-map', '0:v:0', '-map', '0:a:0?', '-c:v', 'libx264', '-crf', '16', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '192k', out], 'writing the MP4');
-if (!options.keepWebm) fs.rmSync(pageWebm, { force: true });
-console.log(`wrote ${path.relative(ROOT, out)}`);
+// 3. The MP4: the lossless frames encoded once (above), and the page's sound encoded once as AAC.
+if (result.planes) {
+  const planes = result.planes.map((text) => new Float32Array(new Uint8Array(Buffer.from(text, 'base64')).buffer));
+  fs.writeFileSync(soundWav, wav(planes, result.rate));
+  ffmpeg(['-i', pictureOnly, '-i', soundWav, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', out], 'writing the MP4');
+  fs.rmSync(soundWav, { force: true });
+} else {
+  ffmpeg(['-i', pictureOnly, '-map', '0:v:0', '-c:v', 'copy', '-movflags', '+faststart', out], 'writing the MP4');
+}
+fs.rmSync(pictureOnly, { force: true });
+console.log(`wrote ${path.relative(ROOT, out)}${options.keepWebm ? ` and the page's own ${path.relative(ROOT, pageWebm)}` : ''}${options.frames ? `, and its frames in ${options.frames}` : ''}`);
 
 // 4. The counts.
 const f = result.flash;

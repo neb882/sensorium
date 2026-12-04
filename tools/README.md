@@ -35,12 +35,13 @@ runs in the project's own environment.
 
 `page_clip.mjs` is a tool, not a test: `node tools/page_clip.mjs --profile web/profiles/dmt-draft.json --video out/in.mp4
 --intensity 1 --rise 25 --seconds 30 --out out/dmt-1.mp4` draws a clip through a profile with the page's own "Save video"
-path (`web/lib/save-video.js`, the sound list on and levelled, as the page saves by default) in the pre-installed Chromium,
-and writes an MP4 with AAC sound at the video's own size (`--height` scales the input first, for a quicker draw). It is
-how a clip of a profile that names a prototype is made, since `sensorium render` refuses one. It keeps the cut input as
-`OUT.input.webm` and prints the counts of `uv run sensorium flash` and `uv run sensorium loudness --against` that input,
-with and without `--level`. It needs `npm ci`, `uv sync --locked` and ffmpeg with libx264, libvpx-vp9 and libopus
-(`docs/reports/DR-05.md`).
+path (`web/lib/save-video.js`, the sound list on and levelled, as the page saves by default) in the pre-installed Chromium.
+It takes each frame as the page draws it, before the page's VP8 encoder, and the sound as the page writes it, before its
+Opus encoder, and encodes each once with ffmpeg into an MP4 (H.264 and AAC) at the video's own size (`--height` scales the
+input first, for a quicker draw). [The page's own WebM puts flat patches on smooth dim surfaces, `docs/reports/DR-05.md`.]
+It is how a clip of a profile that names a prototype is made, since `sensorium render` refuses one. It keeps the cut input
+as `OUT.input.webm` and prints the counts of `uv run sensorium flash` and `uv run sensorium loudness --against` that input,
+with and without `--level`. It needs `npm ci`, `uv sync --locked` and ffmpeg with libx264, libvpx-vp9 and libopus.
 
 ## ffmpeg on CI
 
