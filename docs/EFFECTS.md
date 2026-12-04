@@ -114,6 +114,8 @@ These are candidates for later orders. Nothing here is decided.
 
 ## What a person sees, entry by entry
 
+> **Flash figures (HK-03, 2026-12-03).** A flash figure quoted below or in a report from a test that HK-03 cut (the longer clips, other sizes, rates, seeds and cases of the effects' flash tests) was measured on 2026-12-03 or before and is no longer tested. Each effect's test now counts one clip of 2 seconds at 160 by 90; the guards stand (the page's flash guard, the command line's count, Save video's count).
+
 "Moves" is yes where the entry describes change, motion or dependence on movement, and no where it says the
 change is still. A dash means the entry does not say.
 
@@ -173,6 +175,8 @@ Some entries describe what a person believes or recognises, not what the picture
 (`BRIEF.md`, section 3).
 
 ## Effects that can flash
+
+> **Flash figures (HK-03, 2026-12-03).** A flash figure quoted below or in a report from a test that HK-03 cut (the longer clips, other sizes, rates, seeds and cases of the effects' flash tests) was measured on 2026-12-03 or before and is no longer tested. Each effect's test now counts one clip of 2 seconds at 160 by 90; the guards stand (the page's flash guard, the command line's count, Save video's count).
 
 An effect that can make the picture flash sets `flicker = True`. The renderer then refuses the profile unless
 the caller opts in, and the command line prints a warning (`CLAUDE.md`, the photosensitivity rule).

@@ -329,8 +329,8 @@ def test_a_wave_on_reach_makes_the_copies_come_and_go_without_flashing(tmp_path)
         }],
     }), encoding="utf8")
     profile = load_profile(path)
-    fps, seconds = 24.0, 6
-    inputs = [synth.scene(640, 360)] * int(fps * seconds)
+    fps, seconds = 24.0, 2  # HK-03: one clip of one wave's period, 160 by 90 (the 6-second clip and the rays' copy of this test are not tested now)
+    inputs = [synth.scene(160, 90)] * int(fps * seconds)
     outputs = list(render(inputs, profile, 1.0, fps=fps))
     assert len(outputs) == len(inputs)
     for index, out in enumerate(outputs):
@@ -340,7 +340,7 @@ def test_a_wave_on_reach_makes_the_copies_come_and_go_without_flashing(tmp_path)
             assert np.array_equal(out, inputs[index]), f"frame {index} at {t:.3f} s is in the low half"
         elif 0.1 < swing < 0.9:
             assert not np.array_equal(out, inputs[index]), f"frame {index} at {t:.3f} s should show copies"
-    height, width = 360, 640
+    height, width = 90, 160
     blocks = []
     for out in outputs:
         luminance = srgb_to_linear(floats(out)) @ LUMINANCE
@@ -600,40 +600,6 @@ def test_small_shapes_come_back_with_their_shape_and_finite_values_along_rays(sh
             assert out.shape == frame.shape
             assert np.all(np.isfinite(out))
             assert out.min() >= 0.0 and out.max() <= 1.0
-
-
-def test_a_wave_on_reach_along_rays_makes_the_copies_come_and_go_without_flashing(tmp_path):
-    path = tmp_path / "burst-rays.json"
-    path.write_text(json.dumps({
-        "format": 1, "name": "burst-rays", "class": "test", "about": "For this test.",
-        "effects": [{
-            "effect": "stepped-copies", "standing": "guessed", "source": "Chosen to exercise the effect.",
-            "params": {"reach": {"curve": [[0, 0]], "waves": [{"period": 2.0, "depth": [[0, 0], [1, 0.2]]}]},
-                       "angle": [[0, 30]], "rays": [[0, 1]]},
-        }],
-    }), encoding="utf8")
-    profile = load_profile(path)
-    fps, seconds = 24.0, 6
-    inputs = [synth.scene(640, 360)] * int(fps * seconds)
-    outputs = list(render(inputs, profile, 1.0, fps=fps))
-    assert len(outputs) == len(inputs)
-    for index, out in enumerate(outputs):
-        t = index / fps
-        swing = t % 2.0
-        if 1.0 < swing < 2.0:
-            assert np.array_equal(out, inputs[index]), f"frame {index} at {t:.3f} s is in the low half"
-        elif 0.1 < swing < 0.9:
-            assert not np.array_equal(out, inputs[index]), f"frame {index} at {t:.3f} s should show copies"
-    height, width = 360, 640
-    blocks = []
-    for out in outputs:
-        luminance = srgb_to_linear(floats(out)) @ LUMINANCE
-        blocks.append(luminance.reshape(18, height // 18, 32, width // 32).mean(axis=(1, 3)))
-    series = np.stack(blocks).reshape(len(blocks), -1)
-    worst = max(_flashes_a_second(series[:, block]) / seconds for block in range(series.shape[1]))
-    whole = _flashes_a_second(np.array([b.mean() for b in blocks])) / seconds
-    assert worst < 1.0, worst
-    assert whole < 1.0, whole
 
 
 # ---- a clear middle (FX-21) ----

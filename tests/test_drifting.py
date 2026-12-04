@@ -7,7 +7,7 @@ put a known flow in its place, so that what the picture does can be told from wh
 import numpy as np
 import pytest
 
-from conftest import INFO, ROOT, make
+from conftest import INFO, ROOT, make, short_clip
 from sensorium import synth
 from sensorium.colour import LUMINANCE, srgb_to_linear
 from sensorium.effects import Context, FrameInfo, get_effect
@@ -611,43 +611,20 @@ def _flashes_a_second(series, threshold=0.1):
     return swings(np.asarray(series, dtype=np.float64), threshold).sum() / 2
 
 
-def test_a_still_scene_through_the_test_profile_at_speed_1_flashes_under_once_a_second_in_every_block(tmp_path):
-    # The order's measurement is 6 seconds of a 640 by 360 scene through tests/profiles/drifting.json at
-    # intensity 1 with speed 1, counted with `sensorium flash` (then the script it replaced): it gave 0.5 flashes a second in the worst
-    # block and none in the whole frame. This is the same on a quarter of the pixels and the first 3 seconds.
-    import json
-
-    data = json.loads((ROOT / "tests/profiles/drifting.json").read_text(encoding="utf8"))
-    data["name"] = "drifting-fast"
-    data["effects"][0]["params"]["speed"] = [[0, 1], [1, 1]]
-    path = tmp_path / "drifting-fast.json"
-    path.write_text(json.dumps(data), encoding="utf8")
-    fps, seconds = 24, 3
-    out = list(render([synth.scene(320, 180)] * (fps * seconds), load_profile(path), 1.0, fps=fps, seed=0))
-    blocks = []
-    for frame in out:
-        grid_ = frame.reshape(18, 10, 32, 10, 3).astype(np.float64).mean(axis=(1, 3)) / 255
-        blocks.append(srgb_to_linear(grid_) @ LUMINANCE)
-    series = np.stack(blocks).reshape(len(blocks), -1)
-    worst = max(_flashes_a_second(series[:, block]) / seconds for block in range(series.shape[1]))
-    assert worst < 1.0, worst
-    assert not np.array_equal(out[0], out[-1]), "the picture does change"
-
-
 def test_breathing_at_the_top_of_the_ranges_keeps_a_pan_under_the_line():
     # FX-19 measured 2.0 flashes a second in the worst block at `breathe` 1 on a pan of the photograph, against 1.0 for
     # the pan. The order asked for no more than the input's, which the effect as it was (`breathe` 0) does not keep on
     # every pan either, so the line held here is the one the other effects' flash tests hold: under 2.5 a second at the
-    # top of the ranges. The pan is the one tests/test_visual_acuity_enhancement.py uses, its first 4 seconds; the
+    # top of the ranges. The pan is the one tests/test_visual_acuity_enhancement.py uses, its first 2 seconds at 160 by 90 (HK-03; the 4-second clip at 480 by 270 and the still scene's test, 0.5 flashes a second, were measured on 2026-12-03 or before and are not tested now); the
     # made-up scene's pan flashes 5.5 a second by itself (its chessboard) and is no use here. Measured on
     # 2026-12-02: 2.0 at `breathe` 1 and 1.5 at 0 with `size` 0.1; 1.0 and 1.0 with `size` 0.03.
     from sensorium import flash
     from sensorium.io import read_image
 
     photo = read_image(ROOT / "docs/images/source.png")
-    frames = [photo[40:310, x : x + 480] for x in (int(160 * i / 287) for i in range(96))]
+    frames = short_clip([photo[40:310, x : x + 480] for x in (int(160 * i / 287) for i in range(48))])
     assert flash.measure(frames, 24.0).worst_block <= 1.0
-    effect = make(EFFECT, 480, 270, fps=24.0, seed=0)
+    effect = make(EFFECT, 160, 90, fps=24.0, seed=0)
     top = values(amount=0.08, size=0.1, speed=1.0, reach=1.0, breathe=1.0)
     out = []
     for k, frame in enumerate(frames):

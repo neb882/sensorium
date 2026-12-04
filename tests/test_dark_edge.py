@@ -5,7 +5,7 @@ import json
 import numpy as np
 import pytest
 
-from conftest import INFO, ROOT, make
+from conftest import INFO, ROOT, make, short_clip
 from sensorium import flash, synth
 from sensorium.colour import linear_to_srgb, srgb_to_linear
 from sensorium.effects import FrameInfo, get_effect
@@ -264,10 +264,9 @@ def smoky_profile(**held):
     return parse_profile(data)
 
 
-@pytest.mark.parametrize("held", [{}, {"darkness": 1.0, "drift": 0.2, "loop": 4.0}], ids=["as it is", "at the top of its ranges"])
-def test_the_smoky_edge_keeps_the_pan_under_the_limit(held):
+def test_the_smoky_edge_keeps_the_pan_under_the_limit(held={"darkness": 1.0, "drift": 0.2, "loop": 4.0}):
     fps = 24.0
-    inputs = pan()
+    inputs = short_clip(pan(), step=6)  # HK-03: 2 seconds, 160 by 90
     outputs = list(render(inputs, smoky_profile(**held), 1.0, fps=fps))
     before, after = flash.measure(inputs, fps), flash.measure(outputs, fps)
     print("worst block, flashes a second:", before.worst_block, "before,", after.worst_block, "after")

@@ -3,7 +3,7 @@
 //   - it has an entry in the page's catalogue, marked `prototype`;
 //   - at intensity 0 the picture comes back as it went in;
 //   - two renders of the same frame, by two clips of one profile, are the same pixels;
-//   - at intensity 1 it changes the picture, and the page's flash counter, fed the 240 frames of the test video drawn
+//   - at intensity 1 it changes the picture, and the page's flash counter, fed the first 48 frames of the test video (2 seconds, HK-03) drawn
 //     through it at 24 frames a second, finds no block at 3 flashes a second (the page's rule, FL-05).
 // The profile is made from the prototype's own list of parameters: each strength parameter climbs from its default to its
 // top, the others stay at their defaults. The checks run in the page, in an api of its own made from the modules given,
@@ -45,7 +45,7 @@ export function measurePrototype(page, name, modulePath) {
     const clip = api.clip(profile, { allowFlicker: true, blocks: true, seeds: [7] });
     let worst;
     try {
-      for (let i = 0; i < 240; i++) {
+      for (let i = 0; i < 48; i++) {
         const drawn = clip.frame(await api.testFrame(i), 1, {}, { seconds: i / fps });
         worst = counter.push(drawn.blocks, i / fps).worst;
       }

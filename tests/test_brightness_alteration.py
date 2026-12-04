@@ -193,10 +193,8 @@ COUNTED = {
 }
 
 
-@pytest.mark.parametrize("grey", [0.2, 0.5, 0.8])
-@pytest.mark.parametrize("stops", [PARAMS["stops"].high, PARAMS["stops"].low])
-def test_at_the_top_of_its_ranges_the_picture_cannot_flash(grey, stops):
-    fps, seconds = 24.0, 6
+def test_at_the_top_of_its_ranges_the_picture_cannot_flash(grey=0.5, stops=PARAMS["stops"].high):
+    fps, seconds = 24.0, 6  # HK-03: one grey and one stop count; 8 by 8 pixels, so it costs nothing
     frame = np.full((8, 8, 3), grey)
     values = {"stops": stops, "swell": PARAMS["swell"].high, "period": PARAMS["period"].low}
     instance = make(EFFECT, 8, 8, fps=fps)

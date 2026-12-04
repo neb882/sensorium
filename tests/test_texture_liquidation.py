@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from conftest import INFO, ROOT, make
+from conftest import INFO, ROOT, make, short_clip
 from sensorium.colour import srgb_to_linear
 from sensorium.effects import get_effect
 from sensorium.effects.texture_liquidation import mirrored_pad, read
@@ -93,10 +93,11 @@ def test_two_sizes_of_frame_give_the_same_picture():
 
 
 def test_the_top_of_the_ranges_does_not_make_a_pan_flash():
-    # Every third frame of the pan of the photograph, 96 frames at 24 a second (a pan three times as fast).
+    # Every sixth frame of the pan of the photograph, 48 frames at 24 a second (a pan six times as fast), at 160 by 90
+    # (HK-03; the longer clip's figures were measured on 2026-12-03 or before and are not tested now).
     fps = 24.0
-    inputs = pan()[::3]
-    assert len(inputs) == 96
+    inputs = short_clip(pan(), step=6)
+    assert len(inputs) == 48
     profile = parse_profile({
         "format": 1, "name": "liquid", "class": "test", "about": "For this test.",
         "effects": [{

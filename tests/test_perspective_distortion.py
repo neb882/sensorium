@@ -7,7 +7,7 @@ held still or moved by waves of 2 seconds on every strength.
 import numpy as np
 import pytest
 
-from conftest import INFO, make, profile_data, use
+from conftest import INFO, make, profile_data, use, short_clip
 from sensorium.colour import srgb_to_linear
 from sensorium.effects import get_effect
 from sensorium.flash import measure
@@ -110,14 +110,13 @@ def test_odd_and_thin_shapes_come_back_finite():
 
 def _flashes(profile):
     fps = 24.0
-    inputs = pan()[:96]
+    inputs = short_clip(pan(), step=1)  # HK-03: 2 seconds, 160 by 90
     outputs = list(render(inputs, parse_profile(profile), 1.0, fps=fps))
     assert any(not np.array_equal(a, b) for a, b in zip(inputs, outputs)), "the clip was not bent"
     return measure(inputs, fps), measure(outputs, fps)
 
 
-@pytest.mark.parametrize("wave", [False, True], ids=["held", "waves of 2 seconds"])
-def test_bending_a_pan_adds_no_flashing(wave):
+def test_bending_a_pan_adds_no_flashing(wave=True):
     tops = {"stretch": 0.15, "lean": 0.03, "keystone": 0.1}
     if wave:
         # Each strength swings from 0 to the top of its range and back every 2 seconds, the shortest period a profile

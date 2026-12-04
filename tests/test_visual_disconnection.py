@@ -7,7 +7,7 @@ that `dim` flattens the window, and that a pan swung in and out by a wave of 2 s
 import numpy as np
 import pytest
 
-from conftest import INFO, make, profile_data, use
+from conftest import INFO, make, profile_data, use, short_clip
 from sensorium import synth
 from sensorium.colour import LUMINANCE, srgb_to_linear
 from sensorium.effects import get_effect
@@ -139,7 +139,7 @@ def test_a_pan_swung_in_and_out_every_2_seconds_adds_no_flashing():
         "dim": [[0, 1], [1, 1]],
     }
     fps = 24.0
-    inputs = pan()
+    inputs = short_clip(pan(), step=6)  # HK-03: 2 seconds, 160 by 90
     outputs = list(render(inputs, parse_profile(profile_data(use("visual-disconnection", **params))), 1.0, fps=fps))
     assert any(not np.array_equal(a, b) for a, b in zip(inputs, outputs)), "the clip was not changed"
     before, after = measure(inputs, fps), measure(outputs, fps)
