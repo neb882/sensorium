@@ -2,7 +2,7 @@
   "format": 1,
   "name": "psilocybin-draft",
   "class": "psychedelic",
-  "about": "Psilocybin mushrooms, a bold trial (docs/drafts/psilocybin-22.json, 2026-12-03). The orchestrator set it from the written sources, the second model's tuning against reference videos and the owner's wish that the drafts be bold, and did not fit it to a video: trails, colour fringes and copies along rays at the edges that swell and ebb every 4.3 seconds, eddies that swirl and swell, texture smoothed like paint, mirrored rosettes, washes of hue, and brighter, much more vivid colour. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (a slowly sweeping ring, a gently wavering pitch, soft echoes and a long room, and at the top a warm low drone, all plain from the middle of the slider and starting over on each new sound), never louder than the video's own loudest moment; nobody has rated it.",
+  "about": "Psilocybin mushrooms, a bold trial (docs/drafts/psilocybin-22.json, 2026-12-03). The orchestrator set it from the written sources, the second model's tuning against reference videos and the owner's wish that the drafts be bold, and did not fit it to a video: trails, colour fringes and copies along rays at the edges that swell and ebb every 4.3 seconds, eddies that swirl and swell, texture smoothed like paint, mirrored rosettes, washes of hue, and brighter, much more vivid colour. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (warmer and a little wider from the bottom of the slider, a slowly sweeping ring, a gently wavering pitch, soft echoes and a long room that start over on each new sound and are plain from the middle of the slider, a slow swell of the level every 3.3 seconds, and from 0.3 up a warm low drone, and the surfaces flow further as the sound grows louder), never louder than the video's own loudest moment; nobody has rated it.",
   "effects": [
     {
       "effect": "tracers",
@@ -187,6 +187,29 @@
                 ]
               ],
               "phase": 0.0
+            }
+          ],
+          "hears": [
+            {
+              "feature": "level",
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.25,
+                  0.003
+                ],
+                [
+                  0.5,
+                  0.008
+                ],
+                [
+                  1,
+                  0.014
+                ]
+              ]
             }
           ]
         },
@@ -549,9 +572,52 @@
   ],
   "sound": [
     {
+      "effect": "auditory-enhancement",
+      "standing": "guessed",
+      "source": "docs/SOUND.md, `auditory-enhancement` (AU-17): the Effect Index's entry describes sound heard clearer and richer (https://effectindex.com/effects/auditory-enhancement), described. Psilocybin's row asks for warmer and clearer from the bottom of the slider: `warm` over `bright`, a little wider. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0.2
+          ],
+          [
+            0.5,
+            0.35
+          ],
+          [
+            1,
+            0.5
+          ]
+        ],
+        "bright": [
+          [
+            0,
+            0.4
+          ]
+        ],
+        "warm": [
+          [
+            0,
+            1.0
+          ]
+        ],
+        "wide": [
+          [
+            0,
+            0.3
+          ]
+        ]
+      }
+    },
+    {
       "effect": "auditory-distortion",
       "standing": "guessed",
-      "source": "docs/SOUND.md, 'What is built' and 'Beside the sound of the reference videos', and reply 032's shared-technique list, item 2: four makers put a short comb swept 0.2 to 0.5 times a second, with 40 to 65 percent fed back and 30 to 50 percent mixed, on the scene's own sound in psychedelic states. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them. AU-06 parts: docs/SOUND.md, 'Figures the description gives for video 1' (by ear: the psilocybin state's pitch wavering 15 to 40 cents 0.3 to 0.8 times a second, echoes 150 to 350 ms apart fed back 35 to 50 percent and a reverb 2 to 4 seconds long; the ketamine state's distant-room reverb; the lysergamide state's short metallic echoes), and docs/reports/AU-06.md. The figures here are the lane's guesses inside those ranges, and nobody has listened to them. AU-11 (2026-12-03): every part follows the sound, falling back toward nothing over 30 ms when a sound changes or stops and building again over 3 seconds (`follow` from 0 at intensity 0.3 to 0.8 at 1, `build` 3, `jump` 8), built to the Effect Index entry's account of distortion that starts over (docs/SOUND.md, 'Distortion starts over'). The figures are the lane's guesses, and nobody has listened to them. psilocybin-22 (2026-12-03): the ring, the waver and the echoes start at intensity 0.2 (were 0.3) and reach about 0.7 of their top at 0.5 (were about 0.3), and the room starts at 0.3 (was 0.5), the figures at 1 unchanged. The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it.",
+      "source": "docs/SOUND.md, 'What is built' and 'Beside the sound of the reference videos', and reply 032's shared-technique list, item 2: four makers put a short comb swept 0.2 to 0.5 times a second, with 40 to 65 percent fed back and 30 to 50 percent mixed, on the scene's own sound in psychedelic states. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them. AU-06 parts: docs/SOUND.md, 'Figures the description gives for video 1' (by ear: the psilocybin state's pitch wavering 15 to 40 cents 0.3 to 0.8 times a second, echoes 150 to 350 ms apart fed back 35 to 50 percent and a reverb 2 to 4 seconds long; the ketamine state's distant-room reverb; the lysergamide state's short metallic echoes), and docs/reports/AU-06.md. The figures here are the lane's guesses inside those ranges, and nobody has listened to them. AU-11 (2026-12-03): every part follows the sound, falling back toward nothing over 30 ms when a sound changes or stops and building again over 3 seconds (`follow` from 0 at intensity 0.3 to 0.8 at 1, `build` 3, `jump` 8), built to the Effect Index entry's account of distortion that starts over (docs/SOUND.md, 'Distortion starts over'). The figures are the lane's guesses, and nobody has listened to them. psilocybin-22 (2026-12-03): the ring, the waver and the echoes start at intensity 0.2 (were 0.3) and reach about 0.7 of their top at 0.5 (were about 0.3), and the room starts at 0.3 (was 0.5), the figures at 1 unchanged. The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it. DR-06: `keep` 1, so that the ring, the echoes and the room keep the level (AU-15), and the warmth of the enhancement is not lost under them. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
       "params": {
         "mix": [
           [
@@ -748,13 +814,68 @@
             1,
             8
           ]
+        ],
+        "keep": [
+          [
+            0,
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "pulse",
+      "standing": "guessed",
+      "source": "docs/SOUND.md, `pulse` (AU-17): a swell in the level every 2.2 to 2.6 seconds in the first reference video's lysergamide and ketamine states (docs/REFERENCES.md, described by a second model). Psilocybin's row asks for a slow swell on the period of the picture's breathing wave, 4.3 seconds (0.233 a second); `pace` cannot go under 0.3, so this swells once in 3.3 seconds, the slowest it can, and is not locked to the picture. A little of the low-pass closes in each trough. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
+      "params": {
+        "pulse": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0.06
+          ],
+          [
+            0.5,
+            0.15
+          ],
+          [
+            1,
+            0.3
+          ]
+        ],
+        "pace": [
+          [
+            0,
+            0.3
+          ]
+        ],
+        "wah": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0.04
+          ],
+          [
+            0.5,
+            0.1
+          ],
+          [
+            1,
+            0.15
+          ]
         ]
       }
     },
     {
       "effect": "tinnitus",
       "standing": "guessed",
-      "source": "docs/SOUND.md, the reference table: a hum under video 1's lysergamide pattern, psilocybin's warm low drone, ketamine's deep hollow rumble and video 5's low drone, described by a second model. docs/research/sound/report.md, `tinnitus`. The figures are the lane's guesses (order AU-07 part 2), and nobody has listened to them.",
+      "source": "docs/SOUND.md, the reference table: a hum under video 1's lysergamide pattern, psilocybin's warm low drone, ketamine's deep hollow rumble and video 5's low drone, described by a second model. docs/research/sound/report.md, `tinnitus`. The figures are the lane's guesses (order AU-07 part 2), and nobody has listened to them. DR-06: the warm drone starts at intensity 0.3 (was 0.5). DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
       "params": {
         "drone": {
           "curve": [
@@ -763,8 +884,12 @@
               0
             ],
             [
-              0.5,
+              0.3,
               0
+            ],
+            [
+              0.5,
+              0.3
             ],
             [
               1,
@@ -780,8 +905,12 @@
                   0
                 ],
                 [
-                  0.5,
+                  0.3,
                   0
+                ],
+                [
+                  0.5,
+                  0.12
                 ],
                 [
                   1,

@@ -2,7 +2,7 @@
   "format": 1,
   "name": "lsd-draft",
   "class": "psychedelic",
-  "about": "LSD, a bold trial (docs/drafts/lsd-21.json, 2026-12-03). The orchestrator set it from the written sources, the second model's tuning against reference videos and the owner's wish that the drafts be bold, and did not fit it to a video: trails, fine ridges on textured surfaces, sharper detail, eddies, colour fringes at the edges, mirrored rosettes, light and contrast that swell and ebb, washes of hue, a steady turn of every hue, and vivid colour. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (a slowly sweeping ring and short metallic echoes that start over on each new sound, plain from the middle of the slider, and at the top a soft low hum), never louder than the video's own loudest moment; nobody has rated it.",
+  "about": "LSD, a bold trial (docs/drafts/lsd-21.json, 2026-12-03). The orchestrator set it from the written sources, the second model's tuning against reference videos and the owner's wish that the drafts be bold, and did not fit it to a video: trails, fine ridges on textured surfaces, sharper detail, eddies, colour fringes at the edges, mirrored rosettes, light and contrast that swell and ebb, washes of hue, a steady turn of every hue, and vivid colour. Up to the middle of the slider it is the earlier, fainter tuning; from there to the top every effect grows until it can be seen at a glance. Much of what it shows comes and goes over seconds, and trails show only on video, so try the test video. Every figure is a guess, and nobody has rated this draft. It is an approximation. On a video with sound, and on the test video's quiet room, the page plays its sound too (brighter and wider, slowly circling from ear to ear, a slowly sweeping ring and short metallic echoes that start over on each new sound, plain from the middle of the slider, and from 0.4 up a soft low hum, and the washes of hue swell on each new sound), never louder than the video's own loudest moment; nobody has rated it.",
   "effects": [
     {
       "effect": "tracers",
@@ -427,24 +427,49 @@
       "standing": "guessed",
       "source": "PsychonautWiki lists colour shifting for LSD (docs/SUBSTANCES.md), and the second model saw it in six reference videos from five makers (reply 032, Part A, the first gap). The strengths are guesses. The tint on surfaces with little colour follows the same reply's Part B: washes of pink, violet and amber over stone and a sandy path in videos 8 and 10, from two makers. Its strength is a guess. lsd-8 adds a steady turn of every hue (march) up to 9.2 degrees a second at 1, the rate the second model measured in reference video 14 (reply 033, section 1, difference 2); the tint now keeps off the highlights in the effect itself (FX-24). Reply 034, section 1, difference 1: march slowed from 9.2 to 4 degrees a second at 1. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.42 (was 0.3), tint 0.4 (was 0.2), march 9.2 (was 4). 9.2 degrees a second is the rate reply 032 measured in video 14 (Part B, effect 14.1); the tint's 0.4 lies in the 0.30 to 0.45 it gives for video 8's washes. Guessed; nobody has rated it.",
       "params": {
-        "amount": [
-          [
-            0,
-            0
+        "amount": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              0.04
+            ],
+            [
+              0.5,
+              0.3
+            ],
+            [
+              1,
+              0.42
+            ]
           ],
-          [
-            0.1,
-            0.04
-          ],
-          [
-            0.5,
-            0.3
-          ],
-          [
-            1,
-            0.42
+          "hears": [
+            {
+              "feature": "onset",
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.25,
+                  0.04
+                ],
+                [
+                  0.5,
+                  0.1
+                ],
+                [
+                  1,
+                  0.16
+                ]
+              ]
+            }
           ]
-        ],
+        },
         "size": [
           [
             0,
@@ -551,9 +576,52 @@
   ],
   "sound": [
     {
+      "effect": "auditory-enhancement",
+      "standing": "guessed",
+      "source": "docs/SOUND.md, `auditory-enhancement` (AU-17): the Effect Index's entry describes sound heard clearer and richer (https://effectindex.com/effects/auditory-enhancement), described. LSD's row asks for bright and wide: `bright` and `wide` over `warm`. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0.15
+          ],
+          [
+            0.5,
+            0.3
+          ],
+          [
+            1,
+            0.4
+          ]
+        ],
+        "bright": [
+          [
+            0,
+            0.5
+          ]
+        ],
+        "warm": [
+          [
+            0,
+            0.0
+          ]
+        ],
+        "wide": [
+          [
+            0,
+            0.4
+          ]
+        ]
+      }
+    },
+    {
       "effect": "auditory-distortion",
       "standing": "guessed",
-      "source": "docs/SOUND.md, 'What is built' and 'Beside the sound of the reference videos', and reply 032's shared-technique list, item 2: four makers put a short comb swept 0.2 to 0.5 times a second, with 40 to 65 percent fed back and 30 to 50 percent mixed, on the scene's own sound in psychedelic states. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them. AU-06 parts: docs/SOUND.md, 'Figures the description gives for video 1' (by ear: the psilocybin state's pitch wavering 15 to 40 cents 0.3 to 0.8 times a second, echoes 150 to 350 ms apart fed back 35 to 50 percent and a reverb 2 to 4 seconds long; the ketamine state's distant-room reverb; the lysergamide state's short metallic echoes), and docs/reports/AU-06.md. The figures here are the lane's guesses inside those ranges, and nobody has listened to them. lsd-21 (2026-12-03): the ring and the short echoes start at intensity 0.2 (were 0.3) and reach about two thirds of their top at 0.5 (were about 0.3), the figures at 1 unchanged; and the distortion follows the sound as psilocybin-21's does (AU-11: `follow` from 0 at 0.3 to 0.8 at 1, `build` 3, `jump` 8), so that the short metallic echoes start over on each new sound, as on each chirp of video 1's lysergamide state (docs/SOUND.md). The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it.",
+      "source": "docs/SOUND.md, 'What is built' and 'Beside the sound of the reference videos', and reply 032's shared-technique list, item 2: four makers put a short comb swept 0.2 to 0.5 times a second, with 40 to 65 percent fed back and 30 to 50 percent mixed, on the scene's own sound in psychedelic states. The figures here are the orchestrator's guesses inside those ranges, and nobody has listened to them. AU-06 parts: docs/SOUND.md, 'Figures the description gives for video 1' (by ear: the psilocybin state's pitch wavering 15 to 40 cents 0.3 to 0.8 times a second, echoes 150 to 350 ms apart fed back 35 to 50 percent and a reverb 2 to 4 seconds long; the ketamine state's distant-room reverb; the lysergamide state's short metallic echoes), and docs/reports/AU-06.md. The figures here are the lane's guesses inside those ranges, and nobody has listened to them. lsd-21 (2026-12-03): the ring and the short echoes start at intensity 0.2 (were 0.3) and reach about two thirds of their top at 0.5 (were about 0.3), the figures at 1 unchanged; and the distortion follows the sound as psilocybin-21's does (AU-11: `follow` from 0 at 0.3 to 0.8 at 1, `build` 3, `jump` 8), so that the short metallic echoes start over on each new sound, as on each chirp of video 1's lysergamide state (docs/SOUND.md). The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it. DR-06: `keep` 0.3, so that the ring and the echoes keep a part of the level (AU-15); at 1 the guard took back what the orbit and the brightening then sent to one ear. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
       "params": {
         "mix": [
           [
@@ -684,13 +752,50 @@
             1,
             8
           ]
+        ],
+        "keep": [
+          [
+            0,
+            0.3
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "orbit",
+      "standing": "guessed",
+      "source": "docs/SOUND.md, `orbit` (AU-17): sound that moves round the head, the plan's bar for LSD (docs/PLAN.md), the main session's reading, guessed. Slow: once round in 12.5 seconds. DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
+      "params": {
+        "orbit": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0.08
+          ],
+          [
+            0.5,
+            0.2
+          ],
+          [
+            1,
+            0.3
+          ]
+        ],
+        "turns": [
+          [
+            0,
+            0.08
+          ]
         ]
       }
     },
     {
       "effect": "tinnitus",
       "standing": "guessed",
-      "source": "docs/SOUND.md, the reference table: a hum under video 1's lysergamide pattern, psilocybin's warm low drone, ketamine's deep hollow rumble and video 5's low drone, described by a second model. docs/research/sound/report.md, `tinnitus`. The figures are the lane's guesses (order AU-07 part 2), and nobody has listened to them.",
+      "source": "docs/SOUND.md, the reference table: a hum under video 1's lysergamide pattern, psilocybin's warm low drone, ketamine's deep hollow rumble and video 5's low drone, described by a second model. docs/research/sound/report.md, `tinnitus`. The figures are the lane's guesses (order AU-07 part 2), and nobody has listened to them. DR-06: the hum starts at intensity 0.4 (was 0.6). DR-06 (2026-12-04): the sound list set whole toward its row of docs/PLAN.md's 'The bar for each profile', measured on two CC0 clips with sound (docs/reports/DR-06.md). Guessed; nobody has listened to it.",
       "params": {
         "drone": [
           [
@@ -698,8 +803,12 @@
             0
           ],
           [
-            0.6,
+            0.4,
             0
+          ],
+          [
+            0.5,
+            0.15
           ],
           [
             1,
