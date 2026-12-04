@@ -8,7 +8,7 @@ import path from 'node:path';
 import { serve, launch, openPage, tempFolder, WEB, ROOT } from './support.mjs';
 import { openAndWait, chooseProfile, choosePicture, setSlider, drawnAfter, draws } from './uitools.mjs';
 import { loadClip, notePresented } from './videotools.mjs';
-import { registerSquare, squareProfile, greyClip, flashingClip, traceDraws, traced } from './guardtools.mjs';
+import { registerSquare, squareProfile, greyClip, flashingClip, exactFlashingClip, traceDraws, traced } from './guardtools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 
@@ -22,7 +22,14 @@ before(async () => {
   browser = await launch();
   grey = await greyClip(browser, 0.5, { seconds: SECONDS });
   flashing = await flashingClip(browser, 4, { seconds: 3 });
-  flashingLight = await flashingClip(browser, 4, { seconds: 3 }, [0.5, 0.75]);
+  // Made frame by frame at exact times, not recorded at real time: a loaded runner recorded this clip with 5 frames a second
+  // and fewer, which flash only once or twice a second, and the guard rightly did not act on it (HK-06).
+  const maker = await openPage(browser, site);
+  try {
+    flashingLight = await exactFlashingClip(maker.page, { cycles: 4, seconds: 3 }, [0.5, 0.75]);
+  } finally {
+    await maker.page.close();
+  }
 });
 after(async () => {
   await browser?.close();
