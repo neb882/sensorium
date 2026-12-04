@@ -108,6 +108,48 @@ test('the mesh lies on textured surfaces: it changes the moss more than the smoo
   assert.ok(got.flat < 0.001, 'and not on a flat grey with no texture');
 });
 
+test('the veins are drawn thin: on the forest photograph at intensity 1 their median width is 0.006 to 0.018 of the height', async () => {
+  const got = await session.page.evaluate(async () => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { readPhoto } = await import('./lib/test-clip.js');
+    const module = (await import('./effects/transformations.js')).default;
+    const photo = await readPhoto();
+    const [w, h] = [photo.width, photo.height];
+    const values = {};
+    for (const p of module.params) values[p.name] = p.default;
+    values.veins = 1;
+    const gpu = createGpu(document.createElement('canvas'));
+    const input = gpu.create(w, h, 'rgba8');
+    gpu.upload(input, w, h, new Uint8Array(photo.data.buffer));
+    const output = gpu.create(w, h, 'rgba32f');
+    const instance = module.create(gpu, { width: w, height: h, seed: 7 });
+    instance.apply({ input, output, values, info: { index: 0, seconds: 0, repeat: false }, width: w, height: h });
+    const { lines } = instance.veinLines();
+    instance.dispose();
+    const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && lines[y * w + x] > 0.5;
+    // Each line pixel's width: the shortest of four straight runs through it, along the axes and the diagonals.
+    const widths = [];
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (!on(x, y)) continue;
+        let least = Infinity;
+        for (const [dx, dy, step] of [[1, 0, 1], [0, 1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2]]) {
+          let n = 1;
+          for (let a = 1; on(x + a * dx, y + a * dy); a++) n++;
+          for (let a = 1; on(x - a * dx, y - a * dy); a++) n++;
+          least = Math.min(least, n * step);
+        }
+        widths.push(least);
+      }
+    }
+    widths.sort((a, b) => a - b);
+    return { median: widths[Math.floor(widths.length / 2)] / h, share: widths.length / (w * h) };
+  });
+  console.log(`# median vein width ${got.median.toFixed(4)} of the height; lines cover ${got.share.toFixed(3)} of the frame`);
+  assert.ok(got.median >= 0.006 && got.median <= 0.018, `the veins are ${got.median} of the height wide`);
+  assert.ok(got.share < 0.3, `the lines cover ${got.share} of the frame: bands, not lines`);
+});
+
 test('no console errors or failed requests while transformations was drawn', () => {
   assert.deepEqual(session.problems, []);
 });
