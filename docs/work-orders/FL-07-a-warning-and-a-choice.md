@@ -1,7 +1,7 @@
 # FL-07: flashing is warned of, not capped
 
-> **Status 2026-12-04:** done in part. The command line's half is merged (cb6be2a, on main at 8f967a1; `docs/reports/FL-07.md`).
-> The page's half is built with WB-36 on `wb-36` and is under review.
+> **Status 2026-12-04:** done. The command line's half is merged (cb6be2a, on main at 8f967a1; `docs/reports/FL-07.md`).
+> The page's half came with WB-36, merged into the session branch from `wb-36` at f3c4c48 (`docs/reports/WB-36.md`).
 
 > **2026-12-04:** written by the main session at the owner's word of that day (`CLAUDE.md`, "Flashing is
 > warned of, not capped"; `docs/PROGRESS.json`, `decisions_in_force`). For a builder, after HK-03 is merged (both
