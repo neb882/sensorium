@@ -93,3 +93,27 @@ HK-06 is running on branch `hk-06` and may change `web/tests/guard-page.test.mjs
 - CI on your head, the whole run: read its conclusion and its head SHA yourself. A failed job is not run again.
 - `docs/reports/HK-07.md`: each file changed and why, each test split or reworded and what it proves now, what the
   page did with a remembered `ketamine`, and anything left undone or uncertain.
+
+## Round 2 (2026-12-04, from the main session)
+
+The diff was read and is sound, and the README's grid was looked at. One thing stops the merge: CI failed on your
+head 13d9e47 (run 47448176174, browser (1), job 145443042763), in the test this order had you add.
+
+- `web/tests/flash-notice.test.mjs:159`, "a second visit puts back the listed profile that was chosen on the first":
+  `locator.click: Timeout 15000ms exceeded` on `#tune-open` (line 162). The button was visible, enabled and stable and
+  the click was never performed in 15 seconds. The test presses "Show as made" and then presses Tune at once, while
+  the first visit's test video has begun to play through the first draft, drawn in software on CI's runner. The file
+  already says what that does and has a helper for it (the comment above the helper that pauses the first visit's
+  test video, about line 173 on): a test that does not need the video playing pauses it before its presses.
+
+Do:
+
+1. Make the new test wait as the file's other tests do: pause the test video after the notice is answered and before
+   Tune is pressed, with the file's own helper, or say in the report why that cannot serve. Loosen nothing it checks.
+2. Make it fail here first, so that the mend is shown to be the mend: throttle the page (`Emulation.setCPUThrottlingRate`,
+   as `web/tests/frame-seek.test.mjs:102` does) until the press times out before the change, and show that at the same
+   throttle it passes after, five runs each. If no throttle makes it fail here, say so and give the runs.
+3. Check the other tests this order touched for the same press-while-playing after an answered notice, and say what
+   you found.
+4. Push, read CI on the new head yourself, and add a "Round 2" section to `docs/reports/HK-07.md`. Do not run the failed
+   job again.
