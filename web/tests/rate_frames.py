@@ -50,7 +50,9 @@ def run(argv):
     side = the_set["sides"][side_id]
     intensity = side.get("intensity", the_set["intensity"])
     fps, seed = the_set["fps"], the_set["seed"]
-    data = make_set.profile_data(side)
+    # The set's own copy of the profile, as the page draws it: the file in web/profiles/ may have changed since the set
+    # was made (on 2026-12-04 the psilocybin draft took a warm tint, and this side drew it while the page drew the copy).
+    data = make_set.profile_data(side, copies=Path(argv[1]).with_suffix(""))
     with tempfile.TemporaryDirectory(prefix="sensorium-rate-") as work:
         file = Path(work) / f"{data['name']}.json"
         file.write_text(json.dumps(data))

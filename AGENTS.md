@@ -4,10 +4,9 @@
 > project's own builders (`docs/PLAN.md`). The rules below still hold for any outside agent the owner brings; the queue
 > below is not current.
 >
-> **2026-12-04: the one order open to an outside agent now** is most of DR-06: the sound of the psilocybin, LSD and ketamine
-> drafts, with the first two's pictures following the sound (`docs/work-orders/DR-06-a-sound-pass-over-every-profile.md`, "Split
-> on 2026-12-04"). Branch `astra-dr-06`, from `ccr-3336c323-o8d9o0`, not from `main`: what it builds on is not on
-> `main` yet. Everything else under "How you work" holds. Every other order is held by one of the project's builders.
+> **2026-12-04: no order is open to an outside agent.** GPT-6.2 Sol took DR-06 and ran out of its usage before pushing
+> anything, and the owner then decided that the project's own sessions do the work, with Gemini only for watching and
+> listening (`docs/PIPELINE.md`, "Outside agents: none"). This file is kept as a record.
 
 The owner let ChatGPT 6.2 Astra work on sensorium on 2026-12-03. This file is for it, and for any other outside
 agent the owner brings. The project's own sessions (an orchestrator and its lanes) work from `CLAUDE.md`.
