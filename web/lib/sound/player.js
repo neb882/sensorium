@@ -207,8 +207,9 @@ export class SoundPlayer {
       this.start = buffer;
       this.state = 'ready';
       this.listen();
-      await this.hear(mine);
-      if (this.clip !== mine) return;
+      // The features the picture hears (FX-35) are asked for and not waited on: a wait here, with the state already 'ready',
+      // let a change of settings run before this attach had finished (CI run 47232248276).
+      this.hear(mine).then(() => { if (this.clip === mine) this.onChange(); });
     }
     this.onChange();
     if (this.settings) await this.set(this.settings);
