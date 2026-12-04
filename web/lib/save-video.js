@@ -23,7 +23,7 @@
 // up: a long or heavy video could not be saved at all.] Only where a frame gone back for is not the one the browser then
 // shows does the save start again at half the speed, up to RETRIES times. The test video is made frame by frame.
 import { Session } from './render.js';
-import { profileValues, comeUp } from './profile.js';
+import { profileValues, course } from './profile.js';
 import { heardAt } from './sound/features.js';
 import { FlashCounter, LIMIT, AREA, shareOver } from './flash.js';
 import { WebmWriter, chunkBytes, opusHead } from './webm.js';
@@ -422,7 +422,7 @@ export function rateOf(times) {
 /**
  * The samples to put in the file: the decoded sound's first `length` samples of at most two channels, as 32-bit planes,
  * levelled where `change.level` is true (AU-16; on unless it says false), and changed as `change` says ({ profile,
- * intensity, fixed, rise, on, level }, the sound as the page plays it) where the profile changes the sound and `on` is true.
+ * intensity, fixed, rise, fall, on, level }, the sound as the page plays it, over one pass: WB-38) where the profile changes the sound and `on` is true.
  * Returns { planes, changed, gain }: `changed` is 'changed' (by the profile), 'levelled' (levelling alone raised it) or
  * false, and `gain` the levelling's gain, 1 for none.
  */
@@ -435,7 +435,7 @@ export function soundToWrite(buffer, length, change) {
   const plain = levelled.gain > 1 ? { planes: down(levelled.samples), changed: 'levelled', gain: levelled.gain } : { planes: cut, changed: false, gain: 1 };
   if (!change?.on || !change.profile?.sound?.length) return plain;
   const start = levelled.samples ?? cut.map((x) => Float64Array.from(x));
-  const result = renderSound(start, buffer.sampleRate, change.profile, change.intensity, { fixed: change.fixed ?? [], rise: change.rise ?? 0, pictureFixed: change.pictureFixed ?? [] });
+  const result = renderSound(start, buffer.sampleRate, change.profile, change.intensity, { fixed: change.fixed ?? [], rise: change.rise ?? 0, fall: change.fall ?? 0, pictureFixed: change.pictureFixed ?? [] });
   if (!result.changed) return plain;
   return { planes: down(result.samples), changed: 'changed', gain: levelled.gain };
 }
@@ -497,7 +497,7 @@ async function encodeSound(file, seconds, signal, change = null) {
  * One pass through every frame at `rate`: draws, counts and encodes each. Returns what the file needs and the counts.
  * `onFrame(out, seconds, index)`, when given, is handed each drawn frame (`{ width, height, data }`) before it is encoded.
  */
-async function drawAll({ video, frames, renderer, profile, intensity, rise, overrides, signal, onProgress, onFrame, width, height, duration, features = null }) {
+async function drawAll({ video, frames, renderer, profile, intensity, rise, fall = 0, overrides, signal, onProgress, onFrame, width, height, duration, features = null }) {
   await frames.open();
   const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect));
   const counter = new FlashCounter();
@@ -525,9 +525,10 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, over
       if (!frame) break;
       const { image, seconds } = frame;
       if (times.length && seconds <= times.at(-1)) continue; // the same frame again: it is in already
-      // In a come-up each frame is at the climb's intensity for its own time, the steady parameters at the intensity set.
+      // In a course each frame is at the course's intensity for its own time, the steady parameters at the intensity set: the
+      // file is one pass of the video, so its course runs over the video's own length once (WB-38).
       // A parameter that hears the sound follows its features at this frame's time (FX-35), as on the screen.
-      const values = profileValues(profile, comeUp(intensity, seconds, rise), overrides, seconds, intensity, heardAt(features, seconds));
+      const values = profileValues(profile, course(intensity, seconds, { rise, fall, length: duration }), overrides, seconds, intensity, heardAt(features, seconds));
       const out = session.frame(image, values, { index, seconds, repeat: false }, { blocks: true, show: false });
       const figures = counter.push(out.blocks, seconds);
       input.worstArea = Math.max(input.worstArea, figures.window.input.worstArea);
@@ -557,7 +558,8 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, over
 
 /**
  * Saves a video. `source` is { file, width, height, duration } for a chosen video or { photo } for the test video.
- * `profile` is a parsed profile (the page's `current()`), with `intensity`, `rise` (the come-up in seconds, 0 for none) and
+ * `profile` is a parsed profile (the page's `current()`), with `intensity`, `rise` (the come-up in seconds, 0 for none), `fall`
+ * (the come-down in seconds, counted back from the end of the video, 0 for none; WB-38) and
  * `overrides` as the page draws it.
  * `signal` (an AbortSignal) stops it: the promise then rejects with `Stopped`. `onProgress({ frames, seconds, duration })`
  * is called after each frame. `codecs`, when given, names the codecs to try (of VIDEO_CODECS, in their order). `height`,
@@ -569,7 +571,7 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, over
  * of a window over LIMIT flashes in a second with a worst window higher than the input's, or AREA of all the blocks or
  * more over it, a larger share than the input's).
  */
-export async function saveVideo({ source, renderer, profile, intensity, rise = 0, overrides, signal, onProgress, onFrame, sound: soundChange = null, features = null, codecs = null, height: wanted = 0, smaller = false }) {
+export async function saveVideo({ source, renderer, profile, intensity, rise = 0, fall = 0, overrides, signal, onProgress, onFrame, sound: soundChange = null, features = null, codecs = null, height: wanted = 0, smaller = false }) {
   if (!canSave()) throw new Error('This browser cannot save a video: it has no WebCodecs video encoder.');
   const test = Boolean(source.photo);
   // A chosen video is saved at its own size, or `wanted` high where that is lower (`sizeFor`): its frames are made smaller by
@@ -584,7 +586,7 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
   for (let attempt = 0; ; attempt++) {
     const frames = test ? new TestFrames(source.photo) : new VideoFrames(source.file, width, height, rate);
     try {
-      drawn = await drawAll({ video, frames, renderer, profile, intensity, rise, overrides, signal, onProgress, onFrame, width, height, duration, features });
+      drawn = await drawAll({ video, frames, renderer, profile, intensity, rise, fall, overrides, signal, onProgress, onFrame, width, height, duration, features });
       break;
     } catch (error) {
       if (!(error instanceof Dropped)) throw error;

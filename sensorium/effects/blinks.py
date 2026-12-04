@@ -130,17 +130,17 @@ def closedness_many(since: np.ndarray, close: float, shut: float) -> np.ndarray:
     return out
 
 
-def view_closed(profile, intensity: float, seconds, *, seed: int = 0, rise: float = 0.0) -> np.ndarray | None:
+def view_closed(profile, intensity: float, seconds, *, seed: int = 0, rise: float = 0.0, fall: float = 0.0, length: float = 0.0) -> np.ndarray | None:
     """How closed the picture's blinks hold the view at each of `seconds`: the closedness of the profile's first
     `blinks` effect times its `closed` value, from 0 (open) to 1 (black). None when the profile has no `blinks` effect.
 
     The blinks are the picture's own: the effect is made from the stream `render` gives the effect at that place
     (`sensorium.render.effect_stream`), so that its first draw, its seed, is the picture's. The closedness is exact at
-    every moment. `closed` follows the rise and its waves as the picture's does, worked out at points 0.01 seconds
+    every moment. `closed` follows the rise, the fall (counted back from `length` seconds, WB-38) and its waves as the picture's does, worked out at points 0.01 seconds
     apart and run in straight lines between, as every sound value is (`sensorium.sound.render`): at a moment on a
     point, or with a `closed` that does not change, it is the picture's own number. The sound effects read it
     (`auditory-suppression`'s `blinks` and `dip`, order AU-13)."""
-    from sensorium.render import _smoothstep, effect_stream
+    from sensorium.render import course, effect_stream
 
     found = [(place, use) for place, use in enumerate(profile.effects) if use.effect.name == Blinks.name]
     if not found:
@@ -159,7 +159,7 @@ def view_closed(profile, intensity: float, seconds, *, seed: int = 0, rise: floa
     points = np.arange(int(np.ceil(last * 100)) + 1) / 100.0
     closed = np.empty(len(points))
     for k, t in enumerate(points):
-        now = intensity * _smoothstep(min(float(t) / rise, 1.0)) if rise > 0 else intensity
+        now = course(intensity, float(t), rise, fall, length)
         closed[k] = use.values(now, float(t), intensity)["closed"]
     return np.interp(seconds, points, closed) * shut_now
 

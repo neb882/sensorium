@@ -89,12 +89,17 @@ export function matchedProfile(raw, parsed, { intensity, overrides = {}, soundOv
 /** The keys of the page's state in a link. `e0.zoom` is a picture slider (place 0, `zoom`), `s0.muffling` a sound slider. */
 const SLIDER = /^([es])(\d+)\.([A-Za-z_][A-Za-z0-9_]*)$/;
 
-/** The part of an address after `#` for these settings: the profile's name, the intensity, the come-up, the sound box and each slider moved. */
-export function writeLink({ profile, intensity, rise = 'none', soundOn = true, overrides = {}, soundOverrides = {} }) {
+/**
+ * The part of an address after `#` for these settings: the profile's name, the intensity, the come-up (`up`), the come-down
+ * (`down`, WB-38), the sound box and each slider moved. A list at None is left out, so that a link without `up` or `down`,
+ * one made before WB-38 among them, has none.
+ */
+export function writeLink({ profile, intensity, rise = 'none', fall = 'none', soundOn = true, overrides = {}, soundOverrides = {} }) {
   const state = new URLSearchParams();
   state.set('p', profile);
   state.set('i', String(intensity));
   if (rise !== 'none') state.set('up', rise);
+  if (fall !== 'none') state.set('down', fall);
   if (!soundOn) state.set('sound', 'off');
   for (const [kind, held] of [['e', overrides], ['s', soundOverrides]]) {
     for (const [place, values] of Object.entries(held)) {
@@ -106,7 +111,8 @@ export function writeLink({ profile, intensity, rise = 'none', soundOn = true, o
 
 /**
  * Reads the part of an address after `#` (with or without the `#`). Returns null for none, and otherwise
- * {profile, intensity, rise, soundOn, overrides, soundOverrides, problems}. `rises` lists the come-up's names. What
+ * {profile, intensity, rise, fall, soundOn, overrides, soundOverrides, problems}. `rises` lists the names of the come-up's and
+ * the come-down's shares (the same names); a list a link does not name is None. What
  * this cannot know (whether the profile and its parameters exist, and their ranges) is the page's to check.
  */
 export function readLink(text, rises) {
@@ -121,7 +127,7 @@ export function readLink(text, rises) {
   } catch {
     return { problems: ['it could not be read'] };
   }
-  const out = { profile: null, intensity: null, rise: 'none', soundOn: true, overrides: {}, soundOverrides: {}, problems };
+  const out = { profile: null, intensity: null, rise: 'none', fall: 'none', soundOn: true, overrides: {}, soundOverrides: {}, problems };
   const number = (key, value) => {
     const n = value.trim() === '' ? NaN : Number(value);
     if (!Number.isFinite(n)) problems.push(`${key} is not a number`);
@@ -137,6 +143,9 @@ export function readLink(text, rises) {
     } else if (key === 'up') {
       if (!rises.includes(value)) problems.push(`no come-up named ${value}`);
       out.rise = value;
+    } else if (key === 'down') {
+      if (!rises.includes(value)) problems.push(`no come-down named ${value}`);
+      out.fall = value;
     } else if (key === 'sound') {
       if (value !== 'on' && value !== 'off') problems.push(`the sound box is on or off, not ${value}`);
       out.soundOn = value !== 'off';

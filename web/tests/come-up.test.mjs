@@ -1,14 +1,17 @@
-// WB-30, part B: the come-up. A list beside Intensity brings the effects up from nothing to the intensity set over the
-// first fifth, third or half of a video, as `sensorium render --rise` does (`sensorium/render.py`, `_render`). Each frame is
-// held to the Python's render of the same frame with that rise, through the test video, whose frames are the Python's
-// (testclip.py); the sliders show the frame's values; the saved file is held to the Python's render of its frames. The
-// track of the sound is held to `render_sound` with a rise in `sound-page.test.mjs`. Nothing here is shown to a person.
+// WB-30, part B, and WB-38: the course. "Come up" brings the effects up from nothing to the intensity set over the first fifth,
+// third or half of a video's course, and "Come down" brings them down to nothing over its last, as `sensorium render --rise`
+// and `--fall` do (`sensorium/render.py`, `course`). A video's course runs over the fewest whole loops of it that last 30
+// seconds: three loops of the 10-second test video. Each frame of the first loop is held to the Python's render of the same
+// frame with that rise and fall, through the test video, whose frames are the Python's (testclip.py); the sliders and the
+// number beside Intensity show the frame's values; the course goes on across the loops as the video plays; the saved file,
+// one pass of the video, is held to the Python's render of its frames. The track of the sound is held to `render_sound` in
+// `sound-page.test.mjs`. Nothing here is shown to a person.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT, useOwn } from './support.mjs';
-import { compare, rgbaToRgb } from './pagetools.mjs';
+import { compare, rgbaToRgb, ready } from './pagetools.mjs';
 import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider } from './uitools.mjs';
 import { canvasPixels, loadClip } from './videotools.mjs';
 import { readFolder } from './tracertools.mjs';
@@ -54,10 +57,10 @@ after(async () => {
   if (folder) fs.rmSync(folder, { recursive: true, force: true });
 });
 
-/** A test with its own page, closed afterwards, that must end with no console errors. */
-function pageTest(name, body) {
+/** A test with its own page, closed afterwards, that must end with no console errors. `options` go to `openPage`. */
+function pageTest(name, body, options = undefined) {
   test(name, { timeout: 240000 }, async () => {
-    const opened = await openAndWait(browser, site, openPage);
+    const opened = await openAndWait(browser, site, openPage, options);
     try {
       await body(opened.page, opened);
       assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
@@ -85,13 +88,16 @@ async function seekFrame(page, i) {
   assert.equal(Math.round(position * FPS), i, `the slider shows frame ${i}'s second (${position})`);
 }
 
-/** Chooses a share in the list "Come up" and waits for the picture to be drawn again. */
-async function chooseRise(page, name) {
+/** Chooses a share in the list "Come up" (or `list`, "Come down") and waits for the picture to be drawn again. */
+async function chooseRise(page, name, list = '#rise') {
+  if ((await page.locator(list).inputValue()) === name) return;
   const before = await draws(page);
-  await page.locator('#rise').selectOption(name);
+  await page.locator(list).selectOption(name);
   await drawnAfter(page, before);
   await page.waitForTimeout(300);
 }
+
+const COURSE = 30; // the test video's course: three loops of its 10 seconds (WB-38)
 
 const rgbOf = (pixels) => ({ width: pixels.width, height: pixels.height, rgb: rgbaToRgb(pixels.rgba) });
 
@@ -102,101 +108,213 @@ function pythonFrame(i) {
   return path.join(out, '0000.png');
 }
 
-/** The Python's render of frame i of the test video through the profile at 1, at i / 24 seconds, with a come-up of `rise` seconds. */
-function pythonAt(i, rise) {
-  const out = path.join(folder, `at-${i}-${rise}.png`);
-  uv(['web/tests/render_at.py', pythonFrame(i), profileFile, '1', String(i / FPS), out, '0', String(rise)]);
+/**
+ * The Python's render of frame i of the test video through the profile at 1, at i / 24 seconds, with a come-up of `rise` seconds
+ * and a come-down of `fall` seconds of a course `length` seconds long; at `seconds` of the course where given (the waves are read
+ * there too).
+ */
+function pythonAt(i, rise, fall = 0, length = COURSE, seconds = i / FPS) {
+  const out = path.join(folder, `at-${i}-${rise}-${fall}-${length}-${seconds}.png`);
+  uv(['web/tests/render_at.py', pythonFrame(i), profileFile, '1', String(seconds), out, '0', String(rise), String(fall), String(length)]);
   return readPng(out);
+}
+
+/** What the page says of the course: the loop the frame on show is in, the loops, the course in seconds and the frame's intensity. */
+const courseState = (page) => page.evaluate(() => window.sensorium.courseState());
+
+/** The number beside Intensity as a visitor sees it, and the part of it a screen reader is told. */
+async function intensityLabel(page) {
+  return page.evaluate(() => {
+    const now = document.getElementById('intensity-now');
+    return { seen: (now.hidden ? '' : now.textContent) + document.getElementById('intensity-value').textContent, told: document.getElementById('intensity-value').textContent, hidden: now.getAttribute('aria-hidden') };
+  });
+}
+
+/** Plays the test video until the frame on show is in loop `lap` of the course, at `from` seconds of it or later, and pauses. */
+async function playToLap(page, lap, from = 0) {
+  await page.locator('#play').click();
+  await page.waitForFunction(([want, at]) => { const c = window.sensorium.courseState(); return c.lap === want && c.seconds >= at; }, [lap, from], { timeout: 60000, polling: 50 });
+  await page.locator('#play').click();
+  await page.waitForTimeout(300);
 }
 
 const sliderText = (page, param) => page.locator(`.param[data-param="${param}"] output`).textContent();
 
-pageTest('the list "Come up" shows beside Intensity for a video, the test video included, and not for a picture or with no profile; its default is None', async (page) => {
+pageTest('"Come up" and "Come down" show beside Intensity for a video, the test video included, and not for a picture or with no profile; the camera has no come-down', async (page) => {
   const list = page.locator('#rise');
   assert.equal(await page.locator('#rise-group').isVisible(), false, 'no profile, a picture');
   await chooseProfile(page, PROFILE, 'come-up-test.json');
   await page.locator('#intensity').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#rise-group').isVisible(), false, 'a profile and a picture');
+  assert.equal(await page.locator('#fall-group').isVisible(), false);
   await loadTestVideo(page);
   assert.equal(await page.locator('#rise-group').isVisible(), true, 'a profile and a video');
-  assert.equal(await list.inputValue(), 'none');
+  assert.equal(await page.locator('#fall-group').isVisible(), true);
+  assert.equal(await list.inputValue(), 'none', 'openPage kept a course of None in memory, as a visitor who chose it');
   assert.deepEqual(await list.locator('option').allTextContents(), ['None', 'Over the first fifth', 'Over the first third', 'Over the first half']);
+  assert.deepEqual(await page.locator('#fall option').allTextContents(), ['None', 'Over the last fifth', 'Over the last third', 'Over the last half']);
   assert.equal(await page.locator('label[for="rise"]').textContent(), 'Come up');
-  assert.match(await page.locator('#rise-note').textContent(), /start from nothing and climb to the intensity set over that part of the video, and the rest plays at the intensity set/);
-  const box = await list.boundingBox();
-  assert.ok(box.height >= 40, `the list is ${box.height} pixels high`);
+  assert.equal(await page.locator('label[for="fall"]').textContent(), 'Come down');
+  const note = await page.locator('#rise-note').textContent();
+  assert.match(note, /over 3 loops of this video \(30 seconds\)/);
+  assert.match(note, /A saved video is one pass of the video, so its course runs over the video's own length once/);
+  for (const id of ['#rise', '#fall']) {
+    const box = await page.locator(id).boundingBox();
+    assert.ok(box.height >= 40, `${id} is ${box.height} pixels high`);
+  }
   await choosePicture(page, path.join(ROOT, 'web/sample.png'));
   await page.locator('#transport').waitFor({ state: 'hidden' });
   assert.equal(await page.locator('#rise-group').isVisible(), false, 'a picture again');
+  assert.equal(await page.locator('#fall-group').isVisible(), false);
   await loadTestVideo(page);
   assert.equal(await page.locator('#rise-group').isVisible(), true, 'the test video again');
   await page.locator('#profile-list').selectOption('');
   assert.equal(await page.locator('#rise-group').isVisible(), false, 'no profile, a video');
+  assert.equal(await page.locator('#fall-group').isVisible(), false);
 });
 
-pageTest('through the test video: a frame drawn with a come-up is the Python\'s render of that frame with --rise, inside the climb and after it; the sliders show the frame\'s values; frame 0 is the input', async (page) => {
+pageTest('a first visit to a video starts with a third up and a third down, which is not written to memory; a link made before WB-38 has no come-down', async (page) => {
+  await chooseProfile(page, PROFILE, 'come-up-test.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await loadTestVideo(page);
+  assert.equal(await page.locator('#rise').inputValue(), 'third');
+  assert.equal(await page.locator('#fall').inputValue(), 'third');
+  const state = await courseState(page);
+  assert.deepEqual([state.loops, state.span.rise, state.span.fall, state.span.length], [3, 10, 10, 30]);
+  assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('sensorium.settings')) ?? '{}').fall, undefined, 'nothing chosen for the visitor is written');
+  // A link of before WB-38: a come-up and no `down`. It draws as it did: no come-down, and the come-up a share of the course.
+  await page.goto('about:blank');
+  await page.goto(`${site.url}#p=ketamine-draft&i=0.4&up=fifth`);
+  await ready(page);
+  await page.waitForFunction(() => document.getElementById('app').dataset.link === 'applied', null, { timeout: 20000 });
+  assert.equal(await page.locator('#rise').inputValue(), 'fifth');
+  assert.equal(await page.locator('#fall').inputValue(), 'none', 'a link with no `down` has no come-down');
+  // And it draws as it did before WB-38: with no come-down the climb is a fifth of each pass of the video, 2 of its 10 seconds.
+  await loadTestVideo(page);
+  const old = await courseState(page);
+  assert.deepEqual([old.loops, old.span.rise, old.span.fall, old.span.length], [1, 2, 0, 10]);
+  await page.goto('about:blank');
+  await page.goto(`${site.url}#p=ketamine-draft&i=0.4`);
+  await ready(page);
+  await page.waitForFunction(() => document.getElementById('app').dataset.link === 'applied', null, { timeout: 20000 });
+  assert.equal(await page.locator('#rise').inputValue(), 'none', 'nor one with neither');
+  assert.equal(await page.locator('#fall').inputValue(), 'none');
+}, { course: null });
+
+pageTest('through the test video: a frame of the first loop drawn under a course is the Python\'s render of that frame with --rise and --fall, inside the climb and after it; the sliders show the frame\'s values; frame 0 is the input', async (page) => {
   await chooseProfile(page, PROFILE, 'come-up-test.json');
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await setSlider(page, '#intensity', 1);
   await loadTestVideo(page);
-  const held = (shown, i, rise, what) => {
-    const difference = compare(shown, pythonAt(i, rise));
-    console.log(`# ${what}: frame ${i}, rise ${rise} s: largest ${difference.max} levels, mean ${difference.mean.toFixed(4)}`);
+  const held = (shown, i, rise, fall, what) => {
+    const difference = compare(shown, pythonAt(i, rise, fall));
+    console.log(`# ${what}: frame ${i}, rise ${rise} s, fall ${fall} s of ${COURSE}: largest ${difference.max} levels, mean ${difference.mean.toFixed(4)}`);
     assert.ok(difference.max <= MAX_LEVELS && difference.mean < MEAN_LEVELS, `${what}: frame ${i} largest ${difference.max} at ${JSON.stringify(difference.at)}, mean ${difference.mean}`);
   };
-  // Over the first fifth of 10 seconds, 2 seconds: frame 12 (0.5 s) is a quarter of the way, frame 24 (1 s) halfway up the curve, frame 72 (3 s) is past it.
+  // Over the first fifth of the 30-second course, 6 seconds: frame 36 (1.5 s) is a quarter of the way, frame 72 (3 s) halfway, frame 168 (7 s) past it.
   await chooseRise(page, 'fifth');
-  await seekFrame(page, 12); // a quarter of the way: the curve is 0.156 there, a straight line would be 0.25
-  held(rgbOf(await canvasPixels(page)), 12, 2, 'the first fifth, a quarter of the way up');
-  await seekFrame(page, 24);
+  await chooseRise(page, 'third', '#fall');
+  await seekFrame(page, 36); // a quarter of the way: the curve is 0.156 there, a straight line would be 0.25
+  held(rgbOf(await canvasPixels(page)), 36, 6, 10, 'the first fifth, a quarter of the way up');
+  await seekFrame(page, 72);
   const inside = rgbOf(await canvasPixels(page));
-  held(inside, 24, 2, 'the first fifth, inside the climb');
+  held(inside, 72, 6, 10, 'the first fifth, inside the climb');
   // `stops` is -1.5 * 0.5 = -0.75 at the climb's half way, the wave adds its depth at that intensity (0.25) times the sine of
-  // its place at 1 s (period 2, phase 0.25: sin(2 pi 0.75) = -1); `period` is steady, read at the intensity set: 9.
+  // its place at 3 s (period 2, phase 0.25: sin(2 pi 1.75) = -1); `period` is steady, read at the intensity set: 9.
   assert.equal(await sliderText(page, 'period'), '9', 'a steady parameter is at the intensity set');
   const stops = Number(await sliderText(page, 'stops'));
   assert.ok(Math.abs(stops - (-0.75 - 0.25)) < 0.01, `stops shows the frame's value at the climb's halfway: ${stops}`);
-  const noRise = compare(inside, pythonAt(24, 0));
-  assert.ok(noRise.max > MAX_LEVELS, `a frame inside the climb is not the render without a come-up (${noRise.max}), so the check can tell them apart`);
-  await seekFrame(page, 72);
-  held(rgbOf(await canvasPixels(page)), 72, 2, 'the first fifth, after the climb');
+  const noRise = compare(inside, pythonAt(72, 0, 0));
+  assert.ok(noRise.max > MAX_LEVELS, `a frame inside the climb is not the render without a course (${noRise.max}), so the check can tell them apart`);
+  await seekFrame(page, 168);
+  held(rgbOf(await canvasPixels(page)), 168, 6, 10, 'the first fifth, after the climb');
   assert.equal(await sliderText(page, 'period'), '9');
-  assert.ok(Math.abs(Number(await sliderText(page, 'stops')) - (-1.5 + 0.5 * Math.sin(2 * Math.PI * (3 / 2 + 0.25)))) < 0.01, 'after the climb the sliders show the values at the intensity set');
-  // Over the first half, 5 seconds: frame 84 (3.5 s) is 0.7 of the way, where the curve is 0.784 and a straight line 0.7.
-  await chooseRise(page, 'half');
-  await seekFrame(page, 84);
-  held(rgbOf(await canvasPixels(page)), 84, 5, 'the first half, inside the climb');
-  // Moved back to frame 0, a frame of the video at the start of the climb again (as a loop is) is the input unchanged.
+  assert.ok(Math.abs(Number(await sliderText(page, 'stops')) - (-1.5 + 0.5 * Math.sin(2 * Math.PI * (7 / 2 + 0.25)))) < 0.01, 'after the climb the sliders show the values at the intensity set');
+  // Over the first third, 10 seconds: frame 168 (7 s) is 0.7 of the way, where the curve is 0.784 and a straight line 0.7.
+  await chooseRise(page, 'third');
+  await seekFrame(page, 167);
+  held(rgbOf(await canvasPixels(page)), 167, 10, 10, 'the first third, inside the climb');
+  // Moved back to frame 0, a frame of the video at the start of the climb is the input unchanged.
   await seekFrame(page, 0);
   const start = compare(rgbOf(await canvasPixels(page)), readPng(pythonFrame(0)));
   assert.ok(start.max <= MAX_LEVELS, `at 0 seconds of a climb the picture is the input (${start.max})`);
-  // The list put back to None: the frame is the render with no come-up.
+  // Both lists put back to None: the frame is the render with no course.
   await chooseRise(page, 'none');
-  await seekFrame(page, 24);
-  held(rgbOf(await canvasPixels(page)), 24, 0, 'back to none');
+  await chooseRise(page, 'none', '#fall');
+  await seekFrame(page, 72);
+  held(rgbOf(await canvasPixels(page)), 72, 0, 0, 'back to none');
 });
 
-pageTest('intensity 0 with a come-up is the input unchanged, and the list sets the share of the video\'s own length', async (page) => {
+pageTest('the course runs over three loops of the test video: late in loop 1 it is on the climb, in loop 2 at the intensity set, late in loop 3 near 0; a move stays in its loop; the number beside Intensity shows the frame\'s own', async (page) => {
+  await chooseProfile(page, PROFILE, 'come-up-test.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadTestVideo(page);
+  await chooseRise(page, 'third');
+  await chooseRise(page, 'third', '#fall');
+  // Loop 1, frame 216 (9 s): the climb is at s(0.9) = 0.972.
+  await seekFrame(page, 216);
+  let state = await courseState(page);
+  assert.equal(state.lap, 0);
+  assert.ok(Math.abs(state.now - 0.972) < 1e-6, `late in loop 1 the frame is on the climb: ${state.now}`);
+  const late1 = compare(rgbOf(await canvasPixels(page)), pythonAt(216, 10, 10));
+  assert.ok(late1.max <= MAX_LEVELS && late1.mean < MEAN_LEVELS, `late in loop 1: ${late1.max}, mean ${late1.mean}`);
+  let label = await intensityLabel(page);
+  assert.equal(label.seen, '0.97 of 1.00', 'the number shows the frame\'s intensity and the one set');
+  assert.equal(label.told, '1.00', 'a screen reader is told the intensity set');
+  assert.equal(label.hidden, 'true', 'and not the frame\'s, which changes on every frame');
+  assert.equal(await page.locator('#intensity').inputValue(), '1', 'the thumb stays at the intensity set');
+  // Played on into loop 2, then moved within it: the frame is at the intensity set, the render with no course.
+  await playToLap(page, 1, 1);
+  await seekFrame(page, 120);
+  state = await courseState(page);
+  assert.equal(state.lap, 1, 'a move stays in the loop the video is in');
+  assert.equal(state.now, 1);
+  const held2 = compare(rgbOf(await canvasPixels(page)), pythonAt(120, 0, 0));
+  assert.ok(held2.max <= MAX_LEVELS && held2.mean < MEAN_LEVELS, `loop 2 is at the intensity set: ${held2.max}, mean ${held2.mean}`);
+  label = await intensityLabel(page);
+  assert.equal(label.seen, '1.00', 'while the course holds, the one number');
+  // Played on into loop 3, then moved late in it: frame 230 (29.58 s of the course) is near 0.
+  await playToLap(page, 2, 1);
+  await seekFrame(page, 230);
+  state = await courseState(page);
+  assert.equal(state.lap, 2);
+  assert.ok(state.now < 0.01, `late in loop 3 the frame is near 0: ${state.now}`);
+  // The profile's one wave has a period of 2 seconds, so its place at 29.58 s of the course is its place at 9.58 s of the clip:
+  // the Python's render of the frame at 29.58 s of a 30-second clip with the rise and the fall is this frame.
+  const late3 = compare(rgbOf(await canvasPixels(page)), pythonAt(230, 10, 10, COURSE, 20 + 230 / FPS));
+  assert.ok(late3.max <= MAX_LEVELS && late3.mean < MEAN_LEVELS, `late in loop 3: ${late3.max}, mean ${late3.mean}`);
+  const plain3 = compare(rgbOf(await canvasPixels(page)), pythonAt(230, 0, 0));
+  assert.ok(plain3.max > MAX_LEVELS, `and it is not the render at the intensity set (${plain3.max})`);
+  assert.equal((await intensityLabel(page)).seen, `${state.now.toFixed(2)} of 1.00`);
+  // The course starts again after loop 3.
+  await playToLap(page, 0, 0.1);
+  state = await courseState(page);
+  assert.ok(state.seconds < 3 && state.now < 0.25, `the course starts again from nothing: ${state.now} at ${state.seconds} s`);
+});
+
+pageTest('intensity 0 under a course is the input unchanged, and the lists set shares of the course', async (page) => {
   await chooseProfile(page, PROFILE, 'come-up-test.json');
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await loadTestVideo(page);
   await setSlider(page, '#intensity', 0);
   await chooseRise(page, 'third');
-  for (const i of [30, 120]) {
+  await chooseRise(page, 'half', '#fall');
+  for (const i of [30, 120, 239]) {
     await seekFrame(page, i);
     const difference = compare(rgbOf(await canvasPixels(page)), readPng(pythonFrame(i)));
     assert.ok(difference.max <= MAX_LEVELS, `at intensity 0 frame ${i} is the input (${difference.max})`);
   }
-  // A third of 10 seconds is 3.33 s: at 1.67 s (frame 40) the climb is halfway.
+  // A third of the 30-second course is 10 s: at 5 s (frame 120) the climb is halfway.
   await setSlider(page, '#intensity', 1);
   await page.waitForTimeout(300);
-  await seekFrame(page, 40);
+  await seekFrame(page, 120);
   assert.ok(Math.abs(Number(await sliderText(page, 'greyness')) - 0.8 * 0.5) < 0.01, `the climb is half way at half the third: greyness shows ${await sliderText(page, 'greyness')}`);
-  const frame40 = compare(rgbOf(await canvasPixels(page)), pythonAt(40, TEST_VIDEO_SECONDS / 3));
-  assert.ok(frame40.max <= MAX_LEVELS && frame40.mean < MEAN_LEVELS, `a third of the video: ${frame40.max}`);
+  const frame120 = compare(rgbOf(await canvasPixels(page)), pythonAt(120, 10, 15));
+  assert.ok(frame120.max <= MAX_LEVELS && frame120.mean < MEAN_LEVELS, `a third of the course: ${frame120.max}`);
 });
 
-pageTest('Save video writes the come-up: the saved file\'s frames are the Python\'s render of the frames with --rise', async (page) => {
+pageTest('Save video writes the course over one pass of the video: the saved file\'s frames are the Python\'s render of the frames with --rise and --fall', async (page) => {
   // A clip of the disc, one turn of 24 frames played twice, 2 seconds at 24 frames a second, made in the test browser.
   const frames = path.join(folder, 'disc');
   uv(['sensorium', 'synth', 'disc', frames]);
@@ -206,14 +324,15 @@ pageTest('Save video writes the come-up: the saved file\'s frames are the Python
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await setSlider(page, '#intensity', 1);
   await loadClip(page, clip, 'disc.webm');
-  await chooseRise(page, 'half'); // 1 second of the 2
+  await chooseRise(page, 'half'); // 1 second of the 2: the saved file is one pass of the video (WB-38)
+  await chooseRise(page, 'half', '#fall'); // and 1 second down at its end
   const ended = await saveAndWait(page);
   assert.equal(ended.state, 'done', ended.words);
   const file = path.join(folder, 'disc-saved.webm');
   await download(page, file);
   const saved = decodeWebm(ffmpeg, file, path.join(folder, 'disc-saved'));
   assert.equal(saved.count, 48);
-  // The Python: the same 48 frames rendered at 24 a second with a rise of 1 second.
+  // The Python: the same 48 frames rendered at 24 a second with a rise of 1 second and a fall of 1.
   const input = path.join(folder, 'disc-twice');
   fs.mkdirSync(input, { recursive: true });
   for (let i = 0; i < 48; i++) fs.copyFileSync(path.join(frames, `${String(i % 24).padStart(4, '0')}.png`), path.join(input, `${String(i).padStart(4, '0')}.png`));
@@ -222,12 +341,46 @@ pageTest('Save video writes the come-up: the saved file\'s frames are the Python
     uv(['sensorium', 'render', input, '-p', profileFile, '-i', '1', '--fps', String(FPS), ...extra, '-o', out]);
     return readFolder(out);
   };
-  const withRise = rendered('python-rise', '--rise', '1');
+  const withCourse = rendered('python-course', '--rise', '1', '--fall', '1');
+  const riseOnly = rendered('python-rise', '--rise', '1');
   const without = rendered('python-plain');
-  const near = saved.rgb.map((rgb, i) => meanLevels(rgb, withRise.rgb[i]));
+  const near = saved.rgb.map((rgb, i) => meanLevels(rgb, withCourse.rgb[i]));
   const far = saved.rgb.map((rgb, i) => meanLevels(rgb, without.rgb[i]));
-  console.log(`# saved frames against the Python's render with --rise: worst mean ${Math.max(...near).toFixed(3)} levels; frame 2 against the plain render ${far[2].toFixed(3)}`);
-  near.forEach((mean, i) => assert.ok(mean <= 3, `saved frame ${i} is ${mean.toFixed(2)} levels off the Python's render with a rise on average`));
-  console.log(`# frames 0 to 23 of the saved file, mean levels off the render with the rise: ${near.slice(0, 24).map((v) => v.toFixed(2)).join(' ')}; off the render without: ${far.slice(0, 24).map((v) => v.toFixed(2)).join(' ')}`);
+  const noFall = saved.rgb.map((rgb, i) => meanLevels(rgb, riseOnly.rgb[i]));
+  console.log(`# saved frames against the Python's render with --rise and --fall: worst mean ${Math.max(...near).toFixed(3)} levels; frame 2 against the plain render ${far[2].toFixed(3)}; frame 45 against the render with no fall ${noFall[45].toFixed(3)}`);
+  near.forEach((mean, i) => assert.ok(mean <= 3, `saved frame ${i} is ${mean.toFixed(2)} levels off the Python's render with the course on average`));
   assert.ok(far[2] > near[2] + 2, `the start of the saved file is nearer the render with the rise (${near[2].toFixed(2)}) than the render without (${far[2].toFixed(2)}): the climb is in the file`);
+  assert.ok(noFall[45] > near[45] + 2, `the end of the saved file is nearer the render with the fall (${near[45].toFixed(2)}) than the render with none (${noFall[45].toFixed(2)}): the come-down is in the file`);
+});
+
+pageTest('Tune\'s names mark the part in view when the visitor scrolls, at a phone\'s width', async (page) => {
+  // At a phone's width the row of names scrolls away with the page, and the visitor scrolls back up to it: the mark stayed on the
+  // name last pressed (the owner's phone, 2026-12-04). A profile with a sound list makes Sound tall enough to reach the top.
+  // The screen is 560 high: since "Save picture" and "Save video" left Tune for the main row, the parts under Sound fit on a
+  // screen of 844, where bringing Sound to the top is the end of the page and the last part takes the mark.
+  await page.setViewportSize({ width: 390, height: 560 });
+  await page.locator('#profile-list').selectOption('dph-datura-draft');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await page.waitForTimeout(500);
+  const marked = () => page.evaluate(() => [...document.querySelectorAll('#tune .tabs button')].filter((b) => b.getAttribute('aria-current') === 'true').map((b) => b.dataset.part));
+  const scrollTo = async (id, block = 'start') => {
+    await page.evaluate(([part, where]) => document.getElementById(part).scrollIntoView({ block: where }), [id, block]);
+    await page.waitForTimeout(300);
+  };
+  assert.deepEqual(await marked(), ['tune-effects']);
+  await scrollTo('tune-sound');
+  const top = await page.evaluate(() => Math.round(document.getElementById('tune-sound').getBoundingClientRect().top));
+  assert.ok(top < 80, `Sound reached the top of the screen (${top}), so the check below means something`);
+  assert.deepEqual(await marked(), ['tune-sound'], 'a scroll to Sound marks Sound');
+  await page.evaluate(() => window.scrollTo(0, document.scrollingElement.scrollHeight));
+  await page.waitForTimeout(300);
+  assert.deepEqual(await marked(), ['tune-save'], 'at the end of the page the last part is marked');
+  await scrollTo('tune-effects');
+  assert.deepEqual(await marked(), ['tune-effects'], 'back at the top, Effects');
+  // A press of a name marks it, and its own scroll does not take the mark away; the visitor's scroll after it does.
+  await page.locator('#tune .tabs button[data-part="tune-playback"]').click();
+  await page.waitForTimeout(1500);
+  assert.deepEqual(await marked(), ['tune-playback'], 'the name pressed stays marked through its own scroll');
+  await scrollTo('tune-effects');
+  assert.deepEqual(await marked(), ['tune-effects'], 'the visitor scrolled back up: the mark follows');
 });

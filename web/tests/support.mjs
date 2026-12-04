@@ -79,7 +79,7 @@ export async function launch() {
  * Opens the page in a new browser page. `problems` collects every console error, page error and failed
  * request, so a test can say that there were none. The page's own refusals are messages, never errors.
  */
-export async function openPage(browser, site, { width = 1280, height = 800, init = null, flashing = 'reduce', tune = true } = {}) {
+export async function openPage(browser, site, { width = 1280, height = 800, init = null, flashing = 'reduce', tune = true, course = 'none' } = {}) {
   const page = await browser.newPage({ viewport: { width, height } });
   page.setDefaultTimeout(15000);
   const problems = [];
@@ -93,6 +93,7 @@ export async function openPage(browser, site, { width = 1280, height = 800, init
   page.on('requestfailed', (request) => problems.push(`request failed: ${request.url()}`));
   if (flashing) await answerNotice(page, flashing);
   if (tune) await openTune(page);
+  if (course) await rememberCourse(page, course);
   if (init) await page.addInitScript(init);
   await page.goto(site.url);
   return { page, problems, requests };
@@ -108,6 +109,18 @@ export function answerNotice(page, mode = 'reduce') {
   return page.addInitScript((answer) => {
     try { if (localStorage.getItem('sensorium.flashing') === null) localStorage.setItem('sensorium.flashing', answer); } catch { /* storage blocked: the notice shows, and openAndWait answers it */ }
   }, mode);
+}
+
+/**
+ * Puts a course in the page's memory before the page starts (WB-38), as a visitor who chose it on an earlier visit: `course`
+ * is the name of both lists' shares, 'none' unless given. `openPage` does this unless given `course: null`, so that the tests
+ * written before the course was on by default see the page they were written for; the tests of the default open it with none.
+ * A memory already kept (a reload after the visitor changed it) is left as it is.
+ */
+export function rememberCourse(page, course = 'none') {
+  return page.addInitScript((name) => {
+    try { if (localStorage.getItem('sensorium.settings') === null) localStorage.setItem('sensorium.settings', JSON.stringify({ rise: name, fall: name })); } catch { /* blocked */ }
+  }, course);
 }
 
 /**

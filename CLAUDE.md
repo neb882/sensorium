@@ -61,6 +61,7 @@ uv run sensorium render out/scene.png -p tests/profiles/example.json -i 0.5 -o o
 uv run sensorium render in.mp4 -p web/profiles/ketamine.json -i 0.5 -o out.mp4                      # a video file in and out (.mp4 .mov .mkv .webm); needs ffmpeg on PATH
 uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --no-sound -o out.mp4          # the sound of a video is carried to a video output by default; --no-sound drops it
 uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --rise 10 -o out.mp4            # the intensity climbs from 0 to 0.5 over the first 10 seconds; a clip only
+uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --rise 10 --fall 10 -o out.mp4  # and comes down to 0 over the last 10 seconds; where the two overlap a frame takes the lower; a clip only
 SENSORIUM_UPDATE_GOLDEN=example uv run pytest -n 0 tests/test_golden.py   # write one profile's hashes again, on one core; only after looking at the frames
 npm ci && npx playwright install chromium    # once: the page's test tool, at the version on record, and its browser
 npm test                                     # the page's browser tests, against the Python render; about 26 minutes in one job on CI's runner (2026-12-03), where CI splits them in three shards (`node --test --test-shard=N/3`); needs uv on PATH and `uv sync --locked`

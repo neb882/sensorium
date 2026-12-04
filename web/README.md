@@ -213,7 +213,7 @@ none itself.
   seconds, hold)` give what `EffectUse.values(intensity, seconds, hold)` gives: the curve read at the intensity, plus for each wave its
   depth read at the intensity times `sin(2 * pi * (seconds / period + phase))`, the sum held to the parameter's range. The
   hold to the range is made only when the parameter has waves, so a parameter with none is its curve's value to the last
-  bit. A steady parameter is read at `hold`, the intensity set, which in a come-up (below, "The come-up") is not the
+  bit. A steady parameter is read at `hold`, the intensity set, which in a course (below, "The course") is not the
   frame's own; with no `hold` it is read at the intensity, which is where the Python reads it when there is no rise.
 - **Overrides.** A parameter the visitor has set by hand ("fixed" on the page) is that value at every time: it replaces the
   curve and its waves.
@@ -240,36 +240,67 @@ none itself.
   with the Python's words, and plays them over a video's sound (below, "Sound"). The list changes no pixel: a profile with
   a `sound` list draws as the same profile without it. A `sound` that is not a list is refused with `sound must be a list`.
 
-## The come-up
+## The course
 
-Beside Intensity, for a video and the test video and not for a picture or with no profile, the list "Come up" (`#rise`, WB-30)
-brings the effects up from nothing over the start of the video: None (the default), Over the first fifth, Over the first
-third, Over the first half. A line under it says what it does: the effects start from nothing and climb to the intensity set
-over that part of the video, and the rest plays at the intensity set. It is the command line's `sensorium render --rise`
-(`sensorium/render.py`, `_render`) on the page.
+WB-30 built the come-up; WB-38 added the come-down and made the two a course. Beside Intensity, for a video and the test video
+and not for a picture or with no profile, two lists: "Come up" (`#rise`: None, Over the first fifth, Over the first third, Over
+the first half) and "Come down" (`#fall`: None, Over the last fifth, Over the last third, Over the last half). The come-up, the
+hold at the intensity set and the come-down together are the course. A line under the lists says what it does, how many loops
+of the video it runs over, and that a saved video is one pass. It is the command line's `sensorium render --rise` and `--fall`
+(`sensorium/render.py`, `course`) on the page.
 
-- **The shape and the shares.** The shape is the command line's: the frame at `t` seconds is drawn at the intensity set times
-  `s(x) = x * x * (3 - 2 * x)` of `x = t / rise`, and at the intensity set from `rise` on (`comeUp` in `lib/profile.js`).
-  `rise` is the share of the video's length in seconds. Standing: the shape is the command line's, itself a guess (nobody has
-  rated it); the shares offered, a fifth, a third and a half, are guessed.
-- **The picture.** Each frame is drawn at the intensity of its own time, with the waves read at that time and at that
-  intensity, and the steady parameters at the intensity set (`profileValues(..., hold)`), as the Python's `use.values(now,
-  seconds, intensity)` does. A video that loops climbs again from its start each time round, since the time is the frame's
-  own. The sliders show the values of the frame on show, for the picture's effects and the sound's.
-- **The sound.** The track is made with the same `rise` in seconds (`renderSound(..., { rise })`, which the page's sound already
-  took), so the sound climbs as the picture does. A change of the come-up is a change of the settings, and the new track comes
-  in as any other does (above, "Sound", "When the settings change").
-- **Save video.** The file is drawn at each frame's own intensity and its sound is made with the same rise: what is seen and
-  heard in the page is in the file. The flash count of the saved file and the live guard are as they were: they count what is
-  drawn.
-- **Intensity 0** is the input unchanged, whatever the come-up. A frame at 0 seconds of a climb is the input too.
-- **Checks.** `tests/come-up.test.mjs` holds a frame of the test video drawn with a come-up to the Python's render of the same
-  frame with a rise (`render_at.py`, with a rise): inside the climb (a quarter of the way, halfway, 0.7 of the way, where a
-  straight line would differ) and after it, within the bounds of the other page-against-Python tests (2 levels, mean 0.5;
-  measured: 1 level, mean 0.012), with the sliders' values, frame 0 as the input, intensity 0 as the input, and a saved file's
-  frames within 3 levels on average of the Python's render of the same frames with `--rise` (measured: 2.1). `tests/sound-page.test.mjs`
-  holds the page's track with a come-up to `render_sound` with `rise` within 1e-5 (measured: 1.5e-8), a change of the come-up
-  heard while the clip plays, and the saved file's sound to the render with the rise rather than without.
+- **The shape and the shares.** The frame at `t` seconds of the course is drawn at the intensity set times the lower of
+  `s(t / rise)` and `s((length - t) / fall)`, with `s(x) = x * x * (3 - 2 * x)` held to 0 to 1 (`course` in `lib/profile.js`,
+  the Python's to the last bit). `rise` and `fall` are the lists' shares of the course's `length`. Standing: the shape is the
+  command line's, itself a guess (nobody has rated it); the shares offered are guessed.
+- **The length, across loops.** With a come-down, a video's course runs over the fewest whole loops of it that last at least
+  `LEAST_COURSE` seconds, 30 (guessed; `courseLoops` in `lib/profile.js`): the built-in 10-second video runs one course over
+  three loops, 10 seconds up, 10 held and 10 down with a third and a third. Then the course starts again. A video of 30
+  seconds or more runs one course over one pass. With no come-down the course is one pass of the video, and the climb comes
+  again each time round, as WB-30's come-up did: a link or a memory of before WB-38, which has no come-down, draws as it did.
+  [The builder's choice: the order asked for both, a course over several loops and an old link drawn as it did, and a
+  come-up that is a share of a 30-second course would have tripled an old link's climb on the test video.] With both lists
+  at None there is no course and nothing changes from before WB-38.
+  The page counts the loops from the frames it is shown (`seeLap` in `app.js`): the time of the frame on show going back by
+  more than half the video, with no move by the visitor, is a loop (the test video's own, or a chosen video played on from
+  its end, which stops at its end and does not loop by itself). A move of the position slider, or by the keys, stays in the
+  loop the video is in. A new video starts its course from the start.
+- **The picture.** Each frame is drawn at the intensity of its own time in the course, with the waves read at the frame's own
+  time in the video (not the course's) and at that intensity, and the steady parameters at the intensity set
+  (`profileValues(..., hold)`), as the Python's `use.values(now, seconds, intensity)` does. The sliders show the values of
+  the frame on show.
+- **The number beside Intensity.** While a course climbs or falls, it shows the frame's own intensity and the one set, for
+  example "0.32 of 1.00" (`#intensity-now`, then the `<output>`). While it holds, and with no course, it shows the one number.
+  The slider's thumb stays at the intensity set. The frame's part is `aria-hidden`, so that a screen reader is told the
+  intensity set and not a new number on every frame.
+- **The sound.** Over a course of several loops the track the sound worker makes is that many loops long: the sound the
+  effects start from laid end to end, through the profile's `sound` list with the rise and the fall in seconds of the whole
+  (`renderSound(..., { rise, fall })`, the worker's `loops`). That is `render_sound` of the same laid-end-to-end sound
+  (`tests/sound-page.test.mjs`). The player plays it at the loop the picture is in (`SoundPlayer.lapAt`, `timeOn`). A track of
+  another length (a course turned on or off) comes in whole, as after a change of levelling, and not with a crossfade. The
+  caps the guard holds it to are those of the laid-end-to-end sound, which the test holds under the caps of one pass.
+- **Save video.** A saved video is one pass of the video, so its course runs over the video's own length once, with the same
+  shares: its picture is drawn and its sound made with the rise and the fall in seconds of the video. The line under the
+  lists says so. (Saving the whole course over several loops is not built.) The flash count of the saved file and the live
+  guard are as they were: they count what is drawn.
+- **The camera** has no end. "Come up" takes its share of 60 seconds (12, 20 or 30), timed from when the camera started, and
+  climbs once (above, "The camera"). "Come down" is hidden for it.
+- **On by default.** A visitor with nothing kept starts with a third up and a third down (`DEFAULT_RISE`, `DEFAULT_FALL` in
+  `app.js`), and that is not written to memory until the visitor changes something. What the visitor chooses is remembered
+  (below, "What the page remembers"). A memory kept before WB-38 has no come-down: its come-up of None was the page's default
+  then, so it takes the defaults, and a come-up it chose is kept with no come-down. A link with no `down`, one made before
+  WB-38 among them, has no come-down, and one with no `up` no come-up. The rating page and its sets are not touched.
+- **Intensity 0** is the input unchanged, whatever the course. A frame at 0 seconds of a climb is the input too.
+- **The tests' pages.** `openPage` (`tests/support.mjs`) keeps a course of None in memory before the page starts, as it
+  answers the flash notice, so that the tests written before WB-38 see the page they were written for; the tests of the
+  default open with `course: null`.
+- **Checks.** `tests/come-up.test.mjs` holds frames of the test video's first loop drawn under a course to the Python's render
+  of the same frame with a rise and a fall over 30 seconds (`render_at.py`), within the bounds of the other page-against-Python
+  tests (2 levels, mean 0.5; measured: 1 level, mean 0.0000); plays the test video through its three loops (late in loop 1 on
+  the climb, loop 2 at the intensity set, late in loop 3 near 0 and the Python's render there); holds the number beside
+  Intensity; frame 0 and intensity 0 as the input; and a saved file's frames within 3 levels on average of the Python's render
+  of the same frames with `--rise` and `--fall` (measured: 2.1). `tests/sound-page.test.mjs` holds the page's track under a
+  course to `render_sound` within 1e-5 (measured: 1.5e-8), and the saved file's sound to the render with the rise and the fall.
 
 ## Counting flashes
 
@@ -498,9 +529,11 @@ whatever the device's setting, and the picture is the page.
   - **File** (`#save-file`): "Best quality" (a PNG; a video at the quantizers of WB-37) or "Smaller file" (a JPEG at quality
     0.9; a video with its quantizer 18 higher, or VP8 at 0.4 of its bit rate). Guessed: nobody has compared the files by eye.
 - **"Tune"** (`#tune-open`), closed at first, holds the rest in four parts, with a row of their names that brings each into
-  view: Effects (the profile list, the effect list with no profile, the flash box, each effect's row, "Reset", "Load a
+  view and marks it (`aria-current`); since WB-38 a scroll by the visitor moves the mark to the part in view (the last part whose
+  top has passed a line a little under the top of what is on screen, or the last part on screen where the page is at its end),
+  and the scroll a press makes keeps the name pressed marked: Effects (the profile list, the effect list with no profile, the flash box, each effect's row, "Reset", "Load a
   profile file"), Sound (the levelling box, the profile's sound box, each sound effect's row), Playback ("Flashing", the
-  come-up, the size a video is drawn at) and Share (copy and save the settings, a link). An effect's row shows its name and a bar of its first strength parameter; opened, it shows what the effect does, a
+  come-up and the come-down, the size a video is drawn at) and Share (copy and save the settings, a link). An effect's row shows its name and a bar of its first strength parameter; opened, it shows what the effect does, a
   fold with where the profile's figures come from, and its sliders. What a slider does is said to a reader of the screen with
   it and shown as its title. The first row is open until the visitor opens one, and a row the visitor opened stays open when
   the profile changes. On a desktop Tune is a column beside the picture; on a phone it is under the controls. Whether it is open
@@ -886,7 +919,7 @@ WB-32. With a profile chosen, three buttons sit under the profile list. Nothing 
   send the settings to whoever tunes the profiles. Where the browser does not let the page copy, the text is shown in a
   box to copy by hand.
 - **Copy link** copies the page's address with its state after `#`: the profile's name, the intensity, the come-up, the
-  sound box and each moved slider (`p=ketamine-draft&i=0.63&up=third&sound=off&e1.zoom=0.3&s0.muffling=0.5`, where
+  come-down (WB-38), the sound box and each moved slider (`p=ketamine-draft&i=0.63&up=third&down=third&sound=off&e1.zoom=0.3&s0.muffling=0.5`, where
   `e1.zoom` is `zoom` of the picture effect at place 1 and `s0` a sound effect). The part of an address after `#` is
   never sent to the server. A link can name only a profile from the list: for a profile loaded from a file the button
   says so and copies nothing.
@@ -950,7 +983,7 @@ WB-31. Tuning by eye and ear needs a quick before and after, and a page that doe
   | 1 to 9 | The profiles in the list's order, passing over one the page cannot draw yet |
 
 - **What the page remembers.** In this browser's own `localStorage` under `sensorium.settings`, and nowhere else: the
-  profile (from the list; a profile from a file is not kept), the intensity, the come-up, the sound box, the levelling box ("Level the sound") and the size a
+  profile (from the list; a profile from a file is not kept), the intensity, the come-up, the come-down (WB-38), the sound box, the levelling box ("Level the sound") and the size a
   video is drawn at. They are written when the visitor changes them by hand, and put back as the page starts. Never
   remembered: the box that lets a flashing effect be drawn (`#flash-ok`), which is
   asked each visit. Every read and write is in `try`, so a private window or blocked storage gives a page that works and
@@ -993,7 +1026,7 @@ WB-33. A replication of the room the visitor sits in, with no file.
   into the page's own canvases and is drawn on this device. Nothing is recorded, kept or sent: the page has no address to send
   it to (its Content-Security-Policy allows only its own files). The notice at the top of the page says so.
 - **The come-up.** The camera has no length, so "Come up" takes its share of 60 seconds (12, 20 or 30), timed from when the
-  camera started, and climbs once. The 60 is guessed.
+  camera started, and climbs once. The 60 is guessed. It has no end, so it has no come-down, and "Come down" is hidden (WB-38).
 - **The flash guard.** It counts and softens the camera's frames exactly as a video's (above, "The flash guard"): every frame
   drawn is counted (`Guard.finish`), compared with the camera's own worst window over the same second, and softened when the
   output flashes over the line and more than the input. The camera's first 3 seconds are drawn as they are, with a `d` of 0,
