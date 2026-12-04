@@ -98,6 +98,14 @@ export function cellThreshold(seed, x, y) {
   return grainHash(x, y, 0, seed, CELL_STREAM) / 4294967296;
 }
 
+/** FX-43 round 3: how far `rooted` 1 scales down the threshold of a cell on full fine detail (to 1 - this of it). */
+export const ROOTED_SCALE = 0.6;
+
+/** FX-43 round 3: the slow noise that breaks up the flat cells' front: how many cells across one step of it is, and how
+ *  far it moves the front, in parts of the distance from the frame's centre to the middle of an edge. Guessed. */
+export const FLAT_NOISE_CELLS = 3;
+export const FLAT_NOISE_DEPTH = 0.18;
+
 /** FX-43: the hash's stream for the cells' thresholds. */
 export const CELL_STREAM = 4300;
 
@@ -345,6 +353,28 @@ vec3 bloomFlat(float g, float dist, float u, float hue) {
 float maskAt(vec2 pixel) {
   float fromEdge = min(min(pixel.x, uSize.x - pixel.x), min(pixel.y, uSize.y - pixel.y)) / (0.5 * uSize.y);
   return 1.0 - uEdge * smoothstep(0.12, 0.75, fromEdge);
+}
+
+// FX-43 round 3: a slow noise from the seed, -1 to 1, smooth between whole-number corners of q.
+float slowNoise(vec2 q) {
+  vec2 i = floor(q);
+  vec2 f = q - i;
+  f = f * f * (3.0 - 2.0 * f);
+  float a = float(grainHash(int(i.x), int(i.y), 1, uSeed, ${CELL_STREAM})) / 2147483648.0 - 1.0;
+  float b = float(grainHash(int(i.x) + 1, int(i.y), 1, uSeed, ${CELL_STREAM})) / 2147483648.0 - 1.0;
+  float c = float(grainHash(int(i.x), int(i.y) + 1, 1, uSeed, ${CELL_STREAM})) / 2147483648.0 - 1.0;
+  float e = float(grainHash(int(i.x) + 1, int(i.y) + 1, 1, uSeed, ${CELL_STREAM})) / 2147483648.0 - 1.0;
+  return mix(mix(a, b, f.x), mix(c, e, f.x), f.y);
+}
+
+// FX-43 round 3: the edge mask for a flat cell's centre. In place of the distance to the nearest edge (whose level lines
+// are rectangles) it reads the distance from the frame's centre on an ellipse fitted to the frame (0 at the centre, 1 at
+// the middle of each edge), broken up by a slow noise about FLAT_NOISE_CELLS cells across, so the clear middle has no
+// straight sides. At edge 0 it is 1, as maskAt is.
+float flatMaskAt(vec2 pixel, float cellPx) {
+  float e = length((pixel - 0.5 * uSize) / (0.5 * uSize));
+  float wobble = ${FLAT_NOISE_DEPTH.toFixed(4)} * slowNoise(pixel / (${FLAT_NOISE_CELLS.toFixed(4)} * cellPx));
+  return 1.0 - uEdge * smoothstep(0.12, 0.75, 1.0 - e + wobble);
 }
 
 // Light as encoded (about as the eye sees steps of it), from a colour in linear light.
@@ -754,11 +784,12 @@ void main() {
     // The two honeycombs' light mixed by fine; the other families stay as they are.
     if (wh > 0.0) g += wh * uFine * (flatLight - mix(0.45, logHoney, fade));
     vec2 centrePx = uCentre + centre * cellPx;
-    // The threshold, lowered by rooted times the scene's fine detail at the cell; scaled to 0 to 0.9, so that every
-    // cell has grown by the time amount times the mask reaches 1.
+    // The threshold, scaled to 0 to 0.9 so that every cell has grown by the time amount times the mask reaches 1, and
+    // scaled down by rooted times the scene's fine detail at the cell (round 3: scaled, not lowered, so that cells on
+    // textured ground keep their own random order and come about twice as early, never all at once).
     float detail = min(fineDetailAt(centrePx, cellPx), 1.0);
-    float threshold = max(0.9 * cellThreshold(place) - uRooted * detail, 0.0);
-    float growth = clamp((uAmount * maskAt(centrePx) - threshold) / 0.1, 0.0, 1.0);
+    float threshold = 0.9 * cellThreshold(place) * (1.0 - ${ROOTED_SCALE.toFixed(4)} * uRooted * detail);
+    float growth = clamp((uAmount * flatMaskAt(centrePx, cellPx) - threshold) / 0.1, 0.0, 1.0);
     // It grows from its middle (0) to its rim (1), with an edge of about a pixel.
     vec2 q = abs(fp - centre);
     float rim = 2.0 * max(q.x, dot(q, vec2(0.5, 0.5 * SQRT3)));

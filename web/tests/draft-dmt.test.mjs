@@ -369,6 +369,70 @@ test('FX-43: at rooted 1 and amount 0.3 the cells come first where the scene has
   assert.ok(share('left') >= 2 * share('right') && drawn.left >= 2 * drawn.right, `drawn: ${drawn.left} of ${all.left} cells on the noise, ${drawn.right} of ${all.right} on the grey`);
 });
 
+/** Fine noise in 2-pixel blocks over the whole of a 256 by 192 picture. */
+function noiseEverywhere() {
+  const width = 256;
+  const height = 192;
+  const rgb = new Uint8Array(width * height * 3);
+  let state = 777;
+  const next = () => { state = (Math.imul(state, 1103515245) + 12345) >>> 0; return state / 4294967296; };
+  for (let by = 0; by < height / 2; by++) {
+    for (let bx = 0; bx < width / 2; bx++) {
+      const v = Math.round(255 * next());
+      for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) rgb.fill(v, ((2 * by + dy) * width + 2 * bx + dx) * 3, ((2 * by + dy) * width + 2 * bx + dx) * 3 + 3);
+    }
+  }
+  return { width, height, rgb };
+}
+
+/** How well the best axis-aligned rectangle explains which cells are absent: the largest share of cells for which "absent"
+ *  is "its centre lies inside the rectangle", over every rectangle whose sides fall between cells' centres. A front with
+ *  straight sides about a clear middle scores 1. */
+function bestRectangle(cells, absent) {
+  const xs = [...new Set(cells.map((c) => c.column))].sort((a, b) => a - b);
+  const ys = [...new Set(cells.map((c) => c.row))].sort((a, b) => a - b);
+  const cutsX = [xs[0] - 1, ...xs.slice(1).map((x, i) => (x + xs[i]) / 2), xs[xs.length - 1] + 1];
+  const cutsY = [ys[0] - 1, ...ys.slice(1).map((y, i) => (y + ys[i]) / 2), ys[ys.length - 1] + 1];
+  let best = 0;
+  for (let a = 0; a < cutsX.length; a++) {
+    for (let b = a + 1; b < cutsX.length; b++) {
+      for (let c = 0; c < cutsY.length; c++) {
+        for (let d = c + 1; d < cutsY.length; d++) {
+          let right = 0;
+          for (let i = 0; i < cells.length; i++) {
+            const inside = cells[i].column > cutsX[a] && cells[i].column < cutsX[b] && cells[i].row > cutsY[c] && cells[i].row < cutsY[d];
+            if (inside === absent[i]) right += 1;
+          }
+          best = Math.max(best, right / cells.length);
+        }
+      }
+    }
+  }
+  return best;
+}
+
+test('FX-43 round 3: at edge 1 and rooted 1 on fine detail everywhere, the cells\' front is not a straight-sided rectangle', async (t) => {
+  const picture = noiseEverywhere();
+  const values = { ...FLAT, cell: 0.08, rooted: 1, edge: 1 };
+  const cells = flatCells(picture.width, picture.height, values.cell);
+  // The amount at which the share of drawn cells is nearest a half.
+  let chosen = null;
+  for (const amount of [0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.5]) {
+    const got = await drawGeometry(session.page, picture, { ...values, amount }, 1.3);
+    const absent = cells.map((cell) => {
+      let moved = 0;
+      for (const i of cell.pixels) for (let c = 0; c < 3; c++) moved += Math.abs(got.rgb[i * 3 + c] - picture.rgb[i * 3 + c]);
+      return moved / (3 * cell.pixels.length) <= 10;
+    });
+    const drawn = absent.filter((a) => !a).length / cells.length;
+    if (!chosen || Math.abs(drawn - 0.5) < Math.abs(chosen.drawn - 0.5)) chosen = { amount, drawn, absent };
+  }
+  const fit = bestRectangle(cells, chosen.absent);
+  t.diagnostic(`amount ${chosen.amount}: ${(100 * chosen.drawn).toFixed(0)} percent of ${cells.length} cells drawn; the best rectangle explains ${(100 * fit).toFixed(1)} percent of them`);
+  assert.ok(chosen.drawn > 0.3 && chosen.drawn < 0.7, `${(100 * chosen.drawn).toFixed(0)} percent drawn at the nearest amount`);
+  assert.ok(fit < 0.85, `a rectangle explains ${(100 * fit).toFixed(1)} percent of which cells are drawn`);
+});
+
 test('FX-43: at piecemeal 1 and bloom 0.5 most cells are white or not, and not all half white', async (t) => {
   const cells = flatCells(256, 192, FLAT.cell);
   const values = { ...FLAT, amount: 1, piecemeal: 1 };
