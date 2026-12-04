@@ -8,35 +8,48 @@ psychedelics, dissociatives and deliriants.
 The output is an approximation: it is built from people's reports, and nobody has rated it. The project gives no
 information on taking anything.
 
-[![A grid of twenty-five small pictures of the same photograph of a mossy path in a spruce wood, in rows of four. The first is the photograph unaltered. The other twenty-four each show one effect, named under the picture with its setting: brightness-alteration dims it, chromatic-aberration fringes edges in red and blue, colour-enhancement makes the colours stronger, colour-shifting turns the green moss teal and blue in one broad patch and the brown path purple in another, colour-suppression turns it nearly grey, contrast deepens the shadows and brightens the light parts, dark-edge darkens the corners, double-vision shows two shifted copies, drifting bends the moss into short wavy strokes, environmental-patterning draws fine ridges round the mounds of moss like the rings of a map's contours, external-hallucination lays a few soft dark smudges over the moss, magnification enlarges the middle, perspective-distortion stretches the picture downward and leans its top to the right, recursion pulls it into a spiralling tunnel of smaller, turned and darker copies of the frame, scene-mirroring shows the left side again on the right of the middle so that the mounds of moss there are alike on both sides, scenery-slicing cuts it into level bands that stand shifted sideways against each other, stepped-copies follows it with several see-through copies stepped along a line, symmetrical-texture-repetition mirrors patches of moss into small rosettes, texture-liquidation smooths the moss into soft flat patches like daubs of paint, visual-acuity-enhancement sharpens the edges of the moss and twigs, visual-acuity-suppression blurs it, visual-disconnection draws the whole photograph back into a smaller window with rounded corners and a soft rim in near-black, visual-haze lays a pale veil over it and visual-noise adds fine speckle.](docs/images/effects.jpg)](https://neb882.github.io/sensorium/)
+[![A grid of twenty-five small pictures of the same photograph of a mossy path in a spruce wood, in rows of four. The first is the photograph unaltered. The other twenty-four each show one effect, named under the picture with its setting: brightness-alteration dims it, chromatic-aberration fringes edges in red and blue, colour-enhancement makes the colours stronger, colour-shifting turns the moss on the left teal and blue and the path at the bottom right purple, colour-suppression turns it nearly grey, contrast deepens the shadows and brightens the light parts, dark-edge darkens the corners, double-vision shows two shifted copies, drifting bends the moss into short wavy strokes, environmental-patterning draws fine ridges over the moss that are faint at this size, external-hallucination lays a few small dark smudges over the left half that are faint at this size, magnification enlarges the middle, perspective-distortion stretches the picture downward and leans its top to the right, recursion pulls it into a spiralling tunnel of smaller, turned copies of the frame, scene-mirroring shows the left side again on the right of the middle so that the mounds of moss there are alike on both sides, scenery-slicing cuts it into level bands that stand shifted sideways against each other, stepped-copies follows it with several see-through copies stepped along a line, symmetrical-texture-repetition scatters small round rosettes with rings like mandalas over the moss, most along the top, texture-liquidation smooths the moss into soft flat patches, visual-acuity-enhancement sharpens the edges of the moss and twigs, visual-acuity-suppression blurs it, visual-disconnection draws the whole photograph back into a smaller window with rounded corners and a soft rim in near-black, visual-haze lays a pale veil over it and visual-noise adds fine speckle.](docs/images/effects.jpg)](https://neb882.github.io/sensorium/)
 
 Five effects are not in the grid. Tracers, frame-rate-suppression (which holds frames and drops the ones between), blinks (which now and then close the view to black) and jolts (which now and then knock the whole picture aside) do nothing to a still picture. Nystagmus slides the picture over time, and a still picture is only softened by under a pixel. All five are seen in video only.
 
 ## What it looks like
 
-The page runs in a browser and is published at <https://neb882.github.io/sensorium/>. Choose a picture or a video,
-pick a profile or one effect, and move the sliders. This is the page with the photograph chosen, the effect
-`chromatic-aberration` picked and its `spread` slider moved, on a computer and on a phone:
+The page runs in a browser and is published at <https://neb882.github.io/sensorium/>. A first-time visitor is told
+first that it can flash, and chooses the profiles as made or reduced flashing; nothing plays until that is answered. The
+page then opens on its own test video, made in the page from the moss photograph. A visitor can use their own picture or
+video, pick a substance and move the intensity, and tune each effect. Over a video the page plays a profile's sound
+under the loudness guard, can bring the effects up over the first seconds and down over the last (the come-up and the
+come-down), and saves a picture or a video. These two pictures are the page with "Reduce flashing" chosen, the forest
+frame below chosen as the picture, and the LSD draft at intensity 0.75, on a computer and on a phone:
 
-![The page on a computer. The title and a short notice are at the top. On the left are the buttons to choose a picture and to save, a profile list set to No profile, a button to load a profile file, an effect list set to chromatic-aberration and its sliders, spread and outward. On the right is the photograph of a mossy path, with red and blue fringes along every edge.](docs/images/page.png)
+![The page on a computer, dark grey with light words. The name sensorium is at the top left and About at the top right. The forest frame fills most of the page: a burnt hillside with dead trunks under a pale sky, drawn through the LSD draft, with the sky turned cyan, the ground purple and olive, the trunks bent into wavy lines with coloured fringes, and the ground's texture smeared. Below it, a row of substance buttons (Psilocybin, LSD picked in yellow, DMT, Deliriant, Ketamine and None), an intensity slider at 0.75, and buttons to use your own picture, to save and to tune.](docs/images/page.jpg)
 
-![The page on a phone. Under the title and notice the photograph of a mossy path sits at the top with red and blue fringes along its edges, and the buttons, the lists and the first slider of chromatic-aberration are stacked below it.](docs/images/phone.png)
+![The page on a phone, dark grey with light words. The forest frame through the LSD draft is at the top, with a cyan sky, a purple and olive hillside and wavy trunks. Below it are the substance buttons in two rows with LSD picked, the intensity slider at 0.75, the buttons Use your own, Save and Tune, a line on the LSD draft with a link to more, and a line saying it is an approximation that nobody has rated and that nothing leaves the device.](docs/images/phone.jpg)
 
-The first substance profile is ketamine, which has strengths that are guesses set against one reference video and
-are being reworked. Here is the photograph through it at intensity 0, 0.5 and 1:
+The page lists six profiles (`web/profiles/index.json`): working drafts for psilocybin, LSD, DMT, ketamine, and
+diphenhydramine and datura together (the deliriant), and the first ketamine version. Each draft is being tuned, and
+every figure in it is a guess that nobody has rated. Here is one frame of a drone flight over a burnt hillside through
+each, drawn by the page as the profiles are made (not with reduced flashing), at intensity 0.25, 0.5, 0.75 and 1:
 
-![Three copies of the photograph of a mossy path, side by side. The first, at intensity 0, is the photograph unaltered. The second, at 0.5, is slightly darker. The third, at 1, is darker and greyer, with less colour in the moss.](docs/images/profile.png)
+![A grid of thirty small pictures of one frame of a burnt hillside with dead trunks under a cloudy sky, in six rows of five. Each row is one profile, and its first picture is the frame unaltered. Psilocybin draft: the sky turns cyan and the colours stronger, the trunks wave a little and the ground blurs in places, more at each step. LSD draft: the sky turns cyan, the ground purple and olive, and the trunks bend into wavy lines with coloured fringes, strongest at 1. DMT draft: at 0.25 the colours turn cyan and violet and the ground is traced in fine lit lines; at 0.5 the sky is green and violet and round ringed shapes like eyes sit over the ground; at 0.75 small hexagonal cells, many white, cover the sky and the top of the frame with the ground glowing under them; at 1 a red and pink figure the same left and right, made of patterned shapes, fills the whole frame. Deliriant draft: the frame turns brown and grey and darker at each step, its edges blur and darken, and dark blots like shadows lie over the sky at the top left. Ketamine draft: at 0.25 the frame is hazy and dimmer; from 0.5 it sits in a smaller window with rounded corners and a soft rim in black, which shrinks at 0.75 and 1, and the frame inside it is hazier. Ketamine, first version: each picture slightly darker and greyer than the last.](docs/images/profiles.jpg)
 
-The pictures are of one photograph of a path through moss in a spruce wood, which is CC0 and shows no people. Its
-source and author are written in [`docs/images/README.md`](docs/images/README.md). `uv run python tools/readme_pictures.py`
-makes the first and last pictures again, and `node tools/readme_screenshots.mjs` the two of the page (after `npm ci`).
-Each effect's setting in the grid was chosen only to be plain to see at that size.
+Four effects are drawn by the page only (`web/prototypes.json`): `apparitions`, `geometry`, `projections` and
+`transformations`. The Python renderer cannot draw them, so the grid of effects above cannot show them. In the grid of
+profiles, `geometry` makes the DMT row's cells at 0.75 and its figure at 1, and `transformations` its round shapes at
+0.5. `apparitions` and `projections` are in the deliriant row, and are faint on a still picture: they are seen in video.
+
+The grid of effects is of one photograph of a path through moss in a spruce wood, and the other three pictures of one
+frame of a drone flight over a burnt hillside. Both are CC0 and show no people; their sources are written in
+[`docs/images/README.md`](docs/images/README.md). `uv run python tools/readme_pictures.py` makes the grid of effects again,
+and `node tools/readme_screenshots.mjs` the grid of profiles and the two pictures of the page (after `npm ci`). Each
+effect's setting in the grid was chosen only to be plain to see at that size.
 
 ## Status
 
-Early. The renderer, the profile format and the effects listed in `docs/EFFECTS.md` ("What is built") are built. The page offers a ketamine
-profile and bold drafts for psilocybin, LSD, DMT, ketamine, and diphenhydramine and datura together, and their strengths are guesses. Output is an approximation:
-nobody has rated it. The page draws most of them; one it does not draw yet is left out of its list of effects.
+Early. Built: the renderer, the profile format, the effects listed in `docs/EFFECTS.md` ("What is built") and their
+tests; four effects that only the page draws; the six profiles the page lists, whose figures are guesses that nobody has
+rated; ten sound effects (`docs/SOUND.md`); and the page, which plays a profile's sound over a video and puts it in a
+saved video. Output is an approximation: nobody has rated it.
 
 ```sh
 uv sync --locked
