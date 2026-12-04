@@ -286,8 +286,8 @@ vec3 intoGamut(vec3 colour) {
 vec4 meshAt(vec2 pixel, ivec2 here) {
   vec3 t = texelFetch(uTensor, here, 0).rgb;
   float grain = sqrt(max(t.r + t.g, 0.0)) * uLineScale;
-  float reach = mix(0.22, 0.03, uMesh);
-  float on = smoothstep(reach, reach + 0.08, grain);
+  float reach = mix(0.09, 0.012, uMesh);
+  float on = smoothstep(reach, 1.8 * reach + 0.01, grain);
   if (on <= 0.001) return vec4(0.0);
   float light = dot(texelFetch(uCoarse, here, 0).rgb, LUMINANCE);
   vec2 p = pixel / uCell + vec2(1.4 * light, 0.9 * light);
