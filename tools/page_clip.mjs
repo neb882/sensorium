@@ -30,7 +30,11 @@
 // clip's last seconds, default 0; WB-38), --seconds N
 // (cut to the first N seconds), --start N (start the cut N seconds in, default 0), --height H (scale the input to H pixels
 // high first, even width; for a quicker draw), --input-crf N (the cut's VP9 quality, default 10; 0 is lossless),
-// --no-sound-change (the video's own sound, levelled, and not the profile's sound list), --keep-webm, --frames DIR.
+// --no-sound-change (the video's own sound, levelled, and not the profile's sound list), --keep-webm, --frames DIR,
+// --max-mb N (TL-05: the file written is under N million bytes, sound included. The draw's ffmpeg then writes only PNG frames, into
+// --frames DIR or a folder beside OUT that is removed at the end; the sound is encoded first (AAC), and the picture from the
+// frames in two x264 passes at the rate the length, the sound's size and a reserve of about 2 percent allow, repeated at a
+// lower rate if the file is over. Without it nothing changes.)
 //
 // It needs: Node with `npm ci` done (Playwright, at the version on record), the pre-installed Chromium or Playwright's own,
 // ffmpeg on PATH with libx264, libvpx-vp9, libopus and the AAC encoder, and uv with `uv sync --locked` done (for the two
@@ -44,13 +48,13 @@ import { launch, ROOT } from '../web/tests/support.mjs';
 
 function usage(message) {
   if (message) console.error(`page_clip: ${message}`);
-  console.error('usage: node tools/page_clip.mjs --profile FILE --video FILE --out FILE.mp4 [--intensity 1] [--rise SECONDS] [--fall SECONDS] [--seconds N] [--start N] [--height H] [--input-crf N] [--no-sound-change] [--keep-webm] [--frames DIR]');
+  console.error('usage: node tools/page_clip.mjs --profile FILE --video FILE --out FILE.mp4 [--intensity 1] [--rise SECONDS] [--fall SECONDS] [--seconds N] [--start N] [--height H] [--input-crf N] [--no-sound-change] [--keep-webm] [--frames DIR] [--max-mb N]');
   process.exit(2);
 }
 
 function parseArgs(argv) {
-  const options = { intensity: 1, rise: 0, fall: 0, seconds: null, start: 0, height: null, inputCrf: 10, soundChange: true, keepWebm: false, frames: null };
-  const numbers = new Set(['intensity', 'rise', 'fall', 'seconds', 'start', 'height', 'input-crf']);
+  const options = { intensity: 1, rise: 0, fall: 0, seconds: null, start: 0, height: null, inputCrf: 10, soundChange: true, keepWebm: false, frames: null, 'max-mb': null };
+  const numbers = new Set(['intensity', 'rise', 'fall', 'seconds', 'start', 'height', 'input-crf', 'max-mb']);
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--no-sound-change') { options.soundChange = false; continue; }
@@ -70,6 +74,7 @@ function parseArgs(argv) {
   if (!(options.intensity >= 0 && options.intensity <= 1)) usage('--intensity must be from 0 to 1');
   if (!(options.rise >= 0)) usage('--rise must be 0 or more');
   if (!(options.fall >= 0)) usage('--fall must be 0 or more');
+  if (options['max-mb'] !== null && !(options['max-mb'] > 0)) usage('--max-mb must be more than 0');
   if (options.seconds !== null && !(options.seconds > 0)) usage('--seconds must be more than 0');
   if (!(Number.isInteger(options.inputCrf) && options.inputCrf >= 0 && options.inputCrf <= 63)) usage('--input-crf must be a whole number from 0 to 63');
   if (options.height !== null && !(Number.isInteger(options.height) && options.height >= 16)) usage('--height must be a whole number of pixels, 16 or more');
@@ -81,6 +86,9 @@ function run(command, args, what) {
   if (done.error) throw new Error(`${what}: ${done.error.message}`);
   return done;
 }
+
+const COLOUR_CHAIN = 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p';
+const COLOUR_FLAGS = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
 
 function ffmpeg(args, what) {
   const done = run('ffmpeg', ['-hide_banner', '-nostdin', '-loglevel', 'error', '-y', ...args], what);
@@ -105,6 +113,9 @@ const inputCut = `${base}.input.webm`;
 const pageWebm = `${base}.page.webm`;
 const pictureOnly = `${base}.picture.mp4`;
 const soundWav = `${base}.sound.wav`;
+const soundM4a = `${base}.sound.m4a`;
+const passLog = `${base}.pass`;
+const framesDir = options.frames ?? `${base}.frames`;
 
 /** A WAV file of 32-bit float samples, one plane a channel. */
 function wav(planes, rate) {
@@ -177,14 +188,17 @@ try {
       encoder.stdin.destroy();
       await encoder.done.catch(() => {});
     }
-    const args = ['-hide_banner', '-nostdin', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${input.width}x${input.height}`, '-framerate', input.rate, '-i', '-',
-      // Converted with BT.709's matrix at limited range, and the file says so, as sensorium/io.py writes video.
-      '-map', '0:v', '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p', '-c:v', 'libx264', '-crf', '12', '-preset', 'medium',
-      '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', pictureOnly];
-    if (options.frames) {
-      fs.rmSync(options.frames, { recursive: true, force: true });
-      fs.mkdirSync(options.frames, { recursive: true });
-      args.push('-map', '0:v', path.join(options.frames, '%05d.png'));
+    // With --max-mb the draw's ffmpeg writes only the PNG frames, and the picture is encoded later in two passes to a size.
+    const args = ['-hide_banner', '-nostdin', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${input.width}x${input.height}`, '-framerate', input.rate, '-i', '-'];
+    if (!options['max-mb']) {
+      args.push(
+        // Converted with BT.709's matrix at limited range, and the file says so, as sensorium/io.py writes video.
+        '-map', '0:v', '-vf', COLOUR_CHAIN, '-c:v', 'libx264', '-crf', '12', '-preset', 'medium', ...COLOUR_FLAGS, pictureOnly);
+    }
+    if (options['max-mb'] || options.frames) {
+      fs.rmSync(framesDir, { recursive: true, force: true });
+      fs.mkdirSync(framesDir, { recursive: true });
+      args.push('-map', '0:v', path.join(framesDir, '%05d.png'));
     }
     const child = spawn('ffmpeg', args, { cwd: ROOT, stdio: ['pipe', 'ignore', 'pipe'] });
     let errors = '';
@@ -319,8 +333,40 @@ try {
   await site.close();
 }
 
-// 3. The MP4: the lossless frames encoded once (above), and the page's sound encoded once as AAC.
-if (result.planes) {
+// 3. The MP4. Without --max-mb: the lossless frames encoded once (above), and the page's sound encoded once as AAC.
+// With it: the sound as AAC first, then the picture from the PNG frames in two x264 passes at the rate the size allows.
+if (options['max-mb']) {
+  const limit = options['max-mb'] * 1e6;
+  let soundBytes = 0;
+  if (result.planes) {
+    const planes = result.planes.map((text) => new Float32Array(new Uint8Array(Buffer.from(text, 'base64')).buffer));
+    fs.writeFileSync(soundWav, wav(planes, result.rate));
+    ffmpeg(['-i', soundWav, '-c:a', 'aac', '-b:a', '256k', soundM4a], 'encoding the sound');
+    fs.rmSync(soundWav, { force: true });
+    soundBytes = fs.statSync(soundM4a).size;
+  }
+  const frameInput = ['-framerate', input.rate, '-i', path.join(framesDir, '%05d.png')];
+  const video = ['-vf', COLOUR_CHAIN, '-c:v', 'libx264', '-preset', 'medium', ...COLOUR_FLAGS];
+  const seconds = result.frames / input.fps;
+  let budget = limit * 0.98 - soundBytes; // about 2 percent kept for the container
+  if (!(budget > 0)) throw new Error(`the sound alone (${soundBytes} bytes) leaves no room under ${limit} bytes`);
+  const mux = result.planes ? ['-i', pictureOnly, '-i', soundM4a, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'copy'] : ['-i', pictureOnly, '-map', '0:v:0', '-c:v', 'copy'];
+  for (let attempt = 1; ; attempt++) {
+    const kbps = Math.max(1, Math.floor((budget * 8) / seconds / 1000));
+    console.log(`encoding the picture in two passes at ${kbps} kb/s (attempt ${attempt}; sound ${soundBytes} bytes, ${seconds.toFixed(2)} seconds)`);
+    if (attempt === 1) ffmpeg([...frameInput, ...video, '-b:v', `${kbps}k`, '-pass', '1', '-passlogfile', passLog, '-an', '-f', 'null', '/dev/null'], 'the first pass');
+    ffmpeg([...frameInput, ...video, '-b:v', `${kbps}k`, '-pass', '2', '-passlogfile', passLog, '-an', pictureOnly], 'the second pass');
+    ffmpeg([...mux, '-movflags', '+faststart', out], 'writing the MP4');
+    const size = fs.statSync(out).size;
+    console.log(`file: ${size} bytes (limit ${limit})`);
+    if (size < limit) break;
+    if (attempt >= 6) throw new Error(`the file is still ${size} bytes after ${attempt} attempts, over ${limit}`);
+    budget = budget * (limit / size) * 0.97;
+  }
+  for (const f of fs.readdirSync(path.dirname(out))) if (f.startsWith(path.basename(passLog))) fs.rmSync(path.join(path.dirname(out), f), { force: true });
+  fs.rmSync(soundM4a, { force: true });
+  if (!options.frames) fs.rmSync(framesDir, { recursive: true, force: true });
+} else if (result.planes) {
   const planes = result.planes.map((text) => new Float32Array(new Uint8Array(Buffer.from(text, 'base64')).buffer));
   fs.writeFileSync(soundWav, wav(planes, result.rate));
   ffmpeg(['-i', pictureOnly, '-i', soundWav, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', out], 'writing the MP4');

@@ -1,42 +1,149 @@
-// A sketch by the main session (2026-12-04), to be finished by TL-05 (docs/work-orders/TL-05-a-sweep-of-the-slider.md).
-// For each page profile named: docs/images/forest.png through the page at intensity 0 to 1 in steps of 0.05, at 2 seconds,
-// then two rows of figures (the mean change from the step before, and the mean distance from the input, in levels) and a
-// sheet of the 21 pictures in out/sweep/. Run it as `node tools/sweep.mjs dmt-draft ketamine-draft`. It needs `npm ci`
-// and `uv sync --locked`. It measures a still: what an effect does over time it does not see.
+// A tool, not a test (TL-05, docs/work-orders/TL-05-a-sweep-of-the-slider.md): draws a profile through the page at
+// evenly spaced intensities from 0 to 1 on one picture, and reads how the picture changes along the slider.
+//
+//   node tools/sweep.mjs PROFILE... [--picture FILE] [--seconds S] [--steps N] [--out DIR]
+//
+// A PROFILE is a name in web/profiles/ (`dmt-draft`) or the path of a profile file. Defaults: docs/images/forest.png, 2 seconds,
+// 20 steps, out/sweep/ (these two paths from the repository's root, so it runs from any folder; a path given on the command
+// line is read from the folder it is run in).
+//
+// For each profile it writes a sheet of the N + 1 pictures, seven to a row, named by the profile file's base name (.jpg), and
+// prints two rows: the mean change from the step before and the mean distance from the input, in levels (the mean over
+// pixels and colour channels of the absolute difference, to 0.1). It writes sweep.json into --out, with the marks added.
+// It measures a still: what an effect does over time it does not see.
+//
+// Under the rows it prints marks, one line each, or `no marks`. A step is named by the intensity it ends at. The rules read
+// the figures as printed. EVERY FIGURE IN THE THREE RULES IS A GUESS (a first try at what a fault looks like in the rows,
+// not rated against anything):
+//   back: the distance from the input falls by more than 1 level in one step.
+//   flat: over three steps in a row the distance from the input ends within 1 level of where it began, either way, and none
+//         of the three is a `back`. Windows that overlap print as one run, named by the intensity before its first step and
+//         the intensity of its last.
+//   jump: a step's change from the step before is more than 2.5 times the median of the profile's step changes.
+//
+// It ends with status 0 whatever it marks. A profile or picture it cannot read ends it with status 2 and a line that says which.
+// It needs `npm ci` and `uv sync --locked`.
 import fs from 'node:fs';
-import { serve, launch, openPage, readPng } from '../web/tests/support.mjs';
+import path from 'node:path';
+import { ROOT, serve, launch, openPage, readPng } from '../web/tests/support.mjs';
 import { ready, pictureArgs } from '../web/tests/pagetools.mjs';
-const names = process.argv.slice(2);
-fs.mkdirSync('out/sweep', { recursive: true });
-const site = await serve(); const browser = await launch();
-const { page } = await openPage(browser, site); page.setDefaultTimeout(900000); await ready(page);
-const picture = pictureArgs(readPng('docs/images/forest.png'));
-const out = {};
-for (const name of names) {
-  const profile = JSON.parse(fs.readFileSync(`web/profiles/${name}.json`, 'utf8'));
-  const result = await page.evaluate(async ({ picture, profile }) => {
-    const bytes = Uint8ClampedArray.from(atob(picture.base64), (c) => c.charCodeAt(0));
-    const image = new ImageData(bytes, picture.width, picture.height);
-    const tw = 320, th = 180, sheet = document.createElement('canvas'); sheet.width = 7 * tw; sheet.height = 3 * th;
-    const g = sheet.getContext('2d'); const steps = []; let before = image.data; const fromInput = [];
-    for (let i = 0; i <= 20; i++) {
-      const at = i / 20;
-      const drawn = at === 0 ? image : await window.sensorium.render(image, profile, at, {}, { allowFlicker: true, seconds: 2 });
-      let sum = 0, far = 0; const d = drawn.data, n = d.length;
-      for (let k = 0; k < n; k += 4) { sum += Math.abs(d[k] - before[k]) + Math.abs(d[k + 1] - before[k + 1]) + Math.abs(d[k + 2] - before[k + 2]); far += Math.abs(d[k] - bytes[k]) + Math.abs(d[k + 1] - bytes[k + 1]) + Math.abs(d[k + 2] - bytes[k + 2]); }
-      if (i > 0) steps.push(Math.round(10 * sum / (n * 0.75)) / 10);
-      fromInput.push(Math.round(10 * far / (n * 0.75)) / 10);
-      before = Uint8ClampedArray.from(d);
-      const full = document.createElement('canvas'); full.width = drawn.width; full.height = drawn.height; full.getContext('2d').putImageData(drawn, 0, 0);
-      g.drawImage(full, (i % 7) * tw, Math.floor(i / 7) * th, tw, th);
-      g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect((i % 7) * tw, Math.floor(i / 7) * th, 44, 16); g.fillStyle = '#fff'; g.font = '12px sans-serif'; g.fillText(at.toFixed(2), (i % 7) * tw + 4, Math.floor(i / 7) * th + 12);
-    }
-    return { steps, fromInput, sheet: sheet.toDataURL('image/jpeg', 0.8) };
-  }, { picture, profile });
-  fs.writeFileSync(`out/sweep/${name}.jpg`, Buffer.from(result.sheet.split(',')[1], 'base64'));
-  out[name] = { steps: result.steps, fromInput: result.fromInput };
-  console.log(name, 'step changes', result.steps.join(' '));
-  console.log(name, 'from input  ', result.fromInput.join(' '));
+
+const COLUMNS = 7;
+
+function fail(message) {
+  console.error(`sweep: ${message}`);
+  process.exit(2);
 }
-fs.writeFileSync('out/sweep/sweep.json', JSON.stringify(out, null, 1));
-await browser.close(); await site.close();
+
+function usage(message) {
+  console.error(`sweep: ${message}`);
+  console.error('usage: node tools/sweep.mjs PROFILE... [--picture FILE] [--seconds S] [--steps N] [--out DIR]');
+  process.exit(2);
+}
+
+function parseArgs(argv) {
+  const options = { profiles: [], picture: path.join(ROOT, 'docs/images/forest.png'), seconds: 2, steps: 20, out: path.join(ROOT, 'out/sweep') };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (!arg.startsWith('--')) { options.profiles.push(arg); continue; }
+    const value = argv[++i];
+    if (value === undefined) usage(`${arg} needs a value`);
+    if (arg === '--picture') options.picture = path.resolve(value);
+    else if (arg === '--out') options.out = path.resolve(value);
+    else if (arg === '--seconds') { options.seconds = Number(value); if (!(options.seconds > 0)) usage('--seconds must be more than 0'); }
+    else if (arg === '--steps') { options.steps = Number(value); if (!(Number.isInteger(options.steps) && options.steps >= 1)) usage('--steps must be a whole number, 1 or more'); }
+    else usage(`unknown option ${arg}`);
+  }
+  if (!options.profiles.length) usage('name at least one profile');
+  return options;
+}
+
+const round1 = (x) => Math.round(x * 10) / 10;
+const at = (i, steps) => String(Math.round((i / steps) * 1000) / 1000);
+
+/** The marks of one profile, from the figures as printed. `steps[i]` is the change into step i + 1, `fromInput[i]` the distance at step i. */
+export function marks(steps, fromInput) {
+  const n = steps.length;
+  const found = [];
+  const back = new Set();
+  for (let i = 1; i <= n; i++) if (round1(fromInput[i] - fromInput[i - 1]) < -1) back.add(i);
+  for (const i of back) found.push(`back at ${at(i, n)}`);
+  // flat: windows of three steps j+1..j+3 (from picture j to picture j + 3), overlapping ones merged
+  const runs = [];
+  for (let j = 0; j + 3 <= n; j++) {
+    if (Math.abs(round1(fromInput[j + 3] - fromInput[j])) > 1) continue;
+    if ([j + 1, j + 2, j + 3].some((s) => back.has(s))) continue;
+    const last = runs[runs.length - 1];
+    if (last && j < last.to) last.to = j + 3;
+    else runs.push({ from: j, to: j + 3 });
+  }
+  for (const r of runs) found.push(`flat ${at(r.from, n)} to ${at(r.to, n)}`);
+  const sorted = [...steps].sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  const limit = 2.5 * median;
+  const jumps = [];
+  steps.forEach((s, i) => { if (s > limit) jumps.push(at(i + 1, n)); });
+  if (jumps.length) found.push(`jump at ${jumps.join(', ')} (median ${Math.round(median * 100) / 100}, over ${Math.round(limit * 1000) / 1000})`);
+  return found;
+}
+
+async function main() {
+  const options = parseArgs(process.argv.slice(2));
+  let png;
+  try { png = readPng(options.picture); } catch (error) { fail(`cannot read the picture ${options.picture}: ${error.message}`); }
+  const profiles = options.profiles.map((arg) => {
+    const direct = path.resolve(arg);
+    const named = path.join(ROOT, 'web/profiles', `${arg}.json`);
+    const file = fs.existsSync(direct) && fs.statSync(direct).isFile() ? direct : named;
+    let data;
+    try { data = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (error) { fail(`cannot read the profile ${arg} (${file}): ${error.message}`); }
+    return { name: path.basename(file, '.json'), data };
+  });
+  fs.mkdirSync(options.out, { recursive: true });
+  const picture = pictureArgs(png);
+  const site = await serve();
+  const browser = await launch();
+  const out = {};
+  try {
+    const { page } = await openPage(browser, site);
+    page.setDefaultTimeout(900000);
+    await ready(page);
+    for (const { name, data } of profiles) {
+      const result = await page.evaluate(async ({ picture, profile, seconds, count, columns }) => {
+        const bytes = Uint8ClampedArray.from(atob(picture.base64), (c) => c.charCodeAt(0));
+        const image = new ImageData(bytes, picture.width, picture.height);
+        const tw = 320, th = 180, rows = Math.ceil((count + 1) / columns);
+        const sheet = document.createElement('canvas'); sheet.width = columns * tw; sheet.height = rows * th;
+        const g = sheet.getContext('2d'); const steps = []; let before = image.data; const fromInput = [];
+        for (let i = 0; i <= count; i++) {
+          const level = i / count;
+          const drawn = i === 0 ? image : await window.sensorium.render(image, profile, level, {}, { allowFlicker: true, seconds });
+          let sum = 0, far = 0; const d = drawn.data, n = d.length;
+          for (let k = 0; k < n; k += 4) { sum += Math.abs(d[k] - before[k]) + Math.abs(d[k + 1] - before[k + 1]) + Math.abs(d[k + 2] - before[k + 2]); far += Math.abs(d[k] - bytes[k]) + Math.abs(d[k + 1] - bytes[k + 1]) + Math.abs(d[k + 2] - bytes[k + 2]); }
+          if (i > 0) steps.push(Math.round(10 * sum / (n * 0.75)) / 10);
+          fromInput.push(Math.round(10 * far / (n * 0.75)) / 10);
+          before = Uint8ClampedArray.from(d);
+          const full = document.createElement('canvas'); full.width = drawn.width; full.height = drawn.height; full.getContext('2d').putImageData(drawn, 0, 0);
+          const x = (i % columns) * tw, y = Math.floor(i / columns) * th;
+          g.drawImage(full, x, y, tw, th);
+          g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(x, y, 44, 16); g.fillStyle = '#fff'; g.font = '12px sans-serif'; g.fillText(level.toFixed(2), x + 4, y + 12);
+        }
+        return { steps, fromInput, sheet: sheet.toDataURL('image/jpeg', 0.8) };
+      }, { picture, profile: data, seconds: options.seconds, count: options.steps, columns: COLUMNS });
+      fs.writeFileSync(path.join(options.out, `${name}.jpg`), Buffer.from(result.sheet.split(',')[1], 'base64'));
+      const found = marks(result.steps, result.fromInput);
+      out[name] = { steps: result.steps, fromInput: result.fromInput, marks: found };
+      console.log(name, 'step changes', result.steps.join(' '));
+      console.log(name, 'from input  ', result.fromInput.join(' '));
+      if (found.length) for (const line of found) console.log(name, 'mark:', line);
+      else console.log(name, 'no marks');
+    }
+  } finally {
+    await browser.close();
+    await site.close();
+  }
+  fs.writeFileSync(path.join(options.out, 'sweep.json'), JSON.stringify(out, null, 1));
+}
+
+await main();

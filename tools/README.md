@@ -44,6 +44,38 @@ It is how a clip of a profile that names a prototype is made, since `sensorium r
 as `OUT.input.webm` and prints the counts of `uv run sensorium flash` and `uv run sensorium loudness --against` that input,
 with and without `--level`. It needs `npm ci`, `uv sync --locked` and ffmpeg with libx264, libvpx-vp9 and libopus.
 
+`--max-mb N` (TL-05) writes a file under N million bytes, sound included, for a clip that has to be sent: the page's detailed
+pictures make large files at CRF 12 (30 seconds of the DMT draft at 960 by 540 was 143 MB). With it the draw's ffmpeg writes
+only the PNG frames, into `--frames DIR` if given and otherwise into a folder beside the output that is removed at the end,
+so no CRF 12 file is made. The sound is encoded first (AAC, 256 kb/s), then the picture is encoded from the frames with
+x264 in two passes at the bit rate the clip's length, the sound's size and a reserve of about 2 percent for the container
+leave. If the file is still over, the second pass runs again at a lower rate, with no new draw. The pass log is written
+beside the output and removed. The flash count and the loudness figures are of the file written. Without the flag nothing
+changes. The quality it gives is whatever the rate allows: a busy picture under a small budget is soft and blocky.
+
+## A sweep of a profile's slider
+
+`sweep.mjs` is a tool for looking, not a test: `node tools/sweep.mjs dmt-draft lsd-draft` draws each profile through the page at
+21 intensities, 0 to 1 in steps of 0.05, on `docs/images/forest.png` at 2 seconds, with a sheet of the pictures
+(`out/sweep/NAME.jpg`, seven to a row) and `out/sweep/sweep.json`. A profile is a name in `web/profiles/` or a path to a
+profile file. Options: `--picture FILE`, `--seconds S`, `--steps N` (the sheet has as many rows as N + 1 pictures need) and
+`--out DIR`. It prints two rows, in levels (the mean over pixels and colour channels of the absolute difference): the change
+from the step before, and the distance from the input. It measures a still, so what an effect does over time it does not see.
+It takes about 35 seconds for the five drafts in software.
+
+Under the rows it prints marks, a step being named by the intensity it ends at, or `no marks`:
+
+| Mark | Rule |
+|---|---|
+| `back` | the distance from the input falls by more than 1 level in one step |
+| `flat` | over three steps in a row the distance from the input ends within 1 level of where it began, and none of the three is a `back`; overlapping windows print as one run |
+| `jump` | a step's change is more than 2.5 times the median of the profile's step changes |
+
+Every figure in the three rules is a guess: a first try at what a fault looks like in the rows, not rated against anything.
+A profile that is meant to jump (a sudden change of kind) will be marked all the same. It ends with status 0 whatever it
+marks, and with status 2 if a profile or the picture cannot be read. Run it after every change to a draft. It needs `npm ci`
+and `uv sync --locked`.
+
 ## The page's icon
 
 `page_icons.mjs` writes `web/icon-32.png` and `web/apple-touch-icon.png` from `web/icon.svg` in the pre-installed Chromium,
