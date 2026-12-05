@@ -2,7 +2,7 @@
   "format": 1,
   "name": "psilocybin-draft",
   "class": "psychedelic",
-  "about": "Psilocybin mushrooms, a working draft. Surfaces flow and swirl, colour grows warmer, brighter and much more vivid under slow washes of hue, detail sharpens while texture smooths like paint, mirrored rosettes form, and moving things leave trails; at the edges, colour fringes and faint copies swell and ebb. The slider sets how strong it all is. Much of it comes and goes over seconds, and trails show only on a video, so try the test video. On a video with sound, and on the test video's quiet room, the page changes the sound too: warmer and a little wider, with a slowly sweeping ring, a gently wavering pitch, soft echoes in a long room, a slow swell of the level and, from 0.3 up, a warm low drone; the surfaces flow further as the sound grows louder. The sound is never louder than the video's own loudest moment. Set from written reports and from tuning against reference videos, and not fitted to any one video. Every figure is a guess, and nobody has rated this draft. It is an approximation.",
+  "about": "Psilocybin mushrooms, a working draft. Surfaces flow and swirl, colour grows warmer, brighter and much more vivid under slow washes of hue, detail sharpens while texture smooths like paint, from halfway up fine ridges grow over textured ground, mirrored rosettes form, and moving things leave trails; at the edges, colour fringes and faint copies swell and ebb. The slider sets how strong it all is. Much of it comes and goes over seconds, and trails show only on a video, so try the test video. On a video with sound, and on the test video's quiet room, the page changes the sound too: warmer and a little wider, with a slowly sweeping ring, a gently wavering pitch, soft echoes in a long room, a slow swell of the level and, from 0.3 up, a warm low drone; the surfaces flow further as the sound grows louder. The sound is never louder than the video's own loudest moment. Set from written reports and from tuning against reference videos, and not fitted to any one video. Every figure is a guess, and nobody has rated this draft. It is an approximation.",
   "effects": [
     {
       "effect": "tracers",
@@ -270,6 +270,73 @@
           [
             0.5,
             0.01
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "environmental-patterning",
+      "standing": "guessed",
+      "source": "The Effect Index lists environmental patterning for psychedelics (docs/EFFECTS.md). The second model described reference video 22, a mushroom replication over a meadow, as rounded embossed coils in the grass's own colours, 0.05 to 0.09 of the height across near the camera and 0.014 to 0.028 far off, with none on the sky, and gave settings to try: depth 0.24, bands 12, radius 0.014, detail 0.45, speed 0.15, tint 0.12, texture 1.0, ceiling 0.72 (docs/exchange/040-how-the-patterning-is-made-in-two-clips.reply.md). Those are used, with depth 0 up to intensity 0.5 and climbing to 0.3 at 1, so that the first half of the slider is as it was. The effect draws fine ridges and not the reference's carved relief and curl, which it cannot draw yet. Added on 2026-12-05 on the owner's word after a clip of these figures (\"take the trial for both\"). Every figure is guessed, and a model's description is not evidence that it looks right.",
+      "params": {
+        "depth": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            0
+          ],
+          [
+            0.65,
+            0.1
+          ],
+          [
+            1,
+            0.3
+          ]
+        ],
+        "bands": [
+          [
+            0,
+            12
+          ]
+        ],
+        "radius": [
+          [
+            0,
+            0.014
+          ]
+        ],
+        "detail": [
+          [
+            0,
+            0.45
+          ]
+        ],
+        "speed": [
+          [
+            0,
+            0.15
+          ]
+        ],
+        "tint": [
+          [
+            0,
+            0.12
+          ]
+        ],
+        "texture": [
+          [
+            0,
+            1.0
+          ]
+        ],
+        "ceiling": [
+          [
+            0,
+            0.72
           ]
         ]
       }

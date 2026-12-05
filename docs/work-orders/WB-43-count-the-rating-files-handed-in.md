@@ -1,6 +1,6 @@
 # WB-43: a tool that counts the rating files handed in, and a test that keeps them out of the repository
 
-> **Status 2026-12-05:** written by the main session. Not read by a reader yet. Not started.
+> **Status 2026-12-05:** written by the main session. Read by a reader, whose findings are written in. Not started.
 > **2026-12-05:** the owner's word: "any rating system would be someone sending the ratings to me, to give to you".
 > For a builder. Python only; it touches no file of the page.
 
@@ -30,35 +30,56 @@ the counts.
 
 ## What to build
 
-1. **`tools/count_ratings.py`**, run as `uv run tools/count_ratings.py [FOLDER]` (`out/ratings/` when none is given).
-   It reads every `.json` file of the folder and prints, for each set (by `set` and `set_sha256`; two files with one
-   name and different sha256 are different sets and are counted apart, with a line that says so):
+1. **`tools/count_ratings.py`**, run from the repository's root as `uv run python tools/count_ratings.py [FOLDER]`
+   (`out/ratings/` when none is given; `tools/README.md` writes its commands so). It reads every `.json` file directly
+   in the folder, in the order of their names, and passes over other files and folders inside it. It prints, for each
+   set (by `set` and `set_sha256`; two files with one name and different sha256 are different sets and are counted
+   apart, with a line that says so):
    - how many sittings, and how many of each `basis`, with `skipped` and `not-reached` counted apart from sittings;
-   - for each comparison: sittings that chose `a`, that chose `b`, that saw no difference, and that gave no vote.
-   **One vote a comparison a sitting,** worked out as `docs/RATING.md` says and stated at the top of the tool:
-   - a comparison is shown twice for each scene with the sides swapped. A scene's pair answered with the same side
-     both times is that side; "none" both times is no difference; anything else is no vote for that scene;
-   - the sitting's vote for the comparison is the side its scenes agree on. Scenes that disagree (one side each, or a
-     side and no difference) give no vote; scenes with no vote are passed over; all scenes "no difference" is no
-     difference. If this reading of `docs/RATING.md` is not the only one, keep to it and say so in the report;
-   - a trial that is missing (a clip left out, `refused`) leaves its scene with no vote.
-   - `a` and `b` are the set's comparison's sides by id (`s1`, `s2`): the tool reads the set's own file from
-     `web/rate/sets/` when it is there, to say which id is `a`; when it is not, it prints the ids as the trials have
-     them, lower id first.
-   - `basis` is split only where a cell has 5 or more sittings (`docs/RATING.md`); else the split is left out.
-   - where a comparison's counts reach `docs/RATING.md`'s bar ("Preferred": a two-sided sign test under 0.05 across
-     sittings that voted for a side), the tool says so; it says nothing else about what a count means.
-2. **What it never prints or writes:** a `label`, a `comment`, a `sitting` string, a file's name or path, or anything
-   else a rater typed. With `--comments` it prints the comments alone, in no order that follows the files, under
-   each set, for the main session to read on its own screen: the tool's help says they are not to be committed.
-3. **Files it sets aside,** with one line each that names no file (by position: "file 3 of 7"): not JSON, not
-   `kind` `sensorium-rating`, a `format` it does not know, a second file with a `sitting` already read (handed in
-   twice), and a rated entry whose trials name a comparison or side the set does not have.
-4. **`--json FILE`** writes the same counts as JSON, with no label, comment, sitting string or file name, for
+   - for each comparison: sittings that chose `a`, that chose `b`, that saw no difference, and that gave no vote;
+   - one line that says sittings are counted and not people: one rater's two sittings count twice.
+2. **One vote a comparison a sitting.** `trialsFor` (`web/rate.js` lines 60 to 75) shows each comparison twice for
+   each scene, the sides swapped, so a comparison has four trials over two scenes. State the rule at the top of the
+   tool:
+   - A trial's choice is its `chosen` (a side's id), or no difference when `answer` is `"none"` and `chosen` is
+     `null`. A trial whose `answer` is `"left"` and `chosen` is not its `left` (or the same for right), or whose
+     `answer` is none of the three words, makes the file one to set aside.
+   - A scene's two showings with the same side chosen both times is that side. No difference both times is no
+     difference. Anything else is a scene that disagrees with itself.
+   - A scene with fewer than two showings in the file (a clip left out, `refused`) is passed over. A scene with more
+     than two showings, or two with the same side on the left, makes the file one to set aside.
+   - The sitting's vote for the comparison: if any scene disagrees with itself, no vote (`docs/RATING.md`,
+     "Blinding": answered differently gives no vote). Else if every scene left gives the same side, that side; if
+     every scene left gives no difference, no difference; if the scenes differ from one another, no vote; if no scene
+     is left, no vote.
+3. **Which side is `a`.** `--sets FOLDER` (`web/rate/sets/` when not given) says where set files are. A set file is
+   used only when its `name` is the entry's `set` and the sha256 of its bytes is the entry's `set_sha256`
+   (`web/lib/sitting.js` line 74 takes it so). With the set's file, `a` and `b` are its comparison's, and a rated
+   entry whose trials name a comparison or a side the set does not have makes the file one to set aside. Without it,
+   the tool prints one line that says the set's own file is not on hand, takes the ids as the trials have them, the
+   lower number first (`s2` before `s10`), and makes no such check.
+4. **The bar.** For each comparison the tool works out the exact two-sided sign test over the sittings that voted
+   for a side (no difference and no vote are left out of n), over all sittings and not by `basis`. Where p is under
+   0.05 it prints "preferred: SIDE, k of n, p = ..." (`docs/RATING.md`, "What a result lets a document say"); else
+   nothing. It works p out, and holds no table. It says nothing else about what a count means: whether an effect is
+   "rated" needs people counted, which the tool cannot do.
+5. **`basis` is split** only where a cell has 5 or more sittings (`docs/RATING.md`); else the split is left out.
+6. **What it never prints or writes:** a `label`, a `comment`, a `sitting` string, a file's name or path, or anything
+   else a rater typed. With `--comments` it prints the comments alone under each set, in the order of their own text
+   and not of the files, for the main session to read on its own screen: the tool's help says they are not to be
+   committed.
+7. **Files it sets aside,** with one line each that names no file ("file 3 of 7", by the order of the names, counting
+   every `.json` file of the folder): not JSON; not `kind` `sensorium-rating`; a `format` it does not know; no
+   `sitting` string; a second file with a `sitting` already read (handed in twice: in format 2 one `sitting` covers
+   every entry of the file); and the cases of rules 2 and 3. An entry of `skipped` or `not-reached` needs no `trials`,
+   and `comment`, `flashing` and `differs` may be absent.
+8. **`--json FILE`** writes the same counts as JSON, with no label, comment, sitting string or file name, for
    committing under `docs/ratings/` later. Do not create that folder.
-5. **A test that refuses a ratings file in the repository:** in `tests/test_rules.py`, every tracked `.json` file is
-   read and none may have `kind` `sensorium-rating`. It must fail when such a file is added to the index (show it,
-   then take the file out). The rating page's own tests make such files only in memory or under a temporary folder:
+9. **A test that refuses a ratings file in the repository:** in `tests/test_rules.py`, every `.json` file that git
+   tracks or would track (`git ls-files --cached --others --exclude-standard`, as the file's other tests list files,
+   lines 40 and 87) is read, and none may have `kind` `sensorium-rating` at its top. A file that is not JSON or whose
+   top is not an object is passed over. Put the check in a function that takes a folder, and show it fails on a
+   made-up folder under `tmp_path`: write no such file into the repository, even for a moment. The rating page's own tests make such files only in memory or under a temporary folder:
    check, and say.
 
 ## Not in this order
@@ -75,17 +96,23 @@ the counts.
 
 ## Checks
 
-- Tests, with files of both formats built in the test from the short test set `web/tests/rate-set-24.json`'s own comparisons and
-  scenes, each failing without what it tests:
-  - a sitting that chose `a` in both showings of both scenes counts one for `a`; swapped answers count no vote; the
-    cases of rule 1 one by one;
+- Tests in `tests/test_count_ratings.py`, which loads the tool by its path as `tests/test_dream_mix.py` line 15 loads
+  one, and runs it once as a command. Files of both formats are built in the tests from the short test set
+  `web/tests/rate-set-24.json` (given to the tool with `--sets`) and from one made-up set in which a comparison's `b`
+  has the lower id. Each test fails without what it tests:
+  - rule 2 case by case: the same side in all four trials; one scene that disagrees with itself; scenes that
+    differ; no difference throughout; a side and no difference; one scene left out; no scene left;
+  - `a` is the set's `a` where `b` has the lower id; without the set's file the lower number comes first and the
+    line says so; a set file of another sha256 is not used;
   - a format 2 file with one rated, one skipped and one not-reached substance;
-  - a file handed in twice is counted once;
+  - a file handed in twice is counted once; a file with no `sitting` is set aside;
   - the split by `basis` shows at 5 sittings in a cell and not at 4;
+  - the bar: 6 of 6 prints "preferred", 5 of 6 does not, 8 of 9 does, 5 of 5 does not;
   - no label, comment, sitting string or file name is in what the tool prints or in its `--json` file, for a file
     that holds a label and a comment made of words found nowhere else; `--comments` prints the comment and still no
     label;
-  - a file of a format not known is set aside with its line.
+  - each kind of file of rule 7 is set aside with its line.
+  Made-up labels and comments hold no name, address or path that could be a real one.
 - The quick tests of `CLAUDE.md`, and CI on your head, the whole run: read its conclusion and its head SHA yourself.
   A failed job is not run again.
 - `docs/reports/WB-43.md`: what was built, the tool's whole output for a made-up folder of six files, each test and
