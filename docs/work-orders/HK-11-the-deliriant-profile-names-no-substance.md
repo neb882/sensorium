@@ -1,9 +1,10 @@
 # HK-11: the deliriant profile is "Deliriants" and names no substance
 
-> **Status 2026-12-05:** written by the main session. Not read by a reader yet. Not started.
-> **2026-12-05:** for a builder.
+> **Status 2026-12-05:** written by the main session. Read by a reader, whose findings are written in. Not started.
+> **2026-12-05:** for two builders at once, part A and part B, on files that do not overlap. The main session does
+> part C after both are merged.
 
-**Branch:** `hk-11`, from the commit this order is on.
+**Branches:** `hk-11a` and `hk-11b`, each from the commit this order is on.
 
 **Why.** The owner's word of 2026-12-05: take datura out of the project and call the profile "deliriants", because
 naming actual substances seems harmful for this class. Asked how far, the owner chose: name neither of the two
@@ -13,132 +14,167 @@ that a search of the repository finds neither name. Git's history keeps the old 
 The main session's reading, which the owner may overrule: the reason holds for every deliriant, so no deliriant
 substance, plant or brand is named in the tree. The other four profiles keep their substances' names.
 
-Today the two names and the short form of the first are in about 190 tracked files and about 820 lines
-(`git grep -i -c -e datura -e diphenhydramine -e dph`, where `dph` also matches `readPhoto` and one sound file's
-bytes, which are not names). About 125 of the files are dated records: `docs/reports/` 73, `docs/work-orders/` 30,
-`docs/exchange/` 22. File names hold them too (`git ls-files | grep -i -e datura -e dph`): 21 numbered drafts, the
-page's draft, a rating set and its folder, a test file, pictures in three report folders and two exchange files.
+Today 149 tracked text files hold one of the two names or the short form of the first (counted with the search under
+"The check"), and file names hold them too (`git ls-files | grep -i -e datura -e dph`): 21 numbered drafts, the page's
+draft, a rating set and its folder, a test file, pictures in four report folders and two exchange files. Seven files
+hold one of the other names.
 
 ## The words
 
 | Today | After |
 |---|---|
 | `dph-datura` in an id or a file name (`dph-datura-draft`, `dph-datura-31`, `dph-datura-1`, `draft-dph-datura.test.mjs`) | `deliriants` (`deliriants-draft`, `deliriants-31`, `deliriants-1`, `draft-deliriants.test.mjs`) |
+| `dphDatura8` (a variable in `web/tests/sound-page.test.mjs`), `dph16` (in paths of `docs/reports/AU-13.md`) | `deliriants8`, `deliriants16` |
 | "diphenhydramine and datura", "diphenhydramine or datura", "DPH / Datura" and the like, as the profile's or the class's name | "deliriants" |
 | either name alone, or DPH, where a sentence speaks of the profile | "the deliriant profile", "the deliriant draft" |
-| either name alone where a sentence reports what a source says of that one substance | "one deliriant" or "another deliriant", or the sentence rewritten for the class (see "The sources") |
+| either name alone where a sentence reports what a source says of that one substance | "one deliriant" or "another deliriant", or the sentence rewritten for the class |
 | the page's button `Deliriant` (`web/app.js`, `LABELS`) | `Deliriants` |
-| the rating set's `substance`, "diphenhydramine or datura" (`web/tests/make_set.py`, the set file) | "deliriants" |
+| the rating set's `substance`, "diphenhydramine or datura" | "deliriants", in lower case as the other four are |
 
-The other names that go, wherever they stand (13 files hold one or more today): scopolamine, atropine, hyoscyamine,
-Benadryl, belladonna, nightshade, brugmansia, dimenhydrinate, benzydamine, and jimsonweed if it turns up. Class words
-stay: deliriant, anticholinergic, delirium.
+The other names that go, wherever they stand: scopolamine, atropine, hyoscyamine, Benadryl, belladonna, nightshade
+(and "nightshades"), brugmansia, dimenhydrinate, benzydamine, and jimsonweed if it turns up. Class words stay:
+deliriant, anticholinergic, delirium.
 
-A sentence must still read as a sentence after the change, and a record must still say what happened. Do not run one
-blind replacement over prose: replace ids and paths by rule, and read every changed line of prose.
+A sentence must still read as a sentence after the change, and a record must still say what happened. Replace ids
+and paths by rule. Read every changed line of prose: do not run one blind replacement over it.
 
-## Do
+**The check** (both parts use it on their own files; the short form counts only where no letter stands on either
+side of it, so `headphones`, `readPhoto` and `dphi` are not names and `dph16` is):
 
-1. **The profile and its files.** `web/profiles/dph-datura-draft.json` becomes `web/profiles/deliriants-draft.json`
-   with `name` `deliriants-draft`; its `about` opens "Deliriants, a working draft, built on ..." and is otherwise
-   unchanged. No figure of the profile changes: the render of every frame is the same before and after (show it: one
-   frame of the page at 0.5 and at 1 before and after, equal by bytes or within 1 level, with the seed held).
-   `web/profiles/index.json`, `LABELS` in `web/app.js`, the 21 numbered drafts under `docs/drafts/` (file names and
-   each file's `name` and `about`), every test that reads one by path (`tests/test_auditory_hallucination.py`,
-   `test_auditory_misinterpretation.py`, `test_auditory_suppression.py`, `tests/test_ci.py`, the files under
-   `web/tests/`), `.github/workflows/test.yml` line 247 (the set's name in the `rate-count` matrix: this one line of
-   the workflow, nothing else).
-2. **A link or a memory made before today.** Find what the page does with a link, or with what it remembers
-   (`MEMORY` in `web/app.js`), that names the old profile. The old id is not kept in the page's code to map it. If the
-   page already falls back to its first profile for a name it does not know, that is enough: say so, and hold it with
-   a test that opens such a link under a made-up unknown name. If it shows an error or breaks, stop and report.
-3. **The rating set.** `dph-datura-1` becomes `deliriants-1`: the row of `SETS` in `web/tests/make_set.py`, the set
-   file, its folder and the profile copies in it, `web/rate/sets/index.json`. The copies' bytes change with the names,
-   so the set is made again as `docs/RATING.md` and `docs/reports/WB-44.md` say (`uv run web/tests/make_set.py --set
-   deliriants-1`, `node web/tests/page_figures.mjs deliriants-1 FIGURES.json --sheet SHEET.jpg`, `uv run
-   web/tests/make_set.py --set deliriants-1 --page FIGURES.json`). The figures should equal the old set's within the
-   agreement the tools already hold: say each old and new figure in the report. The rating page's row for the set
-   reads "Deliriants" (or as the other rows are cased), and its skip line still reads as a sentence: say what it
-   reads, with a picture of the first screen at 390 by 844.
-4. **The sources (`docs/SUBSTANCES.md`, lines 5 and 148 to about 210).** The section becomes "Deliriants". It reports
+```sh
+git grep -I -i -n -E 'datura|diphenhydramine|(^|[^a-z])dph([^a-z]|$)|scopolamine|atropine|hyoscyamine|benadryl|belladonna|nightshade|brugmansia|dimenhydrinate|benzydamine|jimson' -- PATHS
+git ls-files | grep -i -E 'datura|dph'
+```
+
+## Part A: the live files (branch `hk-11a`)
+
+A's files: everything under `web/`, `tests/`, `.github/`, `docs/drafts/`, `docs/images/`, and `README.md`,
+`docs/RATING.md`, `docs/TESTS.md`, `docs/SOUND.md`, `docs/reports/WB-44.md` and `docs/reports/WB-44/`. Nothing else.
+
+1. **The profile and its files, first.** `web/profiles/dph-datura-draft.json` becomes
+   `web/profiles/deliriants-draft.json` with `name` `deliriants-draft` (`web/lib/profile.js` line 265 holds a
+   profile's name to its file's name). Its `about` opens "Deliriants, a working draft, built on ..." and is otherwise
+   unchanged. `web/profiles/index.json`. `LABELS` in `web/app.js`. The 21 numbered drafts under `docs/drafts/`: file
+   names, each file's `name` and `about`, and `docs/drafts/README.md` (five lines and the names in its table). Every
+   test and tool that reads one by path or by name: `tests/test_auditory_hallucination.py`,
+   `test_auditory_misinterpretation.py`, `test_auditory_suppression.py`, `tests/test_ci.py`, and under `web/tests/`
+   `draft-dph-datura.test.mjs` (renamed), `sound.test.mjs`, `sound-page.test.mjs`, `sound-recorded.test.mjs`,
+   `sound-misinterpretation.test.mjs`, `acuity.test.mjs`, `come-up.test.mjs`, `save-video.test.mjs`, `savetools.mjs`,
+   `test-clip.test.mjs`, `transformations.test.mjs`, `measure_test_clip.mjs`, `rate-frames.test.mjs`, `make_set.py`;
+   the comment in `web/lib/save-video.js`. `.github/workflows/test.yml` line 247 (the set's name in the `rate-count`
+   matrix: this one line of the workflow, nothing else).
+   No figure of the profile changes. A render seeds from effect names, not from the profile's name
+   (`sensorium/render.py` line 172), so every frame is the same: show it with one frame of the page at 0.5 and at 1
+   before and after, equal by bytes or within 1 level.
+2. **A link or a memory made before today: no change to the page.** A link that names a profile the page does not
+   have opens with the one-line message "The settings in this page's address were not used: this page has no profile
+   named ..." (`web/app.js` line 1214; held by `web/tests/keep-settings.test.mjs` lines 185 to 206). A remembered
+   name it does not have goes to the first listed profile, with no message (`applyRemembered`; held by
+   `web/tests/comfort.test.mjs` lines 403 to 430). Both are enough, and the old id is not kept in the page's code to
+   map it. Say in the report that you saw both tests pass, and write no new one.
+3. **The rating set, after step 1** (the set's second side is read from `docs/drafts/deliriants-1.json`,
+   `make_set.py` line 173). `dph-datura-1` becomes `deliriants-1`: the row of `SETS` in `web/tests/make_set.py`, the
+   set file, its folder and the profile copies in it, `web/rate/sets/index.json`, the table in `docs/RATING.md`. The
+   copies' bytes change with the names, so the set is made again as `docs/RATING.md` and `docs/reports/WB-44.md` say
+   (`uv run web/tests/make_set.py --set deliriants-1`, `node web/tests/page_figures.mjs deliriants-1 FIGURES.json
+   --sheet docs/reports/WB-44/deliriants-1-sheet.jpg`, `uv run web/tests/make_set.py --set deliriants-1 --page
+   FIGURES.json`). The figures should equal the old set's within the agreement the tools already hold: give each old
+   and new figure in the report.
+4. **The rating page's sentences.** The row's legend is the set's `substance` as written (`web/rate.js` line 531),
+   so it reads "deliriants". It also goes into "Which of the two is closer to what you remember or know of
+   deliriants?" (`rate.html` line 60), "Your comments on deliriants" (`rate.js` line 290) and "Next: deliriants"
+   (line 322), which read well. One does not: "deliriants could not be prepared and is left out." (line 581). Reword
+   that sentence for every set so that it reads with a plural too ("The clips for NAME could not be prepared and are
+   left out."), and change the test that holds its words. Change nothing else of the rating page.
+   `web/tests/rate-page.test.mjs` holds none of the names and another builder (HK-10) is splitting it: do not touch
+   it unless that sentence's test is in it, and then say exactly which lines, before and after.
+5. **Pictures.** Take again the rating page's first screens (`node web/tests/shoot_rate.mjs docs/reports/WB-44
+   real`; `first-390x844.jpg` shows the old legend) and the README's two pictures (`docs/images/page.jpg` and
+   `phone.jpg`, with `tools/readme_screenshots.mjs`; `page.jpg` shows the button). Mend the README's alt text (lines
+   25 and 34) and line 30. Rename `docs/reports/WB-44/dph-datura-1-sheet.jpg` by making it again in step 3, and mend
+   `docs/reports/WB-44.md`'s words and links. Look at every picture you take and say what it shows.
+6. **Checks.** "The check" over A's files and the file names under them finds nothing. The quick tests of
+   `CLAUDE.md`, `tests/test_ci.py`, `tests/test_make_set.py`, `tests/test_count_ratings.py`,
+   `tests/test_file_sizes.py`, the three sound tests of step 1, and every browser test file you touched, here. CI on
+   your head, the whole run, with the `rate-count` jobs for `deliriants-1`: read its conclusion and head SHA
+   yourself. A failed job is not run again. `docs/reports/HK-11a.md` (it names nothing): what changed by kind and
+   count, the frames of step 1, the set's figures before and after, the pictures, anything undone or uncertain.
+
+## Part B: the records and the sources (branch `hk-11b`)
+
+B's files: `docs/reports/` but `WB-44.md` and `WB-44/`, `docs/work-orders/`, `docs/exchange/`, `docs/research/`,
+`docs/references/`, `docs/LOG.md`, `docs/PLAN.md`, `docs/PROGRESS.json`, `docs/SUBSTANCES.md`, `docs/REFERENCES.md`,
+`docs/EXCHANGE.md` and any other document under `docs/` that part A does not name. Nothing else. Where a record
+names a file that part A moves, write the new path by the table's rule: the file will be there when both are merged.
+
+1. **The sources (`docs/SUBSTANCES.md`, line 5 and lines 148 to 216).** The section becomes "Deliriants". It reports
    what the sources say of the class:
    - the table's two substance columns become one, "as the sources name it", which keeps an effect that either
      column held; the "Deliriant page" and "Built here" columns stay;
-   - the paragraph on the differences between the two goes, or is kept as differences inside the class with no name;
+   - the bullet on the differences between the two (lines 195 to 200) goes, or is kept as differences inside the
+     class with no name;
    - a claim sourced to a page or paper on one substance keeps its standing word (described) and says its source in
      words that name nothing: "a PsychonautWiki page on one deliriant, read 2026-12-02", "a review of one deliriant's
-     alkaloids on Europe PMC". The section says once, near its top, that since 2026-12-05 the sources on single
-     substances are described and not named or linked, by the owner's word, and that the class's own pages are still
-     linked;
-   - **the named dose ranges.** The section ties the slider to the five named ranges of one substance's page (about
-     line 205). With no substance named, the deliriant profile's slider is tied to no dose range: say that its
-     slider is the come-up, as the profile's `about` says, and that the standing of every figure is guessed. Keep no
-     amount, as before.
-5. **Addresses and titles that hold a name.** A web address or a quoted title that holds one of the names is not kept
-   (`docs/REFERENCES.md` line 821, `docs/references/more-references.md` lines 52 to 58 and 102,
-   `docs/references/batch-2-descriptions-part-1-2026-12-01.txt`, the research notes, `docs/exchange/013-*`). The entry
-   keeps its maker's credit, its length, what it shows, and where it is found in words ("on the Effect Index's
-   replications pages, under the maker's name"). A title becomes a description in our words. **List every address
-   and title taken out in the report,** by the file and line it stood on and by a short hash of the address (`printf
-   %s ADDRESS | sha256sum | cut -c1-12`), not by its text, so the main session can find it in git's history and the
-   owner can overrule. An address that holds no name stays as it is.
-6. **The records.** `docs/LOG.md`, `docs/PLAN.md`, `docs/PROGRESS.json` (keep its shape: `indent=2`,
-   `ensure_ascii=False`, a final newline), `docs/reports/`, `docs/work-orders/`, `docs/exchange/` (requests, and
-   replies written by another model: change the words all the same), `docs/research/`, `docs/SOUND.md`,
-   `docs/RATING.md`, `docs/TESTS.md`, `web/README.md`, `README.md` line 30, `CLAUDE.md` lines 12 and 53, comments in
-   `web/lib/save-video.js` and the tests. File names change with `git mv`, and every mention of a moved file changes
-   with it (the pictures a report shows must still be shown: check each moved picture's links).
-7. **Pictures that show a name.** A picture cannot be searched. Look at every tracked picture that could show the
-   words: screenshots of the page with the deliriant profile chosen (its `about` is on screen), the rating page's
-   first screens (`docs/reports/WB-44/` and any other that shows the five rows), sheets and strips with a label that
-   names a draft (`uv run sensorium inspect --label`), the README's grid if it is labelled. List each in the report
-   with what it shows. Take again the ones that are cheap to take again (the rating page's first screens, a page
-   screenshot). Remove a picture that cannot be taken again, and put in its place in the report that showed it one
-   line: "A picture stood here until 2026-12-05; it showed a name the project no longer uses." Keep
-   `tests/large_files.json` true.
-8. **This order.** As the last step, change this order's own mentions as the table says (paths to the new paths, the
-   words to "the first name", "the second name" and "the short form"), so that it passes the test of step 9.
-9. **The test that holds it (`tests/test_rules.py`).** No tracked file's path and no tracked text file's content
-   holds one of the names, in any case: the two the profile was named for, the short form as a word of its own or
-   before a hyphen (not inside `readPhoto`), and the others of "The words". The test builds each word from pieces, so
-   that the test file does not hold them, with a comment that says why. Files that are not text (pictures, sound) are
-   skipped for content and held for their path. See it fail with a name put back in one document and in one file
-   name, and pass without.
-10. **`CLAUDE.md`'s rule.** After the rule "No dosing or usage content", add:
-    "- **No deliriant is named.** The deliriant profile is "Deliriants". No file and no file name holds the name of a
-    deliriant substance, plant or brand, and a source on a single one is described in words and not named or linked
-    (`tests/test_rules.py`). [The owner's word of 2026-12-05: naming actual substances seems harmful for this class.
-    Git's history keeps the names used before that day.]"
-    Change lines 12 and 53 to say "deliriants". Change nothing else in `CLAUDE.md`.
-11. **`docs/PROGRESS.json`.** Add to `decisions_in_force`, in the shape of its neighbours: the owner's decision of
-    2026-12-05 as the rule above words it, and the main session's reading that it covers every deliriant name, which
-    the owner may overrule. Add one dated line to `docs/LOG.md` under "## 2026-12-05, the day (the main session)",
-    with the time read from `date -u +%H:%M`, that says the names were replaced through the tree, records included,
-    on the owner's word.
+     alkaloids on Europe PMC". An identifier that holds no name (PMC12574776) stays, so a reader can still find the
+     paper. The section says once, near its top, that since 2026-12-05 the sources on single substances are
+     described and not named or linked, by the owner's word, and that the class's own pages are still linked;
+   - **the named dose ranges (lines 203 to 206).** With no substance named, the deliriant profile's slider is tied
+     to no dose range: say that its slider is the come-up, as the profile's `about` says, and that the standing of
+     every figure is guessed. Keep no amount, as before. Nothing outside this section ties the profile to a range.
+2. **Addresses and titles that hold a name.** A web address or a quoted title that holds one of the names is not
+   kept. Eleven address lines in six files hold one, over five addresses: `docs/REFERENCES.md` line 821 (video 15,
+   whose only address it is), `docs/references/more-references.md`, `docs/exchange/013-*` (request and reply),
+   `docs/exchange/031-find-more-reference-videos.reply.md`, `docs/research/sound/report.md`, and
+   `docs/SUBSTANCES.md` line 152 (step 1). `docs/references/batch-2-descriptions-part-1-2026-12-01.txt` and the
+   research notes hold names in their words. An entry keeps its maker's credit, its length, what it shows, and where
+   it is found in words ("on the Effect Index's replications pages, under the maker's name"). A title becomes a
+   description in our words. This is a decided exception to `CLAUDE.md`'s "Videos are linked": the main session
+   writes it into the rule (part C). **List every address and title taken out in the report,** by the file and line
+   it stood on and by a short hash of the address (`printf %s ADDRESS | sha256sum | cut -c1-12`), not by its text,
+   so the main session can find it in git's history and the owner can overrule. An address that holds no name stays.
+3. **The records.** Every other mention in B's files, by the table: `docs/LOG.md`, `docs/PLAN.md`,
+   `docs/PROGRESS.json` (keep its shape: `indent=2`, `ensure_ascii=False`, a final newline; `tests/test_progress.py`
+   must pass), the reports, the old orders, the exchange files (requests, and replies written by another model:
+   change the words all the same), the research notes. File names change with `git mv` (the two exchange files, the
+   pictures below), and every mention of a moved file changes with it.
+4. **Pictures.** A picture cannot be searched.
+   - Rename, since only the file name holds a name: `docs/reports/AU-12/dph-datura-14-at-*.jpg` (three plain
+     frames), `docs/reports/lane-drafts/dph-datura-10-and-11.jpg`. Check each one's links.
+   - Remove `docs/reports/WB-24/page-dph-datura-draft.jpg` (an old interface with the profile's old `about` on
+     screen) and put where the report showed it: "A picture stood here until 2026-12-05; it showed a name the
+     project no longer uses."
+   - Look for the rest: among the reports that mention the profile, open every picture the report links that shows
+     the page with a profile chosen or its Tune list open, or a sheet or strip with a label (`docs/reports/WB-36/`,
+     `WB-33`, `WB-26`, `WB-27`, `HK-05`, `DR-05`, `DR-07`, `FX-38a`, `FX-38b`, `look-room`, `WB-37` are the likely
+     ones; the reader did not open them). List each picture you opened with what words it shows. One that shows a
+     name is removed with the line above. Keep `tests/large_files.json` true.
+5. **This order,** as the last step: change its own mentions as the table says (paths to the new paths, the words to
+   "the first name", "the second name", "the short form" and "the other names"), and the search of "The check" to
+   say that the words are held in `tests/test_rules.py`.
+6. **Checks.** "The check" over B's files and the file names under them finds nothing. `tests/test_readme.py`,
+   `tests/test_rules.py`, `tests/test_progress.py`, `tests/test_file_sizes.py` pass. CI on your head: read its
+   conclusion and head SHA yourself (a branch of documents only runs the document tests; a moved picture under
+   `docs/reports/` is a document). `docs/reports/HK-11b.md` (it names nothing): what changed by kind and count, the
+   addresses and titles taken out, the pictures opened, renamed and removed, anything undone or uncertain.
+
+## Part C: the main session, after both are merged
+
+- **The test that holds it (`tests/test_rules.py`).** No file's path and no text file's content holds one of the
+  names, in any case, over the listing and the text files that the file's other tests already read (lines 10 to 43,
+  untracked files included). The short form is matched as `(?<![a-z])dph(?![a-z])`. The test builds each word from
+  pieces, so that the test file does not hold them, with a comment that says why. Seen to fail with a name put back
+  in a document and in a file name. `docs/TESTS.md` line 138.
+- **`CLAUDE.md`:** lines 12 and 53, and a rule after "No dosing or usage content": the deliriant profile is
+  "Deliriants"; no file and no file name holds the name of a deliriant substance, plant or brand; a source or a
+  reference on a single one, or whose address or title holds a name, is described and credited in words and not named
+  or linked, which is the one exception to "Videos are linked"; the owner's word of 2026-12-05 and its reason; git's
+  history keeps the names used before that day.
+- **`docs/PROGRESS.json`,** `decisions_in_force`: the owner's decision and the main session's wider reading.
+  **`docs/LOG.md`:** a dated line.
 
 ## Not in this order
 
 - Any figure of any profile, any effect, any sound.
 - The other four profiles' names.
 - Git's history: no rebase, no force-push, no rewriting.
-- `web/tests/rate-page.test.mjs` beyond the lines that hold a name: another builder (HK-10) is splitting that file
-  into several on its own branch, and the main session will carry your lines over when it merges. Say in the report
-  exactly which lines of that file you changed, before and after.
-
-## Files
-
-Named in "Do". `web/effects.json` is not touched (it holds no name; if `tests/test_web_manifest.py` says otherwise,
-write it with its command and say so).
-
-## Checks
-
-- `git grep -i -e NAME` for each name of "The words" and `git ls-files | grep -i` for each: nothing, apart from
-  `readPhoto` and the bytes of `web/sounds/voices/poe-alone.flac` for the short form.
-- The page draws the deliriant draft as before (step 1), a link under an unknown name opens (step 2), the rating
-  page shows five rows and the set passes its own checks (step 3; `RATE_COUNT` jobs in CI for `deliriants-1`).
-- The quick tests of `CLAUDE.md`, `tests/test_ci.py`, `tests/test_make_set.py`, `tests/test_count_ratings.py`,
-  `tests/test_file_sizes.py`, and every browser test file you touched, here. CI on your head, the whole run: read its
-  conclusion and its head SHA yourself. A failed job is not run again.
-- `docs/reports/HK-11.md`: what changed by kind and count, the addresses and titles taken out (step 5), the pictures
-  looked at, taken again and removed (step 7), the set's figures before and after, what an old link does, the lines of
-  `rate-page.test.mjs`, and anything left undone or uncertain. The report itself names nothing.
+- `CLAUDE.md`, for either builder.
