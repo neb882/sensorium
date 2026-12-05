@@ -43,7 +43,7 @@ const state = {
   single: null, // the effect picked when there is no profile
   shown: null, // the ImageData on the canvas, 'canvas' for a video's frame (read from the canvas when it is saved), or null while what is on it is not what these settings give
   listValue: '', // the entry of the profile list that is in use
-  pictureSeq: 0, // each load of a picture or a profile takes a number; one that is no longer the latest is dropped
+  pictureSeq: 0, // each load of a picture, a video, the test video or the camera takes a number; one that is no longer the latest is dropped
   profileSeq: 0,
   guard: new Guard(), // the flash guard (lib/guard.js): what a video's frames are drawn with, and the words about it
   saving: null, // the AbortController of a save of the video under way (WB-27), or null
@@ -2148,10 +2148,14 @@ async function start() {
     onAnswered(); // the answer was kept, or given while the test video was made
     return;
   }
+  // A choice the visitor makes while the sample picture is fetched wins over it (HK-09): the fetch holds no number of
+  // `state.pictureSeq`, so without this check the sample picture took the later number and replaced what was chosen.
+  const before = state.pictureSeq;
   try {
-    await loadPicture(await (await fetch('sample.png')).blob());
+    const blob = await (await fetch('sample.png')).blob();
+    if (state.pictureSeq === before) await loadPicture(blob);
   } catch {
-    showMessage('The sample picture could not be read.');
+    if (state.pictureSeq === before) showMessage('The sample picture could not be read.');
   }
 }
 

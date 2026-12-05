@@ -6,8 +6,18 @@ import { spawn } from 'node:child_process';
 import { ROOT } from './support.mjs';
 import { rgbaToRgb } from './pagetools.mjs';
 
-export const SET_FILE = path.join(ROOT, 'web/rate/sets/ketamine-1.json');
+// The sets on record are the names of web/rate/sets/index.json. A count test takes one of them: SENSORIUM_RATE_SET names it
+// (CI runs one job a set), and the first of the list is the default (WB-42).
+export const SET_NAMES = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/rate/sets/index.json'), 'utf8'));
+export const SET_NAME = process.env.SENSORIUM_RATE_SET || SET_NAMES[0];
+export const SET_FILE = path.join(ROOT, 'web/rate/sets', `${SET_NAME}.json`);
 export const SHORT_SET_FILE = path.join(ROOT, 'web/tests/rate-set-24.json');
+// The short sets name `parity.png`, which the page reads as `rate/parity.png`; no such file is in the site since WB-42, so
+// the tests serve the short sets' own, the Python's render through the ketamine draft as it was.
+export const SHORT_PARITY_FILE = path.join(ROOT, 'web/tests/rate-set-24/parity.png');
+
+/** Serves the short sets' parity frame at the address they name. */
+export const routeShortParity = (page) => page.route('**/rate/parity.png', (route) => route.fulfill({ body: fs.readFileSync(SHORT_PARITY_FILE), contentType: 'image/png' }));
 // The frames held to the Python's render. CI holds the first five: the Python's render of a side with memory starts at frame
 // 0, and through every side of the set to frame 287 it took about 14 minutes of one core on the shared machine (2026-12-03),
 // too long for every push. SENSORIUM_RATE_FULL=1 holds all seven, as the work order asks, and the report gives that run.
@@ -45,7 +55,7 @@ export function rateFramesAsync(args) {
  * file under web/tests/ is given to the page as the address `tests/...`. The page then has `window.__rate`:
  * `{ sitting, test, counting, loaded }`.
  */
-export async function setUpCounting(page, setAddress = 'rate/sets/ketamine-1.json') {
+export async function setUpCounting(page, setAddress = `rate/sets/${SET_NAME}.json`) {
   await page.evaluate(async (address) => {
     const sitting = await import('./lib/sitting.js');
     const test = await import('./lib/test-clip.js');

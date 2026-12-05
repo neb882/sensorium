@@ -236,10 +236,15 @@ jobs:
 
   rate-count:
     # The rating page's counts (WB-17): every clip of the set counted for flashing in the page and held to the set's
-    # Python figures. About 7 minutes, so a job of its own beside `browser` rather than more time in it.
+    # Python figures. About 7 minutes a set, so a job of its own for each set of `web/rate/sets/index.json` (WB-42),
+    # beside `browser`. `tests/test_ci.py` holds the names below to that list. A set that fails does not stop the others.
     needs: changes
     if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        set: [ketamine-2, psilocybin-1, lsd-1]
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -266,6 +271,7 @@ jobs:
         timeout-minutes: 20
         env:
           SENSORIUM_RATE_COUNT: "1"
+          SENSORIUM_RATE_SET: ${{ matrix.set }}
         run: node --test web/tests/rate-count-rise.test.mjs web/tests/rate-count-across.test.mjs
 
   result:

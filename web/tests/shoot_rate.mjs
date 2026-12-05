@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, ROOT } from './support.mjs';
-import { SHORT_SET_FILE } from './ratetools.mjs';
+import { SHORT_SET_FILE, routeShortParity } from './ratetools.mjs';
 
 const OUT = path.join(ROOT, 'docs/reports/WB-41');
 fs.mkdirSync(OUT, { recursive: true });

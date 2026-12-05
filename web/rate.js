@@ -23,6 +23,7 @@ const state = {
   loaded: null, // the current part's { set, sha256, profiles, photo, parity }
   counts: {}, // counts[scene][side]: what countClip gave
   refused: [],
+  flashing: null, // 'as-made' or 'reduced', chosen on the first screen
   trials: [], // the trials to show, in order
   records: [],
   index: -1,
@@ -98,7 +99,7 @@ async function countAll() {
     $('count-status').textContent = `Clip ${n + 1} of ${clips.length}.`;
     const done = await countClip(state.counting.api, photo, set, scene, side, {
       profiles,
-      allowFlicker: true, // the rater has seen the warning and ticked the box; nothing over the limit is shown
+      allowFlicker: true, // the rater has seen the warning and chosen; no clip is left out for flashing, the count is saved with each trial
       progress: (frames) => { bar.value = before + frames; },
     });
     before += set.frames;
@@ -130,7 +131,7 @@ function paintOriginal() {
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 /**
- * Plays both sides of the trial on show from frame 0: each side by its own `clip()` session, with the flash guard on,
+ * Plays both sides of the trial on show from frame 0: each side by its own `clip()` session, with the flash guard on when the rater chose "Reduce flashing" and off when they chose the clips as made,
  * on the counting context's api, frame by frame in order, never skipping one and never faster than 24 a second. Resolves
  * with `{ rate, damped }` when the last frame has been drawn, or with null when stopped.
  */
@@ -139,7 +140,7 @@ function play(trial) {
   const sides = [trial.left, trial.right];
   const clips = sides.map((side) => {
     const seeds = set.seeds?.[side];
-    return state.counting.api.clip(sideProfile(set, side, profiles), { seeds: seeds && seeds.length ? seeds : null, allowFlicker: true, guard: true });
+    return state.counting.api.clip(sideProfile(set, side, profiles), { seeds: seeds && seeds.length ? seeds : null, allowFlicker: true, guard: state.flashing === 'reduced' });
   });
   let stopped = false;
   const handle = {
@@ -397,6 +398,7 @@ function sittingFile() {
     format: 2,
     sitting: state.sitting,
     label: label || null,
+    flashing: state.flashing,
     shown_size: state.shownSize,
     sets: state.parts.map((part) => {
       const entry = { set: part.loaded.set.name, set_sha256: part.loaded.sha256 };
@@ -483,7 +485,8 @@ async function startPart(part) {
 
 function begin() {
   $('begin').disabled = true;
-  $('flash-ok').disabled = true;
+  state.flashing = document.querySelector('input[name="flashing"]:checked').value;
+  for (const box of document.querySelectorAll('input[name="flashing"]')) box.disabled = true;
   for (const part of state.parts) {
     part.basis = document.querySelector(`input[name="basis-${part.index}"]:checked`)?.value ?? 'rather-not-say';
     part.status = part.basis === 'skipped' ? 'skipped' : 'pending';
@@ -492,11 +495,13 @@ function begin() {
   advance();
 }
 
-/** The Sitting's first screen is ready to begin when the box is ticked and some substance is not skipped. */
+/** The sitting's first screen is ready to begin when one of the two flashing choices is made and some substance is not skipped. */
 function updateBegin() {
   const rated = state.parts.some((part) => document.querySelector(`input[name="basis-${part.index}"]:checked`)?.value !== 'skipped');
-  $('begin').disabled = !$('flash-ok').checked || !rated;
-  $('begin-why').textContent = rated ? '' : 'Every substance is skipped, so there is nothing to rate. Choose another way for at least one to begin.';
+  const chosen = Boolean(document.querySelector('input[name="flashing"]:checked'));
+  $('begin').disabled = !chosen || !rated;
+  $('begin-why').textContent = !chosen ? 'Choose how the clips are shown, as made or with flashing reduced, to begin.'
+    : rated ? '' : 'Every substance is skipped, so there is nothing to rate. Choose another way for at least one to begin.';
 }
 
 const CHOICES = [
@@ -596,8 +601,11 @@ async function start() {
   }
   showRows();
   state.sitting = randomHex(8);
-  $('flash-ok').checked = false; // a browser may give a tick box back its state on a reload
-  $('flash-ok').addEventListener('change', updateBegin);
+  // Neither choice is made at first (a browser may give a radio button back its state on a reload), except where the device asks for reduced motion.
+  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('flash-as-made').checked = false;
+  $('flash-reduced').checked = reduced;
+  for (const box of document.querySelectorAll('input[name="flashing"]')) box.addEventListener('change', updateBegin);
   $('begin').addEventListener('click', () => { if (!$('begin').disabled) begin(); });
   $('comment-go').addEventListener('click', commentGoOn);
   $('between-start').addEventListener('click', betweenStart);

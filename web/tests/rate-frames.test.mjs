@@ -1,6 +1,6 @@
 // The rating page's two scenes (WB-17): the page's frames of `rise` and `across` (`frameAt` in lib/test-clip.js, through
 // `sceneFrame` in lib/sitting.js) are the Python's (web/tests/make_set.py) byte for byte, at 0, 3, 6, 9 and 287 / 24
-// seconds; and the set on record (web/rate/sets/ketamine-1.json) is read by the page, with each file's bytes matching the
+// seconds; and the set on record (every set of web/rate/sets/index.json) is read by the page, with each file's bytes matching the
 // sha256 the set holds, while a set whose file has changed is refused. Nothing is shown to a person.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, readPng, tempFolder, uv, ROOT } from './support.mjs';
 import { ready, samePixels, rgbaToRgb } from './pagetools.mjs';
-import { readSet } from './ratetools.mjs';
+import { readSet, SET_NAMES } from './ratetools.mjs';
 
 const FRAMES = [0, 72, 144, 216, 287]; // 0, 3, 6, 9 and 287 / 24 seconds
 
@@ -66,25 +66,41 @@ test('the two scenes differ: rise moves the view up and across moves it to the r
   assert.deepEqual(moved, { startSame: true, riseMoves: true, acrossMoves: true });
 });
 
-test('the page reads the set on record: every file matches its sha256, and the set names its sides by neutral ids', async () => {
-  const set = readSet();
-  const loaded = await session.page.evaluate(async () => {
-    const sitting = await import('./lib/sitting.js');
-    const loaded = await sitting.loadSet('rate/sets/ketamine-1.json');
-    return { name: loaded.set.name, sha256: loaded.sha256, profiles: Object.keys(loaded.profiles).sort(), photo: [loaded.photo.width, loaded.photo.height], parity: [loaded.parity.width, loaded.parity.height] };
+for (const name of SET_NAMES) {
+  test(`the page reads the set ${name}: every file matches its sha256, and the set names its sides by neutral ids`, async () => {
+    const set = readSet(path.join(ROOT, 'web/rate/sets', `${name}.json`));
+    const loaded = await session.page.evaluate(async (address) => {
+      const sitting = await import('./lib/sitting.js');
+      const loaded = await sitting.loadSet(address);
+      return { name: loaded.set.name, sha256: loaded.sha256, profiles: Object.keys(loaded.profiles).sort(), photo: [loaded.photo.width, loaded.photo.height], parity: [loaded.parity.width, loaded.parity.height] };
+    }, `rate/sets/${name}.json`);
+    assert.equal(loaded.name, name);
+    assert.deepEqual(loaded.profiles, Object.keys(set.profiles).sort());
+    assert.deepEqual(loaded.photo, [512, 288]);
+    assert.deepEqual(loaded.parity, [480, 270]);
+    assert.equal(set.parity.file, `sets/${name}/parity.png`, 'the set has a parity frame of its own');
+    assert.ok(fs.statSync(path.join(ROOT, 'web/rate', set.parity.file)).size < 400000);
+    assert.deepEqual(Object.keys(set.sides), ['s1', 's2', 's3', 's4', 's5']);
+    assert.equal(set.frames, 288);
+    assert.equal(set.intensity, 1);
+    assert.equal(set.sides.s4.intensity, 0.5);
+    assert.equal(set.sides.s4.profile, set.sides.s1.profile, 's4 is the same profile as s1, on purpose');
+    assert.equal(set.sides.s3.profile, null, 's3 is the unaltered clip');
+    assert.deepEqual(set.comparisons.map((c) => [c.a, c.b]), [['s1', 's2'], ['s1', 's3'], ['s1', 's4'], ['s1', 's5']]);
+    for (const scene of set.scenes) for (const side of Object.keys(set.sides)) assert.equal(typeof set.python[scene][side].output, 'number');
   });
-  assert.equal(loaded.name, 'ketamine-1');
-  assert.deepEqual(loaded.profiles, Object.keys(set.profiles).sort());
-  assert.deepEqual(loaded.photo, [512, 288]);
-  assert.deepEqual(loaded.parity, [480, 270]);
-  assert.deepEqual(Object.keys(set.sides), ['s1', 's2', 's3', 's4', 's5']);
-  assert.equal(set.frames, 288);
-  assert.equal(set.intensity, 1);
-  assert.equal(set.sides.s4.intensity, 0.5);
-  assert.deepEqual(set.comparisons.map((c) => [c.a, c.b]), [['s1', 's2'], ['s1', 's3'], ['s1', 's4'], ['s1', 's5']]);
-  for (const scene of set.scenes) for (const side of Object.keys(set.sides)) assert.equal(typeof set.python[scene][side].output, 'number');
-  assert.ok(fs.statSync(path.join(ROOT, 'web/rate/parity.png')).size < 400000);
-});
+
+  test(`the parity frame of ${name}: the page's frame is within 2 levels of the Python's, 0.5 on average`, async () => {
+    const parity = await session.page.evaluate(async (address) => {
+      const sitting = await import('./lib/sitting.js');
+      const counting = await sitting.createCounting();
+      const loaded = await sitting.loadSet(address);
+      return sitting.parityOf(counting.api, loaded);
+    }, `rate/sets/${name}.json`);
+    console.log(`# parity of ${name}: ${JSON.stringify(parity)}`);
+    assert.ok(parity.max <= 2 && parity.mean <= 0.5, `${name}: ${JSON.stringify(parity)}`);
+  });
+}
 
 test('a change to a page profile does not touch the set, which rates its own copies of the profiles (WB-35)', async () => {
   const set = readSet();
@@ -100,11 +116,11 @@ test('a change to a page profile does not touch the set, which rates its own cop
     assert.equal(served, true, 'the served page profile has a byte changed');
     const loaded = await page.evaluate(async () => {
       const sitting = await import('./lib/sitting.js');
-      const loaded = await sitting.loadSet('rate/sets/ketamine-1.json');
+      const loaded = await sitting.loadSet('rate/sets/ketamine-2.json');
       return { profiles: loaded.profiles, sides: Object.keys(loaded.set.sides) };
     });
     assert.deepEqual(Object.keys(loaded.profiles).sort(), Object.keys(set.profiles).sort());
-    const copy = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/rate/sets/ketamine-1/psilocybin-draft.json'), 'utf8'));
+    const copy = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/rate/sets/ketamine-2/psilocybin-draft.json'), 'utf8'));
     assert.deepEqual(loaded.profiles['psilocybin-draft'], copy, 'the set shows its own copy');
     assert.deepEqual(loaded.sides, Object.keys(set.sides));
   } finally {
@@ -117,7 +133,7 @@ test('a set is refused when its own copy of a profile has changed by one byte, w
   const page = await browser.newPage();
   try {
     await page.goto(site.url);
-    await page.route('**/rate/sets/ketamine-1/psilocybin-draft.json', async (route) => {
+    await page.route('**/rate/sets/ketamine-2/psilocybin-draft.json', async (route) => {
       const response = await route.fetch();
       const body = (await response.text()).replace(/}\s*$/, '} ');
       await route.fulfill({ response, body });
@@ -125,7 +141,7 @@ test('a set is refused when its own copy of a profile has changed by one byte, w
     const message = await page.evaluate(async () => {
       const sitting = await import('./lib/sitting.js');
       try {
-        await sitting.loadSet('rate/sets/ketamine-1.json');
+        await sitting.loadSet('rate/sets/ketamine-2.json');
         return null;
       } catch (error) {
         return { message: error.message, generic: error instanceof sitting.SittingError };

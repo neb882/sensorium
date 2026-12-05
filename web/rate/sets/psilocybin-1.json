@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "name": "ketamine-1",
-  "substance": "ketamine",
+  "name": "psilocybin-1",
+  "substance": "psilocybin",
   "intensity": 1.0,
   "seed": 0,
   "frames": 288,
@@ -15,9 +15,9 @@
     "sha256": "713c96499eaffd2390b5c7dbf4e30be3c2fa7ab6a0f8f0c2e92543d5ba70edc2"
   },
   "profiles": {
-    "ketamine": "63c1499b2b88d0230df57c7f8a282268099387ea869eb1d26f033a354201e8d0",
-    "ketamine-draft": "6f0b322830d59c28778ae417442f38753248a8b862bced162b6a82a1c5b8a302",
-    "psilocybin-draft": "6f336766322874606ecbfd3bd25da0fbe370a8f265ed2eceaed6b6d0393cac39"
+    "lsd-draft": "dddf1fdd82d6c413a7d1b718ba06798f4cc7e54772db8c67e12ac92b336c01fd",
+    "psilocybin-1": "403c4ad1de8f5d9be9ca90e6f7871998e0558184f130bb995abdf4e90083cce3",
+    "psilocybin-draft": "61cadbe9415eb2edfdf5c7bdcfbc927b7aceb33f59e621aa45be06e7c4cce0c7"
   },
   "scenes": [
     "rise",
@@ -25,11 +25,11 @@
   ],
   "sides": {
     "s1": {
-      "profile": "ketamine-draft",
+      "profile": "psilocybin-draft",
       "without": []
     },
     "s2": {
-      "profile": "ketamine",
+      "profile": "psilocybin-1",
       "without": []
     },
     "s3": {
@@ -37,12 +37,12 @@
       "without": []
     },
     "s4": {
-      "profile": "ketamine-draft",
+      "profile": "psilocybin-draft",
       "without": [],
       "intensity": 0.5
     },
     "s5": {
-      "profile": "psilocybin-draft",
+      "profile": "lsd-draft",
       "without": []
     }
   },
@@ -50,38 +50,36 @@
     "s1": [
       null,
       null,
-      1252676243,
+      null,
+      1387230932,
       null,
       null,
       null,
+      1727457785,
+      337590164,
       null,
-      null,
-      null,
-      1061598783,
-      null,
-      223517164
+      null
     ],
     "s2": [
       null,
       null,
-      null,
-      null,
-      2092295806
+      693672814,
+      160772319,
+      null
     ],
     "s3": [],
     "s4": [
       null,
       null,
-      1252676243,
+      null,
+      1387230932,
       null,
       null,
       null,
+      1727457785,
+      337590164,
       null,
-      null,
-      null,
-      1061598783,
-      null,
-      223517164
+      null
     ],
     "s5": [
       null,
@@ -89,17 +87,17 @@
       null,
       1387230932,
       null,
+      1705964130,
       null,
-      1924313375,
-      1046093788,
       null,
+      337590164,
       null
     ]
   },
   "python": {
     "rise": {
       "s1": {
-        "output": 1.0,
+        "output": 0.5,
         "input": 0.5
       },
       "s2": {
@@ -115,7 +113,7 @@
         "input": 0.5
       },
       "s5": {
-        "output": 0.5,
+        "output": 1.0,
         "input": 0.5
       }
     },
@@ -137,7 +135,7 @@
         "input": 0.5
       },
       "s5": {
-        "output": 0.5,
+        "output": 1.0,
         "input": 0.5
       }
     }
@@ -165,7 +163,7 @@
     }
   ],
   "parity": {
-    "file": "parity.png",
+    "file": "sets/psilocybin-1/parity.png",
     "scene": "rise",
     "side": "s1",
     "seconds": 6
