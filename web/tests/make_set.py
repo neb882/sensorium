@@ -1,13 +1,16 @@
-"""Makes a set for the rating page (WB-17): make_set.py [--frames 288] [--out FILE] [--parity FILE] [--name NAME].
+"""Makes a set for the rating page (WB-17): make_set.py [--set NAME] [--frames 288] [--out FILE] [--parity FILE] [--name NAME].
 
-    uv run web/tests/make_set.py                       # web/rate/sets/ketamine-1.json and web/rate/parity.png
+    uv run web/tests/make_set.py --set lsd-1           # web/rate/sets/lsd-1.json, its copies and web/rate/sets/lsd-1/parity.png
     uv run web/tests/make_set.py --frames 24 --out web/tests/rate-set-24.json --parity none --name ketamine-1-short
+
+`--set NAME` picks a row of `SETS` (WB-42): the substance shown to the rater, and the profiles of the sides s1, s2 and s5.
+Without it the set is the first row, `ketamine-2`.
 
 A set says which clips a sitting shows: two scenes of the photograph (`web/photo.png`, CC0 1.0, `web/README.md`,
 "Files"), five sides (a profile of `web/profiles/` or `tests/profiles/`, an effect or more taken out of it, an intensity) and four
 comparisons of two sides. It keeps a copy of each profile it shows, exactly as its file's bytes were when the set was
-made, in a folder beside the set that has the set's name (`web/rate/sets/ketamine-1/ketamine-draft.json` for
-`web/rate/sets/ketamine-1.json`; `web/tests/rate-set-24/...` for `web/tests/rate-set-24.json`), and names each copy with
+made, in a folder beside the set that has the set's name (`web/rate/sets/ketamine-2/ketamine-draft.json` for
+`web/rate/sets/ketamine-2.json`; `web/tests/rate-set-24/...` for `web/tests/rate-set-24.json`), and names each copy with
 the sha256 of its bytes (WB-35). The page reads the copies, so a later change to a file of `web/profiles/` does not refuse
 the set; a change to a copy does. The work order,
 `docs/work-orders/WB-17-the-rating-page.md`, "The set file", gives the shape.
@@ -51,24 +54,40 @@ SLIDE = 0.1  # tools/make_test_clip.py: of the view's height, over u from 0 to 1
 ENLARGE = 0.05
 SCENES = ("rise", "across")
 
-# The first set (docs/RATING.md, "What is compared first"). The ids say nothing of what a side is.
-SUBSTANCE = "ketamine"
+# The sets (docs/RATING.md, "What is compared first"; WB-42). The ids say nothing of what a side is. Every set has the same
+# five sides: s1 the profile's draft as `web/profiles/` has it when the set is made, s2 the oldest version of it that is kept,
+# s3 the unaltered clip, s4 the draft at 0.5 (the same profile as s1, on purpose) and s5 another profile's draft, asked about
+# this substance.
 INTENSITY = 1.0
 SEED = 0
-SIDES = {
-    "s1": {"profile": "ketamine-draft", "without": []},
-    "s2": {"profile": "ketamine", "without": []},
-    "s3": {"profile": None, "without": []},
-    "s4": {"profile": "ketamine-draft", "without": [], "intensity": 0.5},
-    "s5": {"profile": "psilocybin-draft", "without": []},
+SETS = {
+    "ketamine-2": {"substance": "ketamine", "s1": "ketamine-draft", "s2": "ketamine", "s5": "psilocybin-draft"},
+    "psilocybin-1": {"substance": "psilocybin", "s1": "psilocybin-draft", "s2": "psilocybin-1", "s5": "lsd-draft"},
+    "lsd-1": {"substance": "LSD", "s1": "lsd-draft", "s2": "lsd-1", "s5": "psilocybin-draft"},
 }
+DEFAULT_SET = "ketamine-2"
+SUBSTANCE = SETS[DEFAULT_SET]["substance"]
+
+
+def sides_of(row):
+    """The five sides of a set's row."""
+    return {
+        "s1": {"profile": row["s1"], "without": []},
+        "s2": {"profile": row["s2"], "without": []},
+        "s3": {"profile": None, "without": []},
+        "s4": {"profile": row["s1"], "without": [], "intensity": 0.5},
+        "s5": {"profile": row["s5"], "without": []},
+    }
+
+
+SIDES = sides_of(SETS[DEFAULT_SET])
 COMPARISONS = [
     {"id": "c1", "a": "s1", "b": "s2"},
     {"id": "c2", "a": "s1", "b": "s3"},
     {"id": "c3", "a": "s1", "b": "s4"},
     {"id": "c4", "a": "s1", "b": "s5"},
 ]
-PARITY = {"file": "parity.png", "scene": "rise", "side": "s1", "seconds": 6}
+PARITY = {"file": "parity.png", "scene": "rise", "side": "s1", "seconds": 6}  # "file" becomes "sets/NAME/parity.png" for a named set
 
 
 def _load(name):
@@ -140,11 +159,12 @@ def sha256(path):
 
 def profile_path(name):
     """The file of a profile by name: in `web/profiles/`, and else in `tests/profiles/`, where the first ketamine version
-    lives since HK-07 (it left the page's list, and a set still shows it)."""
-    for folder in (WEB / "profiles", ROOT / "tests" / "profiles"):
+    lives since HK-07 (it left the page's list, and a set still shows it), and in `docs/drafts/`, where a numbered draft is kept
+    (the oldest version of psilocybin and of LSD, WB-42)."""
+    for folder in (WEB / "profiles", ROOT / "tests" / "profiles", ROOT / "docs" / "drafts"):
         if (folder / f"{name}.json").exists():
             return folder / f"{name}.json"
-    raise FileNotFoundError(f"no profile named {name} in web/profiles/ or tests/profiles/")
+    raise FileNotFoundError(f"no profile named {name} in web/profiles/, tests/profiles/ or docs/drafts/")
 
 
 def profile_data(side, copies=None):
@@ -199,14 +219,16 @@ def parity_frame(frames, side, intensity, profile_file, seconds):
     return done
 
 
-def make(count, out_file, parity_file, name):
+def make(count, out_file, parity_file, name, row=None, parity_name=None):
+    row = row or SETS[DEFAULT_SET]
+    sides = sides_of(row)
     noise_seed = _load("noise_seed")
     frames = Frames()
-    used = sorted({side["profile"] for side in SIDES.values() if side["profile"] is not None})
+    used = sorted({side["profile"] for side in sides.values() if side["profile"] is not None})
     made = {
         "format": 1,
         "name": name,
-        "substance": SUBSTANCE,
+        "substance": row["substance"],
         "intensity": INTENSITY,
         "seed": SEED,
         "frames": count,
@@ -215,26 +237,26 @@ def make(count, out_file, parity_file, name):
         "photo": {"file": "photo.png", "sha256": sha256(PHOTO)},
         "profiles": {profile: sha256(profile_path(profile)) for profile in used},  # also each copy's
         "scenes": list(SCENES),
-        "sides": SIDES,
+        "sides": sides,
         "seeds": {},
         "python": {scene: {} for scene in SCENES},
         "comparisons": COMPARISONS,
-        "parity": PARITY,
+        "parity": {**PARITY, "file": parity_name or PARITY["file"]},
     }
     with tempfile.TemporaryDirectory(prefix="sensorium-set-") as work:
         work = Path(work)
-        files = {side_id: write_profile(work / "profiles", side_id, side) for side_id, side in SIDES.items()}
+        files = {side_id: write_profile(work / "profiles", side_id, side) for side_id, side in sides.items()}
         for side_id, file in files.items():
             made["seeds"][side_id] = json.loads(noise_seed.run([str(file), str(SEED)]))
         for scene in SCENES:
             inputs = frames.write(work / scene, scene, count)
-            for side_id, side in SIDES.items():
+            for side_id, side in sides.items():
                 place = work / f"{scene}-{side_id}"
                 place.mkdir()
                 figures, _ = python_count(inputs, files[side_id], side.get("intensity", INTENSITY), place)
                 made["python"][scene][side_id] = figures
         if parity_file is not None:
-            side = SIDES[PARITY["side"]]
+            side = sides[PARITY["side"]]
             picture = parity_frame(frames, side, side.get("intensity", INTENSITY), files[PARITY["side"]], PARITY["seconds"])
             Path(parity_file).parent.mkdir(parents=True, exist_ok=True)
             Image.fromarray(picture).save(parity_file, optimize=True)
@@ -252,14 +274,20 @@ def make(count, out_file, parity_file, name):
 
 def run(argv):
     parser = argparse.ArgumentParser(prog="make_set.py", description=__doc__.split("\n")[0])
+    parser.add_argument("--set", default=None, choices=sorted(SETS), help="a row of SETS: the set's name, which also names its files under web/rate/sets/")
     parser.add_argument("--frames", type=int, default=FRAMES, help="frames in each clip (288, 12 seconds, for a sitting)")
-    parser.add_argument("--out", default=str(WEB / "rate" / "sets" / "ketamine-1.json"))
-    parser.add_argument("--parity", default=str(WEB / "rate" / "parity.png"), help="where to write the parity frame, or none")
-    parser.add_argument("--name", default="ketamine-1")
+    parser.add_argument("--out", default=None, help="the set's file (web/rate/sets/NAME.json for --set NAME)")
+    parser.add_argument("--parity", default=None, help="where to write the parity frame (web/rate/sets/NAME/parity.png for --set NAME), or none")
+    parser.add_argument("--name", default=None, help="the set's name (the --set name, or ketamine-2)")
     args = parser.parse_args(argv)
-    parity = None if args.parity == "none" else args.parity
-    made = make(args.frames, args.out, parity, args.name)
-    return f"wrote {args.out}: {json.dumps(made['python'])}\n"
+    chosen = args.set or DEFAULT_SET
+    name = args.name or chosen
+    out = args.out or str(WEB / "rate" / "sets" / f"{name}.json")
+    parity_default = WEB / "rate" / "sets" / name / "parity.png"
+    parity = None if args.parity == "none" else (args.parity or str(parity_default))
+    parity_name = f"sets/{name}/parity.png" if args.parity is None else None
+    made = make(args.frames, out, parity, name, SETS[chosen], parity_name)
+    return f"wrote {out}: {json.dumps(made['python'])}\n"
 
 
 if __name__ == "__main__":

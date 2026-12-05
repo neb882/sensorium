@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "name": "ketamine-1",
+  "name": "ketamine-2",
   "substance": "ketamine",
   "intensity": 1.0,
   "seed": 0,
@@ -15,9 +15,9 @@
     "sha256": "713c96499eaffd2390b5c7dbf4e30be3c2fa7ab6a0f8f0c2e92543d5ba70edc2"
   },
   "profiles": {
-    "ketamine": "63c1499b2b88d0230df57c7f8a282268099387ea869eb1d26f033a354201e8d0",
-    "ketamine-draft": "6f0b322830d59c28778ae417442f38753248a8b862bced162b6a82a1c5b8a302",
-    "psilocybin-draft": "6f336766322874606ecbfd3bd25da0fbe370a8f265ed2eceaed6b6d0393cac39"
+    "ketamine": "10e3dc7dcf9c95072ba05abb1830f3c236b11adfcff4f3a42e7024a63e2a8129",
+    "ketamine-draft": "3e17074ca6b25e470cdcb5c7ea699a0e59edad62f6eea17cd8cd2a715126dbfc",
+    "psilocybin-draft": "61cadbe9415eb2edfdf5c7bdcfbc927b7aceb33f59e621aa45be06e7c4cce0c7"
   },
   "scenes": [
     "rise",
@@ -90,8 +90,9 @@
       1387230932,
       null,
       null,
-      1924313375,
-      1046093788,
+      null,
+      1727457785,
+      337590164,
       null,
       null
     ]
@@ -165,7 +166,7 @@
     }
   ],
   "parity": {
-    "file": "parity.png",
+    "file": "sets/ketamine-2/parity.png",
     "scene": "rise",
     "side": "s1",
     "seconds": 6

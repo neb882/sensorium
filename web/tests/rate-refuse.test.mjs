@@ -1,5 +1,5 @@
 // The rating page's count refuses what it must (WB-17), on the short test set (web/tests/rate-set-24.json, 24 frames a
-// clip): a made-up side that flashes 4 times a second is refused as `over-limit`, a side whose Python figure was written
+// clip): a made-up side that flashes 4 times a second is counted and not refused (WB-42: flashing is warned of, not capped), a side whose Python figure was written
 // wrongly is refused as `disagrees`, the sides of the set as it is are not refused, the counting canvas is not in the
 // document and no canvas in it changes while a clip is counted, and the parity frame is within 2 levels of the Python's.
 // The flashing side is only counted, on a canvas that is not in the document: no frame of it is shown to a person.
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { serve, launch, openPage } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import { registerSquare, squareProfile } from './guardtools.mjs';
-import { setUpCounting, countInPage, readSet, SHORT_SET_FILE } from './ratetools.mjs';
+import { setUpCounting, countInPage, readSet, routeShortParity, SHORT_SET_FILE } from './ratetools.mjs';
 
 const SHORT = 'tests/rate-set-24.json';
 
@@ -18,6 +18,7 @@ before(async () => {
   browser = await launch();
   session = await openPage(browser, site);
   await ready(session.page);
+  await routeShortParity(session.page);
   await setUpCounting(session.page, SHORT);
 });
 after(async () => {
@@ -43,7 +44,7 @@ test('every side of the short set, in both scenes, is counted and not refused', 
   }
 });
 
-test('a made-up side that flashes 4 times a second is refused as over-limit', async () => {
+test('a made-up side that flashes 4 times a second is counted over the limit and is not refused', async () => {
   await session.page.evaluate(() => {
     // registerSquare registers through window.sensorium; here it is the counting api's own register.
     window.__pageApi = window.sensorium;
@@ -63,7 +64,7 @@ test('a made-up side that flashes 4 times a second is refused as over-limit', as
   const done = await countInPage(session.page, 'rise', 's9', { frames: 48, allowFlicker: true, profiles: { squarewave: squareProfile('squarewave', { hz: 4 }) } });
   console.log(`# the made-up side: output ${done.output}, input ${done.input}`);
   assert.ok(done.output > 3, `the made-up side flashes ${done.output} times in a second`);
-  assert.equal(done.refused, 'over-limit');
+  assert.equal(done.refused, null, 'a clip over the limit is not left out for flashing');
 });
 
 test('a side whose Python figure was written wrongly is refused as disagrees', async () => {

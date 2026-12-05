@@ -30,33 +30,55 @@ choices are saved to a file on their own device, nothing is sent, and the owner 
   see no difference". Then, if they want, how close their choice is, from 1 to 4. A button held down shows the
   unaltered clip. A clip plays once, with "Play again" and no loop.
 - **The rater is told,** before the first trial, and at every trial for the substance asked about: that both clips are approximations and
-  neither is right; the flash warning, with an opt-in; and that nothing leaves the device. No profile's name, draft
+  neither is right; the flash warning, with two choices (see "Flashing"); and that nothing leaves the device. No profile's name, draft
   number, effect name or intensity is shown at any time.
 - **Blinding:** sides and order come from a seeded shuffle. A comparison seen twice with the sides swapped and
   answered differently gives no vote.
 
 ## What is compared first
 
-Ketamine first, then the same four for psilocybin.
+Every set has the same five sides and four comparisons, for whichever substance it asks about (WB-42, 2026-12-05; before it
+the rule was written for ketamine and then psilocybin).
+
+| Side | What it is |
+|---|---|
+| `s1` | the profile's draft, as `web/profiles/` has it when the set is made |
+| `s2` | the oldest version of the same profile that is kept |
+| `s3` | the unaltered clip |
+| `s4` | the draft at intensity 0.5 (the same profile as `s1`, on purpose) |
+| `s5` | another profile's draft, asked about this one |
 
 | Pair | What the answer changes |
 |---|---|
-| The newest draft against `tests/profiles/ketamine.json` | The drafts dropped tracers and double vision for effects taken from video 1. If the old profile wins, tuning against one video stops. If the draft wins, it is published. |
-| The newest draft against the unaltered clip | If the unaltered clip wins or ties, tuning detail does not matter yet and the method is in question. |
-| The newest draft at intensity 1 against the same draft at 0.5 | The owner chose on 2026-12-03 that the drafts aim bold, with the fainter tuning against the references near 0.5 (`docs/PROGRESS.json`, `decisions_in_force`). If raters choose 0.5, the top of the slider comes down. (Until 2026-12-03 this row asked whether `colour-suppression` stays; that question waits.) |
-| The ketamine draft against the psilocybin draft, asked about ketamine | If raters cannot tell them apart, work on each class comes before work on each substance. |
+| `s1` against `s2`: the newest draft against the oldest kept version | Whether the tuning since the oldest version is a step toward what raters remember. For ketamine the oldest kept version is `tests/profiles/ketamine.json`, which the drafts left when they dropped tracers and double vision for effects taken from video 1: if it wins, tuning against one video stops. |
+| `s1` against `s3`: the draft against the unaltered clip | If the unaltered clip wins or ties, tuning detail does not matter yet and the method is in question. |
+| `s1` against `s4`: the draft at intensity 1 against the same draft at 0.5 | The owner chose on 2026-12-03 that the drafts aim bold, with the fainter tuning against the references near 0.5 (`docs/PROGRESS.json`, `decisions_in_force`). If raters choose 0.5, the top of the slider comes down. |
+| `s1` against `s5`: the draft against another profile's, asked about this one | If raters cannot tell them apart, work on each class comes before work on each substance. |
+
+The sets made so far (the table is in `web/tests/make_set.py`, `SETS`; every figure of every profile is a guess that nobody has rated):
+
+| Set | Substance shown to the rater | `s1` | `s2` | `s5` |
+|---|---|---|---|---|
+| `ketamine-2` | ketamine | `ketamine-draft` | `tests/profiles/ketamine.json` | `psilocybin-draft` |
+| `psilocybin-1` | psilocybin | `psilocybin-draft` | `docs/drafts/psilocybin-1.json` | `lsd-draft` |
+| `lsd-1` | LSD | `lsd-draft` | `docs/drafts/lsd-1.json` | `psilocybin-draft` |
+
+Sets for DMT, and for diphenhydramine and datura together, wait: their drafts name effects only the page draws, so their
+figures cannot come from the Python (WB-44).
 
 Intensities in order wait until the named dose ranges are tied to intensities.
 
 ## The file a sitting saves
 
 One JSON file, saved by the rater through the browser's own download. It is of `format` 2 (WB-41); `format` 1 held one
-substance and no comment.
+substance and no comment. `flashing` was added to format 2 by WB-42, before any file of it reached anyone but the tests, so
+the format stays 2; a file of format 1 or 2 without it was made before the choice existed and is read as one with no
+answer.
 
 - **For the sitting:** `kind`, `format`, `sitting` (a random string, only to drop a file handed in twice), `label`: a
   name or label the rater types, optional (`null` when left empty), kept in the file on their device and never sent, so
   that the owner can tell the files apart (the orchestrator, 2026-12-03, after the owner's answer on who rates),
-  `shown_size`, and `sets`: one entry for each set of the list that passed its check, in the list's order. A set that
+  `flashing` (`"as-made"` or `"reduced"`: how the rater chose to have the clips shown, WB-42), `shown_size`, and `sets`: one entry for each set of the list that passed its check, in the list's order. A set that
   failed its check is not in the file.
 - **For a rated substance:** `set` and its `set_sha256` (which comparisons, scenes and seeds), `basis`, `order_seed`,
   `parity` (one known frame against the Python's: largest and mean difference), `refused`, `trials` and `comment`: the
@@ -84,10 +106,11 @@ did not reach the third (the trials are cut to two; a real file holds all of a s
   "format": 2,
   "sitting": "5d0e2c7a91b4f836",
   "label": "first try",
+  "flashing": "as-made",
   "shown_size": [480, 270],
   "sets": [
     {
-      "set": "ketamine-1",
+      "set": "ketamine-2",
       "set_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "basis": "memory",
       "order_seed": 1894201133,
@@ -153,23 +176,38 @@ can therefore be tuned without the set being made again; to rate it as it is now
 page's profiles are tuned in place, and a set that named them by their files failed CI after every tune. A rating is of
 the profile as it was rated.]
 
+A set also keeps its own parity frame (WB-42): `web/rate/sets/NAME/parity.png`, the Python's render of `rise` at 6 seconds
+through the set's first side, which the set names as `sets/NAME/parity.png`. The page's own render of the same frame is held
+to it within 2 levels, so a set measures how far the rater's device draws from the Python for that set's own profile. The
+command that makes a set is `uv run web/tests/make_set.py --set NAME`.
+
 ## Flashing
 
-No clip reaches the rater before its flashing is counted. Each clip of a set is drawn off screen first, through
-the page's own count (`web/lib/flash.js`), and a clip over the limit is refused and the trial left out. The page's
-live guard stays on while clips play, and a trial where it softened the picture is marked. Whoever makes a set
-also counts each clip with `sensorium render` and records the figure in the set. The adviser timed the count of
-48 frames at 480 by 270 at 7 to 15 seconds in the test browser, so a clip takes about a minute to count before a
-sitting (measured on the cloud machine in software; not timed on a real device). The page states that its count is
-not checked against an established tester and does not look for saturated red.
+Flashing is warned of and not capped (`CLAUDE.md`, "Hard rules"; the owner's word of 2026-12-04), and the rating page follows
+it from WB-42. The first screen says that the clips move and some flash more than 3 times a second, and that flashing pictures
+can trigger seizures in people with photosensitive epilepsy. It then offers two choices of one group, neither chosen at first
+(where the device asks for reduced motion, "Reduce flashing" is):
+
+- **Show the clips as made.** The clips play with the page's live guard off.
+- **Reduce flashing.** The page turns a clip down when it starts to flash. A softened clip is not quite the clip that was made,
+  and a trial where the guard softened it is marked `damped` in the file.
+
+The start button is off, with a line that says why, until one is chosen, and the file's `flashing` holds the choice.
+
+Every clip of a set is still drawn off screen before a substance's first trial, through the page's own count
+(`web/lib/flash.js`), and the figure is saved with each trial (`counted`). No clip is left out for flashing. A clip is left
+out only when its count differs from the Python's, which the set records, by more than one swing (`AGREE`, 0.5): that
+means the page and the Python do not draw the clip alike. Whoever makes a set also counts each clip with `sensorium render`
+and records the figure in the set. The adviser timed the count of 48 frames at 480 by 270 at 7 to 15 seconds in the test
+browser, so a clip takes about a minute to count before a sitting (measured on the cloud machine in software; not timed on a
+real device). The page states that its count is the project's own first try, is not checked against an established tester
+and does not look for saturated red.
 
 ## What waits
 
-Sound (none in a sitting, so no loudness question), sets for the other profiles (the page already offers any set of
-`web/rate/sets/index.json`; only the ketamine set is made), a parity frame of each set's own (every set names
-`parity.png`), what the page does with a clip over the flash limit now that flashing is warned of and not capped, a rise, volunteers (a private way to hand in
-files and a reading of GitHub's policies come before any), the counting tool's report, and any reveal of which side
-was which after a sitting.
+Sound (none in a sitting, so no loudness question), sets for DMT and for diphenhydramine and datura (WB-44), a rise,
+volunteers (a private way to hand in files and a reading of GitHub's policies come before any), the counting tool's report,
+and any reveal of which side was which after a sitting.
 
 ## When the design changes
 

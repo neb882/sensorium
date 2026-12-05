@@ -14,7 +14,7 @@
 // shows them must not (docs/work-orders/WB-17-the-rating-page.md, "Blinding").
 import { createGpu } from './gpu.js';
 import { createApi } from './api.js';
-import { FlashCounter, LIMIT } from './flash.js';
+import { FlashCounter } from './flash.js';
 import { decodePicture } from './image.js';
 import { frameAt } from './test-clip.js';
 import modules from '../effects/index.js';
@@ -118,9 +118,9 @@ export function sceneFrame(photo, set, scene, i) {
  * counting api) and fed to a `FlashCounter`, frame `i` at `i / fps` seconds, as they will be shown. Returns
  *   { output, input, python, refused, frames, ms, kept }
  * where `output` is the output's worst block (flashes a second), `input` the input's (the largest `window.input.worstBlock`
- * over the frames), `python` the set's Python figure for the clip, and `refused` null, `'over-limit'` (the effects made a
- * block flash more than 3 times in a second, and the worst block is higher than the input's: the rule of
- * `sensorium/cli.py`) or `'disagrees'` (the output's figure differs from the Python's by more than one swing, 0.5).
+ * over the frames), `python` the set's Python figure for the clip, and `refused` null or `'disagrees'` (the output's
+ * figure differs from the Python's by more than one swing, 0.5). A clip is never refused for flashing: flashing is warned
+ * of and not capped (WB-42).
  * Options: `frames` (the set's unless given), `profiles` (each profile's data by name, as `loadSet` gives them),
  * `allowFlicker`, `keep` (frame numbers whose ImageData to return in `kept`, for the tests) and `progress(done, of)`, called
  * every YIELD_EVERY frames, when the page is also given a turn.
@@ -152,8 +152,7 @@ export async function countClip(api, photo, set, scene, side, { frames = set.fra
   const output = counter.worst.output.worstBlock;
   const python = set.python?.[scene]?.[side] ?? null;
   let refused = null;
-  if (output > LIMIT && output > input) refused = 'over-limit';
-  else if (!python || !(Math.abs(output - python.output) <= AGREE)) refused = 'disagrees';
+  if (!python || !(Math.abs(output - python.output) <= AGREE)) refused = 'disagrees';
   return { scene, side, output, input, python, refused, frames, ms: performance.now() - began, kept };
 }
 
@@ -168,7 +167,7 @@ export async function parityOf(api, loaded) {
   const i = Math.round(seconds * set.fps);
   const image = sceneFrame(photo, set, scene, i);
   const seeds = set.seeds?.[side] ?? null;
-  const drawn = await api.render(image, sideProfile(set, side, profiles), sideIntensity(set, side), {}, { seconds: i / set.fps, seeds: seeds && seeds.length ? seeds : null });
+  const drawn = await api.render(image, sideProfile(set, side, profiles), sideIntensity(set, side), {}, { seconds: i / set.fps, seeds: seeds && seeds.length ? seeds : null, allowFlicker: true });
   if (drawn.width !== parity.width || drawn.height !== parity.height) throw new SittingError('the parity frame is not of the set\'s size');
   let max = 0;
   let total = 0;
