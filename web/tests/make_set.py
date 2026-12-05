@@ -78,7 +78,7 @@ SETS = {
     "psilocybin-1": {"substance": "psilocybin", "s1": "psilocybin-draft", "s2": "psilocybin-1", "s5": "lsd-draft"},
     "lsd-1": {"substance": "LSD", "s1": "lsd-draft", "s2": "lsd-1", "s5": "psilocybin-draft"},
     "dmt-1": {"substance": "DMT", "s1": "dmt-draft", "s2": "dmt-1", "s5": "lsd-draft"},
-    "dph-datura-1": {"substance": "diphenhydramine or datura", "s1": "dph-datura-draft", "s2": "dph-datura-1", "s5": "ketamine-draft"},
+    "deliriants-1": {"substance": "deliriants", "s1": "deliriants-draft", "s2": "deliriants-1", "s5": "ketamine-draft"},
 }
 DEFAULT_SET = "ketamine-2"
 SUBSTANCE = SETS[DEFAULT_SET]["substance"]

@@ -578,7 +578,7 @@ async function loadSets() {
         const read = await (await fetch(address)).json();
         if (typeof read?.substance === 'string' && read.substance) substance = read.substance;
       } catch { /* the set could not be read that far */ }
-      lines.push(`${substance ?? `Part ${n + 1} of ${list.length}`} could not be prepared and is left out.`);
+      lines.push(`The clips for ${substance ?? `part ${n + 1} of ${list.length}`} could not be prepared and are left out.`);
     }
   }
   if (!state.parts.length) throw new SittingError('no set could be prepared');

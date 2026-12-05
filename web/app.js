@@ -837,7 +837,7 @@ const LABELS = {
   'lsd-draft': 'LSD',
   'dmt-draft': 'DMT',
   'ketamine-draft': 'Ketamine',
-  'dph-datura-draft': 'Deliriant',
+  'deliriants-draft': 'Deliriants',
 };
 const labelOf = (name) => LABELS[name] ?? name;
 

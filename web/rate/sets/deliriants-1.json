@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "name": "dph-datura-1",
-  "substance": "diphenhydramine or datura",
+  "name": "deliriants-1",
+  "substance": "deliriants",
   "intensity": 1.0,
   "seed": 0,
   "frames": 288,
@@ -15,8 +15,8 @@
     "sha256": "713c96499eaffd2390b5c7dbf4e30be3c2fa7ab6a0f8f0c2e92543d5ba70edc2"
   },
   "profiles": {
-    "dph-datura-1": "affe5e034289e3fa69b7e9e43bf2aaa950cf1f76303316ad4d7c19b48fbba6f6",
-    "dph-datura-draft": "a776bc927e6b480659e92b8b5d238569ee4265a8f41b47a9783a65ed392c7bc7",
+    "deliriants-1": "8b14fc26fe14294670846fae40989a2a95179f550230bf04c03c4a23968f7107",
+    "deliriants-draft": "119970c67bc7f0608908bb1c3eaa509d6436d41530b72ce6ab1d4d601e5ae82d",
     "ketamine-draft": "3e17074ca6b25e470cdcb5c7ea699a0e59edad62f6eea17cd8cd2a715126dbfc"
   },
   "scenes": [
@@ -25,11 +25,11 @@
   ],
   "sides": {
     "s1": {
-      "profile": "dph-datura-draft",
+      "profile": "deliriants-draft",
       "without": []
     },
     "s2": {
-      "profile": "dph-datura-1",
+      "profile": "deliriants-1",
       "without": []
     },
     "s3": {
@@ -37,7 +37,7 @@
       "without": []
     },
     "s4": {
-      "profile": "dph-datura-draft",
+      "profile": "deliriants-draft",
       "without": [],
       "intensity": 0.5
     },
@@ -150,7 +150,7 @@
     }
   ],
   "parity": {
-    "file": "sets/dph-datura-1/parity.png",
+    "file": "sets/deliriants-1/parity.png",
     "scene": "rise",
     "side": "s1",
     "seconds": 6,

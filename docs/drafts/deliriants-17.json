@@ -1,13 +1,13 @@
 {
   "format": 1,
-  "name": "dph-datura-17",
+  "name": "deliriants-17",
   "class": "deliriant",
-  "about": "Diphenhydramine and datura, draft 17 (2026-12-03, AU-14): dph-datura-15 with the clip's own sound now and then heard as voices (`auditory-misinterpretation`, after the muffling): for a phrase of about 2 seconds the clip's sound above 150 Hz takes the band levels of a phrase of the recorded voices, from intensity 0.3, half of each phrase at 0.5 and 0.8 at 1, every 12 seconds at 0.3 and every 6 at 1. Nothing else changed, but the entries after it draw from other streams, since a sound entry's stream is set by its place in the list. Every figure is a guess that nobody has rated.",
+  "about": "Deliriants, draft 17 (2026-12-03, AU-14): deliriants-15 with the clip's own sound now and then heard as voices (`auditory-misinterpretation`, after the muffling): for a phrase of about 2 seconds the clip's sound above 150 Hz takes the band levels of a phrase of the recorded voices, from intensity 0.3, half of each phrase at 0.5 and 0.8 at 1, every 12 seconds at 0.3 and every 6 at 1. Nothing else changed, but the entries after it draw from other streams, since a sound entry's stream is set by its place in the list. Every figure is a guess that nobody has rated.",
   "effects": [
     {
       "effect": "magnification",
       "standing": "guessed",
-      "source": "Kept mild from dph-datura-3. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: zoom 0.05 (was 0.02). Guessed; nobody has rated it.",
+      "source": "Kept mild from deliriants-3. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is deliriants-6's squeezed into half the range (the value at i is deliriants-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: zoom 0.05 (was 0.02). Guessed; nobody has rated it.",
       "params": {
         "zoom": [
           [
@@ -81,7 +81,7 @@
     {
       "effect": "drifting",
       "standing": "guessed",
-      "source": "Lowered from dph-datura-3 (0.02 at size 0.12 bent doorways into S-curves) to subtle fine jitter matching videos 4 and 12. Reply 034, section 2, difference 2: amount 0.003 at 1, size 0.1, speed 0.25, so door jambs stay nearly straight. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.02 (was 0.003), size 0.15 (was 0.1). Reply 032 (Part B, effect 12.2) gives 0.04 to 0.07 at a size of 0.12 to 0.18 for the churning ceiling of video 12. Guessed; nobody has rated it. Draft 14, after reply 038 (part 2, difference 1: the drifting bends straight door frames into S-curves): at intensity 1 amount 0.006 (was 0.02) and size 0.08 (was 0.15); below 0.5 as before, and between 0.5 and 1 straight to these. Guessed; nobody has rated it.",
+      "source": "Lowered from deliriants-3 (0.02 at size 0.12 bent doorways into S-curves) to subtle fine jitter matching videos 4 and 12. Reply 034, section 2, difference 2: amount 0.003 at 1, size 0.1, speed 0.25, so door jambs stay nearly straight. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is deliriants-6's squeezed into half the range (the value at i is deliriants-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.02 (was 0.003), size 0.15 (was 0.1). Reply 032 (Part B, effect 12.2) gives 0.04 to 0.07 at a size of 0.12 to 0.18 for the churning ceiling of video 12. Guessed; nobody has rated it. Draft 14, after reply 038 (part 2, difference 1: the drifting bends straight door frames into S-curves): at intensity 1 amount 0.006 (was 0.02) and size 0.08 (was 0.15); below 0.5 as before, and between 0.5 and 1 straight to these. Guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
@@ -132,7 +132,7 @@
     {
       "effect": "visual-acuity-suppression",
       "standing": "guessed",
-      "source": "Replaced video 1 vertical-smear daylight bursts with steady mild blur matching videos 4 and 12. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: blur 0.0045 (was 0.0035). Guessed; nobody has rated it.",
+      "source": "Replaced video 1 vertical-smear daylight bursts with steady mild blur matching videos 4 and 12. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is deliriants-6's squeezed into half the range (the value at i is deliriants-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: blur 0.0045 (was 0.0035). Guessed; nobody has rated it.",
       "params": {
         "blur": [
           [
@@ -175,7 +175,7 @@
     {
       "effect": "brightness-alteration",
       "standing": "guessed",
-      "source": "Removed periodic bright glare flashes and darkened base gloom with a slow dim swell matching videos 4 and 12. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stops -0.7 (was -0.55), the depth of stops's 8.0-second wave 0.18 (was 0.12). Guessed; nobody has rated it.",
+      "source": "Removed periodic bright glare flashes and darkened base gloom with a slow dim swell matching videos 4 and 12. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is deliriants-6's squeezed into half the range (the value at i is deliriants-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stops -0.7 (was -0.55), the depth of stops's 8.0-second wave 0.18 (was 0.12). Guessed; nobody has rated it.",
       "params": {
         "stops": {
           "curve": [
@@ -222,7 +222,7 @@
     {
       "effect": "visual-haze",
       "standing": "guessed",
-      "source": "Replaced bright 0.72 burst fog with steady dim smoky veil matching videos 4 and 12. dph-datura-5 gathers this dim haze into banks of smoke that drift slowly up (patchy 1, rise to 0.04 of the fitted height a second, FX-23), and thickens it to 0.25 where the banks lie, for the slow-rolling smoke of reference videos 4 and 12 (reply 033, section 2, difference 3); the thickness, the banks and the rate are guessed. Reply 034, section 2, difference 3: rise 0.07 at 1 and lightness 0.35. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: density 0.32 (was 0.25). Reply 032 (Part B, effect 12.3) gives the floor mist 0.20 to 0.35 thick. Guessed; nobody has rated it.",
+      "source": "Replaced bright 0.72 burst fog with steady dim smoky veil matching videos 4 and 12. deliriants-5 gathers this dim haze into banks of smoke that drift slowly up (patchy 1, rise to 0.04 of the fitted height a second, FX-23), and thickens it to 0.25 where the banks lie, for the slow-rolling smoke of reference videos 4 and 12 (reply 033, section 2, difference 3); the thickness, the banks and the rate are guessed. Reply 034, section 2, difference 3: rise 0.07 at 1 and lightness 0.35. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is deliriants-6's squeezed into half the range (the value at i is deliriants-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: density 0.32 (was 0.25). Reply 032 (Part B, effect 12.3) gives the floor mist 0.20 to 0.35 thick. Guessed; nobody has rated it.",
       "params": {
         "density": [
           [
@@ -279,7 +279,7 @@
     {
       "effect": "colour-suppression",
       "standing": "guessed",
-      "source": "Steady heavy desaturation matching video 12 (sat 0.025) and video 4. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: greyness 0.85 (was 0.75). Reply 032 (Part B, effect 12.1) gives 0.75 to 0.85. Guessed; nobody has rated it.",
+      "source": "Steady heavy desaturation matching video 12 (sat 0.025) and video 4. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is deliriants-6's squeezed into half the range (the value at i is deliriants-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: greyness 0.85 (was 0.75). Reply 032 (Part B, effect 12.1) gives 0.75 to 0.85. Guessed; nobody has rated it.",
       "params": {
         "greyness": [
           [
@@ -304,7 +304,7 @@
     {
       "effect": "contrast",
       "standing": "guessed",
-      "source": "Kept gentle shadow/midtone flattening from dph-datura-3. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount -0.25 (was -0.2). Guessed; nobody has rated it.",
+      "source": "Kept gentle shadow/midtone flattening from deliriants-3. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is deliriants-6's squeezed into half the range (the value at i is deliriants-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount -0.25 (was -0.2). Guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
@@ -331,7 +331,7 @@
     {
       "effect": "external-hallucination",
       "standing": "guessed",
-      "source": "Two makers of the reference videos show soft black blobs that bloom in bursts and drift across the room (docs/exchange/032-how-the-new-references-were-made.reply.md, Part B, video 12, effect 12.3: 5 to 8 blobs a burst, 0.04 to 0.14 of the height across, gone in 2 to 3 seconds, and the likeness to videos 4 and 5 the reply finds after it; and the list of shared techniques, item 7, dark deliriant rooms with drifting smoke). PsychonautWiki lists hallucinations of things that are not there for the deliriants (docs/SUBSTANCES.md). The darkness, 8 blobs a burst, 0.15 of the height across (the top of both ranges) and a burst every 6 seconds are guessed (raised by the orchestrator on 2026-12-02 after the first look clip, where the blobs at the defaults were hard to pick out); the life of 2.5 seconds is the effect's default. Reply 034, section 2, difference 1: a burst every 12 seconds, sparse rather than rhythmic. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: every 6.0 (was 12). darkness is already at the top of its range. From 0.5 a burst lasts longer, up to 3 seconds at 1 from the default 2.5 (reply 032, Part B, effect 12.3: 2 to 3 seconds), and with a burst every 6 seconds the photograph pan of 8 seconds shows two. Guessed; nobody has rated it.",
+      "source": "Two makers of the reference videos show soft black blobs that bloom in bursts and drift across the room (docs/exchange/032-how-the-new-references-were-made.reply.md, Part B, video 12, effect 12.3: 5 to 8 blobs a burst, 0.04 to 0.14 of the height across, gone in 2 to 3 seconds, and the likeness to videos 4 and 5 the reply finds after it; and the list of shared techniques, item 7, dark deliriant rooms with drifting smoke). PsychonautWiki lists hallucinations of things that are not there for the deliriants (docs/SUBSTANCES.md). The darkness, 8 blobs a burst, 0.15 of the height across (the top of both ranges) and a burst every 6 seconds are guessed (raised by the orchestrator on 2026-12-02 after the first look clip, where the blobs at the defaults were hard to pick out); the life of 2.5 seconds is the effect's default. Reply 034, section 2, difference 1: a burst every 12 seconds, sparse rather than rhythmic. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is deliriants-6's squeezed into half the range (the value at i is deliriants-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: every 6.0 (was 12). darkness is already at the top of its range. From 0.5 a burst lasts longer, up to 3 seconds at 1 from the default 2.5 (reply 032, Part B, effect 12.3: 2 to 3 seconds), and with a burst every 6 seconds the photograph pan of 8 seconds shows two. Guessed; nobody has rated it.",
       "params": {
         "darkness": [
           [
@@ -410,7 +410,7 @@
     {
       "effect": "dark-edge",
       "standing": "guessed",
-      "source": "Deepened dark border framing matching videos 4 and 12. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: darkness 0.85 (was 0.65). Guessed; nobody has rated it. dph-datura-11: FX-31's smoke (`smoke` to 1 by intensity 0.5, drifting 0.03 of the height a second), a surge once every 10 seconds (video 4's smoke surges in and pulls back every 10.0 seconds, docs/REFERENCES.md, counted) of up to 0.7, and the bottom's middle spared by 0.6 (video 4's smoke is at the top and both sides). The amounts are guessed.",
+      "source": "Deepened dark border framing matching videos 4 and 12. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is deliriants-6's squeezed into half the range (the value at i is deliriants-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: darkness 0.85 (was 0.65). Guessed; nobody has rated it. deliriants-11: FX-31's smoke (`smoke` to 1 by intensity 0.5, drifting 0.03 of the height a second), a surge once every 10 seconds (video 4's smoke surges in and pulls back every 10.0 seconds, docs/REFERENCES.md, counted) of up to 0.7, and the bottom's middle spared by 0.6 (video 4's smoke is at the top and both sides). The amounts are guessed.",
       "params": {
         "darkness": [
           [
@@ -491,7 +491,7 @@
     {
       "effect": "visual-noise",
       "standing": "guessed",
-      "source": "Lowered from heavy TV snow (0.14) to subtle dark-room chromatic grain (0.055) matching videos 4 and 15. dph-datura-5 keeps much of the grain to drifting patches (patchy 0.7, FX-23), for the dark-room chromatic static of the deliriant references (reply 032, the list of shared techniques, item 7); guessed. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is dph-datura-6's squeezed into half the range (the value at i is dph-datura-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.09 (was 0.055). Reply 032 (Part B, effect 9.3) gives 0.08 to 0.15. Guessed; nobody has rated it.",
+      "source": "Lowered from heavy TV snow (0.14) to subtle dark-room chromatic grain (0.055) matching videos 4 and 15. deliriants-5 keeps much of the grain to drifting patches (patchy 0.7, FX-23), for the dark-room chromatic static of the deliriant references (reply 032, the list of shared techniques, item 7); guessed. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is deliriants-6's squeezed into half the range (the value at i is deliriants-6's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.09 (was 0.055). Reply 032 (Part B, effect 9.3) gives 0.08 to 0.15. Guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
@@ -607,7 +607,7 @@
     {
       "effect": "auditory-suppression",
       "standing": "guessed",
-      "source": "Reply 032, 'Effects that two or more makers built the same way', item 7: the deliriant references dim and muffle the room's sound. The figures are the orchestrator's guesses, and nobody has listened to them. dph-datura-15 (2026-12-03): the owner said the clip's own sound seemed to play unchanged; at 0.5 dph-datura-14 took about 4 dB off above 1.5 kHz. Now muffling 0.55 with the cut at 1000 Hz at intensity 0.5, and 0.85 at 800 Hz with 0.35 quieting at 1, so the room's own sound is plainly dull at 0.5 and nearly gone behind a wall at 1, as video 1's deliriant state muffles in its bursts (docs/SOUND.md). The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it.",
+      "source": "Reply 032, 'Effects that two or more makers built the same way', item 7: the deliriant references dim and muffle the room's sound. The figures are the orchestrator's guesses, and nobody has listened to them. deliriants-15 (2026-12-03): the owner said the clip's own sound seemed to play unchanged; at 0.5 deliriants-14 took about 4 dB off above 1.5 kHz. Now muffling 0.55 with the cut at 1000 Hz at intensity 0.5, and 0.85 at 800 Hz with 0.35 quieting at 1, so the room's own sound is plainly dull at 0.5 and nearly gone behind a wall at 1, as video 1's deliriant state muffles in its bursts (docs/SOUND.md). The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it.",
       "params": {
         "muffling": [
           [
@@ -723,7 +723,7 @@
     {
       "effect": "auditory-hallucination",
       "standing": "guessed",
-      "source": "The owner's request of 2026-12-02 for incoherent whispering and talking, and the voices of the deliriant references in docs/SOUND.md (videos 1, 4, 5 and 12, described). Its level was first guessed inside the 10 to 19 dB under the scene that docs/REFERENCES.md gives for video 1's added ringing. AU-08 (2026-12-03): every phrase from the recordings in web/sounds/voices/ (`recorded` 1), which the owner liked in dph-datura-12. Reply 036 (difference 2 and 3): three voices (was 4), speaking 0.3 of the time (was 0.5), spread 0.9 (was 0.7), and 0.4 at intensity 1 (was 0.25, about 8 dB under the clip's own sound), inside the ranges the reply gives. Guessed. AU-12 (2026-12-03): `vary` 0.4, so that a phrase's nearness moves from its voice's own by up to 0.4 either way (reply 036, difference 2: the references' voices swing from at the ear to through a wall), and `deep` 7, a deep murmur's recorded phrase moved down by up to 7 semitones (was 5; reply 036, difference 3, asked for 4 to 8), both held at every intensity. Guessed; nobody has rated it.",
+      "source": "The owner's request of 2026-12-02 for incoherent whispering and talking, and the voices of the deliriant references in docs/SOUND.md (videos 1, 4, 5 and 12, described). Its level was first guessed inside the 10 to 19 dB under the scene that docs/REFERENCES.md gives for video 1's added ringing. AU-08 (2026-12-03): every phrase from the recordings in web/sounds/voices/ (`recorded` 1), which the owner liked in deliriants-12. Reply 036 (difference 2 and 3): three voices (was 4), speaking 0.3 of the time (was 0.5), spread 0.9 (was 0.7), and 0.4 at intensity 1 (was 0.25, about 8 dB under the clip's own sound), inside the ranges the reply gives. Guessed. AU-12 (2026-12-03): `vary` 0.4, so that a phrase's nearness moves from its voice's own by up to 0.4 either way (reply 036, difference 2: the references' voices swing from at the ear to through a wall), and `deep` 7, a deep murmur's recorded phrase moved down by up to 7 semitones (was 5; reply 036, difference 3, asked for 4 to 8), both held at every intensity. Guessed; nobody has rated it.",
       "params": {
         "amount": [
           [
@@ -861,7 +861,7 @@
     {
       "effect": "auditory-distortion",
       "standing": "guessed",
-      "source": "Reply 036, difference 1: the voices of videos 4, 5 and 12 trail into a dark room's tail of 1.5 to 3 seconds, where dph-datura-12's stop dry. The room alone (no ring, waver or echo), after the voices and the knocks and before the heartbeat, so that the voices and the knocks are in one room: none below intensity 0.3, 0.35 of the output at 1, a tail of 2.5 seconds with its high notes dying early (damping 0.7). Guessed; nobody has listened to it. dph-datura-15 (2026-12-03): the room 0.2 at intensity 0.5 (was 0.07) and 0.6 at 1 (was 0.35), its tail 3.5 seconds at 1 (was 2.5), so that the clip's own sound, the voices and the knocks sit far off in one dark room. The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it.",
+      "source": "Reply 036, difference 1: the voices of videos 4, 5 and 12 trail into a dark room's tail of 1.5 to 3 seconds, where deliriants-12's stop dry. The room alone (no ring, waver or echo), after the voices and the knocks and before the heartbeat, so that the voices and the knocks are in one room: none below intensity 0.3, 0.35 of the output at 1, a tail of 2.5 seconds with its high notes dying early (damping 0.7). Guessed; nobody has listened to it. deliriants-15 (2026-12-03): the room 0.2 at intensity 0.5 (was 0.07) and 0.6 at 1 (was 0.35), its tail 3.5 seconds at 1 (was 2.5), so that the clip's own sound, the voices and the knocks sit far off in one dark room. The sound below intensity 0.5 was never tuned against a reference, so the DR-03 convention (the earlier, fainter tuning up to the middle of the slider) is kept for the picture and not for the sound: the page opens at 0.5, and the owner heard the clip's own sound play almost unchanged there (2026-12-03). Guessed; nobody has listened to it.",
       "params": {
         "room": [
           [

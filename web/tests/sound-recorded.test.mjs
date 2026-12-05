@@ -121,8 +121,8 @@ test('the recorded voices through the page are the Python\'s render_sound within
   assert.equal(compared, 2 * 3);
 });
 
-test('the draft dph-datura-14 (recorded voices, vary 0.4, deep 7) through the page is the Python\'s render_sound within 1e-6, under the caps, and the input at intensity 0', () => {
-  const file = path.join(ROOT, 'docs/drafts/dph-datura-14.json');
+test('the draft deliriants-14 (recorded voices, vary 0.4, deep 7) through the page is the Python\'s render_sound within 1e-6, under the caps, and the input at intensity 0', () => {
+  const file = path.join(ROOT, 'docs/drafts/deliriants-14.json');
   const profile = profileOf(JSON.parse(fs.readFileSync(file, 'utf8')));
   const rate = 44100;
   const sound = synth('noise', rate, 12, 2);
@@ -136,7 +136,7 @@ test('the draft dph-datura-14 (recorded voices, vary 0.4, deep 7) through the pa
     }
     const worst = largestDifference(mine.samples, theirs.channels);
     assert.ok(worst <= 1e-6, `at ${intensity}: the page is ${worst} from the Python`);
-    assertUnderCaps(mine, rate, `dph-datura-14 at ${intensity}`);
+    assertUnderCaps(mine, rate, `deliriants-14 at ${intensity}`);
   }
 });
 

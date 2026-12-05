@@ -1,8 +1,8 @@
 {
   "format": 1,
-  "name": "dph-datura-1",
+  "name": "deliriants-1",
   "class": "deliriant",
-  "about": "A first draft for diphenhydramine and datura together, not yet offered on the page. Clinical sources treat both as one anticholinergic visual look (wide pupils, lost focus, glare and believable added things; docs/SUBSTANCES.md), while PsychonautWiki lists blurred vision, doubling, haze and faint drifting across the class. This draft was tuned against one artist's video (video 1's state labelled 'deliriants', which names no one substance) over the stretch before its heavy sink, using only built effects. Nobody has rated it.",
+  "about": "A first draft for deliriants, not yet offered on the page. Clinical sources treat the class as one anticholinergic visual look (wide pupils, lost focus, glare and believable added things; docs/SUBSTANCES.md), while PsychonautWiki lists blurred vision, doubling, haze and faint drifting across the class. This draft was tuned against one artist's video (video 1's state labelled 'deliriants', which names no one substance) over the stretch before its heavy sink, using only built effects. Nobody has rated it.",
   "effects": [
     {
       "effect": "magnification",
@@ -22,7 +22,7 @@
     {
       "effect": "double-vision",
       "standing": "guessed",
-      "source": "Described outside video 1: listed on all three PsychonautWiki pages in docs/SUBSTANCES.md (Diphenhydramine, Datura, Deliriant) and in docs/research/neural-models/report.md. docs/REFERENCES.md ('Doubled copies') measured an offset of 0.013 of the height straight down (angle 90) during video 1's bursts. Two harmonic waves (6.0 s and 3.0 s, 82/18 mix) hold each burst to about 3.1 s and clip cleanly to 0 between bursts. Guessed.",
+      "source": "Described outside video 1: listed on the PsychonautWiki pages on the class and on single deliriants (docs/SUBSTANCES.md) and in docs/research/neural-models/report.md. docs/REFERENCES.md ('Doubled copies') measured an offset of 0.013 of the height straight down (angle 90) during video 1's bursts. Two harmonic waves (6.0 s and 3.0 s, 82/18 mix) hold each burst to about 3.1 s and clip cleanly to 0 between bursts. Guessed.",
       "params": {
         "separation": {
           "curve": [
@@ -132,7 +132,7 @@
     {
       "effect": "visual-acuity-suppression",
       "standing": "guessed",
-      "source": "Described outside video 1: blurred vision and lost focus are clinical signs of anticholinergic toxicity across diphenhydramine and datura (docs/SUBSTANCES.md; Amini et al. 2012 in docs/research/neural-models/report.md) and listed on all three PsychonautWiki pages. Burst blur of 0.0022 smooths the vertical copy steps into a continuous smear while keeping horizontal detail near video 1's sharpness of about 0.032, and clears between bursts. Guessed.",
+      "source": "Described outside video 1: blurred vision and lost focus are clinical signs of anticholinergic toxicity across deliriants (docs/SUBSTANCES.md; Amini et al. 2012 in docs/research/neural-models/report.md) and listed on the PsychonautWiki pages on the class and on single deliriants. Burst blur of 0.0022 smooths the vertical copy steps into a continuous smear while keeping horizontal detail near video 1's sharpness of about 0.032, and clears between bursts. Guessed.",
       "params": {
         "blur": {
           "curve": [

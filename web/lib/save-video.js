@@ -48,7 +48,7 @@ const STALL = 15000; // milliseconds with no frame and no end: the video has sto
  * since their rate control spent far less than the bit rate asked on a dim, smooth wall and left it in flat 8 by 8 patches.
  * VP8 takes no quantizer in the browsers tried, and is driven by `bitrateFor`'s rate, as before. `codec(big)` is the
  * codec string, at level 4.0 for a picture of at most 2048 by 1152 and at level 5.1 for a larger one (`big`).
- * [Measured in WB-37 on a dim wall through dph-datura-draft at 0.05, frame 25 (docs/reports/WB-37.md): VP8 left 0.43 of
+ * [Measured in WB-37 on a dim wall through deliriants-draft at 0.05, frame 25 (docs/reports/WB-37.md): VP8 left 0.43 of
  * its blocks flat, VP9 at quantizer 16 with the dither 0.15, AV1 at 12 with the dither 0.02, at 1.5 times VP8's size. AV1
  * at 14 and 16 gave the same file as each other, 0.06 flat; at 10 the same as at 12.]
  */

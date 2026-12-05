@@ -1,4 +1,4 @@
-// The deliriant draft in the page (DR-07): web/profiles/dph-datura-draft.json, rebuilt on Stas Constantine's rooms with the
+// The deliriant draft in the page (DR-07): web/profiles/deliriants-draft.json, rebuilt on Stas Constantine's rooms with the
 // page's two prototypes in it, apparitions (FX-40) and projections (FX-41). The Python cannot render it (`page only`), so
 // nothing here holds its picture to the Python's.
 //   - drafttools.mjs's tests: it can be chosen and is drawn at intensity 1 with no console error.
@@ -21,9 +21,9 @@ import { renderSound } from '../lib/sound/render.js';
 import { FILE_RATE } from '../lib/sound/auditory-hallucination.js';
 import { pythonTrack, largestDifference } from './soundtools.mjs';
 
-draftTests('dph-datura-draft');
+draftTests('deliriants-draft');
 
-const FILE = path.join(ROOT, 'web/profiles/dph-datura-draft.json');
+const FILE = path.join(ROOT, 'web/profiles/deliriants-draft.json');
 const data = JSON.parse(fs.readFileSync(FILE, 'utf8'));
 const EFFECTS = JSON.parse(fs.readFileSync(path.join(WEB, 'effects.json'), 'utf8'));
 const SOUND_EFFECTS = JSON.parse(fs.readFileSync(path.join(WEB, 'sound-effects.json'), 'utf8'));
@@ -82,7 +82,7 @@ test('intensity 0 is the test video as it is, frame by frame, through a clip of 
 });
 
 // The sound, with no browser.
-const folder = tempFolder('draft-dph-datura');
+const folder = tempFolder('draft-deliriants');
 after(() => fs.rmSync(folder, { recursive: true, force: true }));
 
 function channelsOf(bytes, channels) {
@@ -134,7 +134,7 @@ test('the draft\'s sound through the page is the Python\'s render_sound within 1
     }
     const worst = largestDifference(mine.samples, theirs.channels);
     assert.ok(worst <= 1e-6, `at ${intensity}: the page is ${worst} from the Python`);
-    assertUnderCaps(mine, rate, `dph-datura-draft at ${intensity}`);
+    assertUnderCaps(mine, rate, `deliriants-draft at ${intensity}`);
     const place = data.sound.findIndex((e) => e.effect === 'tinnitus');
     assert.ok(place >= 0, 'the draft has static');
     const kept = data.sound.map((_, i) => i).filter((i) => i !== place);

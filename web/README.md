@@ -672,7 +672,7 @@ and on the test video.
   the track is the Python's within 1e-6 (`tests/sound.test.mjs`), and within 1e-5 as the 32-bit buffer the page plays
   (`tests/sound-page.test.mjs`). Measured in the tests' Chromium on the shared machine at 44,100 a second: 0.8 seconds for
   a 60-second stereo clip through the suppression and the comb (about 0.9 from choosing the profile to the track in place),
-  and 4.2 seconds through the suppression and the voices of the dph-datura-8 draft at 1 (about 4.4). The old track plays
+  and 4.2 seconds through the suppression and the voices of the deliriants-8 draft at 1 (about 4.4). The old track plays
   meanwhile.
 - **The voices** (`auditory-hallucination.js`, WB-28 step 4) are the Python's arithmetic, with its recurrences worked as plain
   loops. Since AU-19 (2026-12-04) they take their level from the clip's sound before the profile's first sound effect (`source`,
@@ -709,18 +709,18 @@ and on the test video.
   in under a second, so nothing is held), a beat two low thumps; each is set by the clip's own largest sample over the 3 seconds
   before (half of it at `amount` 1, or half of -20 dB of full scale over quiet sound), and the loudness guard runs after them as
   after every effect. Given the Python's seeds they are the Python's within 1e-12 in the tests (`tests/sound.test.mjs`: the sweep,
-  the noise and the clicks through `tests/profiles/knocks.json`, `heartbeat.json` and `docs/drafts/dph-datura-30.json` at 0, 0.5 and
+  the noise and the clicks through `tests/profiles/knocks.json`, `heartbeat.json` and `docs/drafts/deliriants-30.json` at 0, 0.5 and
   1). With no seed the page's is `defaultSeed(place, name)`, so the page and the command line place the events differently, each the
   same on every run. They need nothing of the page but their entries in `sound-effects.json`, which lists them. Nobody has rated
-  either, and every figure of both is guessed. The page's `dph-datura-draft` has both, now as a copy of dph-datura-15 (2026-12-03; AU-12 gave it the recorded voices).
+  either, and every figure of both is guessed. The page's `deliriants-draft` has both, now as a copy of deliriants-15 (2026-12-03; AU-12 gave it the recorded voices).
 - **The clip's own sound heard as voices** (`auditory-misinterpretation.js`, AU-14) is the Python's arithmetic
   (`sensorium/sound/effects/auditory_misinterpretation.py`) in plain loops: now and then, for a phrase of 1 to 3 seconds, the
   clip's sound above 150 Hz is split into 6 to 24 bands, each given the level of the same band of a phrase of the voices
   (cut from the readings, which `voices.js` fetches for this effect too; since AU-18 none is made in code), and held block
   by block to be no louder than what it replaces; where the clip is silent nothing speaks. Given the Python's seed and readings
   it is the Python's within 2e-14 in the tests (`tests/sound-misinterpretation.test.mjs`: a steady noise and the test video's
-  room through `tests/profiles/misinterpretation.json`, and `docs/drafts/dph-datura-17.json`). No page profile uses it yet: the
-  page's `dph-datura-draft` is still a copy of dph-datura-15. Nobody has listened to it, and every figure is guessed.
+  room through `tests/profiles/misinterpretation.json`, and `docs/drafts/deliriants-17.json`). No page profile uses it yet: the
+  page's `deliriants-draft` is still a copy of deliriants-15. Nobody has listened to it, and every figure is guessed.
 - **Clearer, circling and throbbing sound** (AU-17): `auditory-enhancement.js` (a presence lift at 2 to 8 kHz, a warmth lift
   under 250 Hz and a wider stereo image), `orbit.js` (the sound moves from ear to ear and back) and `pulse.js` (the level rises
   and falls, with a low-pass swept in step) are the Python's arithmetic (`sensorium/sound/effects/auditory_enhancement.py`,
@@ -801,7 +801,7 @@ and on the test video.
   (`lib/sound/fft.js`, a radix-2 transform in plain JavaScript, no library) as the Python does
   (`lib/sound/auditory-hallucination.js`, `recordedSound`). Given the Python's seed and readings the page's track is the
   Python's `render_sound` within 1e-6 (`tests/sound-recorded.test.mjs`: noise and silence at two rates, a whisper-heavy, a
-  murmur-heavy and a mixed setting at `vary` 0.4 and `deep` 7, and the draft dph-datura-14, under the caps), measured at AU-12
+  murmur-heavy and a mixed setting at `vary` 0.4 and `deep` 7, and the draft deliriants-14, under the caps), measured at AU-12
   1.3e-9 at most for whispers and 1.2e-14 for murmurs. The sliders of `vary` (how far a phrase's nearness moves
   from its voice's own) and `deep` (how far down a deep voice's murmur may move, in semitones) are there as for any sound
   parameter. What the browser decodes is not quite what the Python reads: Chrome divides a positive 16-bit sample by 32767 and a
@@ -811,8 +811,8 @@ and on the test video.
   came from (`wholeSteps`), after which the browser's samples equal the Python's bit for bit (tested). If the readings cannot be
   read or decoded, the page adds a sentence to the sound's line under the tick box saying so, leaves every phrase out (none is
   made in code in its place, the owner's word of 2026-12-04; tested), and refuses nothing. Reading and decoding took under a second in the tests'
-  Chromium; a 60-second stereo clip through dph-datura-14's sound at 1 took the worker 4.6 seconds (measured, not held; the
-  suppression and the voices of dph-datura-8 took 2.7). The sentence is put there by `SoundPlayer.onChange` (`lib/sound/player.js`),
+  Chromium; a 60-second stereo clip through deliriants-14's sound at 1 took the worker 4.6 seconds (measured, not held; the
+  suppression and the voices of deliriants-8 took 2.7). The sentence is put there by `SoundPlayer.onChange` (`lib/sound/player.js`),
   which appends `voicesNote` to `#sound-note` after the page writes the line.
 - **What is left alone.** A picture, a video with no sound the browser can read, and a profile without a
   `sound` list (while no changed track has been heard for this video): the element plays its own sound, as before, and the
@@ -912,7 +912,7 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   the file says so in its Colour element. A fixed dither of under one level (0.9 of a level from crest to trough, the same
   pattern on every frame, from a whole-number hash of the place) is added to the luma before it is rounded.
   [VP8 at its bit rate left smooth, dim surfaces in flat 8 by 8 patches with hard edges: its rate control spent a tenth of
-  the bit rate asked and the detail under a level went (DR-05). On a dim wall through `dph-datura-draft` at 0.05, frame 25,
+  the bit rate asked and the detail under a level went (DR-05). On a dim wall through `deliriants-draft` at 0.05, frame 25,
   VP8 left 0.43 of the blocks flat, VP9 at 16 with the dither 0.15, and AV1 at 12 with the dither 0.02, at 1.5 times VP8's
   size (`docs/reports/WB-37.md`). On a busy clip AV1 at 12 came to 3 times VP8's size.] [The encoder's own conversion of RGBA wrote full
   range, which ffmpeg read as limited, 14 levels dark.] The file's frame rate is the frames over the time they span, taken as
@@ -951,7 +951,7 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   the input's within a frame. The made-up flashing effect over the limit is not offered with the box off and is offered with
   the warning when it is ticked; a video that flashes by itself through a profile that adds nothing is offered; a save stopped
   part way offers nothing and the page plays on. A dim, smooth wall (1280 by 720, made lossless by ffmpeg, `dimWall`) saved
-  through `dph-datura-draft` at 0.05 has at most 0.04 of frame 25's 8 by 8 blocks flat to within 0.6 of a level (`flatShare`,
+  through `deliriants-draft` at 0.05 has at most 0.04 of frame 25's 8 by 8 blocks flat to within 0.6 of a level (`flatShare`,
   DR-05's measure; 0.025 measured, and 0.43 with VP8 before WB-37), is AV1 tagged BT.601 at limited range, and plays in the
   page. With AV1 refused the wall is saved as VP9 (0.15 flat), with VP9 refused too the disc is saved as VP8. These tests
   need an ffmpeg that decodes AV1: Playwright's own does not.
@@ -1104,10 +1104,10 @@ design). It is not linked from the main page yet: that link waits for the orches
 page's Content Security Policy word for word, and it sends nothing anywhere and stores nothing: it reads its own files by
 relative addresses, and the one thing it writes is the file the rater saves through the browser's own download.
 
-- **The list of sets.** `rate/sets/index.json` lists the sets the page offers, in order, by name (`["ketamine-2", "psilocybin-1", "lsd-1", "dmt-1", "dph-datura-1"]` since WB-44), and
+- **The list of sets.** `rate/sets/index.json` lists the sets the page offers, in order, by name (`["ketamine-2", "psilocybin-1", "lsd-1", "dmt-1", "deliriants-1"]` since WB-44), and
   `rate.js` names no set (WB-41). The page reads the list and each set it names and checks each as one set was checked (the
   sha256 of each copy and of the photograph). A set that fails is left out with one plain line that names no file and no
-  set ("Part 2 of 3 could not be prepared and is left out", or the substance's name when the set can be read that far), and
+  set ("The clips for part 2 of 3 could not be prepared and are left out", or the substance's name in place of "part 2 of 3" when the set can be read that far), and
   the others are still offered. A list that is missing, is not a list or is empty, or of which every set fails, ends as a
   failed set did: the page says the clips could not be prepared.
 - **The set.** `rate/sets/ketamine-2.json` (and `psilocybin-1.json` and `lsd-1.json`) says what a sitting shows: two scenes of the photograph, five sides (a profile of

@@ -126,7 +126,7 @@ apart and run in straight lines between, as every sound value is. In a profile w
 only take sound away: the muffling stays from 0 to 1 and the gain from 0 to 1, and the loudness guard runs after them as before. The page does the
 same (`web/lib/sound/render.js`, `viewClosed`), from the seed the page gives the picture's blinks. Built to the first reference video, as a second
 model described it: its deliriant state muffles suddenly in its bursts, and its alcohol state drops 6 to 12 dB while the view is dark. The figures
-of `docs/drafts/dph-datura-16.json` (`blinks` 0.6 and `dip` 0.6 from intensity 0.3, 0.9 and 0.75 at 1) are guessed, and nobody has listened to them.
+of `docs/drafts/deliriants-16.json` (`blinks` 0.6 and `dip` 0.6 from intensity 0.3, 0.9 and 0.75 at 1) are guessed, and nobody has listened to them.
 
 What `cutoff` is, said exactly. The muffled copy is two one-pole averaging steps in a row. It is 6 dB down at `cutoff`, 3 dB down at about 0.64 times
 `cutoff`, and falls by 12 dB for each doubling of frequency above it. The second model's measurements of the reference give "half the
@@ -361,7 +361,7 @@ of the effect each speak from a different reader, the lowest voice from the lowe
   chance (tested);
 - plays a third of a whisper's grains and half of a murmur's backwards (tested);
 - is moved in pitch by resampling, by up to 3 semitones either way, drawn for the phrase, and a deep murmur (its voice's drawn pitch under
-  120 Hz) by up to `deep` semitones down (5 at its default, 7 in `dph-datura-14`; tested);
+  120 Hz) by up to `deep` semitones down (5 at its default, 7 in `deliriants-14`; tested);
 - fades each grain in and out over 8 ms, the next grain starting as one fades out;
 - if it is a whisper, keeps the grains' spectral shape and loses their pitch: linear prediction of order 24 over frames of 20 ms every
   10 ms, laid on white noise from the hash. On a made vowel at 150 Hz the third-octave shape is kept and the repeat at the pitch period is
@@ -396,8 +396,8 @@ not known: the owner has listened to recorded murmurs and whispers and did not o
 
 What it is built to: the voices of the deliriant references in the table below (videos 1, 4, 5 and 12), described by a second model, and the
 owner's request of 2026-12-02 for incoherent whispering and talking in the deliriant profiles. Every draft with voices plays recorded phrases:
-`dph-datura-12` to `-17` and `-31` held `recorded` at 1, and `dph-datura-8`, `-10`, `-11` and `-30`, whose voices were made in code until AU-18,
-play recorded phrases with their other figures unchanged. `dph-datura-14.json` sets `vary` 0.4 and `deep` 7. The page plays the voices since
+`deliriants-12` to `-17` and `-31` held `recorded` at 1, and `deliriants-8`, `-10`, `-11` and `-30`, whose voices were made in code until AU-18,
+play recorded phrases with their other figures unchanged. `deliriants-14.json` sets `vary` 0.4 and `deep` 7. The page plays the voices since
 AU-12: it reads the four readings from `sounds/voices/` the first time a profile can play a voice (the voices' or the misheard phrases' `amount`
 above 0 at some intensity, or its slider moved above 0), decodes them at 24000 a second, and makes the phrases in its sound worker
 (`web/README.md`, "Sound"). Where the readings cannot be read every phrase is left out, and the sound's line says so. The page's track with

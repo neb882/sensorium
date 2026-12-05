@@ -75,20 +75,20 @@ for (const [label, { across, angle, place }] of BLURS) {
   });
 }
 
-test('dph-datura-draft can be chosen in the page, and is drawn at intensity 1', async () => {
+test('deliriants-draft can be chosen in the page, and is drawn at intensity 1', async () => {
   const opened = await openAndWait(browser, site, openPage);
   try {
     const { page } = opened;
-    const option = page.locator('#profile-list option[value="dph-datura-draft"]');
+    const option = page.locator('#profile-list option[value="deliriants-draft"]');
     assert.equal(await option.isDisabled(), false, 'the page offers it');
-    assert.equal(await option.textContent(), 'dph-datura-draft', 'and does not say it needs effects the page lacks');
+    assert.equal(await option.textContent(), 'deliriants-draft', 'and does not say it needs effects the page lacks');
     let before = await draws(page);
-    await page.locator('#profile-list').selectOption('dph-datura-draft');
+    await page.locator('#profile-list').selectOption('deliriants-draft');
     await drawnAfter(page, before);
     before = await draws(page);
     await page.locator('#intensity').fill('1');
     await drawnAfter(page, before);
-    assert.equal(await page.locator('#profile-list').inputValue(), 'dph-datura-draft');
+    assert.equal(await page.locator('#profile-list').inputValue(), 'deliriants-draft');
     assert.equal(await page.locator('#message').evaluate((box) => (box.hidden ? '' : box.textContent)), '', 'no refusal');
     const shown = await lastPicture(page);
     const sample = readPng(path.join(ROOT, 'web/sample.png'));

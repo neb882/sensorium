@@ -1,13 +1,13 @@
 {
   "format": 1,
-  "name": "dph-datura-3",
+  "name": "deliriants-4",
   "class": "deliriant",
-  "about": "Diphenhydramine and datura, one deliriant profile (2026-12-02): dph-datura-2 moved toward the dim, grainy look that most of the deliriant references share. The doubled picture of the bursts is gone, the burst's smear down the frame is longer, and a dim base, static, a faint restless drift and a darker edge are added. Set by the orchestrator from the second model's review of the gaps; every figure is guessed.",
+  "about": "Deliriants, one deliriant profile (2026-12-02): deliriants-3 with soft dark shapes that bloom in bursts and drift (external-hallucination, its lowest level of fleeting shapes, FX-22), placed before the dark edge and the grain. Nothing else changed. Every figure is guessed.",
   "effects": [
     {
       "effect": "magnification",
       "standing": "guessed",
-      "source": "Seen only in video 1 (not on PsychonautWiki's deliriant pages in docs/SUBSTANCES.md). docs/REFERENCES.md ('How the footage is moved') measured video 1's deliriant state enlarging from 6 seconds in, more sideways than up and down, to 5.6 percent sideways and 3.7 percent up and down at 14 seconds (zoom 0.037, widen 1.51). Kept from dph-datura-1.json. Guessed.",
+      "source": "Seen only in video 1 (not on PsychonautWiki's deliriant pages in docs/SUBSTANCES.md). docs/REFERENCES.md ('How the footage is moved') measured video 1's deliriant state enlarging from 6 seconds in, more sideways than up and down, to 5.6 percent sideways and 3.7 percent up and down at 14 seconds (zoom 0.037, widen 1.51). Kept from deliriants-1.json. Guessed.",
       "params": {
         "zoom": [
           [
@@ -73,7 +73,7 @@
     {
       "effect": "visual-acuity-suppression",
       "standing": "guessed",
-      "source": "Blur itself is described outside video 1 (clinical anticholinergic blurred vision in docs/SUBSTANCES.md and Amini et al. 2012 in docs/research/neural-models/report.md; all three PsychonautWiki pages); stretching it straight up and down (across 0.08, angle 90, FX-17) is seen only in video 1. Tightened across from 0.14 to 0.08 with blur peaking at 0.0110 so thin vertical twigs stay sharp horizontally while foliage streaks smoothly straight up and down with zero copy beading. place stays at 0 because video 1 smears the full frame during both bursts and the 14-second clip with --rise 10 ends at 03:10, before the centre-sparing sink begins at 03:13. Guessed. dph-datura-3: the burst's smear raised to about 0.013 of the height, as reply 030 measured in video 1.",
+      "source": "Blur itself is described outside video 1 (clinical anticholinergic blurred vision in docs/SUBSTANCES.md and Amini et al. 2012 in docs/research/neural-models/report.md; all three PsychonautWiki pages); stretching it straight up and down (across 0.08, angle 90, FX-17) is seen only in video 1. Tightened across from 0.14 to 0.08 with blur peaking at 0.0110 so thin vertical twigs stay sharp horizontally while foliage streaks smoothly straight up and down with zero copy beading. place stays at 0 because video 1 smears the full frame during both bursts and the 14-second clip with --rise 10 ends at 03:10, before the centre-sparing sink begins at 03:13. Guessed. deliriants-3: the burst's smear raised to about 0.013 of the height, as reply 030 measured in video 1.",
       "params": {
         "blur": {
           "curve": [
@@ -160,7 +160,7 @@
     {
       "effect": "brightness-alteration",
       "standing": "guessed",
-      "source": "Partly described outside video 1: dislike of light and glare from wide pupils appear in clinical anticholinergic cases (docs/SUBSTANCES.md; Amini et al. 2012 in docs/research/neural-models/report.md), while the rhythmic overexposure bursts are from video 1. Trimmed slightly (-0.04 stops at peak) to hold Burst 1 peak luminance at 0.673 alongside the fuller burst veil, well below the flash limit. Guessed. dph-datura-3: the base between bursts is dimmed, a guess from the dim rooms of videos 2, 4, 5 and 12.",
+      "source": "Partly described outside video 1: dislike of light and glare from wide pupils appear in clinical anticholinergic cases (docs/SUBSTANCES.md; Amini et al. 2012 in docs/research/neural-models/report.md), while the rhythmic overexposure bursts are from video 1. Trimmed slightly (-0.04 stops at peak) to hold Burst 1 peak luminance at 0.673 alongside the fuller burst veil, well below the flash limit. Guessed. deliriants-3: the base between bursts is dimmed, a guess from the dim rooms of videos 2, 4, 5 and 12.",
       "params": {
         "stops": {
           "curve": [
@@ -393,6 +393,61 @@
           [
             0,
             0.4
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "external-hallucination",
+      "standing": "guessed",
+      "source": "Two makers of the reference videos show soft black blobs that bloom in bursts and drift across the room (docs/exchange/032-how-the-new-references-were-made.reply.md, Part B, video 12, effect 12.3: 5 to 8 blobs a burst, 0.04 to 0.14 of the height across, gone in 2 to 3 seconds, and the likeness to videos 4 and 5 the reply finds after it; and the list of shared techniques, item 7, dark deliriant rooms with drifting smoke). PsychonautWiki lists hallucinations of things that are not there for the deliriants (docs/SUBSTANCES.md). The darkness, 8 blobs a burst, 0.15 of the height across (the top of both ranges) and a burst every 6 seconds are guessed (raised by the orchestrator on 2026-12-02 after the first look clip, where the blobs at the defaults were hard to pick out); the life of 2.5 seconds is the effect's default.",
+      "params": {
+        "darkness": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0
+          ],
+          [
+            0.7,
+            0.6
+          ],
+          [
+            1,
+            0.85
+          ]
+        ],
+        "count": [
+          [
+            0,
+            8
+          ],
+          [
+            1,
+            8
+          ]
+        ],
+        "size": [
+          [
+            0,
+            0.15
+          ],
+          [
+            1,
+            0.15
+          ]
+        ],
+        "every": [
+          [
+            0,
+            6.0
+          ],
+          [
+            1,
+            6.0
           ]
         ]
       }
