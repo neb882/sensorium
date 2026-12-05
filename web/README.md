@@ -1194,7 +1194,7 @@ relative addresses, and the one thing it writes is the file the rater saves thro
   ran past its 15 minutes on 2026-12-03, though they passed. Run them locally after a change to a profile of the set, to an
   effect it uses, or to `lib/sitting.js`), `tests/rate-refuse.test.mjs` (the short set: a made-up side flashing 4 times a second is counted over the limit and not refused, a
   wrong Python figure as `disagrees`; the counting canvas is not in the document and no canvas in it changes while counting;
-  the parity frame within 2 levels) and `tests/rate-page.test.mjs` (whole sittings driven by the test on the short sets: one set, two sets with a skip, a stop and comments, a set left out, and a list that fails).
+  the parity frame within 2 levels) and `web/tests/rate-page-first-sitting.test.mjs`, `rate-page-set-skips.test.mjs`, `rate-page-start-flash.test.mjs` and `rate-page-two-sets.test.mjs` (whole sittings driven by the test on the short sets: one set, two sets with a skip, a stop and comments, a set left out, a list that fails, and the flashing choices; they share `ratepagetools.mjs`, which is not a test file).
   `web/tests/measure_count.mjs` times the count of one clip, `web/tests/page_figures.mjs` counts the clips of a set that only the page draws (and with `--sheet` draws its five sides in the page for a look), and `web/tests/shoot_rate.mjs [FOLDER] [real]` makes the report's screenshots (with `real`, only the first screen of the page as it is on record).
 
 ## Adding an effect
