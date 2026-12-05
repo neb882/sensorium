@@ -9,11 +9,12 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, WEB } from './support.mjs';
-import { SHORT_SET_FILE, readSet } from './ratetools.mjs';
+import { SHORT_SET_FILE, SHORT_PARITY_FILE, SET_NAMES, readSet } from './ratetools.mjs';
+import { registerSquare, squareProfile } from './guardtools.mjs';
 
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'";
 const TRIAL_FIELDS = ['comparison', 'scene', 'left', 'right', 'answer', 'chosen', 'close', 'ms', 'plays', 'rate', 'damped', 'counted'];
-const FILE_FIELDS = ['kind', 'format', 'sitting', 'label', 'shown_size', 'sets'];
+const FILE_FIELDS = ['kind', 'format', 'sitting', 'label', 'flashing', 'shown_size', 'sets'];
 const RATED_FIELDS = ['set', 'set_sha256', 'basis', 'order_seed', 'parity', 'refused', 'trials', 'comment'];
 const LONG = 120000; // a sitting's count and plays in software
 
@@ -63,9 +64,9 @@ after(async () => {
  * each set's bytes are served as given and the folder of its profile copies from web/tests. Collects the console, errors and
  * every request, with the body of each.
  */
-async function openRating({ width = 1280, height = 800, setBytes = shortBytes, touch = false, sets = null, index = null, indexStatus = 200, expectReady = true } = {}) {
+async function openRating({ width = 1280, height = 800, setBytes = shortBytes, touch = false, sets = null, index = null, indexStatus = 200, expectReady = true, reducedMotion = 'no-preference' } = {}) {
   sets ??= [{ ...KETAMINE, bytes: setBytes }];
-  const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, acceptDownloads: true });
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, acceptDownloads: true, reducedMotion });
   const page = await context.newPage();
   page.setDefaultTimeout(LONG);
   const seen = { console: [], errors: [], requests: [], bodies: [], texts: [] };
@@ -74,12 +75,15 @@ async function openRating({ width = 1280, height = 800, setBytes = shortBytes, t
   page.on('requestfailed', (r) => seen.errors.push(`request failed: ${r.url()}`));
   page.on('request', (r) => { seen.requests.push(r.url()); seen.bodies.push(`${r.method()} ${r.postData() ?? ''}`); });
   await page.route('**/rate/sets/index.json', (route) => route.fulfill({ status: indexStatus, body: JSON.stringify(index ?? sets.map((s) => s.name)), contentType: 'application/json' }));
+  // The short sets name `parity.png`: since WB-42 the site has none of its own, so the tests serve theirs.
+  await page.route('**/rate/parity.png', (route) => route.fulfill({ body: fs.readFileSync(SHORT_PARITY_FILE), contentType: 'image/png' }));
   for (const set of sets) {
     await page.route(`**/rate/sets/${set.name}.json`, (route) => route.fulfill({ body: set.bytes, contentType: 'application/json' }));
     // The set's own copies of the profiles are read from the folder beside it (WB-35), so the short sets' are given too.
-    if (set.folder) {
+    if (set.folder || set.files) {
       await page.route(`**/rate/sets/${set.name}/*.json`, (route) => {
         const name = new URL(route.request().url()).pathname.split('/').pop();
+        if (set.files?.[name]) return route.fulfill({ body: set.files[name], contentType: 'application/json' });
         return route.fulfill({ body: fs.readFileSync(path.join(WEB, 'tests', set.folder, name)), contentType: 'application/json' });
       });
     }
@@ -91,20 +95,24 @@ async function openRating({ width = 1280, height = 800, setBytes = shortBytes, t
   return { context, page, seen, look };
 }
 
-/** Ticks the flash box, begins, and waits for the first trial's first play to end. */
-async function beginSitting(page, look) {
-  assert.equal(await page.locator('#begin').isDisabled(), true, 'the sitting cannot begin before the box is ticked');
-  await page.locator('#flash-ok').check();
+/** Chooses how the clips are shown (as made, or reduced), begins, and waits for the first trial's first play to end. */
+async function beginSitting(page, look, how = 'as-made', total = undefined) {
+  assert.equal(await page.locator('#begin').isDisabled(), true, 'the sitting cannot begin before a flashing choice is made');
+  await page.locator(how === 'reduced' ? '#flash-reduced' : '#flash-as-made').check();
   await page.locator('#begin').click();
   await look();
-  await trialShown(page);
+  await trialShown(page, total);
 }
 
 /** Waits for a substance's first trial, and holds that every frame of every clip of it was counted first. */
-async function trialShown(page) {
-  await page.locator('#trial').waitFor({ state: 'visible' });
+async function trialShown(page, total = 2 * 5 * 24) {
+  try {
+    await page.locator('#trial').waitFor({ state: 'visible' });
+  } catch (error) {
+    throw new Error(`no trial was shown; status: ${await page.locator('#status').innerText()}; ${await page.locator('#count-status').innerText()}; ${error.message}`);
+  }
   const bar = await page.evaluate(() => { const b = document.getElementById('count-progress'); return { value: b.value, max: b.max }; });
-  assert.deepEqual(bar, { value: 2 * 5 * 24, max: 2 * 5 * 24 }, 'every frame of every clip was counted before the first trial');
+  assert.deepEqual(bar, { value: total, max: total }, 'every frame of every clip was counted before the first trial');
 }
 
 /** Chooses the answer of a substance's row on the first screen (`memory`, `read-or-watched`, `rather-not-say`, `skipped`). */
@@ -155,7 +163,7 @@ async function saveFile(page) {
 }
 
 /** The saved file of a sitting: its top, and the entries of `sets` (each as `rated`, or `skipped`, or `not-reached`) in order. */
-function checkTop(name, data, { label, entries }) {
+function checkTop(name, data, { label, entries, flashing = 'as-made' }) {
   assert.match(name, /^rating-[0-9a-f]{16}\.json$/);
   assert.deepEqual(Object.keys(data), FILE_FIELDS, 'the top of the file is exactly the table\'s');
   assert.equal(data.kind, 'sensorium-rating');
@@ -163,6 +171,7 @@ function checkTop(name, data, { label, entries }) {
   assert.equal(name, `rating-${data.sitting}.json`);
   assert.match(data.sitting, /^[0-9a-f]{16}$/);
   assert.equal(data.label, label);
+  assert.equal(data.flashing, flashing, 'the file says how the clips were shown');
   assert.equal(data.shown_size.length, 2);
   assert.ok(data.shown_size[0] > 0 && data.shown_size[0] <= 480 && data.shown_size[1] > 0 && data.shown_size[1] <= 270, `shown at ${data.shown_size}`);
   assert.equal(data.sets.length, entries.length);
@@ -204,8 +213,8 @@ function checkRated(got, { set, trials, refused, basis, comment: said }) {
 }
 
 /** The file of a sitting of the one short set, as before WB-41 but for its new shape. */
-function checkFile(name, data, setBytes, { trials, refused, basis, label, comment: said = null }) {
-  checkTop(name, data, { label, entries: [{ set: shortSet, bytes: setBytes, status: 'rated', trials, refused, basis, comment: said }] });
+function checkFile(name, data, setBytes, { trials, refused, basis, label, comment: said = null, flashing = 'as-made' }) {
+  checkTop(name, data, { label, flashing, entries: [{ set: shortSet, bytes: setBytes, status: 'rated', trials, refused, basis, comment: said }] });
 }
 
 function checkSeen(seen, name) {
@@ -471,11 +480,11 @@ test('two sets, the first skipped on the first screen: only the second is asked 
   }
 });
 
-test('every substance skipped: the start button is off, with a line that says why, though the box is ticked', async () => {
+test('every substance skipped: the start button is off, with a line that says why, though a flashing choice is made', async () => {
   const { context, page } = await openRating({ sets: TWO });
   try {
-    await page.locator('#flash-ok').check();
-    assert.equal(await page.locator('#begin').isDisabled(), false, 'with the box ticked and nothing skipped, the sitting can begin');
+    await page.locator('#flash-as-made').check();
+    assert.equal(await page.locator('#begin').isDisabled(), false, 'with a choice made and nothing skipped, the sitting can begin');
     assert.equal(await page.locator('#begin-why').innerText(), '');
     await choose(page, 0, 'skipped');
     assert.equal(await page.locator('#begin').isDisabled(), false, 'one still to rate');
@@ -493,7 +502,7 @@ test('every substance skipped: the start button is off, with a line that says wh
 test('with one set in the list, its skip leaves nothing to rate', async () => {
   const { context, page } = await openRating();
   try {
-    await page.locator('#flash-ok').check();
+    await page.locator('#flash-as-made').check();
     await choose(page, 0, 'skipped');
     assert.equal(await page.locator('#begin').isDisabled(), true);
   } finally {
@@ -636,3 +645,212 @@ test('the list on record names the sets the page offers, each a file of web/rate
   for (const name of list) assert.ok(fs.existsSync(path.join(WEB, 'rate/sets', `${name}.json`)), name);
   assert.equal(/ketamine-1/.test(fs.readFileSync(path.join(WEB, 'rate.js'), 'utf8')), false);
 });
+
+// ---- WB-42: flashing is warned of and not capped, and the rater chooses how the clips are shown ----
+
+const FLASH_TOTAL = 2 * 2 * 48; // 2 scenes, 2 sides, 48 frames
+
+/** A short set whose first side flashes 4 times a second (a made-up effect, registered in the page), beside the unaltered clip. */
+async function flashingSet() {
+  const profile = squareProfile('squarewave', { hz: 4 });
+  const profileBytes = Buffer.from(JSON.stringify(profile));
+  const made = JSON.parse(shortBytes.toString('utf8'));
+  made.name = 'flashing-1';
+  made.substance = 'the flashing test substance';
+  made.frames = 48;
+  made.profiles = { squarewave: crypto.createHash('sha256').update(profileBytes).digest('hex') };
+  made.sides = { s1: { profile: 'squarewave', without: [] }, s3: { profile: null, without: [] } };
+  made.seeds = { s1: [null], s3: [] };
+  made.comparisons = [{ id: 'c1', a: 's1', b: 's3' }];
+  made.python = { rise: { s1: { output: 0, input: 0 }, s3: { output: 0, input: 0 } }, across: { s1: { output: 0, input: 0 }, s3: { output: 0, input: 0 } } };
+  return { made, profileBytes };
+}
+
+/** The page's own count of the flashing side, written into the set as its Python figure so that the page and the set agree. */
+async function agreeing() {
+  const { made, profileBytes } = await flashingSet();
+  const { context, page } = await openRating({ setBytes: Buffer.from(JSON.stringify(made)), sets: [{ name: 'flashing-1', bytes: Buffer.from(JSON.stringify(made)), files: { 'squarewave.json': profileBytes } }] });
+  try {
+    await page.evaluate(() => { window.sensorium = { register: window.rating.register }; });
+    await registerSquare(page);
+    const figures = await page.evaluate(async () => {
+      const sitting = await import('./lib/sitting.js');
+      const loaded = await sitting.loadSet('rate/sets/flashing-1.json');
+      const out = {};
+      for (const scene of loaded.set.scenes) for (const side of Object.keys(loaded.set.sides)) {
+        const done = await sitting.countClip(window.rating.api, loaded.photo, loaded.set, scene, side, { profiles: loaded.profiles, allowFlicker: true });
+        (out[scene] ??= {})[side] = { output: done.output, input: done.input };
+      }
+      return out;
+    });
+    made.python = figures;
+    return { made, bytes: Buffer.from(JSON.stringify(made)), profileBytes };
+  } finally {
+    await context.close();
+  }
+}
+
+async function openFlashing(extra = {}) {
+  const set = await agreeing();
+  const opened = await openRating({ sets: [{ name: 'flashing-1', bytes: set.bytes, files: { 'squarewave.json': set.profileBytes } }], ...extra });
+  await opened.page.evaluate(() => { window.sensorium = { register: window.rating.register }; });
+  await registerSquare(opened.page);
+  return { ...opened, set };
+}
+
+test('the first screen offers two flashing choices, neither chosen, and the start button is off until one is', async () => {
+  const { context, page } = await openRating();
+  try {
+    assert.equal(await page.locator('#flash-as-made').isChecked(), false);
+    assert.equal(await page.locator('#flash-reduced').isChecked(), false);
+    assert.equal(await page.locator('#flash-ok').count(), 0, 'the old tick box is gone');
+    assert.equal(await page.locator('label[for="flash-as-made"]').innerText(), 'Show the clips as made');
+    assert.equal(await page.locator('label[for="flash-reduced"]').innerText(), 'Reduce flashing');
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('input[name="flashing"]')].map((box) => box.type)), ['radio', 'radio'], 'two radio buttons of one group');
+    assert.equal(await page.locator('#begin').isDisabled(), true);
+    assert.match(await page.locator('#begin-why').innerText(), /Choose how the clips are shown/);
+    const words = await page.locator('#intro').innerText();
+    assert.match(words, /some of them can flash more than 3 times a second/);
+    assert.match(words, /photosensitive epilepsy/);
+    assert.match(words, /softened clip is not quite the clip that was made/);
+    assert.match(words, /not been checked against an established flash tester/);
+    assert.match(words, /saturated red/);
+    assert.doesNotMatch(words, /left out|leaves out|over the limit/i, 'no sentence says a clip over the limit is left out');
+    await page.locator('label[for="flash-reduced"]').click();
+    assert.equal(await page.locator('#begin').isDisabled(), false);
+    assert.equal(await page.locator('#begin-why').innerText(), '');
+    await page.locator('label[for="flash-as-made"]').click();
+    assert.equal(await page.locator('#flash-reduced').isChecked(), false, 'one group: the second choice takes the first back');
+    assert.equal(await page.locator('#begin').isDisabled(), false);
+    // The keyboard: the arrow keys move between the two and a screen reader hears a group with its legend.
+    await page.locator('#flash-as-made').focus();
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await page.locator('#flash-reduced').isChecked(), true);
+    assert.equal(await page.evaluate(() => document.getElementById('flash-reduced').closest('fieldset').querySelector('legend').textContent), 'How should the clips be shown?');
+  } finally {
+    await context.close();
+  }
+});
+
+test('where the device asks for reduced motion, "Reduce flashing" is chosen at first and can be changed', async () => {
+  const { context, page } = await openRating({ reducedMotion: 'reduce' });
+  try {
+    assert.equal(await page.locator('#flash-reduced').isChecked(), true);
+    assert.equal(await page.locator('#flash-as-made').isChecked(), false);
+    assert.equal(await page.locator('#begin').isDisabled(), false);
+    await page.locator('label[for="flash-as-made"]').click();
+    assert.equal(await page.locator('#flash-as-made').isChecked(), true);
+    assert.equal(await page.locator('#flash-reduced').isChecked(), false);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the flashing choice is in the saved file as chosen: "reduced" under reduced motion, "as-made" after a change', async () => {
+  const { context, page, seen, look } = await openRating({ reducedMotion: 'reduce', sets: [{ ...SECOND }] });
+  try {
+    await page.locator('#begin').click(); // the choice made for the device
+    await trialShown(page);
+    await answerAll(page, look);
+    await comment(page);
+    await page.locator('#done').waitFor({ state: 'visible' });
+    const reduced = await saveFile(page);
+    assert.equal(reduced.data.flashing, 'reduced');
+    assert.equal(Object.keys(reduced.data)[4], 'flashing', 'the file says it at its top, beside the label');
+    checkSeen(seen, reduced.name);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a clip over the limit is shown, and its trials are in the file with the figure the page counted; a clip that disagrees with the Python is still left out', async () => {
+  const { context, page, set } = await openFlashing();
+  try {
+    await beginSitting(page, async () => {}, 'as-made', FLASH_TOTAL);
+    const answers = await answerAll(page, async () => {});
+    assert.equal(answers.length, 4, 'the flashing side is in every trial: 1 comparison, 2 scenes, each twice');
+    await comment(page);
+    await page.locator('#done').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#left-out').isVisible(), false, 'nothing was left out');
+    const { data } = await saveFile(page);
+    const rated = data.sets[0];
+    assert.deepEqual(rated.refused, []);
+    assert.equal(rated.trials.length, 4);
+    for (const trial of rated.trials) {
+      const figure = trial.counted[trial.left === 's1' ? 0 : 1];
+      assert.ok(figure > 3, `the flashing side was counted at ${figure} a second`);
+      assert.equal(figure, set.made.python[trial.scene].s1.output);
+    }
+    assert.doesNotMatch(await page.locator('#done').innerText(), /limit/);
+  } finally {
+    await context.close();
+  }
+  // A figure that disagrees with the page's count leaves the clip out, as before.
+  const wrong = JSON.parse(set.bytes.toString('utf8'));
+  wrong.python.rise.s1.output += 1;
+  const bytes = Buffer.from(JSON.stringify(wrong));
+  const again = await openRating({ sets: [{ name: 'flashing-1', bytes, files: { 'squarewave.json': set.profileBytes } }] });
+  try {
+    await again.page.evaluate(() => { window.sensorium = { register: window.rating.register }; });
+    await registerSquare(again.page);
+    await beginSitting(again.page, async () => {}, 'as-made', FLASH_TOTAL);
+    const answers = await answerAll(again.page, async () => {});
+    assert.equal(answers.length, 2, 'the scene whose count disagrees is left out');
+    await comment(again.page);
+    const { data } = await saveFile(again.page);
+    assert.deepEqual(data.sets[0].refused, [{ scene: 'rise', side: 's1', why: 'disagrees' }]);
+  } finally {
+    await again.context.close();
+  }
+});
+
+for (const how of ['as-made', 'reduced']) {
+  test(`${how}: a clip that flashes plays ${how === 'as-made' ? 'with no softening and `damped` false' : 'softened and `damped` true'}`, async () => {
+    const { context, page } = await openFlashing();
+    try {
+      await beginSitting(page, async () => {}, how, FLASH_TOTAL);
+      const answers = await answerAll(page, async () => {});
+      assert.equal(answers.length, 4);
+      await comment(page);
+      await page.locator('#done').waitFor({ state: 'visible' });
+      const { data } = await saveFile(page);
+      assert.equal(data.flashing, how);
+      assert.equal(data.sets[0].trials.length, 4);
+      for (const trial of data.sets[0].trials) assert.equal(trial.damped, how === 'reduced', `${trial.scene}: damped ${trial.damped}`);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test('the real first screen, for every listed set, names no profile, effect, file or side, and offers the two choices', async () => {
+  const effects = JSON.parse(fs.readFileSync(path.join(WEB, 'effects.json'), 'utf8'));
+  // The real sets, with no route: the page reads the files of the site.
+  const context2 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page2 = await context2.newPage();
+  page2.setDefaultTimeout(LONG);
+  try {
+    await page2.goto(`${site.url}rate.html`);
+    await page2.waitForSelector('#status[data-state]', { state: 'attached' });
+    assert.equal(await page2.locator('#status').getAttribute('data-state'), 'ready');
+    const text = `${await page2.title()}\n${await page2.evaluate(() => document.documentElement.outerHTML)}`;
+    assert.equal(await page2.locator('#substances fieldset').count(), SET_NAMES.length, 'a row for each listed set');
+    for (const name of SET_NAMES) {
+      const set = readSet(path.join(WEB, 'rate/sets', `${name}.json`));
+      const used = new Set();
+      for (const profile of Object.keys(set.profiles)) for (const use of JSON.parse(fs.readFileSync(path.join(WEB, 'rate/sets', name, `${profile}.json`), 'utf8')).effects) used.add(use.effect);
+      const words = [name, 'draft', '0.5', 'parity.png', 'sets/', ...Object.keys(set.profiles), ...Object.keys(set.profiles).map((p) => `${p}.json`), ...Object.keys(set.sides)];
+      for (const effect of effects.filter((e) => used.has(e.name))) words.push(effect.name, effect.title);
+      for (const word of words.filter(Boolean)) {
+        const found = new RegExp(`(?<![\\w-])${word.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}(?![\\w-])`, 'i').test(text);
+        // A substance's own name is the legend of its row; a profile that carries only that name (`ketamine`) is not a leak there.
+        if (found && !SUBSTANCE_WORDS.has(word.toLowerCase())) assert.fail(`${name}: the first screen names "${word}"`);
+      }
+    }
+    assert.equal(await page2.locator('#flash-as-made').count(), 1);
+    assert.equal(await page2.locator('#flash-reduced').count(), 1);
+  } finally {
+    await context2.close();
+  }
+});
+const SUBSTANCE_WORDS = new Set(['ketamine', 'psilocybin', 'lsd']);

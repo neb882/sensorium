@@ -65,6 +65,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--text); outl
 .answer[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 
 .gate { margin: 0 0 16px; padding: 4px 12px; border: 2px solid var(--warn-line); border-radius: 6px; background: var(--warn-bg); }
+.gate legend { font-weight: 700; padding: 0 4px; }
 .gate label { display: flex; gap: 12px; align-items: center; min-height: var(--hit); font-weight: 600; }
 .gate input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--accent); }
 .gate p { margin: 4px 0 8px; }

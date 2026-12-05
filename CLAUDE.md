@@ -147,6 +147,8 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
     flashing (the softening of WB-09 and WB-10). Nothing plays until it is answered. It remembers the answer, which
     a "Flashing" list under Tune changes, and where the device asks for reduced motion "Reduce flashing" has the
     focus and Escape answers it (FL-07 with WB-36; it replaced WB-26's tick box).
+  - **The rating page** (`web/rate.html`) offers the same two choices before a sitting, with neither chosen at first.
+    It leaves no clip out for flashing, and the saved file says which was chosen (WB-42).
   - **The command line** counts every clip it writes and prints the count, with a warning over the limit. The clip is
     written under the name asked for, with status 0 (FL-07). `--allow-flicker` is accepted and ignored.
   - **A clip sent to a person** goes with its count and, over the limit, a line that says it flashes.

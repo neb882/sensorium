@@ -1,0 +1,68 @@
+{
+  "format": 1,
+  "name": "psilocybin-1",
+  "class": "psychedelic",
+  "about": "A first try at psilocybin, not offered on the page. It follows what a second model saw in the one reference video's state of that name: rays of stepped copies in the outer part of the picture with the colours parted along them, an outer band that swells, a middle that is left alone, and late a fine pattern that takes over the edges. Every strength is a guess that nobody has rated.",
+  "effects": [
+    {
+      "effect": "stepped-copies",
+      "standing": "guessed",
+      "source": "A second model described the outer rays as 5 to 8 stepped copies pointing straight away from the frame's centre, 0.012 to 0.025 of the height apart and 25 to 45 percent solid, with the middle untouched (docs/REFERENCES.md, 'What a second model saw in the other states of video 1'). Six copies over a reach of 0.11 put them 0.018 apart. The wave is the outer band's swell, which the orchestrator measured at 4.3 seconds ('How the footage is moved'); its depth is a guess.",
+      "params": {
+        "reach": {
+          "curve": [[0, 0], [0.5, 0.06], [1, 0.11]],
+          "waves": [{"period": 4.3, "depth": [[0, 0], [1, 0.03]], "phase": 0.0}]
+        },
+        "copies": [[0, 6]],
+        "solidity": [[0, 0.4], [1, 0.6]],
+        "fade": [[0, 0.3]],
+        "place": [[0, -1]],
+        "rays": [[0, 1]]
+      }
+    },
+    {
+      "effect": "chromatic-aberration",
+      "standing": "guessed",
+      "source": "The same description: red-orange, green and cyan-blue part along the direction of the rays, strongest in the outer part. The built effect parts the colours away from the centre and more toward the edges. The size is a guess.",
+      "params": {
+        "spread": [[0, 0], [1, 0.012]],
+        "outward": [[0, 1]]
+      }
+    },
+    {
+      "effect": "drifting",
+      "standing": "guessed",
+      "source": "The orchestrator measured the state's outer band swelling every 4.3 seconds and the middle holding still (docs/REFERENCES.md, 'How the footage is moved'). A flow kept to the outer part, with a wave on its amount at that period, stands for it. The amounts are guesses.",
+      "params": {
+        "amount": {
+          "curve": [[0, 0], [1, 0.012]],
+          "waves": [{"period": 4.3, "depth": [[0, 0], [1, 0.01]], "phase": 0.0}]
+        },
+        "size": [[0, 0.12]],
+        "speed": [[0, 0.05]],
+        "reach": [[0, 0.45], [1, 0.3]]
+      }
+    },
+    {
+      "effect": "symmetrical-texture-repetition",
+      "standing": "guessed",
+      "source": "Late in the state a fine maze of ridges, one repeat 0.018 to 0.032 of the height, creeps in from the borders and redraws the rays (the same description). Nothing built draws a maze. Small mirrored cells kept away from the middle stand in for a pattern that takes over the edges late; they are coarser than the maze and are rosettes, not ridges.",
+      "params": {
+        "solidity": [[0, 0], [0.7, 0], [1, 0.7]],
+        "cell": [[0, 0.05]],
+        "folds": [[0, 4]],
+        "share": [[0, 0.9]],
+        "texture": [[0, 0.6]],
+        "outward": [[0, 1]]
+      }
+    },
+    {
+      "effect": "colour-enhancement",
+      "standing": "guessed",
+      "source": "The first description of the reference calls the state's colours richer than the unaltered footage (docs/REFERENCES.md, 'Video 1, state by state'). The amount is a guess.",
+      "params": {
+        "vividness": [[0, 0], [1, 0.35]]
+      }
+    }
+  ]
+}

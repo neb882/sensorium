@@ -24,10 +24,13 @@
     <p>You will see pairs of clips, each 12 seconds long, side by side (one above the other on a narrow screen). For each pair, choose the clip that is closer to what you remember or know of the substance asked about, or say that you see no difference. Both clips are approximations, and neither is right. The page does not say what either clip is.</p>
     <p>Nothing you choose leaves this device: the page sends nothing anywhere and keeps nothing once it is closed. At the end you can save your choices as a file on this device. The file is yours to keep or to hand on.</p>
 
-    <div class="gate">
-      <label for="flash-ok"><input type="checkbox" id="flash-ok" autocomplete="off"> <span>The clips move, and parts of them can grow lighter and darker. Flashing pictures can trigger seizures in people with photosensitive epilepsy. I have read this and want to go on.</span></label>
-      <p class="small">Before any clip is shown, the page draws every clip out of sight and counts how often each part of it flashes, and it leaves out a clip over the limit of 3 flashes a second. While a clip plays, the page also turns it down if it starts to flash. This count is the project's own first try: it has not been checked against an established flash tester, and it does not look for flashing saturated red.</p>
-    </div>
+    <fieldset class="gate" id="flashing-choice">
+      <legend>How should the clips be shown?</legend>
+      <p>The clips move, and some of them can flash more than 3 times a second. Flashing pictures can trigger seizures in people with photosensitive epilepsy. Choose one to begin.</p>
+      <label for="flash-as-made"><input type="radio" name="flashing" value="as-made" id="flash-as-made" autocomplete="off"> <span>Show the clips as made</span></label>
+      <label for="flash-reduced"><input type="radio" name="flashing" value="reduced" id="flash-reduced" autocomplete="off"> <span>Reduce flashing</span></label>
+      <p class="small">With "Reduce flashing" the page turns a clip down when it starts to flash, so a softened clip is not quite the clip that was made. Before any clip is shown, the page draws every clip out of sight and counts how often each part of it flashes, and the count is saved with your answers. This count is the project's own first try: it has not been checked against an established flash tester, and it does not look for flashing saturated red.</p>
+    </fieldset>
 
     <p class="small">If you choose "My own memory", the saved file says something about you: that you remember what is asked about. The file stays on this device, and it is yours to keep or to hand on.</p>
     <div id="substances"></div>
@@ -111,7 +114,7 @@
   <section id="done" aria-labelledby="done-title" hidden>
     <h2 id="done-title">That is all</h2>
     <p>Thank you. Save the file of your choices: it is made on this device and saved by your browser, and nothing is sent. The file is yours to keep or to hand on.</p>
-    <p id="left-out" class="small" hidden>Some clips were left out, because the page's count of their flashing was over the limit or did not match the count on record. The file says which.</p>
+    <p id="left-out" class="small" hidden>Some clips were left out, because the page's count of their flashing did not match the count on record. The file says which.</p>
     <button type="button" id="save">Save my choices</button>
     <p id="saved" class="small" role="status" hidden>Saved. You can close this page.</p>
   </section>

@@ -23,9 +23,10 @@ before(async () => {
   grey = await greyClip(browser, 0.5, { seconds: SECONDS });
   // Made frame by frame at exact times, not recorded at real time: a loaded runner recorded this clip with 5 frames a second
   // and fewer, which flash only once or twice a second, and the guard rightly did not act on it (HK-06).
-  // Its levels are black and white (HK-08): the effect halves a grey, so its levels are 0, 128 and 255, and every step between
-  // two of them is a swing of 0.216 in luminance or more. The earlier greys 128 and 191 gave 96 as the dark frame, and the
-  // step from 96 to 128 is 0.0989, just under the count's 0.1: whether a step counted depended on which frames were drawn.
+  // Its levels are grey 128 and white (HK-08): the effect halves a level, so the levels in play are 64, 128 and 255, and every
+  // step between two of them is a swing of 0.165 in luminance or more. The earlier greys 128 and 191 gave 96 as the dark frame,
+  // and the step from 96 to 128 is 0.0989, just under the count's 0.1: whether a step counted depended on which frames were
+  // drawn. (Black and white were tried first: black halved is black, so the effect did nothing in the dark phase.)
   // 2 cycles a second, not 4: sampled at 10 frames a second the clip still flashes twice a second, and an effect that flips
   // at every drawn frame (`drawn`) then flashes more than it does.
   const maker = await openPage(browser, site);

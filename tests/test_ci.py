@@ -1,6 +1,7 @@
 """What `.github/workflows/test.yml` must hold for the browser tests to finish in their time. Read as text: the
 runner's YAML reader is not a dependency of the project."""
 
+import json
 import re
 import shutil
 import subprocess
@@ -39,6 +40,20 @@ def test_the_browser_tests_are_split_in_shards_that_cover_every_file():
 def test_the_result_job_judges_the_browser_shards():
     result = job("result")
     assert re.search(r"needs: \[[^\]]*\bbrowser\b", result) and "needs.browser.result" in result
+
+
+def test_the_rating_counts_run_one_job_for_each_set_of_the_list():
+    # WB-42: one job counted one set in about 7 minutes; with a set for each substance a job takes one set, named in the
+    # environment variable that `sceneTests` in web/tests/ratetools.mjs reads, and the workflow names exactly the sets
+    # of the list the rating page offers.
+    listed = json.loads((ROOT / "web/rate/sets/index.json").read_text(encoding="utf8"))
+    count = job("rate-count")
+    matrix = re.search(r"(?m)^\s+set: \[([\w, -]+)\]$", count)
+    assert matrix, "the rate-count job has no matrix of sets"
+    assert [name.strip() for name in matrix.group(1).split(",")] == listed, "the workflow's sets are not the list's, in its order"
+    assert re.search(r"(?m)^\s+SENSORIUM_RATE_SET: \$\{\{ matrix\.set \}\}$", count), "each job is not given its set"
+    assert "fail-fast: false" in count
+    assert re.search(r"needs: \[[^\]]*\brate-count\b", job("result")) and "needs.rate-count.result" in job("result")
 
 
 def test_ffmpeg_comes_from_kept_packages_before_anything_else_runs_apt():
