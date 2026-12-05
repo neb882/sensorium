@@ -1,4 +1,4 @@
-# Request 029 (a build job): dph-datura-2, with the blur stretched along an angle
+# Request 029 (a build job): deliriants-2, with the blur stretched along an angle
 
 **Asked:** 2026-12-02. **Kind:** build. Read "Build jobs" in `docs/EXCHANGE.md` first, and do it after 028.
 
@@ -26,10 +26,10 @@ render than your last rounds did.
 
 ## What to build
 
-- Branch `gm-029-dph-datura-2`, from `origin/main`.
-- One new file, `docs/drafts/dph-datura-2.json`, starting from `docs/drafts/dph-datura-1.json`.
+- Branch `gm-029-deliriants-2`, from `origin/main`.
+- One new file, `docs/drafts/deliriants-2.json`, starting from `docs/drafts/deliriants-1.json`.
 - A row in `docs/drafts/README.md`, and your reply.
-- `uv run sensorium check docs/drafts/dph-datura-2.json` and `uv run pytest tests/test_profile.py
+- `uv run sensorium check docs/drafts/deliriants-2.json` and `uv run pytest tests/test_profile.py
   tests/test_rules.py` must pass.
 
 ## What to do
@@ -46,12 +46,12 @@ render than your last rounds did.
 3. **Render:**
 
    ```
-   uv run sensorium render out/gp04/opening.mp4 -p docs/drafts/dph-datura-2.json -i 1 --rise 10 --no-sound -o out/exchange/renders/gm029-dph-datura-2-roundN.mp4
+   uv run sensorium render out/gp04/opening.mp4 -p docs/drafts/deliriants-2.json -i 1 --rise 10 --no-sound -o out/exchange/renders/gm029-deliriants-2-roundN.mp4
    ```
 
    - If it ends with status 3, do not watch that clip, do not pass `--allow-flicker`, and change the draft.
    - Read the command's flash line every round.
-4. **Measure each round as in reply 026,** set it beside the reference and `dph-datura-1`, and change the draft
+4. **Measure each round as in reply 026,** set it beside the reference and `deliriants-1`, and change the draft
    again.
    - Measure `luma`, `std`, `chroma`, `sharp`, `sy/sx` and `c/ctr`, and an outer against middle sharpness if you
      use `place`.
@@ -62,10 +62,10 @@ render than your last rounds did.
 
 ## The reply
 
-`docs/exchange/029-dph-datura-2-with-the-stretched-blur.reply.md`, on `exchange`, with:
+`docs/exchange/029-deliriants-2-with-the-stretched-blur.reply.md`, on `exchange`, with:
 - the branch and its head commit;
 - a table of the rounds: what changed, why, the measures, and whether it came nearer;
-- the final figures beside `dph-datura-1`'s and the reference's;
+- the final figures beside `deliriants-1`'s and the reference's;
 - whether the beading of round 2 of reply 026 is gone;
 - what no built effect can reach now, in order;
 - the flash line of every render you watched.

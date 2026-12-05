@@ -26,7 +26,7 @@ no merge of `origin/main` (the brief said not to). One round. No Python under `s
 - `web/README.md` ("Sound") and `docs/TESTS.md`.
 
 The page's words: every effect of `web/sound-effects.json` now has a module, so nothing of the lane's is refused. The one
-draft still refused is `dph-datura-12`, for `recorded` (AU-08, not the lane's), with the words it had. `web/sound-effects.json`
+draft still refused is `deliriants-12`, for `recorded` (AU-08, not the lane's), with the words it had. `web/sound-effects.json`
 already held `tinnitus` and its title, so it was not written again.
 
 ## Verified (commands run on this branch)

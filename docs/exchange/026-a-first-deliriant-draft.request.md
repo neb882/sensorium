@@ -12,12 +12,12 @@ opening, so a render of the opening can be set beside it frame for frame, as in 
 
 ## What to build
 
-Branch `gm-026-dph-datura-draft`, from `origin/main`. One new file, `docs/drafts/dph-datura-1.json`, a row in
+Branch `gm-026-deliriants-draft`, from `origin/main`. One new file, `docs/drafts/deliriants-1.json`, a row in
 `docs/drafts/README.md`, and your reply. Use only the built effects (`uv run sensorium effects`) and the profile
-format of `docs/PROFILES.md`, with `"class": "deliriant"`. `uv run sensorium check docs/drafts/dph-datura-1.json`
+format of `docs/PROFILES.md`, with `"class": "deliriant"`. `uv run sensorium check docs/drafts/deliriants-1.json`
 and `uv run pytest tests/test_profile.py tests/test_rules.py` must pass.
 
-Its `name` is `dph-datura-1`. Its `about` says that it is one profile for diphenhydramine and datura, that it was
+Its `name` is `deliriants-1`. Its `about` says that it is one profile for diphenhydramine and datura, that it was
 tuned against one artist's video (video 1's state labelled "deliriants", which names no one substance), what
 `docs/SUBSTANCES.md` says the sources on the two give, and that nobody has rated it. Read
 `docs/SUBSTANCES.md`, "Diphenhydramine and datura", first: where a source lists an effect a built effect can show
@@ -40,8 +40,8 @@ images, dimming), unless the video shows it.
    "What was measured from the files", has the orchestrator's measures). Measure what you can as in reply 019.
 2. Write the draft for a render with `--rise` over the part before the sink. Leave out the dark bush, the black,
    the grey grain field and anything else no built effect can draw, and list them.
-3. Render: `uv run sensorium render out/gp04/opening.mp4 -p docs/drafts/dph-datura-1.json -i 1 --rise 10
-   --no-sound -o out/exchange/renders/gm026-dph-datura-1-roundN.mp4`. If it ends with status 3, do not watch that
+3. Render: `uv run sensorium render out/gp04/opening.mp4 -p docs/drafts/deliriants-1.json -i 1 --rise 10
+   --no-sound -o out/exchange/renders/gm026-deliriants-1-roundN.mp4`. If it ends with status 3, do not watch that
    clip, do not pass `--allow-flicker`, and change the draft. Bursts of overexposure are where a flash can hide:
    keep each burst's rise and fall slower than the limit, and read the command's flash line every round.
 4. Measure, set beside the reference, change, at most four rounds. Stop early when a round brings nothing

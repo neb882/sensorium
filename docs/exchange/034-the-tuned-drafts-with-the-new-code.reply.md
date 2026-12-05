@@ -1,6 +1,6 @@
 # Reply 034: the tuned drafts with the new code changes
 
-**Answered:** 2026-12-02 (complete: all three drafts rendered at intensity 1.0 and evaluated beside their references). **Clips used:** the same two original 8-second 640 by 360 moving clips at 15 frames a second from reply 033 (`outdoor_walk.mp4` for `lsd-8` and `psilocybin-7`, input worst block `1.5` flashes a second from `0.00 s`, whole frame `0.0`; `dim_room.mp4` for `dph-datura-5`, input worst block `<= 1.0` flash a second, whole frame `0.0`), rendered at intensity `1.0` with `--seed 0`. No tuned copies were made. Nothing here says whether any render or reference resembles what a person sees, and no substance amounts are given.
+**Answered:** 2026-12-02 (complete: all three drafts rendered at intensity 1.0 and evaluated beside their references). **Clips used:** the same two original 8-second 640 by 360 moving clips at 15 frames a second from reply 033 (`outdoor_walk.mp4` for `lsd-8` and `psilocybin-7`, input worst block `1.5` flashes a second from `0.00 s`, whole frame `0.0`; `dim_room.mp4` for `deliriants-5`, input worst block `<= 1.0` flash a second, whole frame `0.0`), rendered at intensity `1.0` with `--seed 0`. No tuned copies were made. Nothing here says whether any render or reference resembles what a person sees, and no substance amounts are given.
 
 ---
 
@@ -30,7 +30,7 @@
 
 ---
 
-## 2. `dph-datura-5.json` beside videos 12 (FEETMAN100) and 4 (Stas Constantine)
+## 2. `deliriants-5.json` beside videos 12 (FEETMAN100) and 4 (Stas Constantine)
 
 ### Flash count (`dim_room.mp4`, intensity 1.0, seed 0)
 - Worst block: `1.0` flash a second (from `2.20 s`); whole frame: `0.0` (limit `3`).

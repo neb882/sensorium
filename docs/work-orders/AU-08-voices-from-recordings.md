@@ -47,7 +47,7 @@ public-domain mark. Put nobody else's recording in: no Freesound file, no music 
    Each phrase is shifted in pitch by resampling, by up to 3 semitones either way, drawn per phrase, and a deep voice
    (the effect's murmurs whose drawn pitch is under 120 Hz in AU-05's terms) by up to 5 semitones down. All draws come from
    the lattice hash with the effect's one seed, as AU-05 does, so renders are repeatable and the page can repeat them.
-4. **Defaults.** `recorded` 0, so nothing that exists changes. `docs/drafts/dph-datura-12.json`: dph-datura-10 with
+4. **Defaults.** `recorded` 0, so nothing that exists changes. `docs/drafts/deliriants-12.json`: deliriants-10 with
    `recorded` 1. Its values are guessed.
 5. **Documents.** `docs/SOUND.md`: the entry's row and "What is built". `CLAUDE.md`: in "Nothing here conflicts with
    GitHub's policies", the bullet "Nobody else's work" gains: except LibriVox readings, which are public domain and
@@ -62,7 +62,7 @@ public-domain mark. Put nobody else's recording in: no Freesound file, no music 
   points not tied to the energy (read through a test hook). Break each rule and see a test fail.
 - Over silence and over a quiet room clip, the guard holds the caps (`sensorium loudness`), as AU-05's tests do.
 - The draft at intensity 0 gives the input.
-- For the look-and-listen check: `out/au08/room.mkv` (the AU-05 room clip through dph-datura-12 at 1) and
+- For the look-and-listen check: `out/au08/room.mkv` (the AU-05 room clip through deliriants-12 at 1) and
   `out/au08/voices-alone.wav`, each measured with `sensorium loudness` against its input, and the clip counted with
   `sensorium flash`.
 

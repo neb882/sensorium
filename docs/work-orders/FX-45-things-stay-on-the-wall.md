@@ -84,7 +84,7 @@ Page only. `apparitions` and `projections` are prototypes with no Python version
    - `projections` on the moving window: a page's drawn rectangle the same way, and after a move that carries a page
      wholly off the frame it is placed again inside it and comes in over one second.
    - A profile with everything off still feeds the follow each frame (through `observe`).
-   - The existing tests of both effects, and `web/tests/draft-dph-datura.test.mjs`, pass unchanged.
+   - The existing tests of both effects, and `web/tests/draft-deliriants.test.mjs`, pass unchanged.
 5. **Words:** each effect's header and `summary`; `web/README.md` (the list of `lib/`, the rows of the two
    prototypes, and the sentence that says tracers is the one effect that holds memory and uses `info`);
    `docs/EFFECTS.md` (the two prototypes' rows: "things that follow the scene when the camera moves" leaves the list
@@ -106,7 +106,7 @@ for every frame of an effect that is off, as it does today.
   mkdir -p out/clips out/fx-45
   curl -sSL -o out/clips/room.mp4 https://archive.org/download/nps-video-eise-red-guest-room/eise-11RedRoomandPaintings_1280x720.mp4
   ffmpeg -ss 5 -t 22 -i out/clips/room.mp4 -vf "eq=gamma=0.45:saturation=0.75" -c:v libx264 -crf 12 -c:a copy out/clips/room-dim.mp4
-  node tools/page_clip.mjs --profile web/profiles/dph-datura-draft.json --video out/clips/room-dim.mp4 --intensity 1 --seconds 20 --rise 14 --height 540 --frames out/fx-45/frames --out out/fx-45/deliriant-dim.mp4
+  node tools/page_clip.mjs --profile web/profiles/deliriants-draft.json --video out/clips/room-dim.mp4 --intensity 1 --seconds 20 --rise 14 --height 540 --frames out/fx-45/frames --out out/fx-45/deliriant-dim.mp4
   ```
 
   The file is 15,513,791 bytes. The draw takes about 15 minutes in software. Frames are written as `%05d.png` from

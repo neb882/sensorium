@@ -39,7 +39,7 @@ hallucination and describe it in our words).
 8. Stills for the orchestrator on the test video's frame and the darkest test picture: panels alone, the drawing
    alone, the frames alone, then all at 0.5 and 1. Put them in `docs/reports/FX-41/`.
 
-Do not put the prototype into `web/profiles/dph-datura-draft.json`. DR-07 does that.
+Do not put the prototype into `web/profiles/deliriants-draft.json`. DR-07 does that.
 
 ## Checks
 

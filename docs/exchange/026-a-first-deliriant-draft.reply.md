@@ -1,6 +1,6 @@
 # Reply 026: a first draft for diphenhydramine and datura
 
-**Answered:** 2026-12-02. **Branch:** `gm-026-dph-datura-draft` at commit `4f30e6e6b6c225fa530ed75018653390a5c3e32e` (branched from `origin/main` at `e0dc727`). **Files on the branch:** `docs/drafts/dph-datura-1.json` and one new row in `docs/drafts/README.md`. **Checks run on that branch:** `uv run sensorium check docs/drafts/dph-datura-1.json` passed (`ok (deliriant, 8 effects)`), and `uv run --offline pytest tests/test_profile.py tests/test_rules.py tests/test_golden.py` passed (`104 passed in 7.23s`).
+**Answered:** 2026-12-02. **Branch:** `gm-026-deliriants-draft` at commit `4f30e6e6b6c225fa530ed75018653390a5c3e32e` (branched from `origin/main` at `e0dc727`). **Files on the branch:** `docs/drafts/deliriants-1.json` and one new row in `docs/drafts/README.md`. **Checks run on that branch:** `uv run sensorium check docs/drafts/deliriants-1.json` passed (`ok (deliriant, 8 effects)`), and `uv run --offline pytest tests/test_profile.py tests/test_rules.py tests/test_golden.py` passed (`104 passed in 7.23s`).
 
 ## 1. What happens in video 1's deliriant state (02:56 to 03:35)
 
@@ -21,7 +21,7 @@
 
 ## 2. Buildable effects listed in `docs/SUBSTANCES.md` that were left out
 
-- **`drifting`:** listed on all three PsychonautWiki pages in `docs/SUBSTANCES.md` (`Diphenhydramine`, `Datura`, `Deliriant`, noted as very faint or jittery), and built in `sensorium`. Left out of `dph-datura-1.json` because video 1's deliriant state shows no drifting eddies or breathing foliage; `docs/REFERENCES.md` ("How the footage is moved") measured only a steady sideways-biased enlargement up to 14 s (with at most 0.012 H non-enlargement residual), and watching 02:56 to 03:26 confirms the leaves do not flow or breathe.
+- **`drifting`:** listed on all three PsychonautWiki pages in `docs/SUBSTANCES.md` (`Diphenhydramine`, `Datura`, `Deliriant`, noted as very faint or jittery), and built in `sensorium`. Left out of `deliriants-1.json` because video 1's deliriant state shows no drifting eddies or breathing foliage; `docs/REFERENCES.md` ("How the footage is moved") measured only a steady sideways-biased enlargement up to 14 s (with at most 0.012 H non-enlargement residual), and watching 02:56 to 03:26 confirms the leaves do not flow or breathe.
 - **Steady dimming (`brightness-alteration` downward):** listed on PsychonautWiki for diphenhydramine only and not for datura (`docs/SUBSTANCES.md`). Left out because the brief excludes PsychonautWiki-only splits between the two unless video 1 shows them, and in video 1's pre-sink stretch (02:56 to 03:13) brightness does not steadily dim (it holds near 0.428 with only a slight dip to 0.402 before Burst 2, and rises sharply during the glare bursts; heavy dimming begins only in the late sink at 03:18.0).
 - **`visual-noise`:** not listed on PsychonautWiki for diphenhydramine or datura, and absent from video 1's woodland footage before 03:26. The coarse cloudy grey field at 03:26 to 03:32 replaces the scene completely with blobs 0.07 to 0.08 H wide, about 15 times coarser than `visual-noise`'s maximum grain size of 0.005 H, so `visual-noise` is left out.
 - **`tracers`, `nystagmus`, `chromatic-aberration`, `symmetrical-texture-repetition`, `contrast`:** none is shown in video 1's deliriant state before the sink or shared across the deliriant sources in `docs/SUBSTANCES.md`, so all are left out.
@@ -94,12 +94,12 @@ Ordered from largest to smallest effect on what a watcher sees, with figures for
 
 All three renders exited with status 0 and stayed at the input clip's own 1.5 flashes per second worst-block rate (limit 3):
 
-- **Round 1 (`gm026-dph-datura-1-round1.mp4`):**
+- **Round 1 (`gm026-deliriants-1-round1.mp4`):**
   - `flashing counted in the frames rendered: the most flashes any one block makes in a second is 1.5, in the second from 3.57 s; the whole frame 0.5; the limit is 3`
   - `the input itself: the most flashes any one block makes in a second is 1.5, in the second from 3.57 s`
-- **Round 2 (`gm026-dph-datura-1-round2.mp4`):**
+- **Round 2 (`gm026-deliriants-1-round2.mp4`):**
   - `flashing counted in the frames rendered: the most flashes any one block makes in a second is 1.5, in the second from 3.57 s; the whole frame 0.5; the limit is 3`
   - `the input itself: the most flashes any one block makes in a second is 1.5, in the second from 3.57 s`
-- **Round 3 (`gm026-dph-datura-1-round3.mp4`):**
+- **Round 3 (`gm026-deliriants-1-round3.mp4`):**
   - `flashing counted in the frames rendered: the most flashes any one block makes in a second is 1.5, in the second from 3.57 s; the whole frame 0.5; the limit is 3`
   - `the input itself: the most flashes any one block makes in a second is 1.5, in the second from 3.57 s`

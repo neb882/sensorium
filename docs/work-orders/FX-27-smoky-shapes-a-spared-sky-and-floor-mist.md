@@ -5,9 +5,9 @@
 **Branch:** `fx-27-smoke-sky-floor`, from `ccr-3336c323-o8d9o0`. **For:** builder (the larger builder model at high
 effort). Python and the page together.
 
-**Why.** Reply 034 (`docs/exchange/034-the-tuned-drafts-with-the-new-code.reply.md`) watched lsd-8, dph-datura-5 and
+**Why.** Reply 034 (`docs/exchange/034-the-tuned-drafts-with-the-new-code.reply.md`) watched lsd-8, deliriants-5 and
 psilocybin-7 with the code of FX-21 to FX-24 and named three changes to built effects that its settings alone cannot
-make. The settings it gave are in `docs/drafts/lsd-9.json`, `psilocybin-9.json` and `dph-datura-6.json`.
+make. The settings it gave are in `docs/drafts/lsd-9.json`, `psilocybin-9.json` and `deliriants-6.json`.
 
 ## Do
 
@@ -26,7 +26,7 @@ make. The settings it gave are in `docs/drafts/lsd-9.json`, `psilocybin-9.json` 
    `patchy` 1 (banks that rise fade as they reach the middle).
 4. **The page's versions** of all three, held to the Python within 2 levels through each effect's test profile on
    both pictures at three intensities, as the page's tests of these effects do now.
-5. **Two drafts:** `docs/drafts/dph-datura-7.json`, dph-datura-6 with `feather` 1, `size` 0.18 and `floor` 0.6;
+5. **Two drafts:** `docs/drafts/deliriants-7.json`, deliriants-6 with `feather` 1, `size` 0.18 and `floor` 0.6;
    and `docs/drafts/lsd-10.json`, lsd-9 with `spare` 1 and `march` back to 9.2 degrees a second at 1 (video 14's
    measured rate, reply 032). A row each in `docs/drafts/README.md`.
 
@@ -37,15 +37,15 @@ make. The settings it gave are in `docs/drafts/lsd-9.json`, `psilocybin-9.json` 
 - `spare` 1: on a flat pale blue of encoded luminance 0.8 the hue does not move with `march` 20 at 5 seconds; on a
   mid green of luminance 0.4 it moves as at `spare` 0.
 - `floor` 1: the top row is the input, byte for byte, and the bottom row is veiled as at `floor` 0.
-- Flashing: dph-datura-7 and lsd-10 at intensity 1 over the photograph pan (`/home/user/sensorium/out/lack/pan.mp4`):
+- Flashing: deliriants-7 and lsd-10 at intensity 1 over the photograph pan (`/home/user/sensorium/out/lack/pan.mp4`):
   no block flashes more than the pan's own worst block plus 1.
 - CI runs the whole suite; run the tests of what you touched and the quick ones before a commit.
 
 ## Look
 
-`/home/user/sensorium/out/fx27/look.mp4`: the pan through dph-datura-6 beside dph-datura-7, and lsd-9 beside lsd-10,
-at intensity 1, two rows, counted with `uv run sensorium flash`. The pan is 8 seconds and dph-datura's bursts come
-every 12, so render the dph-datura row with `every` brought down to 4 in a copy under `out/` (not committed), and say
+`/home/user/sensorium/out/fx27/look.mp4`: the pan through deliriants-6 beside deliriants-7, and lsd-9 beside lsd-10,
+at intensity 1, two rows, counted with `uv run sensorium flash`. The pan is 8 seconds and deliriants's bursts come
+every 12, so render the deliriants row with `every` brought down to 4 in a copy under `out/` (not committed), and say
 so. Give the path and count in the report and in your final message.
 
 ## Report

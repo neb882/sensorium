@@ -23,8 +23,8 @@ hold one of the other names.
 
 | Today | After |
 |---|---|
-| `dph-datura` in an id or a file name (`dph-datura-draft`, `dph-datura-31`, `dph-datura-1`, `draft-dph-datura.test.mjs`) | `deliriants` (`deliriants-draft`, `deliriants-31`, `deliriants-1`, `draft-deliriants.test.mjs`) |
-| `dphDatura8` (a variable in `web/tests/sound-page.test.mjs`), `dph16` (in paths of `docs/reports/AU-13.md`) | `deliriants8`, `deliriants16` |
+| `deliriants` in an id or a file name (`deliriants-draft`, `deliriants-31`, `deliriants-1`, `draft-deliriants.test.mjs`) | `deliriants` (`deliriants-draft`, `deliriants-31`, `deliriants-1`, `draft-deliriants.test.mjs`) |
+| `deliriants8` (a variable in `web/tests/sound-page.test.mjs`), `deliriants16` (in paths of `docs/reports/AU-13.md`) | `deliriants8`, `deliriants16` |
 | "diphenhydramine and datura", "diphenhydramine or datura", "DPH / Datura" and the like, as the profile's or the class's name | "deliriants" |
 | either name alone, or DPH, where a sentence speaks of the profile | "the deliriant profile", "the deliriant draft" |
 | either name alone where a sentence reports what a source says of that one substance | "one deliriant" or "another deliriant", or the sentence rewritten for the class |
@@ -39,7 +39,7 @@ A sentence must still read as a sentence after the change, and a record must sti
 and paths by rule. Read every changed line of prose: do not run one blind replacement over it.
 
 **The check** (both parts use it on their own files; the short form counts only where no letter stands on either
-side of it, so `headphones`, `readPhoto` and `dphi` are not names and `dph16` is):
+side of it, so `headphones`, `readPhoto` and `dphi` are not names and `deliriants16` is):
 
 ```sh
 git grep -I -i -n -E 'datura|diphenhydramine|(^|[^a-z])dph([^a-z]|$)|scopolamine|atropine|hyoscyamine|benadryl|belladonna|nightshade|brugmansia|dimenhydrinate|benzydamine|jimson' -- PATHS
@@ -51,14 +51,14 @@ git ls-files | grep -i -E 'datura|dph'
 A's files: everything under `web/`, `tests/`, `.github/`, `docs/drafts/`, `docs/images/`, and `README.md`,
 `docs/RATING.md`, `docs/TESTS.md`, `docs/SOUND.md`, `docs/reports/WB-44.md` and `docs/reports/WB-44/`. Nothing else.
 
-1. **The profile and its files, first.** `web/profiles/dph-datura-draft.json` becomes
+1. **The profile and its files, first.** `web/profiles/deliriants-draft.json` becomes
    `web/profiles/deliriants-draft.json` with `name` `deliriants-draft` (`web/lib/profile.js` line 265 holds a
    profile's name to its file's name). Its `about` opens "Deliriants, a working draft, built on ..." and is otherwise
    unchanged. `web/profiles/index.json`. `LABELS` in `web/app.js`. The 21 numbered drafts under `docs/drafts/`: file
    names, each file's `name` and `about`, and `docs/drafts/README.md` (five lines and the names in its table). Every
    test and tool that reads one by path or by name: `tests/test_auditory_hallucination.py`,
    `test_auditory_misinterpretation.py`, `test_auditory_suppression.py`, `tests/test_ci.py`, and under `web/tests/`
-   `draft-dph-datura.test.mjs` (renamed), `sound.test.mjs`, `sound-page.test.mjs`, `sound-recorded.test.mjs`,
+   `draft-deliriants.test.mjs` (renamed), `sound.test.mjs`, `sound-page.test.mjs`, `sound-recorded.test.mjs`,
    `sound-misinterpretation.test.mjs`, `acuity.test.mjs`, `come-up.test.mjs`, `save-video.test.mjs`, `savetools.mjs`,
    `test-clip.test.mjs`, `transformations.test.mjs`, `measure_test_clip.mjs`, `rate-frames.test.mjs`, `make_set.py`;
    the comment in `web/lib/save-video.js`. `.github/workflows/test.yml` line 247 (the set's name in the `rate-count`
@@ -73,7 +73,7 @@ A's files: everything under `web/`, `tests/`, `.github/`, `docs/drafts/`, `docs/
    `web/tests/comfort.test.mjs` lines 403 to 430). Both are enough, and the old id is not kept in the page's code to
    map it. Say in the report that you saw both tests pass, and write no new one.
 3. **The rating set, after step 1** (the set's second side is read from `docs/drafts/deliriants-1.json`,
-   `make_set.py` line 173). `dph-datura-1` becomes `deliriants-1`: the row of `SETS` in `web/tests/make_set.py`, the
+   `make_set.py` line 173). `deliriants-1` becomes `deliriants-1`: the row of `SETS` in `web/tests/make_set.py`, the
    set file, its folder and the profile copies in it, `web/rate/sets/index.json`, the table in `docs/RATING.md`. The
    copies' bytes change with the names, so the set is made again as `docs/RATING.md` and `docs/reports/WB-44.md` say
    (`uv run web/tests/make_set.py --set deliriants-1`, `node web/tests/page_figures.mjs deliriants-1 FIGURES.json
@@ -91,7 +91,7 @@ A's files: everything under `web/`, `tests/`, `.github/`, `docs/drafts/`, `docs/
 5. **Pictures.** Take again the rating page's first screens (`node web/tests/shoot_rate.mjs docs/reports/WB-44
    real`; `first-390x844.jpg` shows the old legend) and the README's two pictures (`docs/images/page.jpg` and
    `phone.jpg`, with `tools/readme_screenshots.mjs`; `page.jpg` shows the button). Mend the README's alt text (lines
-   25 and 34) and line 30. Rename `docs/reports/WB-44/dph-datura-1-sheet.jpg` by making it again in step 3, and mend
+   25 and 34) and line 30. Rename `docs/reports/WB-44/deliriants-1-sheet.jpg` by making it again in step 3, and mend
    `docs/reports/WB-44.md`'s words and links. Look at every picture you take and say what it shows.
 6. **Checks.** "The check" over A's files and the file names under them finds nothing. The quick tests of
    `CLAUDE.md`, `tests/test_ci.py`, `tests/test_make_set.py`, `tests/test_count_ratings.py`,
@@ -138,9 +138,9 @@ names a file that part A moves, write the new path by the table's rule: the file
    change the words all the same), the research notes. File names change with `git mv` (the two exchange files, the
    pictures below), and every mention of a moved file changes with it.
 4. **Pictures.** A picture cannot be searched.
-   - Rename, since only the file name holds a name: `docs/reports/AU-12/dph-datura-14-at-*.jpg` (three plain
-     frames), `docs/reports/lane-drafts/dph-datura-10-and-11.jpg`. Check each one's links.
-   - Remove `docs/reports/WB-24/page-dph-datura-draft.jpg` (an old interface with the profile's old `about` on
+   - Rename, since only the file name holds a name: `docs/reports/AU-12/deliriants-14-at-*.jpg` (three plain
+     frames), `docs/reports/lane-drafts/deliriants-10-and-11.jpg`. Check each one's links.
+   - Remove `docs/reports/WB-24/page-deliriants-draft.jpg` (an old interface with the profile's old `about` on
      screen) and put where the report showed it: "A picture stood here until 2026-12-05; it showed a name the
      project no longer uses."
    - Look for the rest: among the reports that mention the profile, open every picture the report links that shows

@@ -16,14 +16,14 @@ them. Nobody here can watch a clip. You can, and you know what the references lo
 | `tracers`, `copies` (if FX-20 has reached `main`) | Trails as separate copies. |
 
 Run `uv run sensorium effects` for the parameters. The drafts are in `docs/drafts/`: `lsd-5.json`,
-`psilocybin-5.json`, `dmt-1.json` and `dph-datura-3.json`. `docs/drafts/README.md` says what each changed.
+`psilocybin-5.json`, `dmt-1.json` and `deliriants-3.json`. `docs/drafts/README.md` says what each changed.
 
 ## Do
 
 For each draft, in this order, and push the reply after each one:
 
 1. `lsd-5.json`, beside videos 8 and 14.
-2. `dph-datura-3.json`, beside videos 12 and 4.
+2. `deliriants-3.json`, beside videos 12 and 4.
 3. `psilocybin-5.json`, beside video 13.
 4. `dmt-1.json`, beside video 16.
 

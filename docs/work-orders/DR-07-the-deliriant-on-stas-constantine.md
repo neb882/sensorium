@@ -15,7 +15,7 @@ on 2026-12-04 and agrees with the second model's account.
 
 ## Do
 
-Write `web/profiles/dph-datura-draft.json` anew (the page's profile is the working draft, HK-02).
+Write `web/profiles/deliriants-draft.json` anew (the page's profile is the working draft, HK-02).
 
 | Part | What his rooms show | What to use |
 |---|---|---|
@@ -38,6 +38,6 @@ Write `web/profiles/dph-datura-draft.json` anew (the page's profile is the worki
 
 ## Checks
 
-The page test of the draft (`web/tests/draft-dph-datura.test.mjs`) passes with the prototypes in it. Stills at 0.2, 0.5
+The page test of the draft (`web/tests/draft-deliriants.test.mjs`) passes with the prototypes in it. Stills at 0.2, 0.5
 and 1 on the test video and on a dim CC0 room, and one 20-second clip with a come-up, for the main session to look at
 beside the references. A numbered snapshot goes into `docs/drafts/` when the owner is sent the clip.

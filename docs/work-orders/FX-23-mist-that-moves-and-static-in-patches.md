@@ -41,7 +41,7 @@ veil that stands still. `visual-noise` covers the whole frame evenly.
 ## Look
 
 `/home/user/sensorium/out/fx23/mist.mp4`: the pan (`/home/user/sensorium/out/lack/pan.mp4`) dimmed by the
-deliriant draft `docs/drafts/dph-datura-3.json` at 0.8, beside the same with `visual-haze` at `density` 0.35,
+deliriant draft `docs/drafts/deliriants-3.json` at 0.8, beside the same with `visual-haze` at `density` 0.35,
 `lightness` 0.6, `patchy` 1, `rise` 0.05 and `visual-noise` at `amount` 0.14, `size` 0.005, `colour` 0.9,
 `patchy` 1 (a scratch profile in `out/`), counted with `uv run sensorium flash`. Path and count in the report
 and in your final message.

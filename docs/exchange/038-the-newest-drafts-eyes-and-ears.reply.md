@@ -29,13 +29,13 @@ None. No held high tone, no click, no burst, and no sudden loudness jump at any 
 
 ---
 
-## 2. `docs/drafts/dph-datura-30.json` (beside videos 12, 4 and 5)
+## 2. `docs/drafts/deliriants-30.json` (beside videos 12, 4 and 5)
 
 - **Check first:** Length `16.0 s` (192 frames). At the 5th second (`00:05`), the near-monochrome dim hallway (framed picture on the left wall, pale doorway jamb, dark central doorway, staircase on the right) has just reopened from a full-black eyelid blink at `00:04`, with wavy S-curved door edges, dark smoke encroaching along the top and sides, and a soft dark blob near the lower doorway; on the sound track, a steady slow low-end heartbeat (`heartbeat`) beats underneath muffled room hum and overlapping breathy synthetic murmurs (`auditory-hallucination`).
 - **Flash line:** `flashing counted in the frames rendered: the most flashes a quarter of any window makes in a second is 1.0, in the second from 14.92 s; the limit is 3; the most flashes any one block makes in a second is 1.0; the whole frame 0.0`
 - **Loudness last line:** `within the caps of the input (0.01 dB allowed for the rounding to 24 bits)` (loudest 0.4 s `-28.38 dB` against `-26.87 dB` input).
 
-### New effects in `dph-datura-30`
+### New effects in `deliriants-30`
 
 - **`blinks`:** **overdone** at intensity `1` (`every 4.0`, `shut 0.6`, `close 0.35`): three dark eyelid closures occur in 16 seconds (`00:04`, `00:11`, `00:15`), keeping the screen black or closing for roughly a quarter of the clip, which is more frequent and prolonged than video 5 and absent from videos 4 and 12.
 - **`jolts`:** **seen (subtle).** Small sudden frame shifts appear (for example around `00:08` to `00:09`), though they are partly hidden by the heavy continuous wave warping from `drifting`.
@@ -50,7 +50,7 @@ None. No held high tone, no click, no burst, and neither the knocks nor the voic
 ### Three differences an eagle-eyed person would notice first
 
 1. **Straight door jambs and picture frames bend into S-curves (`drifting`).** Raising `drifting.amount` back to `0.02` at `size 0.15` gives the hallway walls a rubbery psychedelic wobble instead of videos 4, 5 and 12's steadier architecture with fine surface jitter. Try lowering `drifting.amount` at intensity `1` from `0.02` to `0.006` and `drifting.size` from `0.15` to `0.08`.
-2. **Voices sound synthetic rather than cut-speech murmurs (`auditory-hallucination`).** `dph-datura-30` omits `recorded: 1`, so the voices fall back to airy synthetic formant babble rather than the far closer wordless recorded cuts tested in `dph-datura-12` (Reply 036). Set `auditory-hallucination.recorded` to `1.0`.
+2. **Voices sound synthetic rather than cut-speech murmurs (`auditory-hallucination`).** `deliriants-30` omits `recorded: 1`, so the voices fall back to airy synthetic formant babble rather than the far closer wordless recorded cuts tested in `deliriants-12` (Reply 036). Set `auditory-hallucination.recorded` to `1.0`.
 3. **Blinks interrupt the room too often and stay shut too long (`blinks`).** Three ~1.3 s dark closures in 16 seconds break continuity much more than video 5. Try raising `blinks.every` at intensity `1` from `4.0` to `7.5` and shortening `blinks.shut` from `0.6` to `0.35`.
 
 ---

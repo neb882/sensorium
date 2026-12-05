@@ -15,7 +15,7 @@ Whether the first thing reply 026 lists as out of reach of every built effect ca
    falls from 1.13 to 0.47 (`docs/exchange/026-a-first-deliriant-draft.reply.md`, section 1, 03:01.50 to
    03:05.25, and section 4, item 1; measured by the second model from the file).
    - `visual-acuity-suppression` blurs evenly in every direction.
-   - The draft `docs/drafts/dph-datura-1.json` stands in eight stepped copies under a light blur. Its round 2
+   - The draft `docs/drafts/deliriants-1.json` stands in eight stepped copies under a light blur. Its round 2
      shows the copies as beads, and its round 3 trades that against blur across.
    - Standing: seen in video 1 only.
 2. **A blur of the outer part only.** In the same state's sink, the edges smear while the middle stays sharper,

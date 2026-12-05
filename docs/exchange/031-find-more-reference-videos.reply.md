@@ -197,7 +197,7 @@ Every figure states how it was obtained: lengths, frame sizes, and audio levels 
 - **Flashing:** Unknown (page only, video not watched).
 - **Faces:** Unknown (page only, video not watched).
 - **Maker's basis:** "My best attempt at deliriant replication, I don't do substance simulations often, but ill do them from time to time" (YouTube description on `BDciSWxX6I0`; personal vs collected basis not stated).
-- **What it would add:** Included as a lower-ranked lead because almost all indoor deliriant references (videos 2, 4, 5, and Candidates 5 and 8) are bedrooms or corridors, while video 1's deliriant state is set in a forest; a second artist's outdoor forest deliriant replication bears directly on `dph-datura-1` / `dph-datura-2` (replies 026 and 029) once watched.
+- **What it would add:** Included as a lower-ranked lead because almost all indoor deliriant references (videos 2, 4, 5, and Candidates 5 and 8) are bedrooms or corridors, while video 1's deliriant state is set in a forest; a second artist's outdoor forest deliriant replication bears directly on `deliriants-1` / `deliriants-2` (replies 026 and 029) once watched.
 
 ---
 

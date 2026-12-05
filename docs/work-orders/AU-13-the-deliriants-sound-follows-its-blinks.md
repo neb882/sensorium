@@ -22,8 +22,8 @@ know.
      drift. With `rise`, the picture's values follow the rise and so does this.
    - A profile with no `blinks` effect: the parameters do nothing.
    - The page: the sound worker gets the blinks use and the seed the page gave the picture's blinks.
-2. **`docs/drafts/dph-datura-16.json`:** dph-datura-15 with `blinks` 0.6 and `dip` 0.6 from intensity 0.3, 0.9 and
-   0.75 at 1. Copy it to `web/profiles/dph-datura-draft.json` (HK-02 retires the equality test; if it has not
+2. **`docs/drafts/deliriants-16.json`:** deliriants-15 with `blinks` 0.6 and `dip` 0.6 from intensity 0.3, 0.9 and
+   0.75 at 1. Copy it to `web/profiles/deliriants-draft.json` (HK-02 retires the equality test; if it has not
    merged, keep `PAGE_DRAFTS` true).
 3. `docs/SOUND.md`, `web/sound-effects.json` (written by `uv run sensorium effects --sound --json --output
    web/sound-effects.json`), `docs/TESTS.md`.
@@ -34,4 +34,4 @@ know.
 - The page's track equals the Python's within the sound tests' tolerance, on a clip with a blink in it.
 - Intensity 0 leaves the sound unchanged; no `blinks` effect leaves it unchanged; under the caps.
 - Break check: shift the sound's blink seed by one and the first test must fail.
-- A clip for the owner: dph-datura-16 at 0.6 and 1 over `out/clips/bertram-snowfall.mp4`, counted and measured.
+- A clip for the owner: deliriants-16 at 0.6 and 1 over `out/clips/bertram-snowfall.mp4`, counted and measured.

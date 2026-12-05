@@ -51,9 +51,9 @@ recorded here so it can be changed.
 
 Each curve value `v` became `0.9 / 3.2 * log(1 + v / 0.9 * (exp(3.2) - 1))` for density and the same with 0.05 and 3.5
 for blur, rounded to 6 places. A point at intensity 0.5 was added where a curve had none. This was done for every
-profile in `web/profiles/` and `tests/profiles/` that uses them (`dmt-draft`, `dph-datura-draft`, `ketamine-draft`,
+profile in `web/profiles/` and `tests/profiles/` that uses them (`dmt-draft`, `deliriants-draft`, `ketamine-draft`,
 `ketamine`, `acuity`, `haze`, `smear`). The first commit also rescaled the numbered drafts the page's profiles copied
-(`dmt-23`, `ketamine-31`, `dph-datura-15`), as the order asked. HK-02 then dropped the test that held them equal, and
+(`dmt-23`, `ketamine-31`, `deliriants-15`), as the order asked. HK-02 then dropped the test that held them equal, and
 the orchestrator asked for `docs/drafts/` to be left as it is, so the merge of the base branch puts those three back as
 they are there. Like every other numbered draft, their haze and blur are now lighter below the tops of their curves.
 
@@ -145,7 +145,7 @@ The frames were looked at before each file was written again.
 
 | Commit | Profiles | Why |
 |---|---|---|
-| haze and blur | `acuity`, `haze`, `smear`, `ketamine`, and on the branch before the merge `ketamine-draft`, `dmt-draft`, `dph-datura-draft` | At 0.25 the haze and blur are lighter. At 0.5 and 1 they move by at most 1 level, from the rounding of the rescaled curve values. `haze`'s 0.5 and 1 hashes did not move. |
+| haze and blur | `acuity`, `haze`, `smear`, `ketamine`, and on the branch before the merge `ketamine-draft`, `dmt-draft`, `deliriants-draft` | At 0.25 the haze and blur are lighter. At 0.5 and 1 they move by at most 1 level, from the rounding of the rescaled curve values. `haze`'s 0.5 and 1 hashes did not move. |
 | brightness | `waves`, and before the merge `lsd-draft`, `dmt-draft`, `psilocybin-draft` | They brighten. Their highlights keep detail and colour, by up to 83 levels at a pixel on the photograph, but by at most 1.4 levels on average outside `waves`. |
 | colour | `example`, and before the merge `ketamine-draft`, `dmt-draft`, `lsd-draft`, `psilocybin-draft` | Colour is less vivid at every intensity (a mean of 2 to 6 levels on the photograph), and the path stays brown. |
 
@@ -161,7 +161,7 @@ head only `acuity`, `haze`, `smear`, `ketamine`, `waves` and `example` have hash
 | File | What it shows |
 |---|---|
 | `docs/reports/FX-38b/haze-blur-test-profiles.jpg` | `haze`, `acuity`, `smear` on the photograph at 0.25, 0.5, 1, before and after. At 0.25 the veil and blur are lighter. At 0.5 and 1 the pairs are the same. |
-| `docs/reports/FX-38b/haze-blur-page-profiles.jpg` | `dph-datura-draft`, `ketamine-draft`, `dmt-draft`, `ketamine`, the same. No visible change. |
+| `docs/reports/FX-38b/haze-blur-page-profiles.jpg` | `deliriants-draft`, `ketamine-draft`, `dmt-draft`, `ketamine`, the same. No visible change. |
 | `docs/reports/FX-38b/brightness-photo.jpg` | The photograph at +1 and +2 stops, before and after. |
 | `docs/reports/FX-38b/brightness-page-profiles.jpg` | `lsd-draft`, `dmt-draft`, `psilocybin-draft`, `waves` before and after the roll-off. The change shows mostly at 1. |
 | `docs/reports/FX-38b/colour-profiles.jpg` | `example`, `lsd-draft`, `psilocybin-draft`, `dmt-draft` before and after the share. |

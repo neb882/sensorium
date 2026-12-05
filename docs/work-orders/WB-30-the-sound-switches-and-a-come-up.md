@@ -56,7 +56,7 @@ timing only, not that the new track is heard.
   where the old track's held high tone runs right up to `at` and the new track's starts at `at`.
 - `web/tests/sound-page.test.mjs`: a new test that fails on the code as it is now. Load the 6-second clip with
   `SOUND_PROFILE`, play from 0.5 s, then choose another profile with a sound list (the voices profile the file already
-  makes from `dph-datura-8`), and hold that within 2 seconds the track heard is the one made for the new profile (add
+  makes from `deliriants-8`), and hold that within 2 seconds the track heard is the one made for the new profile (add
   to `window.sensorium.soundState()` what tells which made track was last committed in `bringIn`), and the track is
   still in step with the video. Do the same with the intensity slider. A looping clip: the same on the test video, with
   the change made at 6 s of its 10.

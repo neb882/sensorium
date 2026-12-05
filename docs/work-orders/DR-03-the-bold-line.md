@@ -20,7 +20,7 @@ the faint tuning near intensity 0.5 to bold at 1.
    | `docs/drafts/psilocybin-10.json` | `psilocybin-9.json` | |
    | `docs/drafts/dmt-5.json` | `dmt-4.json` | |
    | `docs/drafts/ketamine-8.json` | `ketamine-7.json` | |
-   | `docs/drafts/dph-datura-9.json` | `dph-datura-6.json` | FX-27 and AU-05 are making 7 and 8; the orchestrator folds them in |
+   | `docs/drafts/deliriants-9.json` | `deliriants-6.json` | FX-27 and AU-05 are making 7 and 8; the orchestrator folds them in |
 
    - **Below 0.5,** each curve is the old draft's curve squeezed into half the range: the new value at intensity
      `i` is the old one at `2 i`. Write the curves out as points; do not add a new feature to the profile format.

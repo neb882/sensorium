@@ -15,8 +15,8 @@ Made by a worker for the main session. It changes no code, profile or test. Noth
 ```sh
 ffmpeg -ss 5 -t 22 -i out/clips/room.mp4 -vf "eq=gamma=0.45:saturation=0.75" -c:v libx264 -crf 12 -c:a copy out/clips/room-dim.mp4
 ffmpeg -ss 5 -t 22 -i out/clips/room.mp4 -c:v libx264 -crf 12 -c:a copy out/clips/room-lit.mp4
-node tools/page_clip.mjs --profile web/profiles/dph-datura-draft.json --video out/clips/room-dim.mp4 --intensity 1 --seconds 20 --rise 14 --height 540 --keep-webm --out out/room/deliriant-dim.mp4
-node tools/page_clip.mjs --profile web/profiles/dph-datura-draft.json --video out/clips/room-lit.mp4 --intensity 1 --seconds 20 --rise 14 --height 540 --keep-webm --out out/room/deliriant-lit.mp4
+node tools/page_clip.mjs --profile web/profiles/deliriants-draft.json --video out/clips/room-dim.mp4 --intensity 1 --seconds 20 --rise 14 --height 540 --keep-webm --out out/room/deliriant-dim.mp4
+node tools/page_clip.mjs --profile web/profiles/deliriants-draft.json --video out/clips/room-lit.mp4 --intensity 1 --seconds 20 --rise 14 --height 540 --keep-webm --out out/room/deliriant-lit.mp4
 ```
 
 The strips are made by a short script (`out/strip.py`, not committed): ffmpeg takes one frame at each of 1, 3, 5 ... 19 seconds of the input (scaled to 384 by 216) and of the output, and PIL lays them out in two rows of five, input over output, each cell labelled with its time and the intensity (time / 14, at most 1). The four large crops are the output at 6, 10, 14 and 18 seconds, scaled to 960 by 540.

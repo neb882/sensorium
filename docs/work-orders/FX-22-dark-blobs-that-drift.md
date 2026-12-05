@@ -34,7 +34,7 @@ shapes. Nothing with a face or a figure is drawn, now or later, without the owne
 2. **The page's version,** held to the Python within 2 levels through the test profile on both pictures at
    three intensities and at four times of a clip.
 3. **A test profile and its hashes,** after looking at the frames.
-4. **A draft:** `docs/drafts/dph-datura-4.json`, which is `dph-datura-3.json` with this effect last but for the
+4. **A draft:** `docs/drafts/deliriants-4.json`, which is `deliriants-3.json` with this effect last but for the
    dark edge and the grain, `darkness` from 0 at intensity 0.3 to 0.7 at 1. A row in `docs/drafts/README.md`.
 
 ## Checks (few)
@@ -51,7 +51,7 @@ shapes. Nothing with a face or a figure is drawn, now or later, without the owne
 ## Look
 
 `/home/user/sensorium/out/fx22/blobs.mp4`: the pan (`/home/user/sensorium/out/lack/pan.mp4`, played twice for
-16 seconds) through `dph-datura-3.json` and `dph-datura-4.json` side by side at intensity 0.8, counted with
+16 seconds) through `deliriants-3.json` and `deliriants-4.json` side by side at intensity 0.8, counted with
 `uv run sensorium flash`. Give its path and count in the report and in your final message.
 
 ## Report
