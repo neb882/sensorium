@@ -19,7 +19,7 @@ makers. Two things follow from that.
 
 ## Part A: the gaps, class by class (first, and push it on its own)
 
-For psychedelics (LSD, psilocybin, DMT), dissociatives (ketamine) and deliriants (diphenhydramine and datura):
+For psychedelics (LSD, psilocybin, DMT), dissociatives (ketamine) and deliriants:
 - **Staples missing.** Effects that several references, or the sources in `docs/SUBSTANCES.md`, show as typical
   of the class but that the class's draft does not have at all. Trails were one; say if any others are.
 - **Built but wrong.** Effects the draft has that look made differently from the references, in a way an

@@ -1,4 +1,4 @@
-# WB-44: rating sets for DMT and for diphenhydramine and datura, whose drafts only the page draws
+# WB-44: rating sets for DMT and for deliriants, whose drafts only the page draws
 
 > **Status 2026-12-05:** written by the main session. Read by a reader, whose findings are written in. Not started.
 > **2026-12-05:** the owner's ask: "can we make rating sets for all the profiles?" WB-42 made three. For a builder.
@@ -24,7 +24,7 @@ Every set has the five sides and four comparisons of `docs/RATING.md`, "What is 
 | Set | `substance` (shown to the rater) | `s1` and `s4` | `s2` | `s5` |
 |---|---|---|---|---|
 | `dmt-1` | DMT | `dmt-draft` | `docs/drafts/dmt-1.json` | `lsd-draft` |
-| `deliriants-1` | diphenhydramine or datura | `deliriants-draft` | `docs/drafts/deliriants-1.json` | `ketamine-draft` |
+| `deliriants-1` | deliriants | `deliriants-draft` | `docs/drafts/deliriants-1.json` | `ketamine-draft` |
 
 `docs/drafts/dmt-1.json` and `docs/drafts/deliriants-1.json` pass `check` with no prototype, so `s2`, `s3` and `s5`
 are drawn by the Python as in WB-42. Only `s1` and `s4` are page only.

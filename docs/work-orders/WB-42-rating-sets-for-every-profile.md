@@ -107,7 +107,7 @@ set). A test in `tests/test_ci.py`, which reads the workflow as text, holds the 
 
 ## Not in this order
 
-- Sets for DMT and for diphenhydramine and datura, whose drafts the Python cannot draw (WB-44).
+- Sets for DMT and for deliriants, whose drafts the Python cannot draw (WB-44).
 - The tool that counts the files handed in (WB-43).
 - A link to the rating page from the main page.
 - Sound in a sitting, and any change to what a trial asks.

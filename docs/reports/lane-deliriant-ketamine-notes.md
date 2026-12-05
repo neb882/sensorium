@@ -151,7 +151,7 @@ The lane's message to the main session was refused (the main session needs a tru
   turns the sound down by 2 to 3.5 dB for about 0.2 seconds round an event at `amount` 1. A share of a quarter would
   bring that to 1 to 2 dB but would bury the knocks in a dim room. Drafts can set `amount` lower.
 - `docs/drafts/deliriants-30.json`: deliriants-11 with knocks and a heartbeat. Measured by the lane on
-  `out/lane/dph-30-room.mkv` (30 seconds of the pan with a dim room at -43 dB): the added sound is mostly the heartbeat
+  `out/lane/deliriants-30-room.mkv` (30 seconds of the pan with a dim room at -43 dB): the added sound is mostly the heartbeat
   every 1.25 seconds at -45 to -35 dB, against deliriants-11's median of -42 dB, with runs of knocks near 8 and 16
   seconds. Loudness within the input's caps (loudest 0.4 seconds -36.9 dB against deliriants-11's -37.7); worst block
   1.5 flashes a second, as the input's own.
@@ -189,7 +189,7 @@ The lane's message to the main session was refused (the main session needs a tru
   has no `knocks` or `heartbeat` yet); part 2 is with a builder on `au-10-page`.
 - **For `docs/PROGRESS.json`:** knocks, steps and a heartbeat built in Python; deliriants-30 is the newest deliriant
   draft (with sound). For `CLAUDE.md`: lines 10, 22, 42 and 52 count three sound effects; there are five.
-- **Listen:** `out/lane/dph-30-room.mp4` in the lane's container was sent to the owner; nobody has reported listening.
+- **Listen:** `out/lane/deliriants-30-room.mp4` in the lane's container was sent to the owner; nobody has reported listening.
 
 ## AU-10 part 2 (2026-12-03)
 
