@@ -123,3 +123,40 @@ def strangers(revision):
 def test_every_commit_in_the_history_carries_a_fixed_identity():
     # A checkout with only its last commit (as CI makes) is checked for that commit; a full one for all of them.
     assert strangers("HEAD") == []
+
+
+# A rater's saved file (WB-43, `docs/RATING.md`, "Putting files together") is handed to the owner privately and counted
+# from `out/ratings/`, which git ignores. Only counts are committed, so no `.json` file may be one.
+def rating_files(folder, names):
+    """The names, relative to `folder`, of the JSON files whose top is an object with `kind` `sensorium-rating`.
+    A file that is not JSON, or whose top is not an object, is passed over."""
+    import json
+
+    found = []
+    for name in names:
+        if not name.endswith(".json") or not (folder / name).is_file():
+            continue
+        try:
+            top = json.loads((folder / name).read_text(encoding="utf8"))
+        except (ValueError, OSError):
+            continue
+        if isinstance(top, dict) and top.get("kind") == "sensorium-rating":
+            found.append(name)
+    return found
+
+
+def test_no_rating_file_is_in_the_repository():
+    command = ["git", "ls-files", "--cached", "--others", "--exclude-standard"]
+    listed = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines()
+    assert len([n for n in listed if n.endswith(".json")]) > 5, "the tracked files were listed"
+    assert rating_files(ROOT, listed) == []
+
+
+def test_the_check_for_a_rating_file_sees_one_and_leaves_other_json_alone(tmp_path):
+    (tmp_path / "rating-x.json").write_text('{"kind": "sensorium-rating", "format": 2}')
+    (tmp_path / "set.json").write_text('{"kind": "set", "name": "x"}')
+    (tmp_path / "list.json").write_text('[{"kind": "sensorium-rating"}]')
+    (tmp_path / "broken.json").write_text("{ nope")
+    (tmp_path / "note.txt").write_text('{"kind": "sensorium-rating"}')
+    names = ["rating-x.json", "set.json", "list.json", "broken.json", "note.txt", "missing.json"]
+    assert rating_files(tmp_path, names) == ["rating-x.json"]

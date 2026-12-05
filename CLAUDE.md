@@ -54,7 +54,8 @@ What is built:
 - `docs/REFERENCES.md`: the reference videos the owner supplied, what a description of each says is on screen
   and in its sound, and what the orchestrator measured from the files.
 - `docs/PROFILES.md`: the shape of a profile file.
-- `docs/RATING.md`: how renders will be rated, blind, in the page (not built yet).
+- `docs/RATING.md`: how renders are rated, blind, in the rating page (`web/rate.html`), what a sitting saves, and how
+  the files handed in are counted (`tools/count_ratings.py`). No rating has been handed in yet.
 - `docs/work-orders/` and `docs/reports/`: one file per job and its report.
 - `docs/EXCHANGE.md`: how a second model on the owner's computer is asked to watch video and listen, through
   files in the repository. Requests and replies are in `docs/exchange/`.
