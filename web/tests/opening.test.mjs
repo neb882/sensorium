@@ -5,7 +5,7 @@
 // to a person.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { serve, launch, openPage } from './support.mjs';
+import { serve, launch, openPage, useOwn } from './support.mjs';
 import { ready } from './pagetools.mjs';
 
 let site, browser;
@@ -60,6 +60,36 @@ test('a tab that asks for the still picture opens on the sample picture, as the 
     assert.equal(await page.locator('#transport').isVisible(), false);
     assert.ok(opened.requests.some((url) => url.endsWith('/sample.png')));
     assert.deepEqual(opened.problems, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test('a choice made while the sample picture is still being fetched is kept: the sample picture does not replace it (HK-09)', async () => {
+  // The opening load of the sample picture took its number only after its fetch, so the test video pressed meanwhile was
+  // replaced by the picture, or dropped in silence where the picture came first. CI met it on a loaded runner (run 47571959234).
+  const opened = await openPage(browser, site, { tune: false });
+  const { page } = opened;
+  try {
+    await ready(page);
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    let asked = 0;
+    await page.route('**/sample.png', async (route) => { asked += 1; await held; await route.continue(); });
+    await page.goto('about:blank');
+    await page.goto(site.url);
+    await ready(page);
+    await useOwn(page, '#test-video');
+    await page.locator('#transport').waitFor({ state: 'visible' });
+    assert.equal(asked, 1, 'the sample picture was asked for and is still on its way');
+    const answered = page.waitForResponse((response) => response.url().endsWith('/sample.png'));
+    release();
+    await (await answered).finished();
+    await page.waitForTimeout(1500); // time for the picture to be decoded and shown, were it still to be
+    assert.equal(await page.locator('#transport').isVisible(), true, 'the test video is still on show');
+    assert.equal(await page.locator('#test-video-note').isVisible(), true);
+    assert.equal(await page.locator('#message').isVisible(), false, 'and nothing is said');
+    assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
   } finally {
     await page.close();
   }
