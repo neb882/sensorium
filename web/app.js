@@ -838,14 +838,13 @@ const LABELS = {
   'dmt-draft': 'DMT',
   'ketamine-draft': 'Ketamine',
   'dph-datura-draft': 'Deliriant',
-  ketamine: 'Ketamine, first',
 };
 const labelOf = (name) => LABELS[name] ?? name;
 
 /**
  * The row of substance buttons (WB-36): the drafts of the profile list, a profile from a file, and "None". The list, under Tune,
- * stays the page's record of what is chosen, for the keys, a link and a file, and holds the profiles that have no button (the
- * first ketamine). A press chooses the entry, as choosing it in the list does.
+ * stays the page's record of what is chosen, for the keys, a link and a file, and holds the profiles that have no button (none
+ * today: the first ketamine version left the list, HK-07). A press chooses the entry, as choosing it in the list does.
  */
 function buildChips() {
   const row = $('substances');
@@ -1058,22 +1057,26 @@ function applyRememberedBoxes(memory) {
 
 /**
  * The rest of what was remembered, put back when no link has set the page (a link wins where the two disagree). A remembered
- * profile is read and checked as a link's is, and one the page no longer has is passed over without a word.
+ * profile is read and checked as a link's is. One the page does not have (it left the list, HK-07, or the name was never one) is
+ * passed over without a word, and the page opens on the first listed profile at the remembered intensity.
  */
 async function applyRemembered(memory) {
   if (!memory) return 'none';
   const intensity = typeof memory.intensity === 'number' && memory.intensity >= 0 && memory.intensity <= 1 ? memory.intensity : 0.5;
   const { rise, fall } = rememberedCourse(memory);
   const soundOn = memory.soundOn !== false;
+  let missing = false;
   if (typeof memory.profile === 'string' && memory.profile) {
     const result = await readAndApply(writeLink({ profile: memory.profile, intensity, rise, fall, soundOn }), true);
     if (result === 'applied') return 'applied';
+    missing = true;
   }
   state.intensity = intensity;
   $('intensity').value = String(intensity);
   $('intensity-value').textContent = intensity.toFixed(2);
   fillOf($('intensity'));
   setCourse(rise, fall);
+  if (missing) await chooseFirstProfile(intensity);
   return 'applied';
 }
 
@@ -2152,8 +2155,11 @@ async function start() {
   }
 }
 
-/** Chooses the first profile of the list that the page can draw, at the middle of the slider, as a press of its button does. */
-async function chooseFirstProfile() {
+/**
+ * Chooses the first profile of the list that the page can draw, at the middle of the slider, as a press of its button does.
+ * A returning visitor whose remembered profile the list no longer has gets it at the intensity they had.
+ */
+async function chooseFirstProfile(intensity = 0.5) {
   const option = [...$('profile-list').options].find((o) => o.value && o.value !== '#file' && !o.disabled);
   if (!option) return;
   const name = option.value;
@@ -2163,9 +2169,9 @@ async function chooseFirstProfile() {
     return response.text();
   }, name, name, name);
   // Not `setIntensity`, which keeps what a visitor chose by hand: nothing chosen for them is written to memory.
-  state.intensity = 0.5;
-  $('intensity').value = '0.5';
-  $('intensity-value').textContent = '0.50';
+  state.intensity = intensity;
+  $('intensity').value = String(intensity);
+  $('intensity-value').textContent = intensity.toFixed(2);
   fillOf($('intensity'));
   updateSound();
 }

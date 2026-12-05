@@ -5,7 +5,9 @@
 // the very frame the page drew it from (`drawnFrame`), and not with the Python render.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { serve, launch, openPage } from './support.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { serve, launch, openPage, ROOT } from './support.mjs';
 import { compare } from './pagetools.mjs';
 import { draws, drawnAfter, openAndWait, chooseProfile, setSlider, messageOf } from './uitools.mjs';
 import { makeClip, loadClip, canvasPixels, drawnFrame, notePresented, registerCounter, counterProfile } from './videotools.mjs';
@@ -79,12 +81,12 @@ async function jumpTo(page, seconds) {
   return Number(await position(page).inputValue());
 }
 
-pageTest('ketamine can be chosen from the list, and a clip plays through it', async (page) => {
+pageTest('ketamine can be chosen from a file (it is not in the list since HK-07), and a clip plays through it', async (page) => {
   const option = page.locator('#profile-list option[value="ketamine"]');
-  assert.equal(await option.isDisabled(), false);
+  assert.equal(await option.count(), 0, 'the first version is not listed');
   await loadClip(page, clip);
   const before = await draws(page);
-  await page.locator('#profile-list').selectOption('ketamine');
+  await chooseProfile(page, fs.readFileSync(path.join(ROOT, 'tests/profiles/ketamine.json'), 'utf8'), 'ketamine.json');
   await drawnAfter(page, before);
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await setSlider(page, '#intensity', 1);

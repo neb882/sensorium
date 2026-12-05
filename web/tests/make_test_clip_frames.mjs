@@ -1,5 +1,5 @@
 // Not a test: writes the pictures for WB-15's look check under docs/reports/WB-15/. Frames 0, 60, 120 and 180 of the test
-// video as the page makes them, and the same frames through web/profiles/ketamine.json at 0.5 from the page beside the
+// video as the page makes them, and the same frames through tests/profiles/ketamine.json at 0.5 from the page beside the
 // Python's (the clip drawn from frame 0 in order at 24 a second, since tracers remembers). They show only the CC0
 // photograph and the yellow disc.
 //   node web/tests/make_test_clip_frames.mjs
@@ -10,7 +10,7 @@ import { ready, rgbaToRgb } from './pagetools.mjs';
 import { readFolder } from './tracertools.mjs';
 
 const SHOWN = [0, 60, 120, 180];
-const KETAMINE = path.join(ROOT, 'web/profiles/ketamine.json');
+const KETAMINE = path.join(ROOT, 'tests/profiles/ketamine.json');
 const ketamine = JSON.parse(fs.readFileSync(KETAMINE, 'utf8'));
 const folder = tempFolder('test-clip-frames');
 const target = path.join(ROOT, 'docs/reports/WB-15');
@@ -58,7 +58,7 @@ for (let i = 0; i <= SHOWN.at(-1); i++) {
   const mine = rawOf(`page-ketamine-${i}`, bytesOf(base64));
   const theirs = rawOf(`python-ketamine-${i}`, python.rgb[i]);
   uv(['web/tests/testclip_sheet.py', path.join(target, `ketamine-0.5-frame-${name(i)}.jpg`), '640', '360',
-    `The test video through web/profiles/ketamine.json at 0.5, frame ${i} (${(i / 24).toFixed(3)} s), drawn in order from frame 0`,
+    `The test video through tests/profiles/ketamine.json at 0.5, frame ${i} (${(i / 24).toFixed(3)} s), drawn in order from frame 0`,
     'page (window.sensorium.clip)', mine, 'Python (sensorium render FOLDER --fps 24)', theirs]);
 }
 await page.evaluate(() => window.__made.dispose());

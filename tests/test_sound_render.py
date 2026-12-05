@@ -720,7 +720,7 @@ def test_a_profile_without_sound_loads_with_none_and_no_missing_key_message():
 def test_every_profile_in_the_repository_still_loads_and_only_muffled_comb_distortion_tinnitus_and_the_drafts_change_sound():
     # The page's profiles in web/profiles/ are the working drafts since HK-02: they may carry a `sound` list of their own.
     tests = sorted((ROOT / "tests/profiles").glob("*.json"))
-    drafts = sorted((ROOT / "docs/drafts").glob("*.json")) + [p for p in substance_profiles() if p.name != "ketamine.json"]
+    drafts = sorted((ROOT / "docs/drafts").glob("*.json")) + substance_profiles()
     paths = substance_profiles() + tests + drafts
     assert len(paths) > 10 and drafts
     for path in paths:
@@ -741,11 +741,11 @@ def test_every_profile_in_the_repository_still_loads_and_only_muffled_comb_disto
             assert sound == (), path
 
 
-def test_the_first_version_of_ketamine_has_no_sound_key_and_the_other_page_profiles_may_have_one():
-    # web/profiles/ketamine.json is the first version and does not change (HK-02); the page's drafts are tuned in place, so
+def test_the_first_version_of_ketamine_has_no_sound_key_and_the_page_profiles_may_have_one():
+    # tests/profiles/ketamine.json is the first version and does not change (HK-02, moved by HK-07); the page's drafts are tuned in place, so
     # nothing holds their `sound` list equal to a numbered draft.
     paths = substance_profiles()
-    assert "sound" not in json.loads((ROOT / "web/profiles/ketamine.json").read_text(encoding="utf8"))
+    assert "sound" not in json.loads((ROOT / "tests/profiles/ketamine.json").read_text(encoding="utf8"))
     for path in paths:
         data = json.loads(path.read_text(encoding="utf8"))
         assert isinstance(data.get("sound", []), list), path

@@ -4,8 +4,9 @@ A profile is one JSON file that says which effects a substance gets and how stro
 The renderer reads it and holds no substance's figures in its code.
 
 Substance profiles live in `web/profiles/`, where the page and the command
-line read the same files, and `web/profiles/index.json` lists them for the page. The first is `web/profiles/ketamine.json`
-(`docs/reports/PR-01.md`). The profiles in `tests/profiles/` stand for no substance.
+line read the same files, and `web/profiles/index.json` lists them for the page. The first ketamine version,
+`tests/profiles/ketamine.json` (`docs/reports/PR-01.md`), left that folder in HK-07: it is not in the page's list, and the
+tests draw it in the page through the file chooser. The other profiles in `tests/profiles/` stand for no substance.
 
 ## The shape of a file
 
