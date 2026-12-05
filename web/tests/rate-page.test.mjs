@@ -325,20 +325,21 @@ test('a whole sitting: the words before it, the hold button by mouse, touch and 
     await look();
     checkFile(name, data, shortBytes, { trials: 16, refused: [], basis: 'read-or-watched', label: 'first try', comment: 'the edges looked too sharp' });
     assert.deepEqual(seen.requests.filter((url) => url.includes('sharp')).concat(seen.bodies.filter((line) => line.includes('sharp'))), [], 'a comment is in no request');
-    assert.equal(data.trials[0].plays, 2, 'the first trial was played twice');
-    data.trials.forEach((trial, n) => {
+    const rated = data.sets[0];
+    assert.equal(rated.trials[0].plays, 2, 'the first trial was played twice');
+    rated.trials.forEach((trial, n) => {
       assert.equal(trial.answer, answers[n].word);
       assert.equal(trial.close, answers[n].close);
     });
 
     // The order and the sides: the order seed gives them, each comparison and scene shown twice with the sides swapped.
-    const expected = await page.evaluate(({ seed, set }) => [window.rating.trialsFor(seed, set.comparisons, set.scenes), window.rating.trialsFor(seed, set.comparisons, set.scenes), window.rating.trialsFor(seed + 1, set.comparisons, set.scenes)], { seed: data.order_seed, set: shortSet });
+    const expected = await page.evaluate(({ seed, set }) => [window.rating.trialsFor(seed, set.comparisons, set.scenes), window.rating.trialsFor(seed, set.comparisons, set.scenes), window.rating.trialsFor(seed + 1, set.comparisons, set.scenes)], { seed: rated.order_seed, set: shortSet });
     assert.deepEqual(expected[0], expected[1], 'the same seed gives the same order');
     assert.notDeepEqual(expected[0], expected[2], 'another seed gives another');
-    assert.deepEqual(data.trials.map(({ comparison, scene, left, right }) => ({ comparison, scene, left, right })), expected[0]);
+    assert.deepEqual(rated.trials.map(({ comparison, scene, left, right }) => ({ comparison, scene, left, right })), expected[0]);
     for (const comparison of shortSet.comparisons) {
       for (const scene of shortSet.scenes) {
-        const shown = data.trials.filter((t) => t.comparison === comparison.id && t.scene === scene);
+        const shown = rated.trials.filter((t) => t.comparison === comparison.id && t.scene === scene);
         assert.equal(shown.length, 2);
         assert.deepEqual([shown[0].left, shown[0].right], [shown[1].right, shown[1].left], 'the second showing swaps the sides');
         assert.deepEqual([shown[0].left, shown[0].right].sort(), [comparison.a, comparison.b].sort());
@@ -356,7 +357,7 @@ test('a whole sitting: the words before it, the hold button by mouse, touch and 
       }
       return out;
     });
-    for (const trial of data.trials) assert.deepEqual(trial.counted, [recount[`${trial.scene} ${trial.left}`], recount[`${trial.scene} ${trial.right}`]]);
+    for (const trial of rated.trials) assert.deepEqual(trial.counted, [recount[`${trial.scene} ${trial.left}`], recount[`${trial.scene} ${trial.right}`]]);
     console.log(`# a saved file, made by this test:\n${JSON.stringify(data)}`);
 
     checkSeen(seen, name);
@@ -423,7 +424,7 @@ test('a refused side leaves out both showings of its trials and is in the file; 
     assert.equal(await page.locator('#left-out').isVisible(), true, 'the page says clips were left out, and not which');
     const { name, data } = await saveFile(page);
     checkFile(name, data, setBytes, { trials: 14, refused: [{ scene: 'rise', side: 's2', why: 'disagrees' }], basis: 'rather-not-say', label: null });
-    assert.equal(data.trials.some((t) => t.scene === 'rise' && (t.left === 's2' || t.right === 's2')), false);
+    assert.equal(data.sets[0].trials.some((t) => t.scene === 'rise' && (t.left === 's2' || t.right === 's2')), false);
     for (const [width, height] of [[390, 844], [320, 568]]) {
       await page.setViewportSize({ width, height });
       await checkPhone(page, `the save at ${width} by ${height}`);
