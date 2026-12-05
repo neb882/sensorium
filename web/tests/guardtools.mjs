@@ -162,6 +162,24 @@ export function traceDraws(page) {
   });
 }
 
+/**
+ * Notes the guard's own counts at each frame it counts, in `window.__figures` (HK-08): the second, whether it was a redraw,
+ * the output's and the input's worst area of the last second, and `d`. For a wait that times out to say which of the guard's
+ * two conditions (the output at 2 flashes, and more than the input) was not met. It wraps the page's own Guard class.
+ */
+export function traceFigures(page) {
+  return page.evaluate(async () => {
+    const { Guard } = await import('./lib/guard.js');
+    window.__figures = [];
+    const finish = Guard.prototype.finish;
+    Guard.prototype.finish = function (blocks, seconds, repeat) {
+      const figures = finish.call(this, blocks, seconds, repeat);
+      window.__figures.push({ seconds: Number(seconds.toFixed(3)), repeat, output: figures.window.output.worstArea, input: figures.window.input.worstArea, d: this.d });
+      return figures;
+    };
+  });
+}
+
 /** What `traceDraws` has noted so far. */
 export const traced = (page) => page.evaluate(() => window.__trace.slice());
 
