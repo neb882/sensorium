@@ -97,3 +97,18 @@ cache, one copy for each image of the runner, because the mirror took over 20 mi
 a push, a merge commit made here with the message in the file, a push of `main`, and the working branch
 brought level again. It stops at the first step that fails and says which branch it stopped on. It does not
 read the CI runs or open the published page: those stay with whoever ran it.
+
+## Counting the rating files handed in
+
+`count_ratings.py` (WB-43) counts the files raters save in the rating page and hand to the owner: `uv run python
+tools/count_ratings.py [FOLDER]`, from the repository's root. FOLDER is `out/ratings/` when none is given (git ignores
+it; a ratings file is never committed, and `tests/test_rules.py` refuses one). It reads every `.json` file directly in the
+folder, in the order of the names, of format 1 (one substance) and format 2 (a list of sets, some skipped or not reached).
+`--sets FOLDER` says where the set files are (`web/rate/sets/` when not given); a set's file is used only when its `name` and
+the sha256 of its bytes are the file's `set` and `set_sha256`. For each set it prints the sittings (a skipped or not-reached
+set is counted apart), for each comparison how many sittings chose `a`, chose `b`, saw no difference or gave no vote, and the
+exact two-sided sign test where it is under 0.05. The rule for one vote a comparison a sitting is at the top of the tool.
+A file it cannot count is set aside with a line that names it only by its place ("file 3 of 7"). It never prints a label,
+a sitting string, a file's name or a comment, except `--comments`, which prints the comments for reading on your own screen and
+is never to be committed. `--json FILE` writes the counts, with none of those. Sittings are counted, not people. A split of
+a count by `basis` is shown only where every non-empty cell of it holds 5 sittings or more.
