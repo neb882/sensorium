@@ -7,7 +7,9 @@
 // the api, which names effects, is never passed on.
 import { createCounting, loadSet, countClip, parityOf, sceneFrame, sideProfile, sideIntensity, SittingError } from './lib/sitting.js';
 
-const SET = 'rate/sets/ketamine-1.json';
+const SETS = 'rate/sets/index.json'; // the sets the page offers, in order, by name
+const NAME = /^[a-z0-9][a-z0-9-]*$/;
+const GUESS = 1.5; // guessed (docs/RATING.md): the time of choosing, as a multiple of the clips' own seconds
 const SECOND = 1000;
 
 const $ = (id) => document.getElementById(id);
@@ -15,7 +17,10 @@ const status = $('status');
 
 const state = {
   counting: null, // { canvas, gpu, api }: the counting's own context, on a canvas that is not in the document
-  loaded: null, // { set, sha256, profiles, photo, parity }
+  parts: [], // one for each set that passed its check, in the list's order: { name, loaded, choice, basis, status, ... }
+  part: null, // the part being asked about
+  started: false, // a part has been started
+  loaded: null, // the current part's { set, sha256, profiles, photo, parity }
   counts: {}, // counts[scene][side]: what countClip gave
   refused: [],
   trials: [], // the trials to show, in order
@@ -273,9 +278,69 @@ function next() {
     showTrial();
     return;
   }
+  showComment();
+}
+
+// ---- after a substance, between two, the end ----
+
+function showComment() {
   $('trial').hidden = true;
+  $('comment-title').textContent = `Your comments on ${state.loaded.set.substance}`;
+  $('comment-text').value = '';
+  $('comment').hidden = false;
+  $('comment-text').focus();
+}
+
+function commentGoOn() {
+  const part = state.part;
+  part.orderSeed = state.orderSeed;
+  part.parity = state.parity;
+  part.refused = state.refused;
+  part.records = state.records;
+  part.comment = $('comment-text').value.trim() || null;
+  part.status = 'rated';
+  $('comment').hidden = true;
+  advance();
+}
+
+const pending = () => state.parts.filter((part) => part.status === 'pending');
+
+/** Goes on to the next substance that is not skipped: the first is started at once, a later one is offered. */
+function advance() {
+  const part = pending()[0];
+  if (!part) {
+    finish();
+    return;
+  }
+  if (!state.started) {
+    startPart(part);
+    return;
+  }
+  $('between-title').textContent = `Next: ${part.loaded.set.substance}`;
+  $('between').hidden = false;
+  $('between-start').focus();
+}
+
+function betweenStart() {
+  $('between').hidden = true;
+  startPart(pending()[0]);
+}
+
+function betweenSkip() {
+  pending()[0].status = 'skipped';
+  $('between').hidden = true;
+  advance();
+}
+
+function betweenStop() {
+  for (const part of pending()) part.status = 'not-reached';
+  $('between').hidden = true;
+  finish();
+}
+
+function finish() {
   $('done').hidden = false;
-  $('left-out').hidden = state.refused.length === 0;
+  $('left-out').hidden = !state.parts.some((part) => part.status === 'rated' && part.refused.length > 0);
   $('save').focus();
 }
 
@@ -324,36 +389,42 @@ function watchHold() {
 
 // ---- the file ----
 
-/** The saved file's object: exactly the fields of the work order's table, and the rater's own label. */
+/** The saved file's object (format 2): the sitting's own fields and one entry for each set that passed its check. */
 function sittingFile() {
-  const basis = document.querySelector('input[name="basis"]:checked')?.value ?? 'rather-not-say';
   const label = $('label').value.trim();
   return {
     kind: 'sensorium-rating',
-    format: 1,
-    set: state.loaded.set.name,
-    set_sha256: state.loaded.sha256,
+    format: 2,
     sitting: state.sitting,
-    order_seed: state.orderSeed,
-    basis,
     label: label || null,
-    parity: state.parity,
     shown_size: state.shownSize,
-    refused: state.refused,
-    trials: state.records.map((r) => ({
-      comparison: r.comparison,
-      scene: r.scene,
-      left: r.left,
-      right: r.right,
-      answer: r.answer,
-      chosen: r.chosen,
-      close: r.close,
-      ms: r.ms,
-      plays: r.plays,
-      rate: r.rate,
-      damped: r.damped,
-      counted: r.counted,
-    })),
+    sets: state.parts.map((part) => {
+      const entry = { set: part.loaded.set.name, set_sha256: part.loaded.sha256 };
+      if (part.status === 'skipped') return { ...entry, basis: 'skipped' };
+      if (part.status !== 'rated') return { ...entry, basis: 'not-reached' };
+      return {
+        ...entry,
+        basis: part.basis,
+        order_seed: part.orderSeed,
+        parity: part.parity,
+        refused: part.refused,
+        trials: part.records.map((r) => ({
+          comparison: r.comparison,
+          scene: r.scene,
+          left: r.left,
+          right: r.right,
+          answer: r.answer,
+          chosen: r.chosen,
+          close: r.close,
+          ms: r.ms,
+          plays: r.plays,
+          rate: r.rate,
+          damped: r.damped,
+          counted: r.counted,
+        })),
+        comment: part.comment,
+      };
+    }),
   };
 }
 
@@ -373,10 +444,22 @@ function save() {
 
 // ---- the sitting ----
 
-async function begin() {
-  $('begin').disabled = true;
-  $('flash-ok').disabled = true;
-  $('intro').hidden = true;
+/** Starts a substance: its count, its parity frame, its own order, and then its first trial. */
+async function startPart(part) {
+  state.started = true;
+  state.part = part;
+  state.loaded = part.loaded;
+  state.counts = {};
+  state.refused = [];
+  state.records = [];
+  state.trials = [];
+  state.index = -1;
+  state.parity = null;
+  state.orderSeed = crypto.getRandomValues(new Uint32Array(1))[0];
+  const { set } = part.loaded;
+  for (const word of document.querySelectorAll('.substance')) word.textContent = set.substance;
+  $('count-progress').value = 0;
+  $('count-status').textContent = '';
   $('counting').hidden = false;
   try {
     await countAll();
@@ -385,19 +468,115 @@ async function begin() {
     fail('The clips could not be counted in this browser, so none is shown. Nothing was sent anywhere.');
     return;
   }
-  const { set } = state.loaded;
   const refused = new Set(state.refused.map((r) => `${r.scene} ${r.side}`));
   state.trials = trialsFor(state.orderSeed, set.comparisons, set.scenes)
     .filter((t) => !refused.has(`${t.scene} ${t.left}`) && !refused.has(`${t.scene} ${t.right}`));
   $('counting').hidden = true;
   if (!state.trials.length) {
-    $('done').hidden = false;
-    $('left-out').hidden = false;
+    showComment();
     return;
   }
   $('trial').hidden = false;
   state.index = 0;
   showTrial();
+}
+
+function begin() {
+  $('begin').disabled = true;
+  $('flash-ok').disabled = true;
+  for (const part of state.parts) {
+    part.basis = document.querySelector(`input[name="basis-${part.index}"]:checked`)?.value ?? 'rather-not-say';
+    part.status = part.basis === 'skipped' ? 'skipped' : 'pending';
+  }
+  $('intro').hidden = true;
+  advance();
+}
+
+/** The Sitting's first screen is ready to begin when the box is ticked and some substance is not skipped. */
+function updateBegin() {
+  const rated = state.parts.some((part) => document.querySelector(`input[name="basis-${part.index}"]:checked`)?.value !== 'skipped');
+  $('begin').disabled = !$('flash-ok').checked || !rated;
+  $('begin-why').textContent = rated ? '' : 'Every substance is skipped, so there is nothing to rate. Choose another way for at least one to begin.';
+}
+
+const CHOICES = [
+  ['memory', 'My own memory'],
+  ['read-or-watched', 'What I have read or watched'],
+  ['rather-not-say', 'Rather not say'],
+  ['skipped', 'Skip: I do not know this one'],
+];
+
+/** The minutes a substance takes, about: its trials times each clip's seconds, times GUESS for choosing, in whole minutes (at least one). */
+export function minutesOf(set) {
+  const trials = set.comparisons.length * set.scenes.length * 2;
+  return { trials, minutes: Math.max(1, Math.round((trials * (set.frames / set.fps) * GUESS) / 60)) };
+}
+
+function showRows() {
+  const holder = $('substances');
+  for (const part of state.parts) {
+    const { trials, minutes } = minutesOf(part.loaded.set);
+    const box = document.createElement('fieldset');
+    box.className = 'substance-row';
+    const legend = document.createElement('legend');
+    legend.textContent = part.loaded.set.substance;
+    box.append(legend);
+    const note = document.createElement('p');
+    note.className = 'small';
+    note.textContent = `${trials} pairs, about ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`;
+    box.append(note);
+    for (const [value, words] of CHOICES) {
+      const id = `basis-${part.index}-${value}`;
+      const label = document.createElement('label');
+      label.className = 'choice';
+      label.htmlFor = id;
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = `basis-${part.index}`;
+      input.id = id;
+      input.value = value;
+      input.checked = value === 'rather-not-say';
+      input.autocomplete = 'off';
+      input.addEventListener('change', updateBegin);
+      label.append(input, ` ${words}`);
+      box.append(label);
+    }
+    holder.append(box);
+  }
+}
+
+/** The sets of the list, each read and checked as one set was: the ones that fail are left out, with a line that names no file. */
+async function loadSets() {
+  let list;
+  try {
+    const response = await fetch(SETS);
+    if (!response.ok) throw new Error('missing');
+    list = await response.json();
+  } catch {
+    list = null;
+  }
+  if (!Array.isArray(list) || !list.length) throw new SittingError('the list of sets could not be read');
+  const lines = [];
+  for (const [n, name] of list.entries()) {
+    const address = `rate/sets/${name}.json`;
+    try {
+      if (typeof name !== 'string' || !NAME.test(name)) throw new SittingError('a set is named wrongly');
+      const loaded = await loadSet(address);
+      state.parts.push({ name, loaded, index: state.parts.length, status: 'pending' });
+    } catch {
+      let substance = null;
+      try {
+        const read = await (await fetch(address)).json();
+        if (typeof read?.substance === 'string' && read.substance) substance = read.substance;
+      } catch { /* the set could not be read that far */ }
+      lines.push(`${substance ?? `Part ${n + 1} of ${list.length}`} could not be prepared and is left out.`);
+    }
+  }
+  if (!state.parts.length) throw new SittingError('no set could be prepared');
+  if (lines.length) {
+    $('left-out-sets').textContent = lines.join(' ');
+    $('left-out-sets').hidden = false;
+  }
 }
 
 async function start() {
@@ -410,20 +589,20 @@ async function start() {
   const { api } = state.counting;
   window.rating = { register: api.register, api, trialsFor };
   try {
-    state.loaded = await loadSet(SET);
+    await loadSets();
   } catch (error) {
     fail(error instanceof SittingError ? `The clips could not be prepared: ${error.message}.` : 'The clips could not be prepared.');
     return;
   }
-  const { set } = state.loaded;
-  for (const word of document.querySelectorAll('.substance')) word.textContent = set.substance;
-  document.title = `sensorium: which is closer to ${set.substance}?`;
-  state.orderSeed = crypto.getRandomValues(new Uint32Array(1))[0];
+  showRows();
   state.sitting = randomHex(8);
   $('flash-ok').checked = false; // a browser may give a tick box back its state on a reload
-  $('basis-none').checked = true;
-  $('flash-ok').addEventListener('change', () => { $('begin').disabled = !$('flash-ok').checked; });
-  $('begin').addEventListener('click', () => { if ($('flash-ok').checked) begin(); });
+  $('flash-ok').addEventListener('change', updateBegin);
+  $('begin').addEventListener('click', () => { if (!$('begin').disabled) begin(); });
+  $('comment-go').addEventListener('click', commentGoOn);
+  $('between-start').addEventListener('click', betweenStart);
+  $('between-skip').addEventListener('click', betweenSkip);
+  $('between-stop').addEventListener('click', betweenStop);
   $('play-again').addEventListener('click', () => { if (state.trial && state.trial.rate !== null) startPlay(); });
   for (const word of ['left', 'right', 'none']) $(`answer-${word}`).addEventListener('click', () => answer(word));
   for (const box of document.querySelectorAll('input[name="close"]')) {
@@ -432,6 +611,7 @@ async function start() {
   $('next').addEventListener('click', next);
   $('save').addEventListener('click', save);
   watchHold();
+  updateBegin();
   status.textContent = 'Ready.';
   status.dataset.state = 'ready';
   $('rate').hidden = false;

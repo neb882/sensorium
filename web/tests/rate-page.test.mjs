@@ -13,11 +13,18 @@ import { SHORT_SET_FILE, readSet } from './ratetools.mjs';
 
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'";
 const TRIAL_FIELDS = ['comparison', 'scene', 'left', 'right', 'answer', 'chosen', 'close', 'ms', 'plays', 'rate', 'damped', 'counted'];
-const FILE_FIELDS = ['kind', 'format', 'set', 'set_sha256', 'sitting', 'order_seed', 'basis', 'label', 'parity', 'shown_size', 'refused', 'trials'];
+const FILE_FIELDS = ['kind', 'format', 'sitting', 'label', 'shown_size', 'sets'];
+const RATED_FIELDS = ['set', 'set_sha256', 'basis', 'order_seed', 'parity', 'refused', 'trials', 'comment'];
 const LONG = 120000; // a sitting's count and plays in software
 
 const shortBytes = fs.readFileSync(SHORT_SET_FILE);
 const shortSet = readSet(SHORT_SET_FILE);
+const SECOND_FILE = path.join(WEB, 'tests/rate-set-24b.json');
+const secondBytes = fs.readFileSync(SECOND_FILE);
+const secondSet = readSet(SECOND_FILE);
+/** The sets a page is given: each by the name the list holds, its bytes and the folder of its own profile copies. */
+const KETAMINE = { name: 'ketamine-1', bytes: shortBytes, folder: 'rate-set-24' };
+const SECOND = { name: 'second-1', bytes: secondBytes, folder: 'rate-set-24b' };
 
 /** The whole names the page must never say: the profiles, `draft`, each effect's name and title, each file, each side, 0.5. */
 function forbidden() {
@@ -51,25 +58,35 @@ after(async () => {
   await site?.close();
 });
 
-/** A page of its own context with the set given by a route. Collects the console, errors and every request. */
-async function openRating({ width = 1280, height = 800, setBytes = shortBytes, touch = false } = {}) {
+/**
+ * A page of its own context with the sets given by routes: the list names them in order (`index` gives a list of its own),
+ * each set's bytes are served as given and the folder of its profile copies from web/tests. Collects the console, errors and
+ * every request, with the body of each.
+ */
+async function openRating({ width = 1280, height = 800, setBytes = shortBytes, touch = false, sets = null, index = null, indexStatus = 200, expectReady = true } = {}) {
+  sets ??= [{ ...KETAMINE, bytes: setBytes }];
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, acceptDownloads: true });
   const page = await context.newPage();
   page.setDefaultTimeout(LONG);
-  const seen = { console: [], errors: [], requests: [], texts: [] };
+  const seen = { console: [], errors: [], requests: [], bodies: [], texts: [] };
   page.on('console', (m) => seen.console.push(`${m.type()}: ${m.text()}`));
   page.on('pageerror', (e) => seen.errors.push(e.message));
   page.on('requestfailed', (r) => seen.errors.push(`request failed: ${r.url()}`));
-  page.on('request', (r) => seen.requests.push(r.url()));
-  await page.route('**/rate/sets/ketamine-1.json', (route) => route.fulfill({ body: setBytes, contentType: 'application/json' }));
-  // The set's own copies of the profiles are read from the folder beside it (WB-35), so the short set's are given too.
-  await page.route('**/rate/sets/ketamine-1/*.json', (route) => {
-    const name = new URL(route.request().url()).pathname.split('/').pop();
-    return route.fulfill({ body: fs.readFileSync(path.join(WEB, 'tests/rate-set-24', name)), contentType: 'application/json' });
-  });
+  page.on('request', (r) => { seen.requests.push(r.url()); seen.bodies.push(`${r.method()} ${r.postData() ?? ''}`); });
+  await page.route('**/rate/sets/index.json', (route) => route.fulfill({ status: indexStatus, body: JSON.stringify(index ?? sets.map((s) => s.name)), contentType: 'application/json' }));
+  for (const set of sets) {
+    await page.route(`**/rate/sets/${set.name}.json`, (route) => route.fulfill({ body: set.bytes, contentType: 'application/json' }));
+    // The set's own copies of the profiles are read from the folder beside it (WB-35), so the short sets' are given too.
+    if (set.folder) {
+      await page.route(`**/rate/sets/${set.name}/*.json`, (route) => {
+        const name = new URL(route.request().url()).pathname.split('/').pop();
+        return route.fulfill({ body: fs.readFileSync(path.join(WEB, 'tests', set.folder, name)), contentType: 'application/json' });
+      });
+    }
+  }
   await page.goto(`${site.url}rate.html`);
   await page.waitForSelector('#status[data-state]', { state: 'attached' });
-  assert.equal(await page.locator('#status').getAttribute('data-state'), 'ready', await page.locator('#status').innerText());
+  if (expectReady) assert.equal(await page.locator('#status').getAttribute('data-state'), 'ready', await page.locator('#status').innerText());
   const look = async () => seen.texts.push(await pageText(page));
   return { context, page, seen, look };
 }
@@ -80,11 +97,18 @@ async function beginSitting(page, look) {
   await page.locator('#flash-ok').check();
   await page.locator('#begin').click();
   await look();
+  await trialShown(page);
+}
+
+/** Waits for a substance's first trial, and holds that every frame of every clip of it was counted first. */
+async function trialShown(page) {
   await page.locator('#trial').waitFor({ state: 'visible' });
   const bar = await page.evaluate(() => { const b = document.getElementById('count-progress'); return { value: b.value, max: b.max }; });
   assert.deepEqual(bar, { value: 2 * 5 * 24, max: 2 * 5 * 24 }, 'every frame of every clip was counted before the first trial');
-  await look();
 }
+
+/** Chooses the answer of a substance's row on the first screen (`memory`, `read-or-watched`, `rather-not-say`, `skipped`). */
+const choose = (page, n, value) => page.locator(`label[for="basis-${n}-${value}"]`).click();
 
 async function waitForAnswers(page) {
   await page.waitForFunction(() => !document.getElementById('answer-left').disabled);
@@ -94,7 +118,7 @@ async function waitForAnswers(page) {
 async function answerAll(page, look) {
   const answers = [];
   for (let n = 0; ; n++) {
-    if (await page.locator('#done').isVisible()) break;
+    if (await page.locator('#comment').isVisible() || await page.locator('#done').isVisible()) break;
     await waitForAnswers(page);
     const word = ['left', 'right', 'none'][n % 3];
     await page.locator(`#answer-${word}`).click();
@@ -116,6 +140,13 @@ async function answerAll(page, look) {
   return answers;
 }
 
+/** After a substance's last trial: the comment screen, a comment written into it (or none), and "Go on". */
+async function comment(page, text = null) {
+  await page.locator('#comment').waitFor({ state: 'visible' });
+  if (text !== null) await page.locator('#comment-text').fill(text);
+  await page.locator('#comment-go').click();
+}
+
 async function saveFile(page) {
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#save').click()]);
   const name = download.suggestedFilename();
@@ -123,25 +154,41 @@ async function saveFile(page) {
   return { name, data };
 }
 
-function checkFile(name, data, setBytes, { trials, refused, basis, label }) {
+/** The saved file of a sitting: its top, and the entries of `sets` (each as `rated`, or `skipped`, or `not-reached`) in order. */
+function checkTop(name, data, { label, entries }) {
   assert.match(name, /^rating-[0-9a-f]{16}\.json$/);
-  assert.deepEqual(Object.keys(data), FILE_FIELDS, 'the fields are exactly the table\'s, and the rater\'s label');
+  assert.deepEqual(Object.keys(data), FILE_FIELDS, 'the top of the file is exactly the table\'s');
   assert.equal(data.kind, 'sensorium-rating');
-  assert.equal(data.format, 1);
-  assert.equal(data.set, shortSet.name);
-  assert.equal(data.set_sha256, crypto.createHash('sha256').update(setBytes).digest('hex'));
+  assert.equal(data.format, 2);
   assert.equal(name, `rating-${data.sitting}.json`);
   assert.match(data.sitting, /^[0-9a-f]{16}$/);
-  assert.ok(Number.isInteger(data.order_seed) && data.order_seed >= 0 && data.order_seed < 2 ** 32);
-  assert.equal(data.basis, basis);
   assert.equal(data.label, label);
-  assert.deepEqual(Object.keys(data.parity), ['max', 'mean']);
-  assert.ok(data.parity.max <= 2 && data.parity.mean <= 0.5, `parity ${JSON.stringify(data.parity)}`);
   assert.equal(data.shown_size.length, 2);
   assert.ok(data.shown_size[0] > 0 && data.shown_size[0] <= 480 && data.shown_size[1] > 0 && data.shown_size[1] <= 270, `shown at ${data.shown_size}`);
-  assert.deepEqual(data.refused, refused);
-  assert.equal(data.trials.length, trials);
-  for (const trial of data.trials) {
+  assert.equal(data.sets.length, entries.length);
+  entries.forEach((entry, n) => {
+    const got = data.sets[n];
+    assert.equal(got.set, entry.set.name);
+    assert.equal(got.set_sha256, crypto.createHash('sha256').update(entry.bytes).digest('hex'));
+    if (entry.status === 'rated') {
+      checkRated(got, entry);
+    } else {
+      assert.deepEqual(Object.keys(got), ['set', 'set_sha256', 'basis'], `a ${entry.status} set holds nothing but its name, its hash and its basis`);
+      assert.equal(got.basis, entry.status);
+    }
+  });
+}
+
+function checkRated(got, { set, trials, refused, basis, comment: said }) {
+  assert.deepEqual(Object.keys(got), RATED_FIELDS);
+  assert.ok(Number.isInteger(got.order_seed) && got.order_seed >= 0 && got.order_seed < 2 ** 32);
+  assert.equal(got.basis, basis);
+  assert.equal(got.comment, said);
+  assert.deepEqual(Object.keys(got.parity), ['max', 'mean']);
+  assert.ok(got.parity.max <= 2 && got.parity.mean <= 0.5, `parity ${JSON.stringify(got.parity)}`);
+  assert.deepEqual(got.refused, refused);
+  assert.equal(got.trials.length, trials);
+  for (const trial of got.trials) {
     assert.deepEqual(Object.keys(trial), TRIAL_FIELDS);
     assert.ok(['left', 'right', 'none'].includes(trial.answer));
     assert.equal(trial.chosen, trial.answer === 'none' ? null : trial[trial.answer]);
@@ -152,8 +199,13 @@ function checkFile(name, data, setBytes, { trials, refused, basis, label }) {
     assert.ok(trial.rate > 0 && trial.rate <= 1.2, `rate ${trial.rate}`);
     assert.equal(typeof trial.damped, 'boolean');
     assert.equal(trial.counted.length, 2);
-    trial.counted.forEach((figure, k) => assert.ok(Math.abs(figure - shortSet.python[trial.scene][[trial.left, trial.right][k]].output) <= 0.5, `counted ${trial.counted}`));
+    trial.counted.forEach((figure, k) => assert.ok(Math.abs(figure - set.python[trial.scene][[trial.left, trial.right][k]].output) <= 0.5, `counted ${trial.counted}`));
   }
+}
+
+/** The file of a sitting of the one short set, as before WB-41 but for its new shape. */
+function checkFile(name, data, setBytes, { trials, refused, basis, label, comment: said = null }) {
+  checkTop(name, data, { label, entries: [{ set: shortSet, bytes: setBytes, status: 'rated', trials, refused, basis, comment: said }] });
 }
 
 function checkSeen(seen, name) {
@@ -164,6 +216,7 @@ function checkSeen(seen, name) {
   for (const text of seen.texts) assert.deepEqual(namesIn(text), [], 'the page names nothing');
   const away = seen.requests.filter((url) => !url.startsWith(site.url) && !url.startsWith('blob:') && !url.startsWith('data:'));
   assert.deepEqual(away, [], 'no request leaves the page\'s own site');
+  assert.deepEqual(seen.bodies.filter((line) => line !== 'GET '), [], 'every request is a plain read with no body');
 }
 
 async function storage(page) {
@@ -213,7 +266,10 @@ test('a whole sitting: the words before it, the hold button by mouse, touch and 
   try {
     await look();
     const intro = await page.locator('#intro').innerText();
-    assert.match(intro, /closer to ketamine/);
+    assert.match(intro, /Which is closer\?/);
+    assert.match(intro, /the substance asked about/);
+    assert.match(await page.locator('#substances').innerText(), /ketamine[\s\S]*16 pairs, about 1 minute/);
+    assert.equal(await page.title(), 'sensorium: which is closer?');
     assert.match(intro, /approximations, and neither is right/);
     assert.match(intro, /photosensitive epilepsy/);
     assert.match(intro, /not been checked against an established flash tester/);
@@ -221,8 +277,8 @@ test('a whole sitting: the words before it, the hold button by mouse, touch and 
     assert.match(intro, /Nothing you choose leaves this device/);
     assert.match(intro, /says something about you/);
     assert.match(intro, /Path through moss into Gullmarsskogen ravine" by W\.carter, CC0 1\.0, commons\.wikimedia\.org/);
-    assert.equal(await page.locator('#basis-none').isChecked(), true, '"rather not say" is chosen until changed');
-    await page.locator('label[for="basis-read"]').click();
+    assert.equal(await page.locator('#basis-0-rather-not-say').isChecked(), true, '"rather not say" is chosen until changed');
+    await choose(page, 0, 'read-or-watched');
     await page.locator('#label').fill('first try');
     await beginSitting(page, look);
 
@@ -263,23 +319,27 @@ test('a whole sitting: the words before it, the hold button by mouse, touch and 
 
     const answers = await answerAll(page, look);
     assert.equal(answers.length, 16);
+    await comment(page, '   the edges looked too sharp   ');
+    await page.locator('#done').waitFor({ state: 'visible' });
     const { name, data } = await saveFile(page);
     await look();
-    checkFile(name, data, shortBytes, { trials: 16, refused: [], basis: 'read-or-watched', label: 'first try' });
-    assert.equal(data.trials[0].plays, 2, 'the first trial was played twice');
-    data.trials.forEach((trial, n) => {
+    checkFile(name, data, shortBytes, { trials: 16, refused: [], basis: 'read-or-watched', label: 'first try', comment: 'the edges looked too sharp' });
+    assert.deepEqual(seen.requests.filter((url) => url.includes('sharp')).concat(seen.bodies.filter((line) => line.includes('sharp'))), [], 'a comment is in no request');
+    const rated = data.sets[0];
+    assert.equal(rated.trials[0].plays, 2, 'the first trial was played twice');
+    rated.trials.forEach((trial, n) => {
       assert.equal(trial.answer, answers[n].word);
       assert.equal(trial.close, answers[n].close);
     });
 
     // The order and the sides: the order seed gives them, each comparison and scene shown twice with the sides swapped.
-    const expected = await page.evaluate(({ seed, set }) => [window.rating.trialsFor(seed, set.comparisons, set.scenes), window.rating.trialsFor(seed, set.comparisons, set.scenes), window.rating.trialsFor(seed + 1, set.comparisons, set.scenes)], { seed: data.order_seed, set: shortSet });
+    const expected = await page.evaluate(({ seed, set }) => [window.rating.trialsFor(seed, set.comparisons, set.scenes), window.rating.trialsFor(seed, set.comparisons, set.scenes), window.rating.trialsFor(seed + 1, set.comparisons, set.scenes)], { seed: rated.order_seed, set: shortSet });
     assert.deepEqual(expected[0], expected[1], 'the same seed gives the same order');
     assert.notDeepEqual(expected[0], expected[2], 'another seed gives another');
-    assert.deepEqual(data.trials.map(({ comparison, scene, left, right }) => ({ comparison, scene, left, right })), expected[0]);
+    assert.deepEqual(rated.trials.map(({ comparison, scene, left, right }) => ({ comparison, scene, left, right })), expected[0]);
     for (const comparison of shortSet.comparisons) {
       for (const scene of shortSet.scenes) {
-        const shown = data.trials.filter((t) => t.comparison === comparison.id && t.scene === scene);
+        const shown = rated.trials.filter((t) => t.comparison === comparison.id && t.scene === scene);
         assert.equal(shown.length, 2);
         assert.deepEqual([shown[0].left, shown[0].right], [shown[1].right, shown[1].left], 'the second showing swaps the sides');
         assert.deepEqual([shown[0].left, shown[0].right].sort(), [comparison.a, comparison.b].sort());
@@ -297,7 +357,7 @@ test('a whole sitting: the words before it, the hold button by mouse, touch and 
       }
       return out;
     });
-    for (const trial of data.trials) assert.deepEqual(trial.counted, [recount[`${trial.scene} ${trial.left}`], recount[`${trial.scene} ${trial.right}`]]);
+    for (const trial of rated.trials) assert.deepEqual(trial.counted, [recount[`${trial.scene} ${trial.left}`], recount[`${trial.scene} ${trial.right}`]]);
     console.log(`# a saved file, made by this test:\n${JSON.stringify(data)}`);
 
     checkSeen(seen, name);
@@ -356,10 +416,15 @@ test('a refused side leaves out both showings of its trials and is in the file; 
     await page.setViewportSize({ width: 390, height: 844 });
     const answers = await answerAll(page, look);
     assert.equal(answers.length, 14);
+    await checkPhone(page, 'the comment screen at 390 by 844');
+    await page.setViewportSize({ width: 320, height: 568 });
+    await checkPhone(page, 'the comment screen at 320 by 568');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await comment(page);
     assert.equal(await page.locator('#left-out').isVisible(), true, 'the page says clips were left out, and not which');
     const { name, data } = await saveFile(page);
     checkFile(name, data, setBytes, { trials: 14, refused: [{ scene: 'rise', side: 's2', why: 'disagrees' }], basis: 'rather-not-say', label: null });
-    assert.equal(data.trials.some((t) => t.scene === 'rise' && (t.left === 's2' || t.right === 's2')), false);
+    assert.equal(data.sets[0].trials.some((t) => t.scene === 'rise' && (t.left === 's2' || t.right === 's2')), false);
     for (const [width, height] of [[390, 844], [320, 568]]) {
       await page.setViewportSize({ width, height });
       await checkPhone(page, `the save at ${width} by ${height}`);
@@ -369,4 +434,205 @@ test('a refused side leaves out both showings of its trials and is in the file; 
   } finally {
     await context.close();
   }
+});
+
+const TWO = [KETAMINE, SECOND];
+
+/** The substance the trial on show asks about, and the substances of every trial of a sitting that were shown. */
+const asked = (page) => page.locator('#question .substance').innerText();
+
+test('two sets, the first skipped on the first screen: only the second is asked about, and the file holds both', async () => {
+  const { context, page, seen, look } = await openRating({ sets: TWO });
+  try {
+    const rows = await page.locator('#substances fieldset').count();
+    assert.equal(rows, 2, 'one row for each set');
+    assert.equal(await page.locator('#basis-0-rather-not-say').isChecked(), true);
+    assert.equal(await page.locator('#basis-1-rather-not-say').isChecked(), true);
+    assert.deepEqual(await page.locator('#substances legend').allInnerTexts(), ['ketamine', 'the second test substance']);
+    await choose(page, 0, 'skipped');
+    await choose(page, 1, 'memory');
+    await look();
+    await beginSitting(page, look);
+    assert.equal(await asked(page), 'the second test substance');
+    const answers = await answerAll(page, look);
+    assert.equal(answers.length, 16);
+    await comment(page, 'ok');
+    await page.locator('#done').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#between').isVisible(), false, 'nothing is left to ask about, so no screen between');
+    const { name, data } = await saveFile(page);
+    await look();
+    checkTop(name, data, { label: null, entries: [
+      { set: shortSet, bytes: shortBytes, status: 'skipped' },
+      { set: secondSet, bytes: secondBytes, status: 'rated', trials: 16, refused: [], basis: 'memory', comment: 'ok' },
+    ] });
+    checkSeen(seen, name);
+  } finally {
+    await context.close();
+  }
+});
+
+test('every substance skipped: the start button is off, with a line that says why, though the box is ticked', async () => {
+  const { context, page } = await openRating({ sets: TWO });
+  try {
+    await page.locator('#flash-ok').check();
+    assert.equal(await page.locator('#begin').isDisabled(), false, 'with the box ticked and nothing skipped, the sitting can begin');
+    assert.equal(await page.locator('#begin-why').innerText(), '');
+    await choose(page, 0, 'skipped');
+    assert.equal(await page.locator('#begin').isDisabled(), false, 'one still to rate');
+    await choose(page, 1, 'skipped');
+    assert.equal(await page.locator('#begin').isDisabled(), true);
+    assert.match(await page.locator('#begin-why').innerText(), /Every substance is skipped/);
+    await choose(page, 1, 'rather-not-say');
+    assert.equal(await page.locator('#begin').isDisabled(), false);
+    assert.equal(await page.locator('#begin-why').innerText(), '');
+  } finally {
+    await context.close();
+  }
+});
+
+test('with one set in the list, its skip leaves nothing to rate', async () => {
+  const { context, page } = await openRating();
+  try {
+    await page.locator('#flash-ok').check();
+    await choose(page, 0, 'skipped');
+    assert.equal(await page.locator('#begin').isDisabled(), true);
+  } finally {
+    await context.close();
+  }
+});
+
+test('two sets, the first rated: the screen between names the next, and "Stop here and save" leaves it not-reached', async () => {
+  const { context, page, seen, look } = await openRating({ sets: TWO });
+  try {
+    await choose(page, 0, 'memory');
+    await choose(page, 1, 'read-or-watched');
+    await beginSitting(page, look);
+    assert.equal(await asked(page), 'ketamine');
+    await answerAll(page, look);
+    await page.locator('#comment').waitFor({ state: 'visible' });
+    assert.match(await page.locator('#comment-title').innerText(), /ketamine/);
+    const box = page.locator('#comment-text');
+    assert.equal(await box.getAttribute('maxlength'), '2000');
+    assert.equal(await page.evaluate(() => document.getElementById('comment-text').labels[0].textContent), 'Anything that looked wrong or was missing? (you may leave this)');
+    assert.match(await page.locator('#comment').innerText(), /What you write is saved in your file and nowhere else\. Write no amounts and nothing that says who you are\./);
+    await comment(page, '');
+    await page.locator('#between').waitFor({ state: 'visible' });
+    await look();
+    assert.match(await page.locator('#between-title').innerText(), /the second test substance/);
+    assert.deepEqual(await page.locator('#between button').allInnerTexts(), ['Start it', 'Skip it', 'Stop here and save']);
+    await page.locator('#between-stop').click();
+    await page.locator('#done').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#between').isVisible(), false);
+    const { name, data } = await saveFile(page);
+    await look();
+    checkTop(name, data, { label: null, entries: [
+      { set: shortSet, bytes: shortBytes, status: 'rated', trials: 16, refused: [], basis: 'memory', comment: null },
+      { set: secondSet, bytes: secondBytes, status: 'not-reached' },
+    ] });
+    checkSeen(seen, name);
+  } finally {
+    await context.close();
+  }
+});
+
+test('two sets, the first rated: "Skip it" between them saves the second as skipped and shows the end', async () => {
+  const { context, page, seen, look } = await openRating({ sets: TWO });
+  try {
+    await choose(page, 1, 'memory');
+    await beginSitting(page, look);
+    await answerAll(page, look);
+    await comment(page, 'first words');
+    await page.locator('#between').waitFor({ state: 'visible' });
+    await page.locator('#between-skip').click();
+    await page.locator('#done').waitFor({ state: 'visible' });
+    const { name, data } = await saveFile(page);
+    checkTop(name, data, { label: null, entries: [
+      { set: shortSet, bytes: shortBytes, status: 'rated', trials: 16, refused: [], basis: 'rather-not-say', comment: 'first words' },
+      { set: secondSet, bytes: secondBytes, status: 'skipped' },
+    ] });
+    checkSeen(seen, name);
+  } finally {
+    await context.close();
+  }
+});
+
+test('two sets both rated: "Start it" counts the second on its own, asks about it, and the file holds each basis and comment', async () => {
+  const { context, page, seen, look } = await openRating({ sets: TWO });
+  try {
+    await choose(page, 0, 'read-or-watched');
+    await choose(page, 1, 'memory');
+    await beginSitting(page, look);
+    await answerAll(page, look);
+    await comment(page, 'one');
+    await page.locator('#between-start').click();
+    await trialShown(page);
+    assert.equal(await asked(page), 'the second test substance');
+    await look();
+    await answerAll(page, look);
+    await comment(page, '  two  ');
+    await page.locator('#done').waitFor({ state: 'visible' });
+    const { name, data } = await saveFile(page);
+    await look();
+    checkTop(name, data, { label: null, entries: [
+      { set: shortSet, bytes: shortBytes, status: 'rated', trials: 16, refused: [], basis: 'read-or-watched', comment: 'one' },
+      { set: secondSet, bytes: secondBytes, status: 'rated', trials: 16, refused: [], basis: 'memory', comment: 'two' },
+    ] });
+    assert.notEqual(data.sets[0].order_seed, data.sets[1].order_seed, 'each substance has its own order');
+    checkSeen(seen, name);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a set that fails its check is left out with a line that names no file, the others are offered, and it is not in the file', async () => {
+  const photo = JSON.parse(shortBytes.toString('utf8'));
+  photo.photo.sha256 = '0'.repeat(64);
+  photo.substance = 'a third test substance';
+  const sets = [KETAMINE, { name: 'broken-one', bytes: Buffer.from('not json at all'), folder: null }, { ...SECOND }, { name: 'broken-two', bytes: Buffer.from(JSON.stringify(photo)), folder: 'rate-set-24' }];
+  const { context, page, seen, look } = await openRating({ sets });
+  try {
+    const line = await page.locator('#left-out-sets').innerText();
+    assert.equal(line, 'Part 2 of 4 could not be prepared and is left out. a third test substance could not be prepared and is left out.');
+    assert.equal(/broken|\.json|sets\//i.test(line), false, 'the line names no file and no set');
+    assert.deepEqual(await page.locator('#substances legend').allInnerTexts(), ['ketamine', 'the second test substance']);
+    await choose(page, 0, 'skipped');
+    await beginSitting(page, look);
+    await answerAll(page, look);
+    await comment(page);
+    await page.locator('#done').waitFor({ state: 'visible' });
+    const { name, data } = await saveFile(page);
+    checkTop(name, data, { label: null, entries: [
+      { set: shortSet, bytes: shortBytes, status: 'skipped' },
+      { set: secondSet, bytes: secondBytes, status: 'rated', trials: 16, refused: [], basis: 'rather-not-say', comment: null },
+    ] });
+    assert.equal(JSON.stringify(data).includes('broken'), false);
+    assert.deepEqual(seen.errors.filter((e) => !e.startsWith('request failed')), []);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a list that is missing, is not a list, is empty, or names only sets that fail ends as a failed set does', async () => {
+  const cases = [
+    ['missing', { indexStatus: 404 }],
+    ['not a list', { index: { sets: ['ketamine-1'] } }],
+    ['empty', { index: [] }],
+    ['every set fails', { index: ['broken-one'], sets: [{ name: 'broken-one', bytes: Buffer.from('nope'), folder: null }] }],
+  ];
+  for (const [what, option] of cases) {
+    const { context, page } = await openRating({ ...option, expectReady: false });
+    try {
+      assert.equal(await page.locator('#status').getAttribute('data-state'), 'failed', what);
+      assert.equal(await page.locator('#rate').isVisible(), false, what);
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test('the list on record names the sets the page offers, each a file of web/rate/sets, and rate.js names no set', () => {
+  const list = JSON.parse(fs.readFileSync(path.join(WEB, 'rate/sets/index.json'), 'utf8'));
+  assert.ok(Array.isArray(list) && list.length >= 1);
+  for (const name of list) assert.ok(fs.existsSync(path.join(WEB, 'rate/sets', `${name}.json`)), name);
+  assert.equal(/ketamine-1/.test(fs.readFileSync(path.join(WEB, 'rate.js'), 'utf8')), false);
 });

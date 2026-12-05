@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'">
-<title>sensorium: a blind comparison</title>
+<title>sensorium: which is closer?</title>
 <link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -20,8 +20,8 @@
 
 <main id="rate" hidden>
   <section id="intro" aria-labelledby="intro-title">
-    <h2 id="intro-title">Which is closer to <span class="substance"></span>?</h2>
-    <p>You will see 16 pairs of clips, each 12 seconds long, side by side (one above the other on a narrow screen). For each pair, choose the clip that is closer to what you remember or know of <span class="substance"></span>, or say that you see no difference. Both clips are approximations, and neither is right. The page does not say what either clip is.</p>
+    <h2 id="intro-title">Which is closer?</h2>
+    <p>You will see pairs of clips, each 12 seconds long, side by side (one above the other on a narrow screen). For each pair, choose the clip that is closer to what you remember or know of the substance asked about, or say that you see no difference. Both clips are approximations, and neither is right. The page does not say what either clip is.</p>
     <p>Nothing you choose leaves this device: the page sends nothing anywhere and keeps nothing once it is closed. At the end you can save your choices as a file on this device. The file is yours to keep or to hand on.</p>
 
     <div class="gate">
@@ -29,13 +29,9 @@
       <p class="small">Before any clip is shown, the page draws every clip out of sight and counts how often each part of it flashes, and it leaves out a clip over the limit of 3 flashes a second. While a clip plays, the page also turns it down if it starts to flash. This count is the project's own first try: it has not been checked against an established flash tester, and it does not look for flashing saturated red.</p>
     </div>
 
-    <fieldset id="basis">
-      <legend>What your answers rest on (you may leave this)</legend>
-      <p class="small">If you choose "My own memory", the saved file says something about you: that you remember what is asked about. The file stays on this device, and it is yours to keep or to hand on.</p>
-      <label class="choice" for="basis-memory"><input type="radio" name="basis" id="basis-memory" value="memory"> My own memory</label>
-      <label class="choice" for="basis-read"><input type="radio" name="basis" id="basis-read" value="read-or-watched"> What I have read or watched</label>
-      <label class="choice" for="basis-none"><input type="radio" name="basis" id="basis-none" value="rather-not-say" checked> Rather not say</label>
-    </fieldset>
+    <p class="small">If you choose "My own memory", the saved file says something about you: that you remember what is asked about. The file stays on this device, and it is yours to keep or to hand on.</p>
+    <div id="substances"></div>
+    <p id="left-out-sets" class="small" role="status" hidden></p>
 
     <div class="field">
       <label for="label">A name or label for your file (you may leave this)</label>
@@ -46,6 +42,7 @@
     <p class="credit">The clips are made in this page from "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0, <span class="address">commons.wikimedia.org/wiki/File:Path_through_moss_into_Gullmarsskogen_ravine.jpg</span></p>
 
     <button type="button" id="begin" disabled>Count the clips and begin</button>
+    <p id="begin-why" class="small" role="status"></p>
   </section>
 
   <section id="counting" aria-labelledby="counting-title" hidden>
@@ -89,6 +86,26 @@
       </div>
     </fieldset>
     <button type="button" id="next" disabled>Next</button>
+  </section>
+
+  <section id="comment" aria-labelledby="comment-title" hidden>
+    <h2 id="comment-title"></h2>
+    <p class="small">What you write is saved in your file and nowhere else. Write no amounts and nothing that says who you are.</p>
+    <div class="field">
+      <label for="comment-text">Anything that looked wrong or was missing? (you may leave this)</label>
+      <textarea id="comment-text" maxlength="2000" rows="6" autocomplete="off"></textarea>
+    </div>
+    <button type="button" id="comment-go">Go on</button>
+  </section>
+
+  <section id="between" aria-labelledby="between-title" hidden>
+    <h2 id="between-title"></h2>
+    <p>Next the page asks about another substance. You may start it, skip it, or stop here and save your choices so far.</p>
+    <div class="row">
+      <button type="button" id="between-start">Start it</button>
+      <button type="button" id="between-skip">Skip it</button>
+      <button type="button" id="between-stop">Stop here and save</button>
+    </div>
   </section>
 
   <section id="done" aria-labelledby="done-title" hidden>
