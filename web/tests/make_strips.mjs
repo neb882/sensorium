@@ -18,11 +18,11 @@ const clips = makeClips(folder);
 for (const [name, clip] of Object.entries(clips)) await giveFrames(page, name, clip);
 
 const TRACERS = path.join(ROOT, 'tests/profiles/tracers.json');
-const KETAMINE = path.join(ROOT, 'web/profiles/ketamine.json');
+const KETAMINE = path.join(ROOT, 'tests/profiles/ketamine.json');
 const CASES = [
   ['disc-tracers', 'disc', TRACERS, 'the disc through tests/profiles/tracers.json at 1'],
   ['inverted-disc-tracers', 'inverted', TRACERS, 'the inverted disc through tests/profiles/tracers.json at 1'],
-  ['pan-ketamine', 'pan', KETAMINE, 'the pan of the scene through web/profiles/ketamine.json at 1'],
+  ['pan-ketamine', 'pan', KETAMINE, 'the pan of the scene through tests/profiles/ketamine.json at 1'],
 ];
 for (const [file, name, profileFile, title] of CASES) {
   const profile = JSON.parse(fs.readFileSync(profileFile, 'utf8'));

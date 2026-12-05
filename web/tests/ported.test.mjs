@@ -293,11 +293,13 @@ test('chromatic aberration: a bright line at the edge is not smeared into a band
   assert.ok(Math.max(...column(got, 200 - 1 - shift, 2)) > 0.9 * 255, 'the blue copy of the right line is where it should be');
 });
 
-test('the list still has ketamine, and the page no longer marks it as lacking an effect (tracers has a module since WB-04)', async () => {
+test('the list has the ketamine draft and not the first version (HK-07), and the page does not mark the draft as lacking an effect', async () => {
   const names = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/index.json'), 'utf8'));
-  assert.ok(names.includes('ketamine'), 'ketamine is listed');
-  const option = session.page.locator('#profile-list option[value="ketamine"]');
-  await session.page.waitForFunction(() => document.querySelector('#profile-list option[value="ketamine"]')?.textContent === 'ketamine');
+  assert.ok(names.includes('ketamine-draft'), 'the ketamine draft is listed');
+  assert.ok(!names.includes('ketamine'), 'the first version is not');
+  const option = session.page.locator('#profile-list option[value="ketamine-draft"]');
+  await session.page.waitForFunction(() => document.querySelector('#profile-list option[value="ketamine-draft"]')?.textContent === 'ketamine-draft');
+  assert.equal(await session.page.locator('#profile-list option[value="ketamine"]').count(), 0);
   assert.equal(await option.getAttribute('title'), '');
   assert.ok(!(await option.isDisabled()));
 });

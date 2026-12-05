@@ -346,11 +346,13 @@ function siteWith(listed) {
 const needing = (name) => needsNotInThePage(name);
 const withMadeUpEffect = opener({ extraEffects: [NOT_IN_THE_PAGE] });
 
-pageTest('the profile list offers each profile in profiles/ that the page can draw, and ketamine is one of them', async (page) => {
+pageTest('the profile list offers each profile in profiles/ that the page can draw: ketamine-draft is listed and the first ketamine version is not (HK-07)', async (page) => {
   // What the page can draw is the modules in web/effects/. A listed profile that names an effect with none is marked.
   const modules = fs.readdirSync(path.join(WEB, 'effects')).filter((f) => f.endsWith('.js') && f !== 'index.js').map((f) => f.slice(0, -3));
   const names = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles/index.json'), 'utf8'));
-  assert.ok(names.includes('ketamine'), 'ketamine is listed today');
+  assert.ok(names.includes('ketamine-draft'), 'ketamine-draft is listed today');
+  assert.ok(!names.includes('ketamine'), 'the first ketamine version is not listed (HK-07)');
+  assert.equal(await page.locator('#profile-list option[value="ketamine"]').count(), 0, 'and the page has no entry for it');
   for (const name of names) {
     const data = JSON.parse(fs.readFileSync(path.join(WEB, `profiles/${name}.json`), 'utf8'));
     const missing = data.effects.map((use) => use.effect).filter((effect) => !modules.includes(effect));
@@ -359,16 +361,15 @@ pageTest('the profile list offers each profile in profiles/ that the page can dr
     const text = await option.textContent();
     assert.equal(text.includes('needs effects this page does not have yet'), missing.length > 0, `${name}: marked in plain words (${text})`);
   }
-  // Ketamine names only effects the page can draw (tracers has a module since WB-04): it is listed by its name alone,
-  // can be chosen, and is drawn.
-  const ketamine = page.locator('#profile-list option[value="ketamine"]');
-  assert.equal(await ketamine.textContent(), 'ketamine');
+  // The ketamine draft names only effects the page can draw: it is listed by its name alone, can be chosen, and is drawn.
+  const ketamine = page.locator('#profile-list option[value="ketamine-draft"]');
+  assert.equal(await ketamine.textContent(), 'ketamine-draft');
   assert.equal(await ketamine.isDisabled(), false);
   assert.equal(await ketamine.getAttribute('title'), '');
   const before = await draws(page);
-  await page.locator('#profile-list').selectOption('ketamine');
+  await page.locator('#profile-list').selectOption('ketamine-draft');
   await drawnAfter(page, before);
-  assert.equal(await page.locator('#profile-list').inputValue(), 'ketamine');
+  assert.equal(await page.locator('#profile-list').inputValue(), 'ketamine-draft');
   assert.equal(await page.locator('#intensity-group').isVisible(), true);
   assert.equal(await messageOf(page), '', 'no refusal');
 });
@@ -379,7 +380,7 @@ pageTest('the profile list marks a profile that needs an effect the page has no 
   assert.equal(await option.isDisabled(), true);
   assert.equal(await option.textContent(), 'waiting (needs effects this page does not have yet)');
   assert.equal(await option.getAttribute('title'), `Not in the page yet: ${NOT_IN_THE_PAGE.name}`);
-  assert.equal(await page.locator('#profile-list option[value="ketamine"]').isDisabled(), false, 'a profile the page can draw next to it is not marked');
+  assert.equal(await page.locator('#profile-list option[value="ketamine-draft"]').isDisabled(), false, 'a profile the page can draw next to it is not marked');
 }, { opener: opener({ extraEffects: [NOT_IN_THE_PAGE], extraProfiles: { waiting: needsNotInThePage('waiting') } }) });
 
 test('selecting a profile the page cannot draw stays refused by name, and the list goes back to the entry in use', async () => {

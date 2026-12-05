@@ -9,7 +9,9 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { serve, launch, openPage, ROOT, tempFolder, uv, readPng } from './support.mjs';
 import { ready, compare } from './pagetools.mjs';
-import { lastPicture } from './uitools.mjs';
+import { lastPicture, chooseProfile } from './uitools.mjs';
+
+const KETAMINE = path.join(ROOT, 'tests', 'profiles', 'ketamine.json');
 
 let site, browser, folder;
 
@@ -130,13 +132,16 @@ test('"Show as made" draws a profile within 2 levels of the Python render, keeps
     await page.locator('#picture-file').setInputFiles(path.join(ROOT, 'web', 'sample.png'));
     await page.locator('#transport').waitFor({ state: 'hidden' });
     await page.locator('#tune-open').click(); // the list of every profile, and "Flashing", are under Tune (WB-36)
-    await page.locator('#profile-list').selectOption('ketamine');
+    // The first ketamine version is not in the page's list (HK-07), so the page is given it through its file chooser, as the
+    // Python render below is given the same file. A profile chosen from a file is remembered as no profile, so
+    // the remembered choice is held by the next test, with a listed draft.
+    await chooseProfile(page, fs.readFileSync(KETAMINE, 'utf8'), 'ketamine.json');
     await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) >= n + 2, before, { timeout: 20000 });
     await page.waitForTimeout(300);
     assert.equal(await page.locator('#intensity').inputValue(), '0.5');
     const drawn = await lastPicture(page);
     const out = path.join(folder, 'made.png');
-    uv(['sensorium', 'render', path.join(ROOT, 'web', 'sample.png'), '-p', path.join(ROOT, 'web', 'profiles', 'ketamine.json'), '-i', '0.5', '-o', out]);
+    uv(['sensorium', 'render', path.join(ROOT, 'web', 'sample.png'), '-p', KETAMINE, '-i', '0.5', '-o', out]);
     const difference = compare(drawn, readPng(out));
     assert.ok(difference.max <= 2, `the page is within 2 levels of the Python render (largest ${difference.max})`);
     assert.equal(await page.evaluate(() => localStorage.getItem('sensorium.flashing')), 'made');
@@ -147,8 +152,22 @@ test('"Show as made" draws a profile within 2 levels of the Python render, keeps
     assert.equal(await page.locator('#flash-mode').inputValue(), 'made');
     // WB-39: a second visit opens on the test video too, with what was remembered, and plays it at once.
     await page.locator('#test-video-note').waitFor({ state: 'visible', timeout: 30000 });
-    assert.equal(await page.locator('#profile-list').inputValue(), 'ketamine', 'what was remembered is put back');
     await page.waitForFunction(() => document.getElementById('play').textContent === 'Pause', null, { timeout: 20000 });
+  });
+});
+
+test('a second visit puts back the listed profile that was chosen on the first', async () => {
+  await fresh(async (page) => {
+    await page.locator('#flash-made').click();
+    await holdStill(page); // the test video plays once the notice is answered; a slow runner then times out a press on Tune
+    await page.locator('#tune-open').click();
+    await page.locator('#profile-list').selectOption('ketamine-draft');
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('sensorium.settings') || '{}').profile === 'ketamine-draft', null, { timeout: 20000 }); // written once the draft is adopted
+    await page.reload();
+    await ready(page);
+    await page.locator('#test-video-note').waitFor({ state: 'visible', timeout: 30000 });
+    await page.waitForFunction(() => document.getElementById('profile-list').value === 'ketamine-draft', null, { timeout: 20000 }); // a draft is read and adopted before the list shows it
+    assert.equal(await page.locator('#profile-list').inputValue(), 'ketamine-draft', 'what was remembered is put back');
   });
 });
 

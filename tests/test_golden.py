@@ -1,5 +1,6 @@
-"""The hashes of the test pictures, and of renders of them through every profile in tests/profiles/ and through
-web/profiles/ketamine.json, the first version of the ketamine profile, which does not change. The page's drafts in
+"""The hashes of the test pictures, and of renders of them through every profile in tests/profiles/, among them
+ketamine.json, the first version of the ketamine profile, which does not change (HK-07 moved it there from
+web/profiles/). The page's drafts in
 web/profiles/ are tuned in place and have no hashes (HK-02, `docs/PLAN.md`): repeatability is a property of the
 effects, and their hashes guard it.
 
@@ -28,8 +29,7 @@ from sensorium.sound import synth as sounds
 from sensorium.sound.features import hearing
 
 GOLDEN = ROOT / "tests/golden"
-HASHED_SUBSTANCES = [ROOT / "web/profiles/ketamine.json"]
-PROFILE_PATHS = {path.stem: path for path in [*sorted((ROOT / "tests/profiles").glob("*.json")), *HASHED_SUBSTANCES]}
+PROFILE_PATHS = {path.stem: path for path in sorted((ROOT / "tests/profiles").glob("*.json"))}
 PROFILES = sorted(PROFILE_PATHS)
 UPDATE = os.environ.get("SENSORIUM_UPDATE_GOLDEN")
 
@@ -82,5 +82,5 @@ def test_every_file_of_hashes_belongs_to_a_profile():
 
 def test_no_two_profiles_share_a_name():
     # A test profile and a substance profile of one name would share one file of hashes.
-    paths = [*(ROOT / "tests/profiles").glob("*.json"), *HASHED_SUBSTANCES]
+    paths = [*(ROOT / "tests/profiles").glob("*.json")]
     assert len(PROFILE_PATHS) == len(paths)

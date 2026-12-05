@@ -1,7 +1,7 @@
 # The order to take the waiting requests in
 
 Written by the orchestrator, 2026-12-02, and brought up to date on 2026-12-04. Take the first in this list that
-has no reply yet. Finish the one you are on first. Every request from 001 to 038 has its reply but 037, which waits. On 2026-12-04 the owner said the allowance is nearly spent and offered it for a search, so 039 came first (replied) and 040 follows it. The GPU worker measures its parts 1, 2, 4 and 5 (GP-12), so of 037 only part 3, the sound, and part 6, the faults, are still wanted.
+has no reply yet. Finish the one you are on first. Every request from 001 to 038 has its reply but 037, which waits. On 2026-12-04 the owner said the allowance is nearly spent and offered it for a search, so 039 came first and 040 followed it; both are replied (2026-12-05). The GPU worker measures its parts 1, 2, 4 and 5 (GP-12), so of 037 only part 3, the sound, and part 6, the faults, are still wanted.
 
 1. `039-find-psilocybin-and-lsd-reference-videos.request.md`: search YouTube and the rest of the web for psilocybin
    and LSD replications at a high level over a real scene, and say what the best three show. No render.

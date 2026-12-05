@@ -11,7 +11,7 @@ import { profileOf, writeProfile } from './effecttools.mjs';
 import { FPS, makeClips, pythonRender, tail, giveFrames, runSteps, playSteps, holdsClip, levels } from './tracertools.mjs';
 
 const TRACERS = path.join(ROOT, 'tests/profiles/tracers.json');
-const KETAMINE = path.join(ROOT, 'web/profiles/ketamine.json');
+const KETAMINE = path.join(ROOT, 'tests/profiles/ketamine.json');
 const tracersProfile = JSON.parse(fs.readFileSync(TRACERS, 'utf8'));
 const ketamineProfile = JSON.parse(fs.readFileSync(KETAMINE, 'utf8'));
 

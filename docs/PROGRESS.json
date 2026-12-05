@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-04",
+  "updated": "2026-12-05",
   "about": "The short state of the work. Read it first after any restart; docs/PIPELINE.md says how work is run and BRIEF.md holds the planning handoff. Only the orchestrator edits it. A goal is open until its outcome is confirmed, then closed; it is with_owner when three rounds did not settle it or the decision is the owner's to make.",
   "goals": [
     {
@@ -504,6 +504,16 @@
       "date": "2026-12-04",
       "what": "No voice is made in code. Every phrase of the voices and of the misheard speech is cut from the recorded LibriVox readings; where they cannot be read, the phrase is left out. AU-18 removes the code that made a voice from numbers and the `recorded` parameter.",
       "why": "The owner's words of 2026-12-04, after listening to recorded murmurs, recorded whispers and the code-made voices: 'Get rid of the code voices entirely. I think they're horrible compared to the real ones.' The owner had heard them in saved videos and in a clip sent that day: the save path was given no readings until that day's fix."
+    },
+    {
+      "date": "2026-12-05",
+      "what": "Rating sets are made for every profile the page lists, and a rater can skip a substance they do not know (WB-41, then the sets). A rater's saved file reaches the project by the rater sending it to the owner, who gives it to the main session; the page still sends nothing. A file handed in is kept out of the repository (it may hold a label the rater typed and what they said their answers rest on); what goes into the repository is counts with no labels.",
+      "why": "The owner's words of 2026-12-05: 'can we make rating sets for all the profiles?', and 'any rating system would be someone sending the ratings to me, to give to you'. It confirms the decision of 2026-12-03 that the owner gathers the files. The last sentence is the main session's, from the rule against personal details."
+    },
+    {
+      "date": "2026-12-05",
+      "what": "A sitting of the rating page may ask about more than one substance: it asks about each substance the rater did not skip, one after another (it was one substance a sitting, docs/RATING.md). A rater may leave a comment after each substance, in words, on what looked wrong or was missing. The comment is saved in the rater's file and nowhere else, and the page asks for no amounts and nothing that says who they are. A file handed in stays out of the repository, comments and all; the main session writes what a comment taught it in its own words, with no amounts and no personal details. A comment may point at what to change in a profile and changes no figure's standing. WB-41 builds both.",
+      "why": "The owner's words of 2026-12-05: 'some people might have lots of experience with one profile but not another. can you make an option that is something like \"skip, I have no exposure to this substance\"', and 'maybe we can add an option for someone to input comments about their own experiences as far as replication accuracy goes'. What is done with a comment handed in is the main session's, from the rules against dosing content and personal details."
     }
   ],
   "open_questions": [

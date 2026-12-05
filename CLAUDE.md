@@ -9,7 +9,8 @@ What is built:
 
 - **The renderer, the profile format, the effects** listed in `docs/EFFECTS.md` ("What is built"), and the tests.
 - **The profiles** that `web/profiles/index.json` lists: working drafts for psilocybin, LSD, DMT, ketamine, and
-  diphenhydramine and datura together, and the first ketamine version. Each draft is tuned in place over its whole
+  diphenhydramine and datura together. The first ketamine version left the list in HK-07 and is kept for the tests as
+  `tests/profiles/ketamine.json`. Each draft is tuned in place over its whole
   slider (since 2026-12-03, HK-02, `docs/PLAN.md`) and equals no numbered draft. A numbered snapshot goes into
   `docs/drafts/` only when the owner is sent a clip of one. Every figure of the drafts is a guess that nobody has rated.
 - **A come-down of its own.** A profile may come down by way of black (`comedown`, WB-40, `docs/PROFILES.md`): the
@@ -85,7 +86,7 @@ uv run sensorium check tests/profiles/example.json                         # doe
 uv run sensorium flash out.mp4                                            # count the flashing of a clip: a video file, or a folder of frames with --fps; ends with status 1 if a quarter of a window (6 by 6 blocks of 18 by 32, counted by its 9th most-flashing block) flashes more than 3 times in a second, or a quarter of all the blocks do (`render` counts a clip it writes by itself, and prints a warning if the effects made a window flash over that more than the input's worst window, or made a quarter of all the blocks or more do so, a larger share than the input's; the clip is written under its name all the same, FL-07; a folder of frames is written only to a new or empty folder)
 uv run sensorium synth scene out/scene.png                                 # a test picture: chart, scene, or the clip disc
 uv run sensorium render out/scene.png -p tests/profiles/example.json -i 0.5 -o out/scene-0.5.png
-uv run sensorium render in.mp4 -p web/profiles/ketamine.json -i 0.5 -o out.mp4                      # a video file in and out (.mp4 .mov .mkv .webm); needs ffmpeg on PATH
+uv run sensorium render in.mp4 -p tests/profiles/ketamine.json -i 0.5 -o out.mp4                    # a video file in and out (.mp4 .mov .mkv .webm); needs ffmpeg on PATH
 uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --no-sound -o out.mp4          # the sound of a video is carried to a video output by default; --no-sound drops it
 uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --rise 10 -o out.mp4            # the intensity climbs from 0 to 0.5 over the first 10 seconds; a clip only
 uv run sensorium render in.mp4 -p tests/profiles/example.json -i 0.5 --rise 10 --fall 10 -o out.mp4  # and comes down to 0 over the last 10 seconds; where the two overlap a frame takes the lower; a clip only

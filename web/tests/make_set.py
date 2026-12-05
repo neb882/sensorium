@@ -4,7 +4,7 @@
     uv run web/tests/make_set.py --frames 24 --out web/tests/rate-set-24.json --parity none --name ketamine-1-short
 
 A set says which clips a sitting shows: two scenes of the photograph (`web/photo.png`, CC0 1.0, `web/README.md`,
-"Files"), five sides (a profile of `web/profiles/`, an effect or more taken out of it, an intensity) and four
+"Files"), five sides (a profile of `web/profiles/` or `tests/profiles/`, an effect or more taken out of it, an intensity) and four
 comparisons of two sides. It keeps a copy of each profile it shows, exactly as its file's bytes were when the set was
 made, in a folder beside the set that has the set's name (`web/rate/sets/ketamine-1/ketamine-draft.json` for
 `web/rate/sets/ketamine-1.json`; `web/tests/rate-set-24/...` for `web/tests/rate-set-24.json`), and names each copy with
@@ -138,14 +138,23 @@ def sha256(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def profile_path(name):
+    """The file of a profile by name: in `web/profiles/`, and else in `tests/profiles/`, where the first ketamine version
+    lives since HK-07 (it left the page's list, and a set still shows it)."""
+    for folder in (WEB / "profiles", ROOT / "tests" / "profiles"):
+        if (folder / f"{name}.json").exists():
+            return folder / f"{name}.json"
+    raise FileNotFoundError(f"no profile named {name} in web/profiles/ or tests/profiles/")
+
+
 def profile_data(side, copies=None):
     """The profile a side draws, as data: the named profile with the effects in `without` taken out, or one with no
     effects for the unaltered clip. With `copies`, a set's folder of copies, it is read from the set's own copy, as the
-    page reads it (WB-35); without, from `web/profiles/`, as when a set is made."""
+    page reads it (WB-35); without, from `profile_path`, as when a set is made."""
     if side["profile"] is None:
         return {"format": 1, "name": "unaltered", "class": "test", "about": "No effects: the clip as it is.", "effects": []}
-    folder = WEB / "profiles" if copies is None else Path(copies)
-    data = json.loads((folder / f"{side['profile']}.json").read_text())
+    file = profile_path(side["profile"]) if copies is None else Path(copies) / f"{side['profile']}.json"
+    data = json.loads(file.read_text())
     if side["without"]:
         data["effects"] = [use for use in data["effects"] if use["effect"] not in side["without"]]
     return data
@@ -155,7 +164,7 @@ def write_profile(folder, side_id, side):
     """The side's profile as a file whose name is the profile's own (the loader asks for that)."""
     data = profile_data(side)
     if side["profile"] is not None and not side["without"]:
-        return WEB / "profiles" / f"{side['profile']}.json"
+        return profile_path(side["profile"])
     place = Path(folder) / side_id
     place.mkdir(parents=True, exist_ok=True)
     file = place / f"{data['name']}.json"
@@ -204,7 +213,7 @@ def make(count, out_file, parity_file, name):
         "fps": FPS,
         "size": [WIDTH, HEIGHT],
         "photo": {"file": "photo.png", "sha256": sha256(PHOTO)},
-        "profiles": {profile: sha256(WEB / "profiles" / f"{profile}.json") for profile in used},  # also each copy's
+        "profiles": {profile: sha256(profile_path(profile)) for profile in used},  # also each copy's
         "scenes": list(SCENES),
         "sides": SIDES,
         "seeds": {},
@@ -235,7 +244,7 @@ def make(count, out_file, parity_file, name):
         if old.stem not in used:
             old.unlink()
     for profile in used:
-        (copies / f"{profile}.json").write_bytes((WEB / "profiles" / f"{profile}.json").read_bytes())
+        (copies / f"{profile}.json").write_bytes(profile_path(profile).read_bytes())
     Path(out_file).parent.mkdir(parents=True, exist_ok=True)
     Path(out_file).write_text(json.dumps(made, indent=2) + "\n")
     return made

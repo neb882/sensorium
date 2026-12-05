@@ -16,7 +16,7 @@ import { MAX_LEVELS, MEAN_LEVELS } from './effecttools.mjs';
 
 const WAVES = path.join(ROOT, 'tests/profiles/waves.json');
 const waves = JSON.parse(fs.readFileSync(WAVES, 'utf8'));
-const ketamine = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/ketamine.json'), 'utf8'));
+const ketamine = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/ketamine.json'), 'utf8'));
 const SAMPLE = path.join(WEB, 'sample.png');
 const FPS = 24;
 // The address is written without its scheme: no file of the page may name another site with one (ui.test.mjs).
@@ -234,7 +234,7 @@ pageTest('a move of the position slider while it plays: the next new frames are 
 });
 
 pageTest('played with ketamine, the trails of tracers are drawn: the picture differs from the render of the same frame without tracers', async (page) => {
-  await page.locator('#profile-list').selectOption('ketamine');
+  await chooseProfile(page, ketamine, 'ketamine.json'); // the first version is not in the page's list (HK-07): a chosen file
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await loadTestVideo(page);
   await play(page);

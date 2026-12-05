@@ -834,6 +834,49 @@ What they add, by the reply's reading:
 Nothing in this section has been measured from the files by the orchestrator. The second model is to be asked
 how each video's effects were made, as request 030 asks for video 1, as far as its allowance goes.
 
+## The fourth batch: candidates for the tops of the psilocybin and LSD profiles
+
+On 2026-12-04 the owner asked for more references for psilocybin and LSD, whose drafts draw no patterning on
+surfaces. A search from the main session found the three Effect Index entries below (18 to 20) by title only. The
+second model then searched YouTube (request 039) and opened and watched every video it lists. Its reply is
+`docs/exchange/039-find-psilocybin-and-lsd-reference-videos.reply.md`.
+
+These are candidates. The owner has not said which are kept. Everything in the table is "described": what the
+second model saw and heard, with times and shares by eye. Nothing was measured from a file, and flashing was not
+counted, so a person who opens one does so without a count. A level is given in the maker's own words, and where a
+title holds an amount the amount is left out.
+
+| | Link | Credit, as the page gives it | Length | Labelled | What it is | Steady shot |
+|---|---|---|---|---|---|---|
+| 18 | <https://effectindex.com/replications/beholder-of-the-flame-high-dose-lsd-t42sxi> | Oneeiro | 00:24 | LSD, "high dose" | A still indoor shot of a seated person who holds a candle. A crisp mandala and paisley lattice in rose, magenta, pale gold and teal sits on the wall and the dark corners and mostly spares the lit figure. It swells every 5 to 6 seconds. A person is on screen throughout, so no frame of it can be used here. | 00:00 to 00:24 |
+| 19 | <https://effectindex.com/replications/lsd-peak-replication-1h8w6ar>, also <https://www.youtube.com/watch?v=xc4nMSLInDI> | Phosform (Wooodfield on YouTube) | 01:12 | LSD, "peak" | A shaded spring pool under a mossy rock wall. It goes from sharper and warmer into left-right mirroring, then a fine angular lattice in cyan, magenta, violet and gold that locks onto water, moss and rock and shimmers, and comes back unaltered by 00:58. At its strongest 55 to 65 percent of the scene still reads. The water's sound takes a rising high ringing and a sweep. | 00:05 to 00:59 |
+| 20 | <https://effectindex.com/replications/when-you-start-seeing-math-in-nature-on-acid-1t8plzs> | Symmetric Vision | 00:45 | "acid", no level | A slow arc round a tree in a garden at dusk. Fine angular repetition in the leaves, which stays on leaves and earth and off the sky, slow breathing every 4 to 6 seconds, and fringes and blur at the frame's left and right edges. No strong change of colour. | none locked off; 00:05 to 00:44 is one slow arc |
+| 21 | <https://www.youtube.com/watch?v=IE2WBQHQx50> | Wooodfield | 01:11 | LSD, "peak" | A locked-off autumn pond. From about 00:22 to 00:58 a fine, half see-through lacework of diamonds and mandalas in cyan, violet and rose sits mostly on leaves and the water's reflection, with a faint veil over the pale sky. Wide red and cyan fringes along every branch. Mild purple-pink shifting in the sky and shadows. Breathing every 4 to 6 seconds. 85 to 90 percent of the scene still reads. The water's sound takes a sweeping metallic pulse. | 00:02 to 01:00 |
+| 22 | <https://www.youtube.com/watch?v=n4DYtyGXBQk> | Symmetric Vision | 01:21 | "psychedelics", substance and level not stated | A sunlit meadow ringed by trees. Dense, rounded, flowing relief patterns in the scene's own mossy greens, gold and bronze come out of the grass and leaves and keep to them. The blue sky and the clouds stay clean. The texture crawls and breathes every 3 to 5 seconds. 70 to 85 percent of the scene still reads. A light echo on birdsong. | 00:18 to 00:40 and 00:45 to 01:20 |
+| 23 | <https://www.youtube.com/watch?v=be33NO33eh4> | Symmetric Vision | 00:43 | mushrooms, "high-dose" (in the description) | An uncut slow walk down a forest path. Rounded, flowing swirls and rainbow-edged patches in magenta, cyan, lime and amber keep mostly to leaves and a mossy log and pulse outward every 2 to 4 seconds in time with birdsong. Soft trails on passing ferns and a blur at the borders. | none |
+| 24 | <https://www.youtube.com/watch?v=3BxiYkCPZwI> | Loka | 07:46 | "shrooms", "high dose" | A long first-person video. Only 00:30 to 01:00 was looked at. | pauses of 4 to 7 seconds in the part looked at |
+| 25 | <https://www.youtube.com/watch?v=H_uA2_iQvrA> | Gtrippin | 00:39 | "shroom"; the title's amount is left out | An uncut walk forward along a trail. Not looked at closely. | none |
+| 26 | <https://www.youtube.com/watch?v=A8Doz2smmYE> | Wormhole Logic | 00:27 | "Mushrooms/LSD", "strong" | A brick building, in an upright frame with a caption bar and a spoken commentary. Not looked at closely. | 00:10 to 00:26 |
+| 27 | <https://www.youtube.com/watch?v=cRiJ0De1s2k> | Gtrippin | 00:21 | "shrooms", no level | A hand-held walk and pan, with changed sound. Not looked at closely. | none |
+| 28 | <https://www.youtube.com/watch?v=Y6K_nVrljMI> | Gtrippin | 01:31 | "shrooms", "mega dose" | A walk for 23 seconds, then geometry that fills the frame. | none |
+
+Video 19 and the YouTube video "LSD Peak Simulation Replication 2" are one clip, by the reply's word. Videos 20, 22
+and 23 are by the maker of the two DMT replications below.
+
+What they add, by the reply's reading. None of it changes a figure's standing from "guessed".
+- **Patterning on surfaces at a high level, with the scene still readable** (videos 18, 19, 21, 22 and 23): what
+  both drafts lack. In the LSD videos it is fine, angular and half see-through. In the mushroom videos it is rounded
+  and flowing and takes the scene's own colours. In both it keeps to textured surfaces and leaves the sky.
+- **Colour in the LSD videos** (18 to 21): none turns the hues of the whole picture. Colour sits in wide fringes at
+  edges and in the patterning, with one mild purple-pink shift in sky and shadows (video 21). Video 14 of the third
+  batch is the one LSD reference described with colour shifting through every hue.
+- **Steady shots** for measuring breathing and drift: 54 to 58 seconds locked off in videos 19 and 21, and 22 and 35
+  seconds in video 22.
+- **Not found:** a video that steps through levels on one scene (video 6 is still the only one), and one that sets
+  psilocybin's look beside LSD's.
+
+Request 040 asks the second model how the patterning and the sound of videos 21 and 22 are made, with figures.
+
 ## A Symmetric Vision DMT replication
 
 On 2026-12-03 the owner shared a DMT replication whose frames carry the mark "Symmetric Vision", and said its maker
