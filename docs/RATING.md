@@ -211,8 +211,11 @@ render of the profile with those effects taken out, so they are not what a Pytho
 
 Flashing is warned of and not capped (`CLAUDE.md`, "Hard rules"; the owner's word of 2026-12-04), and the rating page follows
 it from WB-42. The first screen says that the clips move and some can flash more than 3 times a second, and that flashing
-pictures can trigger seizures in people with photosensitive epilepsy. (No clip of the three sets made so far flashes that
-much, by the count; a set to come may.) It then offers two choices of one group, neither chosen at first
+pictures can trigger seizures in people with photosensitive epilepsy. (No clip of the first three sets flashes that
+much, by the count. Of the five sets, by the count of WB-44, one side flashes over 3 times a second: `s1` of `dmt-1`, the DMT
+draft at intensity 1, at 6.5 on the worst block in both scenes, where its input is 0.5 (FX-42 measured the DMT draft at 6.5 on
+the test video). No other clip of any set is over 1.5. A clip counts for what the test browser drew, and the count is the
+project's own first try.) It then offers two choices of one group, neither chosen at first
 (where the device asks for reduced motion, "Reduce flashing" is):
 
 - **Show the clips as made.** The clips play with the page's live guard off.
@@ -224,7 +227,9 @@ The start button is off, with a line that says why, until one is chosen, and the
 Every clip of a set is still drawn off screen before a substance's first trial, through the page's own count
 (`web/lib/flash.js`), and the figure is saved with each trial (`counted`). No clip is left out for flashing. A clip is left
 out only when its count differs from the Python's, which the set records, by more than one swing (`AGREE`, 0.5): that
-means the page and the Python do not draw the clip alike. Whoever makes a set also counts each clip with `sensorium render`
+means the page and the Python do not draw the clip alike. A clip only the page draws (WB-44) is never left out: the set
+records the test browser's own count of it, and when the rater's device counts it more than one swing from that record the
+saved file lists the clip in `differs`, and the clip is shown all the same. Whoever makes a set also counts each clip with `sensorium render`
 and records the figure in the set. The adviser timed the count of 48 frames at 480 by 270 at 7 to 15 seconds in the test
 browser, so a clip takes about a minute to count before a sitting (measured on the cloud machine in software; not timed on a
 real device). The page states that its count is the project's own first try, is not checked against an established tester
