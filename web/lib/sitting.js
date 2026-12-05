@@ -94,14 +94,32 @@ export async function loadSet(address, fetcher = fetch) {
 }
 
 /** The profile a side draws, as data: the named profile with the effects in `without` taken out, or none for the unaltered clip. */
-export function sideProfile(set, side, profiles) {
+export function sideProfile(set, side, profiles, without = []) {
   const entry = set.sides[side];
   if (!entry) throw new SittingError('the set has no such clip');
   if (entry.profile === null) return { format: 1, name: 'unaltered', class: 'test', about: 'No effects: the clip as it is.', effects: [] };
   const data = profiles[entry.profile];
   if (!data) throw new SittingError('a profile the set names was not read');
-  const without = entry.without ?? [];
-  return without.length ? { ...data, effects: data.effects.filter((use) => !without.includes(use.effect)) } : data;
+  const out = [...(entry.without ?? []), ...without];
+  return out.length ? { ...data, effects: data.effects.filter((use) => !out.includes(use.effect)) } : data;
+}
+
+/**
+ * The side's seeds for the profile `sideProfile` gives with the same `without`: the set holds one entry for each effect of the
+ * profile's whole file (WB-44), and the entries of the effects taken out are taken out too. Returns null when the set holds
+ * none for the side. A list that is not of the whole profile's length is refused.
+ */
+export function sideSeeds(set, side, profiles, without = []) {
+  const entry = set.sides[side];
+  if (!entry) throw new SittingError('the set has no such clip');
+  const seeds = set.seeds?.[side];
+  if (!seeds || !seeds.length) return null;
+  const data = entry.profile === null ? { effects: [] } : profiles[entry.profile];
+  if (!data) throw new SittingError('a profile the set names was not read');
+  if (seeds.length !== data.effects.length) throw new SittingError('the set holds seeds that do not fit its profile, so it must be made again');
+  const out = [...(entry.without ?? []), ...without];
+  const kept = seeds.filter((_, i) => !out.includes(data.effects[i].effect));
+  return kept.length ? kept : null;
 }
 
 /** The intensity a side is drawn at: its own, or the set's. */
@@ -116,11 +134,13 @@ export function sceneFrame(photo, set, scene, i) {
 /**
  * Counts one clip of the set: the side's frames of the scene, rendered in order with `blocks: true` on `api` (the
  * counting api) and fed to a `FlashCounter`, frame `i` at `i / fps` seconds, as they will be shown. Returns
- *   { output, input, python, refused, frames, ms, kept }
+ *   { output, input, python, refused, record, recorded, differs, frames, ms, kept }
  * where `output` is the output's worst block (flashes a second), `input` the input's (the largest `window.input.worstBlock`
  * over the frames), `python` the set's Python figure for the clip, and `refused` null or `'disagrees'` (the output's
  * figure differs from the Python's by more than one swing, 0.5). A clip is never refused for flashing: flashing is warned
- * of and not capped (WB-42).
+ * of and not capped (WB-42). A side the Python does not draw (the set holds a `page` figure for it, no `python` one) is never
+ * refused: `record` is `'page'`, `recorded` the set's output figure and `differs` true when the count is not within one swing
+ * of it. A clip with neither figure is refused. `record` is `'python'` for a Python figure and null for neither (WB-44).
  * Options: `frames` (the set's unless given), `profiles` (each profile's data by name, as `loadSet` gives them),
  * `allowFlicker`, `keep` (frame numbers whose ImageData to return in `kept`, for the tests) and `progress(done, of)`, called
  * every YIELD_EVERY frames, when the page is also given a turn.
@@ -129,8 +149,8 @@ export async function countClip(api, photo, set, scene, side, { frames = set.fra
   const began = performance.now();
   const profile = sideProfile(set, side, profiles);
   const intensity = sideIntensity(set, side);
-  const seeds = set.seeds?.[side] ?? null;
-  const made = api.clip(profile, { seeds: seeds && seeds.length ? seeds : null, blocks: true, allowFlicker });
+  const seeds = sideSeeds(set, side, profiles);
+  const made = api.clip(profile, { seeds, blocks: true, allowFlicker });
   const counter = new FlashCounter();
   let input = 0;
   const kept = {};
@@ -151,9 +171,26 @@ export async function countClip(api, photo, set, scene, side, { frames = set.fra
   }
   const output = counter.worst.output.worstBlock;
   const python = set.python?.[scene]?.[side] ?? null;
+  const page = set.page?.[scene]?.[side] ?? null;
+  const within = (figures) => Math.abs(output - figures.output) <= AGREE;
   let refused = null;
-  if (!python || !(Math.abs(output - python.output) <= AGREE)) refused = 'disagrees';
-  return { scene, side, output, input, python, refused, frames, ms: performance.now() - began, kept };
+  let record = null;
+  let recorded = null;
+  let differs = false;
+  if (python) {
+    record = 'python';
+    recorded = python.output;
+    if (!within(python)) refused = 'disagrees';
+  } else if (page) {
+    // A side only the page draws has no Python render to be held to: it is shown whatever its count, and a count far from the
+    // record is told in the saved file (WB-44).
+    record = 'page';
+    recorded = page.output;
+    differs = !within(page);
+  } else {
+    refused = 'disagrees';
+  }
+  return { scene, side, output, input, python, refused, record, recorded, differs, frames, ms: performance.now() - began, kept };
 }
 
 /**
@@ -166,8 +203,8 @@ export async function parityOf(api, loaded) {
   const { scene, side, seconds } = set.parity;
   const i = Math.round(seconds * set.fps);
   const image = sceneFrame(photo, set, scene, i);
-  const seeds = set.seeds?.[side] ?? null;
-  const drawn = await api.render(image, sideProfile(set, side, profiles), sideIntensity(set, side), {}, { seconds: i / set.fps, seeds: seeds && seeds.length ? seeds : null, allowFlicker: true });
+  const without = set.parity.without ?? []; // effects left out of this frame only (WB-44): the profile's prototypes for a side only the page draws
+  const drawn = await api.render(image, sideProfile(set, side, profiles, without), sideIntensity(set, side), {}, { seconds: i / set.fps, seeds: sideSeeds(set, side, profiles, without), allowFlicker: true });
   if (drawn.width !== parity.width || drawn.height !== parity.height) throw new SittingError('the parity frame is not of the set\'s size');
   let max = 0;
   let total = 0;

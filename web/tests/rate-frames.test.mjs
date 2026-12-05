@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, readPng, tempFolder, uv, ROOT } from './support.mjs';
 import { ready, samePixels, rgbaToRgb } from './pagetools.mjs';
-import { readSet, SET_NAMES } from './ratetools.mjs';
+import { readSet, SET_NAMES, isPageOnly } from './ratetools.mjs';
 
 const FRAMES = [0, 72, 144, 216, 287]; // 0, 3, 6, 9 and 287 / 24 seconds
 
@@ -87,7 +87,14 @@ for (const name of SET_NAMES) {
     assert.equal(set.sides.s4.profile, set.sides.s1.profile, 's4 is the same profile as s1, on purpose');
     assert.equal(set.sides.s3.profile, null, 's3 is the unaltered clip');
     assert.deepEqual(set.comparisons.map((c) => [c.a, c.b]), [['s1', 's2'], ['s1', 's3'], ['s1', 's4'], ['s1', 's5']]);
-    for (const scene of set.scenes) for (const side of Object.keys(set.sides)) assert.equal(typeof set.python[scene][side].output, 'number');
+    // Every side of every scene has a figure in `python` (the Python draws it) or in `page` (only the page draws it), not in both.
+    for (const scene of set.scenes) {
+      for (const side of Object.keys(set.sides)) {
+        const record = isPageOnly(set, scene, side) ? set.page[scene][side] : set.python[scene][side];
+        assert.equal(typeof record.output, 'number');
+        assert.equal(typeof record.input, 'number');
+      }
+    }
   });
 
   test(`the parity frame of ${name}: the page's frame is within 2 levels of the Python's, 0.5 on average`, async () => {

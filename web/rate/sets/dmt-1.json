@@ -1,0 +1,195 @@
+{
+  "format": 1,
+  "name": "dmt-1",
+  "substance": "DMT",
+  "intensity": 1.0,
+  "seed": 0,
+  "frames": 288,
+  "fps": 24,
+  "size": [
+    480,
+    270
+  ],
+  "photo": {
+    "file": "photo.png",
+    "sha256": "713c96499eaffd2390b5c7dbf4e30be3c2fa7ab6a0f8f0c2e92543d5ba70edc2"
+  },
+  "profiles": {
+    "dmt-1": "b0b95607ceb2ecdd864f1b6486ab1d405caa06730b7818f38af8487b73c78518",
+    "dmt-draft": "bebc126f9c22d2e80e3061f486260e64f5dc867d4b27557ffecd323ca2d16fb3",
+    "lsd-draft": "dddf1fdd82d6c413a7d1b718ba06798f4cc7e54772db8c67e12ac92b336c01fd"
+  },
+  "scenes": [
+    "rise",
+    "across"
+  ],
+  "sides": {
+    "s1": {
+      "profile": "dmt-draft",
+      "without": []
+    },
+    "s2": {
+      "profile": "dmt-1",
+      "without": []
+    },
+    "s3": {
+      "profile": null,
+      "without": []
+    },
+    "s4": {
+      "profile": "dmt-draft",
+      "without": [],
+      "intensity": 0.5
+    },
+    "s5": {
+      "profile": "lsd-draft",
+      "without": []
+    }
+  },
+  "seeds": {
+    "s1": [
+      null,
+      null,
+      null,
+      null,
+      1451572927,
+      1212405350,
+      null,
+      null,
+      337590164,
+      null,
+      null,
+      1529799115,
+      null,
+      null,
+      null
+    ],
+    "s2": [
+      null,
+      null,
+      null,
+      null,
+      262612011,
+      null,
+      1924313375,
+      null,
+      null,
+      1892934439,
+      null
+    ],
+    "s3": [],
+    "s4": [
+      null,
+      null,
+      null,
+      null,
+      1451572927,
+      1212405350,
+      null,
+      null,
+      337590164,
+      null,
+      null,
+      1529799115,
+      null,
+      null,
+      null
+    ],
+    "s5": [
+      null,
+      null,
+      null,
+      1387230932,
+      null,
+      1705964130,
+      null,
+      null,
+      337590164,
+      null
+    ]
+  },
+  "python": {
+    "rise": {
+      "s2": {
+        "output": 1.5,
+        "input": 0.5
+      },
+      "s3": {
+        "output": 0.5,
+        "input": 0.5
+      },
+      "s5": {
+        "output": 1.0,
+        "input": 0.5
+      }
+    },
+    "across": {
+      "s2": {
+        "output": 1.0,
+        "input": 0.5
+      },
+      "s3": {
+        "output": 0.5,
+        "input": 0.5
+      },
+      "s5": {
+        "output": 1.0,
+        "input": 0.5
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "id": "c1",
+      "a": "s1",
+      "b": "s2"
+    },
+    {
+      "id": "c2",
+      "a": "s1",
+      "b": "s3"
+    },
+    {
+      "id": "c3",
+      "a": "s1",
+      "b": "s4"
+    },
+    {
+      "id": "c4",
+      "a": "s1",
+      "b": "s5"
+    }
+  ],
+  "parity": {
+    "file": "sets/dmt-1/parity.png",
+    "scene": "rise",
+    "side": "s1",
+    "seconds": 6,
+    "without": [
+      "transformations",
+      "geometry"
+    ]
+  },
+  "page": {
+    "rise": {
+      "s1": {
+        "output": 6.5,
+        "input": 0.5
+      },
+      "s4": {
+        "output": 1.0,
+        "input": 0.5
+      }
+    },
+    "across": {
+      "s1": {
+        "output": 6.5,
+        "input": 0.5
+      },
+      "s4": {
+        "output": 1.0,
+        "input": 0.5
+      }
+    }
+  }
+}

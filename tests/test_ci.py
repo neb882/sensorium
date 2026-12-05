@@ -52,6 +52,13 @@ def test_the_rating_counts_run_one_job_for_each_set_of_the_list():
     assert matrix, "the rate-count job has no matrix of sets"
     assert [name.strip() for name in matrix.group(1).split(",")] == listed, "the workflow's sets are not the list's, in its order"
     assert re.search(r"(?m)^\s+SENSORIUM_RATE_SET: \$\{\{ matrix\.set \}\}$", count), "each job is not given its set"
+    # WB-44: a set with a side only the page draws takes 8 to 12 minutes a scene, so each job takes one scene as well.
+    scenes = re.search(r"(?m)^\s+scene: \[([\w, -]+)\]$", count)
+    assert scenes, "the rate-count job has no matrix of scenes"
+    assert [name.strip() for name in scenes.group(1).split(",")] == ["rise", "across"]
+    assert re.search(r"(?m)^\s+run: node --test web/tests/rate-count-\$\{\{ matrix\.scene \}\}\.test\.mjs$", count), "each job does not run its scene's file"
+    for scene in ("rise", "across"):
+        assert (ROOT / f"web/tests/rate-count-{scene}.test.mjs").exists()
     assert "fail-fast: false" in count
     assert re.search(r"needs: \[[^\]]*\brate-count\b", job("result")) and "needs.rate-count.result" in job("result")
 

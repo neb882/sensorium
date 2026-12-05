@@ -1,0 +1,184 @@
+{
+  "format": 1,
+  "name": "dph-datura-1",
+  "substance": "diphenhydramine or datura",
+  "intensity": 1.0,
+  "seed": 0,
+  "frames": 288,
+  "fps": 24,
+  "size": [
+    480,
+    270
+  ],
+  "photo": {
+    "file": "photo.png",
+    "sha256": "713c96499eaffd2390b5c7dbf4e30be3c2fa7ab6a0f8f0c2e92543d5ba70edc2"
+  },
+  "profiles": {
+    "dph-datura-1": "affe5e034289e3fa69b7e9e43bf2aaa950cf1f76303316ad4d7c19b48fbba6f6",
+    "dph-datura-draft": "a776bc927e6b480659e92b8b5d238569ee4265a8f41b47a9783a65ed392c7bc7",
+    "ketamine-draft": "3e17074ca6b25e470cdcb5c7ea699a0e59edad62f6eea17cd8cd2a715126dbfc"
+  },
+  "scenes": [
+    "rise",
+    "across"
+  ],
+  "sides": {
+    "s1": {
+      "profile": "dph-datura-draft",
+      "without": []
+    },
+    "s2": {
+      "profile": "dph-datura-1",
+      "without": []
+    },
+    "s3": {
+      "profile": null,
+      "without": []
+    },
+    "s4": {
+      "profile": "dph-datura-draft",
+      "without": [],
+      "intensity": 0.5
+    },
+    "s5": {
+      "profile": "ketamine-draft",
+      "without": []
+    }
+  },
+  "seeds": {
+    "s1": [
+      306690460,
+      null,
+      null,
+      null,
+      null,
+      null,
+      1588502838,
+      null,
+      511215092,
+      16807130
+    ],
+    "s2": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      1588502838,
+      null,
+      2072259605
+    ],
+    "s3": [],
+    "s4": [
+      306690460,
+      null,
+      null,
+      null,
+      null,
+      null,
+      1588502838,
+      null,
+      511215092,
+      16807130
+    ],
+    "s5": [
+      null,
+      null,
+      1252676243,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      1061598783,
+      null,
+      223517164
+    ]
+  },
+  "python": {
+    "rise": {
+      "s2": {
+        "output": 1.0,
+        "input": 0.5
+      },
+      "s3": {
+        "output": 0.5,
+        "input": 0.5
+      },
+      "s5": {
+        "output": 1.0,
+        "input": 0.5
+      }
+    },
+    "across": {
+      "s2": {
+        "output": 1.0,
+        "input": 0.5
+      },
+      "s3": {
+        "output": 0.5,
+        "input": 0.5
+      },
+      "s5": {
+        "output": 0.5,
+        "input": 0.5
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "id": "c1",
+      "a": "s1",
+      "b": "s2"
+    },
+    {
+      "id": "c2",
+      "a": "s1",
+      "b": "s3"
+    },
+    {
+      "id": "c3",
+      "a": "s1",
+      "b": "s4"
+    },
+    {
+      "id": "c4",
+      "a": "s1",
+      "b": "s5"
+    }
+  ],
+  "parity": {
+    "file": "sets/dph-datura-1/parity.png",
+    "scene": "rise",
+    "side": "s1",
+    "seconds": 6,
+    "without": [
+      "projections",
+      "apparitions"
+    ]
+  },
+  "page": {
+    "rise": {
+      "s1": {
+        "output": 0.5,
+        "input": 0.5
+      },
+      "s4": {
+        "output": 0.5,
+        "input": 0.5
+      }
+    },
+    "across": {
+      "s1": {
+        "output": 0.5,
+        "input": 0.5
+      },
+      "s4": {
+        "output": 0.5,
+        "input": 0.5
+      }
+    }
+  }
+}

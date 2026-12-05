@@ -1104,7 +1104,7 @@ design). It is not linked from the main page yet: that link waits for the orches
 page's Content Security Policy word for word, and it sends nothing anywhere and stores nothing: it reads its own files by
 relative addresses, and the one thing it writes is the file the rater saves through the browser's own download.
 
-- **The list of sets.** `rate/sets/index.json` lists the sets the page offers, in order, by name (`["ketamine-2", "psilocybin-1", "lsd-1"]` since WB-42), and
+- **The list of sets.** `rate/sets/index.json` lists the sets the page offers, in order, by name (`["ketamine-2", "psilocybin-1", "lsd-1", "dmt-1", "dph-datura-1"]` since WB-44), and
   `rate.js` names no set (WB-41). The page reads the list and each set it names and checks each as one set was checked (the
   sha256 of each copy and of the photograph). A set that fails is left out with one plain line that names no file and no
   set ("Part 2 of 3 could not be prepared and is left out", or the substance's name when the set can be read that far), and
@@ -1116,7 +1116,11 @@ relative addresses, and the one thing it writes is the file the rater saves thro
   (`rate/sets/ketamine-2/PROFILE.json` for `rate/sets/ketamine-2.json`, WB-35), and names each copy, and the photograph, with
   the sha256 of the file's bytes. The page reads the copies: a set rates the profiles as they were when it was made, so a
   profile of `profiles/` can be tuned without the set being made again, and the set is refused only when one of its own
-  copies or the photograph no longer matches. Making a set (`uv run web/tests/make_set.py --set NAME`, which writes the set,
+  copies or the photograph no longer matches. A side whose profile names a prototype (`prototypes.json`) is drawn only by the page (WB-44): the set holds a
+  `page` figure for it in place of the Python's, and the seeds hold one entry for each effect of the profile's whole file, with `null` at the places the Python's render left out (`sideSeeds` takes the same places out of
+  the seeds that `sideProfile` takes out of the profile). Such a set is made in two steps: `uv run web/tests/make_set.py --set NAME`, then
+  `node web/tests/page_figures.mjs NAME FIGURES.json` (the test browser counts those clips), then `uv run web/tests/make_set.py --set NAME --page FIGURES.json`.
+  Making a set (`uv run web/tests/make_set.py --set NAME`, which writes the set,
   the copies and the set's own parity frame `rate/sets/NAME/parity.png`; 10 to 18.5 minutes on the shared machine on 2026-12-03, most of it the Python's render of
   the clips through the bold drafts) is needed only to rate a profile as it is now. The short set the tests use is made by
   `uv run web/tests/make_set.py --frames 24 --out web/tests/rate-set-24.json --parity none --name ketamine-1-short`, with its
@@ -1132,7 +1136,9 @@ relative addresses, and the one thing it writes is the file the rater saves thro
   the set (`countClip`): the side's 288 frames of the scene in order, with the block luminance, into a `FlashCounter`. No clip
   is left out for flashing (WB-42: flashing is warned of and not capped). A clip is refused for its scene only when the page's
   figure differs from the set's Python figure by more than one swing (0.5): on another graphics card a difference of 2 levels
-  could add a swing, so this refusal can depend on the device. The trials of a refused clip (both showings) are left out, and
+  could add a swing, so this refusal can depend on the device. A clip only the page draws is never left out (WB-44): its count
+  is compared with the set's `page` figure, and when it is not within 0.5 of it the saved file lists the clip in `differs` with
+  both figures. A clip with neither figure is left out as `disagrees`. The trials of a refused clip (both showings) are left out, and
   the saved file lists it in `refused`; each trial's `counted` holds the figures the page counted. The count
   yields to the page every 12 frames for its progress bar, by a message to itself and not a timer, so that a hidden tab does
   not stall it. In the tests' Chromium, which draws in software on the shared four-core machine, the set of 10 clips took about 3.4
@@ -1173,7 +1179,7 @@ relative addresses, and the one thing it writes is the file the rater saves thro
 - **The saved file.** `rating-<sitting>.json`, through an object address and `<a download>`, of `format` 2 (WB-41):
   `kind`, `format`, `sitting`, `label` (the rater's own label or `null`), `flashing` (`"as-made"` or `"reduced"`), `shown_size` and `sets`, one entry for each set that
   passed its check, in the list's order. A rated substance holds `set`, `set_sha256`, `basis`, `order_seed`, `parity`,
-  `refused`, `trials` and `comment` (trimmed, or `null`); a skipped one `set`, `set_sha256` and `"basis": "skipped"`; one not
+  `refused`, `differs` (WB-44), `trials` and `comment` (trimmed, or `null`); a skipped one `set`, `set_sha256` and `"basis": "skipped"`; one not
   reached `"basis": "not-reached"`. `docs/RATING.md`, "The file a sitting saves", has a whole example. No time of day, no
   browser or graphics card name.
 - **Test hooks.** `window.rating` has `register` (as `window.sensorium.register`, for the counting api), `api` (the counting
@@ -1184,12 +1190,12 @@ relative addresses, and the one thing it writes is the file the rater saves thro
   for the bold psilocybin draft, whose ten effects add up past 2 at a few pixels though each alone is within 1, at most
   0.1% of the values more than 2 levels off and 0.5 on average; with `SENSORIUM_RATE_FULL=1` frames 143 and 287 too, which
   takes the Python about 14 minutes of one core. They run only with `SENSORIUM_RATE_COUNT=1` or `SENSORIUM_RATE_FULL=1`.
-  On CI they run in jobs of their own, `rate-count`, one for each set of the list (`SENSORIUM_RATE_SET`, which `ratetools.mjs` reads; the first set of the list when it is not set), beside the browser job, since with them the browser job
+  On CI they run in jobs of their own, `rate-count`, one for each set of the list and each of its two scenes (`SENSORIUM_RATE_SET`, which `ratetools.mjs` reads; the first set of the list when it is not set; the step runs the file of its scene, WB-44), beside the browser job, since with them the browser job
   ran past its 15 minutes on 2026-12-03, though they passed. Run them locally after a change to a profile of the set, to an
   effect it uses, or to `lib/sitting.js`), `tests/rate-refuse.test.mjs` (the short set: a made-up side flashing 4 times a second is counted over the limit and not refused, a
   wrong Python figure as `disagrees`; the counting canvas is not in the document and no canvas in it changes while counting;
   the parity frame within 2 levels) and `tests/rate-page.test.mjs` (whole sittings driven by the test on the short sets: one set, two sets with a skip, a stop and comments, a set left out, and a list that fails).
-  `web/tests/measure_count.mjs` times the count of one clip, and `web/tests/shoot_rate.mjs` makes the report's screenshots.
+  `web/tests/measure_count.mjs` times the count of one clip, `web/tests/page_figures.mjs` counts the clips of a set that only the page draws (and with `--sheet` draws its five sides in the page for a look), and `web/tests/shoot_rate.mjs [FOLDER] [real]` makes the report's screenshots (with `real`, only the first screen of the page as it is on record).
 
 ## Adding an effect
 
