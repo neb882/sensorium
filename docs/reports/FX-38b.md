@@ -161,7 +161,7 @@ head only `acuity`, `haze`, `smear`, `ketamine`, `waves` and `example` have hash
 | File | What it shows |
 |---|---|
 | `docs/reports/FX-38b/haze-blur-test-profiles.jpg` | `haze`, `acuity`, `smear` on the photograph at 0.25, 0.5, 1, before and after. At 0.25 the veil and blur are lighter. At 0.5 and 1 the pairs are the same. |
-| `docs/reports/FX-38b/haze-blur-page-profiles.jpg` | `deliriants-draft`, `ketamine-draft`, `dmt-draft`, `ketamine`, the same. No visible change. |
+| A picture stood here until 2026-12-05; it showed a name the project no longer uses. | `deliriants-draft`, `ketamine-draft`, `dmt-draft`, `ketamine`, the same. No visible change. |
 | `docs/reports/FX-38b/brightness-photo.jpg` | The photograph at +1 and +2 stops, before and after. |
 | `docs/reports/FX-38b/brightness-page-profiles.jpg` | `lsd-draft`, `dmt-draft`, `psilocybin-draft`, `waves` before and after the roll-off. The change shows mostly at 1. |
 | `docs/reports/FX-38b/colour-profiles.jpg` | `example`, `lsd-draft`, `psilocybin-draft`, `dmt-draft` before and after the share. |

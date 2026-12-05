@@ -54,8 +54,8 @@ Grain whose mean change is 0 cannot go far below a dark level, so it is much fai
 the photograph, which is mostly dark, `amount` 0.3 now looks like light grain in the mid-tones, where before it
 was heavy static that lifted the whole picture. At a grey of 0.5 the grain is what it was up to `amount` of about 0.06,
 and above that the room holds it. Most of the top of `amount`'s range now changes little except in light mid-tones. The
-drafts use 0.055 or less, where middle tones are near unchanged. `docs/reports/FX-38a/grain.jpg`, full-size crops of
-the photograph's top left:
+drafts use 0.055 or less, where middle tones are near unchanged. A picture of full-size crops of
+the photograph's top left stood here until 2026-12-05; it showed a name the project no longer uses. Its rows:
 
 | Row | Before | After |
 |---|---|---|
