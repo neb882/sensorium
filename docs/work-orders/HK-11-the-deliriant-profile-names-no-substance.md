@@ -6,7 +6,7 @@
 
 **Branches:** `hk-11a` and `hk-11b`, each from the commit this order is on.
 
-**Why.** The owner's word of 2026-12-05: take datura out of the project and call the profile "deliriants", because
+**Why.** The owner's word of 2026-12-05: take the second name out of the project and call the profile "deliriants", because
 naming actual substances seems harmful for this class. Asked how far, the owner chose: name neither of the two
 substances the profile was named for, and change everything in the tree, dated records and file names included, so
 that a search of the repository finds neither name. Git's history keeps the old names and is not rewritten.
@@ -15,7 +15,7 @@ The main session's reading, which the owner may overrule: the reason holds for e
 substance, plant or brand is named in the tree. The other four profiles keep their substances' names.
 
 Today 149 tracked text files hold one of the two names or the short form of the first (counted with the search under
-"The check"), and file names hold them too (`git ls-files | grep -i -e datura -e dph`): 21 numbered drafts, the page's
+"The check"), and file names hold them too (a search of the file names for the two names and the short form): 21 numbered drafts, the page's
 draft, a rating set and its folder, a test file, pictures in four report folders and two exchange files. Seven files
 hold one of the other names.
 
@@ -23,28 +23,25 @@ hold one of the other names.
 
 | Today | After |
 |---|---|
-| `deliriants` in an id or a file name (`deliriants-draft`, `deliriants-31`, `deliriants-1`, `draft-deliriants.test.mjs`) | `deliriants` (`deliriants-draft`, `deliriants-31`, `deliriants-1`, `draft-deliriants.test.mjs`) |
-| `deliriants8` (a variable in `web/tests/sound-page.test.mjs`), `deliriants16` (in paths of `docs/reports/AU-13.md`) | `deliriants8`, `deliriants16` |
-| "diphenhydramine and datura", "diphenhydramine or datura", "DPH / Datura" and the like, as the profile's or the class's name | "deliriants" |
-| either name alone, or DPH, where a sentence speaks of the profile | "the deliriant profile", "the deliriant draft" |
+| the old id in an id or a file name (the draft, the numbered drafts, the rating set, the page's test file) | `deliriants` in the same place (`deliriants-draft`, `deliriants-31`, `deliriants-1`, `draft-deliriants.test.mjs`) |
+| the old variable names (in `web/tests/sound-page.test.mjs` and in paths of `docs/reports/AU-13.md`) | `deliriants8`, `deliriants16` |
+| the two names joined ("the first name and the second name", "the first name or the second name", the short form with the second name, and the like), as the profile's or the class's name | "deliriants" |
+| either name alone, or the short form, where a sentence speaks of the profile | "the deliriant profile", "the deliriant draft" |
 | either name alone where a sentence reports what a source says of that one substance | "one deliriant" or "another deliriant", or the sentence rewritten for the class |
 | the page's button `Deliriant` (`web/app.js`, `LABELS`) | `Deliriants` |
-| the rating set's `substance`, "diphenhydramine or datura" | "deliriants", in lower case as the other four are |
+| the rating set's `substance`, the two names joined | "deliriants", in lower case as the other four are |
 
-The other names that go, wherever they stand: scopolamine, atropine, hyoscyamine, Benadryl, belladonna, nightshade
-(and "nightshades"), brugmansia, dimenhydrinate, benzydamine, and jimsonweed if it turns up. Class words stay:
+The other names that go, wherever they stand: the other names, which are held in `tests/test_rules.py` (nine more: three alkaloids, a brand, a plant family and its plural, a tree, and two medicines). Class words stay:
 deliriant, anticholinergic, delirium.
 
 A sentence must still read as a sentence after the change, and a record must still say what happened. Replace ids
 and paths by rule. Read every changed line of prose: do not run one blind replacement over it.
 
-**The check** (both parts use it on their own files; the short form counts only where no letter stands on either
-side of it, so `headphones`, `readPhoto` and `dphi` are not names and `deliriants16` is):
-
-```sh
-git grep -I -i -n -E 'datura|diphenhydramine|(^|[^a-z])dph([^a-z]|$)|scopolamine|atropine|hyoscyamine|benadryl|belladonna|nightshade|brugmansia|dimenhydrinate|benzydamine|jimson' -- PATHS
-git ls-files | grep -i -E 'datura|dph'
-```
+**The check** (both parts use it on their own files). The words are held in `tests/test_rules.py` (part C), which
+reads every tracked path and text file. Until it is merged, the search is the two names, the short form and the other
+names, case-blind, over the files (`git grep -I -i -n -E`) and over the file names (`git ls-files | grep -i -E`). The
+short form counts only where no letter stands on either side of it, so `headphones`, `readPhoto` and `dphi` are not
+names, and an old variable name that began with it is one.
 
 ## Part A: the live files (branch `hk-11a`)
 
@@ -73,7 +70,7 @@ A's files: everything under `web/`, `tests/`, `.github/`, `docs/drafts/`, `docs/
    `web/tests/comfort.test.mjs` lines 403 to 430). Both are enough, and the old id is not kept in the page's code to
    map it. Say in the report that you saw both tests pass, and write no new one.
 3. **The rating set, after step 1** (the set's second side is read from `docs/drafts/deliriants-1.json`,
-   `make_set.py` line 173). `deliriants-1` becomes `deliriants-1`: the row of `SETS` in `web/tests/make_set.py`, the
+   `make_set.py` line 173). The old set's id becomes `deliriants-1`: the row of `SETS` in `web/tests/make_set.py`, the
    set file, its folder and the profile copies in it, `web/rate/sets/index.json`, the table in `docs/RATING.md`. The
    copies' bytes change with the names, so the set is made again as `docs/RATING.md` and `docs/reports/WB-44.md` say
    (`uv run web/tests/make_set.py --set deliriants-1`, `node web/tests/page_figures.mjs deliriants-1 FIGURES.json
@@ -140,7 +137,7 @@ names a file that part A moves, write the new path by the table's rule: the file
 4. **Pictures.** A picture cannot be searched.
    - Rename, since only the file name holds a name: `docs/reports/AU-12/deliriants-14-at-*.jpg` (three plain
      frames), `docs/reports/lane-drafts/deliriants-10-and-11.jpg`. Check each one's links.
-   - Remove `docs/reports/WB-24/page-deliriants-draft.jpg` (an old interface with the profile's old `about` on
+   - Remove the picture of the page in `docs/reports/WB-24/`, whose file name held the old id, (an old interface with the profile's old `about` on
      screen) and put where the report showed it: "A picture stood here until 2026-12-05; it showed a name the
      project no longer uses."
    - Look for the rest: among the reports that mention the profile, open every picture the report links that shows
@@ -161,7 +158,7 @@ names a file that part A moves, write the new path by the table's rule: the file
 
 - **The test that holds it (`tests/test_rules.py`).** No file's path and no text file's content holds one of the
   names, in any case, over the listing and the text files that the file's other tests already read (lines 10 to 43,
-  untracked files included). The short form is matched as `(?<![a-z])dph(?![a-z])`. The test builds each word from
+  untracked files included). The short form is matched with no letter on either side of it. The test builds each word from
   pieces, so that the test file does not hold them, with a comment that says why. Seen to fail with a name put back
   in a document and in a file name. `docs/TESTS.md` line 138.
 - **`CLAUDE.md`:** lines 12 and 53, and a rule after "No dosing or usage content": the deliriant profile is
