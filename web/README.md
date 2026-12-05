@@ -1104,6 +1104,12 @@ design). It is not linked from the main page yet: that link waits for the orches
 page's Content Security Policy word for word, and it sends nothing anywhere and stores nothing: it reads its own files by
 relative addresses, and the one thing it writes is the file the rater saves through the browser's own download.
 
+- **The list of sets.** `rate/sets/index.json` lists the sets the page offers, in order, by name (`["ketamine-1"]`), and
+  `rate.js` names no set (WB-41). The page reads the list and each set it names and checks each as one set was checked (the
+  sha256 of each copy and of the photograph). A set that fails is left out with one plain line that names no file and no
+  set ("Part 2 of 3 could not be prepared and is left out", or the substance's name when the set can be read that far), and
+  the others are still offered. A list that is missing, is not a list or is empty, or of which every set fails, ends as a
+  failed set did: the page says the clips could not be prepared.
 - **The set.** `rate/sets/ketamine-1.json` says what a sitting shows: two scenes of the photograph, five sides (a profile of
   `profiles/` or `tests/profiles/`, the effects taken out of it, an intensity) under neutral ids, four comparisons of two sides, the seeds of each
   side, and the Python's count of each clip's flashing. It keeps its own copy of each profile it shows, exactly as the file of `profiles/` was when the set was made
@@ -1145,19 +1151,33 @@ relative addresses, and the one thing it writes is the file the rater saves thro
   for which side is on the left at the first showing (the second showing swaps them), and then the order of the 16 trials by
   a Fisher-Yates shuffle. The page's text, attributes, title, console and the saved file's name never name a profile, a
   draft, an effect, a file, a side or an intensity; the substance's word is the one name it says. Its errors are generic.
-- **The words before the first trial.** The substance asked about; that both clips are approximations and neither is right;
-  the flash warning with the box that must be ticked to go on; that the count is not checked against an established flash
-  tester and does not look for saturated red; that nothing leaves the device; the optional question of what the answers rest
-  on ("rather not say" chosen until changed), after a sentence that "my own memory" in the saved file is a statement about the
-  rater and that the file is theirs to keep or hand on; an optional name or label for the file, which the owner asked for on
-  2026-12-03 so that the files can be told apart; and the photograph's credit.
+- **The words before the first trial.** "Which is closer?", with no substance and no count of pairs in it; that both clips are
+  approximations and neither is right; the flash warning with the box that must be ticked to go on, asked once for the whole
+  sitting; that the count is not checked against an established flash tester and does not look for saturated red; that
+  nothing leaves the device; then, after a sentence that "my own memory" in the saved file is a statement about the rater and
+  that the file is theirs to keep or hand on, one row for each set that passed its check (WB-41): the substance's name (the
+  set's `substance`), how many pairs it has and about how long it takes (its trials times the clip's seconds, times 1.5 for
+  choosing, in whole minutes, at least one; the 1.5 is a guess), and four choices, "Rather not say" chosen at first: "My own
+  memory", "What I have read or watched", "Rather not say" and "Skip: I do not know this one". The start button is off, with
+  a line that says why, while every substance is skipped. An optional name or label for the file, which the owner asked for
+  on 2026-12-03 so that the files can be told apart; and the photograph's credit.
+- **The sitting.** The substances that were not skipped are asked about in the list's order. Each is counted when it is
+  started (the first after the first screen, the others after the screen between), with its own parity frame and its own
+  seeded order. After a substance's last trial a screen with a heading that names it, a text box (`textarea`, at most 2,000
+  characters, with its label tied to it) and "Go on": the words say that what is written is saved in the file and nowhere
+  else, and ask for no amounts and nothing that says who wrote it. Between two substances the page says which comes next and
+  offers "Start it", "Skip it" and "Stop here and save"; a stop, or a skip of the last, goes to the end screen with the save
+  button. The page offers a stop only between substances.
 - **The parity frame.** After the count the page renders `rise` at 6 seconds through the set's first side and gives the largest
   and the mean difference from `rate/parity.png`, the Python's render of the same frame.
-- **The saved file.** `rating-<sitting>.json`, through an object address and `<a download>`, with the fields of the work
-  order's table ("The saved file") and `label`, the rater's own label or `null`. No time of day, no browser or graphics
-  card name.
+- **The saved file.** `rating-<sitting>.json`, through an object address and `<a download>`, of `format` 2 (WB-41):
+  `kind`, `format`, `sitting`, `label` (the rater's own label or `null`), `shown_size` and `sets`, one entry for each set that
+  passed its check, in the list's order. A rated substance holds `set`, `set_sha256`, `basis`, `order_seed`, `parity`,
+  `refused`, `trials` and `comment` (trimmed, or `null`); a skipped one `set`, `set_sha256` and `"basis": "skipped"`; one not
+  reached `"basis": "not-reached"`. `docs/RATING.md`, "The file a sitting saves", has a whole example. No time of day, no
+  browser or graphics card name.
 - **Test hooks.** `window.rating` has `register` (as `window.sensorium.register`, for the counting api), `api` (the counting
-  api) and `trialsFor(orderSeed, comparisons, scenes)`. The tests give the set through `page.route`.
+  api) and `trialsFor(orderSeed, comparisons, scenes)`. The tests give the list and the sets through `page.route`, with a second short set (`web/tests/rate-set-24b.json` and its folder, substance "the second test substance") beside the first.
 - **Tests.** `tests/rate-frames.test.mjs` (the scenes against the Python's, byte for byte; the set read and refused when a file
   changed), `tests/rate-count-rise.test.mjs` and `rate-count-across.test.mjs` (every clip of the set on record counted, its
   figures the set's Python figures within 0.5, and its frames 0, 1, 2, 47 and 48 within 2 levels of the Python's render;
@@ -1168,7 +1188,7 @@ relative addresses, and the one thing it writes is the file the rater saves thro
   ran past its 15 minutes on 2026-12-03, though they passed. Run them locally after a change to a profile of the set, to an
   effect it uses, or to `lib/sitting.js`), `tests/rate-refuse.test.mjs` (the short set: a made-up side flashing 4 times a second is refused as `over-limit`, a
   wrong Python figure as `disagrees`; the counting canvas is not in the document and no canvas in it changes while counting;
-  the parity frame within 2 levels) and `tests/rate-page.test.mjs` (two whole sittings driven by the test on the short set).
+  the parity frame within 2 levels) and `tests/rate-page.test.mjs` (whole sittings driven by the test on the short sets: one set, two sets with a skip, a stop and comments, a set left out, and a list that fails).
   `web/tests/measure_count.mjs` times the count of one clip, and `web/tests/shoot_rate.mjs` makes the report's screenshots.
 
 ## Adding an effect
