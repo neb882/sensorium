@@ -8,12 +8,12 @@ import path from 'node:path';
 import { serve, launch, openPage, tempFolder, WEB, ROOT } from './support.mjs';
 import { openAndWait, chooseProfile, choosePicture, setSlider, drawnAfter, draws } from './uitools.mjs';
 import { loadClip, notePresented } from './videotools.mjs';
-import { registerSquare, squareProfile, greyClip, flashingClip, exactFlashingClip, traceDraws, traced } from './guardtools.mjs';
+import { registerSquare, squareProfile, greyClip, exactFlashingClip, traceDraws, traceFigures, traced } from './guardtools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 
 const SECONDS = 11;
-let site, browser, folder, grey, flashing, flashingLight;
+let site, browser, folder, grey, flashing;
 const everyRequest = [];
 
 before(async () => {
@@ -21,12 +21,16 @@ before(async () => {
   site = await serve();
   browser = await launch();
   grey = await greyClip(browser, 0.5, { seconds: SECONDS });
-  flashing = await flashingClip(browser, 4, { seconds: 3 });
   // Made frame by frame at exact times, not recorded at real time: a loaded runner recorded this clip with 5 frames a second
   // and fewer, which flash only once or twice a second, and the guard rightly did not act on it (HK-06).
+  // Its levels are black and white (HK-08): the effect halves a grey, so its levels are 0, 128 and 255, and every step between
+  // two of them is a swing of 0.216 in luminance or more. The earlier greys 128 and 191 gave 96 as the dark frame, and the
+  // step from 96 to 128 is 0.0989, just under the count's 0.1: whether a step counted depended on which frames were drawn.
+  // 2 cycles a second, not 4: sampled at 10 frames a second the clip still flashes twice a second, and an effect that flips
+  // at every drawn frame (`drawn`) then flashes more than it does.
   const maker = await openPage(browser, site);
   try {
-    flashingLight = await exactFlashingClip(maker.page, { cycles: 4, seconds: 3 }, [0.5, 0.75]);
+    flashing = await exactFlashingClip(maker.page, { cycles: 2, seconds: 3 }, [0.5, 1]);
   } finally {
     await maker.page.close();
   }
@@ -89,9 +93,12 @@ async function waitFor(page, fn, arg, timeout = 30000) {
   } catch (error) {
     const seen = await page.evaluate(() => ({
       trace: (window.__trace ?? []).slice(-10),
+      figures: (window.__figures ?? []).slice(-10),
+      drawn: (window.__trace ?? []).length,
       videos: (window.__videos ?? []).map((v) => ({ currentTime: v.currentTime, paused: v.paused, readyState: v.readyState })),
     })).catch((failure) => ({ unreadable: String(failure) }));
     console.log(`# the wait timed out after ${timeout} ms. The trace's last ten draws: ${JSON.stringify(seen.trace ?? seen.unreadable)}`);
+    console.log(`# the guard's counts for the last ten frames (the output's and the input's worst area): ${JSON.stringify(seen.figures)}; ${seen.drawn} draws in all`);
     console.log(`# the video${(seen.videos ?? []).length === 1 ? '' : 's'}: ${JSON.stringify(seen.videos ?? seen.unreadable)}`);
     throw error;
   }
@@ -367,11 +374,15 @@ pageTest('a video that flashes by itself, with no effect acting: the page says t
 });
 
 pageTest('a video that flashes by itself through the flashing effect: the guard still acts, and its words do not say the effects made it', async (page) => {
-  await loadClip(page, flashingLight);
+  await loadClip(page, flashing);
   await registerSquare(page);
   await traceDraws(page);
+  await traceFigures(page);
   await pickSquare(page);
-  await setSlider(page, '#param-0-hz', 7); // not the video's own 4: the effect's swings come at other frames than the input's
+  // The effect flips at every frame drawn (hz 15 on the drawn frames, 30 a second), not at the video's own seconds: on a
+  // slow page that draws 10 frames a second it still flashes at every one of them, more than the video's 2 a second.
+  await setSlider(page, '#param-0-hz', 15);
+  await setSlider(page, '#param-0-drawn', 1);
   await play(page);
   await waitFor(page, () => window.__trace.some((r) => r.note && r.video), null, 15000);
   const words = await page.locator('#guard-words').textContent();
