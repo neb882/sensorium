@@ -62,9 +62,17 @@ The sets made so far (the table is in `web/tests/make_set.py`, `SETS`; every fig
 | `ketamine-2` | ketamine | `ketamine-draft` | `tests/profiles/ketamine.json` | `psilocybin-draft` |
 | `psilocybin-1` | psilocybin | `psilocybin-draft` | `docs/drafts/psilocybin-1.json` | `lsd-draft` |
 | `lsd-1` | LSD | `lsd-draft` | `docs/drafts/lsd-1.json` | `psilocybin-draft` |
+| `dmt-1` | DMT | `dmt-draft` | `docs/drafts/dmt-1.json` | `lsd-draft` |
+| `dph-datura-1` | diphenhydramine or datura | `dph-datura-draft` | `docs/drafts/dph-datura-1.json` | `ketamine-draft` |
 
-Sets for DMT, and for diphenhydramine and datura together, wait: their drafts name effects only the page draws, so their
-figures cannot come from the Python (WB-44).
+The last two sets (WB-44) have sides only the page draws. `dmt-draft` names `transformations` and `geometry`, and
+`dph-datura-draft` names `projections` and `apparitions`: prototypes, which only the page draws (`web/prototypes.json`), so
+the Python cannot render `s1` and `s4` of either set. Those two sides are held only to the test browser's own count: the set
+holds a `page` figure for each (the count of the clip as the test browser drew it when the set was made) and no `python`
+one, and a sitting's count of such a clip is compared with it and never leaves the clip out (see "A set keeps its own
+profiles" and "Flashing"). Their `s2`, `s3` and `s5` are drawn by the Python as in the other sets. The parity frame of each
+covers `s1` with the prototypes taken out: the Python's render of the profile without them, which the page's render of the
+same reduced profile is held to within 2 levels. Every figure of every profile in every set is a guess that nobody has rated.
 
 Intensities in order wait until the named dose ranges are tied to intensities.
 
@@ -81,7 +89,9 @@ answer.
   `flashing` (`"as-made"` or `"reduced"`: how the rater chose to have the clips shown, WB-42), `shown_size`, and `sets`: one entry for each set of the list that passed its check, in the list's order. A set that
   failed its check is not in the file.
 - **For a rated substance:** `set` and its `set_sha256` (which comparisons, scenes and seeds), `basis`, `order_seed`,
-  `parity` (one known frame against the Python's: largest and mean difference), `refused`, `trials` and `comment`: the
+  `parity` (one known frame against the Python's: largest and mean difference), `refused`, `differs` (WB-44: a list, empty
+  when there is none, with one `{ scene, side, counted, record }` for each clip only the page draws whose count was not within
+  0.5 of the set's own record of it: `counted` is this device's figure and `record` the set's), `trials` and `comment`: the
   rater's own words after that substance, trimmed, or `null` when the box was left empty.
 - **For a substance skipped, on the first screen or between two:** `set`, `set_sha256` and `"basis": "skipped"`, and
   nothing else. **For one not reached, because the rater stopped:** the same with `"basis": "not-reached"`.
@@ -116,6 +126,7 @@ did not reach the third (the trials are cut to two; a real file holds all of a s
       "order_seed": 1894201133,
       "parity": { "max": 1, "mean": 0.02 },
       "refused": [],
+      "differs": [],
       "trials": [
         {
           "comparison": "c2", "scene": "rise", "left": "s3", "right": "s1", "answer": "right", "chosen": "s1",
@@ -181,6 +192,21 @@ through the set's first side, which the set names as `sets/NAME/parity.png`. The
 to it within 2 levels, so a set measures how far the rater's device draws from the Python for that set's own profile. The
 command that makes a set is `uv run web/tests/make_set.py --set NAME`.
 
+**A side only the page draws** (WB-44) is one whose profile, after its `without` list, names an effect of
+`web/prototypes.json`. The set holds `page[scene][side]`, `{ output, input }`, for such a clip, in place of
+`python[scene][side]`, and every clip of a listed set has exactly one of the two. A set with no such side has no `page`.
+Making one takes two steps, because the page must count the clips before the figures can be written:
+`uv run web/tests/make_set.py --set NAME` (the set, its copies and its parity frame, with no count of those sides), then
+`node web/tests/page_figures.mjs NAME FIGURES.json` (the test browser counts each such side in both scenes), then
+`uv run web/tests/make_set.py --set NAME --page FIGURES.json` (adds `page` and changes nothing else).
+
+The seeds of a side have one entry for each effect of the profile as its file has it, in the file's order, whatever is taken
+out: the entries of the effects taken out (the prototypes of a page-only side's Python render, and the side's `without`
+list) are `null`, and the page takes out the same places from the seeds as it takes out of the profile. The seeds come from the Python's
+render of the profile with those effects taken out, so they are not what a Python render of the whole profile would give
+(no such render exists). A `null` at a prototype gives the page's own seed for that place, the same on every run. In a set's
+`parity`, `without` may list effects taken out of the side for that frame only: for these two sets, the prototypes.
+
 ## Flashing
 
 Flashing is warned of and not capped (`CLAUDE.md`, "Hard rules"; the owner's word of 2026-12-04), and the rating page follows
@@ -206,7 +232,7 @@ and does not look for saturated red.
 
 ## What waits
 
-Sound (none in a sitting, so no loudness question), sets for DMT and for diphenhydramine and datura (WB-44), a rise,
+Sound (none in a sitting, so no loudness question), a rise,
 volunteers (a private way to hand in files and a reading of GitHub's policies come before any), the counting tool's report,
 and any reveal of which side was which after a sitting.
 

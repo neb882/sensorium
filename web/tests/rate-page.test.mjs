@@ -15,7 +15,7 @@ import { registerSquare, squareProfile } from './guardtools.mjs';
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'";
 const TRIAL_FIELDS = ['comparison', 'scene', 'left', 'right', 'answer', 'chosen', 'close', 'ms', 'plays', 'rate', 'damped', 'counted'];
 const FILE_FIELDS = ['kind', 'format', 'sitting', 'label', 'flashing', 'shown_size', 'sets'];
-const RATED_FIELDS = ['set', 'set_sha256', 'basis', 'order_seed', 'parity', 'refused', 'trials', 'comment'];
+const RATED_FIELDS = ['set', 'set_sha256', 'basis', 'order_seed', 'parity', 'refused', 'differs', 'trials', 'comment'];
 const LONG = 120000; // a sitting's count and plays in software
 
 const shortBytes = fs.readFileSync(SHORT_SET_FILE);
@@ -196,6 +196,7 @@ function checkRated(got, { set, trials, refused, basis, comment: said }) {
   assert.deepEqual(Object.keys(got.parity), ['max', 'mean']);
   assert.ok(got.parity.max <= 2 && got.parity.mean <= 0.5, `parity ${JSON.stringify(got.parity)}`);
   assert.deepEqual(got.refused, refused);
+  assert.deepEqual(got.differs, [], 'no clip of the short sets differs from its record');
   assert.equal(got.trials.length, trials);
   for (const trial of got.trials) {
     assert.deepEqual(Object.keys(trial), TRIAL_FIELDS);
@@ -804,6 +805,50 @@ test('a clip over the limit is shown, and its trials are in the file with the fi
   }
 });
 
+/** The flashing set with its first side only the page draws: its figures are a `page` record (moved by `shift`), not a `python` one. */
+async function pageOnlyFlashing(shift = 0) {
+  const { made, profileBytes } = await agreeing().then((a) => ({ made: JSON.parse(a.bytes.toString('utf8')), profileBytes: a.profileBytes }));
+  made.page = {};
+  for (const scene of made.scenes) {
+    const figure = made.python[scene].s1;
+    delete made.python[scene].s1;
+    made.page[scene] = { s1: { output: figure.output + shift, input: figure.input } };
+  }
+  return { made, bytes: Buffer.from(JSON.stringify(made)), profileBytes };
+}
+
+for (const shift of [0, 1]) {
+  test(`a clip only the page draws is shown${shift ? ' when its count is far from the record, and the file lists it in `differs`' : ', and `differs` is empty when its count is the record'}`, async () => {
+    const set = await pageOnlyFlashing(shift);
+    const opened = await openRating({ sets: [{ name: 'flashing-1', bytes: set.bytes, files: { 'squarewave.json': set.profileBytes } }] });
+    try {
+      await opened.page.evaluate(() => { window.sensorium = { register: window.rating.register }; });
+      await registerSquare(opened.page);
+      await beginSitting(opened.page, async () => {}, 'as-made', FLASH_TOTAL);
+      const answers = await answerAll(opened.page, async () => {});
+      assert.equal(answers.length, 4, 'the clip only the page draws is in every trial');
+      await comment(opened.page);
+      const { data } = await saveFile(opened.page);
+      const rated = data.sets[0];
+      assert.deepEqual(Object.keys(rated), RATED_FIELDS);
+      assert.deepEqual(rated.refused, []);
+      assert.equal(rated.trials.length, 4);
+      if (shift === 0) {
+        assert.deepEqual(rated.differs, []);
+      } else {
+        assert.deepEqual(rated.differs.map((d) => [d.scene, d.side]), [['rise', 's1'], ['across', 's1']]);
+        for (const d of rated.differs) {
+          assert.deepEqual(Object.keys(d), ['scene', 'side', 'counted', 'record']);
+          assert.equal(d.record, set.made.page[d.scene].s1.output);
+          assert.equal(d.counted, d.record - 1);
+        }
+      }
+    } finally {
+      await opened.context.close();
+    }
+  });
+}
+
 for (const how of ['as-made', 'reduced']) {
   test(`${how}: a clip that flashes plays ${how === 'as-made' ? 'with no softening and `damped` false' : 'softened and `damped` true'}`, async () => {
     const { context, page } = await openFlashing();
@@ -841,6 +886,10 @@ test('the real first screen, for every listed set, names no profile, effect, fil
       for (const profile of Object.keys(set.profiles)) for (const use of JSON.parse(fs.readFileSync(path.join(WEB, 'rate/sets', name, `${profile}.json`), 'utf8')).effects) used.add(use.effect);
       const words = [name, 'draft', '0.5', 'parity.png', 'sets/', ...Object.keys(set.profiles), ...Object.keys(set.profiles).map((p) => `${p}.json`), ...Object.keys(set.sides)];
       for (const effect of effects.filter((e) => used.has(e.name))) words.push(effect.name, effect.title);
+      // A prototype is in no web/effects.json: its name and the title its module carries are banned too (WB-44).
+      for (const prototype of JSON.parse(fs.readFileSync(path.join(WEB, 'prototypes.json'), 'utf8')).filter((n) => used.has(n))) {
+        words.push(prototype, /title:\s*'([^']+)'/.exec(fs.readFileSync(path.join(WEB, 'effects', `${prototype}.js`), 'utf8'))?.[1]);
+      }
       for (const word of words.filter(Boolean)) {
         const found = new RegExp(`(?<![\\w-])${word.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}(?![\\w-])`, 'i').test(text);
         // A substance's own name is the legend of its row; a profile that carries only that name (`ketamine`) is not a leak there.
