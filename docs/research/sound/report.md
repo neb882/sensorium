@@ -125,8 +125,8 @@ Echoes fed back and resonant peaks can add level, so each of these goes through 
 
 **Substances.** Dissociatives first (ketamine, PCP and DXM). Less often depressants and antipsychotics.
 Described: Effect Index. PsychonautWiki lists it for [ketamine](https://psychonautwiki.org/wiki/Ketamine),
-[diphenhydramine](https://psychonautwiki.org/wiki/Diphenhydramine), [datura](https://psychonautwiki.org/wiki/Datura)
-and [deliriants](https://psychonautwiki.org/wiki/Deliriant), without detail.
+the pages on two single deliriants (read 2026-12-02; not named or linked since 2026-12-05) and
+[deliriants](https://psychonautwiki.org/wiki/Deliriant), without detail.
 
 **How common.** No page gives a figure. The scale item above is the only count found, and it asks about sounds
 fading and sounds growing together.
