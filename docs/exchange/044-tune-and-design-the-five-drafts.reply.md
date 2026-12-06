@@ -283,3 +283,211 @@ All five tuned drafts pass `uv run sensorium check` and `uv run sensorium loudne
   - `docs/drafts/gm-044/psilocybin-draft.json` keeps every open-eye resting picture curve **untouched** and updates only `closed` and `blinks`.
   - `docs/drafts/gm-044/psilocybin-draft-picture.json` (compared on the right half of `out/gm-044/psilocybin-side-by-side.mp4` and `docs/drafts/gm-044/psilocybin-compare-sheet.jpg`) adds `colour-shifting.spare: 0.85` (eased `amount` `0.32` to `0.22`), eases `texture-liquidation` (`0.75` to `0.48`) with slight `visual-acuity-enhancement` (`0.28`), strengthens outer `stepped-copies` (`6` copies, `solidity: 0.45`), starts finer `environmental-patterning` at `0.40` (`bands: 16`, `depth: 0.38`, `tint: 0.22`), and warms `brightness-alteration.warmth` (`0.16` to `0.24`). Side by side in `psilocybin-compare-sheet.jpg`, the right half completely eliminates the neon-green sky and muddy center while looking unmistakably lush, warm, and crisp.
 - **Behind closed eyes (`closed` + `blinks` + sound):** Shortened `arrive` (`1.2` to `0.85 s`), set `blinks.shut` (`2.5` to `4.5 s`), warmed the eyelid cast (`light` `0.02` to `0.04`, `brightness-alteration.warmth` `0.5` to `0.75`, eased `colour-suppression.greyness` `0.35` to `0.18`), and synced `closed` `brightness-alteration.period` from `2.0 s` to `4.3 s` to match psilocybin's open-eye breathing wave (`I5YozsYOMEI` warm organic closed-eye swell). **Sound behind closed eyes:** unchanged (`blinks: 0, dip: 0`), keeping the warm woodland wash flowing continuously.
+
+
+---
+
+## Part D: designs for what cannot be tuned
+
+Every design below specifies second-by-second viewer perception, sources/references, parameters with ranges and first-try defaults (standing: `guessed`), hard non-goals ("must never do"), and builder verification tests.
+
+---
+
+### Design 1: More places at the top of DMT, and three ways in (seed-selected inside `geometry`)
+
+**Sources and references:**
+- Lawrence, Carhart-Harris, Griffiths & Timmermann (2022), *Scientific Reports* (`https://pmc.ncbi.nlm.nih.gov/articles/PMC9130218/`, `3,778` reports, summarized in Reply 043 Part A): tunnels appear in `10.3%` (`390`) of reports, while far more describe geometric/fractal worlds (`32.6%`), alternate/hyperspace dimensions (`25.2%`), rooms/waiting rooms (`15.4%`), luminous or pitch-black voids, and vast domed/vaulted chambers.
+- PsychonautWiki (`https://psychonautwiki.org/wiki/DMT`): fast geometric takeover of the room, pushing through a membrane, waiting room, then abrupt arrival.
+- Video references analysed in Replies 042 and 043: Video 1 DMT (`03:54` to `04:08`), Symmetric Vision v9 (`VT5yitYUt-g`, `00:35` to `00:50`), Symmetric Vision v11 (`4yl4COV5FOw`, `00:54` to `02:15`), Loka `expand` (`RONAjJYB5bE`, `01:12` to `02:27`), Amanite `1R5gMy-cVrk` (`00:58` to `01:37`), and Oracle Emissary (`https://effectindex.com/replications/into-the-void-dmt-cev-experiment-ocb4br`).
+
+#### Three seed-selected ways in (`entry` mode, chosen from `seed` when `entry_mode = 0` auto)
+
+All three run across intensity `0.55` to `0.80` (about `4` to `8 s` in a standard `24` to `30 s` course) and hand off cleanly to the chosen top place.
+
+1. **Way In 1: Surface Chrysanthemum Takeover (default weight `45%`)**
+   - **Second by second:** `0` to `2 s`: fine iridescent cellular mesh (`0.025` to `0.04 H`) blooms first over textured bark and edges (`rooted` mask), turning the scene's outlines into tightly packed luminous filigree. `2` to `4.5 s`: concentric rosette folds bloom outward from `3` to `5` dark gaps across the frame, knitting together until every trace of sky and ground is replaced by interlocking flat/curved petals. `4.5` to `6 s`: the petals invert contrast onto pitch black (`p10 < 10`) and smoothly morph into the top place.
+   - **Sound:** Crisp metallic comb (`3.2 ms`) and circling `orbit` (`0.45`) tighten while the `1.5` to `4.2 kHz` carrier whine swells; on petal lock-in (`4.5 s`), the whine drops away and the `118 Hz` resonant hall opens.
+2. **Way In 2: Membrane Veil and Golden-White Glare (weight `35%`, rests on v9 `00:35` to `00:41` and PsychonautWiki membrane)**
+   - **Second by second:** `0` to `2.5 s`: radial streaks stretch outer edges outward (`0.15` to `0.35 H/s`) while a shimmering golden-white translucent curtain pulls down/inward across the lens, washing dark shadows into radiant amber-white. `2.5` to `4.0 s`: the veil peaks in a smooth, non-strobing warm white-gold swell (`luminance ~0.85`, held `0.6 s`, single rise and fall so `0.5` flashes/s max). `4.0` to `5.5 s`: the glare parts cleanly from the centre outward to reveal the top place already fully formed behind it.
+   - **Sound:** Accelerating `pulse` (`4` to `26 Hz`) and rising broadband noise-rush (Design 4) crest right on the `2.5` to `4.0 s` glare, then cut sharply into vast bright `5.5 s` reverb as the veil parts.
+3. **Way In 3: Concentric Ring or Square-Beam Tunnel (weight `20%`, rests on Loka `01:29` to `01:45` and Amanite `01:07` to `01:15`)**
+   - **Second by second:** `0` to `1.5 s`: scene edges fold inward around a dark or glowing central aperture (`0.12 H` across). `1.5` to `4.5 s`: either dotted circular rings (Loka) or rectilinear beamed ribs (Amanite, picked by seed) stream steadily outward (`0.15` to `0.35 H/s`, speed-capped at `<= 1.5` luminance crossings/s) while the far aperture expands smoothly from `0.12 H` to `0.55 H`. `4.5` to `6.0 s`: the rim sweeps past the frame edges, dropping the viewer cleanly into the top place.
+   - **Sound:** High whine cuts early (`1.5 s`) into a deep sub-bass tunnel wind (`60` to `90 Hz`) and rhythmic accelerating throb, dropping out into wide choral/cathedral resonance as the aperture clears.
+
+#### Five seed-selected top places (`place` mode, chosen from `seed` when `place_mode = 0` auto; all pure 2D/polar/raymarched SDF shader drawing, no new faces beyond the existing `face` being, no photographs)
+
+1. **Place 1: Black-Void Luminous Wheel and Being (existing, fixed dark ground)**
+   - **Second by second:** `0` to `7 s`: existing `folds` pod wheel turning smoothly over **true pitch-black void (`luma <= 0.04`)** instead of bright olive-teal stripes, with pinpoint glowing dot clusters inside each pod. `7` to `14 s`: smooth `1.2 s` cross-fade (no harsh burst) into the existing symmetrical `face` being over dark diamond arches.
+   - **Sound:** Deep `118 Hz` humming drone, vast `5.5 s` bright hall, `low` and `level` driving pod glow.
+2. **Place 2: Ribbed Cathedral Arches and Bead Rows (rests on Video 1 DMT `03:57` to `04:01`)**
+   - **Second by second:** `0` to `10 s`: vaulted bilateral arches (`4` to `6` nested Gothic/ribbed ribs drawn with mirrored polar-sine SDFs) recede smoothly into pitch black; along each rib, rows of luminous pinpoint beads (`0.008` to `0.015 H`) glide gently outward (`<= 1.2` crossings/s) while cycling quietly through emerald, gold, and violet without altering luminance.
+   - **Sound:** Pure luminous `118 Hz` buzzing cathedral with long bright tail (`decay: 6 s`, `damping: 0.08`) and zero crackle.
+3. **Place 3: Impossible Checkerboard / Escher Waiting Room (rests on Lawrence et al. `15.4%` rooms / `2.8%` waiting rooms and Amanite `01:15` pastel curved-grid dome)**
+   - **Second by second:** `0` to `10 s`: a curved hyperbolic/fish-eye chamber of alternating warm gold, deep indigo, and ivory curved tiles (domain-warped 2D checkerboard with smooth perspective curvature, folding ceiling into floor without seams); geometric ribbon pillars breathe slowly inward and outward (`0.25 Hz`) while soft specular light glides across the dome.
+   - **Sound:** Airier, clearer harmonic hall (`edge: 0.35` softer drone, subtle `orbit: 0.35`, delicate `140 ms` metallic echoes on scene sounds).
+4. **Place 4: Crystalline Lattice Honeycomb Dome (rests on Oracle Emissary `00:14` to `00:18` and v9 `00:42` to `00:50` gold-and-black mandala)**
+   - **Second by second:** `0` to `10 s`: ultra-fine multi-layered Voronoi/hexagonal gold-and-jewel filigree suspended on deep obsidian black (`90%` dark negative space); slow radial breathing (`0.3` to `0.5 Hz`) lifts thin metallic gold veins from dim shadow to radiant gold-white (`+0.8` stops) and back in tight sync with low-band sound swells.
+   - **Sound:** Weighty low-mid throbs (`pulse` slowed to `0.5` to `0.7 Hz`, `wah: 0.45`) over warm `95` to `118 Hz` drone.
+5. **Place 5: Folded Hyperspace Ribbon Space (rests on Lawrence et al. `17.1%` hyperspace and Loka `01:55` to `02:25` pulsing spiral-toothed rings on black)**
+   - **Second by second:** `0` to `10 s`: `3` to `5` intertwined luminous folded ribbons (3-octave curl-warped signed distance bands with iridescent thin-film edge shading) turn slowly in pitch-black space, folding inside-out every `5` to `8 s` with crisp specular edges and deep dark gaps between folds.
+   - **Sound:** Deep sub-bass hum (`75` to `90 Hz`), wide stereo `orbit` (`0.40`), and resonant comb sweep (`delay: 4.5 ms`, `rate: 0.18`).
+
+- **Parameters (additions to `geometry`):**
+  - `entry_mode`: `0` to `3` integer, default `0` (`0` = chosen by seed; `1` = chrysanthemum takeover, `2` = membrane veil, `3` = tunnel).
+  - `place_mode`: `0` to `5` integer, default `0` (`0` = chosen by seed; `1` to `5` = places above).
+  - `void_dark`: `0.0` to `1.0`, default `0.92` (darkens negative space behind lines/pods toward true black).
+  - `max_crossings`: `0.5` to `2.0` (steady, Hz), default `1.5` (hard ceiling on luminance zero-crossings/s applied to **all** places, including `wheel`, `face`, `morph`, and `restyle`).
+- **What it must never do:** Never exceed `3` flashes/s in any 6x6 block window (including during `face`/`restyle` transitions); never draw bright flat wallpaper stripes over the background when `void_dark > 0.7`; never hard-cut abruptly in 1 frame between entry and place; never draw photorealistic imagery or human/cartoon faces beyond the existing abstract symmetrical `face` motif.
+- **How a builder's test tells it is right:**
+  1. Render `6` consecutive seeds (`seed = 1..6`) at intensity `1.0` with `entry_mode = 0, place_mode = 0`: assert at least `3` distinct `place` indices are selected and pairwise mean pixel difference between different places exceeds `0.15` (on `0..1`).
+  2. For every `entry_mode` (`1..3`) and `place_mode` (`1..5`), render a `10 s` clip at `intensity = 1.0` on the test clip and run `sensorium flash`: assert worst quarter-window `< 3.0` flashes/s and worst share `0%`.
+  3. On `place_mode = 1, 2, 4, 5` with `void_dark = 0.92`, assert the 20th percentile frame luminance is `< 0.08` (true dark negative space).
+
+---
+
+### Design 2: What the deliriant draft should gain (ranking + top 2 designs)
+
+#### Ranking of the five candidates (by perceptual impact added to `deliriants-draft`)
+
+1. **Rank 1: Things misread at the edge of sight (`peripheral-information-misinterpretation`, `https://effectindex.com/effects/peripheral-information-misinterpretation`)**: Highest impact. Uniquely characteristic of deliriants: instead of floating pasted-on sprites, *real dark objects already in the user's room* (coats, chair backs, door frames) briefly morph into crouching figures, spiders, or watching faces only near the edges of the frame, snapping instantly back to normal when stared at or when the camera turns toward them.
+2. **Rank 2: Objects that change or move when not looked at (`object-alteration` / `object-activation`, `https://effectindex.com/effects/object-alteration`, `https://effectindex.com/effects/object-activation`)**: Second highest impact. Captures the eerie "did that painting/chair just lean or shift while I blinked?" uncanny dread without needing photorealistic 3D generation: subtle local warp/shift of high-contrast room patches that happens **only while occluded by a blink, jolt, or off-centre peripheral spell** and holds quietly when the eyes reopen.
+3. **Rank 3: Scene's own sound heard as speech (`auditory-misinterpretation`, `https://effectindex.com/effects/auditory-misinterpretation`)**: Already built and **added in Part A** (`docs/drafts/gm-044/deliriants-draft.json`)! Listening tests on both indoor hum and outdoor wind confirmed it immediately bridges the gap between the room and the voices. No new code required, though adding a subtle stereo pan offset per phrase would make it even creepier.
+4. **Rank 4: After-images (`after-images`, `https://effectindex.com/effects/after-images`)**: Medium impact. Dark/complementary ghost imprints lingering `2` to `5 s` after bright windows, doorways, or blinks (especially during closed-eye onset). Useful across psychedelics too, but less uniquely deliriant than Ranks 1 and 2.
+5. **Rank 5: Light that hurts the eyes (photophobia / blown-out glare bloom)**: Lowest standalone addition. Video 1's deliriant state uses occasional overexposure bursts (`02:56` to `03:13`), which can partly be approximated by brief `brightness-alteration` highlights + halo bloom; however, making bright pixels painfully glaring on a screen risks eye strain and flash-guard issues, and adds less deliriant character than Ranks 1 and 2.
+
+#### Design 2A (Rank 1): `peripheral-misread` (`https://effectindex.com/effects/peripheral-information-misinterpretation`)
+
+- **What the viewer sees, second by second:**
+  - `0` to `4 s`: The central `55%` of the frame stays completely untouched and faithful to the room. Along the outer `22%` perimeter (left/right walls, upper corners), the shader finds `1` to `2` dark/mid-contrast blobs (`0.08` to `0.25 H` across) already present in the scene.
+  - `4` to `5.2 s`: One peripheral dark patch smoothly warps its local silhouette (pinching a vertical coat/shadow into a hunched head-and-shoulders contour, or pulling `4` to `6` thin dark spindly legs outward from a dark knot) while subtly shifting local contrast (`-0.15` dark core), holding still or twitching slightly (`0.01 H`).
+  - `5.2` to `5.5 s` (or the instant camera motion moves that patch inward past `radius < 0.30` from centre, tracked via `web/lib/follow.js`!): the distortion **snaps cleanly back over `0.18 s`** into the ordinary wall/chair underneath, leaving the viewer questioning whether anything was ever there.
+- **References/sources:** Effect Index `https://effectindex.com/effects/peripheral-information-misinterpretation` (things glimpsed at the edge of sight that vanish when looked at directly); Videos 2 and 4 (`docs/REFERENCES.md`, dark silhouettes and spiders keeping to dim side walls and corners).
+- **Parameters (ranges and first values):**
+  - `amount`: `0.0` to `1.0`, first value `0.65` (strength of contour warp and limb pull).
+  - `clear`: `0.25` to `0.70`, first value `0.45` (fraction of frame radius around centre kept 100% untouched; any patch entering this zone snaps back).
+  - `every`: `4.0` to `30.0` s, first value `9.0` (mean uneven interval between peripheral misread events).
+  - `hold`: `0.6` to `4.0` s, first value `1.8` (how long a misread lingers before snapping back).
+  - `snap`: `0.08` to `0.40` s, first value `0.18` (fast clearing time back to real footage).
+  - `spindles`: `0.0` to `1.0`, first value `0.5` (blend between hunched-silhouette pinch at `0` and spider-leg edge pull at `1`).
+- **What it must never do:** Never draw inside the central `clear` gaze circle; never paste bright neon/high-contrast stickers unrelated to the scene's own luminance; never cover more than `15%` of the frame at once; never repeat at the exact same pixel coordinates twice in a row.
+- **How a builder's test tells it is right:**
+  1. Render a clip with a dark patch near the left edge (`x = 0.12`): assert pixels inside the central `clear` disc (`r < 0.40`) equal the input bit-for-bit (`max diff = 0`), while the outer left patch differs during `[t_start, t_start + hold]`.
+  2. Feed a synthetic camera pan moving that patch from `x = 0.12` to `x = 0.48`: assert the difference decays to `0` within `snap + 0.05 s` of crossing the `clear` boundary.
+  3. Run `sensorium flash`: assert `0` extra flashes/s over input.
+
+#### Design 2B (Rank 2): `unseen-shift` (`https://effectindex.com/effects/object-alteration` and `https://effectindex.com/effects/object-activation`)
+
+- **What the viewer sees, second by second:**
+  - `0` to `12 s`: The room looks steady; the effect detects `2` to `4` compact high-edge-energy patches (`0.08` to `0.22 H`, e.g., a framed picture, doorway edge, or lamp) in the scene.
+  - `12` to `15 s` (during a `blinks` shut spell, or inside a slow peripheral drift while unseen): silently, with zero motion visible on open frames, one chosen patch tilts slightly (`3` to `8` degrees), stretches vertically (`5%` to `12%`), or shifts `0.02` to `0.04 H` along a local mirrored-edge warp mask (smooth radial falloff so borders never tear!).
+  - `15` to `24 s` (eyes reopen): the frame on the wall is now unmistakably leaning slightly crooked or elongated, holding rock-still for `6` to `15 s` (or creeping imperceptibly at `0.002 H/s`, just below direct motion notice) until the next blink quietly resets it or shifts a different object!
+- **References/sources:** Effect Index `https://effectindex.com/effects/object-alteration` and `https://effectindex.com/effects/object-activation`; Video 2's sudden subtle room warps and uneasy shifting frames (`docs/REFERENCES.md`).
+- **Parameters (ranges and first values):**
+  - `amount`: `0.0` to `1.0`, first value `0.6` (overall strength scaling tilt, stretch, and creep).
+  - `tilt`: `0.0` to `12.0` degrees, first value `5.5` (max local patch rotation).
+  - `stretch`: `0.0` to `0.20`, first value `0.08` (max local vertical/horizontal scale warp).
+  - `creep`: `0.0` to `0.01` H/s, first value `0.002` (near-subliminal drift while eyes are open).
+  - `patches`: `1` to `4` integer, first value `2` (simultaneous shifted regions).
+  - `on_blink`: `0.0` to `1.0`, first value `0.9` (share of state switches synced to `blinks` shut windows rather than gradual unseen drift).
+- **What it must never do:** Never pop/teleport a patch visibly on an open frame (`frame-to-frame jump <= 0.003 H` whenever `blinks` is open); never show hard rectangular cut seams around a shifted patch; never distort faces/text into unreadable smears over `> 25%` of the frame.
+- **How a builder's test tells it is right:**
+  1. Render a clip with `blinks` open (`t = 1..5 s`), shut (`t = 6..9 s`), and reopened (`t = 10..14 s`): assert open-frame max frame-to-frame pixel displacement stays tiny (`creep` only), while the difference between frame `t = 4 s` and frame `t = 11 s` shows a localized patch shift/tilt of `> 2 px` inside at least one edge-rich patch.
+  2. Assert pixels outside the patch feather radius (`> 0.25 H` from patch centres) remain unchanged.
+  3. Assert `sensorium flash` adds `0` flashes/s.
+
+---
+
+### Design 3: Ketamine behind closed eyes (`void-architecture` shader for `ketamine-draft.json` `closed`)
+
+- **References and sources:** Reply 041 Part D (`https://www.youtube.com/watch?v=E7y9yO1zZ1s`, Symmetric Vision dissociative closed eyes, `00:00` to `00:58`: pitch-black void, towering dark carved grey-teal architectural slabs, stone reliefs, and receding corridors gliding smoothly in true 3D depth with zero pulsing); Reference Video 3 (`https://www.youtube.com/watch?v=qQ3xIf5BGAA`, murky colourless 4-walled corridor with central fog `luma ~0.085`, slow `90` degree roll over `4.5 s`, and mirrored split corridor); Effect Index `https://effectindex.com/effects/visual-disconnection` (void structures).
+- **What the viewer sees, second by second (inside a `4` to `12 s` closed-eye spell):**
+  - `0` to `1.2 s` (arrival from black): Pure black (`luma 0.00` to `0.01`) softens into faint murky slate-blue depth fog (`luma 0.06` to `0.10`) with fine monochrome grain (`0.03`).
+  - `1.2` to `5.0 s` (monumental architectural glide): A compact WebGL2 raymarched signed-distance field (`24` to `36` march steps, cheap at 360p to 1080p!) glides steadily forward (`0.12` to `0.25` units/s) between colossal dark brutalist slabs, fluted pillars, and recessed rectilinear doorways (`box` and `pillared corridor` SDFs repeated infinitely along `Z` with hash-varied slab heights, recesses, and shallow carved geometric relief grooves via 3D cellular/brick normal bump). A single soft dim directional light from the far end of the corridor casts deep matte shadows and faint grey-teal rim edges (`luma 0.02` in recesses, `0.16` to `0.26` on lit stone bevels), fading completely into thick dark distance fog (`exp(-dist * fog)`).
+  - `5.0` to `9.5 s` (slow spatial drift / roll): Camera pitch and roll drift gently (`3` to `8` degrees/s, slow weightless floating: never spinning fast!), occasionally passing through a monumental square archway or a slowly widening vertical split seam mirroring two dark halls side-by-side (Video 3 `00:39` to `00:50`). Zero bright flashes, zero neon colours, zero pulsing.
+  - `9.5` to `12 s` (exit): Corridor fog thickens gently as the lids lift back to the pale open-eye room.
+- **Parameters (ranges and first values):**
+  - `amount`: `0.0` to `1.0`, first value `0.85` (visibility/blend over dark field).
+  - `speed`: `0.0` to `0.6` units/s, first value `0.18` (forward glide speed down the hall).
+  - `scale`: `0.5` to `2.5`, first value `1.2` (monumentality/spacing of slabs and pillars).
+  - `carve`: `0.0` to `1.0`, first value `0.55` (depth of shallow geometric surface reliefs on the stone slabs).
+  - `fog`: `0.2` to `1.5`, first value `0.75` (distance fog density hiding the far end in murky slate).
+  - `roll`: `0.0` to `12.0` deg/s, first value `3.5` (slow weightless camera tilt/roll sway).
+  - `tint`: `0.0` to `0.4`, first value `0.14` (subtle cold slate-teal saturation; `0` = pure monochrome Video 3).
+  - `light`: `0.05` to `0.40`, first value `0.20` (peak rim brightness of lit stone faces; capped dim).
+- **What it must never do:** Never render saturated rainbow/neon psychedelic colours; never pulse rhythmically or flash (`<= 0.5` flashes/s); never exceed mean frame luminance `0.22` (`p95 <= 0.35`); never show flat 2D concentric rings or radial spiderweb spokes; never pop geometry abruptly when tiles recycle along `Z`.
+- **How a builder's test tells it is right:**
+  1. Render `10 s` at `intensity = 1.0` over a flat black frame: assert mean luminance is between `0.04` and `0.18`, max channel-to-channel chroma spread is `< 0.08` (cold monochrome/slate), and `sensorium flash` reports `0.0` flashes/s.
+  2. Compare frames `t = 2 s` and `t = 4 s` via radial optical flow: assert smooth outward perspective expansion from the vanishing point (`> 0.02 H/s`) with zero frame-to-frame discontinuity jumps (`max step < 0.04` mean abs luminance).
+  3. Assert rendering a single `640x360` frame completes in `< 50 ms` on software WebGL (or `< 4 ms` on GPU) by capping raymarch iterations at `32`.
+
+---
+
+### Design 4 (Own design 1: highest audio leverage): Broadband static rush and formant sweep (`static-rush` sound effect)
+
+- **Why this matters more than another minor visual tweak:** Across all five drafts in Part A, the single biggest sound limitation hit **both** DMT and Deliriants at once: `tinnitus.crackle` can only synthesize discrete `2` to `6 ms` clicks, never continuous roaring static/tape hiss (Deliriants Video 4's `6 s` static bursts) or resonant white-noise breakthrough swells and vocal/formant `600` to `1500 Hz` sweeps (DMT Videos 1, 9, and 11). One compact audio module fills both gaps cleanly under the existing loudness guard.
+- **What the listener hears, second by second:**
+  - *Deliriant static-burst setting:* `0` to `14 s`: silence underneath the dark room. `14` to `19 s`: dense, grainy band-limited tape/radio static (`800` to `5000 Hz`, gentle bit-grit modulation) swells smoothly in over `1.2 s`, roars steadily in the dark room for `3.5 s` (ducking cleanly under the guard's high-band cap), and dissolves back into whispers over `1.3 s`.
+  - *DMT breakthrough rush setting:* `0` to `4 s`: breathy filtered wind-noise climbs steadily in centre frequency from `350 Hz` to `2400 Hz` with moderate resonance (`Q = 3.5`), creating the unmistakable "tearing/whooshing liftoff rush" as the carrier whine peaks; `4` to `10 s` at the peak, slow vocal-like twin-peak formant sweeps (`600` to `1500 Hz`) glide gently across the stereo field (`0.15` to `0.35 Hz`) above the `118 Hz` drone.
+- **References/sources:** Reference Video 4 (`docs/REFERENCES.md`, `6 s` harsh static bursts every `39 s`); DMT Video 1 (`03:58` to `04:05`), Symmetric Vision v11 (`4yl4COV5FOw`, `01:22` to `01:35` vocal formant swoops at `600` to `1500 Hz`, Reply 042), and Amanite `1R5gMy-cVrk` (`00:56` to `01:00` roaring broadband wind swell).
+- **Parameters (ranges and first values):**
+  - `amount`: `0.0` to `1.0`, first value `0.5` (strength relative to input RMS, capped internally at `-12 dB` below input before the loudness guard).
+  - `low_hz`: `100.0` to `3000.0` Hz, first value `600.0` (band-pass lower/centre start frequency).
+  - `high_hz`: `400.0` to `7000.0` Hz, first value `2400.0` (upper band/sweep peak frequency).
+  - `resonance`: `0.5` to `10.0`, first value `1.2` (`0.7` to `1.5` = broad radio/tape static; `4.0` to `8.0` = eerie vocal/formant swoop).
+  - `sweep`: `0.0` to `1.5` Hz, first value `0.0` (`0` = steady static band; `0.25` = curved formant glide between `low_hz` and `high_hz`).
+  - `stereo`: `0.0` to `1.0`, first value `0.7` (decorrelation between left and right noise channels).
+- **What it must never do:** Never emit unguarded full-scale white noise or painful shrill peaks above `5 kHz`; never click/pop at burst boundaries (minimum `0.25 s` smooth fade); never trigger on silent clips above `QUIET_LEVEL` (`-30 dB`).
+- **How a builder's test tells it is right:**
+  1. Render `amount = 1.0`, `resonance = 1.0`, `low_hz = 600`, `high_hz = 3500` on a quiet clip: assert spectral flatness across `800` to `3000 Hz` is `> 0.4` (true continuous broadband noise, unlike discrete clicks whose crest factor exceeds `15 dB`; assert crest factor `< 12 dB`).
+  2. Render with `resonance = 6.0`, `sweep = 0.5`: assert spectral centroid moves smoothly across `low_hz..high_hz` at `0.5 Hz` with zero `NaN` or clipping.
+  3. Assert `sensorium.sound.guard.level` / `render_sound` caps hold with `status 0` on both quiet and loud inputs.
+
+---
+
+### Design 5 (Own design 2: `hears` organic response + `geometry` flash governor): Shaped `hears` envelopes and mid-band feature
+
+- **Why this matters:** Part B proved that `hears` works well structurally, but every coupled reference in Reply 042 (Video 23 psilocybin birdsong, DMT v9 and v11) relies on four things `hears` cannot yet say: (1) a slower release than attack (`0.4` to `1.8 s`), (2) a `0.10` to `0.35 s` organic lag so ripples feel like aftershocks rather than an audio meter, (3) a **`mid` band (`0.6` to `2.5 kHz`)** where birdsong and vocal swoops actually live, and (4) a quiet-floor `gate` so background wind noise never jitters the picture. In parallel, Part C proved `dmt-draft` cannot pass `sensorium flash` until `geometry`'s `face`/`wheel`/`morph` pass respects a shader swing governor (included in Design 1's `max_crossings`).
+- **What the viewer sees, second by second:** On a bird call (`1.1 kHz` to `2.4 kHz`) at `t = 5.0 s`: `5.00` to `5.18 s`: calm before the wave arrives (`lag = 0.18 s`). `5.18` to `5.40 s`: outer rays, ripples, or pod glow swell smoothly up (`rise = 0.22 s`). `5.40` to `6.40 s`: the swell relaxes gracefully back down over `1.0 s` (`fall = 1.0 s`) while quiet forest wind below `gate = 0.20` leaves the resting picture completely serene.
+- **References/sources:** Reply 042 measurements: Video 23 birdsong (`+0.33` to `+0.42 s` lag, `0.3` to `0.7 s` rise, `0.6` to `1.8 s` fall, `mid`-band correlation `r = +0.243`); DMT v9 (`+0.33 s` lag, `0.4` to `0.9 s` fall); DMT v11 (`+0.27` to `+0.37 s` lag, `600` to `1500 Hz` swoops, `0.8` to `1.5 s` fall).
+- **Parameters (optional keys on each `hears` entry, backwards-compatible defaults):**
+  - `feature`: add `"mid"` (`600` to `2500 Hz`, computed identically to `low`/`high` in `features.py` and `features.js`) beside `"level"`, `"onset"`, `"low"`, `"high"`.
+  - `lag`: `0.0` to `0.5` s, default `0.0` (first value for psychedelic/DMT profiles: `0.18` s).
+  - `fall`: `0.0` to `3.0` s, default `0.0` (exponential release time constant when feature drops below current envelope; first value: `0.8` s for psilocybin, `0.5` s for DMT).
+  - `gate`: `0.0` to `0.6`, default `0.0` (soft floor below which feature maps to `0`, rescaled smoothly `clamp((f - gate) / (1 - gate), 0, 1)`; first value: `0.20`).
+- **What it must never do:** Never break existing profiles that omit `lag`, `fall`, or `gate` (all `0.0` defaults must match current output bit-for-bit); never diverge between Python (`sensorium/sound/features.py`) and browser (`web/lib/sound/features.js`) by more than `1e-6`; never amplify rapid jitter into `> 3 Hz` flashing.
+- **How a builder's test tells it is right:**
+  1. Parity test (`tests/hears.test.mjs` extended): feed a synthetic `1.2 kHz` impulse burst at `t = 2.0 s` into Python and JS with `feature: "mid", lag: 0.2, fall: 0.8, gate: 0.15`; assert outputs agree within `1e-6`, peak occurs within `[2.20, 2.30 s]`, value at `t = 3.0 s` is `~0.37` of peak, and steady low-level noise at `0.10` outputs exactly `0.0`.
+  2. Backwards-compatibility test: existing profiles without the new keys match prior output to `0` difference.
+
+---
+
+## Clip inventory (`out/gm-044/`) and three clips to hear and watch first
+
+All clips below live locally in `out/gm-044/` (uncommitted), were rendered through `tools/page_clip.mjs` (`640x360`, levelled sound under the loudness guard), and have been flash-counted and loudness-checked.
+
+### Three clips to hear and watch first
+
+1. **`out/gm-044/deliriants-final-course.mp4`** (`0.5` flashes/s, within flash limit; loudness `--level` within caps): Best showcase of the complete Part A + Part C transformation: untouched voices grounded in a brooding `56 Hz` dark hall with `auditory-misinterpretation` muttering out of the room hum, subtle pitch waver, visible ghostly wall writing/diagrams, eerie closed-eye staring face + shadow figure (`00:11` to `00:18`), and room sound muffling inward behind closed lids.
+2. **`out/gm-044/dmt-final-course.mp4`** (`4.5` flashes/s local block **warning** at `14.15 s` during the being stay; whole-frame `1.0` flashes/s; loudness `--level` within caps): Shows the `+12.7 dB` soundscape recovery from the collapsed, Geiger-clicking baseline to the sweeping metallic flange + circling + rising whine handing off into the gleaming `118 Hz` cathedral hall, paired with finer cellular flecks (`00:04`) and sound-reactive glow.
+3. **`out/gm-044/psilocybin-side-by-side.mp4`** (`0.5` flashes/s, within flash limit; loudness `--level` within caps): Lets you hear the lush warm `300 ms` woodland echo/waver/breathing soundscape (vastly fuller than baseline) while comparing the untouched open-eye draft on the left (green sky cast) against `psilocybin-draft-picture.json` on the right (natural misty sky, crisp centre, radiant outer rays, warmer closed-eye honeycomb).
+
+### Full clip table in `out/gm-044/`
+
+| Clip file | What it shows | `sensorium flash` (worst quarter-window) | Flash rule | Loudness (`--level`) |
+|---|---|---|---|---|
+| `out/gm-044/dmt-final-course.mp4` | Final tuned DMT (`24 s`, `rise=8, fall=8`, forest) | `4.5` flashes/s (`14.15 s`, whole-frame `1.0`) | **OVER LIMIT** (warning: local blocks in `geometry.face`/`morph`) | Within caps (`status 0`) |
+| `out/gm-044/deliriants-final-course.mp4` | Final tuned Deliriants (`24 s`, `rise=8, fall=8`, indoor speech/hum) | `0.5` flashes/s (`0.12 s`) | Within limit | Within caps (`status 0`) |
+| `out/gm-044/ketamine-final-course.mp4` | Final tuned Ketamine (`24 s`, `rise=8, fall=8`, forest) | `1.0` flashes/s (`15.32 s`) | Within limit | Within caps (`status 0`) |
+| `out/gm-044/lsd-side-by-side.mp4` | LSD original picture (left) vs `lsd-draft-picture.json` (right), tuned sound (`24 s`, forest) | `1.0` flashes/s (`5.47 s`) | Within limit | Within caps (`status 0`) |
+| `out/gm-044/psilocybin-side-by-side.mp4` | Psilocybin original picture (left) vs `psilocybin-draft-picture.json` (right), tuned sound (`24 s`, forest) | `0.5` flashes/s (`3.27 s`) | Within limit | Within caps (`status 0`) |
+| `out/gm-044/lsd-picture-proposal.mp4` | Standalone `lsd-draft-picture.json` (`24 s`, `rise=8, fall=8`) | `1.0` flashes/s (`5.47 s`) | Within limit | Within caps (`status 0`) |
+| `out/gm-044/psilocybin-picture-proposal.mp4` | Standalone `psilocybin-draft-picture.json` (`24 s`, `rise=8, fall=8`) | `0.5` flashes/s (`2.44 s`) | Within limit | Within caps (`status 0`) |
+| `out/gm-044/dmt-partB-hears.mp4` | Part B `hears` check (`20 s`, `intensity=0.9, rise=3`, forest) | `4.0` flashes/s (`15.75 s`) | **OVER LIMIT** (warning: untuned `geometry.restyle`/`morph`) | Within caps (`status 0`) |
+| `out/gm-044/lsd-partB-hears.mp4` | Part B `hears` check (`20 s`, `intensity=0.9, rise=3`, forest) | `1.0` flashes/s (`3.34 s`) | Within limit | Within caps (`status 0`) |
+| `out/gm-044/psilocybin-partB-hears.mp4` | Part B `hears` check (`20 s`, `intensity=0.9, rise=3`, forest) | `0.5` flashes/s (`1.13 s`) | Within limit | Within caps (`status 0`) |
+| `out/gm-044/dmt-partA-course.mp4` | Part A sound-only course (`24 s`, forest) | `4.0` flashes/s (`13.85 s`) | **OVER LIMIT** (warning: untuned picture from `origin/main`) | Within caps (`status 0`) |
+| `out/gm-044/deliriants-partA-course.mp4` | Part A sound-only course (`24 s`, indoor) | `0.5` flashes/s (`0.12 s`) | Within limit | Within caps (`status 0`) |
+| `out/gm-044/ketamine-partA-course.mp4` | Part A sound-only course (`24 s`, forest) | `1.0` flashes/s (`1.23 s`) | Within limit | Within caps (`status 0`) |
+| `out/gm-044/lsd-partA-course.mp4` | Part A sound-only course (`24 s`, forest) | `1.0` flashes/s (`5.44 s`) | Within limit | Within caps (`status 0`) |
+| `out/gm-044/psilocybin-partA-course.mp4` | Part A sound-only course (`24 s`, forest) | `0.5` flashes/s (`2.40 s`) | Within limit | Within caps (`status 0`) |
+| `out/gm-044/indoor_room_speech.mp4` | Synthetic indoor hallway + public-domain speech (`poe-alone.flac`) + 60 Hz hum input clip (`24 s`) | Input clip (static wall + speech) | N/A | Input clip (`-23.0 dB` levelled) |
