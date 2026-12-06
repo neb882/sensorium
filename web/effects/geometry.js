@@ -43,6 +43,12 @@
 // stay keeps today's turn and cells with a chance of one less `places`. The old flare (`burst`) is off while `places` is
 // above 0, since the covers take its place. The being covers the whole frame at `face` 1, so the being over the hall
 // and the being over the wheel then draw the same pixels. Every figure is guessed.
+//
+// A hall stay's own look (FX-50): with `hall` above 0 a stay whose wheel is taken away (the hall alone, or the being over
+// it) mixes what is drawn toward the hall drawn crisp on black (`hallAt` in the shader): thin lines with a narrow glow, a
+// smaller figure inside each cell, lines that dim toward the far end, in the colours and drawings of the looks (`looksAt`).
+// It is laid over the scene by what is drawn, as the hall was. The closed list's geometry chooses its places from the open
+// list's seed where its frame's info carries it (`info.placeSeed`, FX-50). Every figure is guessed.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { blurPass, kernelOf } from './visual-acuity-suppression.js';
 import { grainHash } from '../lib/hash.js';
@@ -942,6 +948,99 @@ vec4 covered(vec3 colour) {
   return vec4(clamp(linearToSrgb(colour), 0.0, 1.0), 1.0);
 }
 
+// ---- FX-50: a hall stay's own look (hall). ----
+// The hall's lattice drawn crisp on black: a thin bright core and a narrow glow for each line, as the wheel's lines have; a
+// smaller figure of its own inside each cell; lines that dim toward the far end and fade out where a cell is too small to
+// draw, with a soft light there; and the look's colours and drawing (restyle). Every figure is guessed.
+uniform float uHall;
+
+// A hall line at distance d (cell units) from its middle: a core of half-width wide, never under about two thirds of a pixel
+// (px is cell units to a pixel), with a narrow glow of about three times that.
+float hline(float d, float px, float wide) {
+  float w = max(wide, 0.6 * px);
+  return 1.0 - smoothstep(w, w + 1.2 * px, d) + 0.22 * exp(-(d * d) / (9.0 * w * w));
+}
+
+// What a hall cell holds at uv, for one whole family f (0 to 3): the lattice's lines (x), the small figure's lines (y), the
+// inside of the small figure (z), and in w a whole number naming the cell's ring as it travels and turns, for its colour.
+vec4 hallCell(float f, vec2 uv, float px) {
+  const float CORE = 0.018; // the lattice's core, in cell units
+  const float INNER = 0.012; // the small figure's core
+  if (f < 0.5) {
+    // The honeycomb; inside each hexagon a smaller one turned a twelfth of a turn, and a dot at its middle.
+    vec2 p = vec2(uv.y, uv.x * SQRT3);
+    const vec2 s = vec2(1.0, SQRT3);
+    vec2 ca = (floor(p / s) + 0.5) * s;
+    vec2 cb = floor(p / s + 0.5) * s;
+    vec2 qa = p - ca;
+    vec2 qb = p - cb;
+    bool nearA = dot(qa, qa) < dot(qb, qb);
+    vec2 q = nearA ? qa : qb;
+    vec2 centre = nearA ? ca : cb;
+    vec2 a = abs(q);
+    float edge = 0.5 - max(a.x, dot(a, vec2(0.5, 0.5 * SQRT3)));
+    float inner = max(a.y, dot(a, vec2(0.5 * SQRT3, 0.5)));
+    float figure = hline(abs(inner - 0.24), px, INNER) + 0.6 * dotAt(length(q), max(0.05, px));
+    float inside = 1.0 - smoothstep(0.24 - px, 0.24 + px, inner);
+    // Two rows of cells to a unit of u.
+    return vec4(hline(edge, px, CORE), figure, inside, floor(centre.y * 2.0 / SQRT3 + 0.5) + 2.0 * uTravelWhole);
+  }
+  if (f < 1.5) {
+    // The tunnel's rings and ribs; inside each cell a diamond, and a dot at its middle.
+    vec2 c = fract(uv) - 0.5;
+    float lattice = max(hline(toWhole(uv.x), px, CORE), 0.8 * hline(toWhole(uv.y), px, CORE));
+    float diamond = abs(c.x) + abs(c.y);
+    float figure = hline(abs(diamond - 0.3), px, INNER) + 0.6 * dotAt(length(c), max(0.05, px));
+    float inside = 1.0 - smoothstep(0.3 - px, 0.3 + px, diamond);
+    return vec4(lattice, figure, inside, floor(uv.x) + uTravelWhole);
+  }
+  if (f < 2.5) {
+    // The spiral's arms; midway between each two a row of beads, three to a unit of v.
+    float across = fract(uv.x + uv.y) - 0.5;
+    float lattice = hline(toWhole(uv.x + uv.y) / sqrt(2.0), px, CORE);
+    float bead = length(vec2(across / sqrt(2.0), (fract(3.0 * uv.y) - 0.5) / 3.0));
+    float figure = hline(abs(bead - 0.08), px, INNER) + 0.6 * dotAt(bead, max(0.03, px));
+    float inside = 1.0 - smoothstep(0.08 - px, 0.08 + px, bead);
+    return vec4(lattice, figure, inside, floor(uv.x + uv.y) + uTravelWhole + uTurnWhole);
+  }
+  // The cobweb's spokes and sagging threads; a finer thread sagging midway between each two, and dew on the threads, three
+  // drops to a unit of v.
+  float fv = uv.y - floor(uv.y);
+  float sag = 0.22 * (1.0 - (2.0 * fv - 1.0) * (2.0 * fv - 1.0));
+  float lattice = max(hline(toWhole(uv.x + sag), px, CORE), 0.8 * hline(toWhole(uv.y), px, CORE));
+  float drop = length(vec2(toWhole(uv.x + sag), (fract(3.0 * uv.y) - 0.5) / 3.0));
+  float figure = 0.7 * hline(toWhole(uv.x + sag + 0.5), px, INNER) + hline(abs(drop - 0.05), px, INNER);
+  float inside = 1.0 - smoothstep(0.05 - px, 0.05 + px, drop);
+  return vec4(lattice, figure, inside, floor(uv.x + sag + 0.5) + uTravelWhole);
+}
+
+// One look's colour of a hall pixel over black, in the wheel's three drawings: 0 filled (the small figures filled in
+// dimly), 1 lines alone, 2 one colour. The lattice takes the ring's colour, the small figure the next one.
+vec3 hallDraw(vec4 h, float region, float style, vec3 c0, vec3 c1, vec3 c2) {
+  vec3 lc = region < 0.5 ? c0 : region < 1.5 ? c1 : c2;
+  vec3 ic = region < 0.5 ? c1 : region < 1.5 ? c2 : c0;
+  float lattice = min(h.x, 1.3);
+  float figure = min(h.y, 1.3);
+  if (style < 0.5) return lc * 1.2 * lattice + ic * (0.9 * figure + 0.35 * h.z);
+  if (style < 1.5) return lc * 1.2 * lattice + ic * 0.9 * figure;
+  return c0 * (1.2 * lattice + 0.8 * figure + 0.2 * h.z);
+}
+
+// The hall at a pixel, in linear light: r its distance from the centre in pixels, uv its cell coordinates, cell a cell's
+// size in pixels, f the family.
+vec3 hallAt(float r, vec2 uv, float cell, float f) {
+  vec4 h = hallCell(f, uv, 1.0 / max(cell, 1e-3));
+  // Where a cell is smaller than a few pixels it fades to black, so the far end is dark and does not alias; nearer, the
+  // lines dim toward it (from a quarter at the centre to whole at a little over half the height out).
+  float depth = smoothstep(4.0, 14.0, cell) * mix(0.25, 1.0, smoothstep(0.04, 0.55, r / uSize.y));
+  float region = mod(h.w, 3.0);
+  vec3 a = hallDraw(h, region, uStyleA, uLookA0, uLookA1, uLookA2);
+  vec3 b = hallDraw(h, region, uStyleB, uLookB0, uLookB1, uLookB2);
+  // A soft light at the far end in the look's first colour, at a twentieth of its strength.
+  vec3 far = mix(uLookA0, uLookB0, uLookMix) * 0.05 * exp(-(r * r) / (0.01 * uSize.y * uSize.y));
+  return mix(a, b, uLookMix) * depth + far;
+}
+
 void main() {
   vec3 texel = texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb;
   vec2 pixel = gl_FragCoord.xy;
@@ -951,7 +1050,7 @@ void main() {
   float share = uAmount * mask;
   // FX-43: with fine above 0 a cell is drawn whole, so a pixel where the mask is 0 can still be in a drawn cell.
   bool none = uFine > 0.0 ? uAmount <= 0.0 : share <= 0.0;
-  if (none && uFace <= 0.0 && uWheel <= 0.0 && uBurst <= 0.0 && uCover <= 0.0) {
+  if (none && uFace <= 0.0 && uWheel <= 0.0 && uBurst <= 0.0 && uCover <= 0.0 && uHall <= 0.0) {
     outColour = vec4(texel, 1.0);
     return;
   }
@@ -1054,6 +1153,8 @@ void main() {
     vec3 ground = 0.12 * light * mix(vec3(1.0), tint, 0.5);
     drawn = mix(drawn, ground + neon, uNeon);
   }
+  // FX-50: a hall stay's own look, over what is drawn, so that it is laid over the scene by share as the hall was.
+  if (uHall > 0.0) drawn = mix(drawn, hallAt(r, uv, cell, uForm), uHall);
   vec3 linear = intoGamut(mix(scene, drawn, share));
   vec3 before = linear; // FX-48: the picture with the wheel, the being and the flare at 0
   // The page's frames run from the top row down, so up is the frame's row 0.
@@ -1133,6 +1234,7 @@ export default {
     { name: 'visits', low: 0, high: 120, default: 0, does: 'The seconds one stay lasts at the top: the hold is cut into stays in which the wheel shows alone and the being over it by turns, the wheel first, each change eased over the first seconds of a stay (FX-44). At 0 the being is there whenever `face` is up.', steady: true },
     { name: 'burst', low: 0, high: 1, default: 0, does: 'How far the whole frame flares yellow and white as the being arrives in a turn, one rise and fall over the change; bright dots and lines stay bright over it (FX-44). At 0 nothing changes.' },
     { name: 'places', low: 0, high: 1, default: 0, does: 'FX-49: how far the seed chooses what each stay at the top shows (with `visits` above 0): who is there (the wheel alone, the being over it, the hall alone, the being over the hall, never the same twice in a row at 1, and no being after a being), the hall\'s family and the signs of its travel and turn, the cells round the centre (`folds` times 0.75, 1, 1.25 or 1.5, to an even number from 4 to 16) and the stay\'s length (0.7 to 1.4 of an even share, the hold\'s length kept). Each change is covered by a flare of yellow-white or a fall to black, chosen by the seed, which is a flat field at its middle, where the place switches. The first stay is the wheel alone with the profile\'s own values. Below 1 a stay keeps today\'s turn with a chance of one less this. At 0 nothing changes.', steady: true },
+    { name: 'hall', low: 0, high: 1, default: 0, does: 'FX-50: how far a stay at the top whose wheel is taken away (the hall alone, or the being over it, with `places` above 0) takes the hall\'s own look: its lattice in crisp thin lines on black, a smaller figure inside each cell (a turned hexagon, a diamond, rows of beads or a finer thread with dew, by family), lines that dim toward the far end and fade out there, in the colours and drawings of `restyle`\'s looks. At 0 nothing changes. Every figure is guessed.', steady: true },
     { name: 'iris', low: 0, high: 1, default: 1, does: 'FX-48: how far the wheel, the being and the flare are opened over the frame: at 1 over all of it; below, only inside a disc about the centre whose radius is this part of the distance to the farthest corner, with a rim of white-gold light at its edge (in proportion to `wheel`). At 0 none of the three shows.' },
     { name: 'shine', low: 0, high: 2, default: 1, does: 'How bright the wheel and the being are (DR-05, FX-42).' },
     { name: 'x', low: 0, high: 1, default: 0.5, does: 'The centre, across the width from the left.' },
@@ -1168,6 +1270,8 @@ export default {
         // FX-44: the wheel and the being take turns at the top; the flare carries `face`, so nothing flares with no being.
         const turn = at ? { presence: at.place.who % 2, burst: 0 } : turnOf(values, info);
         const wheelShare = at ? (at.place.who < 2 ? 1 : 0) : 1;
+        // FX-50: a hall stay's own look, only where the wheel is taken away (the hall alone, or the being over it).
+        const hall = at && wheelShare === 0 ? Math.min(1, Math.max(0, values.hall ?? 0)) : 0;
         // FX-49: a cover is scaled by what geometry draws, so that with nothing drawn the frame is the input.
         const drawn = Math.min(1, Math.max(values.amount, values.wheel ?? 0, values.face));
         const cover = at ? at.cover * drawn : 0;
@@ -1198,6 +1302,7 @@ export default {
             uFaceGlow: values.shine,
             uWheel: (values.wheel ?? 0) * wheelShare,
             uCover: cover,
+            uHall: hall,
             uCoverColour: at ? at.coverColour : COVERS.black,
             // FX-48: the opening, about the centre as the shader has it (its y counted from the bottom).
             uIris: values.iris ?? 1,

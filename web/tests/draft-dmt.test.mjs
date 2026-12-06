@@ -667,6 +667,115 @@ test('FX-49: two versions of the draft whose third stays have different whos dif
   assert.ok(difference > 12, `versions ${first.version} and ${other.version} differ by ${difference.toFixed(1)} levels in the middle third`);
 });
 
+/** FX-50: luminance of each pixel of a drawn picture's RGB, in levels. */
+function luminance({ rgb }) {
+  const ys = [];
+  for (let k = 0; k < rgb.length; k += 3) ys.push(0.2126 * rgb[k] + 0.7152 * rgb[k + 1] + 0.0722 * rgb[k + 2]);
+  return ys;
+}
+
+/** FX-50: the 20th percentile of luminance, in levels. */
+function lowFifth(got) {
+  const ys = luminance(got).sort((a, b) => a - b);
+  return ys[Math.floor(0.2 * (ys.length - 1))];
+}
+
+/** FX-50: the mean difference of luminance between a pixel and its right neighbour, in levels. */
+function besideDifference(got) {
+  const ys = luminance(got);
+  let total = 0;
+  let count = 0;
+  for (let y = 0; y < got.height; y++) {
+    for (let x = 0; x < got.width - 1; x++) {
+      total += Math.abs(ys[y * got.width + x] - ys[y * got.width + x + 1]);
+      count += 1;
+    }
+  }
+  return total / count;
+}
+
+/** FX-50: the mean absolute difference of two drawn pictures over every channel, in levels. */
+function meanDifference(a, b) {
+  let total = 0;
+  for (let k = 0; k < a.rgb.length; k++) total += Math.abs(a.rgb[k] - b.rgb[k]);
+  return total / a.rgb.length;
+}
+
+/** FX-50: for each family, the first seed (from 1) with a stay of the hall alone of that family, and that stay's middle. */
+function hallStays() {
+  const found = [];
+  for (let seed = 1; seed < 400 && found.filter(Boolean).length < 4; seed++) {
+    const { lengths, starts, list } = stays(seed, 14, 56);
+    for (let n = 1; n < list.length; n++) {
+      if (list[n].who === 2 && !found[list[n].form]) found[list[n].form] = { seed, n, middle: starts[n] + lengths[n] / 2 };
+    }
+  }
+  return found;
+}
+
+const HALL = { ...PLACES, places: 1 };
+
+test('FX-50: hall 0 and hall left out draw the same pixels at the middle of a hall stay', async () => {
+  const { seed, middle } = hallStays()[2];
+  const options = { sinceTop: middle, topLasts: 56 };
+  samePixels(await drawGeometry(session.page, pictures.scene, { ...HALL, hall: 0 }, middle + 4, seed, options), await drawGeometry(session.page, pictures.scene, HALL, middle + 4, seed, options), 'hall 0 moved the frame');
+});
+
+test('FX-50: hall changes only a stay without the wheel: the wheel alone and the being over it are as at hall 0, the hall alone is not', async () => {
+  let chosen = null;
+  for (let seed = 1; seed < 400 && !chosen; seed++) {
+    const { list } = stays(seed, 14, 56);
+    const whos = list.map((place) => place.who);
+    if (whos.includes(1) && whos.includes(2)) chosen = seed;
+  }
+  assert.ok(chosen, 'no seed up to 399 has the being over the wheel and the hall alone in a hold of 56 seconds');
+  const { lengths, starts, list } = stays(chosen, 14, 56);
+  const report = [];
+  for (const who of [0, 1, 2]) {
+    const n = list.findIndex((place) => place.who === who);
+    const middle = starts[n] + lengths[n] / 2;
+    const draw = (hall) => drawGeometry(session.page, pictures.scene, { ...HALL, hall }, middle + 4, chosen, { sinceTop: middle, topLasts: 56 });
+    const [zero, one] = [await draw(0), await draw(1)];
+    if (who < 2) {
+      samePixels(one, zero, `hall 1 moved the frame of ${WHOS[who]} (seed ${chosen}, stay ${n})`);
+    } else {
+      const difference = meanDifference(one, zero);
+      report.push(`seed ${chosen}, stay ${n} (the hall): ${difference.toFixed(1)} levels apart`);
+      assert.ok(difference > 12, `hall 1 and 0 differ by ${difference.toFixed(1)} levels on average in a hall stay`);
+    }
+  }
+  console.log(report.join('\n'));
+});
+
+test('FX-50: at hall 1 a hall stay of each family is black between its lines and crisper than at hall 0', async () => {
+  const report = [];
+  for (const [form, at] of hallStays().entries()) {
+    assert.ok(at, `no seed up to 399 has a hall stay of family ${form}`);
+    const draw = (hall) => drawGeometry(session.page, pictures.scene, { ...HALL, hall }, at.middle + 4, at.seed, { sinceTop: at.middle, topLasts: 56 });
+    const [zero, one] = [await draw(0), await draw(1)];
+    const low = lowFifth(one);
+    const [crisp, soft] = [besideDifference(one), besideDifference(zero)];
+    report.push(`family ${form} (seed ${at.seed}, stay ${at.n}): 20th percentile ${low.toFixed(1)} (hall 0: ${lowFifth(zero).toFixed(1)}); beside ${crisp.toFixed(2)} against ${soft.toFixed(2)}`);
+    assert.ok(low < 8, `family ${form}: the 20th percentile of luminance is ${low.toFixed(1)} levels`);
+    assert.ok(crisp >= 2 * soft, `family ${form}: neighbours differ by ${crisp.toFixed(2)} at hall 1 and ${soft.toFixed(2)} at hall 0`);
+  }
+  console.log(report.join('\n'));
+});
+
+test('FX-50: a hall stay draws the same pixels twice; with nothing drawn it is the input, and the draft at 0 is the input there', async () => {
+  const { seed, middle } = hallStays()[0];
+  const options = { sinceTop: middle, topLasts: 56 };
+  const draw = (values) => drawGeometry(session.page, pictures.scene, values, middle + 4, seed, options);
+  samePixels(await draw({ ...HALL, hall: 1 }), await draw({ ...HALL, hall: 1 }), 'hall 1 drew two frames');
+  // The renderer skips an effect whose strengths are all 0, so `takeover` is up to reach the shader; it draws nothing.
+  samePixels(await draw({ amount: 0, takeover: 1, wheel: 0, face: 0, visits: 14, places: 1, hall: 1 }), pictures.scene, 'geometry with nothing drawn changed the scene in a hall stay');
+  const version = Array.from({ length: 40 }, (_, v) => v).find((v) => stays(versionSeed(v, GEOMETRY_PLACE, 'geometry'), 14, 56).list.some((place) => place.who === 2));
+  const { lengths, starts, list } = stays(versionSeed(version, GEOMETRY_PLACE, 'geometry'), 14, 56);
+  const n = list.findIndex((place) => place.who === 2);
+  const at = starts[n] + lengths[n] / 2;
+  samePixels(await pageRender(session.page, pictures.scene, profile, 0, undefined, { seconds: at + 4, sinceTop: at, topLasts: 56, version }), pictures.scene, 'the draft at 0 changed the scene in a hall stay');
+});
+
 test('no console errors or failed requests while dmt-draft and geometry were drawn', () => {
   assert.deepEqual(session.problems, []);
 });

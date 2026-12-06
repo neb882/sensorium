@@ -269,3 +269,9 @@ test('FX-50: placeAt draws its places from info.placeSeed where it is a whole nu
   const whos = (seed) => Array.from({ length: 30 }, (_, n) => placeAt(values, { sinceTop: 14 * n + 7 }, seed).place.who).join('');
   assert.notEqual(whos(0), whos(99));
 });
+
+test('FX-50: hall runs 0 to 1 from 0, is steady and is not a strength', () => {
+  const hall = geometry.params.find((p) => p.name === 'hall');
+  assert.ok(hall, 'geometry has hall');
+  assert.deepEqual([hall.low, hall.high, hall.default, hall.steady, Boolean(hall.strength)], [0, 1, 0, true, false]);
+});
