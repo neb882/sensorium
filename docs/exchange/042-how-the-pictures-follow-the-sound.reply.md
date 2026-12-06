@@ -50,3 +50,47 @@ Both files described in `docs/REFERENCES.md` were matched on Symmetric Vision's 
 3. **What in the picture answers:** **Colour saturation and palette switching** (saturation swings `+0.5` to `+1.0` with `low`, and palettes flip every `0.25` to `0.5 s` during vocal swoops), **whole-frame brightness/glare** (`+1.5` to `+2.3` above resting during chord climaxes), and **pod expansion / glow** (`+0.3` to `+0.6` size/glow swell on swoops). The **whole frame** answers (as there is no scene underneath after `00:59`).
 4. **The timing:** Saturation tracks `low` almost immediately (**`+10` hundredths of a second** lag); climax white-outs peak **`+27` to `+37` hundredths of a second** after the sound peak (fast rise `0.2` to `0.4 s`, slower fade-down `0.8` to `1.5 s` as the new geometry emerges). Calmer drone-only stretches (`01:04` to `01:20`) do not freeze the wheel: it keeps turning and undulating smoothly, just with darker black gaps and fewer rapid palette snaps.
 5. **What does not follow:** The steady continuous rotation of the 7-pod wheel, the inward/outward flow of dots inside each pod, and the underlying structural metamorphosis from wheel to columns to being keep moving continuously through quieter drone stretches.
+
+
+---
+
+## Part C: Videos 8, 9, and 12 (scene's own sound changed, no music)
+
+### Video 8 (`https://effectindex.com/replications/stone-cold-sober-lsd-14l00d7`, Phosform, analysed `00:25` to `01:25`)
+
+- **Check first:** Total length `1:54` (`114.4 s`). At its middle second (`00:57`), a first-person walker follows a grassy ridge path beside a dry-stone wall toward a standing stone under blue sky and white clouds, with strong outward red/cyan edge fringes, shimmering fingerprint-like patterns across the stones, and a soft rose-pink tint spreading across the grass and rocks; in the sound, outdoor wind and soft footsteps are wrapped in a steady hollow metallic shimmer/flange.
+
+1. **Does the picture follow the sound at all?** **No beat-by-beat or transient following** (all audio-to-visual cross-correlations across the analysed minute stay below `0.20`). **Only a slow shared macro envelope:** when the walker pauses near the stone wall (`00:34` to `00:50`), stone patterns and the hollow metallic wind shimmer build together over roughly `10 s`, hold through the rose-pink colour swell (`00:55` to `01:18`), and ease down together (`01:20` to `01:25`). Three side-by-side times showing lack of transient coupling:
+   - **`00:46.3` (sound) and `00:46.3` to `00:46.8` (picture):** Wind and footstep loudness hits a clear local peak; the shimmering stone patterns and edge fringes show no jump or surge.
+   - **`01:12.5` (sound) and `01:12.5` to `01:13.0` (picture):** A wind gust lifts the flanged hiss; the rose-pink wash and grass drift stay completely steady.
+   - **`01:19.9` (sound) and `01:19.9` to `01:20.4` (picture):** A footstep/wind burst briefly lifts the sound level while the visual colour tint and stone patterns smoothly continue fading down.
+2. **What in the sound the picture follows:** **None of the four fast features (`level`, `onset`, `low`, `high`) drive frame-by-frame changes.** Only the slow `10` to `25 s` wet-mix / loudness arc of the metallic flange rises and falls over the same broad section as the visual intensity curve.
+3. **What in the picture answers:** On that slow `10` to `25 s` macro arc only, **surface patterning on the stone wall** (rising from near zero at `00:25` to moderate textured shimmer at `00:50` to `01:15`), **rose-pink hue/tint wash** (whole frame), and **outward red/cyan chromatic aberration** (frame edges). On individual sound peaks: `0` change.
+4. **The timing:** Not locked to transients; the shared macro swell rises over roughly `8` to `12 s` and falls over roughly `5` to `8 s`. Quiet wind stretches leave the patterns, drifting, and edge fringes continuing smoothly at their current macro strength.
+5. **What does not follow:** Stone fingerprint patterns, chromatic edge fringes, slow grass/cloud drifting, and the rose-pink hue shift all ignore individual footsteps, wind gusts, and distant birdsong.
+
+### Video 9 (`https://effectindex.com/replications/low-moderate-dose-dissociative-dxm-ketamine-mxe-pcp-n20-oevs-replication-simul`, Stas Constantine, analysed `00:30` to `01:30`)
+
+- **Check first:** Total length `2:00` (`120.1 s`). At its middle second (`01:00`), a locked-off camera looks across an empty brick loft with a tall gridded window on the left showing strong horizontal doubled/stepped ghost frames, mild blur/haze, and faint coloured specks near the dark ceiling pipes; in the sound, a continuous hollow metallic flanged room hum sweeps slowly in timbre every `8` to `12 s`.
+
+1. **Does the picture follow the sound at all?** **No** (all audio-to-visual cross-correlations across the analysed minute stay below `0.20`). Three side-by-side times:
+   - **`01:17.9` (sound) and `01:17.9` to `01:18.4` (picture):** The flanged metallic hum reaches a local volume crest; frame luminance (`1.01x` median) and ghost-frame offset stay completely flat.
+   - **`01:21.3` (sound) and `01:21.3` to `01:21.8` (picture):** Another hollow resonance peak passes in the room hum; doubled window mullions and mild haze keep their own steady drift (`luma` ratio `1.00x`).
+   - **`01:24.5` (sound) and `01:24.5` to `01:25.0` (picture):** A third loudness peak arrives in the drone; ceiling specks and perspective sway show no synchronized jump (`luma` ratio `1.02x`).
+2. **What in the sound the picture follows:** **Nothing.** The flanged room drone and the visual double-vision/haze run as parallel atmospheres rather than a coupled signal.
+3. **What in the picture answers:** **Nothing** (`0` measurable sound-driven delta in brightness, blur, ghost spacing, or specks).
+4. **The timing:** Not applicable (unlinked). Quieter troughs in the metallic flange sweep do not slow or still the doubled window copies or haze.
+5. **What does not follow:** Everything on screen: horizontal ghost doubling, subtle perspective sway, soft room blur/haze, and faint coloured specks near the ceiling pipes all run on independent cycles.
+
+### Video 12 (`https://effectindex.com/replications/black-hole-deliriant-replication-feetman100`, FEETMAN100, all 59 seconds)
+
+- **Check first:** Total length `0:59` (`59.3 s`). At its middle second (`00:30`), a dimly lit, nearly monochrome hall shows a staircase on the right, a framed picture on the left, a dark central doorway, pale floor haze, and swirling warped shadows along the ceiling; in the sound, a brooding low room drone and metallic groan sit beneath muffled, garbled whispering voices.
+
+1. **Does the picture follow the sound at all?** **Only in places, and only as a slow `12` to `20 s` shared atmospheric arc rather than transient following.** Across the full 59 seconds, `low` and overall `level` correlate with frame luminance (`r = +0.56` to `+0.57`) and edge sharpness (`r = +0.60`), but at **negative lag (`-10` to `-33` hundredths of a second)**, reflecting a shared slow macro progression (brighter hazy hall with louder low rumble from `00:00` to `00:25`, shifting to deeper gloom with quieter, sparser groans from `00:35` to `00:58`) rather than sound peaks driving picture jumps. Three side-by-side times:
+   - **`00:13.8` (sound) and `00:13.8` to `00:14.3` (picture):** Garbled whispering syllables mutter in the mid band while a dark orb-like smudge sweeps across the upper wall (`fdiff` peaks at `2.12x` median), though individual spoken syllables do not make the room twitch or flash.
+   - **`00:21.0` (sound) and `00:21.0` to `00:21.5` (picture):** The drone dips into a brief trough and the whispering pauses; the pale floor haze and ceiling warping continue drifting without slowing.
+   - **`00:44.5` to `00:47.0` (sound and picture):** A low metallic groan swells slowly across `2.5 s` while dark blotches and shadows bloom gradually across the central doorway in the same multi-second mood swell.
+2. **What in the sound the picture follows:** **No short-term `onset` or `high` tracking.** Only the **slow multi-second low-frequency room drone (`low` / `level`)** shares the broad bright-to-dark atmospheric curve with the scene.
+3. **What in the picture answers:** On the broad `12` to `20 s` arc, **whole-frame dimming/gloom** (average brightness drops roughly `0.3` to `0.4` from the early hazy hall to the late dark doorway) and **dark shadow blooms** around the ceiling and doorway. Individual voice bursts produce `0` reliable frame-locked jump.
+4. **The timing:** Not transient-locked (the macro envelope shifts over `5` to `15 s` in both sound and picture, with visual darkening slightly preceding rather than lagging audio drops). Quieter stretches between groans and whispers do not freeze the picture: ceiling shadow swirl and floor haze keep moving steadily.
+5. **What does not follow:** Individual garbled voice syllables (`00:13.8`, `00:24.8`), fine monochrome grain, slow floor haze, and continuous ceiling shadow warping keep their own pace regardless of momentary audio transients.
