@@ -41,6 +41,9 @@ import { HASH_GLSL } from '../lib/hash-glsl.js';
 
 export const prototype = true;
 
+/** FX-48: the light of the opening's rim at its brightest, in linear light, at `wheel` 1 (guessed). */
+export const RIM_LIGHT = 1.6;
+
 /** The most times a second any point's light may swing (docs/PLAN.md). */
 export const MAX_SWINGS = 2;
 
@@ -239,6 +242,8 @@ uniform float uNeon;
 uniform float uFace;
 uniform float uFaceGlow;
 uniform float uBurst;
+uniform float uIris;  // FX-48: 1 shows the wheel, the being and the flare over the whole frame; below, only inside a disc
+uniform float uReach; // FX-48: the distance from the centre to the frame's farthest corner, in pixels
 uniform float uFine;
 uniform float uCell;
 uniform float uRooted;
@@ -889,6 +894,7 @@ void main() {
     drawn = mix(drawn, ground + neon, uNeon);
   }
   vec3 linear = intoGamut(mix(scene, drawn, share));
+  vec3 before = linear; // FX-48: the picture with the wheel, the being and the flare at 0
   // The page's frames run from the top row down, so up is the frame's row 0.
   vec2 up = vec2(d.x, -d.y);
   if (uWheel > 0.0) {
@@ -904,6 +910,29 @@ void main() {
   if (uBurst > 0.0) {
     const vec3 FLARE = vec3(1.0, 0.82, 0.18);
     linear = intoGamut(vec3(1.0) - (vec3(1.0) - linear) * (vec3(1.0) - uBurst * FLARE));
+  }
+  if (uIris < 1.0) {
+    // FX-48: the opening. The three are seen inside a disc of radius iris times the reach, fading out over its outer
+    // 0.03 of the height, with a rim of white-gold light brightest at the disc's edge that fades outward to nothing by
+    // 0.1 of the height beyond it. Beyond that, and everywhere at iris 0, the picture is the one with the three at 0.
+    float h = uSize.y;
+    float dist = length(d);
+    float rr = uIris * uReach;
+    vec3 baseOut = none ? texel : clamp(linearToSrgb(before), 0.0, 1.0);
+    if (uIris <= 0.0 || dist >= rr + 0.1 * h) {
+      outColour = vec4(baseOut, 1.0);
+      return;
+    }
+    if (dist > rr - 0.03 * h) {
+      float inner = 1.0 - smoothstep(rr - 0.03 * h, rr, dist);
+      vec3 baseLin = none ? srgbToLinear(texel) : before;
+      float outer = clamp((dist - rr) / (0.1 * h), 0.0, 1.0);
+      float shape = dist < rr ? smoothstep(rr - 0.03 * h, rr, dist) : (1.0 - outer) * (1.0 - outer);
+      float rim = ${RIM_LIGHT.toFixed(4)} * shape * uWheel * min(uIris / 0.05, 1.0);
+      vec3 opened = intoGamut(mix(baseLin, linear, inner) + rim * vec3(1.0, 0.86, 0.52));
+      outColour = vec4(clamp(linearToSrgb(opened), 0.0, 1.0), 1.0);
+      return;
+    }
   }
   outColour = vec4(clamp(linearToSrgb(linear), 0.0, 1.0), 1.0);
 }`;
@@ -942,6 +971,7 @@ export default {
     { name: 'piecemeal', low: 0, high: 1, default: 0, does: 'At 1 the white field (`bloom`) fills cell by cell, each cell turning white as `bloom` passes its own threshold, in place of an even wash (FX-43). At 0 nothing changes.' },
     { name: 'visits', low: 0, high: 120, default: 0, does: 'The seconds one stay lasts at the top: the hold is cut into stays in which the wheel shows alone and the being over it by turns, the wheel first, each change eased over the first seconds of a stay (FX-44). At 0 the being is there whenever `face` is up.', steady: true },
     { name: 'burst', low: 0, high: 1, default: 0, does: 'How far the whole frame flares yellow and white as the being arrives in a turn, one rise and fall over the change; bright dots and lines stay bright over it (FX-44). At 0 nothing changes.' },
+    { name: 'iris', low: 0, high: 1, default: 1, does: 'FX-48: how far the wheel, the being and the flare are opened over the frame: at 1 over all of it; below, only inside a disc about the centre whose radius is this part of the distance to the farthest corner, with a rim of white-gold light at its edge (in proportion to `wheel`). At 0 none of the three shows.' },
     { name: 'shine', low: 0, high: 2, default: 1, does: 'How bright the wheel and the being are (DR-05, FX-42).' },
     { name: 'x', low: 0, high: 1, default: 0.5, does: 'The centre, across the width from the left.' },
     { name: 'y', low: 0, high: 1, default: 0.5, does: 'The centre, down the height from the top.' },
@@ -998,6 +1028,9 @@ export default {
             uBurst: values.face * turn.burst,
             uFaceGlow: values.shine,
             uWheel: values.wheel ?? 0,
+            // FX-48: the opening, about the centre as the shader has it (its y counted from the bottom).
+            uIris: values.iris ?? 1,
+            uReach: Math.hypot(Math.max(values.x, 1 - values.x) * width, Math.max(values.y, 1 - values.y) * height),
             // FX-43: the flat honeycomb, its cells' order and the white field cell by cell.
             uFine: values.fine ?? 0,
             uCell: values.cell ?? 0.05,

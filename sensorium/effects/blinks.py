@@ -160,7 +160,7 @@ def view_closed(profile, intensity: float, seconds, *, seed: int = 0, rise: floa
     points = np.arange(int(np.ceil(last * 100)) + 1) / 100.0
     closed = np.empty(len(points))
     for k, t in enumerate(points):
-        now = course_dark(intensity, float(t), rise, fall, length, profile.comedown)[0]  # the picture's intensity (WB-40)
+        now = course_dark(intensity, float(t), rise, fall, length, profile.comedown, profile.comeup)[0]  # the picture's intensity (WB-40)
         closed[k] = use.values(now, float(t), intensity)["closed"]
     return np.interp(seconds, points, closed) * shut_now
 

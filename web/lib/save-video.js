@@ -658,7 +658,7 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, fall
       // A come-down by way of black (WB-40, the profile's `comedown`) darkens the frame too, and the effects' info says where the
       // top of the course is.
       const span = { rise, fall, length: duration };
-      const { intensity: now, dark } = courseDark(intensity, seconds, span, profile.comedown ?? null);
+      const { intensity: now, dark } = courseDark(intensity, seconds, span, profile.comedown ?? null, profile.comeup ?? null);
       const values = profileValues(profile, now, overrides, seconds, intensity, heardAt(features, seconds));
       const info = { index, seconds, repeat: false, ...courseInfo(span, seconds) };
       // Closed eyes (FX-47): the profile's own spells behind its blinks, with the `closed` list's values beside the main list's.
