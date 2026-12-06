@@ -192,3 +192,94 @@ All five tuned drafts pass `uv run sensorium check` and `uv run sensorium loudne
    - **Why:** Reply 042 measured and checked the kept ketamine and deliriant references (Videos 2, 4, 5, 12, and 16) and found no transient sound-to-picture coupling. Ketamine visuals drift in detached, slow internal swells unrelated to outside noises, and deliriant hallucinations intrude unpredictably independent of room audio. Coupling either to audio peaks makes them feel like an audio visualizer rather than detached or unbidden perceptual shifts.
 
 *(What profiles cannot yet express for `hears`: asymmetric slower fall, short `0.10` to `0.35 s` lag, a `0.6` to `2.5 kHz` mid-band feature, and a noise-floor gate. These are designed in Part D without workarounds.)*
+
+
+---
+
+## Part C: what each draft lacks to the eye, and what tuning can mend
+
+**Profile branch commit for Part C:** `7f8ef28` on `gm-044` (7 profile files + 5 JPEG contact sheets under `400 KB` each, all passing `uv run sensorium check`). Open-eye picture changes for LSD and psilocybin live strictly in separate files (`docs/drafts/gm-044/lsd-draft-picture.json` and `docs/drafts/gm-044/psilocybin-draft-picture.json`), with side-by-side `hstack` comparison clips (original draft on left, proposal on right).
+
+### Part C page-render summary (flash counts and loudness)
+
+| Draft | Clip file (24 s, `rise=8`, `fall=8`, `height=360`) | `sensorium flash` worst quarter-window | Page flash count | Flash rule | Loudness (`--level`) | Contact sheet on `gm-044` |
+|---|---|---|---|---|---|---|
+| DMT | `out/gm-044/dmt-final-course.mp4` | `4.5` flashes/s (from `14.15 s`; worst block `5.5`, share `13.2%`, whole-frame `1.0`) | `4.50` flashes/s (`0.149` share) | **OVER THE LIMIT** (warning: local block flashing inside `geometry`'s un-capped `face`/`nest`/`morph` stay at `14 s`; whole-frame flashes fell from `1.5` to `1.0`) | Within caps (`status 0`) | `docs/drafts/gm-044/dmt-sheet.jpg` (`237 KB`) |
+| Deliriants | `out/gm-044/deliriants-final-course.mp4` | `0.5` flashes/s (from `0.12 s`; worst block `1.0`, share `0.0%`, whole-frame `0.0`) | `0.50` flashes/s (`0.000` share) | Within limit | Within caps (`status 0`) | `docs/drafts/gm-044/deliriants-sheet.jpg` (`29 KB`) |
+| Ketamine | `out/gm-044/ketamine-final-course.mp4` | `1.0` flashes/s (from `15.32 s`; worst block `1.0`, share `0.0%`, whole-frame `0.5`) | `1.00` flashes/s (`0.000` share) | Within limit | Within caps (`status 0`) | `docs/drafts/gm-044/ketamine-sheet.jpg` (`44 KB`) |
+| LSD (picture proposal) | `out/gm-044/lsd-picture-proposal.mp4` | `1.0` flashes/s (from `5.47 s`; worst block `1.5`, share `0.0%`, whole-frame `0.5`) | `1.00` flashes/s (`0.000` share) | Within limit | Within caps (`status 0`) | (in side-by-side sheet) |
+| LSD (side-by-side) | `out/gm-044/lsd-side-by-side.mp4` | `1.0` flashes/s (from `5.47 s`; worst block `1.0`, share `0.0%`, whole-frame `0.5`) | (ffmpeg `hstack`) | Within limit | Audio copied from proposal (`status 0`) | `docs/drafts/gm-044/lsd-compare-sheet.jpg` (`173 KB`) |
+| Psilocybin (picture proposal) | `out/gm-044/psilocybin-picture-proposal.mp4` | `0.5` flashes/s (from `2.44 s`; worst block `1.0`, share `0.0%`, whole-frame `0.5`) | `0.50` flashes/s (`0.000` share) | Within limit | Within caps (`status 0`) | (in side-by-side sheet) |
+| Psilocybin (side-by-side) | `out/gm-044/psilocybin-side-by-side.mp4` | `0.5` flashes/s (from `3.27 s`; worst block `1.0`, share `0.0%`, whole-frame `0.5`) | (ffmpeg `hstack`) | Within limit | Audio copied from proposal (`status 0`) | `docs/drafts/gm-044/psilocybin-compare-sheet.jpg` (`113 KB`) |
+
+---
+
+### 1. DMT (`docs/drafts/gm-044/dmt-draft.json`)
+
+- **Five lacks and non-reference artifacts (brought forward from Reply 043 Part C without repeating):** (1) deep pitch-black negative space behind the top wheel and being; (2) dimensional foreground being silhouette instead of flat 2D chevron wallpaper; (3) organic fine cellular breakthrough streaking instead of large cookie-cutter white hexagons at `0.60`; (4) a receding passage/tunnel option between the broken scene and the top; (5) volumetric luminous bead depth inside the wheel pods. Non-reference artifacts: oversized uniform cream-white hexagonal tiles at `0.60` and bright olive-teal striped wallpaper behind the `1.0` wheel.
+- **Open-eye tuning mended in `dmt-draft.json` (stages up to `0.45` unchanged):**
+  - Tightened `geometry.cell` (`0.08` down to `0.028` to `0.045`) and softened `piecemeal` (`1.0` down to `0.35`): watched at `00:04` in `dmt-final-course.mp4` (`dmt-sheet.jpg` top-middle), the chunky white stickers are replaced by delicate glowing cellular flecks dissolving over the hillside.
+  - Lowered `geometry.restyle` (`2.5` down to `0.8/s` at `1.0`), raised peak `contrast.amount` (`0.6` to `0.72`, `pivot: 0.48`), darkened peak `brightness-alteration.stops` (`-0.15` to `-0.28`), and tamed `contrast` / `brightness` `2 s` wave depths (`0.40` to `0.22` and `0.75` to `0.40`): deepens dark negative space (`00:10`, `00:14`, `00:15`) and brings whole-frame flashes down from `1.5` to `1.0` flashes/s.
+  - **Honest flash warning:** Even with `restyle` at `0.8/s`, `dmt-final-course.mp4` still hits `4.5` flashes/s in local 6x6 blocks at `14.15 s` during the `face` stay because `geometry`'s nested high-contrast `face`/`morph` stripes are explicitly uncapped in `web/effects/geometry.js` (not held to the `1.5` swings/s travel cap). True fix requires a shader speed cap or slower `morph` option in code.
+- **Behind closed eyes (`closed` + `blinks` + sound):** In `dmt-partB-hears.mp4` (`00:18` to `00:19`), `closed.arrive: 3.0` was far too slow for a `3` to `6 s` shut spell, leaving the screen nearly black for over 2 seconds before a dim brown wheel barely surfaced. Shortened `closed.arrive` to `1.1 s`, raised `closed.geometry` `glow` (`0.6` to `1.3`) and `shine` (`0.9` to `1.2`), calmed `inward` (`-0.5` to `-1.4`), and set `blinks.shut` to `3.5` to `6.0 s` (`close: 0.35`). **Sound behind closed eyes:** left unchanged (`blinks: 0, dip: 0`), because DMT breakthrough sound is internal and all-encompassing rather than muffled outside air.
+
+---
+
+### 2. Deliriants (`docs/drafts/gm-044/deliriants-draft.json`)
+
+- **Five lacks and non-reference artifacts (brought forward from Reply 043 Part C without repeating):** (1) visible shadow figures, small walkers, and pale spiders over dark footage; (2) readable scrolling text panels and ghost wall head (`15%` to `70%` solid); (3) full-perimeter uneven dark rolling smoke across top and both sides; (4) sudden large warp tears (`0.25` to `0.40 H`) and brief blur/overexposure bursts; (5) gritty dark-vision static grain (`visual-noise`). Non-reference artifacts: leaving almost nothing visible except a repeating bottom row of wireframe frames (`projections.frames: 0.8`) while hiding pages and apparitions beneath darkness and haze.
+- **Open-eye tuning mended in `deliriants-draft.json` (slider below `0.3` kept calm):**
+  - Moved `projections` **after** `visual-acuity-suppression`, `colour-suppression`, `brightness-alteration`, `contrast`, and `visual-haze` (just before `apparitions`), raised `solid` (`0.35` to `0.45` to `0.62`), and lowered `frames` (`0.8` down to `0.25`): watched in `deliriants-final-course.mp4` (`00:04` to `00:10`, `deliriants-sheet.jpg` top-left and top-middle), ghostly scrolling writing and geometric wall diagrams now sit unmistakably on the dim hallway walls while the distracting shopping-cart frames recede.
+  - Lowered `apparitions.blur` (`0.01` to `0.004`) and `dark` (`0.5` to `0.22`) so pale spiders, insects, walkers, and silhouettes can appear against dim wall mid-tones rather than vanishing inside pitch-black corners.
+  - Added patchy `visual-noise` (`0.03` at `0.2`, `0.07` at `0.5`, `0.12` at `1.0`, `size: 0.0025`, `rate: 16`, `colour: 0.12`, `patchy: 0.65`) for gritty dark-room texture.
+- **Behind closed eyes (`closed` + `blinks` + sound):** The closed-eye spell (`00:11` to `00:18` in `deliriants-final-course.mp4`, `deliriants-sheet.jpg` bottom row) already reads with eerie clarity: standing shadow figure on the left (`00:12`), geometric diagram, scrolling text block, and staring line-drawn head on the right amid dark billowing brown-grey smoke. Tightened `closed.arrive` to `0.55 s`, sharpened `closed.apparitions.blur` (`0.008` to `0.004`), and brought `closed` `spiders`/`figures` slightly earlier (`0.25` to `0.30`). **Sound behind closed eyes:** **Yes**, added `auditory-suppression` `blinks: 0.55` to `0.75` and `dip: 0.28` to `0.45` (`0.3` to `1.0`). Because `auditory-suppression` runs before `auditory-hallucination`, closing the eyes muffles and pulls the external hallway narrator inward while internal phantom voices remain close and vivid inside the head (audible at `00:11` to `00:18` in `deliriants-final-course.mp4`).
+
+---
+
+### 3. Ketamine (`docs/drafts/gm-044/ketamine-draft.json`)
+
+- **Five things `ketamine-partA-course.mp4` most lacked beside Video 1 ketamine (`02:20` to `02:49`), Video 3, and Reply 041 Part D:**
+  1. **Dreamy recessed detachment instead of a sharp black binocular keyhole:** At `00:04` to `00:10`, `visual-disconnection` (`distance: 0.25`, `soft: 0.18`, `round: 0.85`) framed the forest inside a hard black oval border rather than Video 1's milky grey distance.
+  2. **Smooth optical dissociation instead of jagged vertical tree-trunk shearing:** At `00:05` to `00:09`, `scenery-slicing` (`shift: 0.08`, `slices: 8`, `angle: 0`) chopped upright snags into stair-stepped digital barcode glitches.
+  3. **Deeper late colour drain (`40%` to `45%`):** Video 1 ketamine loses up to `44%` colour (`02:40` to `02:49`), whereas `colour-suppression.greyness: 0.20` left greens and rust-browns fairly vivid.
+  4. **Smooth mid-slider optical doubling and subtle fading motion ghosts:** `stepped-copies` waves dropped to `0` across `0.45` to `0.50` creating a mid-slider dead zone, and `tracers` (`2` to `4` copies fading in `0.5` to `1 s` in Video 1) was absent.
+  5. **Carved 3D architectural slabs and corridors behind closed eyes:** `closed` drew a bright grey 6-fold target sliced into vertical TV bars (`00:12` to `00:18` of `ketamine-partA-course.mp4`) rather than Video 3's murky 4-walled corridor or Reply 041 Part D's dark carved slabs (full 3D slabs designed in Part D).
+- **What `ketamine-partA-course.mp4` did that no reference does:** Put a heavy black binocular keyhole vignette (`visual-disconnection` `distance: 0.25`) over jagged vertical barcode-like tree shearing (`scenery-slicing` `shift: 0.08`), and behind closed eyes showed a bright 6-spoked sliced radar reticle.
+- **Open-eye tuning mended in `ketamine-draft.json` (stages up to `0.3` kept steady):**
+  - Eased `visual-disconnection.distance` (`0.25` to `0.14`, wave `0.1` to `0.05`), maxed `soft` at `0.2` (parameter ceiling), and relaxed `round` (`0.85` to `0.72`).
+  - Calmed `scenery-slicing` (`shift` `0.08` to `0.035`, `slices` `8` to `5`, `cycle` `8` to `12 s`).
+  - Deepened `colour-suppression.greyness` (`0.20` to `0.42` at `1.0`, `0.22` at `0.55`).
+  - Smoothed `stepped-copies` across `0.35` to `0.60` and added gentle `tracers` (`opacity` `0` at `0.3` to `0.36` at `1.0`, `persistence: 0.55`, `copies: 3`).
+- **Behind closed eyes (`closed` + `blinks` + sound):** Replaced the bright 6-fold sliced reticle with a dim murky 4-walled square void (`folds: 4`, `scale: 1.1`, `glow: 0.22` to `0.35`, `inward: -0.25`, softened `scenery-slicing.shift` `0.09` to `0.04` with `5` slices, plus added soft `visual-acuity-suppression` `blur: 0.007` and slate `visual-haze` `density: 0.30, lightness: 0.14, patchy: 0.9`). Shortened `arrive` (`1.5` to `1.0 s`) and set `blinks` `every: 18`, `shut: 3.5` to `6.5 s`. Watched in `ketamine-final-course.mp4` (`00:16` to `00:19`, `ketamine-sheet.jpg` bottom row): reads as a dim misty grey-blue corridor rather than a cartoon reticle. **Sound behind closed eyes:** **Yes**, added subtle `auditory-suppression` `blinks: 0.48` and `dip: 0.28` (`0.45` to `1.0`) so outside forest sound recedes further behind closed eyes while the `54 Hz` deep hollow rumble stays enveloping.
+
+---
+
+### 4. LSD (`docs/drafts/gm-044/lsd-draft.json` and `docs/drafts/gm-044/lsd-draft-picture.json`)
+
+- **Five things `lsd-partA-course.mp4` most lacked beside Video 1 lysergamides (`00:32` to `01:01`), Video 8, and Video 14:**
+  1. **Subtle outer-edge spectral fringes instead of heavy red/cyan 3D-glasses trunk splitting:** At `00:06` to `00:17`, `chromatic-aberration.spread` (`0.027` plus `hears`) split tall vertical snags near the centre into thick red/cyan doubles (`~10 px`), heavier than Video 1's `0.010` to `0.020` outer-quarter fringes.
+  2. **Finer flowing painted eddies (`0.07` to `0.12` pockets) instead of wavy rubbery tree trunks:** `drifting` (`size: 0.18`, `amount: 0.06`, `smear: 0.008`) bent vertical trunks into large heat-mirage squiggles.
+  3. **Natural shadow chroma without neon magenta/cyan blotches on dark burnt wood:** `colour-enhancement.vividness` (`2.0` plus `0.5` wave) slightly over-saturated dark bark shadows into synthetic neon patches.
+  4. **Finer crisp geometric filigree woven inside detailed foliage:** `environmental-patterning` (`bands: 16`, `detail: 0.7`) can sit crisper inside bark and branches.
+  5. **Soft swirling dark-centre climax pattern at `0.95` to `1.0`** (Video 1's closing seconds; not added in open eyes to respect the tight hold on LSD).
+- **What `lsd-partA-course.mp4` did that no reference does:** Split upright high-contrast tree trunks near the middle of the frame into wide red/cyan anaglyph outlines (`00:06` to `00:16`).
+- **Held tight vs separate picture proposal:**
+  - `docs/drafts/gm-044/lsd-draft.json` keeps every open-eye resting picture curve **untouched** and updates only `closed` and `blinks`.
+  - `docs/drafts/gm-044/lsd-draft-picture.json` (compared on the right half of `out/gm-044/lsd-side-by-side.mp4` and `docs/drafts/gm-044/lsd-compare-sheet.jpg`) eases `chromatic-aberration.spread` (`0.027` to `0.018`, `outward: 0.75`, `clear: 0.40`), tightens `drifting.size` (`0.18` to `0.13`, `amount` `0.06` to `0.048`, `smear` `0.008` to `0.011`), eases `colour-enhancement.vividness` (`2.0` to `1.55`), and refines `environmental-patterning` (`bands: 20`, `detail: 0.8`, `depth: 0.45`). Side by side, the right half keeps the crisp shimmer and fine flow while removing the anaglyph splitting and neon shadow blotches.
+- **Behind closed eyes (`closed` + `blinks` + sound):** Shortened `arrive` (`0.8` to `0.65 s`), lengthened `blinks.shut` (`2` to `3.5 s` up to `2.5` to `4.5 s`), kept lower slider dimmer (`amount: 0.15` at `0.35`, matching Reply 041 Part F `HSD_5` dim phosphene grain), slightly finer `scale` (`1.25` to `1.0`), and calmer rotation (`turn: 24` to `16`). **Sound behind closed eyes:** unchanged (`blinks: 0, dip: 0`), matching references.
+
+---
+
+### 5. Psilocybin (`docs/drafts/gm-044/psilocybin-draft.json` and `docs/drafts/gm-044/psilocybin-draft-picture.json`)
+
+- **Five things `psilocybin-partA-course.mp4` most lacked beside Video 1 psilocybin (`01:08` to `01:37`) and Video 23:**
+  1. **Natural sky colour (spared highlights) instead of a glowing lime-green overcast sky:** Because `colour-shifting` omitted `spare` (`0.0`), the pale overcast sky rotated into bright chartreuse/acid green across `00:05` to `00:16` (visible on the left half of `psilocybin-compare-sheet.jpg`).
+  2. **Clear organic central trail instead of whole-frame oil-paint muddiness:** `texture-liquidation: 0.75` blurred the centre of the hillside into flat paint mush, whereas Video 1 keeps the middle third comparatively readable while the outer ring fans outward.
+  3. **Clearer outward radial rays in the outer third:** `stepped-copies` (`5` copies, `solidity: 0.35`) was slightly faint against rough brush.
+  4. **Earlier delicate border maze creeping in from the edges:** `environmental-patterning` stayed at `0` until `0.50` and reached only `0.30` with `tint: 0.12`.
+  5. **True non-linear radial stretching of the outer frame away from the centre** (Video 1 `01:26` to `01:37`, beyond linear stepped copies).
+- **What `psilocybin-partA-course.mp4` did that no reference does:** Turned the bright grey overcast sky into vivid glowing neon chartreuse/lime green (`00:05` to `00:16`) due to `colour-shifting` missing `spare`.
+- **Held tight vs separate picture proposal:**
+  - `docs/drafts/gm-044/psilocybin-draft.json` keeps every open-eye resting picture curve **untouched** and updates only `closed` and `blinks`.
+  - `docs/drafts/gm-044/psilocybin-draft-picture.json` (compared on the right half of `out/gm-044/psilocybin-side-by-side.mp4` and `docs/drafts/gm-044/psilocybin-compare-sheet.jpg`) adds `colour-shifting.spare: 0.85` (eased `amount` `0.32` to `0.22`), eases `texture-liquidation` (`0.75` to `0.48`) with slight `visual-acuity-enhancement` (`0.28`), strengthens outer `stepped-copies` (`6` copies, `solidity: 0.45`), starts finer `environmental-patterning` at `0.40` (`bands: 16`, `depth: 0.38`, `tint: 0.22`), and warms `brightness-alteration.warmth` (`0.16` to `0.24`). Side by side in `psilocybin-compare-sheet.jpg`, the right half completely eliminates the neon-green sky and muddy center while looking unmistakably lush, warm, and crisp.
+- **Behind closed eyes (`closed` + `blinks` + sound):** Shortened `arrive` (`1.2` to `0.85 s`), set `blinks.shut` (`2.5` to `4.5 s`), warmed the eyelid cast (`light` `0.02` to `0.04`, `brightness-alteration.warmth` `0.5` to `0.75`, eased `colour-suppression.greyness` `0.35` to `0.18`), and synced `closed` `brightness-alteration.period` from `2.0 s` to `4.3 s` to match psilocybin's open-eye breathing wave (`I5YozsYOMEI` warm organic closed-eye swell). **Sound behind closed eyes:** unchanged (`blinks: 0, dip: 0`), keeping the warm woodland wash flowing continuously.
