@@ -48,81 +48,6 @@
       }
     },
     {
-      "effect": "projections",
-      "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): pages of writing and diagrams on a wall and a line drawing of a head, there the whole time, 15 to 65 percent solid; in video 4 a row of pale wire frames along the floor. A page prototype (FX-41). None below 0.4; one page and the drawing at half by 0.6, and at 1 a page and a half, the drawing at 0.9 and the frames at 0.8. Guessed; nobody has rated it.",
-      "params": {
-        "panels": [
-          [
-            0,
-            0
-          ],
-          [
-            0.4,
-            0
-          ],
-          [
-            0.6,
-            1.0
-          ],
-          [
-            1,
-            1.5
-          ]
-        ],
-        "drawing": [
-          [
-            0,
-            0
-          ],
-          [
-            0.4,
-            0
-          ],
-          [
-            0.6,
-            0.5
-          ],
-          [
-            1,
-            0.9
-          ]
-        ],
-        "frames": [
-          [
-            0,
-            0
-          ],
-          [
-            0.6,
-            0
-          ],
-          [
-            1,
-            0.8
-          ]
-        ],
-        "solid": [
-          [
-            0,
-            0.35
-          ]
-        ],
-        "lean": [
-          [
-            0,
-            0.15
-          ]
-        ],
-        "scroll": [
-          [
-            0,
-            0.01
-          ]
-        ]
-      }
-    },
-    {
       "effect": "visual-acuity-suppression",
       "standing": "guessed",
       "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): soft all over and softer toward the edges. A round blur, stronger at the outer part (place -0.4): 0.006 of the height at 0.2, 0.011 at 0.5, 0.015 at 1. The things come after it with a softness of their own. Guessed; nobody has rated it.",
@@ -193,7 +118,7 @@
     {
       "effect": "brightness-alteration",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): very dim and steady. The light is taken down by half a stop at 0.2, 0.9 of a stop at 0.5 and 1.2 stops at 1, and lit warmer (warmth 0.4 at 0.2, 0.6 at 0.5, 0.8 at 1) for the brown cast. No swell: his rooms are steady. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): very dim and steady. The light is taken down by half a stop at 0.2, 0.9 of a stop at 0.5 and 1.2 stops at 1, and lit warmer (warmth 0.4 at 0.2, 0.6 at 0.5, 0.8 at 1) for the brown cast. No swell: his rooms are steady. Guessed; nobody has rated it. Reply 045 part B (2026-12-06): eased dimming from -1.2 to -0.95 stops at 1 so night scenes keep visible dark ground while lit rooms stay dim. Guessed; nobody has rated it.",
       "params": {
         "stops": [
           [
@@ -202,15 +127,15 @@
           ],
           [
             0.2,
-            -0.5
+            -0.4
           ],
           [
             0.5,
-            -0.9
+            -0.75
           ],
           [
             1,
-            -1.2
+            -0.95
           ]
         ],
         "warmth": [
@@ -256,6 +181,81 @@
           [
             0,
             0.4
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "projections",
+      "standing": "guessed",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): pages of writing and diagrams on a wall and a line drawing of a head, there the whole time, 15 to 65 percent solid; in video 4 a row of pale wire frames along the floor. A page prototype (FX-41). None below 0.4; one page and the drawing at half by 0.6, and at 1 a page and a half, the drawing at 0.9 and the frames at 0.8. Guessed; nobody has rated it. Reply 045 part B (2026-12-06): moved after visual-acuity-suppression, brightness-alteration and contrast so writing is no longer blurred and darkened out; solid 0.46, panels 2.0, drawing 1.0, frames 1.0 for legibility on busy moss and night ground. Guessed; nobody has rated it.",
+      "params": {
+        "panels": [
+          [
+            0,
+            0
+          ],
+          [
+            0.4,
+            0
+          ],
+          [
+            0.6,
+            1.2
+          ],
+          [
+            1,
+            2.0
+          ]
+        ],
+        "drawing": [
+          [
+            0,
+            0
+          ],
+          [
+            0.4,
+            0
+          ],
+          [
+            0.6,
+            0.6
+          ],
+          [
+            1,
+            1.0
+          ]
+        ],
+        "frames": [
+          [
+            0,
+            0
+          ],
+          [
+            0.6,
+            0
+          ],
+          [
+            1,
+            1.0
+          ]
+        ],
+        "solid": [
+          [
+            0,
+            0.46
+          ]
+        ],
+        "lean": [
+          [
+            0,
+            0.15
+          ]
+        ],
+        "scroll": [
+          [
+            0,
+            0.01
           ]
         ]
       }
@@ -320,7 +320,7 @@
     {
       "effect": "apparitions",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): shadow figures, small walking figures, pale spiders and darting insects in the dark parts of the room, four or five at the busiest and never none. A page prototype (FX-40). Insects from 0.3, spiders from 0.4, walking figures from 0.45 and standing figures from 0.5, each whole at 1; up to five at once. Laid on after the blur, the dimming and the mist and before the edge, with a blur of their own of 0.01 of the height, so that the room's haze does not wash them out (DR-07's stills: laid on before the haze they could not be seen). Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): shadow figures, small walking figures, pale spiders and darting insects in the dark parts of the room, four or five at the busiest and never none. A page prototype (FX-40). Insects from 0.3, spiders from 0.4, walking figures from 0.45 and standing figures from 0.5, each whole at 1; up to five at once. Laid on after the blur, the dimming and the mist and before the edge, with a blur of their own of 0.01 of the height, so that the room's haze does not wash them out (DR-07's stills: laid on before the haze they could not be seen). Guessed; nobody has rated it. Reply 045 part B (2026-12-06): dark 0.2 and blur 0.005 so standing figures, spiders and insects place and stay readable on busy wall-less scenes like moss. Guessed; nobody has rated it.",
       "params": {
         "insects": [
           [
@@ -403,13 +403,13 @@
         "blur": [
           [
             0,
-            0.01
+            0.005
           ]
         ],
         "dark": [
           [
             0,
-            0.5
+            0.2
           ]
         ]
       }
