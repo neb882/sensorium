@@ -4,7 +4,7 @@
 // into an RGBA8 framebuffer that is not the visible canvas, clamped to 0 to 1 with alpha 1, and reads it back.
 // The visible canvas is drawn from the same texture.
 import { isOff, ProfileError, CLOSED_LIGHT, CLOSED_ARRIVE } from './profile.js';
-import { defaultSeed } from './seed.js';
+import { versionSeed } from './seed.js';
 import { blockLuminance } from './blocks-glsl.js';
 import { smooth } from '../effects/blinks.js';
 
@@ -105,20 +105,20 @@ export class Session {
    * same effect at the same place in both lists does not draw the same field and a change to one list does not move the
    * other. Without it no second Session is built.
    */
-  constructor(renderer, width, height, effects, seeds = [], closed = null) {
+  constructor(renderer, width, height, effects, seeds = [], closed = null, version = 0) {
     this.renderer = renderer;
     this.width = width;
     this.height = height;
     this.effects = effects; // entries of web/effects.json
     // `seeds` has a whole number for each effect, or nothing: an effect with none gets one made from its place and name.
-    this.instances = effects.map((effect, i) => renderer.moduleFor(effect.name).create(renderer.gpu, { width, height, seed: seeds?.[i] ?? defaultSeed(i, effect.name) }));
+    this.instances = effects.map((effect, i) => renderer.moduleFor(effect.name).create(renderer.gpu, { width, height, seed: seeds?.[i] ?? versionSeed(version, i, effect.name) }));
     this.closed = closed ?? null;
     this.closedSession = null;
     this.closedFrames = 0; // the new frames the closed picture has taken in, which is the index the next one gets
     this.closedIndex = 0;
     if (this.closed) {
       const list = this.closed.effects.map((use) => use.effect);
-      this.closedSession = new Session(renderer, width, height, list, list.map((effect, i) => defaultSeed(i, `closed ${effect.name}`)));
+      this.closedSession = new Session(renderer, width, height, list, list.map((effect, i) => versionSeed(version, i, `closed ${effect.name}`)));
       closedCounts.sessions += 1;
     }
   }
@@ -345,10 +345,10 @@ export function createRenderer(gpu, moduleFor) {
      * One render of one picture. `steps` is [{effect, values}] in the profile's order. `closed` is the profile's parsed
      * `closed` or nothing, and `options` goes to `Session.frame` (its `closedValues`, `light` and `eyes`, FX-47).
      */
-    render(image, steps, info, seeds, closed = null, options = {}) {
+    render(image, steps, info, seeds, closed = null, options = {}, version = 0) {
       const size = `${image.width}x${image.height}`;
       if (size !== lastSize) { gpu.trim(); lastSize = size; }
-      const session = new Session(this, image.width, image.height, steps.map((s) => s.effect), seeds, closed);
+      const session = new Session(this, image.width, image.height, steps.map((s) => s.effect), seeds, closed, version);
       try {
         return session.frame(image, steps.map((s) => s.values), info, options);
       } finally {
