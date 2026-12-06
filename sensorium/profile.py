@@ -154,6 +154,41 @@ def _comedown(raw, problems: list[str]) -> Comedown | None:
     return Comedown(float(start), float(dip)) if good else None
 
 
+@dataclass(frozen=True)
+class Comeup:
+    """A come-up that slows over a stretch of the slider (WB-47, the profile's `comeup`): the stretch from `start` (the key
+    `from`) to `end` (the key `to`) takes `share` of the come-up, where the intensity set is at or over `end`. Guessed."""
+
+    start: float
+    end: float
+    share: float
+
+
+def _comeup(raw, problems: list[str]) -> Comeup | None:
+    """The profile's `comeup`, checked: the page's `checkComeup` refuses the same things in the same words."""
+    shape = 'comeup: must be an object with "from", "to" and "share"'
+    if not isinstance(raw, dict):
+        problems.append(shape)
+        return None
+    for key in sorted(set(raw) - {"from", "to", "share"}):
+        problems.append(f"comeup: unknown key {key!r}")
+    if not {"from", "to", "share"} <= set(raw):
+        problems.append(shape)
+        return None
+    start, end, share = raw["from"], raw["to"], raw["share"]
+    good = True
+    if not (_number(start) and start > 0 and (not _number(end) or start < end)):
+        problems.append('comeup.from: must be a number above 0 and under "to"')
+        good = False
+    if not (_number(end) and end <= 1 and (not _number(start) or end > start)):
+        problems.append('comeup.to: must be a number above "from" and at most 1')
+        good = False
+    if not (_number(share) and 0 < share < 1):
+        problems.append("comeup.share: must be a number above 0 and under 1")
+        good = False
+    return Comeup(float(start), float(end), float(share)) if good else None
+
+
 # Closed eyes (FX-47): the range of the field's grey behind the eyelids (sRGB-encoded) and of `arrive` in seconds, and what
 # each is when left out. The same numbers as CLOSED_LIGHT_RANGE, CLOSED_ARRIVE_RANGE, CLOSED_LIGHT and CLOSED_ARRIVE of
 # `web/lib/profile.js`. Guessed.
@@ -229,6 +264,8 @@ class Profile:
     comedown: Comedown | None = None
     # What is seen behind the eyelids (FX-47): drawn only by the page. None for a profile without the key.
     closed: Closed | None = None
+    # A come-up that slows over a stretch of the slider (WB-47). None climbs by s alone.
+    comeup: Comeup | None = None
 
     @property
     def hears(self) -> bool:
@@ -460,7 +497,7 @@ def parse_profile(data, name: str | None = None) -> Profile:
     # `sound`, `comedown` (WB-40) and `closed` (FX-47) are allowed and not needed. There is no key that switches the loudness guard off, and an unknown key
     # is refused.
     needed = {"format", "name", "class", "about", "effects"}
-    known = needed | {"sound", "comedown", "closed"}
+    known = needed | {"sound", "comedown", "closed", "comeup"}
     for key in sorted(set(data) - known):
         problems.append(f"unknown key {key!r}")
     for key in sorted(needed - set(data)):
@@ -493,9 +530,10 @@ def parse_profile(data, name: str | None = None) -> Profile:
             problems.append("sound must be a list")
     comedown = _comedown(data["comedown"], problems) if "comedown" in data else None
     closed = _closed(data["closed"], problems) if "closed" in data else None
+    comeup = _comeup(data["comeup"], problems) if "comeup" in data else None
     if problems:
         raise ProfileError("; ".join(problems))
-    return Profile(data["name"], data["class"], data["about"], tuple(uses), tuple(sound), tuple(prototypes), comedown, closed)
+    return Profile(data["name"], data["class"], data["about"], tuple(uses), tuple(sound), tuple(prototypes), comedown, closed, comeup)
 
 
 def load_profile(path: str | Path) -> Profile:

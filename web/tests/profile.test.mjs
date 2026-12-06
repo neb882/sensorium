@@ -135,6 +135,16 @@ const REFUSALS = [
   ['a comedown with an unknown key', (p) => { p.comedown = { from: 0.25, dip: 0.1, to: 0 }; }, "comedown: unknown key 'to'"],
   ['a comedown from that is not above 0 and under 1', (p) => { p.comedown = { from: 1, dip: 0.1 }; }, 'comedown.from: must be a number above 0 and under 1'],
   ['a comedown dip that is not above 0 and at most 0.5', (p) => { p.comedown = { from: 0.25, dip: 0.6 }; }, 'comedown.dip: must be a number above 0 and at most 0.5'],
+  // WB-47: a come-up that slows over a stretch of the slider, `comeup`.
+  ['a comeup that is not an object', (p) => { p.comeup = 0.5; }, 'comeup: must be an object with "from", "to" and "share"'],
+  ['a comeup with a key missing', (p) => { p.comeup = { from: 0.5, to: 0.8 }; }, 'comeup: must be an object with "from", "to" and "share"'],
+  ['a comeup with an unknown key', (p) => { p.comeup = { from: 0.5, to: 0.8, share: 0.5, by: 1 }; }, "comeup: unknown key 'by'"],
+  ['a comeup from that is not above 0', (p) => { p.comeup = { from: 0, to: 0.8, share: 0.5 }; }, 'comeup.from: must be a number above 0 and under "to"'],
+  ['a comeup from that is at or above to', (p) => { p.comeup = { from: 0.8, to: 0.5, share: 0.5 }; }, 'comeup.from: must be a number above 0 and under "to"'],
+  ['a comeup to that is at or under from', (p) => { p.comeup = { from: 0.8, to: 0.5, share: 0.5 }; }, 'comeup.to: must be a number above "from" and at most 1'],
+  ['a comeup to over 1', (p) => { p.comeup = { from: 0.5, to: 1.2, share: 0.5 }; }, 'comeup.to: must be a number above "from" and at most 1'],
+  ['a comeup share that is not above 0 and under 1', (p) => { p.comeup = { from: 0.5, to: 0.8, share: 1 }; }, 'comeup.share: must be a number above 0 and under 1'],
+  ['a comeup from that is true', (p) => { p.comeup = { from: true, to: 0.8, share: 0.5 }; }, 'comeup.from: must be a number above 0 and under "to"'],
 ];
 
 for (const [what, break_, message] of REFUSALS) {

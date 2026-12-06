@@ -311,6 +311,32 @@ pageTest('a come-down by way of black: the page\'s track is the Python\'s render
   assert.ok(largestDifference(made.channels, plain.channels) > 1e-3, 'the comedown changes the track');
 });
 
+pageTest('a come-up that slows over a stretch: the page\'s track is the Python\'s render_sound with the profile\'s comeup within 1e-5, at an intensity equal to its `to`, and not the track without it (WB-47)', async (page) => {
+  const stretch = { ...SOUND_PROFILE, name: 'sound-stretch-test', comeup: { from: 0.2, to: 0.5, share: 0.8 } };
+  const stretchFile = path.join(folder, 'sound-stretch-test.json');
+  fs.writeFileSync(stretchFile, JSON.stringify(stretch));
+  await loadClip(page, clip, 'sound.webm');
+  let mark = await soundMark(page);
+  await chooseProfile(page, stretch, 'sound-stretch-test.json');
+  await soundSettled(page, mark);
+  mark = await soundMark(page);
+  await page.locator('#rise').selectOption('third'); // 10 seconds of the 30, a third of come-down
+  await page.locator('#fall').selectOption('third');
+  const state = await soundSettled(page, mark);
+  assert.equal(state.made.used, true);
+  const input = await pageTrack(page, 'input');
+  const made = await pageTrack(page, 'made');
+  const loops = 5;
+  const python = pythonTrack(folder, f64(input.channels), input.rate, stretchFile, 0.5, 'input', 10, 10, loops);
+  assert.equal(python.head.changed, true);
+  const worst = largestDifference(made.channels, python.channels);
+  console.log(`# the track of a come-up with a stretch over 5 loops is ${worst.toExponential(2)} from the Python's render_sound`);
+  assert.ok(worst <= 1e-5, `the page's track is ${worst} from the Python's`);
+  assertUnderCaps(made.channels, input.channels, input.rate, 'a come-up with a stretch');
+  const plain = pythonTrack(folder, f64(input.channels), input.rate, profileFile, 0.5, 'input', 10, 10, loops);
+  assert.ok(largestDifference(made.channels, plain.channels) > 1e-3, 'the comeup changes the track');
+});
+
 pageTest('Save video puts the course in the file\'s sound, over one pass: its start and its end are the Python\'s render with the rise and the fall and not the render without (WB-30, WB-38)', async (page) => {
   await loadWithSound(page);
   await page.locator('#rise').selectOption('third'); // 2 of the clip\'s 6 seconds: a saved video is one pass of the clip (WB-38)

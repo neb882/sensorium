@@ -255,7 +255,7 @@ export function parseProfile(data, catalogue, inPage = () => true, fileName = nu
   if (!isObject(data)) throw new ProfileError('a profile is a JSON object');
   const known = ['format', 'name', 'class', 'about', 'effects'];
   // `sound` (order AU-02a), `comedown` (WB-40) and `closed` (FX-47) are allowed and not needed.
-  const allowed = [...known, 'sound', 'comedown', 'closed'];
+  const allowed = [...known, 'sound', 'comedown', 'closed', 'comeup'];
   for (const key of Object.keys(data).filter((k) => !allowed.includes(k)).sort()) problems.push(`unknown key ${quote(key)}`);
   for (const key of known.filter((k) => !(k in data)).sort()) problems.push(`missing key ${quote(key)}`);
   if (problems.length) throw new ProfileError(problems.join('; '));
@@ -277,8 +277,9 @@ export function parseProfile(data, catalogue, inPage = () => true, fileName = nu
   }
   const comedown = 'comedown' in data ? checkComedown(data.comedown, problems) : null;
   const closed = 'closed' in data ? checkClosed(data.closed, byName, inPage, problems) : null;
+  const comeup = 'comeup' in data ? checkComeup(data.comeup, problems) : null;
   if (problems.length) throw new ProfileError(problems.join('; '));
-  return { name: data.name, class: data.class, about: data.about, effects: uses, sound, comedown, closed };
+  return { name: data.name, class: data.class, about: data.about, effects: uses, sound, comedown, closed, comeup };
 }
 
 // Closed eyes (FX-47): the range of the field's grey behind the eyelids (sRGB-encoded) and of `arrive` in seconds, and what each
@@ -369,6 +370,38 @@ function checkComedown(raw, problems) {
     good = false;
   }
   return good ? { from: raw.from, dip: raw.dip } : null;
+}
+
+/**
+ * `_comeup` of the Python (WB-47): the profile's `comeup`, checked, as `{ from, to, share }`, or null. The same refusals in the
+ * same words, none repeating the value given.
+ */
+function checkComeup(raw, problems) {
+  const shape = 'comeup: must be an object with "from", "to" and "share"';
+  if (!isObject(raw)) {
+    problems.push(shape);
+    return null;
+  }
+  for (const key of Object.keys(raw).filter((k) => !['from', 'to', 'share'].includes(k)).sort()) problems.push(`comeup: unknown key ${quote(key)}`);
+  if (!('from' in raw) || !('to' in raw) || !('share' in raw)) {
+    problems.push(shape);
+    return null;
+  }
+  const { from, to, share } = raw;
+  let good = true;
+  if (!(isNumber(from) && from > 0 && (!isNumber(to) || from < to))) {
+    problems.push('comeup.from: must be a number above 0 and under "to"');
+    good = false;
+  }
+  if (!(isNumber(to) && to <= 1 && (!isNumber(from) || to > from))) {
+    problems.push('comeup.to: must be a number above "from" and at most 1');
+    good = false;
+  }
+  if (!(isNumber(share) && share > 0 && share < 1)) {
+    problems.push('comeup.share: must be a number above 0 and under 1');
+    good = false;
+  }
+  return good ? { from, to, share } : null;
 }
 
 /** What `numpy.interp` gives: the first value below the curve, the last above it, a straight line between. */
@@ -477,11 +510,56 @@ export function profileValues(profile, intensity, overrides = {}, seconds = 0, h
  * The intensity of the frame at `seconds` in a come-up of `rise` seconds (`render` of the Python, `--rise`): `intensity` times
  * `s(x) = x * x * (3 - 2 * x)` of `x = seconds / rise`, held at 1 from `rise` on. With no rise, the intensity itself.
  */
-export function comeUp(intensity, seconds, rise = 0) {
-  return course(intensity, seconds, { rise });
+export function comeUp(intensity, seconds, rise = 0, comeup = null) {
+  return course(intensity, seconds, { rise }, comeup);
 }
 
 const smoothstep = (x) => x * x * (3.0 - 2.0 * x);
+
+/** The inverse of the smoothstep by halving (`_sinv` of the Python, WB-47): only `+ - * /` and a compare, so the same bit. */
+function sinv(y) {
+  let lo = 0.0;
+  let hi = 1.0;
+  for (let i = 0; i < 60; i += 1) {
+    const mid = (lo + hi) / 2.0;
+    if (smoothstep(mid) < y) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2.0;
+}
+
+/**
+ * `ua`, `ub`, `Ua` and `Ub` of a profile's `comeup` (WB-47, `{ from, to, share }`) at the intensity set, as `[ua, ub, Ua, Ub]`,
+ * or null where the key changes nothing: the intensity set is under `to`, or the stretch already takes its share
+ * (`comeup_points` of the Python).
+ */
+export function comeupPoints(intensity, comeup) {
+  if (!(intensity >= comeup.to)) return null;
+  const ua = sinv(comeup.from / intensity);
+  const ub = comeup.to === intensity ? 1.0 : sinv(comeup.to / intensity);
+  if (ub - ua >= comeup.share) return null;
+  const rest = 1.0 - comeup.share;
+  const bigA = (rest * ua) / (ua + (1.0 - ub));
+  return [ua, ub, bigA, bigA + comeup.share];
+}
+
+/**
+ * The come-up's side at the part `u` of the come-up gone by (`climb` of the Python, WB-47, to the last bit): `s(u)`, or with a
+ * `comeup` and an intensity set at or over its `to`, `s(g(u))`, `g` being three straight pieces that give the stretch from
+ * `from` to `to` its `share` of the come-up.
+ */
+export function climb(u, intensity, comeup = null) {
+  const points = comeup ? comeupPoints(intensity, comeup) : null;
+  if (points === null) return smoothstep(u);
+  const [ua, ub, bigA, bigB] = points;
+  let g;
+  if (u <= 0) g = 0.0;
+  else if (u >= 1) g = 1.0;
+  else if (u < bigA) g = (ua * u) / bigA;
+  else if (u < bigB) g = ua + ((ub - ua) * (u - bigA)) / comeup.share;
+  else g = ub + ((1.0 - ub) * (u - bigB)) / (1.0 - bigB);
+  return smoothstep(g);
+}
 
 /**
  * The intensity at `seconds` of a course (WB-38, `course` of the Python's `sensorium/render.py`): a climb from 0 over the
@@ -489,9 +567,9 @@ const smoothstep = (x) => x * x * (3.0 - 2.0 * x);
  * `s(x) = x * x * (3 - 2 * x)`. Where the climb and the fall overlap, the lower of the two. With no rise and no fall, the
  * intensity itself; with no fall, what `comeUp` gave before WB-38, to the last bit.
  */
-export function course(intensity, seconds, { rise = 0, fall = 0, length = 0 } = {}) {
+export function course(intensity, seconds, { rise = 0, fall = 0, length = 0 } = {}, comeup = null) {
   if (!(rise > 0) && !(fall > 0)) return intensity;
-  const up = rise > 0 ? smoothstep(Math.min(seconds / rise, 1.0)) : 1.0;
+  const up = rise > 0 ? climb(Math.min(seconds / rise, 1.0), intensity, comeup) : 1.0;
   const down = fall > 0 ? smoothstep(Math.min(Math.max(length - seconds, 0.0) / fall, 1.0)) : 1.0;
   return intensity * Math.min(up, down);
 }
@@ -510,10 +588,10 @@ function downPart(intensity, seconds, fall, length, comedown) {
  * takes the lower of that and the come-up's side. With no `comedown`, no come-down, or an intensity set at or under `from`, it
  * is `course` and a darkness of 0.
  */
-export function courseDark(intensity, seconds, { rise = 0, fall = 0, length = 0 } = {}, comedown = null) {
+export function courseDark(intensity, seconds, { rise = 0, fall = 0, length = 0 } = {}, comedown = null, comeup = null) {
   const u = downPart(intensity, seconds, fall, length, comedown);
-  if (u === null) return { intensity: course(intensity, seconds, { rise, fall, length }), dark: 0 };
-  const up = rise > 0 ? smoothstep(Math.min(seconds / rise, 1.0)) : 1.0;
+  if (u === null) return { intensity: course(intensity, seconds, { rise, fall, length }, comeup), dark: 0 };
+  const up = rise > 0 ? climb(Math.min(seconds / rise, 1.0), intensity, comeup) : 1.0;
   const half = comedown.dip / 2.0;
   let down;
   let dark;
@@ -535,10 +613,10 @@ export function courseDark(intensity, seconds, { rise = 0, fall = 0, length = 0 
  * `course`, `course`. Otherwise the sound is not dipped: over the dip it slides in a straight line from the intensity set to
  * `from`, and after it follows the picture's intensity; the lower of that and the come-up's side.
  */
-export function courseHeard(intensity, seconds, { rise = 0, fall = 0, length = 0 } = {}, comedown = null) {
+export function courseHeard(intensity, seconds, { rise = 0, fall = 0, length = 0 } = {}, comedown = null, comeup = null) {
   const u = downPart(intensity, seconds, fall, length, comedown);
-  if (u === null) return course(intensity, seconds, { rise, fall, length });
-  const up = rise > 0 ? smoothstep(Math.min(seconds / rise, 1.0)) : 1.0;
+  if (u === null) return course(intensity, seconds, { rise, fall, length }, comeup);
+  const up = rise > 0 ? climb(Math.min(seconds / rise, 1.0), intensity, comeup) : 1.0;
   const down = u < comedown.dip
     ? intensity + (comedown.from - intensity) * Math.min(u / comedown.dip, 1.0)
     : comedown.from * smoothstep(1.0 - (u - comedown.dip) / (1.0 - comedown.dip));

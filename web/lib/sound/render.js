@@ -52,12 +52,12 @@ export function controlTimes(seconds) {
  * rise and the fall (`course` of profile.js, WB-38; the fall counted back from `length` seconds) give at that time, or, for a
  * profile that comes down by way of black (`comedown`, WB-40), `courseHeard`, as the Python's `course_heard`. `fixed` maps a parameter to a value held at every time (a slider set by hand).
  */
-export function atPoints(use, intensity, times, rise = 0, fixed = {}, fall = 0, length = 0, comedown = null) {
+export function atPoints(use, intensity, times, rise = 0, fixed = {}, fall = 0, length = 0, comedown = null, comeup = null) {
   const out = {};
   for (const param of use.effect.params) out[param.name] = new Float64Array(times.length);
   for (let k = 0; k < times.length; k++) {
     const t = times[k];
-    const now = courseHeard(intensity, t, { rise, fall, length }, comedown);
+    const now = courseHeard(intensity, t, { rise, fall, length }, comedown, comeup);
     const got = valuesOf(use, now, fixed, t, intensity);
     for (const param of use.effect.params) out[param.name][k] = got[param.name];
   }
@@ -105,7 +105,7 @@ function interpolateSamples(points, times, start, stop, rate) {
  * points 0.01 seconds apart and run in straight lines between, as the Python's is. `fixed` maps a parameter of the
  * picture's blinks to a value held at every time (its sliders set by hand).
  */
-export function viewClosed(effects, intensity, size, rate, { seed = null, rise = 0, fall = 0, fixed = {}, comedown = null } = {}) {
+export function viewClosed(effects, intensity, size, rate, { seed = null, rise = 0, fall = 0, fixed = {}, comedown = null, comeup = null } = {}) {
   const place = (effects ?? []).findIndex((use) => use.effect.name === 'blinks');
   if (place < 0) return null;
   const use = effects[place];
@@ -122,7 +122,7 @@ export function viewClosed(effects, intensity, size, rate, { seed = null, rise =
   for (let k = 0; k < count; k++) {
     const t = k / 100.0;
     times[k] = t;
-    const now = courseDark(intensity, t, { rise, fall, length: size / rate }, comedown).intensity; // the picture's (WB-40)
+    const now = courseDark(intensity, t, { rise, fall, length: size / rate }, comedown, comeup).intensity; // the picture's (WB-40)
     closed[k] = valuesOf(use, now, fixed, t, intensity).closed;
   }
   const out = interpolateSamples(closed, times, 0, size, rate);
@@ -190,7 +190,7 @@ function checkArguments(sound, rate, intensity, rise, fall = 0) {
  */
 export function changesSound(profile, intensity, seconds, { rise = 0, fall = 0, fixed = [] } = {}) {
   const times = controlTimes(seconds);
-  return (profile.sound ?? []).some((use, i) => !isOffAt(use.effect, atPoints(use, intensity, times, rise, fixed[i] ?? {}, fall, seconds, profile.comedown ?? null)));
+  return (profile.sound ?? []).some((use, i) => !isOffAt(use.effect, atPoints(use, intensity, times, rise, fixed[i] ?? {}, fall, seconds, profile.comedown ?? null, profile.comeup ?? null)));
 }
 
 /**
@@ -234,13 +234,13 @@ export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 
   const size = sound[0].length;
   const limits = caps(sound, rate);
   const times = controlTimes(size / rate);
-  const entries = (profile.sound ?? []).map((use, i) => ({ use, points: atPoints(use, intensity, times, rise, fixed[i] ?? {}, fall, size / rate, profile.comedown ?? null) }));
+  const entries = (profile.sound ?? []).map((use, i) => ({ use, points: atPoints(use, intensity, times, rise, fixed[i] ?? {}, fall, size / rate, profile.comedown ?? null, profile.comeup ?? null) }));
   if (!entries.some(({ use, points }) => !isOffAt(use.effect, points))) {
     return { samples: sound, changed: false, notFinite: 0, ...limits, levelGain: 1.0, peakGain: 1.0, toneGain: 1.0 };
   }
   // How closed the picture's blinks hold the view at each sample (AU-13), from the seed the page gave the picture's blinks.
   const place = (profile.effects ?? []).findIndex((use) => use.effect.name === 'blinks');
-  const view = viewClosed(profile.effects, intensity, size, rate, { seed: blinksSeed, rise, fall, fixed: pictureFixed[place] ?? {}, comedown: profile.comedown ?? null });
+  const view = viewClosed(profile.effects, intensity, size, rate, { seed: blinksSeed, rise, fall, fixed: pictureFixed[place] ?? {}, comedown: profile.comedown ?? null, comeup: profile.comeup ?? null });
   let result = sound;
   for (const [i, { use, points }] of entries.entries()) {
     const module = MODULES.get(use.effect.name);
