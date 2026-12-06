@@ -27,8 +27,8 @@ has no reply yet. Finish the one you are on first. Every request from 001 to 038
    what figures can mend, and design what they cannot. It makes clips with `tools/page_clip.mjs`, which needs no
    browser window. Changed profiles go on the branch `gm-044`.
 
-Replies 041 to 044 are whole (044's parts C and D merged on 2026-12-06). Next: what is left of 037 (its part 3, the
-sound, and its part 6, the faults). Your branch `gm-044` was made before the tunnel, the places at the top of DMT and
+Replies 041 to 044 are whole (044's parts C and D merged on 2026-12-06), and 037's parts 3 and 6 are in (merged the
+same day). Nothing is queued: wait for a new request. Your branch `gm-044` was made before the tunnel, the places at the top of DMT and
 DR-11 reached `main`: if you tune again, start from `origin/main`.
 
 After this, wait for a new request. Do not look for one yourself: the owner tells you when there is one. Each look
