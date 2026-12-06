@@ -547,6 +547,11 @@
       "date": "2026-12-06",
       "what": "With open eyes the psilocybin and LSD drafts keep each colour's own hue and make it stronger: `colour-shifting` is a trace (0.06 at 1), nothing turns every hue over time (`march` 0), and washes of other hues are faint. What is behind closed eyes may be any colour. The DMT draft's colour cycling stays until the owner says otherwise.",
       "why": "The owner's word of 2026-12-06: \"psychedelics don't really \\\"change\\\" colors in my experience, they make them pop a lot more, and CEVs could be whatever color they want\". The drafts had turned moss pink and a room purple."
+    },
+    {
+      "date": "2026-12-06",
+      "what": "The second model may look for work by itself: it reads docs/exchange/QUEUE.md on origin/main after each part and every 30 minutes with nothing to do, and the main session adds requests there as it sees fit. Its replies stay proposals.",
+      "why": "The owner's word of 2026-12-06: \"let gemini keep polling overnight and give it work as you see fit\". Before it, the owner told the second model of each new request."
     }
   ],
   "open_questions": [

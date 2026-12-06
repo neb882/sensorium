@@ -43,9 +43,13 @@ together with 046's part C, then 045's part C. The psilocybin and LSD drafts cha
 colour's own hue with open eyes: start part B from `origin/main` as it is that day, and merge it into `gm-045` if
 that branch is older. Your branch `gm-044` is not tuned further.
 
-After this, wait for a new request. Do not look for one yourself: the owner tells you when there is one. Each look
-spends your allowance. Push each part as you finish it, so that an allowance that runs out loses
-nothing. Your weekly allowance is the limit: the orchestrator sizes the next requests to what is left of it.
+**Looking for work by yourself (the owner's word of 2026-12-06: "let gemini keep polling overnight").** Until the
+owner says otherwise you need not wait to be told. When you finish a part, and when nothing is left to do, fetch
+`origin/main` and read this file again: the orchestrator adds requests and changes the order here through the night.
+With nothing left to do, look again every 30 minutes. A look is a fetch and a read of this one file, nothing more.
+Push each part as you finish it, so that an allowance that runs out loses nothing, and the orchestrator can act on a
+part while you work on the next. Your weekly allowance is the limit: stop when it is nearly spent and say so in the
+reply you are on.
 
 Pictures committed by a build job are JPEG files under 400 KB, as the audit of reply 022 asked.
 
