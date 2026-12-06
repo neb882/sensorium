@@ -3,6 +3,10 @@
 > **Status 2026-12-06:** written by the main session from a fact-finder's reading of the shader and the draft, then read
 > by a reader the same day: its findings are written in. Not started.
 > **2026-12-06:** for a builder. Page only (a prototype with page tests, HK-02). A short report, `docs/reports/FX-48.md`.
+> **02:20 UTC:** a builder on the larger model began on the branch `fx-48`. **02:36 UTC:** reply 043's part A came in
+> after the order was written (`docs/REFERENCES.md`, "What written sources say of the way into the top of DMT"): a tunnel
+> is described, in about a tenth of written reports, as fast-changing coloured geometry lasting 10 to 20 seconds. The
+> builder was sent a note to keep the walls coloured geometry and to look at the passage held for 5 seconds.
 
 **Branch:** `fx-48`, from the commit this order is on.
 
