@@ -1001,7 +1001,14 @@ vec4 hallCell(float f, vec2 uv, float px) {
     float bead = length(vec2(across / sqrt(2.0), (fract(3.0 * uv.y) - 0.5) / 3.0));
     float figure = hline(abs(bead - 0.08), px, INNER) + 0.6 * dotAt(bead, max(0.03, px));
     float inside = 1.0 - smoothstep(0.08 - px, 0.08 + px, bead);
-    return vec4(lattice, figure, inside, floor(uv.x + uv.y) + uTravelWhole + uTurnWhole);
+    // An arm comes back to itself after uFolds units of v, so its name is taken round the folds: counted on without
+    // end, the three colours would break along the line where the angle wraps wherever the folds are not a multiple
+    // of 3. Where one arm is left over after the threes (7, 16) the last arm takes the middle colour, so that no two
+    // arms side by side share one.
+    float folds = max(uFolds, 1.0);
+    float arm = mod(floor(uv.x + uv.y) + uTravelWhole + uTurnWhole, folds);
+    bool spare = folds > 3.5 && mod(folds, 3.0) > 0.5 && mod(folds, 3.0) < 1.5 && arm > folds - 1.5;
+    return vec4(lattice, figure, inside, spare ? 1.0 : mod(arm, 3.0));
   }
   // The cobweb's spokes and sagging threads; a finer thread sagging midway between each two, and dew on the threads, three
   // drops to a unit of v.
