@@ -1004,6 +1004,27 @@ What a profile cannot say today (`docs/PROFILES.md`, "Hearing the sound"; not bu
 an answer that waits a tenth to a third of a second, a middle band (0.6 to 2.5 kHz), a slow level over 5 to 15 seconds,
 a floor under which quiet sound moves nothing, and an answer kept to the outer part of the frame.
 
+## What written sources say of the way into the top of DMT
+
+Read by a second model (`docs/exchange/043-the-dmt-passage-and-what-two-drafts-lack.reply.md`, part A, 2026-12-06). The
+figures of the largest study were then checked against the paper's own text by the main session's reader. The rest is
+the second model's reading, not checked here. These are counts of what people wrote or said, not measurements of
+anything seen.
+
+| What | How often, and where it is said |
+|---|---|
+| A tunnel or a tunnel-like structure | 390 of 3,778 written reports, 10.3 percent (Lawrence, Carhart-Harris, Griffiths and Timmermann 2022, *Scientific Reports*, [PMC9130218](https://pmc.ncbi.nlm.nih.gov/articles/PMC9130218/), table 6; checked). In 36 interviews, 7 at the start and 10 during the main part (Michael, Luke and Robinson 2021 and 2025, [PMC8716686](https://pmc.ncbi.nlm.nih.gov/articles/PMC8716686/); not checked) |
+| What such a tunnel is like | Made of fast-changing, interlocking geometry, lasting about 10 to 20 seconds, and ending suddenly ([PsychonautWiki, DMT](https://psychonautwiki.org/wiki/DMT); not checked). Colourful, curved or angular, and unlike the dark tube leading to a light of near-death accounts (Michael and others; not checked) |
+| Other ways in, which are more common | Fractals or geometric shapes in 1,218 reports (32.2 percent), another or a higher dimension in 952 (25.2 percent), rooms in 582 (15.4 percent), a "waiting room" in 105 (2.8 percent), a void in 233 (6.2 percent), a veil or curtain lifting or falling in 26 (0.7 percent) (Lawrence and others, tables 3 and 6; checked). The second model gave the first as 1,231, which is the paper's wider row "fractals, shapes or patterns" |
+| A sound as it begins | A ringing kind of sound in 583 reports, 15.4 percent: ringing, buzzing, humming or vibrating in 474; static, crackling or popping in 69; a high tone in 40 (Lawrence and others, table 2; checked) |
+| Beings | In 1,719 reports, 45.5 percent (Lawrence and others; checked) |
+| Places at the top | Many kinds, none of them the rule: rooms, other dimensions, landscapes, outer space, machinery, old buildings, voids (Lawrence and others, table 6, and the interviews; the kinds' own counts are in the reply and not checked) |
+
+What this means for the DMT draft (the main session's reading): a tunnel is one described way in and a minority one,
+so it is right to build and wrong to make the only way. The Effect Index has no entry for a tunnel. Where a tunnel is
+described its walls are geometry, which is what FX-48 builds (geometry's cells lying along walls made of the scene).
+The way in should come to vary with the seed, as the top will (FX-49, not built yet).
+
 ## Dreamed pictures beside the references
 
 On 2026-12-02 the second model looked at everything the dreaming scripts have made so far and set it beside the
