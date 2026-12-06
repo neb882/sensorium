@@ -37,7 +37,7 @@
 //
 // Places at the top (FX-49): with `places` above 0 the seed chooses what each stay after the first shows (`placeAt`):
 // who is there (the wheel alone, the being over it, the hall alone or the being over the hall, a stay's who never its
-// neighbour's at 1), in a hall stay the family and the signs of `inward` and `turn`, the cells round the centre
+// neighbour's at 1, and no being after a being), in a hall stay the family and the signs of `inward` and `turn`, the cells round the centre
 // (`foldsOf`), and with a hold of known length each stay's share of it (`staysOf`). Each change of place is covered by
 // a flare or a fall to black that is a flat field at its middle, where the place switches. With `places` under 1 a
 // stay keeps today's turn and cells with a chance of one less `places`. The old flare (`burst`) is off while `places` is
@@ -196,7 +196,7 @@ export function foldsOf(folds, factor) {
 /** FX-49: the places of stays 0 to count - 1, from the seed and `places` alone: for each, `who` (an index of WHOS),
  *  `factor` (of FOLD_FACTORS), and in a hall stay `form` (a whole family), `inwardSign` and `turnSign`. Stay 0 is the
  *  wheel alone with the profile's own values. After it, with a chance of `places` a stay's who is one of the three
- *  that its neighbour before is not, otherwise today's turn (the wheel in even stays, the being in odd ones); its
+ *  that its neighbour before is not (after a being, the wheel or the hall), otherwise today's turn (the wheel in even stays, the being in odd ones); its
  *  factor is one of the four with a chance of `places`, otherwise 1. Pure. */
 export function placesOf(seed, places, count) {
   const at = (n, k) => grainHash(n, 0, 0, seed, PLACE_STREAM + k) / 4294967296;
@@ -205,8 +205,10 @@ export function placesOf(seed, places, count) {
     const before = out[n - 1].who;
     let who = n % 2;
     if (at(n, 0) < places) {
-      const pick = Math.min(2, Math.floor(at(n, 1) * 3));
-      who = pick < before ? pick : pick + 1; // one of the three that are not the stay before's
+      // One of the three that are not the stay before's. After a being it is the wheel or the hall: a being hides
+      // what is behind it at `face` 1, so a being after a being would be a cover over no change of place.
+      const others = before % 2 === 1 ? [0, 2] : [0, 1, 2, 3].filter((w) => w !== before);
+      who = others[Math.min(others.length - 1, Math.floor(at(n, 1) * others.length))];
     }
     const factor = at(n, 2) < places ? FOLD_FACTORS[Math.min(3, Math.floor(at(n, 3) * 4))] : 1;
     const hall = who >= 2;
@@ -1128,7 +1130,7 @@ export default {
     { name: 'piecemeal', low: 0, high: 1, default: 0, does: 'At 1 the white field (`bloom`) fills cell by cell, each cell turning white as `bloom` passes its own threshold, in place of an even wash (FX-43). At 0 nothing changes.' },
     { name: 'visits', low: 0, high: 120, default: 0, does: 'The seconds one stay lasts at the top: the hold is cut into stays in which the wheel shows alone and the being over it by turns, the wheel first, each change eased over the first seconds of a stay (FX-44). At 0 the being is there whenever `face` is up.', steady: true },
     { name: 'burst', low: 0, high: 1, default: 0, does: 'How far the whole frame flares yellow and white as the being arrives in a turn, one rise and fall over the change; bright dots and lines stay bright over it (FX-44). At 0 nothing changes.' },
-    { name: 'places', low: 0, high: 1, default: 0, does: 'FX-49: how far the seed chooses what each stay at the top shows (with `visits` above 0): who is there (the wheel alone, the being over it, the hall alone, the being over the hall, never the same twice in a row at 1), the hall\'s family and the signs of its travel and turn, the cells round the centre (`folds` times 0.75, 1, 1.25 or 1.5, to an even number from 4 to 16) and the stay\'s length (0.7 to 1.4 of an even share, the hold\'s length kept). Each change is covered by a flare of yellow-white or a fall to black, chosen by the seed, which is a flat field at its middle, where the place switches. The first stay is the wheel alone with the profile\'s own values. Below 1 a stay keeps today\'s turn with a chance of one less this. At 0 nothing changes.', steady: true },
+    { name: 'places', low: 0, high: 1, default: 0, does: 'FX-49: how far the seed chooses what each stay at the top shows (with `visits` above 0): who is there (the wheel alone, the being over it, the hall alone, the being over the hall, never the same twice in a row at 1, and no being after a being), the hall\'s family and the signs of its travel and turn, the cells round the centre (`folds` times 0.75, 1, 1.25 or 1.5, to an even number from 4 to 16) and the stay\'s length (0.7 to 1.4 of an even share, the hold\'s length kept). Each change is covered by a flare of yellow-white or a fall to black, chosen by the seed, which is a flat field at its middle, where the place switches. The first stay is the wheel alone with the profile\'s own values. Below 1 a stay keeps today\'s turn with a chance of one less this. At 0 nothing changes.', steady: true },
     { name: 'iris', low: 0, high: 1, default: 1, does: 'FX-48: how far the wheel, the being and the flare are opened over the frame: at 1 over all of it; below, only inside a disc about the centre whose radius is this part of the distance to the farthest corner, with a rim of white-gold light at its edge (in proportion to `wheel`). At 0 none of the three shows.' },
     { name: 'shine', low: 0, high: 2, default: 1, does: 'How bright the wheel and the being are (DR-05, FX-42).' },
     { name: 'x', low: 0, high: 1, default: 0.5, does: 'The centre, across the width from the left.' },

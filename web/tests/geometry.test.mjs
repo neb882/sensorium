@@ -165,6 +165,8 @@ test('FX-49: over seeds 1 to 200 and a hold of 56 seconds in stays of 14, the se
     assert.equal(list[0].factor, 1, `seed ${seed}: the first stay keeps the profile's folds`);
     for (let n = 1; n < 4; n++) {
       assert.notEqual(list[n].who, list[n - 1].who, `seed ${seed}: stays ${n - 1} and ${n} have the same who`);
+      // A being hides what is behind it, so a being after a being would be a cover over no change of place.
+      assert.ok(!(list[n].who % 2 === 1 && list[n - 1].who % 2 === 1), `seed ${seed}: stays ${n - 1} and ${n} are both a being`);
       whoCount[list[n].who] += 1;
       after += 1;
       if (list[n].who >= 2) {

@@ -20,6 +20,9 @@ What is built:
   a tunnel that the view flies down, and `geometry`'s `iris` opens the top as a rimmed disc at the far end (FX-48). A
   profile may give a stretch of its slider a share of the come-up (`comeup`, WB-47, `docs/PROFILES.md`). The DMT draft
   does both: the tunnel and the opening light, 0.52 to 0.78, take half the come-up (guessed).
+- **Places at the top** (FX-49). `geometry`'s `places` lets the seed choose what each stay at the top shows: the wheel, a
+  being or the hall alone, the cells round the centre and each stay's length, each change under a flare or a fall to
+  black. The DMT draft uses it from 0.84 of its slider (guessed), so two versions of the page run through different places.
 - **Closed eyes** (FX-47, `docs/PROFILES.md`, "Closed eyes"). A profile's `closed` list is what is drawn behind the
   eyelids, by the page only. It is seen while the profile's own `blinks` hold the view shut and while a visitor presses
   "Close your eyes" (the `E` key). Each of the five drafts has a list and closes its eyes for a few seconds now and
