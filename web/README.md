@@ -289,6 +289,12 @@ of the video it runs over, and that a saved video is one pass. It is the command
   guard are as they were: they count what is drawn.
 - **The camera** has no end. "Come up" takes its share of 60 seconds (12, 20 or 30), timed from when the camera started, and
   climbs once (above, "The camera"). "Come down" is hidden for it.
+- **A come-up that slows over a stretch** (WB-47, `docs/PROFILES.md`, "A come-up that slows over a stretch"). A profile with
+  `comeup` (`{from, to, share}`) and an intensity set at or over `to` re-times the climb so that the stretch of the slider from
+  `from` to `to` takes `share` of the come-up (`climb` in `lib/profile.js`, the Python's to the last bit). `courseDark`,
+  `courseHeard`, `course` and `comeUp` take it as a last argument; the picture, the sound's worker (`player.js` sends it with
+  `comedown`), the saved video and the blinks' view read the same course. Standing: guessed. The come-down and the shares
+  offered are as they were.
 - **A come-down by way of black** (WB-40, `docs/PROFILES.md`, "The come-down by way of black"). A profile with `comedown`
   comes down through black: `courseDark` in `lib/profile.js` (the Python's `course_dark` to the last bit) gives each frame
   an intensity and a darkness. Every caller of the course for a picture uses it: the draw (`frameCourse`, `renderClipFrame`),

@@ -354,7 +354,7 @@ export class SoundPlayer {
         }
       }
       await this.readVoices(profile, fixed, on && this.changing);
-      this.made = await this.ask({ type: 'render', profile: { sound: profile?.sound ?? [], effects: profile?.effects ?? [], comedown: profile?.comedown ?? null }, intensity, fixed, rise, fall, loops, pictureFixed, on: on && this.changing });
+      this.made = await this.ask({ type: 'render', profile: { sound: profile?.sound ?? [], effects: profile?.effects ?? [], comedown: profile?.comedown ?? null, comeup: profile?.comeup ?? null }, intensity, fixed, rise, fall, loops, pictureFixed, on: on && this.changing });
       if (this.clip !== clip) return;
       if (this.again && !whole) continue;
       // A track of another length (a course turned on or off, WB-38) comes in whole, as after a change of levelling.

@@ -37,6 +37,7 @@ tests draw it in the page through the file chooser. The other profiles in `tests
 | `about` | What the profile is, in a sentence or two. |
 | `effects` | The effects, applied to each frame in the order listed. |
 | `comedown` | May be left out. How a course comes down (WB-40, below, "The come-down by way of black"): `{"from": F, "dip": D}`. |
+| `comeup` | May be left out. A stretch of the slider that a come-up takes its time over (WB-47, below, "A come-up that slows over a stretch"): `{"from": A, "to": B, "share": S}`. |
 
 Each entry of `effects`:
 
@@ -229,6 +230,29 @@ backwards (`course` in `sensorium/render.py`). With it, and a come-down (`render
 
 Standing: the shape is built to the owner's second Symmetric Vision DMT reference (`docs/REFERENCES.md`), which fades to
 black and comes back with a fine coloured mesh (described). Every figure a profile gives it is guessed.
+
+## A come-up that slows over a stretch
+
+A profile may hold one more key, `comeup` (WB-47): `{"from": 0.52, "to": 0.78, "share": 0.5}`. A come-up is one smooth climb, fastest
+at its middle, so a stretch of the slider that matters to a profile can go by in a moment: at intensity 1 with a 10-second
+come-up the slider crosses 0.52 to 0.78 in under 2 seconds. With `comeup` that stretch takes `share` of the come-up.
+
+- It changes only the come-up (`rise` above 0), and only where the intensity set `I` is at or above `to`. Under `to`, with no
+  come-up or with no `comeup`, every course is what it was, to the last bit.
+- Today the come-up's side at a part `u` of the come-up gone by is `s(u)`. With `comeup` it is `s(g(u))`, `g` being three straight
+  pieces: from 0 to `from` over the first part of the come-up, from `from` to `to` over `share` of it, and from `to` to 1 over
+  the rest. `from` and `to` are read as parts of the plain climb (`ua = sinv(from / I)`, `ub = sinv(to / I)`, `ub` is 1 where
+  `to` is `I`), `sinv` being the inverse of `s` worked out by halving 60 times. The key never makes a stretch quicker: where the
+  plain climb already takes `share` or more of the come-up over it, `g(u)` is `u`.
+- Every figure is worked out with `+ - * /` and a compare only, so that the page (`climb` in `lib/profile.js`) and the Python
+  (`climb` in `sensorium/render.py`) give the same bit. `course`, `course_dark` and `course_heard` all read it, so the picture,
+  the sound and the blinks stay in step. The come-down is untouched.
+- `from` is a number above 0 and under `to`, `to` a number above `from` and at most 1, `share` a number above 0 and under 1.
+  Anything else is refused: `comeup: must be an object with "from", "to" and "share"`, `comeup: unknown key 'NAME'`,
+  `comeup.from: must be a number above 0 and under "to"`, `comeup.to: must be a number above "from" and at most 1` and
+  `comeup.share: must be a number above 0 and under 1`. The page refuses the same in the same words.
+
+Standing: guessed. No source gives the length of such a passage here. No profile under `web/profiles/` has the key yet.
 
 ## Closed eyes
 

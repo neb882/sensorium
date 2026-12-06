@@ -7,8 +7,8 @@ from conftest import ROOT, profile_data, substance_profiles, use
 from sensorium import synth
 from sensorium.flash import swings
 from sensorium.profile import load_profile, parse_profile
-from sensorium.profile import Comedown, ProfileError
-from sensorium.render import course, course_dark, render
+from sensorium.profile import Comedown, Comeup, ProfileError
+from sensorium.render import _smoothstep, _sinv, climb, comeup_points, course, course_dark, course_heard, render
 
 
 ALL_PROFILES = substance_profiles() + sorted((ROOT / "tests/profiles").glob("*.json"))
@@ -356,6 +356,108 @@ def test_a_comedown_that_does_not_hold_its_shape_is_refused_with_these_words(com
         parse_profile({**json_of("tests/profiles/example.json"), "comedown": comedown})
     assert says in str(refused.value)
     assert parse_profile({**json_of("tests/profiles/example.json"), "comedown": {"from": 0.5, "dip": 0.5}}).comedown == Comedown(0.5, 0.5)
+
+
+# WB-47: a come-up that slows over a stretch of the slider, the profile's `comeup` ({from, to, share}).
+STRETCH = Comeup(0.52, 0.78, 0.5)
+
+
+def test_the_inverse_of_the_smoothstep_gives_back_its_argument_at_101_points():
+    for k in range(101):
+        y = k / 100
+        assert abs(_smoothstep(_sinv(y)) - y) < 1e-12, y
+
+
+def _time_at(level, intensity, rise, comeup):
+    """The time the course reaches `level`, by halving over the seconds (not from `comeup_points`)."""
+    lo, hi = 0.0, rise
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        if course(intensity, mid, rise, 0.0, 0.0, comeup) < level:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+
+def test_a_comeup_takes_its_share_of_the_come_up_to_cross_its_stretch_and_the_plain_course_does_not():
+    plain = _time_at(0.78, 1.0, 10.0, None) - _time_at(0.52, 1.0, 10.0, None)
+    assert plain < 2.0, plain
+    slowed = _time_at(0.78, 1.0, 10.0, STRETCH) - _time_at(0.52, 1.0, 10.0, STRETCH)
+    assert abs(slowed - 5.0) < 1e-6, slowed
+
+
+def test_a_course_with_a_comeup_never_falls_is_0_at_0_and_1_at_the_rise_and_after_and_with_none_is_courses():
+    values = [course(1.0, k / 100, 10.0, 0.0, 0.0, STRETCH) for k in range(1301)]
+    assert values[0] == 0.0 and values[1000] == 1.0 and values[1300] == 1.0
+    assert all(b >= a for a, b in zip(values, values[1:]))
+    for k in range(1301):
+        assert course(1.0, k / 100, 10.0, 0.0, 0.0, None) == course(1.0, k / 100, 10.0)
+    # Every `u` of `climb` with no `comeup` is the smoothstep itself.
+    assert all(climb(k / 100, 1.0, None) == _smoothstep(k / 100) for k in range(101))
+
+
+def test_a_comeup_changes_nothing_under_its_to_or_where_the_stretch_already_takes_its_share():
+    assert comeup_points(0.7, STRETCH) is None
+    for t in (0.0, 0.5, 1.7, 3.0, 4.2, 9.9):
+        assert course(0.7, t, 10.0, 0.0, 0.0, STRETCH) == course(0.7, t, 10.0)
+    gentle = Comeup(0.52, 0.78, 0.2)  # the plain climb takes about 0.2 of it at its steepest: share low enough to hold already
+    assert comeup_points(1.0, Comeup(0.1, 0.9, 0.5)) is None
+    assert course(1.0, 3.0, 10.0, 0.0, 0.0, Comeup(0.1, 0.9, 0.5)) == course(1.0, 3.0, 10.0)
+    assert comeup_points(1.0, gentle) is not None
+    # With `to` equal to the intensity set, `ub` is 1 and every time after the climb is the intensity.
+    at_top = Comeup(0.5, 0.8, 0.5)
+    assert comeup_points(0.8, at_top)[1] == 1.0
+    assert [course(0.8, t, 10.0, 0.0, 0.0, at_top) for t in (10.0, 12.0, 100.0)] == [0.8, 0.8, 0.8]
+    assert course(0.8, 5.0, 10.0, 0.0, 0.0, at_top) < 0.8
+
+
+def test_a_comeup_reaches_the_sound_and_the_comedown_course_through_course_dark_and_course_heard():
+    down = Comedown(0.25, 0.5)
+    for t in (1.0, 4.0, 5.5):  # before the come-down, which starts at 6 s: the climb's side alone
+        assert course_dark(1.0, t, 10.0, 6.0, 12.0, down, STRETCH)[0] == course_heard(1.0, t, 10.0, 6.0, 12.0, down, STRETCH)
+        assert course_heard(1.0, t, 10.0, 6.0, 12.0, down, STRETCH) == course(1.0, t, 10.0, 6.0, 12.0, STRETCH)
+    assert course(1.0, 4.0, 10.0, 0.0, 0.0, STRETCH) != course(1.0, 4.0, 10.0)
+    assert course_dark(1.0, 1.0, 10.0, 6.0, 12.0, down, None) != course_dark(1.0, 1.0, 10.0, 6.0, 12.0, down, STRETCH)
+
+
+def test_intensity_0_under_a_course_with_a_comeup_is_the_input(example):
+    clip = [synth.scene()] * 8
+    profile = parse_profile({**json_of("tests/profiles/example.json"), "comeup": {"from": 0.52, "to": 0.78, "share": 0.5}})
+    assert profile.comeup == STRETCH
+    for kwargs in ({"rise": 1}, {"rise": 1, "fall": 1}):
+        for out, inp in zip(render(clip, profile, 0, fps=4, **kwargs), clip):
+            assert np.array_equal(out, inp), kwargs
+
+
+def test_a_profile_with_a_comeup_renders_as_without_one_under_its_to_and_differently_over_it():
+    data = json_of("tests/profiles/example.json")
+    plain, slowed = parse_profile(data), parse_profile({**data, "comeup": {"from": 0.2, "to": 0.5, "share": 0.5}})
+    clip = [synth.scene()] * 8
+    for level in (0.4, 1.0):
+        a, b = list(render(clip, plain, level, fps=4, rise=2)), list(render(clip, slowed, level, fps=4, rise=2))
+        assert all(np.array_equal(x, y) for x, y in zip(a, b)) is (level == 0.4)
+
+
+@pytest.mark.parametrize(
+    "comeup, says",
+    [
+        (0.5, 'comeup: must be an object with "from", "to" and "share"'),
+        ({"from": 0.5, "to": 0.8}, 'comeup: must be an object with "from", "to" and "share"'),
+        ({"from": 0.5, "to": 0.8, "share": 0.5, "by": 1}, "comeup: unknown key 'by'"),
+        ({"from": 0, "to": 0.8, "share": 0.5}, 'comeup.from: must be a number above 0 and under "to"'),
+        ({"from": True, "to": 0.8, "share": 0.5}, 'comeup.from: must be a number above 0 and under "to"'),
+        ({"from": 0.5, "to": 1.2, "share": 0.5}, 'comeup.to: must be a number above "from" and at most 1'),
+        ({"from": 0.8, "to": 0.5, "share": 0.5}, 'comeup.from: must be a number above 0 and under "to"'),
+        ({"from": 0.8, "to": 0.5, "share": 0.5}, 'comeup.to: must be a number above "from" and at most 1'),
+        ({"from": 0.5, "to": 0.8, "share": 1}, "comeup.share: must be a number above 0 and under 1"),
+        ({"from": 0.5, "to": 0.8, "share": 0}, "comeup.share: must be a number above 0 and under 1"),
+    ],
+)
+def test_a_comeup_that_does_not_hold_its_shape_is_refused_with_these_words(comeup, says):
+    with pytest.raises(ProfileError) as refused:
+        parse_profile({**json_of("tests/profiles/example.json"), "comeup": comeup})
+    assert says in str(refused.value)
 
 
 def json_of(path):

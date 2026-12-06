@@ -196,7 +196,7 @@ const courseSeconds = (seconds) => (state.clip && !state.clip.live ? lapAt(secon
  * The intensity the frame at `seconds` is drawn at and its darkness, as `{ intensity, dark }`: the one set, or, in a course, the
  * part of it the course has reached; and, in a come-down by way of black (WB-40, the profile's `comedown`), how dark it is.
  */
-const frameCourse = (seconds) => courseDark(state.profile ? state.intensity : 0, courseSeconds(seconds), courseSpan(), state.profile?.comedown ?? null);
+const frameCourse = (seconds) => courseDark(state.profile ? state.intensity : 0, courseSeconds(seconds), courseSpan(), state.profile?.comedown ?? null, state.profile?.comeup ?? null);
 
 /** The intensity the frame at `seconds` is drawn at (`frameCourse`). */
 const frameIntensity = (seconds) => frameCourse(seconds).intensity;
@@ -385,7 +385,7 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   // before this one).
   // A parameter that hears the sound (FX-35) reads its features at this frame's time.
   // A come-down by way of black (WB-40) gives the frame a darkness too, and the effects' info says where the top of the course is.
-  const { intensity: now, dark } = courseDark(intensity, courseSeconds(seconds), courseSpan(), profile.comedown ?? null);
+  const { intensity: now, dark } = courseDark(intensity, courseSeconds(seconds), courseSpan(), profile.comedown ?? null, profile.comeup ?? null);
   showFrameIntensity(now);
   const values = profileValues(profile, now, state.overrides, seconds, intensity, heardNow(seconds));
   // The flash guard (WB-10): the frame is drawn with the `d` that the frames before it set, and counted once it is drawn.

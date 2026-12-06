@@ -41,26 +41,57 @@ after(async () => {
   if (folder) fs.rmSync(folder, { recursive: true, force: true });
 });
 
-test('courseDark and courseHeard are the Python\'s course_dark and course_heard to the last bit, at 50 times of a clip, with and without a comedown', () => {
+test('courseDark and courseHeard are the Python\'s course_dark and course_heard to the last bit, at 50 times of a clip, with and without a comedown and a comeup', () => {
+  const stretch = { from: 0.52, to: 0.78, share: 0.5 };
   const cases = [
     { intensity: 0.9, span: { rise: 6, fall: 12, length: 30 }, comedown: { from: 0.25, dip: 0.12 } },
     { intensity: 1, span: { rise: 20, fall: 15, length: 30 }, comedown: { from: 0.4, dip: 0.5 } }, // the climb and the fall overlap
     { intensity: 0.7, span: { rise: 0, fall: 10, length: 30 }, comedown: { from: 0.3, dip: 0.2 } },
     { intensity: 0.2, span: { rise: 3, fall: 10, length: 30 }, comedown: { from: 0.25, dip: 0.12 } }, // at or under `from`: `course`
     { intensity: 0.9, span: { rise: 6, fall: 12, length: 30 }, comedown: null },
+    // WB-47: a comeup alone, with a comedown, under its `to`, with `to` equal to the intensity, and a stretch that takes its share already.
+    { intensity: 1, span: { rise: 10, fall: 0, length: 30 }, comedown: null, comeup: stretch },
+    { intensity: 0.9, span: { rise: 10, fall: 12, length: 30 }, comedown: { from: 0.25, dip: 0.12 }, comeup: stretch },
+    { intensity: 0.7, span: { rise: 10, fall: 12, length: 30 }, comedown: { from: 0.25, dip: 0.12 }, comeup: stretch },
+    { intensity: 0.78, span: { rise: 10, fall: 0, length: 30 }, comedown: null, comeup: stretch },
+    { intensity: 0.78, span: { rise: 10, fall: 15, length: 30 }, comedown: { from: 0.3, dip: 0.4 }, comeup: stretch },
+    { intensity: 1, span: { rise: 10, fall: 0, length: 30 }, comedown: null, comeup: { from: 0.1, to: 0.9, share: 0.5 } },
   ];
-  for (const { intensity, span, comedown } of cases) {
+  for (const { intensity, span, comedown, comeup = null } of cases) {
     const times = Array.from({ length: 50 }, (_, k) => (k * 30.4) / 49 - 0.2).map((t) => Math.max(t, 0));
-    const lines = uv(['web/tests/course_at.py', intensity, span.rise, span.fall, span.length, comedown?.from ?? 0, comedown?.dip ?? 0, ...times]).trim().split('\n');
+    const c = comeup ? [comeup.from, comeup.to, comeup.share] : ['-', '-', '-'];
+    const lines = uv(['web/tests/course_at.py', intensity, span.rise, span.fall, span.length, comedown?.from ?? 0, comedown?.dip ?? 0, ...c, ...times]).trim().split('\n');
     assert.equal(lines.length, 50);
     lines.forEach((line, k) => {
       const [now, dark, heard] = line.split(' ').map(Number);
-      const page = courseDark(intensity, times[k], span, comedown);
-      assert.equal(page.intensity, now, `courseDark's intensity at ${times[k]} s of ${JSON.stringify({ intensity, span, comedown })}`);
+      const page = courseDark(intensity, times[k], span, comedown, comeup);
+      const which = JSON.stringify({ intensity, span, comedown, comeup });
+      assert.equal(page.intensity, now, `courseDark's intensity at ${times[k]} s of ${which}`);
       assert.equal(page.dark, dark, `courseDark's darkness at ${times[k]} s`);
-      assert.equal(courseHeard(intensity, times[k], span, comedown), heard, `courseHeard at ${times[k]} s`);
+      assert.equal(courseHeard(intensity, times[k], span, comedown, comeup), heard, `courseHeard at ${times[k]} s`);
     });
   }
+});
+
+test('a comeup changes nothing under its `to` or where the stretch takes its share already, and slows the stretch to its share otherwise (WB-47)', () => {
+  const stretch = { from: 0.52, to: 0.78, share: 0.5 };
+  const span = { rise: 10, fall: 0, length: 30 };
+  for (const t of [0, 0.5, 1.7, 3, 4.2, 9.9, 12]) {
+    assert.equal(courseDark(0.7, t, span, null, stretch).intensity, courseDark(0.7, t, span, null, null).intensity, `under to, at ${t}`);
+    assert.equal(courseDark(1, t, span, null, { from: 0.1, to: 0.9, share: 0.5 }).intensity, courseDark(1, t, span, null, null).intensity, `already its share, at ${t}`);
+  }
+  const timeAt = (level) => {
+    let lo = 0;
+    let hi = 10;
+    for (let i = 0; i < 60; i += 1) {
+      const mid = (lo + hi) / 2;
+      if (courseDark(1, mid, span, null, stretch).intensity < level) lo = mid;
+      else hi = mid;
+    }
+    return (lo + hi) / 2;
+  };
+  assert.ok(Math.abs(timeAt(0.78) - timeAt(0.52) - 5) < 1e-6, 'the stretch takes 5 seconds of the 10');
+  assert.equal(courseDark(0.78, 12, span, null, stretch).intensity, 0.78, 'with `to` equal to the intensity, after the climb it is the intensity');
 });
 
 // WB-40 round 2: blinks shut most of the time and a `closed` that is the intensity itself, with a come-down through black.

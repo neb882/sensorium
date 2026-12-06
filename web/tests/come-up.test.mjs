@@ -113,9 +113,9 @@ function pythonFrame(i) {
  * and a come-down of `fall` seconds of a course `length` seconds long; at `seconds` of the course where given (the waves are read
  * there too).
  */
-function pythonAt(i, rise, fall = 0, length = COURSE, seconds = i / FPS) {
-  const out = path.join(folder, `at-${i}-${rise}-${fall}-${length}-${seconds}.png`);
-  uv(['web/tests/render_at.py', pythonFrame(i), profileFile, '1', String(seconds), out, '0', String(rise), String(fall), String(length)]);
+function pythonAt(i, rise, fall = 0, length = COURSE, seconds = i / FPS, file = profileFile) {
+  const out = path.join(folder, `at-${path.basename(file, '.json')}-${i}-${rise}-${fall}-${length}-${seconds}.png`);
+  uv(['web/tests/render_at.py', pythonFrame(i), file, '1', String(seconds), out, '0', String(rise), String(fall), String(length)]);
   return readPng(out);
 }
 
@@ -243,6 +243,33 @@ pageTest('through the test video: a frame of the first loop drawn under a course
   await chooseRise(page, 'none', '#fall');
   await seekFrame(page, 72);
   held(rgbOf(await canvasPixels(page)), 72, 0, 0, 'back to none');
+});
+
+// WB-47: a profile's `comeup` slows the climb over a stretch of the slider. The same effects with {from, to, share}: at intensity 1
+// and a come-up of 10 seconds, 7 seconds in the plain climb is at 0.784 and this one at about 0.65.
+const STRETCH_PROFILE = { ...PROFILE, name: 'come-up-stretch', comeup: { from: 0.3, to: 0.8, share: 0.8 } };
+
+pageTest('a profile\'s comeup: a frame inside the slowed stretch is the Python\'s render with --rise of the profile with the key, and not the frame of the profile without it; intensity 0 is the input (WB-47)', async (page) => {
+  const stretchFile = path.join(folder, 'come-up-stretch.json');
+  fs.writeFileSync(stretchFile, JSON.stringify(STRETCH_PROFILE));
+  await chooseProfile(page, STRETCH_PROFILE, 'come-up-stretch.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadTestVideo(page);
+  await chooseRise(page, 'third'); // 10 seconds of the 30, with a third of come-down
+  await chooseRise(page, 'third', '#fall');
+  await seekFrame(page, 167);
+  const shown = rgbOf(await canvasPixels(page));
+  const held = compare(shown, pythonAt(167, 10, 10, COURSE, 167 / FPS, stretchFile));
+  console.log(`# a frame inside a comeup's stretch: largest ${held.max} levels, mean ${held.mean.toFixed(4)}`);
+  assert.ok(held.max <= MAX_LEVELS && held.mean < MEAN_LEVELS, `frame 167 largest ${held.max} at ${JSON.stringify(held.at)}, mean ${held.mean}`);
+  const without = compare(shown, pythonAt(167, 10, 10));
+  assert.ok(without.max > MAX_LEVELS, `the frame is not the one of the profile without the key (${without.max}), so the check can tell them apart`);
+  // Intensity 0 with a course and a comeup is the input.
+  await setSlider(page, '#intensity', 0);
+  await page.waitForTimeout(600);
+  const zero = compare(rgbOf(await canvasPixels(page)), readPng(pythonFrame(167)));
+  assert.ok(zero.max <= MAX_LEVELS, `at intensity 0 the picture is the input (${zero.max})`);
 });
 
 pageTest('the course runs over three loops of the test video: late in loop 1 it is on the climb, in loop 2 at the intensity set, late in loop 3 near 0; a move stays in its loop; the number beside Intensity shows the frame\'s own', async (page) => {

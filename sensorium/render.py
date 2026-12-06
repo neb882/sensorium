@@ -12,7 +12,7 @@ from collections.abc import Iterable, Iterator
 import numpy as np
 
 from sensorium.effects import Context, FrameInfo
-from sensorium.profile import Comedown, Profile
+from sensorium.profile import Comedown, Comeup, Profile
 from sensorium.sound.features import Hearing
 
 
@@ -98,12 +98,63 @@ def _smoothstep(x: float) -> float:
     return x * x * (3.0 - 2.0 * x)
 
 
-def course(intensity: float, seconds: float, rise: float = 0.0, fall: float = 0.0, length: float = 0.0) -> float:
+def _sinv(y: float) -> float:
+    """The inverse of the smoothstep, by halving (WB-47): 60 steps from the range 0 to 1. Only `+ - * /` and a compare, so
+    that the page's `sinv` gives the same bit."""
+    lo, hi = 0.0, 1.0
+    for _ in range(60):
+        mid = (lo + hi) / 2.0
+        if _smoothstep(mid) < y:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2.0
+
+
+def comeup_points(intensity: float, comeup: Comeup) -> tuple[float, float, float, float] | None:
+    """`ua`, `ub`, `Ua` and `Ub` of a profile's `comeup` (WB-47) at the intensity set, or None where the key changes nothing:
+    the intensity set is under `comeup.end`, or the stretch already takes its share of the come-up. `ua` and `ub` are the
+    parts of the plain climb at which the slider reaches `from` and `to`; `Ua` and `Ub` the parts at which it is to."""
+    if not intensity >= comeup.end:
+        return None
+    ua = _sinv(comeup.start / intensity)
+    ub = 1.0 if comeup.end == intensity else _sinv(comeup.end / intensity)
+    if ub - ua >= comeup.share:
+        return None
+    rest = 1.0 - comeup.share
+    big_a = rest * ua / (ua + (1.0 - ub))
+    return ua, ub, big_a, big_a + comeup.share
+
+
+def climb(u: float, intensity: float, comeup: Comeup | None = None) -> float:
+    """The come-up's side at the part `u` (0 to 1) of the come-up gone by: `s(u)`, or with a `comeup` (WB-47) and an
+    intensity set at or over its `to`, `s(g(u))`, where `g` re-times the climb in three straight pieces so that the stretch
+    of the slider from `from` to `to` takes `share` of the come-up. `climb` of web/lib/profile.js is this, to the last bit."""
+    points = comeup_points(intensity, comeup) if comeup is not None else None
+    if points is None:
+        return _smoothstep(u)
+    ua, ub, big_a, big_b = points
+    if u <= 0:
+        g = 0.0
+    elif u >= 1:
+        g = 1.0
+    elif u < big_a:
+        g = ua * u / big_a
+    elif u < big_b:
+        g = ua + (ub - ua) * (u - big_a) / comeup.share
+    else:
+        g = ub + (1.0 - ub) * (u - big_b) / (1.0 - big_b)
+    return _smoothstep(g)
+
+
+def course(
+    intensity: float, seconds: float, rise: float = 0.0, fall: float = 0.0, length: float = 0.0, comeup: Comeup | None = None
+) -> float:
     """The intensity at `seconds` of a course (WB-38): a climb from 0 over the first `rise` seconds, the intensity set
     held, and a fall to 0 over the last `fall` seconds of a clip `length` seconds long, each by s(x) = x * x * (3 - 2 *
     x). Where the climb and the fall overlap, the lower of the two. With no rise and no fall, `intensity` itself; with
-    no fall, what the climb alone gave before WB-38, to the last bit."""
-    up = _smoothstep(min(seconds / rise, 1.0)) if rise > 0 else 1.0
+    no fall, what the climb alone gave before WB-38, to the last bit. A `comeup` (WB-47) re-times the climb (`climb`)."""
+    up = climb(min(seconds / rise, 1.0), intensity, comeup) if rise > 0 else 1.0
     down = _smoothstep(min(max(length - seconds, 0.0) / fall, 1.0)) if fall > 0 else 1.0
     return intensity * min(up, down) if rise > 0 or fall > 0 else intensity
 
@@ -117,7 +168,8 @@ def _down(intensity: float, seconds: float, fall: float, length: float, comedown
 
 
 def course_dark(
-    intensity: float, seconds: float, rise: float = 0.0, fall: float = 0.0, length: float = 0.0, comedown: Comedown | None = None
+    intensity: float, seconds: float, rise: float = 0.0, fall: float = 0.0, length: float = 0.0, comedown: Comedown | None = None,
+    comeup: Comeup | None = None,
 ) -> tuple[float, float]:
     """The intensity and the darkness at `seconds` of a course whose come-down goes by way of black (WB-40, the profile's
     `comedown`). With `u` the part of the come-down gone by, `s(x) = x * x * (3 - 2 * x)` and `dip` the share of the
@@ -128,8 +180,8 @@ def course_dark(
     `courseDark` of web/lib/profile.js is this, to the last bit."""
     u = _down(intensity, seconds, fall, length, comedown)
     if u is None:
-        return course(intensity, seconds, rise, fall, length), 0.0
-    up = _smoothstep(min(seconds / rise, 1.0)) if rise > 0 else 1.0
+        return course(intensity, seconds, rise, fall, length, comeup), 0.0
+    up = climb(min(seconds / rise, 1.0), intensity, comeup) if rise > 0 else 1.0
     half = comedown.dip / 2.0
     if u < half:
         down, dark = intensity, _smoothstep(u / half)
@@ -141,7 +193,8 @@ def course_dark(
 
 
 def course_heard(
-    intensity: float, seconds: float, rise: float = 0.0, fall: float = 0.0, length: float = 0.0, comedown: Comedown | None = None
+    intensity: float, seconds: float, rise: float = 0.0, fall: float = 0.0, length: float = 0.0, comedown: Comedown | None = None,
+    comeup: Comeup | None = None,
 ) -> float:
     """The intensity the sound's values are read at, at `seconds` of a course (WB-40). Where `course_dark` is `course`, it is
     `course`. Otherwise the sound is not dipped: over the dip it slides in a straight line from the intensity set to
@@ -149,8 +202,8 @@ def course_heard(
     `courseHeard` of web/lib/profile.js is this, to the last bit."""
     u = _down(intensity, seconds, fall, length, comedown)
     if u is None:
-        return course(intensity, seconds, rise, fall, length)
-    up = _smoothstep(min(seconds / rise, 1.0)) if rise > 0 else 1.0
+        return course(intensity, seconds, rise, fall, length, comeup)
+    up = climb(min(seconds / rise, 1.0), intensity, comeup) if rise > 0 else 1.0
     if u < comedown.dip:
         down = intensity + (comedown.start - intensity) * min(u / comedown.dip, 1.0)
     else:
@@ -178,7 +231,7 @@ def _render(frames, profile, intensity, seed, fps, span, hearing) -> Iterator[np
         picture = frame.astype(np.float64) / 255.0
         # The values are worked out for each frame, at its time (waves) and, in a rise or a fall, its intensity. A profile
         # whose come-down goes by way of black (WB-40) gives a darkness as well.
-        now, dark = course_dark(intensity, info.seconds, *span, profile.comedown)
+        now, dark = course_dark(intensity, info.seconds, *span, profile.comedown, profile.comeup)
         heard = hearing.at(info.seconds) if hearing is not None and fps else None
         for use, instance in zip(profile.effects, instances):
             effect_values = use.values(now, info.seconds, intensity, heard)
