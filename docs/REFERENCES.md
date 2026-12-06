@@ -1112,6 +1112,41 @@ page. The owner hears and sees each change as a clip before any is kept: its cli
 
 Parts C (the pictures) and D (designs for what figures cannot do) are owed.
 
+## The second model's look at each draft's picture, and its designs (reply 044, parts C and D)
+
+Proposed by a second model from its own watching of its own clips (`docs/exchange/044-tune-and-design-the-five-drafts.reply.md`).
+Its changed profiles are on the branch `gm-044` (`docs/drafts/gm-044/`), made from `main` before the tunnel, the places at
+the top and DR-11. Its clips are on the owner's computer in `out/gm-044/`. Nothing of it is on the page, and its judgment
+is a proposal, not evidence.
+
+| Draft | What it says the picture lacks or does that no reference does | What it changed in its own copy |
+|---|---|---|
+| DMT | No true black behind the wheel and the being; large cream cells at 0.6; behind the eyelids the view stays near black for two seconds (`closed`'s `arrive` of 3) | Finer cells that arrive less piecemeal, a slower `restyle`, a darker and harder top, `arrive` 1.1 and a brighter closed wheel. Its clip is still over the flash limit (4.5 a second, in the being's stay) |
+| Deliriants | Pages and figures hidden under the dimming and haze; a row of wire frames along the bottom | `projections` moved after the dimming, firmer pages, fewer frames, sharper and paler figures, patchy grain; the room's sound muffled while the eyes are shut |
+| Ketamine | A hard black keyhole where the first reference has a milky distance; tree trunks cut into steps; too little colour lost late; a bright six-spoked target behind the eyelids | A softer and nearer window, calmer slices, greyness to 0.42, faint tracers, a dim four-walled void behind the eyelids, the scene's sound further away while the eyes are shut |
+| LSD | Thick red and cyan doubles on upright trunks near the centre; rubbery trunks; neon patches in dark bark | In a separate file (`lsd-draft-picture.json`): a smaller colour fringe kept to the edges, finer drifting, less vividness, finer patterning |
+| Psilocybin | An overcast sky turned lime green; the centre blurred to paint | In a separate file (`psilocybin-draft-picture.json`): `colour-shifting` spares the highlights, less liquidation, stronger outer rays, an earlier border maze |
+
+Its five designs for what tuning cannot reach, each with parameters and tests in the reply (all guessed, none built):
+
+1. **Ways in and places at the top of DMT, picked by the seed.** Three ways in (a takeover by rosettes, a golden-white veil
+   that parts, a tunnel of rings or beams) and five places (the wheel and being on true black, ribbed arches with rows of
+   beads, a curved checkerboard room, a fine gold lattice on black, folded ribbons in black space), each with its sound.
+   It also asks for a cap on how fast `geometry` may swing. The project warns of flashing and does not cap it
+   (`CLAUDE.md`), so that part is not taken.
+2. **Two deliriant effects.** Things misread at the edge of sight
+   ([peripheral information misinterpretation](https://effectindex.com/effects/peripheral-information-misinterpretation)):
+   a dark shape already in the scene, near the frame's edge, bends toward a figure or a spider and snaps back when the
+   view turns to it. And objects that have changed when the eyes open again
+   ([object alteration](https://effectindex.com/effects/object-alteration)): a patch of the scene tilts or stretches a
+   little only while the eyes are shut.
+3. **Ketamine behind the eyelids:** a slow glide between dark carved slabs and pillars in fog, drawn by marching rays,
+   never bright and never pulsing.
+4. **A sound of continuous static and of a rising rush,** which `tinnitus`'s clicks cannot make: bursts of radio static
+   for the deliriant draft, a climbing wind and voice-like sweeps for DMT.
+5. **A slower, later answer to the sound** for effects that follow it: a lag, a slower fall than rise, a middle band
+   where birdsong lives, and a floor under which quiet wind moves nothing.
+
 ## Dreamed pictures beside the references
 
 On 2026-12-02 the second model looked at everything the dreaming scripts have made so far and set it beside the

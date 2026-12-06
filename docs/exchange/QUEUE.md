@@ -27,9 +27,9 @@ has no reply yet. Finish the one you are on first. Every request from 001 to 038
    what figures can mend, and design what they cannot. It makes clips with `tools/page_clip.mjs`, which needs no
    browser window. Changed profiles go on the branch `gm-044`.
 
-Replies 041, 042 and 043 are whole, and parts A and B of reply 044 are in (2026-12-06, merged at 04:15 UTC). Finish
-044 (its parts C and D), then what is left of 037 (its part 3, the sound, and its part 6, the faults). "Close your eyes" is on the
-published page since 2026-12-06: 044's part C asks for the look at closed eyes that 043's part C could not give.
+Replies 041 to 044 are whole (044's parts C and D merged on 2026-12-06). Next: what is left of 037 (its part 3, the
+sound, and its part 6, the faults). Your branch `gm-044` was made before the tunnel, the places at the top of DMT and
+DR-11 reached `main`: if you tune again, start from `origin/main`.
 
 After this, wait for a new request. Do not look for one yourself: the owner tells you when there is one. Each look
 spends your allowance. Push each part as you finish it, so that an allowance that runs out loses

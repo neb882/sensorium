@@ -5,6 +5,10 @@ owner agreed to move it here so that `next` says only what is next. Every entry 
 figures, commit names and "not started" notes are of their day and may be out of date. `docs/PROGRESS.json` and
 `docs/PLAN.md` say where things stand now.
 
+## 2026-12-06, the day (the main session)
+
+19:59 UTC. **The owner's word on the night's report: "yeah everything looks good".** The report listed what landed ("Another version", the places at the top of DMT with two clips and a sheet, DR-11's first part, the row's mend, the save's mend), what is not good yet (a hall stay is weak, closed eyes ignore the places, writing on busy ground, psilocybin and LSD over dark scenes, a skipped frame with no count) and the plan: read reply 044's last parts, then one order for the hall stays and the closed eyes. The main session takes it as a yes to the clips and the plan. It did not name a sound for any draft, so the five listening files still wait. The check for a skipped frame stays out, as the main session advised. **Reply 044 is whole:** its parts C (each draft's picture and closed eyes) and D (five designs) are merged and summed up in `docs/REFERENCES.md`. Its profiles on `gm-044` predate the tunnel, the places and DR-11, so none can be taken whole. What the main session saw for itself and takes into the next DMT order: behind the eyelids the DMT draft stays near black for about two seconds. Its cap on `geometry`'s swings is not taken (flashing is warned of, not capped).
+
 ## 2026-12-06, the night (the main session)
 
 06:17 UTC. The deploy of `main` c8f0d3c passed, and the published DMT draft equals `main`'s, with its new line for visitors (read at 06:17). Nothing is running: no builder, no CI run, no draw.
