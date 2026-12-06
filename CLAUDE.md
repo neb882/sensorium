@@ -46,7 +46,7 @@ What is built:
     channels) and `pulse` (a throb in the level), which change the clip's own sound (AU-17).
 - **Sound in the page.** The page plays a profile's `sound` list over a chosen video's sound, under the loudness guard,
   with a tick box that turns it off, and puts it in a saved video (WB-28, `web/README.md`, "Sound"). The page's five
-  drafts use the first seven effects. The page reads the four readings only when a profile's voices or misheard phrases
+  drafts use nine of the ten between them, all but `auditory-misinterpretation`. The page reads the four readings only when a profile's voices or misheard phrases
   can be heard (`amount` above 0 somewhere), and with none it leaves every phrase out.
 
 ## Start here
