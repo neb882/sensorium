@@ -250,11 +250,11 @@ const without = (vp9 = false) => `{
 }`;
 
 /**
- * Saves the wall through dph-datura-draft at 0.05 (DR-05's clip), measures frame 25's flat blocks, and plays the saved file
+ * Saves the wall through deliriants-draft at 0.05 (DR-05's clip), measures frame 25's flat blocks, and plays the saved file
  * in the page. Returns { share, bytes, codec }.
  */
 async function saveWall(page, name) {
-  await page.locator('#profile-list').selectOption('dph-datura-draft');
+  await page.locator('#profile-list').selectOption('deliriants-draft');
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await setSlider(page, '#intensity', 0.05);
   assert.equal(await page.locator('#intensity').inputValue(), '0.05');
@@ -273,7 +273,7 @@ async function saveWall(page, name) {
   return { share, bytes, codec, line };
 }
 
-pageTest('a dim, smooth wall saved through dph-datura-draft at 0.05 (WB-37): at most 0.04 of frame 25\'s 8 by 8 blocks are flat to within 0.6 of a level (the page\'s VP8 left 0.43), the file is AV1 with its colour tags, and the test browser plays it', async (page) => {
+pageTest('a dim, smooth wall saved through deliriants-draft at 0.05 (WB-37): at most 0.04 of frame 25\'s 8 by 8 blocks are flat to within 0.6 of a level (the page\'s VP8 left 0.43), the file is AV1 with its colour tags, and the test browser plays it', async (page) => {
   const { share, codec, line } = await saveWall(page, 'wall-saved');
   assert.ok(share <= 0.04, `${share.toFixed(3)} of the blocks are flat`);
   assert.equal(codec, 'av1', line);

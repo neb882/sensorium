@@ -113,7 +113,7 @@ export async function encodeClip(page, clip, { fps = 24, repeat = 1, tone = null
  * lossless (VP9) by ffmpeg into `file`, which the test browser plays. Its light is a sum of broad waves and a slope, from
  * about 20 to 75 levels, a little warmer than grey, with a fixed grain of 1.5 levels from crest to trough, as a camera's
  * picture of a wall at dusk has: none of its 8 by 8 blocks is flat to within 0.6 of a level (`flatShare`, about 0.01 of
- * them as the page draws it through dph-datura-draft at 0.05).
+ * them as the page draws it through deliriants-draft at 0.05).
  */
 export function dimWall(ffmpeg, file, { frames = 30 } = {}) {
   const W = 1280;

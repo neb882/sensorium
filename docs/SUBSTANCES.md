@@ -161,7 +161,7 @@ holds no name, such as a paper's PMC number, stays so that a reader can find the
 
 ### What the pages list, beside what is built
 
-| Effect as the sources name it | Deliriant page | Built here |
+| Effect as the sources name it | What the three pages say (the class's own, and two on single deliriants) | Built here |
 |---|---|---|
 | Visual acuity suppression | listed: from blurry sight to none, or blurred until reading is impossible; can last days | `visual-acuity-suppression` |
 | Double vision | listed (common at the higher ranges) | `double-vision` |

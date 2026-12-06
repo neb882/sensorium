@@ -411,7 +411,7 @@ const BLINK_SOUND = {
 test('the sound that follows the blinks (AU-13) through the page is the Python\'s render_sound within 1e-6 with the Python\'s blinks seed, under the caps', () => {
   // The draft's picture with only its first sound entry, the muffling: its voices cut phrases from the recordings, which
   // this test does not load (sound-recorded.test.mjs holds those to the Python).
-  const draft = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/drafts/dph-datura-16.json'), 'utf8'));
+  const draft = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/drafts/deliriants-16.json'), 'utf8'));
   assert.equal(draft.sound[0].effect, 'auditory-suppression');
   const files = [path.join(folder, 'sound-blinks.json'), path.join(folder, 'sound-blinks-draft.json')];
   fs.writeFileSync(files[0], JSON.stringify(BLINK_SOUND));
@@ -476,7 +476,7 @@ const VOICES = {
 test('the voices through the page are the Python\'s render_sound within 1e-6 with the Python\'s seed and readings, under the caps', () => {
   const voicesFile = path.join(folder, 'sound-voices.json');
   fs.writeFileSync(voicesFile, JSON.stringify(VOICES));
-  const profiles = [path.join(ROOT, 'docs/drafts/dph-datura-8.json'), voicesFile];
+  const profiles = [path.join(ROOT, 'docs/drafts/deliriants-8.json'), voicesFile];
   // Silence takes the quiet level; noise its own level over the 3 seconds before. Long enough for every voice to speak.
   const sounds = [
     { name: 'noise', rate: 48000, seconds: 7, channels: 2 },
@@ -633,7 +633,7 @@ test('every draft in docs/drafts plays its sound in the page, its voices too, an
   let voiced = 0;
   for (const file of fs.readdirSync(folder).filter((f) => f.endsWith('.json')).sort()) {
     const data = JSON.parse(fs.readFileSync(path.join(folder, file), 'utf8'));
-    // A draft may name a page prototype (dph-datura-31 names two): the catalogue is the page's, prototypes and all, as
+    // A draft may name a page prototype (deliriants-31 names two): the catalogue is the page's, prototypes and all, as
     // lib/api.js makes it.
     const profile = parseProfile(data, [...EFFECTS, ...prototypeEntries(pageModules, EFFECTS)], () => true, null, SOUND_EFFECTS);
     for (const use of profile.sound) assert.ok(MODULES.has(use.effect.name), `${file}: the page has ${use.effect.name}`);
@@ -667,7 +667,7 @@ test('the time of the tone step and of the caps for 60 seconds of stereo at 4800
 const KNOCK_PROFILES = [
   { file: 'tests/profiles/knocks.json', seconds: 10 },
   { file: 'tests/profiles/heartbeat.json', seconds: 10 },
-  { file: 'docs/drafts/dph-datura-30.json', seconds: 16 },
+  { file: 'docs/drafts/deliriants-30.json', seconds: 16 },
 ];
 
 test('the knocks and the heartbeat through the page are the Python\'s render_sound within 1e-6 with the Python\'s seed, under the caps, and are the input at intensity 0', () => {
@@ -708,7 +708,7 @@ test('the knocks and the heartbeat through the page are the Python\'s render_sou
 });
 
 test('the draft\'s knocks and its heartbeat are each heard: the page without either entry differs, in the stretch where they fall', () => {
-  const file = path.join(ROOT, 'docs/drafts/dph-datura-30.json');
+  const file = path.join(ROOT, 'docs/drafts/deliriants-30.json');
   const source = JSON.parse(fs.readFileSync(file, 'utf8'));
   const sound = synth('noise', 48000, 16, 2);
   const seeds = [3025973463, 1098786188, 1113233527, 5295090]; // the Python's, for the four entries (sound_values.py's _seeds)
@@ -741,7 +741,7 @@ test('the knocks and the heartbeat are the same for the same seed and differ for
 test('the voices are the same for the same seed and differ for another, and the page seeds them as it seeds a picture effect', () => {
   const rate = 44100;
   const sound = synth('noise', rate, 5, 2);
-  const profile = profileOf(path.join(ROOT, 'docs/drafts/dph-datura-8.json'));
+  const profile = profileOf(path.join(ROOT, 'docs/drafts/deliriants-8.json'));
   const recordings = readings();
   const once = renderSound(sound, rate, profile, 1, { recordings });
   assert.equal(largestDifference(once.samples, renderSound(sound, rate, profile, 1, { recordings }).samples), 0, 'the same samples twice');
@@ -764,7 +764,7 @@ test('the test video\'s quiet room is near -40 dB, has its knocks, is the same e
     assert.equal(largestDifference(made, room(rate, 10, 2)), 0, 'the same samples twice');
     const sound = made.map((x) => Float64Array.from(x));
     const limits = caps(sound, rate);
-    for (const file of ['docs/drafts/ketamine-8.json', 'docs/drafts/dph-datura-10.json', 'docs/drafts/lsd-12.json']) {
+    for (const file of ['docs/drafts/ketamine-8.json', 'docs/drafts/deliriants-10.json', 'docs/drafts/lsd-12.json']) {
       const result = renderSound(sound, rate, profileOf(path.join(ROOT, file)), 1);
       assert.equal(result.changed, true, file);
       assertUnderCaps({ samples: result.samples, ...limits }, rate, `the room through ${file}`);

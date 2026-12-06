@@ -408,7 +408,7 @@ def picture_closed(profile, intensity, times, seed):
 
 
 @pytest.mark.parametrize("seed", [0, 7])
-@pytest.mark.parametrize("profile_path", [None, "docs/drafts/dph-datura-16.json"])
+@pytest.mark.parametrize("profile_path", [None, "docs/drafts/deliriants-16.json"])
 def test_the_sounds_closedness_at_each_frame_is_the_pictures(seed, profile_path):
     from sensorium.effects.blinks import view_closed
 

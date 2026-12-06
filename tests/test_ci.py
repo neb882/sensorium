@@ -96,7 +96,7 @@ def kind_of_change(path):
 
 @pytest.mark.skipif(shutil.which("bash") is None, reason="needs bash, as the runner has")
 def test_a_change_to_the_drafts_runs_every_test():
-    # On 2026-12-04 docs/drafts/dph-datura-31.json named two page prototypes and failed sound.test.mjs's test of every
+    # On 2026-12-04 docs/drafts/deliriants-31.json named two page prototypes and failed sound.test.mjs's test of every
     # draft. The branch had changed nothing outside docs/ since main, so its run took the quick path and passed
     # (run 47266474126); DR-05's branch, which had changed code, found the failure (run 47266851158).
     assert kind_of_change("docs/drafts/dmt-24.json") == "everything"

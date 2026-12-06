@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-05",
+  "updated": "2026-12-06",
   "about": "The short state of the work. Read it first after any restart; docs/PIPELINE.md says how work is run and BRIEF.md holds the planning handoff. Only the orchestrator edits it. A goal is open until its outcome is confirmed, then closed; it is with_owner when three rounds did not settle it or the decision is the owner's to make.",
   "goals": [
     {
@@ -108,6 +108,7 @@
   ],
   "next": [
     "docs/PLAN.md holds the queue and stands over this list where they differ. What happened, day by day, is in docs/LOG.md (it stood in this list until 2026-12-04). Add a dated line there when an order, a decision or a dead end lands; keep this list to what is next.",
+    "The owner's picks of 2026-12-06 (docs/PLAN.md has the order): 1. \"What am I seeing\", a saved video with the original beside it, and a closed-eyes mode; 2. effects that follow the sound; 3. every surface effect follows the camera's motion, then a trial of depth; 4. the microphone with the camera. None is built yet. The week's usage stood at 62 percent on 2026-12-06 and resets on 2026-12-07 at 13:00 UTC: step 1 before the reset, the rest after.",
     "On main since 2026-12-04 (f54fd3c, CI green on 0b6ad1a; the deploys passed and the published page was opened): the save fix (a frame gone back for is asked for at the middle of its span), Save in the main row with smaller downloads, WB-38 (come-down and default course), FX-42 (the top of the DMT arc), each profile's description for visitors, psilocybin's fringe halved, and AU-18 (no voice is made in code, `recorded` is gone). Owed: the owner's word on whether the 30-second video now saves (the fix has not been tried on the owner's computer; a save that gives up now says which frame was not shown and what the browser showed in its place).",
     "AU-19 is on main at 53bf9bf (2026-12-04, CI green on 9e59363, deploy passed): the deliriant's voices take their level from the input and are listed last, louder, nearer and more often. The owner: \"The voices are good now\". The owner kept the trial room after the voices (\"as long as it's accurate\"; its tail measured 2.74 seconds, inside reply 036's 1.5 to 3): on the session branch, kept as docs/drafts/deliriants-33.json. Owed: CI green, then main, and a look at the published page. Found on the way: at `keep` 0 a room's tail is up to 28 dB under the sound it trails, so the draft's earlier room (`room` 0.6, no `keep`) mostly turns the sound down; left as it is. Not ordered: `knocks` and `heartbeat` still take their size from the sound after the muffling; `tests/golden/sound/misinterpretation.json` holds no misheard phrase; `usesRecorded` in `web/lib/sound/voices.js` could be renamed. The room after the voices (deliriants-33) went to main with WB-39 at a4b4cc6 on 2026-12-04, and the published page lists it last.",
     "WB-39, the owner's word of 2026-12-04, is on main at a4b4cc6 (CI green on 70582fe, deploy passed, the published page opened as a returning visitor): every visit opens on the test video and plays it (it waits on its first frame under reduced motion), the first press anywhere starts the sound, and the course is on for everyone once (the memory's mark course: 2). The owner was told on 2026-12-04.",
@@ -520,6 +521,21 @@
       "date": "2026-12-05",
       "what": "The rating page follows the rule that flashing is warned of and not capped: before a sitting the rater chooses \"Show the clips as made\" or \"Reduce flashing\" (neither is chosen at first; \"Reduce flashing\" is where the device asks for reduced motion), no clip is left out for flashing, and the saved file says which was chosen (WB-42).",
       "why": "The main session's decision, told to the owner on 2026-12-05, who may overrule it: the owner's rule of 2026-12-04 is that flashing is warned of and not capped, the rating page was built before it, and a page that left out every clip over the limit would leave out much of a DMT set."
+    },
+    {
+      "date": "2026-12-05",
+      "what": "The deliriant profile is \"Deliriants\" and no deliriant substance, plant or brand is named in any file or file name, dated records included (HK-11, done 2026-12-06; `tests/test_rules.py` holds it). A source or reference on a single one, or whose address or title holds such a name, is described and credited in words and not named or linked; the addresses taken out are listed by file, line and short hash in docs/reports/HK-11b.md. The profile's slider is tied to no named dose range. Git's history keeps the old names and is not rewritten.",
+      "why": "The owner's word of 2026-12-05: naming actual substances seems harmful for this class. Asked how far, the owner chose to name neither of the two the profile was named for and to change everything in the tree. That it covers every deliriant name is the main session's reading, which the owner may overrule."
+    },
+    {
+      "date": "2026-12-06",
+      "what": "What is built next, by the owner's choice from two lists the main session offered: effects that stay on the scene (motion first, then a trial of depth), less process, a closed-eyes mode, effects that follow the sound, the microphone with the camera, and a list of what is in play (\"What am I seeing\"). The main session's calls on the three left to it: a saved video with the original beside it is built; an offline page waits until after depth; a headset view is not built. The order is in docs/PLAN.md, \"The owner's picks of 2026-12-06\". None of it is built yet.",
+      "why": "The owner's word of 2026-12-06 (\"From your first list: 2 and 6. From your second list: 1, 2, 3, 4, and then make your own call regarding 5, 6, 7\"). The main session's disagreements, told to the owner the same day: the microphone is the largest and goes last, because the page makes changed sound ahead of time for a whole clip and its loudness guard caps against that clip's loudest moment; tuning by people was not chosen, so what is added is more guesses, and the owner is asked for a look at each new mode; effects that follow the sound flash by design, and the flash count has not been checked against an established tester."
+    },
+    {
+      "date": "2026-12-06",
+      "what": "Less process (the owner's choice of 2026-12-06): a small job gets no report file, and its builder's last message and the log's line are its record; a new feature lands in the page only, with page tests and no Python version; orders, the reader and CI stay. A push of documents to the session branch should not cancel and run again the whole suite: not built yet.",
+      "why": "The main session's proposal, chosen by the owner. The reader stays because it found a fault in every order of the week of 2026-12-05. Three whole runs were cancelled on 2026-12-05 by pushes of work orders."
     }
   ],
   "open_questions": [

@@ -602,7 +602,7 @@ test('a set that fails its check is left out with a line that names no file, the
   const { context, page, seen, look } = await openRating({ sets });
   try {
     const line = await page.locator('#left-out-sets').innerText();
-    assert.equal(line, 'Part 2 of 4 could not be prepared and is left out. a third test substance could not be prepared and is left out.');
+    assert.equal(line, 'The clips for part 2 of 4 could not be prepared and are left out. The clips for a third test substance could not be prepared and are left out.');
     assert.equal(/broken|\.json|sets\//i.test(line), false, 'the line names no file and no set');
     assert.deepEqual(await page.locator('#substances legend').allInnerTexts(), ['ketamine', 'the second test substance']);
     await choose(page, 0, 'skipped');

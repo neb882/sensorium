@@ -1,6 +1,7 @@
 # HK-11: the deliriant profile is "Deliriants" and names no substance
 
-> **Status 2026-12-05:** written by the main session. Read by a reader, whose findings are written in. Not started.
+> **Status 2026-12-05:** written by the main session. Read by a reader, whose findings are written in. Done 2026-12-06: parts A and B by two
+> builders (`docs/reports/HK-11a.md`, `docs/reports/HK-11b.md`), part C by the main session.
 > **2026-12-05:** for two builders at once, part A and part B, on files that do not overlap. The main session does
 > part C after both are merged.
 

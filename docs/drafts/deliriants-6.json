@@ -1,13 +1,13 @@
 {
   "format": 1,
-  "name": "dph-datura-7",
+  "name": "deliriants-6",
   "class": "deliriant",
-  "about": "Diphenhydramine and datura, seventh draft (2026-12-02): dph-datura-6 with the two changes to built effects reply 034 (section 2) asks for, built in FX-27: dark shapes with smoky rims (external-hallucination feather 1) and a little larger (size 0.18), and mist that keeps to the lower part of the frame (visual-haze floor 0.6). Every figure is guessed.",
+  "about": "Deliriants, sixth draft (2026-12-02): deliriants-5 with the settings reply 034 (section 2) gives after watching it beside videos 12 and 4: sparser bursts of dark shapes (every 12 seconds), half the fine wobble on straight edges, broader and slower eddies, and mist that rises faster and is a little paler. The shapes' softer rims need a change to the effect, not built yet. Every figure is guessed.",
   "effects": [
     {
       "effect": "magnification",
       "standing": "guessed",
-      "source": "Kept mild from dph-datura-3.",
+      "source": "Kept mild from deliriants-3.",
       "params": {
         "zoom": [
           [
@@ -34,7 +34,7 @@
     {
       "effect": "drifting",
       "standing": "guessed",
-      "source": "Lowered from dph-datura-3 (0.02 at size 0.12 bent doorways into S-curves) to subtle fine jitter matching videos 4 and 12. Reply 034, section 2, difference 2: amount 0.003 at 1, size 0.1, speed 0.25, so door jambs stay nearly straight.",
+      "source": "Lowered from deliriants-3 (0.02 at size 0.12 bent doorways into S-curves) to subtle fine jitter matching videos 4 and 12. Reply 034, section 2, difference 2: amount 0.003 at 1, size 0.1, speed 0.25, so door jambs stay nearly straight.",
       "params": {
         "amount": [
           [
@@ -151,7 +151,7 @@
     {
       "effect": "visual-haze",
       "standing": "guessed",
-      "source": "Replaced bright 0.72 burst fog with steady dim smoky veil matching videos 4 and 12. dph-datura-5 gathers this dim haze into banks of smoke that drift slowly up (patchy 1, rise to 0.04 of the fitted height a second, FX-23), and thickens it to 0.25 where the banks lie, for the slow-rolling smoke of reference videos 4 and 12 (reply 033, section 2, difference 3); the thickness, the banks and the rate are guessed. Reply 034, section 2, difference 3: rise 0.07 at 1 and lightness 0.35. Reply 034, section 2, difference 3: video 12's mist lies on the floor, so the veil is kept mostly to the lower half of the frame (floor 0.6, FX-27); the share is guessed.",
+      "source": "Replaced bright 0.72 burst fog with steady dim smoky veil matching videos 4 and 12. deliriants-5 gathers this dim haze into banks of smoke that drift slowly up (patchy 1, rise to 0.04 of the fitted height a second, FX-23), and thickens it to 0.25 where the banks lie, for the slow-rolling smoke of reference videos 4 and 12 (reply 033, section 2, difference 3); the thickness, the banks and the rate are guessed. Reply 034, section 2, difference 3: rise 0.07 at 1 and lightness 0.35.",
       "params": {
         "density": [
           [
@@ -192,12 +192,6 @@
             1,
             0.07
           ]
-        ],
-        "floor": [
-          [
-            0,
-            0.6
-          ]
         ]
       }
     },
@@ -225,7 +219,7 @@
     {
       "effect": "contrast",
       "standing": "guessed",
-      "source": "Kept gentle shadow/midtone flattening from dph-datura-3.",
+      "source": "Kept gentle shadow/midtone flattening from deliriants-3.",
       "params": {
         "amount": [
           [
@@ -248,7 +242,7 @@
     {
       "effect": "external-hallucination",
       "standing": "guessed",
-      "source": "Two makers of the reference videos show soft black blobs that bloom in bursts and drift across the room (docs/exchange/032-how-the-new-references-were-made.reply.md, Part B, video 12, effect 12.3: 5 to 8 blobs a burst, 0.04 to 0.14 of the height across, gone in 2 to 3 seconds, and the likeness to videos 4 and 5 the reply finds after it; and the list of shared techniques, item 7, dark deliriant rooms with drifting smoke). PsychonautWiki lists hallucinations of things that are not there for the deliriants (docs/SUBSTANCES.md). The darkness, 8 blobs a burst, 0.15 of the height across (the top of both ranges) and a burst every 6 seconds are guessed (raised by the orchestrator on 2026-12-02 after the first look clip, where the blobs at the defaults were hard to pick out); the life of 2.5 seconds is the effect's default. Reply 034, section 2, difference 1: a burst every 12 seconds, sparse rather than rhythmic. Reply 034, section 2, difference 1: soft smoky rims in place of clear ones (feather 1, FX-27) and a size of 0.18 of the height, inside the 0.14 to 0.18 the reply gives.",
+      "source": "Two makers of the reference videos show soft black blobs that bloom in bursts and drift across the room (docs/exchange/032-how-the-new-references-were-made.reply.md, Part B, video 12, effect 12.3: 5 to 8 blobs a burst, 0.04 to 0.14 of the height across, gone in 2 to 3 seconds, and the likeness to videos 4 and 5 the reply finds after it; and the list of shared techniques, item 7, dark deliriant rooms with drifting smoke). PsychonautWiki lists hallucinations of things that are not there for the deliriants (docs/SUBSTANCES.md). The darkness, 8 blobs a burst, 0.15 of the height across (the top of both ranges) and a burst every 6 seconds are guessed (raised by the orchestrator on 2026-12-02 after the first look clip, where the blobs at the defaults were hard to pick out); the life of 2.5 seconds is the effect's default. Reply 034, section 2, difference 1: a burst every 12 seconds, sparse rather than rhythmic.",
       "params": {
         "darkness": [
           [
@@ -281,11 +275,11 @@
         "size": [
           [
             0,
-            0.18
+            0.15
           ],
           [
             1,
-            0.18
+            0.15
           ]
         ],
         "every": [
@@ -296,12 +290,6 @@
           [
             1,
             12.0
-          ]
-        ],
-        "feather": [
-          [
-            0,
-            1.0
           ]
         ]
       }
@@ -336,7 +324,7 @@
     {
       "effect": "visual-noise",
       "standing": "guessed",
-      "source": "Lowered from heavy TV snow (0.14) to subtle dark-room chromatic grain (0.055) matching videos 4 and 15. dph-datura-5 keeps much of the grain to drifting patches (patchy 0.7, FX-23), for the dark-room chromatic static of the deliriant references (reply 032, the list of shared techniques, item 7); guessed.",
+      "source": "Lowered from heavy TV snow (0.14) to subtle dark-room chromatic grain (0.055) matching videos 4 and 15. deliriants-5 keeps much of the grain to drifting patches (patchy 0.7, FX-23), for the dark-room chromatic static of the deliriant references (reply 032, the list of shared techniques, item 7); guessed.",
       "params": {
         "amount": [
           [

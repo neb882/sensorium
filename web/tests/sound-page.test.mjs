@@ -26,7 +26,7 @@ const SOUND_PROFILE = {
   effects: [],
   sound: ketamine7.sound,
 };
-const dphDatura8 = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/drafts/dph-datura-8.json'), 'utf8'));
+const deliriants8 = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/drafts/deliriants-8.json'), 'utf8'));
 const EFFECTS = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/effects.json'), 'utf8'));
 const SOUND_EFFECTS = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/sound-effects.json'), 'utf8'));
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
@@ -209,7 +209,7 @@ pageTest('a change of the profile or of the intensity while a clip plays is hear
   await page.locator('#position').evaluate((input) => { input.value = '0.5'; input.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.locator('#play').click();
   await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
-  const voices = { ...SOUND_PROFILE, name: 'voices-test', sound: dphDatura8.sound };
+  const voices = { ...SOUND_PROFILE, name: 'voices-test', sound: deliriants8.sound };
   await changeWhilePlaying(page, 'another profile with a sound list', () => chooseProfile(page, voices, 'voices-test.json'));
   assert.ok((await soundState(page)).videoTime < 5, 'the clip has not ended: the change was made in the first seconds');
   await changeWhilePlaying(page, 'the intensity slider', () => setSlider(page, '#intensity', 0.9));
@@ -226,7 +226,7 @@ pageTest('the same on the test video, which loops: a change at 6 seconds of its 
   await page.locator('#position').evaluate((element) => { element.value = '6'; element.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.locator('#play').click();
   await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
-  const voices = { ...SOUND_PROFILE, name: 'voices-test', sound: dphDatura8.sound };
+  const voices = { ...SOUND_PROFILE, name: 'voices-test', sound: deliriants8.sound };
   await changeWhilePlaying(page, 'another profile with a sound list', () => chooseProfile(page, voices, 'voices-test.json'), { loops: 10 });
   await changeWhilePlaying(page, 'the intensity slider', () => setSlider(page, '#intensity', 0.9), { loops: 10 });
   await page.locator('#play').click();
@@ -436,7 +436,7 @@ pageTest('the track follows another video element, with the sound already read',
 pageTest('the voices: the page\'s track is the modules\' own render with the seed of lib/seed.js, and under the caps', async (page) => {
   // The Python draws the voices' seed from its own stream, which the page does not have (lib/sound/render.js), so the
   // track is held to the page's modules in node with the page's seed; sound.test.mjs holds those to the Python.
-  const voices = { ...SOUND_PROFILE, name: 'voices-test', sound: dphDatura8.sound };
+  const voices = { ...SOUND_PROFILE, name: 'voices-test', sound: deliriants8.sound };
   await loadClip(page, clip, 'sound.webm');
   const mark = await soundMark(page);
   await chooseProfile(page, voices, 'voices-test.json');
@@ -562,9 +562,9 @@ pageTest('the time to make the track for a 60-second stereo clip in the page (me
   const whole = Date.now() - started;
   assert.equal(state.made.used, true);
   console.log(`# 60 s of stereo sound at ${state.rate}: the worker made the track in ${state.made.took.toFixed(0)} ms; from choosing the profile to the track in place, ${whole} ms`);
-  // The voices of the dph-datura-8 draft at 1, beside its suppression.
+  // The voices of the deliriants-8 draft at 1, beside its suppression.
   const again = Date.now();
-  await chooseProfile(page, { ...SOUND_PROFILE, name: 'voices-test', sound: dphDatura8.sound }, 'voices-test.json');
+  await chooseProfile(page, { ...SOUND_PROFILE, name: 'voices-test', sound: deliriants8.sound }, 'voices-test.json');
   // The profile is in use once its sliders are; the intensity is set after it, so that the track waited for is at 1.
   await page.locator('.sound-param[data-param="voices"]').waitFor({ state: 'attached', timeout: 10000 });
   mark = await soundMark(page);
@@ -575,14 +575,14 @@ pageTest('the time to make the track for a 60-second stereo clip in the page (me
   for (const name of ['voices', 'vary', 'deep']) assert.equal(await page.locator(`.sound-param[data-param="${name}"]`).count(), 1, `a slider for ${name}`);
   assert.equal(await page.locator('.sound-param[data-param="recorded"]').count(), 0, 'no slider for recorded');
   console.log(`# 60 s of stereo sound at ${voiced.rate} with the voices at 1: the worker made the track in ${voiced.made.took.toFixed(0)} ms; from choosing the profile to the track in place, ${Date.now() - again} ms`);
-  // The voices of dph-datura-14 at 1 (the readings were read and decoded for dph-datura-8's).
+  // The voices of deliriants-14 at 1 (the readings were read and decoded for deliriants-8's).
   const recorded = Date.now();
-  const draft14 = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/drafts/dph-datura-14.json'), 'utf8'));
+  const draft14 = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/drafts/deliriants-14.json'), 'utf8'));
   mark = await soundMark(page);
   await chooseProfile(page, { ...SOUND_PROFILE, name: 'recorded-test', sound: draft14.sound }, 'recorded-test.json');
   const heard = await soundSettled(page, mark, 120000);
   assert.equal(heard.made.used, true);
-  console.log(`# 60 s of stereo sound at ${heard.rate} with the recorded voices of dph-datura-14 at 1: the worker made the track in ${heard.made.took.toFixed(0)} ms; from choosing the profile to the track in place, ${Date.now() - recorded} ms`);
+  console.log(`# 60 s of stereo sound at ${heard.rate} with the recorded voices of deliriants-14 at 1: the worker made the track in ${heard.made.took.toFixed(0)} ms; from choosing the profile to the track in place, ${Date.now() - recorded} ms`);
 });
 
 /** The four readings as the Python reads them, in the order of `RECORDINGS` (`recordings` of sound_values.py). */

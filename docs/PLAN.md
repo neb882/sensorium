@@ -157,7 +157,7 @@ orchestrator reviews and merges. RV-01 is dropped.
 | HK-08 | The guard test that still times out on CI now and then ("a video that flashes by itself through the flashing effect"): the reader found its clip's levels stand on the edge of the count's threshold (`docs/work-orders/HK-08-the-guard-test-that-still-times-out.md`) | done 2026-12-05, merged at fd3023b: passes at 7 and 11 draws a second, still fails below about 5; `docs/reports/HK-08.md` |
 | HK-09 | A press made while the opening sample picture is fetched was dropped or replaced: the come-up test met it on CI (`docs/work-orders/HK-09-the-come-up-test-whose-test-video-never-showed.md`) | done 2026-12-05 by the main session: `start` in `web/app.js` gives way to a later choice, with a test in `web/tests/opening.test.mjs` |
 | HK-10 | One browser shard takes 28 of its 35 minutes on CI, because `web/tests/rate-page.test.mjs` alone takes about 23: split the file, changing no test (`docs/work-orders/HK-10-one-browser-shard-takes-most-of-its-time-limit.md`) | order written and read 2026-12-05; a builder has it |
-| HK-11 | The deliriant profile becomes "Deliriants" and no deliriant substance is named anywhere in the tree, records and file names included: the owner's word of 2026-12-05 (`docs/work-orders/HK-11-the-deliriant-profile-names-no-substance.md`) | order written and read 2026-12-05; two builders have it (part A the live files, part B the records) |
+| HK-11 | The deliriant profile becomes "Deliriants" and no deliriant substance is named anywhere in the tree, records and file names included: the owner's word of 2026-12-05 (`docs/work-orders/HK-11-the-deliriant-profile-names-no-substance.md`) | done 2026-12-06: parts A and B by two builders, the rule and its test by the main session |
 | WB-44 | Rating sets for DMT and for deliriants, whose drafts name effects only the page draws: figures on record made by the page, seeds and a parity frame for a side with those effects taken out, and what a sitting does where its count differs from the record | done 2026-12-05: sets `dmt-1` and `deliriants-1`, merged into the session branch; `docs/reports/WB-44.md` |
 | dropped | FL-06: the flash count that sees patterns smaller than a block. Built on the branch `fl-06`, not merged: the owner's word of 2026-12-04 | | |
 | done | FX-38: the oldest faults in the picture. `fx-38a`: a read beyond the frame drops out, grain keeps the mean light, no jolt found at the end of a rise. `fx-38b`: haze and blur in even steps, highlights that roll off, colour within its room; the vivid drafts' vividness doubled after it (session branch 2026-12-03). Carrying a pattern with the picture's movement (faults 1 and 3) is a proposal in `docs/reports/FX-38a.md`, not built yet | two builder sessions | |
@@ -188,6 +188,26 @@ orchestrator reviews and merges. RV-01 is dropped.
   (WB-32). Their pasted settings become the profile, marked "matched".
 - **Ask the adviser only for designs** (a new family of effects, a change to how renders are computed), one
   question at a time. FX-35 and FX-36 qualify if the lane's design differs from the order.
+
+## The owner's picks of 2026-12-06
+
+The owner chose what is built next from two lists the main session offered (`docs/PROGRESS.json`,
+`decisions_in_force`). None of it is built yet. Each lands in the page only, as a prototype with page tests.
+
+| Step | What | Standing |
+|---|---|---|
+| 1 | **"What am I seeing":** a list beside the picture of the effects in play at the current intensity, each with a plain line and a link to its Effect Index entry | not built yet |
+| 1 | **A saved video with the original beside it** (the main session's call) | not built yet |
+| 1 | **Closed eyes:** a button that takes the picture to dark and shows what each profile's sources describe behind closed eyelids. The main session writes down first what each profile shows, from the Effect Index and the kept references | not built yet |
+| 2 | **Effects that follow the sound:** geometry, breathing and colour follow the level and the beat of a video's sound. It goes through the flash count and the "reduce flashing" choice | not built yet |
+| 3 | **Effects that stay on the scene.** First every surface effect follows the camera's shift, turn and zoom (today `web/lib/follow.js` gives one shift of the whole picture, and two effects use it). Then a trial of depth from one picture, shown to the owner before anything is kept: it needs a model of tens of megabytes kept in the repository, and it may not run on a phone | not built yet |
+| 4 | **The microphone with the camera,** for headphones. The page makes changed sound ahead of time for a whole clip, so this needs the sound effects on a stream, a loudness guard that does not know the loudest moment ahead, and a stop for howl through speakers. It starts with the added sounds and the muffling | not built yet |
+| later | **An offline page,** after depth: a kept page must not serve an old version after a fix | not built yet |
+| no | **A headset view:** a warping world that moves with the head invites sickness, flashing is closer to the eye, and nothing here can test it. Looked at again once effects stay on the scene | not built |
+
+Not chosen: tuning by people, dropping the Python renderer for pictures, a way for ratings to reach the owner without
+email, and a check of the flash count against an established tester. The main session asked the owner for a look at
+each new mode when it is ready, and for the flash check before effects that follow the sound are on by default.
 
 ## Waiting on the owner
 

@@ -63,10 +63,10 @@ The sets made so far (the table is in `web/tests/make_set.py`, `SETS`; every fig
 | `psilocybin-1` | psilocybin | `psilocybin-draft` | `docs/drafts/psilocybin-1.json` | `lsd-draft` |
 | `lsd-1` | LSD | `lsd-draft` | `docs/drafts/lsd-1.json` | `psilocybin-draft` |
 | `dmt-1` | DMT | `dmt-draft` | `docs/drafts/dmt-1.json` | `lsd-draft` |
-| `dph-datura-1` | diphenhydramine or datura | `dph-datura-draft` | `docs/drafts/dph-datura-1.json` | `ketamine-draft` |
+| `deliriants-1` | deliriants | `deliriants-draft` | `docs/drafts/deliriants-1.json` | `ketamine-draft` |
 
 The last two sets (WB-44) have sides only the page draws. `dmt-draft` names `transformations` and `geometry`, and
-`dph-datura-draft` names `projections` and `apparitions`: prototypes, which only the page draws (`web/prototypes.json`), so
+`deliriants-draft` names `projections` and `apparitions`: prototypes, which only the page draws (`web/prototypes.json`), so
 the Python cannot render `s1` and `s4` of either set. Those two sides are held only to the test browser's own count: the set
 holds a `page` figure for each (the count of the clip as the test browser drew it when the set was made) and no `python`
 one, and a sitting's count of such a clip is compared with it and never leaves the clip out (see "A set keeps its own
