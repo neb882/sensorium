@@ -48,3 +48,72 @@
 4. A profile cannot place sound-triggered visual accents on the left or right side of the frame to match stereo sound direction, because `features` averages all audio channels to mono before measuring bands and onsets.
 5. A profile cannot restrict sound-triggered pastel colour flashes strictly to ripple crests or pattern borders while leaving the underlying scene's hue untouched, because `hears` on a colour effect acts uniformly across the image.
 6. A profile cannot switch or blend pattern geometry characters (such as soft circular rosettes vs sharp triangular facets) in response to sound timbre or transients, because `hears` cannot drive discrete or steady character parameters like `folds` or `form`.
+
+---
+
+## Part B: the low end of the slider
+
+Local downloads kept in `out/gm-047/` (`xxqsqZfrjwM.mp4`, `lC0rOQ45wU0.mp4`) and `out/gm-046/` (`urw0MFQU_es.mp4`), not committed.
+
+### Measured lengths and 20th-second checks (`0:20`)
+
+1. **<https://www.youtube.com/watch?v=xxqsqZfrjwM>** (Symmetric Vision, `"Low-dose Mushroom Replication"`, mushrooms, `"low-dose"`):
+   - **Measured length:** `61.11 s` (`1:01`).
+   - **Seen and heard at `0:20`:** Looking straight down at a light grey-tan pitted concrete sidewalk slab above two dark hiking boots at bottom centre, tiny dark surface pits across the middle and right-middle of the slab have momentarily organised into two or three faint circular rosette rings (`~0.12` to `0.18` of frame height across, `~25` to `35%` solid) with slight slow breathing warp, while the boots, straight concrete joints, and concrete hue stay completely unchanged. Audio is quiet natural wind across the microphone with faint distant outdoor air.
+2. **<https://www.youtube.com/watch?v=lC0rOQ45wU0>** (Symmetric Vision, `"Low dose symmetrical texture repetition"`, `"Low dose"`):
+   - **Measured length:** `52.48 s` (`0:52`).
+   - **Seen and heard at `0:20`:** Looking straight down at sunlit tan-ochre pebbled aggregate paving tiles above two dark shoes at bottom centre, translucent circular and hexagonal symmetrical rosettes (`~0.10` to `0.15` of frame height across, `~35` to `45%` solid) bloom across `~45` to `55%` of the pebbled ground, rearranging the pebbles' own tan and brown grain into tiled stars with zero foreign colour. Audio is crisp natural birdsong chirping in quiet breeze.
+3. **<https://www.youtube.com/watch?v=urw0MFQU_es>** (Symmetric Vision, coastal dunes fast come-up; already catalogued in reply 046, used here for its opening seconds):
+   - **Measured length:** `67.34 s` (`1:07`, three ~22 s repeating wave cycles).
+   - **Seen and heard at `0:20`:** Looking across the sunlit coastal sand path, marsh grass tufts, dark left stream, leaning olive-green tree on the right, and blue sky with soft white clouds, the first wave is easing back near `0:20`: the leaning tree foliage and grass tufts hold gentle fluid drifting and soft edge-echo blur (`~15` to `25%` solid) while the sky remains clean blue and white. Audio is a steady quiet outdoor cicada-like hum with a low passing distant engine rumble.
+
+### B.1. First, second, and third visible changes (and what stays unaltered)
+
+- **`xxqsqZfrjwM` (mushrooms, `"low-dose"`):**
+  - **First (`0:05` to `0:09`):** Very gentle slow drifting and breathing warp across the interior of the concrete slab (`~50` to `60%` of frame, `~10` to `15%` solid, slow `~6` to `8 s` cycle) paired with subtle micro-contrast crispness on the dark pits.
+  - **Second (`0:10` to `0:21`, peaking `0:19` to `0:20` and again `0:39` to `0:41`):** Localized symmetrical texture repetition where concrete pits mirror into faint circular rosettes (`~0.12` to `0.18` of frame height across, `~25` to `35%` solid, covering `~35` to `50%` of the slab in uneven patches, slow `~6` to `10 s` ebb-and-flow waves that recede nearly clean at `0:23` and `0:35`).
+  - **Third (`0:26` to `0:33`):** Faint localized bilateral mirroring among pits directly above the boots (`~25%` of frame, `~20` to `30%` solid, very slow drift), plus a brief hint of soft focus during peak drift (`0:15` to `0:16`).
+  - **Wholly unaltered:** The hiking boots, the exact grey-tan hue and exposure of the concrete (zero colour shift, zero saturation lift), straight expansion joints, and zero drawn lines, chromatic fringes, tracers, or glow.
+- **`lC0rOQ45wU0` (`"Low dose"`, symmetrical texture repetition):**
+  - **First (`0:06` to `0:11`):** Sparse isolated symmetrical texture repetition on two or three spots (`~10` to `20%` of frame, `~15` to `25%` solid, cell diameter `~0.10` to `0.14` height, slow `~5` to `8 s` pulse).
+  - **Second (`0:12` to `0:20`, fading near-clean at `0:23` to `0:28`, second wave `0:30` to `0:44`):** Tiled circular and hexagonal rosettes spread over `~50` to `65%` of the textured pebble slabs (`~35` to `45%` solid, `~0.10` to `0.15` height across) with faint breathing drift (`~5` to `8 s` cycle).
+  - **Third (`0:15` to `0:20` and `0:34` to `0:40`):** Subtle local acuity crispness inside the active rosettes (`~10` to `15%`), making individual pebble grains stand out cleanly.
+  - **Wholly unaltered:** The shoes, the dark top dirt border, the exact tan-ochre hue and brightness of the pebbles (zero colour shift, zero saturation push, zero coloured lines), straight block grid seams, and zero glow, blur, tracers, or chromatic aberration.
+- **`urw0MFQU_es` (first seconds `0:00` to `0:10` of fast come-up):**
+  - **First (`0:01` to `0:03`):** Gentle fluid drifting across the leaning tree crown, foreground bush, and grass tufts (`~45` to `55%` of frame, `~15` to `25%` solid, `~3` to `5 s` fluid ripple) plus light micro-clarity on grass and sand.
+  - **Second (`0:04` to `0:08`):** Soft symmetrical texture repetition and delicate surface-hugging ridges selectively inside dense foliage, grass, and sand (`~30` to `45%` of frame, `~20` to `30%` solid, `~4` to `6 s` breathing pace) with mild organic size breathing on the tree crown.
+  - **Third (`0:09` to `0:12`):** Stronger fluid ripple softening across hills and grass (`~50` to `65%` of frame, `~30` to `40%` solid) and mild vividness pop on sunlit greens and sand without turning hues.
+  - **Wholly unaltered in `0:00` to `0:10`:** The blue sky and white clouds (zero patterns or grid), the natural hue of sky, sand, and foliage, and zero chromatic fringes, tracers, or brightness washout.
+
+### B.2. `origin/main` (`32d4759`) drafts at `0.15`, `0.25`, and `0.4` over the five fixed scenes
+
+- **Psilocybin draft (`web/profiles/psilocybin-draft.json`):**
+  - **Nearest setting:** `xxqsqZfrjwM` sits nearest `0.25` in drift weight; `lC0rOQ45wU0` sits nearest `0.4` for rosette visibility alone (at `0.15` and `0.25` rosettes are barely visible); `urw0MFQU_es` opening seconds sit near `0.25` to `0.35`.
+  - **Shown too early:** High colour saturation and hue/brightness shift (`vividness` `0.34` at `0.15`, `0.53` at `0.25`, `0.81` at `0.4`; `stops` `0.08` to `0.18`; `colour-shifting` `0.0125` to `0.025`; `warmth` `0.02` to `0.041`), which already turns the `forest` sky noticeably cyan-bright at `0.25`; early `texture-liquidation` (`0.17` at `0.25`, `0.43` at `0.4`) and `stepped-copies` (`solidity` `0.15` to `0.20`), which smear foliage grain soft while the low-level references stay crisp; early `drifting` wobble on straight architectural lines (`room` window frame already bows at `0.25` to `0.4`); early `tracers` (`0.09` to `0.31`) and `chromatic-aberration` (`0.0012` to `0.0038`); and low `symmetrical-texture-repetition.texture` (`0.3`), which allows faint artifacts near flat edges.
+  - **Held back too long:** `symmetrical-texture-repetition` (`solidity` `0.0375` at `0.15`, `0.0817` at `0.25`, `0.1767` at `0.4`, `cell` `0.05`) is far too faint below `0.4` compared to `xxqsqZfrjwM` and `lC0rOQ45wU0`; `visual-acuity-enhancement` (`0.054` to `0.072`) is nearly absent; `environmental-patterning` (`depth` `0.012` to `0.032`) stays almost invisible below `0.5`.
+- **LSD draft (`web/profiles/lsd-draft.json`):**
+  - **Nearest setting:** Both `xxqsqZfrjwM` / `lC0rOQ45wU0` and `urw0MFQU_es` opening seconds sit nearest `0.25` in overall intensity, because by `0.4` `origin/main`'s LSD draft is already noisy, colour-shifted, and heavily chromatic-fringed.
+  - **Shown too early:** Aggressive `chromatic-aberration` (`spread` `0.0037` at `0.25`, `0.0111` at `0.4`, `outward` `0.45`) produces glaring red-cyan fringes across `moss`, `forest`, `dusk`, and `room`'s door and window frames at `0.4`; early `colour-shifting` (`0.014` to `0.033`, `tint` `0.02` to `0.034`), `environmental-patterning.tint` (`0.12`), and high `colour-enhancement` (`0.34` to `0.81`) push `forest` sky toward cyan already at `0.15` to `0.25`; heavy early `environmental-patterning` (`depth` `0.115` to `0.261`) and `visual-acuity-enhancement` (`0.27` to `0.51`) make `0.15` to `0.25` look over-etched; early `tracers` (`0.09` to `0.31`) and `drifting.smear` (`0.0006` to `0.0016`) do not appear in low-level clips.
+  - **Held back too long:** Clean textured-surface `symmetrical-texture-repetition` (`solidity` `0.03` at `0.15`, `0.067` at `0.25`, `0.147` at `0.4`) is buried under chromatic fringing and sharpening crunch instead of reading cleanly on textured ground.
+
+### B.3. Lower-half (`0` to `0.5`) figures to try on branch `gm-046` (`1f93bb1`)
+
+All open-eye hue-turning controls remain strictly `0` (`colour-shifting.amount = 0`, `colour-shifting.tint = 0`, `environmental-patterning.tint = 0`, `brightness-alteration.warmth = 0`). Both updated drafts pass `uv run sensorium check` and `pytest tests/test_rules.py`, with before/after sheets comparing `origin/main` against `gm-046` at `0.15`, `0.25`, and `0.4` over all five scenes:
+
+- **`docs/drafts/gm-046/psilocybin-draft.json`** (sheet: `docs/drafts/gm-046/psilocybin-low-compare-sheet.jpg`, `248 KB`):
+  1. `symmetrical-texture-repetition`: `solidity` `[[0,0], [0.15,0.09], [0.25,0.18], [0.4,0.28], [0.5,0.32], [1,0.55]]`, `cell` `0.07`, `texture` `0.65`, `outward` `0.35` (early textured-ground rosettes while keeping bare sky and plain walls spotless).
+  2. `drifting`: `amount` `[[0,0], [0.15,0.004], [0.25,0.008], [0.4,0.013], [0.5,0.016], [1,0.026]]` (reduces early wobble on straight window and door edges).
+  3. `texture-liquidation`: `amount` `[[0,0], [0.3,0], [0.4,0.08], [0.5,0.2], [1,0.38]]` (delays softening until `0.3`).
+  4. `stepped-copies`: `reach` `[[0,0], [0.25,0], [0.4,0.009], [0.5,0.016], [1,0.035]]`, `solidity` `[[0,0], [0.25,0], [0.4,0.12], [0.5,0.2], [1,0.35]]`.
+  5. `visual-acuity-enhancement`: `amount` `[[0,0], [0.15,0.10], [0.25,0.16], [0.4,0.22], [0.5,0.26], [1,0.42]]` (gentle crispness matching low-level ground grain).
+  6. `environmental-patterning`: `depth` `[[0,0], [0.15,0.02], [0.25,0.05], [0.4,0.09], [0.5,0.12], [1,0.42]]`, `tint` `0`, `texture` `0.75`, `ceiling` `0.70`.
+  7. `colour-enhancement` and `brightness-alteration`: `vividness` `[[0,0], [0.15,0.12], [0.25,0.25], [0.4,0.55], [0.5,0.85], [1,1.4]]`, `stops` `[[0,0], [0.15,0.02], [0.25,0.06], [0.4,0.13], [0.5,0.20], [1,0.44]]`, `warmth` `0`.
+  8. `chromatic-aberration` and `tracers`: held at `0` through `0.25` (`spread` `0.0015` at `0.4`; `tracers.opacity` `0.16` at `0.4`).
+- **`docs/drafts/gm-046/lsd-draft.json`** (sheet: `docs/drafts/gm-046/lsd-low-compare-sheet.jpg`, `265 KB`):
+  1. `chromatic-aberration`: `spread` `[[0,0], [0.25,0], [0.4,0.002], [0.5,0.005], [1,0.011]]`, `outward` `0.85`, `clear` `0.35` (removes red-cyan edge explosions at `0.15` to `0.4`).
+  2. `symmetrical-texture-repetition`: `solidity` `[[0,0], [0.15,0.08], [0.25,0.17], [0.4,0.27], [0.5,0.32], [1,0.76]]`, `cell` `0.07`, `texture` `0.65`, `outward` `0.35`.
+  3. `environmental-patterning`: `depth` `[[0,0], [0.15,0.04], [0.25,0.09], [0.4,0.18], [0.5,0.26], [1,0.48]]`, `tint` `0`, `texture` `0.75`, `ceiling` `0.75`.
+  4. `visual-acuity-enhancement`: `amount` `[[0,0], [0.15,0.14], [0.25,0.24], [0.4,0.40], [0.5,0.55], [1,0.8]]`.
+  5. `drifting`: `amount` `[[0,0], [0.15,0.004], [0.25,0.008], [0.4,0.012], [0.5,0.015], [1,0.032]]`, `smear` `[[0,0], [0.25,0], [0.4,0.0004], [0.5,0.001], [1,0.003]]`.
+  6. `colour-enhancement`, `brightness-alteration`, and `contrast`: `vividness` `[[0,0], [0.15,0.12], [0.25,0.25], [0.4,0.52], [0.5,0.80], [1,1.5]]`, `stops` `[[0,0], [0.15,0.02], [0.25,0.05], [0.4,0.11], [0.5,0.18], [1,0.44]]`, `contrast.amount` `[[0,0], [0.15,0.015], [0.25,0.035], [0.4,0.075], [0.5,0.12], [1,0.26]]`.
+  7. `tracers`: `opacity` `[[0,0], [0.25,0], [0.4,0.16], [0.5,0.35], [1,0.7]]`.
