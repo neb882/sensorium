@@ -85,7 +85,7 @@
     {
       "effect": "chromatic-aberration",
       "standing": "guessed",
-      "source": "Chromatic aberration and diffraction are described outside video 1 for psychedelics (docs/EFFECTS.md; docs/SUBSTANCES.md, PsychonautWiki psilocybin lists diffraction). Coupling radial colour parting to a 4.3-second outer swell is seen only in video 1 (reply 021 section 3 item 1). Lowered base spread to 0.014 at intensity 1 with a 4.3 s wave of depth 0.010 so peaks reach 0.024 while troughs relax to 0.004 and mid-frame red/cyan splitting drops roughly in half. A guess. psilocybin-7 keeps the middle third clear of it (clear 0.33, FX-21), as three makers of the reference videos do (reply 032, the list of shared techniques, item 1). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: spread 0.018 (was 0.005), the depth of spread's 4.3-second wave 0.006 (was 0.002). Guessed; nobody has rated it.",
+      "source": "Chromatic aberration and diffraction are described outside video 1 for psychedelics (docs/EFFECTS.md; docs/SUBSTANCES.md, PsychonautWiki psilocybin lists diffraction). Coupling radial colour parting to a 4.3-second outer swell is seen only in video 1 (reply 021 section 3 item 1). Lowered base spread to 0.014 at intensity 1 with a 4.3 s wave of depth 0.010 so peaks reach 0.024 while troughs relax to 0.004 and mid-frame red/cyan splitting drops roughly in half. A guess. psilocybin-7 keeps the middle third clear of it (clear 0.33, FX-21), as three makers of the reference videos do (reply 032, the list of shared techniques, item 1). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: spread 0.018 (was 0.005), the depth of spread's 4.3-second wave 0.006 (was 0.002). Guessed; nobody has rated it. gm-044 Part B: added subtle high-band hears (0.004 max) on outer chromatic-aberration.spread in step with birdsong calls (Reply 042).",
       "params": {
         "spread": {
           "curve": [
@@ -125,6 +125,29 @@
               ],
               "phase": 0.0
             }
+          ],
+          "hears": [
+            {
+              "feature": "high",
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.25,
+                  0.001
+                ],
+                [
+                  0.5,
+                  0.002
+                ],
+                [
+                  1,
+                  0.004
+                ]
+              ]
+            }
           ]
         },
         "outward": [
@@ -144,7 +167,7 @@
     {
       "effect": "drifting",
       "standing": "guessed",
-      "source": "Drifting is described outside video 1 (docs/SUBSTANCES.md, PsychonautWiki psilocybin; Effect Index drifting, psychedelics first). Keeping the flow strictly to the outer ring on a 4.3-second swell is seen only in video 1 (docs/REFERENCES.md; reply 021 section 3 item 2). Narrowed reach to 0.30 at 0 and 0.20 at 1 and trimmed amount curve and wave depth to 0.006 each so the central oval stays still. A guess. psilocybin-5: raised to a size a person sees, with broader, slower swells than lsd-3. Reply 034, section 3, difference 2: breathe 0.6 and reach 0.8, so the canopy breathes and not only the border. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.038 (was 0.022), the depth of amount's 4.3-second wave 0.01 (was 0.006). Guessed; nobody has rated it.",
+      "source": "Drifting is described outside video 1 (docs/SUBSTANCES.md, PsychonautWiki psilocybin; Effect Index drifting, psychedelics first). Keeping the flow strictly to the outer ring on a 4.3-second swell is seen only in video 1 (docs/REFERENCES.md; reply 021 section 3 item 2). Narrowed reach to 0.30 at 0 and 0.20 at 1 and trimmed amount curve and wave depth to 0.006 each so the central oval stays still. A guess. psilocybin-5: raised to a size a person sees, with broader, slower swells than lsd-3. Reply 034, section 3, difference 2: breathe 0.6 and reach 0.8, so the canopy breathes and not only the border. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.038 (was 0.022), the depth of amount's 4.3-second wave 0.01 (was 0.006). Guessed; nobody has rated it. gm-044 Part B: switched drifting.amount from level (which tracks footsteps and wind) to high (0.016 max) so sharp birdsong drives ripples (Reply 042).",
       "params": {
         "amount": {
           "curve": [
@@ -191,7 +214,7 @@
           ],
           "hears": [
             {
-              "feature": "level",
+              "feature": "high",
               "depth": [
                 [
                   0,
@@ -199,15 +222,15 @@
                 ],
                 [
                   0.25,
-                  0.003
+                  0.004
                 ],
                 [
                   0.5,
-                  0.008
+                  0.009
                 ],
                 [
                   1,
-                  0.014
+                  0.016
                 ]
               ]
             }
@@ -344,7 +367,7 @@
     {
       "effect": "stepped-copies",
       "standing": "guessed",
-      "source": "Tracers and after-images are described outside video 1 for psilocybin (docs/SUBSTANCES.md), whereas static outward radial stepped copies round a clear central oval swelling every 4.3 seconds are seen only in video 1 (reply 018; reply 021 section 3 item 3). Changed reach curve to 0.045 at 0.5 and 0.075 at 1 with 4.3 s wave depth 0.035 and 0.050 (peaks at 0.125 instead of hazy 0.17, troughs pull back to 0.025 so the outer band breathes deeply without vanishing completely at intensity 1), and lowered solidity to 0.30 to 0.38. A guess. psilocybin-7 keeps the middle third clear of it (clear 0.33, FX-21), as three makers of the reference videos do (reply 032, the list of shared techniques, item 1). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: reach 0.06 (was 0.025), the depth of reach's 4.3-second wave 0.03 (was 0.012), solidity 0.35 (was 0.2). Guessed; nobody has rated it.",
+      "source": "Tracers and after-images are described outside video 1 for psilocybin (docs/SUBSTANCES.md), whereas static outward radial stepped copies round a clear central oval swelling every 4.3 seconds are seen only in video 1 (reply 018; reply 021 section 3 item 3). Changed reach curve to 0.045 at 0.5 and 0.075 at 1 with 4.3 s wave depth 0.035 and 0.050 (peaks at 0.125 instead of hazy 0.17, troughs pull back to 0.025 so the outer band breathes deeply without vanishing completely at intensity 1), and lowered solidity to 0.30 to 0.38. A guess. psilocybin-7 keeps the middle third clear of it (clear 0.33, FX-21), as three makers of the reference videos do (reply 032, the list of shared techniques, item 1). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: reach 0.06 (was 0.025), the depth of reach's 4.3-second wave 0.03 (was 0.012), solidity 0.35 (was 0.2). Guessed; nobody has rated it. gm-044 Part B: added outer-ring high-band hears (0.022 max) on stepped-copies.reach so sharp calls bloom in the outer frame while leaving the middle clear (Reply 042).",
       "params": {
         "reach": {
           "curve": [
@@ -383,6 +406,29 @@
                 ]
               ],
               "phase": 0.0
+            }
+          ],
+          "hears": [
+            {
+              "feature": "high",
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.25,
+                  0.004
+                ],
+                [
+                  0.5,
+                  0.01
+                ],
+                [
+                  1,
+                  0.022
+                ]
+              ]
             }
           ]
         },

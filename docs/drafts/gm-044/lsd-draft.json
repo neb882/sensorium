@@ -257,26 +257,51 @@
     {
       "effect": "chromatic-aberration",
       "standing": "guessed",
-      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 from the written sources and reply 033. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed. lsd-8 raises the outer fringes to 0.02 of the height at 1, toward the 0.020 to 0.027 the second model measured at the outer edges of reference video 8 (reply 033, section 1, difference 3), now that the middle third keeps no fringe (clear 0.33, FX-21). Reply 034, section 1, difference 3: outward 0.45 and spread 0.016 at 1, for video 8's mostly sideways parting. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: spread 0.027 (was 0.016). 0.027 is the outer offset reply 032 measured at video 8's peak (Part B, effect 8.1). Guessed; nobody has rated it.",
+      "source": "Bolder than lsd-2, set by the orchestrator on 2026-12-02 from the written sources and reply 033. Built from what docs/SUBSTANCES.md lists for LSD (sharper detail, brighter and more radiant colour, smooth drifting, symmetrical texture repetition) rather than fitted to video 1's frame averages. Guessed. lsd-8 raises the outer fringes to 0.02 of the height at 1, toward the 0.020 to 0.027 the second model measured at the outer edges of reference video 8 (reply 033, section 1, difference 3), now that the middle third keeps no fringe (clear 0.33, FX-21). Reply 034, section 1, difference 3: outward 0.45 and spread 0.016 at 1, for video 8's mostly sideways parting. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: spread 0.027 (was 0.016). 0.027 is the outer offset reply 032 measured at video 8's peak (Part B, effect 8.1). Guessed; nobody has rated it. gm-044 Part B: added subtle high-band hears (0.01 max) on chromatic-aberration.spread so crisp high sounds fan colour fringes outward without snapping hue (Reply 042).",
       "params": {
-        "spread": [
-          [
-            0,
-            0
+        "spread": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.175,
+              0
+            ],
+            [
+              0.5,
+              0.016
+            ],
+            [
+              1,
+              0.027
+            ]
           ],
-          [
-            0.175,
-            0
-          ],
-          [
-            0.5,
-            0.016
-          ],
-          [
-            1,
-            0.027
+          "hears": [
+            {
+              "feature": "high",
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.25,
+                  0
+                ],
+                [
+                  0.5,
+                  0.005
+                ],
+                [
+                  1,
+                  0.01
+                ]
+              ]
+            }
           ]
-        ],
+        },
         "outward": [
           [
             0,
@@ -449,7 +474,7 @@
     {
       "effect": "colour-shifting",
       "standing": "guessed",
-      "source": "PsychonautWiki lists colour shifting for LSD (docs/SUBSTANCES.md), and the second model saw it in six reference videos from five makers (reply 032, Part A, the first gap). The strengths are guesses. The tint on surfaces with little colour follows the same reply's Part B: washes of pink, violet and amber over stone and a sandy path in videos 8 and 10, from two makers. Its strength is a guess. lsd-8 adds a steady turn of every hue (march) up to 9.2 degrees a second at 1, the rate the second model measured in reference video 14 (reply 033, section 1, difference 2); the tint now keeps off the highlights in the effect itself (FX-24). Reply 034, section 1, difference 1: march slowed from 9.2 to 4 degrees a second at 1. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.42 (was 0.3), tint 0.4 (was 0.2), march 9.2 (was 4). 9.2 degrees a second is the rate reply 032 measured in video 14 (Part B, effect 14.1); the tint's 0.4 lies in the 0.30 to 0.45 it gives for video 8's washes. Guessed; nobody has rated it. DR-09 (2026-12-04), LSD's top half: the harsh look of 2026-12-04 found 0.5, 0.75 and 1 hard to tell apart, and the owner agreed that the second half should build. Below 0.5 nothing changed; from 0.5 up amount 0.65 at 1 (was 0.42) and 0.47 at 0.75, tint 0.7 at 1 (was 0.4) and 0.42 at 0.75. Drawn by the page on the forest clip and looked at by the main session. Guessed; nobody has rated it. 2026-12-05, on the owner's word (\"I'm not sure if it's supposed to be so rainbowy\", and after a clip of these figures, \"take the trial for both\"): amount 0.28 at 1 (was 0.65), tint 0.2 (was 0.7), march 3 degrees a second (was 9.2). The second model saw no turn of the whole picture's hue in reference videos 18 to 21 (docs/exchange/039-find-psilocybin-and-lsd-reference-videos.reply.md and reply 040); video 14 turns through every hue, so the shift is cut down and not out. Guessed.",
+      "source": "PsychonautWiki lists colour shifting for LSD (docs/SUBSTANCES.md), and the second model saw it in six reference videos from five makers (reply 032, Part A, the first gap). The strengths are guesses. The tint on surfaces with little colour follows the same reply's Part B: washes of pink, violet and amber over stone and a sandy path in videos 8 and 10, from two makers. Its strength is a guess. lsd-8 adds a steady turn of every hue (march) up to 9.2 degrees a second at 1, the rate the second model measured in reference video 14 (reply 033, section 1, difference 2); the tint now keeps off the highlights in the effect itself (FX-24). Reply 034, section 1, difference 1: march slowed from 9.2 to 4 degrees a second at 1. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.42 (was 0.3), tint 0.4 (was 0.2), march 9.2 (was 4). 9.2 degrees a second is the rate reply 032 measured in video 14 (Part B, effect 14.1); the tint's 0.4 lies in the 0.30 to 0.45 it gives for video 8's washes. Guessed; nobody has rated it. DR-09 (2026-12-04), LSD's top half: the harsh look of 2026-12-04 found 0.5, 0.75 and 1 hard to tell apart, and the owner agreed that the second half should build. Below 0.5 nothing changed; from 0.5 up amount 0.65 at 1 (was 0.42) and 0.47 at 0.75, tint 0.7 at 1 (was 0.4) and 0.42 at 0.75. Drawn by the page on the forest clip and looked at by the main session. Guessed; nobody has rated it. 2026-12-05, on the owner's word (\"I'm not sure if it's supposed to be so rainbowy\", and after a clip of these figures, \"take the trial for both\"): amount 0.28 at 1 (was 0.65), tint 0.2 (was 0.7), march 3 degrees a second (was 9.2). The second model saw no turn of the whole picture's hue in reference videos 18 to 21 (docs/exchange/039-find-psilocybin-and-lsd-reference-videos.reply.md and reply 040); video 14 turns through every hue, so the shift is cut down and not out. Guessed. gm-044 Part B: switched colour-shifting.amount from jumpy onset (0.16) to gentle level (0.08) so colour breathes with loudness rather than snapping on chirps (Reply 042).",
       "params": {
         "amount": {
           "curve": [
@@ -476,7 +501,7 @@
           ],
           "hears": [
             {
-              "feature": "onset",
+              "feature": "level",
               "depth": [
                 [
                   0,
@@ -484,15 +509,15 @@
                 ],
                 [
                   0.25,
-                  0.04
+                  0.02
                 ],
                 [
                   0.5,
-                  0.1
+                  0.05
                 ],
                 [
                   1,
-                  0.16
+                  0.08
                 ]
               ]
             }
