@@ -722,11 +722,11 @@
         "shut": [
           [
             0,
-            2
+            2.5
           ],
           [
             1,
-            4
+            4.5
           ]
         ],
         "lids": [
@@ -1100,14 +1100,14 @@
     "light": [
       [
         0,
-        0.015
+        0.02
       ],
       [
         1,
-        0.035
+        0.04
       ]
     ],
-    "arrive": 1.2,
+    "arrive": 0.85,
     "effects": [
       {
         "effect": "visual-haze",
@@ -1253,7 +1253,7 @@
             ],
             [
               0.2,
-              0.35
+              0.18
             ]
           ]
         }
@@ -1278,7 +1278,7 @@
       {
         "effect": "brightness-alteration",
         "standing": "guessed",
-        "source": "A guess from a second model's descriptions of eyes-closed clips (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts A and F): dim clouds at the bottom of the slider, then a soft honeycomb lattice that turns slowly and swells about every 2 seconds. The clips disagree on colour, pale in one and bold in another, and this sits between them. No rating.",
+        "source": "A guess from a second model's descriptions of eyes-closed clips (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts A and F): dim clouds at the bottom of the slider, then a soft honeycomb lattice that turns slowly and swells about every 2 seconds. The clips disagree on colour, pale in one and bold in another, and this sits between them. No rating. gm-044 Part C: warmer eyelid glow (warmth 0.75, greyness eased to 0.18), 4.3 s breathing swell matching open-eye wave, and faster arrive (0.85 s).",
         "params": {
           "stops": [
             [
@@ -1301,7 +1301,7 @@
             ],
             [
               0.15,
-              0.5
+              0.75
             ]
           ],
           "swell": [
@@ -1313,7 +1313,7 @@
           "period": [
             [
               0,
-              2
+              4.3
             ]
           ]
         }

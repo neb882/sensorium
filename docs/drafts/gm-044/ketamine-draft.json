@@ -133,7 +133,7 @@
     {
       "effect": "scenery-slicing",
       "standing": "guessed",
-      "source": "docs/exchange/032-how-the-new-references-were-made.reply.md, video 13 (ketamine): 6 to 10 crisp level strips 0.08 to 0.15 of the height tall slide sideways 0.03 to 0.06 of the height against their neighbours (by eye). FX-32: none below intensity 0.25, 0.03 at 0.5 and 0.05 at 1, 8 slices, a cycle of 8 seconds, and a lag of up to 0.1 seconds between slices above 0.5 (kept small: the page holds a frame for each step of lag). The figures are guessed; nobody has rated them. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) found the slices lost behind the stepped copies: `shift` 0.08 at 1 (was 0.05).",
+      "source": "docs/exchange/032-how-the-new-references-were-made.reply.md, video 13 (ketamine): 6 to 10 crisp level strips 0.08 to 0.15 of the height tall slide sideways 0.03 to 0.06 of the height against their neighbours (by eye). FX-32: none below intensity 0.25, 0.03 at 0.5 and 0.05 at 1, 8 slices, a cycle of 8 seconds, and a lag of up to 0.1 seconds between slices above 0.5 (kept small: the page holds a frame for each step of lag). The figures are guessed; nobody has rated them. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) found the slices lost behind the stepped copies: `shift` 0.08 at 1 (was 0.05). gm-044 Part C: reduced shift (0.08 to 0.035), slices (8 to 5), and slowed cycle (12 s) to stop jagged vertical barcode tearing on tree trunks.",
       "params": {
         "shift": [
           [
@@ -146,17 +146,17 @@
           ],
           [
             0.5,
-            0.03
+            0.016
           ],
           [
             1,
-            0.08
+            0.035
           ]
         ],
         "slices": [
           [
             0,
-            8
+            5
           ]
         ],
         "uneven": [
@@ -174,7 +174,7 @@
         "cycle": [
           [
             0,
-            8.0
+            12.0
           ]
         ],
         "lag": [
@@ -196,7 +196,7 @@
     {
       "effect": "stepped-copies",
       "standing": "guessed",
-      "source": "Double vision and scenery slicing are described outside video 1 (docs/SUBSTANCES.md, PsychonautWiki ketamine; Effect Index double-vision). Short bursts of three stepped copies alternating between an inner vertical band and outer diagonal bands are seen only in video 1 (docs/REFERENCES.md; reply 020 section 4 items 1 to 3). Kept from ketamine-5.json. A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: reach 0.05 (was 0), the depth of reach's 2.6-second wave 0.12 (was 0), the depth of reach's 4.7-second wave 0.04 (was 0), solidity 0.3 (was 0), the depth of solidity's 2.6-second wave 0.3 (was 0), the depth of solidity's 4.7-second wave 0.15 (was 0). Reply 032 (Part B, effect 9.1) measured copies up to 0.082 of the height away, mixed at 0.45 to 0.65, in video 9. Guessed; nobody has rated it. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) asked for fainter copies so the slices read: `solidity` 0.18 at 1 (was 0.3), and the two bursts' depths at 1 scaled by the same 0.6 (0.18 and 0.09).",
+      "source": "Double vision and scenery slicing are described outside video 1 (docs/SUBSTANCES.md, PsychonautWiki ketamine; Effect Index double-vision). Short bursts of three stepped copies alternating between an inner vertical band and outer diagonal bands are seen only in video 1 (docs/REFERENCES.md; reply 020 section 4 items 1 to 3). Kept from ketamine-5.json. A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: reach 0.05 (was 0), the depth of reach's 2.6-second wave 0.12 (was 0), the depth of reach's 4.7-second wave 0.04 (was 0), solidity 0.3 (was 0), the depth of solidity's 2.6-second wave 0.3 (was 0), the depth of solidity's 4.7-second wave 0.15 (was 0). Reply 032 (Part B, effect 9.1) measured copies up to 0.082 of the height away, mixed at 0.45 to 0.65, in video 9. Guessed; nobody has rated it. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) asked for fainter copies so the slices read: `solidity` 0.18 at 1 (was 0.3), and the two bursts' depths at 1 scaled by the same 0.6 (0.18 and 0.09). gm-044 Part C: removed the mid-slider 0.45 to 0.50 dead zone in stepped-copies waves so optical doubling swells smoothly.",
       "params": {
         "reach": {
           "curve": [
@@ -205,8 +205,12 @@
               0
             ],
             [
-              0.5,
+              0.3,
               0
+            ],
+            [
+              0.6,
+              0.025
             ],
             [
               1,
@@ -222,28 +226,20 @@
                   0
                 ],
                 [
-                  0.02,
+                  0.1,
                   0
                 ],
                 [
-                  0.07,
-                  0.125
+                  0.35,
+                  0.07
                 ],
                 [
-                  0.36,
-                  0.12
-                ],
-                [
-                  0.45,
-                  0
-                ],
-                [
-                  0.5,
-                  0
+                  0.6,
+                  0.09
                 ],
                 [
                   1,
-                  0.12
+                  0.11
                 ]
               ],
               "phase": 0.55
@@ -297,12 +293,16 @@
               0
             ],
             [
-              0.5,
+              0.3,
               0
             ],
             [
+              0.6,
+              0.12
+            ],
+            [
               1,
-              0.18
+              0.2
             ]
           ],
           "waves": [
@@ -314,28 +314,20 @@
                   0
                 ],
                 [
-                  0.02,
+                  0.1,
                   0
                 ],
                 [
-                  0.07,
-                  0.425
+                  0.35,
+                  0.22
                 ],
                 [
-                  0.36,
-                  0.408
-                ],
-                [
-                  0.45,
-                  0
-                ],
-                [
-                  0.5,
-                  0
+                  0.6,
+                  0.24
                 ],
                 [
                   1,
-                  0.18
+                  0.22
                 ]
               ],
               "phase": 0.55
@@ -422,6 +414,43 @@
             }
           ]
         }
+      }
+    },
+    {
+      "effect": "tracers",
+      "standing": "guessed",
+      "source": "gm-044 Part C: subtle fading motion ghosts (Video 1 ketamine 2 to 4 trailing copies fading in 0.5 to 1 s).",
+      "params": {
+        "opacity": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            0.6,
+            0.2
+          ],
+          [
+            1,
+            0.36
+          ]
+        ],
+        "persistence": [
+          [
+            0,
+            0.55
+          ]
+        ],
+        "copies": [
+          [
+            0,
+            3
+          ]
+        ]
       }
     },
     {
@@ -687,7 +716,7 @@
     {
       "effect": "colour-suppression",
       "standing": "guessed",
-      "source": "Seen only in video 1: docs/research/neural-models/report.md notes colour loss is not backed by controlled ketamine studies, and docs/SUBSTANCES.md does not list it for ketamine. Kept from ketamine-5.json (0.24 at 0.85 recovering to 0.0 at 1.0). A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: greyness 0.2 (was 0). Reply 032 (Part B, video 13) gives 0.25 for one maker's ketamine state; 0.2 here so that the surges of colour still show. Guessed; nobody has rated it. DR-10 (2026-12-04): greyness rises once, from 0.3 to 0.15 at 0.55 and 0.2 at 1. The squeezed curve rose to 0.24 at 0.425 and was back at 0 by 0.5, so a come-up drained the colour, returned it and drained it again.",
+      "source": "Seen only in video 1: docs/research/neural-models/report.md notes colour loss is not backed by controlled ketamine studies, and docs/SUBSTANCES.md does not list it for ketamine. Kept from ketamine-5.json (0.24 at 0.85 recovering to 0.0 at 1.0). A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: greyness 0.2 (was 0). Reply 032 (Part B, video 13) gives 0.25 for one maker's ketamine state; 0.2 here so that the surges of colour still show. Guessed; nobody has rated it. DR-10 (2026-12-04): greyness rises once, from 0.3 to 0.15 at 0.55 and 0.2 at 1. The squeezed curve rose to 0.24 at 0.425 and was back at 0 by 0.5, so a come-up drained the colour, returned it and drained it again. gm-044 Part C: deepened late greyness from 0.20 to 0.42 at 1.0 to match Video 1 ketamine's measured 44 percent late colour drain.",
       "params": {
         "greyness": [
           [
@@ -700,11 +729,11 @@
           ],
           [
             0.55,
-            0.15
+            0.22
           ],
           [
             1,
-            0.2
+            0.42
           ]
         ]
       }
@@ -743,7 +772,7 @@
     {
       "effect": "visual-disconnection",
       "standing": "guessed",
-      "source": "The Effect Index's visual disconnection, as docs/EFFECTS.md gives it for dissociatives (near-universal): sight feels distant, as if on a screen, and a dark void at high levels; docs/REFERENCES.md, video 1's ketamine state ending in a dark tunnel. FX-33: none below intensity 0.4, a draw-back of 0.15 at 0.5 and 0.35 at 1, with a slow wave of 11 seconds and depth 0.1 at 1 (a full swing faster than about every 3 to 4 seconds can pass the flash limit, docs/EFFECTS.md), a rounded window (0.6), a soft rim (0.08), a near-black void (0.02) and the far picture flattened by 0.4. The figures are guessed; nobody has rated them. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) found the rim a tight pill-shaped mask: `soft` 0.18 and `round` 0.85 at 1, and `distance` 0.25 at 1 (was 0.35), the slow wave kept. DR-10 (2026-12-04): the window opens from 0.2 and reaches 0.14 at 0.6, at a nearly even pace to 0.25 at 1. It opened between 0.4 and 0.5, which in a come-up was a pause and then a slam. The rim is soft (0.18) over the whole slider: at 0.08 the first of the window was a hard-edged frame round the picture. After FX-46 (2026-12-04) the rim is soft and wide from the window's first appearance, so the first of the opening changes more of the picture than the rest: `distance` is 0.075 at 0.5 (was 0.105 on the straight line to 0.14 at 0.6) and the wave's depth 0.024 there, so that the picture changes at an even pace from 0.2 to 0.6 (`node tools/sweep.mjs ketamine-draft`: no marks). Guessed.",
+      "source": "The Effect Index's visual disconnection, as docs/EFFECTS.md gives it for dissociatives (near-universal): sight feels distant, as if on a screen, and a dark void at high levels; docs/REFERENCES.md, video 1's ketamine state ending in a dark tunnel. FX-33: none below intensity 0.4, a draw-back of 0.15 at 0.5 and 0.35 at 1, with a slow wave of 11 seconds and depth 0.1 at 1 (a full swing faster than about every 3 to 4 seconds can pass the flash limit, docs/EFFECTS.md), a rounded window (0.6), a soft rim (0.08), a near-black void (0.02) and the far picture flattened by 0.4. The figures are guessed; nobody has rated them. ketamine-31 (DR-04): reply 038 (docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md, part 3) found the rim a tight pill-shaped mask: `soft` 0.18 and `round` 0.85 at 1, and `distance` 0.25 at 1 (was 0.35), the slow wave kept. DR-10 (2026-12-04): the window opens from 0.2 and reaches 0.14 at 0.6, at a nearly even pace to 0.25 at 1. It opened between 0.4 and 0.5, which in a come-up was a pause and then a slam. The rim is soft (0.18) over the whole slider: at 0.08 the first of the window was a hard-edged frame round the picture. After FX-46 (2026-12-04) the rim is soft and wide from the window's first appearance, so the first of the opening changes more of the picture than the rest: `distance` is 0.075 at 0.5 (was 0.105 on the straight line to 0.14 at 0.6) and the wave's depth 0.024 there, so that the picture changes at an even pace from 0.2 to 0.6 (`node tools/sweep.mjs ketamine-draft`: no marks). Guessed. gm-044 Part C: eased distance (0.25 to 0.14) and raised rim softness (0.18 to 0.20) to replace the hard black binocular keyhole mask with dreamy detachment.",
       "params": {
         "distance": {
           "curve": [
@@ -757,15 +786,15 @@
             ],
             [
               0.5,
-              0.075
+              0.055
             ],
             [
               0.6,
-              0.14
+              0.085
             ],
             [
               1,
-              0.25
+              0.14
             ]
           ],
           "waves": [
@@ -782,15 +811,11 @@
                 ],
                 [
                   0.5,
-                  0.024
-                ],
-                [
-                  0.6,
-                  0.045
+                  0.018
                 ],
                 [
                   1,
-                  0.1
+                  0.05
                 ]
               ]
             }
@@ -805,21 +830,17 @@
         "soft": [
           [
             0,
-            0.18
+            0.2
           ]
         ],
         "round": [
           [
             0,
-            0.6
-          ],
-          [
-            0.5,
-            0.6
+            0.55
           ],
           [
             1,
-            0.85
+            0.72
           ]
         ],
         "dim": [
@@ -883,7 +904,7 @@
         "every": [
           [
             0,
-            20
+            18.0
           ]
         ],
         "uneven": [
@@ -901,11 +922,11 @@
         "shut": [
           [
             0,
-            3
+            3.5
           ],
           [
             1,
-            8
+            6.5
           ]
         ],
         "lids": [
@@ -960,7 +981,7 @@
     {
       "effect": "auditory-suppression",
       "standing": "guessed",
-      "source": "gm-044 Part A (Round 2): hollow distant muffling (cutoff 1250 Hz, muffling 0.68, quieting 0) holding overall level closer to 4 to 7 dB under input rather than collapsing by 14 dB.",
+      "source": "gm-044 Part A (Round 2): hollow distant muffling (cutoff 1250 Hz, muffling 0.68, quieting 0) holding overall level closer to 4 to 7 dB under input rather than collapsing by 14 dB. gm-044 Part C: added subtle blinks (0.48) and dip (0.28) so outside sound recedes further behind closed eyes while the deep 54 Hz hollow rumble stays enveloping.",
       "params": {
         "muffling": [
           [
@@ -1002,6 +1023,34 @@
           [
             1,
             1250.0
+          ]
+        ],
+        "blinks": [
+          [
+            0,
+            0
+          ],
+          [
+            0.45,
+            0.3
+          ],
+          [
+            1,
+            0.48
+          ]
+        ],
+        "dip": [
+          [
+            0,
+            0
+          ],
+          [
+            0.45,
+            0.18
+          ],
+          [
+            1,
+            0.28
           ]
         ]
       }
@@ -1270,13 +1319,22 @@
     }
   ],
   "closed": {
-    "light": 0,
-    "arrive": 1.5,
+    "light": [
+      [
+        0,
+        0.01
+      ],
+      [
+        1,
+        0.025
+      ]
+    ],
+    "arrive": 1.0,
     "effects": [
       {
         "effect": "geometry",
         "standing": "guessed",
-        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. The clip's carved slabs and pillars are not drawn (not built yet): a grey tunnel stands in for them. No rating.",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. The clip's carved slabs and pillars are not drawn (not built yet): a grey tunnel stands in for them. No rating. gm-044 Part C: changed 6-sided bright target to dim 4-walled square corridor (folds 4, lower glow 0.35) nearer Video 3 and Reply 041 Part D until 3D carved slabs (Part D) are built.",
         "params": {
           "amount": [
             [
@@ -1319,19 +1377,19 @@
           "folds": [
             [
               0,
-              6
+              4
             ]
           ],
           "scale": [
             [
               0,
-              1.6
+              1.1
             ]
           ],
           "inward": [
             [
               0,
-              -0.4
+              -0.25
             ]
           ],
           "turn": [
@@ -1349,17 +1407,17 @@
           "glow": [
             [
               0,
-              0.35
+              0.22
             ],
             [
               1,
-              0.55
+              0.35
             ]
           ],
           "y": [
             [
               0,
-              0.42
+              0.48
             ]
           ]
         }
@@ -1367,7 +1425,7 @@
       {
         "effect": "scenery-slicing",
         "standing": "guessed",
-        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. The clip's carved slabs and pillars are not drawn (not built yet): a grey tunnel stands in for them. No rating.",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. The clip's carved slabs and pillars are not drawn (not built yet): a grey tunnel stands in for them. No rating. gm-044 Part C: softened closed-eye slice shift from 0.09 to 0.04 so it does not look like harsh vertical TV bars.",
         "params": {
           "shift": [
             [
@@ -1380,17 +1438,17 @@
             ],
             [
               0.6,
-              0.05
+              0.02
             ],
             [
               1,
-              0.09
+              0.04
             ]
           ],
           "slices": [
             [
               0,
-              7
+              5
             ]
           ],
           "uneven": [
@@ -1443,6 +1501,66 @@
             [
               0.3,
               -0.5
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "visual-acuity-suppression",
+        "standing": "guessed",
+        "source": "gm-044 Part C: softens crisp geometric lines into murky dissociative void depths (Video 3, Reply 041 Part D).",
+        "params": {
+          "blur": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.005
+            ],
+            [
+              1,
+              0.007
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "visual-haze",
+        "standing": "guessed",
+        "source": "gm-044 Part C: dim slate mist over the dissociative void (Video 3 central fog, Reply 041 Part D).",
+        "params": {
+          "density": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.18
+            ],
+            [
+              1,
+              0.3
+            ]
+          ],
+          "lightness": [
+            [
+              0,
+              0.14
+            ]
+          ],
+          "patchy": [
+            [
+              0,
+              0.9
+            ]
+          ],
+          "rise": [
+            [
+              0,
+              0.02
             ]
           ]
         }

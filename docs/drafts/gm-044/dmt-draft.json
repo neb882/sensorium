@@ -58,7 +58,7 @@
     {
       "effect": "contrast",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). A hard picture, its contrast swinging with the light (the Symmetric Vision replication, 21 to 28 seconds). Every figure is guessed; nobody has rated it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). A hard picture, its contrast swinging with the light (the Symmetric Vision replication, 21 to 28 seconds). Every figure is guessed; nobody has rated it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map. gm-044 Part C: deeper peak contrast (0.72) for darker negative space while easing 2 s wave depth to 0.22 to stay under the flash limit.",
       "params": {
         "amount": {
           "curve": [
@@ -75,24 +75,20 @@
               0.5
             ],
             [
-              0.45,
-              0.505
-            ],
-            [
               0.58,
               0.54
             ],
             [
               0.66,
-              0.565
+              0.58
             ],
             [
               0.84,
-              0.5875
+              0.66
             ],
             [
               1,
-              0.6
+              0.72
             ]
           ],
           "waves": [
@@ -109,31 +105,15 @@
                 ],
                 [
                   0.375,
-                  0.25
-                ],
-                [
-                  0.45,
-                  0.284286
-                ],
-                [
-                  0.58,
-                  0.324286
+                  0.18
                 ],
                 [
                   0.652,
-                  0.35
-                ],
-                [
-                  0.66,
-                  0.353333
-                ],
-                [
-                  0.84,
-                  0.383333
+                  0.22
                 ],
                 [
                   1,
-                  0.4
+                  0.22
                 ]
               ],
               "phase": 0.0
@@ -143,7 +123,7 @@
         "pivot": [
           [
             0,
-            0.45
+            0.48
           ]
         ]
       }
@@ -763,7 +743,7 @@
     {
       "effect": "brightness-alteration",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). The light swings between dark and bright from second to second past 0.3, and with each new sound (the Symmetric Vision replication, 21 to 28 seconds). Every figure is guessed; nobody has rated it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map. gm-044 Part B: tuned conservative onset depth (0.38 stops max) to lift brightness on sudden sounds while keeping flash swings tighter (Reply 042).",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). The light swings between dark and bright from second to second past 0.3, and with each new sound (the Symmetric Vision replication, 21 to 28 seconds). Every figure is guessed; nobody has rated it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map. gm-044 Part B: tuned conservative onset depth (0.38 stops max) to lift brightness on sudden sounds while keeping flash swings tighter (Reply 042). gm-044 Part C: slightly darker peak resting stops (-0.28) and tamed 2 s/3.3 s wave depths (0.40/0.20) to keep peak luminance swings within the flash limit.",
       "params": {
         "stops": {
           "curve": [
@@ -777,23 +757,23 @@
             ],
             [
               0.45,
-              -0.068571
+              -0.07
             ],
             [
               0.58,
-              -0.098571
+              -0.1
             ],
             [
               0.66,
-              -0.12
+              -0.15
             ],
             [
               0.84,
-              -0.139286
+              -0.24
             ],
             [
               1,
-              -0.15
+              -0.28
             ]
           ],
           "waves": [
@@ -810,31 +790,15 @@
                 ],
                 [
                   0.375,
-                  0.4
-                ],
-                [
-                  0.45,
-                  0.485714
-                ],
-                [
-                  0.58,
-                  0.585714
+                  0.28
                 ],
                 [
                   0.652,
-                  0.65
-                ],
-                [
-                  0.66,
-                  0.656667
-                ],
-                [
-                  0.84,
-                  0.716667
+                  0.38
                 ],
                 [
                   1,
-                  0.75
+                  0.4
                 ]
               ],
               "phase": 0.0
@@ -852,27 +816,11 @@
                 ],
                 [
                   0.4375,
-                  0.25
-                ],
-                [
-                  0.45,
-                  0.2525
-                ],
-                [
-                  0.58,
-                  0.27
-                ],
-                [
-                  0.66,
-                  0.2825
-                ],
-                [
-                  0.84,
-                  0.29375
+                  0.18
                 ],
                 [
                   1,
-                  0.3
+                  0.2
                 ]
               ],
               "phase": 0.25
@@ -1279,7 +1227,7 @@
     {
       "effect": "geometry",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Geometry (FX-36, a page prototype) grows in from the frame's edges from 0.6; from about 0.78 it turns into a white field of yellow cells with iridescent lines (`bloom`, the Symmetric Vision replication, 37 to 41 seconds) and fills the frame; from 0.88 the white falls to black with neon lines in turning hues over the scene's coarse light (`neon`), the tunnel's ribbed arches and rows of dots; FX-42 (2026-12-04), built to the second Symmetric Vision replication's 58 to 158 seconds: from 0.86 a wheel of nested pods fills the frame (`wheel`), each pod patterned and edged, turning, flowing inward and swelling; from 0.93 a being, the same left and right, made of parts within parts four levels deep (`nest`), never still (`morph`), with an eye or a pair under an arch, square spirals at its sides and diamonds behind (`face`; the owner allowed a face drawn in geometry on 2026-12-04). Both change their colours and drawing whole 2.5 times a second at 1 (`restyle`). Its glow and the being's light follow the sound's level (FX-35). Every figure is guessed; nobody has rated it. DR-09 (2026-12-04): the honeycomb starts at 0.62 and is 0.35 solid at 0.75 (was 0.6), with its glow 0.7 up to 0.78 (was 1.2 to 1.3), so that at 0.75 it is a faint lattice at the edges and not a sheet of glass; reference 4 shows it 35 percent solid as it begins at the edges. Its cells are still far larger than the reference's 0.03 to 0.05 of the height: FX-43. FX-43 (2026-12-04): from 0.6 the honeycomb is flat (`fine` 1): its cells are one size on the screen, about 0.04 of the height at 0.62 growing to 0.08 by 0.84 (`cell`; reference 4 shows 0.03 to 0.05 early), and each comes whole, first where the scene has fine detail such as bark, branches and the edges of clouds (`rooted` 0.8), last over flat sky; the white field fills cell by cell (`piecemeal` 1). `fine` falls to 0 between 0.84 and 0.9 as `form` rises and the white field fills. FX-43 round 2: `takeover` is 0 until 0.8, so that a drawn cell shows the scene's own texture with its rim and dots on it until the white field, and `edge` falls from 1 at 0.62 to 0.5 at 0.8, so that cells reach in over the textured middle before the flat sky. FX-43 round 3: the cells over textured ground keep their own order (`rooted` scales a threshold down, not to 0), and their front is a ragged ellipse about the frame's centre, not a rectangle. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map. FX-44 (2026-12-04): at the top the wheel and the being take turns, the wheel first, in stays of about 14 seconds (`visits`; the second Symmetric Vision replication holds its wheel about 36 seconds and its being about 32, and goes from one to the other once), and the frame flares yellow and white as the being arrives (`burst` 0.6, that reference's second at about 94); both guessed. gm-044 Part B: geometry.shine tracks level to 0.65; geometry.glow tracks low (0.55) plus level (0.22) so both bass swells and outdoor clips drive pod glow (Reply 042).",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Geometry (FX-36, a page prototype) grows in from the frame's edges from 0.6; from about 0.78 it turns into a white field of yellow cells with iridescent lines (`bloom`, the Symmetric Vision replication, 37 to 41 seconds) and fills the frame; from 0.88 the white falls to black with neon lines in turning hues over the scene's coarse light (`neon`), the tunnel's ribbed arches and rows of dots; FX-42 (2026-12-04), built to the second Symmetric Vision replication's 58 to 158 seconds: from 0.86 a wheel of nested pods fills the frame (`wheel`), each pod patterned and edged, turning, flowing inward and swelling; from 0.93 a being, the same left and right, made of parts within parts four levels deep (`nest`), never still (`morph`), with an eye or a pair under an arch, square spirals at its sides and diamonds behind (`face`; the owner allowed a face drawn in geometry on 2026-12-04). Both change their colours and drawing whole 2.5 times a second at 1 (`restyle`). Its glow and the being's light follow the sound's level (FX-35). Every figure is guessed; nobody has rated it. DR-09 (2026-12-04): the honeycomb starts at 0.62 and is 0.35 solid at 0.75 (was 0.6), with its glow 0.7 up to 0.78 (was 1.2 to 1.3), so that at 0.75 it is a faint lattice at the edges and not a sheet of glass; reference 4 shows it 35 percent solid as it begins at the edges. Its cells are still far larger than the reference's 0.03 to 0.05 of the height: FX-43. FX-43 (2026-12-04): from 0.6 the honeycomb is flat (`fine` 1): its cells are one size on the screen, about 0.04 of the height at 0.62 growing to 0.08 by 0.84 (`cell`; reference 4 shows 0.03 to 0.05 early), and each comes whole, first where the scene has fine detail such as bark, branches and the edges of clouds (`rooted` 0.8), last over flat sky; the white field fills cell by cell (`piecemeal` 1). `fine` falls to 0 between 0.84 and 0.9 as `form` rises and the white field fills. FX-43 round 2: `takeover` is 0 until 0.8, so that a drawn cell shows the scene's own texture with its rim and dots on it until the white field, and `edge` falls from 1 at 0.62 to 0.5 at 0.8, so that cells reach in over the textured middle before the flat sky. FX-43 round 3: the cells over textured ground keep their own order (`rooted` scales a threshold down, not to 0), and their front is a ragged ellipse about the frame's centre, not a rectangle. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map. FX-44 (2026-12-04): at the top the wheel and the being take turns, the wheel first, in stays of about 14 seconds (`visits`; the second Symmetric Vision replication holds its wheel about 36 seconds and its being about 32, and goes from one to the other once), and the frame flares yellow and white as the being arrives (`burst` 0.6, that reference's second at about 94); both guessed. gm-044 Part B: geometry.shine tracks level to 0.65; geometry.glow tracks low (0.55) plus level (0.22) so both bass swells and outdoor clips drive pod glow (Reply 042). gm-044 Part C: lowered restyle from 2.5 to 0.8/s at 1.0 to eliminate the 4.0 flashes/s violation during the wheel/being peak; tightened flat hex cell from 0.08 to 0.042 and softened piecemeal to 0.35 to remove chunky cookie-cutter hexes at 0.60.",
       "params": {
         "amount": [
           [
@@ -1625,15 +1573,15 @@
           ],
           [
             0.66,
-            0.166667
+            0.12
           ],
           [
             0.84,
-            1.666667
+            0.55
           ],
           [
             1,
-            2.5
+            0.8
           ]
         ],
         "fine": [
@@ -1661,23 +1609,23 @@
         "cell": [
           [
             0,
-            0.04
+            0.028
           ],
           [
             0.45,
-            0.04
+            0.028
           ],
           [
             0.58,
-            0.065455
+            0.036
           ],
           [
             0.644,
-            0.08
+            0.042
           ],
           [
             1,
-            0.08
+            0.045
           ]
         ],
         "rooted": [
@@ -1689,7 +1637,7 @@
         "piecemeal": [
           [
             0,
-            1
+            0.35
           ]
         ],
         "visits": [
@@ -1740,17 +1688,17 @@
         "close": [
           [
             0,
-            0.4
+            0.35
           ]
         ],
         "shut": [
           [
             0,
-            3
+            3.5
           ],
           [
             1,
-            6
+            6.0
           ]
         ],
         "lids": [
@@ -2290,7 +2238,7 @@
         0.02
       ]
     ],
-    "arrive": 3,
+    "arrive": 1.1,
     "effects": [
       {
         "effect": "visual-noise",
@@ -2318,7 +2266,7 @@
       {
         "effect": "geometry",
         "standing": "guessed",
-        "source": "A guess from a second model's description of an eyes-closed clip its maker calls DMT (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part C) and of reference video 7's higher levels (part E): a tunnel streaming outward with coloured fringes and a swell of brightness about every 7 seconds, then the draft's own wheel and being at the top. The clip's sharp shards are not drawn. No rating.",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls DMT (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part C) and of reference video 7's higher levels (part E): a tunnel streaming outward with coloured fringes and a swell of brightness about every 7 seconds, then the draft's own wheel and being at the top. The clip's sharp shards are not drawn. No rating. gm-044 Part C: shortened closed.arrive from 3 s to 1.1 s so closed-eye geometry actually blooms during 3.5 to 6 s spells; lifted closed glow/shine slightly.",
         "params": {
           "amount": [
             [
@@ -2373,11 +2321,11 @@
           "inward": [
             [
               0,
-              -0.6
+              -0.5
             ],
             [
               1,
-              -2
+              -1.4
             ]
           ],
           "turn": [
@@ -2399,15 +2347,15 @@
           "glow": [
             [
               0,
-              0.5
+              0.6
             ],
             [
               0.5,
-              0.9
+              1.0
             ],
             [
               1,
-              1.2
+              1.3
             ]
           ],
           "wheel": [
@@ -2455,17 +2403,17 @@
             ],
             [
               1,
-              0.5
+              0.4
             ]
           ],
           "shine": [
             [
               0,
-              0.8
+              0.9
             ],
             [
               1,
-              1.1
+              1.2
             ]
           ]
         }
