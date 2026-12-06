@@ -140,3 +140,70 @@ Neither the silent tutorial's on-screen captions nor its 17 YouTube comments sta
 ### C.3. Verdict on the open-eyes colour rule
 
 The project's open-eyes rule (strengthen natural colours rather than rotating surface hues) matches Symmetric Vision's mature finished outdoor replications closely, with narrow, localized exceptions rather than global hue rotation. In this early `2017` beginner walkthrough on neutral grey stones, he did rotate hue on an adjustment layer, but even there he immediately masked out the centre of vision with an inverted `169 px`-feathered oval so the shift stayed a soft peripheral pastel wash rather than repainting the middle of the frame. Across his later finished natural scenes (reply 046 Parts A and B, plus Part A and Part B above), trees stay green, skies stay blue, paths stay brown, and concrete stays grey; any non-scene colour appears only in two tightly bounded places: delicate translucent pastel rims locked onto active pattern ridges or sound-triggered ripple crests (as in `"Forest Synesthesia"` and this tutorial's `24%` `Soft Light` pattern layer), or faint peripheral pastel drift over near-neutral grey textures, never as an unmasked hue rotation across foliage, ground, or sky.
+
+---
+
+## Part D: the dissociatives
+
+Local downloads kept in `out/gm-047/` (`8hcPrtFRjtM.mp4`, `rTCcNyI6tn0.mp4`, `kWCNl3ONAkM.mp4`), not committed.
+
+### Measured lengths and 20th-second checks (`0:20`)
+
+1. **<https://www.youtube.com/watch?v=8hcPrtFRjtM>** (Symmetric Vision, `"Ketamine vs DMXE (3D-MXE) Visuals"`, ketamine and a second dissociative, open eyes, compared; lower-left labels show `Ketamine` from `0:00` to `0:25`, fade to black at `0:26`, then `DMXE (3D-MXE)` from `0:27` to `0:54`):
+   - **Measured length:** `54.33 s` (`0:54`).
+   - **Seen and heard at `0:20`:** Still inside the `Ketamine` half looking at a decorative diamond-tiled kitchen backsplash wall above a fruit bowl (orange, apple, lime, plum) and two glass jars: the tiled wall is coolly desaturated and dimmed (`~20` to `30%` grayer and darker than `0:00`), with slow perspective/size breathing and gentle spatial flattening (`~1` to `2%` warp), a wide soft dark vignette dimming the outer `~20%` of the frame, and faint doubling softness (`~0.5` to `1%` offset) over the tiles and foreground orange. The audio stream is completely silent (`mean_volume -91.0 dB`, `max_volume -91.0 dB`).
+2. **<https://www.youtube.com/watch?v=rTCcNyI6tn0>** (Symmetric Vision, `"High dose dissociative visuals"`):
+   - **Measured length:** `30.05 s` (`0:30`).
+   - **Seen and heard at `0:20`:** At peak distortion over ornate Japanese wooden temple eaves (red railing, carved wooden brackets, gold trim, pine trees behind), the entire structure splits into strong overlapping multiple copies (`3` to `5` smeared horizontal-diagonal ghost copies spanning `~4` to `7%` of frame width, `~40` to `60%` solid), heavy directional/radial blur streaking the outer `~40%` of the frame, subtle frame-lag stutter (`~6` to `10 fps` stepped echo feel), muted cool desaturation (`~15` to `25%`), and soft corner darkening (`~15` to `20%`). Audio is completely silent (`-91.0 dB`).
+3. **<https://www.youtube.com/watch?v=kWCNl3ONAkM>** (Symmetric Vision, `"Edge of disso-hole"`):
+   - **Measured length:** `60.53 s` (`1:01`).
+   - **Seen and heard at `0:20`:** Looking at colourful glowing string-light globes draped over dimly lit striped cloth in a dark room, the striped cloth has collapsed into near-pitch-black void (`~70` to `80%` of the frame is dark), each glowing bulb splits into offset double/triple translucent ghost spheres (`~2` to `4%` spread), and fine wavy self-coloured glowing contour trails (`~0.005` to `0.015` height thick, `~25` to `40%` solid) drift sluggishly outward `~0.08` to `0.15` height from the bulbs and wires into the dark void while the lights themselves turn dimmer and murkier. Audio is completely silent (`-91.0 dB`).
+
+### D.1. What is done to the picture in each video, in order
+
+- **`8hcPrtFRjtM` (`Ketamine`, `0:00` to `0:25`, vs `DMXE (3D-MXE)`, `0:27` to `0:54`):**
+  - **Ketamine (`0:00` to `0:25`):**
+    1. `0:03` to `0:09`: Cool **colour desaturation and dimming** (`~15` to `25%` less saturation, `~15%` dimmer) paired with slow **size and distance breathing** (the tiled wall flattens and subtly shifts scale by `~3` to `5%`).
+    2. `0:09` to `0:15`: Brief contrast swell (`0:12` to `0:15`), a **wide soft dark edge vignette** dimming the outer `~20%` of the frame (`~15` to `25%` darkening, no hard black oval), and light **defocus blur** softening tile detail.
+    3. `0:15` to `0:25`: Subtle **double/ghosting softness** (`~0.5` to `1.5%` offset, `~20%` solid) plus slight circular/drifting warp (`~1` to `2%`) across the tiles before fading to black at `0:26`. Frame rate stays smooth; nothing is sliced horizontally; nothing foreign is drawn onto the scene.
+  - **DMXE / 3D-MXE (`0:27` to `0:54`):**
+    1. `0:30` to `0:37`: **Warm rose-amber brightness and saturation lift** (opposite of ketamine's cool greyness) plus smooth **lens-like magnification and size breathing** (`~4` to `7%` swell, making the wall feel closer and curved).
+    2. `0:38` to `0:46`: Clearer **organic drifting and swirling** inside tile medallions (`~2` to `3%` warp, warm saturation up `~20%`, faint shimmer in tile centres), keeping sharper focus and almost no dark edge.
+    3. `0:47` to `0:54`: Gradual ebb back toward baseline.
+- **`rTCcNyI6tn0` (`"high dose dissociative visuals"`, `0:00` to `0:30`):**
+  1. `0:04` to `0:07`: **Doubling / diplopia arrives first:** the red railing posts and carved brackets split into `2` distinct horizontal-diagonal offset copies (`~1.5` to `3%` of frame width apart, `~35` to `45%` solid), paired with light global **blur** (`~0.5` to `1%`).
+  2. `0:08` to `0:13`: Doubling expands into `3` to `5` overlapping smeared ghost copies (`~4` to `7%` spread, `~50%` solid); **perspective/scale rocking and warp** (`~3` to `6%` sway) unmoors depth perception; strong **radial/directional peripheral blur** streaks pine trees across the outer `~40%` of frame while leaving the centre railing slightly clearer.
+  3. `0:14` to `0:23`: Peak spatial unanchoring with subtle **stepped frame-lag stutter** (`~6` to `10 fps` stepped echo feel), **cool desaturation** (`~20%`), and mild **soft corner darkening** (`~15` to `20%`). Zero added patterns or drawn objects; smooth return to normal by `0:26` to `0:30`.
+- **`kWCNl3ONAkM` (`"edge of disso-hole"`, `0:00` to `1:01`):**
+  1. `0:05` to `0:08`: **Background darkening into void** (the striped cloth drops toward pitch black, leaving only the glowing string lights suspended in darkness) with gentle **blur** and early **desaturation**.
+  2. `0:09` to `0:14`: **Doubling / triple ghost orbs** (`~2` to `4%` offset, `~35` to `50%` solid) plus **wavy, self-coloured glowing contour trails** (`~25` to `40%` solid, slow `~4` to `6 s` drift) extending `~0.08` to `0.15` of frame height off the bulbs and wires into the dark void.
+  3. `0:15` to `0:24` and deeper wave `0:33` to `0:46` (deepest `0:39` to `0:42`): Heavy **colour suppression and dimming** (even vivid red, green, and blue bulbs mute by `~40` to `55%` into dusty greyish-pastel globes, `~35%` dimmer), slow floating **size/distance drift** decoupling lights from wires, and soft all-over blur. Frame rate stays smooth; no hard black cutout oval; no horizontal slices; gradually clears by `0:56` to `1:01`.
+
+### D.2. Sound
+
+All three dissociative videos have silent audio tracks (`mean_volume -91.0 dB`, `max_volume -91.0 dB` throughout); none carry sound as part of the replication.
+
+### D.3. `origin/main` (`32d4759`) ketamine draft at `0.5` and `1.0`, figures on `gm-046` (`9946462`), and limits
+
+- **What `origin/main`'s `ketamine-draft.json` most overdoes beside these three:**
+  - **Hard black oval cutout (`visual-disconnection`):** At `0.5` (`distance 0.075`, `round 0.6`, `soft 0.18`) it draws a thick black TV bezel; at `1.0` (`distance 0.25`, `round 0.85`) it punches a stark black porthole cutting off half of `room`'s window and door, whereas all three videos keep wide soft edge darkening or organic background drop-off.
+  - **Blocky horizontal cuts (`scenery-slicing`):** `shift 0.03` at `0.5` and `0.08` at `1.0` chops dead tree trunks and `room`'s window mullions into jagged stair-step glitch strips absent from all three videos.
+  - **Milky grey fog (`visual-haze`):** `density 0.16` to `0.26` at `lightness 0.3` washes out shadows inside the black oval with grey haze instead of clean dark desaturation.
+  - **Harsh contrast crush and vividness pulse (`contrast 0.6`, `colour-enhancement` wave `0.4` at `1.0`):** Makes `moss 1.0` crunchy and oddly bright instead of heavy and muted.
+- **What it most lacks:**
+  - **Binocular doubling (`stepped-copies`):** Literally `0` at `0.5` and faint (`solidity 0.18`, steep `55`-degree angle) at `1.0`, missing the horizontal-diagonal double/triple vision central to `rTCcNyI6tn0`, `kWCNl3ONAkM`, and `8hcPrtFRjtM`.
+  - **Clean cool desaturation and dimming (`colour-suppression`):** Only `greyness 0.15` to `0.20` and `darkening 0`, too weak next to `8hcPrtFRjtM` and `kWCNl3ONAkM`.
+  - **Deeper soft defocus (`visual-acuity-suppression`):** `blur 0.0059` to `0.0096` stays slightly too sharp at `1.0` next to `rTCcNyI6tn0`.
+- **Figures to try on branch `gm-046` (`9946462`):** `docs/drafts/gm-046/ketamine-draft.json` (passes `sensorium check` and `pytest tests/test_rules.py`) with before/after sheet `docs/drafts/gm-046/ketamine-compare-sheet.jpg` (`128 KB`):
+  1. `visual-disconnection`: `distance` `[[0,0], [0.25,0], [0.5,0.04], [1,0.11]]` (wave `0.015` / `0.035`), `soft 0.20`, `round` `[[0,0.25], [0.5,0.35], [1,0.55]]`, `dim 0.25`, `void 0.01`.
+  2. `stepped-copies`: `reach` `[[0,0], [0.2,0.008], [0.5,0.024], [1,0.055]]`, `solidity` `[[0,0], [0.2,0.12], [0.5,0.32], [1,0.52]]`, `copies 3`, `fade 0.35`, `angle 8` (wave `12`), `place 0`.
+  3. `scenery-slicing`: `shift` `[[0,0], [0.5,0], [0.75,0.012], [1,0.025]]`, `lag 0.08` at `1.0`.
+  4. `visual-haze`: `density` `[[0,0], [0.4,0], [0.55,0.06], [1,0.12]]`, `lightness 0.12`.
+  5. `colour-suppression`: `greyness` `[[0,0], [0.2,0.08], [0.5,0.25], [1,0.42]]`, `darkening` `[[0,0], [0.25,0.05], [0.5,0.14], [1,0.26]]`.
+  6. `visual-acuity-suppression`: `blur` `[[0,0], [0.25,0.002], [0.5,0.0075], [1,0.0135]]`.
+  7. `contrast` and `colour-enhancement`: `contrast.amount` `0.08` at `0.5` and `0.18` at `1.0`; `colour-enhancement.vividness` `0` at `0.5` and `0.05` (wave `0.08`) at `1.0`.
+- **What no figure can reach today:**
+  1. **Radial/directional peripheral motion-smear blur** that streaks outer objects around a steadier centre (as in `rTCcNyI6tn0`), because `visual-acuity-suppression` only blurs along one uniform direction across the frame.
+  2. **Dark-background drop-off with wavy self-coloured glowing contour trails** drifting off light sources into a black void (as in `kWCNl3ONAkM`), which needs dark-floor crush paired with luminous edge-contour drift.
+  3. **True two-eye binocular diplopia** (two clean oppositely drifting stereo copies converging and separating rather than `stepped-copies`' one-sided multi-copy trail).
+  4. **Pure wide peripheral vignette dimming** decoupled from shrinking the whole picture inside a black box border (since `visual-disconnection` couples edge fade directly to frame shrinkage `distance`).
