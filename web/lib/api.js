@@ -1,6 +1,6 @@
 // What a script can do with the page: render a picture through a profile, read a profile's values, list the
 // effects and add one. The page's own controls use the same functions, so the tests and the page agree.
-import { parseProfile, profileValues, checkSeconds, ProfileError, isOff } from './profile.js';
+import { parseProfile, profileValues, closedValues, closedLight, checkSeconds, ProfileError, isOff } from './profile.js';
 import { createRenderer, Session } from './render.js';
 import { Guard } from './guard.js';
 import { testFrame } from './test-clip.js';
@@ -41,16 +41,18 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
   // With the sound effects' list (web/sound-effects.json) a profile's `sound` list is checked as the Python checks it (WB-28).
   const parse = (data, fileName = null) => parseProfile(data, catalogue, (name) => moduleMap.has(name), fileName, soundEffects);
 
-  /** The names of the effects in a parsed profile that can flash. */
-  const flashing = (profile) => profile.effects.filter((use) => use.effect.flicker).map((use) => use.effect.name);
+  /** The names of the effects in a parsed profile that can flash, those behind the eyelids (`closed`, FX-47) among them. */
+  const flashing = (profile) => [...profile.effects, ...(profile.closed?.effects ?? [])].filter((use) => use.effect.flicker).map((use) => use.effect.name);
 
   /** Draws a parsed profile at an intensity. Refuses a profile that can flash unless `allowFlicker` is true.
    *  `seconds` is this frame's time (default 0) and `seeds` has a seed, or nothing, for each effect of the profile.
    *  `hold` (none unless given) is the intensity set when `intensity` is a frame's own in a course: the steady parameters
    *  are read there, as `profileValues` reads them. `sinceTop` (the seconds since the course reached its top, under 0
    *  during the come-up) and `topLasts` (the length of the hold at the top, 0 or more) are left out, null or a finite
-   *  number; each that is given goes into the frame's `info` under its own name (FX-44). */
-  function renderParsed(image, profile, intensity, overrides = {}, { allowFlicker = false, seconds = 0, seeds, hold = null, sinceTop = null, topLasts = null } = {}) {
+   *  number; each that is given goes into the frame's `info` under its own name (FX-44).
+   *  `eyes` (FX-47, none unless given) is the visitor's closed-eyes button, `{ p, since, seconds }`: the page passes it while
+   *  the button is down over a still picture. The profile's `closed` list is drawn with values made as the main list's are. */
+  function renderParsed(image, profile, intensity, overrides = {}, { allowFlicker = false, seconds = 0, seeds, hold = null, sinceTop = null, topLasts = null, eyes = null } = {}) {
     asImage(image);
     checkSeconds(seconds);
     if (hold !== null && !(typeof hold === 'number' && hold >= 0 && hold <= 1)) throw new ProfileError(`hold is the intensity set, from 0 to 1, not ${hold}`);
@@ -69,7 +71,10 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     const info = { index: 0, seconds };
     if (sinceTop !== null) info.sinceTop = sinceTop;
     if (topLasts !== null) info.topLasts = topLasts;
-    const out = renderer.render(image, steps, info, seeds ?? undefined);
+    const closed = profile.closed ?? null;
+    const frameOptions = { eyes };
+    if (closed) Object.assign(frameOptions, { closedValues: closedValues(profile, intensity, seconds, hold), light: closedLight(profile, intensity) });
+    const out = renderer.render(image, steps, info, seeds ?? undefined, closed, frameOptions);
     last = new ImageData(out.data, out.width, out.height);
     return last;
   }
@@ -127,12 +132,14 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
         const values = profileValues(parsed, intensity, overrides, seconds, null, heard);
         if (!session) {
           gpu.trim();
-          session = new Session(renderer, image.width, image.height, parsed.effects.map((use) => use.effect), seeds ?? undefined);
+          session = new Session(renderer, image.width, image.height, parsed.effects.map((use) => use.effect), seeds ?? undefined, parsed.closed ?? null);
         }
         if (!repeat) index = frames++;
         const info = { index, seconds, repeat };
         const damp = guarding ? guarding.begin(seconds, repeat) : 1;
-        const out = session.frame(image, values, info, { blocks: blocks || Boolean(guarding), damp });
+        // Closed eyes (FX-47): the `closed` list's values and the field's grey at this frame, beside the main list's.
+        const closing = parsed.closed ? { closedValues: closedValues(parsed, intensity, seconds, null, heard), light: closedLight(parsed, intensity) } : {};
+        const out = session.frame(image, values, info, { blocks: blocks || Boolean(guarding), damp, ...closing });
         if (guarding) guarding.finish(out.blocks, seconds, repeat);
         const drawn = new ImageData(out.data, out.width, out.height);
         if (blocks || guarding) drawn.blocks = out.blocks;
@@ -164,7 +171,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     }
     if (!module || typeof module.create !== 'function') problems.push('the module must have a create(gpu) function');
     if (problems.length) throw new ProfileError(problems.join('; '));
-    const complete = { summary: '', flicker: false, built_to: '', ...entry, params: entry.params.map((p) => ({ does: '', strength: false, steady: false, ...p })) };
+    const complete = { summary: '', flicker: false, built_to: '', index: null, ...entry, params: entry.params.map((p) => ({ does: '', strength: false, steady: false, ...p })) };
     catalogue.push(complete);
     moduleMap.set(entry.name, module);
     listeners.forEach((listener) => listener(complete));

@@ -860,6 +860,61 @@
           ]
         ]
       }
+    },
+    {
+      "effect": "blinks",
+      "standing": "guessed",
+      "source": "A guess: long spells of closed eyes in the top half of the slider (docs/exchange/041-what-is-behind-closed-eyes.reply.md, 'Blinks and spells'). No rating.",
+      "params": {
+        "closed": [
+          [
+            0,
+            0
+          ],
+          [
+            0.45,
+            0
+          ],
+          [
+            0.55,
+            1
+          ]
+        ],
+        "every": [
+          [
+            0,
+            20
+          ]
+        ],
+        "uneven": [
+          [
+            0,
+            0.4
+          ]
+        ],
+        "close": [
+          [
+            0,
+            0.8
+          ]
+        ],
+        "shut": [
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            8
+          ]
+        ],
+        "lids": [
+          [
+            0,
+            1
+          ]
+        ]
+      }
     }
   ],
   "sound": [
@@ -1085,5 +1140,220 @@
         ]
       }
     }
-  ]
+  ],
+  "closed": {
+    "light": 0,
+    "arrive": 1.5,
+    "effects": [
+      {
+        "effect": "geometry",
+        "standing": "guessed",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. The clip's carved slabs and pillars are not drawn (not built yet): a grey tunnel stands in for them. No rating.",
+        "params": {
+          "amount": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0
+            ],
+            [
+              0.6,
+              0.7
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "neon": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0
+            ],
+            [
+              0.4,
+              1
+            ]
+          ],
+          "form": [
+            [
+              0,
+              1
+            ]
+          ],
+          "folds": [
+            [
+              0,
+              6
+            ]
+          ],
+          "scale": [
+            [
+              0,
+              1.6
+            ]
+          ],
+          "inward": [
+            [
+              0,
+              -0.4
+            ]
+          ],
+          "turn": [
+            [
+              0,
+              0
+            ]
+          ],
+          "hue": [
+            [
+              0,
+              0
+            ]
+          ],
+          "glow": [
+            [
+              0,
+              0.35
+            ],
+            [
+              1,
+              0.55
+            ]
+          ],
+          "y": [
+            [
+              0,
+              0.42
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "scenery-slicing",
+        "standing": "guessed",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. The clip's carved slabs and pillars are not drawn (not built yet): a grey tunnel stands in for them. No rating.",
+        "params": {
+          "shift": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0
+            ],
+            [
+              0.6,
+              0.05
+            ],
+            [
+              1,
+              0.09
+            ]
+          ],
+          "slices": [
+            [
+              0,
+              7
+            ]
+          ],
+          "uneven": [
+            [
+              0,
+              0.7
+            ]
+          ],
+          "angle": [
+            [
+              0,
+              90
+            ]
+          ],
+          "cycle": [
+            [
+              0,
+              14
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "colour-suppression",
+        "standing": "guessed",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. The clip's carved slabs and pillars are not drawn (not built yet): a grey tunnel stands in for them. No rating.",
+        "params": {
+          "greyness": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.9
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "brightness-alteration",
+        "standing": "guessed",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. The clip's carved slabs and pillars are not drawn (not built yet): a grey tunnel stands in for them. No rating.",
+        "params": {
+          "warmth": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              -0.5
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "visual-noise",
+        "standing": "guessed",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls dissociative (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part D): a black void, then a dim grey-blue structure with no pulsing that the view glides through, cut in slices. The clip's carved slabs and pillars are not drawn (not built yet): a grey tunnel stands in for them. No rating.",
+        "params": {
+          "amount": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.03
+            ]
+          ],
+          "colour": [
+            [
+              0,
+              0
+            ]
+          ],
+          "patchy": [
+            [
+              0,
+              0.5
+            ]
+          ],
+          "size": [
+            [
+              0,
+              0.004
+            ]
+          ]
+        }
+      }
+    ]
+  }
 }

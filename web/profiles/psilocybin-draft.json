@@ -635,6 +635,61 @@
           ]
         ]
       }
+    },
+    {
+      "effect": "blinks",
+      "standing": "guessed",
+      "source": "A guess: spells of closed eyes from the middle of the slider up, a few seconds long, well apart. The clips the reply times hold the eyes shut for 12 to 40 seconds at a time; a shorter spell is chosen so that a clip keeps its scene. No rating.",
+      "params": {
+        "closed": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            0.4,
+            1
+          ]
+        ],
+        "every": [
+          [
+            0,
+            18
+          ]
+        ],
+        "uneven": [
+          [
+            0,
+            0.5
+          ]
+        ],
+        "close": [
+          [
+            0,
+            0.5
+          ]
+        ],
+        "shut": [
+          [
+            0,
+            2
+          ],
+          [
+            1,
+            4
+          ]
+        ],
+        "lids": [
+          [
+            0,
+            1
+          ]
+        ]
+      }
     }
   ],
   "sound": [
@@ -1019,5 +1074,285 @@
         ]
       }
     }
-  ]
+  ],
+  "closed": {
+    "light": [
+      [
+        0,
+        0.015
+      ],
+      [
+        1,
+        0.035
+      ]
+    ],
+    "arrive": 1.2,
+    "effects": [
+      {
+        "effect": "visual-haze",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of eyes-closed clips (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts A and F): dim clouds at the bottom of the slider, then a soft honeycomb lattice that turns slowly and swells about every 2 seconds. The clips disagree on colour, pale in one and bold in another, and this sits between them. No rating.",
+        "params": {
+          "density": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0.4
+            ]
+          ],
+          "lightness": [
+            [
+              0,
+              0.22
+            ]
+          ],
+          "patchy": [
+            [
+              0,
+              1
+            ]
+          ],
+          "rise": [
+            [
+              0,
+              0.03
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "geometry",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of eyes-closed clips (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts A and F): dim clouds at the bottom of the slider, then a soft honeycomb lattice that turns slowly and swells about every 2 seconds. The clips disagree on colour, pale in one and bold in another, and this sits between them. No rating.",
+        "params": {
+          "amount": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0
+            ],
+            [
+              0.5,
+              0.35
+            ],
+            [
+              1,
+              0.9
+            ]
+          ],
+          "neon": [
+            [
+              0,
+              0
+            ],
+            [
+              0.25,
+              0
+            ],
+            [
+              0.35,
+              1
+            ]
+          ],
+          "form": [
+            [
+              0,
+              0
+            ],
+            [
+              0.7,
+              0
+            ],
+            [
+              1,
+              0.6
+            ]
+          ],
+          "folds": [
+            [
+              0,
+              12
+            ]
+          ],
+          "scale": [
+            [
+              0,
+              1.4
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "inward": [
+            [
+              0,
+              -0.08
+            ]
+          ],
+          "turn": [
+            [
+              0,
+              10
+            ]
+          ],
+          "hue": [
+            [
+              0,
+              0.06
+            ]
+          ],
+          "glow": [
+            [
+              0,
+              0.35
+            ],
+            [
+              1,
+              0.8
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "colour-suppression",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of eyes-closed clips (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts A and F): dim clouds at the bottom of the slider, then a soft honeycomb lattice that turns slowly and swells about every 2 seconds. The clips disagree on colour, pale in one and bold in another, and this sits between them. No rating.",
+        "params": {
+          "greyness": [
+            [
+              0,
+              0
+            ],
+            [
+              0.2,
+              0.35
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "visual-acuity-suppression",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of eyes-closed clips (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts A and F): dim clouds at the bottom of the slider, then a soft honeycomb lattice that turns slowly and swells about every 2 seconds. The clips disagree on colour, pale in one and bold in another, and this sits between them. No rating.",
+        "params": {
+          "blur": [
+            [
+              0,
+              0
+            ],
+            [
+              0.2,
+              0.005
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "brightness-alteration",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of eyes-closed clips (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts A and F): dim clouds at the bottom of the slider, then a soft honeycomb lattice that turns slowly and swells about every 2 seconds. The clips disagree on colour, pale in one and bold in another, and this sits between them. No rating.",
+        "params": {
+          "stops": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0
+            ],
+            [
+              0.5,
+              0.3
+            ]
+          ],
+          "warmth": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0.5
+            ]
+          ],
+          "swell": [
+            [
+              0,
+              1
+            ]
+          ],
+          "period": [
+            [
+              0,
+              2
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "dark-edge",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of eyes-closed clips (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts A and F): dim clouds at the bottom of the slider, then a soft honeycomb lattice that turns slowly and swells about every 2 seconds. The clips disagree on colour, pale in one and bold in another, and this sits between them. No rating.",
+        "params": {
+          "darkness": [
+            [
+              0,
+              0
+            ],
+            [
+              0.2,
+              0.8
+            ]
+          ],
+          "reach": [
+            [
+              0,
+              0.7
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "visual-noise",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of eyes-closed clips (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts A and F): dim clouds at the bottom of the slider, then a soft honeycomb lattice that turns slowly and swells about every 2 seconds. The clips disagree on colour, pale in one and bold in another, and this sits between them. No rating.",
+        "params": {
+          "amount": [
+            [
+              0,
+              0
+            ],
+            [
+              0.2,
+              0.04
+            ],
+            [
+              1,
+              0.06
+            ]
+          ],
+          "colour": [
+            [
+              0,
+              0.5
+            ]
+          ],
+          "patchy": [
+            [
+              0,
+              0.5
+            ]
+          ]
+        }
+      }
+    ]
+  }
 }

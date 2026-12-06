@@ -565,7 +565,8 @@ test('the page\'s files carry the rules: the policy, no inline script or style, 
   assert.ok(sources.length >= 10);
   for (const file of sources) {
     const text = fs.readFileSync(file, 'utf8');
-    assert.equal(/https?:\/\//.test(text), false, `${path.relative(WEB, file)} names another site`);
+    // WB-45: a plain link to an Effect Index entry (a prototype's `index`) is the one address allowed; nothing is loaded from it.
+    assert.equal(/https?:\/\//.test(text.replaceAll('https://effectindex.com/effects/', '')), false, `${path.relative(WEB, file)} names another site`);
     assert.equal(/\.setAttribute\(\s*['"]style['"]/.test(text) || /\.cssText/.test(text) || /innerHTML\s*=/.test(text), false, `${path.relative(WEB, file)} sets a style attribute or HTML as a string`);
     assert.equal(/(?:src|href|url\()\s*=?\s*['"(]\//.test(text), false, `${path.relative(WEB, file)} has an absolute URL`);
   }

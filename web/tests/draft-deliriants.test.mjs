@@ -100,9 +100,11 @@ function pythonReadings() {
   let at = 0;
   return head.lengths.map((n) => { const part = all.slice(at, at + n); at += n; return part; });
 }
-// The picture's prototypes have no entry in effects.json, and the sound does not read the picture's effects but its blinks,
-// which this draft has none of: the sound is parsed alone.
-const profileOf = (d) => parseProfile({ ...d, effects: [] }, EFFECTS, () => true, null, SOUND_EFFECTS);
+// The picture's prototypes have no entry in effects.json, in the list and in what is behind closed eyes (`closed`), and the
+// sound does not read the picture's effects but its blinks. The draft has blinks since 2026-12-06, and none of its sound
+// effects follows them (`blinks` and `dip` of `auditory-suppression` are left at 0): the sound is parsed alone, and the
+// comparison with the Python's track, which reads the whole file, fails if that stops being so.
+const profileOf = ({ closed, ...d }) => parseProfile({ ...d, effects: [] }, EFFECTS, () => true, null, SOUND_EFFECTS);
 
 function assertUnderCaps(result, rate, what) {
   const slack = 1 + 1e-12;

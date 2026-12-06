@@ -32,6 +32,7 @@
           </div>
           <div id="stage-tools">
             <button type="button" id="compare" class="ib" aria-pressed="false" aria-label="Hold to compare with the original" title="Hold to see the picture as it was, and to hear its own sound. The C key does the same."><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 3v18"/></svg><span class="words">Hold to compare</span></button>
+            <button type="button" id="closed-eyes" class="ib" aria-pressed="false" aria-label="Close your eyes" title="Close your eyes: the scene goes to the dark behind the eyelids, and what the profile shows there comes up. Press again to open them. The E key does the same."><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 11c2.5 3 5.5 4.5 9 4.5s6.5-1.5 9-4.5"/><path d="M6 15.5l-1.5 2M12 16.5v2.5M18 15.5l1.5 2"/></svg><span class="words">Close your eyes</span></button>
             <button type="button" id="sound-toggle" class="ib" aria-pressed="true" aria-label="The changed sound" title="The changed sound on or off. The M key does the same." hidden><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10z"/><path class="i-waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="i-off" d="M16 9l5 6M21 9l-5 6"/></svg><span class="words">Sound</span></button>
             <button type="button" id="full-screen" class="ib" aria-label="Full screen" title="Full screen" hidden><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="words">Full screen</span></button>
           </div>
@@ -93,6 +94,8 @@
         <label for="save-file">File</label>
         <select id="save-file"><option value="best">Best quality</option><option value="smaller">Smaller file</option></select>
       </div>
+      <label for="save-beside"><input type="checkbox" id="save-beside" autocomplete="off"> With the original beside it (original on the left)</label>
+      <p id="save-beside-note" class="note" hidden></p>
       <p id="save-note" class="note" hidden></p>
       <p id="save-video-note" class="note" hidden>"Save picture" saves the frame on show. "Save video" draws every frame of the video through the effects and makes a WebM file with sound: a profile that changes the sound puts its changed sound in the file, under the loudness guard, while the box under Tune, Sound is ticked, and the video's own sound otherwise. The file is counted for flashing before it is offered.</p>
       <p id="save-choices-note" class="note">"Smaller file" saves a picture as a JPEG and a video with coarser detail. A smaller size, where one is offered, is quicker to save.</p>
@@ -109,6 +112,7 @@
 
     <div class="wide">
       <div class="what-box"><p class="what" id="what"><b id="profile-title"></b> <span id="about"></span></p> <button type="button" id="about-more" class="link" aria-controls="what" aria-expanded="false" hidden>More</button></div>
+      <details id="seeing" class="seeing"><summary id="seeing-line">What am I seeing: nothing is changed</summary><ul id="seeing-list" aria-label="Effects changing the picture now"></ul></details>
       <p class="note" id="caution">An approximation that nobody has rated. Nothing leaves your device. <button type="button" id="about-link" class="link" aria-controls="about-panel">About</button></p>
     </div>
   </section>
@@ -219,7 +223,7 @@
     <div class="hd"><h2 id="about-title">About</h2><button type="button" id="about-close" class="link">Close</button></div>
     <p id="notice">This page draws an approximation of the visual effects that people report under hallucinogens. It is built from those reports, and nobody has rated how close it is. Every figure in a profile is a guess unless the profile says otherwise. It gives no information on taking anything. Your picture stays on your device: nothing is uploaded. The camera, if you turn it on, is drawn on your device and its picture never leaves it.</p>
     <p id="sources">The effects take their names from the Effect Index (effectindex.com), and the profiles say in each effect's row where its figures come from. The test video is made in this page from a CC0 photograph.</p>
-    <p id="keys"><strong>Keys.</strong> <kbd>Space</kbd> plays or pauses. <kbd>Left</kbd> and <kbd>Right</kbd> go 5 seconds back or on. <kbd>Up</kbd> and <kbd>Down</kbd> change the intensity by 0.05. Hold <kbd>C</kbd> to compare with the original. <kbd>F</kbd> is full screen. <kbd>M</kbd> turns the changed sound on or off. <kbd>1</kbd> to <kbd>9</kbd> pick the profiles in the list's order. The keys do nothing while you type in a field. The page remembers the profile, the intensity, the come-up, the sound box, the size the video is drawn at and your answer about flashing on this device only, and never the box that lets a flashing effect be drawn.</p>
+    <p id="keys"><strong>Keys.</strong> <kbd>Space</kbd> plays or pauses. <kbd>Left</kbd> and <kbd>Right</kbd> go 5 seconds back or on. <kbd>Up</kbd> and <kbd>Down</kbd> change the intensity by 0.05. Hold <kbd>C</kbd> to compare with the original. <kbd>E</kbd> closes your eyes, and opens them again. <kbd>F</kbd> is full screen. <kbd>M</kbd> turns the changed sound on or off. <kbd>1</kbd> to <kbd>9</kbd> pick the profiles in the list's order. The keys do nothing while you type in a field. The page remembers the profile, the intensity, the come-up, the sound box, the size the video is drawn at and your answer about flashing on this device only, and never the box that lets a flashing effect be drawn.</p>
   </section>
 </main>
 

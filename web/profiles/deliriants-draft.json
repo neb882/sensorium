@@ -549,6 +549,61 @@
           ]
         ]
       }
+    },
+    {
+      "effect": "blinks",
+      "standing": "guessed",
+      "source": "A guess from reference video 5 as a second model timed it (docs/exchange/041-what-is-behind-closed-eyes.reply.md, 'Blinks and spells'): the eyes close from top and bottom for 3 to 12 seconds between open stretches of 10 to 30. No rating.",
+      "params": {
+        "closed": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0
+          ],
+          [
+            0.35,
+            1
+          ]
+        ],
+        "every": [
+          [
+            0,
+            14
+          ]
+        ],
+        "uneven": [
+          [
+            0,
+            0.7
+          ]
+        ],
+        "close": [
+          [
+            0,
+            0.6
+          ]
+        ],
+        "shut": [
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            6
+          ]
+        ],
+        "lids": [
+          [
+            0,
+            1
+          ]
+        ]
+      }
     }
   ],
   "sound": [
@@ -989,5 +1044,315 @@
         ]
       }
     }
-  ]
+  ],
+  "closed": {
+    "light": [
+      [
+        0,
+        0.03
+      ],
+      [
+        1,
+        0.08
+      ]
+    ],
+    "arrive": 0.6,
+    "effects": [
+      {
+        "effect": "visual-haze",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
+        "params": {
+          "density": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0.4
+            ],
+            [
+              1,
+              0.6
+            ]
+          ],
+          "lightness": [
+            [
+              0,
+              0.35
+            ]
+          ],
+          "patchy": [
+            [
+              0,
+              1
+            ]
+          ],
+          "rise": [
+            [
+              0,
+              0.05
+            ]
+          ],
+          "floor": [
+            [
+              0,
+              0.3
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "projections",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
+        "params": {
+          "panels": [
+            [
+              0,
+              0
+            ],
+            [
+              0.4,
+              0
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              1,
+              1.5
+            ]
+          ],
+          "drawing": [
+            [
+              0,
+              0
+            ],
+            [
+              0.4,
+              0
+            ],
+            [
+              0.6,
+              0.6
+            ],
+            [
+              1,
+              0.9
+            ]
+          ],
+          "solid": [
+            [
+              0,
+              0.5
+            ]
+          ],
+          "scroll": [
+            [
+              0,
+              0.02
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "apparitions",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
+        "params": {
+          "spiders": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0
+            ],
+            [
+              0.5,
+              0.7
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "figures": [
+            [
+              0,
+              0
+            ],
+            [
+              0.4,
+              0
+            ],
+            [
+              0.7,
+              0.8
+            ]
+          ],
+          "insects": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0
+            ],
+            [
+              0.5,
+              0.6
+            ]
+          ],
+          "busy": [
+            [
+              0,
+              1
+            ]
+          ],
+          "blur": [
+            [
+              0,
+              0.008
+            ]
+          ],
+          "dark": [
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "colour-suppression",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
+        "params": {
+          "greyness": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0.6
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "brightness-alteration",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
+        "params": {
+          "warmth": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0.8
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "dark-edge",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
+        "params": {
+          "darkness": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0.9
+            ]
+          ],
+          "reach": [
+            [
+              0,
+              0.8
+            ]
+          ],
+          "smoke": [
+            [
+              0,
+              1
+            ]
+          ],
+          "drift": [
+            [
+              0,
+              0.05
+            ]
+          ],
+          "surge": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.6
+            ]
+          ],
+          "loop": [
+            [
+              0,
+              4
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "visual-noise",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
+        "params": {
+          "amount": [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              0.14
+            ],
+            [
+              1,
+              0.24
+            ]
+          ],
+          "colour": [
+            [
+              0,
+              0.1
+            ]
+          ],
+          "patchy": [
+            [
+              0,
+              0.4
+            ]
+          ],
+          "size": [
+            [
+              0,
+              0.003
+            ]
+          ]
+        }
+      }
+    ]
+  }
 }

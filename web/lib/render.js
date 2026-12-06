@@ -3,9 +3,21 @@
 // step of an eighth of a level near white, magnified by colour-shifting, put dmt-draft 6 levels off the Python). The last step draws
 // into an RGBA8 framebuffer that is not the visible canvas, clamped to 0 to 1 with alpha 1, and reads it back.
 // The visible canvas is drawn from the same texture.
-import { isOff, ProfileError } from './profile.js';
+import { isOff, ProfileError, CLOSED_LIGHT, CLOSED_ARRIVE } from './profile.js';
 import { defaultSeed } from './seed.js';
 import { blockLuminance } from './blocks-glsl.js';
+import { smooth } from '../effects/blinks.js';
+
+/**
+ * Counts a test can read (FX-47): the closed pictures' sessions built, the closed pictures drawn and the passes of the
+ * closed-eyes mix run, since the page loaded. A profile with no `closed` key and no button held adds to none of them.
+ */
+export const closedCounts = { sessions: 0, pictures: 0, mixes: 0 };
+
+/** The field's grey as the 8-bit level a flat picture of it holds: `light` (sRGB-encoded, 0 to 0.25) to the nearest level. */
+export function fieldLevel(light) {
+  return Math.round(Math.min(Math.max(light, 0), 1) * 255);
+}
 
 // The texture format between effects. Every browser the page runs in can draw to it: the page needs EXT_color_buffer_float
 // (lib/gpu.js), which makes RGBA32F as drawable as RGBA16F, so there is no half-float path to fall back to.
@@ -47,6 +59,23 @@ void main() {
   outColour = vec4(colour, 1.0);
 }`;
 
+// Closed eyes (FX-47): mix(mix(open, field, uP), closed, uW) on the sRGB-encoded numbers, the space the guard's blend mixes
+// in, each picture clamped to 0 to 1 first as `present` clamps it. The field is one flat grey. With `uW` at 0, `uClosed` is
+// not read for anything that shows. At 1 the result is the closed picture's own numbers.
+const MIX = `
+uniform sampler2D uImage;
+uniform sampler2D uClosed;
+uniform float uField;
+uniform float uP;
+uniform float uW;
+out vec4 outColour;
+void main() {
+  ivec2 here = ivec2(gl_FragCoord.xy);
+  vec3 open = clamp(texelFetch(uImage, here, 0).rgb, 0.0, 1.0);
+  vec3 shut = clamp(texelFetch(uClosed, here, 0).rgb, 0.0, 1.0);
+  outColour = vec4(mix(mix(open, vec3(uField), uP), shut, uW), 1.0);
+}`;
+
 /** A copy of the pixels made without the graphics card, with every alpha set to 255 (alpha in a loaded picture is ignored). */
 export function opaqueCopy(image) {
   const data = new Uint8ClampedArray(image.width * image.height * 4);
@@ -70,13 +99,99 @@ function checkedInfo(info) {
  * is the same whether the effect is on or not (the Python gives an effect every frame: `_render`).
  */
 export class Session {
-  constructor(renderer, width, height, effects, seeds = []) {
+  /**
+   * `closed` (FX-47) is the profile's parsed `closed` ({effects, light, arrive}), or nothing. Given it, a second Session of
+   * its own draws the closed picture from `closed.effects`, each seeded by `defaultSeed(i, 'closed ' + name)`, so that the
+   * same effect at the same place in both lists does not draw the same field and a change to one list does not move the
+   * other. Without it no second Session is built.
+   */
+  constructor(renderer, width, height, effects, seeds = [], closed = null) {
     this.renderer = renderer;
     this.width = width;
     this.height = height;
     this.effects = effects; // entries of web/effects.json
     // `seeds` has a whole number for each effect, or nothing: an effect with none gets one made from its place and name.
     this.instances = effects.map((effect, i) => renderer.moduleFor(effect.name).create(renderer.gpu, { width, height, seed: seeds?.[i] ?? defaultSeed(i, effect.name) }));
+    this.closed = closed ?? null;
+    this.closedSession = null;
+    this.closedFrames = 0; // the new frames the closed picture has taken in, which is the index the next one gets
+    this.closedIndex = 0;
+    if (this.closed) {
+      const list = this.closed.effects.map((use) => use.effect);
+      this.closedSession = new Session(renderer, width, height, list, list.map((effect, i) => defaultSeed(i, `closed ${effect.name}`)));
+      closedCounts.sessions += 1;
+    }
+  }
+
+  /**
+   * How far the profile's own blinks hold the view shut at this frame (FX-47): `w_b = c * smooth(e / arrive)`, from the
+   * first active `blinks` of the list (its `view`), 0 where there is none or no `closed`. A pure function of the frame.
+   */
+  blinkWeight(values, info, active) {
+    if (!this.closed) return 0;
+    const i = this.effects.findIndex((effect, k) => effect.name === 'blinks' && active[k]);
+    if (i < 0 || typeof this.instances[i].view !== 'function') return 0;
+    const { c, e } = this.instances[i].view(values[i], info);
+    if (!(c > 0)) return 0;
+    const arrive = this.closed.arrive ?? CLOSED_ARRIVE;
+    return c * (arrive > 0 ? smooth(e / arrive) : 1);
+  }
+
+  /** The visitor's button (FX-47): `w_p = p * smooth(e_p / arrive)`, with `arrive` the profile's, or 0.6 with no `closed`. */
+  buttonWeight(eyes) {
+    if (!eyes || !(eyes.p > 0)) return 0;
+    const arrive = this.closed?.arrive ?? CLOSED_ARRIVE;
+    return eyes.p * (arrive > 0 ? smooth((eyes.since ?? 0) / arrive) : 1);
+  }
+
+  /**
+   * The closed picture, as a texture the caller releases: `closed.effects` drawn over a flat picture of the field's grey at
+   * the given 8-bit `level`. Its clock is `eyes.seconds` while the button is down (and every frame is new to it), and the
+   * frame's own otherwise. With no `closed`, or an empty list, it is the flat field.
+   */
+  closedPicture(level, closedValues, info, eyes) {
+    const { gpu } = this.renderer;
+    const { width, height } = this;
+    const flat = new Uint8Array(width * height * 4);
+    for (let i = 0; i < flat.length; i += 4) {
+      flat[i] = flat[i + 1] = flat[i + 2] = level;
+      flat[i + 3] = 255;
+    }
+    const field = gpu.acquire(width, height, 'rgba8');
+    gpu.upload(field, width, height, flat);
+    if (!this.closedSession) return field;
+    closedCounts.pictures += 1;
+    const button = Boolean(eyes && eyes.p > 0);
+    const repeat = button ? false : info.repeat;
+    if (!repeat) this.closedIndex = this.closedFrames++;
+    const closedInfo = button
+      ? { index: this.closedIndex, seconds: Number.isFinite(eyes.seconds) && eyes.seconds >= 0 ? eyes.seconds : info.seconds, repeat: false }
+      : { ...info, index: this.closedIndex };
+    const values = closedValues ?? this.closedSession.effects.map((effect) => Object.fromEntries(effect.params.map((p) => [p.name, p.default])));
+    const drawn = this.closedSession.chain(field, values, closedInfo);
+    if (drawn !== field) gpu.release(field);
+    return drawn;
+  }
+
+  /**
+   * The effects drawn in order over `source` (a texture this call does not release). Returns the last texture drawn, or
+   * `source` itself when every effect is off; a texture that is not `source` is the caller's to release.
+   */
+  chain(source, values, info, active = this.effects.map((effect, i) => !isOff(effect, values[i]))) {
+    const { gpu } = this.renderer;
+    const { width, height } = this;
+    let current = source;
+    this.effects.forEach((effect, i) => {
+      if (!active[i]) {
+        this.instances[i].observe?.({ input: current, values: values[i], info, width, height });
+        return;
+      }
+      const output = gpu.acquire(width, height, BETWEEN);
+      this.instances[i].apply({ input: current, output, values: values[i], info, width, height });
+      if (current !== source) gpu.release(current);
+      current = output;
+    });
+    return current;
   }
 
   /**
@@ -94,8 +209,18 @@ export class Session {
    * With `dark` above 0 (WB-40, the darkness of a come-down by way of black, `courseDark` of lib/profile.js) the finished frame,
    * after the guard's blend, is clamped to 0 to 1 and multiplied by 1 - dark, as the Python's `render` does: in what is shown,
    * read back and counted. With every effect off it is still drawn. At 0, the default, nothing drawn differs.
+   *
+   * Closed eyes (FX-47). `closedValues` has the values of the profile's `closed.effects` for this frame, `light` the field's
+   * grey for this frame (sRGB-encoded; 0.03 left out), and `eyes` ({p, since, seconds}) the visitor's button in live play.
+   * The frame is mix(mix(open, field, p), closedPicture, w), one pass before the guard's blend, the darkness, the count and
+   * the read-back, where `w` is the larger of the profile's own blinks (`blinkWeight`) and the button (`buttonWeight`).
+   * With `p` and `w` both 0 neither the closed picture nor the pass is drawn, and nothing drawn differs. Where the guard's
+   * blend softens toward the input, its input is the input mixed toward the field by the larger of `p` and `w`.
+   * With `open` the eyes are held open: `p` and `w` are 0, whatever the blinks and the button say. [The camera's warm-up shows
+   * its frames as they are (WB-33), with a `damp` of 0. A profile whose blinks held the view shut at that moment gave the field
+   * in place of the camera's frame: the ketamine draft did on 2026-12-06, the day its blinks were added.]
    */
-  frame(image, values, info, { blocks = false, damp = 1, show = true, read = true, timing = null, dark = 0 } = {}) {
+  frame(image, values, info, { blocks = false, damp = 1, show = true, read = true, timing = null, dark = 0, closedValues = null, light = null, eyes = null, open = false } = {}) {
     info = checkedInfo(info);
     const began = timing ? performance.now() : 0;
     let counted = 0;
@@ -119,7 +244,10 @@ export class Session {
     const present = this.renderer.present;
     const inputBlocks = blocks ? countBlocks(source) : null;
 
-    if (!active.some(Boolean) && !(dark > 0)) {
+    const p = !open && eyes && eyes.p > 0 ? Math.min(eyes.p, 1) : 0;
+    const w = open ? 0 : Math.max(this.blinkWeight(values, info, active), this.buttonWeight(eyes));
+
+    if (!active.some(Boolean) && !(dark > 0) && !(p > 0)) {
       // Every effect is off: the output is the input's pixels, copied on the processor. An effect that watches
       // the frames while it is off still sees this one.
       this.instances.forEach((instance, i) => instance.observe?.({ input: source, values: values[i], info, width, height }));
@@ -131,23 +259,31 @@ export class Session {
       return { ...copy, ...(blocks ? { blocks: { input: inputBlocks, output: new Float32Array(inputBlocks) } } : {}) };
     }
 
-    let current = source;
-    let held = null; // the float texture the next effect reads, to give back once it has
-    this.effects.forEach((effect, i) => {
-      if (!active[i]) {
-        this.instances[i].observe?.({ input: current, values: values[i], info, width, height });
-        return;
-      }
-      const output = gpu.acquire(width, height, BETWEEN);
-      this.instances[i].apply({ input: current, output, values: values[i], info, width, height });
+    let current = this.chain(source, values, info, active);
+    let held = current !== source ? current : null; // the float texture last drawn, to give back at the end
+
+    let base = source; // what the guard's blend softens toward
+    let baseHeld = null;
+    if (p > 0 || w > 0) {
+      const level = fieldLevel(light ?? CLOSED_LIGHT);
+      const field = level / 255;
+      const shut = w > 0 ? this.closedPicture(level, closedValues, info, eyes) : null;
+      const mixed = gpu.acquire(width, height, BETWEEN);
+      gpu.pass({ program: this.renderer.mix, inputs: { uImage: current, uClosed: shut ?? current }, uniforms: { uField: field, uP: p, uW: w }, target: mixed });
+      closedCounts.mixes += 1;
+      if (shut) gpu.release(shut);
       if (held) gpu.release(held);
-      held = current = output;
-    });
+      held = current = mixed;
+      if (damp < 1) {
+        baseHeld = base = gpu.acquire(width, height, BETWEEN);
+        gpu.pass({ program: this.renderer.mix, inputs: { uImage: source, uClosed: source }, uniforms: { uField: field, uP: Math.max(p, w), uW: 0 }, target: base });
+      }
+    }
 
     const result = gpu.acquire(width, height, 'rgba8');
     if (damp < 1) {
       // The blend is drawn once into the 8-bit result, which is what is read back, counted and shown (copied to the canvas).
-      gpu.pass({ program: this.renderer.blend, inputs: { uImage: current, uInput: source }, uniforms: { uDamp: damp, uFlip: false, uDark: dark }, target: result });
+      gpu.pass({ program: this.renderer.blend, inputs: { uImage: current, uInput: base }, uniforms: { uDamp: damp, uFlip: false, uDark: dark }, target: result });
     } else {
       gpu.pass({ program: present, inputs: { uImage: current }, uniforms: { uFlip: false, uDark: dark }, target: result });
     }
@@ -160,6 +296,7 @@ export class Session {
     if (show) gpu.pass({ program: present, inputs: { uImage: damp < 1 ? result : current }, uniforms: { uFlip: true, uDark: damp < 1 ? 0 : dark }, target: null });
     gpu.release(result);
     if (held) gpu.release(held);
+    if (baseHeld) gpu.release(baseHeld);
     gpu.release(source);
     const out = { width, height, data: bytes && new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.byteLength) };
     if (blocks) out.blocks = { input: inputBlocks, output: outputBlocks };
@@ -170,17 +307,21 @@ export class Session {
   dispose() {
     this.instances.forEach((instance) => instance.dispose?.());
     this.instances = [];
+    this.closedSession?.dispose();
+    this.closedSession = null;
   }
 }
 
 export function createRenderer(gpu, moduleFor) {
   const present = gpu.program('present', PRESENT);
   const blend = gpu.program('blend', BLEND);
+  const mix = gpu.program('closed-eyes', MIX);
   let lastSize = '';
   return {
     gpu,
     present,
     blend,
+    mix,
     moduleFor,
     /**
      * The input picture as it is, on the visible canvas (WB-31, compare with the original): the pixels uploaded and presented
@@ -200,13 +341,16 @@ export function createRenderer(gpu, moduleFor) {
         gpu.release(source);
       }
     },
-    /** One render of one picture. `steps` is [{effect, values}] in the profile's order. */
-    render(image, steps, info, seeds) {
+    /**
+     * One render of one picture. `steps` is [{effect, values}] in the profile's order. `closed` is the profile's parsed
+     * `closed` or nothing, and `options` goes to `Session.frame` (its `closedValues`, `light` and `eyes`, FX-47).
+     */
+    render(image, steps, info, seeds, closed = null, options = {}) {
       const size = `${image.width}x${image.height}`;
       if (size !== lastSize) { gpu.trim(); lastSize = size; }
-      const session = new Session(this, image.width, image.height, steps.map((s) => s.effect), seeds);
+      const session = new Session(this, image.width, image.height, steps.map((s) => s.effect), seeds, closed);
       try {
-        return session.frame(image, steps.map((s) => s.values), info);
+        return session.frame(image, steps.map((s) => s.values), info, options);
       } finally {
         session.dispose();
       }

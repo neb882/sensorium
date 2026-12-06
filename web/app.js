@@ -5,10 +5,10 @@ import { decodePicture, encodePicture } from './lib/image.js';
 import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
 import { openTestClip } from './lib/test-clip.js';
 import { openCamera, cameraWords } from './lib/camera.js';
-import { profileValues, valuesOf, soundParamInPage, courseDark, courseInfo, courseLoops, LEAST_COURSE } from './lib/profile.js';
+import { profileValues, closedValues, closedLight, valuesOf, isOff, soundParamInPage, courseDark, courseInfo, courseLoops, LEAST_COURSE } from './lib/profile.js';
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
-import { saveVideo, Stopped, sizeFor, SAVE_HEIGHTS } from './lib/save-video.js';
+import { saveVideo, Stopped, sizeFor, SAVE_HEIGHTS, fitsBeside, getBesideLimit } from './lib/save-video.js';
 import { SoundPlayer } from './lib/sound/player.js';
 import { heardAt } from './lib/sound/features.js';
 import { matchedProfile, matchedName, writeLink, readLink } from './lib/settings.js';
@@ -41,6 +41,7 @@ const state = {
   overrides: {}, // {place: {parameter: value}}: sliders the visitor has moved
   soundOverrides: {}, // the same for the sound effects of the profile's `sound` list (WB-28)
   single: null, // the effect picked when there is no profile
+  shownFrom: null, // the frame `shown` was drawn from, kept with it for "With the original beside it" (WB-46)
   shown: null, // the ImageData on the canvas, 'canvas' for a video's frame (read from the canvas when it is saved), or null while what is on it is not what these settings give
   listValue: '', // the entry of the profile list that is in use
   pictureSeq: 0, // each load of a picture, a video, the test video or the camera takes a number; one that is no longer the latest is dropped
@@ -251,6 +252,46 @@ function showRise() {
  */
 const heardNow = (seconds) => heardAt(state.clip ? sound.features : null, seconds);
 
+/**
+ * "What am I seeing" (WB-45): the effects in play on the frame on show, by the page's own rule (`isOff`), in the profile's
+ * order. The list is changed only when the set changes: an effect that stays in play keeps its element, so an open list does
+ * not flicker while a video plays and an entry a visitor opened stays open.
+ */
+let seeingKey = null;
+function showSeeing(profile, values) {
+  const live = profile.effects.map((use, place) => ({ use, place })).filter(({ use, place }) => !isOff(use.effect, values[place]));
+  const key = `${profile.name}|${live.map(({ use }) => use.effect.name).join(',')}`;
+  if (key === seeingKey) return;
+  seeingKey = key;
+  const n = live.length;
+  $('seeing-line').textContent = n === 0 ? 'What am I seeing: nothing is changed' : `What am I seeing: ${n} ${n === 1 ? 'effect' : 'effects'}`;
+  const list = $('seeing-list');
+  const have = new Map([...list.children].map((li) => [li.dataset.effect, li]));
+  const wanted = live.map(({ use }) => use.effect);
+  for (const [name, li] of have) if (!wanted.some((e) => e.name === name)) li.remove();
+  wanted.forEach((effect, i) => {
+    let li = have.get(effect.name);
+    if (!li) {
+      li = document.createElement('li');
+      li.dataset.effect = effect.name;
+      const title = document.createElement('b');
+      title.textContent = effect.title || effect.name;
+      const text = document.createElement('p');
+      text.textContent = effect.summary;
+      li.append(title, text);
+      if (effect.index) {
+        const link = document.createElement('a');
+        link.href = effect.index;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Effect Index entry';
+        li.append(link);
+      }
+    }
+    if (list.children[i] !== li) list.insertBefore(li, list.children[i] ?? null);
+  });
+}
+
 /** The sliders show the values of the frame on show: at its time, so that a parameter with a wave moves as a video plays. */
 function updateSliders(seconds = shownSeconds()) {
   const profile = current();
@@ -268,6 +309,7 @@ function updateSliders(seconds = shownSeconds()) {
     row.querySelector('output').textContent = shorten(values[place][name]);
     fillOf(slider);
   });
+  showSeeing(profile, values);
   // Each effect's row shows the strength it is drawn at as a bar (WB-36): its first strength parameter, within its range.
   document.querySelectorAll('#effect-controls .fx').forEach((row) => {
     const place = Number(row.dataset.place);
@@ -305,6 +347,7 @@ function fillOf(slider) {
 /** Nothing is drawn for these settings: say why, and take away what "Save picture" would save. */
 function holdBack(text) {
   state.shown = null;
+  state.shownFrom = null;
   $('save').disabled = true;
   $('save-note').textContent = 'Save picture is off: the picture on the screen is not the one these settings give.';
   $('save-note').hidden = false;
@@ -333,7 +376,7 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   if (state.session?.key !== key) {
     dropSession();
     api.gpu.trim();
-    state.session = { key, session: new Session(renderer, image.width, image.height, profile.effects.map((use) => use.effect)) };
+    state.session = { key, session: new Session(renderer, image.width, image.height, profile.effects.map((use) => use.effect), [], profile.closed ?? null) };
   }
   const repeat = state.last !== null && state.last.seconds === seconds;
   const index = repeat ? state.last.index : state.frames++;
@@ -354,7 +397,10 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   // The whole frame is not read back (WB-29): it is on the canvas, and "Save picture" reads it from there.
   const timing = timings ? {} : null;
   const info = { index, seconds, repeat, ...courseInfo(courseSpan(), courseSeconds(seconds)) };
-  const out = state.session.session.frame(image, values, info, { blocks: true, damp, read: false, timing, dark });
+  // Closed eyes (FX-47): the `closed` list's values and the field's grey at this frame, and the visitor's button. While the
+  // camera warms the eyes are held open (`open`), so that its frames are shown as they are whatever the profile's blinks say.
+  const closing = profile.closed ? { closedValues: closedValues(profile, now, seconds, intensity, heardNow(seconds)), light: closedLight(profile, now) } : {};
+  const out = state.session.session.frame(image, values, info, { blocks: true, damp, read: false, timing, dark, ...closing, eyes: eyesNow(), open: warming });
   const figures = state.guard.finish(out.blocks, seconds, repeat);
   if (state.clip?.live) noteWarm(warming, figures);
   state.last = { index, seconds };
@@ -515,7 +561,8 @@ function draw(fromFrame = false) {
     const intensity = state.profile ? state.intensity : 0;
     state.shown = state.clip
       ? renderClipFrame(source, profile, intensity, seconds, gate && $('flash-ok').checked)
-      : api.renderParsed(source, profile, intensity, state.overrides, { allowFlicker: gate, seconds });
+      : api.renderParsed(source, profile, intensity, state.overrides, { allowFlicker: gate, seconds, eyes: eyesNow() });
+    state.shownFrom = source; // the very frame that was drawn from, set in the same step as `shown`
     if (!state.clip) canvas.dataset.damp = '1'; // a still picture has no time, so nothing can flash and nothing is damped
     canvas.dataset.draws = String(Number(canvas.dataset.draws || 0) + 1);
     $('save').disabled = false;
@@ -640,6 +687,65 @@ function startSoundOnPress() {
     sound.resume();
   };
   for (const type of presses) document.addEventListener(type, press, true);
+}
+
+// ---- closed eyes (FX-47) ----
+
+// The seconds the visitor's button takes the scene to the field, and back. Guessed.
+const EYES_RAMP = 0.25;
+// The button's state: held or not, `p` at the last press or release (`from`) and its wall time in seconds (`at`), and `e_p`
+// as it was at the last release (`since`). It is kept in no link and no memory, and nothing but the button changes it.
+const eyes = { held: false, from: 0, at: 0, since: 0 };
+let eyesFrame = 0;
+
+/**
+ * The button at this wall time, as `Session.frame` takes it (`{ p, since, seconds }`), or null while the eyes are open. `p` climbs
+ * from where it was to 1 over EYES_RAMP seconds after a press and falls to 0 as fast after a release. `since` (`e_p`) is the wall
+ * seconds since `p` reached 1 in this hold (0 until it has: a press starts it again), and holds its value after a release.
+ * `seconds` is the closed picture's clock: the wall seconds since the page loaded.
+ */
+function eyesState(now = performance.now() / 1000) {
+  const gone = Math.max(now - eyes.at, 0);
+  if (eyes.held) {
+    const reached = eyes.at + (1 - eyes.from) * EYES_RAMP;
+    return { p: Math.min(1, eyes.from + gone / EYES_RAMP), since: now >= reached ? now - reached : 0, seconds: now };
+  }
+  return { p: Math.max(0, eyes.from - gone / EYES_RAMP), since: eyes.since, seconds: now };
+}
+
+/** What a frame is drawn with: the button's state while `p` is above 0, null otherwise. */
+function eyesNow() {
+  const now = eyesState();
+  return now.p > 0 ? now : null;
+}
+
+/** The button is pressed (`shut` true) or pressed again: the eyes close, or open. */
+function setEyes(shut) {
+  const now = performance.now() / 1000;
+  const was = eyesState(now);
+  Object.assign(eyes, { held: shut, from: was.p, at: now, since: shut ? 0 : was.since });
+  const button = $('closed-eyes');
+  const words = shut ? 'Open your eyes' : 'Close your eyes';
+  button.setAttribute('aria-pressed', String(shut));
+  button.setAttribute('aria-label', words);
+  button.querySelector('.words').textContent = words;
+  canvas.dataset.eyes = shut ? 'closed' : 'open';
+  eyesLoop();
+}
+
+/**
+ * While `p` is above 0, or the button is held, a still picture or a paused video is drawn again every animation frame, so that
+ * the scene goes and the closed picture moves on its own clock; a playing video's own frames do it. One more draw after `p`
+ * has come back to 0 shows the open picture.
+ */
+function eyesLoop() {
+  if (eyesFrame) return;
+  const step = () => {
+    eyesFrame = 0;
+    if (!playing() && api) draw();
+    if (eyes.held || eyesState().p > 0) eyesFrame = requestAnimationFrame(step);
+  };
+  eyesFrame = requestAnimationFrame(step);
 }
 
 /** The compare button or key goes down: the input is shown and its own sound is heard. */
@@ -1128,6 +1234,8 @@ function onKey(event) {
     if (state.profile) act(() => setIntensity(Math.min(1, Math.max(0, Math.round((state.intensity + (key === 'ArrowUp' ? 0.05 : -0.05)) * 100) / 100))));
   } else if (key === 'c') {
     if (!event.repeat) startCompare();
+  } else if (key === 'e') {
+    if (!event.repeat) setEyes(!eyes.held);
   } else if (key === 'f') {
     act(toggleFullScreen);
   } else if (key === 'm') {
@@ -1277,17 +1385,39 @@ function showSaveSizes(height) {
   const list = $('save-size');
   const kept = list.value;
   const heights = SAVE_HEIGHTS.filter((h) => h < height);
+  let offered = [0, ...heights];
+  // With the original beside it (WB-46) a saved video is twice as wide, and the sizes whose doubled picture no encoder takes
+  // are left out. A picture has no such limit.
+  const clip = state.clip;
+  const video = Boolean(clip) && !clip.live && clip.width > 0 && clip.height > 0;
+  const fits = (h) => { const at = sizeFor(clip.width, clip.height, h); return fitsBeside(at.width, at.height, getBesideLimit()); };
+  const box = $('save-beside');
+  const none = video && !offered.some(fits);
+  if (none) box.checked = false;
+  box.disabled = none;
+  const beside = box.checked && video;
+  const all = offered;
+  if (beside) offered = offered.filter(fits);
   list.replaceChildren();
-  for (const h of [0, ...heights]) {
+  for (const h of offered) {
     const option = document.createElement('option');
     option.value = String(h);
     option.textContent = h ? `${h} pixels high` : 'Full size';
     list.append(option);
   }
-  list.value = heights.map(String).includes(kept) ? kept : '0';
-  list.hidden = !heights.length;
-  $('save-size-label').hidden = !heights.length;
+  list.value = offered.map(String).includes(kept) ? kept : String(offered[0]);
+  const shown = heights.length > 0 || offered.length < all.length;
+  list.hidden = !shown;
+  $('save-size-label').hidden = !shown;
+  const note = $('save-beside-note');
+  if (none) note.textContent = 'This video is too wide to save with the original beside it.';
+  else if (beside && offered.length < all.length) note.textContent = `With the original beside it, the largest size this video can be saved at is ${sizeFor(clip.width, clip.height, offered[0]).height} pixels high.`;
+  else note.textContent = '';
+  note.hidden = !note.textContent;
 }
+
+/** The height of what the Save panel saves: a video's own, or a picture's (the camera's video is saved as pictures, by "Save picture"). */
+const saveHeight = () => (state.clip ? (state.clip.live ? 0 : state.clip.height ?? 0) : state.image?.height ?? 0);
 
 /**
  * Opens or closes the Save panel under the main row: "Save picture", "Save video", the size and the file, and a save's
@@ -1619,6 +1749,7 @@ async function startSave() {
       features: state.clip ? sound.features : null, // what the picture hears (FX-35), as on the screen
       height: Number($('save-size').value), // the Save panel's size: 0 is the video's own
       smaller: $('save-file').value === 'smaller',
+      beside: $('save-beside').checked, // the input's frame on the left of each (WB-46)
       signal: controller.signal,
       onProgress: ({ frames, seconds, duration }) => {
         if (state.saving !== controller) return;
@@ -1990,7 +2121,8 @@ async function start() {
     // The features of the sound came (FX-35): a picture that hears them is drawn again, so that a paused frame shows them too.
     if (sound.features !== state.features) {
       state.features = sound.features;
-      if (state.clip && current()?.effects.some((use) => Object.keys(use.hears ?? {}).length)) draw();
+      const hearing = (use) => Object.keys(use.hears ?? {}).length;
+      if (state.clip && (current()?.effects.some(hearing) || current()?.closed?.effects.some(hearing))) draw();
     }
   };
   // The flash notice and the control that changes its answer (FL-07).
@@ -2028,6 +2160,7 @@ async function start() {
     const [file] = event.dataTransfer.files;
     if (file) await loadPicture(file);
   });
+  $('closed-eyes').addEventListener('click', () => setEyes(!eyes.held));
   const hold = $('compare');
   hold.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -2101,12 +2234,16 @@ async function start() {
     scheduleDraw();
     remember();
   });
+  $('save-beside').addEventListener('change', () => showSaveSizes(saveHeight()));
   $('save').addEventListener('click', async () => {
     if (!state.shown) { showMessage('There is no picture to save yet.'); return; }
     const link = document.createElement('a');
+    // The picture and the frame it was drawn from are taken in one step, with nothing awaited between: the page keeps the
+    // frame each draw was made from (`shownFrom`), so a later frame is never set beside an earlier one (WB-46).
     const picture = state.shown === 'canvas' ? canvasPicture() : state.shown;
+    const original = $('save-beside').checked ? state.shownFrom : null;
     const jpeg = $('save-file').value === 'smaller';
-    link.href = URL.createObjectURL(await encodePicture(picture, { jpeg, ...sizeFor(picture.width, picture.height, Number($('save-size').value)) }));
+    link.href = URL.createObjectURL(await encodePicture(picture, { jpeg, beside: original, ...sizeFor(picture.width, picture.height, Number($('save-size').value)) }));
     link.download = jpeg ? 'sensorium.jpg' : 'sensorium.png';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);

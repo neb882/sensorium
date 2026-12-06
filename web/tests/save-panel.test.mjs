@@ -165,3 +165,81 @@ pageTest('a video of 640 by 480 saved at 360 pixels high as a smaller file: 480 
   assert.equal(small.count, own.count, `the smaller save has ${small.count} frames, the clip itself ${own.count} (the full one ${full.count})`);
   assert.ok(smallBytes.length < fullBytes.length, `the smaller file is ${smallBytes.length} bytes against ${fullBytes.length}`);
 });
+
+/** A PNG file's pixels as the page reads a picture it is given: colours left alone, RGBA bytes in base64. */
+function pixelsOf(page, bytes) {
+  return page.evaluate(async (base64) => {
+    const { decodePicture } = await import('./lib/image.js');
+    const image = await decodePicture(new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], { type: 'image/png' }));
+    return { width: image.width, height: image.height, data: Array.from(image.data) };
+  }, bytes.toString('base64'));
+}
+
+pageTest('WB-46: a picture saved with the original beside it is twice as wide: its left half is the picture as it was given, its right half exactly the picture saved without the box', async (page) => {
+  await chooseProfile(page, example, 'example.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  const before = Number(await page.locator('#picture').getAttribute('data-draws'));
+  await page.locator('#picture-file').setInputFiles({ name: 'bands.png', mimeType: 'image/png', buffer: picture });
+  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n && document.getElementById('picture').width === 800, before, { timeout: 20000 });
+  await page.locator('#save-open').click();
+  const plain = await saved(page, '#save', path.join(folder, 'beside-plain.png'));
+  await page.locator('#save-beside').check();
+  const wide = await saved(page, '#save', path.join(folder, 'beside-wide.png'));
+  assert.deepEqual(await sizeOf(page, wide.bytes, 'image/png'), [1600, 600]);
+  const input = await pixelsOf(page, picture);
+  const alone = await pixelsOf(page, plain.bytes);
+  const both = await pixelsOf(page, wide.bytes);
+  let leftOff = 0;
+  let rightOff = 0;
+  let changed = 0;
+  for (let y = 0; y < 600; y++) {
+    for (let x = 0; x < 800; x++) {
+      for (let c = 0; c < 4; c++) {
+        const at = (y * 800 + x) * 4 + c;
+        const wideAt = (y * 1600 + x) * 4 + c;
+        if (both.data[wideAt] !== input.data[at]) leftOff++;
+        if (both.data[wideAt + 800 * 4] !== alone.data[at]) rightOff++;
+        if (c < 3 && alone.data[at] !== input.data[at]) changed++;
+      }
+    }
+  }
+  assert.equal(leftOff, 0, 'the left half is the input\'s pixels');
+  assert.equal(rightOff, 0, 'the right half is the picture saved without the box');
+  assert.ok(changed > 1000, `the profile changes the picture (${changed} values), so the halves are not the same picture twice`);
+});
+
+pageTest('WB-46: fitsBeside holds 1920 by 1080 and 2560 by 1440 and not 3840 by 2160 or 4200 by 400', async (page) => {
+  const fits = await page.evaluate(async () => {
+    const { fitsBeside } = await import('./lib/save-video.js');
+    return [[1920, 1080], [2560, 1440], [3840, 2160], [4200, 400]].map(([w, h]) => fitsBeside(w, h));
+  });
+  assert.deepEqual(fits, [true, true, false, false]);
+});
+
+pageTest('WB-46: with a small limit a size whose doubled picture does not fit is not offered, the largest that fits is chosen and the line says so; unticking brings the sizes back; a video too wide for any size cannot be ticked', async (page) => {
+  await chooseProfile(page, example, 'example.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await page.locator('#save-open').click();
+  await loadClip(page, clip, 'clip.webm');
+  assert.deepEqual(await page.locator('#save-size option').allTextContents(), ['Full size', '360 pixels high']);
+  const limit = (value) => page.evaluate(async (v) => { (await import('./lib/save-video.js')).setBesideLimit(v); }, value);
+  try {
+    await limit({ pixels: 400000, width: 8192 }); // 640 by 480 doubled is 614,400; 480 by 360 doubled is 345,600
+    assert.equal(await page.locator('#save-beside-note').isVisible(), false, 'no line before the box is ticked');
+    await page.locator('#save-beside').check();
+    assert.deepEqual(await page.locator('#save-size option').allTextContents(), ['360 pixels high']);
+    assert.equal(await page.locator('#save-size').inputValue(), '360', 'the largest that fits is chosen');
+    assert.equal((await page.locator('#save-beside-note').textContent()).trim(), 'With the original beside it, the largest size this video can be saved at is 360 pixels high.');
+    await page.locator('#save-beside').uncheck();
+    assert.deepEqual(await page.locator('#save-size option').allTextContents(), ['Full size', '360 pixels high']);
+    assert.equal(await page.locator('#save-beside-note').isVisible(), false, 'unticking empties the line');
+    assert.equal(await page.locator('#save-beside-note').textContent(), '');
+    await limit({ pixels: 100000, width: 8192 });
+    await page.locator('#save-beside').evaluate((box) => box.click()); // ticked, and the page unticks it again
+    assert.equal(await page.locator('#save-beside').isChecked(), false, 'nothing fits: the box is unticked');
+    assert.equal(await page.locator('#save-beside').isDisabled(), true, 'and cannot be ticked');
+    assert.equal((await page.locator('#save-beside-note').textContent()).trim(), 'This video is too wide to save with the original beside it.');
+  } finally {
+    await limit(undefined);
+  }
+});

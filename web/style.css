@@ -57,6 +57,7 @@ body.dropping #picture { outline: 3px dashed var(--accent); outline-offset: -3px
 #sound-toggle[aria-pressed="false"] .i-off { display: inline; }
 #compare { touch-action: none; }
 #compare[aria-pressed="true"] { background: #fff; color: #000; }
+#closed-eyes[aria-pressed="true"] { background: #fff; color: #000; }
 #position { flex: 1; min-width: 0; height: var(--hit); margin: 0 var(--s1); background: none; -webkit-appearance: none; appearance: none; --fill: 0%; }
 #position::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(90deg, #fff var(--fill), rgba(255, 255, 255, 0.28) var(--fill)); }
 #position::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4.5px; border-radius: 50%; background: #fff; }
@@ -143,6 +144,12 @@ input[type="file"]:focus-visible + label { outline: 2px solid var(--accent); out
 .what b { color: var(--text); font-weight: 600; }
 .what:not(.open) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 #about-more { margin-top: var(--s1); }
+.seeing { color: var(--muted); font-size: 14px; }
+.seeing > summary { cursor: pointer; min-height: var(--hit); display: flex; align-items: center; }
+.seeing ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+.seeing li b { color: var(--text); font-weight: 600; }
+.seeing li p { margin: 0; }
+.seeing li a { display: inline-flex; align-items: center; min-height: var(--hit); }
 .note { color: var(--faint); font-size: 12.5px; margin: 0; }
 .note .link, .what .link { font-size: inherit; }
 .wide { display: grid; gap: var(--s2); }

@@ -2,7 +2,8 @@
 
 > **Status 2026-12-06:** written by the main session, then read by a reader the same day: its findings are written
 > in, and the design is the simpler one it proposed (one measure of how shut the view is, one mix, a second small
-> session for the closed picture). Not started.
+> session for the closed picture). Done 2026-12-06: merged into the
+> session branch at af3e772. The builder's last message is the record, with `docs/reports/FX-47.md`.
 > **2026-12-06:** for a builder. Page only (a prototype by HK-02's rule): no Python render of it.
 
 **Branch:** `fx-47`, from the commit this order is on.

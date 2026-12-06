@@ -18,7 +18,12 @@ has no reply yet. Finish the one you are on first. Every request from 001 to 038
 5. `042-how-the-pictures-follow-the-sound.request.md`: watch and listen to four sets of clips and say how their
    pictures follow their sound, in figures. No render.
 
-Take 041, then 042, then what is left of 037.
+6. `043-the-dmt-passage-and-what-two-drafts-lack.request.md` (2026-12-06): what written sources and replications say
+   of the way into the top of DMT (a tunnel or not), the published page's DMT and deliriant drafts beside the
+   references, and the references' sound at the top. No render. A build waits on it.
+
+Replies 041 and 042 are whole (2026-12-06). Take 043, then what is left of 037 (its part 3, the sound, and its part 6,
+the faults). If you are part-way through 037, push what you have and take 043 first.
 
 After this, wait for a new request. Do not look for one yourself: the owner tells you when there is one. Each look
 spends your allowance. Push each part as you finish it, so that an allowance that runs out loses

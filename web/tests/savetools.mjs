@@ -221,3 +221,16 @@ export function soundSeconds(page, bytes) {
     }
   }, bytes.toString('base64'));
 }
+
+/**
+ * One half of a decoded RGB frame `width` wide (WB-46, the original beside the changed picture): 'left' or 'right', without its
+ * `trim` columns nearest the seam (two by default: a 2 by 2 square of chroma at the seam mixes the two pictures' columns).
+ */
+export function cropHalf(rgb, width, height, side, trim = 2) {
+  const half = width / 2;
+  const from = side === 'left' ? 0 : half + trim;
+  const to = side === 'left' ? half - trim : width;
+  const out = new Uint8Array((to - from) * height * 3);
+  for (let y = 0; y < height; y++) out.set(rgb.subarray((y * width + from) * 3, (y * width + to) * 3), y * (to - from) * 3);
+  return out;
+}

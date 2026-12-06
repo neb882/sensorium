@@ -911,6 +911,7 @@ void main() {
 export default {
   name: 'geometry',
   prototype,
+  index: 'https://effectindex.com/effects/geometry', // the Effect Index entry's address, or null for a plain name (WB-45)
   title: 'Geometry',
   summary:
     'Full-frame symmetrical geometry drawn as a tunnel going in (a honeycomb, rings and ribs, a spiral or a cobweb) with glowing dots where its lines cross, in a turning hue, lit by the scene\'s own coarse light. Every figure is guessed.',

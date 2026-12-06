@@ -33,6 +33,11 @@ after(async () => {
 async function fresh(body, { reduced = false, course = 'none' } = {}) {
   const opened = await openPage(browser, site, { flashing: null, tune: false, course, start: null });
   const { page } = opened;
+  // A first visit plays the test video once the notice is answered, and without a graphics card each of its frames holds the
+  // page for a large part of a second. On a slow runner the page then answers an action late: on 2026-12-06 a run whose
+  // tests took one and a half times their usual time (run 47594197921) waited more than the usual 15 seconds for a file to
+  // be chosen while the video played. So every action of a first visit is given 45 seconds. No picture is judged by a time.
+  page.setDefaultTimeout(45000);
   try {
     if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
     if (reduced) await page.reload();

@@ -10,8 +10,8 @@ import { serve, launch, openPage, tempFolder, ROOT, uv, useOwn } from './support
 import { openAndWait, chooseProfile, setSlider, draws, drawnAfter } from './uitools.mjs';
 import { loadClip, presentedFrameOf } from './videotools.mjs';
 import { readFolder } from './tracertools.mjs';
-import { registerSquare, greyClip, flashingClip } from './guardtools.mjs';
-import { findFfmpeg, decodeWebm, encodeClip, saveAndWait, download, meanLevels, soundSeconds, dimWall, flatShare, videoCodec } from './savetools.mjs';
+import { registerSquare, greyClip, flashingClip, exactFlashingClip } from './guardtools.mjs';
+import { findFfmpeg, decodeWebm, encodeClip, saveAndWait, download, meanLevels, soundSeconds, dimWall, flatShare, videoCodec, cropHalf } from './savetools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 const FPS = 24;
@@ -385,4 +385,80 @@ pageTest('stopping a save leaves no file and the page usable: the test video, st
   await page.locator('#play').click();
   await page.waitForTimeout(300);
   assert.equal(downloads, 0, 'nothing was downloaded');
+});
+
+/** The RGB of a frame as `inputFrames` gives it (RGBA in base64), cropped to the half of a doubled picture's size by `cropHalf`'s own rule. */
+function rgbOf(frame) {
+  const rgba = Buffer.from(frame.base64, 'base64');
+  const rgb = new Uint8Array((rgba.length / 4) * 3);
+  for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) { rgb[j] = rgba[i]; rgb[j + 1] = rgba[i + 1]; rgb[j + 2] = rgba[i + 2]; }
+  return rgb;
+}
+
+/** The disc clip saved through the page's own "Save video", whole, through the example profile at 1; with the box ticked or not. */
+async function saveDisc(page, beside, name) {
+  if (beside) await page.locator('#save-beside').check();
+  const ended = await saveAndWait(page);
+  assert.equal(ended.state, 'done', ended.words);
+  const file = path.join(folder, `${name}.webm`);
+  await download(page, file);
+  return decodeWebm(ffmpeg, file, path.join(folder, name));
+}
+
+pageTest('WB-46: the disc saved with the original beside it is 320 by 120 with the frames of the save without it: its right half is that save, its left half the input\'s frame, each within 3 levels on average (the two columns at the seam left out)', async (page) => {
+  await chooseProfile(page, example, 'example.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadClip(page, discClip, 'disc.webm');
+  const plain = await saveDisc(page, false, 'beside-off');
+  const wide = await saveDisc(page, true, 'beside-on');
+  assert.deepEqual([wide.width, wide.height], [320, 120]);
+  assert.equal(wide.count, plain.count, `${wide.count} frames beside, ${plain.count} without`);
+  assert.match(await page.locator('#save-video-status').textContent(), /320 by 120/);
+  const times = Array.from({ length: wide.count }, (_, i) => msOf(i));
+  const input = (await inputFrames(page, discClip, times)).map(rgbOf);
+  /** Columns `from` to `to` of a 160 wide frame, the shape of `cropHalf`'s halves. */
+  const columns = (rgb, from, to) => {
+    const out = new Uint8Array((to - from) * 120 * 3);
+    for (let y = 0; y < 120; y++) out.set(rgb.subarray((y * 160 + from) * 3, (y * 160 + to) * 3), y * (to - from) * 3);
+    return out;
+  };
+  wide.rgb.forEach((frame, i) => {
+    const right = meanLevels(cropHalf(frame, 320, 120, 'right'), columns(plain.rgb[i], 2, 160));
+    const left = meanLevels(cropHalf(frame, 320, 120, 'left'), columns(input[i], 0, 158));
+    assert.ok(right <= 3, `frame ${i}: the right half is ${right.toFixed(2)} levels off the save without the box`);
+    assert.ok(left <= 3, `frame ${i}: the left half is ${left.toFixed(2)} levels off the input's frame`);
+  });
+  // The disc moves: the left half of frame 10 is nearer frame 10 of the input than frame 11.
+  const own = meanLevels(cropHalf(wide.rgb[10], 320, 120, 'left'), columns(input[10], 0, 158));
+  const next = meanLevels(cropHalf(wide.rgb[10], 320, 120, 'left'), columns(input[11], 0, 158));
+  assert.ok(next > own + 0.5, `frame 10 on the left is nearer its own input frame (${own.toFixed(2)}) than the next (${next.toFixed(2)})`);
+});
+
+pageTest('WB-46: the flash figures of a save with the original beside it equal those of the save without it, and the frame handed to onFrame is the changed one alone', async (page) => {
+  const bytes = await exactFlashingClip(page, { cycles: 4, seconds: 2, fps: 30, width: 160, height: 90 });
+  const run = (beside) => page.evaluate(async ({ profileData, text, beside }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { createRenderer } = await import('./lib/render.js');
+    const { parseProfile } = await import('./lib/profile.js');
+    const { prototypeEntries } = await import('./lib/prototypes.js');
+    const { saveVideo } = await import('./lib/save-video.js');
+    const modules = (await import('./effects/index.js')).default;
+    const effects = await (await fetch('effects.json')).json();
+    const soundEffects = await (await fetch('sound-effects.json')).json();
+    const catalogue = [...effects, ...prototypeEntries(modules, effects)];
+    const moduleMap = new Map(modules.map((m) => [m.name, m]));
+    const profile = parseProfile(profileData, catalogue, (name) => moduleMap.has(name), 'example', soundEffects);
+    const renderer = createRenderer(createGpu(document.createElement('canvas')), (name) => moduleMap.get(name));
+    const file = new File([Uint8Array.from(atob(text), (c) => c.charCodeAt(0))], 'input.webm', { type: 'video/webm' });
+    const seen = new Set();
+    const saved = await saveVideo({ source: { file, width: 160, height: 90, duration: 2 }, renderer, profile, intensity: 1, overrides: {}, beside, onFrame: (out) => seen.add(`${out.width}x${out.height}`) });
+    return { flash: saved.flash, width: saved.width, seen: [...seen] };
+  }, { profileData: example, text: bytes.toString('base64'), beside });
+  const plain = await run(false);
+  const wide = await run(true);
+  assert.deepEqual([plain.width, wide.width], [160, 320]);
+  assert.deepEqual(wide.flash, plain.flash, 'the count is of the changed frame, as without the original');
+  assert.ok(plain.flash.input.worstArea > 0, `the clip flashes by itself (${plain.flash.input.worstArea}), so the figures are not both zero`);
+  assert.deepEqual(wide.seen, ['160x90'], 'onFrame is handed the changed frame alone');
 });

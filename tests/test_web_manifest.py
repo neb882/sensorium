@@ -38,11 +38,13 @@ def test_the_list_holds_every_effect_with_its_parameters_in_declared_order(capsy
     assert [item["name"] for item in listed] == sorted(effects)
     for item in listed:
         effect = effects[item["name"]]
-        assert list(item) == ["name", "title", "summary", "flicker", "built_to", "params"]
+        assert list(item) == ["name", "title", "summary", "flicker", "built_to", "index", "params"]
         assert item["title"] == effect.title
         assert item["summary"] == effect.summary
         assert item["flicker"] is effect.flicker
         assert item["built_to"] == effect.describes()
+        # WB-45: the address of the Effect Index entry, or null where the Index has none (a plain name).
+        assert item["index"] == (f"https://effectindex.com/effects/{item['name']}" if effect.index_entry else None)
         assert [list(p) for p in item["params"]] == [["name", "low", "high", "default", "does", "strength", "steady"]] * len(effect.params)
         assert [(p["name"], p["low"], p["high"], p["default"], p["does"], p["strength"], p["steady"]) for p in item["params"]] == [
             (p.name, p.low, p.high, p.default, p.does, p.strength, p.steady) for p in effect.params

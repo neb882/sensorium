@@ -75,7 +75,7 @@ channel and under 0.5 on average.
 | `frame-rate-suppression` | `effects/frame-rate-suppression.js` | keeps the frame on show in one `RGBA32F` texture; the script lays the holds on the frames' seconds in 64-bit numbers, each hold's length from the lattice's hash in `lib/hash.js` and the effect's seed, and copies the input into the texture when a hold starts; one pass copies the texture to the output. Memory as below, "Keeping pictures from one frame to the next"; held to the Python render frame by frame by `tests/perspective-stutter.test.mjs` (FX-26) |
 | `recursion` | `effects/recursion.js` | a to-linear pass, then one pass that lays the copies outermost first in a loop of at most 25 steps, each a mirrored read at the point the copy puts there, by its weight and its one-pixel edge, and with `feather` above 0 by a smooth step of its depth inside its rounded rectangle (the outermost copy then laid by the phase, FX-34), darkened, and mixes the tunnel in by `amount`; the phase and the first copy's turn, size and darkening are worked out in script in 64-bit, and each next copy's from the one before by one multiplication, because the shader's own `cos`, `sin` and `exp` put the rings' edges up to 22 levels off the Python's; held to the Python render by `tests/recursion.test.mjs` (largest difference 1 level, FX-28; feathered, 1 level, FX-34) |
 | `scenery-slicing` | `effects/scenery-slicing.js` | the script works out the cycle, the raised cosine, the cuts and each slice's slide and lag in 64-bit numbers from the lattice's hash in `lib/hash.js` and the effect's seed, and hands each slice to the shader as one `vec3` (its two cuts across the frame and its slide); a pixel takes each slice by how much of a pixel-wide strip across the cut lies in it, read with the mirrored edge from linear light. With `lag` the effect keeps one `RGBA32F` texture of linear light per frame of the last `lag` seconds and the one before, takes in every new frame on or off (`observe`), and draws in one pass per kept frame that some slice shows, adding to a sum; a redraw takes nothing in and draws its input as the frame in hand. Held to the Python render frame by frame by `tests/scenery-slicing.test.mjs` (largest difference 1 level, FX-32) |
-| `blinks` | `effects/blinks.js` | the script lays the blinks on the frame's seconds in 64-bit numbers as the Python does (`Schedule`, `gap`, `floorGap`: each gap from the lattice's hash in `lib/hash.js` and the effect's seed, never under the floor) and works out how closed the view is; one pass then works out each row's shade (the even shade mixed with the two lids by `lids`) and darkens the row in linear light by `closed`; a pixel the blink does not touch, and every pixel while the view is open, is copied as it is. A still picture is open, as the Python's with no frame rate is: the module takes a frame whose info has no `repeat` (a still drawn once by `render`) as a still, since a clip's frames always say whether they are a redraw. Held to the Python render, on stills and frame by frame on two clips at 24 and 8 frames a second, by `tests/blinks-jolts.test.mjs` (largest difference 1 level, FX-30) |
+| `blinks` | `effects/blinks.js` | the script lays the blinks on the frame's seconds in 64-bit numbers as the Python does (`Schedule`, `gap`, `floorGap`: each gap from the lattice's hash in `lib/hash.js` and the effect's seed, never under the floor) and works out how closed the view is; one pass then works out each row's shade (the even shade mixed with the two lids by `lids`) and darkens the row in linear light by `closed`; a pixel the blink does not touch, and every pixel while the view is open, is copied as it is. A still picture is open, as the Python's with no frame rate is: the module takes a frame whose info has no `repeat` (a still drawn once by `render`) as a still, since a clip's frames always say whether they are a redraw. Held to the Python render, on stills and frame by frame on two clips at 24 and 8 frames a second, by `tests/blinks-jolts.test.mjs` (largest difference 1 level, FX-30). Its `view` method hands out how closed a blink holds the view and how long it has been fully shut, for closed eyes (FX-47, "Closed eyes") |
 | `jolts` | `effects/jolts.js` | the script lays the jolts as `blinks.js` does (its `Schedule`) and works out the knock and its direction from the hash; a to-linear pass, then one mirrored read of it at each pixel less the knock (in parts of the fitted height, `span` of `nystagmus.js`), encoded and clamped; a frame between jolts is copied as it is. A still picture stands in its place, told from a clip's frame as `blinks.js` tells it. Held to the Python render by `tests/blinks-jolts.test.mjs` (largest difference 1 level, FX-30) |
 | `visual-disconnection` | `effects/visual-disconnection.js` | a to-linear pass; a pass that takes the area average down each column (the Python's `area_weights`, five steps from `floor(X - h + 1/2)`) into an `RGBA32F` texture; while `dim` is on, the mean relative luminance summed on the card 16 by 16 texels a pass to one texel, never read back; then one pass that takes the area average across each row, flattens it toward that mean, and mixes it with the void by the window (the Python's `inside` and `window`, the fade in pixels from `span` of `nystagmus.js`; below distance 0.25 `round` scaled by `grown` and below distance 0.1 `soft` scaled by `rimGrown`, and the roundness never less than `leastRound`, the rim's width plus half a pixel as a part of the window's smaller half-size, so that the rim has no seam at the corners, as the Python's (FX-46)), encoded and clamped. It holds no state. Held to the Python render by `tests/visual-disconnection.test.mjs` (largest difference 1 level, FX-33) |
 
@@ -513,6 +513,10 @@ patterns (above, "The area"). It does not look at a still picture (nothing has a
 it does not soften a paused frame or a slider moved by hand while nothing plays. It does not count what a screen shows, only the page's own pixels. A saved video is
 drawn without it, and counted whole before it is offered (below, "Saving a video").
 
+## What am I seeing
+
+A fold under the picture, inside the block that holds the profile's description (WB-45). Its line says how many effects are changing the picture now, or "nothing is changed". Opened, it lists them in the profile's order: each effect's title, its own one-sentence summary and, where the Effect Index has an entry under that name, a link "Effect Index entry" that opens in a new tab. The link is only a link: the page loads nothing from that site. An effect is in play unless `isOff` says so (`lib/profile.js`), the rule the renderer skips an effect by, read on the values of the frame on show. With no profile, a chosen effect is listed once a slider of it is moved. The list changes only when the set in play changes, so an open list does not flicker while a video plays. The address is the `index` field of `effects.json` (null for a plain name) or of a prototype's module. Nothing here is rated.
+
 ## The layout
 
 WB-36, to the mock the owner kept on 2026-12-04 (`docs/work-orders/WB-36/mock.html`). The page is dark, as in a cinema,
@@ -546,6 +550,19 @@ whatever the device's setting, and the picture is the page.
     or the video on show; the list is not shown where none is. A video's frames are made smaller by the browser's own scaling
     as they are read and the effects are drawn at that size, as "Drawn at" does for the screen. A picture is drawn at its own
     size and the file made smaller.
+  - **With the original beside it** (`#save-beside`, WB-46): off at first and not remembered. Ticked, a saved video and a saved
+    picture are twice as wide, the original on the left and the changed picture on the right, each at the chosen size, with
+    nothing between them. For a video `saveVideo` takes the option `beside`: each frame's input bytes and changed bytes are put
+    in one buffer twice as wide before they go to `toI420` (`placeBeside`), and the encoder, the WebM writer and the words
+    "cannot encode a video of W by H" take the doubled width. The flash count is of the changed frame alone, as without the box,
+    and `onFrame` still gets the changed frame alone. Where a half's width is odd (only a size the panel does not offer) one
+    column at the seam mixes the two pictures' chroma. `fitsBeside(width, height, limit)` (`BESIDE_LIMIT`: 8,912,896 pixels and 8192
+    across, AV1 level 5.1) keeps the panel from offering a size no encoder takes: with a video loaded and the box ticked it leaves
+    out every size whose doubled picture does not fit, chooses the largest that fits where the chosen one is left out and says
+    so in `#save-beside-note`; where none fits the box is unticked and disabled. The real gate stays `isConfigSupported`. A test
+    replaces the limit with `setBesideLimit`. For a picture, `encodePicture(image, { beside })` scales each half alone and sets them
+    side by side; the original is `state.shownFrom`, the frame the picture on show was drawn from, kept in the same step as the
+    picture, so a later frame is never beside an earlier one. The original's alpha is dropped, as the page drops a loaded picture's.
   - **File** (`#save-file`): "Best quality" (a PNG; a video at the quantizers of WB-37) or "Smaller file" (a JPEG at quality
     0.9; a video with its quantizer 18 higher, or VP8 at 0.4 of its bit rate). Guessed: nobody has compared the files by eye.
 - **"Tune"** (`#tune-open`), closed at first, holds the rest in four parts, with a row of their names that brings each into
@@ -1024,6 +1041,7 @@ WB-31. Tuning by eye and ear needs a quick before and after, and a page that doe
   | Left, Right | 5 seconds back or on (a jump, as the position slider makes) |
   | Up, Down | The intensity up or down by 0.05, held to 0 and 1 |
   | C (held) | Compare with the original |
+  | E | Close your eyes, and open them again (FX-47, "Closed eyes" below) |
   | F | Full screen on and off |
   | M | The changed sound on or off: the same as a click on its tick box (`#sound-on` only, never "Level the sound"), and nothing where the box is not shown |
   | 1 to 9 | The profiles in the list's order, passing over one the page cannot draw yet |
@@ -1055,6 +1073,40 @@ what is remembered and not `#flash-ok`, with the answer about flashing kept unde
 a working page; full screen and its bar; and the new buttons are at least 40 pixels high and sit on the picture at 360 by 640 and 320 by 568.
 Break check (before FL-07): letting `#guard-off` be written to memory failed the reload test.
 
+## Closed eyes
+
+FX-47. A profile's `closed` list (`docs/PROFILES.md`, "Closed eyes") is what is seen behind the eyelids. The page draws it; the
+Python does not (a prototype by HK-02's rule).
+
+- **The closed picture.** `Session` (`lib/render.js`) takes the profile's parsed `closed` as its last argument and builds a
+  second `Session` of its own from `closed.effects`, seeded by `defaultSeed(i, 'closed ' + name)`. Its input is a flat 8-bit
+  picture of the field's grey (`light` at the frame's intensity, to the nearest level). Its values come from `closedValues` of
+  `lib/profile.js`, made as `profileValues` makes them (no slider moves them), and the grey from `closedLight`. A profile
+  without the key builds no second session (`closedCounts.sessions` does not move).
+- **How shut the view is.** Two numbers a frame. `w_b = c * s(e / arrive)` from the main list's first active `blinks`, whose
+  instance hands out `c` (its closedness times `closed`) and `e` (the seconds since the blink became fully shut) by its `view`
+  method, from the frame's own values and seconds: a frame drawn twice, or out of order, is the same. `p` and `w_p = p *
+  s(e_p / arrive)` come from the visitor's button. `w` is the larger of `w_b` and `w_p`.
+- **The frame** is `mix(mix(open, field, p), closedPicture, w)`, one pass (the program `closed-eyes`, `closedCounts.mixes`)
+  after the effects and before the guard's blend, the darkness of a come-down by way of black, the count and the read-back. It
+  mixes on the sRGB-encoded numbers, each picture held to 0 to 1 first, the space the guard's blend mixes in. With `p` and `w`
+  both 0 neither the closed picture nor the pass is drawn.
+- **Reduce flashing.** Where the guard's blend softens toward the input (`damp` below 1), its input is the input mixed toward
+  the field by the larger of `p` and `w`, by the same pass, so that softening never brings the scene back through closed eyes.
+- **The button**, "Close your eyes" (`#closed-eyes`, beside "Hold to compare"), or the `E` key: a toggle, `aria-pressed`, whose
+  name becomes "Open your eyes". It is not kept in a link or in memory, and it stays as it is across a change of profile, a new
+  picture and a jump. `p` climbs from where it is to 1 over 0.25 seconds of wall time after a press and falls to 0 as fast after
+  a release (guessed). `e_p` is the wall seconds since `p` reached 1 in this hold: a press starts it again from 0, and it holds
+  its value after a release, so the closed picture leaves with `p`. While `p` is above 0 the closed picture's clock is the wall
+  seconds since the page loaded and its effects are told every frame is new, so that it moves over a paused video or a still,
+  which the page then draws again every animation frame. A press during one of the profile's own spells so moves that clock
+  once. With every effect off, at intensity 0 or with no profile, the button still takes the picture to the field. A profile
+  without `closed` shows the field at 0.03. The button changes no sound.
+- **Where it is drawn.** The live video (`renderClipFrame` of `app.js`), a still (`api.renderParsed`, with `eyes` while the button
+  is down), `clip` of `lib/api.js` (and so the rating page) and Save video (`drawAll` of `lib/save-video.js`) all build their
+  sessions with `closed`, so a profile's own spells are drawn alike. Only the live page passes the button.
+- Held by `tests/closed-eyes.test.mjs`.
+
 ## The camera
 
 WB-33. A replication of the room the visitor sits in, with no file.
@@ -1078,6 +1130,8 @@ WB-33. A replication of the room the visitor sits in, with no file.
   output flashes over the line and more than the input. The camera's first 3 seconds are drawn as they are, with a `d` of 0,
   while the guard counts them: the counter's window is full of the room's own flashing before any effect is drawn, and `#picture`
   carries `data-warm` (`counting`, then `done`). The worst window the room made in those seconds is kept (`cameraState().warm`).
+  In those seconds the eyes are held open (`open` of `Session.frame`, 2026-12-06): a profile's blinks and the "Close your eyes"
+  button do not put the field of closed eyes in place of the camera's frame.
   [The order asked for the input's worst window to be counted from the first 3 seconds. The guard's comparison is left as it is
   for a video, with the input's window of the same second, and not raised to the first seconds' worst: that would let the
   effects flash as much as a flicker the room made once at the start. The 3 seconds are guessed.]

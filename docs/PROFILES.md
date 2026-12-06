@@ -230,6 +230,56 @@ backwards (`course` in `sensorium/render.py`). With it, and a come-down (`render
 Standing: the shape is built to the owner's second Symmetric Vision DMT reference (`docs/REFERENCES.md`), which fades to
 black and comes back with a fine coloured mesh (described). Every figure a profile gives it is guessed.
 
+## Closed eyes
+
+A profile may hold one more key, `closed` (FX-47): what is seen behind the eyelids. Only the page draws it (a prototype, by
+HK-02's rule). The Python loader checks it, `sensorium check` names `closed eyes` among what is page only, and the Python
+render ignores it: a blink is black there. A profile without the key draws as it did before, and the page builds no closed
+picture for it.
+
+```json
+"closed": {
+  "light": [[0, 0.02], [1, 0.05]],
+  "arrive": 0.6,
+  "effects": [ { "effect": "geometry", "standing": "guessed", "source": "...", "params": { } } ]
+}
+```
+
+| Key | What it holds |
+|---|---|
+| `effects` | A list in the shape of the profile's `effects` (curves, waves, `hears`), drawn in order over the field. Needed, and may be empty. A page-only effect in it makes the profile page only, as in `effects`. Its values are made as the main list's are, from the same intensity, time and sound; the sliders do not move them. |
+| `light` | The field behind the eyelids: one flat grey, sRGB-encoded, from 0 to 0.25, a number or a curve over intensity. Left out, 0.03. The page draws it as a flat 8-bit picture, the grey to the nearest level. |
+| `arrive` | Seconds from the moment the view is fully shut until what is behind the eyelids is fully there, from 0 to 5. Left out, 0.6. At 0 it is there at once. |
+
+Every figure is guessed. What the page does with it:
+
+- **The closed picture** is `effects` drawn over a flat picture of the field, by a second session of its own, each effect seeded
+  by `defaultSeed(i, 'closed ' + name)` (`web/lib/seed.js`). So the same effect at the same place in both lists does not draw
+  the same field, and a change to one list does not move the other. The rating sets carry no seeds for it.
+- **How shut the view is.** Where the main list's first active `blinks` holds the view shut, `c` is how closed it holds it (its
+  closedness times `closed`) and `e` the seconds since that blink became fully shut. Then `w = c * s(e / arrive)`, with
+  `s(x) = x * x * (3 - 2 * x)` held to 0 to 1, and 1 where `arrive` is 0. The frame is the open frame mixed with the closed
+  picture by `w`, on the sRGB-encoded numbers. So a blink goes black as before, the closed picture comes up out of the black
+  over `arrive` seconds, and it leaves as the lids open.
+- A clip's first blink is at the end of its shut at 0 seconds (`blinks`), so a clip of a profile with blinks and a `closed`
+  list opens on the closed picture. A still picture is open (`blinks` draws no blink on a still), so it shows the open picture.
+- **The visitor's button**, "Close your eyes" or the `E` key, in live play only (`web/README.md`, "Closed eyes"). A saved
+  video and a rating clip draw only the profile's own spells.
+- An effect of `effects` that keeps memory between frames keeps it over a video, but not over a still picture: the page draws
+  a still with a new session each time.
+- The words `closed: unknown key 'NAME'`, `closed: missing key 'effects'`, `closed.effects: must be a list`,
+  `closed.effects[N] ...` (as for `effects`), `closed.light: must be a number from 0 to 0.25, or a curve of such numbers over
+  intensity`, `closed.light: a grey runs from 0 to 0.25` and `closed.arrive: must be a number of seconds from 0 to 5`. The page
+  refuses the same in the same words.
+
+Standing: built to the eyes-closed clips of reference videos 6 and 7 (geometry drawn from nothing, fixed to the screen) and the
+blinks of video 5 into a closed-eye collage and back (`docs/REFERENCES.md`, `docs/exchange/004-deliriant-compilation.reply.md`):
+described. Since 2026-12-06 each of the page's five drafts has a `closed` list and a `blinks` effect, last in its list, that
+shuts the view for a few seconds now and then from part-way up the slider (`closed` 0 below that, so nothing blinks low
+down). The lists are guessed from a second model's descriptions of eyes-closed clips
+(`docs/exchange/041-what-is-behind-closed-eyes.reply.md`, `docs/REFERENCES.md`, "Behind closed eyes"), and nobody has rated
+them. A clip of such a draft at a steady intensity opens on the closed picture, as said above.
+
 ## Sound
 
 A profile may have one more key, `sound`: a list of entries of exactly the shape of the entries of `effects`,
