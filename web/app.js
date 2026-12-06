@@ -41,6 +41,8 @@ const state = {
   overrides: {}, // {place: {parameter: value}}: sliders the visitor has moved
   soundOverrides: {}, // the same for the sound effects of the profile's `sound` list (WB-28)
   single: null, // the effect picked when there is no profile
+  version: 0, // the version of the draw (WB-48): 0 is the first version, the page as it was before versions; any other whole number gives other chances to every effect that draws any
+  shownVersion: 0, // the version the pixels on show were drawn with: between a press of "Another version" and the redraw the canvas still holds the old one
   shownFrom: null, // the frame `shown` was drawn from, kept with it for "With the original beside it" (WB-46)
   shown: null, // the ImageData on the canvas, 'canvas' for a video's frame (read from the canvas when it is saved), or null while what is on it is not what these settings give
   listValue: '', // the entry of the profile list that is in use
@@ -372,11 +374,11 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   // first frame of the new place has been presented (playing on from the end does), so a frame whose time is
   // before the one drawn last is a jump too: the session is given up and this frame is the new one's first.
   if (state.last !== null && seconds < state.last.seconds) dropSession();
-  const key = `${state.profile ? `p${state.token}` : `e${state.single}`}|${image.width}x${image.height}`;
+  const key = `${state.profile ? `p${state.token}` : `e${state.single}`}|${image.width}x${image.height}|v${state.version}`;
   if (state.session?.key !== key) {
     dropSession();
     api.gpu.trim();
-    state.session = { key, session: new Session(renderer, image.width, image.height, profile.effects.map((use) => use.effect), [], profile.closed ?? null) };
+    state.session = { key, session: new Session(renderer, image.width, image.height, profile.effects.map((use) => use.effect), [], profile.closed ?? null, state.version) };
   }
   const repeat = state.last !== null && state.last.seconds === seconds;
   const index = repeat ? state.last.index : state.frames++;
@@ -540,6 +542,7 @@ function dropSession() {
 /** Draws what is on show: the picture, or the video's frame on show, which it reads and draws under its own time. */
 function draw(fromFrame = false) {
   const profile = current();
+  $('another').disabled = !profile; // there is a version only while something is drawn through a profile or an effect (WB-48)
   if (!profile) return;
   if (jumpHolds(fromFrame)) return; // the video has been moved and its new frame has not come: nothing of the old frame is drawn
   if (state.compare) { drawInput(); return; }
@@ -561,7 +564,8 @@ function draw(fromFrame = false) {
     const intensity = state.profile ? state.intensity : 0;
     state.shown = state.clip
       ? renderClipFrame(source, profile, intensity, seconds, gate && $('flash-ok').checked)
-      : api.renderParsed(source, profile, intensity, state.overrides, { allowFlicker: gate, seconds, eyes: eyesNow() });
+      : api.renderParsed(source, profile, intensity, state.overrides, { allowFlicker: gate, seconds, eyes: eyesNow(), version: state.version });
+    state.shownVersion = state.version;
     state.shownFrom = source; // the very frame that was drawn from, set in the same step as `shown`
     if (!state.clip) canvas.dataset.damp = '1'; // a still picture has no time, so nothing can flash and nothing is damped
     canvas.dataset.draws = String(Number(canvas.dataset.draws || 0) + 1);
@@ -717,6 +721,36 @@ function eyesState(now = performance.now() / 1000) {
 function eyesNow() {
   const now = eyesState();
   return now.p > 0 ? now : null;
+}
+
+// ---- versions (WB-48) ----
+
+/** Shows the version line, which is hidden for the first version, and the button, which waits for something to draw. */
+function showVersion() {
+  $('version').hidden = state.version === 0;
+  $('version-words').textContent = state.version === 0 ? '' : `Version ${state.version}`;
+}
+
+/**
+ * Changes the version, in this order: the number, the save (a video of the old version is no longer offered), the session
+ * (and, for a video, a step of 0 at the next frame, as a move does, without a new guard), the draw and the sound.
+ */
+function setVersion(version) {
+  state.version = version;
+  forgetSave();
+  dropSession();
+  if (state.clip) state.guard.jump();
+  showVersion();
+  scheduleDraw();
+  updateSound();
+}
+
+/** A press of "Another version": a number from 1 to 2147483647, never 0 and never the one in use. Chance enters here and nowhere else. */
+function anotherVersion() {
+  if ($('another').disabled) return;
+  let version;
+  do version = 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 2147483647); while (version === state.version);
+  setVersion(version);
 }
 
 /** The button is pressed (`shut` true) or pressed again: the eyes close, or open. */
@@ -1015,6 +1049,7 @@ function soundSettings() {
     loops: courseLoopCount(), // the loops of the video the course runs over: the sound's track is that many loops long
     on: $('sound-on').checked,
     level: $('sound-level').checked, // "Level the sound" (AU-16)
+    version: state.version, // WB-48
     // The picture's hand-set values, for its blinks, which the sound follows (AU-13).
     pictureFixed: (state.profile?.effects ?? []).map((_, place) => ({ ...(state.overrides[place] ?? {}) })),
   };
@@ -1236,6 +1271,8 @@ function onKey(event) {
     if (!event.repeat) startCompare();
   } else if (key === 'e') {
     if (!event.repeat) setEyes(!eyes.held);
+  } else if (key === 'v') {
+    if (!event.repeat && !$('another').disabled) act(anotherVersion);
   } else if (key === 'f') {
     act(toggleFullScreen);
   } else if (key === 'm') {
@@ -1295,6 +1332,7 @@ function linkText() {
     soundOn: $('sound-on').checked,
     overrides: state.overrides,
     soundOverrides: state.soundOverrides,
+    version: state.version,
   });
 }
 
@@ -1345,6 +1383,7 @@ async function readAndApply(hash, remembered = false) {
   check(read.overrides, parsed.effects, '');
   check(read.soundOverrides, parsed.sound ?? [], 'sound ');
   if (problems.length) return ignore(problems.join('; '));
+  state.version = read.version; // before adopt(), which draws and makes the sound again (WB-48): a link with no `v` is the first version
   state.profileSeq += 1; // a profile still being read from the list is dropped
   state.listValue = read.profile;
   $('profile-list').value = read.profile;
@@ -1357,6 +1396,7 @@ async function readAndApply(hash, remembered = false) {
   $('sound-on').checked = read.soundOn;
   state.overrides = structuredClone(read.overrides);
   state.soundOverrides = structuredClone(read.soundOverrides);
+  showVersion();
   if (!remembered) showMessage('');
   updateSliders();
   scheduleDraw();
@@ -1694,6 +1734,7 @@ function forgetSave() {
   $('save-open-words').textContent = 'Save';
   $('save-video-link').hidden = true;
   $('save-video-link').removeAttribute('href');
+  $('save-video-link').download = 'sensorium.webm';
   $('save-video-warning').hidden = true;
   $('save-video').disabled = false;
 }
@@ -1709,6 +1750,7 @@ function offerSaved() {
   const allowed = !over || state.flashMode === 'made';
   const link = $('save-video-link');
   if (allowed) link.href = saved.url; else link.removeAttribute('href');
+  link.download = saved.version ? `sensorium-v${saved.version}.webm` : 'sensorium.webm';
   link.hidden = !allowed;
   $('save-video-warning').hidden = !(allowed && over);
   const made = `${saved.frames} frames, ${saved.seconds.toFixed(1)} seconds, ${saved.width} by ${saved.height}. ${SOUND_WORDS[saved.soundWords]}`;
@@ -1728,6 +1770,7 @@ async function startSave() {
   }
   forgetSave();
   clip.pause();
+  const version = state.version; // taken at the press of Save, and kept with the file (WB-48)
   const controller = new AbortController();
   state.saving = controller;
   $('save-video').disabled = true;
@@ -1745,6 +1788,7 @@ async function startSave() {
       rise: passSpan().rise,
       fall: passSpan().fall,
       sound: { ...soundSettings(), rise: passSpan().rise, fall: passSpan().fall, loops: 1, fixed: structuredClone(soundSettings().fixed), pictureFixed: structuredClone(soundSettings().pictureFixed) }, // the sound as it is heard now (WB-28)
+      version, // the version when the button was pressed (WB-48), for the frames and the sound
       overrides: structuredClone(state.overrides), // the settings when the button was pressed, whatever moves later
       features: state.clip ? sound.features : null, // what the picture hears (FX-35), as on the screen
       height: Number($('save-size').value), // the Save panel's size: 0 is the video's own
@@ -1758,7 +1802,7 @@ async function startSave() {
       },
     });
     if (state.saving !== controller) return; // given up: something else was loaded meanwhile
-    state.saved = { ...result, soundWords: clip.file ? result.sound : 'test', url: URL.createObjectURL(result.blob) };
+    state.saved = { ...result, version, soundWords: clip.file ? result.sound : 'test', url: URL.createObjectURL(result.blob) };
     $('save-video-progress').value = 1;
     offerSaved();
   } catch (error) {
@@ -2161,6 +2205,8 @@ async function start() {
     if (file) await loadPicture(file);
   });
   $('closed-eyes').addEventListener('click', () => setEyes(!eyes.held));
+  $('another').addEventListener('click', anotherVersion);
+  $('first-version').addEventListener('click', () => setVersion(0));
   const hold = $('compare');
   hold.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -2244,7 +2290,8 @@ async function start() {
     const original = $('save-beside').checked ? state.shownFrom : null;
     const jpeg = $('save-file').value === 'smaller';
     link.href = URL.createObjectURL(await encodePicture(picture, { jpeg, beside: original, ...sizeFor(picture.width, picture.height, Number($('save-size').value)) }));
-    link.download = jpeg ? 'sensorium.jpg' : 'sensorium.png';
+    const tag = state.shownVersion ? `-v${state.shownVersion}` : '';
+    link.download = `sensorium${tag}.${jpeg ? 'jpg' : 'png'}`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   });

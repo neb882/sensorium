@@ -331,7 +331,7 @@ export class SoundPlayer {
   async remake() {
     do {
       this.again = false;
-      const { profile, intensity, fixed, on, rise = 0, fall = 0, loops = 1, pictureFixed = [] } = this.settings;
+      const { profile, intensity, fixed, on, rise = 0, fall = 0, loops = 1, pictureFixed = [], version = 0 } = this.settings;
       const clip = this.clip;
       // A change of the levelling box makes the track again from the start: the sound the effects start from, its caps, and
       // the track, which then comes in whole, with no crossfade across the change (AU-16).
@@ -354,7 +354,7 @@ export class SoundPlayer {
         }
       }
       await this.readVoices(profile, fixed, on && this.changing);
-      this.made = await this.ask({ type: 'render', profile: { sound: profile?.sound ?? [], effects: profile?.effects ?? [], comedown: profile?.comedown ?? null, comeup: profile?.comeup ?? null }, intensity, fixed, rise, fall, loops, pictureFixed, on: on && this.changing });
+      this.made = await this.ask({ type: 'render', profile: { sound: profile?.sound ?? [], effects: profile?.effects ?? [], comedown: profile?.comedown ?? null, comeup: profile?.comeup ?? null }, intensity, fixed, rise, fall, loops, pictureFixed, version, on: on && this.changing });
       if (this.clip !== clip) return;
       if (this.again && !whole) continue;
       // A track of another length (a course turned on or off, WB-38) comes in whole, as after a change of levelling.

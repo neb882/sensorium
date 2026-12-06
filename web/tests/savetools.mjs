@@ -42,12 +42,29 @@ export function decodeWebm(ffmpeg, file, folder) {
   return { ...readFolder(folder), fps, video, audio };
 }
 
+/** The times in seconds of a WebM file's picture frames, in order, as ffmpeg reads them (its `showinfo` of each decoded frame). */
+export function frameTimes(ffmpeg, file) {
+  const done = spawnSync(ffmpeg, ['-hide_banner', '-nostdin', '-i', file, '-map', '0:v:0', '-an', '-vsync', '0', '-vf', 'showinfo', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (done.status !== 0) throw new Error(`ffmpeg could not read the frame times of ${file}: ${done.stderr}`);
+  return [...done.stderr.matchAll(/Parsed_showinfo.*pts_time:\s*(-?[\d.]+)/g)].map((m) => Number(m[1]));
+}
+
+/**
+ * The words that say which frames of the clip `own` (their times) the save `kept` (its times) lacks: a save's frames have been
+ * through a profile, so they are told by their times, each of the clip's with no frame of the save within `within` seconds of it.
+ * Empty where the save lacks none.
+ */
+export function missingFrames(own, kept, within = 0.012) {
+  const lacking = own.filter((time) => !kept.some((other) => Math.abs(other - time) <= within));
+  return lacking.length ? ` (the clip's frames at ${lacking.map((t) => t.toFixed(3)).join(', ')} seconds have none in the save; the clip's times: ${own.map((t) => t.toFixed(3)).join(' ')}; the save's: ${kept.map((t) => t.toFixed(3)).join(' ')})` : '';
+}
+
 /**
  * A WebM file of `clip`'s frames ({ count, width, height, rgb }), played `repeat` times over, at `fps`, encoded as VP8 in the
  * page (`page` must be on the site, so that it can load lib/webm.js), with `tone` (Hz), when given, as Opus sound of the
  * clip's length. Returns the file's bytes.
  */
-export async function encodeClip(page, clip, { fps = 24, repeat = 1, tone = null } = {}) {
+export async function encodeClip(page, clip, { fps = 24, repeat = 1, tone = null, times = null } = {}) {
   const rgba = Buffer.alloc(clip.count * clip.width * clip.height * 4);
   clip.rgb.forEach((rgb, n) => {
     const base = n * clip.width * clip.height * 4;
@@ -55,7 +72,7 @@ export async function encodeClip(page, clip, { fps = 24, repeat = 1, tone = null
       rgba[base + j] = rgb[i]; rgba[base + j + 1] = rgb[i + 1]; rgba[base + j + 2] = rgb[i + 2]; rgba[base + j + 3] = 255;
     }
   });
-  const base64 = await page.evaluate(async ({ text, count, width, height, fps, repeat, tone }) => {
+  const base64 = await page.evaluate(async ({ text, count, width, height, fps, repeat, tone, times }) => {
     const { WebmWriter, chunkBytes, opusHead } = await import('./lib/webm.js');
     const { toI420, COLOUR } = await import('./lib/save-video.js');
     const all = Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
@@ -69,7 +86,7 @@ export async function encodeClip(page, clip, { fps = 24, repeat = 1, tone = null
     encoder.configure({ codec: 'vp8', width, height, bitrate: 8e6, framerate: fps });
     for (let i = 0; i < frames; i++) {
       const n = i % count;
-      const frame = new VideoFrame(toI420(all.subarray(n * size, (n + 1) * size), width, height), { format: 'I420', codedWidth: width, codedHeight: height, timestamp: Math.round((i / fps) * 1e6), colorSpace: COLOUR });
+      const frame = new VideoFrame(toI420(all.subarray(n * size, (n + 1) * size), width, height), { format: 'I420', codedWidth: width, codedHeight: height, timestamp: Math.round((times ? times[i] : i / fps) * 1e6), colorSpace: COLOUR });
       encoder.encode(frame, { keyFrame: i % fps === 0 });
       frame.close();
     }
@@ -104,7 +121,7 @@ export async function encodeClip(page, clip, { fps = 24, repeat = 1, tone = null
     let out = '';
     for (let i = 0; i < bytes.length; i += 8192) out += String.fromCharCode(...bytes.subarray(i, i + 8192));
     return btoa(out);
-  }, { text: rgba.toString('base64'), count: clip.count, width: clip.width, height: clip.height, fps, repeat, tone });
+  }, { text: rgba.toString('base64'), count: clip.count, width: clip.width, height: clip.height, fps, repeat, tone, times });
   return Buffer.from(base64, 'base64');
 }
 

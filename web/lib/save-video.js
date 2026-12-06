@@ -262,6 +262,7 @@ class VideoFrames {
     this.presented = null;
     this.dropped = 0;
     this.last = null; // the time of the last frame given
+    this.span = null; // the time between the last frame given and the one before it
     this.back = []; // the frames to go back for, in order, each { seconds, to }: the ones the browser skipped, then the one it showed
     this.ended = false; // the video has played to its end, and its end has been looked at for a skipped last frame
     this.onShow = null; // the time of the frame the browser presented last, taken or passed over: the one on show
@@ -422,6 +423,30 @@ class VideoFrames {
     });
   }
 
+  /** Notes `seconds` as the time of the frame given last, and the time since the frame before it. */
+  give(seconds) {
+    this.span = this.last === null ? null : seconds - this.last;
+    this.last = seconds;
+  }
+
+  /**
+   * The frame the video shows at its end where it is later than the last frame given, or null. A move to the end shows no new
+   * frame where the last frame was given, and a loaded machine can show a new one later than the save waits for it (SETTLE):
+   * where the video lasts longer than a frame past the last one given, the move is made again from another frame, as `find`
+   * does (HK-12: such a save lost its last frame and said nothing).
+   */
+  async lastFrame() {
+    const last = this.last;
+    const wanted = (time) => last === null || time > last;
+    const more = last !== null && this.span > 0 && Number.isFinite(this.video.duration) && this.video.duration - last > 1.5 * this.span;
+    for (let attempt = 0; attempt < (more ? TRIES : 1); attempt++) {
+      if (attempt) await this.seek(Math.max(0, last - BEFORE), () => true);
+      const meta = await this.seek(this.video.duration, wanted);
+      if (meta) return meta;
+    }
+    return null;
+  }
+
   /**
    * The next frame, { image, seconds }, or null after the last. Where the browser skipped a frame, the frames it skipped
    * are gone back for one at a time (`skipped`), and the video then plays on from the frame it had reached. Throws `Dropped`
@@ -433,7 +458,7 @@ class VideoFrames {
       if (this.first) {
         // Presented as the video loaded: it is on show, and the video has not played.
         this.presented = this.first.presentedFrames;
-        this.last = this.first.mediaTime;
+        this.give(this.first.mediaTime);
         return { image: await this.grab(), seconds: this.first.mediaTime };
       }
     }
@@ -452,7 +477,7 @@ class VideoFrames {
           this.presented = meta ? meta.presentedFrames : null;
           this.dropped = this.droppedNow();
         }
-        this.last = seconds;
+        this.give(seconds);
         return { image: await this.grab(), seconds };
       }
       const meta = await this.play();
@@ -461,8 +486,7 @@ class VideoFrames {
         // is shown there, if it is later than the last frame given, is gone back for with the frames before it.
         if (this.ended) return null;
         this.ended = true;
-        const last = this.last;
-        const end = await this.seek(this.video.duration, (time) => last === null || time > last);
+        const end = await this.lastFrame();
         if (!end) return null;
         this.back = await this.skipped(end.mediaTime);
         continue;
@@ -479,7 +503,7 @@ class VideoFrames {
         this.back = await this.skipped(meta.mediaTime);
         continue;
       }
-      this.last = meta.mediaTime;
+      this.give(meta.mediaTime);
       return { image: await this.grab(), seconds: meta.mediaTime };
     }
   }
@@ -541,7 +565,7 @@ export function soundToWrite(buffer, length, change, recordings = null) {
   const plain = levelled.gain > 1 ? { planes: down(levelled.samples), changed: 'levelled', gain: levelled.gain } : { planes: cut, changed: false, gain: 1 };
   if (!change?.on || !change.profile?.sound?.length) return plain;
   const start = levelled.samples ?? cut.map((x) => Float64Array.from(x));
-  const result = renderSound(start, buffer.sampleRate, change.profile, change.intensity, { fixed: change.fixed ?? [], rise: change.rise ?? 0, fall: change.fall ?? 0, pictureFixed: change.pictureFixed ?? [], recordings });
+  const result = renderSound(start, buffer.sampleRate, change.profile, change.intensity, { fixed: change.fixed ?? [], rise: change.rise ?? 0, fall: change.fall ?? 0, pictureFixed: change.pictureFixed ?? [], version: change.version ?? 0, recordings });
   if (!result.changed) return plain;
   return { planes: down(result.samples), changed: 'changed', gain: levelled.gain };
 }
@@ -623,10 +647,10 @@ async function encodeSound(file, seconds, signal, change = null) {
  * One pass through every frame at `rate`: draws, counts and encodes each. Returns what the file needs and the counts.
  * `onFrame(out, seconds, index)`, when given, is handed each drawn frame (`{ width, height, data }`) before it is encoded.
  */
-async function drawAll({ video, frames, renderer, profile, intensity, rise, fall = 0, overrides, signal, onProgress, onFrame, width, height, duration, features = null, beside = false }) {
+async function drawAll({ video, frames, renderer, profile, intensity, rise, fall = 0, overrides, signal, onProgress, onFrame, width, height, duration, features = null, beside = false, version = 0 }) {
   await frames.open();
   const codedWidth = beside ? width * 2 : width;
-  const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect), [], profile.closed ?? null);
+  const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect), [], profile.closed ?? null, version);
   const counter = new FlashCounter();
   const input = { worstArea: 0, worstBlock: 0, worstShare: 0 }; // the input's own worst, as the command line counts it
   const chunks = [];
@@ -709,7 +733,7 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, fall
  * of a window over LIMIT flashes in a second with a worst window higher than the input's, or AREA of all the blocks or
  * more over it, a larger share than the input's).
  */
-export async function saveVideo({ source, renderer, profile, intensity, rise = 0, fall = 0, overrides, signal, onProgress, onFrame, sound: soundChange = null, features = null, codecs = null, height: wanted = 0, smaller = false, beside = false }) {
+export async function saveVideo({ source, renderer, profile, intensity, rise = 0, fall = 0, overrides, signal, onProgress, onFrame, sound: soundChange = null, features = null, codecs = null, height: wanted = 0, smaller = false, beside = false, version = 0 }) {
   if (!canSave()) throw new Error('This browser cannot save a video: it has no WebCodecs video encoder.');
   const test = Boolean(source.photo);
   // A chosen video is saved at its own size, or `wanted` high where that is lower (`sizeFor`): its frames are made smaller by
@@ -725,7 +749,7 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
   for (let attempt = 0; ; attempt++) {
     const frames = test ? new TestFrames(source.photo) : new VideoFrames(source.file, width, height, rate);
     try {
-      drawn = await drawAll({ video, frames, renderer, profile, intensity, rise, fall, overrides, signal, onProgress, onFrame, width, height, duration, features, beside });
+      drawn = await drawAll({ video, frames, renderer, profile, intensity, rise, fall, overrides, signal, onProgress, onFrame, width, height, duration, features, beside, version });
       break;
     } catch (error) {
       if (!(error instanceof Dropped)) throw error;
@@ -738,7 +762,7 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
   const fps = test ? TEST_FPS : rateOf(drawn.times);
   // The picture lasts to the end of its last frame; a video of one frame lasts as long as the file says.
   const seconds = fps > 0 ? drawn.times.at(-1) + 1 / fps : Math.max(drawn.times.at(-1), duration || 0);
-  const sound = test ? { reason: 'none' } : await encodeSound(source.file, seconds, signal, soundChange);
+  const sound = test ? { reason: 'none' } : await encodeSound(source.file, seconds, signal, soundChange ? { ...soundChange, version } : null);
   if (signal?.aborted) throw new Stopped();
 
   const writer = new WebmWriter({

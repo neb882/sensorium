@@ -10,6 +10,13 @@ import { prototypeEntries } from './prototypes.js';
 export const FLASH_WARNING = 'This can flash. Flashing pictures can trigger seizures in people with photosensitive epilepsy.';
 
 // A seed is a whole number from 0 up to 2**31 - 1, the range the Python draws an effect's seed from.
+/** A version (WB-48): a whole number from 0 to 2**31 - 1, 0 being the first version. */
+export function checkVersion(version) {
+  if (!(Number.isInteger(version) && version >= 0 && version < 2 ** 31)) {
+    throw new ProfileError(`version is a whole number from 0 to ${2 ** 31 - 1}, not ${JSON.stringify(version)}`);
+  }
+}
+
 function checkSeeds(seeds, count) {
   if (seeds === undefined || seeds === null) return;
   if (!Array.isArray(seeds) || seeds.length > count) throw new ProfileError(`seeds is a list with one seed, or nothing, for each of the profile's ${count} effects`);
@@ -52,13 +59,14 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
    *  number; each that is given goes into the frame's `info` under its own name (FX-44).
    *  `eyes` (FX-47, none unless given) is the visitor's closed-eyes button, `{ p, since, seconds }`: the page passes it while
    *  the button is down over a still picture. The profile's `closed` list is drawn with values made as the main list's are. */
-  function renderParsed(image, profile, intensity, overrides = {}, { allowFlicker = false, seconds = 0, seeds, hold = null, sinceTop = null, topLasts = null, eyes = null } = {}) {
+  function renderParsed(image, profile, intensity, overrides = {}, { allowFlicker = false, seconds = 0, seeds, hold = null, sinceTop = null, topLasts = null, eyes = null, version = 0 } = {}) {
     asImage(image);
     checkSeconds(seconds);
     if (hold !== null && !(typeof hold === 'number' && hold >= 0 && hold <= 1)) throw new ProfileError(`hold is the intensity set, from 0 to 1, not ${hold}`);
     if (sinceTop !== null && !(typeof sinceTop === 'number' && Number.isFinite(sinceTop))) throw new ProfileError(`sinceTop is the seconds since the top, a finite number, not ${JSON.stringify(sinceTop)}`);
     if (topLasts !== null && !(typeof topLasts === 'number' && Number.isFinite(topLasts) && topLasts >= 0)) throw new ProfileError(`topLasts is the length of the hold at the top, a finite number of seconds from 0, not ${JSON.stringify(topLasts)}`);
     checkSeeds(seeds, profile.effects.length);
+    checkVersion(version);
     const flash = flashing(profile);
     if (flash.length && !allowFlicker) {
       throw new ProfileError(`${flash.join(', ')} can flash, so nothing is drawn until the visitor has seen this warning and agreed. ${FLASH_WARNING}`);
@@ -74,7 +82,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     const closed = profile.closed ?? null;
     const frameOptions = { eyes };
     if (closed) Object.assign(frameOptions, { closedValues: closedValues(profile, intensity, seconds, hold), light: closedLight(profile, intensity) });
-    const out = renderer.render(image, steps, info, seeds ?? undefined, closed, frameOptions);
+    const out = renderer.render(image, steps, info, seeds ?? undefined, closed, frameOptions, version);
     last = new ImageData(out.data, out.width, out.height);
     return last;
   }
@@ -105,9 +113,10 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
    * (lib/test-clip.js) as a new ImageData, made by the code the test video plays with. It reads the photograph on its
    * first call. A test feeds `clip(...)` these frames at `i / 24` seconds to draw what the test video draws.
    */
-  function clip(profile, { allowFlicker = false, seeds, blocks = false, guard = false } = {}) {
+  function clip(profile, { allowFlicker = false, seeds, blocks = false, guard = false, version = 0 } = {}) {
     const parsed = parse(profile);
     checkSeeds(seeds, parsed.effects.length);
+    checkVersion(version);
     const flash = flashing(parsed);
     if (flash.length && !allowFlicker) {
       throw new ProfileError(`${flash.join(', ')} can flash, so nothing is drawn until the visitor has seen this warning and agreed. ${FLASH_WARNING}`);
@@ -132,7 +141,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
         const values = profileValues(parsed, intensity, overrides, seconds, null, heard);
         if (!session) {
           gpu.trim();
-          session = new Session(renderer, image.width, image.height, parsed.effects.map((use) => use.effect), seeds ?? undefined, parsed.closed ?? null);
+          session = new Session(renderer, image.width, image.height, parsed.effects.map((use) => use.effect), seeds ?? undefined, parsed.closed ?? null, version);
         }
         if (!repeat) index = frames++;
         const info = { index, seconds, repeat };

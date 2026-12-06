@@ -211,6 +211,54 @@ pageTest('a first frame that the browser tells the save of late, after the save 
   assert.ok(own <= 3 && next > own + 1, `frame 0 is ${own.toFixed(2)} levels off its own render and ${next.toFixed(2)} off frame 1's`);
 }, { init: lateFirstFrame });
 
+/**
+ * HK-12: the last frame of the save's own video is never told of while it plays (the browser passes it over), and the first
+ * frame shown by the move to the video's end comes 1.5 seconds late, later than the save waits for it (SETTLE, 1 second), as
+ * a loaded runner's can. Before the mend such a save gave up at the end and gave 47 frames of 48, with no error.
+ * `window.lateEnds` counts the late frames.
+ */
+function lateLastFrame() {
+  const original = HTMLVideoElement.prototype.requestVideoFrameCallback;
+  window.lateEnds = 0;
+  window.hiddenLast = 0;
+  HTMLVideoElement.prototype.requestVideoFrameCallback = function request(callback) {
+    const video = this;
+    // The first call for a frame made after the video has played to its end is the save's move to the end.
+    const late = !video.isConnected && video.ended && window.lateEnds < 1;
+    if (late) window.lateEnds += 1;
+    return original.call(video, function wrapped(now, metadata) {
+      if (!video.isConnected && !video.paused && !video.seeking && metadata.mediaTime > 1.95) {
+        window.hiddenLast += 1; // the last frame, played over: not told of
+        original.call(video, wrapped);
+        return;
+      }
+      if (late) setTimeout(() => callback(now, metadata), 1500);
+      else callback(now, metadata);
+    });
+  };
+}
+
+pageTest('a last frame that the browser played over and shows late after the move to the video\'s end (HK-12): the save moves to the end again, and the file has every frame, the last its own', async (page) => {
+  await chooseProfile(page, example, 'example.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadClip(page, discClip, 'disc.webm');
+  const ended = await saveAndWait(page);
+  assert.equal(ended.state, 'done', ended.words);
+  assert.equal(await page.evaluate(() => window.hiddenLast), 1, 'the last frame was played over');
+  assert.equal(await page.evaluate(() => window.lateEnds), 1, 'the end\'s frame was late');
+  const file = path.join(folder, 'disc-late-end.webm');
+  await download(page, file);
+  const saved = decodeWebm(ffmpeg, file, path.join(folder, 'disc-late-end'));
+  assert.equal(saved.count, 48, `the saved file has ${saved.count} frames of 48 (the words: ${ended.words})`);
+  assert.match(ended.words, /48 frames/);
+  const times = [msOf(46), msOf(47)];
+  const wanted = await pageRender(page, example, 1, await inputFrames(page, discClip, times), times);
+  const own = meanLevels(saved.rgb[47], wanted[1]);
+  const before = meanLevels(saved.rgb[47], wanted[0]);
+  assert.ok(own <= 3 && before > own + 1, `frame 47 is ${own.toFixed(2)} levels off its own render and ${before.toFixed(2)} off frame 46's`);
+}, { init: lateLastFrame });
+
 test('a frame gone back for is asked for at the middle of its span, clear of the rounding of its time and of the frame before it; the last one by the span before it, and never past the video\'s end', async () => {
   const { moveTargets } = await import('../lib/save-video.js');
   // Frames 4, 5 and 6 of a video at 24 frames a second with its times kept to the millisecond, after frame 3 was given.

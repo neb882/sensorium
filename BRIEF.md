@@ -33,6 +33,28 @@ per-substance profiles. The pieces that exist:
 Background reading: [Psychedelic replication (Wikipedia)](https://en.wikipedia.org/wiki/Psychedelic_replication),
 [Nautilus on the Subjective Effect Index](https://nautil.us/what-hallucinogens-will-make-you-see-308247/).
 
+### Looked for again on 2026-12-06
+
+The owner asked whether anything like the project exists. The main session searched the web again (about twenty
+searches, the closest finds read page by page). The verdict above stands: nothing found does the whole of it. The
+search reads app stores, forums and pages not in English poorly, so this is what was found and not proof of absence.
+
+| Found | What it is | How it differs from this project |
+|---|---|---|
+| [psychopharm_shader_lab](https://github.com/silentwinter127-cv2/psychopharm_shader_lab) | A small hobby repository, the closest in shape: a local program that takes a video, a picture or a camera, has 25 substance profiles, changes sound and saves the result. | It is driven by a model of amounts taken, which this project's rules forbid. No published page, and nobody has rated it. Its own description calls it art. |
+| [Suzuki et al., 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC10791985/) | Neural-network pictures of psychedelic, Parkinson's and Charles Bonnet hallucinations. 77 recent users of LSD, psilocybin or DMT chose the picture closest to what they had seen. The code is public. | Still pictures, no sound, no difference between substances. The best precedent found for a rating method. |
+| The Hallucination Machine's successors ([2022](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8901713/), [2025](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12107671/)) | The same DeepDream look over panoramic video, used in studies of thinking and mood. | One look for every substance. |
+| [Psyrreal](https://www.frontiersin.org/articles/10.3389/fpsyt.2023.1088896/full) (Kaup et al., 2023) | A world in a headset that takes on psychedelic effects through 19 levels, tried with 13 people. | A built world, not a visitor's footage. No substances. |
+| [The EPFL visual snow simulator](https://visualsnowsim.epfl.ch/) | People who see visual snow set noise over scenes until it matches what they see. | Another condition. The same method as "matched" here. |
+| A [StyleGAN model](https://doubleblindmag.com/ai-can-now-generate-dmt-visuals/) by the Effect Index's founder and others | Makes DMT-like pictures from nothing. | It does not change footage. |
+| Filters for looks ([PsychVideo](https://github.com/keegan-a/PsychVideo), [PsyCam](https://github.com/yannmrl/psycam), [MirageLSD](https://decart.ai/mirage-lsd), phone apps) | Footage or a camera in, a trippy picture out. | None says it follows reports. |
+| Games and headset worlds ([Psychedelia The Psychonaut](https://store.steampowered.com/app/1996450/Psychedelia_The_Psychonaut), which has its own effects for LSD, mushrooms and DMT) | Built worlds with drug looks. | Not a visitor's footage, and drawn for a game. |
+| [Hearing-voices simulations](https://healthysimulation.com/hearing-voices-psychiatry-simulation) | Recorded voices played to people training in mental health. | The nearest precedent for the voices with no words. Not tied to a substance. |
+
+Not found anywhere: a tool for deliriants or dissociatives, closed-eye pictures as a mode of their own, a loudness
+guard or a flash count, or blind rating of replications made from footage. The research is ahead on one point: it has
+ratings from people, and this project has none yet.
+
 ## 3. Feasibility by class
 
 **Psychedelics: most tractable.** The low-level effects are composable image

@@ -21,7 +21,7 @@ import * as misinterpretation from './auditory-misinterpretation.js';
 import * as enhancement from './auditory-enhancement.js';
 import * as orbit from './orbit.js';
 import * as pulse from './pulse.js';
-import { defaultSeed } from '../seed.js';
+import { versionSeed } from '../seed.js';
 import { ALLOWANCE, Schedule, closedness, floorGap } from '../../effects/blinks.js';
 
 // Most channels changed: the command line changes the sound of one or two channels and refuses more.
@@ -101,18 +101,18 @@ function interpolateSamples(points, times, start, stop, rate) {
  * of a clip of `size` samples at `rate`, from 0 (open) to 1 (black), as a Float64Array, or null when the profile has no
  * `blinks` effect. It is the closedness of the profile's first `blinks` effect times its `closed`. The closedness is the
  * picture's own at every sample: the same starts (`Schedule` of effects/blinks.js) from `seed`, the seed the page gave
- * the picture's blinks (`defaultSeed` of its place, unless given). `closed` follows the rise and its waves, worked out at
+ * the picture's blinks (`versionSeed` of its place, unless given). `closed` follows the rise and its waves, worked out at
  * points 0.01 seconds apart and run in straight lines between, as the Python's is. `fixed` maps a parameter of the
  * picture's blinks to a value held at every time (its sliders set by hand).
  */
-export function viewClosed(effects, intensity, size, rate, { seed = null, rise = 0, fall = 0, fixed = {}, comedown = null, comeup = null } = {}) {
+export function viewClosed(effects, intensity, size, rate, { seed = null, rise = 0, fall = 0, fixed = {}, comedown = null, comeup = null, version = 0 } = {}) {
   const place = (effects ?? []).findIndex((use) => use.effect.name === 'blinks');
   if (place < 0) return null;
   const use = effects[place];
   const steady = valuesOf(use, intensity, fixed, 0, intensity);
   const { close, shut } = steady;
   const least = floorGap(close, shut);
-  const schedule = new Schedule(seed ?? defaultSeed(place, 'blinks'));
+  const schedule = new Schedule(seed ?? versionSeed(version, place, 'blinks'));
   const lastSeconds = size ? (size - 1) / rate : 0;
   schedule.event(lastSeconds, steady.every, steady.uneven, least, -(close + shut));
   const starts = schedule.starts;
@@ -229,7 +229,7 @@ export function changesSound(profile, intensity, seconds, { rise = 0, fall = 0, 
  * `orbit` (AU-17) turns a sound of one channel into two, as the Python's does: `samples` then has two channels where `sound`
  * had one, and the caps are still the one channel's.
  */
-export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 0, fall = 0, fixed = [], seeds = [], recordings = readings, blinksSeed = null, pictureFixed = [] } = {}) {
+export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 0, fall = 0, fixed = [], seeds = [], recordings = readings, blinksSeed = null, pictureFixed = [], version = 0 } = {}) {
   checkArguments(sound, rate, intensity, rise, fall);
   const size = sound[0].length;
   const limits = caps(sound, rate);
@@ -240,7 +240,7 @@ export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 
   }
   // How closed the picture's blinks hold the view at each sample (AU-13), from the seed the page gave the picture's blinks.
   const place = (profile.effects ?? []).findIndex((use) => use.effect.name === 'blinks');
-  const view = viewClosed(profile.effects, intensity, size, rate, { seed: blinksSeed, rise, fall, fixed: pictureFixed[place] ?? {}, comedown: profile.comedown ?? null, comeup: profile.comeup ?? null });
+  const view = viewClosed(profile.effects, intensity, size, rate, { seed: blinksSeed, rise, fall, fixed: pictureFixed[place] ?? {}, comedown: profile.comedown ?? null, comeup: profile.comeup ?? null, version });
   let result = sound;
   for (const [i, { use, points }] of entries.entries()) {
     const module = MODULES.get(use.effect.name);
@@ -248,7 +248,7 @@ export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 
     const values = new SampleValues(use, points, times, rate, size);
     // An effect that is off returns what it was given, as the Python's do.
     if (values.off()) continue;
-    const own = seeds[i] ?? defaultSeed(i, use.effect.name);
+    const own = seeds[i] ?? versionSeed(version, i, use.effect.name);
     // `orbit` makes one channel two (AU-17): every effect after it, and the guard, are handed the two.
     result = module.apply(result, values, { rate, channels: result.length, seed: own, caps: limits, source: sound, recordings, view });
   }

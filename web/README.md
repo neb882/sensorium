@@ -521,7 +521,7 @@ drawn without it, and counted whole before it is offered (below, "Saving a video
 
 ## What am I seeing
 
-A fold under the picture, inside the block that holds the profile's description (WB-45). Its line says how many effects are changing the picture now, or "nothing is changed". Opened, it lists them in the profile's order: each effect's title, its own one-sentence summary and, where the Effect Index has an entry under that name, a link "Effect Index entry" that opens in a new tab. The link is only a link: the page loads nothing from that site. An effect is in play unless `isOff` says so (`lib/profile.js`), the rule the renderer skips an effect by, read on the values of the frame on show. With no profile, a chosen effect is listed once a slider of it is moved. The list changes only when the set in play changes, so an open list does not flicker while a video plays. The address is the `index` field of `effects.json` (null for a plain name) or of a prototype's module. Nothing here is rated.
+A fold under the picture, inside the block that holds the profile's description (WB-45). On a wide page it has a row of its own under the profile's words and the caution: in one row with them it was squeezed to a column one word wide (mended 2026-12-06). Its line says how many effects are changing the picture now, or "nothing is changed". Opened, it lists them in the profile's order: each effect's title, its own one-sentence summary and, where the Effect Index has an entry under that name, a link "Effect Index entry" that opens in a new tab. The link is only a link: the page loads nothing from that site. An effect is in play unless `isOff` says so (`lib/profile.js`), the rule the renderer skips an effect by, read on the values of the frame on show. With no profile, a chosen effect is listed once a slider of it is moved. The list changes only when the set in play changes, so an open list does not flicker while a video plays. The address is the `index` field of `effects.json` (null for a plain name) or of a prototype's module. Nothing here is rated.
 
 ## The layout
 
@@ -912,7 +912,8 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   (`getVideoPlaybackQuality().droppedVideoFrames` rises, or `presentedFrames` steps by more than one), the save goes back
   for it: the paused video is moved to just before the frame it reached, which shows the frame before it, and so on back to
   the last frame read; those frames are then read in order and the video plays on. At the end the video is moved to its
-  end once, so that a skipped last frame is read too. Each move waits for the frame it asked for and passes over any other
+  end, so that a skipped last frame is read too; where the video lasts longer than a frame past the last frame given, that move is
+  made again from another frame, up to three times in all (`lastFrame`, HK-12: a frame shown later than the save waits lost the last frame, with no error). Each move waits for the frame it asked for and passes over any other
   (a frame of an earlier move can be presented late), for a second after the move has ended. A move that shows nothing is
   made again from another frame, three times in all (`find`: on CI's runner a move back to a frame showed nothing). A
   frame gone back for is asked for at the middle of its span, half way to the frame after it (`moveTargets`: on CI's
@@ -989,7 +990,8 @@ WB-32. With a profile chosen, three buttons sit under the profile list. Nothing 
   box to copy by hand.
 - **Copy link** copies the page's address with its state after `#`: the profile's name, the intensity, the come-up, the
   come-down (WB-38), the sound box and each moved slider (`p=ketamine-draft&i=0.63&up=third&down=third&sound=off&e1.zoom=0.3&s0.muffling=0.5`, where
-  `e1.zoom` is `zoom` of the picture effect at place 1 and `s0` a sound effect). The part of an address after `#` is
+  `e1.zoom` is `zoom` of the picture effect at place 1 and `s0` a sound effect) and, where it is not the first version,
+  the version (`v=1234567`, WB-48, "Versions"). The part of an address after `#` is
   never sent to the server. A link can name only a profile from the list: for a profile loaded from a file the button
   says so and copies nothing.
 
@@ -1078,6 +1080,35 @@ were after a hold, playing and paused; each key does its action and none does wh
 what is remembered and not `#flash-ok`, with the answer about flashing kept under its own key (FL-07) and only six keys stored (the levelling box among them); AU-16's own key read once and dropped; a link wins; storage that throws leaves
 a working page; full screen and its bar; and the new buttons are at least 40 pixels high and sit on the picture at 360 by 640 and 320 by 568.
 Break check (before FL-07): letting `#guard-off` be written to memory failed the reload test.
+
+## Versions
+
+WB-48. One visit is one version, and any version can be had again by its number. Version 0, the first, is the page as it
+was before versions, to the last pixel and the last sample of sound: every test, hash and clip on record is of it.
+Every effect that draws chance (grain, cells, patches, blinks, the visits at the top of the DMT draft, knocks, tinnitus's
+crackle, voices) takes its seed from `versionSeed(version, place, name)` of `lib/seed.js`, which is `defaultSeed` for version
+0 and a mix of the number with it for any other, so that two versions give an effect unrelated seeds and one version gives two
+effects unrelated seeds. What varies is where and when things fall. The character of an effect does not vary yet (not built yet).
+
+- **"Another version"** (`#another`, the `V` key) picks a number from 1 to 2147483647 with `crypto.getRandomValues`, never 0 and
+  never the one in use. It is the one place on the page where chance enters; a render is still fixed by its frames, profile,
+  intensity and version. It is off while nothing is drawn through a profile or an effect.
+- **The line** (`#version`, under the profile's words and in their column, before "What am I seeing") is hidden for the first version. For another it says
+  "Version 1234567" (a polite live region) and has "Back to the first version".
+- **A change of version** sets the number, drops a saved video of the old version, gives up the session (a video's guard takes a
+  step of 0, as a move does), draws again and makes the sound again. The sound follows the picture's blinks under the same
+  version, so it still dips when the picture's eyes shut. The camera needs nothing more.
+- **The link** carries `v` where it is not 0, and reads it only where it is digits alone from 0 to 2147483647. A link with no
+  `v` pasted into an open page goes back to the first version. The page's memory does not keep the version: a new visit with no
+  link is the first version. A copy of the page from before WB-48 ignores a whole link that holds `v`, as it does any part it does
+  not know.
+- **Saved files** are `sensorium.png`, `sensorium.jpg` and `sensorium.webm` at the first version and `sensorium-v1234567.png` and so
+  on at another, so that a file says how to get its picture again. A picture is named for the version its pixels were drawn
+  with; a video for the version at the press of Save.
+- **For code**: `Session`, `renderer.render`, `api.render` and `clip` (option `version`), `renderSound` (option `version`), `saveVideo`
+  (`version`, also given to its sound), `tools/page_clip.mjs` (`--version N`). The rating page is not touched: its sets keep their
+  own seeds.
+- Tests: `web/tests/version.test.mjs`.
 
 ## Closed eyes
 

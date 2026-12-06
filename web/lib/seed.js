@@ -25,3 +25,18 @@ export function defaultSeed(position, name) {
   h = (h ^ (h >>> 16)) >>> 0;
   return h & 0x7FFFFFFF;
 }
+
+/**
+ * The seed of an effect in one version of a render. Version 0 is the first version and gives `defaultSeed` exactly.
+ * Any other version mixes its number into the same two things, so that two versions give unrelated seeds to one
+ * effect and one version gives unrelated seeds to two effects. A whole number from 0 up to 2**31 - 1.
+ */
+export function versionSeed(version, position, name) {
+  const base = defaultSeed(position, name);
+  if (!version) return base;
+  let h = (base ^ Math.imul(version >>> 0, 0x85EBCA6B)) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 0x2C1B3C6D) >>> 0;
+  h = Math.imul(h ^ (h >>> 12), 0x297A2D39) >>> 0;
+  h = (h ^ (h >>> 15)) >>> 0;
+  return h & 0x7FFFFFFF;
+}

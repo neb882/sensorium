@@ -1077,6 +1077,41 @@ Notes from the main session:
 - What a profile's figures can mend goes to request 044, which hands back changed copies for the owner to see and hear.
   What needs new drawing goes to FX-49 (DMT) and DR-11 (deliriants).
 
+## The sound at the top of DMT in three references
+
+Reply 043's part D (2026-12-06) is the second model's listen to three replications at the top, with the level, the
+share of low, middle and high bands and the strongest tones second by second
+(`docs/exchange/043-the-dmt-passage-and-what-two-drafts-lack.reply.md`, part D, with each clip's address). Standing:
+described and measured by a second model, not checked here.
+
+| When | What it heard in all three |
+| --- | --- |
+| The ten seconds before the scene is gone | a thin tone that holds or climbs: about 1.7 kHz held in one clip, and climbing by 50 to 65 Hz a second in the other two (2.5 to 3.0 kHz, and 1.4 to 1.9 kHz) |
+| The moment the scene is gone | the tone cuts out within a second or two; in one clip a low swell of about 9 dB covers it |
+| At the top | a low drone or buzz near 52 to 58 Hz and 117 Hz, with swells of 6 to 13 dB when the top lights up; chimes, a hollow tone near 490 Hz or voice-like swoops between the swells |
+| A change of place or being | the sound changes on every one: a new layer comes in or one drops out as the picture changes |
+
+What the main session takes from it: FX-49's sound is to be tied to the passage and to each visit (a tone that climbs
+and cuts at the break, a low bed at the top, a change of layer on each visit). None of that is built yet.
+
+## The second model's own tuning of the five drafts (reply 044, parts A and B)
+
+Reply 044 (2026-12-06, `docs/exchange/044-tune-and-design-the-five-drafts.reply.md`) is the second model's tuning of
+the five drafts by ear and eye, on its branch `gm-044` (`docs/drafts/gm-044/` there, made from `main` at c19fb5c,
+before the DMT draft's tunnel). Standing: one model's judgment, a proposal and not evidence. Nothing of it is on the
+page. The owner hears and sees each change as a clip before any is kept: its clips are on the owner's computer, in
+`out/gm-044/` of the checkout there, each with its flash count in the reply (both DMT clips are over the limit).
+
+| Draft | Part A: what it changed in the sound | Part B: what follows the sound |
+| --- | --- | --- |
+| DMT | a swept comb and circling in the come-up, the whine made to peak and step back, less dry crackle, a rounder drone, and the level at the top raised (it measured the draft 21 dB under the input at 1) | its bindings retuned: the colour shift, the brightness, and the geometry's shine and glow (the glow now follows low sounds too) |
+| Deliriants | a low room drone, the clip's own sound misheard as speech (`auditory-misinterpretation`), a little pitch unease, softer crackle | none, by its choice: the references show no tie of picture to sound |
+| Ketamine | a warmer, higher drone, slow circling, a slower pulse (it measured the draft 10.6 dB under the input at 1) | none, by its choice |
+| LSD | the comb and echoes no longer drop on every bird call, a breathing pulse, more circling and clarity | fringes follow high sounds; the colour shift follows the level smoothly and no longer jumps on sudden sounds |
+| Psilocybin | echoes and waver kept through bird calls, a warmer and deeper room than LSD's, slow circling | fringes, drifting and the stepped copies' reach follow high sounds |
+
+Parts C (the pictures) and D (designs for what figures cannot do) are owed.
+
 ## Dreamed pictures beside the references
 
 On 2026-12-02 the second model looked at everything the dreaming scripts have made so far and set it beside the

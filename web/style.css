@@ -144,6 +144,7 @@ input[type="file"]:focus-visible + label { outline: 2px solid var(--accent); out
 .what b { color: var(--text); font-weight: 600; }
 .what:not(.open) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 #about-more { margin-top: var(--s1); }
+#version { margin-top: var(--s2); }
 .seeing { color: var(--muted); font-size: 14px; }
 .seeing > summary { cursor: pointer; min-height: var(--hit); display: flex; align-items: center; }
 .seeing ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
@@ -234,16 +235,20 @@ kbd { font: inherit; font-size: 0.85em; padding: 0 5px; border: 1px solid var(--
   #controls { padding: var(--s5) 0 0; grid-template-columns: auto minmax(200px, 1fr) auto; align-items: end; gap: var(--s5); }
   .actions .btn { flex: none; }
   #own, #saving, #message, .wide { grid-column: 1 / -1; }
-  .wide { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s5); }
-  .wide .what-box { flex: 1 1 auto; max-width: 75ch; }
-  .wide .note { flex: none; }
+  /* The profile's words on the left, the caution on the right, and the fold of effects on a row of its own under them: beside
+     the words in one row it was squeezed to a column one word wide. */
+  .wide { grid-template-columns: minmax(0, 75ch) auto; justify-content: space-between; align-items: baseline; gap: var(--s2) var(--s5); }
+  .wide .what-box { grid-column: 1; grid-row: 1; }
+  .wide #caution { grid-column: 2; grid-row: 1; }
+  .wide .seeing { grid-column: 1 / -1; grid-row: 2; }
   #tune, #about-panel { border: 1px solid var(--line); border-radius: 14px; margin-top: var(--s5); }
   #app[data-tune="open"] { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 0 var(--s5); align-items: start; }
   #app[data-tune="open"] #output, #app[data-tune="open"] #controls, #app[data-tune="open"] #about-panel { grid-column: 1; }
   #app[data-tune="open"] #tune { grid-column: 2; grid-row: 1 / span 3; margin-top: 0; position: sticky; top: var(--s4); max-height: calc(100vh - 2 * var(--s4)); overflow: auto; }
   #app[data-tune="open"] #tune .tabs { position: sticky; top: 0; z-index: 1; }
   #app[data-tune="open"] #controls { grid-template-columns: 1fr; }
-  #app[data-tune="open"] .wide { flex-direction: column; }
+  #app[data-tune="open"] .wide { grid-template-columns: minmax(0, 1fr); }
+  #app[data-tune="open"] .wide > * { grid-column: 1; grid-row: auto; }
   #app[data-tune="open"] #picture { max-height: 70vh; }
 }
 
