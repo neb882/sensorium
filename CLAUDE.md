@@ -16,6 +16,14 @@ What is built:
 - **A come-down of its own.** A profile may come down by way of black (`comedown`, WB-40, `docs/PROFILES.md`): the
   picture goes to black, comes back at the profile's own intensity and comes down from there. The DMT draft does, back
   at 0.25 (guessed).
+- **Closed eyes** (FX-47, `docs/PROFILES.md`, "Closed eyes"). A profile's `closed` list is what is drawn behind the
+  eyelids, by the page only. It is seen while the profile's own `blinks` hold the view shut and while a visitor presses
+  "Close your eyes" (the `E` key). Each of the five drafts has a list and closes its eyes for a few seconds now and
+  then from part-way up its slider (guessed, from a second model's descriptions of eyes-closed clips, reply 041).
+- **"What am I seeing"** (WB-45): a fold under the picture that lists the effects changing it now, each with our own
+  line and a link to its Effect Index entry where it has one.
+- **A save with the original beside it** (WB-46): a tick box in the Save panel puts the original on the left of a saved
+  video or picture.
 - **Sound**, in scope since 2026-12-01. A video's sound is carried to the output unchanged unless a profile's `sound`
   list changes it. Ten sound effects are built (`docs/SOUND.md`):
   - `auditory-suppression`;

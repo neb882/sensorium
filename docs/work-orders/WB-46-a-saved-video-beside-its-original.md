@@ -1,7 +1,8 @@
 # WB-46: save a video, or a picture, with the original beside it
 
 > **Status 2026-12-06:** written by the main session from a fact-finder's reading of the page, then read by a reader
-> the same day: its findings are written in. Not started.
+> the same day: its findings are written in. Done 2026-12-06: merged into the
+> session branch at af3e772. The builder's last message is the record.
 > **2026-12-06:** for a builder. A small job: no report file. Your last message is the record.
 
 **Branch:** `wb-46`, from the commit this order is on.

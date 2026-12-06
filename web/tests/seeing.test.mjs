@@ -26,7 +26,8 @@ after(async () => {
 });
 
 /** The titles of the effects in play in `data` at `intensity`, by the page's own rule. */
-function expectedTitles(data, intensity) {
+function expectedTitles({ closed, ...data }, intensity) {
+  // What is behind closed eyes (`closed`) is not in the list, and may name effects only the page draws, which effects.json lacks.
   const profile = parseProfile(data, EFFECTS);
   const values = profileValues(profile, intensity, {}, 0, intensity, null);
   return profile.effects.filter((use, i) => !isOff(use.effect, values[i])).map((use) => use.effect.title);

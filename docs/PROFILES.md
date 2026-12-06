@@ -274,7 +274,11 @@ Every figure is guessed. What the page does with it:
 
 Standing: built to the eyes-closed clips of reference videos 6 and 7 (geometry drawn from nothing, fixed to the screen) and the
 blinks of video 5 into a closed-eye collage and back (`docs/REFERENCES.md`, `docs/exchange/004-deliriant-compilation.reply.md`):
-described. No draft has a `closed` list yet (not built yet).
+described. Since 2026-12-06 each of the page's five drafts has a `closed` list and a `blinks` effect, last in its list, that
+shuts the view for a few seconds now and then from part-way up the slider (`closed` 0 below that, so nothing blinks low
+down). The lists are guessed from a second model's descriptions of eyes-closed clips
+(`docs/exchange/041-what-is-behind-closed-eyes.reply.md`, `docs/REFERENCES.md`, "Behind closed eyes"), and nobody has rated
+them. A clip of such a draft at a steady intensity opens on the closed picture, as said above.
 
 ## Sound
 

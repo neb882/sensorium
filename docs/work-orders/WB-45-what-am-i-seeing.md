@@ -1,6 +1,6 @@
 # WB-45: "What am I seeing", the effects in play beside the picture
 
-> **Status 2026-12-06:** written by the main session from a fact-finder's reading of the page. Not started.
+> **Status 2026-12-06:** written by the main session from a fact-finder's reading of the page. Done 2026-12-06: merged into the session branch at af3e772. The builder's last message is the record.
 > **2026-12-06:** for a builder. A small job: no report file. Your last message is the record.
 
 **Branch:** `wb-45`, from the commit this order is on.
