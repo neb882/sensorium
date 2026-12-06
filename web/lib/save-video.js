@@ -262,6 +262,7 @@ class VideoFrames {
     this.presented = null;
     this.dropped = 0;
     this.last = null; // the time of the last frame given
+    this.span = null; // the time between the last frame given and the one before it
     this.back = []; // the frames to go back for, in order, each { seconds, to }: the ones the browser skipped, then the one it showed
     this.ended = false; // the video has played to its end, and its end has been looked at for a skipped last frame
     this.onShow = null; // the time of the frame the browser presented last, taken or passed over: the one on show
@@ -422,6 +423,30 @@ class VideoFrames {
     });
   }
 
+  /** Notes `seconds` as the time of the frame given last, and the time since the frame before it. */
+  give(seconds) {
+    this.span = this.last === null ? null : seconds - this.last;
+    this.last = seconds;
+  }
+
+  /**
+   * The frame the video shows at its end where it is later than the last frame given, or null. A move to the end shows no new
+   * frame where the last frame was given, and a loaded machine can show a new one later than the save waits for it (SETTLE):
+   * where the video lasts longer than a frame past the last one given, the move is made again from another frame, as `find`
+   * does (HK-12: such a save lost its last frame and said nothing).
+   */
+  async lastFrame() {
+    const last = this.last;
+    const wanted = (time) => last === null || time > last;
+    const more = last !== null && this.span > 0 && Number.isFinite(this.video.duration) && this.video.duration - last > 1.5 * this.span;
+    for (let attempt = 0; attempt < (more ? TRIES : 1); attempt++) {
+      if (attempt) await this.seek(Math.max(0, last - BEFORE), () => true);
+      const meta = await this.seek(this.video.duration, wanted);
+      if (meta) return meta;
+    }
+    return null;
+  }
+
   /**
    * The next frame, { image, seconds }, or null after the last. Where the browser skipped a frame, the frames it skipped
    * are gone back for one at a time (`skipped`), and the video then plays on from the frame it had reached. Throws `Dropped`
@@ -433,7 +458,7 @@ class VideoFrames {
       if (this.first) {
         // Presented as the video loaded: it is on show, and the video has not played.
         this.presented = this.first.presentedFrames;
-        this.last = this.first.mediaTime;
+        this.give(this.first.mediaTime);
         return { image: await this.grab(), seconds: this.first.mediaTime };
       }
     }
@@ -452,7 +477,7 @@ class VideoFrames {
           this.presented = meta ? meta.presentedFrames : null;
           this.dropped = this.droppedNow();
         }
-        this.last = seconds;
+        this.give(seconds);
         return { image: await this.grab(), seconds };
       }
       const meta = await this.play();
@@ -461,8 +486,7 @@ class VideoFrames {
         // is shown there, if it is later than the last frame given, is gone back for with the frames before it.
         if (this.ended) return null;
         this.ended = true;
-        const last = this.last;
-        const end = await this.seek(this.video.duration, (time) => last === null || time > last);
+        const end = await this.lastFrame();
         if (!end) return null;
         this.back = await this.skipped(end.mediaTime);
         continue;
@@ -479,7 +503,7 @@ class VideoFrames {
         this.back = await this.skipped(meta.mediaTime);
         continue;
       }
-      this.last = meta.mediaTime;
+      this.give(meta.mediaTime);
       return { image: await this.grab(), seconds: meta.mediaTime };
     }
   }
