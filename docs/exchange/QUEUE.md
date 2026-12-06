@@ -57,7 +57,7 @@ blur with `solid` 0.46. Not taken: every change to `colour-shifting`, `tint`, `w
 `chromatic-aberration`, which turn hues, and `projections` after the dimming and the loss of colour, which showed a
 page in full colour in a dim brown room. Do not propose a turned hue for open eyes again in these two drafts.
 Reply 046's parts A and B are in (merged 2026-12-06).
-**The order now:** request 046's part C, then request 047's parts A to E in their order, then request 048's parts A to E. Part B of 045 is not to be done
+**The order now:** finish the part you are on; then request 048's part A (three orders being built tonight rest on its timings: how fast a view builds at rest and how far it falls back at a blink or a move) and its parts B and C; then what is left of request 046's part C and request 047's parts A to E in their order; then request 048's parts D and E. Part B of 045 is not to be done
 again. For 046's part C start a new branch `gm-046` from `origin/main` as it then is; `gm-045` is not tuned further.
 Your branch `gm-044` is not tuned further.
 
