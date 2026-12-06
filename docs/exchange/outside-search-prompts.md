@@ -106,3 +106,74 @@ Rules:
 Format: a table for Part 1, a table for Part 2, then Parts 3 and 4 as short lists, then the ten videos you
 would look at first with one line each on why.
 ```
+
+## Sound, for ChatGPT (the whole web)
+
+Added on 2026-12-06, on the owner's question whether the two should look for sound as well. The main session's answer:
+yes for the web search, where recreations of sound, written accounts and studies are spread over many sites; a short
+follow-up for the search of X, where little is expected.
+
+```text
+A second search for the same project, this time for sound and not pictures. The tool also changes a video's
+sound to approximate what people report hearing under psychedelics, dissociatives and deliriants. So far it
+can: muffle and quieten the sound, waver its pitch, sweep a comb filter over it, add echoes and a distant room,
+add wordless voices (cut from public-domain readings into grains too short for a word), shape the clip's own
+sound into the rhythm of speech, add a drone, a whine and crackle, add knocks and a heartbeat, make the sound
+clearer and wider, circle it round the head, and throb its level. I need references to tune these against and
+to learn what is missing. As before: nothing about how to take a substance or how much, levels in words only,
+and for a deliriant write only "deliriant".
+
+Please search the web thoroughly and open each page before you list it.
+
+Part 1. Audio replications. Recordings or videos in which someone recreated what a substance sounds like, of
+the kind Effect Index attaches to its auditory effects and people post in r/replications. For each: address,
+maker, length, substance and level in the maker's words, what is heard (in your own words, second by second
+where it changes), and a short quoted comment from someone who says it matches or does not, with its address.
+I especially lack:
+- the sound at the top of a DMT experience: the rising tone, buzz or "carrier wave", and whether it differs
+  by what is seen;
+- ketamine and other dissociatives: distance, muffling, echo, the feeling of sound slowing or looping;
+- deliriants: voices that seem real and hold a conversation, a name being called, knocks, a radio or
+  television heard from another room;
+- psilocybin and LSD at low and middle levels: music and ordinary sounds heard as richer, echoing or phased;
+- nitrous oxide's pulsing, as a known case of a throb in the level.
+
+Part 2. Simulations made for teaching or research. Recordings that simulate hearing voices (for example those
+made for mental-health training), tinnitus simulations, simulations of auditory hallucination in delirium or
+sleep deprivation. For each: address, who made it, length, what is heard, and its licence if one is stated.
+
+Part 3. What people say is heard. From trip-report collections, forum threads and survey papers: which sounds
+are reported most often for each class, in the reporters' words, with addresses. Say where reports disagree.
+Count nothing as common on one report.
+
+Part 4. Research with measurements. Papers that measured or modelled the sound itself: the pitch or rate of
+the tone reported under DMT or nitrous oxide, how often auditory changes are reported for each substance in
+questionnaire studies, studies that played altered sound to people and asked how well it matched. Citation,
+address, one line on what was measured.
+
+Part 5. Material that may be reused. Recordings under CC0 or the public domain that could serve as raw
+material: indistinct speech with no words, crowd murmur, a radio through a wall, knocks on a door, whispering.
+Address, licence as the page states it, length. List nothing whose licence you did not read on its own page.
+
+Rules:
+- List only pages you opened in this search. Put anything you could not open in a separate list headed
+  "not checked". Do not invent addresses or titles.
+- Quote short and give the address of every quotation.
+- Your own opinion of how accurate a recording sounds is not evidence; what the people who commented said is.
+
+Format: a table for each of Parts 1, 2 and 5, short lists for Parts 3 and 4, then the ten recordings you would
+listen to first with one line each on why.
+```
+
+## Sound, for Grok (a follow-up in the same conversation)
+
+```text
+Same project, now sound and not pictures. Search X for posts with audio or video where someone recreated what
+a substance sounds like: the rising tone or buzz at the top of DMT, the pulsing of nitrous oxide, the muffled
+far-away sound of ketamine, voices or knocks under a deliriant (write only "deliriant"), music heard as echoing
+or phased under psilocybin or LSD. Also posts where people describe such a sound exactly (its pitch, its rate,
+what it resembles) and others reply that it matches. One row each: the post's address, the handle, the date,
+what is heard, and one short quoted reply with its address. Same rules: only posts you opened, marked
+"opened"; anything else under "from memory, not checked"; no invented addresses; nothing about how to take
+anything or how much. A short true list is fine.
+```
