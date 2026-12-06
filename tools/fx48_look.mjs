@@ -5,6 +5,7 @@
 // A cell with "clip": true is drawn through api.clip with `repeat: true` at its seconds, so that an effect that keeps a
 // schedule (apparitions) shows that moment and not its still picture's (DR-11). A cell with "eyes": { "p": 1, "since": 3 }
 // is drawn through the one-shot render with the visitor's closed-eyes button at that state (FX-47).
+// A cell may give "version", "sinceTop" and "topLasts" (FX-49): a version of the render and a moment of a hold at the top.
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, serve, launch, openPage, readPng } from '../web/tests/support.mjs';
@@ -41,7 +42,10 @@ try {
           try { drawn = clip.frame(image, cell.intensity ?? 1, {}, { seconds: cell.seconds ?? 2, repeat: true }); } finally { clip.dispose(); }
         } else {
           const eyes = cell.eyes ? { p: cell.eyes.p ?? 1, since: cell.eyes.since ?? 0, seconds: cell.seconds ?? 2 } : null;
-          drawn = await window.sensorium.render(image, cell.profile, cell.intensity ?? 1, {}, { allowFlicker: true, seconds: cell.seconds ?? 2, eyes });
+          // FX-49: a cell may name a version and a moment of a hold (`sinceTop`, `topLasts`), as the API takes them.
+          const hold = {};
+          for (const key of ['version', 'sinceTop', 'topLasts']) if (cell[key] !== undefined) hold[key] = cell[key];
+          drawn = await window.sensorium.render(image, cell.profile, cell.intensity ?? 1, {}, { allowFlicker: true, seconds: cell.seconds ?? 2, eyes, ...hold });
         }
         const full = document.createElement('canvas'); full.width = drawn.width; full.height = drawn.height; full.getContext('2d').putImageData(drawn, 0, 0);
         const x = ci * tw, y = ri * (th + 18);
