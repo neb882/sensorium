@@ -252,7 +252,9 @@ come-up the slider crosses 0.52 to 0.78 in under 2 seconds. With `comeup` that s
   `comeup.from: must be a number above 0 and under "to"`, `comeup.to: must be a number above "from" and at most 1` and
   `comeup.share: must be a number above 0 and under 1`. The page refuses the same in the same words.
 
-Standing: guessed. No source gives the length of such a passage here. No profile under `web/profiles/` has the key yet.
+Standing: guessed. The DMT draft has the key since 2026-12-06, `{"from": 0.52, "to": 0.78, "share": 0.5}`: its way into the top,
+the tunnel and the opening light (FX-48), takes half the come-up, 5 seconds of a 10-second one. In five makers' clips the
+passage runs 8 to 30 seconds (described by a second model, `docs/REFERENCES.md`, "Clips that show a way into the top of DMT").
 
 ## Closed eyes
 
