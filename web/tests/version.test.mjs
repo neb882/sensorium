@@ -380,6 +380,27 @@ pageTest('the button shows the version line and changes the picture; the canvas 
   assert.equal(await shot(page), first, 'a link with no v is the first version');
 }, {}, null);
 
+// The version line sits under the profile's words, in their column, and "What am I seeing" has a row of its own. In one row
+// with the words of a wide page that line was squeezed to a column one word wide, 101 pixels tall, with a version or with none
+// (seen in WB-48's own picture, 2026-12-06).
+for (const [width, height] of [[1280, 800], [390, 844]]) {
+  pageTest(`at ${width} by ${height} "What am I seeing" is one line, with a version showing and with none, and the version line is in the page`, async (page) => {
+    await page.waitForFunction(() => !document.getElementById('another').disabled);
+    const lineHeight = () => page.locator('#seeing-line').evaluate((line) => line.getBoundingClientRect().height);
+    const plain = await lineHeight();
+    assert.ok(plain <= 48, `with no version the line is ${plain} pixels tall`);
+    const before = await draws(page);
+    await page.locator('#another').click();
+    await drawnAfter(page, before);
+    assert.equal(await page.locator('#version').isHidden(), false);
+    assert.equal(await lineHeight(), plain, 'the line is as tall as with no version');
+    const box = await page.locator('#version').boundingBox();
+    assert.ok(box.x >= 0 && box.x + box.width <= width + 0.5, `the version line is ${box.width} wide at ${box.x}`);
+    const words = await page.locator('#version-words').evaluate((span) => span.getClientRects().length);
+    assert.equal(words, 1, 'the words "Version N" are on one line');
+  }, { width, height, tune: false }, (site) => `${site.url}#p=${LISTED}&i=${INTENSITY}`);
+}
+
 pageTest('a link with v=0 draws the pixels of a link with no v; a reload with no link is the first version; bad versions are refused', async (page) => {
   const hash = `#p=${LISTED}&i=${INTENSITY}`;
   const visit = async (suffix) => {

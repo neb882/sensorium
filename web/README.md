@@ -521,7 +521,7 @@ drawn without it, and counted whole before it is offered (below, "Saving a video
 
 ## What am I seeing
 
-A fold under the picture, inside the block that holds the profile's description (WB-45). Its line says how many effects are changing the picture now, or "nothing is changed". Opened, it lists them in the profile's order: each effect's title, its own one-sentence summary and, where the Effect Index has an entry under that name, a link "Effect Index entry" that opens in a new tab. The link is only a link: the page loads nothing from that site. An effect is in play unless `isOff` says so (`lib/profile.js`), the rule the renderer skips an effect by, read on the values of the frame on show. With no profile, a chosen effect is listed once a slider of it is moved. The list changes only when the set in play changes, so an open list does not flicker while a video plays. The address is the `index` field of `effects.json` (null for a plain name) or of a prototype's module. Nothing here is rated.
+A fold under the picture, inside the block that holds the profile's description (WB-45). On a wide page it has a row of its own under the profile's words and the caution: in one row with them it was squeezed to a column one word wide (mended 2026-12-06). Its line says how many effects are changing the picture now, or "nothing is changed". Opened, it lists them in the profile's order: each effect's title, its own one-sentence summary and, where the Effect Index has an entry under that name, a link "Effect Index entry" that opens in a new tab. The link is only a link: the page loads nothing from that site. An effect is in play unless `isOff` says so (`lib/profile.js`), the rule the renderer skips an effect by, read on the values of the frame on show. With no profile, a chosen effect is listed once a slider of it is moved. The list changes only when the set in play changes, so an open list does not flicker while a video plays. The address is the `index` field of `effects.json` (null for a plain name) or of a prototype's module. Nothing here is rated.
 
 ## The layout
 
@@ -1093,7 +1093,7 @@ effects unrelated seeds. What varies is where and when things fall. The characte
 - **"Another version"** (`#another`, the `V` key) picks a number from 1 to 2147483647 with `crypto.getRandomValues`, never 0 and
   never the one in use. It is the one place on the page where chance enters; a render is still fixed by its frames, profile,
   intensity and version. It is off while nothing is drawn through a profile or an effect.
-- **The line** (`#version`, under the picture, before "What am I seeing") is hidden for the first version. For another it says
+- **The line** (`#version`, under the profile's words and in their column, before "What am I seeing") is hidden for the first version. For another it says
   "Version 1234567" (a polite live region) and has "Back to the first version".
 - **A change of version** sets the number, drops a saved video of the old version, gives up the session (a video's guard takes a
   step of 0, as a move does), draws again and makes the sound again. The sound follows the picture's blinks under the same
