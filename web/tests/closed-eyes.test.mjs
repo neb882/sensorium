@@ -14,8 +14,10 @@ import { openAndWait, chooseProfile, setSlider, draws } from './uitools.mjs';
 import { makeClip, loadClip, canvasPixels } from './videotools.mjs';
 import { findFfmpeg, decodeWebm, encodeClip, saveAndWait, download, meanLevels } from './savetools.mjs';
 import { Schedule, floorGap } from '../effects/blinks.js';
-import { defaultSeed } from '../lib/seed.js';
-import { parseProfile } from '../lib/profile.js';
+import { defaultSeed, versionSeed } from '../lib/seed.js';
+import { parseProfile, interpolate } from '../lib/profile.js';
+import { closedPlaceSeeds } from '../lib/render.js';
+import { placeAt, staysOf, WHOS } from '../effects/geometry.js';
 
 const catalogue = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/effects.json'), 'utf8'));
 
@@ -445,6 +447,124 @@ test('the loaders refuse a closed with an unknown key, an effect that does not e
   const file = path.join(folder, 'closed-test.json');
   fs.writeFileSync(file, JSON.stringify(TEST));
   assert.match(uv(['sensorium', 'check', file]), /page only: closed eyes/);
+});
+
+// FX-50: the DMT draft's closed geometry chooses the open view's places. Versions 0 to 5 and a hold of 56 seconds, as the order has it.
+const DRAFT = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/dmt-draft.json'), 'utf8'));
+const OPEN_GEOMETRY = DRAFT.effects.findIndex((use) => use.effect === 'geometry');
+const CLOSED_GEOMETRY = DRAFT.closed.effects.findIndex((use) => use.effect === 'geometry');
+const HOLD = 56;
+/** A use's values of the given names at intensity 1, from its curves (a missing one left out). */
+const valuesAtOne = (use, names) => Object.fromEntries(names.filter((n) => use.params[n]).map((n) => [n, interpolate(1, use.params[n].curve ?? use.params[n])]));
+const PLACE_NAMES = ['places', 'visits'];
+
+/** The middles of the stays of the open list's geometry at intensity 1, for a version, and its seed. */
+function openStays(version) {
+  const seed = versionSeed(version, OPEN_GEOMETRY, 'geometry');
+  const values = valuesAtOne(DRAFT.effects[OPEN_GEOMETRY], PLACE_NAMES);
+  const count = Math.max(2, Math.round(HOLD / values.visits));
+  const lengths = staysOf(seed, values.places, count, HOLD);
+  const middles = lengths.map((length, n) => lengths.slice(0, n).reduce((a, b) => a + b, 0) + length / 2);
+  return { seed, values, middles };
+}
+
+test('FX-50: behind the eyelids the draft\'s geometry is at the open view\'s place, in versions 0 to 5, and without the place seed it is not', () => {
+  const report = [];
+  let differ = 0;
+  for (let version = 0; version < 6; version++) {
+    const { seed, values, middles } = openStays(version);
+    const names = closedPlaceSeeds(DRAFT.effects.map((use) => use.effect), DRAFT.closed.effects.map((use) => use.effect), [], version);
+    assert.equal(names[CLOSED_GEOMETRY], seed, `version ${version}: the closed geometry's place seed is the open geometry's seed`);
+    const closedValues = valuesAtOne(DRAFT.closed.effects[CLOSED_GEOMETRY], PLACE_NAMES);
+    const ownSeed = versionSeed(version, CLOSED_GEOMETRY, 'closed geometry');
+    const whos = [];
+    let anyOther = false;
+    middles.forEach((sinceTop, n) => {
+      const info = { seconds: sinceTop + 4, sinceTop, topLasts: HOLD };
+      const open = placeAt(values, info, seed);
+      const shut = placeAt(closedValues, { ...info, placeSeed: names[CLOSED_GEOMETRY] }, ownSeed);
+      assert.ok(open && shut, `version ${version}, stay ${n}: a place in both lists (closed ${JSON.stringify(closedValues)})`);
+      assert.deepEqual(shut.place, open.place, `version ${version}, stay ${n}: the closed place is the open place`);
+      assert.equal(shut.number, open.number, `version ${version}, stay ${n}: the same stay`);
+      const alone = placeAt(closedValues, info, ownSeed);
+      if (alone.place.who !== open.place.who) anyOther = true;
+      whos.push(WHOS[open.place.who]);
+    });
+    if (anyOther) differ += 1;
+    report.push(`version ${version}: ${whos.join(', ')}${anyOther ? '' : ' (the closed seed alone gives the same whos)'}`);
+  }
+  console.log(report.join('\n'));
+  assert.equal(differ, 6, `without the place seed the whos differ in ${differ} of the six versions`);
+});
+
+/**
+ * FX-50: the DMT draft at 1 drawn through a Session of its own, as a clip's frame is (`repeat` false, so that its blinks
+ * close the view), at `seconds` with a hold's `sinceTop` and `topLasts` beside it, over the test video's frame 96.
+ * `closedPlaces` (when given) replaces the closed geometry's `places`. Returns the RGB bytes.
+ */
+function drawDraft(page, { version, seconds, sinceTop, closedPlaces = null }) {
+  const profile = structuredClone(DRAFT);
+  if (closedPlaces !== null) profile.closed.effects[CLOSED_GEOMETRY].params.places = [[0, closedPlaces]];
+  return page.evaluate(async ({ profile, version, seconds, sinceTop, hold }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { createRenderer, Session } = await import('./lib/render.js');
+    const { parseProfile, profileValues, closedValues, closedLight } = await import('./lib/profile.js');
+    const { prototypeEntries } = await import('./lib/prototypes.js');
+    const modules = (await import('./effects/index.js')).default;
+    const effects = await (await fetch('./effects.json')).json();
+    const catalogue = [...effects, ...prototypeEntries(modules, effects)];
+    const gpu = createGpu(document.createElement('canvas'));
+    const renderer = createRenderer(gpu, (name) => modules.find((m) => m.name === name));
+    const parsed = parseProfile(profile, catalogue);
+    const frame = await window.sensorium.testFrame(96);
+    const made = new Session(renderer, frame.width, frame.height, parsed.effects.map((use) => use.effect), [], parsed.closed, version);
+    try {
+      const out = made.frame(frame, profileValues(parsed, 1, {}, seconds), { index: 0, seconds, repeat: false, sinceTop, topLasts: hold }, { closedValues: closedValues(parsed, 1, seconds), light: closedLight(parsed, 1) });
+      const rgb = [];
+      for (let k = 0; k < out.data.length; k += 4) rgb.push(out.data[k], out.data[k + 1], out.data[k + 2]);
+      return { width: out.width, height: out.height, rgb };
+    } finally {
+      made.dispose();
+    }
+  }, { profile, version, seconds, sinceTop, hold: HOLD });
+}
+
+/** FX-50: a time inside a spell of the draft's own blinks at intensity 1, `e` seconds after the lids are shut, after 10 seconds. */
+function inSpell(version, e) {
+  const use = DRAFT.effects.find((u) => u.effect === 'blinks');
+  const at = (name) => interpolate(1, use.params[name]);
+  const [close, shut, every, uneven] = [at('close'), at('shut'), at('every'), at('uneven')];
+  assert.ok(e < shut, `e ${e} is inside a shut of ${shut}`);
+  const place = DRAFT.effects.indexOf(use);
+  const schedule = new Schedule(versionSeed(version, place, 'blinks'));
+  let t = 10;
+  for (;;) {
+    const [, start] = schedule.event(t, every, uneven, floorGap(close, shut), -(close + shut));
+    if (start >= 10) return start + close + e;
+    t = start + every * (1 - uneven) + 0.01;
+    while (schedule.event(t, every, uneven, floorGap(close, shut), -(close + shut))[1] === start) t += 0.5;
+  }
+}
+
+test('FX-50: the closed picture follows the open place: in a hall stay inside a spell of the draft\'s blinks it differs from the closed list without places, which shows the wheel', { timeout: 240000 }, async () => {
+  let chosen = null;
+  for (let version = 0; version < 40 && !chosen; version++) {
+    const { middles, seed, values } = openStays(version);
+    for (let n = 2; n < middles.length && !chosen; n += 2) {
+      const at = placeAt(values, { sinceTop: middles[n], topLasts: HOLD }, seed);
+      if (at.place.who === 2) chosen = { version, n, sinceTop: middles[n] };
+    }
+  }
+  assert.ok(chosen, 'no version up to 39 has the hall alone in an even stay');
+  const arrive = DRAFT.closed.arrive;
+  const seconds = inSpell(chosen.version, Math.max(arrive, 1.2) + 0.5);
+  const followed = await drawDraft(session.page, { ...chosen, seconds });
+  const wheel = await drawDraft(session.page, { ...chosen, seconds, closedPlaces: 0 });
+  let total = 0;
+  for (let k = 0; k < followed.rgb.length; k++) total += Math.abs(followed.rgb[k] - wheel.rgb[k]);
+  const mean = total / followed.rgb.length;
+  console.log(`version ${chosen.version}, stay ${chosen.n} (the hall), ${seconds.toFixed(2)} s: ${mean.toFixed(1)} levels apart on average`);
+  assert.ok(mean > 40, `the closed picture with places and without differ by ${mean.toFixed(1)} levels on average`);
 });
 
 test('no console errors or failed requests during the tests of closed eyes', () => {
