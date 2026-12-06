@@ -167,9 +167,12 @@ def test_no_page_profile_weakens_an_effect_over_the_top_half_of_the_slider(tmp_p
     # this leaves alone. A profile that needs an effect to give way near the top says so to the owner first.
     for path in substance_profiles():
         assert weakened_over_the_top_half(path) == [], path.name
-    # The check finds the curve that was the bug.
+    # The check finds the curve that was the bug. FX-48 took `recursion` out of the DMT draft (the tunnel effect took its
+    # place), so the test appends a `recursion` entry of its own to the copy it writes, with the falling curves that were
+    # the draft's.
     data = json.loads((ROOT / "web/profiles/dmt-draft.json").read_text(encoding="utf8"))
-    [tunnel] = [one for one in data["effects"] if one["effect"] == "recursion"]
+    tunnel = {"effect": "recursion", "standing": "guessed", "source": "made for the test", "params": {}}
+    data["effects"].append(tunnel)
     tunnel["params"]["amount"] = [[0, 0], [0.55, 0], [0.9, 0.85], [1, 0.35]]
     (tmp_path / "dmt-draft.json").write_text(json.dumps(data), encoding="utf8")
     assert weakened_over_the_top_half(tmp_path / "dmt-draft.json") == ["recursion amount"]

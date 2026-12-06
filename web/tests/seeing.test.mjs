@@ -127,6 +127,7 @@ test('with no profile one effect is listed once a slider of it is moved, and the
       geometry: 'https://effectindex.com/effects/geometry',
       projections: null,
       transformations: 'https://effectindex.com/effects/transformations',
+      tunnel: null,
     });
   } finally {
     await page.close();
