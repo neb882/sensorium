@@ -260,10 +260,12 @@ export function coverShape(x) {
 }
 
 /** FX-49: the place to draw in a frame and the cover over it, from the profile's values, the frame's `info` and the
- *  seed. Returns null at `places` 0 or `visits` 0 (today's turns hold). Otherwise `place` (as placesOf gives it), the
+ *  seed (`info.placeSeed` where it is a whole number, FX-50, else the instance's own). Returns null at `places` 0 or `visits` 0 (today's turns hold). Otherwise `place` (as placesOf gives it), the
  *  stay's `number`, `cover` (0 to 1), `coverColour` (linear), and `plan`, the stays' starts and lengths (null with no
  *  `topLasts`). Before the hold it is the first stay with no cover; from the end of the hold the last stay holds. */
-export function placeAt(values, info, seed) {
+export function placeAt(values, info, ownSeed) {
+  // FX-50: the closed list's geometry draws its places from the open list's seed, which its info carries (seed 0 is a seed).
+  const seed = Number.isInteger(info?.placeSeed) ? info.placeSeed : ownSeed;
   const places = Math.min(1, Math.max(0, values.places ?? 0));
   const visits = values.visits ?? 0;
   if (!(places > 0) || !(visits > 0)) return null;

@@ -2248,7 +2248,7 @@
         0.02
       ]
     ],
-    "arrive": 3,
+    "arrive": 1.2,
     "effects": [
       {
         "effect": "visual-noise",
@@ -2276,7 +2276,7 @@
       {
         "effect": "geometry",
         "standing": "guessed",
-        "source": "A guess from a second model's description of an eyes-closed clip its maker calls DMT (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part C) and of reference video 7's higher levels (part E): a tunnel streaming outward with coloured fringes and a swell of brightness about every 7 seconds, then the draft's own wheel and being at the top. The clip's sharp shards are not drawn. No rating.",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls DMT (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part C) and of reference video 7's higher levels (part E): a tunnel streaming outward with coloured fringes and a swell of brightness about every 7 seconds, then the draft's own wheel and being at the top. FX-50 (2026-12-06): `places` with the open list's curve and `visits` 14, so that behind the eyelids the stays at the top are the open view's places, drawn from the open geometry's seed, in this list's own colours (guessed). The clip's sharp shards are not drawn. No rating.",
         "params": {
           "amount": [
             [
@@ -2399,7 +2399,7 @@
           "visits": [
             [
               0,
-              20
+              14
             ]
           ],
           "restyle": [
@@ -2424,6 +2424,24 @@
             [
               1,
               1.1
+            ]
+          ],
+          "places": [
+            [
+              0,
+              0
+            ],
+            [
+              0.8,
+              0
+            ],
+            [
+              0.84,
+              1
+            ],
+            [
+              1,
+              1
             ]
           ]
         }

@@ -1120,6 +1120,13 @@ Python does not (a prototype by HK-02's rule).
   picture of the field's grey (`light` at the frame's intensity, to the nearest level). Its values come from `closedValues` of
   `lib/profile.js`, made as `profileValues` makes them (no slider moves them), and the grey from `closedLight`. A profile
   without the key builds no second session (`closedCounts.sessions` does not move).
+- **The same place behind the eyelids** (FX-50). Each effect of the closed list whose name the open list has is told, in its
+  frame's `info`, a `placeSeed`: the seed of the first effect of that name in the open list (`seeds?.[i] ?? versionSeed(version,
+  i, name)`, worked out by `closedPlaceSeeds` of `lib/render.js`). Geometry's `placeAt` draws its places from it, so with the
+  same `places` curve and `visits` in both lists the closed geometry stays at the open view's place, stay for stay, in the closed
+  list's own colours (its looks stay on its own seed). The open view's pixels do not change. Two limits: with the visitor's
+  button down the closed picture is told no hold (no `sinceTop`, no `topLasts`), so there its stays run by the clock as before
+  and its place need not be the open one; and a visitor who fixes `places` or `visits` under Tune changes only the open list.
 - **How shut the view is.** Two numbers a frame. `w_b = c * s(e / arrive)` from the main list's first active `blinks`, whose
   instance hands out `c` (its closedness times `closed`) and `e` (the seconds since the blink became fully shut) by its `view`
   method, from the frame's own values and seconds: a frame drawn twice, or out of order, is the same. `p` and `w_p = p *

@@ -92,6 +92,20 @@ function checkedInfo(info) {
 }
 
 /**
+ * FX-50: the seed each effect of the closed list draws its places at the top from (`info.placeSeed`, read by geometry's
+ * `placeAt`): the seed of the first effect of the same name in the open list, `seeds?.[i] ?? versionSeed(version, i, name)`
+ * as the open list's own instance gets it, or null where the open list has no effect of that name. `open` and `closed` are
+ * lists of effect names. So behind the eyelids the place is the open view's place, while the looks stay on each instance's
+ * own seed.
+ */
+export function closedPlaceSeeds(open, closed, seeds = [], version = 0) {
+  return closed.map((name) => {
+    const i = open.indexOf(name);
+    return i < 0 ? null : seeds?.[i] ?? versionSeed(version, i, name);
+  });
+}
+
+/**
  * The effects of one profile at one picture size, with the instances they keep from frame to frame. A still
  * picture makes one and uses it once. An effect that keeps textures between frames (tracers) acquires them in
  * `create` or on its first frame, keeps them on its instance and gives them up in `dispose`. An instance may also
@@ -103,13 +117,17 @@ export class Session {
    * `closed` (FX-47) is the profile's parsed `closed` ({effects, light, arrive}), or nothing. Given it, a second Session of
    * its own draws the closed picture from `closed.effects`, each seeded by `defaultSeed(i, 'closed ' + name)`, so that the
    * same effect at the same place in both lists does not draw the same field and a change to one list does not move the
-   * other. Without it no second Session is built.
+   * other. Without it no second Session is built. FX-50: the second Session is also given `placeSeeds`
+   * (`closedPlaceSeeds`), and each of its effects whose name the open list has is told that seed as `info.placeSeed`, so that
+   * geometry behind the eyelids chooses the open view's places. `placeSeeds` is given to no other Session.
    */
-  constructor(renderer, width, height, effects, seeds = [], closed = null, version = 0) {
+  constructor(renderer, width, height, effects, seeds = [], closed = null, version = 0, placeSeeds = null) {
     this.renderer = renderer;
     this.width = width;
     this.height = height;
     this.effects = effects; // entries of web/effects.json
+    // FX-50: a seed for each effect's places at the top (`info.placeSeed`), or nothing: given only to the closed list's session.
+    this.placeSeeds = placeSeeds;
     // `seeds` has a whole number for each effect, or nothing: an effect with none gets one made from its place and name.
     this.instances = effects.map((effect, i) => renderer.moduleFor(effect.name).create(renderer.gpu, { width, height, seed: seeds?.[i] ?? versionSeed(version, i, effect.name) }));
     this.closed = closed ?? null;
@@ -118,7 +136,8 @@ export class Session {
     this.closedIndex = 0;
     if (this.closed) {
       const list = this.closed.effects.map((use) => use.effect);
-      this.closedSession = new Session(renderer, width, height, list, list.map((effect, i) => versionSeed(version, i, `closed ${effect.name}`)));
+      const places = closedPlaceSeeds(effects.map((effect) => effect.name), list.map((effect) => effect.name), seeds, version);
+      this.closedSession = new Session(renderer, width, height, list, list.map((effect, i) => versionSeed(version, i, `closed ${effect.name}`)), null, 0, places);
       closedCounts.sessions += 1;
     }
   }
@@ -182,12 +201,15 @@ export class Session {
     const { width, height } = this;
     let current = source;
     this.effects.forEach((effect, i) => {
+      // FX-50: an effect with a place seed is told it in its own info; the others get the frame's info as it is.
+      const own = this.placeSeeds?.[i];
+      const infoOf = own === null || own === undefined ? info : { ...info, placeSeed: own };
       if (!active[i]) {
-        this.instances[i].observe?.({ input: current, values: values[i], info, width, height });
+        this.instances[i].observe?.({ input: current, values: values[i], info: infoOf, width, height });
         return;
       }
       const output = gpu.acquire(width, height, BETWEEN);
-      this.instances[i].apply({ input: current, output, values: values[i], info, width, height });
+      this.instances[i].apply({ input: current, output, values: values[i], info: infoOf, width, height });
       if (current !== source) gpu.release(current);
       current = output;
     });
