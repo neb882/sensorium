@@ -57,6 +57,7 @@ body.dropping #picture { outline: 3px dashed var(--accent); outline-offset: -3px
 #sound-toggle[aria-pressed="false"] .i-off { display: inline; }
 #compare { touch-action: none; }
 #compare[aria-pressed="true"] { background: #fff; color: #000; }
+#closed-eyes[aria-pressed="true"] { background: #fff; color: #000; }
 #position { flex: 1; min-width: 0; height: var(--hit); margin: 0 var(--s1); background: none; -webkit-appearance: none; appearance: none; --fill: 0%; }
 #position::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(90deg, #fff var(--fill), rgba(255, 255, 255, 0.28) var(--fill)); }
 #position::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4.5px; border-radius: 50%; background: #fff; }
