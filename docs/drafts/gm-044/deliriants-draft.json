@@ -1,0 +1,1447 @@
+{
+  "format": 1,
+  "name": "deliriants-draft",
+  "class": "deliriant",
+  "about": "Deliriants, a working draft, built on Stas Constantine's replications of a deliriant room. The slider is the come-up. Low, a dim, soft, brown room with a dark edge and a low mist on the floor. At the middle, the first things at the edge of sight: small dark insects darting in the dark parts, a pale spider, pages on a wall. At the top, a room full of them: standing shadow figures and small walking figures in the dark corners, spiders, insects, pages of writing that scroll on the walls, a faint line drawing of a head, a row of pale wire frames on the floor, thick smoke at the edges that surges in every 10 seconds, and now and then a jolt of the whole picture. Try the test video or your own video of a dim room. On a video with sound the page changes the sound too: the room's own sound muffled, whispers and murmurs cut from public-domain LibriVox readings into pieces too short to hold a word, rare knocks and footsteps, a slow heartbeat, all in one dark room, and short bursts of crackling static. The sound is never louder than the video's own loudest moment. The page reads the four readings the first time it needs them. Every figure is a guess, and nobody has rated this draft. It is an approximation.",
+  "effects": [
+    {
+      "effect": "drifting",
+      "standing": "guessed",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): the walls, ceiling and floor sway by about 0.005 to 0.015 of the height, slowly and with no cycle. Small, wide and slow: amount 0.004 at 0.2, 0.008 at 0.5, 0.012 at 1, eddies 0.18 of the height replaced once in ten seconds. Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0.004
+          ],
+          [
+            0.5,
+            0.008
+          ],
+          [
+            1,
+            0.012
+          ]
+        ],
+        "size": [
+          [
+            0,
+            0.18
+          ]
+        ],
+        "speed": [
+          [
+            0,
+            0.1
+          ]
+        ],
+        "reach": [
+          [
+            0,
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "projections",
+      "standing": "guessed",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): pages of writing and diagrams on a wall and a line drawing of a head, there the whole time, 15 to 65 percent solid; in video 4 a row of pale wire frames along the floor. A page prototype (FX-41). None below 0.4; one page and the drawing at half by 0.6, and at 1 a page and a half, the drawing at 0.9 and the frames at 0.8. Guessed; nobody has rated it.",
+      "params": {
+        "panels": [
+          [
+            0,
+            0
+          ],
+          [
+            0.4,
+            0
+          ],
+          [
+            0.6,
+            1.0
+          ],
+          [
+            1,
+            1.5
+          ]
+        ],
+        "drawing": [
+          [
+            0,
+            0
+          ],
+          [
+            0.4,
+            0
+          ],
+          [
+            0.6,
+            0.5
+          ],
+          [
+            1,
+            0.9
+          ]
+        ],
+        "frames": [
+          [
+            0,
+            0
+          ],
+          [
+            0.6,
+            0
+          ],
+          [
+            1,
+            0.8
+          ]
+        ],
+        "solid": [
+          [
+            0,
+            0.35
+          ]
+        ],
+        "lean": [
+          [
+            0,
+            0.15
+          ]
+        ],
+        "scroll": [
+          [
+            0,
+            0.01
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "visual-acuity-suppression",
+      "standing": "guessed",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): soft all over and softer toward the edges. A round blur, stronger at the outer part (place -0.4): 0.006 of the height at 0.2, 0.011 at 0.5, 0.015 at 1. The things come after it with a softness of their own. Guessed; nobody has rated it.",
+      "params": {
+        "blur": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0.006
+          ],
+          [
+            0.5,
+            0.011
+          ],
+          [
+            1,
+            0.015
+          ]
+        ],
+        "across": [
+          [
+            0,
+            1.0
+          ]
+        ],
+        "angle": [
+          [
+            0,
+            90
+          ]
+        ],
+        "place": [
+          [
+            0,
+            -0.4
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "colour-suppression",
+      "standing": "guessed",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): a muted brown or grey-brown room. Most of the colour goes (0.45 at 0.2, 0.7 at 0.5, 0.8 at 1); the warm cast is laid on after it by brightness-alteration. Guessed; nobody has rated it.",
+      "params": {
+        "greyness": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0.45
+          ],
+          [
+            0.5,
+            0.7
+          ],
+          [
+            1,
+            0.8
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "brightness-alteration",
+      "standing": "guessed",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): very dim and steady. The light is taken down by half a stop at 0.2, 0.9 of a stop at 0.5 and 1.2 stops at 1, and lit warmer (warmth 0.4 at 0.2, 0.6 at 0.5, 0.8 at 1) for the brown cast. No swell: his rooms are steady. Guessed; nobody has rated it.",
+      "params": {
+        "stops": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            -0.5
+          ],
+          [
+            0.5,
+            -0.9
+          ],
+          [
+            1,
+            -1.2
+          ]
+        ],
+        "warmth": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0.4
+          ],
+          [
+            0.5,
+            0.6
+          ],
+          [
+            1,
+            0.8
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "contrast",
+      "standing": "guessed",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): a flat, low room. Contrast down a little about a dark pivot. Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            -0.12
+          ],
+          [
+            1,
+            -0.18
+          ]
+        ],
+        "pivot": [
+          [
+            0,
+            0.4
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "visual-haze",
+      "standing": "guessed",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): a low dark brown mist along the floor, drifting slowly. A dark veil (lightness 0.25) in banks, kept to the bottom (floor 0.8): density 0.2 at 0.2, 0.4 at 0.5, 0.5 at 1, rising slowly. Guessed; nobody has rated it.",
+      "params": {
+        "density": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0.2
+          ],
+          [
+            0.5,
+            0.4
+          ],
+          [
+            1,
+            0.5
+          ]
+        ],
+        "lightness": [
+          [
+            0,
+            0.25
+          ]
+        ],
+        "patchy": [
+          [
+            0,
+            1.0
+          ]
+        ],
+        "rise": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0.02
+          ],
+          [
+            1,
+            0.03
+          ]
+        ],
+        "floor": [
+          [
+            0,
+            0.8
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "apparitions",
+      "standing": "guessed",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): shadow figures, small walking figures, pale spiders and darting insects in the dark parts of the room, four or five at the busiest and never none. A page prototype (FX-40). Insects from 0.3, spiders from 0.4, walking figures from 0.45 and standing figures from 0.5, each whole at 1; up to five at once. Laid on after the blur, the dimming and the mist and before the edge, with a blur of their own of 0.01 of the height, so that the room's haze does not wash them out (DR-07's stills: laid on before the haze they could not be seen). Guessed; nobody has rated it.",
+      "params": {
+        "insects": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            0.5,
+            0.6
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "spiders": [
+          [
+            0,
+            0
+          ],
+          [
+            0.4,
+            0
+          ],
+          [
+            0.6,
+            0.6
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "walkers": [
+          [
+            0,
+            0
+          ],
+          [
+            0.45,
+            0
+          ],
+          [
+            0.7,
+            0.7
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "figures": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            0
+          ],
+          [
+            0.75,
+            0.8
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "busy": [
+          [
+            0,
+            1.0
+          ]
+        ],
+        "blur": [
+          [
+            0,
+            0.01
+          ]
+        ],
+        "dark": [
+          [
+            0,
+            0.5
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "dark-edge",
+      "standing": "guessed",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): video 2's edge is soft and still, 0.12 to 0.20 of the height deep; video 4's is thick smoke at the top and sides, 0.18 to 0.30 deep, that surges in every 10.0 seconds. The edge grows from the first to the second: smoke from 0.2, the surge from 0.4, loop 10 seconds, the bottom's middle spared. The edge is a vignette from the centre to the corners, so it is deepest in the corners and cannot make his band of even depth along the top: at 1 it is as dark and reaches as far as the effect allows. Guessed; nobody has rated it.",
+      "params": {
+        "darkness": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0.6
+          ],
+          [
+            0.5,
+            0.85
+          ],
+          [
+            1,
+            1.0
+          ]
+        ],
+        "reach": [
+          [
+            0,
+            0.55
+          ],
+          [
+            0.5,
+            0.7
+          ],
+          [
+            1,
+            0.9
+          ]
+        ],
+        "smoke": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0.2
+          ],
+          [
+            0.5,
+            0.6
+          ],
+          [
+            1,
+            1.0
+          ]
+        ],
+        "drift": [
+          [
+            0,
+            0.03
+          ]
+        ],
+        "surge": [
+          [
+            0,
+            0
+          ],
+          [
+            0.4,
+            0
+          ],
+          [
+            0.7,
+            0.4
+          ],
+          [
+            1,
+            0.6
+          ]
+        ],
+        "loop": [
+          [
+            0,
+            10.0
+          ]
+        ],
+        "spare": [
+          [
+            0,
+            0.6
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "jolts",
+      "standing": "guessed",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): in video 2, five times in a minute the whole picture is torn or pinched by 0.25 to over 0.40 of the height for 0.1 to 0.4 seconds and snaps back, one jolt and no flicker. Jolts knocks the whole picture and stops at 0.05 of the height, a fifth of his smallest tear; it is at the top of its range at 1, about every 12 seconds, settling in 0.3 seconds. None below 0.3. Last, so that the things are knocked with the room. Guessed; nobody has rated it.",
+      "params": {
+        "size": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            0.6,
+            0.025
+          ],
+          [
+            1,
+            0.05
+          ]
+        ],
+        "every": [
+          [
+            0,
+            12.0
+          ]
+        ],
+        "uneven": [
+          [
+            0,
+            0.6
+          ]
+        ],
+        "settle": [
+          [
+            0,
+            0.3
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "blinks",
+      "standing": "guessed",
+      "source": "A guess from reference video 5 as a second model timed it (docs/exchange/041-what-is-behind-closed-eyes.reply.md, 'Blinks and spells'): the eyes close from top and bottom for 3 to 12 seconds between open stretches of 10 to 30. No rating.",
+      "params": {
+        "closed": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0
+          ],
+          [
+            0.35,
+            1
+          ]
+        ],
+        "every": [
+          [
+            0,
+            14
+          ]
+        ],
+        "uneven": [
+          [
+            0,
+            0.7
+          ]
+        ],
+        "close": [
+          [
+            0,
+            0.6
+          ]
+        ],
+        "shut": [
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            6
+          ]
+        ],
+        "lids": [
+          [
+            0,
+            1
+          ]
+        ]
+      }
+    }
+  ],
+  "sound": [
+    {
+      "effect": "auditory-suppression",
+      "standing": "guessed",
+      "source": "gm-044 Part A (Round 2): dulls and recedes the room without collapsing the overall level before misinterpretation and voices.",
+      "params": {
+        "muffling": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0.15
+          ],
+          [
+            0.5,
+            0.45
+          ],
+          [
+            1,
+            0.72
+          ]
+        ],
+        "quieting": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            0.08
+          ],
+          [
+            1,
+            0.18
+          ]
+        ],
+        "cutoff": [
+          [
+            0,
+            1500.0
+          ],
+          [
+            0.3,
+            1500.0
+          ],
+          [
+            0.5,
+            1100.0
+          ],
+          [
+            1,
+            850.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "auditory-misinterpretation",
+      "standing": "guessed",
+      "source": "gm-044 Part A (Round 2): shapes the room hum and ambient air into ghostly speech cadence (AU-14, Effect Index auditory-misinterpretation).",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0
+          ],
+          [
+            0.5,
+            0.45
+          ],
+          [
+            1,
+            0.8
+          ]
+        ],
+        "every": [
+          [
+            0,
+            11.0
+          ],
+          [
+            1,
+            6.5
+          ]
+        ],
+        "length": [
+          [
+            0,
+            2.2
+          ]
+        ],
+        "bands": [
+          [
+            0,
+            14.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "knocks",
+      "standing": "guessed",
+      "source": "gm-044 Part A (Round 2): distant knocks and footsteps in the room, tuned for presence alongside the voices.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            0.5,
+            0.55
+          ],
+          [
+            1,
+            0.9
+          ]
+        ],
+        "every": [
+          [
+            0,
+            18.0
+          ],
+          [
+            1,
+            9.0
+          ]
+        ],
+        "steps": [
+          [
+            0,
+            0.35
+          ]
+        ],
+        "near": [
+          [
+            0,
+            0.45
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "auditory-distortion",
+      "standing": "guessed",
+      "source": "gm-044 Part A (Round 2): subtler uncanny pitch waver (16 cents max) and light dark room with keep 1.0 before the voices.",
+      "params": {
+        "waver": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            0.5,
+            10.0
+          ],
+          [
+            1,
+            16.0
+          ]
+        ],
+        "pace": [
+          [
+            0,
+            0.32
+          ]
+        ],
+        "room": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            0.5,
+            0.15
+          ],
+          [
+            1,
+            0.3
+          ]
+        ],
+        "decay": [
+          [
+            0,
+            2.8
+          ]
+        ],
+        "damping": [
+          [
+            0,
+            0.75
+          ]
+        ],
+        "keep": [
+          [
+            0,
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "heartbeat",
+      "standing": "guessed",
+      "source": "gm-044 Part A (Round 2): slow heavy heartbeat under the room (video 5 reference).",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.4,
+            0
+          ],
+          [
+            0.5,
+            0.35
+          ],
+          [
+            1,
+            0.75
+          ]
+        ],
+        "rate": [
+          [
+            0,
+            55.0
+          ],
+          [
+            1,
+            48.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "tinnitus",
+      "standing": "guessed",
+      "source": "gm-044 Part A (Round 2): brooding low room drone (56 Hz) across dark room spells plus gentler periodic crackle bursts before the final room tail so clicks do not pop dryly.",
+      "params": {
+        "drone": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0
+          ],
+          [
+            0.5,
+            0.45
+          ],
+          [
+            1,
+            0.85
+          ]
+        ],
+        "hum": [
+          [
+            0,
+            56.0
+          ]
+        ],
+        "edge": [
+          [
+            0,
+            0.22
+          ]
+        ],
+        "beat": [
+          [
+            0,
+            0.35
+          ]
+        ],
+        "crackle": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "waves": [
+            {
+              "period": 39.0,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.04
+                ],
+                [
+                  1,
+                  0.09
+                ]
+              ],
+              "phase": 0.8397
+            },
+            {
+              "period": 19.5,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.04
+                ],
+                [
+                  1,
+                  0.09
+                ]
+              ],
+              "phase": 0.4295
+            },
+            {
+              "period": 13.0,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.04
+                ],
+                [
+                  1,
+                  0.09
+                ]
+              ],
+              "phase": 0.0192
+            },
+            {
+              "period": 9.75,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.5,
+                  0.04
+                ],
+                [
+                  1,
+                  0.09
+                ]
+              ],
+              "phase": 0.609
+            }
+          ]
+        },
+        "rate": [
+          [
+            0,
+            48.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "auditory-hallucination",
+      "standing": "guessed",
+      "source": "The owner's request of 2026-12-02 for incoherent whispering and talking, and the voices of the deliriant references in docs/SOUND.md (videos 1, 4, 5 and 12, described). Its level was first guessed inside the 10 to 19 dB under the scene that docs/REFERENCES.md gives for video 1's added ringing. AU-08 (2026-12-03): every phrase from the recordings in web/sounds/voices/ (`recorded` 1), which the owner liked in deliriants-12. Reply 036 (difference 2 and 3): three voices (was 4), speaking 0.3 of the time (was 0.5), spread 0.9 (was 0.7), and 0.4 at intensity 1 (was 0.25, about 8 dB under the clip's own sound), inside the ranges the reply gives. Guessed. AU-12 (2026-12-03): `vary` 0.4, so that a phrase's nearness moves from its voice's own by up to 0.4 either way (reply 036, difference 2: the references' voices swing from at the ear to through a wall), and `deep` 7, a deep murmur's recorded phrase moved down by up to 7 semitones (was 5; reply 036, difference 3, asked for 4 to 8), both held at every intensity. Guessed; nobody has rated it. AU-19 (2026-12-04), the owner's word that the voices could not be heard in a 16-second clip of this draft: the voices are now the last entry of the list, added dry over everything, where they stood second and went through the room of `auditory-distortion`, which took their loudest moments about 7 dB down (measured). They are 0.7 at intensity 1 (was 0.4) and 0.35 at 0.6, speak half of the time (was 0.3) and stand nearer (`near` 0.35, was 0.25). Over the 16-second forest clip at intensity 1 the voices alone measure -30 dB of full scale, and -23 dB over their loudest 0.4 seconds, within 2 dB of the listening files the owner could hear on 2026-12-04 (before: -50 and -43 dB). They trail into a room of their own, the entry after them (reply 036's tail, 2026-12-04, kept by the owner). Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            0.6,
+            0.35
+          ],
+          [
+            1,
+            0.7
+          ]
+        ],
+        "voices": [
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "whisper": [
+          [
+            0,
+            0.6
+          ],
+          [
+            1,
+            0.6
+          ]
+        ],
+        "talk": [
+          [
+            0,
+            0.5
+          ],
+          [
+            1,
+            0.5
+          ]
+        ],
+        "near": [
+          [
+            0,
+            0.35
+          ],
+          [
+            1,
+            0.35
+          ]
+        ],
+        "spread": [
+          [
+            0,
+            0.9
+          ],
+          [
+            1,
+            0.9
+          ]
+        ],
+        "vary": [
+          [
+            0,
+            0.4
+          ],
+          [
+            1,
+            0.4
+          ]
+        ],
+        "deep": [
+          [
+            0,
+            7.0
+          ],
+          [
+            1,
+            7.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "auditory-distortion",
+      "standing": "guessed",
+      "source": "gm-044 Part A (Round 2): dark room tail after the voices and whole mix with keep 1.0 (Reply 036 difference 1).",
+      "params": {
+        "room": [
+          [
+            0,
+            0
+          ],
+          [
+            0.3,
+            0
+          ],
+          [
+            0.6,
+            0.18
+          ],
+          [
+            1,
+            0.32
+          ]
+        ],
+        "decay": [
+          [
+            0,
+            3.0
+          ]
+        ],
+        "damping": [
+          [
+            0,
+            0.7
+          ]
+        ],
+        "keep": [
+          [
+            0,
+            1.0
+          ]
+        ]
+      }
+    }
+  ],
+  "closed": {
+    "light": [
+      [
+        0,
+        0.03
+      ],
+      [
+        1,
+        0.08
+      ]
+    ],
+    "arrive": 0.6,
+    "effects": [
+      {
+        "effect": "visual-haze",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
+        "params": {
+          "density": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0.4
+            ],
+            [
+              1,
+              0.6
+            ]
+          ],
+          "lightness": [
+            [
+              0,
+              0.35
+            ]
+          ],
+          "patchy": [
+            [
+              0,
+              1
+            ]
+          ],
+          "rise": [
+            [
+              0,
+              0.05
+            ]
+          ],
+          "floor": [
+            [
+              0,
+              0.3
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "projections",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
+        "params": {
+          "panels": [
+            [
+              0,
+              0
+            ],
+            [
+              0.4,
+              0
+            ],
+            [
+              0.6,
+              1
+            ],
+            [
+              1,
+              1.5
+            ]
+          ],
+          "drawing": [
+            [
+              0,
+              0
+            ],
+            [
+              0.4,
+              0
+            ],
+            [
+              0.6,
+              0.6
+            ],
+            [
+              1,
+              0.9
+            ]
+          ],
+          "solid": [
+            [
+              0,
+              0.5
+            ]
+          ],
+          "scroll": [
+            [
+              0,
+              0.02
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "apparitions",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
+        "params": {
+          "spiders": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0
+            ],
+            [
+              0.5,
+              0.7
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "figures": [
+            [
+              0,
+              0
+            ],
+            [
+              0.4,
+              0
+            ],
+            [
+              0.7,
+              0.8
+            ]
+          ],
+          "insects": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0
+            ],
+            [
+              0.5,
+              0.6
+            ]
+          ],
+          "busy": [
+            [
+              0,
+              1
+            ]
+          ],
+          "blur": [
+            [
+              0,
+              0.008
+            ]
+          ],
+          "dark": [
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "colour-suppression",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
+        "params": {
+          "greyness": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0.6
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "brightness-alteration",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
+        "params": {
+          "warmth": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0.8
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "dark-edge",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
+        "params": {
+          "darkness": [
+            [
+              0,
+              0
+            ],
+            [
+              0.15,
+              0.9
+            ]
+          ],
+          "reach": [
+            [
+              0,
+              0.8
+            ]
+          ],
+          "smoke": [
+            [
+              0,
+              1
+            ]
+          ],
+          "drift": [
+            [
+              0,
+              0.05
+            ]
+          ],
+          "surge": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0.6
+            ]
+          ],
+          "loop": [
+            [
+              0,
+              4
+            ]
+          ]
+        }
+      },
+      {
+        "effect": "visual-noise",
+        "standing": "guessed",
+        "source": "A guess from a second model's descriptions of two eyes-closed clips their makers call deliriant (docs/exchange/041-what-is-behind-closed-eyes.reply.md, parts B and B2) and of reference video 5: a grainy brown-grey dark with slow clouds, and in it faint pages, a line drawing of a head, a standing shadow and pale spiders. No geometry. No rating.",
+        "params": {
+          "amount": [
+            [
+              0,
+              0
+            ],
+            [
+              0.1,
+              0.14
+            ],
+            [
+              1,
+              0.24
+            ]
+          ],
+          "colour": [
+            [
+              0,
+              0.1
+            ]
+          ],
+          "patchy": [
+            [
+              0,
+              0.4
+            ]
+          ],
+          "size": [
+            [
+              0,
+              0.003
+            ]
+          ]
+        }
+      }
+    ]
+  }
+}
