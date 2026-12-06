@@ -1179,7 +1179,7 @@
     {
       "effect": "tunnel",
       "standing": "guessed",
-      "source": "FX-48 (2026-12-06): the way in bends the scene into a tunnel that the view flies down, by the owner's word of 2026-12-06 (someone goes through a tunnel into hyperspace); sources are asked for in exchange request 043. It takes the place of recursion, whose nested copies the white field covered as they came. Every figure is guessed; nobody has rated it.",
+      "source": "FX-48 (2026-12-06): the way in bends the scene into a tunnel that the view flies down, by the owner's word of 2026-12-06 (someone goes through a tunnel into hyperspace); sources are asked for in exchange request 043. It takes the place of recursion, whose nested copies the white field covered as they came. Every figure is guessed; nobody has rated it. PsychonautWiki's DMT page and a study of 36 interviews (Michael, Luke and Robinson, 2021) describe the tunnel as made of coloured, shifting geometry rather than a dark tube (described, as read by a second model, exchange reply 043): so the fog (`far`) is kept to 0.4 and the walls carry geometry's cells.",
       "params": {
         "bend": [
           [
@@ -1214,7 +1214,7 @@
         "far": [
           [
             0,
-            0.6
+            0.4
           ]
         ],
         "end": [
