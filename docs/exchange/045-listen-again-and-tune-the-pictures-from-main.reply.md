@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-06.
 **Branches:** `exchange` (this reply) and `gm-045` (branched from `origin/main` `085f1e5`, holding changed profile copies under `docs/drafts/gm-045/`).
-**Note:** Parts are pushed as they are finished. Part A is below; Parts B and C follow.
+**Note:** All three parts (A, B, and C) are complete. Changed profile copies and comparison sheets are on branch `gm-045` (head `bb053fd`).
 
 ---
 
@@ -201,3 +201,125 @@ All four drafts pass `uv run sensorium check` and `tests/test_rules.py` (8 passe
 | Effect / Parameter | Before (`main`) | After (`gm-045`) | Why | What was seen on the 5 scenes at 1 |
 |---|---|---|---|---|
 | `visual-haze.lightness` / `density` | `0.45` / `0.36` at `1` (`0.22` at `0.55`) | `0.30` / `0.26` at `1` (`0.16` at `0.55`) | Remove flat milky pale grey wash over `night` and `dusk` | Dark moss and forest trunks stay readable through haze and tunnel frame on `night` and `dusk`; lit scenes look virtually unchanged |
+
+---
+
+## Part C: the top of DMT, version by version
+
+Inspected `origin/main` (`085f1e5`, which already includes FX-50's newer hall and closed-eyes place seed) across versions `v = 0` through `v = 5` over a two-minute hold at intensity `1` (`sinceTop` from `0` to `120 s`), verified both from `web/effects/geometry.js`'s exact stay schedule (`placeAt`, `versionSeed` at open geometry slot 14) and by visual inspection of all six versions and open-vs-closed frames rendered through `tools/fx48_look.mjs` (sheets committed on `gm-045` commit `bb053fd`: `docs/drafts/gm-045/dmt-versions-sheet.jpg` [328 KB] and `docs/drafts/gm-045/dmt-fx50-open-closed-sheet.jpg` [276 KB]).
+
+### C.1. Places in order, stay lengths, and transitions for `v = 0` to `v = 5` (two minutes at intensity 1)
+
+On an open-ended hold (`topLasts = null`), every stay lasts **`14.0 s`** (`visits = 14`, 9 stays across `0` to `120 s`, the last stay showing for `8.0 s` before the two-minute mark). On a fixed 120-second hold (`topLasts = 120`), the exact same places and transitions appear in the same order, with varied stay durations (`staysOf`) shown in brackets below. Every transition eases over `1.2 s`: `0.48 s` up to a flat cover (`flare`: yellow-white `[1.0, 0.86, 0.5]`, or `black`: `[0, 0, 0]`), `0.24 s` flat cover where the place switches at the midpoint, and `0.48 s` down.
+
+Note: at `intensity = 1`, `face = 1` covers the full frame, so `being` (over wheel) and `being over hall` visually render the same full-frame symmetrical being (only the `folds` count shifts the surrounding tile count).
+
+#### Version `v = 0` (default)
+
+| Stay | Open hold (`14 s`) | Timed 120 s duration | Place (`folds` and hall family) | Change into stay |
+|---|---|---|---|---|
+| 0 | `0` to `14 s` | `17.0 s` | wheel (`folds = 12`) | start |
+| 1 | `14` to `28 s` | `16.0 s` | being over hall (`folds = 14`, cobweb) | flare (yellow-white) |
+| 2 | `28` to `42 s` | `13.3 s` | wheel (`folds = 16`) | fall to black |
+| 3 | `42` to `56 s` | `11.3 s` | hall of lines (`folds = 14`, tunnel) | fall to black |
+| 4 | `56` to `70 s` | `16.0 s` | being over hall (`folds = 16`, spiral) | fall to black |
+| 5 | `70` to `84 s` | `11.0 s` | hall of lines (`folds = 8`, cobweb) | flare (yellow-white) |
+| 6 | `84` to `98 s` | `10.0 s` | being over hall (`folds = 12`, honeycomb) | flare (yellow-white) |
+| 7 | `98` to `112 s` | `11.3 s` | hall of lines (`folds = 16`, tunnel) | fall to black |
+| 8 | `112` to `120 s` | `14.3 s` | being (`folds = 14`) | flare (yellow-white) |
+
+#### Version `v = 1`
+
+| Stay | Open hold (`14 s`) | Timed 120 s duration | Place (`folds` and hall family) | Change into stay |
+|---|---|---|---|---|
+| 0 | `0` to `14 s` | `11.8 s` | wheel (`folds = 12`) | start |
+| 1 | `14` to `28 s` | `13.0 s` | hall of lines (`folds = 8`, spiral) | flare (yellow-white) |
+| 2 | `28` to `42 s` | `13.0 s` | wheel (`folds = 16`) | fall to black |
+| 3 | `42` to `56 s` | `15.5 s` | hall of lines (`folds = 16`, spiral) | flare (yellow-white) |
+| 4 | `56` to `70 s` | `15.0 s` | wheel (`folds = 12`) | fall to black |
+| 5 | `70` to `84 s` | `12.5 s` | being over hall (`folds = 16`, honeycomb) | fall to black |
+| 6 | `84` to `98 s` | `11.8 s` | hall of lines (`folds = 14`, honeycomb) | flare (yellow-white) |
+| 7 | `98` to `112 s` | `14.8 s` | wheel (`folds = 14`) | flare (yellow-white) |
+| 8 | `112` to `120 s` | `12.8 s` | being (`folds = 12`) | flare (yellow-white) |
+
+#### Version `v = 2`
+
+| Stay | Open hold (`14 s`) | Timed 120 s duration | Place (`folds` and hall family) | Change into stay |
+|---|---|---|---|---|
+| 0 | `0` to `14 s` | `17.5 s` | wheel (`folds = 12`) | start |
+| 1 | `14` to `28 s` | `10.8 s` | being over hall (`folds = 8`, honeycomb) | flare (yellow-white) |
+| 2 | `28` to `42 s` | `12.0 s` | hall of lines (`folds = 16`, honeycomb) | flare (yellow-white) |
+| 3 | `42` to `56 s` | `14.0 s` | being over hall (`folds = 16`, spiral) | fall to black |
+| 4 | `56` to `70 s` | `13.3 s` | wheel (`folds = 12`) | flare (yellow-white) |
+| 5 | `70` to `84 s` | `13.8 s` | being (`folds = 16`) | fall to black |
+| 6 | `84` to `98 s` | `13.8 s` | hall of lines (`folds = 16`, tunnel) | fall to black |
+| 7 | `98` to `112 s` | `12.5 s` | wheel (`folds = 12`) | fall to black |
+| 8 | `112` to `120 s` | `12.5 s` | hall of lines (`folds = 14`, spiral) | fall to black |
+
+#### Version `v = 3`
+
+| Stay | Open hold (`14 s`) | Timed 120 s duration | Place (`folds` and hall family) | Change into stay |
+|---|---|---|---|---|
+| 0 | `0` to `14 s` | `11.0 s` | wheel (`folds = 12`) | start |
+| 1 | `14` to `28 s` | `10.8 s` | being over hall (`folds = 12`, tunnel) | flare (yellow-white) |
+| 2 | `28` to `42 s` | `16.0 s` | hall of lines (`folds = 12`, spiral) | fall to black |
+| 3 | `42` to `56 s` | `16.5 s` | being over hall (`folds = 14`, honeycomb) | fall to black |
+| 4 | `56` to `70 s` | `10.0 s` | wheel (`folds = 14`) | fall to black |
+| 5 | `70` to `84 s` | `15.8 s` | hall of lines (`folds = 12`, honeycomb) | fall to black |
+| 6 | `84` to `98 s` | `9.5 s` | being (`folds = 8`) | fall to black |
+| 7 | `98` to `112 s` | `15.0 s` | hall of lines (`folds = 12`, tunnel) | flare (yellow-white) |
+| 8 | `112` to `120 s` | `15.5 s` | being (`folds = 8`) | fall to black |
+
+#### Version `v = 4`
+
+| Stay | Open hold (`14 s`) | Timed 120 s duration | Place (`folds` and hall family) | Change into stay |
+|---|---|---|---|---|
+| 0 | `0` to `14 s` | `18.3 s` | wheel (`folds = 12`) | start |
+| 1 | `14` to `28 s` | `12.8 s` | hall of lines (`folds = 8`, spiral) | fall to black |
+| 2 | `28` to `42 s` | `15.8 s` | being (`folds = 12`) | fall to black |
+| 3 | `42` to `56 s` | `15.3 s` | hall of lines (`folds = 14`, spiral) | flare (yellow-white) |
+| 4 | `56` to `70 s` | `13.0 s` | being over hall (`folds = 14`, spiral) | flare (yellow-white) |
+| 5 | `70` to `84 s` | `13.3 s` | wheel (`folds = 12`) | flare (yellow-white) |
+| 6 | `84` to `98 s` | `10.5 s` | being over hall (`folds = 16`, tunnel) | fall to black |
+| 7 | `98` to `112 s` | `11.0 s` | wheel (`folds = 12`) | fall to black |
+| 8 | `112` to `120 s` | `10.3 s` | being (`folds = 14`) | fall to black |
+
+#### Version `v = 5`
+
+| Stay | Open hold (`14 s`) | Timed 120 s duration | Place (`folds` and hall family) | Change into stay |
+|---|---|---|---|---|
+| 0 | `0` to `14 s` | `17.3 s` | wheel (`folds = 12`) | start |
+| 1 | `14` to `28 s` | `10.5 s` | being (`folds = 16`) | fall to black |
+| 2 | `28` to `42 s` | `13.5 s` | hall of lines (`folds = 8`, tunnel) | flare (yellow-white) |
+| 3 | `42` to `56 s` | `11.3 s` | wheel (`folds = 14`) | fall to black |
+| 4 | `56` to `70 s` | `16.0 s` | being (`folds = 16`) | fall to black |
+| 5 | `70` to `84 s` | `11.3 s` | wheel (`folds = 12`) | flare (yellow-white) |
+| 6 | `84` to `98 s` | `18.0 s` | being (`folds = 16`) | flare (yellow-white) |
+| 7 | `98` to `112 s` | `13.5 s` | wheel (`folds = 12`) | flare (yellow-white) |
+| 8 | `112` to `120 s` | `8.8 s` | being (`folds = 14`) | fall to black |
+
+### C.2. Which place holds the eye, which does not, and what the references have in their halls
+
+- **Holds the eye strongest: the being (`being` and `being over hall`).** Across `v0 s1`, `v0 s4`, `v1 s5`, `v2 s3`, `v3 s1`, `v3 s3`, `v4 s2`, and `v5 s1`, the bilateral mask/eyes/nested-corridor structure creates an unmistakable focal presence looking back at the viewer. Gold-on-black and multi-colour stained-glass outlines read richest.
+- **Holds the eye well at first, then turns familiar: the wheel (`wheel`).** Concentric patterned pods (`v0 s0`, `v0 s2`, `v3 s4`) read densely and cleanly (except monochrome deep blue looks like `v5 s0`, which flatten contrast). Because every version starts on `wheel (folds = 12)` and revisits it 2 to 4 times in two minutes, repeat visits lose surprise.
+- **Mixed, improved by FX-50 but still uneven by family: the hall of lines (`hall`).**
+  - **Stronger families:** `honeycomb` (`v2 s2`, `v3 s5`) and high-fold `tunnel` (`v0 s3`, `folds = 14`) or high-fold `spiral` (`v1 s3`, `v3 s2`, `folds = 12` to `16`) hold attention well: thin neon lines on black receding into darkness with nested cell figures give clean depth.
+  - **Weakest stays:** low-fold `cobweb` (`v0 s5`, `folds = 8`, single neon green) and low-fold `tunnel` (`v5 s2`, `folds = 8`) look sparse and screensaver-like, with wide empty black wedges holding a single simple diamond or bare spiderweb spokes.
+- **What the references (videos 1, 10, and reply 043's clips) have in their halls instead:**
+  1. **Real 3D architectural volume and impossible rooms:** curved vaulted domes, tiled floors and ceilings, colonnades, corridors turning out of sight, and Escher-like interlocking stairways, rather than a flat 2D log-polar radial grid pinned dead-centre at `(0.5, 0.5)`.
+  2. **Multi-scale fractal ornament on solid surfaces:** every wall panel, rib, and floor tile carries layered filigree, nested geometric tessellation, or shifting eyes rather than empty black cells stamped with one identical simple icon.
+  3. **Glossy/iridescent lighting and independent floating objects:** luminous ribbons, floating polyhedra/beings moving *inside* the hall space off-axis, and atmospheric depth haze rather than uniform flat radial symmetry.
+
+### C.3. Do two versions feel like two different visits or one visit shuffled?
+
+**One visit shuffled (with new colour palettes and swapped hall families).** Every version opens on the exact same `wheel (folds = 12)`, uses the exact same three visual skeletons (wheel, bilateral being, centered radial hall, since `being` and `being over hall` look identical at `face = 1`), and paces them on the same ~14-second rhythm. `v = 5` is the starkest example: seven of its nine stays alternate strictly between `wheel` and `being`, with only one `tunnel` hall stay at `28` to `42 s`. The hall families (`honeycomb` vs `spiral` vs `tunnel` vs `cobweb`) and the colour looks (`gold on black` vs `neon outlines` vs `filled`) provide variety, but switching versions still reads as reshuffling the same three rooms rather than entering a different world.
+
+### C.4. FX-50 check (newer hall and same place behind closed eyes)
+
+Both parts of FX-50 are already live on `origin/main` (`085f1e5`):
+
+1. **Newer hall (`hall = 1`):** Clearly live and a major upgrade over the old soft, plain hall. Lines are crisp on pure black, depth dimming toward the vanishing point works cleanly, and nested cell figures add needed detail (best in `honeycomb` and 12-to-16-fold `tunnel`/`spiral`; still sparse in 8-fold `cobweb`/`tunnel`).
+2. **Same place behind closed eyes (`info.placeSeed`): live, WITH A CLOCK-OFFSET BUG IN `web/lib/render.js`:**
+   - Visually, behind closed eyes, the geometry DOES use the open geometry's `placeSeed` and renders the exact same place architecture (same wheel, being, or FX-50 hall family and `folds`) in the closed-eyes list's own colour palette over black.
+   - **However, pressing "Close your eyes" jumps 1 full stay ahead of open eyes (verified directly in `docs/drafts/gm-045/dmt-fx50-open-closed-sheet.jpg`):** in `v0`, OPEN `s0` (wheel) shows CLOSED `s0` (being = stay 1), OPEN `s1` (being) shows CLOSED `s1` (wheel = stay 2), OPEN `s2` (wheel) shows CLOSED `s2` (hall/tunnel = stay 3); in `v1`, OPEN `s0` (wheel) shows CLOSED `s0` (hall/spiral = stay 1), OPEN `s1` (hall/spiral) shows CLOSED `s1` (wheel = stay 2).
+   - **Root cause in `web/lib/render.js` lines 186 to 188:** when `button` is true ("Close your eyes" held down), `closedInfo` is constructed as `{ index: this.closedIndex, seconds: ..., repeat: false }`, **dropping `info.sinceTop` and `info.topLasts`** (only blinks, where `button` is false, spread `...info`). Without `sinceTop`, `geometry.js`'s `placeAt()` falls back to `clock = seconds + 1.5 * visits` (`+21 s`), shifting every button-closed frame ahead into a different stay than the open view. Forwarding `sinceTop` and `topLasts` into `closedInfo` when `button` is true will keep open and closed eyes locked on the exact same stay.
