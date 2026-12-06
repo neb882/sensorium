@@ -15,6 +15,8 @@
 //   - Round 2 of FX-45: a thing is measured from the middle it is drawn at (`middleOf`, an insect's along its dart). On a
 //     window that moves until a followed figure's middle is further outside the frame than its size, the figure is not
 //     in `seen.placed`; on the window moving back the same `key` is there again within 2 pixels of where the scene puts it.
+//   - DR-11: a figure on a dark mottle (levels 6 to 14) has a pale rim, pixels 8 levels lighter, 20 levels over its body;
+//     on a lit mottle (100 to 160) nothing is lighter and nothing outside its box changes.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -317,6 +319,96 @@ test('a figure carried further off the frame than its size is not drawn, and com
     }
   }
   assert.ok(checked >= 1, 'no figure was carried far enough off the frame and back');
+});
+
+// DR-11: a dark thing shows on dark ground by a faint pale rim, and on lit ground nothing is lighter.
+
+/** Draws a mottle of levels lo to hi (smooth value noise, no hard edge) through apparitions with figures alone, `busy` 0,
+ *  through a clip (`repeat: true`) at a moment a figure is fully shown, for the first of `seeds` that has one in 5 to 40
+ *  seconds. Returns the seed, the moment, and over the figure's box (its place and `sizeOf`, widened by a tenth of the
+ *  height): the pixels whose light (sRGB levels) rose by 8 or more, the mean light of the output's lightened and darkened
+ *  pixels, any channel lighter anywhere, and any pixel changed outside the box. */
+function rimOn(page, { lo, hi, seeds }) {
+  return page.evaluate(async ({ lo, hi, seeds }) => {
+    const tools = await import('./effects/apparitions.js');
+    const width = 640, height = 360;
+    const data = new Uint8ClampedArray(width * height * 4);
+    const h = (x, y, k) => { let v = Math.imul(x * 374761393 + y * 668265263 + k * 2246822519, 1) >>> 0; v = Math.imul(v ^ (v >>> 13), 1274126177) >>> 0; return ((v ^ (v >>> 16)) >>> 0) / 2 ** 32; };
+    const noise = (x, y, k) => {
+      const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+      const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+      const a = h(xi, yi, k), b = h(xi + 1, yi, k), c = h(xi, yi + 1, k), d = h(xi + 1, yi + 1, k);
+      return (a * (1 - sx) + b * sx) * (1 - sy) + (c * (1 - sx) + d * sx) * sy;
+    };
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const n = 0.5 * noise(x / 60, y / 60, 1) + 0.3 * noise(x / 25, y / 25, 2) + 0.2 * noise(x / 11, y / 11, 3);
+        const i = 4 * (y * width + x);
+        data[i] = data[i + 1] = data[i + 2] = Math.round(lo + (hi - lo) * n);
+        data[i + 3] = 255;
+      }
+    }
+    const image = new ImageData(data, width, height);
+    const values = { figures: 1, walkers: 0, spiders: 0, insects: 0, busy: 0, blur: 0.01, dark: 0.5 };
+    const params = Object.fromEntries(Object.entries(values).map(([name, v]) => [name, tools.KINDS.includes(name) ? [[0, 0], [1, v]] : [[0, v]]]));
+    const profile = { format: 1, name: 'apparitions-rim', class: 'test', about: 'Made by a test.', effects: [{ effect: 'apparitions', standing: 'guessed', source: 'For a test.', params }] };
+    for (const seed of seeds) {
+      const schedule = new tools.Schedule(seed);
+      let moment = null;
+      for (let t = 5; t < 40 && moment === null; t += 0.25) {
+        const things = tools.onScreen(schedule, t, values);
+        if (things.length === 1 && things[0].e.kind === 'figures' && tools.envelope(things[0].e, t) === 1) moment = { t, e: things[0].e };
+      }
+      if (!moment) continue;
+      const clip = window.sensorium.clip(profile, { seeds: [seed] });
+      let drawn;
+      try { drawn = clip.frame(image, 1, {}, { seconds: moment.t, repeat: true }); } finally { clip.dispose(); }
+      const place = tools.seen.placed.find((p) => p.kind === 'figures');
+      if (!place) continue;
+      const size = tools.sizeOf(moment.e) * height;
+      const wide = 0.1 * height;
+      const box = { x0: place.x - size / 2 - wide, x1: place.x + size / 2 + wide, y0: place.y - size / 2 - wide, y1: place.y + size / 2 + wide };
+      let risen = 0, lighter = 0, outsideChanged = 0;
+      let upSum = 0, up = 0, downSum = 0, down = 0;
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const i = 4 * (y * width + x);
+          const l = (d) => 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+          const a = l(image.data), b = l(drawn.data);
+          if ([0, 1, 2].some((c) => drawn.data[i + c] > image.data[i + c])) lighter += 1;
+          const inside = x + 0.5 >= box.x0 && x + 0.5 <= box.x1 && y + 0.5 >= box.y0 && y + 0.5 <= box.y1;
+          if (!inside) {
+            if ([0, 1, 2].some((c) => drawn.data[i + c] !== image.data[i + c])) outsideChanged += 1;
+            continue;
+          }
+          if (b - a >= 8) risen += 1;
+          if (b - a >= 1) { upSum += b; up += 1; }
+          else if (b - a <= -1) { downSum += b; down += 1; }
+        }
+      }
+      return { seed, t: moment.t, risen, lighter, outsideChanged, up, down, upMean: up ? upSum / up : null, downMean: down ? downSum / down : null };
+    }
+    return null;
+  }, { lo, hi, seeds });
+}
+
+const RIM_SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
+
+test('a figure on dark ground (a mottle of levels 6 to 14) has a pale rim: pixels 8 levels lighter, 20 levels over its body', async () => {
+  const got = await rimOn(session.page, { lo: 6, hi: 14, seeds: RIM_SEEDS });
+  assert.ok(got, 'no seed had a figure fully shown');
+  console.log(`# seed ${got.seed} at ${got.t} s: ${got.risen} pixels 8 levels lighter; ${got.up} lightened at a mean of ${got.upMean?.toFixed(1)}, ${got.down} darkened at a mean of ${got.downMean?.toFixed(1)}`);
+  assert.ok(got.risen > 0, 'no pixel in the figure\'s box is 8 levels lighter than the input');
+  assert.ok(got.upMean - got.downMean >= 20, `the lightened pixels are ${(got.upMean - got.downMean).toFixed(1)} levels over the darkened ones`);
+});
+
+test('a figure on lit ground (a mottle of levels 100 to 160) has no rim: nothing is lighter, and outside its box the output is the input', async () => {
+  const got = await rimOn(session.page, { lo: 100, hi: 160, seeds: RIM_SEEDS });
+  assert.ok(got, 'no seed had a figure fully shown');
+  console.log(`# seed ${got.seed} at ${got.t} s: ${got.lighter} pixels lighter, ${got.down} darkened, ${got.outsideChanged} changed outside the box`);
+  assert.ok(got.down > 100, `only ${got.down} pixels were darkened: the figure was not drawn`);
+  assert.equal(got.lighter, 0, `${got.lighter} pixels are lighter than the input`);
+  assert.equal(got.outsideChanged, 0, `${got.outsideChanged} pixels changed outside the figure's box`);
 });
 
 test('no console errors or failed requests while the apparitions were drawn', () => {
