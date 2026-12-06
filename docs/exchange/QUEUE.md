@@ -12,6 +12,14 @@ has no reply yet. Finish the one you are on first. Every request from 001 to 038
    visitor would: how fast it draws on a real graphics card (`?timing`), its sound, Save video and the rating page.
    No reference and no render.
 
+4. `041-what-is-behind-closed-eyes.request.md` (2026-12-06, after the owner said the allowance has reset and may be
+   used freely): what is behind closed eyes in the kept clips, in figures, and a search for closed-eye clips of
+   psilocybin and of LSD. No render. Take it first: a build waits on it.
+5. `042-how-the-pictures-follow-the-sound.request.md`: watch and listen to four sets of clips and say how their
+   pictures follow their sound, in figures. No render.
+
+Take 041, then 042, then what is left of 037.
+
 After this, wait for a new request. Do not look for one yourself: the owner tells you when there is one. Each look
 spends your allowance. Push each part as you finish it, so that an allowance that runs out loses
 nothing. Your weekly allowance is the limit: the orchestrator sizes the next requests to what is left of it.
