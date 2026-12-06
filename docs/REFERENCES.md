@@ -1025,6 +1025,58 @@ so it is right to build and wrong to make the only way. The Effect Index has no 
 described its walls are geometry, which is what FX-48 builds (geometry's cells lying along walls made of the scene).
 The way in should come to vary with the seed, as the top will (FX-49, not built yet).
 
+## Clips that show a way into the top of DMT
+
+Reply 043's part B (2026-12-06) is the second model's watch of five replications by five makers that show a passage
+from a scene, or from a dark field, into a top. Its reply is
+`docs/exchange/043-the-dmt-passage-and-what-two-drafts-lack.reply.md`. Standing: described and measured by a second
+model, and not checked by the main session. Brightness is the mean of the picture's pixels from 0 to 255. Speed is how
+fast the walls stream outward, in frame heights a second. None of the five is committed: each is linked.
+
+| Clip | The passage | Its walls and cross-section | Speed | The far end | How it opens | Its sound |
+| --- | --- | --- | --- | --- | --- | --- |
+| Symmetric Vision, ["Changa (DMT) Breakthrough experiment v3"](https://www.youtube.com/watch?v=XirQ_P3PP_o) | 31 s from a woodland, 0:17 to 0:48; the round tunnel is 20 s of it | first a pinched mirrored corridor made of the scene's own colours, then a round six-spoked tunnel of beads, then dark coils | 0.22 to 0.31, growing to a peak of 0.56 and then slowing to near 0 | a bright pinhole of 0.06 to 0.14 of the height, widening to 0.22 as it slows | no flash: the coils widen and brighten at the sides | a high whine climbs 12 dB as the scene tears; a bass rumble comes under it; chirps arrive on the fastest second; the highs soften into a low hum on arrival |
+| DMT Enlightenment, ["Most Realistic DMT Trip Simulation Yet!"](https://www.youtube.com/watch?v=Zbx1O9172Ss) | two: 30 s from a dark alley (1:05), and 11 s through an arched hall (2:36) | six-sided walls of fine green cells, then violet cells; the second is a hall of stone arches | 0.08 growing to 0.28, then 0.11 to 0.22; the hall 0.06 | a flat hexagon of 0.22 to 0.35; in the hall an arch that grows from 0.22 to over 0.85 | the last pillars slide past the edges | a low roar swells 8 dB as the tunnel blooms, then drops 12 dB into voices in a hall; a bass drone swells 10 dB on arrival |
+| Loka, ["expand"](https://www.youtube.com/watch?v=RONAjJYB5bE) | 16 s of bright cells from a forest canopy (1:12), then 58 s of dark rings (1:29) | round: bright lace cells, then dotted rings in dark colours | 0.06, then 0.11 | a black hole of 0.3 to 0.42: the centre is darker than the walls | into black, and rings pulse out of the black | a roar rises 12 dB over 19 s; the mids and highs cut away as the bright dome falls into the dark tunnel |
+| Amanite Studio, ["DMT breakthrough visuals - Entity encounter - POV trip 4k"](https://www.youtube.com/watch?v=1R5gMy-cVrk) | 18 s from rocks (0:57): 2 s of white, 6 s of columns, 8 s of square shaft; later a second, round, 8 s | a square shaft of golden beams; the second a round white mesh | 0.11 growing steadily to 0.53 | a square light growing from 0.06 to 0.45 | the light blooms over the frame | a roar builds to the white, cuts 6 dB, a beat runs through the shaft and drops out on arrival |
+| Oracle Emissary, ["Into the void (DMT cev experiment)"](https://effectindex.com/replications/into-the-void-dmt-cev-experiment-ocb4br) | 7 s out of black, behind closed eyes | a round tunnel of fine fringed lines | a steady 0.06 | a soft dark oval of 0.2 to 0.28 | the oval fills with finer pattern | none: the clip is silent |
+
+What the five share (the main session's reading, guessed from five clips):
+
+- **The passage is long.** The core tunnels run 8 to 30 seconds. The DMT draft's passage (FX-48, with WB-47's slowed
+  come-up) takes 5 seconds of a 10-second come-up.
+- **The speed grows, then slows before the top.** Three of the four with a scene speed up through the tunnel, to about
+  0.5 of the height a second at most, and two slow to near nothing before the far end opens.
+- **The far end grows as the top nears,** from under a tenth of the height to a quarter or more. Four of five open with
+  no flash.
+- **The walls start as the scene.** The first clip's corridor is made of the woodland's own colours before any bead or
+  cell appears, which is what FX-48 builds.
+- **The sound leads.** In all four with sound a whine or a roar rises 8 to 12 dB into the passage, and something is
+  taken away on arrival (the highs, the beat or the roar). No built sound effect can be tied to the passage yet
+  (FX-49, not built yet).
+
+## The published drafts beside the references: DMT and deliriants
+
+Reply 043's part C is the second model's look at the published page's DMT and deliriant drafts over the page's test
+video, at 0.6, 0.8, 1 and through the default course, and its listen to both drafts' sound over the quiet-room test
+clip. It looked before "Close your eyes" was published. Standing: one model's opinion of what is lacking, which makes
+proposals and is not evidence. The figures it gives of the drafts themselves can be measured, and are not yet.
+
+| Draft | What it says the picture lacks | What it says the sound lacks | What it says no reference does |
+| --- | --- | --- | --- |
+| DMT | black behind the wheel and the being (the references' ground is 0 to 15 of 255, the draft's about 90 to 150); a being that reads as a figure in relief; fine streaming cells at the break in place of large flat hexagons at 0.6; a passage (FX-48 builds one); glowing beads in the wheel's pods | a low bed (it measured the draft 11.6 dB quieter than the room it started from); gliding voice-like tones and chimes; a swell at the break and at each change of place; the whine handed off after the break (it stays at full from 0.44 to 1); a swept comb and circling on the way up, which `auditory-distortion` and `orbit` can do | large white hexagons over the scene at 0.6; a striped olive ground behind the wheel; crackle through the whole top |
+| Deliriants | figures and spiders that can be seen over a dark scene (it saw none in the forest video: `apparitions`' `dark` and `blur` hide them); pages and the drawn head (`projections` is drawn before the dimming and the haze); smoke along the whole top and sides; sudden large tears and blackouts; grain | distant muffled murmurs (it calls the voices too loud, close and clear); a low drone; bursts of roaring static in place of clicks; the room's sound heard as speech (`auditory-misinterpretation`, built and unused); a waver or a dip with each jolt or blink | almost nothing to see on a dark outdoor scene but a faint grid at the bottom and a smudge in one corner |
+
+Notes from the main session:
+
+- The deliriant draft was tuned on a lit room, where its figures and pages show. That they vanish over the dark forest
+  video is a fault that can be measured, and DR-11 takes it.
+- It calls the deliriant voices "whole clear English phrases". A voice is a run of grains of 60 to 150 ms
+  (`docs/SOUND.md`), shorter than a word, and the owner has heard these voices and said they are good. Its figures for
+  the voices are not taken. Request 044 tells it to leave them.
+- What a profile's figures can mend goes to request 044, which hands back changed copies for the owner to see and hear.
+  What needs new drawing goes to FX-49 (DMT) and DR-11 (deliriants).
+
 ## Dreamed pictures beside the references
 
 On 2026-12-02 the second model looked at everything the dreaming scripts have made so far and set it beside the

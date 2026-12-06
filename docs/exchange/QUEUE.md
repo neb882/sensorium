@@ -27,9 +27,9 @@ has no reply yet. Finish the one you are on first. Every request from 001 to 038
    what figures can mend, and design what they cannot. It makes clips with `tools/page_clip.mjs`, which needs no
    browser window. Changed profiles go on the branch `gm-044`.
 
-Replies 041 and 042 are whole (2026-12-06). Take 043, then 044, then what is left of 037 (its part 3, the sound, and
-its part 6, the faults), which waits until the browser can be driven. If you are part-way through 037, push what you
-have and take 043 first.
+Replies 041 and 042 are whole, and parts A to C of reply 043 are in (2026-12-06). Finish 043 (its part D), then take
+044, then what is left of 037 (its part 3, the sound, and its part 6, the faults). "Close your eyes" is on the
+published page since 2026-12-06: 044's part C asks for the look at closed eyes that 043's part C could not give.
 
 After this, wait for a new request. Do not look for one yourself: the owner tells you when there is one. Each look
 spends your allowance. Push each part as you finish it, so that an allowance that runs out loses
