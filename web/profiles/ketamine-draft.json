@@ -712,7 +712,7 @@
     {
       "effect": "visual-haze",
       "standing": "guessed",
-      "source": "Visual haze is in the Effect Index (several classes) and clinical reports mention foggy outlines, though PsychonautWiki does not list it for ketamine; the specific late pale-green veil is seen only in video 1. Kept from ketamine-5.json (density 0.045, lightness 0.45). A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: density 0.1 (was 0.045). Guessed; nobody has rated it. DR-10 (2026-12-04): the haze arrives from 0.3 to 0.55, with the window, where it arrived between 0.375 and 0.5.",
+      "source": "Visual haze is in the Effect Index (several classes) and clinical reports mention foggy outlines, though PsychonautWiki does not list it for ketamine; the specific late pale-green veil is seen only in video 1. Kept from ketamine-5.json (density 0.045, lightness 0.45). A guess. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is ketamine-7's squeezed into half the range (the value at i is ketamine-7's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: density 0.1 (was 0.045). Guessed; nobody has rated it. DR-10 (2026-12-04): the haze arrives from 0.3 to 0.55, with the window, where it arrived between 0.375 and 0.5. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: lightness 0.3 (was 0.45) and density 0.26 at 1 (was 0.36), 0.16 at 0.55 (was 0.22), so that the haze no longer lays a pale grey over a dark scene. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it.",
       "params": {
         "density": [
           [
@@ -725,17 +725,17 @@
           ],
           [
             0.55,
-            0.21875
+            0.16
           ],
           [
             1,
-            0.361411
+            0.26
           ]
         ],
         "lightness": [
           [
             0,
-            0.45
+            0.3
           ]
         ]
       }
