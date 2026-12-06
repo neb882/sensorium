@@ -138,3 +138,120 @@ Five maker-owned replications from five different creators, four starting from a
   - **`00:14` to `00:18` (second peak / how the far end opens):** No abrupt white-out or cut; the dark central oval gradually fills with finer concentric fractal tessellation (`0.16` to `0.22` height) in cyan, green, and violet (`cen 43` to `54`, `wall 44` to `54` at `00:15` to `00:18`), peaking as a dense full-frame geometric field before dimming smoothly back to `8` to `15` (`00:19` to `00:21`).
 - **Sound against picture:** **Silent** (video-only stream with no audio track).
 - **How it was made:** Procedural 2D/3D polar-mapped fractal zoom (likely shader / Mandelbulb / After Effects polar-warp) with heavy radial chromatic aberration and animated exposure/contrast swells.
+
+
+---
+
+## Part C: the published page beside the references
+
+Opened `https://neb882.github.io/sensorium/` in the browser, chose "Show as made", verified `0` console errors, and inspected both drafts on the page's test video ("Path through moss into Gullmarsskogen ravine") through the default 30-second course (`Come up = Over the first third`, `Come down = Over the last third`) and at steady `0.6`, `0.8`, and `1.0` (`Come up = None`, `Come down = None`). Because the browser view cannot capture live Web Audio output directly, both drafts' sound was also rendered through `sensorium.sound.render` on the exact `web/lib/sound/room.js` quiet-room test clip (30 s course and steady `0.6`, `0.8`, `1.0`) and listened to directly.
+
+The button **"Close your eyes"** is **not on the published page yet**, so that paragraph is left out.
+
+### DMT draft (`dmt-draft.json`)
+
+#### Picture: five things it most lacks beside Video 1 DMT and Symmetric Vision v9 (`VT5yitYUt-g`) and v11 (`4yl4COV5FOw`)
+
+1. **Deep pitch-black negative space behind the top geometry (wheel and being):**
+   - **Reference:** Symmetric Vision v11 (`01:00` to `01:35` wheel of 7 neon pods; `01:49` to `02:15` being) and Video 1 DMT (`03:57` to `04:01` ribbed arches and glowing dots on black), where background dark gaps sit at `0` to `15` of `255` so neon lines and pods blaze with extreme contrast.
+   - **What is missing:** On the published page at steady `1.0`, the wheel sits over a busy, bright olive-teal striped wallpaper background (luminance ~`90` to `150` of `255`), and the being fills the entire rectangle with flat pastel cyan/magenta chevrons, losing the dark abyss depth of v11 and Video 1.
+   - **Built effect / settings:** `geometry` (prototype) has no separate dark-ground control; **`contrast`** (`amount: 0.7` to `0.85`, `pivot: 0.45`) plus **`brightness-alteration`** (`stops: -0.4` to `-0.6` resting) only partly deepens it; true black void gaps behind `geometry` have **no built effect** parameter today.
+2. **A towering, dimensional foreground being/entity silhouette rather than flat 2D wallpaper symmetry:**
+   - **Reference:** Symmetric Vision v11 (`01:49` to `02:15`, central head/shoulders silhouette `0.60` to `0.85 H` tall emerging in 3D relief with glowing eyes and moving arms) and v9 (`00:42` to `00:50`, dark-gold spiked central mandala with two unmistakable glowing red eyes `0.06 H` across).
+   - **What is missing:** At steady `1.0`, the page's being renders as a flat, busy pastel kaleidoscope with small mirrored oval blobs (`0.12` to `0.20 H`) that blend into the flanking diamond walls instead of reading as a distinct three-dimensional presence facing the viewer.
+   - **Built effect / settings:** **No built effect** (requires a 3D/shaded figure pass inside `geometry`).
+3. **Organic, fine-grained cellular breakthrough streaking instead of coarse flat hexagonal stickers:**
+   - **Reference:** Symmetric Vision v9 (`00:35` to `00:39`, woodland trunks streaking radially outward at `0.3` to `0.5 H/s` into a blinding golden-white cellular glare `252/255`) and v11 (`00:54` to `00:59`, flooded stream dissolving into glowing fine web before snapping to black).
+   - **What is missing:** At steady `0.60`, the draft stamps large, chunky, uniform cream-white hexagonal tiles (`~0.08 H` across) over the moss like a 2D mosaic cutout while the central moss shows only mild stretching.
+   - **Built effect / settings:** Reduce `geometry` `cell` from `0.08` down to `0.03` to `0.04` during `0.55` to `0.66` with `piecemeal: 0.4` (so tiles do not pop on as stark flat polygons), and add stronger **`magnification`** (`zoom: 0.30` to `0.45`, `widen: 1.4`) plus **`stepped-copies`** (`rays: 1.0`, `reach: 0.14` to `0.18`, `copies: 6` to `8`, `clear: 0.15`) for radial outward streaking into **`brightness-alteration`** (`stops: +1.4` to `+1.8` over `0.62` to `0.66`).
+4. **A tunnel or forward-flight passage between the broken scene and the top geometry:**
+   - **Reference:** Part B references (e.g., Symmetric Vision `XirQ_P3PP_o` `00:28` to `00:47`, `0.22` to `0.56 H/s` radial streaming into a `0.10 H` far end; Amanite `1R5gMy-cVrk` `01:07` to `01:14`, accelerating `0.11` to `0.53 H/s` toward a bright `0.06` to `0.45 H` opening).
+   - **What is missing:** Between `0.60` and `0.80`, the draft cross-fades straight from flat hexagons over moss into a flat 2D wheel with no sensation of rushing down a receding passage (`0.2` to `0.5 H/s` radial wall flow).
+   - **Built effect / settings:** Partly approachable via **`recursion`** (`amount: 0.85` to `1.0`, `copies: 16` to `24`, `scale: 0.90`, `pull: 0.8` to `1.2`, `fade: 0.88`, `turn: 3` to `6`), though a true 3D perspective tunnel has **no built effect**.
+5. **High-contrast luminous glow and particle/dot depth inside the wheel pods:**
+   - **Reference:** Symmetric Vision v11 (`01:00` to `01:35`, pods packed with dozens of tiny `0.008` to `0.015 H` luminous neon beads streaming in depth) and Video 1 DMT (`03:58` to `04:01`, rows of bright flashing pinpoint dots along dark arches).
+   - **What is missing:** At `0.80` and `1.0`, the wheel's pods look like crisp flat vector outlines filled with solid pastel/crimson stripes rather than glowing volumetric bead clusters.
+   - **Built effect / settings:** **No built effect** (would require dot-field / bloom rendering inside `geometry`).
+
+#### DMT draft sound: five things it most lacks beside Video 1 DMT, v9, and v11
+
+1. **Weighty sub-bass / low-mid harmonic bed and booming rhythmic throbs (`50` to `250 Hz`):**
+   - **Reference:** Symmetric Vision v11 (`00:59` to `02:15`, deep sub-bass `< 200 Hz` anchoring the wheel and being) and v9 (`00:42` to `00:50`, booming `1.5` to `2.0 s` low-mid throbs driving the mandala flashes).
+   - **What is missing:** On the quiet-room test clip, `dmt-draft` renders at **`-51.6 dB` RMS** (`11.6 dB` quieter than the `-40 dB` room input!), because `auditory-suppression` (`quieting: 0.85`) crushes the room while `tinnitus.drone` (`118 Hz`, `edge: 1`) is capped `-20 dB` under `-30 dB` (`-50 dBFS`), leaving a thin, tiny sawtooth hum with zero sub-bass weight.
+   - **Built effect / settings:** Partly improved by lowering `tinnitus.hum` to `65` to `90 Hz` with `edge: 0.35` to `0.5` and easing `auditory-suppression.quieting` to `0.55` to `0.65`, plus slow **`pulse`** (`pace: 0.5` to `0.7 Hz`, `pulse: 0.55`, `wah: 0.6` at `0.75` to `1.0`); however, the `-20 dB` guard cap on `tinnitus.drone` prevents a full-bodied sub-bass bed (**no built effect** for a dominant synth bass bed).
+2. **Curved vocal/formant swoops and alien harmonic chimes (`600` to `2500 Hz`):**
+   - **Reference:** Symmetric Vision v11 (`01:22` to `01:35` and `01:49` to `02:05`, eerie `600` to `1500 Hz` vocal/whistle glides synced to palette snaps, plus crystalline chimes).
+   - **What is missing:** Completely absent; at steady `0.6`, `0.8`, and `1.0`, the draft sound is completely static and lifeless with no melodic or formant movement.
+   - **Built effect / settings:** **No built effect**.
+3. **Rising chord/glare climaxes at breakthrough (`0.60` to `0.70`) and at wheel-to-being transitions (`14 s` cycle):**
+   - **Reference:** Symmetric Vision v9 (`00:36` to `00:39`, `+10` to `+15 dB` rising resonant chord into white-out) and v11 (`00:58`, `01:36`, `01:47`, loud harmonic swells peaking `0.2` to `0.4 s` before each yellow-white climax flash).
+   - **What is missing:** Even when the picture flares yellow-white and swaps between wheel and being every `14 s` at steady `1.0`, the sound holds an unchanging flat drone and whine.
+   - **Built effect / settings:** **No built effect** for harmonic chord swells tied to `geometry.visits` transitions.
+4. **Handoff / drop of the piercing `4.3 kHz` carrier whine after breakthrough (`> 0.70`):**
+   - **Reference:** Symmetric Vision v9 (`00:39`) and v11 (`00:59`), where the rising high whine cuts or melts away once the viewer enters the wheel/entity space.
+   - **What is missing:** In `dmt-draft.json`, `tinnitus.whine` stays pinned at `1.0` (`4300 Hz`) from `0.44` all the way to `1.0`, sounding like an unbroken mosquito tone throughout the peak.
+   - **Built effect / settings:** Built **`tinnitus`**: ramp `whine` down from `1.0` at `0.58` to `0.15` to `0.25` by `0.75` to `1.0` (and lower `pitch` slightly on handoff).
+5. **Sweeping hollow metallic comb/flange and circling stereo motion during come-up (`0.20` to `0.65`):**
+   - **Reference:** Video 1 DMT (`03:36` to `04:01`) and v9 (`00:15` to `00:35`), where the scene's own sound is heavily metallic-flanged and swirls across stereo space before disappearing.
+   - **What is missing:** `dmt-draft.json` uses `auditory-distortion` only for `room` reverb (`mix: 0`, `waver: 0`) and omits `orbit` completely.
+   - **Built effect / settings:** Built **`auditory-distortion`** (`mix: 0.45` to `0.65`, `feedback: 0.65`, `delay: 3.5` to `5.0 ms`, `sweep: 0.65`, `rate: 0.25`, `keep: 1.0`) and built **`orbit`** (`orbit: 0.4` to `0.6`, `turns: 0.12` to `0.20`).
+
+#### What the DMT draft does that no reference does
+
+- **Picture:** Draws large uniform cookie-cutter white hexagons over the scene at `0.60`, and puts a bright pastel olive-teal zebra-striped background behind the `1.0` wheel (references sit on deep black or glowing white-gold).
+- **Sound:** Runs continuous, dry, Geiger-counter-like random crackle clicks (`tinnitus.crackle` `60/s`) nonstop across the entire top (`0.6` to `1.0`), keeps a static `4.3 kHz` sine tone glued on at `1.0`, and drops total audio level `11.6 dB` below the quiet room input.
+
+---
+
+### Deliriants draft (`deliriants-draft.json`)
+
+#### Picture: five things it most lacks beside Videos 2, 4, 5 and Reply 041's two closed-eye clips
+
+1. **Clearly visible shadow figures, small walkers, and crawling spiders that actually read over dark footage:**
+   - **Reference:** Video 2 (`00:10` to `00:25`, dark shadow figures `0.25` to `0.60 H` lasting `1` to `4 s`, small walking figure bottom-left), Video 4 (`00:15` to `01:15`, pale spiders `0.10` to `0.15 H` staying `6` to `13 s`), Video 5 (`03:06` insects emerging on wall), and Reply 041 Part B (Stas Constantine `00:44` to `00:50` pale spiders and `00:23` to `00:48` shadowy hooded silhouettes `20` to `40` levels distinct from the wall).
+   - **What is missing:** On the published page across steady `0.6`, `0.8`, `1.0`, and the default course, **no distinct spiders, insects, walkers, or shadow figures were visible** in any captured frame! Although `apparitions` is enabled in `deliriants-draft.json`, `dark: 0.5` hides dark silhouettes inside already-dark moss shadows (`brightness-alteration` `-1.2` stops) and `blur: 0.01` washes pale spiders into mossy speckles.
+   - **Built effect / settings:** Built **`apparitions`**: reduce `blur` from `0.01` to `0.003` to `0.005`, lower `dark` from `0.5` to `0.15` to `0.25` (so figures and spiders can appear against mid-tones rather than vanishing into near-black shadows), and raise `busy` / contrast of the sprites.
+2. **Readable scrolling text pages and ghost wall drawings (`15%` to `70%` solid):**
+   - **Reference:** Video 2 (`00:15` to `00:55`, scrolling multi-column webpage and turning line-drawn head on walls at `15%` to `65%` solidity), Video 4 (`00:00` to `01:20`), and Reply 041 Parts B and B2 (Stas Constantine `00:00` to `00:22` scrolling text blocks; AsrielKekker `00:20` to `01:27` warped webpage text).
+   - **What is missing:** On the published page, neither scrolling text panels nor the line-drawn head could be seen at `0.6`, `0.8`, or `1.0`, because `projections` (`solid: 0.35`) sits **before** `visual-acuity-suppression`, `brightness-alteration (-1.2 stops)`, `contrast (-0.18)`, and `visual-haze (0.5)`, getting dimmed and blurred into invisibility.
+   - **Built effect / settings:** Move built **`projections`** **after** `brightness-alteration` and `visual-haze` (just before `dark-edge`), and raise `solid` from `0.35` to `0.50` to `0.65` at `1.0`.
+3. **Full-perimeter uneven dark rolling smoke framing the top and both sides:**
+   - **Reference:** Video 4 (`00:00` to `01:30`, thick dark smoke rolling `0.18` to `0.30 H` deep across the entire top ceiling and both side walls on a `10 s` surge loop) and Reply 041 Part B (`00:00` to `01:27`, dark brown smoke billowing across `20%` to `35%` of top, left, and right borders).
+   - **What is missing:** On the published page (`1.0`), `dark-edge` mostly reads as a single heavy black smudge blob in the upper-left corner plus mild corner darkening, leaving the top-center and upper-right comparatively clear.
+   - **Built effect / settings:** Built **`dark-edge`** (`reach: 0.9`, `smoke: 1.0`, `surge: 0.6`) is already near its maximum; an even border-band smoke wall rather than a radial corner vignette has **no built effect** (as `deliriants-draft.json` itself notes).
+4. **Sudden large warp tears (`0.25` to `0.40 H`) and brief blur/overexposure/blackout jolts:**
+   - **Reference:** Video 2 (five sudden whole-frame tears/pinches of `0.25` to `0.40 H` lasting `0.1` to `0.4 s` per minute), Video 1 deliriant state (`02:56` to `03:35`, bursts of smeared blur, doubling, overexposure, and dark-red-brown closing to black), and Reply 041 Part B2 (`00:02` shadow burst; `01:37`, `01:41` brief static/glitch bursts).
+   - **What is missing:** The published page's `jolts` tops out at `0.05 H` once every `12 s` (barely perceptible on moving moss) and has no sudden smeared-blur or brief blink/blackout bursts (`blinks` was removed).
+   - **Built effect / settings:** Re-add mild rare **`blinks`** (`closed: 0.85`, `every: 14` to `18`, `close: 0.2`, `shut: 0.3` to `0.6`, `lids: 0.8`) and brief **`double-vision`** (`separation: 0.03` to `0.06` on slow uneven waves) or **`scenery-slicing`** (`shift: 0.04` to `0.08`), while full `0.25` to `0.40 H` rubbery warp tears exceed `jolts`'s `0.05` cap (**no built effect** at that amplitude).
+5. **High-contrast flickering/glitched phantom screen or static bursts (`visual-noise`):**
+   - **Reference:** Reply 041 Part B2 (`00:08` to `00:57`, corrupted static/scanlines and sudden visual snow) and Video 1 deliriant (`03:32`, cloudy grey visual grain field).
+   - **What is missing:** The draft omits `visual-noise` entirely, leaving the dark dim room overly smooth and clean (almost muddy watercolor blur) rather than gritty and uneasy.
+   - **Built effect / settings:** Built **`visual-noise`** (`amount: 0.08` to `0.14` at `1.0`, `size: 0.002`, `rate: 24`, `colour: 0.15`, `patchy: 0.6`).
+
+#### Deliriants draft sound: five things it most lacks beside Videos 2, 4, 5 and Reply 041's AsrielKekker clip
+
+1. **Distant, muffled, cavernous phantom murmurs instead of crisp intelligible close-up speech:**
+   - **Reference:** Video 4, Video 5, and Video 12 (`00:13`, `00:24`, muffled garbled unintelligible whispers and low murmurs washed in a `1.5` to `3.0 s` dark hall tail, sitting softly behind the room).
+   - **What is missing:** Listening directly to `deliriants-draft_course.wav` and `deliriants-draft_06_08_10.wav`, the `auditory-hallucination` voices (`amount: 0.7`, `near: 0.35`, `vary: 0.4`, `whisper: 0.6`, `talk: 0.5`) sound **far too loud, crisp, close-up, and intelligible**: whole clear English phrases jump out like a dry radio being rapidly flipped, with jarring hard splice cuts.
+   - **Built effect / settings:** Built **`auditory-hallucination`**: lower `amount` to `0.28` to `0.40` at `1.0`, lower `near` from `0.35` to `0.15` to `0.22` (so high consonants stay muffled as through a wall), raise `whisper` from `0.6` to `0.8` to `0.85`, lower `talk` to `0.25` to `0.35` (sparser eerie bursts instead of constant chatter), and move it **before** a moderate `auditory-distortion` dark room (`room: 0.45`, `decay: 2.8`, `damping: 0.8`, `keep: 1.0`).
+2. **A brooding dark low room drone / ominous sub-bass hum (`50` to `120 Hz`):**
+   - **Reference:** Videos 2, 4, 5 (`02:00` to `02:05` deep eerie dark drone/hum) and Reply 041 Part B2 (`00:08` to `02:10` low distorted roar underneath).
+   - **What is missing:** Between voice clips, the draft drops back to thin soft room air and a solitary slow heartbeat with zero brooding low tonal dread.
+   - **Built effect / settings:** Built **`tinnitus`**: add `drone: 0.6` to `0.85` at `1.0` (`0.3` at `0.5`), `hum: 55` to `70 Hz`, `edge: 0.25` to `0.4`, `beat: 0.3` to `0.5 Hz`.
+3. **Broadband roaring static/hiss bursts rather than sparse popping crackle clicks:**
+   - **Reference:** Video 4 (`6 s` bursts of dense roaring TV/tape broadband static every `~39 s`) and Reply 041 Part B2 (harsh distorted noise swells).
+   - **What is missing:** The draft's `tinnitus.crackle` (`60/s`) burst around `00:15` to `00:19` sounds like dry bacon-frying / campfire pops rather than continuous roaring static noise.
+   - **Built effect / settings:** **No built effect** (built `tinnitus.crackle` only synthesizes discrete `2` to `6 ms` clicks, not continuous band-limited broadband static/white-noise bursts).
+4. **Ambient room air morphing into phantom speech (`auditory-misinterpretation`):**
+   - **Reference:** Video 12 and deliriant reports where ordinary room hum/fan noise briefly takes on speech cadence before melting back into air.
+   - **What is missing:** Built `auditory-misinterpretation` is completely unused in `deliriants-draft.json`, even though it directly addresses the abrupt "pasted-on audiobook" feel of `auditory-hallucination`.
+   - **Built effect / settings:** Built **`auditory-misinterpretation`** (`amount: 0.5` at `0.6` to `0.85` at `1.0`, `every: 8` to `12 s`, `length: 1.8` to `2.5 s`, `bands: 12` to `16`).
+5. **Sudden auditory pitch-waver / smear / muffled dip paired with visual jolts or blinks:**
+   - **Reference:** Video 1 deliriant (`02:56` to `03:35`, sudden muffled bursts synced to visual smears) and Video 2's jarring warps.
+   - **What is missing:** `auditory-distortion` has `waver: 0`, `mix: 0`, `echo: 0`, and `auditory-suppression` has `blinks: 0`, `dip: 0`, so the room sound never warps or dips suddenly.
+   - **Built effect / settings:** Built **`auditory-distortion`** (`waver: 18` to `30 cents`, `pace: 0.3` to `0.5 Hz`, mild `mix: 0.15` to `0.25`, `delay: 8` to `12 ms`) and, if `blinks` is restored, **`auditory-suppression`** (`blinks: 0.7`, `dip: 0.5` to `0.65`).
+
+#### What the deliriants draft does that no reference does
+
+- **Picture:** On dark natural footage, leaves almost nothing visible except a faint grey rectangular wireframe fence/grid along the very bottom edge (`projections.frames`) and a single dark corner smudge at top-left, while hiding the spiders, figures, and scrolling pages underneath darkness and haze.
+- **Sound:** Plays loud, crisp, abruptly spliced close-up English audiobook sentences (`auditory-hallucination`) and dry popping campfire-like clicks (`tinnitus.crackle`) instead of distant cavernous unintelligible murmurs and broadband static roar.
