@@ -25,7 +25,7 @@ after(() => fs.rmSync(folder, { recursive: true, force: true }));
 const EFFECTS = JSON.parse(fs.readFileSync(path.join(WEB, 'effects.json'), 'utf8'));
 const SOUND_EFFECTS = JSON.parse(fs.readFileSync(path.join(WEB, 'sound-effects.json'), 'utf8'));
 const TEST_PROFILE = path.join(ROOT, 'tests/profiles/misinterpretation.json');
-const DRAFT = path.join(ROOT, 'docs/drafts/dph-datura-17.json');
+const DRAFT = path.join(ROOT, 'docs/drafts/deliriants-17.json');
 
 function channelsOf(bytes, channels) {
   const all = new Float64Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
@@ -112,7 +112,7 @@ test('the misheard phrases through the page are the Python\'s render_sound withi
   console.log(`# AU-14: the largest difference of the page from the Python, over every comparison: ${worstOverall}`);
 });
 
-test('the draft dph-datura-17 through the page is the Python\'s render_sound within 1e-6, under the caps, its misheard phrases are heard, and it is the input at intensity 0', () => {
+test('the draft deliriants-17 through the page is the Python\'s render_sound within 1e-6, under the caps, its misheard phrases are heard, and it is the input at intensity 0', () => {
   const rate = 44100;
   const sound = wind(rate, 12, 2);
   const profile = fileProfile(DRAFT);
@@ -126,7 +126,7 @@ test('the draft dph-datura-17 through the page is the Python\'s render_sound wit
     }
     const worst = largestDifference(mine.samples, theirs.channels);
     assert.ok(worst <= 1e-6, `at ${intensity}: the page is ${worst} from the Python`);
-    assertUnderCaps(mine, rate, `dph-datura-17 at ${intensity}`);
+    assertUnderCaps(mine, rate, `deliriants-17 at ${intensity}`);
     // Without the misheard phrases (the same seeds for the rest), the sound differs where the first phrase falls.
     const source = JSON.parse(fs.readFileSync(DRAFT, 'utf8'));
     const kept = source.sound.map((_, i) => i).filter((i) => source.sound[i].effect !== 'auditory-misinterpretation');

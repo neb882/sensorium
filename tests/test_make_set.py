@@ -1,0 +1,140 @@
+"""web/tests/make_set.py for a side only the page draws (WB-44): the seeds one for each effect of the whole profile with
+`null` at each place taken out, and `--page`, which adds the page's figures to a set's file and changes nothing else."""
+
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("_test_make_set", ROOT / "web/tests/make_set.py")
+make_set = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(make_set)
+
+PROTOTYPE_PROFILE = {
+    "format": 1,
+    "name": "drawn-by-page",
+    "class": "test",
+    "about": "A made-up profile that names a prototype.",
+    "effects": [
+        {"effect": "visual-noise", "standing": "guessed", "source": "test", "params": {"amount": [[0, 0], [1, 0.1]]}},
+        {"effect": "projections", "standing": "guessed", "source": "test", "params": {}},
+        {"effect": "visual-haze", "standing": "guessed", "source": "test", "params": {"density": [[0, 0], [1, 0.1]]}},
+    ],
+}
+PYTHON_PROFILE = {**PROTOTYPE_PROFILE, "name": "drawn-by-python", "effects": [PROTOTYPE_PROFILE["effects"][0], PROTOTYPE_PROFILE["effects"][2]]}
+
+
+def small_set(folder):
+    """A small set file in `folder`: s1 only the page draws, s2 the Python draws, s3 the unaltered clip; Python figures for s2 and s3."""
+    copies = folder / "small"
+    copies.mkdir()
+    (copies / "drawn-by-page.json").write_text(json.dumps(PROTOTYPE_PROFILE))
+    (copies / "drawn-by-python.json").write_text(json.dumps(PYTHON_PROFILE))
+    figure = {"output": 1.0, "input": 0.5}
+    made = {
+        "format": 1,
+        "name": "small",
+        "scenes": ["rise", "across"],
+        "sides": {
+            "s1": {"profile": "drawn-by-page", "without": []},
+            "s2": {"profile": "drawn-by-python", "without": []},
+            "s3": {"profile": None, "without": []},
+        },
+        "seeds": {"s1": [None, None, None], "s2": [None, None], "s3": []},
+        "python": {scene: {"s2": figure, "s3": figure} for scene in ("rise", "across")},
+    }
+    file = folder / "small.json"
+    file.write_text(json.dumps(made, indent=2) + "\n")
+    return file, made
+
+
+def figures(sides=("s1",), scenes=("rise", "across"), value=4):
+    return {scene: {side: {"output": value, "input": 0.5} for side in sides} for scene in scenes}
+
+
+def add(tmp_path, given):
+    file, before = small_set(tmp_path)
+    given_file = tmp_path / "figures.json"
+    given_file.write_text(json.dumps(given))
+    return file, before, lambda: make_set.add_page(file, given_file)
+
+
+def test_page_adds_the_figures_and_changes_nothing_else(tmp_path):
+    file, before, run = add(tmp_path, figures())
+    run()
+    after = json.loads(file.read_text())
+    assert after.pop("page") == {"rise": {"s1": {"output": 4.0, "input": 0.5}}, "across": {"s1": {"output": 4.0, "input": 0.5}}}
+    assert after == before
+    assert "page" not in before
+    assert '"output": 4.0' in file.read_text(), "a figure is written with a decimal point, as the python figures are"
+
+
+def test_page_refuses_figures_that_miss_a_page_only_side_or_a_scene(tmp_path):
+    file, before, run = add(tmp_path, figures(scenes=("rise",)))
+    with pytest.raises(SystemExit, match="exactly the sides"):
+        run()
+    assert json.loads(file.read_text()) == before
+
+
+def test_page_refuses_figures_that_name_a_side_the_python_draws(tmp_path):
+    file, before, run = add(tmp_path, figures(sides=("s1", "s2")))
+    with pytest.raises(SystemExit, match="exactly the sides"):
+        run()
+    assert json.loads(file.read_text()) == before
+
+
+def test_page_refuses_a_figure_that_is_not_an_output_and_an_input_of_numbers(tmp_path):
+    file, before, run = add(tmp_path, {scene: {"s1": {"output": "4", "input": 0.5}} for scene in ("rise", "across")})
+    with pytest.raises(SystemExit, match="both numbers"):
+        run()
+    assert json.loads(file.read_text()) == before
+
+
+def test_page_refuses_a_set_that_holds_a_python_figure_for_a_page_only_side(tmp_path):
+    file, before = small_set(tmp_path)
+    before["python"]["rise"]["s1"] = {"output": 1.0, "input": 0.5}
+    file.write_text(json.dumps(before))
+    given = tmp_path / "figures.json"
+    given.write_text(json.dumps(figures()))
+    with pytest.raises(SystemExit, match="Python figure"):
+        make_set.add_page(file, given)
+
+
+def test_a_set_with_no_page_only_side_takes_no_page_figures(tmp_path):
+    file, before = small_set(tmp_path)
+    before["sides"]["s1"] = {"profile": "drawn-by-python", "without": []}
+    file.write_text(json.dumps(before))
+    given = tmp_path / "figures.json"
+    given.write_text(json.dumps(figures()))
+    with pytest.raises(SystemExit, match="no side only the page draws"):
+        make_set.add_page(file, given)
+
+
+def test_the_seeds_of_a_page_only_side_have_one_entry_for_each_effect_of_the_whole_profile(tmp_path):
+    noise_seed = make_set._load("noise_seed")
+    side = {"profile": "dmt-draft", "without": []}
+    file = make_set.write_profile(tmp_path, "s1", side)
+    whole = json.loads(make_set.profile_path("dmt-draft").read_text())
+    names = [use["effect"] for use in whole["effects"]]
+    reduced = json.loads(file.read_text())
+    assert [use["effect"] for use in reduced["effects"]] == [n for n in names if n not in ("transformations", "geometry")]
+    seeds = make_set.seeds_of(noise_seed, file, side, whole)
+    assert len(seeds) == len(names)
+    for place in (names.index("transformations"), names.index("geometry")):
+        assert seeds[place] is None
+    assert seeds[names.index("visual-noise")] is not None
+    assert make_set.page_only_names(whole) == ["transformations", "geometry"] or set(make_set.page_only_names(whole)) == {"transformations", "geometry"}
+
+
+def test_the_seeds_of_a_side_with_without_have_null_at_the_places_taken_out(tmp_path):
+    noise_seed = make_set._load("noise_seed")
+    whole = PYTHON_PROFILE
+    (tmp_path / "drawn-by-python.json").write_text(json.dumps(whole))
+    side = {"profile": "drawn-by-python", "without": ["visual-noise"]}
+    reduced = tmp_path / "reduced" / "drawn-by-python.json"
+    reduced.parent.mkdir()
+    reduced.write_text(json.dumps({**whole, "effects": [whole["effects"][1]]}))
+    seeds = make_set.seeds_of(noise_seed, reduced, side, whole)
+    assert len(seeds) == 2 and seeds[0] is None and seeds[1] is not None

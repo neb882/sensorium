@@ -3,7 +3,7 @@
 The tests hand the effect one array for each parameter, as `render_sound` does, and check that it is repeatable, that
 two sample rates give the same voices, how loud the voices are against the clip's own sound and over silence, that no
 band above 2 kHz holds a tone, the rules that are meant to keep a word from surviving the grains of a reading, and then
-the drafts `docs/drafts/dph-datura-8.json` and `-12.json` under the loudness guard. Every phrase is cut from the
+the drafts `docs/drafts/deliriants-8.json` and `-12.json` under the loudness guard. Every phrase is cut from the
 readings: since AU-18 (2026-12-04) no voice is made in code, and a profile that names `recorded`, the parameter that
 chose between the two, is refused. **Nobody listens to anything here**, and nothing here says the voices sound like
 anything.
@@ -26,7 +26,7 @@ from sensorium.sound.guard import QUIET_LEVEL, caps, channel_levels, window_leve
 from sensorium.sound.render import render_sound
 
 EFFECT = get_sound_effect("auditory-hallucination")
-DRAFT = ROOT / "docs/drafts/dph-datura-8.json"
+DRAFT = ROOT / "docs/drafts/deliriants-8.json"
 
 
 def make(samples, rate, /, seed=0, **given):
@@ -266,7 +266,7 @@ def test_the_draft_adds_voices_after_the_muffling_and_gives_the_input_at_intensi
 # words from surviving: no grain longer than 150 ms of the recording, no two grains in a row within 1 second of each
 # other in it, a third of them backwards, and the pitch moved.
 
-DRAFT_12 = ROOT / "docs/drafts/dph-datura-12.json"
+DRAFT_12 = ROOT / "docs/drafts/deliriants-12.json"
 
 
 @pytest.mark.parametrize("effect", ["auditory-hallucination", "auditory-misinterpretation"])
@@ -533,7 +533,7 @@ def test_deep_sets_how_far_down_a_deep_murmurs_phrase_may_be_moved():
 
 
 def test_draft_14_sets_vary_and_deep_and_nothing_else_of_draft_13s_voices():
-    one, two = load_profile(ROOT / "docs/drafts/dph-datura-13.json"), load_profile(ROOT / "docs/drafts/dph-datura-14.json")
+    one, two = load_profile(ROOT / "docs/drafts/deliriants-13.json"), load_profile(ROOT / "docs/drafts/deliriants-14.json")
     before, after = one.sound[1].values(1.0), two.sound[1].values(1.0)
     assert (after["vary"], after["deep"]) == (0.4, 7.0)
     assert {k: v for k, v in after.items() if k not in ("vary", "deep")} == {k: v for k, v in before.items() if k not in ("vary", "deep")}

@@ -95,6 +95,54 @@ def credited_voices():
     return set(re.findall(r"^\|\s*`([^`/]+\.flac)`\s*\|", text, re.MULTILINE))
 
 
+# No deliriant is named (CLAUDE.md, "No deliriant is named"; the owner's word of 2026-12-05, HK-11). Each word is built
+# from pieces, so that this file does not hold one either and a search of the repository for one finds nothing. The last
+# is the short form of the first name: it counts only where no letter stands on either side of it, so that a longer word
+# or a function's name that happens to hold its letters is not read as a name, and an id that ends in digits is.
+_PIECES = [
+    ("dat", "ura"), ("diphen", "hydramine"), ("scopol", "amine"), ("atro", "pine"), ("hyoscy", "amine"),
+    ("bena", "dryl"), ("bella", "donna"), ("night", "shade"), ("brug", "mansia"), ("dimen", "hydrinate"),
+    ("benzy", "damine"), ("jim", "son"),
+]
+_SHORT = "d" + "ph"
+DELIRIANTS = re.compile("|".join(a + b for a, b in _PIECES) + rf"|(?<![a-z]){_SHORT}(?![a-z])", re.IGNORECASE)
+
+
+def deliriants_named(name, text=None):
+    """The places where a file's path, or its text, holds the name of a deliriant."""
+    found = [f"{name}: its path holds a deliriant's name" for _ in [0] if DELIRIANTS.search(name)]
+    for match in DELIRIANTS.finditer(text or ""):
+        line = text.count("\n", 0, match.start()) + 1
+        found.append(f"{name}:{line}: a deliriant's name")
+    return found
+
+
+def test_no_file_and_no_file_name_holds_the_name_of_a_deliriant():
+    command = ["git", "ls-files", "--cached", "--others", "--exclude-standard"]
+    listed = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    files = [name for name in listed.splitlines() if (ROOT / name).exists()]
+    assert len(files) > 15, "the tracked files were listed"
+    found = []
+    for name in files:
+        text = (ROOT / name).read_text(encoding="utf8") if TEXT.search(name) and name != "uv.lock" else None
+        found += deliriants_named(name, text)
+    assert found == [], "a deliriant is named: say \"deliriants\", \"one deliriant\" or \"the deliriant profile\" instead"
+
+
+def test_the_check_for_a_deliriants_name_sees_one_and_leaves_other_words_alone():
+    first, second = (a + b for a, b in _PIECES[:2])
+    # In a document, in any case, and in a file's name.
+    assert len(deliriants_named("x.md", f"a profile for {second} and {first.capitalize()} together")) == 2
+    assert len(deliriants_named("x.md", f"the {_SHORT.upper()} page; `{_SHORT}-{first}-31.json`; out/au13-{_SHORT}16-a.mp4")) == 4
+    assert len(deliriants_named(f"docs/drafts/{_SHORT}-{first}-1.json")) == 1
+    assert len(deliriants_named(f"docs/reports/a/{first}.jpg")) == 1
+    for a, b in _PIECES:
+        assert len(deliriants_named("x.md", f"one line\nand {a + b}s in the next")) == 1
+    # The class's own words, and longer words that hold the short form's letters.
+    kept = f"deliriants, the deliriant profile, anticholinergic delirium; head{_SHORT[1:]}ones, rea{_SHORT.title()}oto(), {_SHORT}i"
+    assert deliriants_named("web/profiles/deliriants-draft.json", kept) == []
+
+
 def test_no_sound_or_video_file_is_in_the_repository_but_the_credited_voices():
     names = media_files()
     others = [name for name in names if not (name.startswith(VOICES) and "/" not in name[len(VOICES) :])]

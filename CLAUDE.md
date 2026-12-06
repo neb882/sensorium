@@ -9,7 +9,7 @@ What is built:
 
 - **The renderer, the profile format, the effects** listed in `docs/EFFECTS.md` ("What is built"), and the tests.
 - **The profiles** that `web/profiles/index.json` lists: working drafts for psilocybin, LSD, DMT, ketamine, and
-  diphenhydramine and datura together. The first ketamine version left the list in HK-07 and is kept for the tests as
+  deliriants. The first ketamine version left the list in HK-07 and is kept for the tests as
   `tests/profiles/ketamine.json`. Each draft is tuned in place over its whole
   slider (since 2026-12-03, HK-02, `docs/PLAN.md`) and equals no numbered draft. A numbered snapshot goes into
   `docs/drafts/` only when the owner is sent a clip of one. Every figure of the drafts is a guess that nobody has rated.
@@ -50,7 +50,7 @@ What is built:
 - `docs/EFFECTS.md`: what the Effect Index says about each visual effect, which are built, and how to add one.
 - `docs/SOUND.md`: what the Effect Index says about each auditory effect. Ten are built, `auditory-suppression`, `auditory-distortion` (a wavering pitch, a swept comb, echoes and a distant room), voices with no words (`auditory-hallucination`), the clip's own sound heard as wordless speech (`auditory-misinterpretation`), `tinnitus` (a drone, a whine and crackle), `knocks` and `heartbeat`, and `auditory-enhancement`, `orbit` and `pulse`.
 - `docs/SUBSTANCES.md`: what PsychonautWiki says about the first four substances and its named dose ranges, and
-  what it and clinical sources say about diphenhydramine and datura, which share one deliriant profile.
+  what it and clinical sources say about deliriants as a class, which has one profile, "Deliriants".
 - `docs/REFERENCES.md`: the reference videos the owner supplied, what a description of each says is on screen
   and in its sound, and what the orchestrator measured from the files.
 - `docs/PROFILES.md`: the shape of a profile file.
@@ -140,6 +140,14 @@ Most rules give their reason in brackets, so a rule can be dropped once its reas
   common, strong, heavy), each with its source. It is never a milligram figure or any other amount, and no
   document says how to take anything. [The tool shows what an effect looks like. It is not a guide to taking
   anything. The owner chose named ranges on 2026-12-01, "as long as they're accurate".]
+- **No deliriant is named.** The deliriant profile is "Deliriants". No file and no file name holds the name of a
+  deliriant substance, plant or brand (`tests/test_rules.py`, which builds the words from pieces). A source or a
+  reference on a single one, or whose address or title holds such a name, is described and credited in words and not
+  named or linked: the one exception to "Videos are linked" below. An identifier that holds no name, such as a
+  paper's PMC number, stays. The deliriant profile's slider is tied to no named dose range. The other four profiles
+  keep their substances' names. [The owner's word of 2026-12-05: naming actual substances seems harmful for this
+  class. That it covers every deliriant, and not only the two the profile was named for, is the main session's
+  reading. Git's history keeps the names used before that day (HK-11).]
 - **Flashing is warned of, not capped.** The owner's word of 2026-12-04, after the main session's advice: an effect may
   flash, pulse and shimmer as the references do, no effect is held to a speed, and no effect is tested for flashing.
   What stands between a viewer and a flashing picture is a warning and a choice:

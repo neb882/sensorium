@@ -5,7 +5,7 @@
 // Blinding: the page's words, attributes, title and console never name a profile, a draft, an effect, a file, a side
 // or an intensity. The substance's own word is the one name it says. An error is shown in generic words: an error of
 // the api, which names effects, is never passed on.
-import { createCounting, loadSet, countClip, parityOf, sceneFrame, sideProfile, sideIntensity, SittingError } from './lib/sitting.js';
+import { createCounting, loadSet, countClip, parityOf, sceneFrame, sideProfile, sideSeeds, sideIntensity, SittingError } from './lib/sitting.js';
 
 const SETS = 'rate/sets/index.json'; // the sets the page offers, in order, by name
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
@@ -23,6 +23,7 @@ const state = {
   loaded: null, // the current part's { set, sha256, profiles, photo, parity }
   counts: {}, // counts[scene][side]: what countClip gave
   refused: [],
+  differs: [],
   flashing: null, // 'as-made' or 'reduced', chosen on the first screen
   trials: [], // the trials to show, in order
   records: [],
@@ -105,6 +106,7 @@ async function countAll() {
     before += set.frames;
     (state.counts[scene] ??= {})[side] = { output: done.output, input: done.input };
     if (done.refused) state.refused.push({ scene, side, why: done.refused });
+    if (done.differs) state.differs.push({ scene, side, counted: done.output, record: done.recorded });
   }
   bar.value = total;
   $('count-status').textContent = 'Done.';
@@ -139,8 +141,7 @@ function play(trial) {
   const { set, photo, profiles } = state.loaded;
   const sides = [trial.left, trial.right];
   const clips = sides.map((side) => {
-    const seeds = set.seeds?.[side];
-    return state.counting.api.clip(sideProfile(set, side, profiles), { seeds: seeds && seeds.length ? seeds : null, allowFlicker: true, guard: state.flashing === 'reduced' });
+    return state.counting.api.clip(sideProfile(set, side, profiles), { seeds: sideSeeds(set, side, profiles), allowFlicker: true, guard: state.flashing === 'reduced' });
   });
   let stopped = false;
   const handle = {
@@ -297,6 +298,7 @@ function commentGoOn() {
   part.orderSeed = state.orderSeed;
   part.parity = state.parity;
   part.refused = state.refused;
+  part.differs = state.differs;
   part.records = state.records;
   part.comment = $('comment-text').value.trim() || null;
   part.status = 'rated';
@@ -410,6 +412,7 @@ function sittingFile() {
         order_seed: part.orderSeed,
         parity: part.parity,
         refused: part.refused,
+        differs: part.differs,
         trials: part.records.map((r) => ({
           comparison: r.comparison,
           scene: r.scene,
@@ -453,6 +456,7 @@ async function startPart(part) {
   state.loaded = part.loaded;
   state.counts = {};
   state.refused = [];
+  state.differs = [];
   state.records = [];
   state.trials = [];
   state.index = -1;
@@ -574,7 +578,7 @@ async function loadSets() {
         const read = await (await fetch(address)).json();
         if (typeof read?.substance === 'string' && read.substance) substance = read.substance;
       } catch { /* the set could not be read that far */ }
-      lines.push(`${substance ?? `Part ${n + 1} of ${list.length}`} could not be prepared and is left out.`);
+      lines.push(`The clips for ${substance ?? `part ${n + 1} of ${list.length}`} could not be prepared and are left out.`);
     }
   }
   if (!state.parts.length) throw new SittingError('no set could be prepared');

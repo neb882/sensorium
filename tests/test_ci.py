@@ -52,6 +52,13 @@ def test_the_rating_counts_run_one_job_for_each_set_of_the_list():
     assert matrix, "the rate-count job has no matrix of sets"
     assert [name.strip() for name in matrix.group(1).split(",")] == listed, "the workflow's sets are not the list's, in its order"
     assert re.search(r"(?m)^\s+SENSORIUM_RATE_SET: \$\{\{ matrix\.set \}\}$", count), "each job is not given its set"
+    # WB-44: a set with a side only the page draws takes 8 to 12 minutes a scene, so each job takes one scene as well.
+    scenes = re.search(r"(?m)^\s+scene: \[([\w, -]+)\]$", count)
+    assert scenes, "the rate-count job has no matrix of scenes"
+    assert [name.strip() for name in scenes.group(1).split(",")] == ["rise", "across"]
+    assert re.search(r"(?m)^\s+run: node --test web/tests/rate-count-\$\{\{ matrix\.scene \}\}\.test\.mjs$", count), "each job does not run its scene's file"
+    for scene in ("rise", "across"):
+        assert (ROOT / f"web/tests/rate-count-{scene}.test.mjs").exists()
     assert "fail-fast: false" in count
     assert re.search(r"needs: \[[^\]]*\brate-count\b", job("result")) and "needs.rate-count.result" in job("result")
 
@@ -89,7 +96,7 @@ def kind_of_change(path):
 
 @pytest.mark.skipif(shutil.which("bash") is None, reason="needs bash, as the runner has")
 def test_a_change_to_the_drafts_runs_every_test():
-    # On 2026-12-04 docs/drafts/dph-datura-31.json named two page prototypes and failed sound.test.mjs's test of every
+    # On 2026-12-04 docs/drafts/deliriants-31.json named two page prototypes and failed sound.test.mjs's test of every
     # draft. The branch had changed nothing outside docs/ since main, so its run took the quick path and passed
     # (run 47266474126); DR-05's branch, which had changed code, found the failure (run 47266851158).
     assert kind_of_change("docs/drafts/dmt-24.json") == "everything"

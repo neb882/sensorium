@@ -67,7 +67,7 @@ def entry(world, which="test", basis="memory", trials=None, **extra):
     name, digest = ("ketamine-1-short", world["test_sha"]) if which == "test" else ("made-up-set", world["made_sha"])
     out = {"set": name, "set_sha256": digest, "basis": basis}
     if basis in tool.RATED:
-        out.update({"order_seed": 1, "parity": 0, "refused": [], "trials": trials or []})
+        out.update({"order_seed": 1, "parity": 0, "refused": [], "differs": [], "trials": trials or []})
     out.update(extra)
     return out
 
@@ -201,6 +201,19 @@ def test_a_format_2_file_with_one_rated_one_skipped_one_not_reached(world):
     assert by_name["ketamine-1-short"].sittings == 1
     assert by_name["made-up-set"].sittings == 0 and by_name["made-up-set"].unrated["skipped"] == 1
     assert by_name["third-set"].sittings == 0 and by_name["third-set"].unrated["not-reached"] == 1
+
+
+def test_a_rated_entry_with_clips_that_differ_from_the_record_is_counted_as_one_without(world):
+    # WB-44: `differs` lists the clips only the page draws whose count was far from the set's record; the count ignores it.
+    trials = comparison_trials("c1", "s1", "s2", ("a", "a"), ("a", "a"))
+    differs = [{"scene": "rise", "side": "s1", "counted": 6.5, "record": 3.0}]
+    write(world, entries=[entry(world, trials=trials, differs=differs, comment="the same")])
+    aside, _, tallies = tool.count(world["ratings"], world["sets"])
+    assert aside == []
+    (t,) = tallies.values()
+    assert t.sittings == 1
+    assert {k: t.counts["c1"].get(k, 0) for k in ("a", "b", "none")} == {"a": 1, "b": 0, "none": 0}
+    assert "the same" in "\n".join(tool.render(aside, 1, tallies, with_comments=True))
 
 
 def test_a_format_1_file_is_one_rated_substance_with_no_comment(world):

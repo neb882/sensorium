@@ -56,15 +56,15 @@ The lane's message to the main session was refused (the main session needs a tru
   `steady`. The page is within 1 level.
 - **FX-31** (`docs/reports/FX-31.md`): `dark-edge` gains `smoke`, `drift`, `surge`, `loop` and `spare`; every hash on
   record kept; `dark-edge` now draws a seed from its own stream. The page is within 1 level.
-- **`docs/drafts/dph-datura-11.json`**: dph-datura-10 with the smoky edge, blinks with lids and jolts. Not copied to the
+- **`docs/drafts/deliriants-11.json`**: deliriants-10 with the smoky edge, blinks with lids and jolts. Not copied to the
   page: the copy and its hashes are the main session's.
 - **Stills:** `docs/reports/FX-30/look.jpg`, `docs/reports/FX-30/disc-strip.jpg`, `docs/reports/FX-31/look.jpg`,
-  `docs/reports/lane-drafts/dph-datura-10-and-11.jpg`.
+  `docs/reports/lane-drafts/deliriants-10-and-11.jpg`.
 - **Flash counts** (the photograph pan, 24 frames a second, intensity 1): FX-30's look 1.5 a second for the worst block
-  (the pan 1.0; the jolts alone 2.0 at the least gap, exactly the pan's plus 1); FX-31's look 0.5; dph-datura-11 1.5
-  (dph-datura-10 0.5). The whole frame 0.0 in each.
+  (the pan 1.0; the jolts alone 2.0 at the least gap, exactly the pan's plus 1); FX-31's look 0.5; deliriants-11 1.5
+  (deliriants-10 0.5). The whole frame 0.0 in each.
 - **For `docs/PROGRESS.json`:** in the deliriant base, blinks, jolts and the moving smoky edge are built; the sway is
-  left (perhaps a tuning of `drifting`). dph-datura-11 is the newest deliriant draft. FX-32 and FX-33 are with
+  left (perhaps a tuning of `drifting`). deliriants-11 is the newest deliriant draft. FX-32 and FX-33 are with
   builders on the lane. `docs/REFERENCES.md` (near line 350) still says the moving edge is not built.
 
 ## FX-32 and ketamine-10 (made as ketamine-10) (2026-12-03)
@@ -102,8 +102,8 @@ The lane's message to the main session was refused (the main session needs a tru
 - The lane head `b489dfa` merges into the session branch after FL-05, WB-28 and WB-29 part 1 (they share
   `web/app.js`). Until then the lane is kept as it is.
 - The sound lane made a `ketamine-9` first, so this lane's is now `docs/drafts/ketamine-10.json`. From now on this lane
-  names new drafts from 30 (ketamine-30, dph-datura-30, then 31 and on); the sound lane takes 20 and up.
-  `dph-datura-11` stands.
+  names new drafts from 30 (ketamine-30, deliriants-30, then 31 and on); the sound lane takes 20 and up.
+  `deliriants-11` stands.
 - AU-10 is reserved for this lane: knocks, steps and a slow heartbeat made in code by modal synthesis, rare, for the
   deliriant drafts, with the page's version once WB-28 is merged. To write after FX-33, sized small.
 
@@ -141,7 +141,7 @@ The lane's message to the main session was refused (the main session needs a tru
   (knocks, steps, a heartbeat) is in its second round with a builder: the knocks' `amount` is set by their peak so the
   guard does not pump, and their helpers are copied out of `auditory_hallucination.py` so AU-08 cannot move their hashes.
 
-## AU-10 and dph-datura-30 (2026-12-03)
+## AU-10 and deliriants-30 (2026-12-03)
 
 - AU-10, round 1: `amount` was set by an event's level over 0.4 seconds, so a knock's peak was about 22 dB over it and
   the guard turned all the sound down by about 11 dB round each event (pumping). Round 2 sets `amount` by the largest
@@ -150,10 +150,10 @@ The lane's message to the main session was refused (the main session needs a tru
 - Left as it is: over the test tone, sweep and noise (whose peaks sit at their level, the worst case) the guard still
   turns the sound down by 2 to 3.5 dB for about 0.2 seconds round an event at `amount` 1. A share of a quarter would
   bring that to 1 to 2 dB but would bury the knocks in a dim room. Drafts can set `amount` lower.
-- `docs/drafts/dph-datura-30.json`: dph-datura-11 with knocks and a heartbeat. Measured by the lane on
-  `out/lane/dph-30-room.mkv` (30 seconds of the pan with a dim room at -43 dB): the added sound is mostly the heartbeat
-  every 1.25 seconds at -45 to -35 dB, against dph-datura-11's median of -42 dB, with runs of knocks near 8 and 16
-  seconds. Loudness within the input's caps (loudest 0.4 seconds -36.9 dB against dph-datura-11's -37.7); worst block
+- `docs/drafts/deliriants-30.json`: deliriants-11 with knocks and a heartbeat. Measured by the lane on
+  `out/lane/deliriants-30-room.mkv` (30 seconds of the pan with a dim room at -43 dB): the added sound is mostly the heartbeat
+  every 1.25 seconds at -45 to -35 dB, against deliriants-11's median of -42 dB, with runs of knocks near 8 and 16
+  seconds. Loudness within the input's caps (loudest 0.4 seconds -36.9 dB against deliriants-11's -37.7); worst block
   1.5 flashes a second, as the input's own.
 - For CLAUDE.md (the main session's file): lines 10, 22 and 42 say three sound effects are built; with AU-10 there are
   five (add `knocks` and `heartbeat`, made in code, and in the `sound/` entry `effects/knocks.py`,
@@ -170,7 +170,7 @@ The lane's message to the main session was refused (the main session needs a tru
 - WB-28's new test asks every sound effect for a title of at most five words: `knocks`' title is now "Knocks and
   steps". `web/sound-effects.json` written again by its command (it now lists five).
 - The page plays a profile's sound since WB-28, but has no `knocks` or `heartbeat` yet: AU-10's part 2. Until then
-  `dph-datura-30` is not for the page.
+  `deliriants-30` is not for the page.
 - FX-32's `lag` memory is eased in the page: a loaded video is drawn with its long side at most 1280 by default.
 - Still for `CLAUDE.md` (the main session's file): lines 10, 22, 42 and 52 count three sound effects; there are five.
 
@@ -183,19 +183,19 @@ The lane's message to the main session was refused (the main session needs a tru
   `amount` is set by the largest sample (at 1, half the clip's own largest over the 3 seconds before), so the guard
   turns the sound down by 2 to 3.5 dB for about 0.2 seconds round an event at most over steady test sounds, and not
   at all over silence. Breaking the guard's call failed the loudness tests. `web/sound-effects.json` lists five.
-- **`docs/drafts/dph-datura-30.json`**: dph-datura-11 with knocks (every 10 seconds at 1) and a heartbeat (48 a
+- **`docs/drafts/deliriants-30.json`**: deliriants-11 with knocks (every 10 seconds at 1) and a heartbeat (48 a
   minute). Over 30 seconds of the pan with a dim room made in code at intensity 1: worst block 1.5 a second (the
   input's own), `sensorium loudness` within the input's caps. Not for the page until AU-10 part 2 is merged (the page
   has no `knocks` or `heartbeat` yet); part 2 is with a builder on `au-10-page`.
-- **For `docs/PROGRESS.json`:** knocks, steps and a heartbeat built in Python; dph-datura-30 is the newest deliriant
+- **For `docs/PROGRESS.json`:** knocks, steps and a heartbeat built in Python; deliriants-30 is the newest deliriant
   draft (with sound). For `CLAUDE.md`: lines 10, 22, 42 and 52 count three sound effects; there are five.
-- **Listen:** `out/lane/dph-30-room.mp4` in the lane's container was sent to the owner; nobody has reported listening.
+- **Listen:** `out/lane/deliriants-30-room.mp4` in the lane's container was sent to the owner; nobody has reported listening.
 
 ## AU-10 part 2 (2026-12-03)
 
 - `web/lib/sound/knocks.js`, `heartbeat.js` and `modal.js`: the page's knocks and heartbeat, equal to the Python's
-  `render_sound` within 1.3e-13 over the knocks', the heartbeat's and dph-datura-30's sound lists (the test's bound is
-  1e-6; two breaks of a resonance's decay failed it). With this, dph-datura-30 can be copied to the page by the main
+  `render_sound` within 1.3e-13 over the knocks', the heartbeat's and deliriants-30's sound lists (the test's bound is
+  1e-6; two breaks of a resonance's decay failed it). With this, deliriants-30 can be copied to the page by the main
   session.
 
 ## Handover 5 (2026-12-03), for the main session: the lane's orders are done
@@ -203,10 +203,10 @@ The lane's message to the main session was refused (the main session needs a tru
 - **Ready to merge:** lane head `ee815d5`, CI run 47026553048, success (test, browser and result). It holds handovers 1
   to 4 and AU-10 part 2.
 - **AU-10 part 2:** the page's `knocks` and `heartbeat` (`web/lib/sound/knocks.js`, `heartbeat.js`, `modal.js`), equal
-  to the Python's `render_sound` within 1.3e-13. dph-datura-30 can now be copied to the page as `dph-datura-draft`.
-- **All the lane's orders are built:** FX-30, FX-31, FX-32, FX-33 and AU-10 (both parts). Drafts: dph-datura-11,
-  dph-datura-30, ketamine-10 and ketamine-30.
-- **Left open, for the main session to weigh:** the gentle sway of surfaces in the deliriant base. dph-datura-11 and
+  to the Python's `render_sound` within 1.3e-13. deliriants-30 can now be copied to the page as `deliriants-draft`.
+- **All the lane's orders are built:** FX-30, FX-31, FX-32, FX-33 and AU-10 (both parts). Drafts: deliriants-11,
+  deliriants-30, ketamine-10 and ketamine-30.
+- **Left open, for the main session to weigh:** the gentle sway of surfaces in the deliriant base. deliriants-11 and
   30 already carry `drifting` (0.02 of the height at 1), and reply 034 asked for less of it, not more, so no sway was
   added without a new reference or the owner's word. Also open: `lag`'s memory (FX-32), the smoke's rounder rims
   (FX-31), and `CLAUDE.md`'s count of sound effects.
@@ -221,7 +221,7 @@ The lane's message to the main session was refused (the main session needs a tru
   Done by the lane itself (weekly 77%).
 - **Also changed:** the rating set (`web/rate/sets/ketamine-1.json`, `web/rate/parity.png`, `web/tests/rate-set-24.json`)
   made again by `web/tests/make_set.py`, as the new draft refused the old one; raters' `ketamine-draft` side is now
-  ketamine-31. And `web/tests/sound.test.mjs` lists `dph-datura-13.json` beside `dph-datura-12.json` among the drafts
+  ketamine-31. And `web/tests/sound.test.mjs` lists `deliriants-13.json` beside `deliriants-12.json` among the drafts
   the page refuses for recorded voices: the test failed on the session branch at `1b3e021` (its CI there took the
   documents-only path). AU-12 will change that list again.
 - **Not the walk clip:** it is not in the lane's container; the render is over the pan with a dim room made in code.

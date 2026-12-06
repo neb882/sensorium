@@ -31,9 +31,9 @@ The main session has already done two things on the session branch, which this o
 3. **The page reads the readings whenever a profile uses either effect** with an amount above 0 somewhere, or a slider
    set above 0 (`web/lib/sound/voices.js`, `usesRecorded`: it reads `recorded` today). With no readings every phrase is
    left out, the sound's line says so, and nothing is refused, as now.
-4. **Profiles.** Drop the `recorded` key from `web/profiles/dph-datura-draft.json`, `tests/profiles/` and every
+4. **Profiles.** Drop the `recorded` key from `web/profiles/deliriants-draft.json`, `tests/profiles/` and every
    numbered draft in `docs/drafts/` that names it. The drafts that had no `recorded` key, or held it at 0
-   (`dph-datura-8`, `-10`, `-11` and any other you find), now play recorded phrases with their other figures unchanged.
+   (`deliriants-8`, `-10`, `-11` and any other you find), now play recorded phrases with their other figures unchanged.
    Add one sentence to the `source` of each such entry: until AU-18 its voices were made in code. Write
    `web/sound-effects.json` again with the command that writes it, and never by hand.
 5. **Tests.** Delete the tests that hold code-made voices, and the halves of tests that compare `recorded` 0 with 1.
@@ -49,7 +49,7 @@ The main session has already done two things on the session branch, which this o
 - Intensity 0 is the input unchanged.
 - The same sound, profile, intensity and seed give the same samples twice.
 - Changed sound stays under the loudness guard.
-- The page's track for `web/profiles/dph-datura-draft.json` equals what it is today, sample for sample (it holds
+- The page's track for `web/profiles/deliriants-draft.json` equals what it is today, sample for sample (it holds
   `recorded` at 1 already). Say in the report how you checked this.
 - No reading is committed, changed or added. The four files in `web/sounds/voices/` and their `SOURCES.md` stay as
   they are.
@@ -59,7 +59,7 @@ The main session has already done two things on the session branch, which this o
 `sensorium/sound/effects/auditory_hallucination.py`, `auditory_misinterpretation.py`, their tests in `tests/`;
 `web/lib/sound/auditory-hallucination.js`, `auditory-misinterpretation.js`, `voices.js`, `player.js` and `render.js`
 where their words change; `web/tests/sound*.test.mjs` and `web/tests/sound_values.py`; `web/sound-effects.json`;
-`web/profiles/dph-datura-draft.json`, `tests/profiles/`, `docs/drafts/`; the documents above. Not `web/effects/`, not
+`web/profiles/deliriants-draft.json`, `tests/profiles/`, `docs/drafts/`; the documents above. Not `web/effects/`, not
 `web/lib/save-video.js` beyond a comment, not `web/app.js` beyond the sound line's words.
 
 ## Checks

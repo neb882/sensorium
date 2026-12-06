@@ -31,13 +31,13 @@ in it and too quiet: that was measured from the page's modules and not from the 
    sound before the profile's first sound effect, as `tinnitus` has since AU-07b
    (`sensorium/sound/effects/auditory_hallucination.py`, `web/lib/sound/auditory-hallucination.js`). Run alone, with no
    `source`, it reads the sound it is handed, as before.
-2. **The page's deliriant draft** (`web/profiles/dph-datura-draft.json`) lists the voices last, so that no effect
+2. **The page's deliriant draft** (`web/profiles/deliriants-draft.json`) lists the voices last, so that no effect
    changes them. They are 0.7 at intensity 1 (was 0.4) and 0.35 at 0.6, speak half of the time (was 0.3), and `near` is
    0.35 (was 0.25). Guessed. The voices first lost the room's tail that reply 036 asked for. At the owner's question a
    trial gave them a room after them, the list's last entry, through which the whole sound goes (`room` 0.3 at intensity 1, `decay` 3 seconds, `damping`
    0.7, `keep` 1). The owner heard it and kept it, "as long as it's accurate": measured on a click, its tail falls 60 dB
    in 2.74 seconds (low notes 2.92, high notes 1.46), inside the 1.5 to 3 seconds that reply 036 describes. Kept as
-   `docs/drafts/dph-datura-33.json`.
+   `docs/drafts/deliriants-33.json`.
 3. **Tests.** `tests/test_auditory_hallucination.py`: after a ducking of 14 dB the voices are as far under the input as
    with none. `web/tests/sound-recorded.test.mjs`: the voices over two rooms, one taken 14 dB down and one less far,
    are the same samples. Each fails without its side's change.

@@ -42,8 +42,8 @@ recording of anyone is used or committed.
    - **No held tone.** A voice never holds one pitch for more than about 0.6 seconds, and its voiced sound lies under
      about 4 kilohertz; above that it is noise only. [`docs/SOUND.md`: no effect that adds a held high tone before a
      guard for such tones exists.]
-2. **A draft,** `docs/drafts/dph-datura-8.json`: dph-datura-6's picture effects (the orchestrator moves it onto
-   dph-datura-7 when FX-27 is merged), its sound list with `auditory-hallucination` after `auditory-suppression`:
+2. **A draft,** `docs/drafts/deliriants-8.json`: deliriants-6's picture effects (the orchestrator moves it onto
+   deliriants-7 when FX-27 is merged), its sound list with `auditory-hallucination` after `auditory-suppression`:
    `amount` from 0 at intensity 0.3 to 0.25 at 1, `voices` 4, `whisper` 0.6, `talk` 0.5, `near` 0.25. A row in
    `docs/drafts/README.md`.
 3. **`docs/SOUND.md`,** the entry's row and "What is built"; **`CLAUDE.md`,** the sentences that count the built sound
@@ -66,7 +66,7 @@ recording of anyone is used or committed.
 The orchestrator cannot listen, so this needs a person or the second model. Write
 `/home/user/sensorium/out/au05/room.mkv`: 20 seconds of a quiet room made in code (low noise and a few soft knocks,
 `sensorium/sound/synth.py`) under the photograph pan (`/home/user/sensorium/out/lack/pan.mp4`, looped), through
-dph-datura-8 at intensity 1, its sound checked with `uv run sensorium loudness ... --against ...` and its picture
+deliriants-8 at intensity 1, its sound checked with `uv run sensorium loudness ... --against ...` and its picture
 counted with `uv run sensorium flash`. Also write `/home/user/sensorium/out/au05/voices-alone.wav`: the voices over
 silence at `amount` 1 for 20 seconds, so the voices can be heard alone. Give both paths and their checks in the report
 and your final message.

@@ -359,7 +359,7 @@ pageTest('Tune\'s names mark the part in view when the visitor scrolls, at a pho
   // The screen is 560 high: since "Save picture" and "Save video" left Tune for the main row, the parts under Sound fit on a
   // screen of 844, where bringing Sound to the top is the end of the page and the last part takes the mark.
   await page.setViewportSize({ width: 390, height: 560 });
-  await page.locator('#profile-list').selectOption('dph-datura-draft');
+  await page.locator('#profile-list').selectOption('deliriants-draft');
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await page.waitForTimeout(500);
   const marked = () => page.evaluate(() => [...document.querySelectorAll('#tune .tabs button')].filter((b) => b.getAttribute('aria-current') === 'true').map((b) => b.dataset.part));

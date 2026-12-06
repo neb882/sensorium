@@ -4,7 +4,7 @@
 
 **Branch:** `au-12-recorded-voices-page`, from `ccr-3336c323-o8d9o0`. **For:** builder.
 `sensorium/sound/effects/auditory_hallucination.py`, files under `web/lib/sound/` and `web/lib/profile.js`, their
-tests, `docs/drafts/`, `web/profiles/dph-datura-draft.json`, `tests/golden/dph-datura-draft.json`, and the documents
+tests, `docs/drafts/`, `web/profiles/deliriants-draft.json`, `tests/golden/deliriants-draft.json`, and the documents
 named below. Not `web/app.js` (WB-30 is changing it on `wb-30-switch-and-come-up`); if a line there must change, keep
 it to that line and say so in the report.
 
@@ -12,7 +12,7 @@ it to that line and say so in the report.
 2026-12-03 for the appropriate improvements to them and for them on the live page. The page does not play them: it
 refuses a profile that sets `recorded` (`SOUND_PARAMS_LACKING` in `web/lib/profile.js`). Reply 036
 (`docs/exchange/036-wordless-voices-beside-the-references.reply.md`) heard no word come through, and named what
-differs from the references' voices; `docs/drafts/dph-datura-13.json` took its settings and a room. Reply 038
+differs from the references' voices; `docs/drafts/deliriants-13.json` took its settings and a room. Reply 038
 (`docs/exchange/038-the-newest-drafts-eyes-and-ears.reply.md`, part 2, on the `exchange` branch until the orchestrator
 merges it) says the deliriant's blinks come too often and stay shut too long, and its drifting bends straight door
 frames into S-curves.
@@ -45,21 +45,21 @@ frames into S-curves.
    - **Held to the Python:** the page's track with `recorded` 1, `vary` 0.4 and `deep` 7 is the Python's `render_sound`
      of the same input within the tolerance the sound tests already use (`web/tests/sound.test.mjs` or a new test file,
      as the others do), for a whisper-heavy and a murmur-heavy setting, and under the caps.
-3. **A new draft, `docs/drafts/dph-datura-14.json`:** dph-datura-13 with these values at intensity 1 (below 0.5 the
-   curves stay as dph-datura-13's, between 0.5 and 1 they run straight to these):
+3. **A new draft, `docs/drafts/deliriants-14.json`:** deliriants-13 with these values at intensity 1 (below 0.5 the
+   curves stay as deliriants-13's, between 0.5 and 1 they run straight to these):
    - `auditory-hallucination`: `vary` 0.4, `deep` 7 (held at every intensity).
    - `blinks`: `every` 7.5 (was 4.0), `shut` 0.35 (was 0.6) (reply 038, part 2, difference 3).
    - `drifting`: `amount` 0.006 (was 0.02), `size` 0.08 (was 0.15) (reply 038, part 2, difference 1).
    - Its row in `docs/drafts/README.md`, with each figure's source and standing (guessed).
-4. **The page's deliriant draft:** `web/profiles/dph-datura-draft.json` becomes dph-datura-14's copy (effects and sound
-   list), its `about` naming it; `tests/test_sound_render.py`'s `PAGE_DRAFTS` maps it to `dph-datura-14.json`; its
+4. **The page's deliriant draft:** `web/profiles/deliriants-draft.json` becomes deliriants-14's copy (effects and sound
+   list), its `about` naming it; `tests/test_sound_render.py`'s `PAGE_DRAFTS` maps it to `deliriants-14.json`; its
    hashes in `tests/golden/` written again, after you have looked at the frames (`CLAUDE.md`, "Checks").
-5. **Renders for the orchestrator.** `out/au12/`: dph-datura-14 at intensity 1 over `out/showcase/deliriant-in.mkv`
+5. **Renders for the orchestrator.** `out/au12/`: deliriants-14 at intensity 1 over `out/showcase/deliriant-in.mkv`
    (in the main checkout at `/home/user/sensorium/out/`; it is not in git) with `sensorium render`, then an AAC MP4 of
    it, with the flash line and the last line of `sensorium loudness MP4 --against out/showcase/deliriant-in.mkv`.
    Three stills of it as JPEG under 400 KB in `docs/reports/AU-12/`, one in a blink if there is one.
 6. **Documents.** `web/README.md`: the voices section says the page plays recorded phrases, what it loads and when.
-   `CLAUDE.md`: the sentences that say the page does not play recorded voices or name `dph-datura-draft`'s source.
+   `CLAUDE.md`: the sentences that say the page does not play recorded voices or name `deliriants-draft`'s source.
    `docs/TESTS.md`: the rows of the test files touched. `docs/SOUND.md` as in step 1.
 
 ## Checks (few)

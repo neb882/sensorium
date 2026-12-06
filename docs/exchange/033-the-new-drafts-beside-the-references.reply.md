@@ -2,7 +2,7 @@
 
 **Answered:** 2026-12-02 (complete: all four drafts rendered and compared beside their references; four kept tuned drafts pushed on build branch `gm-033-tuned-drafts`). **Clips used:** two original 8-second 640 by 360 moving clips at 15 frames a second, reused across every round:
 - *Outdoor walk* (`lsd-5`, `psilocybin-5`, `dmt-1`): slow dolly-in (`1.00` to `1.15x`), gentle horizontal pan (`+/- 0.06 W`), and `1.2 Hz` handheld walk bob across a sunlit countryside footpath with a weathered dry-stone wall on the left, sandy dirt path in the centre, green grass and trees on the right, and pale-blue sky with light clouds above. Input flash count: worst block `1.5` flashes a second (from `0.00 s`), whole frame `0.0`.
-- *Dim room* (`dph-datura-3`): slow handheld pan (`+/- 0.07 W`, `1.00` to `1.08x` zoom, `0.7 Hz` sway) across a dim moonlit residential hallway with a framed wall picture, open pitch-dark central doorway, plaster walls, and wooden staircase railing on the right. Input flash count: worst block `<= 1.0` flash a second, whole frame `0.0`.
+- *Dim room* (`deliriants-3`): slow handheld pan (`+/- 0.07 W`, `1.00` to `1.08x` zoom, `0.7 Hz` sway) across a dim moonlit residential hallway with a framed wall picture, open pitch-dark central doorway, plaster walls, and wooden staircase railing on the right. Input flash count: worst block `<= 1.0` flash a second, whole frame `0.0`.
 
 Nothing here says whether any render or reference resembles what a person sees; every note compares only what differs between the renders and the named reference videos. No substance amounts are given.
 
@@ -42,13 +42,13 @@ Nothing here says whether any render or reference resembles what a person sees; 
 
 ---
 
-## 2. `dph-datura-3.json` beside videos 12 (FEETMAN100) and 4 (Stas Constantine)
+## 2. `deliriants-3.json` beside videos 12 (FEETMAN100) and 4 (Stas Constantine)
 
 ### Flash counts (`dim_room.mp4`, 640 by 360, 15 fps, seed 0)
-- **`dph-datura-3.json` at intensity 0.6:** worst block `1.0` flash a second (from `0.47 s`), whole frame `0.0` (limit `3`).
-- **`dph-datura-3.json` at intensity 1.0:** worst block `1.0` flash a second (from `0.40 s`), whole frame `0.0` (limit `3`).
-- **Tuned `dph-datura-4.json` at intensity 0.6:** worst block `1.0` flash a second (from `1.07 s`), whole frame `0.0`.
-- **Tuned `dph-datura-4.json` at intensity 1.0:** worst block `1.0` flash a second (from `2.33 s`), whole frame `0.0`.
+- **`deliriants-3.json` at intensity 0.6:** worst block `1.0` flash a second (from `0.47 s`), whole frame `0.0` (limit `3`).
+- **`deliriants-3.json` at intensity 1.0:** worst block `1.0` flash a second (from `0.40 s`), whole frame `0.0` (limit `3`).
+- **Tuned `deliriants-4.json` at intensity 0.6:** worst block `1.0` flash a second (from `1.07 s`), whole frame `0.0`.
+- **Tuned `deliriants-4.json` at intensity 1.0:** worst block `1.0` flash a second (from `2.33 s`), whole frame `0.0`.
 
 ### Three differences an eagle-eyed person sees first (most visible first)
 
@@ -59,7 +59,7 @@ Nothing here says whether any render or reference resembles what a person sees; 
 
 2. **Rhythmic bright milky vertical-smear flashes (`00:01` and `00:07`, every `6.0 s`) interrupt the dim hallway.**
    - *Kind:* **Settings** (`brightness-alteration`, `visual-haze`, `visual-acuity-suppression`).
-   - *Why it happens:* `dph-datura-3` keeps video 1's daylight overexposure burst waves (`brightness` `+0.59/+0.29` stops, bright `visual-haze` `lightness 0.72` pulsing to `0.08`, and vertical blur `0.013` at `across 0.08`). On a dark hallway, those waves suddenly wash the room in bright vertical-streaked fog for `1..1.5 s` and snap back dark. Neither video 12 nor video 4 has periodic bright vertical glare bursts: both stay continuously dim and smoky (`meanY 0.08..0.11` in video 12), with mild round softness and slow gloom dips.
+   - *Why it happens:* `deliriants-3` keeps video 1's daylight overexposure burst waves (`brightness` `+0.59/+0.29` stops, bright `visual-haze` `lightness 0.72` pulsing to `0.08`, and vertical blur `0.013` at `across 0.08`). On a dark hallway, those waves suddenly wash the room in bright vertical-streaked fog for `1..1.5 s` and snap back dark. Neither video 12 nor video 4 has periodic bright vertical glare bursts: both stay continuously dim and smoky (`meanY 0.08..0.11` in video 12), with mild round softness and slow gloom dips.
    - *What mends it:* Remove the bright `6.0 s`/`3.0 s` glare waves; set `brightness-alteration` to a dim steady base (`-0.25` at `0.35`, `-0.55` at `1.0`) with a slow subtle gloom swell (`period 8.0`, `depth 0.12`); replace the bright `0.72` veil with steady dim smoky `visual-haze` (`lightness 0.25`, `density 0.04..0.14`); and replace the vertical streak bursts with gentle steady round `visual-acuity-suppression` (`blur 0.0015..0.0035`, `across 1.0`, `place -0.4`).
 
 3. **Heavy uniform salt-and-pepper TV snow (`visual-noise` `amount 0.14`) in place of slow-rolling dark smoke clouds and added dark orbs / shadows.**
@@ -67,11 +67,11 @@ Nothing here says whether any render or reference resembles what a person sees; 
    - *Why it happens:* At `amount 0.14`, `visual-noise` coats the entire hallway evenly in crisp bright television static. Video 4 uses a slow-rolling 10-second dark border smoke cloud over much fainter grain, and video 12 has almost no pixel grain (`dY_std = 0.0025`, measured in reply 032) and relies instead on rolling pale floor mist plus sudden bursts of 5 to 8 soft black floating orbs (`0.04..0.14 H`).
    - *What mends it:* Lower `visual-noise` peak `amount` from `0.14` to `0.055` (`size 0.003`, `colour 0.45`) and deepen `dark-edge` (`darkness 0.65`, `reach 0.65`) as settings; add scrolling fractal smoke to `visual-haze`/`dark-edge` and a new `shadow-orbs` effect to close the gap with videos 4 and 12.
 
-### Verdict on the two new effects in `dph-datura-3.json`
-- Neither `colour-shifting` nor `environmental-patterning` is used in `dph-datura-3.json`, which matches videos 4 and 12 (neither reference shifts hues or draws surface contour ridges).
+### Verdict on the two new effects in `deliriants-3.json`
+- Neither `colour-shifting` nor `environmental-patterning` is used in `deliriants-3.json`, which matches videos 4 and 12 (neither reference shifts hues or draws surface contour ridges).
 
-### Kept copy (`dph-datura-4.json`)
-- **Kept** (committed to build branch `gm-033-tuned-drafts` with a `docs/drafts/README.md` row): `dph-datura-4.json` applies the setting-only fixes above (`drifting` `amount 0.005`, `size 0.06`, `speed 0.35`; dim steady `brightness-alteration` `-0.55` with slow `8 s` `0.12` wave; dim smoky `visual-haze` `lightness 0.25`, `density 0.14`; mild round `visual-acuity-suppression` `blur 0.0035`, `across 1.0`; steady `colour-suppression` `0.75`; `dark-edge` `0.65`; `visual-noise` `amount 0.055`, `size 0.003`, `colour 0.45`). Watching `dph-datura-4` at `0.6` and `1.0` removes the swimming-pool doorway wiggle, eliminates the jarring daylight vertical-smear flashes, and replaces blinding TV snow with subtle dark-room gloom at `1.0` flash a second worst block (`0.0` whole frame).
+### Kept copy (`deliriants-4.json`)
+- **Kept** (committed to build branch `gm-033-tuned-drafts` with a `docs/drafts/README.md` row): `deliriants-4.json` applies the setting-only fixes above (`drifting` `amount 0.005`, `size 0.06`, `speed 0.35`; dim steady `brightness-alteration` `-0.55` with slow `8 s` `0.12` wave; dim smoky `visual-haze` `lightness 0.25`, `density 0.14`; mild round `visual-acuity-suppression` `blur 0.0035`, `across 1.0`; steady `colour-suppression` `0.75`; `dark-edge` `0.65`; `visual-noise` `amount 0.055`, `size 0.003`, `colour 0.45`). Watching `deliriants-4` at `0.6` and `1.0` removes the swimming-pool doorway wiggle, eliminates the jarring daylight vertical-smear flashes, and replaces blinding TV snow with subtle dark-room gloom at `1.0` flash a second worst block (`0.0` whole frame).
 
 ---
 
@@ -146,7 +146,7 @@ Nothing here says whether any render or reference resembles what a person sees; 
 
 - **`environmental-patterning` (`sensorium/effects/environmental_patterning.py`):** Good concept (self-tracking ridges cut by dark crevices), but currently breaks on outdoor scenes with sky because wide smoothing (`radius 0.02`, `detail` `4x`) leaks high slope `0.05..0.12 H` into empty sky and draws neon/black contour rings in open air. Fix: gate `allowed` by **local high-frequency texture** rather than wide-blurred boundary slope, fade `allowed` to `0` above bright sky lightness (`~0.78`), and default `radius` nearer `0.006..0.008` with lighter default `depth` (`0.15..0.25`).
 - **`colour-shifting` (`sensorium/effects/colour_shifting.py`):** Luminance-preserving rotation works cleanly with zero added flashing, but `tint` multiplies by `* grey` (`linear` luminance), which makes low-saturation bright sky take *more* pastel tint than midtone stone and earth (creating pink/yellow clouds in the sky, opposite to videos 8 and 10). Fix: multiply `tint` by a midtone bell / highlight roll-off (peaking around `grey 0.25..0.60`, fading to `0` above `0.72`), and add a wide/global hue-rotation mode for video 14's look.
-- **Kept tuned drafts on build branch `gm-033-tuned-drafts`:** `docs/drafts/lsd-6.json`, `docs/drafts/dph-datura-4.json`, `docs/drafts/psilocybin-6.json`, and `docs/drafts/dmt-2.json`, each verified with `uv run sensorium check`, rendered at `0.6` and `1.0` with flash counts well under the limit of `3`, and recorded in `docs/drafts/README.md`.
+- **Kept tuned drafts on build branch `gm-033-tuned-drafts`:** `docs/drafts/lsd-6.json`, `docs/drafts/deliriants-4.json`, `docs/drafts/psilocybin-6.json`, and `docs/drafts/dmt-2.json`, each verified with `uv run sensorium check`, rendered at `0.6` and `1.0` with flash counts well under the limit of `3`, and recorded in `docs/drafts/README.md`.
 
 
 

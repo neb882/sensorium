@@ -3,6 +3,19 @@
     uv run web/tests/make_set.py --set lsd-1           # web/rate/sets/lsd-1.json, its copies and web/rate/sets/lsd-1/parity.png
     uv run web/tests/make_set.py --frames 24 --out web/tests/rate-set-24.json --parity none --name ketamine-1-short
 
+A side whose profile names an effect of `web/prototypes.json` is **page only** (WB-44): the Python cannot render it. For
+such a side the set holds no `python` figure. The set is made in two steps, the second after the page has counted those
+sides (`web/tests/page_figures.mjs`):
+
+    uv run web/tests/make_set.py --set dmt-1                    # step 1: the set, its copies and its parity frame
+    node web/tests/page_figures.mjs dmt-1 out/dmt-1-page.json   # the page counts each page-only side in both scenes
+    uv run web/tests/make_set.py --set dmt-1 --page out/dmt-1-page.json   # step 2: adds `page` to the set's file, nothing else
+
+`seeds[side]` has one entry for each effect of the side's profile as its file has it, in its order: the seeds come from
+the Python's render of the profile with the prototypes and the side's `without` taken out, and `null` is put back at each
+place taken out. The parity frame of such a set is the Python's render of the first side with the prototypes out, and
+`parity.without` names them.
+
 `--set NAME` picks a row of `SETS` (WB-42): the substance shown to the rater, and the profiles of the sides s1, s2 and s5.
 Without it the set is the first row, `ketamine-2`.
 
@@ -64,6 +77,8 @@ SETS = {
     "ketamine-2": {"substance": "ketamine", "s1": "ketamine-draft", "s2": "ketamine", "s5": "psilocybin-draft"},
     "psilocybin-1": {"substance": "psilocybin", "s1": "psilocybin-draft", "s2": "psilocybin-1", "s5": "lsd-draft"},
     "lsd-1": {"substance": "LSD", "s1": "lsd-draft", "s2": "lsd-1", "s5": "psilocybin-draft"},
+    "dmt-1": {"substance": "DMT", "s1": "dmt-draft", "s2": "dmt-1", "s5": "lsd-draft"},
+    "deliriants-1": {"substance": "deliriants", "s1": "deliriants-draft", "s2": "deliriants-1", "s5": "ketamine-draft"},
 }
 DEFAULT_SET = "ketamine-2"
 SUBSTANCE = SETS[DEFAULT_SET]["substance"]
@@ -180,10 +195,28 @@ def profile_data(side, copies=None):
     return data
 
 
+def prototypes():
+    """The names of the page's prototypes (`web/prototypes.json`): effects only the page draws."""
+    return json.loads((WEB / "prototypes.json").read_text())
+
+
+def page_only_names(data, without=()):
+    """The prototypes a profile (as data) names after `without` is taken out, in the profile's order."""
+    protos = set(prototypes())
+    return [use["effect"] for use in data["effects"] if use["effect"] in protos and use["effect"] not in without]
+
+
+def taken_out(side, data):
+    """The effects of the whole profile that the Python's render leaves out: the side's `without` and the prototypes."""
+    return [*side["without"], *page_only_names(data, side["without"])]
+
+
 def write_profile(folder, side_id, side):
-    """The side's profile as a file whose name is the profile's own (the loader asks for that)."""
-    data = profile_data(side)
-    if side["profile"] is not None and not side["without"]:
+    """The side's profile as a file whose name is the profile's own (the loader asks for that): the profile less the effects
+    taken out, written to the work folder, or the profile's own file when nothing is taken out."""
+    whole = json.loads(profile_path(side["profile"]).read_text()) if side["profile"] is not None else None
+    data = profile_data({**side, "without": taken_out(side, whole)} if whole else side)
+    if side["profile"] is not None and not side["without"] and not page_only_names(whole):
         return profile_path(side["profile"])
     place = Path(folder) / side_id
     place.mkdir(parents=True, exist_ok=True)
@@ -219,6 +252,23 @@ def parity_frame(frames, side, intensity, profile_file, seconds):
     return done
 
 
+def seeds_of(noise_seed, file, side, whole):
+    """The side's seeds, one entry for each effect of its whole profile: those of the reduced profile in `file` (the
+    effects taken out are not in it), with `null` put back at each place taken out."""
+    reduced = iter(json.loads(noise_seed.run([str(file), str(SEED)])))
+    taken = taken_out(side, whole)
+    seeds = [None if use["effect"] in taken else next(reduced) for use in whole["effects"]]
+    if next(reduced, "end") != "end":
+        raise SystemExit(f"the seeds of {file} are longer than its profile")
+    return seeds
+
+
+def write_set(out_file, made):
+    """The one writer of a set's file, for the first step and for `--page`."""
+    Path(out_file).parent.mkdir(parents=True, exist_ok=True)
+    Path(out_file).write_text(json.dumps(made, indent=2) + "\n")
+
+
 def make(count, out_file, parity_file, name, row=None, parity_name=None):
     row = row or SETS[DEFAULT_SET]
     sides = sides_of(row)
@@ -246,17 +296,25 @@ def make(count, out_file, parity_file, name, row=None, parity_name=None):
     with tempfile.TemporaryDirectory(prefix="sensorium-set-") as work:
         work = Path(work)
         files = {side_id: write_profile(work / "profiles", side_id, side) for side_id, side in sides.items()}
+        wholes = {side_id: (json.loads(profile_path(side["profile"]).read_text()) if side["profile"] is not None else {"effects": []})
+                  for side_id, side in sides.items()}
         for side_id, file in files.items():
-            made["seeds"][side_id] = json.loads(noise_seed.run([str(file), str(SEED)]))
+            made["seeds"][side_id] = seeds_of(noise_seed, file, sides[side_id], wholes[side_id])
+        only = {side_id for side_id, whole in wholes.items() if page_only_names(whole, sides[side_id]["without"])}
         for scene in SCENES:
             inputs = frames.write(work / scene, scene, count)
             for side_id, side in sides.items():
+                if side_id in only:
+                    continue  # only the page draws it: `--page` adds its figures
                 place = work / f"{scene}-{side_id}"
                 place.mkdir()
                 figures, _ = python_count(inputs, files[side_id], side.get("intensity", INTENSITY), place)
                 made["python"][scene][side_id] = figures
         if parity_file is not None:
             side = sides[PARITY["side"]]
+            out_of_it = page_only_names(wholes[PARITY["side"]], side["without"])
+            if out_of_it:
+                made["parity"]["without"] = out_of_it
             picture = parity_frame(frames, side, side.get("intensity", INTENSITY), files[PARITY["side"]], PARITY["seconds"])
             Path(parity_file).parent.mkdir(parents=True, exist_ok=True)
             Image.fromarray(picture).save(parity_file, optimize=True)
@@ -267,8 +325,43 @@ def make(count, out_file, parity_file, name, row=None, parity_name=None):
             old.unlink()
     for profile in used:
         (copies / f"{profile}.json").write_bytes(profile_path(profile).read_bytes())
-    Path(out_file).parent.mkdir(parents=True, exist_ok=True)
-    Path(out_file).write_text(json.dumps(made, indent=2) + "\n")
+    write_set(out_file, made)
+    return made
+
+
+def add_page(set_file, figures_file):
+    """Step 2 of a set with a page-only side: adds `page` to the set's file from the figures the page counted
+    (`page_figures.mjs`), `{scene: {side: {output, input}}}`, and changes nothing else. Runs no render. Refuses figures that
+    do not cover exactly the page-only sides of both scenes."""
+    made = json.loads(Path(set_file).read_text())
+    figures = json.loads(Path(figures_file).read_text())
+    copies = Path(set_file).with_suffix("")
+    only = []
+    for side_id, side in made["sides"].items():
+        if side["profile"] is None:
+            continue
+        whole = json.loads((copies / f"{side['profile']}.json").read_text())
+        if page_only_names(whole, side.get("without", [])):
+            only.append(side_id)
+    if not only:
+        raise SystemExit("the set has no side only the page draws, so it takes no page figures")
+    for scene in made["scenes"]:
+        for side_id in made["sides"]:
+            has_python = side_id in made["python"].get(scene, {})
+            if has_python == (side_id in only):
+                raise SystemExit(f"{scene} {side_id}: the set holds {'a' if has_python else 'no'} Python figure for a side the Python {'does not draw' if has_python else 'draws'}")
+    if set(figures) != set(made["scenes"]) or any(set(figures[scene]) != set(only) for scene in made["scenes"]):
+        raise SystemExit(f"the figures must cover exactly the sides {', '.join(only)} in the scenes {', '.join(made['scenes'])}")
+    page = {}
+    for scene in made["scenes"]:
+        page[scene] = {}
+        for side_id in only:
+            figure = figures[scene][side_id]
+            if set(figure) != {"output", "input"} or not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in figure.values()):
+                raise SystemExit(f"{scene} {side_id}: a figure is an output and an input, both numbers")
+            page[scene][side_id] = {"output": float(figure["output"]), "input": float(figure["input"])}
+    made["page"] = page
+    write_set(set_file, made)
     return made
 
 
@@ -278,11 +371,15 @@ def run(argv):
     parser.add_argument("--frames", type=int, default=FRAMES, help="frames in each clip (288, 12 seconds, for a sitting)")
     parser.add_argument("--out", default=None, help="the set's file (web/rate/sets/NAME.json for --set NAME)")
     parser.add_argument("--parity", default=None, help="where to write the parity frame (web/rate/sets/NAME/parity.png for --set NAME), or none")
+    parser.add_argument("--page", default=None, help="step 2 of a set with a page-only side: the figures file of page_figures.mjs; adds `page` to the set's file and writes nothing else")
     parser.add_argument("--name", default=None, help="the set's name (the --set name, or ketamine-2)")
     args = parser.parse_args(argv)
     chosen = args.set or DEFAULT_SET
     name = args.name or chosen
     out = args.out or str(WEB / "rate" / "sets" / f"{name}.json")
+    if args.page is not None:
+        add_page(out, args.page)
+        return f"wrote {out}: page figures added\n"
     parity_default = WEB / "rate" / "sets" / name / "parity.png"
     parity = None if args.parity == "none" else (args.parity or str(parity_default))
     parity_name = f"sets/{name}/parity.png" if args.parity is None else None

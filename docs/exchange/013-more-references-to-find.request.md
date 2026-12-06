@@ -15,7 +15,7 @@ into the repository, and no file gives an amount of any substance or says how to
 1. **Replication videos and pictures,** made to show what a state looks or sounds like, for each of these.
    Up to eight for each line, the most careful first:
    - dissociatives: one line each for ketamine, DXM, nitrous oxide, PCP and its relatives, and salvia;
-   - deliriants: diphenhydramine and the nightshades (datura, belladonna);
+   - deliriants: the anticholinergic substances of the class;
    - psychedelics, each by itself where the maker names it: LSD, psilocybin, DMT, mescaline, 2C-B;
    - sound: any replication of what a state does to hearing.
    Look at least at the Effect Index's own replication pages, PsychonautWiki's pages on visual and auditory

@@ -56,7 +56,7 @@ edit either.
 
 ## Checks
 
-- `node tools/sweep.mjs psilocybin-draft lsd-draft ketamine-draft dph-datura-draft dmt-draft` prints these rows, within
+- `node tools/sweep.mjs psilocybin-draft lsd-draft ketamine-draft deliriants-draft dmt-draft` prints these rows, within
   0.1, from the drafts as they are on the branch you start from (commit f2f6832's `web/profiles/`):
 
   | Profile | Change from the step before, 0.05 to 1 |
@@ -64,7 +64,7 @@ edit either.
   | psilocybin-draft | 3.8 2.9 2.6 2.5 2.4 2.2 2.1 2.1 2 2 1.5 1.5 1.5 1.5 1.6 1.6 1.6 1.6 1.6 1.6 |
   | lsd-draft | 2.5 2.3 2.1 2.6 3.2 3.1 2.9 3 3.2 3.3 4.5 4.5 4.5 4.6 4.7 5.3 5.3 5.4 5.5 5.5 |
   | ketamine-draft | 6.8 6 3.1 3.1 6.6 6.1 6 10 24.8 24.9 5.5 5.2 4.8 4.2 3.7 3.6 3.4 3.3 3.1 3 |
-  | dph-datura-draft | 6 5.8 5.7 5.7 2.5 2.5 2.5 2.4 2.5 2.5 1.4 1.4 1.4 1.5 1.3 1.2 1.2 1.2 1.3 1.3 |
+  | deliriants-draft | 6 5.8 5.7 5.7 2.5 2.5 2.5 2.4 2.5 2.5 1.4 1.4 1.4 1.5 1.3 1.2 1.2 1.2 1.3 1.3 |
   | dmt-draft | 7 5.8 4.2 5.1 6.8 9.2 29.3 19.3 20.2 21.8 22.6 22.6 21.6 25.8 31.9 73.4 72 108.2 76.1 66.4 |
 
   | Profile | Distance from the input, 0 to 1 |
@@ -72,7 +72,7 @@ edit either.
   | psilocybin-draft | 0 3.8 6.5 8.6 10.2 11.6 12.8 13.9 14.8 15.7 16.5 17 17.4 17.9 18.4 18.9 19.4 19.9 20.4 20.9 21.5 |
   | lsd-draft | 0 2.5 4.7 6.5 8.1 10.1 11.6 12.9 14.2 15.5 16.6 17.8 18.9 19.9 21 22.1 23.2 24.3 25.4 26.5 27.6 |
   | ketamine-draft | 0 6.8 11.5 12.5 13.5 15.6 16.1 16.5 15.9 30.5 46.2 48.8 51.5 53.9 56.1 58.1 60.1 62 63.9 65.7 67.6 |
-  | dph-datura-draft | 0 6 11.8 17.5 23.1 25.5 27.9 30.1 32.4 34.5 36.7 37.9 39 40.3 41.5 42.8 43.9 45 46.2 47.4 48.6 |
+  | deliriants-draft | 0 6 11.8 17.5 23.1 25.5 27.9 30.1 32.4 34.5 36.7 37.9 39 40.3 41.5 42.8 43.9 45 46.2 47.4 48.6 |
   | dmt-draft | 0 7 12.1 14.6 18.3 23.5 30.4 23.8 26.9 29.7 32.6 33.5 34.6 34.8 37.3 40.2 81.2 133.3 84.7 78 87.6 |
 
 - The marks, worked out by hand from those rows, are these and no others:
@@ -82,7 +82,7 @@ edit either.
   | psilocybin-draft | none (median 1.8, so a jump is over 4.5) |
   | lsd-draft | none (median 3.9, so a jump is over 9.75) |
   | ketamine-draft | `flat` 0.25 to 0.4; `jump` at 0.45 and 0.5 (median 5.0, so over 12.5) |
-  | dph-datura-draft | `jump` at 0.05, 0.1, 0.15 and 0.2 (median 1.95, so over 4.875) |
+  | deliriants-draft | `jump` at 0.05, 0.1, 0.15 and 0.2 (median 1.95, so over 4.875) |
   | dmt-draft | `back` at 0.35, 0.9 and 0.95; `jump` at 0.8, 0.85, 0.9, 0.95 and 1 (median 22.2, so over 55.5) |
 
 - A 20-second clip of the DMT draft at intensity 1, `node tools/page_clip.mjs --profile web/profiles/dmt-draft.json

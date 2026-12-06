@@ -11,7 +11,7 @@
 
 - Its profile picture (`docs/images/profile.png`) shows only the first ketamine version, "slightly darker" and "darker
   and greyer". The page now lists six profiles (`web/profiles/index.json`): drafts for psilocybin, LSD, DMT and the
-  deliriant (diphenhydramine and datura), a ketamine draft and the first ketamine version.
+  deliriants, a ketamine draft and the first ketamine version.
 - The two pictures of the page (`page.png`, `phone.png`) predate the flash notice (FL-07, WB-36), the test video the page
   opens on (WB-39), the come-up and come-down (WB-30, WB-38), Save in the main row and sound in the page (WB-28).
 - Most of what the drafts look like now comes from the four effects only the page draws (`web/prototypes.json`:

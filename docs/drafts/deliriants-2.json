@@ -1,0 +1,232 @@
+{
+  "format": 1,
+  "name": "deliriants-2",
+  "class": "deliriant",
+  "about": "A second draft for deliriants, starting from deliriants-1.json and replacing the eight stepped copies with FX-17's stretched visual-acuity-suppression (across 0.08, angle 90). Clinical sources treat the class as one anticholinergic visual look (wide pupils, lost focus, glare and believable added things; docs/SUBSTANCES.md), while PsychonautWiki lists blurred vision, doubling, haze and faint drifting across the class. Tuned against video 1's state labelled 'deliriants' (which names no one substance) over the stretch before its heavy sink, using only built effects. Nobody has rated it.",
+  "effects": [
+    {
+      "effect": "magnification",
+      "standing": "guessed",
+      "source": "Seen only in video 1 (not on PsychonautWiki's deliriant pages in docs/SUBSTANCES.md). docs/REFERENCES.md ('How the footage is moved') measured video 1's deliriant state enlarging from 6 seconds in, more sideways than up and down, to 5.6 percent sideways and 3.7 percent up and down at 14 seconds (zoom 0.037, widen 1.51). Kept from deliriants-1.json. Guessed.",
+      "params": {
+        "zoom": [
+          [0, 0],
+          [0.5, 0],
+          [1, 0.037]
+        ],
+        "widen": [
+          [0, 1.51]
+        ]
+      }
+    },
+    {
+      "effect": "double-vision",
+      "standing": "guessed",
+      "source": "Described outside video 1: listed on the PsychonautWiki pages on the class and on single deliriants (docs/SUBSTANCES.md) and in docs/research/neural-models/report.md. Kept alongside the stretched blur because docs/REFERENCES.md ('Doubled copies') measured an offset of 0.013 of the height straight down (angle 90) during video 1's bursts. Two harmonic waves (6.0 s and 3.0 s, 88/12 mix) clip cleanly to 0 between bursts. Guessed.",
+      "params": {
+        "separation": {
+          "curve": [
+            [0, 0]
+          ],
+          "waves": [
+            {
+              "period": 6.0,
+              "depth": [
+                [0, 0],
+                [0.4, 0],
+                [0.7, 0.0114],
+                [1, 0.0114]
+              ],
+              "phase": 0.975
+            },
+            {
+              "period": 3.0,
+              "depth": [
+                [0, 0],
+                [0.4, 0],
+                [0.7, 0.0016],
+                [1, 0.0016]
+              ],
+              "phase": 0.7
+            }
+          ]
+        },
+        "angle": [
+          [0, 90]
+        ]
+      }
+    },
+    {
+      "effect": "visual-acuity-suppression",
+      "standing": "guessed",
+      "source": "Blur itself is described outside video 1 (clinical anticholinergic blurred vision in docs/SUBSTANCES.md and Amini et al. 2012 in docs/research/neural-models/report.md; all three PsychonautWiki pages); stretching it straight up and down (across 0.08, angle 90, FX-17) is seen only in video 1. Tightened across from 0.14 to 0.08 with blur peaking at 0.0110 so thin vertical twigs stay sharp horizontally while foliage streaks smoothly straight up and down with zero copy beading. place stays at 0 because video 1 smears the full frame during both bursts and the 14-second clip with --rise 10 ends at 03:10, before the centre-sparing sink begins at 03:13. Guessed.",
+      "params": {
+        "blur": {
+          "curve": [
+            [0, 0],
+            [0.9, 0],
+            [1, 0.0005]
+          ],
+          "waves": [
+            {
+              "period": 6.0,
+              "depth": [
+                [0, 0],
+                [0.4, 0],
+                [0.7, 0.0097],
+                [1, 0.0097]
+              ],
+              "phase": 0.975
+            },
+            {
+              "period": 3.0,
+              "depth": [
+                [0, 0],
+                [0.4, 0],
+                [0.7, 0.0013],
+                [1, 0.0013]
+              ],
+              "phase": 0.7
+            }
+          ]
+        },
+        "across": [
+          [0, 0.08]
+        ],
+        "angle": [
+          [0, 90]
+        ],
+        "place": [
+          [0, 0]
+        ]
+      }
+    },
+    {
+      "effect": "brightness-alteration",
+      "standing": "guessed",
+      "source": "Partly described outside video 1: dislike of light and glare from wide pupils appear in clinical anticholinergic cases (docs/SUBSTANCES.md; Amini et al. 2012 in docs/research/neural-models/report.md), while the rhythmic overexposure bursts are from video 1. Trimmed slightly (-0.04 stops at peak) to hold Burst 1 peak luminance at 0.673 alongside the fuller burst veil, well below the flash limit. Guessed.",
+      "params": {
+        "stops": {
+          "curve": [
+            [0, 0],
+            [0.35, 0],
+            [0.7, 0.32],
+            [1, 0.35]
+          ],
+          "waves": [
+            {
+              "period": 6.0,
+              "depth": [
+                [0, 0],
+                [0.35, 0],
+                [0.7, 0.56],
+                [1, 0.59]
+              ],
+              "phase": 0.0
+            },
+            {
+              "period": 3.0,
+              "depth": [
+                [0, 0],
+                [0.35, 0],
+                [0.7, 0.27],
+                [1, 0.29]
+              ],
+              "phase": 0.75
+            }
+          ]
+        }
+      }
+    },
+    {
+      "effect": "visual-haze",
+      "standing": "guessed",
+      "source": "Described outside video 1: listed on all three PsychonautWiki pages in docs/SUBSTANCES.md and in docs/research/neural-models/report.md. Burst veil raised to peak ~0.075 (lightness 0.72) so burst luminance spread and chroma sit nearer video 1's 0.145 and 0.270 while calm interludes stay clear. Guessed.",
+      "params": {
+        "density": {
+          "curve": [
+            [0, 0],
+            [0.9, 0],
+            [1, 0.012]
+          ],
+          "waves": [
+            {
+              "period": 6.0,
+              "depth": [
+                [0, 0],
+                [0.4, 0],
+                [0.7, 0.054],
+                [1, 0.056]
+              ],
+              "phase": 0.0
+            },
+            {
+              "period": 3.0,
+              "depth": [
+                [0, 0],
+                [0.4, 0],
+                [0.7, 0.022],
+                [1, 0.023]
+              ],
+              "phase": 0.75
+            }
+          ]
+        },
+        "lightness": [
+          [0, 0.72]
+        ]
+      }
+    },
+    {
+      "effect": "colour-suppression",
+      "standing": "guessed",
+      "source": "Seen only in video 1 (not on PsychonautWiki's deliriant pages in docs/SUBSTANCES.md). Chases video 1's brief desaturated dip right after Burst 1 clears (chroma falling to 0.153 at 03:05.25 before recovering by 03:07). Kept from Round 1 (0.195 and 0.085, giving 0.149 at 9.25 s). Guessed.",
+      "params": {
+        "greyness": {
+          "curve": [
+            [0, 0],
+            [0.92, 0],
+            [1, 0.03]
+          ],
+          "waves": [
+            {
+              "period": 6.0,
+              "depth": [
+                [0, 0],
+                [0.55, 0],
+                [0.85, 0.195],
+                [1, 0.195]
+              ],
+              "phase": 0.675
+            },
+            {
+              "period": 3.0,
+              "depth": [
+                [0, 0],
+                [0.55, 0],
+                [0.85, 0.085],
+                [1, 0.085]
+              ],
+              "phase": 0.1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "effect": "dark-edge",
+      "standing": "guessed",
+      "source": "Seen only in video 1 (not on PsychonautWiki's deliriant pages in docs/SUBSTANCES.md). Kept from deliriants-1.json (0.08 from intensity 0.95, reach 0.45) because video 1's corners stay open through Burst 1 and begin darkening only near the end of Burst 2. Guessed.",
+      "params": {
+        "darkness": [
+          [0, 0],
+          [0.95, 0],
+          [1, 0.08]
+        ],
+        "reach": [
+          [0, 0.45]
+        ]
+      }
+    }
+  ]
+}

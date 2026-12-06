@@ -13,7 +13,7 @@ Nobody has rated any picture here. Every figure is measured unless it says other
 | Grain laid on in linear light (fault 5) | `sensorium/effects/visual_noise.py` (`lay`, `srgb_slope`, `REACH`, `KEEP`), `web/effects/visual-noise.js`, `web/effects.json` written again by the command (the text of `amount`) |
 | A read beyond the frame drops out (fault 4) | `sensorium/warp.py` (`inside`, `FEATHER`), `web/lib/warp-glsl.js` (`insideWeight`, `FEATHER`); used by `double_vision.py`, `stepped_copies.py`, `chromatic_aberration.py`, `nystagmus.py` and their four page modules |
 | Tests | `tests/test_frame_edge.py` (new), `tests/test_visual_noise.py` (three new tests, the formula tests rewritten to the new rule), and tests rewritten where they pinned the old edge or the old grain: `test_mist_and_patches.py`, `test_stepped_copies.py`, `test_chromatic_aberration.py`, `test_nystagmus.py`, `test_double_vision.py`, `web/tests/ported.test.mjs`, `web/tests/stepped-copies-rays.test.mjs` |
-| Hashes written again | `noise` (grain); `clear-copies`, `clear-fringes`, `copies`, `fringes`, `double`, `nystagmus` (edge). The drafts' hashes (`dph-datura-draft`, `dmt-draft`, `ketamine-draft`, `lsd-draft`, `psilocybin-draft`) were written again in the two commits and then deleted by the merge of the base, which dropped them (HK-02) |
+| Hashes written again | `noise` (grain); `clear-copies`, `clear-fringes`, `copies`, `fringes`, `double`, `nystagmus` (edge). The drafts' hashes (`deliriants-draft`, `dmt-draft`, `ketamine-draft`, `lsd-draft`, `psilocybin-draft`) were written again in the two commits and then deleted by the merge of the base, which dropped them (HK-02) |
 | Documents | `docs/EFFECTS.md` (the effects' rows and sections, faults 4, 5 and 8 in the table), `docs/TESTS.md`, `web/README.md` |
 | Frames | `docs/reports/FX-38a/` |
 
@@ -54,14 +54,14 @@ Grain whose mean change is 0 cannot go far below a dark level, so it is much fai
 the photograph, which is mostly dark, `amount` 0.3 now looks like light grain in the mid-tones, where before it
 was heavy static that lifted the whole picture. At a grey of 0.5 the grain is what it was up to `amount` of about 0.06,
 and above that the room holds it. Most of the top of `amount`'s range now changes little except in light mid-tones. The
-drafts use 0.055 or less, where middle tones are near unchanged. `docs/reports/FX-38a/grain.jpg`, full-size crops of
-the photograph's top left:
+drafts use 0.055 or less, where middle tones are near unchanged. A picture of full-size crops of
+the photograph's top left stood here until 2026-12-05; it showed a name the project no longer uses. Its rows:
 
 | Row | Before | After |
 |---|---|---|
 | `amount` 0.06 | fine grain, shadows a little lifted | fine grain in the light parts, shadows dark |
 | `amount` 0.3 | heavy speckled static over everything, the whole picture greyed and lifted | faint grain, shadows and colour as in the input |
-| `dph-datura-draft` at 1 | grey picture with grain, darks lifted | the same grain in the greys, darks darker |
+| `deliriants-draft` at 1 | grey picture with grain, darks lifted | the same grain in the greys, darks darker |
 
 A grain that stays strong in the shadows while keeping the mean (sparse bright specks, like light that counts in
 photons) would need grain that is not symmetric. It is not built.

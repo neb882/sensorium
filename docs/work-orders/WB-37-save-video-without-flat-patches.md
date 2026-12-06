@@ -9,7 +9,7 @@
 **Why.** A visitor's "Save video" gives a file whose smooth, dim surfaces (a wall at dusk, a grey sky) break into flat
 8 by 8 patches with hard edges. The frames the page draws do not have them: the page's VP8 encode makes them.
 DR-05 measured it (`docs/reports/DR-05.md`, "Where the blotches came from"). The test was a dim smooth wall drawn in code
-(an 8-bit gradient, lossless, 1280 by 720), through `dph-datura-draft` at intensity 0.05, frame 25, in an 880 by 520 region
+(an 8-bit gradient, lossless, 1280 by 720), through `deliriants-draft` at intensity 0.05, frame 25, in an 880 by 520 region
 of the wall. The measure was the share of its 8 by 8 blocks whose luminance is flat to within 0.6 of a level.
 
 | Step | Flat blocks |

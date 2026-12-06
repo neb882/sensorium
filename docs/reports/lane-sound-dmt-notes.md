@@ -113,7 +113,7 @@ Decisions at the merge:
   2. AU-11's change detector: at `jump` 3 steady noise sometimes counts as a change, the clicks test sound counts as one at almost every block,
      and after a 12 dB step blocks keep counting for 0.15 to 0.21 s, so at `build` 1 the envelope gets back only to 0.54 to 0.57 in `build`.
      Guessed figures; worth tuning once someone listens.
-  3. The session branch's `web/README.md` says no page draft has knocks or heartbeat, but `dph-datura-draft.json` has both.
+  3. The session branch's `web/README.md` says no page draft has knocks or heartbeat, but `deliriants-draft.json` has both.
 - Handover, 2026-12-03 about 11:25 UTC: the main session merged the lane at `ca3cf2b` into the session branch (`f0d49b3`); main had not
   taken it yet when this was written. The lane checked the merge: since `ca3cf2b` the session branch changes nothing under
   `sensorium/sound/` and only `web/lib/sound/compose.js` under `web/lib/sound/` (the crossfade now guarded 8 seconds either side, the

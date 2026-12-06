@@ -84,7 +84,7 @@ written down). Python unchanged.
    Add both to `MODULES` in `web/lib/sound/render.js`. Nothing else in the page changes: the boxes come from
    `web/sound-effects.json`, which lists both already.
 2. Tests in `web/tests/sound.test.mjs` (keep the rows together): `tests/profiles/knocks.json`,
-   `tests/profiles/heartbeat.json` and `docs/drafts/dph-datura-30.json` through the page's `renderSound` equal the
+   `tests/profiles/heartbeat.json` and `docs/drafts/deliriants-30.json` through the page's `renderSound` equal the
    Python's `render_sound` within 1e-6 and stay under the caps, on the sweep, the noise and the clicks at the rates the
    file uses now and at intensities 0, 0.5 and 1 (seconds long enough that at least one knock run and two beats fall
    inside: use `every` 4 in a copy if needed). At intensity 0 the page's sound is the input's.

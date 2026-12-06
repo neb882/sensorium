@@ -125,8 +125,8 @@ Echoes fed back and resonant peaks can add level, so each of these goes through 
 
 **Substances.** Dissociatives first (ketamine, PCP and DXM). Less often depressants and antipsychotics.
 Described: Effect Index. PsychonautWiki lists it for [ketamine](https://psychonautwiki.org/wiki/Ketamine),
-[diphenhydramine](https://psychonautwiki.org/wiki/Diphenhydramine), [datura](https://psychonautwiki.org/wiki/Datura)
-and [deliriants](https://psychonautwiki.org/wiki/Deliriant), without detail.
+the pages on two single deliriants (read 2026-12-02; not named or linked since 2026-12-05) and
+[deliriants](https://psychonautwiki.org/wiki/Deliriant), without detail.
 
 **How common.** No page gives a figure. The scale item above is the only count found, and it asks about sounds
 fading and sounds growing together.
@@ -161,7 +161,7 @@ fading and sounds growing together.
 
 **Substances.** Psychedelics first (LSD, psilocybin, mescaline). Less often stimulants, cannabinoids and
 dissociatives. Described: Effect Index. PsychonautWiki lists it for LSD, psilocybin mushrooms, DMT,
-diphenhydramine and the deliriant class.
+one deliriant and the deliriant class.
 
 **How common.** No figure was found.
 
@@ -215,8 +215,8 @@ overall trim.
   hallucinations form. Described: Powers et al. 2015, read in full. The same review tables formed voices in a
   minority of healthy volunteers (Lahti et al. 2001) and a rating of "voices or sounds that were not real" that
   rose with ketamine's level in the blood (Bowdle et al. 1998).
-- Under diphenhydramine, voices and screams are commonly reported. Described: PsychonautWiki, diphenhydramine.
-  The datura and deliriant pages list hallucinated sound without detail.
+- Under one deliriant, voices and screams are commonly reported. Described: a PsychonautWiki page on one deliriant, read 2026-12-02.
+  The page on another and the class page list hallucinated sound without detail.
 - The deliriant references have garbled chattering, giggling, deep mumbling, rasping whispers, distant overlapping
   voices, growls, knocks and a slow heartbeat. Described by ear (`docs/REFERENCES.md`).
 
@@ -239,7 +239,7 @@ cannabinoids and lack of sleep. Described: Effect Index.
 | Expected sounds | Knocks, footsteps and a plain two-tone ring, made in code by modal synthesis (a short impulse into 3 to 8 damped resonances, 80 to 900 Hz for a wooden door). Rare, and placed in the room. | Effect described (Effect Index, the knock; Gouzoulis-Mayfrank et al., telephone rings; the deliriant references' knocks). Method guessed. |
 | Music | Chords made in code with soft attacks, or the clip's own noise fed through a bank of resonators tuned to a chord (see `auditory-misinterpretation`). No music by others. | Effect described (Effect Index; Powers et al.; Gouzoulis-Mayfrank et al.). Method guessed. |
 | A heartbeat, breathing | Two low thumps in a slow rhythm; slow filtered breath noise. No Effect Index entry: a plain name and `index_entry = False`. | Described in the references (video 5). Guessed as a part of any state. |
-| Screams | Far off and heavily filtered, very rare. | Described (PsychonautWiki, diphenhydramine). Not proposed: a scream is loud by nature and would lean hard on the guard. |
+| Screams | Far off and heavily filtered, very rare. | Described (a PsychonautWiki page on one deliriant). Not proposed: a scream is loud by nature and would lean hard on the guard. |
 
 ### `auditory-misinterpretation`
 
@@ -255,7 +255,7 @@ cannabinoids and lack of sleep. Described: Effect Index.
   once to say they heard it, though only noise was played. Described: [Merckelbach and van de Ven 2001](https://cris.maastrichtuniversity.nl/en/publications/another-white-christmas-fantasy-proneness-and-reports-of-hallucin/),
   from a search summary of the paper. It shows that steady noise and expectation are enough for some people.
 
-**Substances.** Deliriants first (the entry names diphenhydramine, datura and benzydamine). Less often
+**Substances.** Deliriants first (the entry names three single deliriants). Less often
 psychedelics, dissociatives and heavy or anxious cannabis use. Described: Effect Index.
 
 **How common.** No figure was found.
@@ -323,7 +323,7 @@ level below is subject to it.
   cannabinoids cause it most. Deliriants are named for the backward kind. The entry says nothing about sound.
   Described: [Effect Index, time distortion](https://effectindex.com/effects/time-distortion).
 - PsychonautWiki calls it a signature effect of LSD, mostly as slowing; at a DMT breakthrough a few minutes can
-  feel like lifetimes; under ketamine people may lose track of how much time has passed; under diphenhydramine it
+  feel like lifetimes; under ketamine people may lose track of how much time has passed; under one deliriant it
   is noticeable but not extreme. Described: the substance pages.
 - Under psilocybin, 12 volunteers reproduced intervals longer than about 2.5 seconds less well, could not keep
   taps in step with beats more than 2 seconds apart, and tapped more slowly at their own preferred pace.
@@ -445,13 +445,13 @@ What it suggests (guessed): the built muffling and the in-flight distant reverb 
 in both directions add the coming and going. Bands that come apart, and noise heard as rhythm or music, come only
 at the top, and only over quiet, steady sound.
 
-### Diphenhydramine and datura
+### Deliriants
 
 | Order | Effect | Why |
 |---|---|---|
-| 1 | `auditory-hallucination`: voices | Voices and screams commonly reported (PsychonautWiki, diphenhydramine). The Effect Index names deliriants among the first classes. The deliriant references rest on voices. |
-| 2 | `auditory-misinterpretation` | The Effect Index names deliriants first, and diphenhydramine and datura by name. |
-| 3 | `auditory-suppression` | Listed on the diphenhydramine, datura and deliriant pages. The deliriant reference is muffled in each burst. |
+| 1 | `auditory-hallucination`: voices | Voices and screams commonly reported (a PsychonautWiki page on one deliriant). The Effect Index names deliriants among the first classes. The deliriant references rest on voices. |
+| 2 | `auditory-misinterpretation` | The Effect Index names deliriants first, and two single deliriants by name. |
+| 3 | `auditory-suppression` | Listed on the pages on two single deliriants and on the class page. The deliriant reference is muffled in each burst. |
 | 4 | Expected sounds: knocks, steps, a ring | The Effect Index's own example is a knock. Video 5 has knocks and a slow heartbeat. |
 | 5 | Ringing | The deliriant reference has three ringing bursts. No written source ties tinnitus to deliriants. |
 
@@ -464,7 +464,7 @@ What the clinical sources add:
 - A study of three anticholinergic drugs in 158 volunteers classed their hallucinations, confusion and incoherence
   as a simple delirium, not a psychedelic state. Described: [Ketchum et al. 1973, *Psychopharmacologia*](https://link.springer.com/article/10.1007/BF00421398),
   from a search summary of the abstract.
-- In a mass datura poisoning, 10 of 50 people had visual hallucinations, and none was recorded as hearing things.
+- In a mass poisoning with one deliriant plant, 10 of 50 people had visual hallucinations, and none was recorded as hearing things.
   Described: [Bhat et al. 2025, *Industrial Psychiatry Journal*](https://pmc.ncbi.nlm.nih.gov/articles/PMC12574776/).
 - In 602 patients with delirium of mixed causes, 92 percent of those who hallucinated saw things and 17 percent
   heard things. Described: [a 2021 *Scientific Reports* cohort](https://www.nature.com/articles/s41598-021-92578-1),
@@ -575,7 +575,7 @@ starts over when a sound changes), and a smeared time-stretch layer for time dis
 - No source with the words "far off" or "another room" for ketamine was found in a study. The distance rests on
   the Effect Index, one qualitative study (voices further away or closer) and the reference videos. Clinical
   studies more often report sounds sharpened or closer.
-- No count of hallucinated voices under diphenhydramine or datura was found. The clinical sources found either
+- No count of hallucinated voices under any one deliriant was found. The clinical sources found either
   record no auditory hallucination or do not separate it from visual. The deliriant evidence for sound is mostly
   PsychonautWiki, the Effect Index and the reference videos.
 - No study was found that measured how LSD or psilocybin changes the timbre or brightness of sound, or the feel

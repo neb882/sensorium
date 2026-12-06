@@ -8,13 +8,28 @@ import path from 'node:path';
 import { serve, launch, ROOT } from './support.mjs';
 import { SHORT_SET_FILE, routeShortParity } from './ratetools.mjs';
 
-const OUT = path.join(ROOT, 'docs/reports/WB-41');
+// `node web/tests/shoot_rate.mjs [FOLDER] [real]`: the pictures go to FOLDER (docs/reports/WB-41 unless given, WB-44). With `real` it
+// takes only the first screen of the page as it is on record, with every set of web/rate/sets/index.json, at both sizes.
+const OUT = path.resolve(ROOT, process.argv[2] ?? 'docs/reports/WB-41');
+const REAL = process.argv[3] === 'real';
 fs.mkdirSync(OUT, { recursive: true });
 const TESTS = path.dirname(SHORT_SET_FILE);
 const SETS = [['ketamine-1', 'rate-set-24'], ['second-1', 'rate-set-24b']];
 const site = await serve();
 const browser = await launch();
 try {
+  if (REAL) {
+    for (const [width, height] of [[1280, 800], [390, 844]]) {
+      const page = await browser.newPage({ viewport: { width, height } });
+      page.setDefaultTimeout(300000);
+      await page.goto(`${site.url}rate.html`);
+      await page.waitForSelector('#status[data-state="ready"]', { state: 'attached' });
+      await page.screenshot({ path: path.join(OUT, `first-${width}x${height}.jpg`), type: 'jpeg', quality: 70, fullPage: true });
+      await page.close();
+    }
+    for (const file of fs.readdirSync(OUT).filter((f) => f.endsWith('.jpg'))) console.log(`${file}: ${fs.statSync(path.join(OUT, file)).size} bytes`);
+    process.exit(0);
+  }
   for (const [width, height] of [[1280, 800], [390, 844]]) {
     const page = await browser.newPage({ viewport: { width, height } });
     page.setDefaultTimeout(300000);
@@ -26,7 +41,7 @@ try {
     await page.goto(`${site.url}rate.html`);
     await page.waitForSelector('#status[data-state="ready"]', { state: 'attached' });
     const shot = (name, full = false) => page.screenshot({ path: path.join(OUT, `${name}-${width}x${height}.jpg`), type: 'jpeg', quality: 70, fullPage: full });
-    await page.locator('#flash-ok').check();
+    await page.locator('#flash-as-made').check();
     await page.locator('label[for="basis-1-memory"]').click();
     await shot('first', true);
     await page.locator('label[for="basis-0-skipped"]').click();

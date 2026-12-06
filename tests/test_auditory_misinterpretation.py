@@ -24,7 +24,7 @@ from sensorium.sound.render import render_sound
 
 EFFECT = get_sound_effect("auditory-misinterpretation")
 PROFILE = ROOT / "tests/profiles/misinterpretation.json"
-DRAFT = ROOT / "docs/drafts/dph-datura-17.json"
+DRAFT = ROOT / "docs/drafts/deliriants-17.json"
 SETTINGS = {"every": 4.0, "length": 2.0, "bands": 16.0}
 
 

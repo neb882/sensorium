@@ -39,6 +39,21 @@ export function shareOver(a, b, levels) {
 
 export const readSet = (file = SET_FILE) => JSON.parse(fs.readFileSync(file, 'utf8'));
 
+// The effects whose frame depends on the frames before it, which the Python renders whole (`rate_frames.py`).
+const MEMORY = ['tracers', 'frame-rate-suppression'];
+
+/**
+ * A side only the page draws (WB-44): the set holds a `page` figure for it and no `python` one. Every side of every scene of a
+ * listed set has one of the two figures, and never both.
+ */
+export function isPageOnly(set, scene, side) {
+  const python = set.python?.[scene]?.[side];
+  const page = set.page?.[scene]?.[side];
+  if (python && page) throw new Error(`${scene} ${side}: the set holds a Python figure and a page figure`);
+  if (!python && !page) throw new Error(`${scene} ${side}: the set holds neither a Python figure nor a page figure`);
+  return !python;
+}
+
 /** Runs `uv run web/tests/rate_frames.py ...` in a process of its own, beside the browser's work. Resolves when it ends. */
 export function rateFramesAsync(args) {
   return new Promise((resolve, reject) => {
@@ -117,8 +132,15 @@ export function sceneTests(scene, { test, before, after, assert, serve, launch, 
     folder = tempFolder(`rate-${scene}`);
     // One Python process at a time, the sides with memory (rendered whole) first, beside the page's counting.
     let chain = Promise.resolve();
-    const slow = (side) => (set.sides[side].profile === 'psilocybin-draft' ? 2 : set.sides[side].profile === 'ketamine' ? 1 : 0);
-    const order = [...sides].sort((a, b) => slow(b) - slow(a));
+    // A side the Python cannot draw (the set holds a `page` figure for it, WB-44) has no Python render to hold it to. For the
+    // others, the sides with an effect that keeps the frames before it (as rate_frames.py's MEMORY) are rendered whole, and first.
+    const slow = (side) => {
+      const entry = set.sides[side];
+      if (entry.profile === null) return 0;
+      const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/rate/sets', SET_NAME, `${entry.profile}.json`), 'utf8'));
+      return data.effects.filter((use) => MEMORY.includes(use.effect)).length;
+    };
+    const order = sides.filter((side) => !isPageOnly(set, scene, side)).sort((a, b) => slow(b) - slow(a));
     for (const side of order) {
       const out = path.join(folder, side);
       chain = chain.then(() => rateFramesAsync(['render', SET_FILE, scene, side, out, ...KEEP]));
@@ -132,7 +154,21 @@ export function sceneTests(scene, { test, before, after, assert, serve, launch, 
     if (folder) fs.rmSync(folder, { recursive: true, force: true });
   });
 
-  for (const side of sides) {
+  for (const side of sides.filter((side) => isPageOnly(set, scene, side))) {
+    test(`${scene} through ${side}: only the page draws it; its count is the set's page figure, and it is shown`, async () => {
+      const done = await countInPage(session.page, scene, side);
+      const record = set.page[scene][side];
+      console.log(`# ${scene} ${side}: page ${done.output} (input ${done.input}), record ${JSON.stringify(record)}, ${Math.round(done.ms)} ms for ${done.frames} frames`);
+      assert.equal(done.frames, 288);
+      assert.ok(Math.abs(done.output - record.output) <= 0.5, `output ${done.output} against ${record.output}`);
+      assert.ok(Math.abs(done.input - record.input) <= 0.5, `input ${done.input} against ${record.input}`);
+      assert.equal(done.record, 'page');
+      assert.equal(done.differs, false);
+      assert.equal(done.refused, null);
+    });
+  }
+
+  for (const side of sides.filter((side) => !isPageOnly(set, scene, side))) {
     test(`${scene} through ${side}: the page's count is the set's Python figure, and its frames are within 2 levels of the Python's`, async () => {
       const done = await countInPage(session.page, scene, side, { keep: KEEP });
       console.log(`# ${scene} ${side}: page ${done.output} (input ${done.input}), Python ${JSON.stringify(done.python)}, ${Math.round(done.ms)} ms for ${done.frames} frames`);

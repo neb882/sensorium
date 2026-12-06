@@ -34,7 +34,7 @@ and send what you have: the first three bear on effects that are built and in th
 6. **The colour fringes that show only on warped edges.** Built in part: `chromatic-aberration` puts fringes
    everywhere.
 7. **The deliriant state's bursts** (02:56 onward): the vertical smear, the glare and the colour dip. Built in
-   `docs/drafts/dph-datura-2.json`; say whether it was made the way the draft makes it.
+   `docs/drafts/deliriants-2.json`; say whether it was made the way the draft makes it.
 
 ## For each item
 
