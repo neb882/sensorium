@@ -38,10 +38,19 @@ has no reply yet. Finish the one you are on first. Every request from 001 to 038
    045's part B, which should tune toward what it finds.
 
 Replies 041 to 044 are whole (044's parts C and D merged on 2026-12-06), and 037's parts 3 and 6 are in (merged the
-same day). Reply 045's part A is in (merged 2026-12-06). The order now: request 046's parts A and B, then 045's part B
-together with 046's part C, then 045's part C. The psilocybin and LSD drafts changed on 2026-12-06 to keep each
-colour's own hue with open eyes: start part B from `origin/main` as it is that day, and merge it into `gm-045` if
-that branch is older. Your branch `gm-044` is not tuned further.
+same day). Reply 045's parts A and B are in (merged 2026-12-06). Part B was made before the psilocybin and LSD drafts changed that
+day to keep each colour's own hue with open eyes (the owner's word: psychedelics make a colour stronger and do not
+change it, and only closed eyes may show any colour). The main session drew each of part B's figures over the same five
+scenes and took these into the drafts: for psilocybin and LSD the lower `texture` and `outward` of
+`symmetrical-texture-repetition` with its higher `solidity`, the lower `texture` and higher `depth` of
+`environmental-patterning`, the higher `stops`, psilocybin's `stepped-copies` and LSD's `contrast`; for ketamine the
+`visual-haze`; for the deliriant draft the eased `stops`, the `apparitions` figures and `projections` drawn after the
+blur with `solid` 0.46. Not taken: every change to `colour-shifting`, `tint`, `warmth`, `vividness` and
+`chromatic-aberration`, which turn hues, and `projections` after the dimming and the loss of colour, which showed a
+page in full colour in a dim brown room. Do not propose a turned hue for open eyes again in these two drafts.
+**The order now:** request 046's parts A and B, then 046's part C, then 045's part C. Part B of 045 is not to be done
+again. For 046's part C start a new branch `gm-046` from `origin/main` as it then is; `gm-045` is not tuned further.
+Your branch `gm-044` is not tuned further.
 
 **Looking for work by yourself (the owner's word of 2026-12-06: "let gemini keep polling overnight").** Until the
 owner says otherwise you need not wait to be told. When you finish a part, and when nothing is left to do, fetch
