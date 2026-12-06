@@ -23,7 +23,7 @@
 // up: a long or heavy video could not be saved at all.] Only where a frame gone back for is not the one the browser then
 // shows does the save start again at half the speed, up to RETRIES times. The test video is made frame by frame.
 import { Session } from './render.js';
-import { profileValues, courseDark, courseInfo } from './profile.js';
+import { profileValues, closedValues, closedLight, courseDark, courseInfo } from './profile.js';
 import { heardAt } from './sound/features.js';
 import { FlashCounter, LIMIT, AREA, shareOver } from './flash.js';
 import { WebmWriter, chunkBytes, opusHead } from './webm.js';
@@ -596,7 +596,7 @@ async function encodeSound(file, seconds, signal, change = null) {
  */
 async function drawAll({ video, frames, renderer, profile, intensity, rise, fall = 0, overrides, signal, onProgress, onFrame, width, height, duration, features = null }) {
   await frames.open();
-  const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect));
+  const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect), [], profile.closed ?? null);
   const counter = new FlashCounter();
   const input = { worstArea: 0, worstBlock: 0, worstShare: 0 }; // the input's own worst, as the command line counts it
   const chunks = [];
@@ -631,7 +631,9 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, fall
       const { intensity: now, dark } = courseDark(intensity, seconds, span, profile.comedown ?? null);
       const values = profileValues(profile, now, overrides, seconds, intensity, heardAt(features, seconds));
       const info = { index, seconds, repeat: false, ...courseInfo(span, seconds) };
-      const out = session.frame(image, values, info, { blocks: true, show: false, dark });
+      // Closed eyes (FX-47): the profile's own spells behind its blinks, with the `closed` list's values beside the main list's.
+      const closing = profile.closed ? { closedValues: closedValues(profile, now, seconds, intensity, heardAt(features, seconds)), light: closedLight(profile, now) } : {};
+      const out = session.frame(image, values, info, { blocks: true, show: false, dark, ...closing });
       const figures = counter.push(out.blocks, seconds);
       input.worstArea = Math.max(input.worstArea, figures.window.input.worstArea);
       input.worstBlock = Math.max(input.worstBlock, figures.window.input.worstBlock);

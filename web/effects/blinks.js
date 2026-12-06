@@ -116,6 +116,20 @@ export default {
     const copy = gpu.program('blinks/copy', COPY);
     const schedule = new Schedule(seed);
     return {
+      /**
+       * How the blink holds the view at this frame (FX-47), for the closed eyes of lib/render.js: `c`, how closed it holds
+       * it (the closedness times the `closed` strength), and `e`, the seconds since this blink became fully shut (0 before
+       * then, and 0 while the view is open). From the frame's exact values and seconds, so a frame drawn twice, or out of
+       * order, gives the same. A still picture is open: 0 and 0.
+       */
+      view(values, info) {
+        if (info.repeat === undefined) return { c: 0, e: 0 };
+        const { close, shut } = values;
+        const [, start] = schedule.event(info.seconds, values.every, values.uneven, floorGap(close, shut), -(close + shut));
+        const since = info.seconds - start;
+        const c = closedness(since, close, shut) * values.closed;
+        return c > 0 ? { c, e: Math.max(since - close, 0) } : { c: 0, e: 0 };
+      },
       apply({ input, output, values, info, height }) {
         let c = 0.0;
         if (info.repeat !== undefined) {

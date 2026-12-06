@@ -254,8 +254,8 @@ export function parseProfile(data, catalogue, inPage = () => true, fileName = nu
   const problems = [];
   if (!isObject(data)) throw new ProfileError('a profile is a JSON object');
   const known = ['format', 'name', 'class', 'about', 'effects'];
-  // `sound` (order AU-02a) and `comedown` (WB-40) are allowed and not needed.
-  const allowed = [...known, 'sound', 'comedown'];
+  // `sound` (order AU-02a), `comedown` (WB-40) and `closed` (FX-47) are allowed and not needed.
+  const allowed = [...known, 'sound', 'comedown', 'closed'];
   for (const key of Object.keys(data).filter((k) => !allowed.includes(k)).sort()) problems.push(`unknown key ${quote(key)}`);
   for (const key of known.filter((k) => !(k in data)).sort()) problems.push(`missing key ${quote(key)}`);
   if (problems.length) throw new ProfileError(problems.join('; '));
@@ -276,8 +276,72 @@ export function parseProfile(data, catalogue, inPage = () => true, fileName = nu
     sound = checkEntries(data.sound, 'sound', new Map(soundCatalogue.map((entry) => [entry.name, entry])), 'sound', 'sound effect', problems, () => true, SOUND_PARAMS_LACKING);
   }
   const comedown = 'comedown' in data ? checkComedown(data.comedown, problems) : null;
+  const closed = 'closed' in data ? checkClosed(data.closed, byName, inPage, problems) : null;
   if (problems.length) throw new ProfileError(problems.join('; '));
-  return { name: data.name, class: data.class, about: data.about, effects: uses, sound, comedown };
+  return { name: data.name, class: data.class, about: data.about, effects: uses, sound, comedown, closed };
+}
+
+// Closed eyes (FX-47): the range of the field's grey behind the eyelids (sRGB-encoded) and of `arrive` in seconds, and what each
+// is when left out. The same numbers as LIGHT_RANGE, ARRIVE_RANGE, LIGHT and ARRIVE in sensorium/profile.py. Guessed.
+export const CLOSED_LIGHT_RANGE = [0, 0.25];
+export const CLOSED_ARRIVE_RANGE = [0, 5];
+export const CLOSED_LIGHT = 0.03;
+export const CLOSED_ARRIVE = 0.6;
+
+/**
+ * `_closed` of the Python (FX-47): the profile's `closed`, checked, as `{ effects, light, arrive }`, or null. `effects` is a list
+ * in the shape of the profile's own, `light` a number or a curve over intensity from 0 to 0.25 (a curve as `[[x, y], ...]`), and
+ * `arrive` a number of seconds from 0 to 5. The same refusals in the same words, none repeating a value given.
+ */
+function checkClosed(raw, byName, inPage, problems) {
+  if (!isObject(raw)) {
+    problems.push('closed: must be an object with "effects", and optionally "light" and "arrive"');
+    return null;
+  }
+  for (const key of Object.keys(raw).filter((k) => !['effects', 'light', 'arrive'].includes(k)).sort()) problems.push(`closed: unknown key ${quote(key)}`);
+  let effects = [];
+  if (!('effects' in raw)) problems.push("closed: missing key 'effects'");
+  else if (!Array.isArray(raw.effects)) problems.push('closed.effects: must be a list');
+  else effects = checkEntries(raw.effects, 'closed.effects', byName, 'picture', 'effect', problems, inPage);
+  const [low, high] = CLOSED_LIGHT_RANGE;
+  let light = CLOSED_LIGHT;
+  if ('light' in raw) {
+    if (Array.isArray(raw.light)) {
+      const before = problems.length;
+      const points = checkPoints(raw.light, 'closed.light', problems);
+      if (points && points.some(([, y]) => !(y >= low && y <= high))) problems.push(`closed.light: a grey runs from ${low} to ${high}`);
+      light = points && problems.length === before ? points : null;
+    } else if (!(isNumber(raw.light) && raw.light >= low && raw.light <= high)) {
+      problems.push(`closed.light: must be a number from ${low} to ${high}, or a curve of such numbers over intensity`);
+    } else {
+      light = raw.light;
+    }
+  }
+  const [least, most] = CLOSED_ARRIVE_RANGE;
+  let arrive = CLOSED_ARRIVE;
+  if ('arrive' in raw) {
+    if (!(isNumber(raw.arrive) && raw.arrive >= least && raw.arrive <= most)) problems.push(`closed.arrive: must be a number of seconds from ${least} to ${most}`);
+    else arrive = raw.arrive;
+  }
+  return { effects, light, arrive };
+}
+
+/** The field's grey behind the eyelids at this intensity (FX-47): the profile's `closed.light`, a number or a curve, or 0.03. */
+export function closedLight(profile, intensity) {
+  const light = profile?.closed?.light;
+  if (light === undefined || light === null) return CLOSED_LIGHT;
+  return Array.isArray(light) ? interpolate(intensity, light) : light;
+}
+
+/**
+ * One object of parameter values for each effect of the profile's `closed.effects` (FX-47), made as `profileValues` makes them,
+ * from the same arguments (no sliders move them): an empty list for a profile with no `closed`.
+ */
+export function closedValues(profile, intensity, seconds = 0, hold = null, heard = null) {
+  if (!profile?.closed) return [];
+  if (!(typeof intensity === 'number' && intensity >= 0 && intensity <= 1)) throw new ProfileError(`intensity runs from 0 to 1, not ${intensity}`);
+  checkSeconds(seconds);
+  return profile.closed.effects.map((use) => valuesOf(use, intensity, {}, seconds, hold, heard));
 }
 
 /**

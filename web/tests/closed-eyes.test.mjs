@@ -1,0 +1,425 @@
+// FX-47: closed eyes. A profile's `closed` list is drawn over a flat grey field behind the eyelids: it comes up out of the
+// black of the profile's own blinks over `arrive` seconds, and the visitor's button takes the scene to the field over 0.25
+// seconds and brings the list up. These tests hold the machinery: a profile without the key draws as before and builds no
+// second session; the test profile's frames through one of its spells (open, shut, arriving, there); repeatability; the seeds
+// of the closed list; the button over a paused video and a still; reduce flashing with the button held; a saved video; and the
+// loaders. The test profiles are made here and written to no file under tests/profiles/. Nothing here is shown to a person.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { serve, launch, openPage, uv, tempFolder, ROOT } from './support.mjs';
+import { ready } from './pagetools.mjs';
+import { openAndWait, chooseProfile, setSlider, draws } from './uitools.mjs';
+import { makeClip, loadClip, canvasPixels } from './videotools.mjs';
+import { findFfmpeg, decodeWebm, encodeClip, saveAndWait, download, meanLevels } from './savetools.mjs';
+import { Schedule, floorGap } from '../effects/blinks.js';
+import { defaultSeed } from '../lib/seed.js';
+import { parseProfile } from '../lib/profile.js';
+
+const catalogue = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/effects.json'), 'utf8'));
+
+// The list behind the eyelids: grain and a haze, on a field of 0.05 (13 of 255), arriving over half a second. Guessed, for a test.
+const CLOSED_LIST = [
+  { effect: 'visual-noise', standing: 'guessed', source: 'For a test.', params: { amount: [[0, 0], [1, 0.15]], colour: [[0, 0.5]] } },
+  { effect: 'visual-haze', standing: 'guessed', source: 'For a test.', params: { density: [[0, 0], [1, 0.3]], lightness: [[0, 0.3]], patchy: [[0, 1]] } },
+];
+const CLOSED = { light: 0.05, arrive: 0.5, effects: CLOSED_LIST };
+const FIELD = Math.round(0.05 * 255);
+// The blinks of the order's test profile: `closed` 1, `shut` 2 and `lids` 1; a blink every 4 seconds with no unevenness, so that
+// the spells fall where the schedule below says.
+const BLINKS = {
+  effect: 'blinks',
+  standing: 'guessed',
+  source: 'For a test.',
+  params: { closed: [[0, 0], [1, 1]], every: [[0, 4]], uneven: [[0, 0]], close: [[0, 0.3]], shut: [[0, 2]], lids: [[0, 1]] },
+};
+const base = (name, effects, extra = {}) => ({ format: 1, name, class: 'test', about: 'For a test of closed eyes. It stands for no substance.', effects, ...extra });
+const PLAIN = base('closed-plain', [BLINKS]); // the test profile without `closed`
+const TEST = base('closed-test', [BLINKS], { closed: CLOSED }); // the test profile
+const NO_BLINKS = base('closed-button', [{ effect: 'colour-shifting', standing: 'guessed', source: 'For a test.', params: {} }], { closed: CLOSED });
+const ALONE = base('closed-alone', CLOSED_LIST); // the closed list as a plain profile
+const ALONE_SEEDS = CLOSED_LIST.map((use, i) => defaultSeed(i, `closed ${use.effect}`));
+
+// The test profile's blinks, from the blink's own schedule (its seed is the page's default for blinks at place 0).
+const CLOSE = 0.3;
+const SHUT = 2;
+const schedule = new Schedule(defaultSeed(0, 'blinks'));
+const [, secondStart] = schedule.event(3, 4, 0, floorGap(CLOSE, SHUT), -(CLOSE + SHUT));
+const FULLY_SHUT = secondStart + CLOSE; // the second blink's e = 0
+const AT = {
+  open: secondStart - 0.5, // between the first blink's opening and the second's closing
+  shut: FULLY_SHUT,
+  quarter: FULLY_SHUT + 0.25,
+  second: FULLY_SHUT + 1,
+};
+
+const W = 160;
+const H = 90;
+
+let site, browser, session, folder;
+before(async () => {
+  folder = tempFolder('closed-eyes');
+  site = await serve();
+  browser = await launch();
+  session = await openPage(browser, site);
+  await ready(session.page);
+});
+after(async () => {
+  await browser?.close();
+  await site?.close();
+  if (folder) fs.rmSync(folder, { recursive: true, force: true });
+});
+
+/** A bright chart's colour at (x, y): smooth ramps of colour, all of them bright (smooth, so that a saved video keeps it). */
+const chartAt = (x, y) => [160 + Math.round(x * 0.5), 200 + Math.round(y * 0.5), 150 + Math.round((x + y) * 0.4)];
+
+/**
+ * Draws `steps` in the page through one clip of `profile`: each step is { seconds } for a frame of the bright chart, or
+ * { alone: seconds } for the closed list drawn as a plain profile over a flat picture of the field at that time, with the closed
+ * seeds. Returns the frames' bytes as arrays, and the page's closed-eyes counts before and after.
+ */
+function drawSteps(profile, steps, intensity = 1, page = session.page) {
+  return page.evaluate(async ({ profile, steps, intensity, alone, aloneSeeds, field, W, H }) => {
+    const { closedCounts } = await import('./lib/render.js');
+    const before = { ...closedCounts };
+    const chart = new Uint8ClampedArray(W * H * 4);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      chart.set([160 + Math.round(x * 0.5), 200 + Math.round(y * 0.5), 150 + Math.round((x + y) * 0.4), 255], i);
+    }
+    const picture = new ImageData(chart, W, H);
+    const flat = new Uint8ClampedArray(W * H * 4);
+    for (let i = 0; i < flat.length; i += 4) { flat[i] = flat[i + 1] = flat[i + 2] = field; flat[i + 3] = 255; }
+    const clip = window.sensorium.clip(profile);
+    const frames = [];
+    try {
+      for (const step of steps) {
+        const out = step.alone !== undefined
+          ? await window.sensorium.render(new ImageData(flat, W, H), alone, intensity, {}, { seconds: step.alone, seeds: aloneSeeds })
+          : clip.frame(picture, intensity, {}, { seconds: step.seconds });
+        frames.push(Array.from(out.data));
+      }
+    } finally {
+      clip.dispose();
+    }
+    return { frames, before, after: { ...closedCounts } };
+  }, { profile, steps, intensity, alone: ALONE, aloneSeeds: ALONE_SEEDS, field: FIELD, W, H });
+}
+
+/** The largest difference of any channel of any pixel (alpha left out), and how many bytes differ. */
+function worst(a, b) {
+  let most = 0;
+  let differ = 0;
+  for (let i = 0; i < a.length; i++) {
+    if (i % 4 === 3) continue;
+    const d = Math.abs(a[i] - b[i]);
+    if (d > most) most = d;
+    if (d) differ += 1;
+  }
+  return { most, differ };
+}
+
+const brightest = (rgba) => { let top = 0; for (let i = 0; i < rgba.length; i++) if (i % 4 !== 3 && rgba[i] > top) top = rgba[i]; return top; };
+
+test('a profile with no closed key builds no second session and runs no mix pass; its frames are as they were', async () => {
+  const got = await drawSteps(PLAIN, [AT.open, AT.shut, AT.quarter, AT.second, 0].map((seconds) => ({ seconds })));
+  assert.deepEqual(got.after, got.before, 'the closed-eyes counts did not move');
+  const withKey = await drawSteps(TEST, [{ seconds: AT.second }]);
+  assert.equal(withKey.after.sessions - withKey.before.sessions, 1, 'a profile with the key builds one closed session');
+  assert.equal(withKey.after.mixes - withKey.before.mixes, 1, 'and runs the mix in its spell');
+});
+
+test('the test profile over a bright chart through a spell: open and at the shut it is the profile without closed, exactly; arriving it lies between black and the closed picture; once there it is the closed picture alone within 2 levels', async () => {
+  const times = [AT.open, AT.shut, AT.quarter, AT.second];
+  const plain = await drawSteps(PLAIN, times.map((seconds) => ({ seconds })));
+  const got = await drawSteps(TEST, [...times.map((seconds) => ({ seconds })), { alone: AT.quarter }, { alone: AT.second }]);
+  const [open, shut, quarter, second, aloneQuarter, aloneSecond] = got.frames;
+  assert.deepEqual(worst(open, plain.frames[0]), { most: 0, differ: 0 }, `open at ${AT.open.toFixed(3)} s`);
+  assert.ok(brightest(open) > 150, 'the open frame shows the chart');
+  assert.deepEqual(worst(shut, plain.frames[1]), { most: 0, differ: 0 }, `fully shut at ${AT.shut.toFixed(3)} s (e 0)`);
+  assert.equal(brightest(shut), 0, 'and it is black');
+  // e of 0.25 of an arrive of 0.5: w is smooth(0.5) = 0.5, so the frame is half the closed picture over black.
+  const above = quarter.filter((v, i) => i % 4 !== 3 && v > 0).length;
+  assert.ok(above > 0, 'arriving, the closed picture shows');
+  let over = 0;
+  for (let i = 0; i < quarter.length; i++) if (i % 4 !== 3 && quarter[i] > aloneQuarter[i] + 1) over += 1;
+  assert.equal(over, 0, 'arriving, no channel is above the closed picture');
+  const half = worst(quarter, aloneQuarter.map((v, i) => (i % 4 === 3 ? 255 : Math.round(v * 0.5))));
+  assert.ok(half.most <= 2, `arriving, it is half the closed picture within 2 levels: ${half.most}`);
+  const there = worst(second, aloneSecond);
+  assert.ok(there.most <= 2, `at e of 1 second it is the closed picture alone: ${there.most} levels off at most`);
+  assert.ok(brightest(aloneSecond) > FIELD + 5, 'the closed picture is more than the flat field');
+});
+
+test('a frame inside a spell is the same drawn first, drawn again and drawn after a later frame', async () => {
+  const t = AT.quarter;
+  const got = await drawSteps(TEST, [{ seconds: t }, { seconds: t }, { seconds: AT.second }, { seconds: t }]);
+  const [first, again, , afterLater] = got.frames;
+  assert.deepEqual(worst(again, first), { most: 0, differ: 0 }, 'drawn again');
+  assert.deepEqual(worst(afterLater, first), { most: 0, differ: 0 }, 'drawn after a later frame');
+  const fresh = await drawSteps(TEST, [{ seconds: t }]);
+  assert.deepEqual(worst(fresh.frames[0], first), { most: 0, differ: 0 }, 'drawn by a new clip');
+});
+
+test('seeds: an effect added at the end of effects leaves the closed picture as it was, and the same visual-noise at place 0 of both lists draws two different fields', async () => {
+  const more = base('closed-more', [BLINKS, { effect: 'visual-noise', standing: 'guessed', source: 'For a test.', params: { amount: [[0, 0], [1, 0.2]] } }], { closed: CLOSED });
+  const a = await drawSteps(TEST, [{ seconds: AT.second }]);
+  const b = await drawSteps(more, [{ seconds: AT.second }]);
+  assert.deepEqual(worst(b.frames[0], a.frames[0]), { most: 0, differ: 0 }, 'the closed picture\'s bytes are the same');
+  // visual-noise at place 0 of both lists, blinks after it.
+  const noise = { effect: 'visual-noise', standing: 'guessed', source: 'For a test.', params: { amount: [[0, 0], [1, 0.3]] } };
+  const both = base('closed-both', [noise, BLINKS], { closed: { light: 0.05, arrive: 0.5, effects: [noise] } });
+  const behind = await drawSteps(both, [{ seconds: AT.second }]);
+  const mainField = await session.page.evaluate(async ({ noise, seconds, field, W, H }) => {
+    const flat = new Uint8ClampedArray(W * H * 4);
+    for (let i = 0; i < flat.length; i += 4) { flat[i] = flat[i + 1] = flat[i + 2] = field; flat[i + 3] = 255; }
+    const profile = { format: 1, name: 'main-noise', class: 'test', about: 'For a test.', effects: [noise] };
+    return Array.from((await window.sensorium.render(new ImageData(flat, W, H), profile, 1, {}, { seconds })).data);
+  }, { noise, seconds: AT.second, field: FIELD, W, H });
+  const apart = worst(behind.frames[0], mainField);
+  assert.ok(apart.differ > W * H, `the field the main list's seed draws is not the closed list's: ${apart.differ} bytes differ`);
+});
+
+/** Freezes the page's clock (performance.now) where it is, so that a test moves the button's time itself. */
+const FREEZE = () => {
+  const real = performance.now.bind(performance);
+  window.__realNow = real;
+  window.__frozen = null;
+  performance.now = () => (window.__frozen ?? real());
+};
+const setClock = (page, ms) => page.evaluate((value) => { window.__frozen = value; }, ms);
+const realNow = (page) => page.evaluate(() => window.__realNow());
+/** Waits for two more draws of the page, so that the canvas is drawn at the clock as it is now. */
+async function settle(page) {
+  const start = await draws(page);
+  await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) >= n + 2, start, { timeout: 20000 });
+}
+const allNear = (rgba, level, by = 2) => { let most = 0; for (let i = 0; i < rgba.length; i++) if (i % 4 !== 3) most = Math.max(most, Math.abs(rgba[i] - level)); return most <= by ? true : most; };
+
+/** The closed list alone over the field, as the button draws it: at the closed picture's clock `seconds`. */
+async function aloneAt(page, seconds, width, height, intensity = 1) {
+  return page.evaluate(async ({ alone, seeds, seconds, field, width, height, intensity }) => {
+    const flat = new Uint8ClampedArray(width * height * 4);
+    for (let i = 0; i < flat.length; i += 4) { flat[i] = flat[i + 1] = flat[i + 2] = field; flat[i + 3] = 255; }
+    return Array.from((await window.sensorium.render(new ImageData(flat, width, height), alone, intensity, {}, { seconds, seeds })).data);
+  }, { alone: ALONE, seeds: ALONE_SEEDS, seconds, field: FIELD, width, height, intensity });
+}
+
+test('the button over a paused video: the scene is gone 0.3 seconds after the press, the closed picture is there once arrive has passed, and 0.3 seconds after the release it is the open picture again; at intensity 0 it still takes the picture to the field', { timeout: 240000 }, async () => {
+  const clip = await makeClip(browser, { width: 160, height: 90, seconds: 2 });
+  const opened = await openAndWait(browser, site, openPage, { init: FREEZE });
+  const { page } = opened;
+  try {
+    await chooseProfile(page, NO_BLINKS, 'closed-button.json');
+    await page.locator('#intensity').waitFor({ state: 'visible' });
+    await setSlider(page, '#intensity', 1);
+    await loadClip(page, clip, 'clip.webm');
+    assert.notEqual(await page.locator('#play').getAttribute('data-playing'), 'true', 'the video waits paused');
+    const t0 = await realNow(page);
+    await setClock(page, t0);
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const open = await canvasPixels(page);
+    assert.equal(await page.locator('#closed-eyes').getAttribute('aria-pressed'), 'false');
+    await page.locator('#closed-eyes').click();
+    assert.equal(await page.locator('#closed-eyes').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#closed-eyes').getAttribute('aria-label'), 'Open your eyes');
+    await setClock(page, t0 + 300);
+    await settle(page);
+    const gone = await canvasPixels(page);
+    assert.equal(allNear(gone.rgba, FIELD), true, `0.3 seconds after the press every pixel is within 2 levels of the field (${FIELD})`);
+    const there = t0 + 900; // p reached 1 at 0.25 seconds; 0.65 seconds later is past the arrive of 0.5
+    await setClock(page, there);
+    await settle(page);
+    const shown = await canvasPixels(page);
+    const wanted = await aloneAt(page, there / 1000, shown.width, shown.height);
+    const off = worst(shown.rgba, wanted);
+    assert.ok(off.most <= 2, `once arrive has passed it is the closed picture: ${off.most} levels off at most`);
+    await page.keyboard.press('e'); // the E key opens them again
+    assert.equal(await page.locator('#closed-eyes').getAttribute('aria-pressed'), 'false');
+    await setClock(page, there + 300);
+    await settle(page).catch(() => {}); // the redraws stop once p is back at 0
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const back = await canvasPixels(page);
+    assert.ok(worst(back.rgba, open.rgba).most <= 2, '0.3 seconds after the release it is the open picture again');
+    // Intensity 0: the effects are off, and the button still takes the picture to the field.
+    await setSlider(page, '#intensity', 0);
+    await page.keyboard.press('e');
+    await setClock(page, there + 1000);
+    await settle(page);
+    assert.equal(allNear((await canvasPixels(page)).rgba, FIELD), true, 'at intensity 0 the button takes the picture to the field');
+    await page.keyboard.press('e');
+    assert.deepEqual(opened.problems, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test('the button on a still: two frames a second apart differ while held, and the open still afterwards is the still before the press, exactly', { timeout: 120000 }, async () => {
+  const opened = await openAndWait(browser, site, openPage, { init: FREEZE });
+  const { page } = opened;
+  try {
+    await chooseProfile(page, NO_BLINKS, 'closed-button.json');
+    await page.locator('#intensity').waitFor({ state: 'visible' });
+    await setSlider(page, '#intensity', 1);
+    const t0 = await realNow(page);
+    await setClock(page, t0);
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const before = await canvasPixels(page);
+    await page.locator('#closed-eyes').click();
+    await setClock(page, t0 + 1000);
+    await settle(page);
+    const a = await canvasPixels(page);
+    await setClock(page, t0 + 2000);
+    await settle(page);
+    const b = await canvasPixels(page);
+    assert.ok(worst(a.rgba, b.rgba).differ > 0, 'two frames a second apart differ while held');
+    assert.ok(worst(a.rgba, before.rgba).most > 20, 'the still is gone while held');
+    await page.locator('#closed-eyes').click();
+    await setClock(page, t0 + 2400);
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
+    const afterwards = await canvasPixels(page);
+    assert.equal(afterwards.hash, before.hash, 'the open still afterwards is the still before the press, exactly');
+    assert.deepEqual(opened.problems, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test('reduce flashing with the button held: the guard acts (damp below 1), and no frame\'s brightest pixel is above the closed picture\'s brightest by more than 2 levels', async () => {
+  const got = await session.page.evaluate(async ({ closedProfile, aloneSeeds, W, H }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { createRenderer, Session } = await import('./lib/render.js');
+    const { parseProfile, closedValues, closedLight } = await import('./lib/profile.js');
+    const { Guard } = await import('./lib/guard.js');
+    const modules = (await import('./effects/index.js')).default;
+    const catalogue = await (await fetch('./effects.json')).json();
+    // A made-up effect that flashes the picture dark and back on alternate frames, so that the guard acts.
+    const flasher = { name: 'test-flash', summary: '', flicker: true, built_to: '', params: [{ name: 'depth', low: 0, high: 1, default: 0, does: '', strength: true, steady: false }] };
+    const flashModule = {
+      name: 'test-flash',
+      create(gpu) {
+        const program = gpu.program('test-flash', 'uniform sampler2D uImage; uniform float uDepth; out vec4 outColour; void main() { outColour = vec4(texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb * (1.0 - uDepth), 1.0); }');
+        return { apply({ input, output, values }) { gpu.pass({ program, inputs: { uImage: input }, uniforms: { uDepth: values.depth }, target: output }); }, dispose() {} };
+      },
+    };
+    const gpu = createGpu(document.createElement('canvas'));
+    const renderer = createRenderer(gpu, (name) => (name === 'test-flash' ? flashModule : modules.find((m) => m.name === name)));
+    const parsed = parseProfile(closedProfile, catalogue);
+    const made = new Session(renderer, W, H, [flasher], [1], parsed.closed);
+    const alone = new Session(renderer, W, H, parsed.closed.effects.map((use) => use.effect), aloneSeeds);
+    const guard = new Guard();
+    // The input: a bright picture that flickers a little by itself.
+    const picture = (n) => {
+      const data = new Uint8ClampedArray(W * H * 4);
+      for (let i = 0; i < data.length; i += 4) { data[i] = data[i + 1] = data[i + 2] = n % 2 ? 235 : 225; data[i + 3] = 255; }
+      return { width: W, height: H, data };
+    };
+    const flat = new Uint8ClampedArray(W * H * 4);
+    for (let i = 0; i < flat.length; i += 4) { flat[i] = flat[i + 1] = flat[i + 2] = Math.round(closedLight(parsed, 1) * 255); flat[i + 3] = 255; }
+    const rows = [];
+    const press = 24; // the button goes down after a second of flashing, by which time the guard has acted
+    for (let n = 0; n < 96; n++) {
+      const seconds = n / 24;
+      const damp = guard.begin(seconds, false);
+      const eyes = n >= press ? { p: Math.min(1, (n - press) / 6), since: Math.max(0, (n - press - 6) / 24), seconds } : null;
+      const shut = closedValues(parsed, 1, seconds);
+      const out = made.frame(picture(n), [{ depth: n % 2 ? 0.9 : 0 }], { index: n, seconds, repeat: false }, { blocks: true, damp, eyes, closedValues: shut, light: closedLight(parsed, 1) });
+      guard.finish(out.blocks, seconds, false);
+      let top = 0;
+      for (let i = 0; i < out.data.length; i++) if (i % 4 !== 3 && out.data[i] > top) top = out.data[i];
+      let closedTop = 0;
+      if (eyes && eyes.p === 1) {
+        const pic = alone.frame({ width: W, height: H, data: flat }, shut, { index: n, seconds, repeat: false });
+        for (let i = 0; i < pic.data.length; i++) if (i % 4 !== 3 && pic.data[i] > closedTop) closedTop = pic.data[i];
+      }
+      rows.push({ n, damp, p: eyes?.p ?? 0, top, closedTop });
+    }
+    made.dispose();
+    alone.dispose();
+    return rows;
+  }, { closedProfile: NO_BLINKS, aloneSeeds: ALONE_SEEDS, W, H });
+  const held = got.filter((row) => row.p === 1);
+  assert.ok(held.some((row) => row.damp < 1), `the guard acts while the button is held: damp ${held.map((row) => row.damp.toFixed(2)).join(' ')}`);
+  assert.ok(got.some((row) => row.p === 0 && row.top > 200), 'before the press the bright scene shows');
+  for (const row of held) assert.ok(row.top <= row.closedTop + 2, `frame ${row.n} (damp ${row.damp.toFixed(2)}): brightest ${row.top}, the closed picture's ${row.closedTop}`);
+});
+
+test('a saved video of the test profile holds the closed picture in its spell: the frame at e of 1 second within a mean of 3 levels', { timeout: 300000 }, async () => {
+  const ffmpeg = findFfmpeg();
+  const width = 160;
+  const height = 120;
+  const rgb = new Uint8Array(width * height * 3);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    rgb.set(chartAt(x, y), (y * width + x) * 3);
+  }
+  const fps = 24;
+  const count = Math.ceil((AT.second + 0.5) * fps);
+  const bytes = await encodeClip(session.page, { count: 1, width, height, rgb: [rgb] }, { fps, repeat: count });
+  const opened = await openAndWait(browser, site, openPage);
+  const { page } = opened;
+  try {
+    await chooseProfile(page, TEST, 'closed-test.json');
+    await page.locator('#intensity').waitFor({ state: 'visible' });
+    await setSlider(page, '#intensity', 1);
+    await loadClip(page, bytes, 'chart.webm');
+    const ended = await saveAndWait(page);
+    assert.equal(ended.state, 'done', ended.words);
+    const file = path.join(folder, 'closed-saved.webm');
+    await download(page, file);
+    const saved = decodeWebm(ffmpeg, file, path.join(folder, 'closed-saved'));
+    const index = Math.round(AT.second * fps);
+    const seconds = Math.round((index * 1000) / fps) / 1000;
+    const wanted = await aloneAt(page, seconds, width, height);
+    const wantedRgb = wanted.filter((_, i) => i % 4 !== 3);
+    const mean = meanLevels(saved.rgb[index], wantedRgb);
+    assert.ok(mean <= 3, `frame ${index} (${seconds} s, e ${(seconds - FULLY_SHUT).toFixed(3)}) is ${mean.toFixed(2)} levels off the closed picture on average`);
+    const openIndex = Math.round(AT.open * fps);
+    const openMean = meanLevels(saved.rgb[openIndex], rgb);
+    assert.ok(openMean <= 3, `and an open frame is the chart: ${openMean.toFixed(2)} levels off on average`);
+    assert.deepEqual(opened.problems, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test('the loaders refuse a closed with an unknown key, an effect that does not exist, light out of range and arrive out of range, each naming the place; a profile with the key loads and check names closed eyes as page only', () => {
+  const cases = [
+    [{ ...CLOSED, colour: 1 }, /closed: unknown key 'colour'/],
+    [{ ...CLOSED, effects: [{ effect: 'no-such-effect', standing: 'guessed', source: 'x', params: {} }] }, /closed\.effects\[0\]: no effect named 'no-such-effect'/],
+    [{ ...CLOSED, light: 0.3 }, /closed\.light: must be a number from 0 to 0\.25/],
+    [{ ...CLOSED, light: [[0, 0.02], [1, 0.4]] }, /closed\.light: a grey runs from 0 to 0\.25/],
+    [{ ...CLOSED, arrive: 6 }, /closed\.arrive: must be a number of seconds from 0 to 5/],
+    [{ ...CLOSED, arrive: -1 }, /closed\.arrive: must be a number of seconds from 0 to 5/],
+  ];
+  const files = cases.map(([closed], n) => {
+    const file = path.join(folder, `bad-${n}.json`);
+    fs.writeFileSync(file, JSON.stringify(base(`bad-${n}`, [BLINKS], { closed })));
+    return file;
+  });
+  cases.forEach(([closed, pattern], n) => {
+    assert.throws(() => parseProfile(base(`bad-${n}`, [BLINKS], { closed }), catalogue), pattern, `the page, case ${n}`);
+    const said = uv(['python', '-c', [
+      'import sys',
+      'from sensorium.profile import load_profile, ProfileError',
+      'try:',
+      `    load_profile(${JSON.stringify(files[n])})`,
+      '    print("loaded")',
+      'except ProfileError as error:',
+      '    print(error)',
+    ].join('\n')]);
+    assert.match(said, pattern, `the Python, case ${n}: ${said}`);
+  });
+  const good = parseProfile(TEST, catalogue);
+  assert.equal(good.closed.effects.length, 2);
+  assert.equal(good.closed.light, 0.05);
+  assert.equal(good.closed.arrive, 0.5);
+  assert.equal(parseProfile(PLAIN, catalogue).closed, null);
+  const file = path.join(folder, 'closed-test.json');
+  fs.writeFileSync(file, JSON.stringify(TEST));
+  assert.match(uv(['sensorium', 'check', file]), /page only: closed eyes/);
+});
+
+test('no console errors or failed requests during the tests of closed eyes', () => {
+  assert.deepEqual(session.problems, []);
+});

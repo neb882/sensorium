@@ -154,6 +154,67 @@ def _comedown(raw, problems: list[str]) -> Comedown | None:
     return Comedown(float(start), float(dip)) if good else None
 
 
+# Closed eyes (FX-47): the range of the field's grey behind the eyelids (sRGB-encoded) and of `arrive` in seconds, and what
+# each is when left out. The same numbers as CLOSED_LIGHT_RANGE, CLOSED_ARRIVE_RANGE, CLOSED_LIGHT and CLOSED_ARRIVE of
+# `web/lib/profile.js`. Guessed.
+LIGHT_RANGE = (0.0, 0.25)
+ARRIVE_RANGE = (0.0, 5.0)
+LIGHT = 0.03
+ARRIVE = 0.6
+
+
+@dataclass(frozen=True)
+class Closed:
+    """What is seen behind the eyelids (FX-47, the profile's `closed`): a list of effects drawn over a flat grey field
+    (`light`, a number or a curve over intensity), which comes up `arrive` seconds after the view is fully shut. Only the
+    page draws it; the Python render ignores it, and a blink is black there. Every figure a profile gives it is a guess."""
+
+    effects: tuple[EffectUse, ...]
+    light: float | Curve = LIGHT
+    arrive: float = ARRIVE
+    # The prototypes the list names, in their order, which the page alone draws.
+    prototypes: tuple[str, ...] = ()
+
+
+def _closed(raw, problems: list[str]) -> Closed | None:
+    """The profile's `closed`, checked: the page's `checkClosed` refuses the same things in the same words. No message
+    repeats the value given."""
+    if not isinstance(raw, dict):
+        problems.append('closed: must be an object with "effects", and optionally "light" and "arrive"')
+        return None
+    for key in sorted(set(raw) - {"effects", "light", "arrive"}):
+        problems.append(f"closed: unknown key {key!r}")
+    effects: list[EffectUse] = []
+    prototypes: list[str] = []
+    if "effects" not in raw:
+        problems.append("closed: missing key 'effects'")
+    elif not isinstance(raw["effects"], list):
+        problems.append("closed.effects: must be a list")
+    else:
+        effects = _entries(raw["effects"], "closed.effects", all_effects(), "picture", "effect", problems, prototypes)
+    low, high = LIGHT_RANGE
+    light: float | Curve = LIGHT
+    if "light" in raw:
+        if isinstance(raw["light"], list):
+            before = len(problems)
+            points = _points(raw["light"], "closed.light", problems)
+            if points is not None and any(not low <= y <= high for _, y in points):
+                problems.append(f"closed.light: a grey runs from {low:g} to {high:g}")
+            light = points if points is not None and len(problems) == before else LIGHT
+        elif _number(raw["light"]) and low <= raw["light"] <= high:
+            light = float(raw["light"])
+        else:
+            problems.append(f"closed.light: must be a number from {low:g} to {high:g}, or a curve of such numbers over intensity")
+    least, most = ARRIVE_RANGE
+    arrive = ARRIVE
+    if "arrive" in raw:
+        if _number(raw["arrive"]) and least <= raw["arrive"] <= most:
+            arrive = float(raw["arrive"])
+        else:
+            problems.append(f"closed.arrive: must be a number of seconds from {least:g} to {most:g}")
+    return Closed(tuple(effects), light, arrive, tuple(prototypes))
+
+
 @dataclass(frozen=True)
 class Profile:
     name: str
@@ -166,6 +227,8 @@ class Profile:
     # How the profile comes down (WB-40): by way of black, back at an intensity of its own. None comes down as the come-up
     # run backwards (`sensorium.render.course`).
     comedown: Comedown | None = None
+    # What is seen behind the eyelids (FX-47): drawn only by the page. None for a profile without the key.
+    closed: Closed | None = None
 
     @property
     def hears(self) -> bool:
@@ -394,10 +457,10 @@ def parse_profile(data, name: str | None = None) -> Profile:
     problems: list[str] = []
     if not isinstance(data, dict):
         raise ProfileError("a profile is a JSON object")
-    # `sound` and `comedown` (WB-40) are allowed and not needed. There is no key that switches the loudness guard off, and an unknown key
+    # `sound`, `comedown` (WB-40) and `closed` (FX-47) are allowed and not needed. There is no key that switches the loudness guard off, and an unknown key
     # is refused.
     needed = {"format", "name", "class", "about", "effects"}
-    known = needed | {"sound", "comedown"}
+    known = needed | {"sound", "comedown", "closed"}
     for key in sorted(set(data) - known):
         problems.append(f"unknown key {key!r}")
     for key in sorted(needed - set(data)):
@@ -429,9 +492,10 @@ def parse_profile(data, name: str | None = None) -> Profile:
         else:
             problems.append("sound must be a list")
     comedown = _comedown(data["comedown"], problems) if "comedown" in data else None
+    closed = _closed(data["closed"], problems) if "closed" in data else None
     if problems:
         raise ProfileError("; ".join(problems))
-    return Profile(data["name"], data["class"], data["about"], tuple(uses), tuple(sound), tuple(prototypes), comedown)
+    return Profile(data["name"], data["class"], data["about"], tuple(uses), tuple(sound), tuple(prototypes), comedown, closed)
 
 
 def load_profile(path: str | Path) -> Profile:

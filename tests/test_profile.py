@@ -357,3 +357,76 @@ def test_a_steady_parameter_is_read_at_the_hold_and_the_others_at_the_intensity(
     assert (got["swing"], got["pace"]) == (1.0, 3.0)
     assert one.values(0.25)["pace"] == 2.0, "with no hold the intensity is read"
     assert one.values(0.25, 3.0, hold=None)["pace"] == 2.0
+
+
+# Closed eyes (FX-47): the profile's `closed`, drawn only by the page. The loader checks it as it checks `effects`.
+CLOSED = {
+    "light": [[0, 0.02], [1, 0.05]],
+    "arrive": 0.5,
+    "effects": [use("visual-noise", amount=[[0, 0], [1, 0.15]]), use("visual-haze", density=[[0, 0], [1, 0.3]])],
+}
+
+
+def with_closed(closed):
+    return dict(profile_data(use("blinks", closed=[[0, 0], [1, 1]], shut=[[0, 2]])), closed=closed)
+
+
+def test_a_profile_with_closed_loads_and_one_without_has_none(tmp_path):
+    path = tmp_path / "made-up.json"
+    path.write_text(json.dumps(with_closed(CLOSED)), encoding="utf8")
+    profile = load_profile(path)
+    assert [one.effect.name for one in profile.closed.effects] == ["visual-noise", "visual-haze"]
+    assert profile.closed.light == ((0.0, 0.02), (1.0, 0.05)) and profile.closed.arrive == 0.5
+    left_out = parse_profile(with_closed({"effects": []})).closed
+    assert (left_out.effects, left_out.light, left_out.arrive) == ((), 0.03, 0.6)
+    assert parse_profile(profile_data(use("blinks"))).closed is None
+
+
+@pytest.mark.parametrize(
+    ("change", "words"),
+    [
+        ({"colour": 1}, "closed: unknown key 'colour'"),
+        ({"effects": [use("no-such-effect")]}, "closed.effects[0]: no effect named 'no-such-effect'"),
+        ({"effects": [use("visual-noise", amount=[[0, 0.1]])]}, "closed.effects[0] (visual-noise).amount: a strength parameter"),
+        ({"light": 0.3}, "closed.light: must be a number from 0 to 0.25"),
+        ({"light": [[0, 0.02], [1, 0.4]]}, "closed.light: a grey runs from 0 to 0.25"),
+        ({"arrive": 6}, "closed.arrive: must be a number of seconds from 0 to 5"),
+        ({"arrive": -0.1}, "closed.arrive: must be a number of seconds from 0 to 5"),
+        ({"arrive": True}, "closed.arrive: must be a number of seconds from 0 to 5"),
+    ],
+)
+def test_closed_is_refused_where_it_is_wrong_with_a_message_that_names_the_place(tmp_path, change, words):
+    path = tmp_path / "made-up.json"
+    path.write_text(json.dumps(with_closed({**CLOSED, **change})), encoding="utf8")
+    with pytest.raises(ProfileError) as caught:
+        load_profile(path)
+    assert words in str(caught.value)
+
+
+def test_closed_without_effects_or_not_an_object_is_refused():
+    with pytest.raises(ProfileError, match="closed: missing key 'effects'"):
+        parse_profile(with_closed({"light": 0.05}))
+    with pytest.raises(ProfileError, match='closed: must be an object with "effects"'):
+        parse_profile(with_closed([1]))
+
+
+def test_check_names_closed_eyes_as_page_only_and_the_render_ignores_closed(tmp_path, capsys):
+    from sensorium.cli import main
+
+    shut = tmp_path / "made-up.json"
+    shut.write_text(json.dumps(with_closed(CLOSED)), encoding="utf8")
+    assert main(["check", str(shut)]) == 0
+    assert "page only: closed eyes" in capsys.readouterr().out
+    plain = tmp_path / "plain" / "made-up.json"
+    plain.parent.mkdir()
+    plain.write_text(json.dumps({k: v for k, v in with_closed(CLOSED).items() if k != "closed"}), encoding="utf8")
+    assert main(["check", str(plain)]) == 0
+    assert "page only" not in capsys.readouterr().out
+    source = tmp_path / "scene.png"
+    assert main(["synth", "scene", str(source)]) == 0
+    outs = []
+    for name, profile in (("shut", shut), ("plain", plain)):
+        target = tmp_path / f"{name}.png"
+        assert main(["render", str(source), "-p", str(profile), "-i", "1", "-o", str(target)]) == 0
+        outs.append(target.read_bytes())
+    assert outs[0] == outs[1]

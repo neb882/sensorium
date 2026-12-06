@@ -34,7 +34,8 @@ not depend on the frames that came before. A still picture, which has no frame r
 very array. `every`, `uneven`, `close` and `shut` set where the blinks fall, so each is steady: one value for a render.
 
 What it leaves out (`docs/REFERENCES.md`): a picture that comes back soft after a blink and takes a second to clear,
-doubling that widens after a blink, and anything seen behind the closed lids.
+doubling that widens after a blink, and anything seen behind the closed lids (the page draws a profile's `closed` list
+there, FX-47; the Python render ignores it).
 """
 
 from __future__ import annotations
@@ -229,7 +230,7 @@ class Blinks(Effect):
         Param(
             "shut",
             0.0,
-            3.0,
+            12.0,
             0.3,
             "The seconds the view stays closed between closing and opening.",
             steady=True,

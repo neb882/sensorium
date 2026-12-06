@@ -5,7 +5,7 @@ import { decodePicture, encodePicture } from './lib/image.js';
 import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
 import { openTestClip } from './lib/test-clip.js';
 import { openCamera, cameraWords } from './lib/camera.js';
-import { profileValues, valuesOf, soundParamInPage, courseDark, courseInfo, courseLoops, LEAST_COURSE } from './lib/profile.js';
+import { profileValues, closedValues, closedLight, valuesOf, soundParamInPage, courseDark, courseInfo, courseLoops, LEAST_COURSE } from './lib/profile.js';
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
 import { saveVideo, Stopped, sizeFor, SAVE_HEIGHTS } from './lib/save-video.js';
@@ -333,7 +333,7 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   if (state.session?.key !== key) {
     dropSession();
     api.gpu.trim();
-    state.session = { key, session: new Session(renderer, image.width, image.height, profile.effects.map((use) => use.effect)) };
+    state.session = { key, session: new Session(renderer, image.width, image.height, profile.effects.map((use) => use.effect), [], profile.closed ?? null) };
   }
   const repeat = state.last !== null && state.last.seconds === seconds;
   const index = repeat ? state.last.index : state.frames++;
@@ -354,7 +354,9 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   // The whole frame is not read back (WB-29): it is on the canvas, and "Save picture" reads it from there.
   const timing = timings ? {} : null;
   const info = { index, seconds, repeat, ...courseInfo(courseSpan(), courseSeconds(seconds)) };
-  const out = state.session.session.frame(image, values, info, { blocks: true, damp, read: false, timing, dark });
+  // Closed eyes (FX-47): the `closed` list's values and the field's grey at this frame, and the visitor's button.
+  const closing = profile.closed ? { closedValues: closedValues(profile, now, seconds, intensity, heardNow(seconds)), light: closedLight(profile, now) } : {};
+  const out = state.session.session.frame(image, values, info, { blocks: true, damp, read: false, timing, dark, ...closing, eyes: eyesNow() });
   const figures = state.guard.finish(out.blocks, seconds, repeat);
   if (state.clip?.live) noteWarm(warming, figures);
   state.last = { index, seconds };
@@ -515,7 +517,7 @@ function draw(fromFrame = false) {
     const intensity = state.profile ? state.intensity : 0;
     state.shown = state.clip
       ? renderClipFrame(source, profile, intensity, seconds, gate && $('flash-ok').checked)
-      : api.renderParsed(source, profile, intensity, state.overrides, { allowFlicker: gate, seconds });
+      : api.renderParsed(source, profile, intensity, state.overrides, { allowFlicker: gate, seconds, eyes: eyesNow() });
     if (!state.clip) canvas.dataset.damp = '1'; // a still picture has no time, so nothing can flash and nothing is damped
     canvas.dataset.draws = String(Number(canvas.dataset.draws || 0) + 1);
     $('save').disabled = false;
@@ -640,6 +642,65 @@ function startSoundOnPress() {
     sound.resume();
   };
   for (const type of presses) document.addEventListener(type, press, true);
+}
+
+// ---- closed eyes (FX-47) ----
+
+// The seconds the visitor's button takes the scene to the field, and back. Guessed.
+const EYES_RAMP = 0.25;
+// The button's state: held or not, `p` at the last press or release (`from`) and its wall time in seconds (`at`), and `e_p`
+// as it was at the last release (`since`). It is kept in no link and no memory, and nothing but the button changes it.
+const eyes = { held: false, from: 0, at: 0, since: 0 };
+let eyesFrame = 0;
+
+/**
+ * The button at this wall time, as `Session.frame` takes it (`{ p, since, seconds }`), or null while the eyes are open. `p` climbs
+ * from where it was to 1 over EYES_RAMP seconds after a press and falls to 0 as fast after a release. `since` (`e_p`) is the wall
+ * seconds since `p` reached 1 in this hold (0 until it has: a press starts it again), and holds its value after a release.
+ * `seconds` is the closed picture's clock: the wall seconds since the page loaded.
+ */
+function eyesState(now = performance.now() / 1000) {
+  const gone = Math.max(now - eyes.at, 0);
+  if (eyes.held) {
+    const reached = eyes.at + (1 - eyes.from) * EYES_RAMP;
+    return { p: Math.min(1, eyes.from + gone / EYES_RAMP), since: now >= reached ? now - reached : 0, seconds: now };
+  }
+  return { p: Math.max(0, eyes.from - gone / EYES_RAMP), since: eyes.since, seconds: now };
+}
+
+/** What a frame is drawn with: the button's state while `p` is above 0, null otherwise. */
+function eyesNow() {
+  const now = eyesState();
+  return now.p > 0 ? now : null;
+}
+
+/** The button is pressed (`shut` true) or pressed again: the eyes close, or open. */
+function setEyes(shut) {
+  const now = performance.now() / 1000;
+  const was = eyesState(now);
+  Object.assign(eyes, { held: shut, from: was.p, at: now, since: shut ? 0 : was.since });
+  const button = $('closed-eyes');
+  const words = shut ? 'Open your eyes' : 'Close your eyes';
+  button.setAttribute('aria-pressed', String(shut));
+  button.setAttribute('aria-label', words);
+  button.querySelector('.words').textContent = words;
+  canvas.dataset.eyes = shut ? 'closed' : 'open';
+  eyesLoop();
+}
+
+/**
+ * While `p` is above 0, or the button is held, a still picture or a paused video is drawn again every animation frame, so that
+ * the scene goes and the closed picture moves on its own clock; a playing video's own frames do it. One more draw after `p`
+ * has come back to 0 shows the open picture.
+ */
+function eyesLoop() {
+  if (eyesFrame) return;
+  const step = () => {
+    eyesFrame = 0;
+    if (!playing() && api) draw();
+    if (eyes.held || eyesState().p > 0) eyesFrame = requestAnimationFrame(step);
+  };
+  eyesFrame = requestAnimationFrame(step);
 }
 
 /** The compare button or key goes down: the input is shown and its own sound is heard. */
@@ -1128,6 +1189,8 @@ function onKey(event) {
     if (state.profile) act(() => setIntensity(Math.min(1, Math.max(0, Math.round((state.intensity + (key === 'ArrowUp' ? 0.05 : -0.05)) * 100) / 100))));
   } else if (key === 'c') {
     if (!event.repeat) startCompare();
+  } else if (key === 'e') {
+    if (!event.repeat) setEyes(!eyes.held);
   } else if (key === 'f') {
     act(toggleFullScreen);
   } else if (key === 'm') {
@@ -1990,7 +2053,8 @@ async function start() {
     // The features of the sound came (FX-35): a picture that hears them is drawn again, so that a paused frame shows them too.
     if (sound.features !== state.features) {
       state.features = sound.features;
-      if (state.clip && current()?.effects.some((use) => Object.keys(use.hears ?? {}).length)) draw();
+      const hearing = (use) => Object.keys(use.hears ?? {}).length;
+      if (state.clip && (current()?.effects.some(hearing) || current()?.closed?.effects.some(hearing))) draw();
     }
   };
   // The flash notice and the control that changes its answer (FL-07).
@@ -2028,6 +2092,7 @@ async function start() {
     const [file] = event.dataTransfer.files;
     if (file) await loadPicture(file);
   });
+  $('closed-eyes').addEventListener('click', () => setEyes(!eyes.held));
   const hold = $('compare');
   hold.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;

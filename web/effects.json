@@ -45,7 +45,7 @@
       {
         "name": "shut",
         "low": 0.0,
-        "high": 3.0,
+        "high": 12.0,
         "default": 0.3,
         "does": "The seconds the view stays closed between closing and opening.",
         "strength": false,
