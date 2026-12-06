@@ -1,7 +1,7 @@
 # WB-50: the closed-eye picture lingers when the eyes open
 
-> **Status 2026-12-06:** designed by the main session, then rewritten the same night from a fact-finder's reading of
-> the code ("What the code does today", below). Waiting for the reader. A small job for the page (and both loaders'
+> **Status 2026-12-06:** designed by the main session, rewritten the same night from a fact-finder's reading of the
+> code ("What the code does today", below), then read by a reader and its eleven findings written in. Ready. A small job for the page (and both loaders'
 > check of one new key): no report file.
 
 **Branch:** `wb-50`, from the commit this order is on.
@@ -32,44 +32,68 @@ One comment is thin ground: guessed, and request 048's part B asks the second mo
 
 ## What it does
 
-`closed` gains one key, `linger`, in seconds, from 0 to 5, 0 when left out. Both loaders check it as they check
-`arrive`, in the same words. With `linger` 0 every pixel is today's.
+`closed` gains one key, `linger`, in seconds, from 0 to 5, 0 when left out. Both loaders add it to their allowed keys
+(`sensorium/profile.py` about line 220, `web/lib/profile.js` about line 302) and refuse a bad one with
+`closed.linger: must be a number of seconds from 0 to 5`; the Python `Closed` gains `linger` with its default. With
+`linger` 0 every pixel is today's.
 
-**The lingering share, `L`, from 0 to 1, a pure function of the frame.**
+**The lingering share, `L`, from 0 to 1.** It is 0 at intensity 0, while the eyes are held open (`open`, the camera's
+warm-up), and wherever `linger` is 0.
 
-- A blink: from the moment the lids begin to open (`since = close + shut`), `L = c0 * (1 - smooth(a / linger))`,
-  where `a` is the seconds since that moment and `c0` the blink's `closed` value. Before that moment, and once
-  `a >= linger`, `L` is 0.
-- The button: `L = from * (1 - smooth(gone / linger))`, where `gone` is the seconds since the release and `from` the
-  button's `p` at the release. `eyesState` must give both; add them.
+- *A blink.* `blinks.view()` today returns `{ c: 0, e: 0 }` once the lids are open (`since >= 2 * close + shut`),
+  which is before most of `linger`. Give `view` a `linger` argument (the Session passes `this.closed.linger`), and
+  have it return two more figures: `a`, the seconds since the lids began to open (`since - close - shut`, or null
+  before that moment), and `c0`, the blink's `closed` value, and keep returning them while `a < linger` (with `c` 0
+  once the lids are open, as today). Then `L = c0 * (1 - smooth(a / linger))`. When the next blink begins, the
+  schedule moves to it and `L` from the last one ends: that is meant (the next blink's lids close over it). A clip
+  that starts at a fixed intensity starts with its lids opening, as today, and so with a linger: that is meant too.
+- *The button.* `eyesState` (`web/app.js` about lines 711 to 718) gives, once the button is let go, `from` (the
+  button's `p` at the release) and `gone` (the seconds since the release, from `eyes.at`). `eyesNow` (about lines
+  721 to 724) keeps returning the eyes while `gone < linger` of the current profile, not only while `p` is above 0.
+  `L = from * (1 - smooth(gone / linger))`. While the button is held, and after a new press, `L` from it is 0.
+  `eyesLoop` (about line 780) keeps drawing while `gone < linger`, and draws once more after, so a still picture and
+  a paused video show the whole linger.
 - `L` is the larger of the two.
 
-**Drawing.** The closed list is drawn while `w` or `L` is above 0. In the mix pass, after today's mix, the closed
-picture is screened over the result where the scene is dark:
+**Drawing.** In `Session.frame` the closed list is drawn while `w` or `L` is above 0 (the gates about lines 302 and
+305). While the button's linger runs, `closedPicture` and `closedInfoOf` keep the button's clock (`eyes.seconds`), as
+they do while `p` is above 0 (about line 198), so the closed picture does not jump. The mix pass gains `uL`, and after
+today's mix, where `uL` is above 0 only:
 
 ```
 share = uL * (1 - lum(open))        // lum: 0.2126 r + 0.7152 g + 0.0722 b of the scene's sRGB numbers
-out   = 1 - (1 - out) * (1 - shut * share)
+out   = mix(out, max(out, shut), share)
 ```
 
-Screening never darkens a pixel, and a bright sky takes almost none of it. With `uL` 0 the pass gives today's pixels
-to the last level. At intensity 0 the closed list draws nothing, so the frame is the input.
+It never darkens a pixel, a bright sky takes almost none of it, and where `out` is already the closed picture (the
+lids still shut) it changes nothing, so the linger starts without a jump. The second mix call (the guard's base,
+about line 314) sets `uL` 0 itself: `gpu.setUniform` keeps a uniform's last value. The flash guard's `damp` softens
+the linger as it softens the rest of the frame.
 
+A saved video draws blinks through the same `view`, so it lingers the same way; it has no button.
 ## The drafts
 
 `linger` 1.5 for psilocybin and LSD, 1 for DMT. Ketamine and the deliriant draft keep 0 (left out).
 
 ## Checks
 
-1. `linger` 0 and `linger` left out draw the same pixels at three moments after a blink's lids begin to open and
-   after a release of the button.
-2. With `linger` 1.5 over a picture whose left half is dark and right half bright: 0.6 seconds after the lids begin
-   to open, the frame differs from the same frame with `linger` 0 more in the left half than in the right, and no
-   pixel is darker; 1.6 seconds after, it equals the frame with `linger` 0. Broken on purpose (the fade removed), the
-   test fails.
-3. The same after a release of the button.
-4. Intensity 0 is the input, with `linger` in the profile.
-5. Both loaders refuse `linger` under 0, over 5, or not a number.
+Use the profile and the blink schedule of `web/tests/closed-eyes.test.mjs`, and choose a blink whose next blink
+begins at least `linger + 0.2` seconds after its lids begin to open (by the file's present profile, the lids of one
+begin to open at 4.0 seconds and the next blink begins at 5.7: say which you used).
+
+1. With `linger` 1.5, at a moment past the window (`a` = 1.6), the frame equals the frame with `linger` 0; at three
+   moments inside it (`a` = 0.3, 0.6, 1.0), `linger` 0 and `linger` left out give the same pixels.
+2. With `linger` 1.5, at `a` = 0 the frame is within 2 levels of the frame with `linger` 0; at `a` = 0.6, over a
+   picture whose left half is dark and right half bright, it differs from the `linger` 0 frame more in the left half
+   than in the right, and no pixel is darker. Broken on purpose (the fade removed), the test fails.
+3. The button, by `Session.frame` directly (as the guard test does, about line 291), with
+   `eyes: { p: 0, since, seconds, from: 1, gone: 0.6 }` and `gone: 1.6`: as in check 2.
+4. At intensity 0, with `linger` in the profile and the eyes just opened by a blink, the frame is the input.
+5. With `open` (the camera's warm-up) `L` is 0.
+6. Both loaders refuse `linger` under 0, over 5, or not a number, in the words above.
+
+Write what the key does in `docs/PROFILES.md` ("Closed eyes", its key table), in `web/README.md` beside the closed
+eyes, and the new tests in `docs/TESTS.md`.
 
 ## The look
 
