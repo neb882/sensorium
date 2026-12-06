@@ -11,7 +11,7 @@
 
 - `uv run sensorium check` passes `ketamine-draft`, `psilocybin-draft` and `lsd-draft` clean: the Python draws all
   three whole, so `web/tests/make_set.py` can make their sets as it made the first. `dmt-draft` and
-  `dph-datura-draft` name effects only the page draws (`web/prototypes.json`); their sets need figures made by the
+  `deliriants-draft` name effects only the page draws (`web/prototypes.json`); their sets need figures made by the
   page and are WB-44.
 - The page leaves out a clip whose count is over 3 flashes a second (`countClip` in `web/lib/sitting.js`, line 155).
   Since 2026-12-04 the rule is that flashing is warned of and not capped (`CLAUDE.md`, "Flashing is warned of, not
@@ -107,7 +107,7 @@ set). A test in `tests/test_ci.py`, which reads the workflow as text, holds the 
 
 ## Not in this order
 
-- Sets for DMT and for diphenhydramine and datura, whose drafts the Python cannot draw (WB-44).
+- Sets for DMT and for deliriants, whose drafts the Python cannot draw (WB-44).
 - The tool that counts the files handed in (WB-43).
 - A link to the rating page from the main page.
 - Sound in a sitting, and any change to what a trial asks.

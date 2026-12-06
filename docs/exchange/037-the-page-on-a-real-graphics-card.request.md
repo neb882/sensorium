@@ -15,7 +15,7 @@ first, then play) is worth building.
 | Draw size, beside Play | A loaded video is drawn with its long side capped: Full, 1280 (the default) or 640. |
 | `?timing` | Add `?timing` to the address: a line under the picture says how many new frames a second the page draws. |
 | Sound | With a video that has sound and a profile with a `sound` list, the page plays the changed sound, never louder than the video's own loudest moment. A tick box beside it turns it off. Save video puts the changed sound in the file. |
-| The drafts | `dph-datura-draft` (blinks to black, small jolts, smoke at the edges, knocks and a heartbeat in the sound) and `dmt-draft` (a tunnel of the picture in itself, a kaleidoscope, a rising whine into a buzz with crackle) are new copies. |
+| The drafts | `deliriants-draft` (blinks to black, small jolts, smoke at the edges, knocks and a heartbeat in the sound) and `dmt-draft` (a tunnel of the picture in itself, a kaleidoscope, a rising whine into a buzz with crackle) are new copies. |
 | `rate.html` | A blind comparison: pairs of short ketamine clips made from one photograph, the visitor picks the nearer of each pair, and a file of the choices is saved on the device. Nothing is sent anywhere. |
 
 ## Do

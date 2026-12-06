@@ -82,7 +82,7 @@ Every item is guessed until the owner matches it, except where a source is named
 | LSD | Crisp, sharpened; patterning on surfaces; colour washes that answer each new sound (FX-35); drifting. | Bright and wide (enhancement, AU-17); sounds that move round the head (orbit, AU-17); short metallic echoes that start over on each sound; a sweeping comb; a hum. |
 | DMT | An arc: shimmer and harsh sharpening; surfaces redrawn into crawling veins and eyes (FX-37); geometry growing from the edges; at the top, full-frame geometry that keeps the scene's coarse light (FX-36), pulsing on the sound. | The scene drowned under a rising whine; a pulsing that quickens into a buzz on 118 Hz (pulse, AU-17; video 1, measured by the second model); a rising tear of noise at the top, then a vast bright room. |
 | ketamine | Grey, soft, hazy, slowed; trails; disconnection; slow swings (PR-01's 'A second look'). | Muffled and distant, a tube-like comb, a room, but about 4 dB under the clip at the top, not 13 to 18 (AU-15); a slow pulsing; at the top the scene falls away under a deep drone. |
-| DPH and datura | Dim smoky room, dark shapes, blinks, jolts, static. | The clip's own sound muffled and ducked with each blink (AU-13); wind and hum heard as whispering (AU-14); voices, knocks, a heartbeat, in one dark room. |
+| Deliriants | Dim smoky room, dark shapes, blinks, jolts, static. | The clip's own sound muffled and ducked with each blink (AU-13); wind and hum heard as whispering (AU-14); voices, knocks, a heartbeat, in one dark room. |
 
 The DMT draft's arc, for DR-05 once FX-36 and FX-37 land: up to 0.3, shimmer, sharpening and colour cycling;
 0.3 to 0.6, veins and eyes on the surfaces with patterning; 0.6 to 0.85, geometry grows in from the edges; 0.85
@@ -111,14 +111,14 @@ orchestrator reviews and merges. RV-01 is dropped.
 
 | Order | What | Who | After |
 |---|---|---|---|
-| done | `dph-datura-15`, `psilocybin-22`, `lsd-21` onto the page (measured 2026-12-03: at 0.5 the deliriant's highs -10 dB, psilocybin's level -4 dB, LSD's change 11 dB under the signal; guard gains 1.0) | orchestrator | |
+| done | `deliriants-15`, `psilocybin-22`, `lsd-21` onto the page (measured 2026-12-03: at 0.5 the deliriant's highs -10 dB, psilocybin's level -4 dB, LSD's change 11 dB under the signal; guard gains 1.0) | orchestrator | |
 | done | HK-02: lighter drafts and page-first prototypes (on main 2026-12-03) | builder (Sonnet) | |
 | done | TL-04: `sensorium inspect`, one sheet of frames, spectrograms and level for a render beside its input (session branch 2026-12-03) | builder session (Sonnet) | |
 | done | AU-16: level the clip (on main 2026-12-03; the page's box on by default) | sound lane | |
-| done | AU-14: `auditory-misinterpretation` (on main 2026-12-03, in `dph-datura-17` only) | builder (Opus) | |
+| done | AU-14: `auditory-misinterpretation` (on main 2026-12-03, in `deliriants-17` only) | builder (Opus) | |
 | done | AU-17: `auditory-enhancement`, `orbit` and `pulse`, used by no profile yet (session branch 2026-12-03) | builder session | |
 | done | AU-15: the distortion keeps the level, `keep`'s scale made cheap in round 2; the page's ketamine draft is ketamine-32 (main 2026-12-04) | deliriant lane | |
-| done | AU-13: the deliriant's sound follows its blinks (`dph-datura-16`, the page's deliriant draft; session branch 2026-12-03) | builder session | |
+| done | AU-13: the deliriant's sound follows its blinks (`deliriants-16`, the page's deliriant draft; session branch 2026-12-03) | builder session | |
 | done | FX-35: the picture hears the sound (`hears`, main 2026-12-04) | builder | |
 | done | WB-32: keep my settings (on main 2026-12-03) | page lane | |
 | done | WB-31: compare, keys, memory, full screen (session branch 2026-12-03) | builder (Sonnet) | |
@@ -158,7 +158,7 @@ orchestrator reviews and merges. RV-01 is dropped.
 | HK-09 | A press made while the opening sample picture is fetched was dropped or replaced: the come-up test met it on CI (`docs/work-orders/HK-09-the-come-up-test-whose-test-video-never-showed.md`) | done 2026-12-05 by the main session: `start` in `web/app.js` gives way to a later choice, with a test in `web/tests/opening.test.mjs` |
 | HK-10 | One browser shard takes 28 of its 35 minutes on CI, because `web/tests/rate-page.test.mjs` alone takes about 23: split the file, changing no test (`docs/work-orders/HK-10-one-browser-shard-takes-most-of-its-time-limit.md`) | order written and read 2026-12-05; a builder has it |
 | HK-11 | The deliriant profile becomes "Deliriants" and no deliriant substance is named anywhere in the tree, records and file names included: the owner's word of 2026-12-05 (`docs/work-orders/HK-11-the-deliriant-profile-names-no-substance.md`) | order written and read 2026-12-05; two builders have it (part A the live files, part B the records) |
-| WB-44 | Rating sets for DMT and for diphenhydramine and datura, whose drafts name effects only the page draws: figures on record made by the page, seeds and a parity frame for a side with those effects taken out, and what a sitting does where its count differs from the record | done 2026-12-05: sets `dmt-1` and `dph-datura-1`, merged into the session branch; `docs/reports/WB-44.md` |
+| WB-44 | Rating sets for DMT and for deliriants, whose drafts name effects only the page draws: figures on record made by the page, seeds and a parity frame for a side with those effects taken out, and what a sitting does where its count differs from the record | done 2026-12-05: sets `dmt-1` and `deliriants-1`, merged into the session branch; `docs/reports/WB-44.md` |
 | dropped | FL-06: the flash count that sees patterns smaller than a block. Built on the branch `fl-06`, not merged: the owner's word of 2026-12-04 | | |
 | done | FX-38: the oldest faults in the picture. `fx-38a`: a read beyond the frame drops out, grain keeps the mean light, no jolt found at the end of a rise. `fx-38b`: haze and blur in even steps, highlights that roll off, colour within its room; the vivid drafts' vividness doubled after it (session branch 2026-12-03). Carrying a pattern with the picture's movement (faults 1 and 3) is a proposal in `docs/reports/FX-38a.md`, not built yet | two builder sessions | |
 | done | FX-39: tracers with a soft threshold (`soft` 0.5), and fault 9 (session branch 2026-12-03) | builder session | |

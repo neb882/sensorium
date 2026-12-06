@@ -19,7 +19,7 @@ substance.
 In this order of need:
 1. LSD and other lysergamides. The project has 37 seconds of it (video 1).
 2. DMT.
-3. Deliriants: diphenhydramine and datura. The project has two short rooms (videos 2 and 4) and video 1's state.
+3. Deliriants. The project has two short rooms (videos 2 and 4) and video 1's state.
 4. Ketamine and other dissociatives, and psilocybin.
 5. Sound: replications whose sound is changed as well as their picture.
 

@@ -12,7 +12,7 @@ six files and new hashes. An effect costs two implementations before anyone sees
 1. **The page's profiles are the working drafts.** Remove `PAGE_DRAFTS` from `tests/test_sound_render.py` and the
    check that each page draft equals a numbered draft. Keep: every profile in `web/profiles/` loads and holds its
    shape, in Python and in the page, and `web/profiles/index.json` lists exactly the files there.
-2. **No golden hashes for substance drafts.** Remove `tests/golden/{psilocybin,lsd,dmt,ketamine,dph-datura}-draft.json`
+2. **No golden hashes for substance drafts.** Remove `tests/golden/{psilocybin,lsd,dmt,ketamine,deliriants}-draft.json`
    and whatever in `tests/test_golden.py` requires them. Keep the hashes of `tests/profiles/` and of
    `web/profiles/ketamine.json` (the first version, which does not change).
 3. **Page-first prototypes.** An effect in `web/effects/` may export `prototype = true` and have no Python effect.

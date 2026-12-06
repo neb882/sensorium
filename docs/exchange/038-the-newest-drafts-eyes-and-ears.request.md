@@ -24,7 +24,7 @@ overdone, and which sit where the references put them.
 The drafts, each described in `docs/drafts/README.md`:
 
 1. `docs/drafts/dmt-21.json`, beside video 16 and video 1's DMT state.
-2. `docs/drafts/dph-datura-30.json`, beside videos 12, 4 and 5.
+2. `docs/drafts/deliriants-30.json`, beside videos 12, 4 and 5.
 3. `docs/drafts/ketamine-30.json`, beside video 1's ketamine state.
 
 ## Do

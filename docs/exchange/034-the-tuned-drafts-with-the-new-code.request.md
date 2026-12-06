@@ -25,7 +25,7 @@ settings are in the new drafts. `docs/drafts/README.md` says what each holds.
 For each draft, in this order, and push the reply after each one:
 
 1. `docs/drafts/lsd-8.json`, beside videos 8 and 14.
-2. `docs/drafts/dph-datura-5.json`, beside videos 12 and 4.
+2. `docs/drafts/deliriants-5.json`, beside videos 12 and 4.
 3. `docs/drafts/psilocybin-7.json`, beside video 13.
 
 For each:

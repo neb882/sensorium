@@ -21,7 +21,7 @@ the voices are added on top of the scene; this makes the scene itself speak.
      speaks. That is the effect: only real sound can be misheard.
    - Parameters: `amount` (how much of the phrase replaces the carrier), `every` (seconds between phrases on
      average), `length` (seconds), `bands`, `recorded`. Phrases are placed by the hash, as the knocks are.
-2. **`docs/drafts/dph-datura-17.json`:** dph-datura-15 with it after `auditory-suppression`: none below intensity
+2. **`docs/drafts/deliriants-17.json`:** deliriants-15 with it after `auditory-suppression`: none below intensity
    0.3, `amount` 0.5 at 0.5 and 0.8 at 1, `every` 12 to 6 seconds, `length` 2, `bands` 16, `recorded` 1.
 3. `docs/SOUND.md`, `web/sound-effects.json` (by the command, never by hand), `web/README.md` ("Sound"),
    `docs/TESTS.md`.
@@ -31,4 +31,4 @@ the voices are added on top of the scene; this makes the scene itself speak.
 - The page held to the Python on `out/clips/kelowna-winter-forest.webm`'s wind and on the test clip's room.
 - Intensity 0 unchanged, repeatable, under the caps.
 - No word survives: the grains are AU-08's lengths and the order is shuffled.
-- A clip for the owner: dph-datura-17 at 1 over the forest clip (wind is the best carrier), counted and measured.
+- A clip for the owner: deliriants-17 at 1 over the forest clip (wind is the best carrier), counted and measured.

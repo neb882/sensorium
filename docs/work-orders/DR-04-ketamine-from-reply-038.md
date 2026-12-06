@@ -24,5 +24,5 @@ FX-32's slicing and FX-33's disconnection.
    AAC MP4, the flash line, the last line of `sensorium loudness`), and three JPEG stills under 400 KB in
    `docs/reports/DR-04/`.
 
-Do not touch `web/app.js`, `web/lib/sound/`, `dmt-draft.json` or `dph-datura-draft.json`: other orders are changing
+Do not touch `web/app.js`, `web/lib/sound/`, `dmt-draft.json` or `deliriants-draft.json`: other orders are changing
 them. Report in `docs/reports/DR-04.md`, with CI on the lane's head, and tell the main session.

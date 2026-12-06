@@ -28,5 +28,5 @@ that step round the frame; and the sound sits 17 dB under the input, with the wh
    MP4, the flash line, the last line of `sensorium loudness`), and three JPEG stills under 400 KB in
    `docs/reports/FX-34/`.
 
-Do not touch `web/app.js`, `web/lib/sound/` or `dph-datura-draft.json`: WB-30 and AU-12 are changing them in the main
+Do not touch `web/app.js`, `web/lib/sound/` or `deliriants-draft.json`: WB-30 and AU-12 are changing them in the main
 session. Report in `docs/reports/FX-34.md`, with CI on the lane's head, and tell the main session.

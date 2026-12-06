@@ -2,7 +2,7 @@
 
 What PsychonautWiki's pages say about the visual effects of LSD, psilocybin mushrooms, DMT and ketamine, and
 how the site names its dose ranges, read on 2026-12-01. This is the source for their profiles. A last section,
-added on 2026-12-02, does the same for diphenhydramine and datura, which share one deliriant profile.
+added on 2026-12-02, does the same for the deliriant class, which has one profile, "Deliriants".
 
 Every statement here is "described": it says what a page says. None of it says a replication is plausible.
 
@@ -145,70 +145,75 @@ These are the only stated differences in how the four look. Each is aggregated a
 - **No page describes flashing** for any of the four. The Effect Index's own entries for `visual-strobing` and
   for level 2 of `geometry` do (`docs/EFFECTS.md`).
 
-## Diphenhydramine and datura
+## Deliriants
 
-The owner decided on 2026-12-02 that the deliriant class gets one profile for diphenhydramine (DPH) and datura
-together, as the two are probably very similar. A fact-finder read three PsychonautWiki pages that day:
-[Diphenhydramine](https://psychonautwiki.org/wiki/Diphenhydramine), [Datura](https://psychonautwiki.org/wiki/Datura)
-and [Deliriant](https://psychonautwiki.org/wiki/Deliriant). Each states its content is under Creative Commons
-Attribution-ShareAlike 4.0. The Diphenhydramine page was read whole as far as its effects and only in summary
-after them. The orchestrator has not checked the fact-finder's reading against the pages. Every statement here is
-"described". The pages themselves say that their lists rest on anecdote and the contributors' analysis.
+The owner decided on 2026-12-02 that the deliriant class gets one profile, as its members are probably very similar.
+A fact-finder read three PsychonautWiki pages that day: two on single deliriants and the class's own page,
+[Deliriant](https://psychonautwiki.org/wiki/Deliriant). Each states its content is under Creative Commons
+Attribution-ShareAlike 4.0. The page on the first single deliriant was read whole as far as its effects and only in
+summary after them. The orchestrator has not checked the fact-finder's reading against the pages. Every statement
+here is "described". The pages themselves say that their lists rest on anecdote and the contributors' analysis.
+
+Since 2026-12-05, by the owner's word, the sources on single substances are described here and not named or linked,
+because naming actual substances seems harmful for this class. The class's own pages are still linked. A claim from
+one of those sources says so in words ("a PsychonautWiki page on one deliriant, read 2026-12-02"). An identifier that
+holds no name, such as a paper's PMC number, stays so that a reader can find the paper.
 
 ### What the pages list, beside what is built
 
-| Effect as the pages name it | DPH | Datura | Deliriant page | Built here |
-|---|---|---|---|---|
-| Visual acuity suppression | listed: from blurry sight to none; can last days | listed: blurred until reading is impossible; can last days | listed | `visual-acuity-suppression` |
-| Double vision | listed (common at the higher ranges) | listed | listed | `double-vision` |
-| Visual haze | listed | listed | listed | `visual-haze` |
-| Brightness alteration | listed: sight dimmer, dark and gloomy | after the experience only, often as light hurting the eyes | not listed | `brightness-alteration` |
-| Drifting | listed: "very faint", jittery, flexible | listed: jittery, slow and rigid | listed | `drifting`, the flowing kind only |
-| Object alteration | listed: transparent whirling lines and swirls just above walls and surfaces, at changing speeds | listed | listed | not built yet |
-| Vibrating vision | not listed | listed | listed | not built yet |
-| After images | not listed | listed | not listed | not built yet |
-| Pattern recognition suppression | listed | listed | listed | not built yet |
-| Peripheral information misinterpretation | listed | listed | not listed | not built yet |
-| Shadow people | listed | listed | listed | not built yet |
-| External hallucination (autonomous entities; settings and scenery; perspective; scenarios and plots) | listed: the defining effect, delirious and solid in style | listed: the defining effect | listed: the defining effect | not built yet |
-| Transformations, unspeakable horrors, object activation | listed | the last two | the first two | not built yet |
-| Pupils wide open, light hurting the eyes | many people report wide pupils | listed, with sight left unfocused (the page marks it "citation needed") | listed | not built yet |
+| Effect as the sources name it | Deliriant page | Built here |
+|---|---|---|
+| Visual acuity suppression | listed: from blurry sight to none, or blurred until reading is impossible; can last days | `visual-acuity-suppression` |
+| Double vision | listed (common at the higher ranges) | `double-vision` |
+| Visual haze | listed | `visual-haze` |
+| Brightness alteration | not listed on the class page. One page on a single deliriant lists sight dimmer, dark and gloomy; another lists it after the experience only, often as light hurting the eyes | `brightness-alteration` |
+| Drifting | listed. One single-deliriant page calls it "very faint", jittery and flexible; another calls it jittery, slow and rigid | `drifting`, the flowing kind only |
+| Object alteration | listed: transparent whirling lines and swirls just above walls and surfaces, at changing speeds | not built yet |
+| Vibrating vision | listed | not built yet |
+| After images | not listed on the class page. One page on a single deliriant lists it | not built yet |
+| Pattern recognition suppression | listed | not built yet |
+| Peripheral information misinterpretation | not listed on the class page. Both single-deliriant pages list it | not built yet |
+| Shadow people | listed | not built yet |
+| External hallucination (autonomous entities; settings and scenery; perspective; scenarios and plots) | listed: the defining effect, delirious and solid in style | not built yet |
+| Transformations, unspeakable horrors, object activation | listed: the first two on the class page, the last two on one single-deliriant page | not built yet |
+| Pupils wide open, light hurting the eyes | listed. One page on a single deliriant says many people report wide pupils; another lists it with sight left unfocused and marks it "citation needed" | not built yet |
 
 ### What else the pages say about how it looks
 
-- **Sight gets worse, not richer.** Both substance pages say these drugs do not enhance what is seen, as the
-  psychedelics do: they degrade it while the hallucinations grow. The DPH page says this shows more in dark places
+- **Sight gets worse, not richer.** The single-deliriant pages say these drugs do not enhance what is seen, as the
+  psychedelics do: they degrade it while the hallucinations grow. One of them says this shows more in dark places
   than in well-lit ones.
 - **The added things are solid and believable.** All three pages call external hallucination the defining effect,
   and give the same recurring themes: insects, people who are not there, smoking a cigarette that is not there,
-  and sinister or nightmarish scenes. The DPH page says insects are often felt crawling as well as seen.
+  and sinister or nightmarish scenes. One page says insects are often felt crawling as well as seen.
 - **No page says** how long one apparition lasts, whether eyes are open or closed, or anything about colour.
-- **Differences between the two,** as the pages write them: datura lists vibrating vision, after images and light
-  hurting the eyes; DPH lists dimming and transformations, and calls its drifting very faint. These are
-  PsychonautWiki's own lists; clinical sources (next) do not carry them as real differences in what is seen, so
-  the profile does not chase them.
-- **Clinical sources agree the two share one look** (checked on 2026-12-02 against Wikipedia's Anticholinergic,
-  Diphenhydramine, Datura and Deliriant articles, a Datura alkaloid review and two case reports on Europe PMC,
-  because the pages above rest on anecdote). Both cause delirium by blocking the same muscarinic acetylcholine
-  receptors, so both give the same eye signs (wide pupils, loss of focus, blurred near sight, light hurting the
-  eyes) and the same kind of solid, believable hallucinations (insects, shadow figures, people who are not there,
-  phantom acts such as smoking or picking at the air). The real differences the sources name are not things a
-  renderer can draw: datura (through scopolamine) blots out memory of the episode more than DPH does, and DPH also
-  sedates and acts on the heart. Scopolamine is the same anticholinergic group and is the one with the most case
-  data; this profile stands for that group's look, not for DPH against datura.
-- **How much is visual is itself uncertain.** In one series of 50 datura poisonings, visual hallucinations were
-  recorded in 10 (Europe PMC, PMC12574776). No source counts visual against auditory. That the deliriant state is
-  mostly a thing of the eyes is partly the reference videos' framing.
+- **Differences inside the class,** as the pages write them: one single-deliriant page lists vibrating vision, after
+  images and light hurting the eyes; another lists dimming and transformations, and calls its drifting very faint.
+  These are PsychonautWiki's own lists; clinical sources (next) do not carry them as real differences in what is
+  seen, so the profile does not chase them.
+- **Clinical sources agree the members share one look** (checked on 2026-12-02 against Wikipedia's articles on the
+  anticholinergic group, on the class and on two single deliriants, a review of one deliriant's alkaloids on Europe
+  PMC and two case reports there, because the pages above rest on anecdote). The members cause delirium by blocking
+  the same muscarinic acetylcholine receptors, so all give the same eye signs (wide pupils, loss of focus, blurred
+  near sight, light hurting the eyes) and the same kind of solid, believable hallucinations (insects, shadow
+  figures, people who are not there, phantom acts such as smoking or picking at the air). The real differences the
+  sources name are not things a renderer can draw: one deliriant blots out memory of the episode more than another
+  does, and another also sedates and acts on the heart. One of the alkaloids in the same anticholinergic group has
+  the most case data; this profile stands for that group's look, not for one member against another.
+- **How much is visual is itself uncertain.** In one series of 50 poisonings with one deliriant plant, visual
+  hallucinations were recorded in 10 (Europe PMC, PMC12574776). No source counts visual against auditory. That the
+  deliriant state is mostly a thing of the eyes is partly the reference videos' framing.
 
 ### Dose ranges
 
-The DPH page uses the five names above (threshold, light, common, strong, heavy). The Datura and Deliriant pages
-name no ranges. So the profile's intensity can be tied to the five names through the DPH page alone.
+The deliriant profile's slider is tied to no named dose range. The sources that name ranges are single-substance
+pages, which are not named here, and the class's own page names none. The slider is the come-up, as the profile's
+`about` says, and the standing of every figure on it is guessed. No amount is kept here.
 
 ### What this means for the profile
 
-- **Built already, and listed by all three pages:** blur, doubling and haze. Dimming is listed for DPH. These
-  can be "described" as effects the pages list; how strong each is stays "guessed".
+- **Built already, and listed by the sources:** blur, doubling and haze. Dimming is listed by one single-deliriant
+  page. These can be "described" as effects the pages list; how strong each is stays "guessed".
 - **Seen in the reference videos and not listed by the pages:** loss of colour, grain and a dark edge round the
   frame (`docs/REFERENCES.md`). They are the artists' and carry that standing.
 - **The defining part is not built:** solid added things (dark standing figures, insects) and the whirling lines

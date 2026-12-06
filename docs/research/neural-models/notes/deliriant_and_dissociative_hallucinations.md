@@ -12,23 +12,23 @@ The deliriant picture is a delirium. Its hallucinations are formed, ordinary-loo
 ### Cited Findings
 
 Class and general character
-- Antimuscarinic drugs (atropine, scopolamine and relatives) produce hyperactivity and dream-like hallucinations, and reviewers treat them as a separate class of hallucinogen called deliriants. [clinical observation, review, 2019; abstract only] — [Lakstygal et al. 2019](https://www.pubmed.gov/30566832/)
+- Antimuscarinic drugs produce hyperactivity and dream-like hallucinations, and reviewers treat them as a separate class of hallucinogen called deliriants. [clinical observation, review, 2019; abstract only] — [Lakstygal et al. 2019](https://www.pubmed.gov/30566832/)
 - The same group calls deliriants the least-studied class of hallucinogens for behaviour and neurology. [review, 2018-2019; abstract only] — [Volgin et al. 2019](https://pubmed.ncbi.nlm.nih.gov/30252437/)
-- Clinical references describe the central picture of anticholinergic poisoning as agitated delirium, often with hallucinations, incoherent speech, and picking at the air or at objects. Severe cases add seizures, heart rhythm disturbance and coma. [clinical observation; search summaries of clinical references, pages not opened] — [StatPearls, Anticholinergic Toxicity](https://www.statpearls.com/ArticleLibrary/viewarticle/30306); [StatPearls, Diphenhydramine Toxicity](https://www.ncbi.nlm.nih.gov/books/NBK557578/)
+- Clinical references describe the central picture of anticholinergic poisoning as agitated delirium, often with hallucinations, incoherent speech, and picking at the air or at objects. Severe cases add seizures, heart rhythm disturbance and coma. [clinical observation; search summaries of clinical references, pages not opened] — [StatPearls, Anticholinergic Toxicity](https://www.statpearls.com/ArticleLibrary/viewarticle/30306); [StatPearls, toxicity of one deliriant](https://www.ncbi.nlm.nih.gov/books/NBK557578/)
 
 Volunteer studies with a long-acting antimuscarinic (military research, 1960s)
 - Excerpts of a 1963 report on volunteers given the antimuscarinic agent BZ describe hands that are constantly busy, smoking of cigarettes and drinking of drinks that are not there as "very common", mimed fights with attackers who are not there, and play with imaginary companions. People may react violently to hallucinated events. [clinical observation under controlled administration; read through a search summary of an excerpt page, the page itself returned an error] — [Ketchum 1963, excerpts](https://www.erowid.org/chemicals/bz/bz_article1.shtml)
 - Secondary summaries of the same studies describe "phantom behaviours" such as plucking or picking at clothes and undressing, and paranoid ideas as the delirium clears. [clinical observation, secondary source] — [3-Quinuclidinyl benzilate, Wikipedia](https://en.wikipedia.org/wiki/3-Quinuclidinyl_benzilate)
 
-Plant poisonings (Datura and Brugmansia)
+Plant poisonings
 - A poison-centre series from Taiwan (1986 to 2015) found wide pupils to be the most common sign (about 53% of patients), then confusion (40%), fast heart rate and dry mouth (about 36% each) and delirium (31%). [single case series; search summary] — [Taiwan Poison Control Center series, Clinical Toxicology 2019](https://informahealthcare.com/doi/abs/10.1080/15563650.2018.1513527)
 - A hospital series from Iran (19 patients, 2008 to 2011) recorded blurred vision or dislike of light in 83%, agitated delirium in 73%, altered mental state in 78% and hallucination in 21% within the first six hours. The modality of the hallucinations was not recorded. [single case series] — [Amini et al. 2012](https://pmc.ncbi.nlm.nih.gov/articles/PMC4075664)
 - Neither series coded what was hallucinated or counted picking behaviour. [gap stated by reading the tables] — [Amini et al. 2012](https://pmc.ncbi.nlm.nih.gov/articles/PMC4075664)
 
-Diphenhydramine and benzydamine
-- A thematic analysis of 32 first-hand video accounts of diphenhydramine misuse found changes in most senses, confusion, and experiences that were mostly strongly unpleasant. The authors say the effects overlap in part with psychosis, and that the people in the videos often warned others off. [single study of self-selected accounts, 2023; abstract only] — [Dourron et al. 2023](https://www.pubmed.gov/37650682/)
-- A recurring dark hatted figure in user accounts of diphenhydramine delirium has become folklore. This is commentary on forum posts, not data. [anecdote] — [essay on "Hatman" accounts](https://meghanboilard.substack.com/p/enter-hatman-exploring-the-world)
-- A systematic review of benzydamine misuse (11 articles, 1997 to 2019, mostly case reports and surveys) reports visual hallucinations in particular, with insects and monsters named. One case report describes a patient who saw people walking in the emergency room, clearing within hours. The mechanism of benzydamine's hallucinations is stated to be unknown, so grouping it with the antimuscarinics is by resemblance and not by shown pharmacology. [case reports, review 2021; abstract and search summary] — [Schifano et al. 2021](https://pubmed.ncbi.nlm.nih.gov/33441070/)
+Misused medicines
+- A thematic analysis of 32 first-hand video accounts of misuse of one deliriant medicine found changes in most senses, confusion, and experiences that were mostly strongly unpleasant. The authors say the effects overlap in part with psychosis, and that the people in the videos often warned others off. [single study of self-selected accounts, 2023; abstract only] — [Dourron et al. 2023](https://www.pubmed.gov/37650682/)
+- A recurring dark hatted figure in user accounts of that medicine's delirium has become folklore. This is commentary on forum posts, not data. [anecdote] — [essay on "Hatman" accounts](https://meghanboilard.substack.com/p/enter-hatman-exploring-the-world)
+- A systematic review of misuse of another medicine (11 articles, 1997 to 2019, mostly case reports and surveys) reports visual hallucinations in particular, with insects and monsters named. One case report describes a patient who saw people walking in the emergency room, clearing within hours. The mechanism of that medicine's hallucinations is stated to be unknown, so grouping it with the antimuscarinics is by resemblance and not by shown pharmacology. [case reports, review 2021; abstract and search summary] — [Schifano et al. 2021](https://pubmed.ncbi.nlm.nih.gov/33441070/)
 
 Aggregated anecdote (described in our own words)
 - PsychonautWiki's deliriant page lists as visual effects: lower acuity, double vision, weaker pattern recognition, vibrating vision, drifting, visual haze and changed objects. As hallucinations it lists autonomous entities, shadow people, "unspeakable horrors", and whole scenarios, settings and transformations. For sound it lists hallucinations, suppression and enhancement. The page read by the fetch tool had no entry for geometry, for visual static, for darkening or for changing text. [aggregated anecdote] — [PsychonautWiki, Deliriant](https://psychonautwiki.org/wiki/Deliriant)
@@ -54,10 +54,10 @@ Comparison conditions
 - "Insects and small animals" is shared with delirium tremens and delirium in general. It is probably a mark of delirium and not of muscarinic blockade in particular.
 
 ### Gaps
-- No controlled or structured modern study of what is seen under scopolamine, atropine, diphenhydramine or dimenhydrinate was found. The best material is 1960s military volunteer work, read here only through excerpts and summaries.
+- No controlled or structured modern study of what is seen under the antimuscarinic drugs was found. The best material is 1960s military volunteer work, read here only through excerpts and summaries.
 - Text that cannot be read or that changes, visual snow, darkening of the scene, and "breathing" or drifting surfaces rest on anecdote only. Unreadable text is at least expected from lost near focus, but no source read here measured it.
 - No source gave the rate of each kind of content (people, insects, objects) for anticholinergic delirium. The percentages above come from Lewy body and Charles Bonnet groups.
-- The California correctional-facility outbreak report and the full Datura review turned up in search but were not read.
+- The California correctional-facility outbreak report and the full review of one deliriant plant turned up in search but were not read.
 - No direct phenomenological comparison of anticholinergic delirium with delirium tremens or Lewy body disease in one study was found.
 
 ## 2. Deliriants: mechanism, and why loss of acetylcholine gives formed, realistic hallucinations and not geometry
@@ -110,7 +110,7 @@ Other computational work
 ## 3. Deliriants: experiments that give numbers a simulation could be tuned to
 
 ### Takeaway
-No scopolamine or other antimuscarinic challenge study with a visual hallucination or pareidolia measure was found. The usable numbers come from pareidolia tests in Lewy body dementia, which count how often people see faces, people and animals in blurred scenes and in noise, and from one test of how much prior knowledge shifts perception in Parkinson's patients who hallucinate.
+No antimuscarinic challenge study with a visual hallucination or pareidolia measure was found. The usable numbers come from pareidolia tests in Lewy body dementia, which count how often people see faces, people and animals in blurred scenes and in noise, and from one test of how much prior knowledge shifts perception in Parkinson's patients who hallucinate.
 
 ### Cited Findings
 
@@ -131,8 +131,8 @@ Weight of prior knowledge
 - Zarkali and colleagues (2019) showed two-tone pictures for 800 milliseconds and asked whether a person was present, before and after showing the colour photographs they were made from. Sensitivity (d') rose from 1.41 to 1.95 in patients with hallucinations (17 people), from 1.96 to 2.15 in patients without (20), and from 1.92 to 2.32 in controls (20). The gain in the hallucinating group was larger than in the non-hallucinating group (effect size 0.75), came mainly from fewer false alarms, and rose with hallucination severity. Response bias did not differ. [single study, small sample, uncorrected tests] — [Zarkali et al. 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6924538)
 
 Antimuscarinic challenge
-- A 1985 study paired a light with a tone. After scopolamine, people more often reported the tone when only the light came than they did after placebo. The authors put it down to poorer information processing. This is the only drug-challenge result on false perception found, and it is in hearing. [single study, 1985; abstract only] — [Warburton et al. 1985](https://pubmed.ncbi.nlm.nih.gov/3835496/)
-- The scopolamine challenge literature measures memory and attention. A 2025 systematic review and meta-analysis covers those and not perception. [review, 2025; search summary] — [scopolamine meta-analysis 2025](https://www.cambridge.org/core/product/44CD66E18DC0CB62E2508B16194F9165)
+- A 1985 study paired a light with a tone. After an antimuscarinic drug, people more often reported the tone when only the light came than they did after placebo. The authors put it down to poorer information processing. This is the only drug-challenge result on false perception found, and it is in hearing. [single study, 1985; abstract only] — [Warburton et al. 1985](https://pubmed.ncbi.nlm.nih.gov/3835496/)
+- The antimuscarinic challenge literature measures memory and attention. A 2025 systematic review and meta-analysis covers those and not perception. [review, 2025; search summary] — [antimuscarinic challenge meta-analysis 2025](https://www.cambridge.org/core/product/44CD66E18DC0CB62E2508B16194F9165)
 
 Network-image matching
 - When Parkinson's and Lewy body patients picked the network-made image closest to their hallucinations, they chose images after very few optimisation steps (about 3 on average, against about 19 for Charles Bonnet patients): the nearly photographic end of the range. [single study, small sample] — [Suzuki, Seth and Schwartzman 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC10791985)
@@ -144,7 +144,7 @@ Network-image matching
 - The donepezil result is the nearest thing to a dose-response in the other direction: more acetylcholine, fewer false objects. It supports a single "cholinergic level" control for a pareidolia effect, as a model prediction.
 
 ### Gaps
-- No study was found that gave the pareidolia tests, or any visual task with a false-perception measure, to healthy people under scopolamine or another antimuscarinic. This is the main missing experiment for this class.
+- No study was found that gave the pareidolia tests, or any visual task with a false-perception measure, to healthy people under an antimuscarinic. This is the main missing experiment for this class.
 - No measurements of acuity, contrast sensitivity or pupil size against perceptual reports under these drugs were collected here.
 - The Yokoi donepezil figures were not read from the paper itself.
 

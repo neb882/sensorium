@@ -1,4 +1,4 @@
-# WB-44: rating sets for DMT and for diphenhydramine and datura, whose drafts only the page draws
+# WB-44: rating sets for DMT and for deliriants, whose drafts only the page draws
 
 > **Status 2026-12-05:** written by the main session. Read by a reader, whose findings are written in. Not started.
 > **2026-12-05:** the owner's ask: "can we make rating sets for all the profiles?" WB-42 made three. For a builder.
@@ -6,7 +6,7 @@
 **Branch:** `wb-44`, from the commit this order is on, which must hold WB-42 (`web/rate/sets/index.json` lists
 `ketamine-2`, `psilocybin-1` and `lsd-1`).
 
-**Why.** `dmt-draft` names `transformations` and `geometry`, and `dph-datura-draft` names `projections` and
+**Why.** `dmt-draft` names `transformations` and `geometry`, and `deliriants-draft` names `projections` and
 `apparitions`. Those four are prototypes: only the page draws them (`web/prototypes.json`; `uv run sensorium check`
 says "page only"). The profile loader takes such a file and sets the prototypes aside (`sensorium/profile.py`, line
 165); `render()` is what refuses it (`sensorium/render.py`, lines 23 to 27 and 66). A set as WB-42 makes it rests on
@@ -24,9 +24,9 @@ Every set has the five sides and four comparisons of `docs/RATING.md`, "What is 
 | Set | `substance` (shown to the rater) | `s1` and `s4` | `s2` | `s5` |
 |---|---|---|---|---|
 | `dmt-1` | DMT | `dmt-draft` | `docs/drafts/dmt-1.json` | `lsd-draft` |
-| `dph-datura-1` | diphenhydramine or datura | `dph-datura-draft` | `docs/drafts/dph-datura-1.json` | `ketamine-draft` |
+| `deliriants-1` | deliriants | `deliriants-draft` | `docs/drafts/deliriants-1.json` | `ketamine-draft` |
 
-`docs/drafts/dmt-1.json` and `docs/drafts/dph-datura-1.json` pass `check` with no prototype, so `s2`, `s3` and `s5`
+`docs/drafts/dmt-1.json` and `docs/drafts/deliriants-1.json` pass `check` with no prototype, so `s2`, `s3` and `s5`
 are drawn by the Python as in WB-42. Only `s1` and `s4` are page only.
 
 The reader found that the rating page's counting context can draw all four prototypes: they need no texture file,
@@ -53,7 +53,7 @@ A side is **page only** when its profile, after its `without` list, names an eff
     no such render exists. The reader ran it: reduced `dmt-draft` gives
     `[null, null, null, null, 1451572927, 1212405350, null, null, 337590164, null, 1529799115, null, null]`, and with
     `null` put back at 10 (`transformations`) and 14 (`geometry`) the seed 1529799115 sits at 11, `visual-noise`. In
-    `dph-datura-draft`, `projections` is at 1 and `apparitions` at 7.
+    `deliriants-draft`, `projections` is at 1 and `apparitions` at 7.
   - A `null` at a prototype's place gives the page's own seed for that place (`defaultSeed`, `web/lib/render.js`,
     line 79), the same on every run. Show in the report that a page-only clip counted twice gives the same figures.
 - **One list of what is taken out, used for the profile and the seeds alike.** Give `sideProfile` a fourth
@@ -133,7 +133,7 @@ A set made twice has the same bytes: show it for one of the two at 24 frames, bo
 
   ```yaml
       matrix:
-        set: [ketamine-2, psilocybin-1, lsd-1, dmt-1, dph-datura-1]
+        set: [ketamine-2, psilocybin-1, lsd-1, dmt-1, deliriants-1]
         scene: [rise, across]
   ```
 
@@ -144,7 +144,7 @@ A set made twice has the same bytes: show it for one of the two at 24 frames, bo
 - **Where a check fails, a set is left out, and nothing is loosened:**
   - CI's runner counts a page-only clip more than `AGREE` from the figure made on the shared machine;
   - a parity frame is over 2 levels in the test browser;
-  - a Python-drawn side's frames are over 2 levels from the Python's (`dmt-1` and `dph-datura-1` as `s2` have not
+  - a Python-drawn side's frames are over 2 levels from the Python's (`dmt-1` and `deliriants-1` as `s2` have not
     been through that check). Such a side may take the `CHAINED` allowance (`ratetools.mjs`, line 31) only as
     `psilocybin-draft` does: a long chain, each difference measured, the share over 2 levels under 0.001 and the mean
     under 0.5, with the figures in the report;

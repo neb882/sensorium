@@ -42,7 +42,7 @@ The sizes are parts of the frame's height, and all figures are the second model'
    at 1, then all four at 0.5 and 1. Put them in `docs/reports/FX-40/`. Drawn silhouettes are not pictures of people
    (`CLAUDE.md`, "Test inputs").
 
-Do not put the prototype into `web/profiles/dph-datura-draft.json`. DR-07 does that.
+Do not put the prototype into `web/profiles/deliriants-draft.json`. DR-07 does that.
 
 ## Checks
 
