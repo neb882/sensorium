@@ -770,8 +770,14 @@ pageTest('WB-49: in every draft the page lists, a row is numbered only where its
   for (const name of JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/index.json'), 'utf8'))) {
     const file = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles', `${name}.json`), 'utf8'));
     await page.locator('#profile-list').selectOption(name);
-    await soundRows(page, (file.sound ?? []).length);
-    for (const [list, uses] of [['effect-controls', file.effects], ['sound-controls', file.sound ?? []]]) {
+    const lists = [['effect-controls', file.effects], ['sound-controls', file.sound ?? []]];
+    // Wait for this draft's own rows in both lists: two drafts can hold the same number of rows, so a count alone can
+    // be met by the rows of the draft chosen before.
+    await page.waitForFunction((wanted) => wanted.every(([list, names]) => {
+      const rows = [...document.querySelectorAll(`#${list} .fx`)].map((row) => row.dataset.effect);
+      return rows.length === names.length && rows.every((effect, at) => effect === names[at]);
+    }), lists.map(([list, uses]) => [list, uses.map((use) => use.effect)]));
+    for (const [list, uses] of lists) {
       const names = uses.map((use) => use.effect);
       const doubled = names.filter((effect) => names.filter((other) => other === effect).length > 1).length;
       const found = await headings(page, list);
