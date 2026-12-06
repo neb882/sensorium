@@ -36,6 +36,10 @@ has no reply yet. Finish the one you are on first. Every request from 001 to 038
    videos are the best psychedelic replications they can find): find the maker's replications that are not on record,
    look closely at the best six, colour first, and set the psilocybin and LSD drafts beside them. Take it before
    045's part B, which should tune toward what it finds.
+10. `047-what-follows-the-sound-low-levels-and-dissociatives.request.md` (2026-12-06, from what reply 046 found): the
+    maker's piece in which the picture follows the sound; three videos of a low level beside the lower half of the
+    psilocybin and LSD sliders; the maker's own lesson on colour shifting; three dissociative videos beside the
+    ketamine draft; and a forest that turns into the top of DMT. Changed profiles go on the branch `gm-046`.
 
 Replies 041 to 044 are whole (044's parts C and D merged on 2026-12-06), and 037's parts 3 and 6 are in (merged the
 same day). Reply 045 is whole (merged 2026-12-06; the closed-eyes fault its part C found is mended). Its part B was made before the psilocybin and LSD drafts changed that
@@ -48,7 +52,8 @@ scenes and took these into the drafts: for psilocybin and LSD the lower `texture
 blur with `solid` 0.46. Not taken: every change to `colour-shifting`, `tint`, `warmth`, `vividness` and
 `chromatic-aberration`, which turn hues, and `projections` after the dimming and the loss of colour, which showed a
 page in full colour in a dim brown room. Do not propose a turned hue for open eyes again in these two drafts.
-**The order now:** request 046's parts A and B, then its part C. Part B of 045 is not to be done
+Reply 046's parts A and B are in (merged 2026-12-06).
+**The order now:** request 046's part C, then request 047's parts A to E in their order. Part B of 045 is not to be done
 again. For 046's part C start a new branch `gm-046` from `origin/main` as it then is; `gm-045` is not tuned further.
 Your branch `gm-044` is not tuned further.
 
