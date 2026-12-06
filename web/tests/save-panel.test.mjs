@@ -244,3 +244,20 @@ pageTest('WB-46: with a small limit a size whose doubled picture does not fit is
     await limit(undefined);
   }
 });
+
+pageTest('WB-49: the second sentence of the note under the file choice, about a smaller size, is shown where sizes are offered and hidden where none is, the first sentence staying', async (page) => {
+  await page.locator('#save-open').click();
+  const first = '"Smaller file" saves a picture as a JPEG and a video with coarser detail.';
+  const note = page.locator('#save-choices-note');
+  const second = page.locator('#save-size-sentence');
+  assert.equal(await page.locator('#save-size').isVisible(), false, 'the sample picture, 192 high, has no smaller size');
+  assert.equal(await second.isVisible(), false, 'so the sentence about a size is hidden');
+  assert.equal((await note.innerText()).includes('A smaller size'), false, 'in the words shown');
+  assert.ok((await note.textContent()).startsWith(first), 'and the first stays');
+  assert.equal(await note.isVisible(), true);
+  await loadClip(page, clip, 'clip.webm');
+  await page.locator('#save-size').waitFor({ state: 'visible' });
+  assert.equal(await second.isVisible(), true, 'the 640 by 480 clip is offered sizes, and the sentence shows');
+  assert.equal((await second.textContent()), 'A smaller size, where one is offered, is quicker to save.');
+  assert.ok((await note.textContent()).startsWith(first));
+});

@@ -737,3 +737,48 @@ pageTest('Save video levels the sound when the box is ticked (AU-16): the saved 
   assert.equal(again.state, 'done', again.words);
   assert.match(again.words, /own sound, unchanged/);
 });
+
+// WB-49: two rows of one name under Tune are told apart.
+const soundRows = (page, n) => page.waitForFunction((count) => document.querySelectorAll('#sound-controls .fx').length === count, n);
+const headings = (page, list) => page.locator(`#${list} .fx-head > span:first-child`).allTextContents();
+
+pageTest('WB-49: the deliriant draft has auditory-distortion twice under Tune, Sound, and its two rows read ", 1 of 2" and ", 2 of 2"; opening the first leaves the second shut when the rows are built again', async (page) => {
+  await page.locator('#profile-list').selectOption('deliriants-draft');
+  await soundRows(page, 7);
+  const sound = await headings(page, 'sound-controls');
+  const twice = sound.filter((text) => /, \d of 2$/.test(text));
+  assert.deepEqual(twice.map((text) => text.slice(-8)), [', 1 of 2', ', 2 of 2'], `the sound rows: ${JSON.stringify(sound)}`);
+  assert.equal(new Set(sound).size, sound.length, 'no two sound rows read alike');
+  assert.equal(sound.filter((text) => / of /.test(text)).length, 2, 'only the doubled effect is numbered');
+  const rows = page.locator('#sound-controls .fx[data-effect="auditory-distortion"]');
+  const head = (n) => rows.nth(n).locator('.fx-head');
+  assert.equal(await head(0).getAttribute('aria-expanded'), 'false');
+  await head(0).click();
+  assert.equal(await head(0).getAttribute('aria-expanded'), 'true');
+  // The rows are built again by choosing another profile and this one back.
+  await page.locator('#profile-list').selectOption('lsd-draft');
+  await page.locator('#profile-list').selectOption('deliriants-draft');
+  await soundRows(page, 7);
+  assert.equal(await head(0).getAttribute('aria-expanded'), 'true', 'the first stays open');
+  assert.equal(await head(1).getAttribute('aria-expanded'), 'false', 'the second stays shut');
+});
+
+pageTest('WB-49: a profile with no effect twice has no " of " in any heading of either list', async (page) => {
+  for (const name of ['psilocybin-draft', 'lsd-draft', 'dmt-draft', 'ketamine-draft']) {
+    await page.locator('#profile-list').selectOption(name);
+    await page.waitForFunction((n) => document.getElementById('substances').querySelector('[aria-pressed="true"], .on') !== undefined && document.getElementById('profile-list').value === n, name);
+    for (const list of ['effect-controls', 'sound-controls']) {
+      const found = await headings(page, list);
+      assert.ok(found.every((text) => !/ of \d/.test(text)), `${name}, ${list}: ${JSON.stringify(found)}`);
+    }
+  }
+});
+
+pageTest('WB-49: a profile file with one picture effect twice numbers its two picture rows', async (page) => {
+  const twice = { ...example, name: 'twice-test', effects: [example.effects[0], example.effects[0]] };
+  await chooseProfile(page, twice, 'twice-test.json');
+  await page.waitForFunction(() => document.querySelectorAll('#effect-controls .fx').length === 2);
+  const got = await headings(page, 'effect-controls');
+  const name = example.effects[0].effect;
+  assert.deepEqual(got, [`${name}, 1 of 2`, `${name}, 2 of 2`]);
+});

@@ -343,6 +343,7 @@ function betweenStop() {
 
 function finish() {
   $('done').hidden = false;
+  $('home').hidden = false;
   $('left-out').hidden = !state.parts.some((part) => part.status === 'rated' && part.refused.length > 0);
   $('save').focus();
 }
@@ -496,6 +497,7 @@ function begin() {
     part.status = part.basis === 'skipped' ? 'skipped' : 'pending';
   }
   $('intro').hidden = true;
+  $('home').hidden = true; // a sitting is under way, and nothing is stored: a stray tap would lose it
   advance();
 }
 

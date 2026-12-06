@@ -528,7 +528,7 @@ A fold under the picture, inside the block that holds the profile's description 
 WB-36, to the mock the owner kept on 2026-12-04 (`docs/work-orders/WB-36/mock.html`). The page is dark, as in a cinema,
 whatever the device's setting, and the picture is the page.
 
-- **The top.** The name, and "About" (`#about-open`), which opens the About panel (`#about-panel`): what the output is, that it
+- **The top.** The name with one line under it that says what the page is (`#tagline`, WB-49: "What hallucinogens are reported to look and sound like, drawn over any picture or video."; one line from 800 wide, two or three on a phone), and "About" (`#about-open`), which opens the About panel (`#about-panel`): what the output is, that it
   gives no information on taking anything, the sources, and the keys (`#notice`, `#sources`, `#keys`).
 - **The picture.** On a phone it is as wide as the screen and held at the top while the rest scrolls under it, at most 45
   percent of the screen's height. On a desktop (900 pixels wide or more) it fills the width up to 1180 pixels, with rounded
@@ -569,6 +569,7 @@ whatever the device's setting, and the picture is the page.
     replaces the limit with `setBesideLimit`. For a picture, `encodePicture(image, { beside })` scales each half alone and sets them
     side by side; the original is `state.shownFrom`, the frame the picture on show was drawn from, kept in the same step as the
     picture, so a later frame is never beside an earlier one. The original's alpha is dropped, as the page drops a loaded picture's.
+  - **The note under them** (`#save-choices-note`): what "Smaller file" does, and, in an element of its own (`#save-size-sentence`), that a smaller size is quicker to save, shown only where a size is offered (WB-49).
   - **File** (`#save-file`): "Best quality" (a PNG; a video at the quantizers of WB-37) or "Smaller file" (a JPEG at quality
     0.9; a video with its quantizer 18 higher, or VP8 at 0.4 of its bit rate). Guessed: nobody has compared the files by eye.
 - **"Tune"** (`#tune-open`), closed at first, holds the rest in four parts, with a row of their names that brings each into
@@ -579,7 +580,8 @@ whatever the device's setting, and the picture is the page.
   come-up and the come-down, the size a video is drawn at) and Share (copy and save the settings, a link). An effect's row shows its name and a bar of its first strength parameter; opened, it shows what the effect does, a
   fold with where the profile's figures come from, and its sliders. What a slider does is said to a reader of the screen with
   it and shown as its title. The first row is open until the visitor opens one, and a row the visitor opened stays open when
-  the profile changes. On a desktop Tune is a column beside the picture; on a phone it is under the controls. Whether it is open
+  the profile changes, by its place in its list and its effect. Where a list holds an effect more than once (the deliriant draft's
+  `auditory-distortion`) the rows' headings end ", 1 of 2" and ", 2 of 2" (WB-49). On a desktop Tune is a column beside the picture; on a phone it is under the controls. Whether it is open
   is kept in the tab's `sessionStorage` (`sensorium.tune`), so that it stays open over a reload of the tab and nowhere else;
   `#app` carries `data-tune`.
 - **One look.** The system's font, one accent colour (`--accent`), the spacing steps `--s1` to `--s6`, and motion only where a
@@ -1257,7 +1259,9 @@ relative addresses, and the one thing it writes is the file the rater saves thro
   choosing, in whole minutes, at least one; the 1.5 is a guess), and four choices, "Rather not say" chosen at first: "My own
   memory", "What I have read or watched", "Rather not say" and "Skip: I do not know this one". The start button is off, with
   a line that says why, while every substance is skipped. An optional name or label for the file, which the owner asked for
-  on 2026-12-03 so that the files can be told apart; and the photograph's credit.
+  on 2026-12-03 so that the files can be told apart; and the photograph's credit, whose address breaks only after a slash, a colon
+  or an underscore (WB-49). A link to the main page, "sensorium", stands at the top of the page before a sitting and on its last
+  screen, and is out of sight while a sitting is under way, since nothing is stored and a stray tap would lose it (WB-49).
 - **The sitting.** The substances that were not skipped are asked about in the list's order. Each is counted when it is
   started (the first after the first screen, the others after the screen between), with its own parity frame and its own
   seeded order. After a substance's last trial a screen with a heading that names it, a text box (`textarea`, at most 2,000

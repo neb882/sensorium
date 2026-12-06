@@ -138,3 +138,63 @@ test('the list on record names the sets the page offers, each a file of web/rate
   for (const name of list) assert.ok(fs.existsSync(path.join(WEB, 'rate/sets', `${name}.json`)), name);
   assert.equal(/ketamine-1/.test(fs.readFileSync(path.join(WEB, 'rate.js'), 'utf8')), false);
 });
+
+/** Every line of the address's text, from the page: the last character of each line, and whether that line is the address's last. */
+const lineEnds = (page, selector) => page.evaluate((sel) => {
+  const span = document.querySelector(sel);
+  const walker = document.createTreeWalker(span, NodeFilter.SHOW_TEXT);
+  const lines = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    for (let i = 0; i < node.length; i++) {
+      const range = document.createRange();
+      range.setStart(node, i);
+      range.setEnd(node, i + 1);
+      const rect = range.getClientRects()[0];
+      if (!rect) continue;
+      const top = Math.round(rect.top);
+      if (!lines.length || lines[lines.length - 1].top !== top) lines.push({ top, last: '' });
+      lines[lines.length - 1].last = node.data[i];
+    }
+  }
+  return { ends: lines.map((line) => line.last), count: lines.length, right: span.getBoundingClientRect().right, width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth };
+}, selector);
+
+const ADDRESS = 'commons.wikimedia.org/wiki/File:Path_through_moss_into_Gullmarsskogen_ravine.jpg';
+
+// WB-49: the credit's address breaks only after a slash, a colon or an underscore.
+for (const width of [430, 320]) {
+  test(`WB-49: at ${width} wide every line of the credit's address ends after a slash, a colon or an underscore, or is the address's last, and the credit fits the page`, async () => {
+    const { context, page } = await openRating({ width, height: 800 });
+    try {
+      assert.ok((await page.locator('.credit').textContent()).includes(`CC0 1.0, ${ADDRESS}`), 'the credit holds the address as it was');
+      const got = await lineEnds(page, '.credit .address');
+      assert.ok(got.count >= 2, `the address takes ${got.count} lines at this width`);
+      got.ends.slice(0, -1).forEach((end, n) => assert.match(end, /[\/:_]/, `line ${n + 1} ends with "${end}": ${JSON.stringify(got.ends)}`));
+      assert.ok(got.right <= got.width + 0.5, `the address reaches ${got.right} in a page ${got.width} wide`);
+      assert.ok(got.scroll <= got.width, 'the page does not scroll sideways');
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test('WB-49: the link back to the page, "sensorium" to "./", is shown before a sitting, at least 40 pixels tall, hidden while a sitting is under way and shown again on the last screen', async () => {
+  const { context, page, look } = await openRating();
+  try {
+    const home = page.locator('a#home');
+    assert.equal(await home.textContent(), 'sensorium');
+    assert.equal(await home.getAttribute('href'), './');
+    assert.equal(await home.isVisible(), true, 'shown before a sitting');
+    assert.ok((await home.boundingBox()).height >= 40, 'at least 40 pixels tall');
+    await beginSitting(page, look);
+    assert.equal(await home.isVisible(), false, 'hidden once the sitting starts');
+    await answerAll(page, look);
+    assert.equal(await home.isVisible(), false, 'hidden through the comment screen');
+    await comment(page);
+    await page.locator('#done').waitFor({ state: 'visible' });
+    assert.equal(await home.isVisible(), true, 'shown again on the last screen');
+    assert.ok((await home.boundingBox()).height >= 40);
+  } finally {
+    await context.close();
+  }
+});
