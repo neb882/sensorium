@@ -546,6 +546,19 @@ whatever the device's setting, and the picture is the page.
     or the video on show; the list is not shown where none is. A video's frames are made smaller by the browser's own scaling
     as they are read and the effects are drawn at that size, as "Drawn at" does for the screen. A picture is drawn at its own
     size and the file made smaller.
+  - **With the original beside it** (`#save-beside`, WB-46): off at first and not remembered. Ticked, a saved video and a saved
+    picture are twice as wide, the original on the left and the changed picture on the right, each at the chosen size, with
+    nothing between them. For a video `saveVideo` takes the option `beside`: each frame's input bytes and changed bytes are put
+    in one buffer twice as wide before they go to `toI420` (`placeBeside`), and the encoder, the WebM writer and the words
+    "cannot encode a video of W by H" take the doubled width. The flash count is of the changed frame alone, as without the box,
+    and `onFrame` still gets the changed frame alone. Where a half's width is odd (only a size the panel does not offer) one
+    column at the seam mixes the two pictures' chroma. `fitsBeside(width, height, limit)` (`BESIDE_LIMIT`: 8,912,896 pixels and 8192
+    across, AV1 level 5.1) keeps the panel from offering a size no encoder takes: with a video loaded and the box ticked it leaves
+    out every size whose doubled picture does not fit, chooses the largest that fits where the chosen one is left out and says
+    so in `#save-beside-note`; where none fits the box is unticked and disabled. The real gate stays `isConfigSupported`. A test
+    replaces the limit with `setBesideLimit`. For a picture, `encodePicture(image, { beside })` scales each half alone and sets them
+    side by side; the original is `state.shownFrom`, the frame the picture on show was drawn from, kept in the same step as the
+    picture, so a later frame is never beside an earlier one. The original's alpha is dropped, as the page drops a loaded picture's.
   - **File** (`#save-file`): "Best quality" (a PNG; a video at the quantizers of WB-37) or "Smaller file" (a JPEG at quality
     0.9; a video with its quantizer 18 higher, or VP8 at 0.4 of its bit rate). Guessed: nobody has compared the files by eye.
 - **"Tune"** (`#tune-open`), closed at first, holds the rest in four parts, with a row of their names that brings each into

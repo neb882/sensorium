@@ -177,6 +177,35 @@ export function ditherAt(x, y) {
   return (h >>> 0) / 4294967296 - 0.5;
 }
 
+/**
+ * What a video with the original beside it may come to (WB-46): twice its width. AV1 level 5.1, which `videoConfig` asks
+ * for above 2048 by 1152, allows 8,912,896 pixels a picture and 8192 across (the AV1 specification's level table, Annex A).
+ * The rule only keeps the Save panel from offering a size no encoder takes; the real gate stays `isConfigSupported`.
+ */
+export const BESIDE_LIMIT = { pixels: 8912896, width: 8192 };
+
+/** Whether a picture of `width` by `height` fits in `limit` when saved twice as wide, with the original beside it. */
+export function fitsBeside(width, height, limit = BESIDE_LIMIT) {
+  return 2 * width * height <= limit.pixels && 2 * width <= limit.width;
+}
+
+let besideLimit = BESIDE_LIMIT;
+
+/** The limit the Save panel holds sizes to; a test replaces it with `setBesideLimit` (and puts BESIDE_LIMIT back after). */
+export const getBesideLimit = () => besideLimit;
+export function setBesideLimit(limit = BESIDE_LIMIT) { besideLimit = limit; }
+
+/** `changed` with `original` on its left, as RGBA bytes twice as wide (both `width` by `height`). */
+export function placeBeside(original, changed, width, height) {
+  const wide = new Uint8ClampedArray(width * height * 8);
+  const row = width * 4;
+  for (let y = 0; y < height; y++) {
+    wide.set(original.subarray(y * row, (y + 1) * row), y * row * 2);
+    wide.set(changed.subarray(y * row, (y + 1) * row), y * row * 2 + row);
+  }
+  return wide;
+}
+
 /** The encoder's settings for `plan` (one of VIDEO_CODECS) at this size, for a smaller file where `smaller` is true. */
 export function videoConfig(plan, width, height, smaller = false) {
   const big = width * height > 2048 * 1152;
@@ -594,8 +623,9 @@ async function encodeSound(file, seconds, signal, change = null) {
  * One pass through every frame at `rate`: draws, counts and encodes each. Returns what the file needs and the counts.
  * `onFrame(out, seconds, index)`, when given, is handed each drawn frame (`{ width, height, data }`) before it is encoded.
  */
-async function drawAll({ video, frames, renderer, profile, intensity, rise, fall = 0, overrides, signal, onProgress, onFrame, width, height, duration, features = null }) {
+async function drawAll({ video, frames, renderer, profile, intensity, rise, fall = 0, overrides, signal, onProgress, onFrame, width, height, duration, features = null, beside = false }) {
   await frames.open();
+  const codedWidth = beside ? width * 2 : width;
   const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect));
   const counter = new FlashCounter();
   const input = { worstArea: 0, worstBlock: 0, worstShare: 0 }; // the input's own worst, as the command line counts it
@@ -638,7 +668,10 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, fall
       input.worstShare = Math.max(input.worstShare, shareOver(figures.window.input.flashes));
       onFrame?.(out, seconds, index);
       const microseconds = Math.round(seconds * 1e6);
-      const picture = new VideoFrame(toI420(out.data, width, height, DITHER), { format: 'I420', codedWidth: width, codedHeight: height, timestamp: microseconds, colorSpace: COLOUR });
+      // With the original beside it (WB-46) the frame is twice as wide: the input's frame on the left, the changed one on the right.
+      // The flash count above is of the changed frame alone.
+      const bytes = beside ? placeBeside(image.data, out.data, width, height) : out.data;
+      const picture = new VideoFrame(toI420(bytes, codedWidth, height, DITHER), { format: 'I420', codedWidth, codedHeight: height, timestamp: microseconds, colorSpace: COLOUR });
       const key = seconds - lastKey >= KEY_EVERY - 1e-6;
       if (key) lastKey = seconds;
       encoder.encode(picture, { keyFrame: key, ...held });
@@ -666,29 +699,31 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, fall
  * `signal` (an AbortSignal) stops it: the promise then rejects with `Stopped`. `onProgress({ frames, seconds, duration })`
  * is called after each frame. `codecs`, when given, names the codecs to try (of VIDEO_CODECS, in their order). `height`,
  * when given and lower than a chosen video's own, is the height it is saved at (`sizeFor`); `smaller` asks for a smaller
- * file (`SMALLER`). Resolves
+ * file (`SMALLER`); `beside` puts the input's frame on the left of each changed frame (WB-46), so the file, and `width`
+ * below, is twice as wide. Resolves
  * with { blob, frames, seconds, fps, width, height, codec, sound, flash: { output, input, over } }: `codec` is the name of
  * the one used ('AV1', 'VP9' or 'VP8'); `sound` is 'changed' (the profile's changed sound, WB-28), 'kept', 'none' (the file has no sound the browser
  * could read) or 'cannot' (it cannot encode Opus); `over` is true when the clip breaks the command line's rule (a quarter
  * of a window over LIMIT flashes in a second with a worst window higher than the input's, or AREA of all the blocks or
  * more over it, a larger share than the input's).
  */
-export async function saveVideo({ source, renderer, profile, intensity, rise = 0, fall = 0, overrides, signal, onProgress, onFrame, sound: soundChange = null, features = null, codecs = null, height: wanted = 0, smaller = false }) {
+export async function saveVideo({ source, renderer, profile, intensity, rise = 0, fall = 0, overrides, signal, onProgress, onFrame, sound: soundChange = null, features = null, codecs = null, height: wanted = 0, smaller = false, beside = false }) {
   if (!canSave()) throw new Error('This browser cannot save a video: it has no WebCodecs video encoder.');
   const test = Boolean(source.photo);
   // A chosen video is saved at its own size, or `wanted` high where that is lower (`sizeFor`): its frames are made smaller by
   // the browser's own scaling as they are read, as the page's "Drawn at" makes them, and the effects are drawn at that size.
   const { width, height } = test ? { width: TEST_WIDTH, height: TEST_HEIGHT } : sizeFor(source.width, source.height, wanted);
   const duration = test ? TEST_FRAMES / TEST_FPS : source.duration;
-  const video = await chooseVideoCodec(width, height, codecs, smaller);
-  if (!video) throw new Error(`This browser cannot encode a video of ${width} by ${height} as AV1, VP9 or VP8, so it cannot be saved here.`);
+  const fileWidth = beside ? width * 2 : width;
+  const video = await chooseVideoCodec(fileWidth, height, codecs, smaller);
+  if (!video) throw new Error(`This browser cannot encode a video of ${fileWidth} by ${height} as AV1, VP9 or VP8, so it cannot be saved here.`);
 
   let drawn = null;
   let rate = 1;
   for (let attempt = 0; ; attempt++) {
     const frames = test ? new TestFrames(source.photo) : new VideoFrames(source.file, width, height, rate);
     try {
-      drawn = await drawAll({ video, frames, renderer, profile, intensity, rise, fall, overrides, signal, onProgress, onFrame, width, height, duration, features });
+      drawn = await drawAll({ video, frames, renderer, profile, intensity, rise, fall, overrides, signal, onProgress, onFrame, width, height, duration, features, beside });
       break;
     } catch (error) {
       if (!(error instanceof Dropped)) throw error;
@@ -705,7 +740,7 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
   if (signal?.aborted) throw new Stopped();
 
   const writer = new WebmWriter({
-    video: { codec: video.plan.track, width, height, fps, colour: COLOUR },
+    video: { codec: video.plan.track, width: fileWidth, height, fps, colour: COLOUR },
     audio: sound.chunks ? { sampleRate: SOUND_RATE, channels: sound.channels, head: sound.head } : null,
   });
   for (const chunk of drawn.chunks) writer.addVideo(chunk.data, chunk.timestamp, chunk.key);
@@ -719,7 +754,7 @@ export async function saveVideo({ source, renderer, profile, intensity, rise = 0
     frames: drawn.times.length,
     seconds,
     fps,
-    width,
+    width: fileWidth,
     height,
     codec: video.plan.name,
     sound: sound.chunks ? (sound.changed || 'kept') : sound.reason, // 'changed', 'levelled' (AU-16) or 'kept'
