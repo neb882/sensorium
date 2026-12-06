@@ -14,6 +14,11 @@ import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT } from './support.mjs';
 import { pageRender, ready, compare, samePixels, differentPixels, pictureArgs } from './pagetools.mjs';
 import { draftTests } from './drafttools.mjs';
+import { placeAt, placesOf, staysOf, WHOS } from '../effects/geometry.js';
+import { versionSeed } from '../lib/seed.js';
+
+/** FX-49: geometry's place in the draft's list, which its version seed is made from. */
+const GEOMETRY_PLACE = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/dmt-draft.json'), 'utf8')).effects.findIndex((use) => use.effect === 'geometry');
 
 draftTests('dmt-draft');
 
@@ -554,6 +559,112 @@ test('FX-44: the API refuses a sinceTop that is not a number and a topLasts unde
     assert.ok(refused, `${JSON.stringify(options)} was not refused`);
     assert.match(refused.message, new RegExp(name), `the refusal of ${JSON.stringify(options)} does not name ${name}: ${refused.message}`);
   }
+});
+
+/** FX-49: the spread of a frame's luminance, the 90th less the 10th percentile, in levels; over the middle third (of the
+ *  width and the height) with `middle`. */
+function spread(got, middle = false) {
+  const { width, height, rgb } = got;
+  const ys = [];
+  const [x0, x1, y0, y1] = middle ? [width / 3, (2 * width) / 3, height / 3, (2 * height) / 3] : [0, width, 0, height];
+  for (let y = Math.ceil(y0); y < y1; y++) {
+    for (let x = Math.ceil(x0); x < x1; x++) {
+      const k = (y * width + x) * 3;
+      ys.push(0.2126 * rgb[k] + 0.7152 * rgb[k + 1] + 0.0722 * rgb[k + 2]);
+    }
+  }
+  ys.sort((a, b) => a - b);
+  return ys[Math.floor(0.9 * (ys.length - 1))] - ys[Math.floor(0.1 * (ys.length - 1))];
+}
+
+/** FX-49: the mean absolute difference of two frames over the middle third of the width and the height, in levels. */
+function middleDifference(a, b) {
+  const { width, height } = a;
+  let total = 0;
+  let count = 0;
+  for (let y = Math.ceil(height / 3); y < (2 * height) / 3; y++) {
+    for (let x = Math.ceil(width / 3); x < (2 * width) / 3; x++) {
+      const k = (y * width + x) * 3;
+      for (let c = 0; c < 3; c++) total += Math.abs(a.rgb[k + c] - b.rgb[k + c]);
+      count += 3;
+    }
+  }
+  return total / count;
+}
+
+/** FX-49: the starts and lengths of the stays of a hold of `lasts` seconds in stays of `visits`, for a seed at places 1. */
+function stays(seed, visits, lasts) {
+  const count = Math.max(2, Math.round(lasts / visits));
+  const lengths = staysOf(seed, 1, count, lasts);
+  const starts = lengths.map((_, n) => lengths.slice(0, n).reduce((a, b) => a + b, 0));
+  return { lengths, starts, list: placesOf(seed, 1, count) };
+}
+
+const PLACES = { ...TOP, visits: 14, burst: 0.6 };
+
+test('FX-49: places 0 and places left out draw the same pixels, at three moments of a hold', async () => {
+  for (const sinceTop of [3, 14.6, 20]) {
+    const options = { sinceTop, topLasts: 56 };
+    const without = await drawGeometry(session.page, pictures.scene, { ...PLACES }, sinceTop + 4, 7, options);
+    samePixels(await drawGeometry(session.page, pictures.scene, { ...PLACES, places: 0 }, sinceTop + 4, 7, options), without, `places 0 moved the frame at sinceTop ${sinceTop}`);
+  }
+});
+
+test('FX-49: at places 1 the middle of each change is one flat field, and half a stay later a stay with the wheel or the being is not', async () => {
+  const report = [];
+  for (const seed of [3, 4, 5]) {
+    const { lengths, starts, list } = stays(seed, 14, 56);
+    for (let n = 1; n < 4; n++) {
+      const middle = starts[n] + Math.min(1.2, lengths[n] / 3) / 2;
+      const covered = await drawGeometry(session.page, pictures.scene, { ...PLACES, places: 1 }, middle + 4, seed, { sinceTop: middle, topLasts: 56 });
+      const flat = spread(covered);
+      report.push(`seed ${seed} stay ${n} (${WHOS[list[n].who]}): ${flat.toFixed(1)}`);
+      assert.ok(flat < 6, `seed ${seed}, the change into stay ${n}: a spread of ${flat.toFixed(1)} levels`);
+      if (list[n].who !== 2) {
+        const later = middle + lengths[n] / 2;
+        const open = spread(await drawGeometry(session.page, pictures.scene, { ...PLACES, places: 1 }, later + 4, seed, { sinceTop: later, topLasts: 56 }));
+        report.push(`  half a stay later: ${open.toFixed(1)}`);
+        assert.ok(open > 40, `seed ${seed}, half a stay after the change into stay ${n} (${WHOS[list[n].who]}): a spread of ${open.toFixed(1)} levels`);
+      }
+    }
+  }
+  console.log(report.join('\n'));
+});
+
+test('FX-49: the same seed, values and info draw the same pixels twice at places 1', async () => {
+  const { starts } = stays(3, 14, 56);
+  for (const sinceTop of [starts[1] + 0.2, starts[2] + 5]) {
+    const draw = (seed) => drawGeometry(session.page, pictures.scene, { ...PLACES, places: 1 }, sinceTop + 4, seed, { sinceTop, topLasts: 56 });
+    samePixels(await draw(3), await draw(3), `places 1 drew two frames at sinceTop ${sinceTop}`);
+  }
+});
+
+test('FX-49: the draft at intensity 0 is the input at the middle of a change, and geometry with nothing drawn is the input there', async () => {
+  const seed = versionSeed(0, GEOMETRY_PLACE, 'geometry');
+  const { lengths, starts } = stays(seed, 14, 56);
+  const middle = starts[1] + Math.min(1.2, lengths[1] / 3) / 2;
+  const options = { seconds: middle + 4, sinceTop: middle, topLasts: 56 };
+  assert.ok(placeAt({ places: 1, visits: 14 }, options, seed).cover === 1, 'the moment is the middle of a change at intensity 1');
+  samePixels(await pageRender(session.page, pictures.scene, profile, 0, undefined, options), pictures.scene, 'the draft at 0 changed the scene at the middle of a change');
+  // The renderer skips an effect whose strengths are all 0, so `takeover` is up to reach the shader; it draws nothing.
+  const none = { amount: 0, takeover: 1, wheel: 0, face: 0, visits: 14, burst: 1, places: 1 };
+  samePixels(await drawGeometry(session.page, pictures.scene, none, middle + 4, seed, { sinceTop: middle, topLasts: 56 }), pictures.scene, 'geometry with nothing drawn covered the frame');
+});
+
+test('FX-49: two versions of the draft whose third stays have different whos differ at the middle of the third stay', async () => {
+  const of = (version) => {
+    const seed = versionSeed(version, GEOMETRY_PLACE, 'geometry');
+    const { lengths, starts, list } = stays(seed, 14, 56);
+    return { version, who: list[2].who, middle: starts[2] + lengths[2] / 2 };
+  };
+  const first = of(0);
+  let other = null;
+  for (let v = 1; v < 40 && !other; v++) if (of(v).who !== first.who) other = of(v);
+  assert.ok(other, 'no version up to 39 has another who in its third stay');
+  const draw = ({ version, middle }) => pageRender(session.page, pictures.scene, profile, 1, undefined, { seconds: middle + 4, sinceTop: middle, topLasts: 56, version, allowFlicker: true });
+  const difference = middleDifference(await draw(first), await draw(other));
+  console.log(`versions ${first.version} (${WHOS[first.who]}) and ${other.version} (${WHOS[other.who]}): ${difference.toFixed(1)} levels apart`);
+  assert.ok(difference > 12, `versions ${first.version} and ${other.version} differ by ${difference.toFixed(1)} levels in the middle third`);
 });
 
 test('no console errors or failed requests while dmt-draft and geometry were drawn', () => {

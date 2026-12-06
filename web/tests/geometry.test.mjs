@@ -3,7 +3,7 @@
 // HK-03 when the owner lifted the flash cap (CLAUDE.md, "Flashing is warned of, not capped").
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import geometry, { speeds, MAX_SWINGS, HELD_SWINGS, lookOf, looksAt, LOOK_FADE, MORPH_RATES, cellThreshold, turnOf } from '../effects/geometry.js';
+import geometry, { speeds, MAX_SWINGS, HELD_SWINGS, lookOf, looksAt, LOOK_FADE, MORPH_RATES, cellThreshold, turnOf, placeAt, placesOf, staysOf, foldsOf, FOLD_FACTORS, WHOS, COVERS } from '../effects/geometry.js';
 
 test('the speeds are slowed together so that no point swings more than 1.5 times a second, whatever is asked', () => {
   assert.ok(HELD_SWINGS <= MAX_SWINGS);
@@ -140,4 +140,116 @@ test('FX-44: a topLasts of 0 or under 0.1, a NaN and an infinite sinceTop are ta
   assert.deepEqual(turnOf(values, { seconds: 7, sinceTop: 23, topLasts: NaN }), turnOf(values, { seconds: 7, sinceTop: 23 }));
   for (const sinceTop of [NaN, Infinity, -Infinity, '3']) assert.deepEqual(turnOf(values, { seconds: 7, sinceTop }), turnOf(values, { seconds: 7 }));
   near(turnOf(values, { seconds: 7, sinceTop: NaN }).presence, 0, 'with no sinceTop, 7 seconds is the wheel');
+});
+
+test('FX-49: places runs 0 to 1 from 0 and is steady, and at places 0 or visits 0 there is no place to choose', () => {
+  const param = geometry.params.find((p) => p.name === 'places');
+  assert.deepEqual([param.low, param.high, param.default, param.steady, !!param.strength], [0, 1, 0, true, false]);
+  for (const info of [{ sinceTop: 20, topLasts: 56 }, { seconds: 40 }, {}]) {
+    assert.equal(placeAt({ places: 0, visits: 14 }, info, 7), null);
+    assert.equal(placeAt({ visits: 14 }, info, 7), null);
+    assert.equal(placeAt({ places: 1, visits: 0 }, info, 7), null);
+  }
+});
+
+test('FX-49: over seeds 1 to 200 and a hold of 56 seconds in stays of 14, the seed chooses the places as the order asks', () => {
+  const values = { places: 1, visits: 14 };
+  const whoCount = [0, 0, 0, 0];
+  const familyCount = [0, 0, 0, 0];
+  const orders = new Set();
+  let after = 0;
+  let halls = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    const list = placesOf(seed, 1, 4);
+    assert.equal(list[0].who, 0, `seed ${seed}: the first stay is the wheel alone`);
+    assert.equal(list[0].factor, 1, `seed ${seed}: the first stay keeps the profile's folds`);
+    for (let n = 1; n < 4; n++) {
+      assert.notEqual(list[n].who, list[n - 1].who, `seed ${seed}: stays ${n - 1} and ${n} have the same who`);
+      whoCount[list[n].who] += 1;
+      after += 1;
+      if (list[n].who >= 2) {
+        familyCount[list[n].form] += 1;
+        halls += 1;
+      }
+    }
+    if (seed <= 20) orders.add(list.map((p) => p.who).join(''));
+    const lengths = staysOf(seed, 1, 4, 56);
+    assert.ok(Math.abs(lengths.reduce((a, b) => a + b, 0) - 56) < 1e-3, `seed ${seed}: the stays add up to ${lengths.reduce((a, b) => a + b, 0)}`);
+    for (const l of lengths) assert.ok(l >= 0.5 * 14 && l <= 1.7 * 14, `seed ${seed}: a stay of ${l} seconds`);
+    // The stays that placeAt walks are the ones placesOf and staysOf give.
+    let start = 0;
+    for (let n = 0; n < 4; n++) {
+      const middle = placeAt(values, { sinceTop: start + lengths[n] / 2, topLasts: 56 }, seed);
+      assert.deepEqual(middle.place, list[n], `seed ${seed}: the middle of stay ${n}`);
+      assert.equal(middle.cover, 0);
+      start += lengths[n];
+    }
+  }
+  for (const [i, c] of whoCount.entries()) assert.ok(c >= 0.1 * after, `${WHOS[i]} is in ${c} of ${after} stays`);
+  for (const [i, c] of familyCount.entries()) assert.ok(c >= 0.1 * halls, `family ${i} is in ${c} of ${halls} hall stays`);
+  assert.ok(orders.size >= 10, `seeds 1 to 20 give ${orders.size} orders of who: ${[...orders]}`);
+});
+
+test('FX-49: the cells round the centre are the profile\'s folds times a factor, to the nearest even number from 4 to 16, a tie going down', () => {
+  assert.deepEqual(FOLD_FACTORS.map((f) => foldsOf(12, f)), [8, 12, 14, 16]);
+  assert.deepEqual(FOLD_FACTORS.map((f) => foldsOf(6, f)), [4, 6, 8, 8]);
+  assert.equal(foldsOf(7, 1), 7, 'a factor of 1 keeps the profile\'s own folds');
+  assert.equal(foldsOf(16, 1.5), 16);
+  assert.equal(foldsOf(4, 0.75), 4);
+});
+
+test('FX-49: below places 1 a stay keeps today\'s turn and factor more often, and the shares lean toward 1', () => {
+  let kept = 0;
+  let ones = 0;
+  let total = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    const list = placesOf(seed, 0.25, 6);
+    for (let n = 1; n < 6; n++) {
+      total += 1;
+      if (list[n].who === n % 2) kept += 1;
+      if (list[n].factor === 1) ones += 1;
+    }
+    for (const l of staysOf(seed, 0.25, 4, 56)) assert.ok(l > 0.85 * 14 && l < 1.15 * 14, `seed ${seed}: a stay of ${l} at places 0.25`);
+    assert.deepEqual(staysOf(seed, 0, 4, 56), [14, 14, 14, 14]);
+  }
+  assert.ok(kept > 0.75 * total, `${kept} of ${total} stays kept today's turn`);
+  assert.ok(ones > 0.75 * total, `${ones} of ${total} stays kept a factor of 1`);
+});
+
+test('FX-49: a change is covered from the start of a stay for min(1.2, a third of the stay), whole at its middle, where the place switches', () => {
+  const values = { places: 1, visits: 14 };
+  for (const seed of [3, 4, 5]) {
+    const lengths = staysOf(seed, 1, 4, 56);
+    const list = placesOf(seed, 1, 4);
+    let start = lengths[0];
+    for (let n = 1; n < 4; n++) {
+      const ease = Math.min(1.2, lengths[n] / 3);
+      const at = (into) => placeAt(values, { sinceTop: start + into, topLasts: 56 }, seed);
+      assert.equal(at(ease / 2).cover, 1, `seed ${seed}, stay ${n}: the middle of the change is not covered whole`);
+      assert.deepEqual(at(ease / 2 - 0.01).place, list[n - 1], 'before the middle the old place');
+      assert.deepEqual(at(ease / 2 + 0.01).place, list[n], 'after the middle the new place');
+      assert.equal(at(ease + 0.01).cover, 0, 'the cover is over by the end of the ease');
+      assert.ok(at(0.1 * ease).cover > 0 && at(0.1 * ease).cover < 1);
+      start += lengths[n];
+    }
+    // Before the hold the first stay, uncovered; from its end on the last stay holds.
+    assert.deepEqual(placeAt(values, { sinceTop: -3, topLasts: 56 }, seed), { place: list[0], number: 0, cover: 0, coverColour: COVERS.black });
+    assert.deepEqual(placeAt(values, { sinceTop: 80, topLasts: 56 }, seed).place, list[3]);
+    assert.equal(placeAt(values, { sinceTop: 80, topLasts: 56 }, seed).cover, 0);
+  }
+  // Both covers are used, and with no topLasts every stay is visits seconds long.
+  const kinds = new Set();
+  for (let seed = 1; seed <= 20; seed++) kinds.add(placeAt(values, { sinceTop: 14 + 0.6 }, seed).kind);
+  assert.deepEqual([...kinds].sort(), ['black', 'flare']);
+  assert.equal(placeAt(values, { sinceTop: 14 + 0.6 }, 9).cover, 1);
+  assert.equal(placeAt(values, { sinceTop: 28 + 0.6 }, 9).cover, 1);
+});
+
+test('FX-49: the same seed, values and info give the same place twice', () => {
+  const values = { places: 1, visits: 14 };
+  for (const info of [{ sinceTop: 20.3, topLasts: 56 }, { sinceTop: 14.6, topLasts: 56 }, { seconds: 33.3 }, { sinceTop: 400 }]) {
+    assert.deepEqual(placeAt(values, info, 11), placeAt(values, info, 11), `at ${JSON.stringify(info)}`);
+  }
+  assert.deepEqual(placesOf(11, 1, 30), placesOf(11, 1, 30));
+  assert.deepEqual(staysOf(11, 1, 4, 56), staysOf(11, 1, 4, 56));
 });
