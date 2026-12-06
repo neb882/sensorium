@@ -32,9 +32,16 @@ has no reply yet. Finish the one you are on first. Every request from 001 to 038
    which is your own proposal; tune the pictures again from today's `main` over the five fixed scenes; and look at the
    top of DMT version by version. Changed profiles go on the branch `gm-045`, made from `origin/main`.
 
+9. `046-more-symmetric-vision-replications.request.md` (2026-12-06, on the owner's word that Symmetric Vision's
+   videos are the best psychedelic replications they can find): find the maker's replications that are not on record,
+   look closely at the best six, colour first, and set the psilocybin and LSD drafts beside them. Take it before
+   045's part B, which should tune toward what it finds.
+
 Replies 041 to 044 are whole (044's parts C and D merged on 2026-12-06), and 037's parts 3 and 6 are in (merged the
-same day). Request 045 waits. Your branch `gm-044` was made before the tunnel, the places at the top of DMT and
-DR-11 reached `main`: it is not tuned further.
+same day). Reply 045's part A is in (merged 2026-12-06). The order now: request 046's parts A and B, then 045's part B
+together with 046's part C, then 045's part C. The psilocybin and LSD drafts changed on 2026-12-06 to keep each
+colour's own hue with open eyes: start part B from `origin/main` as it is that day, and merge it into `gm-045` if
+that branch is older. Your branch `gm-044` is not tuned further.
 
 After this, wait for a new request. Do not look for one yourself: the owner tells you when there is one. Each look
 spends your allowance. Push each part as you finish it, so that an allowance that runs out loses
