@@ -1,7 +1,7 @@
 # Reply 046: the rest of Symmetric Vision's replications
 
 **Date:** 2026-12-06.
-**Note:** Parts are pushed as they are finished. Part A is below; Parts B and C follow.
+**Note:** All three parts (A, B, and C) are complete. Changed open-eye profile copies and comparison sheets are on branch `gm-046` (head `034c75c`, branched from `origin/main` `60452a1`). Local reference downloads and test renders are kept in `out/gm-046/` (not committed).
 
 ---
 
@@ -188,3 +188,75 @@ Across all five open-eye clips (sunlit coast, volcanic mountain, dense jungle, i
 - **4. Time:** Seamless 12-second loop; no open-to-closed transition shown.
 - **5. Closed eyes:** Entire clip is closed eyes (pure black ground, crisp silver-white geometry, vivid cycling neon dot waves every `~2 s`).
 - **6. Sound:** Silent (`-91.0 dB`; companion `Hto0cPapaJE` is also silent at `-91.0 dB`).
+
+---
+
+## Part C: the page's drafts beside Symmetric Vision
+
+Evaluated `origin/main` (`60452a1`, after the open-eye colour change) for `psilocybin-draft` and `lsd-draft` at `0.5` and `1` over the five fixed scenes (`moss`, `forest`, `dusk`, `night`, `room`) and in motion over 8 seconds of `postfire2.webm` (`tools/page_clip.mjs`, `854x480`, intensity `1`, sound on and levelled). Changed copies and before-and-after sheets are on branch `gm-046` (commit `034c75c`, per `QUEUE.md`). Zero turned hues were proposed for open eyes.
+
+### Rendered clips and flash counts (kept locally in `out/gm-046/`, not committed)
+
+| Clip | Profile | Worst window (flashes/s) | Worst single block | Share over 3/s | Over limit | Loudness (`--level`) |
+|---|---|---|---|---|---|---|
+| `main-psilocybin-1.mp4` | `web/profiles/psilocybin-draft.json` (`60452a1`) | `0.50` | `1.0` | `0.0%` | No | Within caps |
+| `main-lsd-1.mp4` | `web/profiles/lsd-draft.json` (`60452a1`) | `1.00` | `1.5` | `0.0%` | No | Within caps |
+| `gm046-psilocybin-1.mp4` | `docs/drafts/gm-046/psilocybin-draft.json` (first pass before sky-gate polish) | `0.50` | `1.0` | `0.0%` | No | Within caps |
+| `gm046-lsd-1.mp4` | `docs/drafts/gm-046/lsd-draft.json` (first pass before sky-gate polish) | `1.00` | `1.5` | `0.0%` | No | Within caps |
+
+### C.1. Colour verdict, and what each draft most overdoes and lacks beside Symmetric Vision
+
+**Is colour now right by the rule (stronger, not changed)? Mostly yes, with two remaining leaks on `60452a1`:**
+- Broad hues are now vastly better: `moss` stays vibrant emerald-green with an earthy brown path, and `room` keeps its warm beige wall and wood door instead of turning magenta or purple.
+- **Leak 1 (`psilocybin-draft`):** On `forest` and `postfire2.webm`, the cloudy sky still picks up a **cyan-aqua cast** because `colour-shifting` (`amount = 0.06` with `spare = 0`) and `environmental-patterning.tint = 0.12` still inject false hues, amplified by `vividness = 1.4` (up to `1.9` on wave crests). Setting `colour-shifting.amount = 0`, `warmth = 0`, and `environmental-patterning.tint = 0` removes that cast completely.
+- **Leak 2 (`lsd-draft`):** Even with `colour-shifting` lowered to `0.06`, `chromatic-aberration` (`spread = 0.027`) runs at slot 4 **before** `symmetrical-texture-repetition` (slot 5) and `colour-enhancement` (`vividness = 2.0 + 0.5 wave`). In motion on `main-lsd-1.mp4` and on `moss`/`forest`, the wide RGB split gets mirrored into **garish neon cyan/red/green rainbow puddles** across the lower foreground and thick double-vision outlines around `room`'s window and door.
+
+**`psilocybin-draft` beside `urw0MFQU_es` and `0-X-5XW_JN0` (most serious first):**
+1. **Overdoes muddy oil-paint blurring (`texture-liquidation = 0.75`) and excessive outer doubling (`stepped-copies` reach `0.06` + `0.03` wave):** smears crisp bark, grass, and branches into blurry mush, whereas Symmetric Vision keeps fine surface grain sharp so engraved patterning can read on top of it (`urw0MFQU_es`, `0-X-5XW_JN0`).
+2. **Overdoes vertical-line noodle warping (`drifting` peaks up to `0.062` with waves + sound):** thin dead trunks bend into rubbery S-curves on `main-psilocybin-1.mp4`, far past `urw0MFQU_es`'s `0.015` to `0.035` organic breathing.
+3. **Lacks crisp scene-coloured surface patterning and micro-clarity:** `visual-acuity-enhancement` is only `0.20` at `1`, and `environmental-patterning` has `tint = 0.12` and `texture = 1.0` instead of clean monochrome engraved surface relief (`0-X-5XW_JN0`).
+4. **Still has a cyan sky cast** on `forest` and `postfire2.webm` (fixed by zeroing `colour-shifting`, `warmth`, and `tint`).
+
+**`lsd-draft` beside `lQiDpTHVyi4`, `LbTOX7l0t1M`, and `xReo9iIYNvs` (most serious first):**
+1. **Severely overdoes chromatic aberration (`spread = 0.027`, `outward = 0.45`) amplified by `vividness = 2.0` (`+0.5` wave):** creates neon RGB-soup smears across the bottom half of `main-lsd-1.mp4`, `moss`, and `forest` and heavy red/blue double-vision edges on `room`, whereas Symmetric Vision keeps chromatic diffraction tight (`~0.006` to `0.012`) near outer high-contrast rims.
+2. **Overdoes spaghetti-kinked drifting (`amount = 0.06 + 0.01` wave, `smear = 0.008`):** straight dead tree trunks and room floor lines kink violently in motion, far past `lQiDpTHVyi4`'s `0.015` to `0.025` and `LbTOX7l0t1M`'s `0.015` to `0.03`.
+3. **Crushes dark `dusk` and `night` scenes (`contrast.pivot = 0.50`, `symmetrical-texture-repetition.texture = 0.85`):** pixels below `0.5` get pushed darker and rosettes disappear in the dark.
+4. **Sky-vs-dark tradeoff caught in motion:** lowering `symmetrical-texture-repetition.texture` down to `0.30` rescued `night` but put floating mirrored halo rings on the bare sky around thin dead treetops in `gm046-lsd-1.mp4`, and lowering `environmental-patterning.texture` to `0.40` put contour ripples on the smooth blue sky. Raising them to `0.65` and `0.75` (with `ceiling = 0.75`) restored Symmetric Vision's clean blue sky while keeping foliage rosettes sharp.
+
+### C.2. Small separate figures to try (on branch `gm-046`, commit `034c75c`)
+
+Both profiles pass `uv run sensorium check` and `tests/test_rules.py` (8 passed). All changes preserve natural open-eye hues.
+
+#### 1. `docs/drafts/gm-046/psilocybin-draft.json` (sheet: `docs/drafts/gm-046/psilocybin-compare-sheet.jpg`, 151 KB)
+
+| Effect / Parameter | Before (`main` `60452a1`) | After (`gm-046`) | Why | What was seen |
+|---|---|---|---|---|
+| `colour-shifting.amount` | `0.06` at `1` | `0` | Remove lingering cyan sky cast on `forest` and `postfire2.webm` | Blue sky and brown/green foliage keep exact natural hues |
+| `brightness-alteration.warmth` / `stops` | `0.08` / `0.30` at `1` | `0` / `0.44` at `1` (`0.22` at `0.5`) | Remove warm cast; lift dim `dusk` and `night` slightly | Clean neutral whites in `room`; dim scenes read better without clipping lit scenes |
+| `texture-liquidation.amount` | `0.60` at `0.5`, `0.75` at `1` | `0.25` at `0.5`, `0.38` at `1` | Stop smearing bark and moss into blurry oil-paint mush | Crisp organic surface detail survives across `moss`, `forest`, and motion clips |
+| `visual-acuity-enhancement.amount` | `0.08` at `0.5`, `0.20` at `1` | `0.22` at `0.5`, `0.42` at `1` | Match Symmetric Vision's crisp clarity pop (`urw0MFQU_es`) | Fine moss, leaves, and twigs pop cleanly without halo artifacts |
+| `drifting.amount` (curve / wave / hears) | `0.038` / `0.010` / `0.014` at `1` | `0.026` / `0.007` / `0.008` at `1` | Stop dead trunks kinking into rubber noodles (`urw0MFQU_es`: `0.015` to `0.035`) | Smooth organic breathing on `room` door and `postfire2` trunks |
+| `stepped-copies.reach` / `clear` | `0.06` (wave `0.03`) / `0.33` | `0.035` (wave `0.015`) / `0.22` | Reduce muddy outer doubling while reaching nearer centre in dark scenes | Cleaner outer edges on `forest` and `moss` |
+| `environmental-patterning.tint` / `depth` / `texture` / `ceiling` | `0.12` / `0.30` / `1.0` / `0.72` | `0` / `0.42` / `0.75` / `0.70` | Strictly scene-coloured engraved ridges (`0-X-5XW_JN0`) with clean sky | Natural monochrome organic relief on textured slopes; sky stays clean |
+| `symmetrical-texture-repetition.solidity` / `texture` / `outward` | `0.45` / `0.90` / `0.75` | `0.55` / `0.65` / `0.35` | Clearer 4-fold organic rosettes without floating sky rings around treetops | Clean natural-coloured rosettes on `moss` and `forest`; clean sky |
+| `chromatic-aberration.spread` / `clear` | `0.009` (wave `0.003`) / `0.33` | `0.006` (wave `0.002`) / `0.40` | Keep subtle outer diffraction without bleeding colour into foliage | Delicate rim fringes only |
+
+#### 2. `docs/drafts/gm-046/lsd-draft.json` (sheet: `docs/drafts/gm-046/lsd-compare-sheet.jpg`, 195 KB)
+
+| Effect / Parameter | Before (`main` `60452a1`) | After (`gm-046`) | Why | What was seen |
+|---|---|---|---|---|
+| `chromatic-aberration.spread` / `outward` / `clear` | `0.027` / `0.45` / `0.33` | `0.011` / `0.85` / `0.35` | Eliminate garish neon RGB-soup smears and thick double-vision room edges | Biggest visual win: `moss`, `forest`, `room`, and motion clip become clean and razor-sharp |
+| `colour-shifting.amount` / `tint` | `0.06` (hears `0.03`) / `0.05` | `0` / `0` | Guarantee zero open-eye hue rotation | Every surface preserves its true hue |
+| `drifting.amount` / `smear` | `0.06` / `0.008` at `1` | `0.032` / `0.003` at `1` | Stop wild spaghetti-kinked trunks and floorboards (`lQiDpTHVyi4`, `LbTOX7l0t1M`: `0.015` to `0.03`) | Smooth liquid geometry breathing without ugly jagged kinks |
+| `colour-enhancement.vividness` (curve / wave) | `2.0` / `0.5` at `1` | `1.5` / `0.3` at `1` | Prevent over-driven neon channel clipping on foliage and rims | Strong vibrant colour pop without artificial oversaturation |
+| `environmental-patterning.tint` / `depth` / `texture` / `ceiling` | `0.12` / `0.40` / `1.0` / `0.85` | `0` / `0.48` / `0.75` / `0.75` | Crisp scene-coloured geometric relief while keeping blue sky clean | Sharp ridges on `moss` and `forest`; clean blue sky |
+| `symmetrical-texture-repetition.solidity` / `texture` / `outward` | `0.70` / `0.85` / `0.80` | `0.76` / `0.65` / `0.35` | Clean 6-fold rosettes across foliage and `dusk` without bare-sky treetop rings | Crisp scene-faithful 6-fold rosettes, zero neon puddles |
+| `contrast.pivot` / `amount` and `brightness-alteration.stops` | `0.50` / `0.35` and `0.32` | `0.26` / `0.26` and `0.44` | Rescue `dusk` and `night` shadows from black crush | Dark moss and dusk slopes stay readable and textured |
+
+### C.3. What no figure can reach (candidates for build orders, most valuable first)
+
+1. **Scene-coloured engraved scrollwork and recursive spiral-eye pareidolia on natural surfaces.** The single most defining visual signature across Symmetric Vision's open-eye psilocybin and LSD work (`0-X-5XW_JN0`'s breathing Aztec/organic engravings on bare volcanic gravel and `lQiDpTHVyi4`'s curling leaf-spirals and peacock-eye pareidolia) is structured, curving, branching surface ornament rendered strictly in the local surface's own exact colours and luminance, fading smoothly in and out on a 3.5 to 6.5 second breath. Today's `environmental-patterning` can only draw parallel elevation contour lines, and `symmetrical-texture-repetition` can only fold flat radial wedges; neither can generate coherent interlocking spiral/scrollwork motifs or organic eye/fern pareidolia locked to local texture brightness.
+2. **Luminance-adaptive dark-scene texture gating (eliminating the sky-vs-night tradeoff).** In dark scenes like `xReo9iIYNvs` and our `dusk`/`night` scenes, Symmetric Vision preserves delicate ripples and rim diffraction on dark clouds while keeping smooth sky completely clean. In the page's current shaders, `environmental-patterning` hard-gates strictly to zero below `DARK_FROM = 0.25` (`L < 0.0156`), `texture-liquidation` collapses below `FLAT = 1 / 255`, and `symmetrical-texture-repetition`'s `LUMINANCE_FLOOR = 0.02` flattens dark contrast so that opening its `texture` gate enough for `night` immediately spawns floating mirrored rings on bare daytime sky around treetops. Making these texture gates normalize against local/scene luminance (or separating bright-smooth sky suppression from dark-texture detection) would let dark scenes carry crisp patterning while daytime skies stay spotless.
+3. **3D perspective-plane surface mapping and camera-plane locking.** In `LbTOX7l0t1M` (indoor hotel hallway) and `0-X-5XW_JN0` (volcanic ridge), geometric tracery and engraved patterns shrink properly in 3D perspective along walls, doors, ceilings, and receding floors, and stay physically glued to the ground plane as the camera sways. The page's current pattern effects (`symmetrical-texture-repetition`, `environmental-patterning`, `geometry`) operate purely in flat 2D screen space, so patterns stay uniform in pixel size from foreground to horizon and slide across the scene like a flat glass overlay whenever the camera moves.
+4. **High-contrast rim-only spectral diffraction (and post-patterning aberration ordering).** In `xReo9iIYNvs` and `0-X-5XW_JN0`, rainbow colour fringes appear strictly as fine optical diffraction halos hugging bright high-contrast rims (moonlit cloud edges, sunlit mountain ridges) without splitting shadowed foliage into RGB puddles or getting mirrored inside geometric rosettes. Adding an edge/luminance-gated diffraction option (or placing `chromatic-aberration` after patterning and colour enhancement with an edge-contrast mask) would produce clean luminous rim iridescence without violating open-eye hue faithfulness.
+5. **Slow full-frame clarity-snap breathing washes and brief audio-synced chromatic shimmer spikes.** Symmetric Vision breaks up steady-state predictability with macro temporal punctuation: in `urw0MFQU_es`, the whole frame briefly blooms into soft dreamy haze/blur every ~22 seconds and snaps back into hyper-real clarity; in `0-X-5XW_JN0`, brief 2-to-3-second bursts of fine chromatic edge shimmer flash in sync with wind distortion spikes and vanish cleanly. Today's profiles only have steady sine waves and continuous curves, with no sparse envelope generator for periodic soft-focus swells or transient audio-triggered micro-shimmer events.
