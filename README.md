@@ -80,6 +80,25 @@ needs `ffmpeg` on the machine. A video's sound is carried to the output unchange
 - [`docs/images/README.md`](docs/images/README.md): the pictures above, and the photograph's source and licence.
 - [`CLAUDE.md`](CLAUDE.md): the commands, and the rules for sessions working in this repository.
 
+## Related work
+
+Nothing found does the whole of this (looked for on 2026-12-01 and again on 2026-12-06; `BRIEF.md`, "Prior art", has
+the longer list and what each lacks). The nearest things:
+
+- [The Effect Index](https://effectindex.com): the vocabulary of effects this project uses, with replications made
+  by hand. Not a tool.
+- [The Hallucination Machine](https://pmc.ncbi.nlm.nih.gov/articles/PMC5700081) (Suzuki et al., 2017): DeepDream over
+  panoramic video in a headset, one look for every substance.
+- [Suzuki et al., 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC10791985/): pictures of psychedelic and neurological
+  hallucinations from neural networks, chosen between by people who had seen the real thing. Stills, no sound.
+- [QRI's tracer tool](https://qri.org/blog/psychophysics-toolkit) and
+  [EPFL's visual snow simulator](https://visualsnowsim.epfl.ch/): one effect each, tuned by a person until it matches
+  what they see.
+- Artists who make replications by hand, a clip at a time, and filters built for looks, which do not say they follow
+  reports.
+
+The research is ahead of this project on one point: it has ratings from people, and nobody has rated these profiles.
+
 ## Scope
 
 sensorium approximates what is seen, and later what is heard. A profile can change a video's sound under the loudness guard, and ten sound effects are built (`auditory-suppression`, `auditory-distortion` in four parts, the voices of `auditory-hallucination`, `auditory-misinterpretation`, `tinnitus` in three parts, `knocks`, `heartbeat`, `auditory-enhancement`, `orbit` and `pulse`, which nobody has listened to). Those voices are cut from four LibriVox readings into grains shorter than a word (`web/sounds/voices/SOURCES.md` credits them), and none is made in code. It is not a

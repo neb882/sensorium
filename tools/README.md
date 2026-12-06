@@ -31,6 +31,16 @@ sources and licences are in `docs/images/README.md`. Unlike the scripts above, t
 | `readme_pictures.py [--out DIR]` | `effects.jpg`: the moss photograph, then through each effect that changes a still, one tile each, a JPEG under 400,000 bytes. Each effect's setting is in the table `SETTINGS` in the script, and an effect with no entry stops the script, so a new effect has to be given a setting. Run it as `uv run python tools/readme_pictures.py`. It gives the same bytes each time. |
 | `readme_screenshots.mjs` | `profiles.jpg` (the forest frame through each profile in `web/profiles/index.json` at intensity 0, 0.25, 0.5, 0.75 and 1, drawn by the page's own API as the profiles are made) and `page.jpg` and `phone.jpg` (the page from this checkout at 1280 by 800 and 390 by 844, with "Reduce flashing" chosen, the forest frame chosen and the LSD draft at 0.75), each a JPEG under 400,000 bytes. It uses the page tests' server and browser (`web/tests/support.mjs`), so it needs `npm ci` and `uv sync --locked` once. Run it as `node tools/readme_screenshots.mjs`. |
 
+## Every draft over a fixed set of scenes
+
+`scenes.py` is a tool, not a test: `uv run python tools/scenes.py out/scenes` writes five pictures of 640 by 360 (the
+moss photograph: lit, busy, no wall; the forest frame: lit, open, a sky; the forest at 0.15 of its light; the moss at
+0.04 of its light; and a lit room drawn in code, with a flat wall) and a `jobs.json`, and
+`node tools/fx48_look.mjs out/scenes/jobs.json out/scenes/sheet.jpg` draws every profile the page lists over each of
+them, one row a profile. `--intensity` and `--seconds` set what is drawn. Look at the sheet after a draft or one of
+its effects changes: a draft tuned over one scene can draw nothing over another, as the deliriant draft did over a
+scene with no wall (2026-12-06). The pictures come from `docs/images/` and from code, and no file from outside.
+
 ## Clips drawn in the page
 
 `page_clip.mjs` is a tool, not a test: `node tools/page_clip.mjs --profile web/profiles/dmt-draft.json --video out/in.mp4
