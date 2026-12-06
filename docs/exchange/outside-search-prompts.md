@@ -247,3 +247,116 @@ Rules:
   said, is what I need.
 - If this is too much for one answer, do Step 1 and the first four videos of Step 2, and I will ask for more.
 ```
+
+## For ChatGPT, pictures and sound in one (takes the place of the two above)
+
+Added on 2026-12-06: the owner's first conversation with it was deleted by mistake before it answered. This one prompt
+covers both searches, and it leaves Symmetric Vision's catalogue out, which reply 046 has since listed.
+
+```text
+I'm collecting reference material for an open-source tool that renders ordinary video, with its sound, as an
+approximation of what people report seeing and hearing under psychedelics, dissociatives and deliriants. It
+has profiles for psilocybin, LSD, DMT, ketamine and deliriants as a class, each on a slider from nothing to
+the strongest level. Nobody has rated its output yet, so I need the best references that exist to tune it
+against, and I need to know what experienced people say such recreations get wrong.
+
+The references I mean are "replications": real footage (or a closed-eye view) that an artist altered to show
+what a substance looks like, and recordings altered or made to show what it sounds like, of the kind gathered
+at effectindex.com/replications and in the subreddit r/replications. I do not want AI-generated art, music
+visualisers, generic "trippy" loops or stock footage. I want nothing about how to take a substance or how
+much: levels in words only (threshold, light, common, strong, heavy, breakthrough), never an amount. For a
+deliriant, write only "deliriant"; I do not need the substance named.
+
+Please search the web thoroughly (Reddit, YouTube, Vimeo, Instagram, makers' own sites, forums, trip-report
+collections, academic papers) and open each page before you list it. This is a long task; take the time, and
+if it will not fit one answer, do the parts in order and tell me where you stopped.
+
+What I already have, so do not list it again:
+- The YouTube channel of the maker Symmetric Vision: its catalogue is already listed. (I still want what
+  this maker has said about method; see Part 2.)
+- "Psychedelic Geometry Explained" (youtu.be/ik8OoyCGeF0) and "Ultimate Psychedelic Geometry Simulation"
+  (youtu.be/WoIkZ9lWRIs).
+- One or two videos each by Stas Constantine and Phosform. More by them is welcome.
+
+What the tool can do to sound today, so you know what I am tuning: muffle and quieten it, waver its pitch,
+sweep a comb filter over it, add echoes and a distant room, add wordless voices cut from public-domain
+readings, shape the clip's own sound into the rhythm of speech, add a drone, a whine and crackle, add knocks
+and a heartbeat, make the sound clearer and wider, circle it round the head, and throb its level.
+
+PICTURES
+
+Part 1. Makers held to be accurate. Find the video replications that people who know the effects rate most
+accurate. Evidence I count: top-voted posts in r/replications and similar communities, comments saying a
+video matches the commenter's own experience, a maker being featured by Effect Index or used by a research
+group. Start from the makers credited in the two compilations above (LOKA, hypnagogist, Woodfield, Bear From
+Void, Ben Ridgeway, Pluralist Visuals, Gydravlik, TAS Visuals) and follow where they lead. For each video:
+address, maker, length, date, substance and level in the maker's own words, open or closed eyes, the scene,
+whether it has sound of its own, and a short quoted comment on accuracy with its address. I especially lack:
+- low and middle levels with open eyes for psilocybin and LSD, where colour and surface detail change but the
+  scene stays readable;
+- ketamine and other dissociatives;
+- deliriants;
+- closed-eye views at any level;
+- the way into the top of a DMT experience from an ordinary scene.
+
+Part 2. How the best makers work. Anything Symmetric Vision or the other makers have written or said about
+method: software, the layers they build, what they tune by, and above all what they say about colour and
+about keeping effects on the scene's surfaces. Interviews, tutorials, their own comments on Reddit, Discord
+posts that are public. Quote short, with addresses.
+
+Part 3. What "accurate" means to these communities. From the threads you read, what do experienced people
+most often say replications get wrong? One claim I want tested: that with open eyes psychedelics do not
+change a surface's colour so much as make it stronger, while closed-eye imagery can be any colour. Find what
+people say for and against it, with addresses. Then any other repeated criticism: too much geometry at low
+levels, patterns floating over the scene and not lying on its surfaces, movement too fast or too regular,
+everything too sharp, and so on. Say how many separate people made each point, as nearly as you can.
+
+SOUND
+
+Part 4. Audio replications. Recordings or videos in which someone recreated what a substance sounds like.
+For each: address, maker, length, substance and level in the maker's words, what is heard (in your own
+words, second by second where it changes), and a short quoted comment from someone who says it matches or
+does not, with its address. I especially lack:
+- the sound at the top of a DMT experience: the rising tone, buzz or "carrier wave", and whether it differs
+  by what is seen;
+- ketamine and other dissociatives: distance, muffling, echo, sound slowing or looping;
+- deliriants: voices that seem real and hold a conversation, a name being called, knocks, a radio or
+  television heard from another room;
+- psilocybin and LSD at low and middle levels: music and ordinary sounds heard as richer, echoing or phased;
+- nitrous oxide's pulsing, as a known case of a throb in the level.
+
+Part 5. Simulations made for teaching or research. Recordings that simulate hearing voices (such as those
+made for mental-health training), tinnitus simulations, simulations of auditory hallucination in delirium or
+sleep deprivation. For each: address, who made it, length, what is heard, and its licence if one is stated.
+
+Part 6. What people say is heard. From trip-report collections, forum threads and survey papers: which
+sounds are reported most often for each class of substance, in the reporters' own words, with addresses. Say
+where reports disagree. Count nothing as common on one report.
+
+Part 7. Material that may be reused. Recordings under CC0 or in the public domain that could serve as raw
+material: indistinct speech with no words, crowd murmur, a radio through a wall, knocks on a door,
+whispering. Address, licence as the page itself states it, length. List nothing whose licence you did not
+read on its own page.
+
+BOTH
+
+Part 8. Research. Papers or datasets that (a) showed people replications or simulated visuals and collected
+ratings of how well they match, for example work using DeepDream as a stand-in for psychedelic vision;
+(b) measured or modelled the sound itself, such as the pitch or rate of the tone reported under DMT or
+nitrous oxide; (c) counted how often each visual or auditory change is reported for each substance in
+questionnaire studies. Citation, address, and one line on what was measured or rated.
+
+Part 9. Other tools. Any software, app, filter pack or open-source project that tries to do what mine does:
+render footage or sound as a substance's effects with adjustable strength. Address, what it does, whether it
+is still maintained, and what its users say of its accuracy.
+
+Rules:
+- List only pages you opened in this search. Put anything you could not open in a separate list headed
+  "not checked". Do not invent addresses, titles, quotations or timestamps.
+- Quote short and give the address of every quotation.
+- Say where the evidence is thin. Your own opinion of how accurate something looks or sounds is not evidence;
+  what the people who commented said is.
+
+Format: a table for each of Parts 1, 4, 5 and 7; short lists for the others. End with two lists: the ten
+videos and the ten recordings you would study first, with one line each on why.
+```
