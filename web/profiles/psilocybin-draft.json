@@ -2,7 +2,7 @@
   "format": 1,
   "name": "psilocybin-draft",
   "class": "psychedelic",
-  "about": "Psilocybin mushrooms, a working draft. Surfaces flow and swirl, colour grows warmer, brighter and much more vivid under slow washes of hue, detail sharpens while texture smooths like paint, from halfway up fine ridges grow over textured ground, mirrored rosettes form, and moving things leave trails; at the edges, colour fringes and faint copies swell and ebb. The slider sets how strong it all is. Much of it comes and goes over seconds, and trails show only on a video, so try the test video. On a video with sound, and on the test video's quiet room, the page changes the sound too: warmer and a little wider, with a slowly sweeping ring, a gently wavering pitch, soft echoes in a long room, a slow swell of the level and, from 0.3 up, a warm low drone; the surfaces flow further as the sound grows louder. The sound is never louder than the video's own loudest moment. Set from written reports and from tuning against reference videos, and not fitted to any one video. Every figure is a guess, and nobody has rated this draft. It is an approximation.",
+  "about": "Psilocybin mushrooms, a working draft. Surfaces flow and swirl, colour grows a little warmer, brighter and much more vivid while keeping its own hue, detail sharpens while texture smooths like paint, from halfway up fine ridges grow over textured ground, mirrored rosettes form, and moving things leave trails; at the edges, colour fringes and faint copies swell and ebb. The slider sets how strong it all is. Much of it comes and goes over seconds, and trails show only on a video, so try the test video. On a video with sound, and on the test video's quiet room, the page changes the sound too: warmer and a little wider, with a slowly sweeping ring, a gently wavering pitch, soft echoes in a long room, a slow swell of the level and, from 0.3 up, a warm low drone; the surfaces flow further as the sound grows louder. The sound is never louder than the video's own loudest moment. Set from written reports and from tuning against reference videos, and not fitted to any one video. Every figure is a guess, and nobody has rated this draft. It is an approximation.",
   "effects": [
     {
       "effect": "tracers",
@@ -512,7 +512,7 @@
     {
       "effect": "colour-shifting",
       "standing": "guessed",
-      "source": "PsychonautWiki lists colour shifting for LSD (docs/SUBSTANCES.md), and the second model saw it in six reference videos from five makers (reply 032, Part A, the first gap). The strengths are guesses. Reply 034, section 3, difference 2: amount 0.15 at 1, speed 0.1. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.32 (was 0.15). Guessed; nobody has rated it.",
+      "source": "PsychonautWiki lists colour shifting for LSD (docs/SUBSTANCES.md), and the second model saw it in six reference videos from five makers (reply 032, Part A, the first gap). The strengths are guesses. Reply 034, section 3, difference 2: amount 0.15 at 1, speed 0.1. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.32 (was 0.15). Guessed; nobody has rated it. 2026-12-06, on the owner's word (\"psychedelics don't really change colors in my experience, they make them pop a lot more, and CEVs could be whatever color they want\"): with open eyes a colour keeps its own hue. amount 0.06 at 1 (was 0.32, which turned the moss scene pink and the forest scene's sky green). The closed list is left as it is. Looked at by the main session over the moss, forest and room scenes beside the draft before. Guessed.",
       "params": {
         "amount": [
           [
@@ -521,15 +521,15 @@
           ],
           [
             0.1,
-            0.03
+            0.01
           ],
           [
             0.5,
-            0.15
+            0.03
           ],
           [
             1,
-            0.32
+            0.06
           ]
         ],
         "size": [
@@ -596,7 +596,7 @@
     {
       "effect": "brightness-alteration",
       "standing": "guessed",
-      "source": "Warm bright lift matching video 13 shrooms (+14 percent mean luma). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stops 0.3 (was 0.18). Guessed; nobody has rated it. DR-08 (2026-12-04): the draft lost some of its warm cast when FX-38b kept colours within what the screen can show (on the moss photograph at 0.5 the mean b* fell from 34.9 to 32.8, and the path turned from orange-brown toward salmon). The main session added `warmth`, the colour of the light, at 0.15 at 0.5 and 0.3 at 1: at 1 the moss's b* is 35.8 (34.9 without it) and the path is orange-brown again. Guessed; nobody has rated it.",
+      "source": "Warm bright lift matching video 13 shrooms (+14 percent mean luma). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stops 0.3 (was 0.18). Guessed; nobody has rated it. DR-08 (2026-12-04): the draft lost some of its warm cast when FX-38b kept colours within what the screen can show (on the moss photograph at 0.5 the mean b* fell from 34.9 to 32.8, and the path turned from orange-brown toward salmon). The main session added `warmth`, the colour of the light, at 0.15 at 0.5 and 0.3 at 1: at 1 the moss's b* is 35.8 (34.9 without it) and the path is orange-brown again. Guessed; nobody has rated it. 2026-12-06, on the owner's word (\"psychedelics don't really change colors in my experience, they make them pop a lot more, and CEVs could be whatever color they want\"): warmth 0.08 at 1 (was 0.16), half the warm cast. Guessed.",
       "params": {
         "stops": [
           [
@@ -623,15 +623,15 @@
           ],
           [
             0.15,
-            0.036
+            0.02
           ],
           [
             0.5,
-            0.1
+            0.05
           ],
           [
             1,
-            0.16
+            0.08
           ]
         ]
       }
