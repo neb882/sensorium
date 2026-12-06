@@ -1,4 +1,4 @@
-// The rating page (WB-17, WB-41): the page's own words and policy, one whole sitting on the short test set (web/tests/rate-set-24.json) with the hold button by mouse, touch and keyboard and the saved file, the list on record, and a refused side with the layout on a phone. The clips are drawn after they were counted, on canvases nobody watches. The helpers are in ratepagetools.mjs.
+// The rating page (WB-17, WB-41): the page's own words and policy, one whole sitting on the short test set (web/tests/rate-set-24.json) with the hold button by mouse, touch and keyboard and the saved file, and the list on record. The clips are drawn after they were counted, on canvases nobody watches. The helpers are in ratepagetools.mjs.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -137,73 +137,4 @@ test('the list on record names the sets the page offers, each a file of web/rate
   assert.ok(Array.isArray(list) && list.length >= 1);
   for (const name of list) assert.ok(fs.existsSync(path.join(WEB, 'rate/sets', `${name}.json`)), name);
   assert.equal(/ketamine-1/.test(fs.readFileSync(path.join(WEB, 'rate.js'), 'utf8')), false);
-});
-
-/** Nothing scrolls sideways, the clips are one above the other, and every control on show is at least 40 pixels high. */
-async function checkPhone(page, what) {
-  const found = await page.evaluate(() => {
-    const width = document.documentElement.clientWidth;
-    const wide = [...document.querySelectorAll('body *')].filter((e) => {
-      const r = e.getBoundingClientRect();
-      return r.width > 0 && r.right > width + 0.5;
-    }).map((e) => e.id || e.tagName);
-    const visible = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-    const small = [];
-    for (const e of document.querySelectorAll('button, input')) {
-      if (!visible(e)) continue;
-      const target = e.type === 'checkbox' || e.type === 'radio' ? e.closest('label') : e;
-      const height = target.getBoundingClientRect().height;
-      if (height < 40 - 0.01) small.push(`${e.id}: ${height}`);
-    }
-    const left = document.getElementById('left-view').getBoundingClientRect();
-    const right = document.getElementById('right-view').getBoundingClientRect();
-    return { scroll: document.documentElement.scrollWidth - width, wide, small, stacked: !visible(document.getElementById('left-view')) || right.top >= left.bottom };
-  });
-  assert.ok(found.scroll <= 0, `${what}: scrolls sideways by ${found.scroll}`);
-  assert.deepEqual(found.wide, [], `${what}: these reach past the right edge`);
-  assert.deepEqual(found.small, [], `${what}: controls under 40 pixels high`);
-  assert.equal(found.stacked, true, `${what}: the clips are one above the other`);
-}
-
-test('a refused side leaves out both showings of its trials and is in the file; on a phone nothing scrolls sideways', async () => {
-  const wrong = JSON.parse(shortBytes.toString('utf8'));
-  wrong.python.rise.s2.output += 1; // written wrongly: the page's count disagrees
-  const setBytes = Buffer.from(JSON.stringify(wrong, null, 2) + '\n');
-  const { context, page, seen, look } = await openRating({ width: 390, height: 844, setBytes });
-  try {
-    await look();
-    for (const [width, height] of [[390, 844], [320, 568]]) {
-      await page.setViewportSize({ width, height });
-      await checkPhone(page, `before the sitting at ${width} by ${height}`);
-    }
-    await page.setViewportSize({ width: 390, height: 844 });
-    await beginSitting(page, look);
-    for (const [width, height] of [[390, 844], [320, 568]]) {
-      await page.setViewportSize({ width, height });
-      await checkPhone(page, `a trial at ${width} by ${height}`);
-    }
-    await waitForAnswers(page);
-    await page.locator('#answer-left').click();
-    await checkPhone(page, 'a trial with its closeness row at 320 by 568');
-    await page.setViewportSize({ width: 390, height: 844 });
-    const answers = await answerAll(page, look);
-    assert.equal(answers.length, 14);
-    await checkPhone(page, 'the comment screen at 390 by 844');
-    await page.setViewportSize({ width: 320, height: 568 });
-    await checkPhone(page, 'the comment screen at 320 by 568');
-    await page.setViewportSize({ width: 390, height: 844 });
-    await comment(page);
-    assert.equal(await page.locator('#left-out').isVisible(), true, 'the page says clips were left out, and not which');
-    const { name, data } = await saveFile(page);
-    checkFile(name, data, setBytes, { trials: 14, refused: [{ scene: 'rise', side: 's2', why: 'disagrees' }], basis: 'rather-not-say', label: null });
-    assert.equal(data.sets[0].trials.some((t) => t.scene === 'rise' && (t.left === 's2' || t.right === 's2')), false);
-    for (const [width, height] of [[390, 844], [320, 568]]) {
-      await page.setViewportSize({ width, height });
-      await checkPhone(page, `the save at ${width} by ${height}`);
-    }
-    checkSeen(seen, name);
-    assert.deepEqual(await storage(page), { local: 0, session: 0, databases: 0 });
-  } finally {
-    await context.close();
-  }
 });
