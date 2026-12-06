@@ -912,7 +912,8 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   (`getVideoPlaybackQuality().droppedVideoFrames` rises, or `presentedFrames` steps by more than one), the save goes back
   for it: the paused video is moved to just before the frame it reached, which shows the frame before it, and so on back to
   the last frame read; those frames are then read in order and the video plays on. At the end the video is moved to its
-  end once, so that a skipped last frame is read too. Each move waits for the frame it asked for and passes over any other
+  end, so that a skipped last frame is read too; where the video lasts longer than a frame past the last frame given, that move is
+  made again from another frame, up to three times in all (`lastFrame`, HK-12: a frame shown later than the save waits lost the last frame, with no error). Each move waits for the frame it asked for and passes over any other
   (a frame of an earlier move can be presented late), for a second after the move has ended. A move that shows nothing is
   made again from another frame, three times in all (`find`: on CI's runner a move back to a frame showed nothing). A
   frame gone back for is asked for at the middle of its span, half way to the frame after it (`moveTargets`: on CI's

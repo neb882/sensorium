@@ -10,7 +10,7 @@ import path from 'node:path';
 import { serve, launch, openPage, tempFolder, ROOT } from './support.mjs';
 import { openAndWait, chooseProfile, setSlider } from './uitools.mjs';
 import { makeClip, loadClip } from './videotools.mjs';
-import { findFfmpeg, decodeWebm, saveAndWait, download } from './savetools.mjs';
+import { findFfmpeg, decodeWebm, saveAndWait, download, frameTimes, missingFrames } from './savetools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 
@@ -144,7 +144,8 @@ pageTest('a video of 640 by 480 saved at 360 pixels high as a smaller file: 480 
   const clipFile = path.join(folder, 'clip-own.webm');
   fs.writeFileSync(clipFile, clip);
   const own = decodeWebm(ffmpeg, clipFile, path.join(folder, 'clip-own'));
-  assert.equal(full.count, own.count, `the full save has ${full.count} frames, the clip itself ${own.count}`);
+  const ownTimes = frameTimes(ffmpeg, clipFile);
+  assert.equal(full.count, own.count, `the full save has ${full.count} frames, the clip itself ${own.count}${missingFrames(ownTimes, frameTimes(ffmpeg, fullFile))}`);
 
   await page.locator('#save-size').selectOption('360');
   await page.locator('#save-file').selectOption('smaller');
@@ -162,7 +163,7 @@ pageTest('a video of 640 by 480 saved at 360 pixels high as a smaller file: 480 
   const smallBytes = await download(page, smallFile);
   const small = decodeWebm(ffmpeg, smallFile, path.join(folder, 'clip-small'));
   assert.deepEqual([small.width, small.height], [480, 360]);
-  assert.equal(small.count, own.count, `the smaller save has ${small.count} frames, the clip itself ${own.count} (the full one ${full.count})`);
+  assert.equal(small.count, own.count, `the smaller save has ${small.count} frames, the clip itself ${own.count} (the full one ${full.count})${missingFrames(ownTimes, frameTimes(ffmpeg, smallFile))}`);
   assert.ok(smallBytes.length < fullBytes.length, `the smaller file is ${smallBytes.length} bytes against ${fullBytes.length}`);
 });
 
