@@ -113,19 +113,21 @@ def test_a_set_with_no_page_only_side_takes_no_page_figures(tmp_path):
 
 
 def test_the_seeds_of_a_page_only_side_have_one_entry_for_each_effect_of_the_whole_profile(tmp_path):
+    # The DMT draft's page-only effects: transformations, geometry and, since FX-48, tunnel.
+    page_only = ("transformations", "tunnel", "geometry")
     noise_seed = make_set._load("noise_seed")
     side = {"profile": "dmt-draft", "without": []}
     file = make_set.write_profile(tmp_path, "s1", side)
     whole = json.loads(make_set.profile_path("dmt-draft").read_text())
     names = [use["effect"] for use in whole["effects"]]
     reduced = json.loads(file.read_text())
-    assert [use["effect"] for use in reduced["effects"]] == [n for n in names if n not in ("transformations", "geometry")]
+    assert [use["effect"] for use in reduced["effects"]] == [n for n in names if n not in page_only]
     seeds = make_set.seeds_of(noise_seed, file, side, whole)
     assert len(seeds) == len(names)
-    for place in (names.index("transformations"), names.index("geometry")):
+    for place in (names.index(name) for name in page_only):
         assert seeds[place] is None
     assert seeds[names.index("visual-noise")] is not None
-    assert make_set.page_only_names(whole) == ["transformations", "geometry"] or set(make_set.page_only_names(whole)) == {"transformations", "geometry"}
+    assert set(make_set.page_only_names(whole)) == set(page_only)
 
 
 def test_the_seeds_of_a_side_with_without_have_null_at_the_places_taken_out(tmp_path):

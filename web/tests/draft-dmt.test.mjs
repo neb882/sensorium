@@ -83,6 +83,33 @@ test('geometry with wheel and face at 0 draws the pixels it drew before FX-42, o
   }
 });
 
+test('geometry\'s iris (FX-48): the wheel only inside its disc, the picture with wheel 0 beyond the rim, and with iris 0 everywhere', async () => {
+  const picture = pictures.scene;
+  const base = { amount: 0, form: 0, folds: 12, glow: 1.3, shine: 1 };
+  const plain = await drawGeometry(session.page, picture, { ...base, wheel: 0 }, 1.3);
+  const whole = await drawGeometry(session.page, picture, { ...base, wheel: 1, iris: 1 }, 1.3);
+  const half = await drawGeometry(session.page, picture, { ...base, wheel: 1, iris: 0.5 }, 1.3);
+  const none = await drawGeometry(session.page, picture, { ...base, wheel: 1, iris: 0 }, 1.3);
+  const { width, height } = half;
+  // The disc is about the centre as the shader has it, (width / 2, height / 2) from a pixel's corner.
+  const r = 0.5 * Math.hypot(width / 2, height / 2);
+  let outside = 0, inside = 0, outsideBad = 0, insideBad = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const dist = Math.hypot(x + 0.5 - width / 2, y + 0.5 - height / 2);
+      const k = (y * width + x) * 3;
+      const same = (other) => other.rgb[k] === half.rgb[k] && other.rgb[k + 1] === half.rgb[k + 1] && other.rgb[k + 2] === half.rgb[k + 2];
+      if (dist > r + 0.12 * height) { outside += 1; if (!same(plain)) outsideBad += 1; }
+      if (dist < r - 0.05 * height) { inside += 1; if (!same(whole)) insideBad += 1; }
+    }
+  }
+  assert.ok(outside > 1000 && inside > 1000, `both parts are there: ${outside} pixels outside, ${inside} inside`);
+  assert.equal(outsideBad, 0, 'beyond the rim the picture is the one with wheel 0');
+  assert.equal(insideBad, 0, 'well inside the disc the picture is the one with iris 1');
+  assert.ok(compare(whole, plain).mean > 2, 'the wheel is drawn');
+  samePixels(none, plain, 'iris 0 is the picture with wheel 0');
+});
+
 test('geometry\'s bloom whitens the picture, neon darkens its gaps, and each changes it', async () => {
   const params = { amount: 1, takeover: 1, form: 1, folds: 12, glow: 1.3 };
   const mean = (picture) => picture.rgb.reduce((a, b) => a + b, 0) / picture.rgb.length;

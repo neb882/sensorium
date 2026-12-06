@@ -38,6 +38,7 @@ import geometry from './geometry.js';
 import apparitions from './apparitions.js';
 import projections from './projections.js';
 import transformations from './transformations.js';
+import tunnel from './tunnel.js';
 
 export default [
   colourEnhancement,
@@ -73,4 +74,5 @@ export default [
   geometry,
   projections,
   transformations,
+  tunnel,
 ];
