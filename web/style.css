@@ -143,6 +143,12 @@ input[type="file"]:focus-visible + label { outline: 2px solid var(--accent); out
 .what b { color: var(--text); font-weight: 600; }
 .what:not(.open) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 #about-more { margin-top: var(--s1); }
+.seeing { color: var(--muted); font-size: 14px; }
+.seeing > summary { cursor: pointer; min-height: var(--hit); display: flex; align-items: center; }
+.seeing ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+.seeing li b { color: var(--text); font-weight: 600; }
+.seeing li p { margin: 0; }
+.seeing li a { display: inline-flex; align-items: center; min-height: var(--hit); }
 .note { color: var(--faint); font-size: 12.5px; margin: 0; }
 .note .link, .what .link { font-size: inherit; }
 .wide { display: grid; gap: var(--s2); }

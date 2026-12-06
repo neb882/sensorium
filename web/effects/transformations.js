@@ -565,6 +565,7 @@ void main() {
 export default {
   name: 'transformations',
   prototype,
+  index: 'https://effectindex.com/effects/transformations', // the Effect Index entry's address, or null for a plain name (WB-45)
   title: 'Transformations',
   summary:
     'The scene\'s surfaces redrawn into crawling coloured veins along its own edges, a fine mesh of cells like scales over its textured surfaces, and eyes that grow in its dark gaps and stay where they formed, with its edges sharpened, in a turning palette. Every figure is guessed.',
