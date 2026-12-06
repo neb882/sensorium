@@ -48,13 +48,13 @@ import { launch, ROOT } from '../web/tests/support.mjs';
 
 function usage(message) {
   if (message) console.error(`page_clip: ${message}`);
-  console.error('usage: node tools/page_clip.mjs --profile FILE --video FILE --out FILE.mp4 [--intensity 1] [--rise SECONDS] [--fall SECONDS] [--seconds N] [--start N] [--height H] [--input-crf N] [--no-sound-change] [--keep-webm] [--frames DIR] [--max-mb N]');
+  console.error('usage: node tools/page_clip.mjs --profile FILE --video FILE --out FILE.mp4 [--intensity 1] [--rise SECONDS] [--fall SECONDS] [--version N] [--seconds N] [--start N] [--height H] [--input-crf N] [--no-sound-change] [--keep-webm] [--frames DIR] [--max-mb N]');
   process.exit(2);
 }
 
 function parseArgs(argv) {
-  const options = { intensity: 1, rise: 0, fall: 0, seconds: null, start: 0, height: null, inputCrf: 10, soundChange: true, keepWebm: false, frames: null, 'max-mb': null };
-  const numbers = new Set(['intensity', 'rise', 'fall', 'seconds', 'start', 'height', 'input-crf', 'max-mb']);
+  const options = { intensity: 1, rise: 0, fall: 0, seconds: null, start: 0, height: null, inputCrf: 10, soundChange: true, keepWebm: false, frames: null, 'max-mb': null, version: 0 };
+  const numbers = new Set(['intensity', 'rise', 'fall', 'version', 'seconds', 'start', 'height', 'input-crf', 'max-mb']);
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--no-sound-change') { options.soundChange = false; continue; }
@@ -72,6 +72,7 @@ function parseArgs(argv) {
   }
   for (const name of ['profile', 'video', 'out']) if (!options[name]) usage(`--${name} is needed`);
   if (!(options.intensity >= 0 && options.intensity <= 1)) usage('--intensity must be from 0 to 1');
+  if (!(Number.isInteger(options.version) && options.version >= 0 && options.version <= 2147483647)) usage('--version must be a whole number from 0 to 2147483647');
   if (!(options.rise >= 0)) usage('--rise must be 0 or more');
   if (!(options.fall >= 0)) usage('--fall must be 0 or more');
   if (options['max-mb'] !== null && !(options['max-mb'] > 0)) usage('--max-mb must be more than 0');
@@ -229,7 +230,7 @@ try {
   });
   console.log('drawing in the page');
   const started = Date.now();
-  result = await page.evaluate(async ({ clipUrl, profileData, fileName, intensity, rise, fall, soundChange, width, height, duration }) => {
+  result = await page.evaluate(async ({ clipUrl, profileData, fileName, intensity, rise, fall, soundChange, width, height, duration, version }) => {
     const { createGpu } = await import('./lib/gpu.js');
     const { createRenderer } = await import('./lib/render.js');
     const { parseProfile } = await import('./lib/profile.js');
@@ -261,7 +262,7 @@ try {
       buffer = null;
     }
     const sent = [];
-    const sound = { profile, intensity, fixed: (profile.sound ?? []).map(() => ({})), rise, fall, on: soundChange, level: true, pictureFixed: profile.effects.map(() => ({})) };
+    const sound = { profile, intensity, fixed: (profile.sound ?? []).map(() => ({})), rise, fall, on: soundChange, level: true, pictureFixed: profile.effects.map(() => ({})), version };
     const saved = await saveVideo({
       source: { file, width, height, duration },
       renderer,
@@ -269,6 +270,7 @@ try {
       intensity,
       rise,
       fall,
+      version,
       overrides: {},
       sound,
       features,
@@ -307,9 +309,10 @@ try {
       });
     }
     return { frames: saved.frames, seconds: saved.seconds, fps: saved.fps, sound: saved.sound, flash: saved.flash, size: saved.blob.size, planes, voices, rate: buffer?.sampleRate ?? null };
-  }, { clipUrl, profileData, fileName: path.basename(options.profile, '.json'), intensity: options.intensity, rise: options.rise, fall: options.fall, soundChange: options.soundChange, width: input.width, height: input.height, duration: input.duration });
+  }, { clipUrl, profileData, fileName: path.basename(options.profile, '.json'), intensity: options.intensity, rise: options.rise, fall: options.fall, soundChange: options.soundChange, version: options.version, width: input.width, height: input.height, duration: input.duration });
   console.log(`drawn: ${result.frames} frames, ${result.seconds.toFixed(2)} seconds at ${result.fps} frames a second, sound ${result.sound}, in ${((Date.now() - started) / 60000).toFixed(1)} minutes`);
   console.log(`voices: ${result.voices}`);
+console.log(`version: ${options.version}${options.version ? '' : ' (the first)'}`);
   if (!encoder || received !== result.frames) throw new Error(`the page drew ${result.frames} frames and ${received} came out of it`);
   encoder.stdin.end();
   await encoder.done;

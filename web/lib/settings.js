@@ -91,16 +91,17 @@ const SLIDER = /^([es])(\d+)\.([A-Za-z_][A-Za-z0-9_]*)$/;
 
 /**
  * The part of an address after `#` for these settings: the profile's name, the intensity, the come-up (`up`), the come-down
- * (`down`, WB-38), the sound box and each slider moved. A list at None is left out, so that a link without `up` or `down`,
+ * (`down`, WB-38), the sound box, the version (`v`, WB-48, only where it is not 0) and each slider moved. A list at None is left out, so that a link without `up` or `down`,
  * one made before WB-38 among them, has none.
  */
-export function writeLink({ profile, intensity, rise = 'none', fall = 'none', soundOn = true, overrides = {}, soundOverrides = {} }) {
+export function writeLink({ profile, intensity, rise = 'none', fall = 'none', soundOn = true, overrides = {}, soundOverrides = {}, version = 0 }) {
   const state = new URLSearchParams();
   state.set('p', profile);
   state.set('i', String(intensity));
   if (rise !== 'none') state.set('up', rise);
   if (fall !== 'none') state.set('down', fall);
   if (!soundOn) state.set('sound', 'off');
+  if (version) state.set('v', String(version));
   for (const [kind, held] of [['e', overrides], ['s', soundOverrides]]) {
     for (const [place, values] of Object.entries(held)) {
       for (const [name, value] of Object.entries(values)) state.set(`${kind}${place}.${name}`, String(value));
@@ -127,7 +128,7 @@ export function readLink(text, rises) {
   } catch {
     return { problems: ['it could not be read'] };
   }
-  const out = { profile: null, intensity: null, rise: 'none', fall: 'none', soundOn: true, overrides: {}, soundOverrides: {}, problems };
+  const out = { profile: null, intensity: null, rise: 'none', fall: 'none', soundOn: true, overrides: {}, soundOverrides: {}, version: 0, problems };
   const number = (key, value) => {
     const n = value.trim() === '' ? NaN : Number(value);
     if (!Number.isFinite(n)) problems.push(`${key} is not a number`);
@@ -149,6 +150,10 @@ export function readLink(text, rises) {
     } else if (key === 'sound') {
       if (value !== 'on' && value !== 'off') problems.push(`the sound box is on or off, not ${value}`);
       out.soundOn = value !== 'off';
+    } else if (key === 'v') {
+      // The version (WB-48): digits alone, from 0 to 2,147,483,647.
+      if (!/^\d+$/.test(value) || Number(value) > 2147483647) problems.push(`the version is a whole number from 0 to 2147483647, not ${value}`);
+      else out.version = Number(value);
     } else if (slider) {
       const [, kind, place, name] = slider;
       const n = number(`${kind === 'e' ? '' : 'sound '}${name}`, value);

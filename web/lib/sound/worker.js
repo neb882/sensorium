@@ -81,7 +81,7 @@ self.onmessage = ({ data }) => {
     } else if (type === 'render') {
       const start = performance.now();
       const source = tiled(input, data.loops ?? 1);
-      const result = renderSound(source, rate, data.profile, data.intensity, { fixed: data.fixed, rise: data.rise ?? 0, fall: data.fall ?? 0, pictureFixed: data.pictureFixed ?? [] });
+      const result = renderSound(source, rate, data.profile, data.intensity, { fixed: data.fixed, rise: data.rise ?? 0, fall: data.fall ?? 0, pictureFixed: data.pictureFixed ?? [], version: data.version ?? 0 });
       made = data.on && result.changed ? result.samples : source;
       serial += 1;
       self.postMessage({ id, type, serial, changed: result.changed, used: made !== source, length: made[0].length, levelGain: result.levelGain, peakGain: result.peakGain, took: performance.now() - start });
