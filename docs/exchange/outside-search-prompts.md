@@ -177,3 +177,73 @@ what is heard, and one short quoted reply with its address. Same rules: only pos
 "opened"; anything else under "from memory, not checked"; no invented addresses; nothing about how to take
 anything or how much. A short true list is fine.
 ```
+
+## For a separate Gemini chat (YouTube first; pictures and sound)
+
+Added on 2026-12-06, on the owner's word. This chat is not the second model of `docs/EXCHANGE.md`: it reads nothing
+here and writes nothing here. It is asked for what it does that the other two cannot, which is to watch and hear a
+YouTube video from its address. The second model on the owner's computer is already on Symmetric Vision's own videos
+(requests 046 and 047), so this one is sent to the other makers.
+
+```text
+I'm collecting reference material for an open-source tool that renders ordinary video as an approximation of
+what people report seeing and hearing under psychedelics, dissociatives and deliriants. The references I need
+are "replications": real footage (or a closed-eye view) that an artist altered to show what a substance looks
+and sounds like, of the kind gathered at effectindex.com/replications and in the subreddit r/replications.
+I do not want AI-generated art, music visualisers, generic "trippy" loops or stock footage, and nothing about
+how to take a substance or how much.
+
+You can watch YouTube videos and hear their sound. Please use that: I want you to find videos and then
+actually watch the best ones, not judge them by title.
+
+What I already have, so do not list or describe it again:
+- Everything by the maker Symmetric Vision (someone else is going through that channel).
+- "Psychedelic Geometry Explained" (youtu.be/ik8OoyCGeF0) and "Ultimate Psychedelic Geometry Simulation"
+  (youtu.be/WoIkZ9lWRIs).
+- One or two videos each by Stas Constantine and Phosform. More by them is welcome.
+
+Step 1. Find. Search YouTube and the web for replications by other makers that people who know the effects
+call accurate. Start from the makers credited in the two compilations above (LOKA, hypnagogist, Woodfield,
+Bear From Void, Ben Ridgeway, Pluralist Visuals, Gydravlik, TAS Visuals), then whoever those lead to, the
+makers credited on Effect Index's replication pages, and the most-praised posts in r/replications. I
+especially lack:
+- low and middle levels with open eyes for psilocybin and LSD, where the scene stays readable;
+- ketamine and other dissociatives;
+- deliriants (write only "deliriant" for the substance; I do not need it named);
+- closed-eye views;
+- videos whose sound is part of the replication, and audio-only recreations (the rising tone or buzz at the
+  top of DMT, the pulsing of nitrous oxide, muffled far-away sound, voices or knocks that are not there).
+Give a table of everything you find: address, maker, length, substance and level in the maker's own words
+(words only, never an amount), open or closed eyes, the scene, whether it has its own sound, and one short
+quoted comment from a viewer on its accuracy.
+
+Step 2. Watch. Pick the twelve most worth it, spread over the gaps above, and watch each one through with
+its sound. Before each description, state the video's length as you measured it and what is seen and heard
+at its 20th second, so it is plain you really watched it. If you could not watch a video, say so and do not
+describe it. Then, for each:
+1. Colour. Does any real surface change its hue (grass no longer green, sky no longer blue), or do colours
+   only grow stronger? Where exactly does colour appear that the scene does not hold: fringes at edges, thin
+   lines of pattern, tints in shadow, washes over everything? Give times.
+2. What is drawn and where. Patterns lying on surfaces or floating over the picture; which surfaces are left
+   alone (sky, faces, lights); sizes as shares of the frame's height.
+3. Movement. What breathes, drifts, trails or repeats, how far and how fast, in seconds per cycle.
+4. Time. Does it build, loop, or come in waves, and how long is a wave?
+5. Closed eyes, where shown: the ground colour, what is drawn, how fast it changes.
+6. Sound. What was done to the scene's own sound, what was added, and whether anything in the picture
+   moves in time with the sound. Describe pitches and rates as nearly as you can.
+
+Step 3. Sum up.
+- Across the open-eyed videos you watched: do the makers agree that colours grow stronger without changing,
+  or not? Name the videos on each side.
+- What do the best ones have in common that weaker ones lack?
+- What do viewers most often say replications get wrong? Quote short, with addresses.
+- The five videos you would study first, and why.
+
+Rules:
+- Levels in words only (threshold, light, common, strong, heavy, breakthrough), never an amount.
+- List only pages you opened and describe only videos you watched in this conversation. Put anything else in
+  a separate list headed "not checked". Do not invent addresses, titles or timestamps.
+- Your own opinion of how accurate a video looks is not evidence. What you saw and heard, and what viewers
+  said, is what I need.
+- If this is too much for one answer, do Step 1 and the first four videos of Step 2, and I will ask for more.
+```
