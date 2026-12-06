@@ -92,6 +92,21 @@ function checkedInfo(info) {
 }
 
 /**
+ * The frame's `info` as the closed list is given it (FX-47, FX-50). Under a blink it is the frame's own with the closed
+ * picture's `index`. While the visitor's button is down (`eyes` given) the clock is `eyes.seconds`, the time the eyes have
+ * been shut, and every frame is new; where the frame is at the top it keeps `sinceTop` and `topLasts`, so that an effect
+ * that works out a place from them (`geometry`'s `places`) is at the open view's stay and not at one a clock of its own gives.
+ */
+export function closedInfoOf(info, index, eyes = null) {
+  if (!eyes) return { ...info, index };
+  const seconds = Number.isFinite(eyes.seconds) && eyes.seconds >= 0 ? eyes.seconds : info.seconds;
+  const top = {};
+  if (info.sinceTop !== undefined) top.sinceTop = info.sinceTop;
+  if (info.topLasts !== undefined) top.topLasts = info.topLasts;
+  return { index, seconds, repeat: false, ...top };
+}
+
+/**
  * FX-50: the seed each effect of the closed list draws its places at the top from (`info.placeSeed`, read by geometry's
  * `placeAt`): the seed of the first effect of the same name in the open list, `seeds?.[i] ?? versionSeed(version, i, name)`
  * as the open list's own instance gets it, or null where the open list has no effect of that name. `open` and `closed` are
@@ -183,9 +198,7 @@ export class Session {
     const button = Boolean(eyes && eyes.p > 0);
     const repeat = button ? false : info.repeat;
     if (!repeat) this.closedIndex = this.closedFrames++;
-    const closedInfo = button
-      ? { index: this.closedIndex, seconds: Number.isFinite(eyes.seconds) && eyes.seconds >= 0 ? eyes.seconds : info.seconds, repeat: false }
-      : { ...info, index: this.closedIndex };
+    const closedInfo = closedInfoOf(info, this.closedIndex, button ? eyes : null);
     const values = closedValues ?? this.closedSession.effects.map((effect) => Object.fromEntries(effect.params.map((p) => [p.name, p.default])));
     const drawn = this.closedSession.chain(field, values, closedInfo);
     if (drawn !== field) gpu.release(field);

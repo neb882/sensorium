@@ -285,7 +285,7 @@ Every figure is guessed. What the page does with it:
   the list whose name the open list has is also told a `placeSeed` in its frame's information, the seed of the first effect of
   that name in the open list (the seed given, or `versionSeed(version, i, name)`). Geometry chooses its places at the top
   (`places`) from it, so with the open list's `places` and `visits` the closed geometry is at the open view's place, in its own
-  colours. With the visitor's button down the closed list is told no hold, and its stays run by the clock.
+  colours. With the visitor's button down the closed list is still told how long the top has lasted, so its place is the open view's there too.
 - **How shut the view is.** Where the main list's first active `blinks` holds the view shut, `c` is how closed it holds it (its
   closedness times `closed`) and `e` the seconds since that blink became fully shut. Then `w = c * s(e / arrive)`, with
   `s(x) = x * x * (3 - 2 * x)` held to 0 to 1, and 1 where `arrive` is 0. The frame is the open frame mixed with the closed
