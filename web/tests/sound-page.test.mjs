@@ -763,15 +763,24 @@ pageTest('WB-49: the deliriant draft has auditory-distortion twice under Tune, S
   assert.equal(await head(1).getAttribute('aria-expanded'), 'false', 'the second stays shut');
 });
 
-pageTest('WB-49: a profile with no effect twice has no " of " in any heading of either list', async (page) => {
-  for (const name of ['psilocybin-draft', 'lsd-draft', 'dmt-draft', 'ketamine-draft']) {
+// The page's own drafts are data and change (the DMT draft took a second swept comb and room on 2026-12-06), so the
+// case reads each draft's file: a list numbers exactly the rows whose effect it holds more than once, and no other.
+pageTest('WB-49: in every draft the page lists, a row is numbered only where its list holds its effect more than once', async (page) => {
+  let plain = 0;
+  for (const name of JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/index.json'), 'utf8'))) {
+    const file = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles', `${name}.json`), 'utf8'));
     await page.locator('#profile-list').selectOption(name);
-    await page.waitForFunction((n) => document.getElementById('substances').querySelector('[aria-pressed="true"], .on') !== undefined && document.getElementById('profile-list').value === n, name);
-    for (const list of ['effect-controls', 'sound-controls']) {
+    await soundRows(page, (file.sound ?? []).length);
+    for (const [list, uses] of [['effect-controls', file.effects], ['sound-controls', file.sound ?? []]]) {
+      const names = uses.map((use) => use.effect);
+      const doubled = names.filter((effect) => names.filter((other) => other === effect).length > 1).length;
       const found = await headings(page, list);
-      assert.ok(found.every((text) => !/ of \d/.test(text)), `${name}, ${list}: ${JSON.stringify(found)}`);
+      assert.equal(found.length, names.length, `${name}, ${list}: ${JSON.stringify(found)}`);
+      assert.equal(found.filter((text) => /, \d+ of \d+$/.test(text)).length, doubled, `${name}, ${list}: ${JSON.stringify(found)}`);
+      if (doubled === 0) plain += 1;
     }
   }
+  assert.ok(plain >= 5, `${plain} lists with no effect twice were looked at`);
 });
 
 pageTest('WB-49: a profile file with one picture effect twice numbers its two picture rows', async (page) => {
