@@ -255,3 +255,53 @@ The button **"Close your eyes"** is **not on the published page yet**, so that p
 
 - **Picture:** On dark natural footage, leaves almost nothing visible except a faint grey rectangular wireframe fence/grid along the very bottom edge (`projections.frames`) and a single dark corner smudge at top-left, while hiding the spiders, figures, and scrolling pages underneath darkness and haze.
 - **Sound:** Plays loud, crisp, abruptly spliced close-up English audiobook sentences (`auditory-hallucination`) and dry popping campfire-like clicks (`tinnitus.crackle`) instead of distant cavernous unintelligible murmurs and broadband static roar.
+
+
+---
+
+## Part D: the sound of the references at the top
+
+All three references below were watched and listened to directly alongside second-by-second RMS dBFS, low (`20` to `300 Hz`), mid (`300` to `2000 Hz`), high (`2000` to `8000 Hz`) band shares, and top FFT peak frequencies aligned to frame luminance (`0` to `255`).
+
+### 1. Symmetric Vision DMT v9 (`https://www.youtube.com/watch?v=VT5yitYUt-g`, length `1:12` / `71.5 s`)
+
+- **When the scene is gone:** Woodland trunks streak radially outward from `00:32` to `00:37` and disappear completely into a blinding yellow-white cellular glare at **`00:38` to `00:40`** (`luma 246` to `251`), opening into the black-and-gold spiked red-eyed mandala at **`00:42`**.
+- **Ten seconds before the scene is gone (`00:25` to `00:35`):**
+  - Outdoor birdsong is overtaken by two steady layers: (a) a persistent piercing mid-high tonal whine locked around **`1686 Hz`** (with shimmer around `4.5` to `5.5 kHz`, `mid` up to `55%` in troughs), and (b) heavy **low-band surges (`54` to `175 Hz`, `low 82%` to `92%`)** rolling in roughly every `5 s` (`00:25` `-22.7 dB`, `00:29` to `00:30` `-22.0 dB`, `00:34` to `00:35` `-23.1 dB`), swinging **`+8` to `+9 dB`** above the troughs (`-31.3 dB` at `00:27`, `-30.7 dB` at `00:32`) in step with the bark flashing dark and vivid.
+- **At the moment the scene is gone (`00:38` to `00:41`):**
+  - At `00:37` to `00:38`, just as the golden-white cell field closes over the trees, overall level dips briefly (`-31.0` to `-30.6 dB`, `1686` and `1867 Hz` tension).
+  - At **`00:39` to `00:40`**, on the peak white-out (`luma 251`), a massive deep bass swell (`46`, `125`, `175 Hz`, `low 89%` to `82%`) surges **`+9.1 dB`** (`-30.6` to **`-21.5 dB`**), drowning the `1686 Hz` whine (`high` drops from `26.2%` to `2.2%`).
+- **Through the top (`00:42` to `00:54`):**
+  - **`00:42` to `00:43` (entering the dark red-eyed mandala):** The `1686 Hz` whine cuts out and is replaced by high metallic shimmering chatter (`2437` to `3526 Hz`, `high 36.7%`, `-29.7 dB`).
+  - **`00:44` to `00:49` (inside the mandala):** Heavy sub-bass/low-mid throbs (`46` to `129 Hz`, `low 85%` to `88%`) boom **`+7` to `+8 dB`** above troughs (`-22.2 dB` at `00:44` to `00:45`, `-22.9 dB` at `00:49`; troughs `-30.2` to `-30.8 dB` at `00:47` to `00:48`), while a new hollow metallic **`492` to `495 Hz`** tone and `3.5 kHz` sparkle (`high 39%`) fill the gaps between flashes.
+  - **`00:50` to `00:54` (exit white-out back to trees):** The `492` to `494 Hz` metallic tone carries the yellow-white flare (`-31.0 dB` at `00:51` to `00:52`), then a deep `67` to `162 Hz` bass swell (`low 92%`) booms **`+10.1 dB`** (`-30.8` to **`-20.7 dB`** at `00:54`) as the woodland trunks return.
+- **Does sound change when place or being changes?** **Yes.** The `1686 Hz` come-up whine ends right at the `00:41` to `00:42` transition into the red-eyed mandala, replaced by a `492 Hz` metallic resonance, `2.4` to `3.5 kHz` sparkle, and `+7` to `+10 dB` sub-bass booms marking both entry (`00:39` to `00:40`) and exit (`00:53` to `00:54`).
+
+### 2. Symmetric Vision DMT v11 (`https://www.youtube.com/watch?v=4yl4COV5FOw`, length `3:33` / `212.6 s`)
+
+- **When the scene is gone:** Flooded forest stream holds through `00:58` and snaps instantaneously into the dark 7-pod neon wheel at **`00:59`** (`luma` plunges from `149` to `10`, `fdiff 148.7`).
+- **Ten seconds before the scene is gone (`00:48` to `00:58`):**
+  - A **pure, piercing rising carrier whine** (`high 99%` to `89%`) climbs steadily at roughly **`+52 Hz/s`** from **`2515 Hz`** (`00:48`) through `2615`, `2719`, `2831`, `2938` to **`3032 Hz`** (`00:58`). Its level eases gently down `-3.7 dB` (`-22.3` to `-26.0 dB`) while faint shimmering bell chimes (`933` and `1153 Hz`, `mid` rising `0.1%` to `8.9%`) creep in underneath as the stream turns neon.
+- **At the moment the scene is gone (`00:59` to `01:04`):**
+  - Right on the `00:59` cut (`3071 Hz`), the carrier whine **cuts out cleanly over `1` to `2 s`** (`high` plunges from `88.6%` at `00:58` to `74.6%` at `00:59`, `37.2%` at `01:00`, and `10.6%` at `01:01`), dropping **`-4.8 dB`** (`-26.0` to `-30.8 dB`) into delicate shimmering chimes (`933`, `1153 Hz`, `mid 53%` to `62%`) from `01:00` to `01:02`.
+  - At `01:04` to `01:11`, a **deep hollow `51` to `52 Hz` sub-bass void drone** (with `208 Hz` overtone, `low 63%` to `83%`, `-29.4` to `-31.2 dB`) locks in as the neon-beaded wheel rotates on black.
+- **Through the top (`01:12` to `02:40`):**
+  - **`01:15` to `01:22` (wheel brightens, central mask emerges):** Bass shifts to `58` to `59 Hz` and `117 Hz` (`234`/`349 Hz` harmonics) and swells **`+6.0 dB`** (`-29.6` to **`-23.5 dB`**, `low 92%` at `01:18`).
+  - **`01:23` to `01:35` (central face awakens inside wheel):** Loud, curved, liquid **alien vocal/formant swoops** (`350` to `1103 Hz`, `mid` jumping to `84%` to `90%` at `01:27` `564 Hz` and `01:33` `1103 Hz`) surge **`+5.0` to `+9.5 dB`** (`-27.8` to **`-18.1 dB`**) in tight sync with rapid colour-palette snaps.
+  - **`01:36` to `01:46` (first yellow-white blowout `luma 232` at `01:36` to `01:39`, then striped rainbow columns `01:40` to `01:46`):** During the 3-second yellow-white glare, vocal swoops stop and a pure low `58`/`148 Hz` chord holds (`-21.2 dB`, `low 93.5%`); vocal glides (`639` to `1093 Hz`, peaking **`-17.0 dB`** at `01:46`, `+7.7 dB` above `01:42`) return as the striped-column hall opens.
+  - **`01:48` to `01:57` (second yellow-white blowout `luma 237` at `01:48` to `01:49`, then one-eyed tentacled entity at `01:50`):** Deep `148`/`58 Hz` roar (`-19.8 dB`, `low 92%`) bridges the white-out; the instant the one-eyed tentacled being appears (`01:50`), rapid **bubbling/chattering alien vocal syllables** (`mid 32%` to `36%`, `high` jumping from `0.1%` to `15.2%` at `01:53`, `-22.1` to `-25.0 dB`) enter over the bass.
+  - **`01:58` to `02:20` (morphs into horned symmetrical geometric deity with Greek-key arms):** Deep `58`/`117`/`148 Hz` rhythmic bass (`-20.9` to `-25.1 dB`) anchors **rhythmic low guttural/whispered vocal chants** (`292` to `465 Hz`, `mid` up to `45%` to `55%` at `02:14` to `02:18`) synced to the deity's pulsing palettes.
+  - **`02:21` to `02:40` (darkening into twin emerald/violet/gold coiled serpents):** Vocal chanting drops out (`02:21` to `02:24`) and is replaced by an airy **high crystalline shimmer/hiss** (`high` climbs from `1.1%` to **`11.8%` to `22.4%`** from `02:26` to `02:39`, `-21.1` to `-27.8 dB`) over the `58`/`117`/`349 Hz` bass bed.
+- **Does sound change when place or being changes?** **Yes, on every single place and being change:** stream to wheel (`00:59`: whine cuts, bell chimes then `52 Hz` drone); empty wheel to central face (`01:23`: curved formant swoops `+5` to `+9.5 dB`); blowouts (`01:36`, `01:48`: vocals cut to pure `58`/`148 Hz` roar); columns to one-eyed tentacled entity (`01:50`: rapid chattering alien syllables); tentacled entity to horned deity (`02:09` to `02:18`: rhythmic guttural whispered chanting); deity to coiled serpents (`02:21` to `02:39`: chanting replaced by airy high hiss/shimmer).
+
+### 3. Video 1, DMT state (`https://youtu.be/vHluVgSyNK8`, `03:36` to `04:09` / `216` to `249 s`)
+
+- **When the scene is gone:** Redrawn forest leaves/eyes hold through `04:01` (`241 s`, `luma 96.4`) and cut/dissolve to the pitch-black ribbed-arches top at **`04:02` (`242 s`)** (`luma` plunges to `16.0`, `fdiff 94.1`, down to `6.2` at `04:04`).
+- **Ten seconds before the scene is gone (`03:52` to `04:01`, `232` to `241 s`):**
+  - Over quiet woodland air and distant birdsong (`-47.1` to `-43.2 dBFS`), a **thin, rising carrier tone** climbs steadily at roughly **`+65 Hz/s`** from **`1424 Hz`** (`03:52`) through `1567`, `1606`, `1661`, `1716`, `1842`, `1897` to **`1948 Hz`** (`04:00`), lifting overall level gently (`+3.0 dB` to `-42.9 dBFS` at `04:01`) as a warm `349 Hz` harmonic enters just before the scene vanishes.
+- **At the moment the scene is gone (`04:02` to `04:04`, `242` to `244 s`):**
+  - Right at `04:02`, woodland birdsong and the `1.95 kHz` whine drop away (`high` falls from `49.0%` at `04:02` to `8.8%` at `04:03`) while a **hollow mid-band chord (`349 Hz` + `934 Hz` + `117 Hz` fundamental)** rises **`+6.4 dB`** (`-43.4` at `04:02` to **`-37.0 dBFS`** at `04:04`, `mid 60.2%`) over the dark sparse purple-dotted arches.
+- **Through the top (`04:05` to `04:09`, `245` to `249 s`):**
+  - At **`04:05` (`245 s`)**, the exact second the dark arches ignite into dense left-right mirrored neon rainbow bead streams (`luma` jumps from `6.2` to `20.3` to `26.6`), a **huge resonant low-frequency buzz/drone locked on `117 Hz` and `57` to `58 Hz`** (with `234`/`350 Hz` overtones, `low` jumping to **`76%`, `85%`, and `92%`**) explodes **`+12.6 dB`** above `04:04` and **`+18.5 dB`** above the forest level (`-42.9` to **`-24.4 dBFS`** at `04:07`), laced with brief sparkling/bubbling modulation.
+  - At **`04:09` (`249 s`)**, just before the transition to the Alcohol state (`04:10`), the deep `58`/`117 Hz` buzz cuts out (`-5.0 dB` to `-30.5 dB`, `low` drops `67%` to `15%`) into a brief `1215`/`1738 Hz` metallic flourish (`mid 62%`, `high 21%`).
+- **Does sound change when place or being changes?** **Yes.** Even in this brief 8-second top, the sound cleanly separates the two visual phases: the rising `1.4` to `1.95 kHz` whine cuts when the forest vanishes (`04:02`), a `349`/`934 Hz` chordal bridge swells `+6.4 dB` during the dark sparse-arch opening (`04:02` to `04:04`), and the massive `58`/`117 Hz` resonant buzz bursts `+12.6 dB` louder (`+18.5 dB` over the forest) the instant the mirrored rainbow arches light up (`04:05`).
