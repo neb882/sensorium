@@ -155,3 +155,40 @@ All five tuned drafts pass `uv run sensorium check` and `uv run sensorium loudne
 **What built effects could not reach:**
 - **Breathing pulse locked to the visual `4.3 s` period (`0.233 Hz`):** `pulse.pace` bottoms out at `0.3 Hz` (`3.33 s`), so the audio breath runs slightly faster than the picture's `4.3 s` breathing wave and cannot lock phase to it.
 - **Slowly descending tonal drone (`673 Hz` down to `207 Hz` in Video 1 psilocybin):** `tinnitus.hum` caps at `160 Hz` and has no long non-repeating downward glide over time.
+
+
+---
+
+## Part B: how each draft's picture follows the sound (`hears`)
+
+**Profile branch commit for Part B:** `2e6492d` on `gm-044`. All three updated profiles pass `uv run sensorium check` and were watched directly in `tools/page_clip.mjs` renders on `out/clips/postfire2.webm` (20 s, `--intensity 0.9 --rise 3 --fall 0 --height 360`, chosen so eyes stay open across the sudden bird calls at `0.5`, `2.0`, `4.9`, `11.4`, `13.8`, and `16.5 s`).
+
+### Part B page-render summary (flash counts and loudness)
+
+| Draft | Clip file (20 s, `intensity=0.9`, `rise=3`, `height=360`) | `sensorium flash` worst quarter-window | Page flash count | Flash rule | Loudness (`--level`) |
+|---|---|---|---|---|---|
+| DMT | `out/gm-044/dmt-partB-hears.mp4` | `4.0` flashes/s (from `15.75 s`; worst block `6.5`, share `10.9%`) | `4.50` flashes/s (`0.122` share) | **OVER THE LIMIT** (warning: caused by untuned `geometry.restyle` flipping whole-frame filled vs outline palettes at `~2/s`, fixed in Part C) | Within caps (`status 0`) |
+| LSD | `out/gm-044/lsd-partB-hears.mp4` | `1.0` flashes/s (from `3.34 s`; worst block `1.0`, share `0.0%`) | `1.00` flashes/s (`0.000` share) | Within limit | Within caps (`status 0`) |
+| Psilocybin | `out/gm-044/psilocybin-partB-hears.mp4` | `0.5` flashes/s (from `1.13 s`; worst block `1.0`, share `0.0%`) | `0.50` flashes/s (`0.000` share) | Within limit | Within caps (`status 0`) |
+
+### Changes made and what was seen on the bird-call test clip
+
+1. **DMT (`docs/drafts/gm-044/dmt-draft.json`):**
+   - `colour-shifting.amount`: Lowered resting curve from `1.0` at `1` (`0.85` at `0.58`, `0.91` at `0.66`) down to `0.68` at `0.84` to `1.0` (`0.55` at `0.44`, `0.62` at `0.58`, `0.65` at `0.66`), and raised `onset` depth from `0.25` to `0.32` at `1` (`0.12` at `0.25`, `0.20` at `0.45`, `0.26` at `0.66`). Before, resting `1.0` clipped `onset` completely at the top of the range; now sudden chirps during the open-eye come-up (`00:01` to `00:02`) visibly snap hue palettes cleanly without ceiling-clipping.
+   - `brightness-alteration.stops`: Kept `onset`, eased depth from `0.5` to conservative `0.38` stops at `1` (`0.28` at `0.44`, `0.34` at `0.66`) to give clear transient brightness pops without aggravating flash swings.
+   - `geometry.shine`: Kept `level`, tuned depth slightly up from `0.6` to `0.65` at `1` (`0.30` at `0.58`, `0.42` at `0.74`).
+   - `geometry.glow`: Split across **`low`** (`0.55` at `1`, tracking sub-350 Hz bass swells as measured in Video 11) plus **`level`** (`0.22` at `1`, total `+0.77` over resting `1.6`), so both bass-heavy music and outdoor birdsong visibly brighten the wheel pods and central being (`00:05`, `00:11` to `00:12`, `00:16` to `00:17` in `dmt-partB-hears.mp4`).
+
+2. **LSD (`docs/drafts/gm-044/lsd-draft.json`):**
+   - `colour-shifting.amount`: Switched from jumpy `onset` (`0.16` depth = `+57%` of resting `0.28`) to smooth **`level`** at half the depth (`0.08` at `1`, `0.05` at `0.5`, `0.02` at `0.25`), matching Reply 042's finding that neither LSD reference snaps hue on sharp transients.
+   - `chromatic-aberration.spread`: Added a subtle **`high`** binding (`0.005` at `0.5`, `0.010` at `1`, leaving the resting picture curve untouched). Watched in `lsd-partB-hears.mp4`: on every bird chirp (`00:05`, `00:11` to `00:12`, `00:16` to `00:17`), outer red/cyan colour fringes fan crisply outward while the hillside colours breathe gently without jarring snaps.
+
+3. **Psilocybin (`docs/drafts/gm-044/psilocybin-draft.json`):**
+   - `drifting.amount`: Switched feature from `level` (which reacted to wind rumble and footsteps) to **`high`** (`0.004` at `0.25`, `0.009` at `0.5`, `0.016` at `1`), so crisp bird calls drive the organic ripples.
+   - `stepped-copies.reach` and `chromatic-aberration.spread`: Added **`high`** bindings (`0.022` max on `stepped-copies.reach`, already edge-masked with `place: -1, clear: 0.33`; `0.004` max on outer `chromatic-aberration.spread`), leaving every resting picture curve unchanged. Watched in `psilocybin-partB-hears.mp4`: quiet wind stretches (`00:07` to `00:10`) stay calm, and each bird call (`00:05`, `00:11` to `00:12`, `00:16` to `00:17`) blooms the outer-ring rays and fringes while leaving the centre trail undisturbed (matching Video 23's outer-ring answer).
+
+4. **Ketamine (`ketamine-draft.json`) and Deliriants (`deliriants-draft.json`), left empty:**
+   - **Decision:** Neither profile should hear the sound (`hears` left out).
+   - **Why:** Reply 042 measured and checked the kept ketamine and deliriant references (Videos 2, 4, 5, 12, and 16) and found no transient sound-to-picture coupling. Ketamine visuals drift in detached, slow internal swells unrelated to outside noises, and deliriant hallucinations intrude unpredictably independent of room audio. Coupling either to audio peaks makes them feel like an audio visualizer rather than detached or unbidden perceptual shifts.
+
+*(What profiles cannot yet express for `hears`: asymmetric slower fall, short `0.10` to `0.35 s` lag, a `0.6` to `2.5 kHz` mid-band feature, and a noise-floor gate. These are designed in Part D without workarounds.)*
