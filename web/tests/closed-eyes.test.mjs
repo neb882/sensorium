@@ -345,6 +345,33 @@ test('reduce flashing with the button held: the guard acts (damp below 1), and n
   for (const row of held) assert.ok(row.top <= row.closedTop + 2, `frame ${row.n} (damp ${row.damp.toFixed(2)}): brightest ${row.top}, the closed picture's ${row.closedTop}`);
 });
 
+test('held open, as the camera\'s warm-up is: a frame inside a spell drawn with a damper of 0 is the input, exactly; not held open it is not', async () => {
+  // The warm-up of the camera draws its frames as they are (WB-33). On 2026-12-06 the ketamine draft, whose blinks were new
+  // that day, gave the field of closed eyes in place of the camera's first frames (web/tests/camera.test.mjs failed in CI
+  // when its first warming frame fell in the spell a steady intensity opens on).
+  const got = await session.page.evaluate(async ({ profile, seconds, W, H }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { createRenderer, Session } = await import('./lib/render.js');
+    const { parseProfile, profileValues, closedValues, closedLight } = await import('./lib/profile.js');
+    const modules = (await import('./effects/index.js')).default;
+    const catalogue = await (await fetch('./effects.json')).json();
+    const gpu = createGpu(document.createElement('canvas'));
+    const renderer = createRenderer(gpu, (name) => modules.find((m) => m.name === name));
+    const parsed = parseProfile(profile, catalogue);
+    const chart = new Uint8ClampedArray(W * H * 4);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) chart.set([160 + Math.round(x * 0.5), 200 + Math.round(y * 0.5), 150 + Math.round((x + y) * 0.4), 255], (y * W + x) * 4);
+    const draw = (open) => {
+      const made = new Session(renderer, W, H, parsed.effects.map((use) => use.effect), [], parsed.closed);
+      const out = made.frame({ width: W, height: H, data: chart }, profileValues(parsed, 1, {}, seconds), { index: 0, seconds, repeat: false }, { damp: 0, open, closedValues: closedValues(parsed, 1, seconds), light: closedLight(parsed, 1) });
+      made.dispose();
+      return Array.from(out.data);
+    };
+    return { chart: Array.from(chart), held: draw(true), free: draw(false) };
+  }, { profile: TEST, seconds: AT.second, W, H });
+  assert.equal(worst(got.held, got.chart).most, 0, 'held open, the frame is the input');
+  assert.ok(worst(got.free, got.chart).most > 100, 'not held open, the same frame is the field of closed eyes');
+});
+
 test('a saved video of the test profile holds the closed picture in its spell: the frame at e of 1 second within a mean of 3 levels', { timeout: 300000 }, async () => {
   const ffmpeg = findFfmpeg();
   const width = 160;

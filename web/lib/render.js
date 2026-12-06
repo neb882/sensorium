@@ -216,8 +216,11 @@ export class Session {
    * the read-back, where `w` is the larger of the profile's own blinks (`blinkWeight`) and the button (`buttonWeight`).
    * With `p` and `w` both 0 neither the closed picture nor the pass is drawn, and nothing drawn differs. Where the guard's
    * blend softens toward the input, its input is the input mixed toward the field by the larger of `p` and `w`.
+   * With `open` the eyes are held open: `p` and `w` are 0, whatever the blinks and the button say. [The camera's warm-up shows
+   * its frames as they are (WB-33), with a `damp` of 0. A profile whose blinks held the view shut at that moment gave the field
+   * in place of the camera's frame: the ketamine draft did on 2026-12-06, the day its blinks were added.]
    */
-  frame(image, values, info, { blocks = false, damp = 1, show = true, read = true, timing = null, dark = 0, closedValues = null, light = null, eyes = null } = {}) {
+  frame(image, values, info, { blocks = false, damp = 1, show = true, read = true, timing = null, dark = 0, closedValues = null, light = null, eyes = null, open = false } = {}) {
     info = checkedInfo(info);
     const began = timing ? performance.now() : 0;
     let counted = 0;
@@ -241,8 +244,8 @@ export class Session {
     const present = this.renderer.present;
     const inputBlocks = blocks ? countBlocks(source) : null;
 
-    const p = eyes && eyes.p > 0 ? Math.min(eyes.p, 1) : 0;
-    const w = Math.max(this.blinkWeight(values, info, active), this.buttonWeight(eyes));
+    const p = !open && eyes && eyes.p > 0 ? Math.min(eyes.p, 1) : 0;
+    const w = open ? 0 : Math.max(this.blinkWeight(values, info, active), this.buttonWeight(eyes));
 
     if (!active.some(Boolean) && !(dark > 0) && !(p > 0)) {
       // Every effect is off: the output is the input's pixels, copied on the processor. An effect that watches

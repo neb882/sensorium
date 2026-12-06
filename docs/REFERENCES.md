@@ -979,6 +979,31 @@ effects cannot draw, by the reply's own list: slabs and corridors in three dimen
 eyes shut, and a red cast from light through the lids (not built yet). The ketamine draft's list stands a grey tunnel in
 for the slabs.
 
+## How the references' pictures follow their sound
+
+Described by a second model that watched and listened (`docs/exchange/042-how-the-pictures-follow-the-sound.reply.md`,
+2026-12-06). Every figure is its reading of one minute of each clip, not checked by anyone here. Videos 23 and the two
+DMT replications carry music or made sound; the rest change the scene's own sound.
+
+| Clip | Does the picture follow the sound | What follows what | How late, and how it falls |
+|---|---|---|---|
+| Video 23 (psilocybin, a walk) | Yes | A blur along lines from the centre over the outer 60 to 70 percent of the frame, a small zoom outward (0.02 to 0.04) and brief coloured fringes follow bird calls: sudden starts and loudness between 0.6 and 4.5 kHz. Saturation and brightness do not follow | Peaks 0.33 to 0.42 s after the sound, rises in 0.3 to 0.7 s, falls over 0.6 to 1.8 s |
+| The first Symmetric Vision DMT replication | Yes | Whole-frame brightness, streaking and the contrast of the mesh on the bark follow the level and low throbs every 1.5 to 2 s; the mesh of the come-up follows a rising high whine (2 to 4 kHz) | 0.10 to 0.35 s late, rises in 0.15 to 0.35 s, falls over 0.4 to 0.9 s |
+| The second, longer one | Yes, closely | Saturation follows the low band (under 350 Hz); the palette snaps and the pods swell on voice-like swoops between 0.6 and 1.5 kHz; the frame whites out on full chords. The wheel's turn and the flow of dots keep their own pace | Saturation 0.10 s late; white-outs 0.27 to 0.37 s late, rising in 0.2 to 0.4 s and falling over 0.8 to 1.5 s |
+| Video 8 (LSD, a ridge walk) | No | Only a shared slow swell over 10 to 25 s of the sound's hollow shimmer and the patterns on the stones | none |
+| Video 9 (a dissociative, a loft) | No | Nothing: the doubled window and the hum run apart | none |
+| Video 12 (a deliriant, a hall) | No | Only a shared slow arc over 12 to 20 s from a brighter hall with a louder low drone to gloom; the voices move nothing | none |
+| Video 14 (LSD, a park) | No | Nothing: the hue wheel (a turn in 45 to 55 s) and the sideways wave (4 to 6 s) keep fixed rates under a pad with no beat | none |
+
+What the reply says of the drafts' own `hears` (suggestions, not taken yet): the DMT draft's colour-shifting is already
+at the top of its range at intensity 1, so what it hears cannot show; neither LSD reference snaps its colour on a sudden
+sound, as the LSD draft does; the psilocybin draft's drifting hears the level, which outdoors is footsteps and wind,
+where video 23 answers the high part and sudden starts.
+
+What a profile cannot say today (`docs/PROFILES.md`, "Hearing the sound"; not built yet): a fall slower than the rise,
+an answer that waits a tenth to a third of a second, a middle band (0.6 to 2.5 kHz), a slow level over 5 to 15 seconds,
+a floor under which quiet sound moves nothing, and an answer kept to the outer part of the frame.
+
 ## Dreamed pictures beside the references
 
 On 2026-12-02 the second model looked at everything the dreaming scripts have made so far and set it beside the

@@ -1130,6 +1130,8 @@ WB-33. A replication of the room the visitor sits in, with no file.
   output flashes over the line and more than the input. The camera's first 3 seconds are drawn as they are, with a `d` of 0,
   while the guard counts them: the counter's window is full of the room's own flashing before any effect is drawn, and `#picture`
   carries `data-warm` (`counting`, then `done`). The worst window the room made in those seconds is kept (`cameraState().warm`).
+  In those seconds the eyes are held open (`open` of `Session.frame`, 2026-12-06): a profile's blinks and the "Close your eyes"
+  button do not put the field of closed eyes in place of the camera's frame.
   [The order asked for the input's worst window to be counted from the first 3 seconds. The guard's comparison is left as it is
   for a video, with the input's window of the same second, and not raised to the first seconds' worst: that would let the
   effects flash as much as a flicker the room made once at the start. The 3 seconds are guessed.]

@@ -397,9 +397,10 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   // The whole frame is not read back (WB-29): it is on the canvas, and "Save picture" reads it from there.
   const timing = timings ? {} : null;
   const info = { index, seconds, repeat, ...courseInfo(courseSpan(), courseSeconds(seconds)) };
-  // Closed eyes (FX-47): the `closed` list's values and the field's grey at this frame, and the visitor's button.
+  // Closed eyes (FX-47): the `closed` list's values and the field's grey at this frame, and the visitor's button. While the
+  // camera warms the eyes are held open (`open`), so that its frames are shown as they are whatever the profile's blinks say.
   const closing = profile.closed ? { closedValues: closedValues(profile, now, seconds, intensity, heardNow(seconds)), light: closedLight(profile, now) } : {};
-  const out = state.session.session.frame(image, values, info, { blocks: true, damp, read: false, timing, dark, ...closing, eyes: eyesNow() });
+  const out = state.session.session.frame(image, values, info, { blocks: true, damp, read: false, timing, dark, ...closing, eyes: eyesNow(), open: warming });
   const figures = state.guard.finish(out.blocks, seconds, repeat);
   if (state.clip?.live) noteWarm(warming, figures);
   state.last = { index, seconds };
