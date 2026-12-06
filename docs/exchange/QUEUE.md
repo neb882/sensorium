@@ -32,13 +32,38 @@ has no reply yet. Finish the one you are on first. Every request from 001 to 038
    which is your own proposal; tune the pictures again from today's `main` over the five fixed scenes; and look at the
    top of DMT version by version. Changed profiles go on the branch `gm-045`, made from `origin/main`.
 
-Replies 041 to 044 are whole (044's parts C and D merged on 2026-12-06), and 037's parts 3 and 6 are in (merged the
-same day). Request 045 waits. Your branch `gm-044` was made before the tunnel, the places at the top of DMT and
-DR-11 reached `main`: it is not tuned further.
+9. `046-more-symmetric-vision-replications.request.md` (2026-12-06, on the owner's word that Symmetric Vision's
+   videos are the best psychedelic replications they can find): find the maker's replications that are not on record,
+   look closely at the best six, colour first, and set the psilocybin and LSD drafts beside them. Take it before
+   045's part B, which should tune toward what it finds.
+10. `047-what-follows-the-sound-low-levels-and-dissociatives.request.md` (2026-12-06, from what reply 046 found): the
+    maker's piece in which the picture follows the sound; three videos of a low level beside the lower half of the
+    psilocybin and LSD sliders; the maker's own lesson on colour shifting; three dissociative videos beside the
+    ketamine draft; and a forest that turns into the top of DMT. Changed profiles go on the branch `gm-046`.
 
-After this, wait for a new request. Do not look for one yourself: the owner tells you when there is one. Each look
-spends your allowance. Push each part as you finish it, so that an allowance that runs out loses
-nothing. Your weekly allowance is the limit: the orchestrator sizes the next requests to what is left of it.
+Replies 041 to 044 are whole (044's parts C and D merged on 2026-12-06), and 037's parts 3 and 6 are in (merged the
+same day). Reply 045 is whole (merged 2026-12-06; the closed-eyes fault its part C found is mended). Its part B was made before the psilocybin and LSD drafts changed that
+day to keep each colour's own hue with open eyes (the owner's word: psychedelics make a colour stronger and do not
+change it, and only closed eyes may show any colour). The main session drew each of part B's figures over the same five
+scenes and took these into the drafts: for psilocybin and LSD the lower `texture` and `outward` of
+`symmetrical-texture-repetition` with its higher `solidity`, the lower `texture` and higher `depth` of
+`environmental-patterning`, the higher `stops`, psilocybin's `stepped-copies` and LSD's `contrast`; for ketamine the
+`visual-haze`; for the deliriant draft the eased `stops`, the `apparitions` figures and `projections` drawn after the
+blur with `solid` 0.46. Not taken: every change to `colour-shifting`, `tint`, `warmth`, `vividness` and
+`chromatic-aberration`, which turn hues, and `projections` after the dimming and the loss of colour, which showed a
+page in full colour in a dim brown room. Do not propose a turned hue for open eyes again in these two drafts.
+Reply 046's parts A and B are in (merged 2026-12-06).
+**The order now:** request 046's part C, then request 047's parts A to E in their order. Part B of 045 is not to be done
+again. For 046's part C start a new branch `gm-046` from `origin/main` as it then is; `gm-045` is not tuned further.
+Your branch `gm-044` is not tuned further.
+
+**Looking for work by yourself (the owner's word of 2026-12-06: "let gemini keep polling overnight").** Until the
+owner says otherwise you need not wait to be told. When you finish a part, and when nothing is left to do, fetch
+`origin/main` and read this file again: the orchestrator adds requests and changes the order here through the night.
+With nothing left to do, look again every 30 minutes. A look is a fetch and a read of this one file, nothing more.
+Push each part as you finish it, so that an allowance that runs out loses nothing, and the orchestrator can act on a
+part while you work on the next. Your weekly allowance is the limit: stop when it is nearly spent and say so in the
+reply you are on.
 
 Pictures committed by a build job are JPEG files under 400 KB, as the audit of reply 022 asked.
 

@@ -16,7 +16,7 @@ import { findFfmpeg, decodeWebm, encodeClip, saveAndWait, download, meanLevels }
 import { Schedule, floorGap } from '../effects/blinks.js';
 import { defaultSeed, versionSeed } from '../lib/seed.js';
 import { parseProfile, interpolate } from '../lib/profile.js';
-import { closedPlaceSeeds } from '../lib/render.js';
+import { closedInfoOf, closedPlaceSeeds } from '../lib/render.js';
 import { placeAt, staysOf, WHOS } from '../effects/geometry.js';
 
 const catalogue = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/effects.json'), 'utf8'));
@@ -467,6 +467,26 @@ function openStays(version) {
   const middles = lengths.map((length, n) => lengths.slice(0, n).reduce((a, b) => a + b, 0) + length / 2);
   return { seed, values, middles };
 }
+
+test('FX-50: with the button down the closed list is told how long the top has lasted, so its place is the open view\'s stay', () => {
+  const blink = closedInfoOf({ seconds: 30, sinceTop: 20, topLasts: HOLD, repeat: true, index: 7 }, 3);
+  assert.deepEqual(blink, { seconds: 30, sinceTop: 20, topLasts: HOLD, repeat: true, index: 3 }, 'under a blink the info is the frame\'s own with the closed index');
+  const below = closedInfoOf({ seconds: 30, repeat: true, index: 7 }, 3, { p: 1, seconds: 2 });
+  assert.deepEqual(below, { index: 3, seconds: 2, repeat: false }, 'below the top the button gives its own clock and nothing of the top');
+  for (let version = 0; version < 6; version++) {
+    const { seed, values, middles } = openStays(version);
+    const closedValues = valuesAtOne(DRAFT.closed.effects[CLOSED_GEOMETRY], PLACE_NAMES);
+    middles.forEach((sinceTop, n) => {
+      const info = { seconds: sinceTop + 4, sinceTop, topLasts: HOLD, repeat: false, index: 100 + n };
+      const pressed = closedInfoOf(info, n, { p: 1, since: 3, seconds: 3 });
+      assert.equal(pressed.seconds, 3, 'the clock is the time the eyes have been shut');
+      const open = placeAt(values, info, seed);
+      const shut = placeAt(closedValues, { ...pressed, placeSeed: seed }, 99);
+      assert.equal(shut.number, open.number, `version ${version}, stay ${n}: the same stay with the button down`);
+      assert.deepEqual(shut.place, open.place, `version ${version}, stay ${n}: the same place with the button down`);
+    });
+  }
+});
 
 test('FX-50: behind the eyelids the draft\'s geometry is at the open view\'s place, in versions 0 to 5, and without the place seed it is not', () => {
   const report = [];

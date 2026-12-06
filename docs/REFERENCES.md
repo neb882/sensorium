@@ -979,6 +979,37 @@ effects cannot draw, by the reply's own list: slabs and corridors in three dimen
 eyes shut, and a red cast from light through the lids (not built yet). The ketamine draft's list stands a grey tunnel in
 for the slabs.
 
+## More of Symmetric Vision's replications
+
+Found and described by a second model (`docs/exchange/046-more-symmetric-vision-replications.reply.md`, parts A and B,
+2026-12-06), after the owner called this maker's videos the best psychedelic replications they can find. Nobody here has
+watched them: every line below is that model's reading and a proposal, not a measurement. Nothing of the maker's is
+committed. The reply's part A lists about seventy replications not on record before, with each one's address, length,
+substance and level in the video's own words and scene, out of some 290 uploads on the maker's channel; it could not
+reach the maker's Instagram or the paid pages. The maker's own account of the method, from a tutorial's description:
+three layers over real footage, drifting, colour shifting and geometric patterns, set by trial with masks and blend
+modes.
+
+The six looked at closely:
+
+| Video | In its own words | Scene | Colour, by the description | What is drawn, and its pace |
+|---|---|---|---|---|
+| <https://www.youtube.com/watch?v=urw0MFQU_es> (1:07) | "Psilo", a fast come-up | A sunlit path through coastal grass, sea and sky | No surface changes hue; colours a little stronger | Slow liquid drifting and fine patterning in the grass and sand's own colours, on a 4 to 6 second breath; a soft-focus bloom every 22 seconds; the sky left clean |
+| <https://www.youtube.com/watch?v=0-X-5XW_JN0> (1:47) | mushrooms, "very intense" | A seated view over a volcanic ridge | No broad change; coloured fringes round the outer quarter of the frame; a shimmer of coloured noise for 2 to 3 seconds three times | Engraved scrollwork and eye-like curves in the gravel's own browns, swelling from nearly nothing to strong relief every 3.5 to 4 seconds; the sky spared |
+| <https://www.youtube.com/watch?v=lQiDpTHVyi4> (1:05) | "acid" | A path between walls of jungle leaves | Leaves stay green and the path brown; a plum tint swells in the shadows between leaves for 1.5 to 2 seconds every 6.5 | Spirals and curls locked to the leaves, blooming and melting back every 6.5 seconds, in time with sweeps in the sound |
+| <https://www.youtube.com/watch?v=LbTOX7l0t1M> (1:51) | "1p-acid" | A hotel corridor | Walls, doors and carpet keep their colour; colour is only in thin part-clear lines, pastel pink, green, gold and violet | Line patterns laid on every wall, floor and ceiling in true perspective; door frames sway; the whole builds and clears every 37 seconds |
+| <https://www.youtube.com/watch?v=xReo9iIYNvs> (1:31) | psychedelics, at night | Clouds lit by a full moon over a black tree line | Cloud, sky and trees stay grey, silver and black; rainbow halos hug the bright cloud rims; faint pastel ripples on cloud edges | An outward pull and smear of the outer clouds from the moon, swelling and easing over 46 seconds |
+| <https://www.youtube.com/watch?v=phZbEyG_itw> (0:12) | LSD with mushrooms, closed eyes | Black | Free of any scene: neon dots that change colour every 2 seconds on silver-white lines over pure black | Eight-fold feathered ribs round a dark centre, streaming outward |
+
+What this says for the page's drafts, as that model reads it. With open eyes the scene's surfaces keep their hue in
+all five videos, which agrees with the owner's word of the same day. Colour the scene does not hold comes in four
+narrow ways only: fringes near the frame's edge and round bright rims, thin part-clear lines of pattern (LSD), a tint
+that swells and fades in the shadows, and a burst of coloured noise for two or three seconds. The patterns of the two
+psilocybin videos are in the ground's own colour, like engraving. Everything breathes: patterns swell and fade every
+3.5 to 6.5 seconds, and three of the five build and clear over 22 to 46 seconds. The sky is left clean in each. Behind
+closed eyes any colour is used, on black. Request 046's part C puts the drafts beside these, and request 047 asks about
+the videos that touch questions open here.
+
 ## How the references' pictures follow their sound
 
 Described by a second model that watched and listened (`docs/exchange/042-how-the-pictures-follow-the-sound.reply.md`,
