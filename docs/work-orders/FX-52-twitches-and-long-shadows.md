@@ -1,7 +1,7 @@
 # FX-52: small twitches of things, and shadows that grow long, for the deliriant draft
 
-> **Status 2026-12-06:** designed by the main session, then rewritten the same night from a fact-finder's reading of
-> the code ("What the code does today", below). Waiting for the reader. Two page prototypes.
+> **Status 2026-12-06:** designed by the main session, rewritten the same night from a fact-finder's reading of the
+> code ("What the code does today", below), then read by a reader and its findings written in. Ready. Two page prototypes.
 
 **Branch:** `fx-52`, from the commit this order is on.
 
@@ -32,49 +32,82 @@ is guessed. Request 048's part C asks the second model to time both in two works
   dimming, contrast, haze, `apparitions`, the dark edge, `jolts`, `blinks`. `web/tests/draft-deliriants.test.mjs`
   holds its strengths in a `STRENGTHS` map.
 
-## Twitches (`twitches`, a prototype)
+## Both prototypes
+
+- Each is a module `web/effects/NAME.js` with the exact line `export const prototype = true;` and an entry that
+  holds `index: null` beside the fields above. `web/prototypes.json` stays sorted and reads `apparitions, geometry,
+  long-shadows, projections, transformations, tunnel, twitches`; the imports and the array in `web/effects/index.js`
+  follow the same order. Add rows to `docs/EFFECTS.md`'s prototype table, `web/README.md`'s "Prototypes" table and
+  `docs/TESTS.md`. `web/effects.json` does not change.
+- `web/tests/seeing.test.mjs` (about line 124) lists the prototypes' `index`: add `'long-shadows': null` and
+  `twitches: null`.
+- Each has one strength parameter, `amount`, from 0 to 1, default 0: 0 draws nothing, and it scales the effect's
+  size (`far` for twitches, `reach` for long shadows).
+- You may make one change to `web/effects/apparitions.js`: export a factory `coarseLightOf(gpu)` built from its
+  private `coarseLight`, with no change to what `apparitions` draws (`web/tests/apparitions.test.mjs` must pass
+  unchanged). Both new effects read their coarse grid with it.
+- A place chosen for an event or a cycle is chosen from the first frame drawn in it and kept for the rest of it, as
+  `apparitions` keeps its places: a redraw (`repeat` true) uses the kept place. A seek into the middle of an event can
+  therefore give another place; "the same seed and seconds give the same pixels" is tested on fresh clips. The place
+  follows the camera with `createFollow` (`web/lib/follow.js`), as `apparitions`' places do.
+
+## Twitches (`twitches`)
 
 Now and then a small part of the picture jumps and comes back.
 
-- When: events from a `Schedule` of `blinks.js` with `every` (guessed 6 seconds at the top of the slider) and
-  `uneven` 0.6, its own seed stream, and the first event `every / 2` seconds in, never at 0.
-- Where: at each event the effect reads back a coarse grid of luminance (as `apparitions` does, once for the event and
-  not each frame), takes 16 candidate places chosen by the seed, and keeps the one where the grid's change of light is
-  largest. Around it, a patch `size` of the frame's height across (guessed 0.12), with a soft edge.
-- What: for `hold` seconds (guessed 0.1) the patch's pixels are read from a point `far` away (guessed 0.012 of the
-  height, in a direction the seed chooses for the event) with `sampleMirrored`, then from their own place again. No
-  easing in or out.
-- A still picture is left as it is. At strength 0 nothing is drawn.
+- When: a `Schedule` of `blinks.js`, `new Schedule(seed)` with the effect's own seed, `every` (default 5 seconds,
+  so that the generic check at 2.5 seconds meets a twitch), `uneven` 0.6, `least` 1.0, and the first event at
+  `every / 2`. Where `seconds - start` is under 0 (the schedule returns its first event before it has begun), draw
+  nothing.
+- Where: at each event, read the coarse grid once, take 16 candidate places chosen by the seed, and keep the one with
+  the largest change of light between neighbouring cells. Around it, a patch `size` of the frame's height across
+  (default 0.12) with a soft edge.
+- What: for `hold` seconds (default 0.1) the patch's pixels are read from a point `amount * far` away (`far` default
+  0.012 of the height, in a direction the seed chooses for the event) with `sampleMirrored`, then from their own place
+  again. No easing in or out.
+- A still picture (`info.repeat` undefined) is left as it is. At `amount` 0 nothing is drawn.
 
-## Long shadows (`long-shadows`, a prototype)
+## Long shadows (`long-shadows`)
 
 The dark of one shadow slowly reaches out in one direction.
 
-- Where: a soft disc of radius `room` of the height (guessed 0.3), centred on a dark place chosen as `apparitions`
-  chooses one. A new place and a new direction (within 30 degrees of straight down or sideways, by the seed) at each
-  cycle.
-- What counts as shadow: pixels whose linear luminance is under `dark` (guessed 0.05) and under the mean of their
-  surroundings.
-- What it does: each pixel takes the lower of its own value and the darkest shadow pixel found along the line back
-  toward the direction's start, up to a length that grows from 0 to `reach` of the height (guessed 0.18) over `grow`
-  seconds (guessed 14), holds 4 seconds, draws back over 3 seconds, and rests 5 seconds. The farther the shadow pixel,
-  the less it darkens (a straight fall to nothing at the line's end). Take 24 reads along the line.
-- It never brightens a pixel. A still picture shows the cycle at its hold.
+- The cycle starts at 0 seconds: the length grows over `grow` seconds (default 14), holds 4, draws back over 3, rests
+  5, and begins again (26 seconds at the defaults). A still picture is drawn at the hold.
+- Where: at each cycle, read the coarse grid once and take the darkest of 16 candidate places chosen by the seed among
+  the cells under the grid's 30th percentile. Around it a soft disc of radius `room` of the height (default 0.3). With
+  no candidate under it, draw nothing for that cycle. A new place and a new direction at each cycle; the direction is
+  one of straight down, 30 degrees either side of down, straight left and straight right, by the seed.
+- The shadow mask, each frame: the linear luminance blurred at half size (two passes, sigma 0.02 of the height); a
+  pixel is shadow to the degree `smoothstep(dark, 0.5 * dark, lum) * smoothstep(0, -0.02, lum - blurred)`, with `dark`
+  default 0.12. Check that `testFrame(60)` of the generic checks has shadow pixels at that default; if not, raise it
+  until it has, and say the figure.
+- The pass, one fragment with 24 reads of the mask and the luminance along the line back toward the direction's start,
+  over a length `L = amount * reach * phase` (`reach` default 0.18 of the height, `phase` from 0 to 1 by the cycle):
+  for each read i at distance `d_i` with shadow weight `s_i` and luminance `v_i`,
+  `c_i = own - s_i * (own - min(own, v_i)) * (1 - d_i / L)`, and the new luminance is `min(own, min_i c_i)`. The
+  pixel's colour is scaled by the new luminance over its own. Read the mask from its blurred copy so thin shadows do
+  not flicker as the length grows.
+- It never brightens a pixel.
 
 ## The draft
 
-Both go into the deliriant draft after drifting and before the blur, `long-shadows` first, so that the blur, the loss
-of colour and the dimming are drawn over them. Their strength is 0 up to 0.5 of the slider and whole at 1.
+Both go into the deliriant draft after drifting and before the blur, `long-shadows` first, with `amount` 0 up to 0.5
+of the slider and 1 at 1, and twitches' `every` 6. The seed of each effect is taken from its place in the list, so
+the effects after them (the blur, `projections`, `apparitions`, `jolts`, `blinks`) take other seeds than today, as
+another version would: the side-by-side clip will differ in more than the two new effects. Say so in the draft's
+`source` lines. `draft-deliriants.test.mjs`'s `STRENGTHS` map names both `amount`s (0 at 0.2, above 0 at 1, as its
+loop checks).
 
 ## Checks
 
-1. The generic prototype checks pass for both. Each at strength 0, and the draft at 0, is the input.
-2. The same seed and seconds give the same pixels twice.
-3. Twitches: over 60 seconds at the top, between 5 and 20 events, none in the first second; in a twitch frame fewer
-   than a twentieth of the pixels differ from the frame without the effect; `hold` seconds later none do.
-4. Long shadows: no pixel is brighter than without it; at `grow` seconds more pixels are darker than at 1 second.
+1. The generic prototype checks pass for both. Each at `amount` 0, and the draft at 0, is the input.
+2. The same seed and seconds give the same pixels on two fresh clips.
+3. Twitches: the schedule's starts up to 60 seconds number between 5 and 20, none under 1 second (counted from the
+   schedule in Node). In a twitch frame at least one pixel and fewer than a twentieth of them differ from the frame at
+   `amount` 0; `hold` seconds later none do. Broken on purpose (the jump removed), the test fails.
+4. Long shadows: no pixel is brighter than at `amount` 0; at 14 seconds more pixels are darker than at 1 second.
    Broken on purpose (the growth removed), the test fails.
-5. The `STRENGTHS` map of `draft-deliriants.test.mjs` names both, 0 at 0.5 and above 0 at 1.
+5. `web/tests/apparitions.test.mjs` and `web/tests/seeing.test.mjs` pass.
 
 ## The look
 
