@@ -277,7 +277,7 @@
     {
       "effect": "environmental-patterning",
       "standing": "guessed",
-      "source": "The Effect Index lists environmental patterning for psychedelics (docs/EFFECTS.md). The second model described reference video 22, a mushroom replication over a meadow, as rounded embossed coils in the grass's own colours, 0.05 to 0.09 of the height across near the camera and 0.014 to 0.028 far off, with none on the sky, and gave settings to try: depth 0.24, bands 12, radius 0.014, detail 0.45, speed 0.15, tint 0.12, texture 1.0, ceiling 0.72 (docs/exchange/040-how-the-patterning-is-made-in-two-clips.reply.md). Those are used, with depth 0 up to intensity 0.5 and climbing to 0.3 at 1, so that the first half of the slider is as it was. The effect draws fine ridges and not the reference's carved relief and curl, which it cannot draw yet. Added on 2026-12-05 on the owner's word after a clip of these figures (\"take the trial for both\"). Every figure is guessed, and a model's description is not evidence that it looks right.",
+      "source": "The Effect Index lists environmental patterning for psychedelics (docs/EFFECTS.md). The second model described reference video 22, a mushroom replication over a meadow, as rounded embossed coils in the grass's own colours, 0.05 to 0.09 of the height across near the camera and 0.014 to 0.028 far off, with none on the sky, and gave settings to try: depth 0.24, bands 12, radius 0.014, detail 0.45, speed 0.15, tint 0.12, texture 1.0, ceiling 0.72 (docs/exchange/040-how-the-patterning-is-made-in-two-clips.reply.md). Those are used, with depth 0 up to intensity 0.5 and climbing to 0.3 at 1, so that the first half of the slider is as it was. The effect draws fine ridges and not the reference's carved relief and curl, which it cannot draw yet. Added on 2026-12-05 on the owner's word after a clip of these figures (\"take the trial for both\"). Every figure is guessed, and a model's description is not evidence that it looks right. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: texture 0.35 (was 1) and depth 0.45 at 1 (was 0.3), so that the ridges show on dim ground. Its stronger tint was not taken, to keep each colour's own hue. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it.",
       "params": {
         "depth": [
           [
@@ -286,15 +286,15 @@
           ],
           [
             0.5,
-            0
+            0.04
           ],
           [
             0.65,
-            0.1
+            0.16
           ],
           [
             1,
-            0.3
+            0.45
           ]
         ],
         "bands": [
@@ -330,7 +330,7 @@
         "texture": [
           [
             0,
-            1.0
+            0.35
           ]
         ],
         "ceiling": [
@@ -344,7 +344,7 @@
     {
       "effect": "stepped-copies",
       "standing": "guessed",
-      "source": "Tracers and after-images are described outside video 1 for psilocybin (docs/SUBSTANCES.md), whereas static outward radial stepped copies round a clear central oval swelling every 4.3 seconds are seen only in video 1 (reply 018; reply 021 section 3 item 3). Changed reach curve to 0.045 at 0.5 and 0.075 at 1 with 4.3 s wave depth 0.035 and 0.050 (peaks at 0.125 instead of hazy 0.17, troughs pull back to 0.025 so the outer band breathes deeply without vanishing completely at intensity 1), and lowered solidity to 0.30 to 0.38. A guess. psilocybin-7 keeps the middle third clear of it (clear 0.33, FX-21), as three makers of the reference videos do (reply 032, the list of shared techniques, item 1). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: reach 0.06 (was 0.025), the depth of reach's 4.3-second wave 0.03 (was 0.012), solidity 0.35 (was 0.2). Guessed; nobody has rated it.",
+      "source": "Tracers and after-images are described outside video 1 for psilocybin (docs/SUBSTANCES.md), whereas static outward radial stepped copies round a clear central oval swelling every 4.3 seconds are seen only in video 1 (reply 018; reply 021 section 3 item 3). Changed reach curve to 0.045 at 0.5 and 0.075 at 1 with 4.3 s wave depth 0.035 and 0.050 (peaks at 0.125 instead of hazy 0.17, troughs pull back to 0.025 so the outer band breathes deeply without vanishing completely at intensity 1), and lowered solidity to 0.30 to 0.38. A guess. psilocybin-7 keeps the middle third clear of it (clear 0.33, FX-21), as three makers of the reference videos do (reply 032, the list of shared techniques, item 1). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: reach 0.06 (was 0.025), the depth of reach's 4.3-second wave 0.03 (was 0.012), solidity 0.35 (was 0.2). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: clear 0.12 (was 0.33) and solidity 0.45 at 1 (was 0.35), so that the copies reach the middle of a dim scene. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it.",
       "params": {
         "reach": {
           "curve": [
@@ -399,11 +399,11 @@
           ],
           [
             0.5,
-            0.2
+            0.22
           ],
           [
             1,
-            0.35
+            0.45
           ]
         ],
         "fade": [
@@ -427,7 +427,7 @@
         "clear": [
           [
             0,
-            0.33
+            0.12
           ]
         ]
       }
@@ -435,7 +435,7 @@
     {
       "effect": "symmetrical-texture-repetition",
       "standing": "guessed",
-      "source": "Symmetrical texture repetition is described outside video 1 (docs/SUBSTANCES.md, PsychonautWiki psilocybin; Effect Index psychedelics first). Placing faint mirrored cells late at the outer border as a stand-in for a creeping dark-grooved maze is seen only in video 1 (reply 021 section 3 item 4). Lowered cell to the 0.04 range minimum, raised texture gate to 0.90 to keep the upper sky gap clean, and lowered peak solidity to 0.35. A guess. psilocybin-5: from intensity 0.3, not only at the top. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: solidity 0.45 (was 0.18), the depth of solidity's 4.3-second wave 0.12 (was 0.05). Guessed; nobody has rated it.",
+      "source": "Symmetrical texture repetition is described outside video 1 (docs/SUBSTANCES.md, PsychonautWiki psilocybin; Effect Index psychedelics first). Placing faint mirrored cells late at the outer border as a stand-in for a creeping dark-grooved maze is seen only in video 1 (reply 021 section 3 item 4). Lowered cell to the 0.04 range minimum, raised texture gate to 0.90 to keep the upper sky gap clean, and lowered peak solidity to 0.35. A guess. psilocybin-5: from intensity 0.3, not only at the top. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: solidity 0.45 (was 0.18), the depth of solidity's 4.3-second wave 0.12 (was 0.05). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: texture 0.3 (was 0.9), outward 0.3 (was 0.75) and solidity 0.65 at 1 (was 0.45), 0.24 at 0.5 (was 0.18), so that the rosettes show at dusk and at night, where the dark had held nine in ten of them back. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it.",
       "params": {
         "solidity": {
           "curve": [
@@ -445,15 +445,15 @@
             ],
             [
               0.2,
-              0.04
+              0.05
             ],
             [
               0.5,
-              0.18
+              0.24
             ],
             [
               1,
-              0.45
+              0.65
             ]
           ],
           "waves": [
@@ -498,13 +498,13 @@
         "texture": [
           [
             0,
-            0.9
+            0.3
           ]
         ],
         "outward": [
           [
             0,
-            0.75
+            0.3
           ]
         ]
       }
@@ -596,7 +596,7 @@
     {
       "effect": "brightness-alteration",
       "standing": "guessed",
-      "source": "Warm bright lift matching video 13 shrooms (+14 percent mean luma). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stops 0.3 (was 0.18). Guessed; nobody has rated it. DR-08 (2026-12-04): the draft lost some of its warm cast when FX-38b kept colours within what the screen can show (on the moss photograph at 0.5 the mean b* fell from 34.9 to 32.8, and the path turned from orange-brown toward salmon). The main session added `warmth`, the colour of the light, at 0.15 at 0.5 and 0.3 at 1: at 1 the moss's b* is 35.8 (34.9 without it) and the path is orange-brown again. Guessed; nobody has rated it. 2026-12-06, on the owner's word (\"psychedelics don't really change colors in my experience, they make them pop a lot more, and CEVs could be whatever color they want\"): warmth 0.08 at 1 (was 0.16), half the warm cast. Guessed.",
+      "source": "Warm bright lift matching video 13 shrooms (+14 percent mean luma). DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is psilocybin-9's squeezed into half the range (the value at i is psilocybin-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: stops 0.3 (was 0.18). Guessed; nobody has rated it. DR-08 (2026-12-04): the draft lost some of its warm cast when FX-38b kept colours within what the screen can show (on the moss photograph at 0.5 the mean b* fell from 34.9 to 32.8, and the path turned from orange-brown toward salmon). The main session added `warmth`, the colour of the light, at 0.15 at 0.5 and 0.3 at 1: at 1 the moss's b* is 35.8 (34.9 without it) and the path is orange-brown again. Guessed; nobody has rated it. 2026-12-06, on the owner's word (\"psychedelics don't really change colors in my experience, they make them pop a lot more, and CEVs could be whatever color they want\"): warmth 0.08 at 1 (was 0.16), half the warm cast. Guessed. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: stops 0.48 at 1 (was 0.3), 0.22 at 0.5 (was 0.18), so that a dark scene lifts. Its warmer light was not taken, to keep each colour's own hue. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it.",
       "params": {
         "stops": [
           [
@@ -605,15 +605,15 @@
           ],
           [
             0.15,
-            0.06
+            0.08
           ],
           [
             0.5,
-            0.18
+            0.22
           ],
           [
             1,
-            0.3
+            0.48
           ]
         ],
         "warmth": [

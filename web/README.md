@@ -1126,9 +1126,11 @@ Python does not (a prototype by HK-02's rule).
   frame's `info`, a `placeSeed`: the seed of the first effect of that name in the open list (`seeds?.[i] ?? versionSeed(version,
   i, name)`, worked out by `closedPlaceSeeds` of `lib/render.js`). Geometry's `placeAt` draws its places from it, so with the
   same `places` curve and `visits` in both lists the closed geometry stays at the open view's place, stay for stay, in the closed
-  list's own colours (its looks stay on its own seed). The open view's pixels do not change. Two limits: with the visitor's
-  button down the closed picture is told no hold (no `sinceTop`, no `topLasts`), so there its stays run by the clock as before
-  and its place need not be the open one; and a visitor who fixes `places` or `visits` under Tune changes only the open list.
+  list's own colours (its looks stay on its own seed). The open view's pixels do not change. With the visitor's
+  button down the closed picture's clock is the time the eyes have been shut, and it is still told how long the top has lasted
+  (`sinceTop`, `topLasts`; `closedInfoOf` of `lib/render.js`), so its place is the open view's stay there too. Until 2026-12-06 it
+  was told neither, and a press at the top showed another stay. One limit: a visitor who fixes `places` or `visits` under Tune
+  changes only the open list.
 - **How shut the view is.** Two numbers a frame. `w_b = c * s(e / arrive)` from the main list's first active `blinks`, whose
   instance hands out `c` (its closedness times `closed`) and `e` (the seconds since the blink became fully shut) by its `view`
   method, from the frame's own values and seconds: a frame drawn twice, or out of order, is the same. `p` and `w_p = p *

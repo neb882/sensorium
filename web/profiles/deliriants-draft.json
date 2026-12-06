@@ -48,9 +48,52 @@
       }
     },
     {
+      "effect": "visual-acuity-suppression",
+      "standing": "guessed",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): soft all over and softer toward the edges. A round blur, stronger at the outer part (place -0.4): 0.006 of the height at 0.2, 0.011 at 0.5, 0.015 at 1. The things come after it with a softness of their own. Guessed; nobody has rated it.",
+      "params": {
+        "blur": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0.006
+          ],
+          [
+            0.5,
+            0.011
+          ],
+          [
+            1,
+            0.015
+          ]
+        ],
+        "across": [
+          [
+            0,
+            1.0
+          ]
+        ],
+        "angle": [
+          [
+            0,
+            90
+          ]
+        ],
+        "place": [
+          [
+            0,
+            -0.4
+          ]
+        ]
+      }
+    },
+    {
       "effect": "projections",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): pages of writing and diagrams on a wall and a line drawing of a head, there the whole time, 15 to 65 percent solid; in video 4 a row of pale wire frames along the floor. A page prototype (FX-41). None below 0.4; one page and the drawing at half by 0.6, and at 1 a page and a half, the drawing at 0.9 and the frames at 0.8. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): pages of writing and diagrams on a wall and a line drawing of a head, there the whole time, 15 to 65 percent solid; in video 4 a row of pale wire frames along the floor. A page prototype (FX-41). None below 0.4; one page and the drawing at half by 0.6, and at 1 a page and a half, the drawing at 0.9 and the frames at 0.8. Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: drawn after the blur and not before it, and solid 0.46 (was 0.35), so that the writing and the drawing can be made out. The second model drew them after the dimming and the loss of colour as well; that was not taken, because a page then showed in full colour in a dim brown room. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it.",
       "params": {
         "panels": [
           [
@@ -105,7 +148,7 @@
         "solid": [
           [
             0,
-            0.35
+            0.46
           ]
         ],
         "lean": [
@@ -118,49 +161,6 @@
           [
             0,
             0.01
-          ]
-        ]
-      }
-    },
-    {
-      "effect": "visual-acuity-suppression",
-      "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): soft all over and softer toward the edges. A round blur, stronger at the outer part (place -0.4): 0.006 of the height at 0.2, 0.011 at 0.5, 0.015 at 1. The things come after it with a softness of their own. Guessed; nobody has rated it.",
-      "params": {
-        "blur": [
-          [
-            0,
-            0
-          ],
-          [
-            0.2,
-            0.006
-          ],
-          [
-            0.5,
-            0.011
-          ],
-          [
-            1,
-            0.015
-          ]
-        ],
-        "across": [
-          [
-            0,
-            1.0
-          ]
-        ],
-        "angle": [
-          [
-            0,
-            90
-          ]
-        ],
-        "place": [
-          [
-            0,
-            -0.4
           ]
         ]
       }
@@ -193,7 +193,7 @@
     {
       "effect": "brightness-alteration",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): very dim and steady. The light is taken down by half a stop at 0.2, 0.9 of a stop at 0.5 and 1.2 stops at 1, and lit warmer (warmth 0.4 at 0.2, 0.6 at 0.5, 0.8 at 1) for the brown cast. No swell: his rooms are steady. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): very dim and steady. The light is taken down by half a stop at 0.2, 0.9 of a stop at 0.5 and 1.2 stops at 1, and lit warmer (warmth 0.4 at 0.2, 0.6 at 0.5, 0.8 at 1) for the brown cast. No swell: his rooms are steady. Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: stops -0.95 at 1 (was -1.2), -0.75 at 0.5 (was -0.9), -0.4 at 0.2 (was -0.5), so that the ground of a night scene can still be seen. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it.",
       "params": {
         "stops": [
           [
@@ -202,15 +202,15 @@
           ],
           [
             0.2,
-            -0.5
+            -0.4
           ],
           [
             0.5,
-            -0.9
+            -0.75
           ],
           [
             1,
-            -1.2
+            -0.95
           ]
         ],
         "warmth": [
@@ -320,7 +320,7 @@
     {
       "effect": "apparitions",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): shadow figures, small walking figures, pale spiders and darting insects in the dark parts of the room, four or five at the busiest and never none. A page prototype (FX-40). Insects from 0.3, spiders from 0.4, walking figures from 0.45 and standing figures from 0.5, each whole at 1; up to five at once. Laid on after the blur, the dimming and the mist and before the edge, with a blur of their own of 0.01 of the height, so that the room's haze does not wash them out (DR-07's stills: laid on before the haze they could not be seen). Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): shadow figures, small walking figures, pale spiders and darting insects in the dark parts of the room, four or five at the busiest and never none. A page prototype (FX-40). Insects from 0.3, spiders from 0.4, walking figures from 0.45 and standing figures from 0.5, each whole at 1; up to five at once. Laid on after the blur, the dimming and the mist and before the edge, with a blur of their own of 0.01 of the height, so that the room's haze does not wash them out (DR-07's stills: laid on before the haze they could not be seen). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: dark 0.2 (was 0.5) and blur 0.005 (was 0.01), so that a figure may stand on middling ground and keeps its outline. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it.",
       "params": {
         "insects": [
           [
@@ -403,13 +403,13 @@
         "blur": [
           [
             0,
-            0.01
+            0.005
           ]
         ],
         "dark": [
           [
             0,
-            0.5
+            0.2
           ]
         ]
       }
