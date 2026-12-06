@@ -821,7 +821,7 @@ function scheduleDraw() {
 
 // ---- the controls for the current profile or effect ----
 
-/** The effect rows a visitor has opened, by kind and effect name, so that a row stays open when the controls are built again. */
+/** The effect rows a visitor has opened, by kind, place in the list and effect name, so that a row stays open when the controls are built again. */
 const openRows = new Set();
 
 /**
@@ -931,8 +931,13 @@ function buildControls() {
     row.append(label, slider, output, does);
     return row;
   };
+  // An effect a list holds more than once reads ", 1 of 2", ", 2 of 2" in its rows' headings, so that the rows tell apart.
+  const numbered = (list, name, place) => {
+    const same = list.map((use, at) => (use.effect.name === name ? at : -1)).filter((at) => at >= 0);
+    return same.length > 1 ? `, ${same.indexOf(place) + 1} of ${same.length}` : '';
+  };
   profile.effects.forEach((use, place) => {
-    const { row, body } = effectRow('effect', place, use.effect.name, use.effect.name, `effect:${use.effect.name}`, place === 0);
+    const { row, body } = effectRow('effect', place, use.effect.name, use.effect.name + numbered(profile.effects, use.effect.name, place), `effect:${place}:${use.effect.name}`, place === 0);
     const summary = document.createElement('p');
     summary.className = 'summary';
     summary.textContent = use.effect.summary;
@@ -948,8 +953,9 @@ function buildControls() {
     holder.append(row);
   });
   // The sound effects of the profile's `sound` list (WB-28), each in a row of its own, under Tune's "Sound".
-  (state.profile?.sound ?? []).forEach((use, place) => {
-    const { row, body } = effectRow('sound', place, use.effect.name, `${use.effect.title || use.effect.name}`, `sound:${use.effect.name}`, false);
+  const soundList = state.profile?.sound ?? [];
+  soundList.forEach((use, place) => {
+    const { row, body } = effectRow('sound', place, use.effect.name, `${use.effect.title || use.effect.name}${numbered(soundList, use.effect.name, place)}`, `sound:${place}:${use.effect.name}`, false);
     row.classList.add('sound');
     const summary = document.createElement('p');
     summary.className = 'summary';
@@ -1447,6 +1453,7 @@ function showSaveSizes(height) {
   }
   list.value = offered.map(String).includes(kept) ? kept : String(offered[0]);
   const shown = heights.length > 0 || offered.length < all.length;
+  $('save-size-sentence').hidden = !shown;
   list.hidden = !shown;
   $('save-size-label').hidden = !shown;
   const note = $('save-beside-note');

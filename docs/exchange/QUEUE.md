@@ -27,9 +27,14 @@ has no reply yet. Finish the one you are on first. Every request from 001 to 038
    what figures can mend, and design what they cannot. It makes clips with `tools/page_clip.mjs`, which needs no
    browser window. Changed profiles go on the branch `gm-044`.
 
-Replies 041, 042 and 043 are whole, and parts A and B of reply 044 are in (2026-12-06, merged at 04:15 UTC). Finish
-044 (its parts C and D), then what is left of 037 (its part 3, the sound, and its part 6, the faults). "Close your eyes" is on the
-published page since 2026-12-06: 044's part C asks for the look at closed eyes that 043's part C could not give.
+8. `045-listen-again-and-tune-the-pictures-from-main.request.md` (2026-12-06, on the owner's word "if you have work
+   for gemini, send it"): listen to the published deliriant draft's voices for words and to the DMT draft's new sound,
+   which is your own proposal; tune the pictures again from today's `main` over the five fixed scenes; and look at the
+   top of DMT version by version. Changed profiles go on the branch `gm-045`, made from `origin/main`.
+
+Replies 041 to 044 are whole (044's parts C and D merged on 2026-12-06), and 037's parts 3 and 6 are in (merged the
+same day). Request 045 waits. Your branch `gm-044` was made before the tunnel, the places at the top of DMT and
+DR-11 reached `main`: it is not tuned further.
 
 After this, wait for a new request. Do not look for one yourself: the owner tells you when there is one. Each look
 spends your allowance. Push each part as you finish it, so that an allowance that runs out loses

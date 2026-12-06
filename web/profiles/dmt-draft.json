@@ -2,7 +2,7 @@
   "format": 1,
   "name": "dmt-draft",
   "class": "psychedelic",
-  "about": "DMT, a working draft. The slider is the arc: set 1 with a come-up and the picture passes through its stages in order. Up to 0.25 the scene sharpens harshly, a fine coloured shimmer comes and goes, colour grows vivid and starts to cycle, and a fine mesh of pink, green and cyan cells like scales grows over the bark. From 0.25 to 0.45 the surfaces are redrawn: edges take crawling coloured veins, eyes form in the shaded gaps and stay, the light swings between dark and bright from second to second, and the scene's outline stays readable. From 0.45 mirrored rosettes grow on the textured surfaces, and a honeycomb of small cells spreads one cell at a time from the frame's edges and over the bark and trunks, the scene still showing inside each cell. From about 0.52 the scene bends into a tunnel that the view flies down: its outer parts stream outward from the centre, its middle draws away, and by 0.64 the whole frame is walls made of the scene, turning slowly and darkening toward a far end, with the honeycomb lying along the walls and flowing outward with them. From about 0.62 a light opens at the far end: a disc of a wheel of nested patterned pods inside a white-gold rim, which widens until it fills the frame by about 0.76; the wheel turns and flows inward, and is then drawn in neon lines on black. From 0.8 a being grows out of the wheel, the same left and right, made of parts within parts that never hold still, and from 0.92 it fills the frame. The wheel and the being change their colours and drawing whole, two or three times a second at the top. Held at the top, the picture moves from place to place, about 14 seconds each: the wheel, the being, or a hall of glowing lines that draws inward, in an order that differs from one version of the page to the next. Each change of place comes under a yellow-white flare or a fall to black; in a come-up the wheel comes first. A come-up spends half its time on the stretch from 0.52 to 0.78, the tunnel and the opening light. Its come-down goes by way of black: the picture darkens to black, comes back as the scene under the fine coloured mesh of 0.25, and thins from there. The scene is never mirrored. It is built to written descriptions of two reference videos, and not fitted to either. Every figure is a guess, and nobody has rated this draft. It is an approximation, and it flashes. On a video with sound the page plays its sound too: the scene's own sound brighter under a whine that rises, then drowned, with a pulsing that quickens into a buzz on 118 Hz, crackle, and a vast bright room, never louder than the video's own loudest moment; nobody has listened to it.",
+  "about": "DMT, a working draft. The slider is the arc: set 1 with a come-up and the picture passes through its stages in order. Up to 0.25 the scene sharpens harshly, a fine coloured shimmer comes and goes, colour grows vivid and starts to cycle, and a fine mesh of pink, green and cyan cells like scales grows over the bark. From 0.25 to 0.45 the surfaces are redrawn: edges take crawling coloured veins, eyes form in the shaded gaps and stay, the light swings between dark and bright from second to second, and the scene's outline stays readable. From 0.45 mirrored rosettes grow on the textured surfaces, and a honeycomb of small cells spreads one cell at a time from the frame's edges and over the bark and trunks, the scene still showing inside each cell. From about 0.52 the scene bends into a tunnel that the view flies down: its outer parts stream outward from the centre, its middle draws away, and by 0.64 the whole frame is walls made of the scene, turning slowly and darkening toward a far end, with the honeycomb lying along the walls and flowing outward with them. From about 0.62 a light opens at the far end: a disc of a wheel of nested patterned pods inside a white-gold rim, which widens until it fills the frame by about 0.76; the wheel turns and flows inward, and is then drawn in neon lines on black. From 0.8 a being grows out of the wheel, the same left and right, made of parts within parts that never hold still, and from 0.92 it fills the frame. The wheel and the being change their colours and drawing whole, two or three times a second at the top. Held at the top, the picture moves from place to place, about 14 seconds each: the wheel, the being, or a hall of glowing lines that draws inward, in an order that differs from one version of the page to the next. Each change of place comes under a yellow-white flare or a fall to black; in a come-up the wheel comes first. A come-up spends half its time on the stretch from 0.52 to 0.78, the tunnel and the opening light. Its come-down goes by way of black: the picture darkens to black, comes back as the scene under the fine coloured mesh of 0.25, and thins from there. The scene is never mirrored. It is built to written descriptions of two reference videos, and not fitted to either. Every figure is a guess, and nobody has rated this draft. It is an approximation, and it flashes. On a video with sound the page plays its sound too: the scene's own sound brighter, fuller and wider, then ringing and circling the head under a whine that rises to the middle of the slider and steps back above it, with a pulsing that quickens into a buzz on 118 Hz and a vast bright room at the top, where the scene's sound is set back and not drowned; never louder than the video's own loudest moment. A second model tuned it by ear, and no person has rated it.",
   "effects": [
     {
       "effect": "visual-acuity-enhancement",
@@ -1287,7 +1287,7 @@
     {
       "effect": "geometry",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Geometry (FX-36, a page prototype) grows in from the frame's edges from 0.6; from about 0.78 it turns into a white field of yellow cells with iridescent lines (`bloom`, the Symmetric Vision replication, 37 to 41 seconds) and fills the frame; from 0.88 the white falls to black with neon lines in turning hues over the scene's coarse light (`neon`), the tunnel's ribbed arches and rows of dots; FX-42 (2026-12-04), built to the second Symmetric Vision replication's 58 to 158 seconds: from 0.86 a wheel of nested pods fills the frame (`wheel`), each pod patterned and edged, turning, flowing inward and swelling; from 0.93 a being, the same left and right, made of parts within parts four levels deep (`nest`), never still (`morph`), with an eye or a pair under an arch, square spirals at its sides and diamonds behind (`face`; the owner allowed a face drawn in geometry on 2026-12-04). Both change their colours and drawing whole 2.5 times a second at 1 (`restyle`). Its glow and the being's light follow the sound's level (FX-35). Every figure is guessed; nobody has rated it. DR-09 (2026-12-04): the honeycomb starts at 0.62 and is 0.35 solid at 0.75 (was 0.6), with its glow 0.7 up to 0.78 (was 1.2 to 1.3), so that at 0.75 it is a faint lattice at the edges and not a sheet of glass; reference 4 shows it 35 percent solid as it begins at the edges. Its cells are still far larger than the reference's 0.03 to 0.05 of the height: FX-43. FX-43 (2026-12-04): from 0.6 the honeycomb is flat (`fine` 1): its cells are one size on the screen, about 0.04 of the height at 0.62 growing to 0.08 by 0.84 (`cell`; reference 4 shows 0.03 to 0.05 early), and each comes whole, first where the scene has fine detail such as bark, branches and the edges of clouds (`rooted` 0.8), last over flat sky; the white field fills cell by cell (`piecemeal` 1). `fine` falls to 0 between 0.84 and 0.9 as `form` rises and the white field fills. FX-43 round 2: `takeover` is 0 until 0.8, so that a drawn cell shows the scene's own texture with its rim and dots on it until the white field, and `edge` falls from 1 at 0.62 to 0.5 at 0.8, so that cells reach in over the textured middle before the flat sky. FX-43 round 3: the cells over textured ground keep their own order (`rooted` scales a threshold down, not to 0), and their front is a ragged ellipse about the frame's centre, not a rectangle. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map. FX-44 (2026-12-04): at the top the wheel and the being take turns, the wheel first, in stays of about 14 seconds (`visits`; the second Symmetric Vision replication holds its wheel about 36 seconds and its being about 32, and goes from one to the other once), and the frame flares yellow and white as the being arrives (`burst` 0.6, that reference's second at about 94); both guessed. FX-48 (2026-12-06): the way in is a tunnel (the effect `tunnel`, in recursion's place): `fine` falls from 1 at 0.55 to 0 at 0.62, so the cells lie along the walls before the walls are whole; `inward` is -0.5, so the honeycomb flows outward with the walls, and turns the same way as they do; `takeover` waits until 0.7 and `bloom` until 0.7 (0.15 at 0.76), so the walls are not whitened whole; `wheel` rises from 0.62 to 1 at 0.66 inside a disc (`iris`, from 0.03 at 0.625 to 1 at 0.76) that opens from a light at the far end over the frame. FX-49 (2026-12-06), for the owner's question of that day, whether the top should vary more: from 0.84 (`places` 1, 0 up to 0.8) the seed chooses what each stay at the top shows: the wheel alone, the being over it, the hall alone or the being over the hall, never the same twice in a row and no being after a being; the hall's family and the way it travels and turns; the cells round the centre (`folds` 12 times 0.75 to 1.5); and each stay's length, the hold's own kept. Each change is covered by a flare or a fall to black. Built to the written reports of many places at the top and the second replication's wheel, hall, beings and cuts between them (docs/REFERENCES.md, described); the choices and their chances are guessed. Every figure is guessed; nobody has rated it.",
+      "source": "DR-05 (2026-12-04): the slider is the arc of docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, built to video 1's DMT state and the Symmetric Vision replication (docs/REFERENCES.md, described by eye). Geometry (FX-36, a page prototype) grows in from the frame's edges from 0.6; from about 0.78 it turns into a white field of yellow cells with iridescent lines (`bloom`, the Symmetric Vision replication, 37 to 41 seconds) and fills the frame; from 0.88 the white falls to black with neon lines in turning hues over the scene's coarse light (`neon`), the tunnel's ribbed arches and rows of dots; FX-42 (2026-12-04), built to the second Symmetric Vision replication's 58 to 158 seconds: from 0.86 a wheel of nested pods fills the frame (`wheel`), each pod patterned and edged, turning, flowing inward and swelling; from 0.93 a being, the same left and right, made of parts within parts four levels deep (`nest`), never still (`morph`), with an eye or a pair under an arch, square spirals at its sides and diamonds behind (`face`; the owner allowed a face drawn in geometry on 2026-12-04). Both change their colours and drawing whole 2.5 times a second at 1 (`restyle`). Its glow and the being's light follow the sound's level (FX-35). Every figure is guessed; nobody has rated it. DR-09 (2026-12-04): the honeycomb starts at 0.62 and is 0.35 solid at 0.75 (was 0.6), with its glow 0.7 up to 0.78 (was 1.2 to 1.3), so that at 0.75 it is a faint lattice at the edges and not a sheet of glass; reference 4 shows it 35 percent solid as it begins at the edges. Its cells are still far larger than the reference's 0.03 to 0.05 of the height: FX-43. FX-43 (2026-12-04): from 0.6 the honeycomb is flat (`fine` 1): its cells are one size on the screen, about 0.04 of the height at 0.62 growing to 0.08 by 0.84 (`cell`; reference 4 shows 0.03 to 0.05 early), and each comes whole, first where the scene has fine detail such as bark, branches and the edges of clouds (`rooted` 0.8), last over flat sky; the white field fills cell by cell (`piecemeal` 1). `fine` falls to 0 between 0.84 and 0.9 as `form` rises and the white field fills. FX-43 round 2: `takeover` is 0 until 0.8, so that a drawn cell shows the scene's own texture with its rim and dots on it until the white field, and `edge` falls from 1 at 0.62 to 0.5 at 0.8, so that cells reach in over the textured middle before the flat sky. FX-43 round 3: the cells over textured ground keep their own order (`rooted` scales a threshold down, not to 0), and their front is a ragged ellipse about the frame's centre, not a rectangle. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map. FX-44 (2026-12-04): at the top the wheel and the being take turns, the wheel first, in stays of about 14 seconds (`visits`; the second Symmetric Vision replication holds its wheel about 36 seconds and its being about 32, and goes from one to the other once), and the frame flares yellow and white as the being arrives (`burst` 0.6, that reference's second at about 94); both guessed. FX-48 (2026-12-06): the way in is a tunnel (the effect `tunnel`, in recursion's place): `fine` falls from 1 at 0.55 to 0 at 0.62, so the cells lie along the walls before the walls are whole; `inward` is -0.5, so the honeycomb flows outward with the walls, and turns the same way as they do; `takeover` waits until 0.7 and `bloom` until 0.7 (0.15 at 0.76), so the walls are not whitened whole; `wheel` rises from 0.62 to 1 at 0.66 inside a disc (`iris`, from 0.03 at 0.625 to 1 at 0.76) that opens from a light at the far end over the frame. FX-49 (2026-12-06), for the owner's question of that day, whether the top should vary more: from 0.84 (`places` 1, 0 up to 0.8) the seed chooses what each stay at the top shows: the wheel alone, the being over it, the hall alone or the being over the hall, never the same twice in a row and no being after a being; the hall's family and the way it travels and turns; the cells round the centre (`folds` 12 times 0.75 to 1.5); and each stay's length, the hold's own kept. Each change is covered by a flare or a fall to black. Built to the written reports of many places at the top and the second replication's wheel, hall, beings and cuts between them (docs/REFERENCES.md, described); the choices and their chances are guessed. Every figure is guessed; nobody has rated it. FX-50 (2026-12-06): `hall` 1 over the whole slider (guessed), so that a stay at the top whose wheel is taken away (the hall alone, or the being over it) shows the hall's own look: crisp lines on black, a smaller figure in each cell, lines dimming toward the far end, in the colours of `restyle`'s looks. Built to the main session's look at FX-49's clips, where the hall was plainly simpler than the wheel; no rating.",
       "params": {
         "amount": [
           [
@@ -1754,6 +1754,12 @@
             1,
             1
           ]
+        ],
+        "hall": [
+          [
+            0,
+            1
+          ]
         ]
       }
     },
@@ -1817,7 +1823,7 @@
     {
       "effect": "auditory-enhancement",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the sound of the arc in docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, from video 1 and video 10 (docs/REFERENCES.md; the whine and buzz figures measured by the second model). The scene's own sound grows brighter from the first stage. Nobody has listened to it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
+      "source": "The second model's proposal (reply 044, part A, its second round, docs/exchange/), taken on 2026-12-06 after reply 037 measured the sound before it 14 dB under the levelled clip at 0.5 and 20 dB under at 1. Bright, fuller, wider scene sound from the opening stage. Tuned by the second model by ear against video 1 (docs/REFERENCES.md). No person has rated it.",
       "params": {
         "amount": [
           [
@@ -1826,49 +1832,169 @@
           ],
           [
             0.0833,
-            0.5
+            0.55
           ],
           [
             0.25,
-            0.8
+            0.85
           ],
           [
-            0.45,
-            0.891429
-          ],
-          [
-            0.58,
-            0.931429
-          ],
-          [
-            0.66,
-            0.96
-          ],
-          [
-            0.84,
-            0.985714
+            0.5,
+            1.0
           ],
           [
             1,
-            1
+            1.0
           ]
         ],
         "bright": [
           [
             0,
-            1
+            1.0
           ]
         ],
         "warm": [
           [
             0,
-            0.3
+            0.45
           ]
         ],
         "wide": [
           [
             0,
-            0.5
+            0.7
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "auditory-distortion",
+      "standing": "guessed",
+      "source": "The second model's proposal (reply 044, part A, its second round, docs/exchange/), taken on 2026-12-06 after reply 037 measured the sound before it 14 dB under the levelled clip at 0.5 and 20 dB under at 1. Sweeping metallic comb and tight ringing echo on the scene through the come-up and threshold (0.15 to 0.7), with keep 1.0 so scene level holds. Tuned by the second model by ear against video 1 (docs/REFERENCES.md). No person has rated it.",
+      "params": {
+        "mix": [
+          [
+            0,
+            0
+          ],
+          [
+            0.15,
+            0
+          ],
+          [
+            0.4,
+            0.45
+          ],
+          [
+            0.66,
+            0.55
+          ],
+          [
+            1,
+            0.35
+          ]
+        ],
+        "feedback": [
+          [
+            0,
+            0.55
+          ],
+          [
+            0.66,
+            0.7
+          ],
+          [
+            1,
+            0.65
+          ]
+        ],
+        "delay": [
+          [
+            0,
+            3.2
+          ]
+        ],
+        "sweep": [
+          [
+            0,
+            0.65
+          ]
+        ],
+        "rate": [
+          [
+            0,
+            0.25
+          ]
+        ],
+        "echo": [
+          [
+            0,
+            0
+          ],
+          [
+            0.2,
+            0
+          ],
+          [
+            0.5,
+            0.25
+          ],
+          [
+            1,
+            0.3
+          ]
+        ],
+        "gap": [
+          [
+            0,
+            140.0
+          ]
+        ],
+        "repeats": [
+          [
+            0,
+            0.45
+          ]
+        ],
+        "keep": [
+          [
+            0,
+            1.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "orbit",
+      "standing": "guessed",
+      "source": "The second model's proposal (reply 044, part A, its second round, docs/exchange/), taken on 2026-12-06 after reply 037 measured the sound before it 14 dB under the levelled clip at 0.5 and 20 dB under at 1. Circling stereo motion through the come-up and threshold, easing slightly at the top. Tuned by the second model by ear against video 1 (docs/REFERENCES.md). No person has rated it.",
+      "params": {
+        "orbit": [
+          [
+            0,
+            0
+          ],
+          [
+            0.15,
+            0
+          ],
+          [
+            0.45,
+            0.35
+          ],
+          [
+            0.66,
+            0.45
+          ],
+          [
+            1,
+            0.25
+          ]
+        ],
+        "turns": [
+          [
+            0,
+            0.14
           ]
         ]
       }
@@ -1876,7 +2002,7 @@
     {
       "effect": "auditory-suppression",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the sound of the arc in docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, from video 1 and video 10 (docs/REFERENCES.md; the whine and buzz figures measured by the second model). From 0.3 the scene's sound is drowned, by 14 dB at 0.6 and 16.5 dB at 1 (video 10: 13 to 19 dB, measured by the second model). Nobody has listened to it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
+      "source": "The second model's proposal (reply 044, part A, its second round, docs/exchange/), taken on 2026-12-06 after reply 037 measured the sound before it 14 dB under the levelled clip at 0.5 and 20 dB under at 1. Recede the natural scene smoothly (quieting 0.42 max, light muffling at 2000 Hz) so the peak holds weight instead of collapsing. Tuned by the second model by ear against video 1 (docs/REFERENCES.md). No person has rated it.",
       "params": {
         "quieting": [
           [
@@ -1888,28 +2014,40 @@
             0
           ],
           [
-            0.4375,
-            0.8
-          ],
-          [
             0.45,
-            0.8025
+            0.22
           ],
           [
-            0.58,
-            0.82
-          ],
-          [
-            0.66,
-            0.8325
-          ],
-          [
-            0.84,
-            0.84375
+            0.7,
+            0.36
           ],
           [
             1,
-            0.85
+            0.42
+          ]
+        ],
+        "muffling": [
+          [
+            0,
+            0
+          ],
+          [
+            0.35,
+            0
+          ],
+          [
+            0.65,
+            0.28
+          ],
+          [
+            1,
+            0.42
+          ]
+        ],
+        "cutoff": [
+          [
+            0,
+            2000.0
           ]
         ]
       }
@@ -1917,7 +2055,7 @@
     {
       "effect": "pulse",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the sound of the arc in docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, from video 1 and video 10 (docs/REFERENCES.md; the whine and buzz figures measured by the second model). From 0.35 a pulsing starts at 2 beats a second and quickens to 30 at 0.85, where it runs into the buzz (AU-17). Nobody has listened to it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
+      "source": "The second model's proposal (reply 044, part A, its second round, docs/exchange/), taken on 2026-12-06 after reply 037 measured the sound before it 14 dB under the levelled clip at 0.5 and 20 dB under at 1. Pulsing accelerates from 2 to 28 beats a second into the breakthrough threshold, then eases depth at the top so the vast room and 118 Hz drone carry the peak. Tuned by the second model by ear against video 1 (docs/REFERENCES.md). No person has rated it.",
       "params": {
         "pulse": [
           [
@@ -1925,62 +2063,50 @@
             0
           ],
           [
-            0.2812,
+            0.25,
             0
           ],
           [
-            0.375,
-            0.6
+            0.42,
+            0.55
           ],
           [
-            0.45,
-            0.648
+            0.62,
+            0.7
           ],
           [
-            0.58,
-            0.704
-          ],
-          [
-            0.66,
-            0.744
-          ],
-          [
-            0.84,
-            0.78
+            0.85,
+            0.3
           ],
           [
             1,
-            0.8
+            0.2
           ]
         ],
         "pace": [
           [
             0,
-            2
+            2.0
           ],
           [
-            0.2812,
-            2
+            0.25,
+            2.0
           ],
           [
-            0.4375,
-            6
+            0.44,
+            6.0
           ],
           [
-            0.45,
-            7.92
+            0.6,
+            18.0
           ],
           [
-            0.58,
-            21.36
-          ],
-          [
-            0.652,
-            30
+            0.72,
+            28.0
           ],
           [
             1,
-            30
+            28.0
           ]
         ],
         "wah": [
@@ -1989,32 +2115,20 @@
             0
           ],
           [
-            0.2812,
+            0.25,
             0
           ],
           [
-            0.4375,
+            0.45,
             0.4
           ],
           [
-            0.45,
-            0.405
-          ],
-          [
-            0.58,
-            0.44
-          ],
-          [
-            0.66,
-            0.465
-          ],
-          [
-            0.84,
-            0.4875
+            0.65,
+            0.5
           ],
           [
             1,
-            0.5
+            0.2
           ]
         ]
       }
@@ -2022,7 +2136,7 @@
     {
       "effect": "tinnitus",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the sound of the arc in docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, from video 1 and video 10 (docs/REFERENCES.md; the whine and buzz figures measured by the second model). A whine starts low at 1.5 kHz and rises to 4.3 kHz by 0.5 (by ear: from about 1.5 kHz; measured: 3.8 to 4.7 kHz); from 0.6 a buzz on 118 Hz (measured) with crackle, at its fullest at 1, where the clicks come 60 a second as a rising tear of noise (the nearest the built parameters come). Nobody has listened to it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
+      "source": "The second model's proposal (reply 044, part A, its second round, docs/exchange/), taken on 2026-12-06 after reply 037 measured the sound before it 14 dB under the levelled clip at 0.5 and 20 dB under at 1. Smoother rising whine peaking at threshold (0.48) and stepping back at breakthrough (0.78 to 1.0) as in video 1 (04:02); rich 118 Hz drone (edge 0.75); crackle limited to a brief threshold rush (0 at peak 1.0). Tuned by the second model by ear against video 1 (docs/REFERENCES.md). No person has rated it.",
       "params": {
         "whine": [
           [
@@ -2030,50 +2144,58 @@
             0
           ],
           [
-            0.0417,
-            0.3
+            0.08,
+            0.15
           ],
           [
-            0.25,
-            0.8
+            0.3,
+            0.55
           ],
           [
-            0.4375,
-            1
+            0.48,
+            0.9
+          ],
+          [
+            0.62,
+            0.55
+          ],
+          [
+            0.78,
+            0.15
           ],
           [
             1,
-            1
+            0.08
           ]
         ],
         "pitch": [
           [
             0,
-            1500
+            1500.0
           ],
           [
-            0.25,
-            3000
+            0.28,
+            3100.0
           ],
           [
-            0.375,
-            4300
+            0.48,
+            4200.0
           ],
           [
             1,
-            4300
+            4400.0
           ]
         ],
         "wobble": [
           [
             0,
-            30
+            35.0
           ]
         ],
         "trill": [
           [
             0,
-            7
+            7.0
           ]
         ],
         "drone": [
@@ -2082,50 +2204,46 @@
             0
           ],
           [
-            0.4375,
+            0.35,
             0
           ],
           [
-            0.45,
-            0.072
+            0.52,
+            0.48
           ],
           [
-            0.58,
-            0.576
-          ],
-          [
-            0.652,
-            0.9
-          ],
-          [
-            0.66,
-            0.906667
-          ],
-          [
-            0.84,
-            0.966667
+            0.68,
+            0.95
           ],
           [
             1,
-            1
+            1.0
           ]
         ],
         "hum": [
           [
             0,
-            118
+            118.0
           ]
         ],
         "edge": [
           [
             0,
-            1
+            0.58
+          ],
+          [
+            0.65,
+            0.7
+          ],
+          [
+            1,
+            0.75
           ]
         ],
         "beat": [
           [
             0,
-            1.5
+            1.4
           ]
         ],
         "crackle": [
@@ -2134,50 +2252,34 @@
             0
           ],
           [
-            0.4375,
+            0.44,
             0
           ],
           [
-            0.45,
+            0.6,
+            0.28
+          ],
+          [
+            0.78,
             0.08
           ],
           [
-            0.5707,
-            0.6
-          ],
-          [
-            0.58,
-            0.616
-          ],
-          [
-            0.66,
-            0.776
-          ],
-          [
-            0.84,
-            0.92
-          ],
-          [
             1,
-            1
+            0.0
           ]
         ],
         "rate": [
           [
             0,
-            15
+            25.0
           ],
           [
-            0.74,
-            15
-          ],
-          [
-            0.84,
-            37.5
+            0.62,
+            48.0
           ],
           [
             1,
-            60
+            35.0
           ]
         ]
       }
@@ -2185,7 +2287,7 @@
     {
       "effect": "auditory-distortion",
       "standing": "guessed",
-      "source": "DR-05 (2026-12-04): the sound of the arc in docs/work-orders/DR-05-dmt-rebuilt-on-its-arc.md, from video 1 and video 10 (docs/REFERENCES.md; the whine and buzz figures measured by the second model). A vast bright room from 0.7: a long tail whose high notes die late. Nobody has listened to it. DR-10 (2026-12-04) moved the stages down the slider, so an intensity named above is the old one; docs/reports/DR-10.md has the map.",
+      "source": "The second model's proposal (reply 044, part A, its second round, docs/exchange/), taken on 2026-12-06 after reply 037 measured the sound before it 14 dB under the levelled clip at 0.5 and 20 dB under at 1. Vast bright room at the top with keep 1.0 so the peak remains luminous and full-level. Tuned by the second model by ear against video 1 (docs/REFERENCES.md). No person has rated it.",
       "params": {
         "room": [
           [
@@ -2193,36 +2295,38 @@
             0
           ],
           [
-            0.5243,
+            0.45,
             0
           ],
           [
-            0.58,
-            0.12
+            0.62,
+            0.22
           ],
           [
-            0.66,
-            0.32
-          ],
-          [
-            0.84,
-            0.5
+            0.82,
+            0.42
           ],
           [
             1,
-            0.6
+            0.5
           ]
         ],
         "decay": [
           [
             0,
-            6.0
+            5.5
           ]
         ],
         "damping": [
           [
             0,
-            0.1
+            0.12
+          ]
+        ],
+        "keep": [
+          [
+            0,
+            1.0
           ]
         ]
       }
@@ -2248,7 +2352,7 @@
         0.02
       ]
     ],
-    "arrive": 3,
+    "arrive": 1.2,
     "effects": [
       {
         "effect": "visual-noise",
@@ -2276,7 +2380,7 @@
       {
         "effect": "geometry",
         "standing": "guessed",
-        "source": "A guess from a second model's description of an eyes-closed clip its maker calls DMT (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part C) and of reference video 7's higher levels (part E): a tunnel streaming outward with coloured fringes and a swell of brightness about every 7 seconds, then the draft's own wheel and being at the top. The clip's sharp shards are not drawn. No rating.",
+        "source": "A guess from a second model's description of an eyes-closed clip its maker calls DMT (docs/exchange/041-what-is-behind-closed-eyes.reply.md, part C) and of reference video 7's higher levels (part E): a tunnel streaming outward with coloured fringes and a swell of brightness about every 7 seconds, then the draft's own wheel and being at the top. FX-50 (2026-12-06): `places` with the open list's curve and `visits` 14, so that behind the eyelids the stays at the top are the open view's places, drawn from the open geometry's seed, in this list's own colours, and `hall` 1 as the open list has it (guessed). The clip's sharp shards are not drawn. No rating.",
         "params": {
           "amount": [
             [
@@ -2399,7 +2503,7 @@
           "visits": [
             [
               0,
-              20
+              14
             ]
           ],
           "restyle": [
@@ -2424,6 +2528,30 @@
             [
               1,
               1.1
+            ]
+          ],
+          "places": [
+            [
+              0,
+              0
+            ],
+            [
+              0.8,
+              0
+            ],
+            [
+              0.84,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "hall": [
+            [
+              0,
+              1
             ]
           ]
         }

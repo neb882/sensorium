@@ -737,3 +737,63 @@ pageTest('Save video levels the sound when the box is ticked (AU-16): the saved 
   assert.equal(again.state, 'done', again.words);
   assert.match(again.words, /own sound, unchanged/);
 });
+
+// WB-49: two rows of one name under Tune are told apart.
+const soundRows = (page, n) => page.waitForFunction((count) => document.querySelectorAll('#sound-controls .fx').length === count, n);
+const headings = (page, list) => page.locator(`#${list} .fx-head > span:first-child`).allTextContents();
+
+pageTest('WB-49: the deliriant draft has auditory-distortion twice under Tune, Sound, and its two rows read ", 1 of 2" and ", 2 of 2"; opening the first leaves the second shut when the rows are built again', async (page) => {
+  await page.locator('#profile-list').selectOption('deliriants-draft');
+  await soundRows(page, 7);
+  const sound = await headings(page, 'sound-controls');
+  const twice = sound.filter((text) => /, \d of 2$/.test(text));
+  assert.deepEqual(twice.map((text) => text.slice(-8)), [', 1 of 2', ', 2 of 2'], `the sound rows: ${JSON.stringify(sound)}`);
+  assert.equal(new Set(sound).size, sound.length, 'no two sound rows read alike');
+  assert.equal(sound.filter((text) => / of /.test(text)).length, 2, 'only the doubled effect is numbered');
+  const rows = page.locator('#sound-controls .fx[data-effect="auditory-distortion"]');
+  const head = (n) => rows.nth(n).locator('.fx-head');
+  assert.equal(await head(0).getAttribute('aria-expanded'), 'false');
+  await head(0).click();
+  assert.equal(await head(0).getAttribute('aria-expanded'), 'true');
+  // The rows are built again by choosing another profile and this one back.
+  await page.locator('#profile-list').selectOption('lsd-draft');
+  await page.locator('#profile-list').selectOption('deliriants-draft');
+  await soundRows(page, 7);
+  assert.equal(await head(0).getAttribute('aria-expanded'), 'true', 'the first stays open');
+  assert.equal(await head(1).getAttribute('aria-expanded'), 'false', 'the second stays shut');
+});
+
+// The page's own drafts are data and change (the DMT draft took a second swept comb and room on 2026-12-06), so the
+// case reads each draft's file: a list numbers exactly the rows whose effect it holds more than once, and no other.
+pageTest('WB-49: in every draft the page lists, a row is numbered only where its list holds its effect more than once', async (page) => {
+  let plain = 0;
+  for (const name of JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/index.json'), 'utf8'))) {
+    const file = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles', `${name}.json`), 'utf8'));
+    await page.locator('#profile-list').selectOption(name);
+    const lists = [['effect-controls', file.effects], ['sound-controls', file.sound ?? []]];
+    // Wait for this draft's own rows in both lists: two drafts can hold the same number of rows, so a count alone can
+    // be met by the rows of the draft chosen before.
+    await page.waitForFunction((wanted) => wanted.every(([list, names]) => {
+      const rows = [...document.querySelectorAll(`#${list} .fx`)].map((row) => row.dataset.effect);
+      return rows.length === names.length && rows.every((effect, at) => effect === names[at]);
+    }), lists.map(([list, uses]) => [list, uses.map((use) => use.effect)]));
+    for (const [list, uses] of lists) {
+      const names = uses.map((use) => use.effect);
+      const doubled = names.filter((effect) => names.filter((other) => other === effect).length > 1).length;
+      const found = await headings(page, list);
+      assert.equal(found.length, names.length, `${name}, ${list}: ${JSON.stringify(found)}`);
+      assert.equal(found.filter((text) => /, \d+ of \d+$/.test(text)).length, doubled, `${name}, ${list}: ${JSON.stringify(found)}`);
+      if (doubled === 0) plain += 1;
+    }
+  }
+  assert.ok(plain >= 5, `${plain} lists with no effect twice were looked at`);
+});
+
+pageTest('WB-49: a profile file with one picture effect twice numbers its two picture rows', async (page) => {
+  const twice = { ...example, name: 'twice-test', effects: [example.effects[0], example.effects[0]] };
+  await chooseProfile(page, twice, 'twice-test.json');
+  await page.waitForFunction(() => document.querySelectorAll('#effect-controls .fx').length === 2);
+  const got = await headings(page, 'effect-controls');
+  const name = example.effects[0].effect;
+  assert.deepEqual(got, [`${name}, 1 of 2`, `${name}, 2 of 2`]);
+});

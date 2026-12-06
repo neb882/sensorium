@@ -416,3 +416,49 @@ pageTest('the words are not shown beside a visitor\'s video: a recorded clip alo
   await loadClip(page, recorded);
   assert.equal(await note.isVisible(), false, 'hidden beside a visitor\'s video after the test video');
 });
+
+/** Every line of the address's text, from the page: the last character of each line, and whether that line is the address's last. */
+const lineEnds = (page, selector) => page.evaluate((sel) => {
+  const span = document.querySelector(sel);
+  const walker = document.createTreeWalker(span, NodeFilter.SHOW_TEXT);
+  const lines = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    for (let i = 0; i < node.length; i++) {
+      const range = document.createRange();
+      range.setStart(node, i);
+      range.setEnd(node, i + 1);
+      const rect = range.getClientRects()[0];
+      if (!rect) continue;
+      const top = Math.round(rect.top);
+      if (!lines.length || lines[lines.length - 1].top !== top) lines.push({ top, last: '' });
+      lines[lines.length - 1].last = node.data[i];
+    }
+  }
+  return { ends: lines.map((line) => line.last), count: lines.length, right: span.getBoundingClientRect().right, width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth };
+}, selector);
+
+// WB-49: a long address breaks only after a slash, a colon or an underscore, as far as the line allows.
+for (const width of [430, 320]) {
+  pageTest(`WB-49: at ${width} wide every line of the test video's address ends after a slash, a colon or an underscore, or is the address's last, and the credit fits the page`, async (page) => {
+    await loadTestVideo(page);
+    const note = await page.locator('#test-video-note').textContent();
+    assert.ok(note.includes(ADDRESS), 'the credit still holds the address as it was');
+    const got = await lineEnds(page, '#test-video-note .address');
+    assert.ok(got.count >= 2, `the address takes ${got.count} lines at this width`);
+    got.ends.slice(0, -1).forEach((end, n) => assert.match(end, /[\/:_]/, `line ${n + 1} ends with "${end}": ${JSON.stringify(got.ends)}`));
+    assert.ok(got.right <= got.width + 0.5, `the address reaches ${got.right} in a page ${got.width} wide`);
+    assert.ok(got.scroll <= got.width, 'the page does not scroll sideways');
+  }, { width, height: 800 });
+}
+
+pageTest('WB-49: with the test video loaded no size is offered, and under Save the second sentence of the note is hidden while the first stays', async (page) => {
+  await loadTestVideo(page);
+  // Pressing "Use your own" opened the three panels (WB-36), the Save panel with them.
+  if ((await page.locator('#save-open').getAttribute('aria-expanded')) !== 'true') await page.locator('#save-open').click();
+  assert.equal(await page.locator('#save-size').isVisible(), false, 'no size is offered for the 640 by 360 test video');
+  assert.equal(await page.locator('#save-choices-note').isVisible(), true);
+  assert.equal(await page.locator('#save-choices-note').textContent().then((t) => t.includes('"Smaller file" saves a picture as a JPEG and a video with coarser detail.')), true);
+  assert.equal(await page.locator('#save-size-sentence').count(), 1, 'the second sentence has an element of its own');
+  assert.equal(await page.locator('#save-size-sentence').isVisible(), false);
+  assert.equal((await page.locator('#save-choices-note').innerText()).includes('A smaller size'), false, 'and is not in the words shown');
+});

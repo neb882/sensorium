@@ -122,3 +122,28 @@ for (const font of [null, 'DejaVu Sans']) test(`at 320 by 568 with the guard's w
     await page.close();
   }
 });
+
+// WB-49: one line in the header says what the page is. The top of the picture at scroll 0 is measured with the sample picture
+// as it was before the line (72 at 1280 wide, 64 at the others), and may be no lower than that by 0, 0, 28 and 40 pixels.
+for (const [width, height, today, more] of [[1280, 800, 72, 0], [800, 800, 64, 0], [430, 932, 64, 28], [320, 568, 64, 40]]) {
+  test(`WB-49: at ${width} by ${height} the header says what the page is, inside the page, and the picture's top is at most ${more} pixels lower than ${today}`, async () => {
+    const opened = await openAndWait(browser, site, openPage, { width, height });
+    const { page } = opened;
+    try {
+      const got = await page.evaluate(() => {
+        const line = document.getElementById('tagline');
+        const r = line.getBoundingClientRect();
+        return { text: line.textContent, inHeader: Boolean(line.closest('header.top')), left: r.left, right: r.right, height: r.height, view: document.documentElement.clientWidth, top: document.getElementById('picture').getBoundingClientRect().top, scrolled: window.scrollY };
+      });
+      assert.equal(got.text, 'What hallucinogens are reported to look and sound like, drawn over any picture or video.');
+      assert.equal(got.inHeader, true);
+      assert.ok(got.height > 0 && got.left >= 0 && got.right <= got.view + 0.5, `inside the page: ${JSON.stringify(got)}`);
+      assert.equal(got.scrolled, 0);
+      assert.ok(got.top <= today + more + 0.5, `the picture's top is ${got.top}, and may be ${today + more} at most`);
+      assert.equal((await sideways(page)).page <= 0, true, 'no sideways scroll');
+      if (width >= 800) assert.ok(got.height <= 20, `one line (${got.height} pixels)`);
+    } finally {
+      await page.close();
+    }
+  });
+}

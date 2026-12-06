@@ -13,7 +13,10 @@
 </head>
 <body>
 <header class="top">
-  <h1 class="mark"><span class="dot" aria-hidden="true"></span>sensorium</h1>
+  <div class="name">
+    <h1 class="mark"><span class="dot" aria-hidden="true"></span>sensorium</h1>
+    <p id="tagline">What hallucinogens are reported to look and sound like, drawn over any picture or video.</p>
+  </div>
   <button type="button" id="about-open" class="link" aria-expanded="false" aria-controls="about-panel">About</button>
 </header>
 
@@ -55,7 +58,7 @@
       </div>
       <p id="video-flash-note" role="status" hidden></p>
       <p id="timing" hidden></p>
-      <p id="test-video-note" hidden>Made in this page from "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0, <span class="address">commons.wikimedia.org/wiki/File:Path_through_moss_into_Gullmarsskogen_ravine.jpg</span></p>
+      <p id="test-video-note" hidden>Made in this page from "Path through moss into Gullmarsskogen ravine" by W.carter, CC0 1.0, <span class="address">commons.wikimedia.org/<wbr>wiki/<wbr>File:<wbr>Path_<wbr>through_<wbr>moss_<wbr>into_<wbr>Gullmarsskogen_<wbr>ravine.jpg</span></p>
     </div>
   </section>
 
@@ -99,7 +102,7 @@
       <p id="save-beside-note" class="note" hidden></p>
       <p id="save-note" class="note" hidden></p>
       <p id="save-video-note" class="note" hidden>"Save picture" saves the frame on show. "Save video" draws every frame of the video through the effects and makes a WebM file with sound: a profile that changes the sound puts its changed sound in the file, under the loudness guard, while the box under Tune, Sound is ticked, and the video's own sound otherwise. The file is counted for flashing before it is offered.</p>
-      <p id="save-choices-note" class="note">"Smaller file" saves a picture as a JPEG and a video with coarser detail. A smaller size, where one is offered, is quicker to save.</p>
+      <p id="save-choices-note" class="note">"Smaller file" saves a picture as a JPEG and a video with coarser detail. <span id="save-size-sentence">A smaller size, where one is offered, is quicker to save.</span></p>
       <div id="save-video-box" class="group" hidden>
         <progress id="save-video-progress" max="1" value="0"></progress>
         <span id="save-video-status" role="status"></span>

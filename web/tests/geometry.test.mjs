@@ -255,3 +255,23 @@ test('FX-49: the same seed, values and info give the same place twice', () => {
   assert.deepEqual(placesOf(11, 1, 30), placesOf(11, 1, 30));
   assert.deepEqual(staysOf(11, 1, 4, 56), staysOf(11, 1, 4, 56));
 });
+
+test('FX-50: placeAt draws its places from info.placeSeed where it is a whole number, seed 0 among them, and from its own seed otherwise', () => {
+  const values = { places: 1, visits: 14 };
+  const info = { sinceTop: 30.2, topLasts: 56 };
+  for (const placeSeed of [0, 5, 123456]) {
+    assert.deepEqual(placeAt(values, { ...info, placeSeed }, 99), placeAt(values, info, placeSeed), `placeSeed ${placeSeed}`);
+  }
+  for (const placeSeed of [undefined, null, 'x', 1.5]) {
+    assert.deepEqual(placeAt(values, { ...info, placeSeed }, 99), placeAt(values, info, 99), `placeSeed ${placeSeed} is not a seed`);
+  }
+  // Seed 0 and seed 99 choose different places over a long hold, so the first loop above can fail.
+  const whos = (seed) => Array.from({ length: 30 }, (_, n) => placeAt(values, { sinceTop: 14 * n + 7 }, seed).place.who).join('');
+  assert.notEqual(whos(0), whos(99));
+});
+
+test('FX-50: hall runs 0 to 1 from 0, is steady and is not a strength', () => {
+  const hall = geometry.params.find((p) => p.name === 'hall');
+  assert.ok(hall, 'geometry has hall');
+  assert.deepEqual([hall.low, hall.high, hall.default, hall.steady, Boolean(hall.strength)], [0, 1, 0, true, false]);
+});
