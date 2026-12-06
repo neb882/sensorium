@@ -1010,6 +1010,67 @@ psilocybin videos are in the ground's own colour, like engraving. Everything bre
 closed eyes any colour is used, on black. Request 046's part C puts the drafts beside these, and request 047 asks about
 the videos that touch questions open here.
 
+## What three outside searches found
+
+On 2026-12-06 the owner put the prompts of `docs/exchange/outside-search-prompts.md` to three outside models and
+handed their answers on. The answers, cleaned of what the repository may not hold, are in
+`docs/research/outside-searches/`. Each is a list of addresses and a model's reading. One model, a separate chat with
+no way into the repository, says it watched and heard twelve works from their copies on Effect Index; the other two
+read pages and comments and played nothing. Nobody here has watched or heard any of it. Everything below is
+described by those models, and the main session's reading of it is a proposal.
+
+**The makers found.** Beside Symmetric Vision: Phosform (also credited as Woodfield), LOKA, Oracle Emissary,
+AndrewSet420, Stas Constantine, FEETMAN100, No_Resort_5697 (DMT, with sound), Hypnagogist, Bear From Void, and
+Hyperactive_Filly and EmEx for sound alone. Effect Index's replication pages hold a copy of most of their work. The
+search of X found little beyond Symmetric Vision's own account.
+
+**The owner's colour rule, tested.** The owner's word of 2026-12-06 is that psychedelics make a colour stronger and
+do not change it. The three answers agree for open eyes at the low and middle levels, and qualify it at the top:
+
+| What | Where it is seen | Standing |
+|---|---|---|
+| No real surface changes hue: grass stays green, wood brown, the sky its own colour | all eleven open-eye videos the watching model saw, by seven makers | described |
+| Stronger colour and contrast and nothing else | Phosform's LSD come-up; LOKA's "heaven on earth" | described |
+| Colour the scene does not hold, as thin fringes on bright edges | four works, among them the "low dose" psilocybin piece | described |
+| Colour the scene does not hold, as flecks woven into dark cracks and into the patterns | Phosform's "LSD Trip in Nature"; Oracle Emissary's piece, both at stronger levels | described |
+| A surface's hue cycling | Effect Index lists colour shifting as an effect of its own; viewers of two strong LSD pieces say it matches them | described, by reports |
+| Colours weaker, dimmer, with a dirty tint in the shadows | every dissociative and deliriant work watched | described |
+
+The drafts stand with this: the psilocybin and LSD drafts keep each colour's hue, and the ketamine and deliriant
+drafts lose colour. What is open is whether the top of the LSD slider should let a surface's hue cycle a little. The
+owner's eye says no, and two viewers' comments say yes. Nothing is changed for it.
+
+**What the works called best share,** by the watching model's reading and by the judges of a replication contest that
+two answers cite:
+
+- Effects are held to textured surfaces (grass, bark, wood grain, brick, rock) and leave the sky, smooth planes and
+  bodies alone.
+- They build while the view rests on one spot and fall part of the way back at a blink or a move of the view.
+- The swells of the picture and the changes of the sound share one rise and fall, and the rhythm is uneven.
+- The scene's own sound is changed (water, birds, a hum, breathing). Music laid over the top is not counted as
+  accurate.
+- Each class has its own means: no patterns of the psychedelic kind in a dissociative or a deliriant work.
+
+**What viewers say replications get wrong,** most often first: too strong for the level named; too fast; layers that
+move with no tie to one another; one class's look used for another; sound that is too high, too "digital" or laid
+on top; and no change at the moment the eyes open.
+
+**Sound.** For the way into DMT the best-attested sound is a rising high tone or buzz (by one answer's account, not looked up here, ringing is named in 583 of
+3,778 written reports in one content analysis; no source gives a pitch that all agree on). For ketamine one listener
+says the clip's own sound turned into a distorted loop is nearer than ringing, and three case reports have a
+scanner's noise heard as music and voices. For deliriants the commenters ask for speech-like sounds over industrial
+ones, faint whispers, sounds that pass for real ones, and a heartbeat. The watching model measured a throb of 3.5 to
+4.5 a second in one nitrous oxide work.
+
+**What follows here.** Request 048 asks the second model to put the most useful of these beside the drafts. For
+orders after the weekly reset: a view that builds at rest and falls back at a blink or a move (it joins the owner's
+pick that effects follow the camera's motion); one shared swell for picture and sound (it joins the pick that effects
+follow the sound); a rising tone on the way into DMT, under the loudness guard; a trial of
+`auditory-misinterpretation` in the ketamine draft; and for the rating page, a question for each of colour, motion,
+strength and sound, and a guess of the level with its name hidden. Eight sounds marked CC0 on Freesound (murmurs,
+talk through a wall, knocks) are listed in the answer; using sound made by others needs the policies read again
+first, and none is used.
+
 ## How the references' pictures follow their sound
 
 Described by a second model that watched and listened (`docs/exchange/042-how-the-pictures-follow-the-sound.reply.md`,
