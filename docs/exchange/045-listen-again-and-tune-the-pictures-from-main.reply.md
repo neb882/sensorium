@@ -113,3 +113,91 @@ On a continuous indoor sound, leaving `dmt-draft` for `psilocybin` or `lsd` stil
 | `dmt` | `+10.8` | `+10.7` | --- | `-0.4` | `+5.9` |
 | `deliriants` | `+6.2` | `+6.1` | `-4.4` | --- | `+1.4` |
 | `ketamine` | `+4.9` | `+4.7` | `-5.8` | `-6.3` | --- |
+
+---
+
+## Part B: tune the pictures from today's `main`
+
+Baseline five-scene sheets (`moss`, `forest`, `dusk`, `night`, `room`) were generated with `uv run python tools/scenes.py` and rendered with `tools/fx48_look.mjs` at intensity `1` and intensity `0.5`. Changed profile copies and before-and-after sheets are on branch `gm-045` (commit `0d546c4`), and `dmt-draft`'s `geometry`, `tunnel`, and `closed` entries were left untouched.
+
+### B.1. What is wrong on `main` across the five scenes (at 1 and 0.5, most serious first)
+
+1. **`deliriants-draft` (most serious on `moss`, `forest`, `night`):**
+   - **`moss` (at `1` and `0.5`):** Almost nothing of the draft shows beyond dim, desaturated grey-brown moss and corner vignette. The writing panel placed over busy moss is blurred and darkened into invisibility; no legible writing, head drawing, or clear figures read on the busy ground.
+   - **`forest` (at `1` and `0.5`):** Same problem on open hillside with no wall: only a dark blurred edge figure and faint floor wire frames appear, with no readable writing.
+   - **`night` (at `1`):** The writing page on the left is smeared and barely readable, `stops = -1.2` crushes the ground nearly to black, and the standing figures' bright pale `RIM_LIGHT` outline looks noticeably outlined against the black background.
+   - **`dusk` and `room` (at `1` and `0.5`):** Better structure, but the writing on the wall (`room` and `dusk`) is still washed out and soft-blurred (`solid = 0.35`, blurred after drawing), reading as a faint grey smudge rather than crisp eerie text.
+2. **`lsd-draft` (most serious on `night` and `dusk`):**
+   - **`night` (at `1` and `0.5`):** Looks almost unaltered (even darker than the raw `night` scene because `contrast` at `pivot = 0.5`, `amount = 0.35` pushes every dark pixel further down toward black). Almost no patterning, rosettes, or chromatic shift read in the dark.
+   - **`dusk` (at `1` and `0.5`):** Barely altered beyond a faint teal cast and weak edge fringing on the upper tree trunks; the hillside shows almost no rosettes or electric ridges.
+   - **`moss`, `forest`, `room` (at `1` and `0.5`):** Work well already (vivid green/magenta moss, clean spared sky on `forest`, crisp bent lines on `room`), so fixes for dark scenes must not degrade them.
+3. **`psilocybin-draft` (most serious on `night` and `dusk`):**
+   - **`night` (at `1` and `0.5`):** Almost unaltered dark moss with only a very faint hint of purple on the path and no visible organic patterning or rosettes.
+   - **`dusk` (at `1` and `0.5`):** Mostly looks like a dull green-tinted dim hillside with faint echoes near the outer left/right edges (`clear = 0.33`) and almost no visible surface ridges or rosettes.
+   - **`moss`, `forest`, `room` (at `1` and `0.5`):** Warm golden-pink palette, melting moss, and gentle room drift read cleanly; `forest` sky turns fairly strong green-teal at `1` (acceptable, should not get harsher).
+4. **`ketamine-draft` (minor, concentrated on `night` and `dusk`):**
+   - **`night` and `dusk` (at `1` and `0.5`):** `visual-haze` (`lightness = 0.45`, `density = 0.36`) lays a flat pale grey fog over the dark scenes, washing out `night` into milky `#323232` grey so the scene beneath almost disappears.
+   - **`moss`, `forest`, `room`:** Tunnel-like `visual-disconnection`, horizontal `scenery-slicing`, and blur read clearly on all three.
+5. **`dmt-draft` (left untouched per request):**
+   - **At `1`:** Full-frame wheel fills all five scenes identically (by design at the breakthrough top; `geometry`, `tunnel`, and `closed` are left alone while FX-50 and follow-ups work on them).
+   - **At `0.5`:** `moss`, `forest`, `dusk`, and `room` show strong eyes, veins, and emerging honeycomb cells, whereas **`night` at `0.5` is nearly black** because `veins` and pre-breakthrough `geometry` both scale with the scene's own linear light (`0.04x` on `night`).
+
+### B.2. Why psilocybin and LSD die in `dusk` and `night` (and what mends them)
+
+Inspecting the shaders explains exactly which effects have nothing to work on in the dark (`dusk` at `0.15x` linear light, `night` at `0.04x` linear light):
+
+- **`environmental-patterning` (nothing to work on in `night`, very little on `dusk` ground):** The shader hard-gates on `lightness = pow(luminance, 1/3)` with `DARK_FROM = 0.25` and `DARK_FULL = 0.50`, which is strictly zero below linear luminance `L = 0.0156`. On `night` (`0.04x` linear moss), nearly every pixel sits below `0.0156`, so `environmental-patterning` outputs zero regardless of profile parameters. On `dusk`, lowering `texture` from `1.0` to `0.35` to `0.40` and raising `depth` and `tint` recovers ridges on the lighter slope and sky transition, but `night` cannot wake up `environmental-patterning` without a shader-side change to `DARK_FROM`.
+- **`texture-liquidation` (nothing to work on in `night`):** Its linear-light flatness floor is `FLAT = 1 / 255 = 0.00392`. On `night`, actual sector spreads in linear light fall below `0.00392`, clamping every sector to `FLAT` and turning the Kuwahara filter into a plain uniform blur with no painterly edges.
+- **`symmetrical-texture-repetition` (choked in the dark, MENDABLE by figures):** Its texture gate computes `log(L + 0.02)`. Where `L < 0.02` (`night` and `dusk` shadows), the `0.02` floor flattens local contrast and drops `uGate` near `0`. Because `psilocybin-draft` sets `texture = 0.9` and `lsd-draft` sets `texture = 0.85`, 85 to 90 percent of the rosettes disappear in the dark. Lowering `texture` to `0.30` and `outward` to `0.30` restores clear rosettes across `dusk` and `night` while keeping `room` walls gentle.
+- **`contrast` in `lsd-draft` (actively crushing `night`, MENDABLE by figures):** `pivot = 0.5` with `amount = 0.35` pushes every dark pixel below `0.5` closer to black. Lowering `pivot` to `0.26` (and `amount` to `0.28`) lifts dark-scene texture into crisp contrast instead of burying it.
+- **`colour-shifting` (underused in dark scenes, MENDABLE by figures):** `tint` works at full strength below sRGB `0.6` and drops to `0` above `0.85`, which makes it ideal for lighting up dark low-chroma `dusk` and `night` surfaces while leaving bright `forest` skies and `room` windows untouched (`spare = 0.85` to `1.0`). `psilocybin-draft` had `tint = 0` (unset).
+- **Important note on effect order:** Reordering `brightness-alteration` earlier shifted `colour-shifting`'s slot index (`defaultSeed(position, name)`), which flipped `psilocybin-draft`'s warm golden-magenta moss palette to cold cyan-blue. Keeping each profile's original effect order intact preserves the exact original seeds and keeps every parameter change small and independent.
+
+### B.3. Why `deliriants-draft` writing vanished on `moss` and `night` (and what mends it)
+
+In `web/profiles/deliriants-draft.json`, `projections` sat at slot 2, **before** `visual-acuity-suppression` (`blur = 0.015`), `brightness-alteration` (`stops = -1.2`), and `contrast` (`amount = -0.18`). That meant the page of writing was drawn first, then smeared by a heavy blur, darkened by more than a full stop, and flattened in contrast, leaving it unreadable on busy ground (`moss`, `forest`, `night`) and smudged even on `room`.
+
+Moving `projections` after `contrast` (right before `visual-haze` and `apparitions`), raising `solid` from `0.35` to `0.46`, `panels` to `2.0`, `drawing` and `frames` to `1.0`, lowering `apparitions.dark` from `0.5` to `0.2` and `blur` from `0.01` to `0.005`, and easing `brightness-alteration.stops` from `-1.2` to `-0.95` made two legible pages of writing, the pale line-drawn head, standing figures, and floor wire frames read sharply on `moss`, `forest`, `dusk`, `night`, and `room`, while the room itself keeps its dim, warm, blurred look.
+
+### B.4. Changed copies, parameter tables, and before-and-after sheets (on `gm-045`, commit `0d546c4`)
+
+All four drafts pass `uv run sensorium check` and `tests/test_rules.py` (8 passed). Sheets are committed under `docs/drafts/gm-045/` (all under 200 KB).
+
+#### 1. `docs/drafts/gm-045/psilocybin-draft.json` (sheet: `docs/drafts/gm-045/psilocybin-compare-sheet.jpg`, 148 KB)
+
+| Effect / Parameter | Before (`main`) | After (`gm-045`) | Why | What was seen on the 5 scenes at 1 |
+|---|---|---|---|---|
+| `environmental-patterning.texture` | `1.0` | `0.35` | Reduce fine-texture gating so ridges survive dim `dusk` slopes | Soft organic ridges appear on `dusk` hillside; `forest` sky stays clean under `ceiling 0.72` |
+| `environmental-patterning.depth` / `tint` | `0.30` / `0.12` | `0.45` / `0.30` (`0.04` at `0.5`) | Stronger warm ridge contrast on mid/dim surfaces | Richer organic surface flow on `moss` and `dusk`; `room` stays gentle |
+| `stepped-copies.clear` / `solidity` | `0.33` / `0.35` | `0.12` / `0.45` | Bring trailing echoes closer to the centre where dark scenes have detail | Clear soft echoes on `dusk` tree trunks and `room` window/door |
+| `symmetrical-texture-repetition.texture` / `outward` / `solidity` | `0.90` / `0.75` / `0.45` | `0.30` / `0.30` / `0.65` | Overcome `LUMINANCE_FLOOR = 0.02` gate drop in `dusk` and `night` | Soft 4-fold rosettes now clearly read across `dusk` and `night` moss without cluttering `room` wall |
+| `colour-shifting.amount` / `tint` / `spare` | `0.32` / `0` / `0` | `0.46` / `0.24` / `0.85` | Add dark-friendly colour drift while sparing bright highlights | `night` path glows warm magenta-violet and `dusk` warms into emerald/gold; `moss` keeps warm golden-pink palette |
+| `colour-enhancement.vividness` | `1.4` at `1` (`1.0` at `0.5`) | `1.7` at `1` (`1.1` at `0.5`) | Pull colour out of dim `dusk` and `night` shadows | Deeper greens and violets in `night` and `dusk` without clipping `moss` |
+| `brightness-alteration.stops` / `warmth` | `0.30` / `0.16` | `0.48` / `0.20` | Lift `dusk` and `night` shadows out of black mud | `night` and `dusk` read clearly; `moss`, `forest`, and `room` stay warm and unclipped |
+
+#### 2. `docs/drafts/gm-045/lsd-draft.json` (sheet: `docs/drafts/gm-045/lsd-compare-sheet.jpg`, 198 KB)
+
+| Effect / Parameter | Before (`main`) | After (`gm-045`) | Why | What was seen on the 5 scenes at 1 |
+|---|---|---|---|---|
+| `environmental-patterning.texture` / `depth` / `tint` | `1.0` / `0.40` / `0.35` | `0.40` / `0.50` / `0.50` | Recover crisp electric ridges on `dusk` without hitting `forest` sky | Crisp fine pastel ridges show on `dusk` slope; `forest` sky stays clean (`ceiling 0.85`) |
+| `chromatic-aberration.clear` / `outward` | `0.33` / `0.45` | `0.15` / `0.30` | Let RGB edge fringes reach the centre on dark scenes | Electric cyan/magenta fringing now marks central trunks in `dusk` and window/door in `room` |
+| `symmetrical-texture-repetition.texture` / `outward` / `solidity` | `0.85` / `0.80` / `0.70` | `0.30` / `0.30` / `0.78` | Overcome `LUMINANCE_FLOOR = 0.02` gate drop in `dusk` and `night` | Crisp 6-fold geometric rosettes emerge across `dusk` and `night` without hurting `room` |
+| `brightness-alteration.stops` | `0.32` at `1` | `0.45` at `1` (`0.18` at `0.5`) | Raise dark-scene headroom | `night` and `dusk` lift cleanly; `moss`, `forest`, `room` stay unclipped |
+| `contrast.pivot` / `amount` | `0.50` / `0.35` | `0.26` / `0.28` | Stop `contrast` from crushing `night` and `dusk` pixels below `0.5` into black | Immediate rescue of `night` shadow texture; `moss` and `forest` stay crisp |
+| `colour-shifting.amount` / `tint` | `0.28` / `0.20` | `0.44` / `0.38` (`spare 1.0` kept) | Drive chromatic shifting in dark low-chroma scenes while sparing highlights | Unmistakable green/magenta shifting on `dusk` and `night`; `forest` sky and `room` window stay white |
+
+#### 3. `docs/drafts/gm-045/deliriants-draft.json` (sheet: `docs/drafts/gm-045/deliriants-compare-sheet.jpg`, 110 KB; also includes Part A's sound changes)
+
+| Effect / Parameter | Before (`main`) | After (`gm-045`) | Why | What was seen on the 5 scenes at 1 |
+|---|---|---|---|---|
+| `projections` position in `effects` | Slot 2 (before blur, dimming, contrast) | Slot 6 (after `contrast`, before `visual-haze` and `apparitions`) | Stop blur (`0.015`), dimming (`-1.2`), and `-0.18` contrast from wiping out the writing | Writing strokes jump from unreadable smudge to razor-sharp legibility on all five scenes (`moss`, `forest`, `dusk`, `night`, `room`) |
+| `projections.solid` | `0.35` | `0.46` | Make writing readable over busy moss and dark night without looking like an opaque sticker on `room` | Clean legible pages on `moss`, `forest`, `dusk`, and `night`, still blending naturally onto the `room` wall |
+| `projections.panels` / `drawing` / `frames` | `1.5` / `0.9` / `0.8` | `2.0` / `1.0` / `1.0` | Populate wall-less busy scenes with two full pages, clear head drawing, and floor wire frames | Two pages, pale head, and wire frames all read on `moss`, `dusk`, and `night` |
+| `apparitions.dark` / `blur` | `0.50` / `0.01` | `0.20` / `0.005` | Allow placement on mid-tone busy ground (`moss`, `forest`) with readable silhouettes | Standing shadow figures stay legible without heavy white-halo outlines on `night` and `dusk` |
+| `brightness-alteration.stops` | `-0.9` at `0.5`, `-1.2` at `1` | `-0.75` at `0.5`, `-0.95` at `1` | Keep dark ground visible in `night` while preserving dim dreary mood | `night` keeps mossy ground texture; `room`, `moss`, and `forest` stay dim and brown |
+
+#### 4. `docs/drafts/gm-045/ketamine-draft.json` (sheet: `docs/drafts/gm-045/ketamine-compare-sheet.jpg`, 85 KB)
+
+| Effect / Parameter | Before (`main`) | After (`gm-045`) | Why | What was seen on the 5 scenes at 1 |
+|---|---|---|---|---|
+| `visual-haze.lightness` / `density` | `0.45` / `0.36` at `1` (`0.22` at `0.55`) | `0.30` / `0.26` at `1` (`0.16` at `0.55`) | Remove flat milky pale grey wash over `night` and `dusk` | Dark moss and forest trunks stay readable through haze and tunnel frame on `night` and `dusk`; lit scenes look virtually unchanged |
