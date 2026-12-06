@@ -14,6 +14,8 @@
 // - Round 2 of FX-45: half a second after a page is placed again, a redraw (`repeat` true) gives the same pixels as the
 //   frame, and the frame half a second later shows the page whole; a page that the scene has carried from near the middle
 //   to a side leans by `leanOf` of where it is drawn: no pixel outside that outline changes.
+// - DR-11: at the deliriant draft's values on the test video's frame 96 (no wall) the first panel and the drawing are placed
+//   and no two places overlap; on a dark mottle (levels 20 to 30) a pale page's median light is 22 levels over the ground's.
 // No flash test: flashing is warned of, not capped (the owner's word of 2026-12-04).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -352,6 +354,99 @@ test('a followed page leans as the wall does where it is drawn, not where it was
   assert.ok(Math.abs(got.leanNow - got.leanFirst) > 0.02, 'the two leans differ, so the test can tell them apart');
   assert.equal(got.outside, 0, `${got.outside} pixels changed outside the outline leaning as the wall does where the page is drawn`);
   assert.ok(got.insideChanged > 0.5 * got.inside);
+});
+
+// DR-11: a page with no wall, and a page on busy or dark ground.
+
+/** Draws `image` (the test video's frame `frame` when `image` is null) once through projections alone at `values`, seed
+ *  `seed`, at 2 seconds. Returns the places and, for the first panel, the input's and the output's luminance (sRGB levels)
+ *  and the mean change of the channels, over the pixels inside its leaning outline by 3 pixels. */
+function drawnOnce(page, { values, frame = null, mottle = null, seed = 7 }) {
+  return page.evaluate(async ({ values, frame, mottle, seed }) => {
+    const { api, kept, tools, profile } = window.projectionsCheck;
+    let image;
+    if (frame !== null) image = await window.sensorium.testFrame(frame);
+    else {
+      // A mottle of levels mottle[0] to mottle[1] with no hard edge: smooth value noise from a fixed hash, summed over
+      // three scales.
+      const width = 640, height = 360;
+      const data = new Uint8ClampedArray(width * height * 4);
+      const h = (x, y, k) => { let v = Math.imul(x * 374761393 + y * 668265263 + k * 2246822519, 1) >>> 0; v = Math.imul(v ^ (v >>> 13), 1274126177) >>> 0; return ((v ^ (v >>> 16)) >>> 0) / 2 ** 32; };
+      const noise = (x, y, k) => {
+        const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+        const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+        const a = h(xi, yi, k), b = h(xi + 1, yi, k), c = h(xi, yi + 1, k), d = h(xi + 1, yi + 1, k);
+        return (a * (1 - sx) + b * sx) * (1 - sy) + (c * (1 - sx) + d * sx) * sy;
+      };
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const n = 0.5 * noise(x / 60, y / 60, 1) + 0.3 * noise(x / 25, y / 25, 2) + 0.2 * noise(x / 11, y / 11, 3);
+          const i = 4 * (y * width + x);
+          data[i] = data[i + 1] = data[i + 2] = Math.round(mottle[0] + (mottle[1] - mottle[0]) * n);
+          data[i + 3] = 255;
+        }
+      }
+      image = new ImageData(data, width, height);
+    }
+    const { width, height } = image;
+    const clip = api.clip(profile(values), { seeds: [seed] });
+    let drawn;
+    try { drawn = clip.frame(image, 1, {}, { seconds: 2 }); } finally { clip.dispose(); }
+    const places = kept.at(-1).places;
+    const all = [...places.panels, places.drawing].filter(Boolean).map(({ x0, y0, x1, y1 }) => ({ x0, y0, x1, y1 }));
+    const rect = places.panels[0];
+    if (!rect) return { placed: false, drawing: Boolean(places.drawing), all };
+    const quad = tools.leaningQuad(rect, tools.leanOf(rect, values.lean ?? 0.15, width), width);
+    const within = (x, y) => quad.every((a, i) => {
+      const b = quad[(i + 1) % 4];
+      const ex = b[0] - a[0], ey = b[1] - a[1];
+      return (ex * (y - a[1]) - ey * (x - a[0])) / Math.hypot(ex, ey) >= 3;
+    });
+    const lumIn = [], lumOut = [];
+    let change = 0, n = 0;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        if (!within(x + 0.5, y + 0.5)) continue;
+        const i = 4 * (y * width + x);
+        const l = (d) => 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+        lumIn.push(l(image.data));
+        lumOut.push(l(drawn.data));
+        for (let c = 0; c < 3; c++) change += Math.abs(drawn.data[i + c] - image.data[i + c]);
+        n += 3;
+      }
+    }
+    return { placed: true, drawing: Boolean(places.drawing), all, lumIn, lumOut, change: change / Math.max(n, 1) };
+  }, { values, frame, mottle, seed });
+}
+
+const quantile = (values, q) => Float64Array.from(values).sort()[Math.min(values.length - 1, Math.floor(q * values.length))];
+
+/** The draft's projections at intensity 1 (web/profiles/deliriants-draft.json). */
+const DRAFT = { panels: 1.5, drawing: 0.9, frames: 0.8, solid: 0.35, lean: 0.15, scroll: 0.01 };
+
+test('with no wall (the test video\'s frame 96), the first panel and the drawing are still placed, and no two places overlap', async () => {
+  await fresh(session.page);
+  const got = await drawnOnce(session.page, { values: DRAFT, frame: 96 });
+  console.log(`# frame 96: first panel ${got.placed ? 'placed' : 'not placed'}, drawing ${got.drawing ? 'placed' : 'not placed'}, ${got.all.length} places`);
+  assert.ok(got.placed, 'the first panel was not placed');
+  assert.ok(got.drawing, 'the drawing was not placed');
+  for (let i = 0; i < got.all.length; i++) {
+    for (let j = 0; j < i; j++) {
+      const [a, b] = [got.all[i], got.all[j]];
+      assert.ok(!(Math.min(a.x1, b.x1) > Math.max(a.x0, b.x0) && Math.min(a.y1, b.y1) > Math.max(a.y0, b.y0)), 'two places overlap');
+    }
+  }
+});
+
+test('a page can be read on dark ground: on a mottle of levels 20 to 30 its median light is 22 levels over the ground\'s', async () => {
+  await fresh(session.page);
+  // Seed 1: its first panel at 2 seconds is a pale page with dark marks. (Seed 7's is one of the dark pages with pale
+  // marks, a fourth of them by design, whose median is under the ground's on any floor.)
+  const got = await drawnOnce(session.page, { values: { panels: 1, solid: 0.65, lean: 0.15, scroll: 0.01 }, mottle: [20, 30], seed: 1 });
+  assert.ok(got.placed, 'the first panel was not placed');
+  const lift = quantile(got.lumOut, 0.5) - quantile(got.lumIn, 0.5);
+  console.log(`# a mottle of 20 to 30: the first panel's median light is ${lift.toFixed(1)} levels over the ground's`);
+  assert.ok(lift >= 22, `the median light inside the panel is only ${lift.toFixed(1)} levels over the ground's`);
 });
 
 test('no console errors or failed requests while the projections were drawn', () => {

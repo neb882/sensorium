@@ -38,7 +38,10 @@
 // How it is laid on: in linear light. A dark thing multiplies the light under it by one less its share, so the room's
 // grain still shows through it. A spider is mixed toward a pale grey a little brighter than the room's coarse light
 // where it sits, which carries half of the grain under it. Every edge is softened by the thing's own soft edge plus
-// `blur` (a part of the height), so that a thing can be as soft as the room it is in.
+// `blur` (a part of the height), so that a thing can be as soft as the room it is in. A dark thing (a figure, a walker or
+// an insect) has a faint pale rim just outside its body, from its edge out to twice its soft edge, added light (so that
+// it shows on black) times its share: RIM_LIGHT where the coarse light at its place is 0, none from RIM_UNTIL up, so that
+// on lit ground it is as before (DR-11, guessed).
 //
 // Flashing: nothing but an insect (under 0.04 of the height) comes or goes in under 0.4 seconds.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
@@ -65,6 +68,11 @@ export const STREAMS = [
 
 /** The most things drawn at once, one pass each (the cap at `busy` 1 is 5). */
 export const SLOTS = 8;
+
+/** A dark thing's rim (DR-11, guessed): the linear light it adds at full, and the coarse light at its place from which
+ *  it adds none. */
+export const RIM_LIGHT = 0.02;
+export const RIM_UNTIL = 0.05;
 
 /** The seconds of the schedule a still picture shows. */
 export const STILL_AT = 5;
@@ -480,6 +488,9 @@ void main() {
     return;
   }
   float share = 0.0;
+  float body = 1e3; // the distance from the body's edge, in pixels, and the thing's soft edge, for the rim (DR-11)
+  float soft = 1.0;
+  float taper = 1.0; // a standing thing's rim fades toward the floor as its body does
   if (uKind == 0) {
     vec2 q = rel / size;
     q.x -= uSway * q.y;                       // the sway leans the top
@@ -489,6 +500,9 @@ void main() {
     float d = figure(q, uLook) + 0.018 * (n1 - 0.5) + 0.008 * (n2 - 0.5);
     float e = 0.1 * 0.27 * size + uSoft;
     share = cover(d * size, e);
+    body = d * size;
+    soft = e;
+    taper = smoothstep(0.0, 0.42, q.y);
     share *= smoothstep(0.0, 0.42, q.y);      // tapers to nothing at the floor
     share *= 0.82 + 0.18 * n1;
   } else if (uKind == 1) {
@@ -496,6 +510,9 @@ void main() {
     float d = walker(q, uPhase);
     float e = 0.08 * 0.25 * size + uSoft;
     share = cover(d * size, max(e, 0.6)) * smoothstep(-0.02, 0.12, q.y);
+    body = d * size;
+    soft = max(e, 0.6);
+    taper = smoothstep(-0.02, 0.12, q.y);
   } else {
     float ca = cos(uAngle), sa = sin(uAngle);
     vec2 q = mat2(ca, -sa, sa, ca) * rel / size;
@@ -509,10 +526,20 @@ void main() {
       float e = 0.06 * size + uSoft;
       float legHalf = max(0.025 * size, 0.35);
       share = max(cover(d.x * size, max(e, 0.5)), 0.7 * cover(d.y * size - legHalf, max(0.5 * e, 0.4)));
+      body = d.x * size;
+      soft = max(e, 0.5);
     }
   }
   share *= uShare;
-  if (share <= 0.0) {
+  // A faint pale rim just outside a dark thing's body (DR-11), so that it shows on dark ground: light added, from the
+  // body's edge out to twice its soft edge, times the thing's share, at full (RIM_LIGHT) where the coarse light at its
+  // place is 0 and at nothing from RIM_UNTIL up. Not for a spider, which is pale.
+  float rimLight = 0.0;
+  if (uKind != 2 && uLum < ${RIM_UNTIL.toFixed(4)}) {
+    float band = smoothstep(0.0, 0.5 * soft, body) * (1.0 - smoothstep(soft, 2.0 * soft, body));
+    rimLight = ${RIM_LIGHT.toFixed(4)} * (1.0 - uLum / ${RIM_UNTIL.toFixed(4)}) * band * taper * uShare;
+  }
+  if (share <= 0.0 && rimLight <= 0.0) {
     outColour = vec4(texel, 1.0);
     return;
   }
@@ -523,7 +550,7 @@ void main() {
     float grain = clamp(mix(1.0, here / max(uLum, 1e-4), 0.5), 0.3, 3.0);
     lin = mix(lin, uPale * grain, share);
   } else {
-    lin *= 1.0 - share;
+    lin = lin * (1.0 - share) + rimLight;
   }
   outColour = vec4(clamp(linearToSrgb(lin), 0.0, 1.0), 1.0);
 }`;

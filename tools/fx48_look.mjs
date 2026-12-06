@@ -2,6 +2,9 @@
 // one JPEG sheet, labelled. Usage: node tools/fx48_look.mjs JOBS.json OUT.jpg
 // A picture named test:N is frame N of the page's test video.
 // JOBS.json: { "width": 480, "rows": [ { "label": "...", "cells": [ { "picture": "docs/images/forest.png", "profile": {..} | "web/profiles/x.json", "intensity": 1, "seconds": 2, "label": "0.5" } ] } ] }
+// A cell with "clip": true is drawn through api.clip with `repeat: true` at its seconds, so that an effect that keeps a
+// schedule (apparitions) shows that moment and not its still picture's (DR-11). A cell with "eyes": { "p": 1, "since": 3 }
+// is drawn through the one-shot render with the visitor's closed-eyes button at that state (FX-47).
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, serve, launch, openPage, readPng } from '../web/tests/support.mjs';
@@ -32,7 +35,14 @@ try {
     for (const [ri, row] of jobs.rows.entries()) {
       for (const [ci, cell] of row.cells.entries()) {
         const image = images[cell.picture];
-        const drawn = await window.sensorium.render(image, cell.profile, cell.intensity ?? 1, {}, { allowFlicker: true, seconds: cell.seconds ?? 2 });
+        let drawn;
+        if (cell.clip) {
+          const clip = window.sensorium.clip(cell.profile, { allowFlicker: true });
+          try { drawn = clip.frame(image, cell.intensity ?? 1, {}, { seconds: cell.seconds ?? 2, repeat: true }); } finally { clip.dispose(); }
+        } else {
+          const eyes = cell.eyes ? { p: cell.eyes.p ?? 1, since: cell.eyes.since ?? 0, seconds: cell.seconds ?? 2 } : null;
+          drawn = await window.sensorium.render(image, cell.profile, cell.intensity ?? 1, {}, { allowFlicker: true, seconds: cell.seconds ?? 2, eyes });
+        }
         const full = document.createElement('canvas'); full.width = drawn.width; full.height = drawn.height; full.getContext('2d').putImageData(drawn, 0, 0);
         const x = ci * tw, y = ri * (th + 18);
         g.drawImage(full, x, y + 18, tw, th);
