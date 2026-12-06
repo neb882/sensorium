@@ -8,7 +8,7 @@ import { openCamera, cameraWords } from './lib/camera.js';
 import { profileValues, valuesOf, isOff, soundParamInPage, courseDark, courseInfo, courseLoops, LEAST_COURSE } from './lib/profile.js';
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
-import { saveVideo, Stopped, sizeFor, SAVE_HEIGHTS } from './lib/save-video.js';
+import { saveVideo, Stopped, sizeFor, SAVE_HEIGHTS, fitsBeside, getBesideLimit } from './lib/save-video.js';
 import { SoundPlayer } from './lib/sound/player.js';
 import { heardAt } from './lib/sound/features.js';
 import { matchedProfile, matchedName, writeLink, readLink } from './lib/settings.js';
@@ -41,6 +41,7 @@ const state = {
   overrides: {}, // {place: {parameter: value}}: sliders the visitor has moved
   soundOverrides: {}, // the same for the sound effects of the profile's `sound` list (WB-28)
   single: null, // the effect picked when there is no profile
+  shownFrom: null, // the frame `shown` was drawn from, kept with it for "With the original beside it" (WB-46)
   shown: null, // the ImageData on the canvas, 'canvas' for a video's frame (read from the canvas when it is saved), or null while what is on it is not what these settings give
   listValue: '', // the entry of the profile list that is in use
   pictureSeq: 0, // each load of a picture, a video, the test video or the camera takes a number; one that is no longer the latest is dropped
@@ -346,6 +347,7 @@ function fillOf(slider) {
 /** Nothing is drawn for these settings: say why, and take away what "Save picture" would save. */
 function holdBack(text) {
   state.shown = null;
+  state.shownFrom = null;
   $('save').disabled = true;
   $('save-note').textContent = 'Save picture is off: the picture on the screen is not the one these settings give.';
   $('save-note').hidden = false;
@@ -557,6 +559,7 @@ function draw(fromFrame = false) {
     state.shown = state.clip
       ? renderClipFrame(source, profile, intensity, seconds, gate && $('flash-ok').checked)
       : api.renderParsed(source, profile, intensity, state.overrides, { allowFlicker: gate, seconds });
+    state.shownFrom = source; // the very frame that was drawn from, set in the same step as `shown`
     if (!state.clip) canvas.dataset.damp = '1'; // a still picture has no time, so nothing can flash and nothing is damped
     canvas.dataset.draws = String(Number(canvas.dataset.draws || 0) + 1);
     $('save').disabled = false;
@@ -1318,17 +1321,39 @@ function showSaveSizes(height) {
   const list = $('save-size');
   const kept = list.value;
   const heights = SAVE_HEIGHTS.filter((h) => h < height);
+  let offered = [0, ...heights];
+  // With the original beside it (WB-46) a saved video is twice as wide, and the sizes whose doubled picture no encoder takes
+  // are left out. A picture has no such limit.
+  const clip = state.clip;
+  const video = Boolean(clip) && !clip.live && clip.width > 0 && clip.height > 0;
+  const fits = (h) => { const at = sizeFor(clip.width, clip.height, h); return fitsBeside(at.width, at.height, getBesideLimit()); };
+  const box = $('save-beside');
+  const none = video && !offered.some(fits);
+  if (none) box.checked = false;
+  box.disabled = none;
+  const beside = box.checked && video;
+  const all = offered;
+  if (beside) offered = offered.filter(fits);
   list.replaceChildren();
-  for (const h of [0, ...heights]) {
+  for (const h of offered) {
     const option = document.createElement('option');
     option.value = String(h);
     option.textContent = h ? `${h} pixels high` : 'Full size';
     list.append(option);
   }
-  list.value = heights.map(String).includes(kept) ? kept : '0';
-  list.hidden = !heights.length;
-  $('save-size-label').hidden = !heights.length;
+  list.value = offered.map(String).includes(kept) ? kept : String(offered[0]);
+  const shown = heights.length > 0 || offered.length < all.length;
+  list.hidden = !shown;
+  $('save-size-label').hidden = !shown;
+  const note = $('save-beside-note');
+  if (none) note.textContent = 'This video is too wide to save with the original beside it.';
+  else if (beside && offered.length < all.length) note.textContent = `With the original beside it, the largest size this video can be saved at is ${sizeFor(clip.width, clip.height, offered[0]).height} pixels high.`;
+  else note.textContent = '';
+  note.hidden = !note.textContent;
 }
+
+/** The height of what the Save panel saves: a video's own, or a picture's (the camera's video is saved as pictures, by "Save picture"). */
+const saveHeight = () => (state.clip ? (state.clip.live ? 0 : state.clip.height ?? 0) : state.image?.height ?? 0);
 
 /**
  * Opens or closes the Save panel under the main row: "Save picture", "Save video", the size and the file, and a save's
@@ -1660,6 +1685,7 @@ async function startSave() {
       features: state.clip ? sound.features : null, // what the picture hears (FX-35), as on the screen
       height: Number($('save-size').value), // the Save panel's size: 0 is the video's own
       smaller: $('save-file').value === 'smaller',
+      beside: $('save-beside').checked, // the input's frame on the left of each (WB-46)
       signal: controller.signal,
       onProgress: ({ frames, seconds, duration }) => {
         if (state.saving !== controller) return;
@@ -2142,12 +2168,16 @@ async function start() {
     scheduleDraw();
     remember();
   });
+  $('save-beside').addEventListener('change', () => showSaveSizes(saveHeight()));
   $('save').addEventListener('click', async () => {
     if (!state.shown) { showMessage('There is no picture to save yet.'); return; }
     const link = document.createElement('a');
+    // The picture and the frame it was drawn from are taken in one step, with nothing awaited between: the page keeps the
+    // frame each draw was made from (`shownFrom`), so a later frame is never set beside an earlier one (WB-46).
     const picture = state.shown === 'canvas' ? canvasPicture() : state.shown;
+    const original = $('save-beside').checked ? state.shownFrom : null;
     const jpeg = $('save-file').value === 'smaller';
-    link.href = URL.createObjectURL(await encodePicture(picture, { jpeg, ...sizeFor(picture.width, picture.height, Number($('save-size').value)) }));
+    link.href = URL.createObjectURL(await encodePicture(picture, { jpeg, beside: original, ...sizeFor(picture.width, picture.height, Number($('save-size').value)) }));
     link.download = jpeg ? 'sensorium.jpg' : 'sensorium.png';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
