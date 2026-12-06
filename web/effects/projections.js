@@ -16,7 +16,9 @@
 //   panel is put where a rectangle of its size costs least, with the spread of light over the rectangle added and a
 //   little of the hash so the seed moves it. Two rules are hard: a panel overlaps no panel placed before it, and it
 //   crosses no seam (a straight change of light across it larger than MAX_SEAM, where a wall meets the floor or another
-//   wall). A panel with no such place at its size, or at any smaller down to 0.5 of the height, is not drawn. The
+//   wall). A panel with no such place at its size, or at any smaller down to 0.5 of the height, is not drawn, unless the
+//   scene has no wall at all (no rectangle of 0.5 anywhere crosses no seam, as on a busy field of moss): then it goes at
+//   0.5 on the cheapest rectangle that overlaps nothing, with the seam rule off (DR-11). The
 //   drawing is placed the same way, after the first panel and before the other two; the row of frames on the cheapest stretch of the floor. Places are
 //   kept for the clip's life, so they do not jump when the scene changes: a video's places are its first frame's.
 // - Where the camera moves (FX-45). The module's own follow (lib/follow.js), fed this effect's input on every frame, on
@@ -39,8 +41,10 @@
 //   hash), over 1.5 seconds. Nothing holds the scroll's speed: flashing is warned of, not capped (the owner's word of
 //   2026-12-04, CLAUDE.md).
 // - How it is laid on. In linear light, mixed over the scene by `solid` times the panel's share (`panels` 1.5 is one
-//   whole panel and half of a second). A panel has its own flat light, set once from the frame's mean light, so the
-//   room's shadows do not darken it. Its edge is soft over 0.01 of the height. Outside every panel, drawing and frame,
+//   whole panel and half of a second). A panel has its own flat light, set once from the frame's mean light, never under
+//   PAPER_FLOOR, so the room's shadows do not darken it and on dark ground it is still seen (DR-11). The wall's fine grain
+//   is multiplied into it, less where the ground is busy (BUSY_LOW to BUSY_HIGH, DR-11), so that the writing stays the
+//   strongest pattern on it. Its edge is soft over 0.01 of the height. Outside every panel, drawing and frame,
 //   the pixel is the input's, bit for bit.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
@@ -150,6 +154,15 @@ function seamOf(lights, gw, x0, y0, x1, y1) {
  *  from one surface to another. */
 export const MAX_SEAM = 0.3;
 
+/** The least light of a page, in linear light (DR-11, guessed): on dark ground a page's light comes from the ground, and
+ *  under this its paper and ink are both near black. */
+export const PAPER_FLOOR = 0.05;
+
+/** Ground busier than BUSY_LOW (the mean step of the light round a pixel from its mean, over that mean) takes the wall's
+ *  grain at less, down to a seventh of it at BUSY_HIGH (DR-11, both guessed). */
+export const BUSY_LOW = 0.08;
+export const BUSY_HIGH = 0.35;
+
 function overlaps(a, b) {
   return Math.min(a.x1, b.x1) > Math.max(a.x0, b.x0) && Math.min(a.y1, b.y1) > Math.max(a.y0, b.y0);
 }
@@ -199,16 +212,22 @@ export function placeItem(seed, item, maps, gw, gh, cell, width, height, taken =
     y0: r.y0 * cell,
     x1: Math.min(r.x1 * cell, width),
     y1: Math.min(r.y1 * cell, height),
-    paper: Math.min(Math.max(1.5 * meanOf(maps.lights, gw, r.x0, r.y0, r.x1, r.y1) + 0.012, 0.02), 0.25),
+    paper: Math.min(Math.max(1.5 * meanOf(maps.lights, gw, r.x0, r.y0, r.x1, r.y1) + 0.012, PAPER_FLOOR), 0.25),
   });
   const cells = (x) => Math.min(gh, Math.max(2, Math.round((x * height) / cell)));
-  /** The largest of the sizes from `tall` down to 0.5 that has a place, or null. */
+  /** The largest of the sizes from `tall` down to 0.5 that has a place, or null. A scene with no wall (DR-11: nowhere
+   *  in the frame, taken or not, does a rectangle of the smallest size cross no seam, as on a busy field of moss) still
+   *  gets the thing, at that size, on the cheapest free place with the seam rule off; null where no free place is left.
+   *  A scene with a wall is placed as before: a thing that finds the wall full is not drawn. */
   const fit = (tall, ratio) => {
     for (let t = tall; t >= 0.5 - 1e-9; t -= 0.05) {
       const found = cheapest(seed, item, maps, gw, gh, Math.min(gw, cells(t * ratio)), cells(t), taken);
       if (found) return found;
     }
-    return null;
+    const cw = Math.min(gw, cells(0.5 * ratio));
+    const ch = cells(0.5);
+    if (cheapest(seed, item, maps, gw, gh, cw, ch, [])) return null;
+    return cheapest(seed, item, maps, gw, gh, cw, ch, taken, { flat: false });
   };
   if (item === 8) {
     // The frames: carts `cart` tall (video 4's row: 0.22 to 0.28 of the height), a row of 4 to 7 of them, their feet
@@ -703,18 +722,27 @@ void main() {
   // Light thrown on a wall takes the wall's fine grain: the projection is times the scene's light over its local mean
   // (16 points at 0.02 and 0.045 of the height round the pixel), held to 0.4 to 1.8 and taken at 0.7. The room's
   // shadows, which are larger than that, do not reach it. A page is a little brighter in its middle, as a beam is.
+  // Over busy ground (DR-11) the grain is taken at less, so that the writing or the lines stay the strongest pattern in
+  // the thing: busy is the mean step of the 16 points from their mean, over that mean, and from BUSY_LOW to BUSY_HIGH
+  // the weight goes from 0.7 to 0.1 (guessed). A flat wall is under BUSY_LOW and keeps 0.7.
   float here = dot(scene, LUMINANCE);
+  float ring16[16];
   float around = 0.0;
   for (int i = 0; i < 8; i++) {
     float a = 2.0 * PI * (float(i) + 0.5) / 8.0;
     vec2 dir = vec2(cos(a), sin(a)) * uSize.y;
     ivec2 limit = ivec2(uSize) - 1;
-    around += dot(srgbToLinear(texelFetch(uImage, clamp(ivec2(gl_FragCoord.xy + 0.02 * dir), ivec2(0), limit), 0).rgb), LUMINANCE);
-    around += dot(srgbToLinear(texelFetch(uImage, clamp(ivec2(gl_FragCoord.xy + 0.045 * dir), ivec2(0), limit), 0).rgb), LUMINANCE);
+    ring16[2 * i] = dot(srgbToLinear(texelFetch(uImage, clamp(ivec2(gl_FragCoord.xy + 0.02 * dir), ivec2(0), limit), 0).rgb), LUMINANCE);
+    ring16[2 * i + 1] = dot(srgbToLinear(texelFetch(uImage, clamp(ivec2(gl_FragCoord.xy + 0.045 * dir), ivec2(0), limit), 0).rgb), LUMINANCE);
+    around += ring16[2 * i] + ring16[2 * i + 1];
   }
   around /= 16.0;
+  float steps = 0.0;
+  for (int i = 0; i < 16; i++) steps += abs(ring16[i] - around);
+  float busy = steps / 16.0 / (around + 0.004);
+  float weight = mix(0.7, 0.1, smoothstep(${BUSY_LOW.toFixed(4)}, ${BUSY_HIGH.toFixed(4)}, busy));
   float grain = clamp((here + 0.002) / (around + 0.002), 0.4, 1.8);
-  colour *= mix(1.0, grain, 0.7);
+  colour *= mix(1.0, grain, weight);
   if (uMode == 0) {
     vec2 c = st - 0.5;
     colour *= 0.8 + 0.35 * exp(-3.0 * dot(c, c));
