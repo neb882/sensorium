@@ -164,7 +164,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     }
     if (!module || typeof module.create !== 'function') problems.push('the module must have a create(gpu) function');
     if (problems.length) throw new ProfileError(problems.join('; '));
-    const complete = { summary: '', flicker: false, built_to: '', ...entry, params: entry.params.map((p) => ({ does: '', strength: false, steady: false, ...p })) };
+    const complete = { summary: '', flicker: false, built_to: '', index: null, ...entry, params: entry.params.map((p) => ({ does: '', strength: false, steady: false, ...p })) };
     catalogue.push(complete);
     moduleMap.set(entry.name, module);
     listeners.forEach((listener) => listener(complete));

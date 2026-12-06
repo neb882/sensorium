@@ -590,6 +590,7 @@ export function middleOf(e, place, seconds, height) {
 export default {
   name: 'apparitions',
   prototype,
+  index: null, // the Effect Index entry's address, or null for a plain name (WB-45)
   title: 'Apparitions',
   summary:
     'Things that come and go in the dark parts of the frame: standing shadow figures, small dark figures walking away, pale spiders and small dark insects that dart. Each stays where it was put in the room when the camera moves, as far as one shift of the whole picture follows it. Drawn by the page\'s own code; the sizes and times are a second model\'s by eye, the rest guessed.',

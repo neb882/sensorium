@@ -725,6 +725,7 @@ void main() {
 export default {
   name: 'projections',
   prototype,
+  index: null, // the Effect Index entry's address, or null for a plain name (WB-45)
   title: 'Projections',
   summary:
     'Flat pages that stay on a wall of the room, moving with the wall when the camera moves as far as one shift of the whole picture follows it, and leaning with the wall: rows of made-up writing with no letters, diagrams and dim posters, scrolling up or changing slowly, in their own flat light; a faint line drawing of a head; a row of pale wire frames along the floor. Every figure is guessed.',

@@ -355,6 +355,7 @@ def _effects(args) -> int:
                 "summary": effect.summary,
                 "flicker": effect.flicker,
                 "built_to": effect.describes(),
+                "index": f"https://effectindex.com/effects/{name}" if effect.index_entry else None,
                 "params": _params(effect),
             }
             for name, effect in sorted(all_effects().items())

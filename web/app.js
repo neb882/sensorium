@@ -5,7 +5,7 @@ import { decodePicture, encodePicture } from './lib/image.js';
 import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
 import { openTestClip } from './lib/test-clip.js';
 import { openCamera, cameraWords } from './lib/camera.js';
-import { profileValues, valuesOf, soundParamInPage, courseDark, courseInfo, courseLoops, LEAST_COURSE } from './lib/profile.js';
+import { profileValues, valuesOf, isOff, soundParamInPage, courseDark, courseInfo, courseLoops, LEAST_COURSE } from './lib/profile.js';
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
 import { saveVideo, Stopped, sizeFor, SAVE_HEIGHTS } from './lib/save-video.js';
@@ -251,6 +251,46 @@ function showRise() {
  */
 const heardNow = (seconds) => heardAt(state.clip ? sound.features : null, seconds);
 
+/**
+ * "What am I seeing" (WB-45): the effects in play on the frame on show, by the page's own rule (`isOff`), in the profile's
+ * order. The list is changed only when the set changes: an effect that stays in play keeps its element, so an open list does
+ * not flicker while a video plays and an entry a visitor opened stays open.
+ */
+let seeingKey = null;
+function showSeeing(profile, values) {
+  const live = profile.effects.map((use, place) => ({ use, place })).filter(({ use, place }) => !isOff(use.effect, values[place]));
+  const key = `${profile.name}|${live.map(({ use }) => use.effect.name).join(',')}`;
+  if (key === seeingKey) return;
+  seeingKey = key;
+  const n = live.length;
+  $('seeing-line').textContent = n === 0 ? 'What am I seeing: nothing is changed' : `What am I seeing: ${n} ${n === 1 ? 'effect' : 'effects'}`;
+  const list = $('seeing-list');
+  const have = new Map([...list.children].map((li) => [li.dataset.effect, li]));
+  const wanted = live.map(({ use }) => use.effect);
+  for (const [name, li] of have) if (!wanted.some((e) => e.name === name)) li.remove();
+  wanted.forEach((effect, i) => {
+    let li = have.get(effect.name);
+    if (!li) {
+      li = document.createElement('li');
+      li.dataset.effect = effect.name;
+      const title = document.createElement('b');
+      title.textContent = effect.title || effect.name;
+      const text = document.createElement('p');
+      text.textContent = effect.summary;
+      li.append(title, text);
+      if (effect.index) {
+        const link = document.createElement('a');
+        link.href = effect.index;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Effect Index entry';
+        li.append(link);
+      }
+    }
+    if (list.children[i] !== li) list.insertBefore(li, list.children[i] ?? null);
+  });
+}
+
 /** The sliders show the values of the frame on show: at its time, so that a parameter with a wave moves as a video plays. */
 function updateSliders(seconds = shownSeconds()) {
   const profile = current();
@@ -268,6 +308,7 @@ function updateSliders(seconds = shownSeconds()) {
     row.querySelector('output').textContent = shorten(values[place][name]);
     fillOf(slider);
   });
+  showSeeing(profile, values);
   // Each effect's row shows the strength it is drawn at as a bar (WB-36): its first strength parameter, within its range.
   document.querySelectorAll('#effect-controls .fx').forEach((row) => {
     const place = Number(row.dataset.place);

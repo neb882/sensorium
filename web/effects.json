@@ -5,6 +5,7 @@
     "summary": "Now and then the view closes to black and opens again.",
     "flicker": false,
     "built_to": "the slow blinks of reference videos 1 and 5 (docs/REFERENCES.md): a lid closes in under half a second, stays shut and opens, blinks 2 to 5.5 seconds apart in video 1's alcohol state, and an eyelid that closes from the top and the bottom in its deliriant state; reply 032, Part A, gap 10, lists slow blinks to black as a deliriant staple",
+    "index": null,
     "params": [
       {
         "name": "closed",
@@ -68,6 +69,7 @@
     "summary": "The whole picture is made dimmer or brighter, steadily or in slow swells.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/brightness-alteration",
+    "index": "https://effectindex.com/effects/brightness-alteration",
     "params": [
       {
         "name": "stops",
@@ -113,6 +115,7 @@
     "summary": "The red and the blue of the picture slide to opposite sides of the green, so that colours fringe.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/chromatic-aberration",
+    "index": "https://effectindex.com/effects/chromatic-aberration",
     "params": [
       {
         "name": "spread",
@@ -158,6 +161,7 @@
     "summary": "Every colour moves away from the grey of the same luminance.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/colour-enhancement",
+    "index": "https://effectindex.com/effects/colour-enhancement",
     "params": [
       {
         "name": "vividness",
@@ -176,6 +180,7 @@
     "summary": "The colours of regions of the picture move slowly round the loop of hues, each region its own way.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/colour-shifting",
+    "index": "https://effectindex.com/effects/colour-shifting",
     "params": [
       {
         "name": "amount",
@@ -239,6 +244,7 @@
     "summary": "Every colour moves toward the grey of the same luminance, and the picture gets darker.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/colour-suppression",
+    "index": "https://effectindex.com/effects/colour-suppression",
     "params": [
       {
         "name": "greyness",
@@ -266,6 +272,7 @@
     "summary": "The tones of the picture are spread further apart about a middle tone, or drawn closer together.",
     "flicker": false,
     "built_to": "docs/exchange/019-ketamine-3-beside-its-reference.reply.md and 020: the first reference video's ketamine state, whose contrast rises as it darkens, as a second model measured it",
+    "index": null,
     "params": [
       {
         "name": "amount",
@@ -293,6 +300,7 @@
     "summary": "The picture darkens toward its edges and corners, smoothly or in banks of smoke that move and surge, and the middle stays as it was.",
     "flicker": false,
     "built_to": "docs/REFERENCES.md: the dark edge round the frame in reference videos 1, 2, 4 and 5",
+    "index": null,
     "params": [
       {
         "name": "darkness",
@@ -365,6 +373,7 @@
     "summary": "The picture is shown as two copies held apart, as when the eyes are crossed.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/double-vision",
+    "index": "https://effectindex.com/effects/double-vision",
     "params": [
       {
         "name": "separation",
@@ -401,6 +410,7 @@
     "summary": "Small slow eddies carry the picture along, more toward its edges, and smear it into short strokes.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/drifting",
+    "index": "https://effectindex.com/effects/drifting",
     "params": [
       {
         "name": "amount",
@@ -464,6 +474,7 @@
     "summary": "Fine ridges, like a fingerprint or the grain of wood, form on the surfaces of the scene and stay on them.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/environmental-patterning",
+    "index": "https://effectindex.com/effects/environmental-patterning",
     "params": [
       {
         "name": "depth",
@@ -545,6 +556,7 @@
     "summary": "Soft dark smudges bloom in bursts, drift across the picture, each its own way, and fade.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/external-hallucination",
+    "index": "https://effectindex.com/effects/external-hallucination",
     "params": [
       {
         "name": "darkness",
@@ -626,6 +638,7 @@
     "summary": "Each frame shown is held for a while and the frames in between are dropped, like stop-motion.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/frame-rate-suppression",
+    "index": "https://effectindex.com/effects/frame-rate-suppression",
     "params": [
       {
         "name": "hold",
@@ -653,6 +666,7 @@
     "summary": "Now and then the whole picture is knocked a small way in one direction and settles back.",
     "flicker": false,
     "built_to": "the subtle jittery shifts of the whole view that reply 032 (Part A, gap 10) lists as a deliriant staple, drawn as single knocks of the picture that settle back",
+    "index": null,
     "params": [
       {
         "name": "size",
@@ -698,6 +712,7 @@
     "summary": "The picture is enlarged about its centre, so that things look closer and the outer part is lost.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/magnification",
+    "index": "https://effectindex.com/effects/magnification",
     "params": [
       {
         "name": "zoom",
@@ -725,6 +740,7 @@
     "summary": "The whole picture slides slowly one way and snaps back, again and again, as through an eye that drifts and jerks.",
     "flicker": false,
     "built_to": "the nystagmus that clinical sources record under phencyclidine and ketamine: the eye drifts slowly one way and jumps back, mostly sideways (https://pmc.ncbi.nlm.nih.gov/articles/PMC4547967/, https://pubmed.ncbi.nlm.nih.gov/9778665/), drawn as what that does to the picture",
+    "index": null,
     "params": [
       {
         "name": "speed",
@@ -779,6 +795,7 @@
     "summary": "The whole frame is bent by one perspective: stretched up and down about a level line, leant sideways and narrowed at the top.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/perspective-distortion",
+    "index": "https://effectindex.com/effects/perspective-distortion",
     "params": [
       {
         "name": "stretch",
@@ -824,6 +841,7 @@
     "summary": "The frame is shown again inside itself as a tunnel of nested copies, each smaller, turned and darker than the one outside it, flowing inward.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/recursion",
+    "index": "https://effectindex.com/effects/recursion",
     "params": [
       {
         "name": "amount",
@@ -914,6 +932,7 @@
     "summary": "One side of the picture is shown again, mirrored, on the other side of a line down the middle.",
     "flicker": false,
     "built_to": "docs/exchange/032-how-the-new-references-were-made.reply.md: the soft left-right fold of the scene in reference videos 10, 11 and 17",
+    "index": null,
     "params": [
       {
         "name": "amount",
@@ -1031,6 +1050,7 @@
     "summary": "The view is cut by straight lines into slices that slide apart slowly and come back together, cut in other places each time.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/scenery-slicing",
+    "index": "https://effectindex.com/effects/scenery-slicing",
     "params": [
       {
         "name": "shift",
@@ -1094,6 +1114,7 @@
     "summary": "The picture is followed by a few see-through copies of itself, stepped one behind another along a line.",
     "flicker": false,
     "built_to": "docs/REFERENCES.md, 'What a second model saw and heard in video 1': the ketamine state's bursts of stepped see-through copies (described by a second model, sizes by eye)",
+    "index": null,
     "params": [
       {
         "name": "reach",
@@ -1175,6 +1196,7 @@
     "summary": "Rough textures in the picture are mirrored into rosettes, one round each centre of a loose grid of cells.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/symmetrical-texture-repetition",
+    "index": "https://effectindex.com/effects/symmetrical-texture-repetition",
     "params": [
       {
         "name": "solidity",
@@ -1256,6 +1278,7 @@
     "summary": "Fine texture is smoothed into soft, flat patches like daubs of paint, while the edges between the patches stay clean.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/texture-liquidation",
+    "index": "https://effectindex.com/effects/texture-liquidation",
     "params": [
       {
         "name": "amount",
@@ -1292,6 +1315,7 @@
     "summary": "Things that move leave a fading trail of their own colour behind them. Only movement makes a trail: a still picture, and anything that stands still in a clip, comes back unchanged.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/tracers",
+    "index": "https://effectindex.com/effects/tracers",
     "params": [
       {
         "name": "opacity",
@@ -1346,6 +1370,7 @@
     "summary": "Edges and fine detail are made sharper, by adding to the picture more of what sets it apart from a blurred copy of itself, over the whole frame or only part of it.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/visual-acuity-enhancement",
+    "index": "https://effectindex.com/effects/visual-acuity-enhancement",
     "params": [
       {
         "name": "amount",
@@ -1382,6 +1407,7 @@
     "summary": "The picture is blurred, as when looking through an out-of-focus lens, evenly or stretched along one direction, over the whole frame or only part of it.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/visual-acuity-suppression",
+    "index": "https://effectindex.com/effects/visual-acuity-suppression",
     "params": [
       {
         "name": "blur",
@@ -1427,6 +1453,7 @@
     "summary": "The whole picture shrinks toward the middle of the frame, as if seen on a screen further off, and a void fills what it leaves.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/visual-disconnection",
+    "index": "https://effectindex.com/effects/visual-disconnection",
     "params": [
       {
         "name": "distance",
@@ -1481,6 +1508,7 @@
     "summary": "A grey veil lies over the picture, even or in banks of mist that drift up, and what is behind it fades and loses contrast.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/visual-haze",
+    "index": "https://effectindex.com/effects/visual-haze",
     "params": [
       {
         "name": "density",
@@ -1535,6 +1563,7 @@
     "summary": "Fine grain lies over the whole picture and is new many times a second, like the static of an untuned television.",
     "flicker": false,
     "built_to": "https://effectindex.com/effects/geometry (its first level, visual noise) and docs/REFERENCES.md, videos 1 and 5",
+    "index": null,
     "params": [
       {
         "name": "amount",

@@ -3,7 +3,7 @@
 // module says so and carries its own entry:
 //
 //   export const prototype = true;                        // web/prototypes.json lists the module's name
-//   export default { name, prototype, title, summary, flicker, built_to, params: [{ name, low, high, default, does, strength, steady }], create };
+//   export default { name, prototype, title, summary, flicker, built_to, index, params: [{ name, low, high, default, does, strength, steady }], create };
 //
 // `createApi` calls `prototypeEntries` on the page's modules and adds what it returns to the catalogue, so that a
 // profile that names the prototype is checked and drawn like any other, and the page marks nothing as missing. When the
@@ -31,6 +31,7 @@ export function prototypeEntries(modules, effects = []) {
       summary: module.summary ?? '',
       flicker: module.flicker === true,
       built_to: module.built_to ?? '',
+      index: module.index ?? null,
       params: module.params.map((p) => ({ does: '', strength: false, steady: false, ...p })),
       prototype: true,
     });
