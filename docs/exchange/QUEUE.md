@@ -83,9 +83,13 @@ early hours). The main session has yet to try the drafts on `gm-046`.
     13:05 UTC; recorded in `docs/REFERENCES.md`, "A depth trial, and video 1's trails, copies and later warps").
 16. `053-the-drafts-warps-and-trails-on-video-1s-scale.request.md` (2026-12-07): the five drafts drawn by the page over
     a still, at 0.5, 0.75 and 1, and measured as reply 052 part B measured video 1, so that each draft can be set
-    beside its state.
+    beside its state. Reply 053 is whole (merged 2026-12-07, 15:41 UTC; recorded in `docs/REFERENCES.md`, "The five
+    drafts' warps and trails on video 1's scale").
+17. `054-how-each-draft-hears-with-a-lag-a-fall-and-a-floor.request.md` (2026-12-07): with FX-56 on `main` (a `floor`, a
+    `fall` and a `lag` on each `hears` entry, and the features `middle` and `slow`), set each draft's `hears` by ear and
+    eye against reply 042's figures, on copies on `gm-054`, and measure the lags in side-by-side clips.
 
-**The order now:** request 053. Part B of 045 is not to be done again. `gm-044`, `gm-045` and `gm-046` are not tuned
+**The order now:** request 054. Part B of 045 is not to be done again. `gm-044`, `gm-045` and `gm-046` are not tuned
 further.
 
 **Looking for work by yourself (the owner's word of 2026-12-06: "let gemini keep polling overnight").** Until the
