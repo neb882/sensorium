@@ -7,6 +7,12 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-07, the day (the main session)
 
+20:49 UTC. **`main` at b041dca is live; FX-60 and HK-15 are merged into the session branch.**
+- **`main`:** deploy run 47909936739 passed, five published files equal `main`, and the published page opened with no error.
+- **FX-60** (aae0a71, merged at 0016ca4): the wheel at the top of DMT takes one of four forms. The main session read the diff and opened the three sheets (`docs/reports/FX-60/`): the eyes read as ringed eyes with spoked irises, the petals as an overlapping lotus, the tiles as cut-glass lozenges, each plainly not the pods beside it and as bright. One test of the worlds now picks a stay whose wheel is the pods. Not yet counted for flashing in motion: the count goes with the clip the owner is sent.
+- **HK-15** (fa3ea9f, merged at f8f5687): the save checks the `VideoFrame` clock once on a paused frame before it leans on it, and the 2 ms step is a written limit held by its test (8 saves of 10 left the short frame out in the builder's runs).
+- The geometry tests that cross the merge pass here (24 of 24). The whole suite runs on this push, which also carries the draft changes (7b4b12c, ebf84f5); `main` after it.
+
 20:37 UTC. **Main is at b041dca, and reply 054's entries are looked at: two drafts take them, the deliriant draft does not.**
 - **`main`:** the whole suite passed on bad724b (run 47905371157) and cc8fd77 is merged (b041dca): HK-14, FX-55, the mended closed-read test, `CLAUDE.md`, reply 054. Its deploy is running.
 - **The look** (the page's own save, 0.75, version 0; before and after the entries, out/l54). The main session's first cut of the room-tour clip was silent for its first eight seconds and showed nothing; the second starts at 8 s, where the narration is.
