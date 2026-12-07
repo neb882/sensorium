@@ -37,6 +37,7 @@ import visualDisconnection from './visual-disconnection.js';
 import geometry from './geometry.js';
 import apparitions from './apparitions.js';
 import longShadows from './long-shadows.js';
+import peripheralInformationMisinterpretation from './peripheral-information-misinterpretation.js';
 import projections from './projections.js';
 import transformations from './transformations.js';
 import tunnel from './tunnel.js';
@@ -75,6 +76,7 @@ export default [
   apparitions,
   geometry,
   longShadows,
+  peripheralInformationMisinterpretation,
   projections,
   transformations,
   tunnel,
