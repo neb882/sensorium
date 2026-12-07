@@ -17,7 +17,7 @@ import { Schedule, floorGap } from '../effects/blinks.js';
 import { defaultSeed, versionSeed } from '../lib/seed.js';
 import { parseProfile, interpolate } from '../lib/profile.js';
 import { closedInfoOf, closedPlaceSeeds } from '../lib/render.js';
-import { placeAt, staysOf, WHOS } from '../effects/geometry.js';
+import { placeAt, staysOf, worldOf, stayCountOf, lookWorldOf, WHOS } from '../effects/geometry.js';
 
 const catalogue = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/effects.json'), 'utf8'));
 
@@ -713,7 +713,7 @@ const PLACE_NAMES = ['places', 'visits'];
 function openStays(version) {
   const seed = versionSeed(version, OPEN_GEOMETRY, 'geometry');
   const values = valuesAtOne(DRAFT.effects[OPEN_GEOMETRY], PLACE_NAMES);
-  const count = Math.max(2, Math.round(HOLD / values.visits));
+  const count = stayCountOf(values.visits, HOLD, worldOf(seed));
   const lengths = staysOf(seed, values.places, count, HOLD);
   const middles = lengths.map((length, n) => lengths.slice(0, n).reduce((a, b) => a + b, 0) + length / 2);
   return { seed, values, middles };
@@ -736,6 +736,25 @@ test('FX-50: with the button down the closed list is told how long the top has l
       assert.equal(shut.number, open.number, `version ${version}, stay ${n}: the same stay with the button down`);
       assert.deepEqual(shut.place, open.place, `version ${version}, stay ${n}: the same place with the button down`);
     });
+  }
+});
+
+test('FX-57: behind the eyelids the draft\'s geometry has the open view\'s world, stays and change kinds, and keeps its own looks', () => {
+  for (let version = 0; version < 6; version++) {
+    const { seed, values, middles } = openStays(version);
+    const closedValues = valuesAtOne(DRAFT.closed.effects[CLOSED_GEOMETRY], PLACE_NAMES);
+    const ownSeed = versionSeed(version, CLOSED_GEOMETRY, 'closed geometry');
+    // Every moment of the hold a tenth of a second apart, so that the changes are met at their start.
+    for (let sinceTop = -1; sinceTop < HOLD + 1; sinceTop += 0.1) {
+      const info = { seconds: sinceTop + 4, sinceTop, topLasts: HOLD };
+      const open = placeAt(values, info, seed);
+      const shut = placeAt(closedValues, { ...info, placeSeed: seed }, ownSeed);
+      assert.equal(shut.world, open.world, `version ${version}: the same world`);
+      assert.deepEqual([shut.number, shut.kind, shut.cover, shut.mix, shut.place, shut.other], [open.number, open.kind, open.cover, open.mix, open.place, open.other], `version ${version}, sinceTop ${sinceTop.toFixed(1)}: the closed list's change is not the open list's`);
+      assert.equal(lookWorldOf(open, info), open.world, 'the open list takes its world\'s looks');
+      assert.equal(lookWorldOf(shut, { ...info, placeSeed: seed }), null, 'the closed list keeps its own looks');
+    }
+    assert.ok(middles.length >= 2);
   }
 });
 
