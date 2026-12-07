@@ -619,7 +619,7 @@
     {
       "effect": "blinks",
       "standing": "guessed",
-      "source": "A guess from reference video 5 as a second model timed it (docs/exchange/041-what-is-behind-closed-eyes.reply.md, 'Blinks and spells'): the eyes close from top and bottom for 3 to 12 seconds between open stretches of 10 to 30. No rating.",
+      "source": "A guess from reference video 5 as a second model timed it (docs/exchange/041-what-is-behind-closed-eyes.reply.md, 'Blinks and spells'): the eyes close from top and bottom for 3 to 12 seconds between open stretches of 10 to 30. No rating. 2026-12-07: `every` 20 (was 14) and `uneven` 0.35 (was 0.7). With a shut of up to 6 seconds and 0.6 to close and open, blinks 14 seconds apart left the eyes open about 7 seconds at the top, and a gap could shrink to about 4, where reply 041 timed open stretches of 10 to 30; the second model's clips of reply 050 had the eyes shut for 32 and 42 percent of their length, which hid most of the moving figures. Now the eyes stay open 6 to 20 seconds at the top between blinks (20 is the most `every` takes). Guessed; nobody has rated it.",
       "params": {
         "closed": [
           [
@@ -638,13 +638,13 @@
         "every": [
           [
             0,
-            14
+            20
           ]
         ],
         "uneven": [
           [
             0,
-            0.7
+            0.35
           ]
         ],
         "close": [
