@@ -81,3 +81,30 @@ the frame given last to the frame asked for). It stops where a later frame shows
 ceil(2 × the mean step of the frames given / that half step) moves, at most 16. The arithmetic is in two pure functions,
 `laterPlan` and `laterTarget`, tested in Node. The trace showed only the back loop's moves failing this way, so the walk's
 moves and `lastFrame`'s are unchanged.
+
+## Round 3
+
+Written by the builder on 2026-12-07, after round 2's CI run (47861602319) failed and the main session's decision.
+
+**What CI found.** Round 2 moved again only after an earlier frame. On CI's runner the save of the grey clip of
+`save-video.test.mjs` ("a save that flashes over the limit") failed with "the frame at 0.681 seconds was not shown when the
+video was moved back to it (the browser showed the frames at 0.697 seconds in its place)": the move, by the span before the
+frame, came to the frame after it.
+
+**The change.** The move again is a search from both sides. `lo` is the latest move that showed an earlier frame and `hi` the
+earliest that showed a later one. After an earlier frame the next move is half the smallest step given after `lo`, after a
+later one half that step before `hi` (never before the frame's time less one smallest step, guessed), and once both are known
+half way between them. The search stops where the frame shows, where `lo` and `hi` are less than 1 millisecond apart, at the
+video's end, or at the cap of round 2 (at most 16 moves); a save that stops without the frame fails with the same words as
+before. The arithmetic is in two pure functions, `searchPlan` and `searchTarget` (round 2's `laterPlan` and `laterTarget`,
+extended), walked through in Node over a model of which frame a move shows.
+
+## Left open
+
+- **A short frame given while the video plays can be saved with the next frame's picture.** Found in round 2, and there
+  before HK-13. On the uneven disc clip with the gap check off (`GAP` 1000) and the later moves on, the frames at 0.247,
+  0.413, 1.077 and 1.907, each 19 milliseconds before the next, were given during play and saved with the next frame's
+  picture: frame 6 was 4.51 levels off its own render and 1.05 off the next frame's (frames 10, 26 and 46 the same, 3.85 to
+  4.08 off their own and 1.03 to 1.04 off the next). The decoded frames' digest differed from run to run. By the time the
+  save reads the video, it shows the next frame. With the gap check on, these frames on this clip are reached by a move back
+  and come out right, but a short frame that no gap follows can still be caught this way. It needs an order of its own.

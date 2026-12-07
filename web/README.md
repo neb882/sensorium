@@ -932,10 +932,13 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   runner a move to just after a frame's own time showed the frame before it, since a file keeps rounded times). The check of
   gaps is for a skip that neither count tells of (HK-13: on CI's runner on 2026-12-07 a save ended "done" a frame short); a
   clip with uneven times sets it off where nothing was skipped, and going back then finds nothing between and costs time.
-  Where a move for a frame gone back for shows only an earlier frame, it is made again, each time later by half the smallest
-  step read, up to enough moves to cross twice the mean step and at most 16 (`laterPlan`, `laterTarget`; HK-13: on a clip
-  with uneven times Chrome showed after a move the first frame whose estimated end is past the time asked for, estimating a
-  frame's length at about the mean step, so a frame after a short one was not shown by a move to the middle of its span). Only
+  Where a move for a frame gone back for shows another frame, the frame is searched for from both sides: after an earlier
+  frame the next move is half the smallest step read later, after a later frame half that step earlier (never before the
+  frame's time less one step), and once both sides are known half way between them. The search stops where the two sides are
+  less than a millisecond apart, at the video's end, or after enough moves to cross twice the mean step, at most 16
+  (`searchPlan`, `searchTarget`; HK-13: on a clip with uneven times Chrome showed after a move the first frame whose
+  estimated end is past the time asked for, estimating a frame's length at about the mean step, so a frame after a short one
+  was not shown by a move to the middle of its span, and on CI a move by the span before a frame came to the frame after it). Only
   where that frame is never shown does the save start again from the first frame at half the speed, up to three times, and the message of a
   save that then gives up ends with what was not shown, where, and what the browser showed in its place ("What stopped it: ..."). [Until 2026-12-04 one skipped
   frame started the whole save again, and a fourth gave up with "The browser kept skipping frames of this video": the

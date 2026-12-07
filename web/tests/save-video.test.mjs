@@ -352,7 +352,7 @@ const unevenTimes = Array.from({ length: 48 }, (_, i) => {
   return Math.round(t * 1000) / 1000;
 });
 
-pageTest('a clip with uneven frame times and no frame hidden (HK-13): the gap check takes its long steps for skips and goes back, a move that shows the frame before is made again later, and the file has all 48 frames, each at its own time and within 3 levels of its own render', async (page) => {
+pageTest('a clip with uneven frame times and no frame hidden (HK-13): the gap check takes its long steps for skips and goes back, a move that shows another frame is searched from both sides, and the file has all 48 frames, each at its own time and within 3 levels of its own render', async (page) => {
   const uneven = await encodeClip(page, disc, { fps: FPS, repeat: 2, times: unevenTimes });
   const began = Date.now();
   const { ended, saved, moves } = await saveDecoded(page, uneven, 'disc-uneven');
@@ -396,26 +396,76 @@ test('a frame gone back for is asked for at the middle of its span, clear of the
   assert.equal(moveTargets([1.958], 1.917, 1.9)[0].to, 1.958, 'and never before the frame itself');
 });
 
-test('HK-13: a frame gone back for whose move shows the frame before is moved to again, later by half the smallest step, until a later frame shows, the end, or the tries run out', async () => {
-  const { laterPlan, laterTarget } = await import('../lib/save-video.js');
-  // The uneven clip's last frame, 1.926, after a frame of 19 ms at 1.907; the mean step 41.5 ms. Chrome showed 1.907 for
-  // moves to 1.93 and 1.9355 and 1.926 for 1.95.
-  const plan = laterPlan({ seconds: 1.926, step: 0.019, before: 1.907, mean: 0.0415 });
-  assert.ok(Math.abs(plan.half - 0.0095) < 1e-12, `half the smallest step: ${plan.half}`);
-  assert.equal(plan.most, 9, 'enough moves to cross twice the mean step, 83 ms, in steps of 9.5 ms');
-  const step = (to, shown, tries = 0) => laterTarget({ seconds: 1.926, to, shown, half: plan.half, tries, most: plan.most, duration: 2 });
-  const first = step(1.9355, [1.907]);
-  const second = step(first, [1.907], 1);
-  assert.ok(Math.abs(first - 1.945) < 1e-9 && Math.abs(second - 1.9545) < 1e-9, `the moves are ${first} and ${second}; 1.95 showed the frame`);
-  assert.equal(step(1.9355, [1.907, 1.96]), null, 'a later frame shown: the frame asked for has been passed');
-  assert.equal(step(1.9355, []), null, 'nothing earlier shown: a later move mends nothing');
-  assert.equal(step(1.9355, [1.907], 9), null, 'the tries have run out');
-  assert.equal(step(1.995, [1.907]), 2, 'never past the end');
-  assert.equal(step(2, [1.907]), null, 'and none once the move was to the end');
-  // Before two frames are given: half the time from the frame given last to the frame asked for.
-  assert.deepEqual(laterPlan({ seconds: 0.081, step: null, before: 0.031, mean: null }), { half: 0.025, most: 4 });
-  assert.equal(laterPlan({ seconds: 0, step: null, before: null, mean: null }), null, 'no frame given: no step known');
-  assert.equal(laterPlan({ seconds: 1, step: 0.001, before: 0.999, mean: 0.5 }).most, 16, 'at most 16 moves');
+/**
+ * Walks the search for the frame at `seconds` (HK-13) as the save makes it, over a model of the browser: `shows(t)` is the
+ * frame a move to `t` shows. The first move is to `to`. Returns { found, moves: every move made, in order, the first included }.
+ */
+async function walkSearch({ seconds, to, shows, step, before, mean, duration }) {
+  const { searchPlan, searchTarget } = await import('../lib/save-video.js');
+  const plan = searchPlan({ seconds, step, before, mean });
+  const moves = [to];
+  let shown = shows(to);
+  let lo = null;
+  let hi = null;
+  for (let tries = 0; Math.abs(shown - seconds) > 0.0005;) {
+    const next = searchTarget({ seconds, to, shown: [shown], lo, hi, ...plan, tries, duration });
+    if (next === null) {
+      // The sides as the search stopped, the last move's included.
+      if (shown < seconds) lo = lo === null ? to : Math.max(lo, to); else hi = hi === null ? to : Math.min(hi, to);
+      return { found: false, moves, lo, hi, plan };
+    }
+    ({ to, lo, hi } = next);
+    tries += 1;
+    moves.push(to);
+    shown = shows(to);
+  }
+  return { found: true, moves, lo, hi, plan };
+}
+
+/** A model of the browser: a move before `from` shows `earlier`, from `from` to before `until` the frame `seconds`, after that `later`. */
+const windowed = (earlier, from, seconds, until, later) => (t) => (t < from ? earlier : t < until ? seconds : later);
+const near = (a, b) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 1e-9);
+
+test('HK-13: a frame gone back for whose move shows another frame is searched for from both sides: later after an earlier frame, earlier after a later one, half way between once both are known, and the search stops short of a frame narrower than 1 ms', async () => {
+  const { searchPlan, searchTarget } = await import('../lib/save-video.js');
+  // The plan: half the smallest step, enough moves to cross twice the mean step, at most 16, none before a step ahead.
+  const plan = searchPlan({ seconds: 1.926, step: 0.019, before: 1.907, mean: 0.0415 });
+  assert.ok(Math.abs(plan.half - 0.0095) < 1e-12 && plan.most === 9 && Math.abs(plan.least - 1.907) < 1e-12, JSON.stringify(plan));
+  assert.deepEqual(searchPlan({ seconds: 0.081, step: null, before: 0.031, mean: null }), { half: 0.025, most: 4, least: 0.031 });
+  assert.equal(searchPlan({ seconds: 0, step: null, before: null, mean: null }), null, 'no frame given: no step known');
+  assert.equal(searchPlan({ seconds: 1, step: 0.001, before: 0.999, mean: 0.5 }).most, 16, 'at most 16 moves');
+
+  // The uneven clip's last frame, 1.926, after a frame of 19 ms: Chrome showed 1.907 up to past 1.9355, 1.926 at 1.95.
+  const last = await walkSearch({ seconds: 1.926, to: 1.9355, shows: windowed(1.907, 1.9485, 1.926, 1.9675, 1.992), step: 0.019, before: 1.907, mean: 0.0415, duration: 2 });
+  assert.ok(last.found && near(last.moves, [1.9355, 1.945, 1.9545]), `earlier frames, then the frame: ${last.moves}`);
+
+  // A run of earlier frames, then a later one, then the frame: a step of 25 ms passes over a window of 5.
+  const both = await walkSearch({ seconds: 1.0, to: 1.0, shows: windowed(0.95, 1.052, 1.0, 1.057, 1.1), step: 0.05, before: 0.95, mean: 0.075, duration: 2 });
+  assert.ok(both.found, `found: ${both.moves}`);
+  assert.ok(near(both.moves, [1.0, 1.025, 1.05, 1.075, 1.0625, 1.05625]), `earlier, earlier, earlier, later, then half way between: ${both.moves}`);
+
+  // The CI case of 2026-12-07: the move for the frame at 0.681 showed 0.697, the frame after it.
+  const ci = await walkSearch({ seconds: 0.681, to: 0.714, shows: windowed(0.664, 0.69, 0.681, 0.71, 0.697), step: 0.016, before: 0.664, mean: 0.033, duration: 1 });
+  assert.ok(ci.found && near(ci.moves, [0.714, 0.706]), `a later frame, then the frame: ${ci.moves}`);
+  // A later frame first, then an earlier one: half way between.
+  const back = await walkSearch({ seconds: 0.681, to: 0.714, shows: windowed(0.664, 0.703, 0.681, 0.705, 0.697), step: 0.016, before: 0.664, mean: 0.033, duration: 1 });
+  assert.ok(back.found && near(back.moves, [0.714, 0.706, 0.698, 0.702, 0.704]), `later, later, earlier, earlier, then the frame: ${back.moves}`);
+
+  // A frame shown only in a window of 0.2 ms: the search closes in from both sides and stops, before its cap, with the two
+  // moves either side less than 1 ms apart, and the save then fails as before, naming the frame.
+  const narrow = await walkSearch({ seconds: 0.5, to: 0.51, shows: windowed(0.49, 0.5047, 0.5, 0.5049, 0.52), step: 0.02, before: 0.48, mean: 0.05, duration: 1 });
+  assert.equal(narrow.found, false, `never shown: ${narrow.moves}`);
+  assert.ok(narrow.hi - narrow.lo < 0.001 && narrow.moves.length - 1 < narrow.plan.most, `stopped by the two sides, ${(1000 * (narrow.hi - narrow.lo)).toFixed(3)} ms apart, after ${narrow.moves.length - 1} moves of ${narrow.plan.most}: ${narrow.moves}`);
+
+  // The stops by themselves.
+  const base = { seconds: 1.926, half: 0.0095, least: 1.907, most: 9, duration: 2 };
+  assert.equal(searchTarget({ ...base, to: 1.9355, shown: [], tries: 0 }), null, 'a move that showed nothing');
+  assert.equal(searchTarget({ ...base, to: 1.9355, shown: [1.907], tries: 9 }), null, 'the moves have run out');
+  assert.equal(searchTarget({ ...base, to: 2, shown: [1.907], tries: 0 }), null, 'an earlier frame at the video\'s end');
+  assert.equal(searchTarget({ ...base, to: 1.999, shown: [1.907], tries: 0 }).to, 2, 'never past the end');
+  assert.equal(searchTarget({ ...base, to: 1.907, shown: [1.992], tries: 0 }), null, 'a later frame a step before the frame');
+  assert.equal(searchTarget({ ...base, to: 1.91, shown: [1.992], tries: 0 }).to, 1.907, 'never before a step ahead of it');
+  assert.equal(searchTarget({ ...base, to: 1.94, shown: [1.907, 1.992], tries: 0 }).hi, 1.94, 'the last frame shown is the one the move came to');
 });
 
 test('setVp9Colour writes BT.601 at limited range into a VP9 key frame of profile 0, and leaves the bytes alone for RGB, which profile 0 does not allow, and for a frame that is not a key frame', async () => {
