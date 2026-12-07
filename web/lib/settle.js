@@ -13,26 +13,22 @@
 
 import { grainHash } from './hash.js';
 import { versionSeed } from './seed.js';
+import { moving } from './follow.js';
 
 /** The range of each key of `settle`, as [least, most], both allowed. The same figures as SETTLE_RANGES of sensorium/profile.py. */
 export const SETTLE_RANGES = { build: [1, 60], floor: [0.3, 1], swell: [0, 0.5], period: [1, 30] };
 
-// The motion that counts as none (`LO`) and as a whole move (`HI`): the mean change of a block's log luminance per frame at 30
-// frames a second. Set from what FX-51 measured over the forest scene of tools/scenes.py at 640 by 360, 30 frames a second, H.264
-// at CRF 12: held still, `m` was 0.0009 at most; panned by 80 pixels a second, 0.0296 on average (0.025 the median frame); shaken
-// by up to 2 pixels at random each frame, 0.0344 on average. So a still view gives `q` 0 and the pan 0.69 on average; the shake
-// moves `q` as much as the pan does. Guessed.
-export const LO = 0.005;
-export const HI = 0.035;
-// Added to a block's linear luminance before its log, so that a change in a dark room counts like the same share of change in a
-// bright one and black does not count as an endless fall.
-const DARK = 0.002;
+// The move `q` is `moving(speed)` of lib/follow.js (FX-55): the scene's speed in frame heights a second over about half a
+// second, from the follow's shift of the whole picture, 0 at or under 0.02 and 1 at or over 0.25 (both guessed). A shake back
+// and forth adds up to almost nothing over the half second, and a pan does not. A zoom or a walk forward gives a speed of about
+// 0 from one shift of the whole picture, so it does not knock the view back. [Until FX-55 `q` came from the change of the
+// input's 18 by 32 blocks from frame to frame, where a hand-held shake counted as much as a pan.]
 // How fast `rest` falls while the view moves: 1.5 times `q` a second, so a whole move takes what has built down over about
-// two thirds of a second, and a slower one over longer. And what a blink leaves of it: 0.4. From a second model's measures of
-// a maker's clip (reply 048, part A.4: a move drops 75 to 90 percent smoothly over 1.0 to 1.5 seconds, a short blink 50 to 70
-// percent at once); guessed.
+// two thirds of a second, and a slower one over longer. And what a blink or a cut leaves of it: 0.4. From a second model's
+// measures of a maker's clip (reply 048, part A.4: a move drops 75 to 90 percent smoothly over 1.0 to 1.5 seconds, a short
+// blink 50 to 70 percent at once); guessed.
 const FALL = 1.5;
-const BLINK_KEEPS = 0.4;
+export const BLINK_KEEPS = 0.4;
 
 const TAU = 2 * Math.PI;
 const GOLDEN = 1.618;
@@ -57,58 +53,39 @@ export function swellFactor(settings, t, version = 0) {
   return 1 - settings.swell * (1 - settleWave(t, settings.period, version));
 }
 
-/** The motion `m` between two grids of the same blocks' `log(x + 0.002)`, as a change per frame at 30 frames a second. */
-export function motion(before, after, dt) {
-  let sum = 0;
-  for (let i = 0; i < after.length; i++) sum += Math.abs(after[i] - before[i]);
-  return (sum / after.length) * ((1 / 30) / dt);
-}
-
-/** `q` of a motion `m`: 0 at or under LO, 1 at or over HI, a straight line between. */
-export function moving(m, lo = LO, hi = HI) {
-  return Math.min(Math.max((m - lo) / (hi - lo), 0), 1);
-}
-
-const logGrid = (blocks) => Float64Array.from(blocks, (x) => Math.log(x + DARK));
-
 /**
  * The settle of one run of frames. `settings` is a profile's parsed `settle` or null (then `factor` is 1 always and `step`
  * keeps nothing). `version` is the page's version, whose seed sets the swell's phases.
  *
  * - `reset()` sets `rest` to 1 and forgets the frames.
- * - `step({ seconds, blocks, opened })` takes a new frame's time, its 18 by 32 grid of linear-light luminance (the input's,
- *   `out.blocks.input` of `Session.frame`) and whether the eyes have just opened. A time that does not grow changes nothing.
+ * - `step({ seconds, speed, cut, opened })` takes a new frame's time, the scene's speed (`out.moved.speed` of `Session.frame`,
+ *   in frame heights a second), whether the follow saw a cut there (`out.moved.cut`) and whether the eyes have just opened. A
+ *   time that does not grow changes nothing. A cut leaves `rest` at BLINK_KEEPS times itself, as a blink does, so that a cut
+ *   to a new scene still knocks the view back.
  * - `factor(t)` is the share of `now` the effects are read at, at `t` seconds of the course.
- * - `rest` and `q` (the last frame's motion share) are there to be read.
+ * - `rest` and `q` (the last frame's move share) are there to be read.
  */
 export function createSettle(settings, version = 0) {
   let rest = 1;
-  let grid = null;
   let last = null;
   let q = 0;
-  let m = 0;
   return {
     get rest() { return rest; },
     get q() { return q; },
-    get m() { return m; },
     reset() {
       rest = 1;
-      grid = null;
       last = null;
       q = 0;
-      m = 0;
     },
-    step({ seconds, blocks = null, opened = false }) {
+    step({ seconds, speed = 0, cut = false, opened = false }) {
       if (!settings) return rest;
       if (last !== null && !(seconds > last)) return rest;
       const dt = last === null ? 0 : seconds - last;
-      const here = blocks ? logGrid(blocks) : null;
-      m = here && grid && dt > 0 && grid.length === here.length ? motion(grid, here, dt) : 0;
-      q = moving(m);
+      q = moving(Number.isFinite(speed) ? speed : 0);
       if (q > 0) rest = Math.max(0, rest - FALL * q * dt);
       else rest = Math.min(1, rest + dt / settings.build);
+      if (cut) rest *= BLINK_KEEPS;
       if (opened) rest *= BLINK_KEEPS;
-      grid = here;
       last = seconds;
       return rest;
     },

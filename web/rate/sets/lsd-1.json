@@ -51,18 +51,18 @@
       null,
       null,
       null,
-      1387230932,
-      null,
-      1705964130,
       null,
       null,
-      337590164,
+      null,
+      null,
+      null,
+      240114669,
       null
     ],
     "s2": [
-      306690460,
       null,
-      877756644,
+      null,
+      null,
       null,
       null,
       null
@@ -72,69 +72,37 @@
       null,
       null,
       null,
-      1387230932,
-      null,
-      1705964130,
       null,
       null,
-      337590164,
+      null,
+      null,
+      null,
+      240114669,
       null
     ],
     "s5": [
       null,
       null,
       null,
-      1387230932,
       null,
       null,
       null,
-      1727457785,
-      337590164,
+      null,
+      null,
+      240114669,
       null,
       null
     ]
   },
   "python": {
     "rise": {
-      "s1": {
-        "output": 1.0,
-        "input": 0.5
-      },
-      "s2": {
-        "output": 1.0,
-        "input": 0.5
-      },
       "s3": {
-        "output": 0.5,
-        "input": 0.5
-      },
-      "s4": {
-        "output": 1.0,
-        "input": 0.5
-      },
-      "s5": {
         "output": 0.5,
         "input": 0.5
       }
     },
     "across": {
-      "s1": {
-        "output": 1.0,
-        "input": 0.5
-      },
-      "s2": {
-        "output": 1.0,
-        "input": 0.5
-      },
       "s3": {
-        "output": 0.5,
-        "input": 0.5
-      },
-      "s4": {
-        "output": 0.5,
-        "input": 0.5
-      },
-      "s5": {
         "output": 0.5,
         "input": 0.5
       }
@@ -166,6 +134,49 @@
     "file": "sets/lsd-1/parity.png",
     "scene": "rise",
     "side": "s1",
-    "seconds": 6
+    "seconds": 6,
+    "without": [
+      "environmental-patterning",
+      "drifting",
+      "symmetrical-texture-repetition"
+    ]
+  },
+  "page": {
+    "rise": {
+      "s1": {
+        "output": 1.0,
+        "input": 0.5
+      },
+      "s2": {
+        "output": 1.0,
+        "input": 0.5
+      },
+      "s4": {
+        "output": 0.5,
+        "input": 0.5
+      },
+      "s5": {
+        "output": 0.5,
+        "input": 0.5
+      }
+    },
+    "across": {
+      "s1": {
+        "output": 1.0,
+        "input": 0.5
+      },
+      "s2": {
+        "output": 1.0,
+        "input": 0.5
+      },
+      "s4": {
+        "output": 0.5,
+        "input": 0.5
+      },
+      "s5": {
+        "output": 0.5,
+        "input": 0.5
+      }
+    }
   }
 }

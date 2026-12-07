@@ -22,13 +22,16 @@ const sheetFile = rest[0] === '--sheet' ? rest[1] : null;
 const setFile = path.join(ROOT, 'web/rate/sets', `${name}.json`);
 const set = JSON.parse(fs.readFileSync(setFile, 'utf8'));
 const prototypes = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/prototypes.json'), 'utf8'));
+// FX-55: an effect whose module says `follows` or `dims` is drawn by the page alone on a moving scene, as a prototype is.
+const modules = (await import('../effects/index.js')).default;
+const pageDrawn = new Set([...prototypes, ...modules.filter((m) => m.follows === true || m.dims === true).map((m) => m.name)]);
 const copies = setFile.replace(/\.json$/, '');
 
-// A side is page only when its profile, less its `without` list, names a prototype.
+// A side is page only when its profile, less its `without` list, names a prototype or an effect that follows or dims.
 const pageOnly = Object.entries(set.sides).filter(([, side]) => {
   if (side.profile === null) return false;
   const data = JSON.parse(fs.readFileSync(path.join(copies, `${side.profile}.json`), 'utf8'));
-  return data.effects.some((use) => prototypes.includes(use.effect) && !(side.without ?? []).includes(use.effect));
+  return data.effects.some((use) => pageDrawn.has(use.effect) && !(side.without ?? []).includes(use.effect));
 }).map(([id]) => id);
 
 const site = await serve();

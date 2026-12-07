@@ -193,7 +193,10 @@ to it within 2 levels, so a set measures how far the rater's device draws from t
 command that makes a set is `uv run web/tests/make_set.py --set NAME`.
 
 **A side only the page draws** (WB-44) is one whose profile, after its `without` list, names an effect of
-`web/prototypes.json`. The set holds `page[scene][side]`, `{ output, input }`, for such a clip, in place of
+`web/prototypes.json` or, since FX-55, an effect whose page module says `follows: true` or `dims: true`
+(`symmetrical-texture-repetition`, `drifting` and `environmental-patterning`). The rating page rates what the page shows, and
+on the moving scenes the page sticks those effects to the scene and dims them on a move, which the Python does not, so the
+Python's render is no longer the clip the page draws (`make_set.py`'s `page_drawn`, and `page_figures.mjs`, read the flags). The set holds `page[scene][side]`, `{ output, input }`, for such a clip, in place of
 `python[scene][side]`, and every clip of a listed set has exactly one of the two. A set with no such side has no `page`.
 Making one takes two steps, because the page must count the clips before the figures can be written:
 `uv run web/tests/make_set.py --set NAME` (the set, its copies and its parity frame, with no count of those sides), then
@@ -201,11 +204,23 @@ Making one takes two steps, because the page must count the clips before the fig
 `uv run web/tests/make_set.py --set NAME --page FIGURES.json` (adds `page` and changes nothing else).
 
 The seeds of a side have one entry for each effect of the profile as its file has it, in the file's order, whatever is taken
-out: the entries of the effects taken out (the prototypes of a page-only side's Python render, and the side's `without`
+out: the entries of the effects taken out (the page-only effects of a page-only side's Python render, and the side's `without`
 list) are `null`, and the page takes out the same places from the seeds as it takes out of the profile. The seeds come from the Python's
 render of the profile with those effects taken out, so they are not what a Python render of the whole profile would give
 (no such render exists). A `null` at a prototype gives the page's own seed for that place, the same on every run. In a set's
-`parity`, `without` may list effects taken out of the side for that frame only: for these two sets, the prototypes.
+`parity`, `without` may list effects taken out of the side for that frame only: the page-only effects of the set's first
+side.
+
+**Made again for FX-55** (2026-12-07): the five sets on record, `ketamine-2`, `psilocybin-1`, `lsd-1`, `dmt-1` and
+`deliriants-1`, were made again with the three commands above, since each has a side that names one of the three effects that
+stick or dim in the page (in `deliriants-1` its drafts' `drifting`, on sides that were page only already, whose figures were the
+page's before the effects stuck). No rating had been handed in. Each set was made again from its own copies of its profiles,
+put for the commands where `make_set.py` reads each profile and taken away after, so every set shows the same drafts as before,
+byte for byte, and only its figures, seeds and parity frame changed. [A first try took the profiles from `web/profiles/` as they
+were that day. The ketamine draft had gained `blinks` and a `closed` list since the sets were made (FX-47): the page draws the
+closed picture behind the eyelids where the Python draws black, so its sides in `ketamine-2` and `deliriants-1` were 135 levels
+from the Python at frames 0 to 2. That is not a change of FX-55, so the sets kept their copies.] The short test set,
+`web/tests/rate-set-24.json`, was not made again.
 
 ## Flashing
 
@@ -214,7 +229,8 @@ it from WB-42. The first screen says that the clips move and some can flash more
 pictures can trigger seizures in people with photosensitive epilepsy. (No clip of the first three sets flashes that
 much, by the count. Of the five sets, by the count of WB-44, one side flashes over 3 times a second: `s1` of `dmt-1`, the DMT
 draft at intensity 1, at 6.5 on the worst block in both scenes, where its input is 0.5 (FX-42 measured the DMT draft at 6.5 on
-the test video). No other clip of any set is over 1.5. A clip counts for what the test browser drew, and the count is the
+the test video). No other clip of any set is over 1.5. (Made again for FX-55: `s1` of `dmt-1` is still 6.5 in both scenes,
+and no other clip is over 1.) A clip counts for what the test browser drew, and the count is the
 project's own first try.) It then offers two choices of one group, neither chosen at first
 (where the device asks for reduced motion, "Reduce flashing" is):
 

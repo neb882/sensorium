@@ -311,12 +311,15 @@ the view moves or the eyes open after a blink, and swell and fade together every
   `now`.
 - `rest` runs from 0 to 1 (`web/lib/settle.js`). It starts at 1, and at 1 again after a move of the video's position, a loop,
   another profile or another version. A clip that opens from closed, as the drafts' blinks open every clip, counts that
-  opening as a blink: `rest` falls to 0.4 about 0.2 seconds in and builds back to 1 over about 2 seconds (guessed). Each new
-  frame's 18 by 32 grid of linear-light luminance is taken as `log(x + 0.002)` of each block, and `m` is the mean change of those from the frame before, as a change per frame at 30 frames a second.
-  `q` is 0 at `m` of 0.005 or less and 1 at 0.035 or more, a straight line between. While `q` is above 0, `rest` falls at
-  `1.5 * q` a second; while it is 0, `rest` climbs at `1 / build` a second, to 1. The first frame with the eyes open again after
-  they were shut (a frame's eye weight, the blinks' or the visitor's button's, back under 0.5 after reaching 0.5) multiplies
-  `rest` by 0.4. A frame is drawn with the `rest` the frames before it set.
+  opening as a blink: `rest` falls to 0.4 about 0.2 seconds in and builds back to 1 over about 2 seconds (guessed). The move
+  of each new frame is the scene's speed, in frame heights a second, from the session's follow (FX-55, `web/lib/follow.js`):
+  the distance the follow's shift of the whole picture has carried the scene over about the last half second, over those
+  seconds and the height. `q` is 0 at a speed of 0.02 or less and 1 at 0.25 or more, a straight line between
+  (`moving(speed)`). While `q` is above 0, `rest` falls at `1.5 * q` a second; while it is 0, `rest` climbs at `1 / build` a
+  second, to 1. The first frame with the eyes open again after they were shut (a frame's eye weight, the blinks' or the
+  visitor's button's, back under 0.5 after reaching 0.5) multiplies `rest` by 0.4, and so does a frame where the follow sees a
+  cut, so that a cut to a new scene knocks the view back as a blink does. A frame is drawn with the `rest` the frames before
+  it set.
 - `wave(t)` runs from 0 to 1 and depends only on `t`, `period` and the version's seed: two sines, of `period` and of 1.618
   times it, with phases from the seed, mixed 0.6 and 0.4, then `1 - (1 - w)^2`, so it spends more time near 1 than near 0.
 - The sound is drawn ahead of time, before anyone has moved, so it takes the swell and not `rest`: the course's intensity at
@@ -330,11 +333,13 @@ the view moves or the eyes open after a blink, and swell and fade together every
   `settle: missing key 'NAME'`, `settle: unknown key 'NAME'` and `settle.NAME: must be a number from LOW to HIGH` (with the
   table's figures). The page refuses the same in the same words.
 
-Standing: guessed. The figures of motion, 0.005 and 0.035, were set from measures of the forest scene of `tools/scenes.py` at
-640 by 360 (FX-51): held still, `m` was 0.0009 at most; a pan of 80 pixels a second gave 0.0296 on average; a hand-held shake of
-up to 2 pixels at random each frame gave 0.0344 on average, so a shake knocks the view back as a pan does. A hand-held shake
-counts as a move until the next order takes `q` from `lib/follow.js`'s shift of the whole picture over about half a second,
-which tells a shake from a pan (not built yet). The psilocybin draft has `{"build": 3.5, "floor": 0.8, "swell": 0.12, "period": 6}` and the LSD draft the same with `"period": 5` since FX-51 (guessed,
+Standing: guessed. The figures of a move, 0.02 and 0.25 heights a second, are guessed from a second model's readings by eye of
+works in which the camera moves (reply 051, FX-55): slow sway did not knock its patterns back, and pans of 0.43 to 0.89 heights
+a second dimmed them by 60 to 80 percent. A hand-held shake back and forth adds up to almost nothing over the half second, so
+it does not knock the view back, and a pan does; in the first half second of a run fewer seconds are kept and a shake counts
+a little more. A zoom or a walk forward gives a speed of about 0 from one shift of the whole picture, so it does not knock the
+view back either, until the follow sees more than a shift (not built yet). [From FX-51 to FX-55 the move came from the change of
+the input's 18 by 32 blocks from frame to frame, where a hand-held shake counted as much as a pan.] The psilocybin draft has `{"build": 3.5, "floor": 0.8, "swell": 0.12, "period": 6}` and the LSD draft the same with `"period": 5` since FX-51 (guessed,
 from a second model's description of Symmetric Vision's pictures, which swell and fade every 3.5 to 6.5 seconds, reply 046).
 The climb of 3.5 seconds, the fall of `1.5 * q` a second and the 0.4 a blink leaves are from a second model's measures of one
 maker's clip (reply 048, part A.4, described): a view at rest reaches full in 2.5 to 4.5 seconds, a camera move drops what has

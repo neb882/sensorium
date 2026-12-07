@@ -87,12 +87,12 @@
       null,
       null,
       null,
-      1387230932,
       null,
       null,
       null,
-      1727457785,
-      337590164,
+      null,
+      null,
+      240114669,
       null,
       null
     ]
@@ -114,10 +114,6 @@
       "s4": {
         "output": 0.5,
         "input": 0.5
-      },
-      "s5": {
-        "output": 0.5,
-        "input": 0.5
       }
     },
     "across": {
@@ -134,10 +130,6 @@
         "input": 0.5
       },
       "s4": {
-        "output": 0.5,
-        "input": 0.5
-      },
-      "s5": {
         "output": 0.5,
         "input": 0.5
       }
@@ -170,5 +162,19 @@
     "scene": "rise",
     "side": "s1",
     "seconds": 6
+  },
+  "page": {
+    "rise": {
+      "s5": {
+        "output": 0.5,
+        "input": 0.5
+      }
+    },
+    "across": {
+      "s5": {
+        "output": 0.5,
+        "input": 0.5
+      }
+    }
   }
 }

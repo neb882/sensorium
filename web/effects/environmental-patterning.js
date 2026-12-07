@@ -12,6 +12,10 @@
 // inside the frame and the one-sided difference at its edges), the cuts (dark, flat, fine texture and the ceiling)
 // and the tint.
 //
+// In the page the module says `dims` (FX-55): the session mixes its change back toward its input on a fast move
+// (lib/render.js). It is not moved: its ridges are level lines of the picture's own lightness, which move with the scene
+// already. Guessed, from a second model's readings of works in which the camera moves (reply 051). The Python does not dim it.
+//
 // The cosines take the phase less its whole part first (`fract`), which changes nothing in exact arithmetic and keeps
 // the argument small, where the software renderer's cosine is good.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
@@ -131,6 +135,8 @@ void main() {
 
 export default {
   name: 'environmental-patterning',
+  // FX-55: the change dims on a fast move (lib/render.js's Session). Not moved.
+  dims: true,
   create(gpu) {
     const lightnessProgram = gpu.program('environmental-patterning/lightness', LIGHTNESS);
     const spread = gpu.program('environmental-patterning/spread', SPREAD);
