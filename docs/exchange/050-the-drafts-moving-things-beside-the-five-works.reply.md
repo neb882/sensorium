@@ -149,3 +149,21 @@ Even so, across both clips the figure **still reads as a translucent puppet or f
 5. **Prevent `Schedule` resets across intensity ramps:** always schedule all `10` streams together and filter by `values[e.kind] > 0` in `onScreen`, so figures and spiders do not pop in mid-life when crossing `0.4` or `0.5` intensity (backed by Clip 1 `4.03`, `4.53`, `5.03 s`).
 6. **Lengthen `insects` life (`0.08 + 0.27 * u(1)` to `0.4 + 1.2 * u(1)`) and add occasional mid-path pauses:** moves insect lifetimes closer to the five works' `0.5` to `2.5 s` (median `1.1 s`) instead of `0.18` to `0.44 s` single flashes (backed by Part B.1).
 7. **Note outside `apparitions.js` (`blinks` in `deliriants-draft.json`):** `6.4 s` closed-eye intervals hid `32%` to `42.5%` of both clips, including `100%` of arm swings and the single scuttling spider; shortening closed-eye holds or spacing blinks farther apart at `0.9` to `1.0` would let FX-53's moving figures and spiders be seen continuously.
+
+---
+
+## Part C: the walkers seen from behind (`walkers` beside Work 1's two)
+
+Across Clip 1 (`3:3`) and Clip 2 (`3:2`, `3:3`, `3:4`, `3:5`, `3:6`), five `walkers` events appeared in open eyes. Comparing them directly with Work 1's two stepping walkers (`vZ3MS5itfmE`, `17.0` to `20.5 s` and `37.5` to `42.5 s`):
+
+| Property | Work 1 (`vZ3MS5itfmE`, `17.0` to `20.5 s` & `37.5` to `42.5 s`) | Draft `walkers` (Clip 1 `3:3`; Clip 2 `3:2` to `3:6`) |
+|---|---|---|
+| Size (`H`) | `0.14 H` (`17.0` to `20.5 s`); `0.14 H` to `0.11 H` (`37.5` to `42.5 s`) | Starts `0.149` to `0.174 H` (code range `0.14` to `0.20 H`), ends `0.099` to `0.116 H` |
+| Speed & travel | `0.06` to `0.07 H/s` (`0.43` to `0.55 H_fig/s`); covers `0.20` to `0.35 H` diagonally across floor over `3.5` to `5.0 s` | `0.007` to `0.010 H/s` (`0.05` to `0.07 H_fig/s`); drifts only `0.006` to `0.027 H` sideways and `0.050 H` straight up over `5.25` to `7.10 s` (`6` to `8` times slower than Work 1) |
+| Shrink | Minimal on `17.0` to `20.5 s`; `~21%` (`0.14` to `0.11 H`) on `37.5` to `42.5 s` | Fixed `33%` (`size0 * (1 - f / 3)`) on every walker |
+| Legs stepping | Visible alternating stride at `1.6` to `1.8` steps/s, seen from behind / three-quarter back | Visible vertical foot lifts (`0.07 H_fig`) and bob (`0.012 H_fig`) at `1.80` steps/s, seen straight from behind; cadence matches Work 1, but near-zero lateral travel makes it read as marching in place |
+| Where in the room they go | Walk diagonally across the lit floor strip away into dark left (`17.0` to `20.5 s`) and far-right (`37.5` to `42.5 s`) corners, fading into corner shadow | Spawn anywhere dark in the lower `0.4` of the frame (center behind table in Clip 1 `3:3`, table edge in Clip 2 `3:4`, base of closed door in Clip 2 `3:5`, left floor in Clip 2 `3:6`) and rise straight up `0.05 H`, appearing to shrink into the flat wall or table back rather than walk toward a corner |
+
+### Proposal for `walkers` (judgment separated from measurements)
+
+- Give `walkers` diagonal travel toward the nearer side edge (`dx` of `0.18` to `0.32 H` over `3.5` to `5.0 s`, giving `~0.05` to `0.07 H/s` or `~0.35` to `0.50 H_fig/s`, with `dy` `-0.03` to `-0.06 H`), reduce shrink from `33%` to `~20%` to `25%`, and shorten `hold` from `3 + 3 * u(1)` to `2.2 + 1.8 * u(1)` (`3.6` to `5.4 s` total life). Backed by the table above: starting size and `1.80` steps/s cadence already match Work 1, and adding diagonal corner-bound travel fixes the treadmill-in-place look.
