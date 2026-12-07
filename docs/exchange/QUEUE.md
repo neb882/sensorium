@@ -40,6 +40,10 @@ has no reply yet. Finish the one you are on first. Every request from 001 to 038
     maker's piece in which the picture follows the sound; three videos of a low level beside the lower half of the
     psilocybin and LSD sliders; the maker's own lesson on colour shifting; three dissociative videos beside the
     ketamine draft; and a forest that turns into the top of DMT. Changed profiles go on the branch `gm-046`.
+11. `048-other-makers-beside-the-drafts.request.md` (2026-12-06, from the answers of three outside searches): two
+    works at the low and middle of LSD and psilocybin beside the drafts, with how a view builds at rest and falls
+    back at a blink; how closed-eye pictures leave when the eyes open; two deliriant rooms and their voices; the
+    rising tone on the way into DMT, measured; and two dissociative works if 047's part D left them open.
 
 Replies 041 to 044 are whole (044's parts C and D merged on 2026-12-06), and 037's parts 3 and 6 are in (merged the
 same day). Reply 045 is whole (merged 2026-12-06; the closed-eyes fault its part C found is mended). Its part B was made before the psilocybin and LSD drafts changed that
@@ -53,7 +57,7 @@ blur with `solid` 0.46. Not taken: every change to `colour-shifting`, `tint`, `w
 `chromatic-aberration`, which turn hues, and `projections` after the dimming and the loss of colour, which showed a
 page in full colour in a dim brown room. Do not propose a turned hue for open eyes again in these two drafts.
 Reply 046's parts A and B are in (merged 2026-12-06).
-**The order now:** request 046's part C, then request 047's parts A to E in their order. Part B of 045 is not to be done
+**The order now:** finish the part you are on; then request 048's part A (three orders being built tonight rest on its timings: how fast a view builds at rest and how far it falls back at a blink or a move) and its parts B and C; then what is left of request 046's part C and request 047's parts A to E in their order; then request 048's parts D and E. Part B of 045 is not to be done
 again. For 046's part C start a new branch `gm-046` from `origin/main` as it then is; `gm-045` is not tuned further.
 Your branch `gm-044` is not tuned further.
 

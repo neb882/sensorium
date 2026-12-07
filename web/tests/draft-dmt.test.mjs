@@ -14,7 +14,7 @@ import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT } from './support.mjs';
 import { pageRender, ready, compare, samePixels, differentPixels, pictureArgs } from './pagetools.mjs';
 import { draftTests } from './drafttools.mjs';
-import { placeAt, placesOf, staysOf, WHOS } from '../effects/geometry.js';
+import { placeAt, placesOf, staysOf, foldsOf, WHOS } from '../effects/geometry.js';
 import { versionSeed } from '../lib/seed.js';
 
 /** FX-49: geometry's place in the draft's list, which its version seed is made from. */
@@ -760,6 +760,48 @@ test('FX-50: at hall 1 a hall stay of each family is black between its lines and
     assert.ok(crisp >= 2 * soft, `family ${form}: neighbours differ by ${crisp.toFixed(2)} at hall 1 and ${soft.toFixed(2)} at hall 0`);
   }
   console.log(report.join('\n'));
+});
+
+/** How far the colours of the rows one above and one below the middle row are apart, over the columns from `from` up to
+ *  `to`: the mean, over the columns where both pixels are lit (a channel over 50 levels), of 1 less the cosine of the
+ *  angle between the two colours. 0 is the same colour at any two brightnesses. */
+function colourAcrossMiddle(got, from, to) {
+  const { width, height, rgb } = got;
+  const mid = Math.floor(height / 2);
+  let total = 0;
+  let count = 0;
+  for (let x = from; x < to; x++) {
+    const a = [0, 1, 2].map((c) => rgb[((mid - 1) * width + x) * 3 + c]);
+    const b = [0, 1, 2].map((c) => rgb[((mid + 1) * width + x) * 3 + c]);
+    if (Math.max(...a) <= 50 || Math.max(...b) <= 50) continue;
+    const dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    total += 1 - dot / (Math.hypot(...a) * Math.hypot(...b));
+    count += 1;
+  }
+  return { apart: count ? total / count : 0, count };
+}
+
+test('a spiral hall whose arms are not a multiple of 3 keeps each arm\'s colour across the line where the angle wraps', async () => {
+  // The angle wraps along the middle row, left of the centre. Counted on without end, the arms' three colours broke
+  // there in halls of 8, 14 and 16 arms (seen on the published page, 2026-12-06).
+  let found = null;
+  for (let seed = 1; seed < 2000 && !found; seed++) {
+    const { lengths, starts, list } = stays(seed, 14, 56);
+    for (let n = 1; n < list.length && !found; n++) {
+      const folds = foldsOf(HALL.folds, list[n].factor);
+      if (list[n].who === 2 && list[n].form === 2 && folds % 3 !== 0) found = { seed, n, folds, middle: starts[n] + lengths[n] / 2 };
+    }
+  }
+  assert.ok(found, 'no seed up to 1999 has a spiral hall whose arms are not a multiple of 3');
+  const got = await drawGeometry(session.page, pictures.scene, { ...HALL, hall: 1 }, found.middle + 4, found.seed, { sinceTop: found.middle, topLasts: 56 });
+  const edge = Math.floor(got.width * 0.08);
+  const centre = Math.floor(got.width / 2);
+  const reach = Math.floor(got.width * 0.12);
+  const left = colourAcrossMiddle(got, edge, centre - reach);
+  const right = colourAcrossMiddle(got, centre + reach, got.width - edge);
+  console.log(`  spiral hall of ${found.folds} arms (seed ${found.seed}, stay ${found.n}), ${got.width} by ${got.height}: colours across the middle row are ${left.apart.toFixed(3)} apart on the left (${left.count} columns) and ${right.apart.toFixed(3)} on the right (${right.count})`);
+  assert.ok(left.count >= 10 && right.count >= 10, `lit columns on each side: ${left.count} and ${right.count}`);
+  assert.ok(left.apart < 2 * right.apart + 0.03, `the left of the centre changes colour across the middle row: ${left.apart.toFixed(3)} against ${right.apart.toFixed(3)} on the right`);
 });
 
 test('FX-50: a hall stay draws the same pixels twice; with nothing drawn it is the input, and the draft at 0 is the input there', async () => {
