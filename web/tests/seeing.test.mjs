@@ -125,9 +125,11 @@ test('with no profile one effect is listed once a slider of it is moved, and the
     assert.deepEqual(Object.fromEntries(have), {
       apparitions: null,
       geometry: 'https://effectindex.com/effects/geometry',
+      'long-shadows': null,
       projections: null,
       transformations: 'https://effectindex.com/effects/transformations',
       tunnel: null,
+      twitches: null,
     });
   } finally {
     await page.close();

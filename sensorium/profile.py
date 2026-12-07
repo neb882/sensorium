@@ -196,6 +196,9 @@ LIGHT_RANGE = (0.0, 0.25)
 ARRIVE_RANGE = (0.0, 5.0)
 LIGHT = 0.03
 ARRIVE = 0.6
+# WB-50: how long the closed picture lingers once the eyes open, in seconds, and what it is when left out. Guessed.
+LINGER_RANGE = (0.0, 5.0)
+LINGER = 0.0
 
 
 @dataclass(frozen=True)
@@ -207,6 +210,8 @@ class Closed:
     effects: tuple[EffectUse, ...]
     light: float | Curve = LIGHT
     arrive: float = ARRIVE
+    # WB-50: the seconds the closed picture lingers in the dark parts of the scene once the eyes open; 0 for none.
+    linger: float = LINGER
     # The prototypes the list names, in their order, which the page alone draws.
     prototypes: tuple[str, ...] = ()
 
@@ -215,9 +220,9 @@ def _closed(raw, problems: list[str]) -> Closed | None:
     """The profile's `closed`, checked: the page's `checkClosed` refuses the same things in the same words. No message
     repeats the value given."""
     if not isinstance(raw, dict):
-        problems.append('closed: must be an object with "effects", and optionally "light" and "arrive"')
+        problems.append('closed: must be an object with "effects", and optionally "light", "arrive" and "linger"')
         return None
-    for key in sorted(set(raw) - {"effects", "light", "arrive"}):
+    for key in sorted(set(raw) - {"effects", "light", "arrive", "linger"}):
         problems.append(f"closed: unknown key {key!r}")
     effects: list[EffectUse] = []
     prototypes: list[str] = []
@@ -247,7 +252,14 @@ def _closed(raw, problems: list[str]) -> Closed | None:
             arrive = float(raw["arrive"])
         else:
             problems.append(f"closed.arrive: must be a number of seconds from {least:g} to {most:g}")
-    return Closed(tuple(effects), light, arrive, tuple(prototypes))
+    shortest, longest = LINGER_RANGE
+    linger = LINGER
+    if "linger" in raw:
+        if _number(raw["linger"]) and shortest <= raw["linger"] <= longest:
+            linger = float(raw["linger"])
+        else:
+            problems.append(f"closed.linger: must be a number of seconds from {shortest:g} to {longest:g}")
+    return Closed(tuple(effects), light, arrive, linger, tuple(prototypes))
 
 
 @dataclass(frozen=True)

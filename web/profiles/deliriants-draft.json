@@ -48,6 +48,54 @@
       }
     },
     {
+      "effect": "long-shadows",
+      "standing": "guessed",
+      "source": "FX-52 (2026-12-06): viewers of deliriant replications single out a shadow that slowly grows long (\"the fan's shadow becoming long is too accurate\"), in a model's description of works that nobody here has watched (docs/research/outside-searches/gemini-chat.md); Nothing flows and nothing is patterned: the dark of one shadow reaches out in one direction, over 14 seconds, holds 4, draws back over 3 and rests 5, then another place and another direction. Nothing below 0.5 of the slider, then `amount` up to 0.85 at the top, which reaches about 0.15 of the height (1 and 0.18 until 2026-12-07; reply 048, part C, measured shadows that grow to 0.10 to 0.16 of the height over 10 to 15 seconds and draw back over 2 to 4, by the second model's reading); the other figures (14 seconds, a disc of 0.3 of the height, dark under 0.12 in linear light) are the order's guesses. First in the list, after the drifting and before the blur. The seed of each effect is taken from its place in the list, so putting this entry in moved every effect after it (the blur, projections, apparitions, jolts, blinks) to another seed than before, as another version of the page would: a side-by-side clip against the draft before FX-52 differs in more than this effect. Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            0
+          ],
+          [
+            1,
+            0.85
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "twitches",
+      "standing": "guessed",
+      "source": "FX-52 (2026-12-06): viewers of deliriant replications single out ordinary things in the room that give small sudden twitches, in a model's description of works that nobody here has watched (docs/research/outside-searches/gemini-chat.md); Now and then, every 3.5 seconds more or less (6 until 2026-12-07; reply 048, part C, timed twitches about every 2.5 to 4 seconds in two references, by the second model's reading) (made up to 0.6 of itself longer or shorter, never under a second), a patch of 0.12 of the height, where the scene's light changes most, is read from 0.012 of the height away for a tenth of a second and then from its own place again. Nothing below 0.5 of the slider, then `amount` up to 1 at the top. Second in the list, after the long shadows and before the blur. The seed of each effect is taken from its place in the list, so putting this entry in moved every effect after it (the blur, projections, apparitions, jolts, blinks) to another seed than before, as another version of the page would: a side-by-side clip against the draft before FX-52 differs in more than this effect. Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            0
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "every": [
+          [
+            0,
+            3.5
+          ]
+        ]
+      }
+    },
+    {
       "effect": "visual-acuity-suppression",
       "standing": "guessed",
       "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): soft all over and softer toward the edges. A round blur, stronger at the outer part (place -0.4): 0.006 of the height at 0.2, 0.011 at 0.5, 0.015 at 1. The things come after it with a softness of their own. Guessed; nobody has rated it.",
@@ -763,7 +811,7 @@
     {
       "effect": "heartbeat",
       "standing": "guessed",
-      "source": "docs/SOUND.md: video 5's slow heartbeat. AU-10: none below intensity 0.4, 0.4 at 0.5 and 0.8 at 1, slowing from 55 to 48 beats a minute. Guessed; nobody has listened to it.",
+      "source": "docs/SOUND.md: video 5's slow heartbeat. AU-10: none below intensity 0.4, 0.4 at 0.5 and 0.8 at 1, quickening from 72 to 84 beats a minute (slowing from 55 to 48 until 2026-12-07; reply 048, part C, measured about 76 a minute, 67 to 92, in the references' heartbeats, by the second model's reading). Guessed; nobody has listened to it.",
       "params": {
         "amount": [
           [
@@ -786,11 +834,11 @@
         "rate": [
           [
             0,
-            55.0
+            72.0
           ],
           [
             1,
-            48.0
+            84.0
           ]
         ]
       }

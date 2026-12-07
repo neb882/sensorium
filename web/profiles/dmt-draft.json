@@ -2353,6 +2353,7 @@
       ]
     ],
     "arrive": 1.2,
+    "linger": 1,
     "effects": [
       {
         "effect": "visual-noise",

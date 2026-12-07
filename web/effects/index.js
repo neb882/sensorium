@@ -36,9 +36,11 @@ import jolts from './jolts.js';
 import visualDisconnection from './visual-disconnection.js';
 import geometry from './geometry.js';
 import apparitions from './apparitions.js';
+import longShadows from './long-shadows.js';
 import projections from './projections.js';
 import transformations from './transformations.js';
 import tunnel from './tunnel.js';
+import twitches from './twitches.js';
 
 export default [
   colourEnhancement,
@@ -72,7 +74,9 @@ export default [
   visualDisconnection,
   apparitions,
   geometry,
+  longShadows,
   projections,
   transformations,
   tunnel,
+  twitches,
 ];

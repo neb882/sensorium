@@ -288,18 +288,23 @@ export const CLOSED_LIGHT_RANGE = [0, 0.25];
 export const CLOSED_ARRIVE_RANGE = [0, 5];
 export const CLOSED_LIGHT = 0.03;
 export const CLOSED_ARRIVE = 0.6;
+// WB-50: the range of `linger` in seconds, and what it is when left out. The same numbers as LINGER_RANGE and LINGER in
+// sensorium/profile.py. Guessed.
+export const CLOSED_LINGER_RANGE = [0, 5];
+export const CLOSED_LINGER = 0;
 
 /**
- * `_closed` of the Python (FX-47): the profile's `closed`, checked, as `{ effects, light, arrive }`, or null. `effects` is a list
- * in the shape of the profile's own, `light` a number or a curve over intensity from 0 to 0.25 (a curve as `[[x, y], ...]`), and
- * `arrive` a number of seconds from 0 to 5. The same refusals in the same words, none repeating a value given.
+ * `_closed` of the Python (FX-47): the profile's `closed`, checked, as `{ effects, light, arrive, linger }`, or null. `effects` is
+ * a list in the shape of the profile's own, `light` a number or a curve over intensity from 0 to 0.25 (a curve as `[[x, y], ...]`),
+ * and `arrive` and `linger` (WB-50) numbers of seconds from 0 to 5. The same refusals in the same words, none repeating a value
+ * given.
  */
 function checkClosed(raw, byName, inPage, problems) {
   if (!isObject(raw)) {
-    problems.push('closed: must be an object with "effects", and optionally "light" and "arrive"');
+    problems.push('closed: must be an object with "effects", and optionally "light", "arrive" and "linger"');
     return null;
   }
-  for (const key of Object.keys(raw).filter((k) => !['effects', 'light', 'arrive'].includes(k)).sort()) problems.push(`closed: unknown key ${quote(key)}`);
+  for (const key of Object.keys(raw).filter((k) => !['effects', 'light', 'arrive', 'linger'].includes(k)).sort()) problems.push(`closed: unknown key ${quote(key)}`);
   let effects = [];
   if (!('effects' in raw)) problems.push("closed: missing key 'effects'");
   else if (!Array.isArray(raw.effects)) problems.push('closed.effects: must be a list');
@@ -324,7 +329,13 @@ function checkClosed(raw, byName, inPage, problems) {
     if (!(isNumber(raw.arrive) && raw.arrive >= least && raw.arrive <= most)) problems.push(`closed.arrive: must be a number of seconds from ${least} to ${most}`);
     else arrive = raw.arrive;
   }
-  return { effects, light, arrive };
+  const [shortest, longest] = CLOSED_LINGER_RANGE;
+  let linger = CLOSED_LINGER;
+  if ('linger' in raw) {
+    if (!(isNumber(raw.linger) && raw.linger >= shortest && raw.linger <= longest)) problems.push(`closed.linger: must be a number of seconds from ${shortest} to ${longest}`);
+    else linger = raw.linger;
+  }
+  return { effects, light, arrive, linger };
 }
 
 /** The field's grey behind the eyelids at this intensity (FX-47): the profile's `closed.light`, a number or a curve, or 0.03. */

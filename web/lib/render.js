@@ -60,20 +60,29 @@ void main() {
 }`;
 
 // Closed eyes (FX-47): mix(mix(open, field, uP), closed, uW) on the sRGB-encoded numbers, the space the guard's blend mixes
-// in, each picture clamped to 0 to 1 first as `present` clamps it. The field is one flat grey. With `uW` at 0, `uClosed` is
-// not read for anything that shows. At 1 the result is the closed picture's own numbers.
+// in, each picture clamped to 0 to 1 first as `present` clamps it. The field is one flat grey. With `uW` and `uL` at 0,
+// `uClosed` is not read for anything that shows. At `uW` 1 the result is the closed picture's own numbers.
+// The linger (WB-50): where `uL` is above 0, each pixel then takes the brighter of itself and the closed picture by a share of
+// `uL` that falls as the scene (`open`) is brighter: uL * (1 - lum(open)), with lum the Rec. 709 weights on the sRGB numbers.
+// It never darkens a pixel, and where the result is the closed picture already it changes nothing. At 0 it is not run.
 const MIX = `
 uniform sampler2D uImage;
 uniform sampler2D uClosed;
 uniform float uField;
 uniform float uP;
 uniform float uW;
+uniform float uL;
 out vec4 outColour;
 void main() {
   ivec2 here = ivec2(gl_FragCoord.xy);
   vec3 open = clamp(texelFetch(uImage, here, 0).rgb, 0.0, 1.0);
   vec3 shut = clamp(texelFetch(uClosed, here, 0).rgb, 0.0, 1.0);
-  outColour = vec4(mix(mix(open, vec3(uField), uP), shut, uW), 1.0);
+  vec3 colour = mix(mix(open, vec3(uField), uP), shut, uW);
+  if (uL > 0.0) {
+    float share = uL * (1.0 - dot(open, vec3(0.2126, 0.7152, 0.0722)));
+    colour = mix(colour, max(colour, shut), share);
+  }
+  outColour = vec4(colour, 1.0);
 }`;
 
 /** A copy of the pixels made without the graphics card, with every alpha set to 255 (alpha in a loaded picture is ignored). */
@@ -158,14 +167,24 @@ export class Session {
   }
 
   /**
+   * The first active `blinks` of the list's `view` of this frame (FX-47), told the profile's `closed.linger` (WB-50), or null
+   * where there is none or no `closed`.
+   */
+  blinkView(values, info, active) {
+    if (!this.closed) return null;
+    const i = this.effects.findIndex((effect, k) => effect.name === 'blinks' && active[k]);
+    if (i < 0 || typeof this.instances[i].view !== 'function') return null;
+    return this.instances[i].view(values[i], info, this.closed.linger ?? 0);
+  }
+
+  /**
    * How far the profile's own blinks hold the view shut at this frame (FX-47): `w_b = c * smooth(e / arrive)`, from the
    * first active `blinks` of the list (its `view`), 0 where there is none or no `closed`. A pure function of the frame.
    */
   blinkWeight(values, info, active) {
-    if (!this.closed) return 0;
-    const i = this.effects.findIndex((effect, k) => effect.name === 'blinks' && active[k]);
-    if (i < 0 || typeof this.instances[i].view !== 'function') return 0;
-    const { c, e } = this.instances[i].view(values[i], info);
+    const view = this.blinkView(values, info, active);
+    if (!view) return 0;
+    const { c, e } = view;
     if (!(c > 0)) return 0;
     const arrive = this.closed.arrive ?? CLOSED_ARRIVE;
     return c * (arrive > 0 ? smooth(e / arrive) : 1);
@@ -178,10 +197,49 @@ export class Session {
     return eyes.p * (arrive > 0 ? smooth((eyes.since ?? 0) / arrive) : 1);
   }
 
+  /** `smooth(e / arrive)` with the profile's `arrive` (0.6 with no `closed`), and 1 where `arrive` is 0: how far the closed picture has arrived. */
+  arrived(e) {
+    const arrive = this.closed?.arrive ?? CLOSED_ARRIVE;
+    return arrive > 0 ? smooth(e / arrive) : 1;
+  }
+
+  /**
+   * The button's share of the linger (WB-50): once the button is let go, `w0 * (1 - smooth(gone / linger))`, with `gone` the
+   * seconds since the release and `w0` the button's weight at the release, `from * smooth(since / arrive)` (`from`, `p` at the
+   * release, and `since`, `e_p` as it is held after a release), so that the linger starts from what was seen. 0 while the
+   * button is held (no `from` or `gone`), past the linger, and where the profile's `closed.linger` is 0 or there is no `closed`.
+   */
+  buttonLinger(eyes) {
+    const linger = this.closed?.linger ?? 0;
+    if (!(linger > 0) || !eyes || !(eyes.from > 0)) return 0;
+    const { gone } = eyes;
+    if (!(typeof gone === 'number' && gone >= 0 && gone < linger)) return 0;
+    return Math.min(eyes.from, 1) * this.arrived(eyes.since ?? 0) * (1 - smooth(gone / linger));
+  }
+
+  /**
+   * The lingering share `L` of this frame (WB-50), 0 to 1: the larger of the blink's and the button's (`buttonLinger`). The
+   * blink's is `w0 * (1 - smooth(a / linger))` while `a`, the seconds since its lids began to open, is under `linger`, with
+   * `w0 = c0 * smooth(e0 / arrive)` the blink's weight as its lids began to open (`c0` its `closed`, `e0` its `shut`), so that
+   * a blink shorter than `arrive` lingers no more than it showed. 0 where the profile's `closed.linger` is 0 or there is no
+   * `closed`. The caller makes it 0 at intensity 0 and while the eyes are held open. A pure function of the frame and `eyes`.
+   */
+  lingerShare(values, info, active, eyes) {
+    const linger = this.closed?.linger ?? 0;
+    if (!(linger > 0)) return 0;
+    let share = 0;
+    const view = this.blinkView(values, info, active);
+    if (view && typeof view.a === 'number' && view.a >= 0 && view.a < linger && view.c0 > 0) {
+      share = Math.min(view.c0, 1) * this.arrived(view.e0 ?? 0) * (1 - smooth(view.a / linger));
+    }
+    return Math.max(share, this.buttonLinger(eyes));
+  }
+
   /**
    * The closed picture, as a texture the caller releases: `closed.effects` drawn over a flat picture of the field's grey at
-   * the given 8-bit `level`. Its clock is `eyes.seconds` while the button is down (and every frame is new to it), and the
-   * frame's own otherwise. With no `closed`, or an empty list, it is the flat field.
+   * the given 8-bit `level`. Its clock is `eyes.seconds` while the button is down and while the button's linger runs
+   * (WB-50; and every frame is new to it), and the frame's own otherwise. With no `closed`, or an empty list, it is the flat
+   * field.
    */
   closedPicture(level, closedValues, info, eyes) {
     const { gpu } = this.renderer;
@@ -195,7 +253,7 @@ export class Session {
     gpu.upload(field, width, height, flat);
     if (!this.closedSession) return field;
     closedCounts.pictures += 1;
-    const button = Boolean(eyes && eyes.p > 0);
+    const button = Boolean(eyes && (eyes.p > 0 || this.buttonLinger(eyes) > 0));
     const repeat = button ? false : info.repeat;
     if (!repeat) this.closedIndex = this.closedFrames++;
     const closedInfo = closedInfoOf(info, this.closedIndex, button ? eyes : null);
@@ -251,11 +309,16 @@ export class Session {
    * the read-back, where `w` is the larger of the profile's own blinks (`blinkWeight`) and the button (`buttonWeight`).
    * With `p` and `w` both 0 neither the closed picture nor the pass is drawn, and nothing drawn differs. Where the guard's
    * blend softens toward the input, its input is the input mixed toward the field by the larger of `p` and `w`.
-   * With `open` the eyes are held open: `p` and `w` are 0, whatever the blinks and the button say. [The camera's warm-up shows
+   * The linger (WB-50): `L`, the larger of the blink's and the button's lingering share (`lingerShare`; `eyes` may then
+   * carry `from` and `gone`), keeps the closed picture drawn after the eyes open, and the mix pass takes each pixel toward the
+   * brighter of itself and the closed picture by `L * (1 - lum(open))`. `L` is 0 where the profile's `closed.linger` is 0,
+   * with `intensity` 0 (the frame's intensity, which a caller gives; left out, null, it is not known and does not stop the
+   * linger) and with `open`; then nothing drawn differs.
+   * With `open` the eyes are held open: `p`, `w` and `L` are 0, whatever the blinks and the button say. [The camera's warm-up shows
    * its frames as they are (WB-33), with a `damp` of 0. A profile whose blinks held the view shut at that moment gave the field
    * in place of the camera's frame: the ketamine draft did on 2026-12-06, the day its blinks were added.]
    */
-  frame(image, values, info, { blocks = false, damp = 1, show = true, read = true, timing = null, dark = 0, closedValues = null, light = null, eyes = null, open = false } = {}) {
+  frame(image, values, info, { blocks = false, damp = 1, show = true, read = true, timing = null, dark = 0, closedValues = null, light = null, eyes = null, open = false, intensity = null } = {}) {
     info = checkedInfo(info);
     const began = timing ? performance.now() : 0;
     let counted = 0;
@@ -281,8 +344,9 @@ export class Session {
 
     const p = !open && eyes && eyes.p > 0 ? Math.min(eyes.p, 1) : 0;
     const w = open ? 0 : Math.max(this.blinkWeight(values, info, active), this.buttonWeight(eyes));
+    const linger = open || intensity === 0 ? 0 : Math.min(this.lingerShare(values, info, active, eyes), 1);
 
-    if (!active.some(Boolean) && !(dark > 0) && !(p > 0)) {
+    if (!active.some(Boolean) && !(dark > 0) && !(p > 0) && !(linger > 0)) {
       // Every effect is off: the output is the input's pixels, copied on the processor. An effect that watches
       // the frames while it is off still sees this one.
       this.instances.forEach((instance, i) => instance.observe?.({ input: source, values: values[i], info, width, height }));
@@ -299,19 +363,19 @@ export class Session {
 
     let base = source; // what the guard's blend softens toward
     let baseHeld = null;
-    if (p > 0 || w > 0) {
+    if (p > 0 || w > 0 || linger > 0) {
       const level = fieldLevel(light ?? CLOSED_LIGHT);
       const field = level / 255;
-      const shut = w > 0 ? this.closedPicture(level, closedValues, info, eyes) : null;
+      const shut = w > 0 || linger > 0 ? this.closedPicture(level, closedValues, info, eyes) : null;
       const mixed = gpu.acquire(width, height, BETWEEN);
-      gpu.pass({ program: this.renderer.mix, inputs: { uImage: current, uClosed: shut ?? current }, uniforms: { uField: field, uP: p, uW: w }, target: mixed });
+      gpu.pass({ program: this.renderer.mix, inputs: { uImage: current, uClosed: shut ?? current }, uniforms: { uField: field, uP: p, uW: w, uL: linger }, target: mixed });
       closedCounts.mixes += 1;
       if (shut) gpu.release(shut);
       if (held) gpu.release(held);
       held = current = mixed;
       if (damp < 1) {
         baseHeld = base = gpu.acquire(width, height, BETWEEN);
-        gpu.pass({ program: this.renderer.mix, inputs: { uImage: source, uClosed: source }, uniforms: { uField: field, uP: Math.max(p, w), uW: 0 }, target: base });
+        gpu.pass({ program: this.renderer.mix, inputs: { uImage: source, uClosed: source }, uniforms: { uField: field, uP: Math.max(p, w), uW: 0, uL: 0 }, target: base });
       }
     }
 
