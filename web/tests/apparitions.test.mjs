@@ -6,8 +6,9 @@
 //   - The place: every thing's centre lies where the coarse light is under the frame's median, on the darkest test
 //     picture (`sensorium synth chart`) and on the test video's frame 60, each held still and drawn for 40 seconds at 6
 //     frames a second with every kind at 1, `dark` at 0 (the loosest it allows). The coarse light is worked out here on
-//     its own, from the picture: the linear luminance blurred by a Gaussian of a twentieth of the height. The drawn count
-//     never passes the cap there either.
+//     its own, from the picture, as the module's comment says it is: the linear luminance averaged over boxes of a
+//     thirty-sixth of the height and blurred on them by a Gaussian of a twentieth of the height (FX-54; before, the whole
+//     picture blurred). The drawn count never passes the cap there either.
 //   - The camera (FX-45): on a window of the forest moving by (12, 5) a frame (web/tests/followtools.mjs), with only
 //     figures on and `dark` 0, a figure on screen for all twelve frames is drawn at its place moved with the scene: its
 //     entry of `seen.placed` less the scene's place stays within 2 pixels. On a still picture every place stays where it
@@ -23,7 +24,8 @@ import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, rgbToRgba, tempFolder } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import { installForest } from './followtools.mjs';
-import { Schedule, onScreen, capOf, KINDS, eventOf, sizeOf, poseOf, middleOf, STREAMS, movesOf, postureOf, walkOf, scuttleOf, footOf, shownOf, envelope } from '../effects/apparitions.js';
+import fs from 'node:fs';
+import { Schedule, onScreen, capOf, KINDS, eventOf, sizeOf, poseOf, middleOf, STREAMS, movesOf, postureOf, walkOf, scuttleOf, footOf, shownOf, envelope, strideOf, weightOf, solidOf } from '../effects/apparitions.js';
 
 const ALL = { figures: 1, walkers: 1, spiders: 1, insects: 1, busy: 1, blur: 0.004, dark: 0.5 };
 
@@ -68,30 +70,58 @@ test('the schedule can be sought: a time reached directly shows what it shows wh
   }
 });
 
-/** The linear luminance of RGBA bytes, blurred by a Gaussian of `sigma` pixels (mirrored at the edges). */
-function coarse(data, width, height, sigma) {
+/**
+ * The coarse light of RGBA bytes as the module's comment says it is worked out, here on its own: the linear luminance
+ * averaged over boxes of a thirty-sixth of the height (the part of a box outside the picture left out), blurred on the
+ * boxes by a Gaussian of a twentieth of the height (its weights to three sigma, the edges held), and read at a point
+ * between the boxes' centres. `light(x, y)` and the boxes' median. [Until FX-54 the test blurred the whole picture
+ * instead, mirrored at the edges. On the chart (256 by 192, boxes of 5) that reads up to 6 percent off the boxes: FX-54's
+ * schedule put a figure at (59.1, 129.7), where the boxes read 0.2373 under their median 0.2383 and the whole picture
+ * 0.2527 over its 0.2407.]
+ */
+function coarse(data, width, height) {
   const lin = new Float64Array(256);
   for (let i = 0; i < 256; i++) { const c = i / 255; lin[i] = c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }
-  const lum = new Float64Array(width * height);
-  for (let k = 0; k < width * height; k++) lum[k] = 0.2126 * lin[data[4 * k]] + 0.7152 * lin[data[4 * k + 1]] + 0.0722 * lin[data[4 * k + 2]];
-  const radius = Math.ceil(3 * sigma);
+  const step = Math.max(1, Math.round(height / 36));
+  const w = Math.ceil(width / step);
+  const h = Math.ceil(height / step);
+  const boxes = new Float64Array(w * h);
+  for (let by = 0; by < h; by++) for (let bx = 0; bx < w; bx++) {
+    let sum = 0, count = 0;
+    for (let y = by * step; y < Math.min(height, by * step + step); y++) for (let x = bx * step; x < Math.min(width, bx * step + step); x++) {
+      const k = 4 * (y * width + x);
+      sum += 0.2126 * lin[data[k]] + 0.7152 * lin[data[k + 1]] + 0.0722 * lin[data[k + 2]];
+      count++;
+    }
+    boxes[by * w + bx] = sum / count;
+  }
+  const sigma = (0.05 * height) / step;
+  const radius = Math.max(1, Math.ceil(3 * sigma));
   const weights = [];
   for (let o = -radius; o <= radius; o++) weights.push(Math.exp(-0.5 * (o / sigma) ** 2));
   const total = weights.reduce((a, b) => a + b, 0);
-  const mirror = (i, n) => { while (i < 0 || i >= n) i = i < 0 ? -i - 1 : 2 * n - i - 1; return i; };
-  const across = new Float64Array(width * height);
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+  const held = (i, n) => Math.min(Math.max(i, 0), n - 1);
+  const across = new Float64Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     let sum = 0;
-    for (let o = -radius; o <= radius; o++) sum += weights[o + radius] * lum[y * width + mirror(x + o, width)];
-    across[y * width + x] = sum / total;
+    for (let o = -radius; o <= radius; o++) sum += weights[o + radius] * boxes[y * w + held(x + o, w)];
+    across[y * w + x] = sum / total;
   }
-  const out = new Float64Array(width * height);
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+  const lum = new Float64Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     let sum = 0;
-    for (let o = -radius; o <= radius; o++) sum += weights[o + radius] * across[mirror(y + o, height) * width + x];
-    out[y * width + x] = sum / total;
+    for (let o = -radius; o <= radius; o++) sum += weights[o + radius] * across[held(y + o, h) * w + x];
+    lum[y * w + x] = sum / total;
   }
-  return out;
+  const light = (x, y) => {
+    const gx = Math.min(Math.max(x / step - 0.5, 0), w - 1);
+    const gy = Math.min(Math.max(y / step - 0.5, 0), h - 1);
+    const x0 = Math.floor(gx), y0 = Math.floor(gy), x1 = Math.min(x0 + 1, w - 1), y1 = Math.min(y0 + 1, h - 1);
+    const fx = gx - x0, fy = gy - y0;
+    const at = (i, j) => lum[j * w + i];
+    return (at(x0, y0) * (1 - fx) + at(x1, y0) * fx) * (1 - fy) + (at(x0, y1) * (1 - fx) + at(x1, y1) * fx) * fy;
+  };
+  return { light, median: Float64Array.from(lum).sort()[Math.floor(lum.length / 2)] };
 }
 
 let site, browser, session, folder;
@@ -146,17 +176,14 @@ for (const [label, source] of [['the darkest test picture (chart)', 'chart'], ['
       picture = { width, height, b64: Buffer.from(rgbToRgba(rgb)).toString('base64') };
     }
     const got = await placesOn(session.page, picture, source);
-    const light = coarse(got.data, got.width, got.height, 0.05 * got.height);
-    const median = Float64Array.from(light).sort()[Math.floor(light.length / 2)];
+    const { light, median } = coarse(got.data, got.width, got.height);
     const kinds = new Set(got.places.map((p) => p.kind));
     console.log(`# ${label}: ${got.places.length} places (${[...kinds].join(', ')}), at most ${got.most} on a frame`);
     assert.ok(got.places.length >= 10, `only ${got.places.length} places were found`);
     assert.equal(kinds.size, 4, 'every kind was placed');
     assert.ok(got.most <= capOf(ALL.busy));
     for (const p of got.places) {
-      const x = Math.min(got.width - 1, Math.max(0, Math.round(p.x)));
-      const y = Math.min(got.height - 1, Math.max(0, Math.round(p.y)));
-      const here = light[y * got.width + x];
+      const here = light(p.x, p.y);
       assert.ok(here < median, `a ${p.kind} at (${p.x.toFixed(1)}, ${p.y.toFixed(1)}) sits where the light is ${here.toFixed(4)}, at or over the median ${median.toFixed(4)}`);
     }
   });
@@ -470,7 +497,9 @@ function eventAt(seed, kind, n, start = 0) {
 const FIELDS = ['ax', 'ay', 'size', 'angle', 'phase', 'sway', 'look'];
 const pick = (pose) => Object.fromEntries(FIELDS.map((f) => [f, pose[f]]));
 
-test('FX-53: with stir, cross and scuttle at 0, or left out, every pose is as before', () => {
+// FX-54 changed the walkers' walk on purpose (its own test is below): for a walker the two ways are held equal to each
+// other, and for the other kinds to the poses before FX-53.
+test('FX-53: with stir, cross and scuttle at 0, or left out, every pose is as before (a walker\'s as FX-54 walks it)', () => {
   const place = { x: 300, y: 280 };
   const zero = { stir: 0, cross: 0, scuttle: 0, found: { ...place } };
   let count = 0;
@@ -480,9 +509,9 @@ test('FX-53: with stir, cross and scuttle at 0, or left out, every pose is as be
         const e = eventAt(seed, kind, n, 3);
         for (let i = 0; i < 20; i++) {
           const t = e.start + ((i + 0.5) / 20) * (e.end - e.start);
-          const want = poseBefore(e, place, t, H);
+          const want = kind === 'walkers' ? pick(poseOf(e, place, t, H, W, zero)) : poseBefore(e, place, t, H);
           assert.deepEqual(pick(poseOf(e, place, t, H, W, zero)), want, `${kind} ${seed} ${n} at ${t}`);
-          assert.deepEqual(pick(poseOf(e, place, t, H)), want);
+          assert.deepEqual(pick(poseOf(e, place, t, H, W)), want);
           count++;
         }
       }
@@ -551,7 +580,7 @@ test('FX-53: a walking figure\'s planted foot keeps still on the floor: over eac
         };
         for (let t = e.start + e.fin; t < e.end - e.fout; t += 0.002) {
           const pose = poseOf(e, found, t, H, W, kept);
-          const [thigh, knee] = pose.stride.slice(2 * leg, 2 * leg + 2);
+          const [thigh, knee] = pose.stride.slice(3 * leg, 3 * leg + 2);
           if (knee === 0) run.push(pose.ax + pose.facing * size * footOf(thigh, knee));
           else finish();
         }
@@ -564,7 +593,7 @@ test('FX-53: a walking figure\'s planted foot keeps still on the floor: over eac
   assert.ok(stances > 200);
 });
 
-test('FX-53: stir: at 1 every beat that fits moves, at 0.5 about half, at 0 none, and each of the four movements occurs', () => {
+test('FX-53: stir: at 1 every beat that fits moves, at 0.5 about half, at 0 none, and each of the three movements occurs (FX-54: no head)', () => {
   const fits = (b, e) => (b.kind === 'glide' ? b.start + b.rise : b.end) <= e.end - e.fout;
   const kinds = new Set();
   const tally = { 1: [0, 0], 0.5: [0, 0], 0: [0, 0] };
@@ -572,7 +601,7 @@ test('FX-53: stir: at 1 every beat that fits moves, at 0.5 about half, at 0 none
     const e = eventAt(5, 'figures', n);
     for (const stir of [1, 0.5, 0]) {
       for (const b of movesOf(e, stir)) {
-        assert.ok(b.end - b.start >= 2 - 1e-9 && b.end - b.start <= 4 + 1e-9);
+        assert.ok(b.end - b.start >= 1.5 - 1e-9 && b.end - b.start <= 3 + 1e-9);
         assert.ok(b.rise <= b.end - b.start - 0.3 + 1e-9, `an in-time of ${b.rise} in a beat of ${b.end - b.start}`);
         if (!fits(b, e)) { assert.equal(b.moving, false); continue; }
         tally[stir][0] += 1;
@@ -586,7 +615,7 @@ test('FX-53: stir: at 1 every beat that fits moves, at 0.5 about half, at 0 none
   const half = tally[0.5][1] / tally[0.5][0];
   assert.ok(half >= 0.4 && half <= 0.6, `at stir 0.5, ${half} of the beats move`);
   assert.equal(tally[0][1], 0, 'at stir 0 a beat moved');
-  assert.deepEqual([...kinds].sort(), ['arm', 'glide', 'head', 'lean']);
+  assert.deepEqual([...kinds].sort(), ['arm', 'glide', 'lean']);
 });
 
 test('FX-53: a glide\'s shift is kept through the rest of the figure\'s life', () => {
@@ -800,7 +829,9 @@ function keptOn(page, { kind, first, then }) {
   return page.evaluate(async ({ kind, first, then }) => {
     const tools = await import('./effects/apparitions.js');
     const image = window.mottleOf(100, 160);
-    const values = { figures: 0, walkers: 0, spiders: 0, insects: 0, busy: 0, blur: 0.004, dark: 0, stir: 0, cross: 0, scuttle: 0, [kind]: 1, ...first };
+    // `busy` 1 since FX-54: the things of the kinds that are off now hold places under the cap, and at `busy` 0 (a cap of
+    // 1) a spider was seldom let on.
+    const values = { figures: 0, walkers: 0, spiders: 0, insects: 0, busy: 1, blur: 0.004, dark: 0, stir: 0, cross: 0, scuttle: 0, [kind]: 1, ...first };
     const params = Object.fromEntries(Object.entries(values).map(([name, v]) => [name, tools.KINDS.includes(name) ? [[0, 0], [1, v]] : [[0, v]]]));
     const profile = { format: 1, name: 'apparitions-kept', class: 'test', about: 'Made by a test.', effects: [{ effect: 'apparitions', standing: 'guessed', source: 'For a test.', params }] };
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
@@ -846,7 +877,8 @@ test('FX-53: in the page a scuttling spider is gone once it has left, while the 
   const got = await session.page.evaluate(async () => {
     const tools = await import('./effects/apparitions.js');
     const image = window.mottleOf(100, 160);
-    const base = { figures: 0, walkers: 0, spiders: 1, insects: 0, busy: 0, blur: 0.004, dark: 0, stir: 0, cross: 0 };
+    // `busy` 1 since FX-54, as in keptOn.
+    const base = { figures: 0, walkers: 0, spiders: 1, insects: 0, busy: 1, blur: 0.004, dark: 0, stir: 0, cross: 0 };
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
       const schedule = new tools.Schedule(seed);
       let moment = null;
@@ -904,6 +936,307 @@ test('FX-53: a figure keeps its stir from the frame its place is found, and is p
   }
   console.log(`# seed ${got.seed}: ${moving} of ${got.frames.length} frames in a movement`);
   assert.ok(moving >= 1);
+});
+
+// FX-54: things that move, round two, from the second model's readings (replies 049 and 050), guessed for the page.
+
+test('FX-54: over 10 minutes of the schedule every figure is held 1 to 4.5 s, every walker 2.2 to 4 and every insect 0.4 to 1.6', () => {
+  const ranges = { figures: [1, 4.5], walkers: [2.2, 4], insects: [0.4, 1.6] };
+  const counts = { figures: 0, walkers: 0, insects: 0 };
+  for (const seed of [0, 1, 7]) {
+    const schedule = new Schedule(seed);
+    schedule.at(600, capOf(1));
+    for (const e of schedule.events) {
+      if (e.start < 0 || e.start > 600 || !ranges[e.kind]) continue;
+      const [low, high] = ranges[e.kind];
+      assert.ok(e.hold >= low && e.hold <= high, `seed ${seed}, a ${e.kind} held ${e.hold} s`);
+      counts[e.kind]++;
+    }
+  }
+  console.log(`# held: ${JSON.stringify(counts)}`);
+  assert.ok(counts.figures > 100 && counts.walkers > 20 && counts.insects > 100);
+});
+
+test('FX-54: over 2,000 beats at stir 1 no figure turns its head, and lean, arm and glide come 0.3, 0.1 and 0.6 of the time', () => {
+  const tally = { lean: 0, arm: 0, glide: 0, head: 0 };
+  let beats = 0;
+  for (let n = 0; beats < 2000; n++) {
+    for (const b of movesOf(eventAt(6, 'figures', n), 1)) {
+      tally[b.kind]++;
+      beats++;
+    }
+  }
+  console.log(`# ${beats} beats: ${JSON.stringify(tally)}`);
+  assert.equal(tally.head, 0, 'a head turn');
+  for (const [kind, share] of [['lean', 0.3], ['arm', 0.1], ['glide', 0.6]]) {
+    assert.ok(Math.abs(tally[kind] / beats - share) <= 0.05, `${kind}: ${(tally[kind] / beats).toFixed(3)} of the beats`);
+  }
+});
+
+test('FX-54: at the stride\'s widest each arm swings at least as far as the leg\'s half-angle, against its leg', () => {
+  const degrees = Math.PI / 180;
+  // The half-angles walkOf gives: 13 to 25 degrees over its range of speeds and steps, and its clamps, 12 and 28.
+  const halves = [12, 13, 15, 17, 19, 21, 23, 25, 28];
+  let lowest = Infinity;
+  let highest = 0;
+  for (const h of halves) {
+    const half = h * degrees;
+    const [t1, , a1, t2, , a2] = strideOf(0, half); // the stride's widest: the first leg forward, the second back
+    assert.ok(Math.abs(Math.abs(t1) - half) < 1e-12 && Math.abs(Math.abs(t2) - half) < 1e-12);
+    for (const [thigh, arm] of [[t1, a1], [t2, a2]]) {
+      assert.ok(Math.abs(arm) >= half - 1e-12, `half-angle ${h}: an arm at ${(arm / degrees).toFixed(2)} degrees`);
+      assert.ok(Math.sign(arm) === -Math.sign(thigh), 'an arm swings with its leg');
+      lowest = Math.min(lowest, Math.abs(arm) / degrees);
+      highest = Math.max(highest, Math.abs(arm) / degrees);
+    }
+  }
+  // And the half-angles of real walks lie in that range.
+  let low = Infinity;
+  let high = 0;
+  for (let n = 0; n < 400; n++) {
+    const { half } = walkOf(eventAt(2, 'figures', n), { cross: 1, found: { x: 100, y: 0 } }, W, H);
+    low = Math.min(low, half / degrees);
+    high = Math.max(high, half / degrees);
+  }
+  console.log(`# arms at the widest ${lowest.toFixed(1)} to ${highest.toFixed(1)} degrees; walks' half-angles ${low.toFixed(1)} to ${high.toFixed(1)}`);
+  assert.ok(low >= 12 && high <= 28);
+});
+
+test('FX-54: a scuttling spider\'s heading turns by at most 40 degrees from one frame to the next at 30 frames a second, over 60 seconds, and it runs the way it faces', () => {
+  const sides = [{ x: 0.04 * W, y: H / 2 }, { x: 0.96 * W, y: H / 2 }, { x: W / 2, y: 0.04 * H }, { x: W / 2, y: 0.96 * H }];
+  let worst = 0;
+  let frames = 0;
+  let turning = 0;
+  let astray = 0;
+  let running = 0;
+  for (const [i, found] of sides.entries()) {
+    for (const n of [0, 1, 2]) {
+      const e = eventAt(11 + i, 'spiders', n, 4);
+      e.end = e.start + 60;
+      const kept = { stir: 0, cross: 0, scuttle: 1, found };
+      let last = null;
+      for (let f = 1; f < 60 * 30; f++) {
+        const angle = poseOf(e, found, e.start + f / 30, H, W, kept).angle;
+        // In a run its middle moves along its heading (the angle less a quarter turn), within 5 degrees.
+        const a = middleOf(e, found, e.start + f / 30, H, W, kept);
+        const b = middleOf(e, found, e.start + f / 30 + 0.002, H, W, kept);
+        if (scuttleOf(e, found, f / 30, W, H).running && Math.hypot(b.x - a.x, b.y - a.y) > 0.01) {
+          const facing = poseOf(e, found, e.start + f / 30 + 0.001, H, W, kept).angle - Math.PI / 2;
+          const off = Math.abs(Math.atan2(Math.sin(Math.atan2(b.y - a.y, b.x - a.x) - facing), Math.cos(Math.atan2(b.y - a.y, b.x - a.x) - facing))) * (180 / Math.PI);
+          astray = Math.max(astray, off);
+          running++;
+          assert.ok(off <= 5, `spider ${i} ${n} at frame ${f}: it runs ${off.toFixed(1)} degrees off the way it faces`);
+        }
+        if (last !== null) {
+          const turn = Math.abs(Math.atan2(Math.sin(angle - last), Math.cos(angle - last))) * (180 / Math.PI);
+          worst = Math.max(worst, turn);
+          if (turn > 1) turning++;
+          assert.ok(turn <= 40, `spider ${i} ${n} at frame ${f}: turned ${turn.toFixed(1)} degrees in a frame`);
+          frames++;
+        }
+        last = angle;
+      }
+    }
+  }
+  console.log(`# ${frames} frames, ${turning} turning by more than a degree; the most in a frame ${worst.toFixed(1)} degrees; ${running} frames running, at most ${astray.toFixed(2)} degrees off the way it faces`);
+  assert.ok(turning > 200 && worst > 10 && running > 1000);
+});
+
+/** The deliriant draft's apparitions curves, and their values at `x` of its slider. */
+const DRAFT = JSON.parse(fs.readFileSync(new URL('../profiles/deliriants-draft.json', import.meta.url), 'utf8')).effects.find((x) => x.effect === 'apparitions').params;
+function draftAt(x, extra = {}) {
+  const curve = (points) => {
+    if (x <= points[0][0]) return points[0][1];
+    for (let i = 1; i < points.length; i++) {
+      const [x0, y0] = points[i - 1];
+      const [x1, y1] = points[i];
+      if (x <= x1) return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+    }
+    return points.at(-1)[1];
+  };
+  return { ...Object.fromEntries(Object.entries(DRAFT).map(([k, p]) => [k, curve(p)])), ...extra };
+}
+
+// The rise from 0 s and the rise from 20 s: the old reset (the schedule laid again when a kind turned on) let things
+// pop in on the second, not the first (at 25.03 s a spider grew by 0.2 in a frame, measured on the code before FX-54).
+test('FX-54: along a rise from 0 to 1 over 10 s no figure, walker or spider pops in: its share grows by at most 0.15 a frame', () => {
+  assert.equal(draftAt(0.5).busy, 1);
+  let worst = 0;
+  let things = 0;
+  for (const from of [0, 20]) for (let seed = 0; seed < 40; seed++) {
+    const schedule = new Schedule(seed);
+    let before = new Map();
+    for (let i = 0; i <= 30 * (from + 10); i++) {
+      const now = new Map();
+      for (const t of onScreen(schedule, i / 30, draftAt(Math.max(i / 30 - from, 0) / 10))) {
+        if (t.e.kind === 'insects') continue;
+        const key = `${t.e.s} ${t.e.n}`;
+        now.set(key, t.share);
+        const grew = t.share - (before.get(key) ?? 0);
+        worst = Math.max(worst, grew);
+        assert.ok(grew <= 0.15, `seed ${seed}, a ${t.e.kind} ${key} at ${(i / 30).toFixed(3)} s grew from ${before.get(key) ?? 0} to ${t.share}`);
+      }
+      for (const key of now.keys()) if (!before.has(key)) things++;
+      before = now;
+    }
+  }
+  console.log(`# 40 seeds, two rises, ${things} things came in; the most a share grew in a frame ${worst.toFixed(3)}`);
+  assert.ok(things > 100);
+});
+
+test('FX-54: at scuttle 0 no insect stops; at 1 every insect stops once, for 0.1 to 0.3 s and no more than 0.35 of its hold, its middle still', () => {
+  const place = { x: 480, y: 270 };
+  const dt = 0.002;
+  let checked = 0;
+  let shortest = Infinity;
+  let longest = 0;
+  for (const seed of [0, 1, 7]) {
+    for (let n = 0; n < 80; n++) {
+      const e = eventAt(seed, 'insects', n, 2);
+      for (const scuttle of [0, 1]) {
+        const kept = { stir: 0, cross: 0, scuttle, found: place };
+        assert.equal(postureOf(e, kept), scuttle ? 'scuttles' : 'still');
+        // The spells over which its middle does not move at all.
+        const spells = [];
+        let last = null;
+        let spell = 0;
+        for (let t = e.start + dt; t < e.end - dt / 2; t += dt) {
+          const m = middleOf(e, place, t, H, W, kept);
+          if (last && m.x === last.x && m.y === last.y) spell += dt;
+          else if (spell > 0) { spells.push(spell); spell = 0; }
+          last = m;
+        }
+        if (spell > 0) spells.push(spell);
+        if (!scuttle) {
+          assert.deepEqual(spells, [], `seed ${seed}, insect ${n} stopped at scuttle 0`);
+          continue;
+        }
+        assert.equal(spells.length, 1, `seed ${seed}, insect ${n}: ${spells.length} stops`);
+        const [stop] = spells;
+        assert.ok(stop >= 0.1 - 2 * dt && stop <= 0.3 + 2 * dt, `seed ${seed}, insect ${n}: stopped ${stop} s`);
+        assert.ok(stop <= 0.35 * e.hold + 2 * dt, `seed ${seed}, insect ${n}: stopped ${stop} s of a hold of ${e.hold}`);
+        shortest = Math.min(shortest, stop);
+        longest = Math.max(longest, stop);
+        checked++;
+      }
+    }
+  }
+  console.log(`# ${checked} insects stopped once each, for ${shortest.toFixed(3)} to ${longest.toFixed(3)} s`);
+  assert.ok(checked === 240);
+});
+
+test('FX-54: a walker\'s feet move 0.20 to 0.32 of the height, 35 to 55 degrees above the horizontal, toward the nearer side, as it shrinks by 0.2 to 0.25', () => {
+  let checked = 0;
+  const seen = { reach: [Infinity, 0], up: [Infinity, 0], shrink: [Infinity, 0] };
+  const widen = (k, v) => { seen[k] = [Math.min(seen[k][0], v), Math.max(seen[k][1], v)]; };
+  for (const seed of [0, 1, 7]) {
+    for (let n = 0; n < 100; n++) {
+      const e = eventAt(seed, 'walkers', n, 3);
+      for (const [found, side] of [[{ x: 200, y: 400 }, -1], [{ x: 700, y: 400 }, 1], [{ x: W / 2, y: 400 }, 1]]) {
+        for (const kept of [{ stir: 0, cross: 0, scuttle: 0, found }, undefined]) {
+          const a = poseOf(e, found, e.start, H, W, kept);
+          const b = poseOf(e, found, e.end, H, W, kept);
+          const mid = poseOf(e, found, (e.start + e.end) / 2, H, W, kept);
+          const dx = b.ax - a.ax;
+          const rise = a.ay - b.ay; // up the picture
+          const reach = Math.hypot(dx, rise) / H;
+          const up = (Math.atan2(rise, Math.abs(dx)) * 180) / Math.PI;
+          const shrink = 1 - b.size / a.size;
+          assert.ok(reach >= 0.2 - 1e-9 && reach <= 0.32 + 1e-9, `a walk of ${reach} of the height`);
+          assert.ok(up >= 35 - 1e-9 && up <= 55 + 1e-9, `a walk ${up} degrees above the horizontal`);
+          assert.equal(Math.sign(dx), side, `from ${found.x}, it walked ${dx} across`);
+          assert.ok(shrink >= 0.2 - 1e-9 && shrink <= 0.25 + 1e-9, `it shrank by ${shrink}`);
+          // At an even pace: half way through its life it is half way along.
+          assert.ok(Math.abs(mid.ax - (a.ax + b.ax) / 2) < 1e-6 && Math.abs(mid.ay - (a.ay + b.ay) / 2) < 1e-6);
+          widen('reach', reach);
+          widen('up', up);
+          widen('shrink', shrink);
+          checked++;
+        }
+      }
+    }
+  }
+  console.log(`# ${checked} walks: ${JSON.stringify(Object.fromEntries(Object.entries(seen).map(([k, [a, b]]) => [k, [+a.toFixed(3), +b.toFixed(3)]])))}`);
+});
+
+test('FX-54: along a rise, the things on screen and their poses at 12 s reached directly equal those reached frame by frame from 0', () => {
+  const values = (t) => draftAt(Math.min(t / 10, 1), { stir: 0.55, cross: 0.2, scuttle: 0.6 });
+  const keptOf = (e) => ({ stir: 0.55, cross: 0.2, scuttle: 0.6, found: { x: 60 + ((97 * e.s + 31 * e.n) % 840), y: 120 + ((53 * e.n) % 360) }, foundAt: e.start });
+  const posesAt = (things, t) => things.map(({ e, share }) => ({ key: `${e.s} ${e.n}`, share, pose: poseOf(e, keptOf(e).found, t, H, W, keptOf(e)) }));
+  for (const seed of [0, 1, 7]) {
+    const inOrder = new Schedule(seed);
+    let last = null;
+    for (let i = 0; i <= 360; i++) last = posesAt(onScreen(inOrder, i / 30, values(i / 30)), i / 30);
+    const direct = posesAt(onScreen(new Schedule(seed), 12, values(12)), 12);
+    assert.ok(direct.length >= 1);
+    assert.deepEqual(direct, last, `seed ${seed}`);
+  }
+});
+
+/** Draws a spider alone on a picture whose left half is a dark mottle (levels 6 to 14) and right half a lit one (100 to
+ *  160), for the first of `seeds` with a scuttling spider found on the left half whose run takes it wholly onto the right.
+ *  Returns, for each frame with it there at a share of 0.25 or more, the pixels of its box on the right half lighter
+ *  than the input by 8 levels or more. */
+function spiderCrossing(page, seeds) {
+  return page.evaluate(async (seeds) => {
+    const tools = await import('./effects/apparitions.js');
+    const dark = window.mottleOf(6, 14);
+    const lit = window.mottleOf(100, 160);
+    const width = 640, height = 360;
+    const image = new ImageData(width, height);
+    for (let k = 0; k < width * height; k++) {
+      const from = k % width < width / 2 ? dark : lit;
+      for (let c = 0; c < 4; c++) image.data[4 * k + c] = from.data[4 * k + c];
+    }
+    const values = { figures: 0, walkers: 0, spiders: 1, insects: 0, busy: 1, blur: 0.004, dark: 0, stir: 0, cross: 0, scuttle: 1 };
+    const params = Object.fromEntries(Object.entries(values).map(([name, v]) => [name, tools.KINDS.includes(name) ? [[0, 0], [1, v]] : [[0, v]]]));
+    const profile = { format: 1, name: 'apparitions-crossing', class: 'test', about: 'Made by a test.', effects: [{ effect: 'apparitions', standing: 'guessed', source: 'For a test.', params }] };
+    for (const seed of seeds) {
+      const schedule = new tools.Schedule(seed);
+      for (let t = 5; t < 120; t += 0.5) {
+        const things = tools.onScreen(schedule, t, values);
+        const e = things.find((x) => x.e.start > t - 0.5)?.e;
+        if (!e || things.length !== 1) continue;
+        const clip = window.sensorium.clip(profile, { seeds: [seed] });
+        const frames = [];
+        try {
+          clip.frame(image, 1, {}, { seconds: t });
+          const placed = tools.seen.placed.find((p) => p.key === `${e.s} ${e.n}`);
+          if (!placed || placed.x >= width / 2 || placed.pose !== 'scuttles') continue;
+          const size = tools.sizeOf(e) * height;
+          for (let f = 1; f <= 6 * 30; f++) {
+            const at = t + f / 30;
+            const m = tools.middleOf(e, placed, at, height, width, placed.kept);
+            const share = tools.shownOf(e, placed.kept, at) * tools.weightOf(1, e.p) * tools.solidOf(e);
+            if (m.x - 0.6 * size < width / 2 || share < 0.25) continue;
+            const drawn = clip.frame(image, 1, {}, { seconds: at });
+            let lighter = 0;
+            for (let y = Math.max(0, Math.floor(m.y - 0.6 * size)); y < Math.min(height, Math.ceil(m.y + 0.6 * size)); y++) {
+              for (let x = Math.max(width / 2, Math.floor(m.x - 0.6 * size)); x < Math.min(width, Math.ceil(m.x + 0.6 * size)); x++) {
+                const i = 4 * (y * width + x);
+                const l = (d) => 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+                if (l(drawn.data) - l(image.data) >= 8) lighter++;
+              }
+            }
+            frames.push({ at, x: m.x, share, lighter });
+          }
+        } finally {
+          clip.dispose();
+        }
+        if (frames.length) return { seed, key: `${e.s} ${e.n}`, found: t, frames };
+      }
+    }
+    return null;
+  }, seeds);
+}
+
+test('FX-54: a spider that runs from dark ground onto lit ground stays seen: its box there is lighter than the input by 8 levels in 50 pixels or more', async () => {
+  await installMottle(session.page);
+  const got = await spiderCrossing(session.page, Array.from({ length: 40 }, (_, i) => i + 1));
+  assert.ok(got, 'no seed had a scuttling spider run from the dark half onto the lit half');
+  const counts = got.frames.map((f) => f.lighter);
+  console.log(`# seed ${got.seed}, spider ${got.key} found at ${got.found} s: ${got.frames.length} frames on the lit half, ${Math.min(...counts)} to ${Math.max(...counts)} pixels 8 levels lighter`);
+  for (const f of got.frames) assert.ok(f.lighter >= 50, `at ${f.at.toFixed(2)} s, at x ${f.x.toFixed(0)} and a share of ${f.share.toFixed(2)}: only ${f.lighter} pixels 8 levels lighter`);
 });
 
 test('no console errors or failed requests while the apparitions were drawn', () => {
