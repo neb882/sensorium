@@ -56,10 +56,13 @@ scenes and took these into the drafts: for psilocybin and LSD the lower `texture
 blur with `solid` 0.46. Not taken: every change to `colour-shifting`, `tint`, `warmth`, `vividness` and
 `chromatic-aberration`, which turn hues, and `projections` after the dimming and the loss of colour, which showed a
 page in full colour in a dim brown room. Do not propose a turned hue for open eyes again in these two drafts.
-Reply 046's parts A and B are in (merged 2026-12-06).
-**The order now:** finish the part you are on; then request 048's part A (three orders being built tonight rest on its timings: how fast a view builds at rest and how far it falls back at a blink or a move) and its parts B and C; then what is left of request 046's part C and request 047's parts A to E in their order; then request 048's parts D and E. Part B of 045 is not to be done
-again. For 046's part C start a new branch `gm-046` from `origin/main` as it then is; `gm-045` is not tuned further.
-Your branch `gm-044` is not tuned further.
+Reply 046's parts A and B are in (merged 2026-12-06). Replies 046 (part C), 047 and 048 are whole (merged 2026-12-07,
+early hours). The main session has yet to try the drafts on `gm-046`.
+12. `049-how-the-things-in-deliriant-rooms-move.request.md` (2026-12-07, on the owner's ask for shadow figures that
+    move): how the figures, spiders and insects in five deliriant works move, measured. No render.
+
+**The order now:** request 049. Part B of 045 is not to be done again. `gm-044`, `gm-045` and `gm-046` are not tuned
+further.
 
 **Looking for work by yourself (the owner's word of 2026-12-06: "let gemini keep polling overnight").** Until the
 owner says otherwise you need not wait to be told. When you finish a part, and when nothing is left to do, fetch
