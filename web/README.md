@@ -229,10 +229,11 @@ none itself.
 - **The flashing of a profile with waves is not counted by the page.** The shortest period (2 seconds) is the only guard, as
   in the Python (`docs/PROFILES.md`, "The shortest period and flashing").
 - **A parameter that hears the sound** (FX-35, `docs/PROFILES.md`, "Hearing the sound"). A parameter's entry may hold
-  `hears`, checked as the Python checks it. When a video with sound is loaded, the sound worker works out the four features
+  `hears`, checked as the Python checks it. When a video with sound is loaded, the sound worker works out the six features
   of the sound the effects start from (`lib/sound/features.js`, held to the Python within 1e-9 by `tests/hears.test.mjs`)
   and posts them; the player keeps them (`features`), and works them out again when the levelling box changes. The draw,
-  the sliders and a saved video read them at each frame's own time (`heardAt`), so that a slider of a parameter that hears
+  the sliders and a saved video read them at each frame's own time (`heardAt`, handed the profile, so that an entry that
+  shapes its feature with `floor`, `fall` or `lag` (FX-56) reads its shaped series), so that a slider of a parameter that hears
   moves with the sound and a paused video shows the value of the frame it is paused on. Until they come, and for a picture
   or a video with no sound, every feature is 0. `values(profile, intensity, seconds, heard)` of the API and `clip`'s
   `frame(..., {heard})` take them for the tests. The page's flash guard counts and softens what such a parameter draws, as
