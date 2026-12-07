@@ -46,7 +46,10 @@
 // an insect) has a faint pale rim just outside its body, from its edge out to twice its soft edge, added light (so that
 // it shows on black) times its share: RIM_LIGHT where the coarse light at its place is 0, none from RIM_UNTIL up, so that
 // on lit ground it is as before (DR-11, guessed). RIM_LIGHT was 0.02 until 2026-12-07, when the main session halved it:
-// on a dim apartment walk the rim read as a glowing outline round each figure, like a cut-out.
+// on a dim apartment walk the rim read as a glowing outline round each figure, like a cut-out. Since later that night it
+// is never more than RIM_GROUND times the light of the ground under it, so that, as at the edge of a real dark shape, the
+// ground is lit and black is not: on black the rim adds nothing, and a figure that walks onto black is lost in it (on the
+// apartment walk a walker crossing a black door frame wore a pale outline, guessed).
 //
 // Flashing: nothing but an insect (under 0.04 of the height) comes or goes in under 0.4 seconds.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
@@ -78,6 +81,9 @@ export const SLOTS = 8;
  *  it adds none. */
 export const RIM_LIGHT = 0.01;
 export const RIM_UNTIL = 0.05;
+/** The most a dark thing's rim adds, as a part of the light of the ground under it (guessed, 2026-12-07): on black,
+ *  nothing. */
+export const RIM_GROUND = 1.2;
 
 /** The seconds of the schedule a still picture shows. */
 export const STILL_AT = 5;
@@ -670,7 +676,8 @@ void main() {
   share *= uShare;
   // A faint pale rim just outside a dark thing's body (DR-11), so that it shows on dark ground: light added, from the
   // body's edge out to twice its soft edge, times the thing's share, at full (RIM_LIGHT) where the coarse light at its
-  // place is 0 and at nothing from RIM_UNTIL up. Not for a spider, which is pale.
+  // place is 0 and at nothing from RIM_UNTIL up, and never more than RIM_GROUND times the ground's light (below). Not for
+  // a spider, which is pale.
   float rimLight = 0.0;
   if (uKind != 2 && uLum < ${RIM_UNTIL.toFixed(4)}) {
     float band = smoothstep(0.0, 0.5 * soft, body) * (1.0 - smoothstep(soft, 2.0 * soft, body));
@@ -687,6 +694,8 @@ void main() {
     float grain = clamp(mix(1.0, here / max(uLum, 1e-4), 0.5), 0.3, 3.0);
     lin = mix(lin, uPale * grain, share);
   } else {
+    // The rim is never more than RIM_GROUND times the ground's own light, so that it adds nothing on black.
+    rimLight = min(rimLight, ${RIM_GROUND.toFixed(4)} * dot(lin, LUMINANCE));
     lin = lin * (1.0 - share) + rimLight;
   }
   outColour = vec4(clamp(linearToSrgb(lin), 0.0, 1.0), 1.0);
