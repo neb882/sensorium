@@ -513,6 +513,77 @@
     ]
   },
   {
+    "name": "static",
+    "title": "Static and a rising rush",
+    "summary": "Adds a band of noise over the sound, held or in bursts, rough or smooth, whose band can climb with the slider.",
+    "built_to": "The bursts of harsh static in video 4 of the deliriant references (docs/REFERENCES.md, described and measured), built to their shape and not their level, and the wind-like rush whose pitch climbs on the way into the top of DMT (docs/REFERENCES.md, described by a second model). The Effect Index has no entry for it.",
+    "params": [
+      {
+        "name": "amount",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How loud the noise is: at 1, 6 dB under the clip's own level over the 3 seconds before (or under the guard's quiet level, -30 dB of full scale, over a quieter clip); below 1, this times that. At 0 the sound is handed on unchanged. Standing: guessed.",
+        "strength": true,
+        "steady": false
+      },
+      {
+        "name": "low",
+        "low": 100.0,
+        "high": 4000.0,
+        "default": 800.0,
+        "does": "The band's lower edge, in Hz: a high-pass of three poles (18 dB an octave). Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "high",
+        "low": 400.0,
+        "high": 8000.0,
+        "default": 4000.0,
+        "does": "The band's upper edge, in Hz: a low-pass of three poles. Held at least a third of an octave above `low`. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "every",
+        "low": 0.0,
+        "high": 120.0,
+        "default": 0.0,
+        "does": "The mean time from one burst's start to the next, in seconds, uneven from one to the next; at exactly 0 the noise is held. Under `hold` plus half a second it is read as that, so bursts never overlap. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "hold",
+        "low": 0.5,
+        "high": 12.0,
+        "default": 4.0,
+        "does": "How long a burst lasts, in seconds, with a fade in and out of a quarter of a second each. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "grit",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.3,
+        "does": "How rough the noise is: at 0 a smooth hiss; at 1 its level jumps to a new height 30 times a second, as a badly tuned radio's does. Its level over a long stretch stays the same. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "width",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.7,
+        "does": "How different the noise is in the two ears: at 0 the same in both; above 0 a mono clip comes out with two channels. Standing: guessed.",
+        "strength": false,
+        "steady": false
+      }
+    ]
+  },
+  {
     "name": "tinnitus",
     "title": "Ringing, humming and crackling",
     "summary": "Adds a low drone or buzz, a high wavering whine and a crackle of clicks over the sound, each 20 dB under it at most.",

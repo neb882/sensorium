@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "name": "static-rush",
+  "class": "test",
+  "about": "A profile for the tests. It changes the sound alone and leaves the picture as it is, stands for no substance and its figures mean nothing. A held band of noise whose loudness rises and whose band climbs from 300 to 600 Hz up to 1500 to 3000 Hz over intensity.",
+  "effects": [],
+  "sound": [
+    {
+      "effect": "static",
+      "standing": "guessed",
+      "source": "The rush of order AU-22's check 9.",
+      "params": {
+        "amount": [[0, 0], [1, 1]],
+        "low": [[0, 300], [1, 1500]],
+        "high": [[0, 600], [1, 3000]],
+        "every": [[0, 0], [1, 0]]
+      }
+    }
+  ]
+}

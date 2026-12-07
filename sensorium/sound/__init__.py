@@ -2,15 +2,16 @@
 
 A sound effect is a class, as a picture effect is. It takes the samples of a whole clip and, for each parameter,
 one value for each sample, and returns changed samples. `sensorium.sound.render.render_sound` runs the effects of
-a profile's `sound` list and then the loudness guard (`sensorium.sound.guard`). Ten sound effects are built:
+a profile's `sound` list and then the loudness guard (`sensorium.sound.guard`). Eleven sound effects are built:
 `auditory-suppression`, `auditory-distortion` in four parts (a wavering pitch, a swept comb, echoes and a distant
 room), voices with no words, a part of `auditory-hallucination`, `tinnitus` in three parts (a drone or buzz, a
 wavering whine and a crackle), and two made by modal synthesis (`sensorium.sound.modal`) with no Effect Index entry of
 their own: `knocks` (knocks and steps that nobody makes) and `heartbeat` (a slow heartbeat), and
 `auditory-misinterpretation` (the clip's own sound now and then shaped by the band levels of the voices' speech), and three
 that change the clip's own sound (AU-17): `auditory-enhancement` (clearer, warmer, wider), and two with no Effect Index entry,
-`orbit` (the sound circles the head, and a mono clip comes out with two channels) and `pulse` (the sound throbs). The page's copies of
-the drafts under `web/profiles/` use them, and nobody has listened to them.
+`orbit` (the sound circles the head, and a mono clip comes out with two channels) and `pulse` (the sound throbs), and
+`static` (a band of noise, held or in bursts, with no Effect Index entry, AU-22). The page's copies of the drafts under
+`web/profiles/` use all but `auditory-misinterpretation` and `static`, and nobody has listened to them.
 
 Sound effects have a list of their own. [A sound effect takes samples and a picture effect takes a frame. The
 tests of picture effects hand every effect in `sensorium.effects` a frame, and the page builds its sliders from
