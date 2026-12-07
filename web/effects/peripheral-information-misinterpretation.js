@@ -11,10 +11,11 @@
 // Where: on the first frame drawn in a misreading the module reads the scene's coarse light (`coarseLightOf` of
 // apparitions.js) and looks at every window of k by k whole cells (k from the cells in 0.08 of the height to those in 0.25
 // of it) that lies wholly in the frame with every cell's middle outside the clear ellipse (`clear` of the half-width across
-// and of the half-height down, round the middle). A window qualifies when its mean light is at most RATIO of the mean of its
-// ring (the one-cell border round it, clipped at the frame's edge), and not within AWAY of the height of the middle of the
-// misreading drawn before it in this clip. The hash chooses among the qualifying windows whose mean is at most NEAR times
-// the lowest (`windowOf`). None qualifies: no misreading this time.
+// and of the half-height down, round the middle). A window's score is its mean light over the mean of its ring (the one-cell
+// border round it, clipped at the frame's edge), each with FLOOR added. A window qualifies when its score is at most RATIO,
+// and not within AWAY of the height of the middle of the misreading drawn before it in this clip. The hash chooses among the
+// qualifying windows whose score is at most NEAR times the lowest (`windowOf`; until 2026-12-07 it ranked them by the mean,
+// and a window inside a dark thing won). None qualifies: no misreading this time.
 //
 // What: by the hash, a spider (share `legs`), else a figure (`shapeOf`), drawn as a shape of coverage 0 to 1 over the window:
 // - a figure: shoulders across the window's width at its top, a neck, and a head of 0.35 of the side across, its middle 0.3
@@ -46,9 +47,11 @@ const K = 61;
 export const UNEVEN = 0.5;
 /** The seconds the shape takes to come. */
 export const RISE = 1;
-/** A window qualifies when its mean light is at most this times its ring's. */
+/** A window's score is (mean + FLOOR) / (ring + FLOOR): FLOOR keeps a black region from scoring by its noise. */
+export const FLOOR = 0.005;
+/** A window qualifies when its score is at most this. */
 export const RATIO = 0.8;
-/** The hash chooses among the qualifying windows whose mean is at most this times the lowest. */
+/** The hash chooses among the qualifying windows whose score is at most this times the lowest. */
 export const NEAR = 1.1;
 /** A window this near the middle of the misreading before (a part of the height) is left out. */
 export const AWAY = 0.2;
@@ -95,7 +98,7 @@ export function ellipseAt(x, y, width, height, clear) {
 
 /**
  * The window of misreading `n` over the coarse light `grid` ({ w, h, step, lum }, rows from the top) of a frame of `width`
- * by `height`: { x, y, s, mean, ring } (its middle and side in pixels), or null where none qualifies. `before` is the
+ * by `height`: { x, y, s, mean, ring, score } (its middle and side in pixels), or null where none qualifies. `before` is the
  * middle of the misreading drawn before it in this clip ({ x, y } in pixels), or null.
  */
 export function windowOf(grid, n, seed, width, height, clear, before = null) {
@@ -123,17 +126,18 @@ export function windowOf(grid, n, seed, width, height, clear, before = null) {
         const cells = (i1 - i0) * (j1 - j0) - k * k;
         if (cells <= 0) continue;
         const ring = (box(sum, i0, j0, i1, j1) - box(sum, i, j, i + k, j + k)) / cells;
-        if (!(mean <= RATIO * ring)) continue;
+        const score = (mean + FLOOR) / (ring + FLOOR);
+        if (!(score <= RATIO)) continue;
         const x = (i + k / 2) * step;
         const y = (j + k / 2) * step;
         if (before && Math.hypot(x - before.x, y - before.y) <= AWAY * height) continue;
-        found.push({ x, y, s: k * step, mean, ring });
+        found.push({ x, y, s: k * step, mean, ring, score });
       }
     }
   }
   if (found.length === 0) return null;
-  const lowest = Math.min(...found.map((f) => f.mean));
-  const near = found.filter((f) => f.mean <= NEAR * lowest);
+  const lowest = Math.min(...found.map((f) => f.score));
+  const near = found.filter((f) => f.score <= NEAR * lowest);
   return near[Math.min(Math.floor(hashOf(seed, n, 0) * near.length), near.length - 1)];
 }
 
