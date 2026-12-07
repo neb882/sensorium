@@ -483,6 +483,37 @@ pageTest('WB-46: the disc saved with the original beside it is 320 by 120 with t
   assert.ok(next > own + 0.5, `frame 10 on the left is nearer its own input frame (${own.toFixed(2)}) than the next (${next.toFixed(2)})`);
 });
 
+// 2026-12-07: a deploy failed (run 47754675245) on the test above with "request failed: blob:..." and no reason given. A
+// <video> closed while it still reads its own `blob:` data ends that read (net::ERR_ABORTED, media); the page closes its
+// videos so, and the tests' frame readers close theirs after each read. The harness (support.mjs, `closedRead`) lets
+// that pass. Any other failed request still counts, now with its reason and kind.
+test('a <video> closed while it reads its own blob leaves no problem; a request that fails still counts, with its reason', { timeout: 120000 }, async () => {
+  const opened = await openPage(browser, site);
+  const aborted = []; // every closed read, seen here apart from the harness
+  opened.page.on('requestfailed', (request) => { if (request.url().startsWith('blob:')) aborted.push(request.failure()?.errorText); });
+  try {
+    await opened.page.route('**/nothing-here.json', (route) => route.abort());
+    await opened.page.evaluate(async () => {
+      for (let i = 0; i < 5; i++) {
+        const url = URL.createObjectURL(new Blob([new Uint8Array(4e6)], { type: 'video/webm' }));
+        const video = document.createElement('video');
+        video.src = url;
+        await new Promise((later) => setTimeout(later, 5));
+        video.removeAttribute('src');
+        video.load();
+        URL.revokeObjectURL(url);
+      }
+      await fetch('nothing-here.json').catch(() => null);
+    });
+    await new Promise((later) => setTimeout(later, 500));
+    assert.ok(aborted.includes('net::ERR_ABORTED'), `no read was ended by its video's closing: ${JSON.stringify(aborted)}`);
+    assert.deepEqual(opened.problems.filter((p) => p.startsWith('request failed: blob:')), []);
+    assert.ok(opened.problems.some((p) => /nothing-here\.json \(net::ERR_FAILED, fetch\)/.test(p)), JSON.stringify(opened.problems));
+  } finally {
+    await opened.page.close();
+  }
+});
+
 pageTest('WB-46: the flash figures of a save with the original beside it equal those of the save without it, and the frame handed to onFrame is the changed one alone', async (page) => {
   const bytes = await exactFlashingClip(page, { cycles: 4, seconds: 2, fps: 30, width: 160, height: 90 });
   const run = (beside) => page.evaluate(async ({ profileData, text, beside }) => {

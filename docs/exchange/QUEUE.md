@@ -73,9 +73,15 @@ early hours). The main session has yet to try the drafts on `gm-046`.
 14. `051-effects-and-the-moving-camera.request.md` (2026-12-07): whether the references' patterns stick to the scene
     while the camera moves, and whether they shrink with depth, then the psilocybin and LSD drafts over a moving
     camera. Videos watched and a render. It feeds the order, after the weekly reset, that makes effects follow the
-    camera (the owner's first pick of 2026-12-06).
+    camera (the owner's first pick of 2026-12-06). Reply 051 is whole (merged 2026-12-07, 05:16 UTC; recorded in
+    `docs/REFERENCES.md`, "Effects while the camera moves, and with depth").
+15. `052-depth-trial-and-the-first-references-trails.request.md` (2026-12-07): part A, a trial of small depth models
+    on the owner's computer (licence, size, speed on the graphics card, the processor and a browser, and where the
+    depth is right and wrong over the five scenes and a moving clip); part B, video 1's trails, the ketamine state's
+    doubled copies and the warps after the first 15 seconds of each state. It feeds the depth half of the owner's
+    first pick, after the weekly reset.
 
-**The order now:** request 051. Part B of 045 is not to be done again. `gm-044`, `gm-045` and `gm-046` are not tuned
+**The order now:** request 052. Part B of 045 is not to be done again. `gm-044`, `gm-045` and `gm-046` are not tuned
 further.
 
 **Looking for work by yourself (the owner's word of 2026-12-06: "let gemini keep polling overnight").** Until the

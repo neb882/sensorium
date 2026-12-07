@@ -4,7 +4,7 @@
 // disk are not touched, and no module is registered, so the page holds the entry in its catalogue and nothing to
 // draw it with.
 
-import { answerNotice, openTune, startOn } from './support.mjs';
+import { answerNotice, openTune, startOn, closedRead, failedWords } from './support.mjs';
 /** An entry shaped like those of web/effects.json, for an effect that exists nowhere. */
 export const NOT_IN_THE_PAGE = {
   name: 'not-in-the-page',
@@ -39,7 +39,7 @@ export function opener({ extraEffects = [], extraProfiles = {} } = {}) {
     page.on('request', (request) => requests.push(request.url()));
     page.on('console', (message) => { if (message.type() === 'error') problems.push(`console error: ${message.text()}`); });
     page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
-    page.on('requestfailed', (request) => problems.push(`request failed: ${request.url()}`));
+    page.on('requestfailed', (request) => { if (!closedRead(request)) problems.push(failedWords(request)); });
     if (extraEffects.length) {
       await page.route('**/effects.json', async (route) => json(route, [...await (await route.fetch()).json(), ...extraEffects]));
     }

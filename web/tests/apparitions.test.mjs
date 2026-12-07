@@ -16,8 +16,9 @@
 //   - Round 2 of FX-45: a thing is measured from the middle it is drawn at (`middleOf`, an insect's along its dart). On a
 //     window that moves until a followed figure's middle is further outside the frame than its size, the figure is not
 //     in `seen.placed`; on the window moving back the same `key` is there again within 2 pixels of where the scene puts it.
-//   - DR-11: a figure on a dark mottle (levels 6 to 14) has a pale rim, pixels 8 levels lighter, 12 levels over its body;
-//     on a lit mottle (100 to 160) nothing is lighter and nothing outside its box changes.
+//   - DR-11: a figure on a dark mottle (levels 6 to 14) has a pale rim, pixels 8 levels lighter, 10 levels over its body;
+//     on a lit mottle (100 to 160) nothing is lighter and nothing outside its box changes; on a near-black mottle (0 to 2)
+//     no pixel rises more than 3 levels (the rim held to RIM_GROUND times the ground's light, 2026-12-07).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -353,8 +354,8 @@ test('a figure carried further off the frame than its size is not drawn, and com
 /** Draws a mottle of levels lo to hi (smooth value noise, no hard edge) through apparitions with figures alone, `busy` 0,
  *  through a clip (`repeat: true`) at a moment a figure is fully shown, for the first of `seeds` that has one in 5 to 40
  *  seconds. Returns the seed, the moment, and over the figure's box (its place and `sizeOf`, widened by a tenth of the
- *  height): the pixels whose light (sRGB levels) rose by 8 or more, the mean light of the output's lightened and darkened
- *  pixels, any channel lighter anywhere, and any pixel changed outside the box. */
+ *  height): the pixels whose light (sRGB levels) rose by 8 or more, the most any pixel's light rose, the mean light of the
+ *  output's lightened and darkened pixels, any channel lighter anywhere, and any pixel changed outside the box. */
 function rimOn(page, { lo, hi, seeds }) {
   return page.evaluate(async ({ lo, hi, seeds }) => {
     const tools = await import('./effects/apparitions.js');
@@ -395,7 +396,7 @@ function rimOn(page, { lo, hi, seeds }) {
       const size = tools.sizeOf(moment.e) * height;
       const wide = 0.1 * height;
       const box = { x0: place.x - size / 2 - wide, x1: place.x + size / 2 + wide, y0: place.y - size / 2 - wide, y1: place.y + size / 2 + wide };
-      let risen = 0, lighter = 0, outsideChanged = 0;
+      let risen = 0, lighter = 0, outsideChanged = 0, most = 0;
       let upSum = 0, up = 0, downSum = 0, down = 0;
       for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
@@ -409,11 +410,12 @@ function rimOn(page, { lo, hi, seeds }) {
             continue;
           }
           if (b - a >= 8) risen += 1;
+          most = Math.max(most, b - a);
           if (b - a >= 1) { upSum += b; up += 1; }
           else if (b - a <= -1) { downSum += b; down += 1; }
         }
       }
-      return { seed, t: moment.t, risen, lighter, outsideChanged, up, down, upMean: up ? upSum / up : null, downMean: down ? downSum / down : null };
+      return { seed, t: moment.t, risen, most, lighter, outsideChanged, up, down, upMean: up ? upSum / up : null, downMean: down ? downSum / down : null };
     }
     return null;
   }, { lo, hi, seeds });
@@ -421,13 +423,14 @@ function rimOn(page, { lo, hi, seeds }) {
 
 const RIM_SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
 
-test('a figure on dark ground (a mottle of levels 6 to 14) has a pale rim: pixels 8 levels lighter, 12 levels over its body', async () => {
+test('a figure on dark ground (a mottle of levels 6 to 14) has a pale rim: pixels 8 levels lighter, 10 levels over its body', async () => {
   const got = await rimOn(session.page, { lo: 6, hi: 14, seeds: RIM_SEEDS });
   assert.ok(got, 'no seed had a figure fully shown');
   console.log(`# seed ${got.seed} at ${got.t} s: ${got.risen} pixels 8 levels lighter; ${got.up} lightened at a mean of ${got.upMean?.toFixed(1)}, ${got.down} darkened at a mean of ${got.downMean?.toFixed(1)}`);
   assert.ok(got.risen > 0, 'no pixel in the figure\'s box is 8 levels lighter than the input');
-  // 20 until 2026-12-07, when RIM_LIGHT was halved to 0.01 (it measured 14.2 there); with no rim it is far under.
-  assert.ok(got.upMean - got.downMean >= 12, `the lightened pixels are ${(got.upMean - got.downMean).toFixed(1)} levels over the darkened ones`);
+  // 20 until 2026-12-07, when RIM_LIGHT was halved to 0.01 (it measured 14.2 there); 12 until later that night, when the
+  // rim was held to RIM_GROUND times the ground's light (it measured 11.6 there); with no rim there is no lightened pixel.
+  assert.ok(got.upMean - got.downMean >= 10, `the lightened pixels are ${(got.upMean - got.downMean).toFixed(1)} levels over the darkened ones`);
 });
 
 test('a figure on lit ground (a mottle of levels 100 to 160) has no rim: nothing is lighter, and outside its box the output is the input', async () => {
@@ -437,6 +440,17 @@ test('a figure on lit ground (a mottle of levels 100 to 160) has no rim: nothing
   assert.ok(got.down > 100, `only ${got.down} pixels were darkened: the figure was not drawn`);
   assert.equal(got.lighter, 0, `${got.lighter} pixels are lighter than the input`);
   assert.equal(got.outsideChanged, 0, `${got.outsideChanged} pixels changed outside the figure's box`);
+});
+
+// 2026-12-07: the rim is never more than RIM_GROUND times the ground's own light, so on black it adds nothing (on the
+// apartment walk a walker crossing a black door frame wore a pale outline). The ground here is levels 0 to 2, since a
+// figure is placed under a quantile of the light that all-black ground does not pass; there the rim may add 2.4 levels at
+// most, and with the rim at RIM_LIGHT alone a pixel rose by 20.
+test('a figure on near-black ground (a mottle of levels 0 to 2) has next to no rim: no pixel rises more than 3 levels', async () => {
+  const got = await rimOn(session.page, { lo: 0, hi: 2, seeds: RIM_SEEDS });
+  assert.ok(got, 'no seed had a figure fully shown');
+  console.log(`# seed ${got.seed} at ${got.t} s: ${got.lighter} pixels lighter, the most by ${got.most.toFixed(1)} levels`);
+  assert.ok(got.most <= 3, `a pixel rose by ${got.most.toFixed(1)} levels`);
 });
 
 // FX-53: things that move. Round 2's figures are from the second model's measurements of five works (reply 049), guessed

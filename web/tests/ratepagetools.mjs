@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { serve, launch, WEB } from './support.mjs';
+import { serve, launch, WEB, closedRead, failedWords } from './support.mjs';
 import { SHORT_SET_FILE, SHORT_PARITY_FILE, SET_NAMES, readSet } from './ratetools.mjs';
 import { registerSquare, squareProfile } from './guardtools.mjs';
 
@@ -125,7 +125,7 @@ export async function openRating({ width = 1280, height = 800, setBytes = shortB
   const seen = { console: [], errors: [], requests: [], bodies: [], texts: [] };
   page.on('console', (m) => seen.console.push(`${m.type()}: ${m.text()}`));
   page.on('pageerror', (e) => seen.errors.push(e.message));
-  page.on('requestfailed', (r) => seen.errors.push(`request failed: ${r.url()}`));
+  page.on('requestfailed', (r) => { if (!closedRead(r)) seen.errors.push(failedWords(r)); });
   page.on('request', (r) => { seen.requests.push(r.url()); seen.bodies.push(`${r.method()} ${r.postData() ?? ''}`); });
   await page.route('**/rate/sets/index.json', (route) => route.fulfill({ status: indexStatus, body: JSON.stringify(index ?? sets.map((s) => s.name)), contentType: 'application/json' }));
   // The short sets name `parity.png`: since WB-42 the site has none of its own, so the tests serve theirs.
