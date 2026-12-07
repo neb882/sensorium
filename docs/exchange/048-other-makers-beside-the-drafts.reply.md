@@ -137,3 +137,41 @@ Inspected `web/app.js` (`EYES_RAMP = 0.25 s`, `eyesState`), `web/lib/render.js` 
 - **When it comes in:** Enters clearly at **`14.2 s`** (in the tense quiet after the second loud bang), pounds steadily until `18.2 s`, pauses `~1.4 s`, resumes from **`19.6` to `23.8 s`** (interrupted by the `24.1 s` bang), and returns briefly and quieter in lulls around **`34` to `38 s`** and **`50` to `55 s`**.
 - **Rate:** **`~76 BPM` mean** (`~1.27 Hz`), fluctuating organically between **`67` and `92 BPM`** (`0.65` to `0.90 s` beat-to-beat with `0.25` to `0.30 s` lub-dub spacing), an anxious, elevated pulse (notice `origin/main`'s `deliriants-draft.json` slows its `heartbeat.rate` down from `55` to `48 BPM` at `1.0`, the opposite direction).
 - **Level:** Loud and physical: during the `14` to `23 s` heartbeat passage, RMS measures **`-11.0 dBFS`** (**`-1.3 dB`** against the clip's `-9.6 dBFS` overall level, and **`+20 dB`** above the `-31.0 dBFS` quiet room floor).
+
+---
+
+## Part D: the rising tone on the way into DMT
+
+- **Works listened to and measured (local downloads in `out/gm-048/`, not committed):**
+  1. `/u/Hyperactive_Filly`, `"DMT Drone"`, <https://effectindex.com/replications/audio> (`https://dose.wiki/audio/Auditory%20Hallucinations%20-%20DMT%20Drone.mp3`). **Measured length:** `40.06 s` (`0:40`). **Heard at `0:20`:** Audio-only; at `0:20` a rich, shimmering synthetic tone glides smoothly upward past **`908 Hz`** (with strong 3rd harmonic at `2,716 Hz` and faint sideband flutter), loud and steady (`-12.8 dBFS`, `-2.0 dB` under peak).
+  2. The Master Beater, `"DMT Carrier Wave and Breakthrough Sound"`, <https://www.youtube.com/watch?v=WfHwN1sFSrM>. **Measured length:** `68.06 s` (`1:08`). **Heard at `0:20`:** Audio-only (static black/title frame); at `0:20` a very high piercing carrier wave sweeping past **`4,822 Hz`** sits over an emerging deep `88 Hz` rumble and a hollow metallic `1,680 Hz` resonance just four seconds before the high carrier drops away into the breakthrough chord.
+- **Comparison against outside-search descriptions (`docs/research/outside-searches/gemini-chat.md`):** `"DMT Drone"` holds **as described** (our FFT at `0:20` gives `908 Hz` / `2,716 Hz`, matching their `~891 Hz` / `2,676 Hz`). `WfHwN1sFSrM` was not watched/heard by the outside models; full acoustic measurements follow below.
+
+### D.1. Measured pitch, duration, step shape, beating/buzzing, and ending
+
+| Metric | `"DMT Drone"` (`effectindex.com`, `40.06 s`) | `WfHwN1sFSrM` (`The Master Beater`, `68.06 s`) |
+|---|---|---|
+| **Start pitch to end pitch** | **`68 Hz`** (`0.0 s`, odd-harmonic synth: `68` / `202` / `336 Hz`) to **`4,186 Hz`** (`C8`, reached at `32.0 s`, held flat `32.0` to `35.5 s`) | Starts silently (`0` to `3.5 s`), fades in at `4.0 s` already high at **`3,460 Hz`** (pure sine-like carrier), rising to **`5,490 Hz`** at `24.0 s` |
+| **Duration of rise** | **`32.0 s`** (`0.0` to `32.0 s`) | **`20.0 s`** (`4.0` to `24.0 s`) |
+| **Even or stepped** | Completely **even, continuous exponential glide** (`~2.0` octaves every `10.5 s`, no steps) | Completely **even, continuous smooth glide** (no steps; starting at `3,460 Hz` explains the listener's note that the initial tone is pitched too high) |
+| **Beating or buzzing** | Yes: odd-harmonic electric buzz (`3x`, `5x`) throughout the lower half, plus **`~2.2` to `2.7 Hz`** pulsing amplitude beat and subtle `~80` to `120 Hz` ring-mod flutter across the climb | The initial `3.46` to `5.49 kHz` rise is clean/pure until `18 s`, where a low `78` to `88 Hz` rattle enters; after `24 s` the breakthrough chord (`1,680 Hz` + `202` / `398` / `492 Hz`) pulses with a rapid **`~97 Hz`** metallic rattle and **`~1.5` to `2.3 Hz`** slow swell |
+| **What ends the rise** | At `35.5` to `36.5 s`, the `4,186 Hz` peak **cuts/fades down `-14.4 dB` into soft broadband rushing hiss** (`-25.0 dBFS`, `36.5` to `40.06 s`) with faint `126` to `158 Hz` hum | At **`24.0 s`**, the `5,490 Hz` carrier **drops out cleanly** into a resonant, hollow **metallic/bell-like FM harmonic chord** (`1,680` / `202` / `492` / `2,074 Hz`, `24` to `58 s`) with ringing metallic pings (`28` to `37 s`), fading to silence by `65 s` |
+| **Loudness of rise vs clip's own loudest moment** | Loudest `0.5 s` is `-10.8 dBFS` (the `4,186 Hz` top, `32` to `35.5 s`). Throughout the `32 s` climb, level sits at **`-2.2` to `-0.7 dB`** below loudest moment (and `0.0 dB` at plateau); ending hiss sits `-14.4 dB` below peak | Loudest `0.5 s` is `-10.2 dBFS` (`16.0 s`, during the `4,218 Hz` climb). Peak of the rise sits **`-1.1` to `0.0 dB`** against loudest moment; breakthrough chord (`24` to `56 s`) sits **`-3.6` to `-0.7 dB`** below peak |
+
+### D.2. What `origin/main`'s DMT draft (`web/profiles/dmt-draft.json`) has over `0.52` to `0.78`
+
+Over the tunnel and opening light (`0.52` to `0.78` of the slider):
+
+- **`tinnitus.pitch` is already nearly flat:** Its curve (`[[0, 1500], [0.28, 3100], [0.48, 4200], [1, 4400]]`) finishes almost its entire climb **before** the tunnel begins, crawling only from `4,215 Hz` (`0.52`) to `4,315 Hz` (`0.78`), under a quarter-semitone.
+- **`tinnitus.whine` is actually falling through the tunnel:** Its curve peaks at `0.48` (`0.90`) and drops steadily through the passage (`0.55` at `0.62`, `0.15` at `0.78`), so no rising carrier wave leads up to the opening light.
+- **What plays in its place:** A fixed `118 Hz` harmonic buzz (`tinnitus.drone` climbing `0.48` to `0.95`, `edge 0.58` to `0.75`, `beat 1.4 Hz`), an accelerating `pulse` (`12 Hz` at `0.52` up to `28 Hz` buzz at `0.72`), brief `crackle` (`0.28` at `0.60`), `auditory-distortion` combing (`mix 0.55`), and a `5.5 s` `room` tail (`0` to `0.38`).
+
+### D.3. Proposal in today's sound effects (`sensorium effects --sound`), and what they cannot reach
+
+- **What today's `tinnitus` CAN do right now (proposal for `dmt-draft.json`):** Shift `tinnitus.pitch` and `tinnitus.whine` forward onto the tunnel span (`0.52` to `0.76`) so the whine genuinely climbs across the passage and drops away sharply as the top opens at `0.78`:
+  - `tinnitus.pitch`: `[[0, 1000], [0.45, 1100], [0.55, 1600], [0.68, 2800], [0.76, 4200], [1, 4200]]`
+  - `tinnitus.whine`: `[[0, 0], [0.25, 0.12], [0.52, 0.45], [0.72, 0.90], [0.78, 0.20], [0.85, 0.08], [1, 0.05]]` (`wobble 25`, `trill 5.0`), paired with `tinnitus.drone` rising at `0.68` to `0.95` on arrival (matching how both `WfHwN1sFSrM` and the passage clips drop the high carrier into a lower resonant hall/chord on breakthrough).
+- **What none of today's sound effects can make without code:**
+  1. **A multi-octave sweep starting below `1,000 Hz`** (like `"DMT Drone"`'s `68` to `4,186 Hz` glide): `tinnitus.pitch` is clamped to `1,000` to `8,000 Hz` and `tinnitus.hum` to `40` to `160 Hz`, leaving a `160` to `1,000 Hz` gap that no built effect can sweep through. Lowering `tinnitus.pitch`'s minimum to `~120 Hz` (with optional odd-harmonic `edge`) would also let the lower half of the climb read clearly **below** `guard.py`'s `1,250 Hz` high-band filter (`tone_cap` / `held_cap`), keeping high frequencies comfortably safe under the loudness guard while preserving the unmistakable rising sensation.
+  2. **The relative loudness of the reference tones (`0` to `-2 dB` of clip peak):** In both works the rising tone is the loudest element in the recording; `tinnitus.whine` is intentionally capped at `-20 dB` under the clip and under half of `guard.py`'s held high-tone cap (a safety boundary that should stay in place).
+  3. **The hollow metallic bell/FM breakthrough chord (`WfHwN1sFSrM` `24` to `58 s`):** `tinnitus.drone` generates a harmonic buzz from one fundamental (`40` to `160 Hz`), not inharmonic/metallic resonant chords with struck pings.
