@@ -62,7 +62,8 @@ export function missingFrames(own, kept, within = 0.012) {
 /**
  * A WebM file of `clip`'s frames ({ count, width, height, rgb }), played `repeat` times over, at `fps`, encoded as VP8 in the
  * page (`page` must be on the site, so that it can load lib/webm.js), with `tone` (Hz), when given, as Opus sound of the
- * clip's length. Returns the file's bytes.
+ * clip's length. `times`, when given, are the frames' own times in seconds, one for each frame played: the file then gives
+ * no one length for every frame (no DefaultDuration), so each lasts until the next. Returns the file's bytes.
  */
 export async function encodeClip(page, clip, { fps = 24, repeat = 1, tone = null, times = null } = {}) {
   const rgba = Buffer.alloc(clip.count * clip.width * clip.height * 4);
@@ -114,7 +115,8 @@ export async function encodeClip(page, clip, { fps = 24, repeat = 1, tone = null
       audioEncoder.close();
       audio = { sampleRate: 48000, channels: 1, head: head && new TextDecoder().decode(head.subarray(0, 8)) === 'OpusHead' ? head : opusHead(1, 48000) };
     }
-    const writer = new WebmWriter({ video: { codec: 'V_VP8', width, height, fps, colour: COLOUR }, audio });
+    // With its own times a frame lasts until the next: the track gives no one length for every frame.
+    const writer = new WebmWriter({ video: { codec: 'V_VP8', width, height, fps: times ? null : fps, colour: COLOUR }, audio });
     for (const [data, time, key] of video) writer.addVideo(data, time, key);
     for (const [data, time] of sound) writer.addAudio(data, time);
     const bytes = new Uint8Array(await writer.finish(seconds).arrayBuffer());
