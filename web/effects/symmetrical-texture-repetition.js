@@ -34,6 +34,7 @@ import { CELLS_GLSL } from '../lib/cells-glsl.js';
 import { PLACE_GLSL } from '../lib/place-glsl.js';
 import { WARP_GLSL, TO_LINEAR_FRAGMENT } from '../lib/warp-glsl.js';
 import { roundHalfEven } from './visual-noise.js';
+import { GROUND_GLSL, groundUniforms } from '../lib/ground.js';
 
 // FINE and COARSE in the Python: the texture measure's two box sizes as parts of the height.
 const FINE = 0.004;
@@ -135,12 +136,15 @@ ${HASH_GLSL}
 ${LATTICE_GLSL}
 ${CELLS_GLSL}
 ${PLACE_GLSL}
+${GROUND_GLSL}
 void main() {
   ivec2 here = ivec2(gl_FragCoord.xy);
   vec3 own = texelFetch(uImage, here, 0).rgb;
   vec2 pixel = gl_FragCoord.xy - 0.5;
   vec2 middle = (vec2(uSize) - 1.0) / 2.0;
-  vec2 point = (pixel - uMoved - middle) / uScale;
+  // FX-59 trial: with the ground on, the cells are found at the scene point's place on the ground.
+  vec2 scene = pixel - uMoved;
+  vec2 point = ((uGround ? toGround(scene) : scene) - middle) / uScale;
   Nearest cell = nearestCentre(point, uSeed, uScatter);
   float weight = cellWeight(cell.d1, cell.d2, cellOn(cell.name, uSeed, uShare));
   if (uTexture > 0.0) weight *= 1.0 - uTexture * (1.0 - texelFetch(uGate, here, 0).r);
@@ -152,7 +156,9 @@ void main() {
     return;
   }
   vec2 folded = foldPoint(point - cell.centre, cellTurn(cell.name, uSeed, uSpin), uFolds);
-  vec3 reflected = sampleMirrored(uLinear, (cell.centre + folded) * uScale + middle + uMoved);
+  vec2 readAt = (cell.centre + folded) * uScale + middle;
+  if (uGround) readAt = fromGround(readAt);
+  vec3 reflected = sampleMirrored(uLinear, readAt + uMoved);
   vec3 linear = texelFetch(uLinear, here, 0).rgb;
   outColour = vec4(clamp(linearToSrgb((1.0 - share) * linear + share * reflected), 0.0, 1.0), 1.0);
 }`;
@@ -221,6 +227,7 @@ export default {
             uTexture: values.texture,
             uOutward: values.outward,
             uMoved: movedOf(info),
+            ...groundUniforms(width, height),
           },
           target: output,
         });

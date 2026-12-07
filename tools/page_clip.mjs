@@ -53,12 +53,13 @@ function usage(message) {
 }
 
 function parseArgs(argv) {
-  const options = { intensity: 1, rise: 0, fall: 0, seconds: null, start: 0, height: null, inputCrf: 10, soundChange: true, keepWebm: false, frames: null, 'max-mb': null, version: 0 };
+  const options = { intensity: 1, rise: 0, fall: 0, seconds: null, start: 0, height: null, inputCrf: 10, soundChange: true, ground: false, keepWebm: false, frames: null, 'max-mb': null, version: 0 };
   const numbers = new Set(['intensity', 'rise', 'fall', 'version', 'seconds', 'start', 'height', 'input-crf', 'max-mb']);
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--no-sound-change') { options.soundChange = false; continue; }
     if (arg === '--keep-webm') { options.keepWebm = true; continue; }
+    if (arg === '--ground') { options.ground = true; continue; } // FX-59 trial: the page opened with ?ground=1
     if (!arg.startsWith('--')) usage(`unexpected ${arg}`);
     const name = arg.slice(2);
     const value = argv[++i];
@@ -178,7 +179,7 @@ try {
   page.setDefaultTimeout(60000);
   const problems = [];
   page.on('pageerror', (error) => problems.push(error.message));
-  await page.goto(site.url);
+  await page.goto(options.ground ? `${site.url}?ground=1` : site.url);
   // Each frame as saveVideo draws it, before the page's encoder, as base64 of RGB bytes, into one ffmpeg: H.264, and PNG
   // files with --frames. A save that the browser made start again (a dropped frame) sends frame 0 again: the ffmpeg is
   // then started afresh.

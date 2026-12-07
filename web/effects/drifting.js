@@ -30,6 +30,7 @@ import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { LATTICE_GLSL } from '../lib/lattice-glsl.js';
 import { WARP_GLSL, TO_LINEAR_FRAGMENT } from '../lib/warp-glsl.js';
+import { GROUND_GLSL, groundUniforms } from '../lib/ground.js';
 
 // OCTAVES in drifting.py: the two sizes of eddy, (their cell as a part of the larger's, their weight).
 const OCTAVES = [[1.0, 1.0], [0.45, 0.5]];
@@ -98,9 +99,13 @@ vec2 flowAt(vec2 point) {
   return vec2(uTurn.x * flow.x - uTurn.y * flow.y, uTurn.y * flow.x + uTurn.x * flow.y);
 }
 
-// The flow at a screen pixel: read at the scene's point there (FX-55).
+${GROUND_GLSL}
+// The flow at a screen pixel: read at the scene's point there (FX-55). FX-59 trial: with the ground on, read at the
+// scene point's place on the ground, and the move shrunk as the ground shrinks there.
 vec2 sceneFlow(vec2 point) {
-  return flowAt(point - uMoved);
+  vec2 scene = point - uMoved;
+  if (uGround) return groundScale(scene.y) * flowAt(toGround(scene));
+  return flowAt(scene);
 }
 `;
 
@@ -276,6 +281,7 @@ export default {
           uOffset1: [OFFSET_U, OFFSET_V],
           uTurn: turnOf(values.breathe),
           uMoved: [info?.moved?.x ?? 0, info?.moved?.y ?? 0],
+          ...groundUniforms(width, height),
         };
         octaves.forEach((o, j) => {
           uniforms[`uCell${j}`] = o.cell;
