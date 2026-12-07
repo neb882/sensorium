@@ -59,3 +59,25 @@ Break to try: `GAP` set to 1000 (check 1 must fail).
 
 - `web/README.md`, where it describes how a save reaches each frame: one sentence on the gap check.
 - `docs/TESTS.md`: the rows of the test files you change or add.
+
+## Round 2
+
+Written by the builder on 2026-12-07, after the main session's decision.
+
+**What round 1 found.** The gap check alone met check 1. A clip of the disc with uneven times (steps of 31, 50, 19 and 66
+milliseconds) then failed to save 3 times in 3 with it, and saved "done" 3 times in 3 without it. A trace of every frame
+callback and every move of the save's video showed why:
+
+- The false alarms were not what failed. Each came back to its own frame.
+- Chrome shows, after a move, the first frame whose estimated end is past the time asked for, and it estimates a frame's
+  length at about the clip's mean step (about 41 milliseconds here). Measured on the paused clip: a move to 1.93 or 1.9355
+  showed 1.907, and a move to 1.95 showed 1.926. So a frame after a short one is not shown by a move to the middle of its own
+  span, and going back for it failed with "the frame at 1.926 seconds was not shown ... showed 1.907".
+- The gap check's many moves and restarts of play gave Chrome more chances to skip a short frame, so every try met one.
+
+**The change.** The gap check is kept as round 1 built it. Where the move for a frame gone back for shows only earlier
+frames, it is made again, each time later by half the smallest step given (before two frames are given, half the time from
+the frame given last to the frame asked for). It stops where a later frame shows, at the video's end, or after
+ceil(2 × the mean step of the frames given / that half step) moves, at most 16. The arithmetic is in two pure functions,
+`laterPlan` and `laterTarget`, tested in Node. The trace showed only the back loop's moves failing this way, so the walk's
+moves and `lastFrame`'s are unchanged.

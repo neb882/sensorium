@@ -25,7 +25,11 @@
 // shows does the save start again at half the speed, up to RETRIES times. [The check of gaps is for a skip the browser does
 // not count: on CI's runner (2026-12-07, HK-13) a frame was skipped with neither count moved, and the save ended "done"
 // without it. A clip whose times are uneven is taken for skips by it at times; going back then finds nothing between the two
-// frames, so it costs two moves and gives the same frames.] The test video is made frame by frame.
+// frames, so it costs time and gives the same frames.] A frame gone back for whose move shows only earlier frames is moved
+// to again, each time later by half the smallest step given (`laterPlan`, `laterTarget`). [HK-13: on a clip with uneven
+// times Chrome showed, after a move, the first frame whose estimated end is past the time asked for, with a frame's length
+// estimated at about the mean step, so a frame after a short one was not shown by a move to the middle of its own span.]
+// The test video is made frame by frame.
 import { Session } from './render.js';
 import { settledValues, closedValues, closedLight, courseDark, courseInfo } from './profile.js';
 import { createSettle, createEyes } from './settle.js';
@@ -47,6 +51,7 @@ const SETTLE = 1000; // milliseconds after a move has ended with no frame taken:
 const MOST_BACK = 600; // the most frames gone back for after one skip
 const STALL = 15000; // milliseconds with no frame and no end: the video has stopped giving frames
 const GAP = 1.5; // a frame later than the last one given by more than this many times the smallest step given follows a skip (guessed)
+const MOST_LATER = 16; // the most moves made later for one frame gone back for that showed an earlier frame (`laterPlan`)
 
 /**
  * The codecs a save tries, in order, and how each is driven (WB-37): the first that `VideoEncoder.isConfigSupported` takes
@@ -256,6 +261,38 @@ export function moveTargets(times, before, duration) {
   });
 }
 
+/**
+ * How a frame gone back for is moved to again where its move showed only earlier frames (HK-13): { half, most }, or null where
+ * no step is known. Each move is `half` later than the one before: half the smallest step given (`step`), or before two
+ * frames are given half the time from the frame given last (`before`) to the frame asked for (`seconds`). At most `most`
+ * moves are made: enough to cross twice the mean step of the frames given (`mean`, or the time from `before` where it is
+ * null), and never more than MOST_LATER. [Chrome's window of times that show a frame meets the next frame's and is at least
+ * the smallest step wide, so a move of half of it cannot pass over the frame asked for. The window of a frame after a short
+ * one can lie past that frame's own span, so the moves are not held to the next known frame's time.]
+ */
+export function laterPlan({ seconds, step, before, mean }) {
+  const since = before === null || before === undefined ? null : seconds - before;
+  const half = step > 0 ? step / 2 : since > 0 ? since / 2 : null;
+  if (half === null) return null;
+  const across = mean > 0 ? mean : since > 0 ? since : 2 * half;
+  return { half, most: Math.min(MOST_LATER, Math.ceil((2 * across) / half - 1e-9)) };
+}
+
+/**
+ * The next move for the frame at `seconds` after a move to `to` that showed the frames `shown` and not that frame, or null
+ * where no move is to be made: a frame later than it was shown (it has been passed), none earlier was shown (moving later
+ * mends nothing), the move was to the video's end (`duration`), or `tries` moves have been made of `most`. The move is
+ * `half` later, and never past the end.
+ */
+export function laterTarget({ seconds, to, shown, half, tries, most, duration }) {
+  if (shown.some((time) => time > seconds + WITHIN)) return null;
+  if (!shown.some((time) => time < seconds - WITHIN)) return null;
+  if (tries >= most) return null;
+  if (Number.isFinite(duration) && to >= duration) return null;
+  const next = to + half;
+  return Number.isFinite(duration) ? Math.min(next, duration) : next;
+}
+
 /** The frames of a chosen video file, one at a time, each read while the video is paused on it. */
 class VideoFrames {
   constructor(file, width, height, rate) {
@@ -270,6 +307,8 @@ class VideoFrames {
     this.last = null; // the time of the last frame given
     this.span = null; // the time between the last frame given and the one before it
     this.step = null; // the smallest time between two frames given one after the other, null before two are given
+    this.firstGiven = null; // the time of the first frame given
+    this.given = 0; // how many frames have been given
     this.back = []; // the frames to go back for, in order, each { seconds, to }: the ones the browser skipped, then the one it showed
     this.ended = false; // the video has played to its end, and its end has been looked at for a skipped last frame
     this.onShow = null; // the time of the frame the browser presented last, taken or passed over: the one on show
@@ -434,7 +473,29 @@ class VideoFrames {
   give(seconds) {
     this.span = this.last === null ? null : seconds - this.last;
     if (this.span > 0 && (this.step === null || this.span < this.step)) this.step = this.span;
+    if (this.firstGiven === null) this.firstGiven = seconds;
+    this.given += 1;
     this.last = seconds;
+  }
+
+  /**
+   * Where the move for the frame at `seconds` (made to `to`) showed only frames earlier than it, the move is made again later
+   * (`laterPlan`, `laterTarget`) until that frame shows. Resolves with its metadata, or null where a later frame shows, the
+   * video's end is reached, or the tries run out. [HK-13: on a clip with uneven times Chrome showed, after a move, the first
+   * frame whose estimated end is past the time asked for, with a frame's length estimated at about the mean step: a frame
+   * after a short one is shown only by a move later than its own middle.]
+   */
+  async later(seconds, to) {
+    const mean = this.given >= 2 ? (this.last - this.firstGiven) / (this.given - 1) : null;
+    const plan = laterPlan({ seconds, step: this.step, before: this.last, mean });
+    if (!plan) return null;
+    for (let tries = 0; ;) {
+      to = laterTarget({ seconds, to, shown: this.passed, half: plan.half, tries, most: plan.most, duration: this.video.duration });
+      if (to === null) return null;
+      tries += 1;
+      const meta = await this.find(to, (time) => Math.abs(time - seconds) <= WITHIN, Math.max(0, seconds - BEFORE));
+      if (meta) return meta;
+    }
   }
 
   /**
@@ -475,7 +536,9 @@ class VideoFrames {
         const { seconds, to } = this.back.shift();
         // The frame at `seconds` itself, and no other: a late frame of an earlier move is passed over. The move is to the
         // middle of the frame's span (`targets`).
-        const meta = await this.find(to, (time) => Math.abs(time - seconds) <= WITHIN, Math.max(0, seconds - BEFORE));
+        let meta = await this.find(to, (time) => Math.abs(time - seconds) <= WITHIN, Math.max(0, seconds - BEFORE));
+        // Only earlier frames shown: the move is made again, later (HK-13).
+        if (!meta) meta = await this.later(seconds, to);
         // No new frame is presented where the frame asked for is the one already on show.
         if (!meta && (this.onShow === null || Math.abs(this.onShow - seconds) > WITHIN)) {
           throw new Dropped(`the frame at ${at(seconds)} was not shown when the video was moved back to it (${this.seen()})`);

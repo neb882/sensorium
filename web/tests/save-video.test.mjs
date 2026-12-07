@@ -352,17 +352,30 @@ const unevenTimes = Array.from({ length: 48 }, (_, i) => {
   return Math.round(t * 1000) / 1000;
 });
 
-pageTest('a clip with uneven frame times and no frame hidden (HK-13): the gap check takes its long steps for skips and goes back, finds nothing between, and the file has all 48 frames, each its own', async (page) => {
+pageTest('a clip with uneven frame times and no frame hidden (HK-13): the gap check takes its long steps for skips and goes back, a move that shows the frame before is made again later, and the file has all 48 frames, each at its own time and within 3 levels of its own render', async (page) => {
   const uneven = await encodeClip(page, disc, { fps: FPS, repeat: 2, times: unevenTimes });
+  const began = Date.now();
   const { ended, saved, moves } = await saveDecoded(page, uneven, 'disc-uneven');
   assert.equal(await page.evaluate(() => window.hidden), null, 'no frame was hidden');
-  console.log(`# moves of the save's video: ${moves}; digest of the decoded frames: ${digest(saved.rgb)}`);
+  console.log(`# moves of the save's video: ${moves}; the save and its decoding took ${((Date.now() - began) / 1000).toFixed(1)} seconds; digest of the decoded frames: ${digest(saved.rgb)}`);
   assert.equal(saved.count, 48, `the saved file has ${saved.count} frames of 48 (the words: ${ended.words})`);
   assert.match(ended.words, /48 frames/);
   const kept = frameTimes(ffmpeg, path.join(folder, 'disc-uneven.webm'));
   assert.equal(missingFrames(unevenTimes, kept, 0.0015), '', 'the save keeps each frame at its own time');
-  const wanted = await pageRender(page, example, 1, await inputFrames(page, uneven, unevenTimes), unevenTimes);
+  // The input's frames as ffmpeg decodes them: a move of a <video> to a frame after a short one shows the frame before it in
+  // Chrome (the same cause as the save's own moves), so the test's reader of single frames cannot reach them.
+  const clipFile = path.join(folder, 'disc-uneven-input.webm');
+  fs.writeFileSync(clipFile, uneven);
+  const input = decodeWebm(ffmpeg, clipFile, path.join(folder, 'disc-uneven-input'));
+  assert.equal(input.count, 48);
+  const frames = input.rgb.map((rgb) => {
+    const rgba = Buffer.alloc(input.width * input.height * 4, 255);
+    for (let i = 0, j = 0; i < rgb.length; i += 3, j += 4) { rgba[j] = rgb[i]; rgba[j + 1] = rgb[i + 1]; rgba[j + 2] = rgb[i + 2]; }
+    return { width: input.width, height: input.height, base64: rgba.toString('base64') };
+  });
+  const wanted = await pageRender(page, example, 1, frames, unevenTimes);
   const means = saved.rgb.map((rgb, i) => meanLevels(rgb, wanted[i]));
+  console.log(`# mean levels off, worst frame: ${Math.max(...means).toFixed(3)}`);
   means.forEach((mean, i) => assert.ok(mean <= 3, `frame ${i} is ${mean.toFixed(2)} levels off on average`));
 }, { init: hideOneFrame });
 
@@ -381,6 +394,28 @@ test('a frame gone back for is asked for at the middle of its span, clear of the
   // The last frame of the video: the move is never past the end.
   assert.equal(moveTargets([1.958], 1.917, 1.96)[0].to, 1.96);
   assert.equal(moveTargets([1.958], 1.917, 1.9)[0].to, 1.958, 'and never before the frame itself');
+});
+
+test('HK-13: a frame gone back for whose move shows the frame before is moved to again, later by half the smallest step, until a later frame shows, the end, or the tries run out', async () => {
+  const { laterPlan, laterTarget } = await import('../lib/save-video.js');
+  // The uneven clip's last frame, 1.926, after a frame of 19 ms at 1.907; the mean step 41.5 ms. Chrome showed 1.907 for
+  // moves to 1.93 and 1.9355 and 1.926 for 1.95.
+  const plan = laterPlan({ seconds: 1.926, step: 0.019, before: 1.907, mean: 0.0415 });
+  assert.ok(Math.abs(plan.half - 0.0095) < 1e-12, `half the smallest step: ${plan.half}`);
+  assert.equal(plan.most, 9, 'enough moves to cross twice the mean step, 83 ms, in steps of 9.5 ms');
+  const step = (to, shown, tries = 0) => laterTarget({ seconds: 1.926, to, shown, half: plan.half, tries, most: plan.most, duration: 2 });
+  const first = step(1.9355, [1.907]);
+  const second = step(first, [1.907], 1);
+  assert.ok(Math.abs(first - 1.945) < 1e-9 && Math.abs(second - 1.9545) < 1e-9, `the moves are ${first} and ${second}; 1.95 showed the frame`);
+  assert.equal(step(1.9355, [1.907, 1.96]), null, 'a later frame shown: the frame asked for has been passed');
+  assert.equal(step(1.9355, []), null, 'nothing earlier shown: a later move mends nothing');
+  assert.equal(step(1.9355, [1.907], 9), null, 'the tries have run out');
+  assert.equal(step(1.995, [1.907]), 2, 'never past the end');
+  assert.equal(step(2, [1.907]), null, 'and none once the move was to the end');
+  // Before two frames are given: half the time from the frame given last to the frame asked for.
+  assert.deepEqual(laterPlan({ seconds: 0.081, step: null, before: 0.031, mean: null }), { half: 0.025, most: 4 });
+  assert.equal(laterPlan({ seconds: 0, step: null, before: null, mean: null }), null, 'no frame given: no step known');
+  assert.equal(laterPlan({ seconds: 1, step: 0.001, before: 0.999, mean: 0.5 }).most, 16, 'at most 16 moves');
 });
 
 test('setVp9Colour writes BT.601 at limited range into a VP9 key frame of profile 0, and leaves the bytes alone for RGB, which profile 0 does not allow, and for a frame that is not a key frame', async () => {
