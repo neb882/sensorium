@@ -35,12 +35,15 @@ listed in `web/effects/index.js` and in `web/prototypes.json`, which is kept sor
      of the height on mid grey reads at about 0.74);
    - a qualifying window whose middle is within 0.2 of the height of the middle of the misreading drawn before it in
      this clip is left out (a fresh clip, a seek or a still has none before);
-   - the hash chooses among the qualifying windows whose score is at most 1.1 times the lowest score. None qualifies:
-     no misreading this time.
+   - of the qualifying windows whose score is at most 1.1 times the lowest score, those of the largest side are kept,
+     and the hash chooses among them. None qualifies: no misreading this time.
    [Amended 2026-12-07 after the builder stopped on it. The order first ranked windows by their mean. A window inside
    a dark thing then won: its ring is nearly as dark as itself, so it scraped under 0.8, and it is the darkest. The
    shape was drawn on black. Ranked by the score, the window that fits the thing wins, since its ring is on the lighter
-   ground round it. The 0.005 keeps a black region from scoring by its noise.]
+   ground round it. The 0.005 keeps a black region from scoring by its noise. Amended again the same evening: the
+   grid's blur of about two cells makes every window from 3 to 9 cells over the test's square score alike (0.51 to
+   0.58, the builder's probe), so an inner window still won. Of those near the lowest score the largest is kept: the
+   shape then spans the whole dark thing, and the figure's head rises onto the lighter ground above it.]
 3. **What it is taken for.** By the hash, a spider with share `legs`, else a figure, drawn as a shape of coverage 0 to
    1 over the chosen window (its middle `x, y`, its side `s` in pixels):
    - a figure: shoulders across the window's width at its top, rounded at their ends; a neck; a head of diameter 0.35
