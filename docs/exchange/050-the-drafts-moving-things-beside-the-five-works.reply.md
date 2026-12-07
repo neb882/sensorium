@@ -75,3 +75,77 @@ All heights and spans are given as shares of frame height (`H`); movement distan
 | `0.3` to `59.9` (`~52` open-eye instances; `93` total scheduled incl. blinks) | Small dark insects (`6:*` to `9:*`) | Scattered dark regions (e.g. `8:12` above table `0.80 s`, `7:30` left of table `50.83 s`, door panel `21.5 s`) | `0.015` to `0.035 H`, dark specks (`solid 0.80`) | Each darts along a single short curved path (`0.08` to `0.24 H` over `0.18` to `0.44 s`, `~0.35` to `0.75 H/s`) with no still spells | Pop in (`0.05 s`) and fade out (`0.05 s`) mid-dart |
 
 *(Also scheduled in Clip 2 but 100% hidden behind blinks: `1:4` side-on walking figure `20.83` to `28.87 s` whose on-screen crossing fell inside the `22.9` to `29.5 s` blink, and `1:7` standing figure `51.19` to `56.91 s` which lived entirely inside the `51.1` to `57.7 s` blink.)*
+
+---
+
+## Part B: the draft beside the five works
+
+### 1. Totals side by side
+
+Because `blinks` closes the eyes for `32%` of Clip 1 and `42.5%` of Clip 2, the table below separates what the draft's `apparitions` schedule generated in Clip 2 (`60 s` steady at `0.9`, with Clip 1's `30 s` arc in parentheses where helpful) from what was actually visible in open eyes.
+
+| Quantity | Five works (Reply 049) | Draft Clip 2 scheduled (`60 s @ 0.9`) | Draft Clip 2 seen in open eyes (Clip 1 `30 s` arc) |
+|---|---|---|---|
+| Standing figures moving at all | `14 / 21` (`67%`) | `12 / 16` (`75%`) | `8 / 15` (`53%`) (`2 / 4`, `50%` in Clip 1) |
+| Standing figure movements by count | Glide `10`, lean `5` (`1` combined), head `0`, arm `0` | Glide `6`, lean `6`, head `1`, arm `2` | Glide `4`, lean `5`, head `1`, arm `0` (Clip 1: glide `0`, lean `2`, head `1`, arm `0`) |
+| Standing figure lifetime | `1.2` to `5.5 s` (median `2.5 s`; `2` corner outliers `10`, `24 s`) | `4.2` to `10.8 s` (median `8.8 s`) | `1.3` to `9.0 s` visible (often chopped by `6.4 s` blinks) |
+| Figures walking (share of all figures) | `2 / 23` (`9%`) stepping; `3 / 23` (`13%`) incl. looming glider | `4 / 20` (`20%`) side-on; `9 / 25` (`36%`) incl. `5` small walk-aways | `3 / 18` (`17%`) side-on seen; `8 / 23` (`35%`) incl. walk-aways (Clip 1: `3 / 7` side-on, `4 / 8` total) |
+| Side-on walkers: speed & cadence | `0.43` to `0.55 H_fig/s`; `1.6` to `1.8` steps/s (seen from behind) | `0.46` to `0.59 H_fig/s` (`0.13` to `0.28 H/s`); `1.55` to `1.74` steps/s | Same on visible spans (`0.4` to `6.5 s` visible before blink or edge exit) |
+| Spiders: still / creep / scuttle | Large spiders `100%` still (`4/4`); all `~85` bugs `~15%` still, `~55%` steady dart, `~30%` stop-and-go | Pale spiders: `3 / 4` (`75%`) still, `0` creep, `1 / 4` (`25%`) scuttles (`5:2`) | `3 / 3` visible spiders still; **`0` scuttling spiders visible** in `90 s` across both clips |
+| Scuttling spider: still / run / speed / turn / life | Still `0.1` to `0.8 s`, run `0.3` to `1.2 s`, `0.12` to `0.55 H/s` (peaks `1.12`), turns `11` to `147` deg, life `0.5` to `2.5 s` (median `1.1 s`) | `5:2`: still `0.38` to `0.80 s`, run `0.50` to `0.78 s`, `0.15` to `0.60 H/s`, turns up to `135` deg, shortened life `6.30 s` | Hidden behind blink `44.9` to `48.6 s` and invisible over lit wall/floor `48.6` to `51.1 s` |
+| Still pale spider lifetime | `7.0` to `12.0 s` (median `9.0 s`; `1` flash `0.8 s`) | `10.2` to `14.0 s` | `4.8` to `7.4 s` open-eye visible (split across blinks) |
+| Small dark insects: motion & lifetime | `0.5` to `2.5 s` (median `1.1 s`); `~55%` burst, `~30%` stop-and-go; often paired/clustered | `93` insects: `100%` single curved dart (`0.08` to `0.24 H`), `0.18` to `0.44 s` (median `0.31 s`), `0%` stops, `0%` clusters | `~52` open-eye instances (`~20` in Clip 1); brief `0.2` to `0.4 s` dark specks |
+
+### 2. Which movements read as a figure's own, and which read as a slid or rotated picture
+
+- **Reads as a figure's own movement:**
+  - **Slow sideways glides (`stir` glide):** Clip 2 `2:2` gliding smoothly right under the window (`2.41` to `4.81 s`, `0.225 H_fig`, `1.76 s` rise) and Clip 2 `0:8` gliding smoothly left behind the table (`37.57` to `40.34 s`, `0.149 H_fig`, `1.10 s` rise). The slow ease and smoky edge suit a floating shadow apparition.
+  - **Moderate leans at full-frame scale (`stir` lean):** Clip 2 `2:5` leaning right under the window (`40.3` to `42.0 s`) and Clip 2 `1:8` leaning left (`58.5` to `59.9 s`) read passably as subtle weight shifts at normal viewing size.
+- **Reads as a picture slid, sheared, or rotated on screen:**
+  - **Head offset (`stir` head):** Clip 1 and Clip 2 `2:3` at `15.34` to `17.73 s` (`0.035 H_fig` right, `0.008 H_fig` down). Because `figureMoving` translates the symmetric front-facing oval head sideways without changing head shape or profile, at full frame it barely registers, and zoomed in (Clip 1 `16.0` to `17.2 s`) it reads as a detached round pebble sliding sideways off the neck rather than a head turning.
+  - **Deep leans inspected closely (`stir` lean):** Clip 1 `2:3` at `18.4` to `20.0 s` and Clip 2 `2:2` at `0.8` to `2.0 s`. Because `q.x -= uSway * q.y` applies a uniform linear shear to the whole upright silhouette with no shoulder drop or torso bend, at `0.08` to `0.11 H_fig` it reads like a flat cut-out slanted into italics.
+  - **Abrupt spider heading snap (code behavior of `scuttleOf` / `poseOf`, relevant whenever a scuttling spider is visible):** `angle = at.heading + PI / 2` switches instantly by up to `135` degrees on the single frame a run starts with no turn ease, rotating the flat top-down sprite in one step.
+  - **Mid-life materialization on intensity ramps:** Clip 1 at `5.03 s` (`2:2`) and `5.73 s` (`1:2`), where events appear abruptly mid-schedule as `figures` turns on.
+
+### 3. The side-on walk (`cross`): person walking or puppet / cut-out?
+
+The **lower-body stride cadence and planted-foot timing** (Clip 1 `0:6` at `18.6` to `22.9 s`; Clip 2 `0:6` at `18.6` to `22.9 s`) are readable: the alternating thighs, back-knee bend (`55` deg) as the foot lifts, and non-sliding planted stance (`1.55` to `1.74` steps/s at `0.46` to `0.59 H_fig/s`) clearly read as walking steps rather than a rigid sliding decal.
+
+Even so, across both clips the figure **still reads as a translucent puppet or flat cut-out laid on top of the scene**, given away by six things:
+
+1. **Walking straight through furniture and other figures:** Clip 1 `0:6` (`20.9` to `22.5 s`) and Clip 2 `1:2` (`0.4` to `6.4 s`) walk straight across the wooden table top along a fixed horizontal baseline, and Clip 2 `0:6` (`19.3 s`) strides directly through standing figure `2:3` in the doorway like two overlapping transparencies.
+2. **Arms vanish into the torso:** In Clip 1 `0:6` (`18.9` to `22.4 s`) and Clip 2 `1:2` (`0.4` to `6.4 s`), the arms swing only `0.6` of the leg angle (`~10` to `13` deg) inside the same dark silhouette and smoky blur (`0.027 * size + uSoft`), so the arms disappear completely. The upper body reads as a stiff armless post topped by a small round ball over two scissoring legs.
+3. **Collapsing into a vertical pin twice per stride:** At every leg crossing (Clip 1 `19.43`, `20.10`, `20.77`, `21.43`, `22.10 s`), the narrow torso plus hidden arms compresses the silhouette into a thin vertical streak.
+4. **Smoky blur smudges legs at smaller sizes:** For `1:2` (`0.28 H`, Clip 1 `5.9` to `6.7 s`, Clip 2 `0.4` to `6.4 s`), the soft edge merges the two legs into a blurry tuning-fork smudge instead of distinct knees and shins.
+5. **Constant pixel size and flat horizontal track:** Every side-on walker keeps constant size and baseline height (`ay`), never receding or approaching in depth.
+6. **Mid-floor fade-in and abrupt blink cut-offs:** `1:2` fades in already mid-stride on open floor (Clip 1 `5.73 s`), and `0:6` (Clip 1 and Clip 2 `22.9 s`) and `1:2` (Clip 2 `6.8 s`) are severed mid-crossing by `6.4 s` closed-eye blinks.
+
+### 4. What the draft's moving things do that no thing in the five works does
+
+1. **Stride directly over furniture and pass straight through other shadow figures** (Clip 1 `0:6` `20.9` to `22.5 s`; Clip 2 `1:2` `0.4` to `6.4 s`, `0:6` through `2:3` `19.3 s`, `2:6` spawning atop `0:9` `48.6` to `50.2 s`).
+2. **Get repeatedly cut off by `6.4 s` closed-eye blinks (`32%` of Clip 1, `42.5%` of Clip 2)** that hide `100%` of the clip's arm swings (`2:4`, `0:9`) and its only scuttling spider (`5:2`), while swapping in separate static closed-eye figures with bright pale rim halos on near-black ground (Clip 1 `7.5` to `12.0 s`, `23.5` to `24.5 s`).
+3. **Pop in mid-life when intensity crosses an effect's threshold** (Clip 1 `4.03`, `4.53`, `5.03 s`), because `Schedule.at()` resets and re-lays the schedule whenever the active kind set `on` changes.
+4. **Disappear when a pale scuttling spider moves onto brighter ground**, because `uPale` is computed once from `d.place.light` at spawn (Clip 2 `5:2`, `44.9` to `51.2 s`, invisible `48.6` to `51.1 s` even under autocontrast boost).
+5. **Walk sideways in pure side profile at fixed size** (Clip 1 `0:6`, Clip 2 `1:2`); in the five works, stepping walkers are small figures seen from behind walking diagonally away (`vZ3MS5itfmE`), and the full-sized room crosser faces front/three-quarter front while gliding and looming larger (`f_9hQKKnySI`).
+6. **Slide a round front-facing head sideways along the shoulders** (Clip 1 and Clip 2 `2:3`, `15.34` to `17.73 s`).
+7. **Linger `4` to `11 s` per standing figure** (`median 8.8 s` scheduled) while tiny dark insects flash for only `0.18` to `0.44 s` with zero pauses or clusters, inverting the brief `1.2` to `5.5 s` figure glimpses and `0.5` to `2.5 s` insect runs measured in the five works.
+
+---
+
+### 5. Proposals (judgment separated from measurements)
+
+#### Profile values (`web/profiles/deliriants-draft.json`, `apparitions`)
+
+- **`stir`: `0.55` to `0.65`** (currently `0.40`). Backed by Part B.1: at `0.40`, only `50%` to `53%` of open-eye standing figures were actually seen moving (vs `67%` in the five works), especially once blinks occlude individual beats.
+- **`cross`: `0.12` to `0.15`** (currently `0.20`). Backed by Part B.1 and B.3: at `0.20`, side-on walkers made up `20%` (Clip 2) to `37.5%` (Clip 1) of full-sized figures (vs `9%` to `13%` in the five works) and repeatedly crossed the table; lowering `cross` keeps walks occasional and less distracting.
+- **`scuttle`: `0.55` to `0.65`** (currently `0.40`). Backed by Part B.1: at `0.40` with `12` to `35 s` spider gaps, only `1` scuttling spider was scheduled in `90 s` across both clips and `0` were visible.
+
+#### Code changes (`web/effects/apparitions.js`)
+
+1. **Shorten standing figure `hold` (`1 + 9 * u(1)` to `1.0 + 3.5 * u(1)`) and `stir` beat length (`2` to `4 s` down to `1.5` to `3.0 s`):** brings standing figure lifetimes from `4.2` to `10.8 s` (median `8.8 s`) closer to the five works' `1.2` to `5.5 s` (median `2.5 s`), while still letting a `2.5` to `4.5 s` figure complete one glide or lean (backed by Part B.1).
+2. **Drop or rework `head` in `MOVES` (`lean 0.30, head 0.00, arm 0.10, glide 0.60`):** removes the detached pebble-slide artifact on `2:3` (`15.34` to `17.73 s`), matching the five works' `0` standing-figure head turns and heavy glide dominance (backed by Part B.1 and B.2).
+3. **Make `strider` arms visible and sharpen legs slightly:** raise arm swing from `-0.6 * swing` to `-1.1 * swing` (`~18` to `28` deg) so arms separate from the narrow torso, and multiply the smoky edge width `e` by `~0.65` below `q.y = 0.5` so small (`0.28 H`) walkers keep readable legs instead of smudging (backed by Part B.3, Clip 1 `1:2` `5.9` to `6.7 s` and `0:6` `18.6` to `22.4 s`).
+4. **Fix scuttling spider frequency, visibility, and turn ease:** shorten `spiders` gap from `12 + 23 * u(3)` to `5 + 10 * u(3)`, raise scuttling spiders' `solidOf` floor (`0.45` to `0.65`) or compute `uPale` from local scene light rather than fixed spawn `uLum` so a spider running onto lit wall/floor does not vanish (backed by Clip 2 `5:2` `44.9` to `51.2 s`), and ease heading turns over `EASE` (`0.08 s`) instead of snapping `135` deg in one frame.
+5. **Prevent `Schedule` resets across intensity ramps:** always schedule all `10` streams together and filter by `values[e.kind] > 0` in `onScreen`, so figures and spiders do not pop in mid-life when crossing `0.4` or `0.5` intensity (backed by Clip 1 `4.03`, `4.53`, `5.03 s`).
+6. **Lengthen `insects` life (`0.08 + 0.27 * u(1)` to `0.4 + 1.2 * u(1)`) and add occasional mid-path pauses:** moves insect lifetimes closer to the five works' `0.5` to `2.5 s` (median `1.1 s`) instead of `0.18` to `0.44 s` single flashes (backed by Part B.1).
+7. **Note outside `apparitions.js` (`blinks` in `deliriants-draft.json`):** `6.4 s` closed-eye intervals hid `32%` to `42.5%` of both clips, including `100%` of arm swings and the single scuttling spider; shortening closed-eye holds or spacing blinks farther apart at `0.9` to `1.0` would let FX-53's moving figures and spiders be seen continuously.
