@@ -381,7 +381,8 @@ def test_a_profile_with_closed_loads_and_one_without_has_none(tmp_path):
     assert [one.effect.name for one in profile.closed.effects] == ["visual-noise", "visual-haze"]
     assert profile.closed.light == ((0.0, 0.02), (1.0, 0.05)) and profile.closed.arrive == 0.5
     left_out = parse_profile(with_closed({"effects": []})).closed
-    assert (left_out.effects, left_out.light, left_out.arrive) == ((), 0.03, 0.6)
+    assert (left_out.effects, left_out.light, left_out.arrive, left_out.linger) == ((), 0.03, 0.6, 0.0)
+    assert parse_profile(with_closed({**CLOSED, "linger": 1.5})).closed.linger == 1.5
     assert parse_profile(profile_data(use("blinks"))).closed is None
 
 
@@ -396,6 +397,10 @@ def test_a_profile_with_closed_loads_and_one_without_has_none(tmp_path):
         ({"arrive": 6}, "closed.arrive: must be a number of seconds from 0 to 5"),
         ({"arrive": -0.1}, "closed.arrive: must be a number of seconds from 0 to 5"),
         ({"arrive": True}, "closed.arrive: must be a number of seconds from 0 to 5"),
+        ({"linger": -0.1}, "closed.linger: must be a number of seconds from 0 to 5"),
+        ({"linger": 5.5}, "closed.linger: must be a number of seconds from 0 to 5"),
+        ({"linger": "1"}, "closed.linger: must be a number of seconds from 0 to 5"),
+        ({"linger": True}, "closed.linger: must be a number of seconds from 0 to 5"),
     ],
 )
 def test_closed_is_refused_where_it_is_wrong_with_a_message_that_names_the_place(tmp_path, change, words):
@@ -409,7 +414,7 @@ def test_closed_is_refused_where_it_is_wrong_with_a_message_that_names_the_place
 def test_closed_without_effects_or_not_an_object_is_refused():
     with pytest.raises(ProfileError, match="closed: missing key 'effects'"):
         parse_profile(with_closed({"light": 0.05}))
-    with pytest.raises(ProfileError, match='closed: must be an object with "effects"'):
+    with pytest.raises(ProfileError, match='closed: must be an object with "effects", and optionally "light", "arrive" and "linger"'):
         parse_profile(with_closed([1]))
 
 

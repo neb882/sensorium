@@ -925,6 +925,7 @@
       ]
     ],
     "arrive": 0.8,
+    "linger": 1.5,
     "effects": [
       {
         "effect": "visual-haze",

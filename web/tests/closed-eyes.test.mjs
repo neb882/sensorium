@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve, launch, openPage, uv, tempFolder, ROOT } from './support.mjs';
 import { ready } from './pagetools.mjs';
-import { openAndWait, chooseProfile, setSlider, draws } from './uitools.mjs';
+import { openAndWait, chooseProfile, choosePicture, setSlider, draws } from './uitools.mjs';
 import { makeClip, loadClip, canvasPixels } from './videotools.mjs';
 import { findFfmpeg, decodeWebm, encodeClip, saveAndWait, download, meanLevels } from './savetools.mjs';
 import { Schedule, floorGap } from '../effects/blinks.js';
@@ -412,7 +412,252 @@ test('a saved video of the test profile holds the closed picture in its spell: t
   }
 });
 
-test('the loaders refuse a closed with an unknown key, an effect that does not exist, light out of range and arrive out of range, each naming the place; a profile with the key loads and check names closed eyes as page only', () => {
+// WB-50: the closed picture lingers when the eyes open. The blink used is the test profile's second: its lids begin to open at
+// OPENS (4.0 seconds by the schedule above) and the next blink begins at NEXT (5.7), more than the linger of 1.5 and 0.2 after.
+const OPENS = secondStart + CLOSE + SHUT;
+const [, NEXT] = schedule.event(secondStart + 4 + 0.01, 4, 0, floorGap(CLOSE, SHUT), -(CLOSE + SHUT));
+const LINGER = 1.5;
+const withLinger = (profile, linger) => (linger === undefined ? profile : { ...profile, closed: { ...profile.closed, linger } });
+const DARK = 8; // the left half of the halves picture
+const BRIGHT = 230; // the right half
+
+/**
+ * WB-50: frames drawn by `Session.frame` directly, each through a new Session, over a picture whose left half is DARK and right
+ * half BRIGHT. Each step is { linger (left out: the key is left out), seconds, intensity (1), eyes, open, still (info without
+ * `repeat`, as a still picture's) }. Returns the input's bytes and each frame's.
+ */
+function drawHalves(profile, steps, page = session.page) {
+  return page.evaluate(async ({ steps, W, H, DARK, BRIGHT }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { createRenderer, Session } = await import('./lib/render.js');
+    const { parseProfile, profileValues, closedValues, closedLight } = await import('./lib/profile.js');
+    const modules = (await import('./effects/index.js')).default;
+    const catalogue = await (await fetch('./effects.json')).json();
+    const gpu = createGpu(document.createElement('canvas'));
+    const renderer = createRenderer(gpu, (name) => modules.find((m) => m.name === name));
+    const picture = new Uint8ClampedArray(W * H * 4);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const v = x < W / 2 ? DARK : BRIGHT;
+      picture.set([v, v, v, 255], (y * W + x) * 4);
+    }
+    const frames = steps.map(({ profile, seconds, intensity = 1, eyes = null, open = false, still = false }) => {
+      const parsed = parseProfile(profile, catalogue);
+      const made = new Session(renderer, W, H, parsed.effects.map((use) => use.effect), [], parsed.closed);
+      try {
+        const info = still ? { index: 0, seconds } : { index: 0, seconds, repeat: false };
+        const out = made.frame({ width: W, height: H, data: picture }, profileValues(parsed, intensity, {}, seconds), info, { closedValues: closedValues(parsed, intensity, seconds), light: closedLight(parsed, intensity), eyes, open, intensity });
+        return Array.from(out.data);
+      } finally {
+        made.dispose();
+      }
+    });
+    return { input: Array.from(picture), frames };
+  }, { steps: steps.map((step) => ({ ...step, profile: withLinger(profile, step.linger) })), W, H, DARK, BRIGHT });
+}
+
+/** The mean difference of the RGB channels of two frames in the left half and in the right, and how many channels are darker in `a` than in `b`. */
+function halves(a, b) {
+  const sum = [0, 0];
+  const count = [0, 0];
+  let darker = 0;
+  for (let i = 0; i < a.length; i++) {
+    if (i % 4 === 3) continue;
+    const side = ((i >> 2) % W) < W / 2 ? 0 : 1;
+    sum[side] += Math.abs(a[i] - b[i]);
+    count[side] += 1;
+    if (a[i] < b[i]) darker += 1;
+  }
+  return { left: sum[0] / count[0], right: sum[1] / count[1], darker };
+}
+
+test('WB-50: the blink chosen opens at 4.0 seconds and the next begins at least the linger and 0.2 seconds later', () => {
+  assert.ok(Math.abs(OPENS - 4) < 1e-9, `the lids begin to open at ${OPENS}`);
+  assert.ok(NEXT - OPENS >= LINGER + 0.2 - 1e-9, `the next blink begins at ${NEXT}`);
+});
+
+test('WB-50 check 1: past the linger the frame is the frame without it (and near its end within 2 levels of it), and inside it a linger of 0 and one left out give the same pixels', async () => {
+  const got = await drawHalves(TEST, [
+    { linger: LINGER, seconds: OPENS + 1.6 },
+    { linger: 0, seconds: OPENS + 1.6 },
+    { linger: LINGER, seconds: OPENS + 1.4 },
+    { linger: 0, seconds: OPENS + 1.4 },
+    ...[0.3, 0.6, 1.0].flatMap((a) => [{ linger: 0, seconds: OPENS + a }, { seconds: OPENS + a }]),
+  ]);
+  const [past, pastNone, end, endNone, ...pairs] = got.frames;
+  assert.deepEqual(worst(past, pastNone), { most: 0, differ: 0 }, 'at a = 1.6 the linger of 1.5 is over');
+  const ending = worst(end, endNone).most;
+  assert.ok(ending <= 2, `at a = 1.4 the linger has all but faded: ${ending} levels from the frame without it`);
+  [0.3, 0.6, 1.0].forEach((a, n) => {
+    assert.deepEqual(worst(pairs[2 * n], pairs[2 * n + 1]), { most: 0, differ: 0 }, `at a = ${a} a linger of 0 is the key left out`);
+  });
+});
+
+test('WB-50 check 2: as the lids begin to open the linger changes nothing; 0.6 seconds later it shows in the dark half more than in the bright one, and darkens nothing', async () => {
+  const got = await drawHalves(TEST, [
+    { linger: LINGER, seconds: OPENS },
+    { linger: 0, seconds: OPENS },
+    { linger: LINGER, seconds: OPENS + 0.6 },
+    { linger: 0, seconds: OPENS + 0.6 },
+  ]);
+  const [start, startNone, later, laterNone] = got.frames;
+  const atStart = worst(start, startNone);
+  assert.ok(atStart.most <= 2, `at a = 0 within 2 levels of the frame without the linger: ${atStart.most}`);
+  assert.equal(worst(laterNone, got.input).most, 0, 'without the linger the frame at a = 0.6 is the input (the lids are open)');
+  const sides = halves(later, laterNone);
+  console.log(`WB-50 check 2, a = 0.6: the dark half ${sides.left.toFixed(2)} levels apart on average, the bright half ${sides.right.toFixed(2)}`);
+  assert.ok(sides.left > 3, `the linger shows in the dark half: ${sides.left.toFixed(2)} levels on average`);
+  assert.ok(sides.left > sides.right, `more in the dark half (${sides.left.toFixed(2)}) than in the bright (${sides.right.toFixed(2)})`);
+  assert.equal(sides.darker, 0, 'no channel of any pixel is darker');
+});
+
+test('WB-50 check 3: the button, let go 0.6 seconds ago, lingers as a blink does, and 1.6 seconds after it does not', async () => {
+  const eyes = (gone) => ({ p: 0, since: 2, seconds: 12, from: 1, gone });
+  const profile = NO_BLINKS; // colour-shifting at its defaults, so that the open frame is the input
+  const got = await drawHalves(profile, [
+    { linger: LINGER, seconds: 10, still: true, eyes: eyes(0.6) },
+    { linger: 0, seconds: 10, still: true, eyes: eyes(0.6) },
+    { linger: LINGER, seconds: 10, still: true, eyes: eyes(1.6) },
+    { linger: 0, seconds: 10, still: true, eyes: eyes(1.6) },
+    { linger: LINGER, seconds: 10, still: true, eyes: { p: 1, since: 2, seconds: 12 } },
+    { linger: 0, seconds: 10, still: true, eyes: { p: 1, since: 2, seconds: 12 } },
+    { linger: LINGER, seconds: 10, still: true, eyes: eyes(1.4) },
+  ]);
+  const [lingering, none, past, pastNone, held, heldNone, end] = got.frames;
+  const ending = worst(end, none).most;
+  assert.ok(ending <= 2, `1.4 seconds after the release the linger has all but faded: ${ending} levels from the frame without it`);
+  assert.equal(worst(none, got.input).most, 0, 'without the linger the frame is the input once p is 0');
+  assert.deepEqual(worst(past, pastNone), { most: 0, differ: 0 }, 'at 1.6 seconds the linger of 1.5 is over');
+  assert.deepEqual(worst(held, heldNone), { most: 0, differ: 0 }, 'while the button is held there is no linger');
+  const sides = halves(lingering, none);
+  console.log(`WB-50 check 3, gone 0.6: the dark half ${sides.left.toFixed(2)} levels apart on average, the bright half ${sides.right.toFixed(2)}`);
+  assert.ok(sides.left > 3, `the linger shows in the dark half: ${sides.left.toFixed(2)} levels on average`);
+  assert.ok(sides.left > sides.right, `more in the dark half (${sides.left.toFixed(2)}) than in the bright (${sides.right.toFixed(2)})`);
+  assert.equal(sides.darker, 0, 'no channel of any pixel is darker');
+});
+
+test('WB-50 check 4: at intensity 0, with the linger in the profile, the frame just after a blink is the input, and the button\'s linger adds nothing to its fall to the field', async () => {
+  const falling = { p: 0.2, since: 2, seconds: 12, from: 1, gone: 0.2 };
+  const got = await drawHalves(TEST, [
+    { linger: LINGER, seconds: OPENS + 0.1, intensity: 0 },
+    { linger: LINGER, seconds: OPENS + 0.6, intensity: 0 },
+    { linger: LINGER, seconds: OPENS + 0.6, intensity: 0, eyes: { ...falling, p: 0 } },
+    { linger: LINGER, seconds: 10, still: true, intensity: 0, eyes: falling },
+    { linger: 0, seconds: 10, still: true, intensity: 0, eyes: falling },
+  ]);
+  const [soon, later, button, fallingLinger, fallingNone] = got.frames;
+  assert.equal(worst(soon, got.input).most, 0, 'at a = 0.1 the frame is the input');
+  assert.equal(worst(later, got.input).most, 0, 'at a = 0.6 the frame is the input');
+  assert.equal(worst(button, got.input).most, 0, 'with the button let go 0.2 seconds ago the frame is the input');
+  assert.deepEqual(worst(fallingLinger, fallingNone), { most: 0, differ: 0 }, 'while p falls the frame is the one without the linger');
+});
+
+test('WB-50 check 5: held open, as the camera\'s warm-up is, there is no linger', async () => {
+  const eyes = { p: 0, since: 2, seconds: 12, from: 1, gone: 0.6 };
+  const got = await drawHalves(TEST, [
+    { linger: LINGER, seconds: OPENS + 0.6, open: true },
+    { linger: LINGER, seconds: OPENS + 0.6, open: true, eyes },
+    { linger: LINGER, seconds: OPENS + 0.6 },
+  ]);
+  const [held, heldButton, free] = got.frames;
+  assert.equal(worst(held, got.input).most, 0, 'held open, the frame after a blink is the input');
+  assert.equal(worst(heldButton, got.input).most, 0, 'held open, the frame after the button is let go is the input');
+  const sides = halves(free, got.input);
+  assert.ok(sides.left > 3, `not held open, the same frame lingers: ${sides.left.toFixed(2)} levels on average in the dark half`);
+});
+
+// WB-50, round 2: the linger starts from the weight the closed picture had as the eyes began to open, not from the button's `p`
+// or the blink's `closed`. With `arrive` 0.6: the button let go 0.2 seconds after a press (p 0.8, the closed picture not yet
+// begun to arrive), and a blink whose `shut` of 0.3 is shorter than `arrive`.
+const SHORT_CLOSE = 0.3;
+const SHORT_SHUT = 0.3;
+const SHORT = base('closed-short', [{ ...BLINKS, params: { ...BLINKS.params, close: [[0, SHORT_CLOSE]], shut: [[0, SHORT_SHUT]] } }], { closed: { ...CLOSED, arrive: 0.6, linger: LINGER } });
+const shortSchedule = new Schedule(defaultSeed(0, 'blinks'));
+const [, SHORT_START] = shortSchedule.event(3.5, 4, 0, floorGap(SHORT_CLOSE, SHORT_SHUT), -(SHORT_CLOSE + SHORT_SHUT));
+const SHORT_OPENS = SHORT_START + SHORT_CLOSE + SHORT_SHUT; // the second blink's lids begin to open
+
+/** `w` (the larger of `blinkWeight` and `buttonWeight`) and `L` (`lingerShare`) of a Session of `profile` at intensity 1, for each { seconds, eyes }. */
+function weights(profile, steps, page = session.page) {
+  return page.evaluate(async ({ profile, steps, W, H }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { createRenderer, Session } = await import('./lib/render.js');
+    const { parseProfile, profileValues, isOff } = await import('./lib/profile.js');
+    const modules = (await import('./effects/index.js')).default;
+    const catalogue = await (await fetch('./effects.json')).json();
+    const gpu = createGpu(document.createElement('canvas'));
+    const renderer = createRenderer(gpu, (name) => modules.find((m) => m.name === name));
+    const parsed = parseProfile(profile, catalogue);
+    const made = new Session(renderer, W, H, parsed.effects.map((use) => use.effect), [], parsed.closed);
+    try {
+      return steps.map(({ seconds, eyes = null, still = false }) => {
+        const values = profileValues(parsed, 1, {}, seconds);
+        const info = still ? { index: 0, seconds } : { index: 0, seconds, repeat: false };
+        const active = made.effects.map((effect, i) => !isOff(effect, values[i]));
+        return { w: Math.max(made.blinkWeight(values, info, active), made.buttonWeight(eyes)), L: made.lingerShare(values, info, active, eyes) };
+      });
+    } finally {
+      made.dispose();
+    }
+  }, { profile, steps, W, H });
+}
+
+test('WB-50: the button let go 0.2 seconds after a press, with arrive 0.6, lingers no more than the closed picture showed before the release', async () => {
+  // As eyesState gives it: pressed from p 0 at 0 seconds, so p climbs 1 in 0.25 seconds and `since` stays 0 until it is 1.
+  const before = { p: 0.199 / 0.25, since: 0, seconds: 0.199 };
+  const released = { p: 0.8, since: 0, seconds: 0.2, from: 0.8, gone: 0 };
+  // And held long enough for the closed picture to be partly there: p 1 from 0.25 seconds, `since` 0.15 at a release at 0.4.
+  const longBefore = { p: 1, since: 0.149, seconds: 0.399 };
+  const longReleased = { p: 1, since: 0.15, seconds: 0.4, from: 1, gone: 0 };
+  const [b, r, lb, lr] = await weights(SHORT, [before, released, longBefore, longReleased].map((eyes) => ({ seconds: 10, eyes, still: true })));
+  assert.ok(r.L <= b.w + 0.01, `at the release L is ${r.L.toFixed(3)}, and w the frame before was ${b.w.toFixed(3)}`);
+  assert.ok(lr.L <= lb.w + 0.01, `held 0.4 seconds: at the release L is ${lr.L.toFixed(3)}, and w the frame before was ${lb.w.toFixed(3)}`);
+  assert.ok(lr.L > 0.1, `held 0.4 seconds it lingers: L ${lr.L.toFixed(3)}`);
+});
+
+test('WB-50: a blink whose shut (0.3) is shorter than arrive (0.6) lingers no more than the closed picture showed as its lids began to open', async () => {
+  assert.ok(Math.abs(SHORT_OPENS - 4) < 1e-9, `the lids begin to open at ${SHORT_OPENS}`);
+  // A millisecond either side of the moment: at the moment itself the sum of the schedule's starts and `close + shut` can fall a
+  // hair short of it in 64-bit numbers.
+  const [b, opening] = await weights(SHORT, [{ seconds: SHORT_OPENS - 0.001 }, { seconds: SHORT_OPENS + 0.001 }]);
+  assert.ok(opening.L <= b.w + 0.01, `a millisecond after the lids begin to open L is ${opening.L.toFixed(3)}, and w a millisecond before was ${b.w.toFixed(3)}`);
+  assert.ok(b.w < 0.9 && opening.L > 0.1, `the closed picture had not fully arrived (w ${b.w.toFixed(3)}), and it lingers (L ${opening.L.toFixed(3)})`);
+});
+
+test('WB-50: over a still the page keeps drawing through the button\'s linger, and once it is over the still is the still before the press, exactly', { timeout: 120000 }, async () => {
+  const opened = await openAndWait(browser, site, openPage, { init: FREEZE });
+  const { page } = opened;
+  try {
+    // A still whose left half is dark, where the closed picture is brighter than the scene and so can linger.
+    const still = path.join(folder, 'halves.png');
+    uv(['python', '-c', `from PIL import Image\nim = Image.new('RGB', (${W}, ${H}), (${BRIGHT},) * 3)\nim.paste((${DARK},) * 3, (0, 0, ${W / 2}, ${H}))\nim.save(${JSON.stringify(still)})`]);
+    await chooseProfile(page, withLinger(NO_BLINKS, LINGER), 'closed-button.json');
+    await page.locator('#intensity').waitFor({ state: 'visible' });
+    const start = await draws(page);
+    await choosePicture(page, still);
+    await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, start, { timeout: 20000 });
+    await setSlider(page, '#intensity', 1);
+    const t0 = await realNow(page);
+    await setClock(page, t0);
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const before = await canvasPixels(page);
+    await page.locator('#closed-eyes').click();
+    await setClock(page, t0 + 1000);
+    await settle(page);
+    await page.locator('#closed-eyes').click(); // let go: p falls to 0 by 0.25 seconds, and the linger runs to 1.5
+    await setClock(page, t0 + 1600);
+    await settle(page); // the draws go on past p's fall: this waits for two of them
+    const lingering = await canvasPixels(page);
+    assert.ok(worst(lingering.rgba, before.rgba).most > 10, `0.6 seconds after the release the closed picture lingers: ${worst(lingering.rgba, before.rgba).most} levels at most`);
+    await setClock(page, t0 + 2700);
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve)))));
+    const afterwards = await canvasPixels(page);
+    assert.equal(afterwards.hash, before.hash, 'once the linger is over the still is the still before the press, exactly');
+    assert.deepEqual(opened.problems, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test('the loaders refuse a closed with an unknown key, an effect that does not exist, light out of range, arrive out of range and linger out of range or not a number (WB-50 check 6), each naming the place; a profile with the key loads and check names closed eyes as page only', () => {
   const cases = [
     [{ ...CLOSED, colour: 1 }, /closed: unknown key 'colour'/],
     [{ ...CLOSED, effects: [{ effect: 'no-such-effect', standing: 'guessed', source: 'x', params: {} }] }, /closed\.effects\[0\]: no effect named 'no-such-effect'/],
@@ -420,6 +665,10 @@ test('the loaders refuse a closed with an unknown key, an effect that does not e
     [{ ...CLOSED, light: [[0, 0.02], [1, 0.4]] }, /closed\.light: a grey runs from 0 to 0\.25/],
     [{ ...CLOSED, arrive: 6 }, /closed\.arrive: must be a number of seconds from 0 to 5/],
     [{ ...CLOSED, arrive: -1 }, /closed\.arrive: must be a number of seconds from 0 to 5/],
+    [{ ...CLOSED, linger: -0.1 }, /closed\.linger: must be a number of seconds from 0 to 5/],
+    [{ ...CLOSED, linger: 5.5 }, /closed\.linger: must be a number of seconds from 0 to 5/],
+    [{ ...CLOSED, linger: '1' }, /closed\.linger: must be a number of seconds from 0 to 5/],
+    [[1], /closed: must be an object with "effects", and optionally "light", "arrive" and "linger"/],
   ];
   const files = cases.map(([closed], n) => {
     const file = path.join(folder, `bad-${n}.json`);
@@ -443,6 +692,8 @@ test('the loaders refuse a closed with an unknown key, an effect that does not e
   assert.equal(good.closed.effects.length, 2);
   assert.equal(good.closed.light, 0.05);
   assert.equal(good.closed.arrive, 0.5);
+  assert.equal(good.closed.linger, 0, 'linger left out is 0');
+  assert.equal(parseProfile(withLinger(TEST, 1.5), catalogue).closed.linger, 1.5);
   assert.equal(parseProfile(PLAIN, catalogue).closed, null);
   const file = path.join(folder, 'closed-test.json');
   fs.writeFileSync(file, JSON.stringify(TEST));

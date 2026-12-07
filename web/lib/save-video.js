@@ -687,7 +687,7 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, fall
       const info = { index, seconds, repeat: false, ...courseInfo(span, seconds) };
       // Closed eyes (FX-47): the profile's own spells behind its blinks, with the `closed` list's values beside the main list's.
       const closing = profile.closed ? { closedValues: closedValues(profile, now, seconds, intensity, heardAt(features, seconds)), light: closedLight(profile, now) } : {};
-      const out = session.frame(image, values, info, { blocks: true, show: false, dark, ...closing });
+      const out = session.frame(image, values, info, { blocks: true, show: false, dark, ...closing, intensity: now });
       const figures = counter.push(out.blocks, seconds);
       input.worstArea = Math.max(input.worstArea, figures.window.input.worstArea);
       input.worstBlock = Math.max(input.worstBlock, figures.window.input.worstBlock);

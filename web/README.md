@@ -1139,6 +1139,18 @@ Python does not (a prototype by HK-02's rule).
   after the effects and before the guard's blend, the darkness of a come-down by way of black, the count and the read-back. It
   mixes on the sRGB-encoded numbers, each picture held to 0 to 1 first, the space the guard's blend mixes in. With `p` and `w`
   both 0 neither the closed picture nor the pass is drawn.
+- **The linger** (WB-50, the profile's `closed.linger`, 0 when left out). A third number, `L`, keeps the closed picture drawn
+  after the eyes open, and the same pass then takes each pixel to `mix(out, max(out, closed), L * (1 - lum(open)))`, `lum` the
+  Rec. 709 weights on the open scene's sRGB-encoded numbers. From a blink, `blinks`' `view(values, info, linger)` hands out `a`,
+  the seconds since the lids began to open, `c0`, the blink's `closed`, and `e0`, its `shut`, until `a` reaches `linger`, and
+  `L = c0 * s(e0 / arrive) * (1 - s(a / linger))`: the linger starts from the weight the closed picture had as the lids began to
+  open. From the button, `eyesState` of `app.js` hands out `from` (`p` at the release) and `gone` (the seconds since it) once the
+  button is let go, beside `since` as it is held, and `L = from * s(since / arrive) * (1 - s(gone / linger))`, the button's `w` at
+  the release; `eyesNow` passes the button and `eyesLoop` keeps
+  drawing a still or a paused video until the linger is over, and once more after. `L` is the larger of the two, and 0 with
+  `open`, at the frame's `intensity` 0 (an option of `Session.frame` that every caller gives) and while the button is held.
+  While the button's linger runs the closed picture keeps the button's clock. The guard's base pass sets `L` to 0, and the
+  guard's blend softens the linger as it softens the rest. With `linger` 0 every pixel is as before.
 - **Reduce flashing.** Where the guard's blend softens toward the input (`damp` below 1), its input is the input mixed toward
   the field by the larger of `p` and `w`, by the same pass, so that softening never brings the scene back through closed eyes.
 - **The button**, "Close your eyes" (`#closed-eyes`, beside "Hold to compare"), or the `E` key: a toggle, `aria-pressed`, whose

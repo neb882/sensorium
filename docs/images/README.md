@@ -44,6 +44,7 @@ scale=640:360:flags=lanczos -pix_fmt rgb24 forest.png`. No other part of the vid
 | `profiles.jpg` | The forest frame through each profile in `web/profiles/index.json`, one row each: unaltered, then at intensity 0.25, 0.5, 0.75 and 1, drawn by the page's own API as the profiles are made (not with reduced flashing). | `node tools/readme_screenshots.mjs` |
 | `page.jpg` | The page at 1280 by 800, with "Reduce flashing" chosen, the forest frame chosen as the picture and the LSD draft at intensity 0.75. | `node tools/readme_screenshots.mjs` |
 | `phone.jpg` | The same at 390 by 844. | `node tools/readme_screenshots.mjs` |
+| `wb-50-linger.jpg` | WB-50's look: the LSD draft at 0.75 over the `forest` and `room` scenes of `tools/scenes.py` (the forest frame above, and a room drawn in code), at 0, 0.4, 0.8, 1.2, 1.6 and 2 seconds after the lids of a clip's first blink begin to open. For each scene the page before WB-50 (the draft without `closed.linger`) is above and the draft with its `linger` of 1.5 seconds below. Each tile is a clip's frame drawn alone by the page's API (`clip`, `repeat: true`). | `uv run python tools/scenes.py out/scenes`, then `node tools/fx48_look.mjs` with a jobs file of those 24 tiles at a width of 320 |
 
 The first script renders with seed 0, so it gives the same bytes each time it is run. The second draws in a browser, in
 software, and is not held to the same bytes. Each made picture is a JPEG under 400,000 bytes.
