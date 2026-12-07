@@ -6,7 +6,8 @@
 //    12 seconds.
 // 2. From the second blink on, every two fully open frames between the same two blinks are the same; the first fully open
 //    frame after a blink differs from the last before it by more than 8 levels on average over the square of at least one
-//    patch of the new spell, and equals it, bit for bit, outside the zones of both spells' patches.
+//    patch of the new spell, and equals it, bit for bit, outside the zones of both spells' patches; it is the input outside
+//    the zones of its own.
 // 3. Two draws of the same frames and seed are the same; versions 0 and 1 give frames that differ, and `seen` differs.
 // 4. `info.shut` and `info.spell`, read through `seen`: 0 and null with no blinks and for a still; 1 while the lids are fully
 //    shut, the same with and without a `closed` list; `spell` one more at each blink.
@@ -166,6 +167,17 @@ test('between two blinks the open frames are the same; across a blink a patch ch
       }
     }
     assert.equal(outside, 0, `${outside} pixels outside the zones changed`);
+    // And the open frame is the input itself outside the zones of its own patches.
+    const input = Buffer.from(room.base64, 'base64');
+    let changed = 0;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        if (fresh.some((p) => Math.hypot(x - p.x, y - p.y) < ZONE * p.h + 1)) continue;
+        const k = 4 * (y * width + x);
+        if (later[k] !== input[k] || later[k + 1] !== input[k + 1] || later[k + 2] !== input[k + 2]) changed += 1;
+      }
+    }
+    assert.equal(changed, 0, `${changed} pixels outside the patches' zones differ from the input`);
   }
 });
 
