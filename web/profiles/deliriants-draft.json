@@ -52,20 +52,23 @@
       "standing": "guessed",
       "source": "FX-52 (2026-12-06): viewers of deliriant replications single out a shadow that slowly grows long (\"the fan's shadow becoming long is too accurate\"), in a model's description of works that nobody here has watched (docs/research/outside-searches/gemini-chat.md); Nothing flows and nothing is patterned: the dark of one shadow reaches out in one direction, over 14 seconds, holds 4, draws back over 3 and rests 5, then another place and another direction. Nothing below 0.5 of the slider, then `amount` up to 0.85 at the top, which reaches about 0.15 of the height (1 and 0.18 until 2026-12-07; reply 048, part C, measured shadows that grow to 0.10 to 0.16 of the height over 10 to 15 seconds and draw back over 2 to 4, by the second model's reading); the other figures (14 seconds, a disc of 0.3 of the height, dark under 0.12 in linear light) are the order's guesses. First in the list, after the drifting and before the blur. The seed of each effect is taken from its place in the list, so putting this entry in moved every effect after it (the blur, projections, apparitions, jolts, blinks) to another seed than before, as another version of the page would: a side-by-side clip against the draft before FX-52 differs in more than this effect. Guessed; nobody has rated it.",
       "params": {
-        "amount": [
-          [
-            0,
-            0
+        "amount": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.5,
+              0
+            ],
+            [
+              1,
+              0.85
+            ]
           ],
-          [
-            0.5,
-            0
-          ],
-          [
-            1,
-            0.85
-          ]
-        ]
+          "spread": 0.15
+        }
       }
     },
     {
@@ -161,24 +164,27 @@
             1.5
           ]
         ],
-        "drawing": [
-          [
-            0,
-            0
+        "drawing": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.4,
+              0
+            ],
+            [
+              0.6,
+              0.5
+            ],
+            [
+              1,
+              0.9
+            ]
           ],
-          [
-            0.4,
-            0
-          ],
-          [
-            0.6,
-            0.5
-          ],
-          [
-            1,
-            0.9
-          ]
-        ],
+          "spread": 0.1
+        },
         "frames": [
           [
             0,
@@ -313,24 +319,27 @@
       "standing": "guessed",
       "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): a low dark brown mist along the floor, drifting slowly. A dark veil (lightness 0.25) in banks, kept to the bottom (floor 0.8): density 0.2 at 0.2, 0.4 at 0.5, 0.5 at 1, rising slowly. Guessed; nobody has rated it.",
       "params": {
-        "density": [
-          [
-            0,
-            0
+        "density": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.2,
+              0.2
+            ],
+            [
+              0.5,
+              0.4
+            ],
+            [
+              1,
+              0.5
+            ]
           ],
-          [
-            0.2,
-            0.2
-          ],
-          [
-            0.5,
-            0.4
-          ],
-          [
-            1,
-            0.5
-          ]
-        ],
+          "spread": 0.2
+        },
         "lightness": [
           [
             0,
@@ -460,24 +469,33 @@
             0.2
           ]
         ],
-        "stir": [
-          [
-            0,
-            0.55
-          ]
-        ],
-        "cross": [
-          [
-            0,
-            0.2
-          ]
-        ],
-        "scuttle": [
-          [
-            0,
-            0.6
-          ]
-        ]
+        "stir": {
+          "curve": [
+            [
+              0,
+              0.55
+            ]
+          ],
+          "spread": 0.3
+        },
+        "cross": {
+          "curve": [
+            [
+              0,
+              0.2
+            ]
+          ],
+          "spread": 0.4
+        },
+        "scuttle": {
+          "curve": [
+            [
+              0,
+              0.6
+            ]
+          ],
+          "spread": 0.3
+        }
       }
     },
     {
@@ -503,20 +521,23 @@
             1.0
           ]
         ],
-        "reach": [
-          [
-            0,
-            0.55
+        "reach": {
+          "curve": [
+            [
+              0,
+              0.55
+            ],
+            [
+              0.5,
+              0.7
+            ],
+            [
+              1,
+              0.9
+            ]
           ],
-          [
-            0.5,
-            0.7
-          ],
-          [
-            1,
-            0.9
-          ]
-        ],
+          "spread": 0.1
+        },
         "smoke": [
           [
             0,
@@ -753,16 +774,19 @@
             0.9
           ]
         ],
-        "every": [
-          [
-            0,
-            20.0
+        "every": {
+          "curve": [
+            [
+              0,
+              20.0
+            ],
+            [
+              1,
+              10.0
+            ]
           ],
-          [
-            1,
-            10.0
-          ]
-        ],
+          "spread": 0.3
+        },
         "steps": [
           [
             0,
@@ -831,34 +855,40 @@
       "standing": "guessed",
       "source": "docs/SOUND.md: video 5's slow heartbeat. AU-10: none below intensity 0.4, 0.4 at 0.5 and 0.8 at 1, quickening from 72 to 84 beats a minute (slowing from 55 to 48 until 2026-12-07; reply 048, part C, measured about 76 a minute, 67 to 92, in the references' heartbeats, by the second model's reading). Guessed; nobody has listened to it.",
       "params": {
-        "amount": [
-          [
-            0,
-            0
+        "amount": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.4,
+              0
+            ],
+            [
+              0.5,
+              0.4
+            ],
+            [
+              1,
+              0.8
+            ]
           ],
-          [
-            0.4,
-            0
+          "spread": 0.2
+        },
+        "rate": {
+          "curve": [
+            [
+              0,
+              72.0
+            ],
+            [
+              1,
+              84.0
+            ]
           ],
-          [
-            0.5,
-            0.4
-          ],
-          [
-            1,
-            0.8
-          ]
-        ],
-        "rate": [
-          [
-            0,
-            72.0
-          ],
-          [
-            1,
-            84.0
-          ]
-        ]
+          "spread": 0.07
+        }
       }
     },
     {
@@ -965,24 +995,27 @@
       "standing": "guessed",
       "source": "The owner's request of 2026-12-02 for incoherent whispering and talking, and the voices of the deliriant references in docs/SOUND.md (videos 1, 4, 5 and 12, described). Its level was first guessed inside the 10 to 19 dB under the scene that docs/REFERENCES.md gives for video 1's added ringing. AU-08 (2026-12-03): every phrase from the recordings in web/sounds/voices/ (`recorded` 1), which the owner liked in deliriants-12. Reply 036 (difference 2 and 3): three voices (was 4), speaking 0.3 of the time (was 0.5), spread 0.9 (was 0.7), and 0.4 at intensity 1 (was 0.25, about 8 dB under the clip's own sound), inside the ranges the reply gives. Guessed. AU-12 (2026-12-03): `vary` 0.4, so that a phrase's nearness moves from its voice's own by up to 0.4 either way (reply 036, difference 2: the references' voices swing from at the ear to through a wall), and `deep` 7, a deep murmur's recorded phrase moved down by up to 7 semitones (was 5; reply 036, difference 3, asked for 4 to 8), both held at every intensity. Guessed; nobody has rated it. AU-19 (2026-12-04), the owner's word that the voices could not be heard in a 16-second clip of this draft: the voices are now the last entry of the list, added dry over everything, where they stood second and went through the room of `auditory-distortion`, which took their loudest moments about 7 dB down (measured). They are 0.7 at intensity 1 (was 0.4) and 0.35 at 0.6, speak half of the time (was 0.3) and stand nearer (`near` 0.35, was 0.25). Over the 16-second forest clip at intensity 1 the voices alone measure -30 dB of full scale, and -23 dB over their loudest 0.4 seconds, within 2 dB of the listening files the owner could hear on 2026-12-04 (before: -50 and -43 dB). They trail into a room of their own, the entry after them (reply 036's tail, 2026-12-04, kept by the owner). Guessed; nobody has rated it. 2026-12-06: somebody speaks 0.35 of the time (was 0.5), so that there are gaps in which the room, the knocks and the heartbeat are heard. From the second model's listening over two minutes (reply 045, part A, docs/exchange/), a proposal the main session took in part after the owner left the choice to it: its quieter, more muffled and more whispered voices were not taken, because the level and the nearness are the ones the owner could hear on 2026-12-04 and quieter ones were not heard then. Guessed; nobody has rated it.",
       "params": {
-        "amount": [
-          [
-            0,
-            0
+        "amount": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.3,
+              0
+            ],
+            [
+              0.6,
+              0.35
+            ],
+            [
+              1,
+              0.7
+            ]
           ],
-          [
-            0.3,
-            0
-          ],
-          [
-            0.6,
-            0.35
-          ],
-          [
-            1,
-            0.7
-          ]
-        ],
+          "spread": 0.25
+        },
         "voices": [
           [
             0,

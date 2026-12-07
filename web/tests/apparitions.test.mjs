@@ -1056,7 +1056,8 @@ test('FX-54: a scuttling spider\'s heading turns by at most 40 degrees from one 
   assert.ok(turning > 200 && worst > 10 && running > 1000);
 });
 
-/** The deliriant draft's apparitions curves, and their values at `x` of its slider. */
+/** The deliriant draft's apparitions curves, and their values at `x` of its slider: the draft as written, version 0, whose
+ * spreads (PF-02) scale nothing, so a parameter written as `{ curve, spread }` is read by its curve. */
 const DRAFT = JSON.parse(fs.readFileSync(new URL('../profiles/deliriants-draft.json', import.meta.url), 'utf8')).effects.find((x) => x.effect === 'apparitions').params;
 function draftAt(x, extra = {}) {
   const curve = (points) => {
@@ -1068,7 +1069,7 @@ function draftAt(x, extra = {}) {
     }
     return points.at(-1)[1];
   };
-  return { ...Object.fromEntries(Object.entries(DRAFT).map(([k, p]) => [k, curve(p)])), ...extra };
+  return { ...Object.fromEntries(Object.entries(DRAFT).map(([k, p]) => [k, curve(Array.isArray(p) ? p : p.curve)])), ...extra };
 }
 
 // The rise from 0 s and the rise from 20 s: the old reset (the schedule laid again when a kind turned on) let things

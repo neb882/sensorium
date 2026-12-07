@@ -28,8 +28,12 @@ const data = JSON.parse(fs.readFileSync(FILE, 'utf8'));
 const EFFECTS = JSON.parse(fs.readFileSync(path.join(WEB, 'effects.json'), 'utf8'));
 const SOUND_EFFECTS = JSON.parse(fs.readFileSync(path.join(WEB, 'sound-effects.json'), 'utf8'));
 
-/** A curve of the profile read at an intensity, in straight lines between its points. */
-function curveAt(points, x) {
+/**
+ * A curve of the profile read at an intensity, in straight lines between its points. A parameter written as an object (with a
+ * `spread`, PF-02) is read by its curve: the draft as written, version 0.
+ */
+function curveAt(written, x) {
+  const points = Array.isArray(written) ? written : written.curve;
   if (x <= points[0][0]) return points[0][1];
   for (let j = 0; j + 1 < points.length; j++) {
     const [x0, y0] = points[j];
