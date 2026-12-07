@@ -38,6 +38,7 @@ tests draw it in the page through the file chooser. The other profiles in `tests
 | `effects` | The effects, applied to each frame in the order listed. |
 | `comedown` | May be left out. How a course comes down (WB-40, below, "The come-down by way of black"): `{"from": F, "dip": D}`. |
 | `comeup` | May be left out. A stretch of the slider that a come-up takes its time over (WB-47, below, "A come-up that slows over a stretch"): `{"from": A, "to": B, "share": S}`. |
+| `settle` | May be left out. Read by the page only. A view that builds while it rests and falls back at a blink or a move, with one swell for picture and sound (FX-51, below, "A view that builds at rest"): `{"build": B, "floor": F, "swell": S, "period": P}`. |
 
 Each entry of `effects`:
 
@@ -255,6 +256,55 @@ come-up the slider crosses 0.52 to 0.78 in under 2 seconds. With `comeup` that s
 Standing: guessed. The DMT draft has the key since 2026-12-06, `{"from": 0.52, "to": 0.78, "share": 0.5}`: its way into the top,
 the tunnel and the opening light (FX-48), takes half the come-up, 5 seconds of a 10-second one. In five makers' clips the
 passage runs 8 to 30 seconds (described by a second model, `docs/REFERENCES.md`, "Clips that show a way into the top of DMT").
+
+## A view that builds at rest
+
+A profile may hold one more key, `settle` (FX-51): `{"build": 3.5, "floor": 0.8, "swell": 0.12, "period": 5}`. Only the page
+reads it. The Python loader checks it, `sensorium check` names `settle` among what is page only, and the Python render ignores
+it. It gives the profile one shared signal: the effects build while the view rests on one spot, fall part of the way back when
+the view moves or the eyes open after a blink, and swell and fade together every few seconds, with the sound on the same swell.
+
+| Key | Range | What it is |
+|---|---|---|
+| `build` | 1 to 60 | seconds for the view to climb from its least back to whole while it rests |
+| `floor` | 0.3 to 1 | the share of the slider drawn with the view at its least, just after a move or a blink |
+| `swell` | 0 to 0.5 | how deep the shared swell is |
+| `period` | 1 to 30 | the swell's main period, in seconds |
+
+- For each new frame the page works out `k = (floor + (1 - floor) * rest) * (1 - swell * (1 - wave(t)))`, `t` being the time
+  in the course, and reads every effect of the `effects` list at `now * k` in place of the frame's intensity `now`. An effect
+  named `blinks` is read at `now`, so the blinks are as they are without the key. The steady parameters are still read at the
+  intensity set. The `closed` list, its grey, the darkness of a come-down by black, the sliders and "What am I seeing" keep
+  `now`.
+- `rest` runs from 0 to 1 (`web/lib/settle.js`). It starts at 1, and at 1 again after a move of the video's position, a loop,
+  another profile or another version. Each new frame's 18 by 32 grid of linear-light luminance is taken as `log(x + 0.002)`
+  of each block, and `m` is the mean change of those from the frame before, as a change per frame at 30 frames a second.
+  `q` is 0 at `m` of 0.005 or less and 1 at 0.035 or more, a straight line between. While `q` is above 0, `rest` falls at
+  `1.5 * q` a second; while it is 0, `rest` climbs at `1 / build` a second, to 1. The first frame with the eyes open again after
+  they were shut (a frame's eye weight, the blinks' or the visitor's button's, back under 0.5 after reaching 0.5) multiplies
+  `rest` by 0.4. A frame is drawn with the `rest` the frames before it set.
+- `wave(t)` runs from 0 to 1 and depends only on `t`, `period` and the version's seed: two sines, of `period` and of 1.618
+  times it, with phases from the seed, mixed 0.6 and 0.4, then `1 - (1 - w)^2`, so it spends more time near 1 than near 0.
+- The sound is drawn ahead of time, before anyone has moved, so it takes the swell and not `rest`: the course's intensity at
+  each of its control points is multiplied by `1 - swell * (1 - wave(t))`, `t` being the sound's own time. The loudness guard
+  comes after it, as always. The Python ignores the key, so a profile with a `swell` above 0 sounds otherwise there.
+- At intensity 0 the factor changes nothing: the input is unchanged. With `floor` 1 and `swell` 0 the factor is 1 and every
+  frame is the frame without the key, to the last level.
+- The live page, the saved video and `window.sensorium.clip` with `settle: true` apply it; `window.sensorium.render` and a
+  still picture never do.
+- Each key is needed and none other is taken. Anything else is refused: `settle: must be an object`,
+  `settle: missing key 'NAME'`, `settle: unknown key 'NAME'` and `settle.NAME: must be a number from LOW to HIGH` (with the
+  table's figures). The page refuses the same in the same words.
+
+Standing: guessed. The figures of motion, 0.005 and 0.035, were set from measures of the forest scene of `tools/scenes.py` at
+640 by 360 (FX-51): held still, `m` was 0.0009 at most; a pan of 80 pixels a second gave 0.0296 on average; a hand-held shake of
+up to 2 pixels at random each frame gave 0.0344 on average, so a shake knocks the view back as a pan does. A hand-held shake
+counts as a move until the next order takes `q` from `lib/follow.js`'s shift of the whole picture over about half a second,
+which tells a shake from a pan (not built yet). The psilocybin draft has `{"build": 3.5, "floor": 0.8, "swell": 0.12, "period": 6}` and the LSD draft the same with `"period": 5` since FX-51 (guessed,
+from a second model's description of Symmetric Vision's pictures, which swell and fade every 3.5 to 6.5 seconds, reply 046).
+The climb of 3.5 seconds, the fall of `1.5 * q` a second and the 0.4 a blink leaves are from a second model's measures of one
+maker's clip (reply 048, part A.4, described): a view at rest reaches full in 2.5 to 4.5 seconds, a camera move drops what has
+built by 75 to 90 percent smoothly over 1.0 to 1.5 seconds, and a short blink drops it by 50 to 70 percent at once.
 
 ## Closed eyes
 
