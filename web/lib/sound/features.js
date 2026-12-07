@@ -13,15 +13,16 @@ export const HIGH_CORNER = 2500.0;
 // HIGH_CORNER, and `slow` is the mean of `level` over SLOW_SECONDS.
 export const MIDDLE_CORNER = 600.0;
 export const SLOW_SECONDS = 10.0;
-const SPAN = 10;
-const BEFORE = 50;
-const SMOOTH = 10;
-const FLOOR = 1e-10;
-const LOW_PERCENTILE = 10.0;
-const HIGH_PERCENTILE = 99.0;
-const LEAST_RANGE = 3.0;
-const ONSET_DB = 6.0;
-const FALL = 0.3;
+// Exported for the live hearing of the room (AU-20, `live.js`), which follows the same rules from the past only.
+export const SPAN = 10;
+export const BEFORE = 50;
+export const SMOOTH = 10;
+export const FLOOR = 1e-10;
+export const LOW_PERCENTILE = 10.0;
+export const HIGH_PERCENTILE = 99.0;
+export const LEAST_RANGE = 3.0;
+export const ONSET_DB = 6.0;
+export const FALL = 0.3;
 
 /** `low_coefficients`: a Butterworth low-pass of two poles at `corner`. */
 export function lowCoefficients(rate, corner = LOW_CORNER) {
@@ -53,7 +54,7 @@ function windows(energy) {
 }
 
 /** `_percentile`: sorted, at `(n - 1) * q / 100`, the straight line between the two values either side. */
-function percentile(values, q) {
+export function percentile(values, q) {
   const ordered = Float64Array.from(values).sort();
   const at = ((ordered.length - 1) * q) / 100.0;
   const lo = Math.floor(at);
