@@ -1,0 +1,1360 @@
+// Geometry as it was before FX-57 (web/effects/geometry.js at 8992ff4, with FX-49's places and FX-50's hall), with its
+// one import of a sibling module pointed at web/effects/ and its programs' keys renamed, so that geometry-worlds.test.mjs
+// can hold the module at places 0, the DMT draft at 0.8 and FX-44's turns to the pixels they drew before FX-57. Its
+// name stays geometry, so that it can stand in the page's list of modules for the draft. Not a module of the page: only
+// that test loads it. When a change is meant to move pixels at `places` 0, this copy and its tests in
+// geometry-worlds.test.mjs are removed in that change.
+// Geometry (FX-36), a page prototype (HK-02): full-frame symmetrical geometry, drawn as a tunnel going in, lit by the
+// scene's own coarse light. Effect Index entry: geometry (docs/EFFECTS.md links it). Every figure here is guessed; the
+// look is built to the DMT references' top (docs/REFERENCES.md: video 1's DMT state, videos 10 and 17): ribbed arches,
+// rows of glowing dots and a tunnel in cycling colour, through which the scene's light and dark masses still show.
+//
+// How it is drawn:
+// - Log-polar coordinates about the centre (`x`, `y`, fractions of the width and height): u = scale * folds * log(r / height) / (2 pi)
+//   and v = folds * angle / (2 pi). A cell of the pattern is one unit of u by one unit of v, so it keeps its shape as it
+//   goes in, and `folds` (a whole number) cells go round the centre.
+// - Four families, blended by `form` (0 to 3): 0 a honeycomb lattice, 1 a tunnel of rings and ribs, 2 a spiral of arms,
+//   3 a cobweb of spokes and sagging threads. Each family repeats once in u and once in v. Glowing dots sit where its
+//   lines cross.
+// - The colour is a hue that turns `hue` times a second and changes a little across the pattern. It is a change of
+//   chroma about grey with no luminance of its own (the luminance weights of COLOUR_GLSL), so the hue does not move the
+//   light, except where a channel clips.
+// - Lit by the scene: the input in linear light, box-averaged into a small picture and blurred (a Gaussian of a fortieth
+//   of the height, so its reach is about a twentieth), read back smoothly. `takeover` swaps the scene's own texture for
+//   that coarse light and darkens the gaps between the lines; the lines and dots are that coarse light times the
+//   colour times `glow`. The output is mixed over the input by `amount`, and by the edge mask (`edge` 1 keeps the
+//   middle of the frame clear and grows the geometry in from the frame's edges).
+// - Near the centre a cell becomes smaller than a few pixels; there the pattern fades to its mean, a soft lit centre.
+//
+// The flash rule (docs/PLAN.md, "The flash question the geometry waited on, answered"): no part whose light contrast is
+// above 0.1 swings any point more than 2 times a second. A point sees FEATURES[i][0] bright lines or dots of family i go
+// past for each unit of u the pattern travels, and FEATURES[i][1] for each unit of v it turns. Travel and turn add, so a
+// point swings at most |du/dt| * (sum of the u counts) + |dv/dt| * (sum of the v counts) times a second, summed over the
+// families that show. `speeds` holds that to HELD_SWINGS (1.5, under the rule's 2) by slowing both speeds by one factor,
+// whatever a profile asks.
+// The hue is held to MAX_SWINGS turns a second as well, though it moves no light but where a channel clips.
+//
+// Turns at the top (FX-44): with `visits` above 0 the wheel and the being take turns. The hold at the top is cut into
+// stays of about `visits` seconds; the wheel shows alone in the even stays and the being over it in the odd ones, each
+// change eased over the first seconds of a stay (`turnOf`). As the being arrives the whole frame flares yellow and white
+// (`burst`), built to the second Symmetric Vision replication's second at about 94 (docs/REFERENCES.md, described). The
+// turns are worked out from the frame's own `info` (`sinceTop`, `topLasts`, `seconds`), and nothing is kept from frame to
+// frame. The taking of turns is not in the reference, which goes from the wheel to the being once. Every figure is guessed.
+//
+// Places at the top (FX-49): with `places` above 0 the seed chooses what each stay after the first shows (`placeAt`):
+// who is there (the wheel alone, the being over it, the hall alone or the being over the hall, a stay's who never its
+// neighbour's at 1, and no being after a being), in a hall stay the family and the signs of `inward` and `turn`, the cells round the centre
+// (`foldsOf`), and with a hold of known length each stay's share of it (`staysOf`). Each change of place is covered by
+// a flare or a fall to black that is a flat field at its middle, where the place switches. With `places` under 1 a
+// stay keeps today's turn and cells with a chance of one less `places`. The old flare (`burst`) is off while `places` is
+// above 0, since the covers take its place. The being covers the whole frame at `face` 1, so the being over the hall
+// and the being over the wheel then draw the same pixels. Every figure is guessed.
+//
+// A hall stay's own look (FX-50): with `hall` above 0 a stay whose wheel is taken away (the hall alone, or the being over
+// it) mixes what is drawn toward the hall drawn crisp on black (`hallAt` in the shader): thin lines with a narrow glow, a
+// smaller figure inside each cell, lines that dim toward the far end, in the colours and drawings of the looks (`looksAt`).
+// It is laid over the scene by what is drawn, as the hall was. The closed list's geometry chooses its places from the open
+// list's seed where its frame's info carries it (`info.placeSeed`, FX-50). Every figure is guessed.
+import { COLOUR_GLSL } from '../lib/colour-glsl.js';
+import { blurPass, kernelOf } from '../effects/visual-acuity-suppression.js';
+import { grainHash } from '../lib/hash.js';
+import { HASH_GLSL } from '../lib/hash-glsl.js';
+
+export const prototype = true;
+
+/** FX-48: the light of the opening's rim at its brightest, in linear light, at `wheel` 1 (guessed). */
+export const RIM_LIGHT = 1.6;
+
+/** The most times a second any point's light may swing (docs/PLAN.md). */
+export const MAX_SWINGS = 2;
+
+/** What the speeds are held to: under MAX_SWINGS, so that the scene's own changes of light, which the geometry is lit
+ *  by, have room under the rule. At 2 a block of the page's flash count reached 3 flashes a second on the test video,
+ *  where its moving disc passed under rings going by at 2 a second. */
+export const HELD_SWINGS = 1.5;
+
+/** For each family (honeycomb, tunnel, spiral, cobweb): the bright features a point sees go past per unit of u
+ *  travelled, and per unit of v turned. Counted from the drawings below, rounded up. */
+export const FEATURES = [
+  [2, 2], // honeycomb: a column of cells crosses two edges per unit of u (two rows), and a row up to two per unit of v
+  [1, 1], // tunnel: one ring per unit of u, one rib per unit of v
+  [1, 2], // spiral: the arms run along u + v, one per unit of either; the dots on them slide along an arm by one per unit
+  //         of v when the travel and the turn go opposite ways, so up to two per unit of v
+  [1, 3], // cobweb: one thread per unit of u; per unit of v one spoke, and a sagging thread that passes down and up again
+];
+
+/** The families that show at `form`, with their weights. */
+export function weightsOf(form) {
+  return FEATURES.map((_, i) => Math.max(0, 1 - Math.abs(form - i)));
+}
+
+/** The speeds the shader draws with: `inward` (units of u a second) and the turn (units of v a second), slowed together
+ *  so that no point swings more than HELD_SWINGS times a second, and the hue (turns a second) held to MAX_SWINGS. */
+export function speeds(values) {
+  const folds = Math.round(values.folds);
+  const turnV = (values.turn / 360) * folds;
+  let nu = 0;
+  let nv = 0;
+  weightsOf(values.form).forEach((w, i) => {
+    if (w > 0) {
+      nu += FEATURES[i][0];
+      nv += FEATURES[i][1];
+    }
+  });
+  const swings = Math.abs(values.inward) * nu + Math.abs(turnV) * nv;
+  const slow = swings > HELD_SWINGS ? HELD_SWINGS / swings : 1;
+  const hue = Math.sign(values.hue) * Math.min(Math.abs(values.hue), MAX_SWINGS);
+  return { inward: values.inward * slow, turn: turnV * slow, hue, swings: swings * slow };
+}
+
+/** The fractional part, for a phase worked out in 64-bit numbers before it goes to the shader. */
+const fract = (x) => x - Math.floor(x);
+
+/** FX-42: the rates (turns a second, at `morph` 1) of the nine phases that move the being's folds and parts. Each is
+ *  0.17 times the square root of a different number (chosen so that no two are within 0.002 of a ratio of whole numbers up to 12), so that no two line up and the whole never comes back. */
+export const MORPH_RATES = [1, 3, 5, 7, 8, 10, 13, 15, 17].map((k) => 0.17 * Math.sqrt(k + 0.3));
+
+/** FX-42: the wheel's motion at `morph` 1: its flow inward in rings a second, its turn in turns a second, and the
+ *  pods' swelling in swells a second. Not held to HELD_SWINGS (FX-42 lifts that hold for the new parts). */
+export const WHEEL_RATES = { flow: 0.45, spin: 0.035, swell: 0.6 };
+
+/** FX-43: the gain on the scene's fine detail (the mean of |luminance minus the coarse light's luminance|, both as
+ *  encoded light from 0 to 1, over seven points of a flat cell). Chosen on the forest clip (docs/reports/FX-43.md): about
+ *  1 on its bark and dead trunks, near 0 on its flat sky. A guess fitted to one clip. */
+export const DETAIL_GAIN = 18;
+
+/** FX-43: a flat cell's threshold, or a log-polar cell's for the white field, as a share of 0 to 1 from the seed and
+ *  the cell's place: the same number as the shader's `cellThreshold`. */
+export function cellThreshold(seed, x, y) {
+  return grainHash(x, y, 0, seed, CELL_STREAM) / 4294967296;
+}
+
+/** FX-43 round 3: how far `rooted` 1 scales down the threshold of a cell on full fine detail (to 1 - this of it). */
+export const ROOTED_SCALE = 0.6;
+
+/** FX-43 round 3: the slow noise that breaks up the flat cells' front: how many cells across one step of it is, and how
+ *  far it moves the front, in parts of the distance from the frame's centre to the middle of an edge. Guessed. */
+export const FLAT_NOISE_CELLS = 3;
+export const FLAT_NOISE_DEPTH = 0.18;
+
+/** FX-43: the hash's stream for the cells' thresholds. */
+export const CELL_STREAM = 4300;
+
+/** How long a change of look takes, in seconds. */
+export const LOOK_FADE = 0.1;
+
+/** The three drawings a look can take. */
+export const STYLES = ['filled', 'outlines', 'one colour'];
+
+/** FX-44: is a figure given in a frame's info: a finite number. */
+const given = (x) => typeof x === 'number' && Number.isFinite(x);
+
+/** FX-44: how far the being is there (`presence`, 0 to 1) and how far the frame flares as it arrives (`burst`, 0 to 1),
+ *  from the profile's `visits` and `burst` and the frame's `info` (`sinceTop`, `topLasts`, `seconds`). With `visits` 0
+ *  the being is there whenever `face` is up. An even stay at the top is the wheel's (0), an odd one the being's (1); the
+ *  presence moves to a stay's value over its first min(1.2, stay / 3) seconds. Pure: nothing is kept between frames. */
+export function turnOf(values, info) {
+  const visits = values.visits ?? 0;
+  if (!(visits > 0)) return { presence: 1, burst: 0 };
+  const since = given(info?.sinceTop) ? info.sinceTop : null;
+  const lasts = given(info?.topLasts) && info.topLasts >= 0.1 ? info.topLasts : null;
+  let count = null;
+  let stay = visits;
+  if (lasts !== null) {
+    count = Math.max(2, Math.round(lasts / visits));
+    stay = lasts / count;
+  }
+  const seconds = given(info?.seconds) ? info.seconds : 0;
+  const clock = since !== null ? since : seconds + 1.5 * stay;
+  if (clock < 0) return { presence: 0, burst: 0 };
+  const valueOf = (n) => n % 2; // the wheel's stays are even (0), the being's odd (1)
+  if (lasts !== null && clock >= lasts) return { presence: valueOf(count - 1), burst: 0 };
+  const number = Math.floor(clock / stay);
+  const ease = Math.min(1.2, stay / 3);
+  const x = Math.min(1, Math.max(0, (clock - number * stay) / ease));
+  const now = valueOf(number);
+  const before = number === 0 ? 0 : valueOf(number - 1);
+  const presence = before + (now - before) * x * x * (3 - 2 * x);
+  const rising = number > 0 && now === 1 && before === 0;
+  const burst = rising ? (values.burst ?? 0) * 4 * presence * (1 - presence) : 0;
+  return { presence, burst };
+}
+
+/** FX-49: the hash's streams for the places at the top: 4400 whether a stay's who is chosen, 4401 which who, 4402
+ *  whether its cells are chosen, 4403 which factor, 4404 the hall's family, 4405 and 4406 the signs of `inward` and
+ *  `turn`, 4407 the stay's share of the hold, 4408 the cover of the change into the stay. */
+export const PLACE_STREAM = 4400;
+
+/** FX-49: who is there in a place: the wheel alone, the being over the wheel, the hall alone, the being over the hall. */
+export const WHOS = ['wheel', 'being', 'hall', 'being over hall'];
+
+/** FX-49: the factors on `folds` a place can take (guessed). */
+export const FOLD_FACTORS = [0.75, 1, 1.25, 1.5];
+
+/** FX-49: the least and most a stay's share of the hold is drawn from, before the shares are made to add up (guessed). */
+export const SHARE_RANGE = [0.7, 1.4];
+
+/** FX-49: the two covers' flat colours in linear light: a yellow-white flare and black (guessed). */
+export const COVERS = { flare: [1.0, 0.86, 0.5], black: [0, 0, 0] };
+
+/** FX-49: `folds` times a factor, to the nearest even whole number from 4 to 16, a tie going down. A factor of 1 keeps
+ *  the profile's own `folds` (rounded as the shader rounds it), so that a stay with factor 1 draws today's cells. */
+export function foldsOf(folds, factor) {
+  if (factor === 1) return Math.round(folds);
+  const half = (folds * factor) / 2;
+  return Math.min(16, Math.max(4, 2 * Math.ceil(half - 0.5)));
+}
+
+/** FX-49: the places of stays 0 to count - 1, from the seed and `places` alone: for each, `who` (an index of WHOS),
+ *  `factor` (of FOLD_FACTORS), and in a hall stay `form` (a whole family), `inwardSign` and `turnSign`. Stay 0 is the
+ *  wheel alone with the profile's own values. After it, with a chance of `places` a stay's who is one of the three
+ *  that its neighbour before is not (after a being, the wheel or the hall), otherwise today's turn (the wheel in even stays, the being in odd ones); its
+ *  factor is one of the four with a chance of `places`, otherwise 1. Pure. */
+export function placesOf(seed, places, count) {
+  const at = (n, k) => grainHash(n, 0, 0, seed, PLACE_STREAM + k) / 4294967296;
+  const out = [{ who: 0, factor: 1, form: null, inwardSign: 1, turnSign: 1 }];
+  for (let n = 1; n < count; n++) {
+    const before = out[n - 1].who;
+    let who = n % 2;
+    if (at(n, 0) < places) {
+      // One of the three that are not the stay before's. After a being it is the wheel or the hall: a being hides
+      // what is behind it at `face` 1, so a being after a being would be a cover over no change of place.
+      const others = before % 2 === 1 ? [0, 2] : [0, 1, 2, 3].filter((w) => w !== before);
+      who = others[Math.min(others.length - 1, Math.floor(at(n, 1) * others.length))];
+    }
+    const factor = at(n, 2) < places ? FOLD_FACTORS[Math.min(3, Math.floor(at(n, 3) * 4))] : 1;
+    const hall = who >= 2;
+    out.push({
+      who,
+      factor,
+      form: hall ? Math.min(3, Math.floor(at(n, 4) * 4)) : null,
+      inwardSign: hall && at(n, 5) < 0.5 ? -1 : 1,
+      turnSign: hall && at(n, 6) < 0.5 ? -1 : 1,
+    });
+  }
+  return out;
+}
+
+/** FX-49: the lengths of the stays of a hold of `lasts` seconds cut into `count` stays: each share is drawn from
+ *  SHARE_RANGE, mixed toward 1 by one less `places`, and the shares are scaled to add up to the hold. Pure. */
+export function staysOf(seed, places, count, lasts) {
+  const shares = [];
+  for (let n = 0; n < count; n++) {
+    const drawn = SHARE_RANGE[0] + (SHARE_RANGE[1] - SHARE_RANGE[0]) * (grainHash(n, 0, 0, seed, PLACE_STREAM + 7) / 4294967296);
+    shares.push(1 + (drawn - 1) * places);
+  }
+  const total = shares.reduce((a, b) => a + b, 0);
+  return shares.map((s) => (s * lasts) / total);
+}
+
+/** FX-49: do two places draw the same thing. */
+const samePlace = (a, b) => a.who === b.who && a.factor === b.factor && a.form === b.form && a.inwardSign === b.inwardSign && a.turnSign === b.turnSign;
+
+/** FX-49: the profile's values as a stay at `place` draws them: its cells, and in a hall stay its family and signs. */
+export function stayValues(values, place) {
+  const out = { ...values, folds: foldsOf(values.folds, place.factor) };
+  if (place.form !== null) {
+    out.form = place.form;
+    out.inward = values.inward * place.inwardSign;
+    out.turn = values.turn * place.turnSign;
+  }
+  return out;
+}
+
+/** FX-49: how far a change is covered at x, its share of the ease (0 to 1): up over the first 0.4, whole from 0.4 to
+ *  0.6, down over the last 0.4 (guessed). The place switches at 0.5, under the whole cover. */
+export function coverShape(x) {
+  if (!(x > 0 && x < 1)) return 0;
+  const s = (t) => t * t * (3 - 2 * t);
+  if (x < 0.4) return s(x / 0.4);
+  if (x <= 0.6) return 1;
+  return s((1 - x) / 0.4);
+}
+
+/** FX-49: the place to draw in a frame and the cover over it, from the profile's values, the frame's `info` and the
+ *  seed (`info.placeSeed` where it is a whole number, FX-50, else the instance's own). Returns null at `places` 0 or `visits` 0 (today's turns hold). Otherwise `place` (as placesOf gives it), the
+ *  stay's `number`, `cover` (0 to 1), `coverColour` (linear), and `plan`, the stays' starts and lengths (null with no
+ *  `topLasts`). Before the hold it is the first stay with no cover; from the end of the hold the last stay holds. */
+export function placeAt(values, info, ownSeed) {
+  // FX-50: the closed list's geometry draws its places from the open list's seed, which its info carries (seed 0 is a seed).
+  const seed = Number.isInteger(info?.placeSeed) ? info.placeSeed : ownSeed;
+  const places = Math.min(1, Math.max(0, values.places ?? 0));
+  const visits = values.visits ?? 0;
+  if (!(places > 0) || !(visits > 0)) return null;
+  const since = given(info?.sinceTop) ? info.sinceTop : null;
+  const lasts = given(info?.topLasts) && info.topLasts >= 0.1 ? info.topLasts : null;
+  const seconds = given(info?.seconds) ? info.seconds : 0;
+  const plain = (place, number) => ({ place, number, cover: 0, coverColour: COVERS.black });
+  let number, start, length, count = null;
+  if (lasts !== null) {
+    count = Math.max(2, Math.round(lasts / visits));
+    const clock = since !== null ? since : seconds + 1.5 * (lasts / count);
+    if (clock < 0) return plain(placesOf(seed, places, 1)[0], 0);
+    const lengths = staysOf(seed, places, count, lasts);
+    if (clock >= lasts) return plain(placesOf(seed, places, count)[count - 1], count - 1);
+    number = 0;
+    start = 0;
+    while (number < count - 1 && clock >= start + lengths[number]) start += lengths[number++];
+    length = lengths[number];
+    return coveredAt(seed, places, number, clock - start, length);
+  }
+  const clock = since !== null ? since : seconds + 1.5 * visits;
+  if (clock < 0) return plain(placesOf(seed, places, 1)[0], 0);
+  number = Math.floor(clock / visits);
+  return coveredAt(seed, places, number, clock - number * visits, visits);
+}
+
+/** FX-49: the place and cover `into` seconds into stay `number`, which lasts `length` seconds. */
+function coveredAt(seed, places, number, into, length) {
+  const list = placesOf(seed, places, number + 1);
+  const now = list[number];
+  if (number === 0) return { place: now, number, cover: 0, coverColour: COVERS.black };
+  const before = list[number - 1];
+  const ease = Math.min(1.2, length / 3);
+  const x = into / ease;
+  const changes = !samePlace(now, before);
+  const kind = grainHash(number, 0, 0, seed, PLACE_STREAM + 8) / 4294967296 < 0.5 ? 'flare' : 'black';
+  return {
+    place: x < 0.5 ? before : now,
+    number: x < 0.5 ? number - 1 : number,
+    cover: changes ? coverShape(x) : 0,
+    coverColour: COVERS[kind],
+    kind,
+  };
+}
+
+// A colour from a hue (0 to 1), a saturation and a value, in linear light.
+function hsvLinear(h, s, v) {
+  const k = (n) => (n + h * 6) % 6;
+  const f = (n) => v - v * s * Math.max(0, Math.min(k(n), 4 - k(n), 1));
+  return [f(5), f(3), f(1)].map((c) => c ** 2.2);
+}
+
+/** FX-42: the look after the `count`th change, drawn from the seed and the count and nothing else: its drawing (an index
+ *  of STYLES: filled about one look in two, outlines on black one in three, one colour one in six) and three colours in
+ *  linear light. About one look in six is gold and red on black, never two in a row; the others take three hues well apart round the
+ *  wheel (about a third of a turn from each other, give or take a twentieth), so that one frame carries several. */
+export function lookOf(seed, count) {
+  const at = (k) => grainHash(count, 0, 0, seed, 4200 + k) / 4294967296;
+  const pick = at(1);
+  const style = pick < 0.5 ? 0 : pick < 5 / 6 ? 1 : 2;
+  // Gold never follows gold, so that every change brings new colours.
+  const goldDraw = (n) => grainHash(n, 0, 0, seed, 4200) / 4294967296 < 0.2;
+  if (goldDraw(count) && !goldDraw(count - 1)) {
+    return { style, gold: true, colours: [[1.0, 0.55, 0.08], [0.9, 0.03, 0.01], [0.09, 0.04, 0.005]] };
+  }
+  const base = at(2);
+  const turn = at(3) < 0.5 ? 1 : -1; // the order of the three round the wheel
+  const hues = [base, base + turn * (1 / 3 + 0.1 * (at(4) - 0.5)), base + turn * (2 / 3 + 0.1 * (at(6) - 0.5))];
+  return { style, gold: false, colours: hues.map((h) => hsvLinear(fract(h), 0.8 + 0.2 * at(5), 1)) };
+}
+
+/** FX-42: the looks to draw at `seconds`: the one before the last change, the one after it, and how far the change has
+ *  gone (0 to 1 over LOOK_FADE). `restyle` is changes a second; at 0 the look is the first one, held. */
+export function looksAt(restyle, seconds, seed) {
+  if (!(restyle > 0)) {
+    const only = lookOf(seed, 0);
+    return { before: only, after: only, mix: 1, count: 0 };
+  }
+  const count = Math.floor(restyle * seconds);
+  const since = seconds - count / restyle;
+  const mix = Math.min(1, Math.max(0, since / LOOK_FADE));
+  return { before: lookOf(seed, count - 1), after: lookOf(seed, count), mix, count };
+}
+
+// The input in linear light, averaged over boxes of uStep by uStep pixels (the part of a box outside the frame is left out).
+const TO_LINEAR_SMALL = `
+uniform sampler2D uImage;
+uniform int uStep;
+out vec4 outColour;
+${COLOUR_GLSL}
+void main() {
+  ivec2 size = textureSize(uImage, 0);
+  ivec2 corner = ivec2(gl_FragCoord.xy) * uStep;
+  vec3 sum = vec3(0.0);
+  float count = 0.0;
+  for (int y = 0; y < uStep; y++) {
+    for (int x = 0; x < uStep; x++) {
+      ivec2 at = corner + ivec2(x, y);
+      if (at.x < size.x && at.y < size.y) {
+        sum += srgbToLinear(texelFetch(uImage, at, 0).rgb);
+        count += 1.0;
+      }
+    }
+  }
+  outColour = vec4(sum / max(count, 1.0), 1.0);
+}`;
+
+const FRAGMENT = `
+uniform sampler2D uImage;
+uniform sampler2D uLight;
+uniform vec2 uSize;
+uniform vec2 uCentre;
+uniform float uLightStep;
+uniform float uFolds;
+uniform float uScale;
+uniform float uTravel;
+uniform float uTurn;
+uniform float uHue;
+uniform float uForm;
+uniform float uAmount;
+uniform float uTakeover;
+uniform float uGlow;
+uniform float uEdge;
+uniform float uBloom;
+uniform float uNeon;
+uniform float uFace;
+uniform float uFaceGlow;
+uniform float uBurst;
+uniform float uCover; // FX-49: how far the whole frame is mixed toward uCoverColour, a flat field at 1
+uniform vec3 uCoverColour;
+uniform float uIris;  // FX-48: 1 shows the wheel, the being and the flare over the whole frame; below, only inside a disc
+uniform float uReach; // FX-48: the distance from the centre to the frame's farthest corner, in pixels
+uniform float uFine;
+uniform float uCell;
+uniform float uRooted;
+uniform float uPiecemeal;
+uniform float uDetailGain;
+uniform float uTravelWhole;
+uniform float uTurnWhole;
+uniform int uSeed;
+out vec4 outColour;
+${COLOUR_GLSL}
+${HASH_GLSL}
+const float PI = 3.14159265358979;
+const float SQRT3 = 1.7320508075688772;
+
+// The distance from x to the nearest whole number.
+float toWhole(float x) { return abs(x - floor(x + 0.5)); }
+
+// A line's light at distance d (cell units) from its middle, for a core of half-width w: a bright core and a soft halo.
+float line(float d, float w) { return exp(-(d * d) / (w * w)) + 0.35 * exp(-(d * d) / (25.0 * w * w)); }
+
+// A dot's light at distance d from its middle, for a radius w.
+float dotAt(float d, float w) { return 1.6 * exp(-(d * d) / (w * w)); }
+
+// The coarse light, read between the small picture's texels.
+vec3 coarse(vec2 pixel) {
+  vec2 p = pixel / uLightStep - 0.5;
+  ivec2 size = textureSize(uLight, 0);
+  ivec2 a = ivec2(floor(p));
+  vec2 f = p - floor(p);
+  vec3 c00 = texelFetch(uLight, clamp(a, ivec2(0), size - 1), 0).rgb;
+  vec3 c10 = texelFetch(uLight, clamp(a + ivec2(1, 0), ivec2(0), size - 1), 0).rgb;
+  vec3 c01 = texelFetch(uLight, clamp(a + ivec2(0, 1), ivec2(0), size - 1), 0).rgb;
+  vec3 c11 = texelFetch(uLight, clamp(a + ivec2(1, 1), ivec2(0), size - 1), 0).rgb;
+  return mix(mix(c00, c10, f.x), mix(c01, c11, f.x), f.y);
+}
+
+// 0: a honeycomb. Pointy-topped hexagons one unit wide in v; u is stretched by sqrt(3) so that two rows make one unit of u.
+float honeycomb(vec2 uv, float w) {
+  vec2 p = vec2(uv.y, uv.x * SQRT3);
+  const vec2 s = vec2(1.0, SQRT3);
+  // Two lattices of centres, at ((i + 0.5), (j + 0.5) sqrt(3)) and at (i, j sqrt(3)); the nearer centre's cell holds p.
+  vec2 qa = p - (floor(p / s) + 0.5) * s;
+  vec2 qb = p - floor(p / s + 0.5) * s;
+  vec2 q = dot(qa, qa) < dot(qb, qb) ? qa : qb;
+  vec2 a = abs(q);
+  float edge = 0.5 - max(a.x, dot(a, vec2(0.5, 0.5 * SQRT3)));
+  // The nearest corner: corners are at 30 + 60k degrees, 1 / sqrt(3) from the middle.
+  float angle = atan(q.y, q.x);
+  float k = floor((angle - PI / 6.0) / (PI / 3.0) + 0.5);
+  float c = PI / 6.0 + k * PI / 3.0;
+  float corner = length(q - vec2(cos(c), sin(c)) / SQRT3);
+  return line(edge, w) + dotAt(corner, 2.2 * w);
+}
+
+// FX-43: a honeycomb fixed to the screen, its cells all one size. p is the place in units of the distance between two
+// neighbouring cells' centres, measured from the geometry's centre. The same drawing as honeycomb(), which is left as
+// it is. Returns the light; centre is the cell's centre (in the same units) and place a whole-number name for the cell.
+float flatHoneycomb(vec2 p, float w, out vec2 centre, out ivec2 place) {
+  const vec2 s = vec2(1.0, SQRT3);
+  vec2 ca = (floor(p / s) + 0.5) * s;
+  vec2 cb = floor(p / s + 0.5) * s;
+  vec2 qa = p - ca;
+  vec2 qb = p - cb;
+  bool nearA = dot(qa, qa) < dot(qb, qb);
+  vec2 q = nearA ? qa : qb;
+  centre = nearA ? ca : cb;
+  // The centres fall on a grid of half units across and half of sqrt(3) down, so these are whole numbers.
+  place = ivec2(int(round(centre.x * 2.0)), int(round(centre.y * 2.0 / SQRT3)));
+  vec2 a = abs(q);
+  float edge = 0.5 - max(a.x, dot(a, vec2(0.5, 0.5 * SQRT3)));
+  float angle = atan(q.y, q.x);
+  float k = floor((angle - PI / 6.0) / (PI / 3.0) + 0.5);
+  float c = PI / 6.0 + k * PI / 3.0;
+  float corner = length(q - vec2(cos(c), sin(c)) / SQRT3);
+  return line(edge, w) + dotAt(corner, 2.2 * w);
+}
+
+// FX-43: a cell's threshold, even between 0 and 1, from the seed and the cell's place.
+float cellThreshold(ivec2 place) { return float(grainHash(place.x, place.y, 0, uSeed, ${CELL_STREAM})) / 4294967296.0; }
+
+// 1: a tunnel. Rings at whole u, lit as ribs, ribs at whole v, and dots where they cross.
+float tunnel(vec2 uv, float w) {
+  float du = toWhole(uv.x);
+  float dv = toWhole(uv.y);
+  float ring = line(du, w);
+  float rib = 0.7 * line(dv, w);
+  float shade = 0.35 * pow(cos(PI * du), 6.0);
+  return ring + rib + shade + dotAt(length(vec2(du, dv)), 2.2 * w);
+}
+
+// 2: a spiral. Arms along whole u + v, and dots on the arms at whole v.
+float spiral(vec2 uv, float w) {
+  float arm = toWhole(uv.x + uv.y) / sqrt(2.0);
+  float dv = toWhole(uv.y);
+  float du = toWhole(uv.x + uv.y);
+  float shade = 0.35 * pow(cos(PI * arm * sqrt(2.0)), 6.0);
+  return line(arm, w) + shade + dotAt(length(vec2(du, dv)), 2.2 * w);
+}
+
+// 3: a cobweb. Spokes at whole v, and threads at whole u that sag towards the centre between the spokes; dew at the
+// crossings.
+float cobweb(vec2 uv, float w) {
+  float f = uv.y - floor(uv.y);
+  float sag = 0.22 * (1.0 - (2.0 * f - 1.0) * (2.0 * f - 1.0));
+  float thread = toWhole(uv.x + sag);
+  float spoke = toWhole(uv.y);
+  return line(thread, w) + 0.8 * line(spoke, w) + dotAt(length(vec2(toWhole(uv.x), spoke)), 2.2 * w);
+}
+
+// A colour scaled to the luminance of another, so that a tint changes the colour and not the light.
+vec3 lumaOf(vec3 colour, vec3 like) {
+  float y = dot(colour, LUMINANCE);
+  return y > 0.0 ? colour * (dot(like, LUMINANCE) / y) : like;
+}
+
+// A colour with a channel over 1 mixed towards its own luminance (held to 1) until no channel is over 1, so that a
+// bright line keeps its light whatever its hue, and turns white rather than changing its light as the hue turns.
+vec3 intoGamut(vec3 colour) {
+  colour = max(colour, 0.0);
+  float y = min(dot(colour, LUMINANCE), 1.0);
+  float top = max(colour.r, max(colour.g, colour.b));
+  if (top <= 1.0) return colour;
+  float t = (top - 1.0) / max(top - y, 1e-6);
+  return mix(colour, vec3(y), clamp(t, 0.0, 1.0));
+}
+
+// A pure hue (one channel at 1, one at 0) at a place on the hue circle, in linear light.
+vec3 pureHue(float h) {
+  return clamp(abs(fract(h + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+}
+
+// The white-out (DR-05, bloom): a white field of yellow cells, the pattern's lines in iridescent colour that turns with
+// the distance from the centre and along the lines, as on a film of oil. g is the pattern's light, uv the cell
+// coordinates, hue the turning hue.
+vec3 bloomField(float g, vec2 uv, float hue) {
+  // Inside a cell, pale yellow towards its middle and white at its rim.
+  float inner = pow(cos(PI * toWhole(uv.x)) * cos(PI * toWhole(uv.y)), 2.0);
+  vec3 field = mix(vec3(0.95, 0.93, 0.85), vec3(1.0, 0.82, 0.18), 0.75 * inner);
+  vec3 film = 0.55 + 0.45 * pureHue(hue + 0.9 * uv.x + 0.35 * g);
+  return mix(field, film, clamp(0.55 * g, 0.0, 0.85));
+}
+
+// FX-43: the white field in a flat cell: its yellow at the cell's centre (dist is the distance to it, in units of the
+// distance between two cells' centres), its film's colour from the cell's place on the screen (u) and its hue.
+vec3 bloomFlat(float g, float dist, float u, float hue) {
+  float c = cos(PI * min(dist, 0.5));
+  float inner = pow(c * c, 2.0);
+  vec3 field = mix(vec3(0.95, 0.93, 0.85), vec3(1.0, 0.82, 0.18), 0.75 * inner);
+  vec3 film = 0.55 + 0.45 * pureHue(hue + 0.9 * u + 0.35 * g);
+  return mix(field, film, clamp(0.55 * g, 0.0, 0.85));
+}
+
+// The edge mask at a pixel: 1 everywhere at edge 0; at edge 1, 1 at the frame's edges falling to 0 at the middle.
+float maskAt(vec2 pixel) {
+  float fromEdge = min(min(pixel.x, uSize.x - pixel.x), min(pixel.y, uSize.y - pixel.y)) / (0.5 * uSize.y);
+  return 1.0 - uEdge * smoothstep(0.12, 0.75, fromEdge);
+}
+
+// FX-43 round 3: a slow noise from the seed, -1 to 1, smooth between whole-number corners of q.
+float slowNoise(vec2 q) {
+  vec2 i = floor(q);
+  vec2 f = q - i;
+  f = f * f * (3.0 - 2.0 * f);
+  float a = float(grainHash(int(i.x), int(i.y), 1, uSeed, ${CELL_STREAM})) / 2147483648.0 - 1.0;
+  float b = float(grainHash(int(i.x) + 1, int(i.y), 1, uSeed, ${CELL_STREAM})) / 2147483648.0 - 1.0;
+  float c = float(grainHash(int(i.x), int(i.y) + 1, 1, uSeed, ${CELL_STREAM})) / 2147483648.0 - 1.0;
+  float e = float(grainHash(int(i.x) + 1, int(i.y) + 1, 1, uSeed, ${CELL_STREAM})) / 2147483648.0 - 1.0;
+  return mix(mix(a, b, f.x), mix(c, e, f.x), f.y);
+}
+
+// FX-43 round 3: the edge mask for a flat cell's centre. In place of the distance to the nearest edge (whose level lines
+// are rectangles) it reads the distance from the frame's centre on an ellipse fitted to the frame (0 at the centre, 1 at
+// the middle of each edge), broken up by a slow noise about FLAT_NOISE_CELLS cells across, so the clear middle has no
+// straight sides. At edge 0 it is 1, as maskAt is.
+float flatMaskAt(vec2 pixel, float cellPx) {
+  float e = length((pixel - 0.5 * uSize) / (0.5 * uSize));
+  float wobble = ${FLAT_NOISE_DEPTH.toFixed(4)} * slowNoise(pixel / (${FLAT_NOISE_CELLS.toFixed(4)} * cellPx));
+  return 1.0 - uEdge * smoothstep(0.12, 0.75, 1.0 - e + wobble);
+}
+
+// Light as encoded (about as the eye sees steps of it), from a colour in linear light.
+float seenLight(vec3 linear) { return pow(max(dot(linear, LUMINANCE), 0.0), 1.0 / 2.2); }
+
+// FX-43: the scene's fine detail about a point (pixels): the mean of |its light minus the coarse light| at the point and
+// at six points round it, 0.3 of a cell's spacing away (cellPx pixels), times the gain.
+float fineDetailAt(vec2 at, float cellPx) {
+  float sum = 0.0;
+  for (int i = 0; i < 7; i++) {
+    float a = float(i) * PI / 3.0;
+    vec2 p = i == 0 ? at : at + 0.3 * cellPx * vec2(cos(a), sin(a));
+    p = clamp(p, vec2(0.5), uSize - 0.5);
+    vec3 here = srgbToLinear(texelFetch(uImage, ivec2(p), 0).rgb);
+    sum += abs(seenLight(here) - seenLight(coarse(p)));
+  }
+  return uDetailGain * sum / 7.0;
+}
+
+// ---- FX-42: the wheel of nested pods and the being. ----
+// Both are drawn as a Paint: how lit a region's pattern is (fill), the pattern's own lines (pline), the bright lines that
+// edge every part (edge), which of the look's colours the region takes (region, 0 to 2) and how dim it sits (dim, 1 at
+// the front). The look (restyle) turns a Paint into colour, so the same drawing can be filled, outlines alone on black,
+// or one colour only.
+struct Paint { float fill; float pline; float edge; float region; float dim; };
+
+Paint over(Paint under, Paint top, float m) {
+  Paint p;
+  p.fill = mix(under.fill, top.fill, m);
+  p.pline = mix(under.pline, top.pline, m);
+  p.edge = mix(under.edge, top.edge, m);
+  p.region = m > 0.5 ? top.region : under.region;
+  p.dim = mix(under.dim, top.dim, m);
+  return p;
+}
+
+// A line at distance d (in some unit) from its middle, with a core wide across each side, never under about a pixel (px is the unit
+// per pixel), with a soft halo.
+float aline(float d, float px, float wide) {
+  float w = max(wide, 0.75 * px);
+  return 1.0 - smoothstep(w, w + 1.5 * px, d) + 0.12 * exp(-(d * d) / (9.0 * w * w));
+}
+
+// An almond pointing along y: half as long as hl and half as wide as hw. The signed distance, negative inside.
+float almondY(vec2 p, float hl, float hw) {
+  float bend = (hl * hl + hw * hw) / (2.0 * hw);
+  vec2 c = vec2(bend - hw, 0.0);
+  return max(length(p - c), length(p + c)) - bend;
+}
+
+mat2 turnBy(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
+
+// The three patterns that fill every region (kind 0 a grid of dots, 1 a lattice of cells, 2 fine curved stripes), at p
+// in units of the pattern's period, px of those units to a pixel. Returns (how lit, its own lines). Where a period is
+// smaller than about four pixels it fades to its mean, so that it does not alias into noise.
+vec2 pattern(float kind, vec2 p, float px) {
+  vec2 got;
+  if (kind < 0.5) {
+    float d = length(fract(p) - 0.5);
+    got = vec2(1.0 - smoothstep(0.24 - px, 0.24 + px, d), aline(abs(d - 0.3), px, 0.04));
+  } else if (kind < 1.5) {
+    vec2 h = vec2(p.x, p.y * SQRT3);
+    const vec2 s = vec2(1.0, SQRT3);
+    vec2 qa = h - (floor(h / s) + 0.5) * s;
+    vec2 qb = h - floor(h / s + 0.5) * s;
+    vec2 q = dot(qa, qa) < dot(qb, qb) ? qa : qb;
+    vec2 a = abs(q);
+    float e = 0.5 - max(a.x, dot(a, vec2(0.5, 0.5 * SQRT3)));
+    got = vec2(0.25 + 0.75 * smoothstep(0.02, 0.3, e), aline(e, px, 0.04));
+  } else {
+    float f = fract(p.x + 0.45 * sin(1.3 * p.y) + 0.2 * sin(0.7 * p.y + 1.7 * p.x));
+    float d = abs(f - 0.5);
+    got = vec2(smoothstep(0.22 - px, 0.22 + px, d), aline(abs(d - 0.22), px, 0.035));
+  }
+  return mix(vec2(0.5, 0.3), got, 1.0 - smoothstep(0.12, 0.3, px));
+}
+
+uniform float uWheel;
+uniform float uNest;
+uniform float uFlow;
+uniform float uSpin;
+uniform float uSwell;
+uniform vec3 uMorphA;
+uniform vec3 uMorphB;
+uniform vec3 uMorphC;
+uniform vec3 uLookA0;
+uniform vec3 uLookA1;
+uniform vec3 uLookA2;
+uniform vec3 uLookB0;
+uniform vec3 uLookB1;
+uniform vec3 uLookB2;
+uniform float uStyleA;
+uniform float uStyleB;
+uniform float uLookMix;
+
+const float TAU = 6.28318530717959;
+// How far apart the rings of the wheel are: each ring's pods are this much the size of the ring outside it.
+const float RING = 0.56;
+
+// The wheel: folds pods round the centre, a ring of smaller pods inside them and smaller ones inside those, down to a
+// star at the centre. d is the place in pixels from the centre (y up), h the frame's height.
+Paint wheelPaint(vec2 d, float h) {
+  float r = max(length(d), 0.5);
+  float a = atan(d.y, d.x);
+  float ls = log(1.0 / RING);
+  // The ring coordinate grows inward, and the pods flow inward with uFlow.
+  float rp = log(0.5 * h / r) / ls - uFlow;
+  float ring = floor(rp);
+  float fy = fract(rp) - 0.5;
+  // Every other ring turns the other way and sits half a pod round.
+  float dir = mod(ring, 2.0) < 0.5 ? 1.0 : -1.0;
+  float th = (a / TAU + dir * uSpin) * uFolds + 0.5 * ring;
+  float idx = mod(floor(th), uFolds);
+  float fx = fract(th) - 0.5;
+  float across = (TAU / uFolds) / ls; // a pod's width against its depth
+  vec2 lp = vec2(fx * across, fy);
+  float px = 1.0 / (r * ls); // local units to a pixel
+  // Between the pods: fine stripes that run round, dim.
+  Paint p = Paint(0.0, 0.0, 0.0, 2.0, 0.45);
+  vec2 back = pattern(2.0, vec2(lp.y * 9.0, lp.x * 9.0), px * 9.0);
+  p.fill = back.x * 0.6;
+  p.pline = back.y;
+  // A thin line between the rings, where each turns against the next.
+  p.edge = 0.6 * aline(0.5 - abs(fy), px, 0.008);
+  float swell = 1.0 + 0.2 * sin(TAU * (uSwell + 0.137 * idx + 0.291 * ring));
+  float hw = min(0.32, 0.46 * across) * swell;
+  float hl = 0.5 * swell;
+  float scale = 1.0;
+  vec2 at = lp;
+  for (int j = 0; j < 6; j++) {
+    if (float(j) >= uNest) break;
+    if (j > 0) {
+      // Three smaller pods along each pod's length, a level down, each turning a little against its parent.
+      float c = clamp(floor(at.y / (0.6 * hl) + 0.5), -1.0, 1.0);
+      at.y -= c * 0.6 * hl;
+      at = turnBy(0.4 * sin(TAU * (uSwell * 0.7 + 0.21 * float(j) + 0.11 * idx + 0.3 * c))) * at * 2.4;
+      scale *= 2.4;
+    }
+    float dp = almondY(at, hl, hw) / scale;
+    float shown = smoothstep(4.0, 12.0, hw / (scale * px));
+    if (shown <= 0.0) break;
+    float inside = shown * (1.0 - smoothstep(-px, px, dp));
+    float kind = mod(ring + idx + float(j), 3.0);
+    vec2 pat = pattern(kind, at * (5.0 + float(j)) + vec2(0.0, 2.0 * uSwell), px * scale * (5.0 + float(j)));
+    Paint top = Paint(pat.x, pat.y, 0.0, mod(kind + float(j), 3.0), 1.0);
+    p = over(p, top, inside);
+    p.edge = max(p.edge, shown * aline(abs(dp), px, 0.012 + 0.004 / scale));
+  }
+  // The star at the centre, with as many points as there are pods.
+  float rs = 0.08 * h;
+  float sa = a + TAU * uSpin;
+  float star = r - rs * (0.5 + 0.5 * pow(0.5 + 0.5 * cos(sa * uFolds), 3.0));
+  float inStar = 1.0 - smoothstep(-1.0, 1.0, star);
+  vec2 sp = pattern(0.0, vec2(r / (0.012 * h), sa * uFolds / TAU * 2.0), 1.0 / (0.012 * h));
+  p = over(p, Paint(sp.x, sp.y, 0.0, 0.0, 1.0), inStar);
+  p.edge = max(p.edge, aline(abs(star), 1.0, 1.5));
+  return p;
+}
+
+// The outline of a head, which changes form with the phases: a blend of an egg (an almond), a diamond and a wide mask,
+// whose two halves can part and meet. h is the place in the head's own units (it is used as (|x|, y)); w the blend
+// (egg, diamond, mask), part how far the halves stand apart. Roughly a signed distance, negative inside.
+float headShape(vec2 h, vec3 w, float part, float hl, float hw) {
+  vec2 a = vec2(abs(abs(h.x) - part), h.y);
+  float egg = almondY(a, hl, hw);
+  float diamond = (a.x / hw + abs(a.y) / hl - 1.0) * 0.55 * hw;
+  float mask = (length(a / vec2(1.3 * hw, 0.72 * hl)) - 1.0) * 0.8 * hw;
+  return (w.x * egg + w.y * diamond + w.z * mask) / (w.x + w.y + w.z);
+}
+
+// An eye across: an almond half as long as 0.13 * size, with an iris of stripes and a pupil that looks along look.
+void eyeAt(inout Paint p, vec2 e, float size, float ps, vec2 look, float region, float shown) {
+  float de = almondY(vec2(e.y, e.x), 0.13 * size, 0.055 * size);
+  float inEye = shown * (1.0 - smoothstep(-ps, ps, de));
+  vec2 wp = pattern(0.0, e * 30.0 / size, ps * 30.0 / size);
+  p = over(p, Paint(0.3 * wp.x, wp.y, 0.0, region, 1.0), inEye);
+  p.edge = max(p.edge, shown * aline(abs(de), ps, 0.008 * size));
+  vec2 ie = e - look * size;
+  float dIris = length(ie) - 0.045 * size;
+  vec2 irp = pattern(2.0, vec2(atan(ie.y, ie.x) * 4.0, length(ie) * 50.0 / size), ps * 50.0 / size);
+  p = over(p, Paint(irp.x, irp.y, 0.0, mod(region + 1.0, 3.0), 1.0), inEye * (1.0 - smoothstep(-ps, ps, dIris)));
+  p.edge = max(p.edge, inEye * aline(abs(dIris), ps, 0.005 * size));
+  float pupil = inEye * (1.0 - smoothstep(0.02 * size - ps, 0.02 * size + ps, length(ie)));
+  p.fill *= 1.0 - pupil;
+  p.pline *= 1.0 - pupil;
+}
+
+// The being: the same left and right and not the same all round. b is the place in units of half the frame's height
+// from the centre (y up), px those units to a pixel. Its parts: a lattice of diamonds behind, a band of square spirals
+// at each side, feelers, a head made of smaller heads (each with its own eyes and arch) uNest levels deep, jaws and a
+// tongue, an arch, and one eye, a pair or a stack of three high in the middle. The whole comes towards the viewer and
+// falls back, leans, and bends; the head's outline changes form; all of it follows the morph phases, whose rates do
+// not line up.
+Paint beingPaint(vec2 b, float px) {
+  vec3 sa = sin(TAU * uMorphA);
+  vec3 sb = sin(TAU * uMorphB);
+  vec3 sc = sin(TAU * uMorphC);
+  // The whole comes towards the viewer and falls back, and leans towards and away (a tilt, so it stays the same left
+  // and right).
+  float zoom = 1.0 + 0.22 * sin(TAU * uMorphC.x + 0.4);
+  float tilt = 0.28 * sin(TAU * uMorphB.y + 1.3);
+  float persp = 1.0 + tilt * b.y;
+  b = b / (zoom * persp);
+  px = px / (zoom * persp);
+  vec2 q = vec2(abs(b.x), b.y);
+  // The plane bends and flows, the same either side.
+  q += vec2(0.1 * sin(2.6 * q.y + TAU * uMorphC.z), 0.09 * sin(2.1 * q.x + 3.3 * q.y + TAU * uMorphB.z));
+
+  // A lattice of diamonds behind, each filled with a pattern of its own, with smaller diamonds inside.
+  float n = 3.2 + 0.9 * sa.z;
+  vec2 g = vec2(q.x + q.y, q.y - q.x) * n * 0.70710678 + vec2(uMorphC.z * 2.0, uMorphC.z * 2.0);
+  vec2 cell = floor(g);
+  vec2 f = fract(g) - 0.5;
+  float kind = mod(cell.x + 2.0 * cell.y, 3.0);
+  float pc = px * n;
+  vec2 pat = pattern(kind, turnBy(0.785398) * f * 4.0, pc * 4.0);
+  Paint p = Paint(pat.x, pat.y, aline(0.5 - max(abs(f.x), abs(f.y)), pc, 0.03), kind, 0.5);
+  vec2 fd = f;
+  float ds = 1.0;
+  for (int i = 1; i < 6; i++) {
+    if (float(i) >= uNest) break;
+    fd = turnBy(0.785398 + 0.5 * sb.z) * fd * 1.9;
+    ds *= 1.9;
+    float shownD = smoothstep(4.0, 12.0, 0.42 / (pc * ds));
+    if (shownD <= 0.0) break;
+    float inner = 0.42 - max(abs(fd.x), abs(fd.y));
+    float ki = mod(kind + float(i), 3.0);
+    vec2 ip = pattern(ki, fd * 4.0, pc * ds * 4.0);
+    p = over(p, Paint(ip.x, ip.y, 0.0, ki, 0.5 + 0.08 * float(i)), shownD * smoothstep(-pc * ds, pc * ds, inner));
+    p.edge = max(p.edge, shownD * aline(abs(inner), pc * ds, 0.02));
+  }
+
+  // A band of square spirals (a meander) at each side, bending and swaying.
+  float cx = 1.3 + 0.15 * sin(1.6 * q.y + TAU * uMorphB.x);
+  float bw = 0.17 + 0.04 * sb.y;
+  float ax = abs(q.x - cx);
+  float inBand = 1.0 - smoothstep(bw - px, bw + px, ax);
+  vec2 t = vec2((q.x - cx) / (2.0 * bw), q.y / (2.0 * bw) + 2.0 * uMorphC.x);
+  vec2 tf = fract(t) - 0.5;
+  float ringT = max(abs(tf.x), abs(tf.y));
+  float spiral = fract(ringT * 6.0 - (atan(tf.y, tf.x) / TAU + 0.5));
+  float sp = 2.0 * bw / px;
+  Paint band = Paint(0.2 + 0.8 * smoothstep(0.35, 0.5, spiral) * (1.0 - smoothstep(0.85, 0.95, spiral)), aline(abs(spiral - 0.5), 6.0 / sp, 0.06), 0.0, mod(floor(t.y), 3.0), 0.9);
+  p = over(p, band, inBand);
+  p.edge = max(p.edge, aline(abs(ax - bw), px, 0.01));
+
+  // Feelers: two from the top of the head and two below, waving.
+  for (int k = 0; k < 2; k++) {
+    float up = k == 0 ? 1.0 : -1.0;
+    float x0 = k == 0 ? 0.3 : 0.25;
+    float yc = (k == 0 ? 0.78 : -0.72) + up * 0.3 * (q.x - x0) * (1.0 + 0.6 * sc.y) + 0.12 * sin(6.5 * q.x + TAU * (k == 0 ? uMorphC.y : uMorphB.y));
+    float thick = 0.045 * clamp(1.25 - q.x, 0.0, 1.0) * smoothstep(x0 - 0.05, x0 + 0.05, q.x);
+    float dy = abs(q.y - yc) - thick;
+    vec2 fp = pattern(2.0, vec2(q.x * 14.0, (q.y - yc) * 14.0), px * 14.0);
+    p = over(p, Paint(fp.x, fp.y, 0.0, float(k) + 1.0, 0.95), 1.0 - smoothstep(-px, px, dy));
+    p.edge = max(p.edge, thick > 0.004 ? aline(abs(dy), px, 0.008) : 0.0);
+  }
+
+  // Jaws and a tongue under the head.
+  vec2 jaw = turnBy(-0.5 - 0.35 * sa.y) * (q - vec2(0.28 + 0.06 * sb.x, -0.78));
+  float dj = almondY(jaw, 0.26, 0.09);
+  vec2 jp = pattern(0.0, jaw * 16.0, px * 16.0);
+  p = over(p, Paint(jp.x, jp.y, 0.0, 0.0, 1.0), 1.0 - smoothstep(-px, px, dj));
+  p.edge = max(p.edge, aline(abs(dj), px, 0.008));
+  float tl = 0.22 + 0.1 * sc.x;
+  float dt = almondY(q - vec2(0.0, -0.84 - 0.5 * (tl - 0.22)), tl, 0.07);
+  vec2 tp = pattern(2.0, vec2(q.y * 20.0, q.x * 20.0), px * 20.0);
+  p = over(p, Paint(tp.x, tp.y, 0.0, 1.0, 1.0), 1.0 - smoothstep(-px, px, dt));
+  p.edge = max(p.edge, aline(abs(dt), px, 0.008));
+
+  // The head, made of smaller heads, and those of smaller ones. Each level: the head's outline (its form follows the
+  // phases), its own fill, its own eyes and arch below the top level; then the place moves into the nearest of six
+  // smaller heads that fill it (two across, mirrored, three down), turned, slid and shrunk by 3.1.
+  vec2 h = q - vec2(0.0, 0.02);
+  float s = 1.0;
+  float within = 1.0;
+  float tag = 0.0; // which smaller head a place is in, so that neighbours take different colours
+  for (int i = 0; i < 6; i++) {
+    if (float(i) >= uNest) break;
+    float fi = float(i);
+    vec3 ph = i == 0 ? sb : i == 1 ? sa.yzx : i == 2 ? sc.zxy : i == 3 ? sb.yzx : i == 4 ? sa : sc;
+    float hl = i == 0 ? 0.97 : 0.95;
+    float hw = i == 0 ? 0.62 : 0.6;
+    vec3 form = vec3(0.6 + 0.5 * sin(TAU * uMorphB.y + 0.9 * fi), 0.5 + 0.5 * sin(TAU * uMorphC.x + 2.0 + 1.3 * fi), 0.5 + 0.5 * sin(TAU * uMorphC.y + 4.0 + 0.7 * fi));
+    form = max(form, 0.0) + 0.05;
+    float part = 0.16 * max(0.0, sin(TAU * uMorphB.z + 0.6 * fi)) * hw;
+    float swell = 1.0 + 0.12 * ph.x;
+    float dp = headShape(h, form, part, hl * swell, hw * swell);
+    float ps = px * s;
+    float shown = smoothstep(4.0, 12.0, hw / ps);
+    if (shown <= 0.0) break;
+    float inside = shown * (1.0 - smoothstep(-ps, ps, dp));
+    float k = mod(fi + tag, 3.0);
+    vec2 hp = k > 1.5 ? pattern(2.0, vec2(dp * 9.0 + uMorphA.x * 2.0, h.y), ps * 9.0) : pattern(k, h * 8.0 + vec2(0.0, 2.0 * uMorphC.z), ps * 8.0);
+    p = over(p, Paint(hp.x, hp.y, 0.0, k, 1.0), inside * within);
+    p.edge = max(p.edge, within * shown * aline(abs(dp), ps, 0.015));
+    if (i > 0) {
+      // Its own arch and eyes: one, or a pair, by its own phase.
+      vec2 ac = vec2(abs(h.x), h.y) - vec2(0.0, 0.1);
+      float da = abs(length(ac) - 0.5) - 0.04;
+      float archUp = smoothstep(0.0, 0.12, ac.y);
+      vec2 dpat = pattern(0.0, vec2(atan(ac.x, ac.y) * 14.0, (length(ac) - 0.5) * 14.0), ps * 14.0);
+      p = over(p, Paint(dpat.x, dpat.y, 0.0, mod(k + 2.0, 3.0), 1.0), within * inside * archUp * (1.0 - smoothstep(-ps, ps, da)));
+      p.edge = max(p.edge, within * inside * archUp * aline(abs(da), ps, 0.01));
+      float pair = 0.5 + 0.5 * ph.y;
+      eyeAt(p, vec2(abs(h.x) - 0.17 * pair, h.y - 0.22), 1.4, ps, vec2(0.03 * ph.z, 0.015 * ph.x), mod(k + 1.0, 3.0), within * inside);
+    }
+    within *= inside;
+    // Into the nearest smaller head.
+    vec2 a = vec2(abs(h.x), h.y);
+    float row = clamp(floor((a.y + 0.05 * ph.y) / 0.6 + 0.5), -1.0, 1.0);
+    vec2 c = vec2(0.27 + 0.05 * ph.x, row * 0.6 - 0.05 * ph.y);
+    h = turnBy(0.45 * ph.z + 0.3 * row * ph.y) * (a - c) * 3.1;
+    s *= 3.1;
+    tag += row + 1.0 + fi;
+  }
+
+  // An arch over the eyes, filled with dots.
+  vec2 ac = q - vec2(0.0, 0.3);
+  float ar = 0.7 + 0.08 * sb.z;
+  float da = abs(length(ac) - ar) - 0.05;
+  float archUp = smoothstep(-0.12, -0.02, ac.y);
+  vec2 dpat = pattern(0.0, vec2(atan(ac.x, ac.y) * ar * 18.0, (length(ac) - ar) * 18.0), px * 18.0);
+  p = over(p, Paint(dpat.x, dpat.y, 0.0, 2.0, 1.0), archUp * (1.0 - smoothstep(-px, px, da)));
+  p.edge = max(p.edge, archUp * aline(abs(da), px, 0.01));
+
+  // The eyes high in the middle: one, a pair that slides apart and together, or a stack of three, by the phases.
+  float pairing = 0.5 + 0.5 * sin(TAU * uMorphA.y);
+  float stack = smoothstep(0.2, 0.7, sin(TAU * uMorphA.x + 0.5)) * (1.0 - pairing);
+  vec2 look = vec2(0.035 * sb.x, 0.02 * sc.z);
+  eyeAt(p, vec2(q.x - 0.16 * pairing, q.y - 0.4), 1.0, px, look, 1.0, 1.0);
+  if (stack > 0.0) {
+    eyeAt(p, vec2(q.x, q.y - 0.58), 0.75 * stack, px, look, 0.0, stack);
+    eyeAt(p, vec2(q.x, q.y - 0.22), 0.75 * stack, px, look, 2.0, stack);
+  }
+  return p;
+}
+
+// One look: the colour of a Paint drawn in one of three ways (0 filled shapes, 1 bright outlines alone on black, 2 one
+// colour only), with its colours c0, c1 and c2.
+vec3 drawLook(Paint p, float style, vec3 c0, vec3 c1, vec3 c2) {
+  vec3 rc = p.region < 0.5 ? c0 : p.region < 1.5 ? c1 : c2;
+  vec3 lc = p.region < 0.5 ? c1 : p.region < 1.5 ? c2 : c0;
+  float edge = min(p.edge, 1.0);
+  if (style < 0.5) {
+    vec3 c = rc * (0.02 + 0.75 * p.fill * p.fill) * (1.0 - 0.6 * p.pline) + lc * 0.45 * p.pline;
+    return mix(c * p.dim, 0.15 + 0.85 * lc, edge);
+  }
+  if (style < 1.5) return mix(rc * 0.3 * p.pline * p.dim * p.dim * p.dim, lc * 1.2, edge);
+  float y = (0.02 + 0.6 * p.fill * p.fill * (1.0 - 0.5 * p.pline) + 0.3 * p.pline) * p.dim;
+  return c0 * 1.2 * mix(y, 1.0, edge);
+}
+
+vec3 looked(Paint p) {
+  vec3 a = drawLook(p, uStyleA, uLookA0, uLookA1, uLookA2);
+  vec3 b = drawLook(p, uStyleB, uLookB0, uLookB1, uLookB2);
+  return mix(a, b, uLookMix);
+}
+
+// FX-49: the frame's colour in linear light under the cover of a change of place, as the bytes written. At uCover 1 it
+// is the flat colour itself; at 0 the colour unchanged.
+vec4 covered(vec3 colour) {
+  if (uCover > 0.0) colour = mix(colour, uCoverColour, uCover);
+  return vec4(clamp(linearToSrgb(colour), 0.0, 1.0), 1.0);
+}
+
+// ---- FX-50: a hall stay's own look (hall). ----
+// The hall's lattice drawn crisp on black: a thin bright core and a narrow glow for each line, as the wheel's lines have; a
+// smaller figure of its own inside each cell; lines that dim toward the far end and fade out where a cell is too small to
+// draw, with a soft light there; and the look's colours and drawing (restyle). Every figure is guessed.
+uniform float uHall;
+
+// A hall line at distance d (cell units) from its middle: a core of half-width wide, never under about two thirds of a pixel
+// (px is cell units to a pixel), with a narrow glow of about three times that.
+float hline(float d, float px, float wide) {
+  float w = max(wide, 0.6 * px);
+  return 1.0 - smoothstep(w, w + 1.2 * px, d) + 0.22 * exp(-(d * d) / (9.0 * w * w));
+}
+
+// What a hall cell holds at uv, for one whole family f (0 to 3): the lattice's lines (x), the small figure's lines (y), the
+// inside of the small figure (z), and in w a whole number naming the cell's ring as it travels and turns, for its colour.
+vec4 hallCell(float f, vec2 uv, float px) {
+  const float CORE = 0.018; // the lattice's core, in cell units
+  const float INNER = 0.012; // the small figure's core
+  if (f < 0.5) {
+    // The honeycomb; inside each hexagon a smaller one turned a twelfth of a turn, and a dot at its middle.
+    vec2 p = vec2(uv.y, uv.x * SQRT3);
+    const vec2 s = vec2(1.0, SQRT3);
+    vec2 ca = (floor(p / s) + 0.5) * s;
+    vec2 cb = floor(p / s + 0.5) * s;
+    vec2 qa = p - ca;
+    vec2 qb = p - cb;
+    bool nearA = dot(qa, qa) < dot(qb, qb);
+    vec2 q = nearA ? qa : qb;
+    vec2 centre = nearA ? ca : cb;
+    vec2 a = abs(q);
+    float edge = 0.5 - max(a.x, dot(a, vec2(0.5, 0.5 * SQRT3)));
+    float inner = max(a.y, dot(a, vec2(0.5 * SQRT3, 0.5)));
+    float figure = hline(abs(inner - 0.24), px, INNER) + 0.6 * dotAt(length(q), max(0.05, px));
+    float inside = 1.0 - smoothstep(0.24 - px, 0.24 + px, inner);
+    // Two rows of cells to a unit of u.
+    return vec4(hline(edge, px, CORE), figure, inside, floor(centre.y * 2.0 / SQRT3 + 0.5) + 2.0 * uTravelWhole);
+  }
+  if (f < 1.5) {
+    // The tunnel's rings and ribs; inside each cell a diamond, and a dot at its middle.
+    vec2 c = fract(uv) - 0.5;
+    float lattice = max(hline(toWhole(uv.x), px, CORE), 0.8 * hline(toWhole(uv.y), px, CORE));
+    float diamond = abs(c.x) + abs(c.y);
+    float figure = hline(abs(diamond - 0.3), px, INNER) + 0.6 * dotAt(length(c), max(0.05, px));
+    float inside = 1.0 - smoothstep(0.3 - px, 0.3 + px, diamond);
+    return vec4(lattice, figure, inside, floor(uv.x) + uTravelWhole);
+  }
+  if (f < 2.5) {
+    // The spiral's arms; midway between each two a row of beads, three to a unit of v.
+    float across = fract(uv.x + uv.y) - 0.5;
+    float lattice = hline(toWhole(uv.x + uv.y) / sqrt(2.0), px, CORE);
+    float bead = length(vec2(across / sqrt(2.0), (fract(3.0 * uv.y) - 0.5) / 3.0));
+    float figure = hline(abs(bead - 0.08), px, INNER) + 0.6 * dotAt(bead, max(0.03, px));
+    float inside = 1.0 - smoothstep(0.08 - px, 0.08 + px, bead);
+    // An arm comes back to itself after uFolds units of v, so its name is taken round the folds: counted on without
+    // end, the three colours would break along the line where the angle wraps wherever the folds are not a multiple
+    // of 3. Where one arm is left over after the threes (7, 16) the last arm takes the middle colour, so that no two
+    // arms side by side share one.
+    float folds = max(uFolds, 1.0);
+    float arm = mod(floor(uv.x + uv.y) + uTravelWhole + uTurnWhole, folds);
+    bool spare = folds > 3.5 && mod(folds, 3.0) > 0.5 && mod(folds, 3.0) < 1.5 && arm > folds - 1.5;
+    return vec4(lattice, figure, inside, spare ? 1.0 : mod(arm, 3.0));
+  }
+  // The cobweb's spokes and sagging threads; a finer thread sagging midway between each two, and dew on the threads, three
+  // drops to a unit of v.
+  float fv = uv.y - floor(uv.y);
+  float sag = 0.22 * (1.0 - (2.0 * fv - 1.0) * (2.0 * fv - 1.0));
+  float lattice = max(hline(toWhole(uv.x + sag), px, CORE), 0.8 * hline(toWhole(uv.y), px, CORE));
+  float drop = length(vec2(toWhole(uv.x + sag), (fract(3.0 * uv.y) - 0.5) / 3.0));
+  float figure = 0.7 * hline(toWhole(uv.x + sag + 0.5), px, INNER) + hline(abs(drop - 0.05), px, INNER);
+  float inside = 1.0 - smoothstep(0.05 - px, 0.05 + px, drop);
+  return vec4(lattice, figure, inside, floor(uv.x + sag + 0.5) + uTravelWhole);
+}
+
+// One look's colour of a hall pixel over black, in the wheel's three drawings: 0 filled (the small figures filled in
+// dimly), 1 lines alone, 2 one colour. The lattice takes the ring's colour, the small figure the next one.
+vec3 hallDraw(vec4 h, float region, float style, vec3 c0, vec3 c1, vec3 c2) {
+  vec3 lc = region < 0.5 ? c0 : region < 1.5 ? c1 : c2;
+  vec3 ic = region < 0.5 ? c1 : region < 1.5 ? c2 : c0;
+  float lattice = min(h.x, 1.3);
+  float figure = min(h.y, 1.3);
+  if (style < 0.5) return lc * 1.2 * lattice + ic * (0.9 * figure + 0.35 * h.z);
+  if (style < 1.5) return lc * 1.2 * lattice + ic * 0.9 * figure;
+  return c0 * (1.2 * lattice + 0.8 * figure + 0.2 * h.z);
+}
+
+// The hall at a pixel, in linear light: r its distance from the centre in pixels, uv its cell coordinates, cell a cell's
+// size in pixels, f the family.
+vec3 hallAt(float r, vec2 uv, float cell, float f) {
+  vec4 h = hallCell(f, uv, 1.0 / max(cell, 1e-3));
+  // Where a cell is smaller than a few pixels it fades to black, so the far end is dark and does not alias; nearer, the
+  // lines dim toward it (from a quarter at the centre to whole at a little over half the height out).
+  float depth = smoothstep(4.0, 14.0, cell) * mix(0.25, 1.0, smoothstep(0.04, 0.55, r / uSize.y));
+  float region = mod(h.w, 3.0);
+  vec3 a = hallDraw(h, region, uStyleA, uLookA0, uLookA1, uLookA2);
+  vec3 b = hallDraw(h, region, uStyleB, uLookB0, uLookB1, uLookB2);
+  // A soft light at the far end in the look's first colour, at a twentieth of its strength.
+  vec3 far = mix(uLookA0, uLookB0, uLookMix) * 0.05 * exp(-(r * r) / (0.01 * uSize.y * uSize.y));
+  return mix(a, b, uLookMix) * depth + far;
+}
+
+void main() {
+  vec3 texel = texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb;
+  vec2 pixel = gl_FragCoord.xy;
+  // The edge mask: 1 everywhere at edge 0; at edge 1, 1 at the frame's edges falling to 0 at the middle.
+  float fromEdge = min(min(pixel.x, uSize.x - pixel.x), min(pixel.y, uSize.y - pixel.y)) / (0.5 * uSize.y);
+  float mask = 1.0 - uEdge * smoothstep(0.12, 0.75, fromEdge);
+  float share = uAmount * mask;
+  // FX-43: with fine above 0 a cell is drawn whole, so a pixel where the mask is 0 can still be in a drawn cell.
+  bool none = uFine > 0.0 ? uAmount <= 0.0 : share <= 0.0;
+  if (none && uFace <= 0.0 && uWheel <= 0.0 && uBurst <= 0.0 && uCover <= 0.0 && uHall <= 0.0) {
+    outColour = vec4(texel, 1.0);
+    return;
+  }
+  vec2 d = pixel - uCentre;
+  float r = max(length(d), 0.5);
+  float angle = atan(d.y, d.x);
+  float k = uFolds / (2.0 * PI);
+  vec2 uv = vec2(uScale * k * log(r / uSize.y) + uTravel, k * angle + uTurn);
+  // The size of a cell in pixels, and the fade to the pattern's mean where it is too small to draw.
+  float cell = r / (k * max(uScale, 1.0));
+  float fade = smoothstep(3.0, 10.0, cell);
+  // The lines' core is about 1.5 pixels plus a sixtieth of a cell, so they stay crisp on large cells.
+  float w = (1.5 + cell / 60.0) / cell;
+
+  float g = 0.0;
+  float wh = max(0.0, 1.0 - abs(uForm - 0.0));
+  float wt = max(0.0, 1.0 - abs(uForm - 1.0));
+  float ws = max(0.0, 1.0 - abs(uForm - 2.0));
+  float wc = max(0.0, 1.0 - abs(uForm - 3.0));
+  float logHoney = wh > 0.0 ? honeycomb(uv, w) : 0.0;
+  if (wh > 0.0) g += wh * logHoney;
+  if (wt > 0.0) g += wt * tunnel(uv, w);
+  if (ws > 0.0) g += ws * spiral(uv, w);
+  if (wc > 0.0) g += wc * cobweb(uv, w);
+  g = mix(0.45, g, fade);
+
+  // FX-43: the flat honeycomb, its cells one size on the screen, each drawn or not as a whole.
+  float cellShare = 0.0;
+  float flatWhite = 0.0;
+  vec3 flatField = vec3(0.0);
+  if (uFine > 0.0) {
+    float cellPx = uCell * uSize.y;
+    vec2 centre;
+    ivec2 place;
+    vec2 fp = d / cellPx;
+    float wf = (1.5 + cellPx / 60.0) / cellPx;
+    float flatLight = mix(0.45, flatHoneycomb(fp, wf, centre, place), smoothstep(3.0, 10.0, cellPx));
+    // The two honeycombs' light mixed by fine; the other families stay as they are.
+    if (wh > 0.0) g += wh * uFine * (flatLight - mix(0.45, logHoney, fade));
+    vec2 centrePx = uCentre + centre * cellPx;
+    // The threshold, scaled to 0 to 0.9 so that every cell has grown by the time amount times the mask reaches 1, and
+    // scaled down by rooted times the scene's fine detail at the cell (round 3: scaled, not lowered, so that cells on
+    // textured ground keep their own random order and come about twice as early, never all at once).
+    float detail = min(fineDetailAt(centrePx, cellPx), 1.0);
+    float threshold = 0.9 * cellThreshold(place) * (1.0 - ${ROOTED_SCALE.toFixed(4)} * uRooted * detail);
+    float growth = clamp((uAmount * flatMaskAt(centrePx, cellPx) - threshold) / 0.1, 0.0, 1.0);
+    // It grows from its middle (0) to its rim (1), with an edge of about a pixel.
+    vec2 q = abs(fp - centre);
+    float rim = 2.0 * max(q.x, dot(q, vec2(0.5, 0.5 * SQRT3)));
+    float soft = 2.0 / cellPx;
+    float inside = growth >= 1.0 ? 1.0 : 1.0 - smoothstep(growth - soft, growth, rim);
+    cellShare = growth * inside;
+    share = mix(share, cellShare, uFine);
+    // The white field, cell by cell: each cell turns white as bloom passes its own threshold (before rooted lowered it,
+    // so that the field fills at bloom's own pace), over 0.1 of bloom.
+    flatWhite = clamp((uBloom - 0.9 * cellThreshold(place)) / 0.1, 0.0, 1.0);
+    // Its yellow at the cell's centre, its hue and film read from the cell's place on the screen.
+    vec2 dc = centrePx - uCentre;
+    float uc = uScale * k * log(max(length(dc), 0.5) / uSize.y);
+    float hc = uHue + 0.22 * uc + 0.3 * sin(2.0 * PI * (k * atan(dc.y, dc.x)) / max(uFolds, 1.0) * 2.0);
+    flatField = bloomFlat(g, length(fp - centre), uc, hc);
+  }
+
+  // The colour: a hue about grey with no luminance of its own, turning over time and across the pattern.
+  float hue = uHue + 0.22 * uv.x + 0.3 * sin(2.0 * PI * uv.y / max(uFolds, 1.0) * 2.0);
+  vec3 wheel = 0.5 + 0.5 * cos(2.0 * PI * (hue + vec3(0.0, 1.0 / 3.0, 2.0 / 3.0)));
+  vec3 chroma = wheel - dot(wheel, LUMINANCE);
+  vec3 tint = max(1.0 + 2.6 * chroma, 0.0);
+
+  vec3 scene = srgbToLinear(texel);
+  vec3 light = coarse(pixel);
+  vec3 base = mix(scene, light, uTakeover) * mix(1.0, 0.35, uTakeover);
+  // The lines take the coarse light's colour turned by the tint, at the coarse light's own luminance.
+  // Half of it is the tint alone at that luminance, so the turning hue shows on a scene of one colour.
+  vec3 lit = mix(lumaOf(light * tint, light), lumaOf(tint, light), 0.5);
+  vec3 gap = lumaOf(base * mix(vec3(1.0), tint, 0.5 * uTakeover), base);
+  vec3 drawn = gap + uGlow * g * lit * 1.4;
+  // The white-out and the neon (DR-05): at 0 each leaves what is drawn as it was.
+  if (uBloom > 0.0) {
+    if (uFine <= 0.0 && uPiecemeal <= 0.0) {
+      drawn = mix(drawn, bloomField(g, uv, hue), uBloom);
+    } else {
+      // FX-43: the field in the cells the frame shows at this fine, and at piecemeal 1 cell by cell.
+      vec3 field = bloomField(g, uv, hue);
+      if (uFine > 0.0) field = mix(field, flatField, uFine);
+      float white = uBloom;
+      if (uPiecemeal > 0.0) {
+        // The log-polar cells are the white field's own (one unit of u by one of v), named as they travel and turn.
+        ivec2 logPlace = ivec2(int(floor(uv.x) + uTravelWhole), int(mod(floor(uv.y) + uTurnWhole, max(uFolds, 1.0))));
+        float logWhite = clamp((uBloom - 0.9 * cellThreshold(logPlace)) / 0.1, 0.0, 1.0);
+        white = mix(uBloom, mix(logWhite, flatWhite, uFine), uPiecemeal);
+      }
+      drawn = mix(drawn, field, white);
+    }
+  }
+  if (uNeon > 0.0) {
+    // Lines in pure, turning hues at their own light, over gaps fallen towards black; the coarse light still shows a little.
+    float y = dot(light, LUMINANCE);
+    vec3 neon = pureHue(hue) * min(g, 1.2) * uGlow * (0.3 + 0.5 * sqrt(clamp(y, 0.0, 1.0)));
+    vec3 ground = 0.12 * light * mix(vec3(1.0), tint, 0.5);
+    drawn = mix(drawn, ground + neon, uNeon);
+  }
+  // FX-50: a hall stay's own look, over what is drawn, so that it is laid over the scene by share as the hall was.
+  if (uHall > 0.0) drawn = mix(drawn, hallAt(r, uv, cell, uForm), uHall);
+  vec3 linear = intoGamut(mix(scene, drawn, share));
+  vec3 before = linear; // FX-48: the picture with the wheel, the being and the flare at 0
+  // The page's frames run from the top row down, so up is the frame's row 0.
+  vec2 up = vec2(d.x, -d.y);
+  if (uWheel > 0.0) {
+    // FX-42: the wheel of nested pods fills the frame.
+    linear = intoGamut(mix(linear, looked(wheelPaint(up, uSize.y)) * uFaceGlow, uWheel));
+  }
+  if (uFace > 0.0) {
+    // FX-42: the being fills the frame over the wheel, the same left and right.
+    float unit = 0.5 * uSize.y;
+    linear = intoGamut(mix(linear, looked(beingPaint(up / unit, 1.0 / unit)) * uFaceGlow, uFace));
+  }
+  // FX-44: the flare as the being arrives: dark ground lifts to yellow and white, bright dots and lines stay bright.
+  if (uBurst > 0.0) {
+    const vec3 FLARE = vec3(1.0, 0.82, 0.18);
+    linear = intoGamut(vec3(1.0) - (vec3(1.0) - linear) * (vec3(1.0) - uBurst * FLARE));
+  }
+  if (uIris < 1.0) {
+    // FX-48: the opening. The three are seen inside a disc of radius iris times the reach, fading out over its outer
+    // 0.03 of the height, with a rim of white-gold light brightest at the disc's edge that fades outward to nothing by
+    // 0.1 of the height beyond it. Beyond that, and everywhere at iris 0, the picture is the one with the three at 0.
+    float h = uSize.y;
+    float dist = length(d);
+    float rr = uIris * uReach;
+    vec3 baseOut = none ? texel : clamp(linearToSrgb(before), 0.0, 1.0);
+    if (uIris <= 0.0 || dist >= rr + 0.1 * h) {
+      outColour = uCover > 0.0 ? covered(none ? srgbToLinear(texel) : before) : vec4(baseOut, 1.0);
+      return;
+    }
+    if (dist > rr - 0.03 * h) {
+      float inner = 1.0 - smoothstep(rr - 0.03 * h, rr, dist);
+      vec3 baseLin = none ? srgbToLinear(texel) : before;
+      float outer = clamp((dist - rr) / (0.1 * h), 0.0, 1.0);
+      float shape = dist < rr ? smoothstep(rr - 0.03 * h, rr, dist) : (1.0 - outer) * (1.0 - outer);
+      float rim = ${RIM_LIGHT.toFixed(4)} * shape * uWheel * min(uIris / 0.05, 1.0);
+      vec3 opened = intoGamut(mix(baseLin, linear, inner) + rim * vec3(1.0, 0.86, 0.52));
+      outColour = covered(opened);
+      return;
+    }
+  }
+  outColour = covered(linear);
+}`;
+
+export default {
+  name: 'geometry',
+  prototype,
+  index: 'https://effectindex.com/effects/geometry', // the Effect Index entry's address, or null for a plain name (WB-45)
+  title: 'Geometry',
+  summary:
+    'Full-frame symmetrical geometry drawn as a tunnel going in (a honeycomb, rings and ribs, a spiral or a cobweb) with glowing dots where its lines cross, in a turning hue, lit by the scene\'s own coarse light. Every figure is guessed.',
+  flicker: false,
+  built_to:
+    'the DMT references\' top (video 1\'s DMT state, videos 10 and 17): ribbed arches, rows of glowing dots and a tunnel in cycling colour, with the scene\'s light and dark masses still showing',
+  params: [
+    { name: 'amount', low: 0, high: 1, default: 0, does: 'How much of the geometry is laid over the scene.', strength: true },
+    { name: 'takeover', low: 0, high: 1, default: 0, does: 'How much of the scene\'s fine texture is replaced by its coarse light, with the gaps between the lines darkened.', strength: true },
+    { name: 'form', low: 0, high: 3, default: 1, does: 'The family: 0 a honeycomb, 1 a tunnel, 2 a spiral, 3 a cobweb; between, a blend of the two nearest.' },
+    { name: 'folds', low: 4, high: 16, default: 12, does: 'How many cells go round the centre (a whole number).', steady: true },
+    { name: 'scale', low: 0.5, high: 2, default: 1, does: 'How close the rings are, against the cells round the centre.' },
+    { name: 'inward', low: -4, high: 4, default: 0.25, does: 'The tunnel\'s travel inward, in cells a second (negative goes outward). Slowed in the shader so no point swings more than twice a second.', steady: true },
+    { name: 'turn', low: -90, high: 90, default: 0, does: 'The turn, in degrees a second. Slowed with the travel so no point swings more than twice a second.', steady: true },
+    { name: 'glow', low: 0, high: 2, default: 1, does: 'How bright the lines and dots are, against the scene\'s coarse light.' },
+    { name: 'hue', low: -1, high: 1, default: 0.05, does: 'How many turns a second the colour makes round the hue circle.', steady: true },
+    { name: 'edge', low: 0, high: 1, default: 0, does: 'At 1 the geometry grows in from the frame\'s edges and the middle stays clear; at 0 it fills the frame.' },
+    { name: 'bloom', low: 0, high: 1, default: 0, does: 'The white-out: how far the geometry turns into a white field of yellow cells with iridescent lines (DR-05). At 0 nothing changes.', strength: true },
+    { name: 'neon', low: 0, high: 1, default: 0, does: 'How far the lines turn to pure, turning hues over gaps fallen towards black, the coarse light still showing a little (DR-05). It covers the white-out. At 0 nothing changes.', strength: true },
+    { name: 'wheel', low: 0, high: 1, default: 0, does: 'How much of a wheel of nested pods fills the frame: `folds` pods round the centre, smaller rings of pods inside, down to a star, each pod filled with dots, cells or curved stripes and edged with a bright line; it turns, flows inward and its pods swell (FX-42). At 0 there is none.', strength: true },
+    { name: 'face', low: 0, high: 1, default: 0, does: 'How much of a being fills the frame, drawn here and the same left and right, coming and going, leaning and bending: one eye, a pair or a stack of three high in the middle under an arch, a head whose outline changes form and which is made of smaller heads with their own eyes and arches, jaws, feelers, a band of square spirals at each side and a lattice of diamonds behind, every part patterned and never still (FX-42; DR-05 drew a golden mandala here). At 0 there is none.', strength: true },
+    { name: 'nest', low: 1, high: 6, default: 3, does: 'How many levels deep the wheel\'s pods and the being\'s parts hold smaller copies (a whole number).' },
+    { name: 'morph', low: 0, high: 3, default: 1, does: 'How fast the being\'s folds move, swell and turn, and how fast the wheel turns, flows and swells (1 is as drawn; FX-42).', steady: true },
+    { name: 'restyle', low: 0, high: 4, default: 0, does: 'How many times a second the wheel and the being change their look whole: new colours (three hues well apart, or gold and red on black) and one of three drawings, filled, outlines on black, or one colour (FX-42). At 0 the look holds.', steady: true },
+    { name: 'fine', low: 0, high: 1, default: 0, does: 'At 1 the honeycomb\'s cells are all one size on the screen (`cell`) and fixed to it, and each is drawn or not as a whole as `amount` passes its own threshold; between, the two honeycombs\' light is mixed. The other families stay as they are (FX-43). At 0 nothing changes.' },
+    { name: 'cell', low: 0.02, high: 0.2, default: 0.05, does: 'The distance between the centres of two neighbouring flat cells, as a part of the frame\'s height (FX-43). Only with `fine` above 0.' },
+    { name: 'rooted', low: 0, high: 1, default: 0, does: 'How far the scene\'s fine detail (bark, branches, the edges of clouds) brings a flat cell on before others: its threshold is lowered by this times the detail at the cell (FX-43). At 0 the cells come in an order from the seed alone.' },
+    { name: 'piecemeal', low: 0, high: 1, default: 0, does: 'At 1 the white field (`bloom`) fills cell by cell, each cell turning white as `bloom` passes its own threshold, in place of an even wash (FX-43). At 0 nothing changes.' },
+    { name: 'visits', low: 0, high: 120, default: 0, does: 'The seconds one stay lasts at the top: the hold is cut into stays in which the wheel shows alone and the being over it by turns, the wheel first, each change eased over the first seconds of a stay (FX-44). At 0 the being is there whenever `face` is up.', steady: true },
+    { name: 'burst', low: 0, high: 1, default: 0, does: 'How far the whole frame flares yellow and white as the being arrives in a turn, one rise and fall over the change; bright dots and lines stay bright over it (FX-44). At 0 nothing changes.' },
+    { name: 'places', low: 0, high: 1, default: 0, does: 'FX-49: how far the seed chooses what each stay at the top shows (with `visits` above 0): who is there (the wheel alone, the being over it, the hall alone, the being over the hall, never the same twice in a row at 1, and no being after a being), the hall\'s family and the signs of its travel and turn, the cells round the centre (`folds` times 0.75, 1, 1.25 or 1.5, to an even number from 4 to 16) and the stay\'s length (0.7 to 1.4 of an even share, the hold\'s length kept). Each change is covered by a flare of yellow-white or a fall to black, chosen by the seed, which is a flat field at its middle, where the place switches. The first stay is the wheel alone with the profile\'s own values. Below 1 a stay keeps today\'s turn with a chance of one less this. At 0 nothing changes.', steady: true },
+    { name: 'hall', low: 0, high: 1, default: 0, does: 'FX-50: how far a stay at the top whose wheel is taken away (the hall alone, or the being over it, with `places` above 0) takes the hall\'s own look: its lattice in crisp thin lines on black, a smaller figure inside each cell (a turned hexagon, a diamond, rows of beads or a finer thread with dew, by family), lines that dim toward the far end and fade out there, in the colours and drawings of `restyle`\'s looks. At 0 nothing changes. Every figure is guessed.', steady: true },
+    { name: 'iris', low: 0, high: 1, default: 1, does: 'FX-48: how far the wheel, the being and the flare are opened over the frame: at 1 over all of it; below, only inside a disc about the centre whose radius is this part of the distance to the farthest corner, with a rim of white-gold light at its edge (in proportion to `wheel`). At 0 none of the three shows.' },
+    { name: 'shine', low: 0, high: 2, default: 1, does: 'How bright the wheel and the being are (DR-05, FX-42).' },
+    { name: 'x', low: 0, high: 1, default: 0.5, does: 'The centre, across the width from the left.' },
+    { name: 'y', low: 0, high: 1, default: 0.5, does: 'The centre, down the height from the top.' },
+  ],
+  create(gpu, { seed = 0 } = {}) {
+    const toSmall = gpu.program('geometry-places-before/to-small', TO_LINEAR_SMALL);
+    const blur = gpu.program('geometry-places-before/blur', blurPass(false));
+    const draw = gpu.program('geometry-places-before/draw', FRAGMENT);
+    return {
+      apply({ input, output, values, info, width, height }) {
+        // The coarse light: boxes of `step` pixels averaged in linear light, then a Gaussian of a fortieth of the height.
+        const step = Math.max(1, Math.round(height / 90));
+        const sw = Math.ceil(width / step);
+        const sh = Math.ceil(height / step);
+        const small = gpu.acquire(sw, sh, 'rgba32f');
+        const wide = gpu.acquire(sw, sh, 'rgba32f');
+        const light = gpu.acquire(sw, sh, 'rgba32f');
+        gpu.pass({ program: toSmall, inputs: { uImage: input }, uniforms: { uStep: step }, target: small });
+        const k = kernelOf(height / 40 / step);
+        const shared = { uSigma: k.sigma, uRadius: k.radius, uNorm: k.norm };
+        gpu.pass({ program: blur, inputs: { uImage: small }, uniforms: { ...shared, uStep: [1, 0] }, target: wide });
+        gpu.pass({ program: blur, inputs: { uImage: wide }, uniforms: { ...shared, uStep: [0, 1] }, target: light });
+        // FX-49: the place of this stay at the top, from the seed: who is there, the hall and the cells round the centre.
+        const at = placeAt(values, info, seed);
+        const stay = at ? stayValues(values, at.place) : values;
+        const speed = speeds(stay);
+        const seconds = info?.seconds ?? 0;
+        // FX-42: the being's phases, the wheel's motion and the look, worked out in 64-bit numbers.
+        const morph = values.morph ?? 1;
+        const phase = MORPH_RATES.map((rate) => fract(rate * morph * seconds));
+        const look = looksAt(values.restyle ?? 0, seconds, seed);
+        // FX-44: the wheel and the being take turns at the top; the flare carries `face`, so nothing flares with no being.
+        const turn = at ? { presence: at.place.who % 2, burst: 0 } : turnOf(values, info);
+        const wheelShare = at ? (at.place.who < 2 ? 1 : 0) : 1;
+        // FX-50: a hall stay's own look, only where the wheel is taken away (the hall alone, or the being over it).
+        const hall = at && wheelShare === 0 ? Math.min(1, Math.max(0, values.hall ?? 0)) : 0;
+        // FX-49: a cover is scaled by what geometry draws, so that with nothing drawn the frame is the input.
+        const drawn = Math.min(1, Math.max(values.amount, values.wheel ?? 0, values.face));
+        const cover = at ? at.cover * drawn : 0;
+        const [a0, a1, a2] = look.before.colours;
+        const [b0, b1, b2] = look.after.colours;
+        gpu.pass({
+          program: draw,
+          inputs: { uImage: input, uLight: light },
+          uniforms: {
+            uSize: [width, height],
+            // The frame's rows are drawn bottom up, so the centre's y is counted from the bottom.
+            uCentre: [values.x * width, (1 - values.y) * height],
+            uLightStep: step,
+            uFolds: Math.round(stay.folds),
+            uScale: values.scale,
+            uTravel: fract(speed.inward * seconds),
+            uTurn: fract(speed.turn * seconds),
+            uHue: fract(speed.hue * seconds),
+            uForm: stay.form,
+            uAmount: values.amount,
+            uTakeover: values.takeover,
+            uGlow: values.glow,
+            uEdge: values.edge,
+            uBloom: values.bloom,
+            uNeon: values.neon,
+            uFace: values.face * turn.presence,
+            uBurst: values.face * turn.burst,
+            uFaceGlow: values.shine,
+            uWheel: (values.wheel ?? 0) * wheelShare,
+            uCover: cover,
+            uHall: hall,
+            uCoverColour: at ? at.coverColour : COVERS.black,
+            // FX-48: the opening, about the centre as the shader has it (its y counted from the bottom).
+            uIris: values.iris ?? 1,
+            uReach: Math.hypot(Math.max(values.x, 1 - values.x) * width, Math.max(values.y, 1 - values.y) * height),
+            // FX-43: the flat honeycomb, its cells' order and the white field cell by cell.
+            uFine: values.fine ?? 0,
+            uCell: values.cell ?? 0.05,
+            uRooted: values.rooted ?? 0,
+            uPiecemeal: values.piecemeal ?? 0,
+            uDetailGain: DETAIL_GAIN,
+            uSeed: seed | 0,
+            // The whole cells travelled and turned, so that a log-polar cell keeps its name when the travel wraps.
+            uTravelWhole: Math.floor(speed.inward * seconds) % 65536,
+            uTurnWhole: Math.floor(speed.turn * seconds) % 65536,
+            uNest: Math.round(values.nest ?? 3),
+            // The flow wraps after six rings, a whole number of the pods' patterns (3) and of the turning rings (2).
+            uFlow: 6 * fract((WHEEL_RATES.flow * morph * seconds) / 6),
+            uSpin: fract(WHEEL_RATES.spin * morph * seconds),
+            uSwell: fract(WHEEL_RATES.swell * morph * seconds),
+            uMorphA: phase.slice(0, 3),
+            uMorphB: phase.slice(3, 6),
+            uMorphC: phase.slice(6, 9),
+            uLookA0: a0,
+            uLookA1: a1,
+            uLookA2: a2,
+            uLookB0: b0,
+            uLookB1: b1,
+            uLookB2: b2,
+            uStyleA: look.before.style,
+            uStyleB: look.after.style,
+            uLookMix: look.mix,
+          },
+          target: output,
+        });
+        gpu.release(small);
+        gpu.release(wide);
+        gpu.release(light);
+      },
+      dispose() {},
+    };
+  },
+};

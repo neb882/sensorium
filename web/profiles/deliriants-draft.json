@@ -2,7 +2,7 @@
   "format": 1,
   "name": "deliriants-draft",
   "class": "deliriant",
-  "about": "Deliriants, a working draft, built on Stas Constantine's replications of a deliriant room. The slider is the come-up. Low, a dim, soft, brown room with a dark edge and a low mist on the floor. At the middle, the first things at the edge of sight: small dark insects darting in the dark parts, a pale spider, pages on a wall. At the top, a room full of them: standing shadow figures and small walking figures in the dark corners, spiders, insects, pages of writing that scroll on the walls, a faint line drawing of a head, a row of pale wire frames on the floor, thick smoke at the edges that surges in every 10 seconds, and now and then a jolt of the whole picture. Try the test video or your own video of a dim room. On a video with sound the page changes the sound too: the room's own sound muffled, whispers and murmurs cut from public-domain LibriVox readings into pieces too short to hold a word, rare knocks and footsteps, a slow heartbeat, all in one dark room, and short bursts of crackling static. The sound is never louder than the video's own loudest moment. The page reads the four readings the first time it needs them. Every figure is a guess, and nobody has rated this draft. It is an approximation.",
+  "about": "Deliriants, a working draft, built on Stas Constantine's replications of a deliriant room. The slider is the come-up. Low, a dim, soft, brown room with a dark edge and a low mist on the floor. At the middle, the first things at the edge of sight: small dark insects darting in the dark parts, a pale spider, pages on a wall. At the top, a room full of them: standing shadow figures and small walking figures in the dark corners, spiders, insects, pages of writing that scroll on the walls, a faint line drawing of a head, a row of pale wire frames on the floor, thick smoke at the edges that surges in every 10 seconds, the borders of the view streaking outward from the middle for a few seconds at a time, and now and then a jolt of the whole picture. Try the test video or your own video of a dim room. On a video with sound the page changes the sound too: the room's own sound muffled, whispers and murmurs cut from public-domain LibriVox readings into pieces too short to hold a word, rare knocks and footsteps, a slow heartbeat, all in one dark room, and short bursts of crackling static. The sound is never louder than the video's own loudest moment. The page reads the four readings the first time it needs them. Every figure is a guess, and nobody has rated this draft. It is an approximation.",
   "effects": [
     {
       "effect": "drifting",
@@ -667,6 +667,107 @@
           [
             0,
             1
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "stepped-copies",
+      "standing": "guessed",
+      "source": "A radial smear across the borders in bursts (main session, 2026-12-07), from reply 052 part B: in video 1's deliriant state the outer borders streak outward from the centre for 1.5 to 4.5 s at a time, 0.03 to 0.07 of the height long, the middle staying sharp, and each burst fades all at once as a hazy wash, not as separate copies. Eight close copies along rays from the centre (`rays` 1), carried by the edges only (`place` -1) with the middle third clear, make the wash. Two slow waves (5.3 and 8.9 s) cut off at 0 make the bursts; nothing below 0.4 of the slider. A first try with lighter copies (`solidity` 0.4, `fade` 0.25, reach half this) moved the borders by under 2 levels and could not be seen. Drawn on the apartment walk at 0.85: flash count 1.0, as without it. Every figure guessed.",
+      "params": {
+        "reach": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "waves": [
+            {
+              "period": 5.3,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.4,
+                  0
+                ],
+                [
+                  0.7,
+                  0.05
+                ],
+                [
+                  1,
+                  0.07
+                ]
+              ],
+              "phase": 0.1
+            },
+            {
+              "period": 8.9,
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.4,
+                  0
+                ],
+                [
+                  0.7,
+                  0.03
+                ],
+                [
+                  1,
+                  0.05
+                ]
+              ],
+              "phase": 0.6
+            }
+          ]
+        },
+        "copies": [
+          [
+            0,
+            8
+          ]
+        ],
+        "rays": [
+          [
+            0,
+            1
+          ]
+        ],
+        "place": [
+          [
+            0,
+            -1
+          ]
+        ],
+        "clear": [
+          [
+            0,
+            0.3
+          ]
+        ],
+        "fade": [
+          [
+            0,
+            0.1
+          ]
+        ],
+        "solidity": [
+          [
+            0,
+            0.7
           ]
         ]
       }
