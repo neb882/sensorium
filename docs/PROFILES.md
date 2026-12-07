@@ -176,6 +176,22 @@ it gave before, to the last bit. The shaped series is worked out once for each s
 frame between two samples takes the straight line between them. Each is worked out from what came before only. A clip
 with no sound has every shaped series at 0.
 
+In camera mode with the box "Let the picture hear the room" ticked (AU-20, `web/README.md`, "The camera"), the features are
+those of the microphone's sound, worked out live by `web/lib/sound/live.js` from the past only. A live sound has no end and
+no future, so the clip's rules change in these ways, and every figure among them is guessed:
+
+| What | The clip | Live |
+|---|---|---|
+| The 50 ms window of sample `k` | Blocks `2k - 5` to `2k + 4`: it looks 20 ms ahead. | Blocks `2k - 8` to `2k + 1`: it ends with the sample's second block. |
+| The 10th and 99th percentiles, and `onset`'s floor | Of the whole clip. | Of the last 30 seconds, worked out once a second; new ones apply from the sample that worked them out. |
+| The first second | As the rest. | Every feature is 0 until the first percentiles; `onset`'s fall starts from 0 there. |
+| The smoothing of `level`, `low`, `high` and `middle` | The 100 ms around the time. | The 100 ms that end at the time. |
+| `slow` | The mean of `level` over the 10 seconds before. | The same, of the live `level`, the first second's zeros included. |
+| `floor`, `fall` and `lag` | `shaped` over the whole series. | The same samples, one at a time. A profile chosen part-way is shaped from the kept history, the last 31 seconds. |
+
+The draw reads the latest live sample, never one still to come. A room is scaled by its own last 30 seconds, so a sound
+that stays the same for that long comes to read as the room's usual level.
+
 The figures of FX-56 are guessed from the second model's reply 042 (`docs/REFERENCES.md`, "How the references' pictures
 follow their sound"), whose own figures nobody here has checked: the band from 600 Hz to 2.5 kHz (palettes that snap on
 voice-like swoops of 0.6 to 1.5 kHz, and sound of 0.6 to 4.5 kHz answered), the 10 seconds of `slow` (swells shared with

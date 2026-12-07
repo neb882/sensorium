@@ -4,7 +4,7 @@ import { createApi, FLASH_WARNING } from './lib/api.js';
 import { decodePicture, encodePicture } from './lib/image.js';
 import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
 import { openTestClip } from './lib/test-clip.js';
-import { openCamera, cameraWords } from './lib/camera.js';
+import { openCamera, cameraWords, Microphone, microphoneWords, MICROPHONE_HEARD, MICROPHONE_STOPPED } from './lib/camera.js';
 import { profileValues, settledValues, closedValues, closedLight, valuesOf, isOff, soundParamInPage, courseDark, courseInfo, courseLoops, LEAST_COURSE } from './lib/profile.js';
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
@@ -56,7 +56,9 @@ const state = {
   compare: false, // the visitor holds "compare with the original" (WB-31): the input is on show, and nothing else here moves
   before: null, // what was on show before the camera (WB-33), which "Stop the camera" goes back to: {image}, {file} or {test: true}
   warm: null, // the camera's first WARM seconds (WB-33): {worstArea, frames}, the input's own worst window counted while it is shown as it is
-  cameraTracks: [], // the last camera's tracks, kept so that the tests can see that stopping it ended them
+  cameraTracks: [], // the last camera's tracks, kept so that the tests can see that stopping it ended them, and the microphone's after them (AU-20)
+  microphone: null, // the camera's last Microphone (AU-20), heard while "Let the picture hear the room" is ticked; kept, stopped, until the next tick or camera
+  microphoneNote: '', // the line the camera's note adds when the microphone stopped by itself or could not be used
   flashMode: null, // the visitor's answer to the flash notice (FL-07): 'made', 'reduce', or null while it is not given
 };
 let api = null;
@@ -254,8 +256,16 @@ function showRise() {
  * The features of the video's sound at `seconds` (FX-35), which a parameter with `hears` follows: from the sound worker
  * once it has worked them out, and every feature 0 before that, for a picture and for a video with no sound. Handed the
  * profile drawn, so that an entry that shapes its feature (FX-56) finds its shaped series, for the closed list too.
+ * In camera mode with "Let the picture hear the room" ticked (AU-20), the latest live sample of each feature and of each
+ * shaped entry, worked out from the microphone's past only; never a sample still to come.
  */
-const heardNow = (seconds) => heardAt(state.clip ? sound.features : null, seconds, current());
+const heardNow = (seconds) => {
+  const room = hearingRoom();
+  return room ? room.hearing.heard(current()) : heardAt(state.clip ? sound.features : null, seconds, current());
+};
+
+/** The microphone heard now (AU-20): the camera on, the box ticked and the microphone not stopped; or null. */
+const hearingRoom = () => (state.clip?.live && state.microphone && !state.microphone.stopped ? state.microphone : null);
 
 /**
  * "What am I seeing" (WB-45): the effects in play on the frame on show, by the page's own rule (`isOff`), in the profile's
@@ -433,7 +443,15 @@ function noteWarm(warming, figures) {
     state.warm.done = true;
   }
   canvas.dataset.warm = state.warm.done ? 'done' : 'counting';
-  const words = state.warm.done ? CAMERA_ON : CAMERA_WARM;
+  showCameraNote();
+}
+
+/**
+ * The camera's note: its warm-up or that its picture never leaves the device, then, while the room is heard, that the
+ * microphone's sound is never played, kept or sent (AU-20), and why the microphone stopped or could not be used, if it did.
+ */
+function showCameraNote() {
+  const words = [state.warm?.done ? CAMERA_ON : CAMERA_WARM, hearingRoom() ? MICROPHONE_HEARD : '', state.microphoneNote].filter(Boolean).join(' ');
   if ($('camera-note').textContent !== words) $('camera-note').textContent = words; // not the same words each frame to a reader of the screen
 }
 
@@ -1659,6 +1677,7 @@ async function loadTestVideo() {
 /** Shows a picture or a clip that has been read, in place of what was on show. `test` is true for the test video. */
 function show(image, clip, test) {
   forgetSave();
+  stopHearing(); // the microphone goes with the camera (AU-20)
   releaseClip();
   resetGuard();
   const live = Boolean(clip?.live);
@@ -1686,8 +1705,12 @@ function show(image, clip, test) {
   $('camera').textContent = live ? 'Stop the camera' : 'Camera';
   $('camera').setAttribute('aria-pressed', String(live));
   $('camera-note').hidden = !live;
+  $('hear-room-gate').hidden = !live;
+  $('hear-room').checked = false; // off at each start of the camera, and not remembered (AU-20)
   if (live) {
-    $('camera-note').textContent = CAMERA_WARM;
+    state.microphone = null;
+    state.microphoneNote = '';
+    showCameraNote();
     clip.onEnded = () => { if (state.clip === clip) stopCamera('The camera stopped.'); };
     state.cameraTracks = clip.stream.getTracks();
   }
@@ -1714,6 +1737,50 @@ async function startCamera() {
   }
   if (mine !== state.pictureSeq) { clip.dispose(); return; } // a picture or video chosen while the browser asked
   show(null, clip, false);
+}
+
+/**
+ * The box "Let the picture hear the room" is ticked (AU-20): a fresh start, with an empty history. The microphone's
+ * AudioContext is made here, in the press, before any wait; then the microphone alone is asked for. Refused or missing, the
+ * box unticks, the camera runs on and its note says why.
+ */
+function startHearing() {
+  stopHearing();
+  state.microphoneNote = '';
+  const clip = state.clip;
+  if (!clip?.live) return;
+  let microphone;
+  try {
+    microphone = new Microphone();
+  } catch (error) {
+    $('hear-room').checked = false;
+    state.microphoneNote = microphoneWords(error);
+    showCameraNote();
+    return;
+  }
+  state.microphone = microphone;
+  state.cameraTracks = clip.stream.getTracks(); // the last microphone's entry goes once the box is ticked again
+  microphone.onEnded = () => {
+    if (state.microphone !== microphone) return;
+    $('hear-room').checked = false;
+    state.microphoneNote = MICROPHONE_STOPPED;
+    showCameraNote();
+  };
+  showCameraNote();
+  microphone.start().then((heard) => {
+    if (heard && state.microphone === microphone && state.clip === clip) state.cameraTracks = [...clip.stream.getTracks(), microphone.track];
+  }, (error) => {
+    if (state.microphone !== microphone) return;
+    $('hear-room').checked = false;
+    state.microphoneNote = microphoneWords(error);
+    showCameraNote();
+  });
+}
+
+/** The microphone stops (AU-20): the box unticked, the camera stopped or another input chosen. Its entry in the tracks stays. */
+function stopHearing() {
+  state.microphone?.stop();
+  if (state.clip?.live) showCameraNote();
 }
 
 /** Stops the camera, ending its tracks, and goes back to what was on show before it. `why`, if given, is said in a line. */
@@ -2109,6 +2176,10 @@ async function start() {
     guardClock: state.guard.clock,
     damp: Number(canvas.dataset.damp ?? 1),
     tracks: state.cameraTracks.map((track) => ({ kind: track.kind, state: track.readyState })),
+    // AU-20: the latest live sample of each feature and the latest block's energy of the whole sound while the room is heard,
+    // and the microphone's AudioContext's state.
+    heard: hearingRoom() ? { ...hearingRoom().hearing.latest(), energy: hearingRoom().hearing.energy, samples: hearingRoom().hearing.count } : null,
+    listening: state.microphone?.context.state ?? null,
   });
   window.sensorium.cameraFrame = () => (state.clip?.live ? state.clip.last : null);
   window.sensorium.soundTrack = async (which) => {
@@ -2140,6 +2211,7 @@ async function start() {
   });
   $('test-video').addEventListener('click', () => loadTestVideo());
   $('camera').addEventListener('click', () => (state.clip?.live ? stopCamera() : startCamera()));
+  $('hear-room').addEventListener('change', () => ($('hear-room').checked ? startHearing() : stopHearing()));
   $('profile-file').addEventListener('change', async (event) => {
     const [file] = event.target.files;
     event.target.value = '';
