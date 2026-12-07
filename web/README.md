@@ -756,8 +756,9 @@ and on the test video.
   (cut from the readings, which `voices.js` fetches for this effect too; since AU-18 none is made in code), and held block
   by block to be no louder than what it replaces; where the clip is silent nothing speaks. Given the Python's seed and readings
   it is the Python's within 2e-14 in the tests (`tests/sound-misinterpretation.test.mjs`: a steady noise and the test video's
-  room through `tests/profiles/misinterpretation.json`, and `docs/drafts/deliriants-17.json`). No page profile uses it yet: the
-  page's `deliriants-draft` is still a copy of deliriants-15. Nobody has listened to it, and every figure is guessed.
+  room through `tests/profiles/misinterpretation.json`, and `docs/drafts/deliriants-17.json`). The page's
+  `deliriants-draft` uses it second in its sound list, after the muffling, from the middle of its slider (2026-12-07, from
+  reply 044's values). Nobody has listened to it, and every figure is guessed.
 - **Clearer, circling and throbbing sound** (AU-17): `auditory-enhancement.js` (a presence lift at 2 to 8 kHz, a warmth lift
   under 250 Hz and a wider stereo image), `orbit.js` (the sound moves from ear to ear and back) and `pulse.js` (the level rises
   and falls, with a low-pass swept in step) are the Python's arithmetic (`sensorium/sound/effects/auditory_enhancement.py`,

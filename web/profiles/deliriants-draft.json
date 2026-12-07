@@ -752,6 +752,53 @@
       }
     },
     {
+      "effect": "auditory-misinterpretation",
+      "standing": "guessed",
+      "source": "The second model's values by ear (docs/exchange/044-tune-and-design-the-five-drafts.reply.md, part A, the deliriant draft): now and then the room's own hum and wind take on the rhythm of speech with no words, from the middle of the slider, more often higher up. Placed after the muffling, so that what is shaped is the muffled room and not the knocks, the heartbeat or the voices. Guessed; no person has listened to it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.25,
+            0
+          ],
+          [
+            0.5,
+            0.45
+          ],
+          [
+            1,
+            0.8
+          ]
+        ],
+        "every": [
+          [
+            0,
+            11.0
+          ],
+          [
+            1,
+            6.5
+          ]
+        ],
+        "length": [
+          [
+            0,
+            2.2
+          ]
+        ],
+        "bands": [
+          [
+            0,
+            14.0
+          ]
+        ]
+      }
+    },
+    {
       "effect": "knocks",
       "standing": "guessed",
       "source": "docs/SOUND.md: video 5's sudden knocks, and the Effect Index's own example of auditory hallucination, a knock. AU-10: none below intensity 0.3, then up to 0.9 at 1 (at 1 an event's largest sample is half the clip's own largest over the 3 seconds before), an event about every 20 seconds at 0.3 and every 10 at 1, a third of them steps, fairly far off. Guessed; nobody has listened to it.",

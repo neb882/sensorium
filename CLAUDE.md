@@ -78,7 +78,7 @@ What is built:
     bursts and the DMT draft's rush on the way into the top).
 - **Sound in the page.** The page plays a profile's `sound` list over a chosen video's sound, under the loudness guard,
   with a tick box that turns it off, and puts it in a saved video (WB-28, `web/README.md`, "Sound"). The page's five
-  drafts use ten of the eleven between them, all but `auditory-misinterpretation`. The page reads the four readings only when a profile's voices or misheard phrases
+  drafts use all eleven between them; the deliriant draft's misheard speech (`auditory-misinterpretation`) since 2026-12-07, guessed. The page reads the four readings only when a profile's voices or misheard phrases
   can be heard (`amount` above 0 somewhere), and with none it leaves every phrase out.
 
 ## Start here

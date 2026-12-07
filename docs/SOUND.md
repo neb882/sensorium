@@ -589,8 +589,9 @@ test video's room, with its speech from the readings (`web/tests/sound-misinterp
 
 `sensorium/sound/effects/auditory_enhancement.py`, `orbit.py` and `pulse.py`, and the page's `web/lib/sound/auditory-enhancement.js`,
 `orbit.js` and `pulse.js`, order AU-17. Every effect built before these dulls, rings or adds to the scene. These three change the scene's
-own sound the other way: clearer, moving, alive. Each is a separate effect with its own entry in a profile's `sound` list. No draft uses
-them yet (DR-06 is to). Nobody has listened to them, and every figure is guessed.
+own sound the other way: clearer, moving, alive. Each is a separate effect with its own entry in a profile's `sound` list. Four drafts
+use them: psilocybin (`auditory-enhancement`, `pulse`), LSD (`auditory-enhancement`, `orbit`), DMT (all three) and ketamine (`pulse`).
+Nobody has listened to them, and every figure is guessed.
 
 What the Effect Index says, read on 2026-12-03 (described):
 
