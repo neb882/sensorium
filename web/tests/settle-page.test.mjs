@@ -6,8 +6,9 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { serve, launch, openPage, ROOT } from './support.mjs';
-import { encodeClip } from './savetools.mjs';
+import { spawnSync } from 'node:child_process';
+import { serve, launch, openPage, ROOT, tempFolder } from './support.mjs';
+import { encodeClip, findFfmpeg } from './savetools.mjs';
 
 const LSD = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/lsd-draft.json'), 'utf8'));
 const WIDTH = 160;
@@ -115,4 +116,123 @@ test('at intensity 0 with the drafts\' settle every frame is the input', { timeo
   const [zero] = await compareSaves(runs, [[0, 1]]);
   assert.deepEqual(zero.frames, [COUNT, COUNT], 'every frame of both saves');
   assert.deepEqual(zero.worst, Array(COUNT).fill(0), 'every frame at intensity 0 is the input');
+});
+
+// Round 3 (FX-51): motion reaches the settle. A clip that pans out and back is held to the same clip held still, with `swell` 0,
+// so that only the motion can tell them apart; both open from closed (the profile's blinks), so the opening blink is in both.
+
+const MOVES = 48; // two seconds at 24 a second
+const OUT = 18; // frames 18 to 23 pan out by 7 pixels each, 24 to 29 back; from 29 on both clips show the same picture
+const x0At = (n) => (n < OUT ? 0 : n < OUT + 6 ? 7 * (n - OUT + 1) : Math.max(0, 42 - 7 * (n - OUT - 5)));
+const SAME_BEFORE = OUT; // frames 0 to 17 are the same picture in both
+const SAME_AFTER = 29; // and so are frames 29 to 47
+
+/** The pattern of `panClip` at `x0` for each frame, as RGB bytes: `moving` pans out and back, otherwise it holds still. */
+function rgbFrames(moving) {
+  return Array.from({ length: MOVES }, (_, n) => {
+    const x0 = moving ? x0At(n) : 0;
+    const frame = new Uint8Array(WIDTH * HEIGHT * 3);
+    for (let y = 0; y < HEIGHT; y++) {
+      for (let x = 0; x < WIDTH; x++) {
+        const u = x + x0;
+        const v = 120 + 60 * Math.sin(u / 9 + y / 13) + 40 * Math.cos(u / 23 - y / 7);
+        const i = (y * WIDTH + x) * 3;
+        frame[i] = Math.max(0, Math.min(255, Math.round(v * 0.9)));
+        frame[i + 1] = Math.max(0, Math.min(255, Math.round(v)));
+        frame[i + 2] = Math.max(0, Math.min(255, Math.round(v * 0.7 + 30 * Math.sin(u / 17))));
+      }
+    }
+    return frame;
+  });
+}
+
+/** The frames as a lossless VP9 file by ffmpeg (as savetools.mjs's `dimWall`), so that the same picture decodes to the same pixels. */
+function losslessClip(frames, file) {
+  const done = spawnSync(findFfmpeg(), ['-hide_banner', '-nostdin', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${WIDTH}x${HEIGHT}`, '-framerate', String(FPS), '-i', '-',
+    '-c:v', 'libvpx-vp9', '-lossless', '1', '-color_range', 'tv', '-colorspace', 'smpte170m', file], { input: Buffer.concat(frames.map((f) => Buffer.from(f))), maxBuffer: 1 << 26 });
+  if (done.status !== 0) throw new Error(`ffmpeg could not write ${file}: ${done.stderr}`);
+  return fs.readFileSync(file).toString('base64');
+}
+
+const use = (effect, params) => ({ effect, standing: 'guessed', source: 'For a test.', params });
+/** A profile with no memory: colour and blinks that open the clip from closed, with a settle that has no swell. */
+const MOVING = {
+  format: 1, name: 'moving', class: 'test', about: 'For a test of the settle. It stands for no substance.',
+  effects: [use('colour-enhancement', { vividness: [[0, 0], [1, 2]] }), use('blinks', { closed: [[0, 0], [1, 1]], every: [[0, 20]], close: [[0, 0.1]], shut: [[0, 0.2]] })],
+  settle: { build: 3.5, floor: 0.3, swell: 0, period: 5 },
+};
+
+function assertMotionReached(settled, plain, how) {
+  const before = settled.slice(0, SAME_BEFORE);
+  const after = settled.slice(SAME_AFTER);
+  assert.deepEqual(plain.slice(0, SAME_BEFORE), Array(SAME_BEFORE).fill(0), `${how}, no settle: the same picture before the pan is the same frame`);
+  assert.deepEqual(plain.slice(SAME_AFTER), Array(MOVES - SAME_AFTER).fill(0), `${how}, no settle: the same picture after the pan is the same frame`);
+  assert.deepEqual(before, Array(SAME_BEFORE).fill(0), `${how}: the frames before the pan are equal (${settled.join(' ')})`);
+  assert.ok(after.every((d) => d > 2), `${how}: every frame after the pan differs from the clip held still (${settled.join(' ')})`);
+}
+
+test('the save: with swell 0, a clip that pans out and back is drawn as the clip held still before the pan and weaker after it', { timeout: 600000 }, async () => {
+  const folder = tempFolder('settle-motion');
+  try {
+    const texts = [losslessClip(rgbFrames(true), path.join(folder, 'moving.webm')), losslessClip(rgbFrames(false), path.join(folder, 'still.webm'))];
+    const plainProfile = { ...MOVING };
+    delete plainProfile.settle;
+    const got = await page.evaluate(async ({ texts, profiles, width, height, seconds }) => {
+      const { createGpu } = await import('./lib/gpu.js');
+      const { createRenderer } = await import('./lib/render.js');
+      const { parseProfile } = await import('./lib/profile.js');
+      const { saveVideo } = await import('./lib/save-video.js');
+      const modules = (await import('./effects/index.js')).default;
+      const effects = await (await fetch('effects.json')).json();
+      const moduleMap = new Map(modules.map((m) => [m.name, m]));
+      const renderer = createRenderer(createGpu(document.createElement('canvas')), (name) => moduleMap.get(name));
+      const out = {};
+      for (const [key, data] of Object.entries(profiles)) {
+        const profile = parseProfile(data, effects, (name) => moduleMap.has(name));
+        out[key] = [];
+        for (const text of texts) {
+          const file = new File([Uint8Array.from(atob(text), (c) => c.charCodeAt(0))], 'input.webm', { type: 'video/webm' });
+          const frames = [];
+          await saveVideo({ source: { file, width, height, duration: seconds }, renderer, profile, intensity: 0.8, overrides: {}, onFrame: (o) => frames.push(Uint8ClampedArray.from(o.data)) });
+          out[key].push(frames);
+        }
+      }
+      const worst = ([a, b]) => ({ counts: [a.length, b.length], worst: a.map((frame, n) => {
+        let most = 0;
+        for (let i = 0; i < frame.length; i++) most = Math.max(most, Math.abs(frame[i] - b[n][i]));
+        return most;
+      }) });
+      return { settled: worst(out.settled), plain: worst(out.plain) };
+    }, { texts, profiles: { settled: MOVING, plain: plainProfile }, width: WIDTH, height: HEIGHT, seconds: MOVES / FPS });
+    for (const run of Object.values(got)) assert.deepEqual(run.counts, [MOVES, MOVES], 'every frame of both saves');
+    assertMotionReached(got.settled.worst, got.plain.worst, 'the save');
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('window.sensorium.clip with settle: true: the same, frame for frame from ImageData', { timeout: 600000 }, async () => {
+  const toBase64 = (frames) => frames.map((f) => Buffer.from(f).toString('base64'));
+  const got = await page.evaluate(({ clips, profile, width, height, fps }) => {
+    const draw = (frames, settle) => {
+      const made = window.sensorium.clip(profile, { settle });
+      try {
+        return frames.map((text, n) => {
+          const rgb = Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+          const rgba = new Uint8ClampedArray(width * height * 4);
+          for (let i = 0, j = 0; i < rgb.length; i += 3, j += 4) { rgba[j] = rgb[i]; rgba[j + 1] = rgb[i + 1]; rgba[j + 2] = rgb[i + 2]; rgba[j + 3] = 255; }
+          return Uint8ClampedArray.from(made.frame(new ImageData(rgba, width, height), 0.8, {}, { seconds: n / fps }).data);
+        });
+      } finally {
+        made.dispose();
+      }
+    };
+    const worst = ([a, b]) => a.map((frame, n) => {
+      let most = 0;
+      for (let i = 0; i < frame.length; i++) most = Math.max(most, Math.abs(frame[i] - b[n][i]));
+      return most;
+    });
+    return { settled: worst(clips.map((frames) => draw(frames, true))), plain: worst(clips.map((frames) => draw(frames, false))) };
+  }, { clips: [toBase64(rgbFrames(true)), toBase64(rgbFrames(false))], profile: MOVING, width: WIDTH, height: HEIGHT, fps: FPS });
+  assertMotionReached(got.settled, got.plain, 'clip');
 });

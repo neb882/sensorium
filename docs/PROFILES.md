@@ -277,8 +277,9 @@ the view moves or the eyes open after a blink, and swell and fade together every
   intensity set. The `closed` list, its grey, the darkness of a come-down by black, the sliders and "What am I seeing" keep
   `now`.
 - `rest` runs from 0 to 1 (`web/lib/settle.js`). It starts at 1, and at 1 again after a move of the video's position, a loop,
-  another profile or another version. Each new frame's 18 by 32 grid of linear-light luminance is taken as `log(x + 0.002)`
-  of each block, and `m` is the mean change of those from the frame before, as a change per frame at 30 frames a second.
+  another profile or another version. A clip that opens from closed, as the drafts' blinks open every clip, counts that
+  opening as a blink: `rest` falls to 0.4 about 0.2 seconds in and builds back to 1 over about 2 seconds (guessed). Each new
+  frame's 18 by 32 grid of linear-light luminance is taken as `log(x + 0.002)` of each block, and `m` is the mean change of those from the frame before, as a change per frame at 30 frames a second.
   `q` is 0 at `m` of 0.005 or less and 1 at 0.035 or more, a straight line between. While `q` is above 0, `rest` falls at
   `1.5 * q` a second; while it is 0, `rest` climbs at `1 / build` a second, to 1. The first frame with the eyes open again after
   they were shut (a frame's eye weight, the blinks' or the visitor's button's, back under 0.5 after reaching 0.5) multiplies

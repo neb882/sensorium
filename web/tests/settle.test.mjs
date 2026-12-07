@@ -10,7 +10,10 @@ import { createSettle, createEyes, settleWave, swellFactor, motion, moving, LO, 
 import { parseProfile } from '../lib/profile.js';
 import { prototypeEntries } from '../lib/prototypes.js';
 import pageModules from '../effects/index.js';
-import { renderSound } from '../lib/sound/render.js';
+import { renderSound, atPoints, controlTimes } from '../lib/sound/render.js';
+import { courseHeard, settledValues, profileValues } from '../lib/profile.js';
+import { grainHash } from '../lib/hash.js';
+import { versionSeed } from '../lib/seed.js';
 import { caps, windowLevels, channelLevels } from '../lib/sound/guard.js';
 import { room } from '../lib/sound/room.js';
 
@@ -183,4 +186,92 @@ test('the LSD draft\'s sound at 0.6 over 12 seconds: with swell 0.12 it differs 
   delete none.settle;
   const bare = renderSound(sound, rate, parseProfile(none, catalogue, () => true, null, SOUND_EFFECTS), 0.6);
   assert.ok(bare.samples.every((x, c) => x.every((v, n) => v === steady.samples[c][n])), 'swell 0 is the sound with no settle');
+});
+
+// Round 3 (FX-51): checks that a wrong phase, version, shape, frame rate or reading of the blinks would fail.
+
+/** The order's `wave`, written out here from its words, not from lib/settle.js. */
+function orderWave(t, period, version) {
+  const seed = versionSeed(version, 0, 'settle');
+  const p1 = grainHash(1, 0, 0, seed, 0) / 2 ** 32;
+  const p2 = grainHash(2, 0, 0, seed, 0) / 2 ** 32;
+  const a = 0.5 + 0.5 * Math.sin(2 * Math.PI * (t / period + p1));
+  const b = 0.5 + 0.5 * Math.sin(2 * Math.PI * (t / (1.618 * period) + p2));
+  const w0 = 0.6 * a + 0.4 * b;
+  return 1 - (1 - w0) ** 2;
+}
+
+test('the swell is the order\'s: its wave is the formula with the version\'s phases, and the factor is 1 - swell * (1 - wave), 1 at the crest and near 1 more often than in the trough', () => {
+  for (const version of [0, 5, 2147483647]) {
+    for (let t = 0; t < 90; t += 0.29) {
+      assert.ok(Math.abs(settleWave(t, 5, version) - orderWave(t, 5, version)) < 1e-12, `wave at ${t}, version ${version}`);
+      assert.ok(Math.abs(swellFactor(DRAFT, t, version) - (1 - DRAFT.swell * (1 - orderWave(t, 5, version)))) < 1e-12, `factor at ${t}, version ${version}`);
+    }
+  }
+  // Over ten of the long period, finely: the crest reaches 1, and the factor is in the upper half of its range more often.
+  const samples = Array.from({ length: 80900 }, (_, i) => swellFactor(DRAFT, i / 100, 5));
+  assert.ok(Math.max(...samples) > 1 - 1e-3 * DRAFT.swell, `the crest is 1 (${Math.max(...samples)})`);
+  const middle = 1 - DRAFT.swell / 2;
+  const high = samples.filter((k) => k > middle).length;
+  const low = samples.filter((k) => k < middle).length;
+  assert.ok(high > 1.5 * low, `near 1 more often than in the trough (${high} samples above the middle, ${low} below)`);
+});
+
+test('the sound\'s factor at each time is courseHeard times swellFactor of that time and version, and two versions differ', () => {
+  // A parameter whose curve is the intensity itself, so that its value at each control point is the intensity read there.
+  const data = { format: 1, name: 'heard', class: 'test', about: 'For a test.', effects: [], sound: [{ effect: 'auditory-suppression', standing: 'guessed', source: 'For a test.', params: { quieting: [[0, 0], [1, 1]] } }] };
+  const profile = parseProfile(data, EFFECTS, () => true, null, SOUND_EFFECTS);
+  const use = profile.sound[0];
+  const length = 12;
+  const times = controlTimes(length);
+  const read = (version) => atPoints(use, 0.7, times, 4, {}, 3, length, null, null, DRAFT, version).quieting;
+  const zero = read(0);
+  const five = read(5);
+  for (const k of [37, 190, 420, 777, 1013, 1199]) {
+    const t = times[k];
+    for (const [version, got] of [[0, zero], [5, five]]) {
+      const wanted = courseHeard(0.7, t, { rise: 4, fall: 3, length }, null, null) * swellFactor(DRAFT, t, version);
+      assert.ok(Math.abs(got[k] - wanted) < 1e-12, `at ${t} s, version ${version}: ${got[k]}, not ${wanted}`);
+    }
+  }
+  let apart = 0;
+  for (let k = 0; k < times.length; k++) apart = Math.max(apart, Math.abs(zero[k] - five[k]));
+  assert.ok(apart > 0.01, `versions 0 and 5 swell differently (${apart} apart at most)`);
+});
+
+test('at 60 frames a second m is the change of log(x + 0.002) per frame at 30 a second: the same pan gives the same m as at 30', () => {
+  // Every block from 0.01 to 0.02 in one frame at 60 a second: |log(0.022 / 0.012)|, doubled to a change per frame at 30.
+  const settle = createSettle(DRAFT);
+  settle.step({ seconds: 0, blocks: grid(() => 0.01) });
+  settle.step({ seconds: 1 / 60, blocks: grid(() => 0.02) });
+  const wanted = Math.log(0.022 / 0.012) * 2;
+  assert.ok(Math.abs(settle.m - wanted) < 1e-6, `m is ${settle.m}, not ${wanted}`); // the grid is 32-bit
+  // A pan of the same speed in blocks a second gives the same m at 30 and at 60 frames a second.
+  const at = (fps) => {
+    const run = createSettle(DRAFT);
+    const ms = [];
+    for (let i = 0; i <= fps; i++) {
+      run.step({ seconds: i / fps, blocks: scene((i / fps) * 3) });
+      if (i > 0) ms.push(run.m);
+    }
+    return ms.reduce((a, b) => a + b, 0) / ms.length;
+  };
+  const thirty = at(30);
+  const sixty = at(60);
+  assert.ok(Math.abs(sixty - thirty) < 0.05 * thirty, `the same pan: m ${sixty} at 60 frames a second, ${thirty} at 30`);
+});
+
+test('blinks are read at the frame\'s own intensity and every other effect at the settled one', () => {
+  const use = (effect, params) => ({ effect, standing: 'guessed', source: 'For a test.', params });
+  const data = { format: 1, name: 'read', class: 'test', about: 'For a test.', effects: [
+    use('colour-enhancement', { vividness: [[0, 0], [1, 2]] }),
+    use('blinks', { closed: [[0, 0], [1, 1]], every: [[0, 4]], close: [[0, 0.3]], shut: [[0, 2]] }),
+  ] };
+  const profile = parseProfile(data, EFFECTS, () => true);
+  const got = settledValues(profile, 0.8, 0.4);
+  assert.deepEqual(got[1], profileValues(profile, 0.8)[1], 'blinks at now');
+  assert.equal(got[1].closed, 0.8);
+  assert.deepEqual(got[0], profileValues(profile, 0.4)[0], 'colour-enhancement at open');
+  assert.equal(got[0].vividness, 0.8);
+  assert.deepEqual(settledValues(profile, 0.8, 0.8), profileValues(profile, 0.8), 'open at now is profileValues itself');
 });
