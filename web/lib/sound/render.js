@@ -21,6 +21,7 @@ import * as misinterpretation from './auditory-misinterpretation.js';
 import * as enhancement from './auditory-enhancement.js';
 import * as orbit from './orbit.js';
 import * as pulse from './pulse.js';
+import * as noiseBand from './static.js';
 import { versionSeed } from '../seed.js';
 import { swellFactor } from '../settle.js';
 import { ALLOWANCE, Schedule, closedness, floorGap } from '../../effects/blinks.js';
@@ -38,7 +39,7 @@ export function useRecordings(list) {
 }
 
 /** The sound effects the page has, by name. */
-export const MODULES = new Map([suppression, distortion, hallucination, tinnitus, knocks, heartbeat, misinterpretation, enhancement, orbit, pulse].map((module) => [module.name, module]));
+export const MODULES = new Map([suppression, distortion, hallucination, tinnitus, knocks, heartbeat, misinterpretation, enhancement, orbit, pulse, noiseBand].map((module) => [module.name, module]));
 
 /** `control_times`: point `k` is at `k / 100` seconds, and there are `ceil(seconds * 100) + 1` points. */
 export function controlTimes(seconds) {

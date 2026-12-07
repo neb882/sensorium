@@ -54,7 +54,10 @@ function answer(bytes, channels) {
 }
 
 function pythonRender(sound, rate, profileFile, intensity, rise = 0) {
-  return answer(uv([SCRIPT, 'render', fileOf(sound), rate, sound.length, profileFile, intensity, rise], { encoding: 'buffer' }), sound.length);
+  const bytes = uv([SCRIPT, 'render', fileOf(sound), rate, sound.length, profileFile, intensity, rise], { encoding: 'buffer' });
+  // The result's channels: two for one where an effect widened it (`orbit`, AU-17; `static`, AU-22).
+  const head = JSON.parse(bytes.subarray(0, bytes.indexOf(10)).toString('utf8'));
+  return answer(bytes, head.channels ?? sound.length);
 }
 
 /** The four readings the voices are cut from, as the Python reads them (`sound_values.py recordings`), read once. */
@@ -510,6 +513,8 @@ test('the lane\'s sound (the waver, echo and room, and tinnitus) through the pag
   const profiles = [
     path.join(ROOT, 'tests/profiles/distortion.json'),
     path.join(ROOT, 'tests/profiles/tinnitus.json'),
+    path.join(ROOT, 'tests/profiles/static-bursts.json'),
+    path.join(ROOT, 'tests/profiles/static-rush.json'),
     path.join(ROOT, 'docs/drafts/psilocybin-20.json'),
     path.join(ROOT, 'docs/drafts/dmt-21.json'),
   ];
@@ -548,6 +553,29 @@ test('the lane\'s sound (the waver, echo and room, and tinnitus) through the pag
   }
   assert.ok(compared >= 24, `compared ${compared}`);
   for (const [file, worst] of Object.entries(largest)) console.log(`# ${file}: the page at most ${worst.toExponential(2)} from the Python`);
+});
+
+// AU-22: the clips above are too short for a burst of static-bursts (its first starts up to 12 s in). Over 30 seconds at
+// least two bursts start, and a mono clip comes out with two channels (its `width` is 0.7).
+test('static\'s bursts through the page are the Python\'s render_sound within 1e-6 over 30 seconds, under the caps (AU-22)', () => {
+  const file = path.join(ROOT, 'tests/profiles/static-bursts.json');
+  const profile = profileOf(file);
+  for (const { name, rate, channels } of [{ name: 'noise', rate: 16000, channels: 1 }, { name: 'sweep', rate: 22050, channels: 2 }]) {
+    const sound = synth(name, rate, 30, channels, 0.1);
+    const what = `${name} (${channels}) at ${rate} through static-bursts.json at 1`;
+    const theirs = pythonRender(sound, rate, file, 1);
+    const mine = renderSound(sound, rate, profile, 1, { seeds: theirs.seeds });
+    assert.equal(mine.samples.length, 2, `${what}: two channels`);
+    const worst = largestDifference(mine.samples, theirs.samples);
+    assert.ok(worst <= 1e-6, `${what}: the page is ${worst} from the Python`);
+    assert.ok(Math.abs(mine.toneGain - theirs.tone_gain) <= 1e-9 && Math.abs(mine.levelGain - theirs.level_gain) <= 1e-9, `${what}: gains`);
+    assertUnderCaps(mine, rate, what);
+    // A burst is there: the right ear is not the input.
+    const right = mine.samples[1];
+    const input = sound[channels - 1];
+    assert.ok(right.some((v, n) => Math.abs(v - input[n] * mine.levelGain) > 1e-3), `${what}: a burst is heard`);
+    console.log(`# ${what}: the page at most ${worst.toExponential(2)} from the Python`);
+  }
 });
 
 // AU-11: every part of the distortion at work, following the sound fully and building again in half a second, so that the
