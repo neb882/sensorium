@@ -64,3 +64,41 @@ Measured from `10 fps` mean luminance and frame-difference traces plus `2 fps` i
   - **Fallback depth:** A sustained **camera move** drops built-up patterning by **`~75` to `90%`** (leaving a `~10` to `20%` moving floor of subtle breathing and saturation, never flat `0%`); a **short blink (`0.2` to `0.3 s`)** while still looking at the same spot drops it by **`~50` to `70%`** (leaving `~25` to `35%` residual texture shimmer); a **long closure (`~2 s`)** resets **`~90%`**.
   - **Fallback duration:** A **camera move** decays smoothly over **`1.0` to `1.5 s`**; a **blink** resets **instantly during the `0.2` to `0.3 s` closure** with no slow post-opening tail.
   - **Camera move vs blink:** Same general reset-and-rebuild cycle, different shape: camera movement decays more smoothly (`1.0` to `1.5 s`) and slightly deeper (`75` to `90%`) for as long as motion continues, while a quick blink snaps down instantly during lid closure and leaves a slightly higher residual floor (`25` to `35%`) if the eye stays on the same target.
+
+---
+
+## Part B: opening the eyes
+
+- **Works watched and listened to:**
+  1. LOKA, `"Entropy (Open/Close eyed visuals + Auditory Hallucinations)"`, long cut, <https://www.youtube.com/watch?v=KG2BKayo1nQ>. **Measured length:** `124.06 s` (`2:04`, four identical `31.0 s` seamless loops). **Seen and heard at `0:20`:** Looking closely at a weathered wooden log resting on green grass (`0:19.5` to `0:20.5`), fine curling woodgrain ripples and bright iridescent filaments hug the outer edges of the frame just as a deep resonant synth swell rises (`+10.8 dB`) over echoing birdsong, right before the eyelids shut at `0:20.5`.
+  2. Oracle Emissary, `"Memories from Metocin"`, <https://www.youtube.com/watch?v=QmEEU0CyRqo>. **Measured length:** `26.35 s` (`0:26`). **Seen and heard at `0:20`:** Six seconds after the eyes closed (`0:13.8`), the screen is near-black (`mean luma ~2.9 / 255`) filled with fine, symmetrical, slowly morphing neon-edged geometric tendrils radiating from a dark central octagon, while the sunlit waterfall splash and processed birdsong continue unchanged in the background.
+- **Comparison against outside-search descriptions (`docs/research/outside-searches/gemini-chat.md`):**
+  - LOKA (`KG2BKayo1nQ`): **As described** on focal woodgrain drift, peripheral iridescent edge filaments, dark-ground layered symmetrical CEV, and synchronized audio switch. Measured correction/precision: the long YouTube cut is four `31.0 s` loops; on opening (`27.7` to `27.9 s`), LOKA does **not** hold the CEV pattern over the sunlit log (which is why a Reddit commenter asked for that), but instead applies an anatomical horizontal eyelid-slit wipe followed by a **`~2.0` to `2.2 s`** bright light-adaptation glare that settles back to crisp contrast while the woodgrain starts clean and rebuilds.
+  - Oracle Emissary (`QmEEU0CyRqo`): **As described** on the sunlit mossy waterfall turning dark; measured clarification: the eyes **never reopen** in this `26.35 s` clip (closed from `13.8 s` through the end at `26.35 s`).
+
+### B.1. How the closed-eye picture begins and leaves (measured at `10 fps`)
+
+- **LOKA, `"Entropy"` (`KG2BKayo1nQ`, first loop `0:00` to `0:31`, repeating identically at `0:31`, `1:02`, `1:33`):**
+  - **Closing (`20.5` to `20.6 s`, `~0.10` to `0.15 s` lid drop):** Drops abruptly from sunlit log (`luma 95.1` at `20.5 s`) into a warm reddish-brown backlit eyelid tone (`luma 29.9` at `20.6 s`) with faint symmetrical CEV geometry **already dimly visible on the first closed frame**. Over the next **`~1.5` to `2.0 s`** (`20.6` to `22.2 s`), the warm backlit tone darkens (`luma 29.9` down to `16.9`) as the crisp layered kaleidoscope emerges and then swells to its brightest symmetrical bloom (`luma 51.0` at `27.0 s`).
+  - **Opening (`27.7` to `27.9 s`, `~0.15` to `0.20 s` eyelid-slit wipe, followed by `~2.0` to `2.2 s` light adaptation):** At `27.7 s`, an almond-shaped horizontal eyelid slit opens across the middle of the CEV, revealing the log while the top and bottom borders still hold the CEV. By `27.9 s` the lids are fully open and **no CEV geometry remains overlaid on the scene**; instead the scene flashes slightly bright and washed out (`luma 121.2` at `27.9` to `28.0 s` vs baseline `96.7`) and smoothly adapts back to normal contrast and sharpness over **`~2.0` to `2.2 s`** (`27.9` to `30.0 s`), with the log's woodgrain curls temporarily reset before rebuilding.
+- **Oracle Emissary, `"Memories from Metocin"` (`QmEEU0CyRqo`):**
+  - **Closing (`13.6` to `13.9 s`, `~0.25` to `0.30 s` fast fade):** Cross-fades smoothly and rapidly from the mossy waterfall (`luma 72.2` at `13.6 s`, `68.6` at `13.7 s`, `15.9` at `13.8 s`) into near-black (`luma 2.6` at `13.9 s`) where faint dark-ground geometric beams are already visible immediately at `13.9 s`, brightening slightly over `~1.5 s` (`luma 3.2` by `15.4 s`).
+  - **Opening:** None (remains closed through `26.35 s`).
+
+### B.2. What the sound does at each change
+
+- **LOKA (`KG2BKayo1nQ`):**
+  - **Pre-close build (`16.5` to `20.5 s`):** A deep low-mid resonant synth swell rises underneath the echoing birdsong (`-27.7 dBFS` open ambience up to `-16.9 dBFS` across the close).
+  - **While closed (`20.6` to `27.7 s`):** Sound shifts cleanly to a lush, reverberant, bass-heavy synth pad (`-15.5 dBFS`, `+12.2 dB` louder than open-eye ambience; low-band share rises from `0.68` to `0.87`, high-band birdsong drops from `0.07` to `0.02`).
+  - **On opening (`27.7` to `30.2 s`):** The reverberant pad does not hard-cut; it decays smoothly over **`~2.0` to `2.5 s`** (`-15.5 dBFS` through `-22.5 dBFS` back to `-27.7 dBFS`) while echoing birdsong and outdoor breeze cross-fade back in.
+- **Oracle Emissary (`QmEEU0CyRqo`):**
+  - **Across closing (`13.6` to `13.9 s`) and while closed (`14.0` to `26.35 s`):** The real waterfall splash and processed birdsong continue essentially unchanged (`-32.0 dBFS` open, `lo=0.34 mid=0.45 hi=0.20` vs `-30.9 dBFS` closed, `lo=0.32 mid=0.46 hi=0.23`).
+
+### B.3. Beside the page's `"Close your eyes"` button on the LSD draft at `0.75` (`origin/main` `0ac5359`)
+
+Inspected `web/app.js` (`EYES_RAMP = 0.25 s`, `eyesState`), `web/lib/render.js` (`buttonWeight`, `closedPicture`, `MIX`), and `web/profiles/lsd-draft.json` (`closed.light = 0.012` to `0.03`, `closed.arrive = 0.8 s`):
+
+1. **Flat fade vs anatomical lid & backlit warmth:** The page fades uniformly across the whole rectangle over `0.25 s` to flat dark neutral grey (`0.0255` sRGB at `0.75`), with no horizontal eyelid-slit wipe and no warm reddish-brown backlit adaptation (`~1.5 s` in LOKA).
+2. **Pause before closed-eye picture begins:** Because `since` stays `0` until `p` reaches `1` (`0.25 s`) and then eases in over `arrive = 0.8 s`, the visitor sees a brief flat dark pause before geometry appears. In both LOKA and Oracle Emissary, faint dark-ground geometry is already visible the instant the lids close (`0.15` to `0.25 s`) and grows in richness over `1.5` to `2.0 s`.
+3. **Abrupt `0.25 s` exit on opening (relevance to `WB-50`):** Releasing `"Close your eyes"` ramps both the dark field and the closed-eye picture linearly to `0` in `0.25 s` and snaps back to full open-eye intensity. Adding `WB-50`'s `1.5 s` shadow-weighted `linger` (closely matching LOKA's `~2.0 s` post-opening recovery window, especially if paired with a brief open-eye reset via `FX-51` and optional soft bright light-adaptation glare) removes that abrupt snap without washing out bright skies.
+4. **Audio invariance:** The page's button makes no change to sound (matching Oracle Emissary's continuous scene audio, differing from LOKA's `+12 dB` reverberant low-mid closed-eye swell and `~2.0` to `2.5 s` decay on opening).
