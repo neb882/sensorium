@@ -18,7 +18,8 @@
 //      end of the pan and 0.9 or more from 3 seconds after it. A jitter (each frame the window at a seeded place within 2
 //      pixels of where it started) keeps it at 0.9 or more throughout.
 //   4. Intensity 0 is the input unchanged on a panning run, for a profile of the three.
-//   5. A redraw gives the frame before's pixels on a panning run, and two runs of the same frames give the same pixels.
+//   5. A redraw gives the frame before's pixels on a panning run, the new frames are drawn as in the same run with no redraw,
+//      and two runs of the same frames give the same pixels.
 //   6. An effect that comes on after two seconds of a pan with every effect off gets the scene's whole move (the follow is fed
 //      before the early return of a frame whose effects are all off).
 // Nothing here is shown to a person.
@@ -224,6 +225,8 @@ test('5. a redraw on a panning run gives the frame before\'s pixels, and two run
   }
   const one = await run({ data: THREE, frames });
   const two = await run({ data: THREE, frames });
+  const plain = await run({ data: THREE, frames: frames.filter((f) => !f.repeat) });
+  assert.deepEqual(one.filter((_, k) => !frames[k].repeat).map((f) => f.digest), plain.map((f) => f.digest), 'the new frames are drawn as in a run with no redraw');
   for (const k of frames.keys()) {
     if (!frames[k].repeat) continue;
     assert.equal(one[k].digest, one[k - 1].digest, `the redraw of frame ${frames[k].index} gives its pixels`);
