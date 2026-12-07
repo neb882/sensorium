@@ -23,6 +23,8 @@ PROTOTYPE_PROFILE = {
         {"effect": "visual-haze", "standing": "guessed", "source": "test", "params": {"density": [[0, 0], [1, 0.1]]}},
     ],
 }
+# The effects whose page module says `follows` or `dims` (FX-55).
+STICKING = {"symmetrical-texture-repetition", "drifting", "environmental-patterning"}
 PYTHON_PROFILE = {**PROTOTYPE_PROFILE, "name": "drawn-by-python", "effects": [PROTOTYPE_PROFILE["effects"][0], PROTOTYPE_PROFILE["effects"][2]]}
 
 
@@ -113,8 +115,10 @@ def test_a_set_with_no_page_only_side_takes_no_page_figures(tmp_path):
 
 
 def test_the_seeds_of_a_page_only_side_have_one_entry_for_each_effect_of_the_whole_profile(tmp_path):
-    # The DMT draft's page-only effects: transformations, geometry and, since FX-48, tunnel.
-    page_only = ("transformations", "tunnel", "geometry")
+    # The DMT draft's page-only effects: transformations, geometry and, since FX-48, tunnel; since FX-55 also the effects
+    # that stick to the scene or dim in the page.
+    whole = json.loads(make_set.profile_path("dmt-draft").read_text())
+    page_only = ("transformations", "tunnel", "geometry", *(use["effect"] for use in whole["effects"] if use["effect"] in STICKING))
     noise_seed = make_set._load("noise_seed")
     side = {"profile": "dmt-draft", "without": []}
     file = make_set.write_profile(tmp_path, "s1", side)
@@ -140,3 +144,13 @@ def test_the_seeds_of_a_side_with_without_have_null_at_the_places_taken_out(tmp_
     reduced.write_text(json.dumps({**whole, "effects": [whole["effects"][1]]}))
     seeds = make_set.seeds_of(noise_seed, reduced, side, whole)
     assert len(seeds) == 2 and seeds[0] is None and seeds[1] is not None
+
+
+def test_a_side_is_page_only_for_an_effect_that_sticks_or_dims_in_the_page():
+    # FX-55: read from the modules' text, the effects that say `follows: true` or `dims: true` are the three, beside the
+    # prototypes; a profile naming one of them is page only, and taking it out with `without` makes it the Python's again.
+    assert make_set.page_drawn() - set(make_set.prototypes()) == STICKING
+    profile = {**PYTHON_PROFILE, "effects": [*PYTHON_PROFILE["effects"], {"effect": "drifting", "standing": "guessed", "source": "test", "params": {}}]}
+    assert make_set.page_only_names(profile) == ["drifting"]
+    assert make_set.page_only_names(profile, ["drifting"]) == []
+    assert make_set.page_only_names(PYTHON_PROFILE) == []

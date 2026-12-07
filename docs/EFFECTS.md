@@ -30,6 +30,11 @@ sensorium does not carry those words into a profile. Intensity is a number from 
 
 ## What is built
 
+The Python renderer is the reference for every effect it has (`CLAUDE.md`, "Hard rules"). For `symmetrical-texture-repetition`,
+`drifting` and `environmental-patterning` it is the reference on a still scene only: on a moving one the page sticks the first
+two to the scene and dims all three (FX-55), which the Python does not, and that is page only, held by
+`web/tests/stick.test.mjs`. A rating set's side that names one of them is a side only the page draws (`docs/RATING.md`).
+
 | Effect | State | What is built | What is not built yet |
 |---|---|---|---|
 | `colour-enhancement` | built, look-checked as "described" (`docs/reports/FN-01.md`) | Colours move away from grey. | The entry's "brighter", and its "surreal or seemingly impossible" colours at higher levels. |

@@ -9,7 +9,8 @@
 //   - patterning: `depth` 0.5 at intensity 1, `speed` 0.
 // The checks:
 //   1. One window held still for 12 frames gives, frame for frame, the pixels of the same run drawn with the three modules
-//      wrapped to say `follows: false` and `dims: false` (through `createRenderer`'s `moduleFor`).
+//      wrapped to say `follows: false` and `dims: false` (through `createRenderer`'s `moduleFor`). A session keeps a follow
+//      only where a module follows or dims: none for the wrapped modules, and none for a profile of colour alone.
 //   2. Stick: on a window moving by (2, 1) a frame for 24 frames, frame 23's change (output less input), shifted back by its
 //      `moved`, correlates with frame 0's over the middle half of the frame at 0.9 or more, for symmetry and drifting; the same
 //      window drawn as the first frame of a new run (on the screen) correlates at 0.6 or less.
@@ -94,7 +95,7 @@ before(async () => {
           if (f.keep) kept.set(f.keep, changeOf(image.data, out.data));
           let equal = true;
           for (let i = 0; i < out.data.length && equal; i++) equal = out.data[i] === image.data[i];
-          return { moved: out.moved, change: meanChange(image.data, out.data), digest: digest(out.data), equal };
+          return { moved: out.moved, change: meanChange(image.data, out.data), digest: digest(out.data), equal, followed: made.follow !== null };
         });
       } finally {
         made.dispose();
@@ -151,6 +152,10 @@ test('1. one window held still for 12 frames draws the three as they were before
   assert.deepEqual(now.map((f) => f.digest), was.map((f) => f.digest), 'the same pixels as modules that neither follow nor dim');
   assert.ok(now.every((f) => f.moved.speed < 1e-9 && Math.hypot(f.moved.x, f.moved.y) < 1e-6), `the scene did not move (${JSON.stringify(now.at(-1).moved)})`);
   assert.deepEqual(was.map((f) => f.moved), was.map(() => ({ x: 0, y: 0, speed: 0, cut: false })), 'modules that neither follow nor dim keep no follow');
+  assert.ok(now.every((f) => f.followed) && was.every((f) => !f.followed), 'a session keeps a follow only for a module that follows or dims');
+  // A profile with none of the three and no caller asking makes no follow and feeds none (FX-55: it costs nothing).
+  const other = await run({ data: profileOf('colour', [use('colour-enhancement', { vividness: [[0, 0], [1, 1]] })]), frames: framesOf(3, (i) => [300 + 9 * i, 200]) });
+  assert.ok(other.every((f) => !f.followed && f.moved.speed === 0 && f.moved.x === 0), `no follow for colour alone (${JSON.stringify(other.at(-1))})`);
 });
 
 for (const [name, effect] of [['symmetry', SYMMETRY], ['drifting', DRIFTING]]) {

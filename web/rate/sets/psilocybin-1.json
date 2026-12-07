@@ -51,20 +51,20 @@
       null,
       null,
       null,
-      1387230932,
       null,
       null,
       null,
-      1727457785,
-      337590164,
+      null,
+      null,
+      240114669,
       null,
       null
     ],
     "s2": [
       null,
       null,
-      693672814,
-      160772319,
+      null,
+      null,
       null
     ],
     "s3": [],
@@ -72,12 +72,12 @@
       null,
       null,
       null,
-      1387230932,
       null,
       null,
       null,
-      1727457785,
-      337590164,
+      null,
+      null,
+      240114669,
       null,
       null
     ],
@@ -85,57 +85,25 @@
       null,
       null,
       null,
-      1387230932,
-      null,
-      1705964130,
       null,
       null,
-      337590164,
+      null,
+      null,
+      null,
+      240114669,
       null
     ]
   },
   "python": {
     "rise": {
-      "s1": {
-        "output": 0.5,
-        "input": 0.5
-      },
-      "s2": {
-        "output": 0.5,
-        "input": 0.5
-      },
       "s3": {
         "output": 0.5,
-        "input": 0.5
-      },
-      "s4": {
-        "output": 0.5,
-        "input": 0.5
-      },
-      "s5": {
-        "output": 1.0,
         "input": 0.5
       }
     },
     "across": {
-      "s1": {
-        "output": 0.5,
-        "input": 0.5
-      },
-      "s2": {
-        "output": 0.5,
-        "input": 0.5
-      },
       "s3": {
         "output": 0.5,
-        "input": 0.5
-      },
-      "s4": {
-        "output": 0.5,
-        "input": 0.5
-      },
-      "s5": {
-        "output": 1.0,
         "input": 0.5
       }
     }
@@ -166,6 +134,49 @@
     "file": "sets/psilocybin-1/parity.png",
     "scene": "rise",
     "side": "s1",
-    "seconds": 6
+    "seconds": 6,
+    "without": [
+      "drifting",
+      "environmental-patterning",
+      "symmetrical-texture-repetition"
+    ]
+  },
+  "page": {
+    "rise": {
+      "s1": {
+        "output": 0.5,
+        "input": 0.5
+      },
+      "s2": {
+        "output": 0.5,
+        "input": 0.5
+      },
+      "s4": {
+        "output": 0.5,
+        "input": 0.5
+      },
+      "s5": {
+        "output": 1.0,
+        "input": 0.5
+      }
+    },
+    "across": {
+      "s1": {
+        "output": 0.5,
+        "input": 0.5
+      },
+      "s2": {
+        "output": 0.5,
+        "input": 0.5
+      },
+      "s4": {
+        "output": 0.5,
+        "input": 0.5
+      },
+      "s5": {
+        "output": 1.0,
+        "input": 0.5
+      }
+    }
   }
 }

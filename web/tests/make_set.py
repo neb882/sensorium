@@ -3,8 +3,11 @@
     uv run web/tests/make_set.py --set lsd-1           # web/rate/sets/lsd-1.json, its copies and web/rate/sets/lsd-1/parity.png
     uv run web/tests/make_set.py --frames 24 --out web/tests/rate-set-24.json --parity none --name ketamine-1-short
 
-A side whose profile names an effect of `web/prototypes.json` is **page only** (WB-44): the Python cannot render it. For
-such a side the set holds no `python` figure. The set is made in two steps, the second after the page has counted those
+A side whose profile names an effect of `web/prototypes.json` is **page only** (WB-44): the Python cannot render it. Since
+FX-55 so is a side whose profile names an effect whose page module says `follows: true` or `dims: true`
+(`symmetrical-texture-repetition`, `drifting`, `environmental-patterning`): on a moving scene the page sticks it to the scene
+or dims it, and the Python draws it on the screen, so the rating page's clip is the page's own. For such a side the set
+holds no `python` figure. The set is made in two steps, the second after the page has counted those
 sides (`web/tests/page_figures.mjs`):
 
     uv run web/tests/make_set.py --set dmt-1                    # step 1: the set, its copies and its parity frame
@@ -13,7 +16,7 @@ sides (`web/tests/page_figures.mjs`):
 
 `seeds[side]` has one entry for each effect of the side's profile as its file has it, in its order: the seeds come from
 the Python's render of the profile with the prototypes and the side's `without` taken out, and `null` is put back at each
-place taken out. The parity frame of such a set is the Python's render of the first side with the prototypes out, and
+place taken out. The parity frame of such a set is the Python's render of the first side with those effects out, and
 `parity.without` names them.
 
 `--set NAME` picks a row of `SETS` (WB-42): the substance shown to the rater, and the profiles of the sides s1, s2 and s5.
@@ -46,6 +49,7 @@ import hashlib
 import importlib.util
 import io as textio
 import json
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -200,14 +204,33 @@ def prototypes():
     return json.loads((WEB / "prototypes.json").read_text())
 
 
+def page_drawn():
+    """The effects a side of the rating page is page only for: the prototypes (WB-44) and, since FX-55, each effect whose
+    page module (`web/effects/*.js`) says `follows: true` or `dims: true` in its default export, read from the module's text.
+    The page sticks those to the scene or dims them on a moving scene, and the Python does neither."""
+    names = set(prototypes())
+    for file in sorted((WEB / "effects").glob("*.js")):
+        text = file.read_text(encoding="utf8")
+        exported = text.split("export default {", 1)
+        if len(exported) < 2:
+            continue
+        body = exported[1]
+        name = re.search(r"^  name: '([a-z0-9-]+)',", body, re.M)
+        if name and re.search(r"^  (follows|dims): true,", body, re.M):
+            names.add(name.group(1))
+    return names
+
+
 def page_only_names(data, without=()):
-    """The prototypes a profile (as data) names after `without` is taken out, in the profile's order."""
-    protos = set(prototypes())
-    return [use["effect"] for use in data["effects"] if use["effect"] in protos and use["effect"] not in without]
+    """The effects only the page draws (`page_drawn`) that a profile (as data) names after `without` is taken out, in the
+    profile's order."""
+    drawn = page_drawn()
+    return [use["effect"] for use in data["effects"] if use["effect"] in drawn and use["effect"] not in without]
 
 
 def taken_out(side, data):
-    """The effects of the whole profile that the Python's render leaves out: the side's `without` and the prototypes."""
+    """The effects of the whole profile that the Python's render leaves out: the side's `without` and those only the page
+    draws (`page_drawn`)."""
     return [*side["without"], *page_only_names(data, side["without"])]
 
 
