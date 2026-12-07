@@ -1,10 +1,11 @@
 # AU-20: the picture hears the room: the microphone with the camera, heard and never played
 
-> **Status 2026-12-07:** written by the main session from a fact-finder's read of the camera and sound code, then read
-> by `sn-reader` (it ran four trials in the tests' Chromium) and its ten findings written in. Ready once FX-56 is
-> merged. Branch `au-20`, from the session branch once FX-56 is merged into it (the main session names the commit when
-> it starts the builder). For a builder on the page. Page tests only. A report file is not needed: the last message is
-> the record.
+> **Status 2026-12-07:** built on `au-20` from 41c9c75 (head 30a2d4d, its whole CI run passed) and merged into the
+> session branch at e0bdccc. One departure, accepted: the filter step is written in `live.js`, since FX-56's
+> `chainEnergies` starts each call from silence and cannot carry a filter from one piece of sound to the next; check 1
+> holds it to `bandEnergies` and `chainEnergies`. Written by the main session from a fact-finder's read of the camera and
+> sound code, then read by `sn-reader` (it ran four trials in the tests' Chromium) and its ten findings written in. For
+> a builder on the page. Page tests only. A report file is not needed: the last message is the record.
 
 ## Why
 
