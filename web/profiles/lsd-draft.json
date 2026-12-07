@@ -50,24 +50,52 @@
       "standing": "guessed",
       "source": "That it belongs here: the Effect Index lists environmental patterning for psychedelics (docs/EFFECTS.md), and the second model ranked patterning that stays on its surface the second largest gap of the psychedelic drafts, from videos 7 and 8 by one maker (docs/exchange/032-how-the-new-references-were-made.reply.md, Part A and Part B, video 8: ridges 0.008 to 0.013 of the height wide, blended at 0.35 to 0.55). The strengths here are guesses. lsd-8 keeps the ridges to textured surfaces and off the brightest parts (texture 1, ceiling 0.8, FX-24), the code change reply 033 asked for (section 1, difference 1); both values are guessed. Reply 034, section 1, difference 2: depth back up to 0.42 at 1, bands 13, radius 0.008, tint 0.35, since texture and ceiling keep the sky clear. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: depth 0.55 (was 0.42). Reply 032 (Part B, video 8) gives the ridges blended at 0.35 to 0.55. Guessed; nobody has rated it. DR-09 (2026-12-04), LSD's top half: the harsh look of 2026-12-04 found 0.5, 0.75 and 1 hard to tell apart, and the owner agreed that the second half should build. Below 0.5 nothing changed; from 0.5 up depth 0.6 at 1 (was 0.55) and 0.52 at 0.75, detail from 0.3 at 0.5 to 0.7 at 1, ceiling from 0.8 at 0.5 to 0.95 at 1. Drawn by the page on the forest clip and looked at by the main session. Guessed; nobody has rated it. 2026-12-05, on the owner's word after a clip of these figures over the forest clip (\"take the trial for both\"): depth 0.4 at 1 (was 0.6), bands 16 and speed 0.18 held over the whole slider (a bands or a speed that changes along the slider slides the ridges across the picture during a come-up), ceiling 0.85 at 1 (was 0.95). The second model's account of reference video 21 pointed the way (docs/exchange/040-how-the-patterning-is-made-in-two-clips.reply.md: ridge lines 0.003 to 0.004 of the height wide, the layer 25 to 35 percent opaque on foliage and 8 to 12 on sky, and settings to try of depth 0.22, bands 18, ceiling 0.82). The values kept lie between those and the draft's own, and are guessed. 2026-12-06, on the owner's word (\"psychedelics don't really change colors in my experience, they make them pop a lot more, and CEVs could be whatever color they want\"): tint 0.12 (was 0.35), so that the ridges are lighter and darker more than they are coloured. Guessed. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: texture 0.4 (was 1) and depth 0.5 at 1 (was 0.4), so that the ridges show on dim ground. Its stronger tint was not taken, to keep each colour's own hue. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it.",
       "params": {
-        "depth": [
-          [
-            0,
-            0
+        "depth": {
+          "curve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.125,
+              0.1
+            ],
+            [
+              0.5,
+              0.32
+            ],
+            [
+              1,
+              0.5
+            ]
           ],
-          [
-            0.125,
-            0.1
-          ],
-          [
-            0.5,
-            0.32
-          ],
-          [
-            1,
-            0.5
+          "hears": [
+            {
+              "feature": "slow",
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.25,
+                  0.02
+                ],
+                [
+                  0.5,
+                  0.05
+                ],
+                [
+                  1,
+                  0.08
+                ]
+              ],
+              "floor": 0.25,
+              "fall": 2.0,
+              "lag": 0.4
+            }
           ]
-        ],
+        },
         "bands": [
           [
             0,
@@ -211,6 +239,32 @@
                 ]
               ],
               "phase": 0.0
+            }
+          ],
+          "hears": [
+            {
+              "feature": "slow",
+              "depth": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.25,
+                  0.002
+                ],
+                [
+                  0.5,
+                  0.005
+                ],
+                [
+                  1,
+                  0.01
+                ]
+              ],
+              "floor": 0.25,
+              "fall": 2.0,
+              "lag": 0.4
             }
           ]
         },
@@ -451,53 +505,28 @@
       "standing": "guessed",
       "source": "PsychonautWiki lists colour shifting for LSD (docs/SUBSTANCES.md), and the second model saw it in six reference videos from five makers (reply 032, Part A, the first gap). The strengths are guesses. The tint on surfaces with little colour follows the same reply's Part B: washes of pink, violet and amber over stone and a sandy path in videos 8 and 10, from two makers. Its strength is a guess. lsd-8 adds a steady turn of every hue (march) up to 9.2 degrees a second at 1, the rate the second model measured in reference video 14 (reply 033, section 1, difference 2); the tint now keeps off the highlights in the effect itself (FX-24). Reply 034, section 1, difference 1: march slowed from 9.2 to 4 degrees a second at 1. DR-03 (2026-12-02), the bold line: below intensity 0.5 each curve is lsd-9's squeezed into half the range (the value at i is lsd-9's at 2 i), and from 0.5 to 1 it climbs to a bold value at 1: amount 0.42 (was 0.3), tint 0.4 (was 0.2), march 9.2 (was 4). 9.2 degrees a second is the rate reply 032 measured in video 14 (Part B, effect 14.1); the tint's 0.4 lies in the 0.30 to 0.45 it gives for video 8's washes. Guessed; nobody has rated it. DR-09 (2026-12-04), LSD's top half: the harsh look of 2026-12-04 found 0.5, 0.75 and 1 hard to tell apart, and the owner agreed that the second half should build. Below 0.5 nothing changed; from 0.5 up amount 0.65 at 1 (was 0.42) and 0.47 at 0.75, tint 0.7 at 1 (was 0.4) and 0.42 at 0.75. Drawn by the page on the forest clip and looked at by the main session. Guessed; nobody has rated it. 2026-12-05, on the owner's word (\"I'm not sure if it's supposed to be so rainbowy\", and after a clip of these figures, \"take the trial for both\"): amount 0.28 at 1 (was 0.65), tint 0.2 (was 0.7), march 3 degrees a second (was 9.2). The second model saw no turn of the whole picture's hue in reference videos 18 to 21 (docs/exchange/039-find-psilocybin-and-lsd-reference-videos.reply.md and reply 040); video 14 turns through every hue, so the shift is cut down and not out. Guessed. 2026-12-06, on the owner's word (\"psychedelics don't really change colors in my experience, they make them pop a lot more, and CEVs could be whatever color they want\"): with open eyes a colour keeps its own hue. amount 0.06 at 1 (was 0.28), its swell on a new sound 0.03 (was 0.16), tint 0.05 (was 0.2), and march 0 (was 3 degrees a second, which had turned every hue 60 degrees after 20 seconds of a video). The closed list is left as it is. Looked at by the main session over the moss, forest and room scenes beside the draft before. Guessed.",
       "params": {
-        "amount": {
-          "curve": [
-            [
-              0,
-              0
-            ],
-            [
-              0.1,
-              0.01
-            ],
-            [
-              0.5,
-              0.04
-            ],
-            [
-              0.75,
-              0.05
-            ],
-            [
-              1,
-              0.06
-            ]
+        "amount": [
+          [
+            0,
+            0
           ],
-          "hears": [
-            {
-              "feature": "onset",
-              "depth": [
-                [
-                  0,
-                  0
-                ],
-                [
-                  0.25,
-                  0.01
-                ],
-                [
-                  0.5,
-                  0.02
-                ],
-                [
-                  1,
-                  0.03
-                ]
-              ]
-            }
+          [
+            0.1,
+            0.01
+          ],
+          [
+            0.5,
+            0.04
+          ],
+          [
+            0.75,
+            0.05
+          ],
+          [
+            1,
+            0.06
           ]
-        },
+        ],
         "size": [
           [
             0,
@@ -1173,5 +1202,10 @@
       }
     ]
   },
-  "settle": { "build": 3.5, "floor": 0.8, "swell": 0.12, "period": 5 }
+  "settle": {
+    "build": 3.5,
+    "floor": 0.8,
+    "swell": 0.12,
+    "period": 5
+  }
 }
