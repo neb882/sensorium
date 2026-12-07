@@ -23,8 +23,11 @@ The arithmetic, at `rate` samples a second, for sample `n` with every value read
               one of two (Q 1), each `y[i] = b0 x[i] + b1 x[i-1] + b2 x[i-2] - a1 y[i-1] - a2 y[i-2]` with the block's
               coefficients and its state carried across blocks
     size      the band's power gain for white noise, from the analog filter: P = (pi / 3) * (fh - fl) / (1 - (fl / fh) ** 6)
-              / (rate / 2), and the band's output is divided by sqrt(P) (within 0.4 dB of the digital filter's own gain
-              over the parameters' ranges at 16000, 44100 and 48000, the report of AU-22)
+              / (rate / 2), and the band's output is divided by sqrt(P). P is never under the digital filter's own
+              gain, and over it by at most 0.26 dB at 48000, 0.30 at 44100, 0.87 at 22050, 1.25 at 16000 and 1.42 at
+              8000, worst for the narrowest band at the top (measured over a 30 by 30 grid of the parameters' ranges,
+              the report of AU-22, and held by `tests/test_static.py`): the noise is then that much quieter than its
+              stated size, never louder
     grit      h[k] = 2 * (height(k, 0, 0, seed, 2) + 0.5), k = floor(n * 30 / rate): a new height every thirtieth of a second;
               a jump goes from h[k - 1] to h[k] over 2 ms by a raised cosine (h[-1] = h[0]);
               G[n] = ((1 - grit) + grit * level[n]) / sqrt(1 + grit ** 2 / 3), whose mean square is 1

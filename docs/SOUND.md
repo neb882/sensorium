@@ -661,8 +661,10 @@ uses it yet. Every figure is guessed, and nobody has listened to any of it.
 
 What it does. White noise from the repository's hash goes through a high-pass at `low` and a low-pass at `high`, each a Butterworth
 filter of three poles (18 dB an octave), with the edges read every 5 milliseconds and the filter's state carried, so the band can move
-without a jump. The noise after the band is scaled by the band's power gain, worked out from its edges (within 0.4 dB of the digital
-filter's own, measured at 16000, 44100 and 48000), so a narrow band is as loud as a wide one. At `amount` 1 it is 6 dB under the
+without a jump. The noise after the band is scaled by the band's power gain, worked out from its edges, so a narrow band is as loud as a wide one. That closed form is
+never under the digital filter's own gain. It is over it by at most 0.26 dB at 48000, 0.30 at 44100, 0.87 at 22050, 1.25 at 16000
+and 1.42 at 8000, worst for the narrowest band at the top of the ranges (measured over a 30 by 30 grid, held by
+`tests/test_static.py`). So the noise is at most that much quieter than its stated size, and never louder. At `amount` 1 it is 6 dB under the
 clip's own level over the 3 seconds before, read from the input before the profile's sound effects, or 6 dB under -30 dB of full
 scale over a quieter clip. With `every` above 0 it comes in bursts of `hold` seconds, each fading in and out over a quarter of a
 second, at uneven times `every` seconds apart on average and never closer than half a second end to start; between bursts it adds
