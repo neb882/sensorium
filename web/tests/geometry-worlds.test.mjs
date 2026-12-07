@@ -330,12 +330,25 @@ test('FX-57: the DMT draft at 0.8 draws the pixels it drew before FX-57, in vers
 // ---- check 7: repeatable ----
 
 test('FX-57: two runs of the same version draw the same frames, in a dissolve and in a stay of the being', async () => {
-  const seed = versionSeed(3, GEOMETRY_PLACE, 'geometry');
-  const { starts, lengths } = stays(seed, 14, 84);
-  for (const sinceTop of [starts[1] + 0.5, starts[1] + lengths[1] / 2, starts[2] + 1]) {
-    const options = { seconds: sinceTop + 4, sinceTop, topLasts: 84, version: 3 };
+  // The first version from 0 with a dissolve into one of its stays, at the dissolve's middle and a quarter in, and in the
+  // middle of a stay.
+  let found = null;
+  for (let version = 0; version < 40 && !found; version++) {
+    const seed = versionSeed(version, GEOMETRY_PLACE, 'geometry');
+    const { list, starts, lengths } = stays(seed, 14, 84);
+    for (let n = 1; n < list.length && !found; n++) {
+      if (changeKind(seed, n, worldOf(seed)) === 'dissolve' && JSON.stringify(list[n]) !== JSON.stringify(list[n - 1])) {
+        const cover = Math.min(1.2, lengths[n] / 3);
+        found = { version, seed, moments: [starts[n] + cover, starts[n] + cover / 2, starts[n] + lengths[n] / 2] };
+      }
+    }
+  }
+  assert.ok(found, 'no version up to 39 has a dissolve');
+  assert.ok(placeAt({ places: 1, visits: 14 }, { sinceTop: found.moments[0], topLasts: 84 }, found.seed).other, 'the first moment is in a dissolve');
+  for (const sinceTop of found.moments) {
+    const options = { seconds: sinceTop + 4, sinceTop, topLasts: 84, version: found.version };
     const draw = () => drawWith(session.page, pictures.scene, NOW, DRAFT, 1, options);
-    samePixels(await draw(), await draw(), `version 3 drew two frames at ${JSON.stringify(options)}`);
+    samePixels(await draw(), await draw(), `version ${found.version} drew two frames at ${JSON.stringify(options)}`);
   }
 });
 
@@ -352,18 +365,20 @@ test('FX-57: a redraw of a frame in a dissolve gives the same frame, and at inte
     const clip = window.sensorium.clip(profile, { seeds: [seed] });
     // The clip's frames carry no sinceTop, so the clock is seconds plus 1.5 stays (placeAt).
     const seconds = sinceTop - 1.5 * 14;
+    // The first byte at which two frames differ, or -1.
+    const firstDifference = (a, b) => a.findIndex((v, k) => v !== b[k]);
     try {
-      const first = Array.from(clip.frame(image, 1, {}, { seconds }).data);
-      const again = Array.from(clip.frame(image, 1, {}, { seconds, repeat: true }).data);
-      const zero = Array.from(clip.frame(image, 0, {}, { seconds }).data);
-      return { first, again, zero, input: Array.from(image.data) };
+      const first = clip.frame(image, 1, {}, { seconds }).data;
+      const again = clip.frame(image, 1, {}, { seconds, repeat: true }).data;
+      const zero = clip.frame(image, 0, {}, { seconds }).data;
+      return { again: firstDifference(again, first), zero: firstDifference(zero, image.data), drawn: firstDifference(first, image.data) };
     } finally {
       clip.dispose();
     }
   }, { picture: pictureArgs(pictures.scene), profile: geometryProfile(values), seed, sinceTop });
-  assert.deepEqual(got.again, got.first, 'a redraw in a dissolve gave another frame');
-  assert.deepEqual(got.zero, got.input, 'intensity 0 in a dissolve changed the input');
-  assert.notDeepEqual(got.first, got.input, 'nothing was drawn at 1');
+  assert.equal(got.again, -1, `a redraw in a dissolve gave another frame, first at byte ${got.again}`);
+  assert.equal(got.zero, -1, `intensity 0 in a dissolve changed the input, first at byte ${got.zero}`);
+  assert.notEqual(got.drawn, -1, 'nothing was drawn at 1');
 });
 
 test('FX-57: geometry with nothing drawn is the input in the middle of a dissolve', async () => {

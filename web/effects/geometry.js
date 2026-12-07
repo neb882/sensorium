@@ -35,14 +35,25 @@
 // turns are worked out from the frame's own `info` (`sinceTop`, `topLasts`, `seconds`), and nothing is kept from frame to
 // frame. The taking of turns is not in the reference, which goes from the wheel to the being once. Every figure is guessed.
 //
-// Places at the top (FX-49): with `places` above 0 the seed chooses what each stay after the first shows (`placeAt`):
+// Places at the top (FX-49): with `places` above 0 the seed chooses what each stay shows (`placeAt`):
 // who is there (the wheel alone, the being over it, the hall alone or the being over the hall, a stay's who never its
 // neighbour's at 1, and no being after a being), in a hall stay the family and the signs of `inward` and `turn`, the cells round the centre
-// (`foldsOf`), and with a hold of known length each stay's share of it (`staysOf`). Each change of place is covered by
-// a flare or a fall to black that is a flat field at its middle, where the place switches. With `places` under 1 a
-// stay keeps today's turn and cells with a chance of one less `places`. The old flare (`burst`) is off while `places` is
-// above 0, since the covers take its place. The being covers the whole frame at `face` 1, so the being over the hall
-// and the being over the wheel then draw the same pixels. Every figure is guessed.
+// (`foldsOf`), and with a hold of known length each stay's share of it (`staysOf`). A change of place by a flare or a
+// fall to black is a flat field at its middle, where the place switches. With `places` under 1 a stay keeps today's
+// turn and cells with a chance of one less `places`. The old flare (`burst`) is off while `places` is above 0, since the
+// changes take its place. Every figure is guessed.
+//
+// Each version a world of its own (FX-57): with `places` above 0 the place seed draws one world for the run (`worldOf`,
+// WORLDS, stream 4409): gold, ember, neon, cold or rainbow. A world sets the open list's looks (`lookOf`, `looksAt`; the
+// closed list keeps its own, `lookWorldOf`), the pace of the stays (`stayCountOf`: max(2, round(topLasts / (visits *
+// pace)))) and the shares of the three kinds of change (`changeKind`, stream 4408): a flare, a fall to black, and a
+// dissolve, in which the place before and the place after are each drawn whole with their own stay's values and mixed in
+// linear light (the DISSOLVE pass) over twice a cover's time, with no flat field. At `places` 1 the first stay is drawn
+// too, from the wheel, the being and the hall; before the hold the picture is the wheel, and where the first stay is not
+// the wheel the hold opens with a change into it. A hall stay has at least HALL_LEAST_FOLDS (12) folds. With `places`
+// above 0 the being shows what is behind it: its share is `face` times a smoothstep of the linear luminance of its own
+// looked paint over BEING_GROUND (0.03 to 0.3), so the being over the wheel and the being over the hall differ. At
+// `places` 0 nothing here changes a pixel. Every figure is guessed.
 //
 // A hall stay's own look (FX-50): with `hall` above 0 a stay whose wheel is taken away (the hall alone, or the being over
 // it) mixes what is drawn toward the hall drawn crisp on black (`hallAt` in the shader): thin lines with a narrow glow, a
@@ -244,7 +255,8 @@ export function foldsOf(folds, factor) {
 
 /** FX-49: the places of stays 0 to count - 1, from the seed and `places` alone: for each, `who` (an index of WHOS),
  *  `factor` (of FOLD_FACTORS), and in a hall stay `form` (a whole family), `inwardSign` and `turnSign`. Stay 0 is the
- *  wheel alone with the profile's own values. After it, with a chance of `places` a stay's who is one of the three
+ *  wheel alone with the profile's own values below `places` 1; at 1 (FX-57) its who is drawn from the wheel, the being
+ *  and the hall, and a stay 0 that is not the wheel draws its factor, family and signs as the others do. After it, with a chance of `places` a stay's who is one of the three
  *  that its neighbour before is not (after a being, the wheel or the hall), otherwise today's turn (the wheel in even stays, the being in odd ones); its
  *  factor is one of the four with a chance of `places`, otherwise 1. Pure. */
 export function placesOf(seed, places, count) {
@@ -1381,7 +1393,7 @@ export default {
     { name: 'piecemeal', low: 0, high: 1, default: 0, does: 'At 1 the white field (`bloom`) fills cell by cell, each cell turning white as `bloom` passes its own threshold, in place of an even wash (FX-43). At 0 nothing changes.' },
     { name: 'visits', low: 0, high: 120, default: 0, does: 'The seconds one stay lasts at the top: the hold is cut into stays in which the wheel shows alone and the being over it by turns, the wheel first, each change eased over the first seconds of a stay (FX-44). At 0 the being is there whenever `face` is up.', steady: true },
     { name: 'burst', low: 0, high: 1, default: 0, does: 'How far the whole frame flares yellow and white as the being arrives in a turn, one rise and fall over the change; bright dots and lines stay bright over it (FX-44). At 0 nothing changes.' },
-    { name: 'places', low: 0, high: 1, default: 0, does: 'FX-49: how far the seed chooses what each stay at the top shows (with `visits` above 0): who is there (the wheel alone, the being over it, the hall alone, the being over the hall, never the same twice in a row at 1, and no being after a being), the hall\'s family and the signs of its travel and turn, the cells round the centre (`folds` times 0.75, 1, 1.25 or 1.5, to an even number from 4 to 16) and the stay\'s length (0.7 to 1.4 of an even share, the hold\'s length kept). Each change is covered by a flare of yellow-white or a fall to black, chosen by the seed, which is a flat field at its middle, where the place switches. The first stay is the wheel alone with the profile\'s own values. Below 1 a stay keeps today\'s turn with a chance of one less this. At 0 nothing changes.', steady: true },
+    { name: 'places', low: 0, high: 1, default: 0, does: 'FX-49: how far the seed chooses what each stay at the top shows (with `visits` above 0): who is there (the wheel alone, the being over it, the hall alone, the being over the hall, never the same twice in a row at 1, and no being after a being), the hall\'s family and the signs of its travel and turn, the cells round the centre (`folds` times 0.75, 1, 1.25 or 1.5, to an even number from 4 to 16) and the stay\'s length (0.7 to 1.4 of an even share, the hold\'s length kept). FX-57: the seed also draws a world for the run (gold, ember, neon, cold or rainbow) that sets the looks, the pace of the stays and the kinds of change: a flare of yellow-white or a fall to black, each a flat field at its middle, where the place switches, or a dissolve, the two places drawn whole and mixed. At 1 the first stay is drawn too (the wheel, the being or the hall), opening with a change from the wheel; a hall has at least 12 folds; and the being shows what is behind it through its dark ground. Below 1 a stay keeps today\'s turn with a chance of one less this, and the first stay is the wheel. At 0 nothing changes. Every figure is guessed.', steady: true },
     { name: 'hall', low: 0, high: 1, default: 0, does: 'FX-50: how far a stay at the top whose wheel is taken away (the hall alone, or the being over it, with `places` above 0) takes the hall\'s own look: its lattice in crisp thin lines on black, a smaller figure inside each cell (a turned hexagon, a diamond, rows of beads or a finer thread with dew, by family), lines that dim toward the far end and fade out there, in the colours and drawings of `restyle`\'s looks. At 0 nothing changes. Every figure is guessed.', steady: true },
     { name: 'iris', low: 0, high: 1, default: 1, does: 'FX-48: how far the wheel, the being and the flare are opened over the frame: at 1 over all of it; below, only inside a disc about the centre whose radius is this part of the distance to the farthest corner, with a rim of white-gold light at its edge (in proportion to `wheel`). At 0 none of the three shows.' },
     { name: 'shine', low: 0, high: 2, default: 1, does: 'How bright the wheel and the being are (DR-05, FX-42).' },
