@@ -252,9 +252,10 @@ function showRise() {
 
 /**
  * The features of the video's sound at `seconds` (FX-35), which a parameter with `hears` follows: from the sound worker
- * once it has worked them out, and every feature 0 before that, for a picture and for a video with no sound.
+ * once it has worked them out, and every feature 0 before that, for a picture and for a video with no sound. Handed the
+ * profile drawn, so that an entry that shapes its feature (FX-56) finds its shaped series, for the closed list too.
  */
-const heardNow = (seconds) => heardAt(state.clip ? sound.features : null, seconds);
+const heardNow = (seconds) => heardAt(state.clip ? sound.features : null, seconds, current());
 
 /**
  * "What am I seeing" (WB-45): the effects in play on the frame on show, by the page's own rule (`isOff`), in the profile's

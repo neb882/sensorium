@@ -145,8 +145,11 @@ How a parameter should follow the sound, and every figure below, is guessed.
 | Key | What it holds |
 |---|---|
 | `hears` | One or two entries (`MAX_HEARS`). May be left out. |
-| `feature` | `level`, `onset`, `low` or `high` (below). Needed. |
+| `feature` | `level`, `onset`, `low`, `high`, `middle` or `slow` (below). Needed. |
 | `depth` | A curve over intensity, in the parameter's own units: how far the value moves when the feature is at 1. Every value is from minus to plus the width of the parameter's range; below 0 turns the parameter down as the feature rises. For a strength parameter its first value is 0. Needed. |
+| `floor` | From 0 to 0.9 (FX-56). The feature less `floor`, over `1 - floor`, never under 0: sound under the floor moves nothing. May be left out: 0. |
+| `fall` | From 0 to 3 seconds (FX-56). Each sample is the larger of itself and the sample before it, of the result, times `exp(-step / fall)`: the value falls slower than it rose. May be left out: 0, no hold. |
+| `lag` | From 0 to 0.5 seconds (FX-56). Each sample is the straight line of the series before it `lag` seconds earlier, held at the first sample before the start: the value answers late. May be left out: 0. |
 
 In words: the value is the curve, plus the waves, plus for each entry of `hears` its depth at the intensity times the
 feature at the frame's seconds, held to the parameter's range:
@@ -155,7 +158,7 @@ feature at the frame's seconds, held to the parameter's range:
 
 The features are worked out from the input's sound before any sound effect, after `--level` (and the page's "Level the
 sound" box) where that is on, by `sensorium/sound/features.py` and, in the page, by `web/lib/sound/features.js` in the
-sound worker. Each runs from 0 to 1 and is worked out 100 times a second (every two of the guard's 5 ms blocks); a frame
+sound worker. Each of the six runs from 0 to 1 and is worked out 100 times a second (every two of the guard's 5 ms blocks); a frame
 between two samples takes the straight line between them. All guessed:
 
 | Feature | What it is |
@@ -164,6 +167,20 @@ between two samples takes the straight line between them. All guessed:
 | `onset` | How far that 50 ms rose over the mean of the half second before it: 1 at 6 dB or more, falling back to 0 over 0.3 seconds. The clip's 10th percentile is added to both, so that a rise out of the quiet floor counts for little. The start of a clip whose sound starts at once is an onset. |
 | `low` | As `level`, of the sound under 300 Hz. |
 | `high` | As `level`, of the sound over 2.5 kHz. 0 at a rate of 5000 or under. |
+| `middle` | As `level`, of the sound between 600 Hz and 2.5 kHz: a high-pass of two poles at 600 Hz and then a low-pass of two poles at 2.5 kHz (FX-56). 0 at a rate of 5000 or under, as `high` is. |
+| `slow` | The mean of `level` over the 10 seconds that end at the time (`round(10 / step)` samples, the mean of what there is at the start of a clip), worked out from what came before only (FX-56). |
+
+How a value follows its feature (FX-56). An entry with `floor`, `fall` or `lag` follows its feature shaped, in that
+order: the floor, then the fall, then the lag. With none of the three it follows the feature as it is, and gives the value
+it gave before, to the last bit. The shaped series is worked out once for each sound, at the features' own samples, and a
+frame between two samples takes the straight line between them. Each is worked out from what came before only. A clip
+with no sound has every shaped series at 0.
+
+The figures of FX-56 are guessed from the second model's reply 042 (`docs/REFERENCES.md`, "How the references' pictures
+follow their sound"), whose own figures nobody here has checked: the band from 600 Hz to 2.5 kHz (palettes that snap on
+voice-like swoops of 0.6 to 1.5 kHz, and sound of 0.6 to 4.5 kHz answered), the 10 seconds of `slow` (swells shared with
+the sound over 10 to 25 seconds), and the ranges of the three keys (answers 0.10 to 0.42 s late that fall over 0.4 to 1.8
+seconds). The loudness guard is not changed by any of them.
 
 - A clip with no sound, a still picture, and a render through the library that is given no sound has every feature
   at 0: the parameter is its curve and waves. `sensorium render` reads the input's sound once for a profile that
@@ -174,7 +191,7 @@ between two samples takes the straight line between them. All guessed:
   that sets brightness or contrast (`LIGHT_PARAMS` in `sensorium/profile.py`). A parameter that follows the sound can
   swing on every beat. The render's flash count and the page's guard hold the rest.
 - `tests/profiles/hears.json` is the test profile: `vividness` of `colour-enhancement` and `amount` of `drifting`
-  hearing `onset` and `level`.
+  hearing `onset` and `level`. The tests of FX-56 shape its entries in copies of their own.
 
 ## Steady parameters
 

@@ -689,10 +689,12 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, fall
       const { intensity: now, dark } = courseDark(intensity, seconds, span, profile.comedown ?? null, profile.comeup ?? null);
       // With a `settle` (FX-51) the effects but `blinks` are read at `now` times its factor, which the frames before this one set.
       const open = calm ? now * calm.rest.factor(seconds) : now;
-      const values = settledValues(profile, now, open, overrides, seconds, intensity, heardAt(features, seconds));
+      // The profile is handed to `heardAt`, so that an entry that shapes its feature (FX-56) finds its shaped series.
+      const heard = heardAt(features, seconds, profile);
+      const values = settledValues(profile, now, open, overrides, seconds, intensity, heard);
       const info = { index, seconds, repeat: false, ...courseInfo(span, seconds) };
       // Closed eyes (FX-47): the profile's own spells behind its blinks, with the `closed` list's values beside the main list's.
-      const closing = profile.closed ? { closedValues: closedValues(profile, now, seconds, intensity, heardAt(features, seconds)), light: closedLight(profile, now) } : {};
+      const closing = profile.closed ? { closedValues: closedValues(profile, now, seconds, intensity, heard), light: closedLight(profile, now) } : {};
       const out = session.frame(image, values, info, { blocks: true, show: false, dark, ...closing, intensity: now });
       if (calm) calm.rest.step({ seconds, blocks: out.blocks.input, opened: calm.eyes.see(out.w) });
       const figures = counter.push(out.blocks, seconds);

@@ -11,6 +11,7 @@ import numpy as np
 
 from sensorium.effects import SLUG, Effect, Param, all_effects
 from sensorium.sound import SoundEffect, all_sound_effects
+from sensorium.sound.features import key_of
 
 FORMAT = 1
 CLASSES = ("psychedelic", "dissociative", "deliriant", "test")
@@ -32,8 +33,11 @@ MIN_PERIOD = 2.0
 MAX_PERIOD = 600.0
 MAX_WAVES = 4
 # What a parameter can follow in the sound (FX-35, `sensorium/sound/features.py`), and how many it may follow at once.
-HEARD = ("level", "onset", "low", "high")
+HEARD = ("level", "onset", "low", "high", "middle", "slow")
 MAX_HEARS = 2
+# How an entry may shape its feature (FX-56, `shaped` in `sensorium/sound/features.py`): each key's range, guessed from the
+# second model's reply 042 (answers 0.10 to 0.42 s late, falling over 0.4 to 1.8 s). Each is optional and 0 when left out.
+SHAPING = {"floor": (0.0, 0.9), "fall": (0.0, 3.0), "lag": (0.0, 0.5)}
 
 
 class ProfileError(ValueError):
@@ -66,6 +70,20 @@ class Hears:
 
     feature: str
     depth: Curve
+    # How the feature is shaped first (FX-56): a floor, a fall in seconds and a lag in seconds, 0 for none of each.
+    floor: float = 0.0
+    fall: float = 0.0
+    lag: float = 0.0
+    # Whether the entry names any of the three: such an entry reads its shaped series, under its `key`.
+    shaping: bool = False
+
+    @property
+    def key(self) -> str:
+        """What the entry is read under in `Hearing.at`'s result: the feature's name, or for an entry that shapes it, the
+        feature, floor, fall and lag joined by `|` (`key_of`)."""
+        if not self.shaping:
+            return self.feature
+        return key_of(self.feature, self.floor, self.fall, self.lag)
 
 
 def _read(curve: Curve, at: float) -> float:
@@ -109,7 +127,7 @@ class EffectUse:
             hears = self.hears.get(param.name)
             if hears:
                 for one in hears:
-                    value += _read(one.depth, intensity) * (heard[one.feature] if heard else 0.0)
+                    value += _read(one.depth, intensity) * (heard[one.key] if heard else 0.0)
             if waves or hears:
                 value = min(max(value, param.low), param.high)
             out[param.name] = value
@@ -419,8 +437,17 @@ def _hear(raw, where: str, param, problems: list[str], noun: str = "picture") ->
     if not isinstance(raw, dict):
         problems.append(f"{where}: a hears entry is an object with feature and depth")
         return None
-    for key in sorted(set(raw) - {"feature", "depth"}):
+    for key in sorted(set(raw) - {"feature", "depth", *SHAPING}):
         problems.append(f"{where}: unknown key {key!r}")
+    shaping = {}
+    for key, (low, high) in SHAPING.items():
+        if key not in raw:
+            continue
+        if _number(raw[key]) and low <= raw[key] <= high:
+            shaping[key] = float(raw[key])
+        else:
+            unit = "" if key == "floor" else " of seconds"
+            problems.append(f"{where}.{key}: must be a number{unit} from {low:g} to {high:g}")
     for key in ("feature", "depth"):
         if key not in raw:
             problems.append(f"{where}: missing key {key!r}")
@@ -443,7 +470,7 @@ def _hear(raw, where: str, param, problems: list[str], noun: str = "picture") ->
                 )
     if feature is None or depth is None:
         return None
-    return Hears(feature, depth)
+    return Hears(feature, depth, **shaping, shaping=any(key in raw for key in SHAPING))
 
 
 def _hears(raw, where: str, param, problems: list[str], noun: str = "picture") -> tuple[Hears, ...]:

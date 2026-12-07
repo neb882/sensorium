@@ -144,7 +144,8 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
         if (session && (image.width !== session.width || image.height !== session.height)) {
           throw new ProfileError(`this clip's frames are ${session.width} by ${session.height}, and this one is ${image.width} by ${image.height}`);
         }
-        // `heard`: the sound's features at this frame's time (FX-35, `heardAt`), or null for no sound.
+        // `heard`: the sound's features at this frame's time (FX-35, `heardAt`, handed the parsed profile so that an entry
+        // that shapes its feature (FX-56) finds its shaped series), or null for no sound.
         const values = calm
           ? settledValues(parsed, intensity, intensity * calm.rest.factor(seconds), overrides, seconds, intensity, heard)
           : profileValues(parsed, intensity, overrides, seconds, null, heard);
