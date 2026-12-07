@@ -417,7 +417,7 @@ them. A clip of such a draft at a steady intensity opens on the closed picture, 
 
 ## Versions: spreads and choices
 
-Built in PF-02; no draft uses it yet. Two keys let a profile differ from one version of the page to the next within bounds
+Built in PF-02. One draft uses it: the DMT draft has one choice, its way into the top (2026-12-07; shares 0.3, 0.35 and 0.35, guessed): `tunnel` (the draft as written), `a light opens` (no tunnel: the rimmed disc opens in the middle of the flat scene) and `the wheel blooms` (no tunnel, and `iris` 1: the wheel comes through the whole frame at once from about 0.62). Two keys let a profile differ from one version of the page to the next within bounds
 it sets (`web/README.md`, "Versions"). Every figure a draft puts in them will be a guess.
 
 **A spread.** A parameter written as an object may hold `spread`, a number above 0 and at most 0.5:

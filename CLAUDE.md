@@ -19,7 +19,8 @@ What is built:
 - **A way into the top, and a come-up that slows for it.** A page-only effect `tunnel` bends the scene onto the walls of
   a tunnel that the view flies down, and `geometry`'s `iris` opens the top as a rimmed disc at the far end (FX-48). A
   profile may give a stretch of its slider a share of the come-up (`comeup`, WB-47, `docs/PROFILES.md`). The DMT draft
-  does both: the tunnel and the opening light, 0.52 to 0.78, take half the come-up (guessed).
+  does both: the way in and the opening light, 0.52 to 0.78, take half the come-up (guessed); a version takes the tunnel
+  in about a third of versions (PF-02, below).
 - **Places at the top** (FX-49). `geometry`'s `places` lets the seed choose what each stay at the top shows: the wheel, a
   being or the hall alone, the cells round the centre and each stay's length, each change under a flare or a fall to
   black. The DMT draft uses it from 0.84 of its slider (guessed), so two versions of the page run through different places.
@@ -53,7 +54,8 @@ What is built:
 - **Versions that differ within bounds** (PF-02, `docs/PROFILES.md`, "Versions: spreads and choices"). A parameter's `spread`
   scales its curve by a factor a version, and a profile's `choices` take one of several options a version, by share, from
   `versionSeed`; version 0 is the profile as written. The page draws them, the Python checks them and draws the first version.
-  No draft uses either yet.
+  The DMT draft takes its way into the top by a choice: the tunnel, a light that opens in the flat scene, or the wheel
+  blooming through the whole frame (shares guessed).
 - **"What am I seeing"** (WB-45): a fold under the picture that lists the effects changing it now, each with our own
   line and a link to its Effect Index entry where it has one.
 - **A save with the original beside it** (WB-46): a tick box in the Save panel puts the original on the left of a saved
