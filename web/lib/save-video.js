@@ -16,12 +16,16 @@
 // How each frame of a chosen video is reached: a second <video> of the same file, muted, plays; in the
 // `requestVideoFrameCallback` that presents a frame it is paused at once, the frame is read and drawn, and only then does
 // it play on to the next. The video waits while a frame is drawn, so a slow card skips nothing. A frame the browser skips
-// all the same (`getVideoPlaybackQuality().droppedVideoFrames` rises, or `presentedFrames` steps by more than 1) is gone
+// all the same (`getVideoPlaybackQuality().droppedVideoFrames` rises, `presentedFrames` steps by more than 1, or the frame's
+// time is later than the last frame given by more than GAP times the smallest step between two frames given so far) is gone
 // back for: the paused video is moved to just before the frame it reached, which shows the frame before it, and so on back to
 // the last frame given; those frames are then read in order and the video plays on (`VideoFrames.skipped`). [Until
 // 2026-12-04 one skipped frame started the whole save again at half the speed, and after three such starts the save gave
 // up: a long or heavy video could not be saved at all.] Only where a frame gone back for is not the one the browser then
-// shows does the save start again at half the speed, up to RETRIES times. The test video is made frame by frame.
+// shows does the save start again at half the speed, up to RETRIES times. [The check of gaps is for a skip the browser does
+// not count: on CI's runner (2026-12-07, HK-13) a frame was skipped with neither count moved, and the save ended "done"
+// without it. A clip whose times are uneven is taken for skips by it at times; going back then finds nothing between the two
+// frames, so it costs two moves and gives the same frames.] The test video is made frame by frame.
 import { Session } from './render.js';
 import { settledValues, closedValues, closedLight, courseDark, courseInfo } from './profile.js';
 import { createSettle, createEyes } from './settle.js';
@@ -42,6 +46,7 @@ const TRIES = 3; // a move that shows no frame asked for is made again, from ano
 const SETTLE = 1000; // milliseconds after a move has ended with no frame taken: none is coming
 const MOST_BACK = 600; // the most frames gone back for after one skip
 const STALL = 15000; // milliseconds with no frame and no end: the video has stopped giving frames
+const GAP = 1.5; // a frame later than the last one given by more than this many times the smallest step given follows a skip (guessed)
 
 /**
  * The codecs a save tries, in order, and how each is driven (WB-37): the first that `VideoEncoder.isConfigSupported` takes
@@ -264,6 +269,7 @@ class VideoFrames {
     this.dropped = 0;
     this.last = null; // the time of the last frame given
     this.span = null; // the time between the last frame given and the one before it
+    this.step = null; // the smallest time between two frames given one after the other, null before two are given
     this.back = []; // the frames to go back for, in order, each { seconds, to }: the ones the browser skipped, then the one it showed
     this.ended = false; // the video has played to its end, and its end has been looked at for a skipped last frame
     this.onShow = null; // the time of the frame the browser presented last, taken or passed over: the one on show
@@ -424,9 +430,10 @@ class VideoFrames {
     });
   }
 
-  /** Notes `seconds` as the time of the frame given last, and the time since the frame before it. */
+  /** Notes `seconds` as the time of the frame given last, the time since the frame before it, and the smallest such time. */
   give(seconds) {
     this.span = this.last === null ? null : seconds - this.last;
+    if (this.span > 0 && (this.step === null || this.span < this.step)) this.step = this.span;
     this.last = seconds;
   }
 
@@ -497,7 +504,9 @@ class VideoFrames {
       // No frame given yet, and the first on show was not told of (it came after the wait in `open`, on a slow machine, or not at
       // all): the frame the browser presents now is a later one, and the frames before it are gone back for like skipped ones.
       const missedFirst = this.last === null && meta.mediaTime > BEFORE;
-      const skipped = missedFirst || dropped > this.dropped || (this.presented !== null && meta.presentedFrames - this.presented > 1);
+      // A gap longer than GAP of the smallest step given: a skip that neither count tells of (HK-13).
+      const gap = this.step !== null && meta.mediaTime - this.last > GAP * this.step;
+      const skipped = missedFirst || gap || dropped > this.dropped || (this.presented !== null && meta.presentedFrames - this.presented > 1);
       this.dropped = dropped;
       this.presented = meta.presentedFrames;
       if (skipped) {

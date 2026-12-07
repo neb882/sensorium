@@ -11,7 +11,7 @@ import { openAndWait, chooseProfile, setSlider, draws, drawnAfter } from './uito
 import { loadClip, presentedFrameOf } from './videotools.mjs';
 import { readFolder } from './tracertools.mjs';
 import { registerSquare, greyClip, flashingClip, exactFlashingClip } from './guardtools.mjs';
-import { findFfmpeg, decodeWebm, encodeClip, saveAndWait, download, meanLevels, soundSeconds, dimWall, flatShare, videoCodec, cropHalf } from './savetools.mjs';
+import { findFfmpeg, decodeWebm, encodeClip, saveAndWait, download, meanLevels, soundSeconds, dimWall, flatShare, videoCodec, cropHalf, frameTimes, missingFrames } from './savetools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 const FPS = 24;
@@ -258,6 +258,113 @@ pageTest('a last frame that the browser played over and shows late after the mov
   const before = meanLevels(saved.rgb[47], wanted[0]);
   assert.ok(own <= 3 && before > own + 1, `frame 47 is ${own.toFixed(2)} levels off its own render and ${before.toFixed(2)} off frame 46's`);
 }, { init: lateLastFrame });
+
+/**
+ * HK-13: the browser skips one frame of the save's own video with no count of it, as CI's runner did on 2026-12-07. The
+ * callback for the frame at `window.hideAt` seconds, presented while the save's video plays, is swallowed, and the video
+ * plays on to the next; every later callback of that video is told a `presentedFrames` lowered by one, so the count shows
+ * no skip, and `droppedVideoFrames` stays as the browser gives it. Only one frame is hidden, once. `window.hidden` holds
+ * what was seen when it was: the time of the frame the save was told of last on that video, and how far `presentedFrames`
+ * had stepped from it (1: the hidden frame came straight after, so the save, playing on from that frame, would have been
+ * given it). `window.saveMoves` counts the moves of the save's video (`currentTime` set on a <video> outside the page).
+ */
+function hideOneFrame() {
+  const original = HTMLVideoElement.prototype.requestVideoFrameCallback;
+  const lowered = new WeakMap();
+  const told = new WeakMap();
+  window.hidden = null;
+  HTMLVideoElement.prototype.requestVideoFrameCallback = function request(callback) {
+    const video = this;
+    return original.call(video, function wrapped(now, metadata) {
+      if (video.isConnected) { callback(now, metadata); return; }
+      const hideAt = window.hideAt;
+      if (hideAt !== undefined && window.hidden === null && !video.paused && !video.seeking && Math.abs(metadata.mediaTime - hideAt) < 0.0005) {
+        const last = told.get(video);
+        window.hidden = { after: last ? last.mediaTime : null, step: last ? metadata.presentedFrames - last.presentedFrames : null };
+        lowered.set(video, 1);
+        original.call(video, wrapped); // passed over: the video plays on to the next frame
+        return;
+      }
+      told.set(video, { mediaTime: metadata.mediaTime, presentedFrames: metadata.presentedFrames });
+      callback(now, { ...metadata, presentedFrames: metadata.presentedFrames - (lowered.get(video) ?? 0) });
+    });
+  };
+  const time = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
+  window.saveMoves = 0;
+  Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', {
+    ...time,
+    set(seconds) {
+      if (!this.isConnected && this instanceof HTMLVideoElement) window.saveMoves += 1;
+      time.set.call(this, seconds);
+    },
+  });
+}
+
+/** Saves the clip `bytes` through the example profile at 1 and decodes the file. Returns { ended, saved, moves }. */
+async function saveDecoded(page, bytes, name) {
+  await chooseProfile(page, example, 'example.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadClip(page, bytes, `${name}.webm`);
+  const moves = await page.evaluate(() => window.saveMoves);
+  const ended = await saveAndWait(page);
+  assert.equal(ended.state, 'done', ended.words);
+  const file = path.join(folder, `${name}.webm`);
+  await download(page, file);
+  return { ended, saved: decodeWebm(ffmpeg, file, path.join(folder, name)), moves: (await page.evaluate(() => window.saveMoves)) - moves, file };
+}
+
+/** A short digest of decoded frames, so that two saves can be told apart or found the same from the test's output. */
+function digest(rgb) {
+  let h = 2166136261;
+  for (const frame of rgb) for (let i = 0; i < frame.length; i++) h = Math.imul(h ^ frame[i], 16777619);
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
+pageTest('a frame the browser skips with no count of it (HK-13): neither droppedVideoFrames nor presentedFrames moves, and the save still goes back for it by the gap it leaves; the file has all 48 frames, each its own, in order', async (page) => {
+  await page.evaluate((at) => { window.hideAt = at; }, msOf(10));
+  const { ended, saved } = await saveDecoded(page, discClip, 'disc-hidden');
+  const hidden = await page.evaluate(() => window.hidden);
+  assert.ok(hidden, 'the frame at 0.417 seconds was presented while the save played, and hidden');
+  // The frame came straight after the one the save was told of last, frame 9, while the video played on from it: the save
+  // would have been given it.
+  assert.deepEqual(hidden, { after: msOf(9), step: 1 }, `what was seen when it was hidden: ${JSON.stringify(hidden)}`);
+  assert.equal(saved.count, 48, `the saved file has ${saved.count} frames of 48 (the words: ${ended.words})`);
+  assert.match(ended.words, /48 frames/);
+  const times = Array.from({ length: 48 }, (_, i) => msOf(i));
+  const wanted = await pageRender(page, example, 1, await inputFrames(page, discClip, times), times);
+  const means = saved.rgb.map((rgb, i) => meanLevels(rgb, wanted[i]));
+  means.forEach((mean, i) => assert.ok(mean <= 3, `frame ${i} is ${mean.toFixed(2)} levels off on average`));
+  for (const i of [9, 10, 11]) {
+    const before = meanLevels(saved.rgb[i], wanted[i - 1]);
+    assert.ok(before > means[i] + 1, `frame ${i} is nearer its own render (${means[i].toFixed(2)}) than frame ${i - 1}'s (${before.toFixed(2)})`);
+  }
+}, { init: hideOneFrame });
+
+/**
+ * A clip of the disc with uneven frame times, as a clip recorded at real time has (the clip of save-panel.test.mjs read
+ * 0.000, 0.031, 0.081, 0.100 and so on): steps of 31, 50, 19 and 66 milliseconds over and over, 48 frames in 2 seconds.
+ */
+const UNEVEN = [0.031, 0.05, 0.019, 0.066];
+const unevenTimes = Array.from({ length: 48 }, (_, i) => {
+  let t = 0;
+  for (let k = 0; k < i; k++) t += UNEVEN[k % UNEVEN.length];
+  return Math.round(t * 1000) / 1000;
+});
+
+pageTest('a clip with uneven frame times and no frame hidden (HK-13): the gap check takes its long steps for skips and goes back, finds nothing between, and the file has all 48 frames, each its own', async (page) => {
+  const uneven = await encodeClip(page, disc, { fps: FPS, repeat: 2, times: unevenTimes });
+  const { ended, saved, moves } = await saveDecoded(page, uneven, 'disc-uneven');
+  assert.equal(await page.evaluate(() => window.hidden), null, 'no frame was hidden');
+  console.log(`# moves of the save's video: ${moves}; digest of the decoded frames: ${digest(saved.rgb)}`);
+  assert.equal(saved.count, 48, `the saved file has ${saved.count} frames of 48 (the words: ${ended.words})`);
+  assert.match(ended.words, /48 frames/);
+  const kept = frameTimes(ffmpeg, path.join(folder, 'disc-uneven.webm'));
+  assert.equal(missingFrames(unevenTimes, kept, 0.0015), '', 'the save keeps each frame at its own time');
+  const wanted = await pageRender(page, example, 1, await inputFrames(page, uneven, unevenTimes), unevenTimes);
+  const means = saved.rgb.map((rgb, i) => meanLevels(rgb, wanted[i]));
+  means.forEach((mean, i) => assert.ok(mean <= 3, `frame ${i} is ${mean.toFixed(2)} levels off on average`));
+}, { init: hideOneFrame });
 
 test('a frame gone back for is asked for at the middle of its span, clear of the rounding of its time and of the frame before it; the last one by the span before it, and never past the video\'s end', async () => {
   const { moveTargets } = await import('../lib/save-video.js');
