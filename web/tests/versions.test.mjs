@@ -64,26 +64,51 @@ test('a version is had again: the same taken, factors and profile twice; two ver
   assert.ok(JSON.stringify(a.taken) !== JSON.stringify(b.taken) || JSON.stringify(a.factors) !== JSON.stringify(b.factors), 'versions 1 and 2 differ');
 });
 
-test('over versions 1 to 400 every factor lies within its spread, a third or more on each side of 1, and a curve at its top stays in range', () => {
+test('over versions 1 to 400 every factor lies within its spread, a third or more on each side of 1, some beyond 0.8 of the spread each way, and a curve at its top stays in range', () => {
   const data = base('versions-bounds', [use('visual-noise', { amount: { curve: [[0, 0], [0.5, 0.2], [1, 0.3]], spread: 0.5 } }), use('colour-enhancement', { vividness: { curve: [[0, 0], [1, 2]], spread: 0.1 } })]);
   const spreads = { 'visual-noise': 0.5, 'colour-enhancement': 0.1 };
   const tops = { 'visual-noise': ['amount', 0, 0.3], 'colour-enhancement': ['vividness', 0, 2] };
   for (const effect of Object.keys(spreads)) {
     let below = 0;
     let above = 0;
+    let farBelow = 0; // round 2: the factors reach out to the spread's own width, not a narrower one
+    let farAbove = 0;
     for (let version = 1; version <= 400; version++) {
       const { profile, factors } = withNode(data, version);
       const one = factors.find((f) => f.effect === effect);
       assert.ok(one.factor >= 1 - spreads[effect] && one.factor <= 1 + spreads[effect], `${effect} at version ${version}: ${one.factor}`);
       if (one.factor < 1) below += 1;
       if (one.factor > 1) above += 1;
+      if (one.factor < 1 - 0.8 * spreads[effect]) farBelow += 1;
+      if (one.factor > 1 + 0.8 * spreads[effect]) farAbove += 1;
       const [param, low, high] = tops[effect];
       const curve = profile.effects[one.place].params[param].curve;
       for (const [, y] of curve) assert.ok(y >= low && y <= high, `${effect} at version ${version}: ${y}`);
       parsed(profile); // the version is an ordinary profile
     }
     assert.ok(below >= 400 / 3 && above >= 400 / 3, `${effect}: ${below} below 1 and ${above} above`);
+    assert.ok(farBelow > 0 && farAbove > 0, `${effect}: ${farBelow} factors below 1 - 0.8 * spread and ${farAbove} above 1 + 0.8 * spread`);
   }
+});
+
+// Round 2: which option a version number takes, and one spread's factor, written down. These figures fix what every `v=N`
+// link and every clip sent with a version number shows: a change to them remaps all of those, so a change here is a decision,
+// not a fix.
+const PINNED = base('versions-pinned', [use('colour-enhancement', { vividness: { curve: [[0, 0], [1, 1]], spread: 0.3 } }), use('contrast', { amount: [[0, 0], [1, 0.4]] })], {
+  choices: [
+    { name: 'way in', options: [{ name: 'tunnel', share: 0.5 }, { name: 'cells', share: 0.3, set: [{ effect: 'contrast', param: 'amount', value: [[0, 0], [1, 0.1]] }] }, { name: 'fall', share: 0.2, set: [{ effect: 'contrast', param: 'amount', value: [[0, 0], [1, 0.8]] }] }] },
+    { name: 'edge', options: [{ name: 'soft', share: 0.7 }, { name: 'hard', share: 0.3, set: [{ effect: 'colour-enhancement', param: 'vividness', value: [[0, 0], [1, 2]] }] }] },
+  ],
+});
+
+test('the options fixed versions take and one spread\'s factor are as written down', () => {
+  const expected = { 1: ['cells', 'soft'], 2: ['tunnel', 'soft'], 3: ['tunnel', 'soft'], 4: ['fall', 'soft'], 7: ['tunnel', 'soft'], 12345: ['tunnel', 'hard'] };
+  for (const [version, options] of Object.entries(expected)) {
+    assert.deepEqual(withNode(PINNED, Number(version)).taken, [{ choice: 'way in', option: options[0] }, { choice: 'edge', option: options[1] }], `version ${version}`);
+  }
+  const { factors } = withNode(PINNED, 1);
+  assert.equal(factors.length, 1);
+  assert.ok(Math.abs(factors[0].factor - 1.2630631580017506) < 1e-12, `the factor of vividness at version 1 is ${factors[0].factor}`);
 });
 
 test('over versions 1 to 2000 the options of a three-way choice are taken within 0.04 of their shares, and a second choice is independent of it', () => {
@@ -160,15 +185,16 @@ after(async () => {
  * Opens the page as `openPage` of support.mjs does, with `profile` added to the page's list under its name: the test browser
  * answers `profiles/index.json` and the profile's file itself, and nothing in web/profiles/ changes.
  */
-async function openWith(profile, hash = '', { init = null } = {}) {
+async function openWith(profile, hash = '', { init = null, more = [] } = {}) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   page.setDefaultTimeout(30000);
   const problems = [];
   page.on('console', (message) => { if (message.type() === 'error') problems.push(`console error: ${message.text()}`); });
   page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
   const names = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles/index.json'), 'utf8'));
-  await page.route('**/profiles/index.json', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify([...names, profile.name]) }));
-  await page.route(`**/profiles/${profile.name}.json`, (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(profile) }));
+  const added = [profile, ...more]; // `more`: other test profiles put in the list beside it (round 2)
+  await page.route('**/profiles/index.json', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify([...names, ...added.map((one) => one.name)]) }));
+  for (const one of added) await page.route(`**/profiles/${one.name}.json`, (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify(one) }));
   await answerNotice(page, 'reduce');
   await openTune(page);
   await rememberCourse(page, 'none');
@@ -402,5 +428,59 @@ test('the page: v=N names version N\'s options and draws its pixels; no v names 
     assert.equal(await text(opened.page), '');
   } finally {
     await opened.page.close();
+  }
+});
+
+// ---- round 2: `clip` takes its version, and a profile chosen on a version is drawn at that version ----
+
+test('clip at version 9 draws version 9\'s choices and spreads, and differs from clip at version 0', { timeout: 300000 }, async () => {
+  const { page, problems } = await openWith(TEST);
+  try {
+    const frames = await page.evaluate(({ asTaken, profile }) => {
+      const W = 96;
+      const H = 54;
+      const chart = new Uint8ClampedArray(W * H * 4);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) chart.set([60 + 2 * x, 40 + 3 * y, 150 + x - y, 255], (y * W + x) * 4);
+      const one = (data, version) => {
+        const clip = window.sensorium.clip(data, { allowFlicker: true, version });
+        try { return Array.from(clip.frame(new ImageData(new Uint8ClampedArray(chart), W, H), 0.8, {}, { seconds: 0.5 }).data); } finally { clip.dispose(); }
+      };
+      return { nine: one(profile, 9), zero: one(profile, 0), taken: one(asTaken, 0) };
+    }, { asTaken: versioned(TEST, 9, EFFECTS), profile: TEST });
+    // The test profile's effects take no seed, so version 9 drawn by `clip` is its versioned data drawn at version 0.
+    assert.ok(same(frames.nine, frames.taken), 'clip at version 9 is version 9\'s data');
+    assert.ok(differing(frames.nine, frames.zero) > 1000, `clip at version 9 differs from version 0 (${differing(frames.nine, frames.zero)} bytes)`);
+    assert.deepEqual(problems, []);
+  } finally {
+    await page.close();
+  }
+});
+
+// A second profile with choices, whose names (and so whose options at a version) are its own.
+const OTHER = { ...JSON.parse(JSON.stringify(TEST)), name: 'versions-other' };
+OTHER.choices[0].name = 'tint';
+OTHER.choices[1].name = 'dark';
+const otherLine = (version) => `This version: ${withNode(OTHER, version).taken.map(({ choice, option }) => `${choice}: ${option}`).join('; ')}`;
+
+test('on version 5 with one profile, a profile chosen from the list is drawn and named at version 5', { timeout: 300000 }, async () => {
+  assert.notEqual(otherLine(5), otherLine(0), 'the second profile takes other options at version 5 than at version 0');
+  const { page, problems } = await openWith(TEST, `#p=${TEST.name}&i=${INTENSITY}`, { init: FIVE, more: [OTHER] });
+  try {
+    let before = await draws(page);
+    await page.locator('#another').click();
+    await page.waitForFunction(() => document.getElementById('version-words').textContent === 'Version 5');
+    await drawnAfter(page, before);
+    before = await draws(page);
+    await page.locator('#profile-list').selectOption(OTHER.name);
+    await page.waitForFunction((words) => document.getElementById('seeing-version').textContent === words, otherLine(5));
+    await drawnAfter(page, before);
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('#version-words').textContent(), 'Version 5');
+    const canvas = await lastPicture(page);
+    assert.ok(same(Array.from(canvas.rgba), await drawSample(page, OTHER, INTENSITY, 5)), 'the canvas is the second profile at version 5');
+    assert.ok(!same(Array.from(canvas.rgba), await drawSample(page, OTHER, INTENSITY, 0)), 'and not at version 0');
+    assert.deepEqual(problems, []);
+  } finally {
+    await page.close();
   }
 });

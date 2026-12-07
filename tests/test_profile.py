@@ -576,6 +576,8 @@ def _option_set(entries):
         (lambda d: d["choices"][0]["options"][1].update(name="some"), "choices[0].options[1].name: an earlier option of this choice has this name"),
         (lambda d: d["choices"][0]["options"][0].update(share=True), "choices[0].options[0].share: must be a number above 0"),
         (lambda d: d["choices"][0]["options"][0].update(share=0.5), "choices[0].options: the shares must sum to 1"),
+        # Round 2: a sum a hair over 1, which a looser tolerance (1e-3) would take.
+        (lambda d: d["choices"][0]["options"][0].update(share=0.6001), "choices[0].options: the shares must sum to 1"),
         (lambda d: d["choices"][0]["options"][0].update(set=[]), "choices[0].options[0]: the first option is the profile as written, so it has no set"),
         (lambda d: d["choices"][0].update(why="x"), "choices[0]: unknown key 'why'"),
         (_option_set({}), "choices[0].options[1].set: must be a list"),
