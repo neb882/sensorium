@@ -40,7 +40,7 @@ for (const job of jobs) {
     return frames;
   }, { b64, job });
   got.forEach((f, i) => fs.writeFileSync(path.join(outDir, `${job.name}-${String(i).padStart(2, '0')}.png`), Buffer.from(f.png, 'base64')));
-  result.push({ name: job.name, placed: got.map((f) => f.placed) });
+  result.push({ name: job.name, times: job.times, placed: got.map((f) => f.placed) });
 }
 fs.writeFileSync(path.join(outDir, 'placed.json'), JSON.stringify(result, null, 1));
 await browser.close();
