@@ -81,7 +81,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     if (sinceTop !== null) info.sinceTop = sinceTop;
     if (topLasts !== null) info.topLasts = topLasts;
     const closed = profile.closed ?? null;
-    const frameOptions = { eyes };
+    const frameOptions = { eyes, intensity };
     if (closed) Object.assign(frameOptions, { closedValues: closedValues(profile, intensity, seconds, hold), light: closedLight(profile, intensity) });
     const out = renderer.render(image, steps, info, seeds ?? undefined, closed, frameOptions, version);
     last = new ImageData(out.data, out.width, out.height);
@@ -157,7 +157,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
         const damp = guarding ? guarding.begin(seconds, repeat) : 1;
         // Closed eyes (FX-47): the `closed` list's values and the field's grey at this frame, beside the main list's.
         const closing = parsed.closed ? { closedValues: closedValues(parsed, intensity, seconds, null, heard), light: closedLight(parsed, intensity) } : {};
-        const out = session.frame(image, values, info, { blocks: blocks || Boolean(guarding) || Boolean(calm), damp, ...closing });
+        const out = session.frame(image, values, info, { blocks: blocks || Boolean(guarding) || Boolean(calm), damp, ...closing, intensity });
         if (guarding) guarding.finish(out.blocks, seconds, repeat);
         if (calm && !repeat) calm.rest.step({ seconds, blocks: out.blocks.input, opened: calm.eyes.see(out.w) });
         const drawn = new ImageData(out.data, out.width, out.height);

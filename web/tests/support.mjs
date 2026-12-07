@@ -59,6 +59,22 @@ export function serve(directory = WEB) {
 }
 
 // The runner has no graphics card, so WebGL 2 is drawn in software by SwiftShader through ANGLE.
+/**
+ * Whether a failed request is a <video>'s read of its own `blob:` data, ended because the page or a test closed the video
+ * while it still read (net::ERR_ABORTED): not a failed request, since the data was the page's own, in memory. The page
+ * closes a video so when another is chosen or a save ends, and the tests' frame readers close theirs after each read. A
+ * deploy failed on one on 2026-12-07 (run 47754675245, WB-46's save test, "request failed: blob:..." with no reason
+ * given); a video closed so while it read gave the same, `net::ERR_ABORTED, media` (`save-video.test.mjs`).
+ */
+export function closedRead(request) {
+  return request.url().startsWith('blob:') && request.resourceType() === 'media' && request.failure()?.errorText === 'net::ERR_ABORTED';
+}
+
+/** The words for a failed request: its address, the browser's reason and the kind of request. */
+export function failedWords(request) {
+  return `request failed: ${request.url()} (${request.failure()?.errorText ?? 'no reason given'}, ${request.resourceType()})`;
+}
+
 export const BROWSER_FLAGS = [
   '--use-gl=angle',
   '--use-angle=swiftshader',
@@ -91,7 +107,7 @@ export async function openPage(browser, site, { width = 1280, height = 800, init
     if (message.type() === 'error') problems.push(`console error: ${message.text()}`);
   });
   page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
-  page.on('requestfailed', (request) => problems.push(`request failed: ${request.url()}`));
+  page.on('requestfailed', (request) => { if (!closedRead(request)) problems.push(failedWords(request)); });
   if (flashing) await answerNotice(page, flashing);
   if (tune) await openTune(page);
   if (course) await rememberCourse(page, course);

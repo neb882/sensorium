@@ -126,10 +126,19 @@ function assertMixed(trace) {
   assert.ok(part >= 4, `${part} draws of the dark phase were softened toward the input`);
 }
 
-/** Plays from the start until the page has drawn `n` frames while it says it has softened them. */
+/**
+ * Plays from the start until the page has drawn `n` frames while it says it has softened them, or until the clip has
+ * played to its end with d at 0 in a softened draw. On 2026-12-07 a loaded runner drew about 10 frames a second, and the
+ * 11-second clip ended after 106 draws, before 100 were softened, though d had fallen to 0 and stayed there. The draws
+ * there are then judged as they are by the assertions after.
+ */
 async function playUntilSoftened(page, needed = 100) {
   await play(page);
-  await waitFor(page, (n) => window.__trace.filter((r) => r.note).length >= n, needed);
+  await waitFor(page, (n) => {
+    const noted = window.__trace.filter((r) => r.note);
+    const ended = (window.__videos ?? []).some((v) => v.ended);
+    return noted.length >= n || (ended && noted.some((r) => r.damp === 0));
+  }, needed);
   await pause(page);
 }
 

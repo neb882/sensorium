@@ -6,8 +6,9 @@
 //   - The place: every thing's centre lies where the coarse light is under the frame's median, on the darkest test
 //     picture (`sensorium synth chart`) and on the test video's frame 60, each held still and drawn for 40 seconds at 6
 //     frames a second with every kind at 1, `dark` at 0 (the loosest it allows). The coarse light is worked out here on
-//     its own, from the picture: the linear luminance blurred by a Gaussian of a twentieth of the height. The drawn count
-//     never passes the cap there either.
+//     its own, from the picture, as the module's comment says it is: the linear luminance averaged over boxes of a
+//     thirty-sixth of the height and blurred on them by a Gaussian of a twentieth of the height (FX-54; before, the whole
+//     picture blurred). The drawn count never passes the cap there either.
 //   - The camera (FX-45): on a window of the forest moving by (12, 5) a frame (web/tests/followtools.mjs), with only
 //     figures on and `dark` 0, a figure on screen for all twelve frames is drawn at its place moved with the scene: its
 //     entry of `seen.placed` less the scene's place stays within 2 pixels. On a still picture every place stays where it
@@ -15,15 +16,17 @@
 //   - Round 2 of FX-45: a thing is measured from the middle it is drawn at (`middleOf`, an insect's along its dart). On a
 //     window that moves until a followed figure's middle is further outside the frame than its size, the figure is not
 //     in `seen.placed`; on the window moving back the same `key` is there again within 2 pixels of where the scene puts it.
-//   - DR-11: a figure on a dark mottle (levels 6 to 14) has a pale rim, pixels 8 levels lighter, 20 levels over its body;
-//     on a lit mottle (100 to 160) nothing is lighter and nothing outside its box changes.
+//   - DR-11: a figure on a dark mottle (levels 6 to 14) has a pale rim, pixels 8 levels lighter, 10 levels over its body;
+//     on a lit mottle (100 to 160) nothing is lighter and nothing outside its box changes; on a near-black mottle (0 to 2)
+//     no pixel rises more than 3 levels (the rim held to RIM_GROUND times the ground's light, 2026-12-07).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, rgbToRgba, tempFolder } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import { installForest } from './followtools.mjs';
-import { Schedule, onScreen, capOf, KINDS, eventOf, sizeOf, poseOf, middleOf, STREAMS } from '../effects/apparitions.js';
+import fs from 'node:fs';
+import { Schedule, onScreen, capOf, KINDS, eventOf, sizeOf, poseOf, middleOf, STREAMS, movesOf, postureOf, walkOf, scuttleOf, footOf, shownOf, envelope, strideOf, weightOf, solidOf } from '../effects/apparitions.js';
 
 const ALL = { figures: 1, walkers: 1, spiders: 1, insects: 1, busy: 1, blur: 0.004, dark: 0.5 };
 
@@ -68,30 +71,58 @@ test('the schedule can be sought: a time reached directly shows what it shows wh
   }
 });
 
-/** The linear luminance of RGBA bytes, blurred by a Gaussian of `sigma` pixels (mirrored at the edges). */
-function coarse(data, width, height, sigma) {
+/**
+ * The coarse light of RGBA bytes as the module's comment says it is worked out, here on its own: the linear luminance
+ * averaged over boxes of a thirty-sixth of the height (the part of a box outside the picture left out), blurred on the
+ * boxes by a Gaussian of a twentieth of the height (its weights to three sigma, the edges held), and read at a point
+ * between the boxes' centres. `light(x, y)` and the boxes' median. [Until FX-54 the test blurred the whole picture
+ * instead, mirrored at the edges. On the chart (256 by 192, boxes of 5) that reads up to 6 percent off the boxes: FX-54's
+ * schedule put a figure at (59.1, 129.7), where the boxes read 0.2373 under their median 0.2383 and the whole picture
+ * 0.2527 over its 0.2407.]
+ */
+function coarse(data, width, height) {
   const lin = new Float64Array(256);
   for (let i = 0; i < 256; i++) { const c = i / 255; lin[i] = c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }
-  const lum = new Float64Array(width * height);
-  for (let k = 0; k < width * height; k++) lum[k] = 0.2126 * lin[data[4 * k]] + 0.7152 * lin[data[4 * k + 1]] + 0.0722 * lin[data[4 * k + 2]];
-  const radius = Math.ceil(3 * sigma);
+  const step = Math.max(1, Math.round(height / 36));
+  const w = Math.ceil(width / step);
+  const h = Math.ceil(height / step);
+  const boxes = new Float64Array(w * h);
+  for (let by = 0; by < h; by++) for (let bx = 0; bx < w; bx++) {
+    let sum = 0, count = 0;
+    for (let y = by * step; y < Math.min(height, by * step + step); y++) for (let x = bx * step; x < Math.min(width, bx * step + step); x++) {
+      const k = 4 * (y * width + x);
+      sum += 0.2126 * lin[data[k]] + 0.7152 * lin[data[k + 1]] + 0.0722 * lin[data[k + 2]];
+      count++;
+    }
+    boxes[by * w + bx] = sum / count;
+  }
+  const sigma = (0.05 * height) / step;
+  const radius = Math.max(1, Math.ceil(3 * sigma));
   const weights = [];
   for (let o = -radius; o <= radius; o++) weights.push(Math.exp(-0.5 * (o / sigma) ** 2));
   const total = weights.reduce((a, b) => a + b, 0);
-  const mirror = (i, n) => { while (i < 0 || i >= n) i = i < 0 ? -i - 1 : 2 * n - i - 1; return i; };
-  const across = new Float64Array(width * height);
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+  const held = (i, n) => Math.min(Math.max(i, 0), n - 1);
+  const across = new Float64Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     let sum = 0;
-    for (let o = -radius; o <= radius; o++) sum += weights[o + radius] * lum[y * width + mirror(x + o, width)];
-    across[y * width + x] = sum / total;
+    for (let o = -radius; o <= radius; o++) sum += weights[o + radius] * boxes[y * w + held(x + o, w)];
+    across[y * w + x] = sum / total;
   }
-  const out = new Float64Array(width * height);
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+  const lum = new Float64Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     let sum = 0;
-    for (let o = -radius; o <= radius; o++) sum += weights[o + radius] * across[mirror(y + o, height) * width + x];
-    out[y * width + x] = sum / total;
+    for (let o = -radius; o <= radius; o++) sum += weights[o + radius] * across[held(y + o, h) * w + x];
+    lum[y * w + x] = sum / total;
   }
-  return out;
+  const light = (x, y) => {
+    const gx = Math.min(Math.max(x / step - 0.5, 0), w - 1);
+    const gy = Math.min(Math.max(y / step - 0.5, 0), h - 1);
+    const x0 = Math.floor(gx), y0 = Math.floor(gy), x1 = Math.min(x0 + 1, w - 1), y1 = Math.min(y0 + 1, h - 1);
+    const fx = gx - x0, fy = gy - y0;
+    const at = (i, j) => lum[j * w + i];
+    return (at(x0, y0) * (1 - fx) + at(x1, y0) * fx) * (1 - fy) + (at(x0, y1) * (1 - fx) + at(x1, y1) * fx) * fy;
+  };
+  return { light, median: Float64Array.from(lum).sort()[Math.floor(lum.length / 2)] };
 }
 
 let site, browser, session, folder;
@@ -146,17 +177,14 @@ for (const [label, source] of [['the darkest test picture (chart)', 'chart'], ['
       picture = { width, height, b64: Buffer.from(rgbToRgba(rgb)).toString('base64') };
     }
     const got = await placesOn(session.page, picture, source);
-    const light = coarse(got.data, got.width, got.height, 0.05 * got.height);
-    const median = Float64Array.from(light).sort()[Math.floor(light.length / 2)];
+    const { light, median } = coarse(got.data, got.width, got.height);
     const kinds = new Set(got.places.map((p) => p.kind));
     console.log(`# ${label}: ${got.places.length} places (${[...kinds].join(', ')}), at most ${got.most} on a frame`);
     assert.ok(got.places.length >= 10, `only ${got.places.length} places were found`);
     assert.equal(kinds.size, 4, 'every kind was placed');
     assert.ok(got.most <= capOf(ALL.busy));
     for (const p of got.places) {
-      const x = Math.min(got.width - 1, Math.max(0, Math.round(p.x)));
-      const y = Math.min(got.height - 1, Math.max(0, Math.round(p.y)));
-      const here = light[y * got.width + x];
+      const here = light(p.x, p.y);
       assert.ok(here < median, `a ${p.kind} at (${p.x.toFixed(1)}, ${p.y.toFixed(1)}) sits where the light is ${here.toFixed(4)}, at or over the median ${median.toFixed(4)}`);
     }
   });
@@ -326,8 +354,8 @@ test('a figure carried further off the frame than its size is not drawn, and com
 /** Draws a mottle of levels lo to hi (smooth value noise, no hard edge) through apparitions with figures alone, `busy` 0,
  *  through a clip (`repeat: true`) at a moment a figure is fully shown, for the first of `seeds` that has one in 5 to 40
  *  seconds. Returns the seed, the moment, and over the figure's box (its place and `sizeOf`, widened by a tenth of the
- *  height): the pixels whose light (sRGB levels) rose by 8 or more, the mean light of the output's lightened and darkened
- *  pixels, any channel lighter anywhere, and any pixel changed outside the box. */
+ *  height): the pixels whose light (sRGB levels) rose by 8 or more, the most any pixel's light rose, the mean light of the
+ *  output's lightened and darkened pixels, any channel lighter anywhere, and any pixel changed outside the box. */
 function rimOn(page, { lo, hi, seeds }) {
   return page.evaluate(async ({ lo, hi, seeds }) => {
     const tools = await import('./effects/apparitions.js');
@@ -368,7 +396,7 @@ function rimOn(page, { lo, hi, seeds }) {
       const size = tools.sizeOf(moment.e) * height;
       const wide = 0.1 * height;
       const box = { x0: place.x - size / 2 - wide, x1: place.x + size / 2 + wide, y0: place.y - size / 2 - wide, y1: place.y + size / 2 + wide };
-      let risen = 0, lighter = 0, outsideChanged = 0;
+      let risen = 0, lighter = 0, outsideChanged = 0, most = 0;
       let upSum = 0, up = 0, downSum = 0, down = 0;
       for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
@@ -382,11 +410,12 @@ function rimOn(page, { lo, hi, seeds }) {
             continue;
           }
           if (b - a >= 8) risen += 1;
+          most = Math.max(most, b - a);
           if (b - a >= 1) { upSum += b; up += 1; }
           else if (b - a <= -1) { downSum += b; down += 1; }
         }
       }
-      return { seed, t: moment.t, risen, lighter, outsideChanged, up, down, upMean: up ? upSum / up : null, downMean: down ? downSum / down : null };
+      return { seed, t: moment.t, risen, most, lighter, outsideChanged, up, down, upMean: up ? upSum / up : null, downMean: down ? downSum / down : null };
     }
     return null;
   }, { lo, hi, seeds });
@@ -394,12 +423,14 @@ function rimOn(page, { lo, hi, seeds }) {
 
 const RIM_SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
 
-test('a figure on dark ground (a mottle of levels 6 to 14) has a pale rim: pixels 8 levels lighter, 20 levels over its body', async () => {
+test('a figure on dark ground (a mottle of levels 6 to 14) has a pale rim: pixels 8 levels lighter, 10 levels over its body', async () => {
   const got = await rimOn(session.page, { lo: 6, hi: 14, seeds: RIM_SEEDS });
   assert.ok(got, 'no seed had a figure fully shown');
   console.log(`# seed ${got.seed} at ${got.t} s: ${got.risen} pixels 8 levels lighter; ${got.up} lightened at a mean of ${got.upMean?.toFixed(1)}, ${got.down} darkened at a mean of ${got.downMean?.toFixed(1)}`);
   assert.ok(got.risen > 0, 'no pixel in the figure\'s box is 8 levels lighter than the input');
-  assert.ok(got.upMean - got.downMean >= 20, `the lightened pixels are ${(got.upMean - got.downMean).toFixed(1)} levels over the darkened ones`);
+  // 20 until 2026-12-07, when RIM_LIGHT was halved to 0.01 (it measured 14.2 there); 12 until later that night, when the
+  // rim was held to RIM_GROUND times the ground's light (it measured 11.6 there); with no rim there is no lightened pixel.
+  assert.ok(got.upMean - got.downMean >= 10, `the lightened pixels are ${(got.upMean - got.downMean).toFixed(1)} levels over the darkened ones`);
 });
 
 test('a figure on lit ground (a mottle of levels 100 to 160) has no rim: nothing is lighter, and outside its box the output is the input', async () => {
@@ -409,6 +440,817 @@ test('a figure on lit ground (a mottle of levels 100 to 160) has no rim: nothing
   assert.ok(got.down > 100, `only ${got.down} pixels were darkened: the figure was not drawn`);
   assert.equal(got.lighter, 0, `${got.lighter} pixels are lighter than the input`);
   assert.equal(got.outsideChanged, 0, `${got.outsideChanged} pixels changed outside the figure's box`);
+});
+
+// 2026-12-07: the rim is never more than RIM_GROUND times the ground's own light, so on black it adds nothing (on the
+// apartment walk a walker crossing a black door frame wore a pale outline). The ground here is levels 0 to 2, since a
+// figure is placed under a quantile of the light that all-black ground does not pass; there the rim may add 2.4 levels at
+// most, and with the rim at RIM_LIGHT alone a pixel rose by 20.
+test('a figure on near-black ground (a mottle of levels 0 to 2) has next to no rim: no pixel rises more than 3 levels', async () => {
+  const got = await rimOn(session.page, { lo: 0, hi: 2, seeds: RIM_SEEDS });
+  assert.ok(got, 'no seed had a figure fully shown');
+  console.log(`# seed ${got.seed} at ${got.t} s: ${got.lighter} pixels lighter, the most by ${got.most.toFixed(1)} levels`);
+  assert.ok(got.most <= 3, `a pixel rose by ${got.most.toFixed(1)} levels`);
+});
+
+// FX-53: things that move. Round 2's figures are from the second model's measurements of five works (reply 049), guessed
+// for the page.
+
+/** Today's poseOf, as it was before FX-53: the reference for the poses at 0. */
+function poseBefore(e, place, seconds, height) {
+  const clamp = (x) => Math.min(Math.max(x, 0), 1);
+  const smoothed = (x) => { const t = clamp(x); return t * t * (3 - 2 * t); };
+  const size0 = sizeOf(e) * height;
+  const since = seconds - e.start;
+  const life = e.end - e.start;
+  const [, , l2, l3, l4, l5] = e.look;
+  if (e.kind === 'figures') {
+    const sway = (0.005 * height * Math.sin((2 * Math.PI * seconds) / (4 + 3 * l2) + 2 * Math.PI * l3)) / size0;
+    return { ax: place.x, ay: place.y + size0 / 2, size: size0, angle: 0, phase: 0, sway, look: [l4, l5] };
+  }
+  if (e.kind === 'walkers') {
+    const f = clamp(since / life);
+    const size = size0 * (1 - f / 3);
+    const feet = place.y + size0 / 2 - 0.05 * height * f;
+    const x = place.x + (l2 - 0.5) * 0.06 * height * f;
+    return { ax: x, ay: feet, size, angle: 0, phase: 2 * Math.PI * 0.9 * since + 2 * Math.PI * l3, sway: 0, look: [l4, l5] };
+  }
+  if (e.kind === 'spiders') {
+    const speed = l2 < 0.5 ? 0 : (0.004 + 0.014 * (l2 - 0.5) * 2) * height;
+    const heading = 2 * Math.PI * l3;
+    const x = place.x + Math.cos(heading) * speed * since;
+    const y = place.y + Math.sin(heading) * speed * since;
+    return { ax: x, ay: y, size: size0, angle: heading + Math.PI / 2, phase: 0, sway: 0, look: [l4, l5] };
+  }
+  const length = (0.08 + 0.17 * l2) * height;
+  const heading = 2 * Math.PI * l3;
+  const bend = (l4 - 0.5) * 0.8 * length;
+  const dx = Math.cos(heading);
+  const dy = Math.sin(heading);
+  const p0 = [place.x - (dx * length) / 2, place.y - (dy * length) / 2];
+  const p2 = [place.x + (dx * length) / 2, place.y + (dy * length) / 2];
+  const c = [place.x - dy * bend, place.y + dx * bend];
+  const t = smoothed(since / life);
+  const at = (k) => (1 - t) * (1 - t) * p0[k] + 2 * (1 - t) * t * c[k] + t * t * p2[k];
+  const tangent = (k) => 2 * (1 - t) * (c[k] - p0[k]) + 2 * t * (p2[k] - c[k]);
+  return { ax: at(0), ay: at(1), size: size0, angle: Math.atan2(tangent(1), tangent(0)), phase: 0, sway: 0, look: [l4, l5] };
+}
+
+const W = 960;
+const H = 540;
+
+/** Event `n` of the `k`th stream of `kind`, with a start of 0 (or `start`) and its end. */
+function eventAt(seed, kind, n, start = 0) {
+  const streams = STREAMS.map((x, s) => (x === kind ? s : -1)).filter((s) => s >= 0);
+  const e = eventOf(seed, streams[n % streams.length], Math.floor(n / streams.length));
+  e.start = start;
+  e.end = start + e.fin + e.hold + e.fout;
+  return e;
+}
+
+const FIELDS = ['ax', 'ay', 'size', 'angle', 'phase', 'sway', 'look'];
+const pick = (pose) => Object.fromEntries(FIELDS.map((f) => [f, pose[f]]));
+
+// FX-54 changed the walkers' walk on purpose (its own test is below): for a walker the two ways are held equal to each
+// other, and for the other kinds to the poses before FX-53.
+test('FX-53: with stir, cross and scuttle at 0, or left out, every pose is as before (a walker\'s as FX-54 walks it)', () => {
+  const place = { x: 300, y: 280 };
+  const zero = { stir: 0, cross: 0, scuttle: 0, found: { ...place } };
+  let count = 0;
+  for (const seed of [0, 1, 7, 12345]) {
+    for (const kind of KINDS) {
+      for (let n = 0; n < 200; n++) {
+        const e = eventAt(seed, kind, n, 3);
+        for (let i = 0; i < 20; i++) {
+          const t = e.start + ((i + 0.5) / 20) * (e.end - e.start);
+          const want = kind === 'walkers' ? pick(poseOf(e, place, t, H, W, zero)) : poseBefore(e, place, t, H);
+          assert.deepEqual(pick(poseOf(e, place, t, H, W, zero)), want, `${kind} ${seed} ${n} at ${t}`);
+          assert.deepEqual(pick(poseOf(e, place, t, H, W)), want);
+          count++;
+        }
+      }
+    }
+  }
+  console.log(`# ${count} poses, each as before both ways`);
+});
+
+test('FX-53: a figure walking across the room moves only sideways, at its speed within 2 percent, toward its facing', () => {
+  let checked = 0;
+  for (const seed of [0, 1, 7]) {
+    for (let n = 0; n < 60; n++) {
+      const e = eventAt(seed, 'figures', n, 2);
+      for (const found of [{ x: 200, y: 300 }, { x: 760, y: 300 }]) {
+        const kept = { stir: 0, cross: 1, scuttle: 0, found };
+        const { facing, speed } = walkOf(e, kept, W, H);
+        assert.ok(speed >= 0.4 * sizeOf(e) * H - 1e-9 && speed <= 0.6 * sizeOf(e) * H + 1e-9);
+        const a = poseOf(e, found, e.start + 0.3, H, W, kept);
+        const b = poseOf(e, found, e.start + 1.3, H, W, kept);
+        const ma = middleOf(e, found, e.start + 0.3, H, W, kept);
+        const mb = middleOf(e, found, e.start + 1.3, H, W, kept);
+        assert.ok(a.facing === 1 || a.facing === -1);
+        assert.equal(mb.y, ma.y, 'the middle moved up or down');
+        assert.equal(b.ay, found.y + sizeOf(e) * H / 2, 'the feet are not at the place\'s height');
+        const moved = mb.x - ma.x;
+        assert.ok(Math.sign(moved) === a.facing, `it moved ${moved} facing ${a.facing}`);
+        assert.ok(Math.abs(Math.abs(moved) - speed) <= 0.02 * speed, `it moved ${moved} pixels in a second at a speed of ${speed}`);
+        // At the middle of its hold its feet are at its place.
+        const middle = poseOf(e, found, e.start + e.fin + e.hold / 2, H, W, kept);
+        assert.ok(Math.abs(middle.ax - found.x) < 1e-6);
+        checked++;
+      }
+    }
+  }
+  // It faces the side with more room, but for those whose field 13 turns them (about a quarter).
+  const facings = [];
+  for (let n = 0; n < 200; n++) facings.push(walkOf(eventAt(3, 'figures', n), { cross: 1, found: { x: 100, y: 300 } }, W, H).facing);
+  const away = facings.filter((f) => f === -1).length / facings.length;
+  console.log(`# ${checked} walks; from the left side, ${(100 * away).toFixed(0)} percent face the wall`);
+  assert.ok(away > 0.15 && away < 0.35);
+});
+
+test('FX-53: a walking figure\'s planted foot keeps still on the floor: over each stance it moves less than 0.02 of its height', () => {
+  let stances = 0;
+  let worst = 0;
+  const halves = [];
+  for (const seed of [0, 1, 7]) {
+    for (let n = 0; n < 40; n++) {
+      const e = eventAt(seed, 'figures', n, 2);
+      const found = { x: n % 2 ? 250 : 700, y: 320 };
+      const kept = { stir: 0, cross: 1, scuttle: 0, found };
+      const { steps, half } = walkOf(e, kept, W, H);
+      halves.push((half * 180) / Math.PI);
+      const size = sizeOf(e) * H;
+      // Each leg's stance: the frames where its knee is straight, in one run of them; its foot's x in the frame.
+      for (const leg of [0, 1]) {
+        let run = [];
+        const finish = () => {
+          if (run.length > 20) {
+            const spread = Math.max(...run) - Math.min(...run);
+            worst = Math.max(worst, spread / size);
+            assert.ok(spread < 0.02 * size, `seed ${seed}, figure ${n}, leg ${leg}: the planted foot moved ${spread.toFixed(2)} pixels, ${(spread / size).toFixed(4)} of its height`);
+            stances++;
+          }
+          run = [];
+        };
+        for (let t = e.start + e.fin; t < e.end - e.fout; t += 0.002) {
+          const pose = poseOf(e, found, t, H, W, kept);
+          const [thigh, knee] = pose.stride.slice(3 * leg, 3 * leg + 2);
+          if (knee === 0) run.push(pose.ax + pose.facing * size * footOf(thigh, knee));
+          else finish();
+        }
+        finish();
+      }
+      assert.ok(steps >= 1.5 && steps <= 1.9);
+    }
+  }
+  console.log(`# ${stances} stances; the planted foot moved at most ${worst.toFixed(5)} of the figure's height; half-angles ${Math.min(...halves).toFixed(1)} to ${Math.max(...halves).toFixed(1)} degrees`);
+  assert.ok(stances > 200);
+});
+
+test('FX-53: stir: at 1 every beat that fits moves, at 0.5 about half, at 0 none, and each of the three movements occurs (FX-54: no head)', () => {
+  const fits = (b, e) => (b.kind === 'glide' ? b.start + b.rise : b.end) <= e.end - e.fout;
+  const kinds = new Set();
+  const tally = { 1: [0, 0], 0.5: [0, 0], 0: [0, 0] };
+  for (let n = 0; n < 200; n++) {
+    const e = eventAt(5, 'figures', n);
+    for (const stir of [1, 0.5, 0]) {
+      for (const b of movesOf(e, stir)) {
+        assert.ok(b.end - b.start >= 1.5 - 1e-9 && b.end - b.start <= 3 + 1e-9);
+        assert.ok(b.rise <= b.end - b.start - 0.3 + 1e-9, `an in-time of ${b.rise} in a beat of ${b.end - b.start}`);
+        if (!fits(b, e)) { assert.equal(b.moving, false); continue; }
+        tally[stir][0] += 1;
+        if (b.moving) tally[stir][1] += 1;
+        if (stir === 1) kinds.add(b.kind);
+      }
+    }
+  }
+  console.log(`# beats that fit, and those that move: ${JSON.stringify(tally)}`);
+  assert.equal(tally[1][1], tally[1][0], 'at stir 1 a beat that fits did not move');
+  const half = tally[0.5][1] / tally[0.5][0];
+  assert.ok(half >= 0.4 && half <= 0.6, `at stir 0.5, ${half} of the beats move`);
+  assert.equal(tally[0][1], 0, 'at stir 0 a beat moved');
+  assert.deepEqual([...kinds].sort(), ['arm', 'glide', 'lean']);
+});
+
+test('FX-53: a glide\'s shift is kept through the rest of the figure\'s life', () => {
+  const place = { x: 480, y: 300 };
+  let checked = 0;
+  for (let n = 0; n < 200 && checked < 20; n++) {
+    const e = eventAt(9, 'figures', n, 1);
+    const kept = { stir: 1, cross: 0, scuttle: 0, found: place };
+    if (postureOf(e, kept) !== 'stands') continue;
+    const glides = movesOf(e, 1).filter((b) => b.moving && b.kind === 'glide');
+    if (glides.length !== 1) continue;
+    const [g] = glides;
+    const size = sizeOf(e) * H;
+    for (let t = g.start + g.rise; t < e.end; t += 0.05) {
+      const pose = poseOf(e, place, t, H, W, kept);
+      assert.ok(Math.abs(pose.ax - place.x - g.side * g.amount * size) < 1e-6, `${n} at ${t}: shifted ${pose.ax - place.x}, the glide was ${g.side * g.amount * size}`);
+    }
+    checked++;
+  }
+  console.log(`# ${checked} figures with one glide each`);
+  assert.ok(checked >= 5);
+});
+
+test('FX-53: a scuttling spider keeps still, runs at its speed, and stays inside the frame for 60 seconds', () => {
+  const sides = [{ x: 0.04 * W, y: H / 2 }, { x: 0.96 * W, y: H / 2 }, { x: W / 2, y: 0.04 * H }, { x: W / 2, y: 0.96 * H }];
+  let runs = 0;
+  let stills = 0;
+  let eased = 0;
+  let fastest = 0;
+  for (const [i, found] of sides.entries()) {
+    for (const n of [0, 1, 2]) {
+      const e = eventAt(11 + i, 'spiders', n, 4);
+      e.end = e.start + 60;
+      const kept = { stir: 0, cross: 0, scuttle: 1, found };
+      assert.equal(postureOf(e, kept), 'scuttles');
+      const dt = 0.005;
+      let last = null;
+      let spell = null; // the middle at the start of a still spell
+      for (let t = e.start + dt; t < e.end; t += dt) {
+        const pose = poseOf(e, found, t, H, W, kept);
+        const m = middleOf(e, found, t, H, W, kept);
+        assert.ok(m.x >= 0 && m.x <= W && m.y >= 0 && m.y <= H, `spider from (${found.x}, ${found.y}) at ${t.toFixed(2)} s is outside the frame at (${m.x.toFixed(1)}, ${m.y.toFixed(1)})`);
+        const at = scuttleOf(e, found, t - e.start, W, H);
+        assert.equal(pose.legs[1], at.swing);
+        assert.ok(at.running ? at.swing >= 4 && at.swing <= 20 : at.swing === 4);
+        if (!at.running) {
+          if (!spell) { spell = m; stills++; }
+          assert.ok(Math.hypot(m.x - spell.x, m.y - spell.y) < 0.5, `it moved ${Math.hypot(m.x - spell.x, m.y - spell.y)} pixels in a still spell`);
+        } else {
+          spell = null;
+          // At full speed (past the 0.08 seconds it takes to come to speed and before it slows to stop).
+          if (last?.running && last.ease === 1 && at.ease === 1) {
+            const speed = Math.hypot(m.x - last.m.x, m.y - last.m.y) / dt;
+            if (speed > 0) {
+              assert.ok(Math.abs(speed - at.speed) <= 0.02 * at.speed, `it ran at ${speed}, its speed is ${at.speed}`);
+              assert.ok(at.speed <= 0.6 * H + 1e-9);
+              fastest = Math.max(fastest, at.speed / H);
+              runs++;
+            }
+          }
+          if (last?.running && at.running && at.ease < 1) eased++;
+        }
+        last = { running: at.running, ease: at.ease, m };
+      }
+    }
+  }
+  console.log(`# ${stills} still spells and ${runs} steps of a run at full speed checked, ${eased} steps coming to speed or stopping; the fastest run ${fastest.toFixed(3)} of the height a second`);
+  assert.ok(runs > 100 && stills > 100 && eased > 100);
+  assert.ok(fastest > 0.5, 'no run was near the top of its range');
+});
+
+test('FX-53: a pose reached directly equals the pose reached in order', () => {
+  const found = { x: 200, y: 330 };
+  const cases = [
+    [eventAt(2, 'figures', 4, 1), { stir: 0, cross: 1, scuttle: 0, found }, 'walks'],
+    [eventAt(2, 'figures', 5, 1), { stir: 1, cross: 0, scuttle: 0, found }, 'stands'],
+    [eventAt(2, 'spiders', 3, 1), { stir: 0, cross: 0, scuttle: 1, found }, 'scuttles'],
+  ];
+  for (const [e, kept, posture] of cases) {
+    assert.equal(postureOf(e, kept), posture);
+    const times = Array.from({ length: 40 }, (_, i) => e.start + ((i + 0.5) / 40) * (e.end - e.start));
+    const inOrder = times.map((t) => poseOf(e, found, t, H, W, kept));
+    for (const i of [39, 3, 20, 0, 31, 7]) assert.deepEqual(poseOf(e, found, times[i], H, W, kept), inOrder[i]);
+  }
+});
+
+test('FX-53: a scuttling spider leaves 3 to 6 seconds after its place is found, and every other thing shows as before', () => {
+  let checked = 0;
+  for (let n = 0; n < 60; n++) {
+    const e = eventAt(4, 'spiders', n, 2);
+    const foundAt = e.start + e.fin / 2;
+    const scuttling = { stir: 0, cross: 0, scuttle: 1, found: { x: 100, y: 200 }, foundAt };
+    const still = { ...scuttling, scuttle: 0 };
+    let left = null;
+    for (let t = e.start; t < e.end + 0.5; t += 0.01) {
+      assert.equal(shownOf(e, still, t), envelope(e, t));
+      const shown = shownOf(e, scuttling, t);
+      assert.ok(shown <= envelope(e, t) + 1e-12);
+      if (left === null && t > e.start + e.fin && shown < 1) left = t;
+    }
+    // Its fade-out begins at the earlier of its own and 3 to 6 seconds after it was found.
+    const own = e.end - e.fout;
+    assert.ok(left !== null);
+    assert.ok(left <= Math.min(own, foundAt + 6) + 0.011 && (left >= Math.min(own, foundAt + 3) - 0.011), `spider ${n}: its fade-out began at ${left - foundAt} s after it was found, its own at ${own - foundAt}`);
+    if (own > foundAt + 6) checked++;
+  }
+  console.log(`# ${checked} spiders left before their own fade-out`);
+  assert.ok(checked >= 20);
+  for (const kind of ['figures', 'walkers', 'insects']) {
+    const e = eventAt(4, kind, 3, 2);
+    for (let t = e.start; t < e.end; t += 0.05) assert.equal(shownOf(e, { stir: 1, cross: 1, scuttle: 1, found: { x: 1, y: 1 }, foundAt: e.start }, t), envelope(e, t));
+  }
+});
+
+/** Puts `window.mottleOf(lo, hi)` in the page: a 640 by 360 mottle of levels lo to hi, as the rim tests draw. */
+function installMottle(page) {
+  return page.evaluate(() => {
+    window.mottleOf = (lo, hi) => {
+      const width = 640, height = 360;
+      const data = new Uint8ClampedArray(width * height * 4);
+      const h = (x, y, k) => { let v = Math.imul(x * 374761393 + y * 668265263 + k * 2246822519, 1) >>> 0; v = Math.imul(v ^ (v >>> 13), 1274126177) >>> 0; return ((v ^ (v >>> 16)) >>> 0) / 2 ** 32; };
+      const noise = (x, y, k) => {
+        const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+        const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+        const a = h(xi, yi, k), b = h(xi + 1, yi, k), c = h(xi, yi + 1, k), d = h(xi + 1, yi + 1, k);
+        return (a * (1 - sx) + b * sx) * (1 - sy) + (c * (1 - sx) + d * sx) * sy;
+      };
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const n = 0.5 * noise(x / 60, y / 60, 1) + 0.3 * noise(x / 25, y / 25, 2) + 0.2 * noise(x / 11, y / 11, 3);
+          const i = 4 * (y * width + x);
+          data[i] = data[i + 1] = data[i + 2] = Math.round(lo + (hi - lo) * n);
+          data[i + 3] = 255;
+        }
+      }
+      return new ImageData(data, width, height);
+    };
+  });
+}
+
+/** The legs' test (FX-53, check 3): the count above which a walking figure's legs are taken to move, midway between
+ *  what was measured on 2026-12-07 with seed 1 in round 2: 878 pixels with the legs moving, 0 with them stopped
+ *  (`poseOf`'s phase held, or the shader's leg angles at 0). Round 1 measured 745 and 0. */
+const LEGS_MOVE = 439;
+
+test('FX-53: a figure walking across the room moves its legs: half a step apart, its lower part differs once its stride is taken back', async () => {
+  await installMottle(session.page);
+  const got = await session.page.evaluate(async () => {
+    const tools = await import('./effects/apparitions.js');
+    const image = window.mottleOf(100, 160);
+    const width = 640, height = 360;
+    const values = { figures: 1, walkers: 0, spiders: 0, insects: 0, busy: 0, blur: 0.004, dark: 0, stir: 0, cross: 1, scuttle: 0 };
+    const params = Object.fromEntries(Object.entries(values).map(([name, v]) => [name, tools.KINDS.includes(name) ? [[0, 0], [1, v]] : [[0, v]]]));
+    const profile = { format: 1, name: 'apparitions-legs', class: 'test', about: 'Made by a test.', effects: [{ effect: 'apparitions', standing: 'guessed', source: 'For a test.', params }] };
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const schedule = new tools.Schedule(seed);
+      let moment = null;
+      for (let t = 5; t < 60 && moment === null; t += 0.25) {
+        const things = tools.onScreen(schedule, t, values);
+        if (things.length !== 1 || tools.envelope(things[0].e, t) !== 1) continue;
+        const e = things[0].e;
+        const middle = e.start + e.fin + e.hold / 2;
+        if (Math.abs(t - middle) < 1) moment = { t, e };
+      }
+      if (!moment) continue;
+      const clip = window.sensorium.clip(profile, { seeds: [seed] });
+      const frames = [];
+      let placed;
+      try {
+        const steps = tools.walkOf(moment.e, { cross: 1, found: { x: 0, y: 0 } }, width, height).steps;
+        const quarter = 1 / (2 * steps); // a quarter of a leg cycle: half a step
+        for (const t of [moment.t, moment.t + quarter]) {
+          frames.push({ t, data: Array.from(clip.frame(image, 1, {}, { seconds: t }).data) });
+          placed = tools.seen.placed.find((p) => p.kind === 'figures');
+        }
+      } finally {
+        clip.dispose();
+      }
+      if (!placed || placed.pose !== 'walks') continue;
+      const poses = frames.map((f) => tools.poseOf(moment.e, placed, f.t, height, width, placed.kept));
+      return { seed, poses, frames, input: Array.from(image.data), width, height };
+    }
+    return null;
+  });
+  assert.ok(got, 'no seed had a walking figure fully shown');
+  const { poses, frames, input, width, height } = got;
+  // Each frame's darkening (input less output, levels), the second taken back by the figure's sideways step.
+  const dark = (data) => { const out = new Float64Array(width * height); for (let k = 0; k < width * height; k++) out[k] = input[4 * k + 1] - data[4 * k + 1]; return out; };
+  const [d0, d1] = frames.map((f) => dark(f.data));
+  const step = poses[1].ax - poses[0].ax;
+  const at = (d, x, y) => {
+    const x0 = Math.floor(x), f = x - x0;
+    const v = (i) => (i >= 0 && i < width ? d[y * width + i] : 0);
+    return v(x0) * (1 - f) + v(x0 + 1) * f;
+  };
+  const size = poses[0].size;
+  let differ = 0;
+  for (let y = Math.floor(poses[0].ay - 0.45 * size); y < Math.min(height, Math.ceil(poses[0].ay)); y++) {
+    for (let x = Math.floor(poses[0].ax - 0.55 * size); x <= Math.ceil(poses[0].ax + 0.55 * size); x++) {
+      if (x < 0 || x >= width || y < 0) continue;
+      if (Math.abs(d0[y * width + x] - at(d1, x + step, y)) > 10) differ++;
+    }
+  }
+  console.log(`# seed ${got.seed}: a figure of ${size.toFixed(0)} pixels, a step of ${step.toFixed(1)} pixels; ${differ} pixels of its lower part differ by more than 10 levels (the threshold ${LEGS_MOVE})`);
+  assert.ok(differ > LEGS_MOVE, `only ${differ} pixels differ: the legs did not move`);
+});
+
+/** Draws a thing found at `first` values and then 4 frames with `then` as an override, on the lit mottle, and returns
+ *  each frame's `seen.placed` entries of `kind`. */
+function keptOn(page, { kind, first, then }) {
+  return page.evaluate(async ({ kind, first, then }) => {
+    const tools = await import('./effects/apparitions.js');
+    const image = window.mottleOf(100, 160);
+    // `busy` 1 since FX-54: the things of the kinds that are off now hold places under the cap, and at `busy` 0 (a cap of
+    // 1) a spider was seldom let on.
+    const values = { figures: 0, walkers: 0, spiders: 0, insects: 0, busy: 1, blur: 0.004, dark: 0, stir: 0, cross: 0, scuttle: 0, [kind]: 1, ...first };
+    const params = Object.fromEntries(Object.entries(values).map(([name, v]) => [name, tools.KINDS.includes(name) ? [[0, 0], [1, v]] : [[0, v]]]));
+    const profile = { format: 1, name: 'apparitions-kept', class: 'test', about: 'Made by a test.', effects: [{ effect: 'apparitions', standing: 'guessed', source: 'For a test.', params }] };
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const schedule = new tools.Schedule(seed);
+      let moment = null;
+      for (let t = 5; t < 80 && moment === null; t += 0.25) {
+        const things = tools.onScreen(schedule, t, values);
+        if (things.length === 1 && tools.envelope(things[0].e, t) === 1 && tools.envelope(things[0].e, t + 2) === 1) moment = { t, e: things[0].e };
+      }
+      if (!moment) continue;
+      const clip = window.sensorium.clip(profile, { seeds: [seed] });
+      const frames = [];
+      try {
+        for (let i = 0; i < 5; i++) {
+          clip.frame(image, 1, i === 0 ? {} : { 0: then }, { seconds: moment.t + 0.4 * i });
+          frames.push(tools.seen.placed.filter((p) => p.kind === kind).map((p) => ({ key: p.key, pose: p.pose, kept: p.kept, x: p.x, y: p.y, t: moment.t + 0.4 * i })));
+        }
+      } finally {
+        clip.dispose();
+      }
+      if (frames.every((f) => f.length === 1)) return { seed, e: moment.e, frames };
+    }
+    return null;
+  }, { kind, first, then });
+}
+
+for (const [kind, name, at1, at0] of [['figures', 'cross', 'walks', 'stands'], ['spiders', 'scuttle', 'scuttles', 'still']]) {
+  test(`FX-53: a ${kind === 'figures' ? 'figure' : 'spider'} keeps how it moves from the frame its place is found: ${name} moved after it does not change it`, async () => {
+    await installMottle(session.page);
+    for (const [from, to, want] of [[1, 0, at1], [0, 1, at0]]) {
+      const got = await keptOn(session.page, { kind, first: { [name]: from }, then: { [name]: to } });
+      assert.ok(got, `no seed had one ${kind} on screen for two seconds`);
+      for (const f of got.frames) {
+        assert.equal(f[0].pose, want, `seed ${got.seed}, found at ${name} ${from}, then ${to}: ${f[0].pose} at ${f[0].t}`);
+        assert.equal(f[0].kept[name], from);
+      }
+    }
+  });
+}
+
+test('FX-53: in the page a scuttling spider is gone once it has left, while the schedule still holds it and a spider that does not scuttle is still drawn', async () => {
+  await installMottle(session.page);
+  const got = await session.page.evaluate(async () => {
+    const tools = await import('./effects/apparitions.js');
+    const image = window.mottleOf(100, 160);
+    // `busy` 1 since FX-54, as in keptOn.
+    const base = { figures: 0, walkers: 0, spiders: 1, insects: 0, busy: 1, blur: 0.004, dark: 0, stir: 0, cross: 0 };
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const schedule = new tools.Schedule(seed);
+      let moment = null;
+      for (let t = 5; t < 120 && moment === null; t += 0.25) {
+        const things = tools.onScreen(schedule, t, { ...base, scuttle: 1 });
+        // One spider, found here, whose own fade-out begins more than 8 seconds on.
+        if (things.length === 1 && tools.envelope(things[0].e, t) === 1 && things[0].e.end - things[0].e.fout > t + 8.5) moment = { t, e: things[0].e };
+      }
+      if (!moment) continue;
+      const late = moment.t + 6 + moment.e.fout + 0.2; // after it has left: found + 6 at the latest, and its fade-out
+      const runs = {};
+      for (const scuttle of [1, 0]) {
+        const values = { ...base, scuttle };
+        const params = Object.fromEntries(Object.entries(values).map(([name, v]) => [name, tools.KINDS.includes(name) ? [[0, 0], [1, v]] : [[0, v]]]));
+        const profile = { format: 1, name: 'apparitions-leave', class: 'test', about: 'Made by a test.', effects: [{ effect: 'apparitions', standing: 'guessed', source: 'For a test.', params }] };
+        const clip = window.sensorium.clip(profile, { seeds: [seed] });
+        try {
+          clip.frame(image, 1, {}, { seconds: moment.t });
+          const first = tools.seen.placed.map((p) => ({ key: p.key, pose: p.pose }));
+          clip.frame(image, 1, {}, { seconds: late });
+          runs[scuttle] = { first, late: tools.seen.placed.map((p) => ({ key: p.key, pose: p.pose })) };
+        } finally {
+          clip.dispose();
+        }
+      }
+      const held = tools.onScreen(new tools.Schedule(seed), late, { ...base, scuttle: 1 }).map((t) => `${t.e.s} ${t.e.n}`);
+      return { seed, key: `${moment.e.s} ${moment.e.n}`, t: moment.t, late, held, runs };
+    }
+    return null;
+  });
+  assert.ok(got, 'no seed had a long-lived spider alone');
+  console.log(`# seed ${got.seed}: spider ${got.key} found at ${got.t} s, looked for at ${got.late.toFixed(2)} s`);
+  assert.deepEqual(got.runs[1].first, [{ key: got.key, pose: 'scuttles' }]);
+  assert.ok(got.held.includes(got.key), 'the schedule no longer holds the spider');
+  assert.deepEqual(got.runs[1].late, [], 'the scuttling spider is still drawn after it has left');
+  assert.deepEqual(got.runs[0].late, [{ key: got.key, pose: 'still' }], 'the spider that does not scuttle is not drawn');
+});
+
+test('FX-53: a figure keeps its stir from the frame its place is found, and is posed by the beats of that value', async () => {
+  await installMottle(session.page);
+  const got = await keptOn(session.page, { kind: 'figures', first: { stir: 1 }, then: { stir: 0 } });
+  assert.ok(got, 'no seed had one figure on screen for two seconds');
+  const e = got.e;
+  const beats = movesOf(e, 1);
+  let moving = 0;
+  for (const f of got.frames) {
+    const p = f[0];
+    assert.equal(p.kept.stir, 1);
+    const pose = poseOf(e, { x: p.x, y: p.y }, p.t, 360, 640, p.kept);
+    const still = poseOf(e, { x: p.x, y: p.y }, p.t, 360, 640, { ...p.kept, stir: 0 });
+    const inBeat = beats.some((b) => b.moving && b.start < p.t && (b.kind === 'glide' || p.t < b.end));
+    const moved = pose.ax !== still.ax || pose.sway !== still.sway || pose.head.some((v) => v !== 0) || pose.arms.some((v) => v !== 0);
+    assert.equal(moved, inBeat, `at ${p.t}: moved ${moved}, in a moving beat ${inBeat}`);
+    if (moved) moving++;
+  }
+  console.log(`# seed ${got.seed}: ${moving} of ${got.frames.length} frames in a movement`);
+  assert.ok(moving >= 1);
+});
+
+// FX-54: things that move, round two, from the second model's readings (replies 049 and 050), guessed for the page.
+
+test('FX-54: over 10 minutes of the schedule every figure is held 1 to 4.5 s, every walker 2.2 to 4 and every insect 0.4 to 1.6', () => {
+  const ranges = { figures: [1, 4.5], walkers: [2.2, 4], insects: [0.4, 1.6] };
+  const counts = { figures: 0, walkers: 0, insects: 0 };
+  for (const seed of [0, 1, 7]) {
+    const schedule = new Schedule(seed);
+    schedule.at(600, capOf(1));
+    for (const e of schedule.events) {
+      if (e.start < 0 || e.start > 600 || !ranges[e.kind]) continue;
+      const [low, high] = ranges[e.kind];
+      assert.ok(e.hold >= low && e.hold <= high, `seed ${seed}, a ${e.kind} held ${e.hold} s`);
+      counts[e.kind]++;
+    }
+  }
+  console.log(`# held: ${JSON.stringify(counts)}`);
+  assert.ok(counts.figures > 100 && counts.walkers > 20 && counts.insects > 100);
+});
+
+test('FX-54: over 2,000 beats at stir 1 no figure turns its head, and lean, arm and glide come 0.3, 0.1 and 0.6 of the time', () => {
+  const tally = { lean: 0, arm: 0, glide: 0, head: 0 };
+  let beats = 0;
+  for (let n = 0; beats < 2000; n++) {
+    for (const b of movesOf(eventAt(6, 'figures', n), 1)) {
+      tally[b.kind]++;
+      beats++;
+    }
+  }
+  console.log(`# ${beats} beats: ${JSON.stringify(tally)}`);
+  assert.equal(tally.head, 0, 'a head turn');
+  for (const [kind, share] of [['lean', 0.3], ['arm', 0.1], ['glide', 0.6]]) {
+    assert.ok(Math.abs(tally[kind] / beats - share) <= 0.05, `${kind}: ${(tally[kind] / beats).toFixed(3)} of the beats`);
+  }
+});
+
+test('FX-54: at the stride\'s widest each arm swings at least as far as the leg\'s half-angle, against its leg', () => {
+  const degrees = Math.PI / 180;
+  // The half-angles walkOf gives: 13 to 25 degrees over its range of speeds and steps, and its clamps, 12 and 28.
+  const halves = [12, 13, 15, 17, 19, 21, 23, 25, 28];
+  let lowest = Infinity;
+  let highest = 0;
+  for (const h of halves) {
+    const half = h * degrees;
+    const [t1, , a1, t2, , a2] = strideOf(0, half); // the stride's widest: the first leg forward, the second back
+    assert.ok(Math.abs(Math.abs(t1) - half) < 1e-12 && Math.abs(Math.abs(t2) - half) < 1e-12);
+    for (const [thigh, arm] of [[t1, a1], [t2, a2]]) {
+      assert.ok(Math.abs(arm) >= half - 1e-12, `half-angle ${h}: an arm at ${(arm / degrees).toFixed(2)} degrees`);
+      assert.ok(Math.sign(arm) === -Math.sign(thigh), 'an arm swings with its leg');
+      lowest = Math.min(lowest, Math.abs(arm) / degrees);
+      highest = Math.max(highest, Math.abs(arm) / degrees);
+    }
+  }
+  // And the half-angles of real walks lie in that range.
+  let low = Infinity;
+  let high = 0;
+  for (let n = 0; n < 400; n++) {
+    const { half } = walkOf(eventAt(2, 'figures', n), { cross: 1, found: { x: 100, y: 0 } }, W, H);
+    low = Math.min(low, half / degrees);
+    high = Math.max(high, half / degrees);
+  }
+  console.log(`# arms at the widest ${lowest.toFixed(1)} to ${highest.toFixed(1)} degrees; walks' half-angles ${low.toFixed(1)} to ${high.toFixed(1)}`);
+  assert.ok(low >= 12 && high <= 28);
+});
+
+test('FX-54: a scuttling spider\'s heading turns by at most 40 degrees from one frame to the next at 30 frames a second, over 60 seconds, and it runs the way it faces', () => {
+  const sides = [{ x: 0.04 * W, y: H / 2 }, { x: 0.96 * W, y: H / 2 }, { x: W / 2, y: 0.04 * H }, { x: W / 2, y: 0.96 * H }];
+  let worst = 0;
+  let frames = 0;
+  let turning = 0;
+  let astray = 0;
+  let running = 0;
+  for (const [i, found] of sides.entries()) {
+    for (const n of [0, 1, 2]) {
+      const e = eventAt(11 + i, 'spiders', n, 4);
+      e.end = e.start + 60;
+      const kept = { stir: 0, cross: 0, scuttle: 1, found };
+      let last = null;
+      for (let f = 1; f < 60 * 30; f++) {
+        const angle = poseOf(e, found, e.start + f / 30, H, W, kept).angle;
+        // In a run its middle moves along its heading (the angle less a quarter turn), within 5 degrees.
+        const a = middleOf(e, found, e.start + f / 30, H, W, kept);
+        const b = middleOf(e, found, e.start + f / 30 + 0.002, H, W, kept);
+        if (scuttleOf(e, found, f / 30, W, H).running && Math.hypot(b.x - a.x, b.y - a.y) > 0.01) {
+          const facing = poseOf(e, found, e.start + f / 30 + 0.001, H, W, kept).angle - Math.PI / 2;
+          const off = Math.abs(Math.atan2(Math.sin(Math.atan2(b.y - a.y, b.x - a.x) - facing), Math.cos(Math.atan2(b.y - a.y, b.x - a.x) - facing))) * (180 / Math.PI);
+          astray = Math.max(astray, off);
+          running++;
+          assert.ok(off <= 5, `spider ${i} ${n} at frame ${f}: it runs ${off.toFixed(1)} degrees off the way it faces`);
+        }
+        if (last !== null) {
+          const turn = Math.abs(Math.atan2(Math.sin(angle - last), Math.cos(angle - last))) * (180 / Math.PI);
+          worst = Math.max(worst, turn);
+          if (turn > 1) turning++;
+          assert.ok(turn <= 40, `spider ${i} ${n} at frame ${f}: turned ${turn.toFixed(1)} degrees in a frame`);
+          frames++;
+        }
+        last = angle;
+      }
+    }
+  }
+  console.log(`# ${frames} frames, ${turning} turning by more than a degree; the most in a frame ${worst.toFixed(1)} degrees; ${running} frames running, at most ${astray.toFixed(2)} degrees off the way it faces`);
+  assert.ok(turning > 200 && worst > 10 && running > 1000);
+});
+
+/** The deliriant draft's apparitions curves, and their values at `x` of its slider. */
+const DRAFT = JSON.parse(fs.readFileSync(new URL('../profiles/deliriants-draft.json', import.meta.url), 'utf8')).effects.find((x) => x.effect === 'apparitions').params;
+function draftAt(x, extra = {}) {
+  const curve = (points) => {
+    if (x <= points[0][0]) return points[0][1];
+    for (let i = 1; i < points.length; i++) {
+      const [x0, y0] = points[i - 1];
+      const [x1, y1] = points[i];
+      if (x <= x1) return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+    }
+    return points.at(-1)[1];
+  };
+  return { ...Object.fromEntries(Object.entries(DRAFT).map(([k, p]) => [k, curve(p)])), ...extra };
+}
+
+// The rise from 0 s and the rise from 20 s: the old reset (the schedule laid again when a kind turned on) let things
+// pop in on the second, not the first (at 25.03 s a spider grew by 0.2 in a frame, measured on the code before FX-54).
+test('FX-54: along a rise from 0 to 1 over 10 s no figure, walker or spider pops in: its share grows by at most 0.15 a frame', () => {
+  assert.equal(draftAt(0.5).busy, 1);
+  let worst = 0;
+  let things = 0;
+  for (const from of [0, 20]) for (let seed = 0; seed < 40; seed++) {
+    const schedule = new Schedule(seed);
+    let before = new Map();
+    for (let i = 0; i <= 30 * (from + 10); i++) {
+      const now = new Map();
+      for (const t of onScreen(schedule, i / 30, draftAt(Math.max(i / 30 - from, 0) / 10))) {
+        if (t.e.kind === 'insects') continue;
+        const key = `${t.e.s} ${t.e.n}`;
+        now.set(key, t.share);
+        const grew = t.share - (before.get(key) ?? 0);
+        worst = Math.max(worst, grew);
+        assert.ok(grew <= 0.15, `seed ${seed}, a ${t.e.kind} ${key} at ${(i / 30).toFixed(3)} s grew from ${before.get(key) ?? 0} to ${t.share}`);
+      }
+      for (const key of now.keys()) if (!before.has(key)) things++;
+      before = now;
+    }
+  }
+  console.log(`# 40 seeds, two rises, ${things} things came in; the most a share grew in a frame ${worst.toFixed(3)}`);
+  assert.ok(things > 100);
+});
+
+test('FX-54: at scuttle 0 no insect stops; at 1 every insect stops once, for 0.1 to 0.3 s and no more than 0.35 of its hold, its middle still', () => {
+  const place = { x: 480, y: 270 };
+  const dt = 0.002;
+  let checked = 0;
+  let shortest = Infinity;
+  let longest = 0;
+  for (const seed of [0, 1, 7]) {
+    for (let n = 0; n < 80; n++) {
+      const e = eventAt(seed, 'insects', n, 2);
+      for (const scuttle of [0, 1]) {
+        const kept = { stir: 0, cross: 0, scuttle, found: place };
+        assert.equal(postureOf(e, kept), scuttle ? 'scuttles' : 'still');
+        // The spells over which its middle does not move at all.
+        const spells = [];
+        let last = null;
+        let spell = 0;
+        for (let t = e.start + dt; t < e.end - dt / 2; t += dt) {
+          const m = middleOf(e, place, t, H, W, kept);
+          if (last && m.x === last.x && m.y === last.y) spell += dt;
+          else if (spell > 0) { spells.push(spell); spell = 0; }
+          last = m;
+        }
+        if (spell > 0) spells.push(spell);
+        if (!scuttle) {
+          assert.deepEqual(spells, [], `seed ${seed}, insect ${n} stopped at scuttle 0`);
+          continue;
+        }
+        assert.equal(spells.length, 1, `seed ${seed}, insect ${n}: ${spells.length} stops`);
+        const [stop] = spells;
+        assert.ok(stop >= 0.1 - 2 * dt && stop <= 0.3 + 2 * dt, `seed ${seed}, insect ${n}: stopped ${stop} s`);
+        assert.ok(stop <= 0.35 * e.hold + 2 * dt, `seed ${seed}, insect ${n}: stopped ${stop} s of a hold of ${e.hold}`);
+        shortest = Math.min(shortest, stop);
+        longest = Math.max(longest, stop);
+        checked++;
+      }
+    }
+  }
+  console.log(`# ${checked} insects stopped once each, for ${shortest.toFixed(3)} to ${longest.toFixed(3)} s`);
+  assert.ok(checked === 240);
+});
+
+test('FX-54: a walker\'s feet move 0.20 to 0.32 of the height, 35 to 55 degrees above the horizontal, toward the nearer side, as it shrinks by 0.2 to 0.25', () => {
+  let checked = 0;
+  const seen = { reach: [Infinity, 0], up: [Infinity, 0], shrink: [Infinity, 0] };
+  const widen = (k, v) => { seen[k] = [Math.min(seen[k][0], v), Math.max(seen[k][1], v)]; };
+  for (const seed of [0, 1, 7]) {
+    for (let n = 0; n < 100; n++) {
+      const e = eventAt(seed, 'walkers', n, 3);
+      for (const [found, side] of [[{ x: 200, y: 400 }, -1], [{ x: 700, y: 400 }, 1], [{ x: W / 2, y: 400 }, 1]]) {
+        for (const kept of [{ stir: 0, cross: 0, scuttle: 0, found }, undefined]) {
+          const a = poseOf(e, found, e.start, H, W, kept);
+          const b = poseOf(e, found, e.end, H, W, kept);
+          const mid = poseOf(e, found, (e.start + e.end) / 2, H, W, kept);
+          const dx = b.ax - a.ax;
+          const rise = a.ay - b.ay; // up the picture
+          const reach = Math.hypot(dx, rise) / H;
+          const up = (Math.atan2(rise, Math.abs(dx)) * 180) / Math.PI;
+          const shrink = 1 - b.size / a.size;
+          assert.ok(reach >= 0.2 - 1e-9 && reach <= 0.32 + 1e-9, `a walk of ${reach} of the height`);
+          assert.ok(up >= 35 - 1e-9 && up <= 55 + 1e-9, `a walk ${up} degrees above the horizontal`);
+          assert.equal(Math.sign(dx), side, `from ${found.x}, it walked ${dx} across`);
+          assert.ok(shrink >= 0.2 - 1e-9 && shrink <= 0.25 + 1e-9, `it shrank by ${shrink}`);
+          // At an even pace: half way through its life it is half way along.
+          assert.ok(Math.abs(mid.ax - (a.ax + b.ax) / 2) < 1e-6 && Math.abs(mid.ay - (a.ay + b.ay) / 2) < 1e-6);
+          widen('reach', reach);
+          widen('up', up);
+          widen('shrink', shrink);
+          checked++;
+        }
+      }
+    }
+  }
+  console.log(`# ${checked} walks: ${JSON.stringify(Object.fromEntries(Object.entries(seen).map(([k, [a, b]]) => [k, [+a.toFixed(3), +b.toFixed(3)]])))}`);
+});
+
+test('FX-54: along a rise, the things on screen and their poses at 12 s reached directly equal those reached frame by frame from 0', () => {
+  const values = (t) => draftAt(Math.min(t / 10, 1), { stir: 0.55, cross: 0.2, scuttle: 0.6 });
+  const keptOf = (e) => ({ stir: 0.55, cross: 0.2, scuttle: 0.6, found: { x: 60 + ((97 * e.s + 31 * e.n) % 840), y: 120 + ((53 * e.n) % 360) }, foundAt: e.start });
+  const posesAt = (things, t) => things.map(({ e, share }) => ({ key: `${e.s} ${e.n}`, share, pose: poseOf(e, keptOf(e).found, t, H, W, keptOf(e)) }));
+  for (const seed of [0, 1, 7]) {
+    const inOrder = new Schedule(seed);
+    let last = null;
+    for (let i = 0; i <= 360; i++) last = posesAt(onScreen(inOrder, i / 30, values(i / 30)), i / 30);
+    const direct = posesAt(onScreen(new Schedule(seed), 12, values(12)), 12);
+    assert.ok(direct.length >= 1);
+    assert.deepEqual(direct, last, `seed ${seed}`);
+  }
+});
+
+/** Draws a spider alone on a picture whose left half is a dark mottle (levels 6 to 14) and right half a lit one (100 to
+ *  160), for the first of `seeds` with a scuttling spider found on the left half whose run takes it wholly onto the right.
+ *  Returns, for each frame with it there at a share of 0.25 or more, the pixels of its box on the right half lighter
+ *  than the input by 8 levels or more. */
+function spiderCrossing(page, seeds) {
+  return page.evaluate(async (seeds) => {
+    const tools = await import('./effects/apparitions.js');
+    const dark = window.mottleOf(6, 14);
+    const lit = window.mottleOf(100, 160);
+    const width = 640, height = 360;
+    const image = new ImageData(width, height);
+    for (let k = 0; k < width * height; k++) {
+      const from = k % width < width / 2 ? dark : lit;
+      for (let c = 0; c < 4; c++) image.data[4 * k + c] = from.data[4 * k + c];
+    }
+    const values = { figures: 0, walkers: 0, spiders: 1, insects: 0, busy: 1, blur: 0.004, dark: 0, stir: 0, cross: 0, scuttle: 1 };
+    const params = Object.fromEntries(Object.entries(values).map(([name, v]) => [name, tools.KINDS.includes(name) ? [[0, 0], [1, v]] : [[0, v]]]));
+    const profile = { format: 1, name: 'apparitions-crossing', class: 'test', about: 'Made by a test.', effects: [{ effect: 'apparitions', standing: 'guessed', source: 'For a test.', params }] };
+    for (const seed of seeds) {
+      const schedule = new tools.Schedule(seed);
+      for (let t = 5; t < 120; t += 0.5) {
+        const things = tools.onScreen(schedule, t, values);
+        const e = things.find((x) => x.e.start > t - 0.5)?.e;
+        if (!e || things.length !== 1) continue;
+        const clip = window.sensorium.clip(profile, { seeds: [seed] });
+        const frames = [];
+        try {
+          clip.frame(image, 1, {}, { seconds: t });
+          const placed = tools.seen.placed.find((p) => p.key === `${e.s} ${e.n}`);
+          if (!placed || placed.x >= width / 2 || placed.pose !== 'scuttles') continue;
+          const size = tools.sizeOf(e) * height;
+          for (let f = 1; f <= 6 * 30; f++) {
+            const at = t + f / 30;
+            const m = tools.middleOf(e, placed, at, height, width, placed.kept);
+            const share = tools.shownOf(e, placed.kept, at) * tools.weightOf(1, e.p) * tools.solidOf(e);
+            if (m.x - 0.6 * size < width / 2 || share < 0.25) continue;
+            const drawn = clip.frame(image, 1, {}, { seconds: at });
+            let lighter = 0;
+            for (let y = Math.max(0, Math.floor(m.y - 0.6 * size)); y < Math.min(height, Math.ceil(m.y + 0.6 * size)); y++) {
+              for (let x = Math.max(width / 2, Math.floor(m.x - 0.6 * size)); x < Math.min(width, Math.ceil(m.x + 0.6 * size)); x++) {
+                const i = 4 * (y * width + x);
+                const l = (d) => 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+                if (l(drawn.data) - l(image.data) >= 8) lighter++;
+              }
+            }
+            frames.push({ at, x: m.x, share, lighter });
+          }
+        } finally {
+          clip.dispose();
+        }
+        if (frames.length) return { seed, key: `${e.s} ${e.n}`, found: t, frames };
+      }
+    }
+    return null;
+  }, seeds);
+}
+
+test('FX-54: a spider that runs from dark ground onto lit ground stays seen: its box there is lighter than the input by 8 levels in 50 pixels or more', async () => {
+  await installMottle(session.page);
+  const got = await spiderCrossing(session.page, Array.from({ length: 40 }, (_, i) => i + 1));
+  assert.ok(got, 'no seed had a scuttling spider run from the dark half onto the lit half');
+  const counts = got.frames.map((f) => f.lighter);
+  console.log(`# seed ${got.seed}, spider ${got.key} found at ${got.found} s: ${got.frames.length} frames on the lit half, ${Math.min(...counts)} to ${Math.max(...counts)} pixels 8 levels lighter`);
+  for (const f of got.frames) assert.ok(f.lighter >= 50, `at ${f.at.toFixed(2)} s, at x ${f.x.toFixed(0)} and a share of ${f.share.toFixed(2)}: only ${f.lighter} pixels 8 levels lighter`);
 });
 
 test('no console errors or failed requests while the apparitions were drawn', () => {

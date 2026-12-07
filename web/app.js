@@ -409,7 +409,7 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   // Closed eyes (FX-47): the `closed` list's values and the field's grey at this frame, and the visitor's button. While the
   // camera warms the eyes are held open (`open`), so that its frames are shown as they are whatever the profile's blinks say.
   const closing = profile.closed ? { closedValues: closedValues(profile, now, seconds, intensity, heardNow(seconds)), light: closedLight(profile, now) } : {};
-  const out = state.session.session.frame(image, values, info, { blocks: true, damp, read: false, timing, dark, ...closing, eyes: eyesNow(), open: warming });
+  const out = state.session.session.frame(image, values, info, { blocks: true, damp, read: false, timing, dark, ...closing, eyes: eyesNow(), open: warming, intensity: now });
   const figures = state.guard.finish(out.blocks, seconds, repeat);
   // The frame's eye weight `w` holds the profile's blinks and the visitor's button; the first new frame with the eyes open again
   // after they were shut sets `rest` to 0.
@@ -719,6 +719,8 @@ let eyesFrame = 0;
  * from where it was to 1 over EYES_RAMP seconds after a press and falls to 0 as fast after a release. `since` (`e_p`) is the wall
  * seconds since `p` reached 1 in this hold (0 until it has: a press starts it again), and holds its value after a release.
  * `seconds` is the closed picture's clock: the wall seconds since the page loaded.
+ * Once the button is let go it also gives `from`, `p` at the release, and `gone`, the seconds since the release, for the linger
+ * (WB-50). While it is held it gives neither, so the button lingers not at all.
  */
 function eyesState(now = performance.now() / 1000) {
   const gone = Math.max(now - eyes.at, 0);
@@ -726,13 +728,23 @@ function eyesState(now = performance.now() / 1000) {
     const reached = eyes.at + (1 - eyes.from) * EYES_RAMP;
     return { p: Math.min(1, eyes.from + gone / EYES_RAMP), since: now >= reached ? now - reached : 0, seconds: now };
   }
-  return { p: Math.max(0, eyes.from - gone / EYES_RAMP), since: eyes.since, seconds: now };
+  return { p: Math.max(0, eyes.from - gone / EYES_RAMP), since: eyes.since, seconds: now, from: eyes.from, gone };
 }
 
-/** What a frame is drawn with: the button's state while `p` is above 0, null otherwise. */
+/** The chosen profile's `closed.linger` in seconds (WB-50), 0 with none (a single effect has no `closed`). */
+function lingerNow() {
+  return state.profile?.closed?.linger ?? 0;
+}
+
+/** Whether the button's state at this wall time still asks for a draw: `p` above 0, or its linger running (WB-50). */
+function eyesShowing(button) {
+  return button.p > 0 || (button.from > 0 && button.gone < lingerNow());
+}
+
+/** What a frame is drawn with: the button's state while `p` is above 0 or its linger runs (WB-50), null otherwise. */
 function eyesNow() {
   const now = eyesState();
-  return now.p > 0 ? now : null;
+  return eyesShowing(now) ? now : null;
 }
 
 // ---- versions (WB-48) ----
@@ -780,16 +792,16 @@ function setEyes(shut) {
 }
 
 /**
- * While `p` is above 0, or the button is held, a still picture or a paused video is drawn again every animation frame, so that
- * the scene goes and the closed picture moves on its own clock; a playing video's own frames do it. One more draw after `p`
- * has come back to 0 shows the open picture.
+ * While `p` is above 0, the button is held or its linger runs (WB-50), a still picture or a paused video is drawn again every
+ * animation frame, so that the scene goes and the closed picture moves on its own clock; a playing video's own frames do it.
+ * One more draw after `p` has come back to 0 and the linger has run out shows the open picture.
  */
 function eyesLoop() {
   if (eyesFrame) return;
   const step = () => {
     eyesFrame = 0;
     if (!playing() && api) draw();
-    if (eyes.held || eyesState().p > 0) eyesFrame = requestAnimationFrame(step);
+    if (eyes.held || eyesShowing(eyesState())) eyesFrame = requestAnimationFrame(step);
   };
   eyesFrame = requestAnimationFrame(step);
 }

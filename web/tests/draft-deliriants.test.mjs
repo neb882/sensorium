@@ -39,9 +39,9 @@ function curveAt(points, x) {
   return points.at(-1)[1];
 }
 const entry = (name) => data.effects.find((e) => e.effect === name);
-const STRENGTHS = { apparitions: ['figures', 'walkers', 'spiders', 'insects'], projections: ['panels', 'drawing', 'frames'] };
+const STRENGTHS = { 'long-shadows': ['amount'], twitches: ['amount'], apparitions: ['figures', 'walkers', 'spiders', 'insects'], projections: ['panels', 'drawing', 'frames'] };
 
-test('the draft holds both prototypes; at 0.2 they draw nothing, and at 1 every kind and every projection is on', () => {
+test('the draft holds its prototypes; at 0.2 they draw nothing, and at 1 every kind, every projection, the twitches and the long shadows are on', () => {
   for (const [name, keys] of Object.entries(STRENGTHS)) {
     const use = entry(name);
     assert.ok(use, `the draft has ${name}`);

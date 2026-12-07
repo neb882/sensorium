@@ -56,10 +56,37 @@ scenes and took these into the drafts: for psilocybin and LSD the lower `texture
 blur with `solid` 0.46. Not taken: every change to `colour-shifting`, `tint`, `warmth`, `vividness` and
 `chromatic-aberration`, which turn hues, and `projections` after the dimming and the loss of colour, which showed a
 page in full colour in a dim brown room. Do not propose a turned hue for open eyes again in these two drafts.
-Reply 046's parts A and B are in (merged 2026-12-06).
-**The order now:** finish the part you are on; then request 048's part A (three orders being built tonight rest on its timings: how fast a view builds at rest and how far it falls back at a blink or a move) and its parts B and C; then what is left of request 046's part C and request 047's parts A to E in their order; then request 048's parts D and E. Part B of 045 is not to be done
-again. For 046's part C start a new branch `gm-046` from `origin/main` as it then is; `gm-045` is not tuned further.
-Your branch `gm-044` is not tuned further.
+Reply 046's parts A and B are in (merged 2026-12-06). Replies 046 (part C), 047 and 048 are whole (merged 2026-12-07,
+early hours). The main session has yet to try the drafts on `gm-046`.
+12. `049-how-the-things-in-deliriant-rooms-move.request.md` (2026-12-07, on the owner's ask for shadow figures that
+    move): how the figures, spiders and insects in five deliriant works move, measured. No render. Reply 049 is whole
+    (merged 2026-12-07, about 02:00). Its part B's figures replaced FX-53's guesses for the glide, the lean, the walk's
+    speed and the spiders' runs; its section 5 is kept as later work.
+
+13. `050-the-drafts-moving-things-beside-the-five-works.request.md` (2026-12-07): the deliriant draft's moving
+    things, drawn by the page from `main` (FX-53), beside the five works of request 049. A render and videos watched.
+    Reply 050 is whole (parts A to C, merged 2026-12-07, 03:48 UTC). Its findings are in FX-54
+    (`docs/work-orders/FX-54-things-that-move-round-two.md`). Its proposals for `stir` and `scuttle` are to be taken
+    once FX-54 is built. `cross` stays 0.2, because the owner asked to see figures walk. The blinks were spaced out
+    in the draft (`every` 20, `uneven` 0.35), since they hid a third of each clip.
+
+14. `051-effects-and-the-moving-camera.request.md` (2026-12-07): whether the references' patterns stick to the scene
+    while the camera moves, and whether they shrink with depth, then the psilocybin and LSD drafts over a moving
+    camera. Videos watched and a render. It feeds the order, after the weekly reset, that makes effects follow the
+    camera (the owner's first pick of 2026-12-06). Reply 051 is whole (merged 2026-12-07, 05:16 UTC; recorded in
+    `docs/REFERENCES.md`, "Effects while the camera moves, and with depth").
+15. `052-depth-trial-and-the-first-references-trails.request.md` (2026-12-07): part A, a trial of small depth models
+    on the owner's computer (licence, size, speed on the graphics card, the processor and a browser, and where the
+    depth is right and wrong over the five scenes and a moving clip); part B, video 1's trails, the ketamine state's
+    doubled copies and the warps after the first 15 seconds of each state. It feeds the depth half of the owner's
+    first pick, after the weekly reset. Reply 052 is whole (parts A and B and the sheet on `gm-052`, merged 2026-12-07,
+    13:05 UTC; recorded in `docs/REFERENCES.md`, "A depth trial, and video 1's trails, copies and later warps").
+16. `053-the-drafts-warps-and-trails-on-video-1s-scale.request.md` (2026-12-07): the five drafts drawn by the page over
+    a still, at 0.5, 0.75 and 1, and measured as reply 052 part B measured video 1, so that each draft can be set
+    beside its state.
+
+**The order now:** request 053. Part B of 045 is not to be done again. `gm-044`, `gm-045` and `gm-046` are not tuned
+further.
 
 **Looking for work by yourself (the owner's word of 2026-12-06: "let gemini keep polling overnight").** Until the
 owner says otherwise you need not wait to be told. When you finish a part, and when nothing is left to do, fetch

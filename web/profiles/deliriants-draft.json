@@ -48,6 +48,54 @@
       }
     },
     {
+      "effect": "long-shadows",
+      "standing": "guessed",
+      "source": "FX-52 (2026-12-06): viewers of deliriant replications single out a shadow that slowly grows long (\"the fan's shadow becoming long is too accurate\"), in a model's description of works that nobody here has watched (docs/research/outside-searches/gemini-chat.md); Nothing flows and nothing is patterned: the dark of one shadow reaches out in one direction, over 14 seconds, holds 4, draws back over 3 and rests 5, then another place and another direction. Nothing below 0.5 of the slider, then `amount` up to 0.85 at the top, which reaches about 0.15 of the height (1 and 0.18 until 2026-12-07; reply 048, part C, measured shadows that grow to 0.10 to 0.16 of the height over 10 to 15 seconds and draw back over 2 to 4, by the second model's reading); the other figures (14 seconds, a disc of 0.3 of the height, dark under 0.12 in linear light) are the order's guesses. First in the list, after the drifting and before the blur. The seed of each effect is taken from its place in the list, so putting this entry in moved every effect after it (the blur, projections, apparitions, jolts, blinks) to another seed than before, as another version of the page would: a side-by-side clip against the draft before FX-52 differs in more than this effect. Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            0
+          ],
+          [
+            1,
+            0.85
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "twitches",
+      "standing": "guessed",
+      "source": "FX-52 (2026-12-06): viewers of deliriant replications single out ordinary things in the room that give small sudden twitches, in a model's description of works that nobody here has watched (docs/research/outside-searches/gemini-chat.md); Now and then, every 3.5 seconds more or less (6 until 2026-12-07; reply 048, part C, timed twitches about every 2.5 to 4 seconds in two references, by the second model's reading) (made up to 0.6 of itself longer or shorter, never under a second), a patch of 0.12 of the height, where the scene's light changes most, is read from 0.012 of the height away for a tenth of a second and then from its own place again. Nothing below 0.5 of the slider, then `amount` up to 1 at the top. Second in the list, after the long shadows and before the blur. The seed of each effect is taken from its place in the list, so putting this entry in moved every effect after it (the blur, projections, apparitions, jolts, blinks) to another seed than before, as another version of the page would: a side-by-side clip against the draft before FX-52 differs in more than this effect. Guessed; nobody has rated it.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            0
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "every": [
+          [
+            0,
+            3.5
+          ]
+        ]
+      }
+    },
+    {
       "effect": "visual-acuity-suppression",
       "standing": "guessed",
       "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): soft all over and softer toward the edges. A round blur, stronger at the outer part (place -0.4): 0.006 of the height at 0.2, 0.011 at 0.5, 0.015 at 1. The things come after it with a softness of their own. Guessed; nobody has rated it.",
@@ -320,7 +368,7 @@
     {
       "effect": "apparitions",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): shadow figures, small walking figures, pale spiders and darting insects in the dark parts of the room, four or five at the busiest and never none. A page prototype (FX-40). Insects from 0.3, spiders from 0.4, walking figures from 0.45 and standing figures from 0.5, each whole at 1; up to five at once. Laid on after the blur, the dimming and the mist and before the edge, with a blur of their own of 0.01 of the height, so that the room's haze does not wash them out (DR-07's stills: laid on before the haze they could not be seen). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: dark 0.2 (was 0.5) and blur 0.005 (was 0.01), so that a figure may stand on middling ground and keeps its outline. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): shadow figures, small walking figures, pale spiders and darting insects in the dark parts of the room, four or five at the busiest and never none. A page prototype (FX-40). Insects from 0.3, spiders from 0.4, walking figures from 0.45 and standing figures from 0.5, each whole at 1; up to five at once. Laid on after the blur, the dimming and the mist and before the edge, with a blur of their own of 0.01 of the height, so that the room's haze does not wash them out (DR-07's stills: laid on before the haze they could not be seen). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: dark 0.2 (was 0.5) and blur 0.005 (was 0.01), so that a figure may stand on middling ground and keeps its outline. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-07, FX-53: things that move, on the owner's ask for shadow figures that move their body and sometimes walk across the room. `stir` 0.4, so that about two figures in three move once or more while seen (reply 049 counted 14 of 21 in five works); `cross` 0.2, so that one figure in five walks across the room side-on (reply 049 counted 2 or 3 of 23 that walk, all seen from behind; more here because the owner asked to see it); `scuttle` 0.4 (reply 049 counted about 30 percent of the small things stopping and going). Guessed; nobody has rated it. Since 2026-12-07, after FX-54 (shorter stays, no head turn, insects that stop): `stir` 0.55 and `scuttle` 0.6, as reply 050 proposed (0.55 to 0.65 each), since the draft's figures had moved less often than the works' and no scuttling spider was seen in its clips; `cross` stays 0.2 (the reply proposed 0.12 to 0.15), because the owner asked to see figures walk. Guessed; nobody has rated it.",
       "params": {
         "insects": [
           [
@@ -410,6 +458,24 @@
           [
             0,
             0.2
+          ]
+        ],
+        "stir": [
+          [
+            0,
+            0.55
+          ]
+        ],
+        "cross": [
+          [
+            0,
+            0.2
+          ]
+        ],
+        "scuttle": [
+          [
+            0,
+            0.6
           ]
         ]
       }
@@ -553,7 +619,7 @@
     {
       "effect": "blinks",
       "standing": "guessed",
-      "source": "A guess from reference video 5 as a second model timed it (docs/exchange/041-what-is-behind-closed-eyes.reply.md, 'Blinks and spells'): the eyes close from top and bottom for 3 to 12 seconds between open stretches of 10 to 30. No rating.",
+      "source": "A guess from reference video 5 as a second model timed it (docs/exchange/041-what-is-behind-closed-eyes.reply.md, 'Blinks and spells'): the eyes close from top and bottom for 3 to 12 seconds between open stretches of 10 to 30. No rating. 2026-12-07: `every` 20 (was 14) and `uneven` 0.35 (was 0.7). With a shut of up to 6 seconds and 0.6 to close and open, blinks 14 seconds apart left the eyes open about 7 seconds at the top, and a gap could shrink to about 4, where reply 041 timed open stretches of 10 to 30; the second model's clips of reply 050 had the eyes shut for 32 and 42 percent of their length, which hid most of the moving figures. Now the eyes stay open 6 to 20 seconds at the top between blinks (20 is the most `every` takes). Guessed; nobody has rated it.",
       "params": {
         "closed": [
           [
@@ -572,13 +638,13 @@
         "every": [
           [
             0,
-            14
+            20
           ]
         ],
         "uneven": [
           [
             0,
-            0.7
+            0.35
           ]
         ],
         "close": [
@@ -763,7 +829,7 @@
     {
       "effect": "heartbeat",
       "standing": "guessed",
-      "source": "docs/SOUND.md: video 5's slow heartbeat. AU-10: none below intensity 0.4, 0.4 at 0.5 and 0.8 at 1, slowing from 55 to 48 beats a minute. Guessed; nobody has listened to it.",
+      "source": "docs/SOUND.md: video 5's slow heartbeat. AU-10: none below intensity 0.4, 0.4 at 0.5 and 0.8 at 1, quickening from 72 to 84 beats a minute (slowing from 55 to 48 until 2026-12-07; reply 048, part C, measured about 76 a minute, 67 to 92, in the references' heartbeats, by the second model's reading). Guessed; nobody has listened to it.",
       "params": {
         "amount": [
           [
@@ -786,11 +852,11 @@
         "rate": [
           [
             0,
-            55.0
+            72.0
           ],
           [
             1,
-            48.0
+            84.0
           ]
         ]
       }

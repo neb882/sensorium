@@ -1,6 +1,6 @@
 # The pictures in the README
 
-Four of the six pictures here are made by the project's own code, from two freely licensed pictures. The other two are
+Six of the eight pictures here are made by the project's own code, from two freely licensed pictures. The other two are
 those pictures.
 
 ## The moss photograph
@@ -44,6 +44,8 @@ scale=640:360:flags=lanczos -pix_fmt rgb24 forest.png`. No other part of the vid
 | `profiles.jpg` | The forest frame through each profile in `web/profiles/index.json`, one row each: unaltered, then at intensity 0.25, 0.5, 0.75 and 1, drawn by the page's own API as the profiles are made (not with reduced flashing). | `node tools/readme_screenshots.mjs` |
 | `page.jpg` | The page at 1280 by 800, with "Reduce flashing" chosen, the forest frame chosen as the picture and the LSD draft at intensity 0.75. | `node tools/readme_screenshots.mjs` |
 | `phone.jpg` | The same at 390 by 844. | `node tools/readme_screenshots.mjs` |
+| `wb-50-linger.jpg` | WB-50's look: the LSD draft at 0.75 over the `forest` and `room` scenes of `tools/scenes.py` (the forest frame above, and a room drawn in code), at 0, 0.4, 0.8, 1.2, 1.6 and 2 seconds after the lids of a clip's first blink begin to open. For each scene the page before WB-50 (the draft without `closed.linger`) is above and the draft with its `linger` of 1.5 seconds below. Each tile is a clip's frame drawn alone by the page's API (`clip`, `repeat: true`). | `uv run python tools/scenes.py out/scenes`, then `node tools/fx48_look.mjs` with a jobs file of those 24 tiles at a width of 320 |
+| `fx-53-moving.jpg` | Apparitions that move (FX-53, redrawn for FX-54), on the room scene of `tools/scenes.py` at 960 by 540, `busy` 1. Rows 1 and 2 are whole frames shrunk to half. Row 1: a figure walking across the room (`cross` 1), 8 frames over one leg cycle, its arms swinging against its legs at 1.1 times their angle. Row 2: standing figures at rest, then at the peak of a lean, an arm swung out and a glide aside (`stir` 1; at `busy` 1 other standing figures are on screen too). Row 3: a pale spider scuttling (`scuttle` 1) from the dark floor up onto the lit wall over 3 seconds, 8 frames, each a crop of 240 by 135 around it at twice the size, labelled with the time; on the wall it is paler than the wall, by the light where it is drawn. The figures of the movement are from the second model's measurements of five works (reply 049) and its readings of this effect beside them (reply 050), guessed for the page; the shapes are guessed. | `node docs/reports/FX-54/find.mjs` (on the room scaled to 960 by 540), `docs/reports/FX-53/draw.mjs` and `docs/reports/FX-54/strip.py` (`docs/reports/FX-54.md`) |
 
 The first script renders with seed 0, so it gives the same bytes each time it is run. The second draws in a browser, in
 software, and is not held to the same bytes. Each made picture is a JPEG under 400,000 bytes.
