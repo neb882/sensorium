@@ -953,7 +953,9 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   from the element and nothing is gone back for as read late. [HK-15: in Chrome the two times are equal to the microsecond,
   and no other browser has been tried. In a browser whose times differed for every frame, every frame would have been gone
   back for with a move: the file right, the save many times slower. Where the first frame is given during play, the clock
-  stays unchecked until a frame is read after a move.] Only
+  stays unchecked until a frame is read after a move.] A clip with one very short step can lose the frame before it, not
+  handled yet: on a clip of the disc with one frame 2 ms after the one before it, the browser played from the frame before
+  that to the short one without presenting the frame between, about one save in two, and no check told of it (HK-15). Only
   where that frame is never shown does the save start again from the first frame at half the speed, up to three times, and the message of a
   save that then gives up ends with what was not shown, where, and what the browser showed in its place ("What stopped it: ..."). [Until 2026-12-04 one skipped
   frame started the whole save again, and a fourth gave up with "The browser kept skipping frames of this video": the
