@@ -29,6 +29,25 @@ What is built:
   eyelids, by the page only. It is seen while the profile's own `blinks` hold the view shut and while a visitor presses
   "Close your eyes" (the `E` key). Each of the five drafts has a list and closes its eyes for a few seconds now and
   then from part-way up its slider (guessed, from a second model's descriptions of eyes-closed clips, reply 041).
+- **The camera, and hearing the room** (WB-33, AU-20, `web/README.md`, "The camera"). The page draws a replication of
+  the room a visitor sits in from the device's camera, with no file. A tick box under it asks for the microphone, which
+  is heard on the device to move the picture and is never played, kept or sent.
+- **Effects that hear the sound** (FX-52, FX-56, `docs/PROFILES.md`, "Hearing the sound"). A parameter's `hears` list
+  lets a clip's sound move it: six features of the sound (`level`, `onset`, `low`, `high`, `middle`, `slow`), each of
+  which an entry may shape with a `floor`, a `fall` and a `lag`. The Python renders it too. The psilocybin, LSD and DMT
+  drafts use it (guessed, from a second model's readings of the references, reply 042).
+- **A view that builds at rest** (FX-51, `docs/PROFILES.md`, "A view that builds at rest"). A profile's `settle` lets
+  the effects climb while the camera rests and fall back at a blink or a move, with one slow swell shared by picture
+  and sound, in the page only. The psilocybin and LSD drafts use it (guessed).
+- **Effects that stick to the scene** (FX-55, `web/README.md`, "Effects that stick to the scene"). In the page three
+  surface effects (`symmetrical-texture-repetition`, `drifting`, `environmental-patterning`) follow the scene's motion,
+  dim on a fast move and come back at rest (guessed). The Python is their reference on a still scene only, and a
+  rating side that names one is counted by the page.
+- **Things that move in the deliriant draft** (FX-53, FX-54). The `apparitions` prototype's figures stir where they
+  stand, a few walk across the room and small things scuttle (`stir`, `cross`, `scuttle`; guessed, from a second
+  model's counts in five works, reply 049). The owner asked for figures that walk.
+- **A world for each version of the DMT top** (FX-57). The seed chooses one of five worlds of colour for `geometry`'s
+  places (`rainbow`, `ember`, `cold`, `neon`, `gold`), where the first stay is and how places change (guessed).
 - **"What am I seeing"** (WB-45): a fold under the picture that lists the effects changing it now, each with our own
   line and a link to its Effect Index entry where it has one.
 - **A save with the original beside it** (WB-46): a tick box in the Save panel puts the original on the left of a saved
