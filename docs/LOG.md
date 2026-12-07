@@ -7,6 +7,24 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-07, the night (the main session)
 
+04:04 UTC. **The ketamine draft and the second model's proposal for it, side by side, for the owner to choose.** Reply 047's part D proposed a ketamine draft on its branch `gm-046` (9946462):
+- a far narrower porthole: `visual-disconnection`'s `distance` 0.11 at 1, where the draft has 0.25, and rounder corners;
+- slicing only from 0.75, and smaller;
+- thinner haze;
+- much less contrast;
+- steady greying and darkening;
+- more blur;
+- `stepped-copies` from 0.2: three copies, nearly level, for double vision.
+
+The owner has seen and shaped this draft, so the main session drew both and changed nothing. Each was drawn by the page from the session branch at 30e7378, over the forest clip (CC0), at 1 with 10 seconds up and 10 down, 540 lines. They went to the owner as one file, the draft on the left and the proposal on the right, 19.0 MB. Counts: 1.0 for a quarter of a window in each render alone, 0.5 in the joined file, within the limit; both sounds within the input's caps (their sound lists are the same).
+
+What the main session saw, frame by frame:
+- Both shut the eyes from about 10 to 20 seconds, with the same closed picture.
+- With the eyes open, the draft frames the scene in a dark, rounded porthole and cuts the dead trunks into steps.
+- The proposal shows nearly the whole frame, greyer and softer, with each trunk doubled a little to the side.
+
+Both are guesses. The owner's word decides.
+
 03:48 UTC. **Reply 050 put the deliriant draft's moving things beside the five works, and FX-54 takes what it found.** The second model's reply (`docs/exchange/050-the-drafts-moving-things-beside-the-five-works.reply.md`, merged here) drew the draft from `main` over a dim room and measured it. Its figures are its own readings, checked by nobody here.
 - The draft's blinks hid 32 and 42.5 percent of its two clips. The source of the blinks (reply 041) gave open stretches of 10 to 30 seconds, but blinks every 14 seconds and up to 6 seconds shut left about 7 seconds open. The draft now blinks every 20 seconds, less unevenly (`uneven` 0.35, was 0.7), which leaves the eyes open about 6 to 20 seconds (ff2b551, guessed).
 - Standing figures stay 4.2 to 10.8 seconds (median 8.8), where the works' figures stay 1.2 to 5.5 (median 2.5).
