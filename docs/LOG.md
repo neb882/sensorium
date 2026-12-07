@@ -7,6 +7,10 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-07, the night (the main session)
 
+04:28 UTC. **The deploy of `main` 2951c90 failed on a test's wait, and the wait is mended.** `main` took the session branch at 2951c90: the deliriant blinks spaced out, reply 050, FX-54 and request 051. The whole suite had passed on ff2b551, and the commits after it are documents only. The deploy's own run of the tests (47746052967) failed in one browser shard, on one test, `guard-page.test.mjs`, "a single effect chosen with no profile is softened". The runner drew about 10 frames a second, and the 11-second grey clip ended after 106 draws, before the 100 softened draws the test waits for, though by then d had fallen to 0 and stayed there. So the page is still published at 8e2b31e, without the spaced blinks. The job was not run again. The wait now also ends when the clip has played out with a softened draw at d 0, and the assertions judge what was drawn. With the browser slowed 24 times (Chrome's CPU throttling) the old wait failed twice (75 and 92 draws) and the new one passed twice; at 40 times the page draws about 4 frames a second, too few for the guard to act at all, the limit HK-08 already noted. The whole file passes at full speed, 18 of 18. `main` takes it once CI passes on it.
+
+The builder of FX-53 had declined FX-54, rightly, since its session may push only to `fx-53`. A fresh builder started on `fx-54` at 04:17.
+
 04:04 UTC. **The ketamine draft and the second model's proposal for it, side by side, for the owner to choose.** Reply 047's part D proposed a ketamine draft on its branch `gm-046` (9946462):
 - a picture far less shrunk inside its dark border: `visual-disconnection`'s `distance` 0.11 at 1, where the draft has 0.25, and rounder corners;
 - slicing only from 0.75, and smaller;
