@@ -103,7 +103,9 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
    * each frame is drawn with the `d` that the figures up to the frame before it set, and its ImageData carries it as
    * `damp`, beside `blocks`, which `guard: true` turns on. `clip.guard` is the guard (its `d`, `stay`, `acts`, and
    * `retry()` for the visitor's button). It is off by default so that `clip` stays the reference path.
-   * `frame(image, intensity, overrides, { seconds, repeat })` returns an ImageData; the session is made at the
+   * `frame(image, intensity, overrides, { seconds, repeat })` returns an ImageData, with `moved` beside it (FX-55: the
+   * scene's move since the clip's first frame, its speed and whether the follow saw a cut, `Session.frame`'s `moved`, all 0
+   * where the session keeps no follow); the session is made at the
    * first frame's size, and a frame of another size is refused. `seconds` is the frame's time and `repeat` (false
    * unless given) says the frame is a redraw of the one drawn last: the effects get `info = { index, seconds,
    * repeat }`, where `index` counts the new frames from 0. The values are read at the frame's `seconds`, so a
@@ -116,7 +118,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
    *
    * `settle` (false unless given) applies the profile's own `settle` (FX-51, lib/settle.js) as the page's video does: each new
    * frame's effects but `blinks` are read at `intensity` times the factor the frames before it set, with the steady parameters
-   * at `intensity`, and the frame's input blocks are read for it. With it false, or a profile with no `settle`, nothing differs.
+   * at `intensity`, and the session is asked for the follow of the run (FX-55), whose speed and cuts the settle reads. With it false, or a profile with no `settle`, nothing differs.
    * The tests that compare with the Python never pass it.
    */
   function clip(profile, { allowFlicker = false, seeds, blocks = false, guard = false, version = 0, settle = false } = {}) {
@@ -157,12 +159,14 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
         const damp = guarding ? guarding.begin(seconds, repeat) : 1;
         // Closed eyes (FX-47): the `closed` list's values and the field's grey at this frame, beside the main list's.
         const closing = parsed.closed ? { closedValues: closedValues(parsed, intensity, seconds, null, heard), light: closedLight(parsed, intensity) } : {};
-        const out = session.frame(image, values, info, { blocks: blocks || Boolean(guarding) || Boolean(calm), damp, ...closing, intensity });
+        const out = session.frame(image, values, info, { blocks: blocks || Boolean(guarding), damp, ...closing, intensity, follow: Boolean(calm) });
         if (guarding) guarding.finish(out.blocks, seconds, repeat);
-        if (calm && !repeat) calm.rest.step({ seconds, blocks: out.blocks.input, opened: calm.eyes.see(out.w) });
+        if (calm && !repeat) calm.rest.step({ seconds, speed: out.moved.speed, cut: out.moved.cut, opened: calm.eyes.see(out.w) });
         const drawn = new ImageData(out.data, out.width, out.height);
         if (blocks || guarding) drawn.blocks = out.blocks;
         if (guarding) drawn.damp = damp;
+        // FX-55: the scene's move since the clip's first frame and its speed ({ x, y, speed, cut }, `Session.frame`'s `moved`).
+        drawn.moved = out.moved;
         return drawn;
       },
       dispose() {

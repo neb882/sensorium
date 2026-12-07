@@ -2,6 +2,10 @@
 // (app.js, `renderClipFrame`). A short clip made here (a lit pattern drawn in code that pans for 6 frames and then rests, 160
 // by 90, 24 frames) goes through `saveVideo`, and the frames handed to its `onFrame` are compared. Nothing here is shown to a
 // person. The arithmetic of the settle is held in settle.test.mjs, and the loaders' refusals in profile.test.mjs.
+// FX-55: the settle takes its move from the follow of the session (`out.moved`). On windows of the forest picture (960 by 540,
+// followtools.mjs) at 24 frames a second, through a Session with no effect that is asked for the follow: after a second of a
+// fast pan, 4 seconds of a jitter within 2 pixels of one place let `rest` climb as 4 seconds held still do, within 0.05; and a
+// cut (the window, then the same window upside down) leaves `rest` at 0.4 of itself.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,6 +13,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { serve, launch, openPage, ROOT, tempFolder } from './support.mjs';
 import { encodeClip, findFfmpeg } from './savetools.mjs';
+import { installForest } from './followtools.mjs';
 
 const LSD = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/lsd-draft.json'), 'utf8'));
 const WIDTH = 160;
@@ -44,6 +49,7 @@ before(async () => {
   browser = await launch();
   page = (await openPage(browser, site)).page;
   clip = (await encodeClip(page, panClip(), { fps: FPS })).toString('base64');
+  await installForest(page);
 });
 after(async () => {
   await browser?.close();
@@ -235,4 +241,70 @@ test('window.sensorium.clip with settle: true: the same, frame for frame from Im
     return { settled: worst(clips.map((frames) => draw(frames, true))), plain: worst(clips.map((frames) => draw(frames, false))) };
   }, { clips: [toBase64(rgbFrames(true)), toBase64(rgbFrames(false))], profile: MOVING, width: WIDTH, height: HEIGHT, fps: FPS });
   assertMotionReached(got.settled, got.plain, 'clip');
+});
+
+// FX-55: the settle's move is the follow's speed over about half a second.
+
+/**
+ * Runs `frames` ({ x, y, flip }) of forest windows at 24 a second through a Session with no effect, asked for the follow, and a
+ * settle of the drafts' figures; returns each frame's `rest` and `moved`.
+ */
+function settleOnForest(frames) {
+  return page.evaluate(async (frames) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { createRenderer, Session } = await import('./lib/render.js');
+    const { createSettle } = await import('./lib/settle.js');
+    const { windowAt, W, H } = window.forestWindows;
+    const renderer = createRenderer(createGpu(document.createElement('canvas')), () => null);
+    const session = new Session(renderer, W, H, [], [], null, 0);
+    const settle = createSettle({ build: 3.5, floor: 0.8, swell: 0.12, period: 5 });
+    try {
+      return frames.map((f, index) => {
+        const image = windowAt(f.x, f.y);
+        if (f.flip) {
+          // The window upside down: its pixels in the other order.
+          const turned = new Uint8ClampedArray(image.data.length);
+          for (let i = 0; i < image.data.length; i += 4) turned.set(image.data.subarray(i, i + 4), image.data.length - 4 - i);
+          image.data.set(turned);
+        }
+        const seconds = index / 24;
+        const out = session.frame(image, [], { index, seconds }, { show: false, follow: true });
+        settle.step({ seconds, speed: out.moved.speed, cut: out.moved.cut });
+        return { rest: settle.rest, moved: out.moved };
+      });
+    } finally {
+      session.dispose();
+    }
+  }, frames);
+}
+
+test('after a second of a fast pan, 4 seconds of a jitter within 2 pixels of one place let rest climb as 4 seconds held still do, within 0.05', { timeout: 600000 }, async () => {
+  // A pan of 22 pixels a frame (about 1 height a second) for a second takes rest to 0; then the window jitters, or holds still.
+  let seed = 5;
+  const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 2 ** 32; };
+  const pan = Array.from({ length: 25 }, (_, i) => ({ x: 300 + 22 * i, y: 250 }));
+  const end = pan.at(-1);
+  const jitter = [];
+  while (jitter.length < 96) {
+    const dx = Math.round(4 * random() - 2);
+    const dy = Math.round(4 * random() - 2);
+    if (dx * dx + dy * dy <= 4) jitter.push({ x: end.x + dx, y: end.y + dy });
+  }
+  const shaken = await settleOnForest([...pan, ...jitter]);
+  const still = await settleOnForest([...pan, ...jitter.map(() => end)]);
+  const from = shaken[24].rest;
+  const apart = Math.max(...shaken.map((f, i) => Math.abs(f.rest - still[i].rest)));
+  console.log(`# rest at the pan's end ${from.toFixed(3)}; the most the shaken rest differs from the still one ${apart.toFixed(4)}; after 4 seconds ${shaken.at(-1).rest.toFixed(3)} shaken, ${still.at(-1).rest.toFixed(3)} still; the largest speed of the shake from half a second after the pan ${Math.max(...shaken.slice(37).map((f) => f.moved.speed)).toFixed(4)}`);
+  assert.ok(from < 0.05, `the pan took rest to ${from}`);
+  const worst = Math.max(...shaken.map((f, i) => Math.abs(f.rest - still[i].rest)));
+  assert.ok(worst <= 0.05, `the shaken rest differs from the still one by ${worst}`);
+  assert.ok(still.at(-1).rest > 0.8, `and both climb (${still.at(-1).rest})`);
+});
+
+test('a cut (the window, then the same window upside down) leaves rest at 0.4 of itself', { timeout: 600000 }, async () => {
+  const frames = [...Array.from({ length: 12 }, () => ({ x: 500, y: 300 })), { x: 500, y: 300, flip: true }];
+  const got = await settleOnForest(frames);
+  assert.equal(got[11].rest, 1, 'rest is 1 on a still view');
+  assert.equal(got[12].moved.cut, true, 'the follow sees a cut');
+  assert.ok(Math.abs(got[12].rest - 0.4) < 1e-12, `rest after the cut is ${got[12].rest}`);
 });

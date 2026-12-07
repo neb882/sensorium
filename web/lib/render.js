@@ -7,6 +7,7 @@ import { isOff, ProfileError, CLOSED_LIGHT, CLOSED_ARRIVE } from './profile.js';
 import { versionSeed } from './seed.js';
 import { blockLuminance } from './blocks-glsl.js';
 import { smooth } from '../effects/blinks.js';
+import { createFollow, createMotion, keepOf, STILL } from './follow.js';
 
 /**
  * Counts a test can read (FX-47): the closed pictures' sessions built, the closed pictures drawn and the passes of the
@@ -85,6 +86,20 @@ void main() {
   outColour = vec4(colour, 1.0);
 }`;
 
+// The dimming of an effect on a fast move (FX-55): the effect's output mixed back toward its input, input + uKeep * (output -
+// input), on the sRGB-encoded numbers between effects, as the flash guard's blend mixes. It runs only while `uKeep` is below 1.
+const DIM = `
+uniform sampler2D uImage;
+uniform sampler2D uInput;
+uniform float uKeep;
+out vec4 outColour;
+void main() {
+  ivec2 here = ivec2(gl_FragCoord.xy);
+  vec3 render = texelFetch(uImage, here, 0).rgb;
+  vec3 base = texelFetch(uInput, here, 0).rgb;
+  outColour = vec4(base + uKeep * (render - base), 1.0);
+}`;
+
 /** A copy of the pixels made without the graphics card, with every alpha set to 255 (alpha in a loaded picture is ignored). */
 export function opaqueCopy(image) {
   const data = new Uint8ClampedArray(image.width * image.height * 4);
@@ -154,6 +169,16 @@ export class Session {
     this.placeSeeds = placeSeeds;
     // `seeds` has a whole number for each effect, or nothing: an effect with none gets one made from its place and name.
     this.instances = effects.map((effect, i) => renderer.moduleFor(effect.name).create(renderer.gpu, { width, height, seed: seeds?.[i] ?? versionSeed(version, i, effect.name) }));
+    // FX-55: an effect whose module says `dims` is mixed back toward its input on a fast move, and a session one of whose
+    // effects says `follows` or `dims` keeps one follow of the run (lib/follow.js), made at its first frame. The closed list's
+    // session is never handed a frame (`frame`), so it makes none.
+    this.dims = effects.map((effect) => renderer.moduleFor(effect.name)?.dims === true);
+    this.wantsFollow = effects.some((effect) => {
+      const module = renderer.moduleFor(effect.name);
+      return module?.follows === true || module?.dims === true;
+    });
+    this.follow = null;
+    this.motion = null;
     this.closed = closed ?? null;
     this.closedSession = null;
     this.closedFrames = 0; // the new frames the closed picture has taken in, which is the index the next one gets
@@ -266,10 +291,13 @@ export class Session {
   /**
    * The effects drawn in order over `source` (a texture this call does not release). Returns the last texture drawn, or
    * `source` itself when every effect is off; a texture that is not `source` is the caller's to release.
+   * FX-55: after each effect whose module says `dims`, while the run's dimming `d` is above 0, a pass mixes its output back
+   * toward its input by `keep = 1 - MOST * d` (lib/follow.js). Where `keep` is 1 no pass is drawn.
    */
   chain(source, values, info, active = this.effects.map((effect, i) => !isOff(effect, values[i]))) {
     const { gpu } = this.renderer;
     const { width, height } = this;
+    const keep = this.motion ? keepOf(this.motion.d) : 1;
     let current = source;
     this.effects.forEach((effect, i) => {
       // FX-50: an effect with a place seed is told it in its own info; the others get the frame's info as it is.
@@ -279,8 +307,14 @@ export class Session {
         this.instances[i].observe?.({ input: current, values: values[i], info: infoOf, width, height });
         return;
       }
-      const output = gpu.acquire(width, height, BETWEEN);
+      let output = gpu.acquire(width, height, BETWEEN);
       this.instances[i].apply({ input: current, output, values: values[i], info: infoOf, width, height });
+      if (keep < 1 && this.dims[i]) {
+        const dimmed = gpu.acquire(width, height, BETWEEN);
+        gpu.pass({ program: this.renderer.dim, inputs: { uImage: output, uInput: current }, uniforms: { uKeep: keep }, target: dimmed });
+        gpu.release(output);
+        output = dimmed;
+      }
       if (current !== source) gpu.release(current);
       current = output;
     });
@@ -318,8 +352,16 @@ export class Session {
    * its frames as they are (WB-33), with a `damp` of 0. A profile whose blinks held the view shut at that moment gave the field
    * in place of the camera's frame: the ketamine draft did on 2026-12-06, the day its blinks were added.]
    * The result also has `w`, this frame's eye weight (0 with `open`), for the settle of FX-51 (lib/settle.js, `createEyes`).
+   *
+   * FX-55: a session one of whose effects says `follows` or `dims`, or asked with `follow` true, keeps one follow of the run
+   * (lib/follow.js), made at the first frame that needs it, and feeds it every new frame's input before the early return of a
+   * frame whose effects are all off, so that its total is right when an effect comes on. Each effect of the list gets
+   * `info.moved = { x, y, speed }` (the scene's move since the run's first frame, in pixels, and its speed over about half a
+   * second, in frame heights a second); the result has `moved = { x, y, speed, cut }`, the early return included, with `cut`
+   * the follow's step's. Without a follow both are 0 and `cut` false. A redraw gives the frame before's `moved` and keeps
+   * nothing new. The closed list gets the frame's `info` as it was.
    */
-  frame(image, values, info, { blocks = false, damp = 1, show = true, read = true, timing = null, dark = 0, closedValues = null, light = null, eyes = null, open = false, intensity = null } = {}) {
+  frame(image, values, info, { blocks = false, damp = 1, show = true, read = true, timing = null, dark = 0, closedValues = null, light = null, eyes = null, open = false, intensity = null, follow = false } = {}) {
     info = checkedInfo(info);
     const began = timing ? performance.now() : 0;
     let counted = 0;
@@ -343,6 +385,18 @@ export class Session {
     const present = this.renderer.present;
     const inputBlocks = blocks ? countBlocks(source) : null;
 
+    // FX-55: the follow is fed the input of every new frame, before the early return.
+    if (!this.follow && (this.wantsFollow || follow)) {
+      this.follow = createFollow(gpu);
+      this.motion = createMotion();
+    }
+    let moved = STILL;
+    if (this.follow) {
+      const total = this.follow.at(source, width, height, info);
+      moved = this.motion.see({ ...total, cut: info.repeat === true ? false : this.follow.step.cut }, info, height);
+    }
+    const effectInfo = { ...info, moved: { x: moved.x, y: moved.y, speed: moved.speed } };
+
     const p = !open && eyes && eyes.p > 0 ? Math.min(eyes.p, 1) : 0;
     const w = open ? 0 : Math.max(this.blinkWeight(values, info, active), this.buttonWeight(eyes));
     const linger = open || intensity === 0 ? 0 : Math.min(this.lingerShare(values, info, active, eyes), 1);
@@ -350,16 +404,16 @@ export class Session {
     if (!active.some(Boolean) && !(dark > 0) && !(p > 0) && !(linger > 0)) {
       // Every effect is off: the output is the input's pixels, copied on the processor. An effect that watches
       // the frames while it is off still sees this one.
-      this.instances.forEach((instance, i) => instance.observe?.({ input: source, values: values[i], info, width, height }));
+      this.instances.forEach((instance, i) => instance.observe?.({ input: source, values: values[i], info: effectInfo, width, height }));
       if (show) gpu.pass({ program: present, inputs: { uImage: source }, uniforms: { uFlip: true, uDark: 0 }, target: null });
       gpu.release(source);
       if (timing) Object.assign(timing, { draw: performance.now() - began - counted, count: counted, read: 0 });
       // The output is the input's pixels, so its blocks are the input's.
       const copy = read ? opaqueCopy(image) : { width, height, data: null };
-      return { ...copy, w, ...(blocks ? { blocks: { input: inputBlocks, output: new Float32Array(inputBlocks) } } : {}) };
+      return { ...copy, w, moved: { ...moved }, ...(blocks ? { blocks: { input: inputBlocks, output: new Float32Array(inputBlocks) } } : {}) };
     }
 
-    let current = this.chain(source, values, info, active);
+    let current = this.chain(source, values, effectInfo, active);
     let held = current !== source ? current : null; // the float texture last drawn, to give back at the end
 
     let base = source; // what the guard's blend softens toward
@@ -398,7 +452,7 @@ export class Session {
     if (held) gpu.release(held);
     if (baseHeld) gpu.release(baseHeld);
     gpu.release(source);
-    const out = { width, height, w, data: bytes && new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.byteLength) };
+    const out = { width, height, w, moved: { ...moved }, data: bytes && new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.byteLength) };
     if (blocks) out.blocks = { input: inputBlocks, output: outputBlocks };
     if (timing) Object.assign(timing, { draw: drawn - began - counted, count: counted, read: readTime });
     return out;
@@ -416,12 +470,14 @@ export function createRenderer(gpu, moduleFor) {
   const present = gpu.program('present', PRESENT);
   const blend = gpu.program('blend', BLEND);
   const mix = gpu.program('closed-eyes', MIX);
+  const dim = gpu.program('dim', DIM);
   let lastSize = '';
   return {
     gpu,
     present,
     blend,
     mix,
+    dim,
     moduleFor,
     /**
      * The input picture as it is, on the visible canvas (WB-31, compare with the original): the pixels uploaded and presented

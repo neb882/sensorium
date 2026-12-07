@@ -18,6 +18,14 @@
 //
 // The effect draws a seed (the Python's `self.seed`, one whole number from the renderer's stream when it is made).
 // The page takes it from `create`'s `seed`. Nothing here depends on time.
+//
+// In the page the cells stick to the scene (FX-55): the cell and its centre are found at the scene's point, the screen pixel
+// less `info.moved` (the scene's move since the run's first frame, lib/follow.js), and the folded read is put back on the
+// screen by adding `info.moved` to it. The gate, `outward`'s weight and the mirroring at the frame's edges stay on the
+// screen. Where the scene has not moved (a run's first frame, a still picture) it draws what the Python draws. The module
+// also says `dims`: the session mixes its change back toward its input on a fast move (lib/render.js). Guessed, from a second
+// model's readings of works in which the camera moves (reply 051). The Python draws the cells on the screen and does not dim
+// them.
 // The name, range and default of each parameter are in web/effects.json, not here.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
@@ -41,6 +49,9 @@ const boxHalfWidth = (part, height) => Math.max(1, roundHalfEven(part * height))
 /** `kf` and `kc` of the Python's `texture_gate`. */
 export const fineBox = (height) => boxHalfWidth(FINE, height);
 export const coarseBox = (height) => boxHalfWidth(COARSE, height);
+
+/** `info.moved` as a pair of pixels, x to the right and y down: (0, 0) where it is not given (FX-55). */
+export const movedOf = (info) => [info?.moved?.x ?? 0, info?.moved?.y ?? 0];
 
 /** The nearest whole number of folds, a half rounding up (fold_count in the Python). */
 export const foldCount = (folds) => Math.floor(folds + 0.5);
@@ -116,6 +127,7 @@ uniform float uSpin;
 uniform float uSolidity;
 uniform float uTexture;
 uniform float uOutward;
+uniform vec2 uMoved;       // the scene's move since the run's first frame, in pixels (FX-55)
 out vec4 outColour;
 ${COLOUR_GLSL}
 ${WARP_GLSL}
@@ -128,7 +140,7 @@ void main() {
   vec3 own = texelFetch(uImage, here, 0).rgb;
   vec2 pixel = gl_FragCoord.xy - 0.5;
   vec2 middle = (vec2(uSize) - 1.0) / 2.0;
-  vec2 point = (pixel - middle) / uScale;
+  vec2 point = (pixel - uMoved - middle) / uScale;
   Nearest cell = nearestCentre(point, uSeed, uScatter);
   float weight = cellWeight(cell.d1, cell.d2, cellOn(cell.name, uSeed, uShare));
   if (uTexture > 0.0) weight *= 1.0 - uTexture * (1.0 - texelFetch(uGate, here, 0).r);
@@ -140,7 +152,7 @@ void main() {
     return;
   }
   vec2 folded = foldPoint(point - cell.centre, cellTurn(cell.name, uSeed, uSpin), uFolds);
-  vec3 reflected = sampleMirrored(uLinear, (cell.centre + folded) * uScale + middle);
+  vec3 reflected = sampleMirrored(uLinear, (cell.centre + folded) * uScale + middle + uMoved);
   vec3 linear = texelFetch(uLinear, here, 0).rgb;
   outColour = vec4(clamp(linearToSrgb((1.0 - share) * linear + share * reflected), 0.0, 1.0), 1.0);
 }`;
@@ -155,6 +167,9 @@ void main() {
 
 export default {
   name: 'symmetrical-texture-repetition',
+  // FX-55: the cells stick to the scene, and the change dims on a fast move (lib/render.js's Session).
+  follows: true,
+  dims: true,
   create(gpu, { seed }) {
     const copy = gpu.program('symmetry/copy', COPY_FRAGMENT);
     const toLinear = gpu.program('warp/to-linear', TO_LINEAR_FRAGMENT);
@@ -183,7 +198,7 @@ export default {
 
     return {
       gate,
-      apply({ input, output, values, width, height }) {
+      apply({ input, output, values, info, width, height }) {
         if (values.solidity === 0) {
           gpu.pass({ program: copy, inputs: { uImage: input }, target: output });
           return;
@@ -205,6 +220,7 @@ export default {
             uSolidity: values.solidity,
             uTexture: values.texture,
             uOutward: values.outward,
+            uMoved: movedOf(info),
           },
           target: output,
         });
