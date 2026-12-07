@@ -267,6 +267,7 @@ picture for it.
 "closed": {
   "light": [[0, 0.02], [1, 0.05]],
   "arrive": 0.6,
+  "linger": 1.5,
   "effects": [ { "effect": "geometry", "standing": "guessed", "source": "...", "params": { } } ]
 }
 ```
@@ -276,6 +277,7 @@ picture for it.
 | `effects` | A list in the shape of the profile's `effects` (curves, waves, `hears`), drawn in order over the field. Needed, and may be empty. A page-only effect in it makes the profile page only, as in `effects`. Its values are made as the main list's are, from the same intensity, time and sound; the sliders do not move them. |
 | `light` | The field behind the eyelids: one flat grey, sRGB-encoded, from 0 to 0.25, a number or a curve over intensity. Left out, 0.03. The page draws it as a flat 8-bit picture, the grey to the nearest level. |
 | `arrive` | Seconds from the moment the view is fully shut until what is behind the eyelids is fully there, from 0 to 5. Left out, 0.6. At 0 it is there at once. |
+| `linger` | Seconds the closed picture stays in the dark parts of the scene once the eyes open, from 0 to 5 (WB-50). Left out, 0: it leaves as the lids open. |
 
 Every figure is guessed. What the page does with it:
 
@@ -291,6 +293,18 @@ Every figure is guessed. What the page does with it:
   `s(x) = x * x * (3 - 2 * x)` held to 0 to 1, and 1 where `arrive` is 0. The frame is the open frame mixed with the closed
   picture by `w`, on the sRGB-encoded numbers. So a blink goes black as before, the closed picture comes up out of the black
   over `arrive` seconds, and it leaves as the lids open.
+- **The linger** (WB-50). With `linger` above 0 the closed picture does not leave with the lids: it fades out of the dark parts
+  of the scene over `linger` seconds from the moment the lids begin to open. The share that lingers, `L`, starts at the
+  blink's `closed` strength and falls as `1 - s(a / linger)`, where `a` is the seconds since the lids began to open. Each pixel
+  then moves toward the brighter of itself and the closed picture by `L * (1 - lum)`, where `lum` is the open scene's
+  brightness at that pixel (0.2126 r + 0.7152 g + 0.0722 b of its sRGB-encoded numbers). So it never darkens a pixel, a bright
+  sky takes almost none of it, and it starts where the closed picture already is, with no jump. After the visitor's button is
+  let go it lingers the same way, `L` starting at the button's `p` at the release. While the button is held there is no
+  linger, nor at intensity 0, nor while the camera warms up. The next blink ends a linger: its lids close over it. A saved
+  video lingers after its blinks as the page does. The figures in the drafts are guessed: 1.5 seconds for psilocybin and LSD,
+  1 for DMT, none for ketamine and the deliriant draft. A viewer of a replication asked for the closed-eye pattern to melt
+  into the landscape for a couple of seconds on opening (`docs/research/outside-searches/gemini-chat.md`); that is one
+  comment, and request 048 (`docs/exchange/048-other-makers-beside-the-drafts.request.md`) asks the second model to time it in two works.
 - A clip's first blink is at the end of its shut at 0 seconds (`blinks`), so a clip of a profile with blinks and a `closed`
   list opens on the closed picture. A still picture is open (`blinks` draws no blink on a still), so it shows the open picture.
 - **The visitor's button**, "Close your eyes" or the `E` key, in live play only (`web/README.md`, "Closed eyes"). A saved
@@ -299,8 +313,8 @@ Every figure is guessed. What the page does with it:
   a still with a new session each time.
 - The words `closed: unknown key 'NAME'`, `closed: missing key 'effects'`, `closed.effects: must be a list`,
   `closed.effects[N] ...` (as for `effects`), `closed.light: must be a number from 0 to 0.25, or a curve of such numbers over
-  intensity`, `closed.light: a grey runs from 0 to 0.25` and `closed.arrive: must be a number of seconds from 0 to 5`. The page
-  refuses the same in the same words.
+  intensity`, `closed.light: a grey runs from 0 to 0.25`, `closed.arrive: must be a number of seconds from 0 to 5` and
+  `closed.linger: must be a number of seconds from 0 to 5`. The page refuses the same in the same words.
 
 Standing: built to the eyes-closed clips of reference videos 6 and 7 (geometry drawn from nothing, fixed to the screen) and the
 blinks of video 5 into a closed-eye collage and back (`docs/REFERENCES.md`, `docs/exchange/004-deliriant-compilation.reply.md`):
