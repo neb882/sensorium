@@ -59,3 +59,52 @@ Break to try: `GAP` set to 1000 (check 1 must fail).
 
 - `web/README.md`, where it describes how a save reaches each frame: one sentence on the gap check.
 - `docs/TESTS.md`: the rows of the test files you change or add.
+
+## Round 2
+
+Written by the builder on 2026-12-07, after the main session's decision.
+
+**What round 1 found.** The gap check alone met check 1. A clip of the disc with uneven times (steps of 31, 50, 19 and 66
+milliseconds) then failed to save 3 times in 3 with it, and saved "done" 3 times in 3 without it. A trace of every frame
+callback and every move of the save's video showed why:
+
+- The false alarms were not what failed. Each came back to its own frame.
+- Chrome shows, after a move, the first frame whose estimated end is past the time asked for, and it estimates a frame's
+  length at about the clip's mean step (about 41 milliseconds here). Measured on the paused clip: a move to 1.93 or 1.9355
+  showed 1.907, and a move to 1.95 showed 1.926. So a frame after a short one is not shown by a move to the middle of its own
+  span, and going back for it failed with "the frame at 1.926 seconds was not shown ... showed 1.907".
+- The gap check's many moves and restarts of play gave Chrome more chances to skip a short frame, so every try met one.
+
+**The change.** The gap check is kept as round 1 built it. Where the move for a frame gone back for shows only earlier
+frames, it is made again, each time later by half the smallest step given (before two frames are given, half the time from
+the frame given last to the frame asked for). It stops where a later frame shows, at the video's end, or after
+ceil(2 × the mean step of the frames given / that half step) moves, at most 16. The arithmetic is in two pure functions,
+`laterPlan` and `laterTarget`, tested in Node. The trace showed only the back loop's moves failing this way, so the walk's
+moves and `lastFrame`'s are unchanged.
+
+## Round 3
+
+Written by the builder on 2026-12-07, after round 2's CI run (47861602319) failed and the main session's decision.
+
+**What CI found.** Round 2 moved again only after an earlier frame. On CI's runner the save of the grey clip of
+`save-video.test.mjs` ("a save that flashes over the limit") failed with "the frame at 0.681 seconds was not shown when the
+video was moved back to it (the browser showed the frames at 0.697 seconds in its place)": the move, by the span before the
+frame, came to the frame after it.
+
+**The change.** The move again is a search from both sides. `lo` is the latest move that showed an earlier frame and `hi` the
+earliest that showed a later one. After an earlier frame the next move is half the smallest step given after `lo`, after a
+later one half that step before `hi` (never before the frame's time less one smallest step, guessed), and once both are known
+half way between them. The search stops where the frame shows, where `lo` and `hi` are less than 1 millisecond apart, at the
+video's end, or at the cap of round 2 (at most 16 moves); a save that stops without the frame fails with the same words as
+before. The arithmetic is in two pure functions, `searchPlan` and `searchTarget` (round 2's `laterPlan` and `laterTarget`,
+extended), walked through in Node over a model of which frame a move shows.
+
+## Left open
+
+- **A short frame given while the video plays can be saved with the next frame's picture.** Found in round 2, and there
+  before HK-13. On the uneven disc clip with the gap check off (`GAP` 1000) and the later moves on, the frames at 0.247,
+  0.413, 1.077 and 1.907, each 19 milliseconds before the next, were given during play and saved with the next frame's
+  picture: frame 6 was 4.51 levels off its own render and 1.05 off the next frame's (frames 10, 26 and 46 the same, 3.85 to
+  4.08 off their own and 1.03 to 1.04 off the next). The decoded frames' digest differed from run to run. By the time the
+  save reads the video, it shows the next frame. With the gap check on, these frames on this clip are reached by a move back
+  and come out right, but a short frame that no gap follows can still be caught this way. It needs an order of its own.

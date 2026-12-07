@@ -16,12 +16,22 @@
 // How each frame of a chosen video is reached: a second <video> of the same file, muted, plays; in the
 // `requestVideoFrameCallback` that presents a frame it is paused at once, the frame is read and drawn, and only then does
 // it play on to the next. The video waits while a frame is drawn, so a slow card skips nothing. A frame the browser skips
-// all the same (`getVideoPlaybackQuality().droppedVideoFrames` rises, or `presentedFrames` steps by more than 1) is gone
+// all the same (`getVideoPlaybackQuality().droppedVideoFrames` rises, `presentedFrames` steps by more than 1, or the frame's
+// time is later than the last frame given by more than GAP times the smallest step between two frames given so far) is gone
 // back for: the paused video is moved to just before the frame it reached, which shows the frame before it, and so on back to
 // the last frame given; those frames are then read in order and the video plays on (`VideoFrames.skipped`). [Until
 // 2026-12-04 one skipped frame started the whole save again at half the speed, and after three such starts the save gave
 // up: a long or heavy video could not be saved at all.] Only where a frame gone back for is not the one the browser then
-// shows does the save start again at half the speed, up to RETRIES times. The test video is made frame by frame.
+// shows does the save start again at half the speed, up to RETRIES times. [The check of gaps is for a skip the browser does
+// not count: on CI's runner (2026-12-07, HK-13) a frame was skipped with neither count moved, and the save ended "done"
+// without it. A clip whose times are uneven is taken for skips by it at times; going back then finds nothing between the two
+// frames, so it costs time and gives the same frames.] A frame gone back for whose move shows another frame is searched for
+// from both sides: later after an earlier frame, by half the smallest step given, earlier after a later one, and half way
+// between once both are known (`searchPlan`, `searchTarget`). [HK-13: on a clip with uneven times Chrome showed, after a
+// move, the first frame whose estimated end is past the time asked for, with a frame's length estimated at about the mean
+// step, so a frame after a short one was not shown by a move to the middle of its own span, and on CI a move by the span
+// before a frame came to the frame after it.]
+// The test video is made frame by frame.
 import { Session } from './render.js';
 import { settledValues, closedValues, closedLight, courseDark, courseInfo } from './profile.js';
 import { createSettle, createEyes } from './settle.js';
@@ -42,6 +52,9 @@ const TRIES = 3; // a move that shows no frame asked for is made again, from ano
 const SETTLE = 1000; // milliseconds after a move has ended with no frame taken: none is coming
 const MOST_BACK = 600; // the most frames gone back for after one skip
 const STALL = 15000; // milliseconds with no frame and no end: the video has stopped giving frames
+const GAP = 1.5; // a frame later than the last one given by more than this many times the smallest step given follows a skip (guessed)
+const MOST_SEARCH = 16; // the most moves of the search for one frame gone back for whose move showed another (`searchPlan`)
+const CLOSEST = 0.001; // seconds: a search whose moves either side of the frame are closer than this stops (`searchTarget`)
 
 /**
  * The codecs a save tries, in order, and how each is driven (WB-37): the first that `VideoEncoder.isConfigSupported` takes
@@ -251,6 +264,55 @@ export function moveTargets(times, before, duration) {
   });
 }
 
+/**
+ * How a frame gone back for is searched for where its move showed another frame (HK-13): { half, most, least }, or null where
+ * no step is known. `half` is half the smallest step given (`step`), or before two frames are given half the time from the
+ * frame given last (`before`) to the frame asked for (`seconds`). At most `most` moves are made: enough to cross twice the
+ * mean step of the frames given (`mean`, or the time from `before` where it is null) in moves of `half`, and never more than
+ * MOST_SEARCH. No move is made before `least`, the frame's time less one smallest step (guessed). [Chrome's window of times
+ * that show a frame meets the next frame's and is at least about the smallest step wide, so a move of half of it does not pass
+ * over the frame asked for. The window of a frame after a short one can lie past that frame's own span, so the moves are not
+ * held to the next known frame's time.]
+ */
+export function searchPlan({ seconds, step, before, mean }) {
+  const since = before === null || before === undefined ? null : seconds - before;
+  const half = step > 0 ? step / 2 : since > 0 ? since / 2 : null;
+  if (half === null) return null;
+  const across = mean > 0 ? mean : since > 0 ? since : 2 * half;
+  return { half, most: Math.min(MOST_SEARCH, Math.ceil((2 * across) / half - 1e-9)), least: seconds - 2 * half };
+}
+
+/**
+ * The next move of the search for the frame at `seconds`, after a move to `to` that showed `shown` (the times of the frames it
+ * showed, the last one the one it came to) and not that frame: { to, lo, hi }, or null where the search stops. `lo` is the
+ * latest move that showed an earlier frame and `hi` the earliest that showed a later one, null while there is none. With both,
+ * the next move is half way between them; with `lo` alone, `half` after it; with `hi` alone, `half` before it, never before
+ * `least`. The search stops where the move showed nothing, where `lo` and `hi` are closer than CLOSEST, at the video's end
+ * (`duration`), at `least`, or after `tries` moves of `most`.
+ */
+export function searchTarget({ seconds, to, shown, lo = null, hi = null, half, least, tries, most, duration }) {
+  if (!shown.length || tries >= most) return null;
+  const came = shown.at(-1);
+  if (Math.abs(came - seconds) <= WITHIN) return null;
+  let next;
+  if (came < seconds) {
+    lo = lo === null ? to : Math.max(lo, to);
+    if (hi === null) {
+      if (Number.isFinite(duration) && lo >= duration) return null;
+      next = lo + half;
+    } else next = (lo + hi) / 2;
+  } else {
+    hi = hi === null ? to : Math.min(hi, to);
+    if (lo === null) {
+      if (hi <= least) return null;
+      next = Math.max(hi - half, least);
+    } else next = (lo + hi) / 2;
+  }
+  if (lo !== null && hi !== null && hi - lo < CLOSEST) return null;
+  if (Number.isFinite(duration)) next = Math.min(next, duration);
+  return { to: next, lo, hi };
+}
+
 /** The frames of a chosen video file, one at a time, each read while the video is paused on it. */
 class VideoFrames {
   constructor(file, width, height, rate) {
@@ -264,6 +326,9 @@ class VideoFrames {
     this.dropped = 0;
     this.last = null; // the time of the last frame given
     this.span = null; // the time between the last frame given and the one before it
+    this.step = null; // the smallest time between two frames given one after the other, null before two are given
+    this.firstGiven = null; // the time of the first frame given
+    this.given = 0; // how many frames have been given
     this.back = []; // the frames to go back for, in order, each { seconds, to }: the ones the browser skipped, then the one it showed
     this.ended = false; // the video has played to its end, and its end has been looked at for a skipped last frame
     this.onShow = null; // the time of the frame the browser presented last, taken or passed over: the one on show
@@ -424,10 +489,37 @@ class VideoFrames {
     });
   }
 
-  /** Notes `seconds` as the time of the frame given last, and the time since the frame before it. */
+  /** Notes `seconds` as the time of the frame given last, the time since the frame before it, and the smallest such time. */
   give(seconds) {
     this.span = this.last === null ? null : seconds - this.last;
+    if (this.span > 0 && (this.step === null || this.span < this.step)) this.step = this.span;
+    if (this.firstGiven === null) this.firstGiven = seconds;
+    this.given += 1;
     this.last = seconds;
+  }
+
+  /**
+   * Where the move for the frame at `seconds` (made to `to`) showed another frame, the frame is searched for from both sides
+   * (`searchPlan`, `searchTarget`): later after a move that showed an earlier frame, earlier after one that showed a later
+   * frame. Resolves with its metadata, or null where the search stops without it. [HK-13: on a clip with uneven times Chrome
+   * showed, after a move, the first frame whose estimated end is past the time asked for, with a frame's length estimated at
+   * about the mean step: a frame after a short one is shown only by a move later than its own middle, and a move by the span
+   * before it can come to the frame after it (CI, 2026-12-07: 0.697 shown for 0.681).]
+   */
+  async search(seconds, to) {
+    const mean = this.given >= 2 ? (this.last - this.firstGiven) / (this.given - 1) : null;
+    const plan = searchPlan({ seconds, step: this.step, before: this.last, mean });
+    if (!plan) return null;
+    let lo = null;
+    let hi = null;
+    for (let tries = 0; ;) {
+      const next = searchTarget({ seconds, to, shown: this.passed, lo, hi, ...plan, tries, duration: this.video.duration });
+      if (next === null) return null;
+      ({ to, lo, hi } = next);
+      tries += 1;
+      const meta = await this.find(to, (time) => Math.abs(time - seconds) <= WITHIN, Math.max(0, seconds - BEFORE));
+      if (meta) return meta;
+    }
   }
 
   /**
@@ -468,7 +560,9 @@ class VideoFrames {
         const { seconds, to } = this.back.shift();
         // The frame at `seconds` itself, and no other: a late frame of an earlier move is passed over. The move is to the
         // middle of the frame's span (`targets`).
-        const meta = await this.find(to, (time) => Math.abs(time - seconds) <= WITHIN, Math.max(0, seconds - BEFORE));
+        let meta = await this.find(to, (time) => Math.abs(time - seconds) <= WITHIN, Math.max(0, seconds - BEFORE));
+        // Another frame shown: the frame is searched for from both sides (HK-13).
+        if (!meta) meta = await this.search(seconds, to);
         // No new frame is presented where the frame asked for is the one already on show.
         if (!meta && (this.onShow === null || Math.abs(this.onShow - seconds) > WITHIN)) {
           throw new Dropped(`the frame at ${at(seconds)} was not shown when the video was moved back to it (${this.seen()})`);
@@ -497,7 +591,9 @@ class VideoFrames {
       // No frame given yet, and the first on show was not told of (it came after the wait in `open`, on a slow machine, or not at
       // all): the frame the browser presents now is a later one, and the frames before it are gone back for like skipped ones.
       const missedFirst = this.last === null && meta.mediaTime > BEFORE;
-      const skipped = missedFirst || dropped > this.dropped || (this.presented !== null && meta.presentedFrames - this.presented > 1);
+      // A gap longer than GAP of the smallest step given: a skip that neither count tells of (HK-13).
+      const gap = this.step !== null && meta.mediaTime - this.last > GAP * this.step;
+      const skipped = missedFirst || gap || dropped > this.dropped || (this.presented !== null && meta.presentedFrames - this.presented > 1);
       this.dropped = dropped;
       this.presented = meta.presentedFrames;
       if (skipped) {

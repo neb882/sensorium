@@ -11,7 +11,7 @@ import { openAndWait, chooseProfile, setSlider, draws, drawnAfter } from './uito
 import { loadClip, presentedFrameOf } from './videotools.mjs';
 import { readFolder } from './tracertools.mjs';
 import { registerSquare, greyClip, flashingClip, exactFlashingClip } from './guardtools.mjs';
-import { findFfmpeg, decodeWebm, encodeClip, saveAndWait, download, meanLevels, soundSeconds, dimWall, flatShare, videoCodec, cropHalf } from './savetools.mjs';
+import { findFfmpeg, decodeWebm, encodeClip, saveAndWait, download, meanLevels, soundSeconds, dimWall, flatShare, videoCodec, cropHalf, frameTimes, missingFrames } from './savetools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 const FPS = 24;
@@ -259,6 +259,126 @@ pageTest('a last frame that the browser played over and shows late after the mov
   assert.ok(own <= 3 && before > own + 1, `frame 47 is ${own.toFixed(2)} levels off its own render and ${before.toFixed(2)} off frame 46's`);
 }, { init: lateLastFrame });
 
+/**
+ * HK-13: the browser skips one frame of the save's own video with no count of it, as CI's runner did on 2026-12-07. The
+ * callback for the frame at `window.hideAt` seconds, presented while the save's video plays, is swallowed, and the video
+ * plays on to the next; every later callback of that video is told a `presentedFrames` lowered by one, so the count shows
+ * no skip, and `droppedVideoFrames` stays as the browser gives it. Only one frame is hidden, once. `window.hidden` holds
+ * what was seen when it was: the time of the frame the save was told of last on that video, and how far `presentedFrames`
+ * had stepped from it (1: the hidden frame came straight after, so the save, playing on from that frame, would have been
+ * given it). `window.saveMoves` counts the moves of the save's video (`currentTime` set on a <video> outside the page).
+ */
+function hideOneFrame() {
+  const original = HTMLVideoElement.prototype.requestVideoFrameCallback;
+  const lowered = new WeakMap();
+  const told = new WeakMap();
+  window.hidden = null;
+  HTMLVideoElement.prototype.requestVideoFrameCallback = function request(callback) {
+    const video = this;
+    return original.call(video, function wrapped(now, metadata) {
+      if (video.isConnected) { callback(now, metadata); return; }
+      const hideAt = window.hideAt;
+      if (hideAt !== undefined && window.hidden === null && !video.paused && !video.seeking && Math.abs(metadata.mediaTime - hideAt) < 0.0005) {
+        const last = told.get(video);
+        window.hidden = { after: last ? last.mediaTime : null, step: last ? metadata.presentedFrames - last.presentedFrames : null };
+        lowered.set(video, 1);
+        original.call(video, wrapped); // passed over: the video plays on to the next frame
+        return;
+      }
+      told.set(video, { mediaTime: metadata.mediaTime, presentedFrames: metadata.presentedFrames });
+      callback(now, { ...metadata, presentedFrames: metadata.presentedFrames - (lowered.get(video) ?? 0) });
+    });
+  };
+  const time = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
+  window.saveMoves = 0;
+  Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', {
+    ...time,
+    set(seconds) {
+      if (!this.isConnected && this instanceof HTMLVideoElement) window.saveMoves += 1;
+      time.set.call(this, seconds);
+    },
+  });
+}
+
+/** Saves the clip `bytes` through the example profile at 1 and decodes the file. Returns { ended, saved, moves }. */
+async function saveDecoded(page, bytes, name) {
+  await chooseProfile(page, example, 'example.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadClip(page, bytes, `${name}.webm`);
+  const moves = await page.evaluate(() => window.saveMoves);
+  const ended = await saveAndWait(page);
+  assert.equal(ended.state, 'done', ended.words);
+  const file = path.join(folder, `${name}.webm`);
+  await download(page, file);
+  return { ended, saved: decodeWebm(ffmpeg, file, path.join(folder, name)), moves: (await page.evaluate(() => window.saveMoves)) - moves, file };
+}
+
+/** A short digest of decoded frames, so that two saves can be told apart or found the same from the test's output. */
+function digest(rgb) {
+  let h = 2166136261;
+  for (const frame of rgb) for (let i = 0; i < frame.length; i++) h = Math.imul(h ^ frame[i], 16777619);
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
+pageTest('a frame the browser skips with no count of it (HK-13): neither droppedVideoFrames nor presentedFrames moves, and the save still goes back for it by the gap it leaves; the file has all 48 frames, each its own, in order', async (page) => {
+  await page.evaluate((at) => { window.hideAt = at; }, msOf(10));
+  const { ended, saved } = await saveDecoded(page, discClip, 'disc-hidden');
+  const hidden = await page.evaluate(() => window.hidden);
+  assert.ok(hidden, 'the frame at 0.417 seconds was presented while the save played, and hidden');
+  // The frame came straight after the one the save was told of last, frame 9, while the video played on from it: the save
+  // would have been given it.
+  assert.deepEqual(hidden, { after: msOf(9), step: 1 }, `what was seen when it was hidden: ${JSON.stringify(hidden)}`);
+  assert.equal(saved.count, 48, `the saved file has ${saved.count} frames of 48 (the words: ${ended.words})`);
+  assert.match(ended.words, /48 frames/);
+  const times = Array.from({ length: 48 }, (_, i) => msOf(i));
+  const wanted = await pageRender(page, example, 1, await inputFrames(page, discClip, times), times);
+  const means = saved.rgb.map((rgb, i) => meanLevels(rgb, wanted[i]));
+  means.forEach((mean, i) => assert.ok(mean <= 3, `frame ${i} is ${mean.toFixed(2)} levels off on average`));
+  for (const i of [9, 10, 11]) {
+    const before = meanLevels(saved.rgb[i], wanted[i - 1]);
+    assert.ok(before > means[i] + 1, `frame ${i} is nearer its own render (${means[i].toFixed(2)}) than frame ${i - 1}'s (${before.toFixed(2)})`);
+  }
+}, { init: hideOneFrame });
+
+/**
+ * A clip of the disc with uneven frame times, as a clip recorded at real time has (the clip of save-panel.test.mjs read
+ * 0.000, 0.031, 0.081, 0.100 and so on): steps of 31, 50, 19 and 66 milliseconds over and over, 48 frames in 2 seconds.
+ */
+const UNEVEN = [0.031, 0.05, 0.019, 0.066];
+const unevenTimes = Array.from({ length: 48 }, (_, i) => {
+  let t = 0;
+  for (let k = 0; k < i; k++) t += UNEVEN[k % UNEVEN.length];
+  return Math.round(t * 1000) / 1000;
+});
+
+pageTest('a clip with uneven frame times and no frame hidden (HK-13): the gap check takes its long steps for skips and goes back, a move that shows another frame is searched from both sides, and the file has all 48 frames, each at its own time and within 3 levels of its own render', async (page) => {
+  const uneven = await encodeClip(page, disc, { fps: FPS, repeat: 2, times: unevenTimes });
+  const began = Date.now();
+  const { ended, saved, moves } = await saveDecoded(page, uneven, 'disc-uneven');
+  assert.equal(await page.evaluate(() => window.hidden), null, 'no frame was hidden');
+  console.log(`# moves of the save's video: ${moves}; the save and its decoding took ${((Date.now() - began) / 1000).toFixed(1)} seconds; digest of the decoded frames: ${digest(saved.rgb)}`);
+  assert.equal(saved.count, 48, `the saved file has ${saved.count} frames of 48 (the words: ${ended.words})`);
+  assert.match(ended.words, /48 frames/);
+  const kept = frameTimes(ffmpeg, path.join(folder, 'disc-uneven.webm'));
+  assert.equal(missingFrames(unevenTimes, kept, 0.0015), '', 'the save keeps each frame at its own time');
+  // The input's frames as ffmpeg decodes them: a move of a <video> to a frame after a short one shows the frame before it in
+  // Chrome (the same cause as the save's own moves), so the test's reader of single frames cannot reach them.
+  const clipFile = path.join(folder, 'disc-uneven-input.webm');
+  fs.writeFileSync(clipFile, uneven);
+  const input = decodeWebm(ffmpeg, clipFile, path.join(folder, 'disc-uneven-input'));
+  assert.equal(input.count, 48);
+  const frames = input.rgb.map((rgb) => {
+    const rgba = Buffer.alloc(input.width * input.height * 4, 255);
+    for (let i = 0, j = 0; i < rgb.length; i += 3, j += 4) { rgba[j] = rgb[i]; rgba[j + 1] = rgb[i + 1]; rgba[j + 2] = rgb[i + 2]; }
+    return { width: input.width, height: input.height, base64: rgba.toString('base64') };
+  });
+  const wanted = await pageRender(page, example, 1, frames, unevenTimes);
+  const means = saved.rgb.map((rgb, i) => meanLevels(rgb, wanted[i]));
+  console.log(`# mean levels off, worst frame: ${Math.max(...means).toFixed(3)}`);
+  means.forEach((mean, i) => assert.ok(mean <= 3, `frame ${i} is ${mean.toFixed(2)} levels off on average`));
+}, { init: hideOneFrame });
+
 test('a frame gone back for is asked for at the middle of its span, clear of the rounding of its time and of the frame before it; the last one by the span before it, and never past the video\'s end', async () => {
   const { moveTargets } = await import('../lib/save-video.js');
   // Frames 4, 5 and 6 of a video at 24 frames a second with its times kept to the millisecond, after frame 3 was given.
@@ -274,6 +394,78 @@ test('a frame gone back for is asked for at the middle of its span, clear of the
   // The last frame of the video: the move is never past the end.
   assert.equal(moveTargets([1.958], 1.917, 1.96)[0].to, 1.96);
   assert.equal(moveTargets([1.958], 1.917, 1.9)[0].to, 1.958, 'and never before the frame itself');
+});
+
+/**
+ * Walks the search for the frame at `seconds` (HK-13) as the save makes it, over a model of the browser: `shows(t)` is the
+ * frame a move to `t` shows. The first move is to `to`. Returns { found, moves: every move made, in order, the first included }.
+ */
+async function walkSearch({ seconds, to, shows, step, before, mean, duration }) {
+  const { searchPlan, searchTarget } = await import('../lib/save-video.js');
+  const plan = searchPlan({ seconds, step, before, mean });
+  const moves = [to];
+  let shown = shows(to);
+  let lo = null;
+  let hi = null;
+  for (let tries = 0; Math.abs(shown - seconds) > 0.0005;) {
+    const next = searchTarget({ seconds, to, shown: [shown], lo, hi, ...plan, tries, duration });
+    if (next === null) {
+      // The sides as the search stopped, the last move's included.
+      if (shown < seconds) lo = lo === null ? to : Math.max(lo, to); else hi = hi === null ? to : Math.min(hi, to);
+      return { found: false, moves, lo, hi, plan };
+    }
+    ({ to, lo, hi } = next);
+    tries += 1;
+    moves.push(to);
+    shown = shows(to);
+  }
+  return { found: true, moves, lo, hi, plan };
+}
+
+/** A model of the browser: a move before `from` shows `earlier`, from `from` to before `until` the frame `seconds`, after that `later`. */
+const windowed = (earlier, from, seconds, until, later) => (t) => (t < from ? earlier : t < until ? seconds : later);
+const near = (a, b) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 1e-9);
+
+test('HK-13: a frame gone back for whose move shows another frame is searched for from both sides: later after an earlier frame, earlier after a later one, half way between once both are known, and the search stops short of a frame narrower than 1 ms', async () => {
+  const { searchPlan, searchTarget } = await import('../lib/save-video.js');
+  // The plan: half the smallest step, enough moves to cross twice the mean step, at most 16, none before a step ahead.
+  const plan = searchPlan({ seconds: 1.926, step: 0.019, before: 1.907, mean: 0.0415 });
+  assert.ok(Math.abs(plan.half - 0.0095) < 1e-12 && plan.most === 9 && Math.abs(plan.least - 1.907) < 1e-12, JSON.stringify(plan));
+  assert.deepEqual(searchPlan({ seconds: 0.081, step: null, before: 0.031, mean: null }), { half: 0.025, most: 4, least: 0.031 });
+  assert.equal(searchPlan({ seconds: 0, step: null, before: null, mean: null }), null, 'no frame given: no step known');
+  assert.equal(searchPlan({ seconds: 1, step: 0.001, before: 0.999, mean: 0.5 }).most, 16, 'at most 16 moves');
+
+  // The uneven clip's last frame, 1.926, after a frame of 19 ms: Chrome showed 1.907 up to past 1.9355, 1.926 at 1.95.
+  const last = await walkSearch({ seconds: 1.926, to: 1.9355, shows: windowed(1.907, 1.9485, 1.926, 1.9675, 1.992), step: 0.019, before: 1.907, mean: 0.0415, duration: 2 });
+  assert.ok(last.found && near(last.moves, [1.9355, 1.945, 1.9545]), `earlier frames, then the frame: ${last.moves}`);
+
+  // A run of earlier frames, then a later one, then the frame: a step of 25 ms passes over a window of 5.
+  const both = await walkSearch({ seconds: 1.0, to: 1.0, shows: windowed(0.95, 1.052, 1.0, 1.057, 1.1), step: 0.05, before: 0.95, mean: 0.075, duration: 2 });
+  assert.ok(both.found, `found: ${both.moves}`);
+  assert.ok(near(both.moves, [1.0, 1.025, 1.05, 1.075, 1.0625, 1.05625]), `earlier, earlier, earlier, later, then half way between: ${both.moves}`);
+
+  // The CI case of 2026-12-07: the move for the frame at 0.681 showed 0.697, the frame after it.
+  const ci = await walkSearch({ seconds: 0.681, to: 0.714, shows: windowed(0.664, 0.69, 0.681, 0.71, 0.697), step: 0.016, before: 0.664, mean: 0.033, duration: 1 });
+  assert.ok(ci.found && near(ci.moves, [0.714, 0.706]), `a later frame, then the frame: ${ci.moves}`);
+  // A later frame first, then an earlier one: half way between.
+  const back = await walkSearch({ seconds: 0.681, to: 0.714, shows: windowed(0.664, 0.703, 0.681, 0.705, 0.697), step: 0.016, before: 0.664, mean: 0.033, duration: 1 });
+  assert.ok(back.found && near(back.moves, [0.714, 0.706, 0.698, 0.702, 0.704]), `later, later, earlier, earlier, then the frame: ${back.moves}`);
+
+  // A frame shown only in a window of 0.2 ms: the search closes in from both sides and stops, before its cap, with the two
+  // moves either side less than 1 ms apart, and the save then fails as before, naming the frame.
+  const narrow = await walkSearch({ seconds: 0.5, to: 0.51, shows: windowed(0.49, 0.5047, 0.5, 0.5049, 0.52), step: 0.02, before: 0.48, mean: 0.05, duration: 1 });
+  assert.equal(narrow.found, false, `never shown: ${narrow.moves}`);
+  assert.ok(narrow.hi - narrow.lo < 0.001 && narrow.moves.length - 1 < narrow.plan.most, `stopped by the two sides, ${(1000 * (narrow.hi - narrow.lo)).toFixed(3)} ms apart, after ${narrow.moves.length - 1} moves of ${narrow.plan.most}: ${narrow.moves}`);
+
+  // The stops by themselves.
+  const base = { seconds: 1.926, half: 0.0095, least: 1.907, most: 9, duration: 2 };
+  assert.equal(searchTarget({ ...base, to: 1.9355, shown: [], tries: 0 }), null, 'a move that showed nothing');
+  assert.equal(searchTarget({ ...base, to: 1.9355, shown: [1.907], tries: 9 }), null, 'the moves have run out');
+  assert.equal(searchTarget({ ...base, to: 2, shown: [1.907], tries: 0 }), null, 'an earlier frame at the video\'s end');
+  assert.equal(searchTarget({ ...base, to: 1.999, shown: [1.907], tries: 0 }).to, 2, 'never past the end');
+  assert.equal(searchTarget({ ...base, to: 1.907, shown: [1.992], tries: 0 }), null, 'a later frame a step before the frame');
+  assert.equal(searchTarget({ ...base, to: 1.91, shown: [1.992], tries: 0 }).to, 1.907, 'never before a step ahead of it');
+  assert.equal(searchTarget({ ...base, to: 1.94, shown: [1.907, 1.992], tries: 0 }).hi, 1.94, 'the last frame shown is the one the move came to');
 });
 
 test('setVp9Colour writes BT.601 at limited range into a VP9 key frame of profile 0, and leaves the bytes alone for RGB, which profile 0 does not allow, and for a frame that is not a key frame', async () => {

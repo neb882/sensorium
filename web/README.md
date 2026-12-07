@@ -921,7 +921,8 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   file, muted, and plays it; in the `requestVideoFrameCallback` that presents a frame it pauses at once, reads that frame and
   draws it, and only then plays on to the next. The video waits while a frame is drawn, so a slow card skips nothing. A frame
   presented as the video loads, before it plays, is taken first. If the browser skips a frame all the same
-  (`getVideoPlaybackQuality().droppedVideoFrames` rises, or `presentedFrames` steps by more than one), the save goes back
+  (`getVideoPlaybackQuality().droppedVideoFrames` rises, `presentedFrames` steps by more than one, or the frame comes later
+  than the last frame read by more than 1.5 times the smallest step between two frames read so far, guessed), the save goes back
   for it: the paused video is moved to just before the frame it reached, which shows the frame before it, and so on back to
   the last frame read; those frames are then read in order and the video plays on. At the end the video is moved to its
   end, so that a skipped last frame is read too; where the video lasts longer than a frame past the last frame given, that move is
@@ -929,7 +930,16 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   (a frame of an earlier move can be presented late), for a second after the move has ended. A move that shows nothing is
   made again from another frame, three times in all (`find`: on CI's runner a move back to a frame showed nothing). A
   frame gone back for is asked for at the middle of its span, half way to the frame after it (`moveTargets`: on CI's
-  runner a move to just after a frame's own time showed the frame before it, since a file keeps rounded times). Only
+  runner a move to just after a frame's own time showed the frame before it, since a file keeps rounded times). The check of
+  gaps is for a skip that neither count tells of (HK-13: on CI's runner on 2026-12-07 a save ended "done" a frame short); a
+  clip with uneven times sets it off where nothing was skipped, and going back then finds nothing between and costs time.
+  Where a move for a frame gone back for shows another frame, the frame is searched for from both sides: after an earlier
+  frame the next move is half the smallest step read later, after a later frame half that step earlier (never before the
+  frame's time less one step), and once both sides are known half way between them. The search stops where the two sides are
+  less than a millisecond apart, at the video's end, or after enough moves to cross twice the mean step, at most 16
+  (`searchPlan`, `searchTarget`; HK-13: on a clip with uneven times Chrome showed after a move the first frame whose
+  estimated end is past the time asked for, estimating a frame's length at about the mean step, so a frame after a short one
+  was not shown by a move to the middle of its span, and on CI a move by the span before a frame came to the frame after it). Only
   where that frame is never shown does the save start again from the first frame at half the speed, up to three times, and the message of a
   save that then gives up ends with what was not shown, where, and what the browser showed in its place ("What stopped it: ..."). [Until 2026-12-04 one skipped
   frame started the whole save again, and a fourth gave up with "The browser kept skipping frames of this video": the
