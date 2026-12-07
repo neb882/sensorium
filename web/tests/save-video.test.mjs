@@ -477,6 +477,73 @@ pageTest('a frame read after the next one is on show (HK-14): the save is told o
   assert.deepEqual(late, [[msOf(10), msOf(11)]], 'the frame on show when the save read 0.417 was 0.458, and no other frame was read late');
 }, { init: holdOneFrame });
 
+/**
+ * HK-15: a browser whose `VideoFrame` times are not the presenting callback's. While `window.lateClock` is true, a `VideoFrame`
+ * made from an `HTMLVideoElement` reports a time 5 ms later than its own; one made from any other source (the frames the save
+ * encodes) passes through. `window.lateFrames` counts the frames made late. `window.saveMoves` counts the moves of the save's
+ * video (`currentTime` set on a <video> outside the page).
+ */
+function lateClock() {
+  const Frame = window.VideoFrame;
+  window.lateClock = false;
+  window.lateFrames = 0;
+  window.VideoFrame = class extends Frame {
+    constructor(source, init) {
+      super(source, init);
+      this.lateBy = window.lateClock && source instanceof HTMLVideoElement ? 5000 : 0;
+      if (this.lateBy) window.lateFrames += 1;
+    }
+
+    get timestamp() {
+      return super.timestamp + this.lateBy;
+    }
+  };
+  const time = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
+  window.saveMoves = 0;
+  Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', {
+    ...time,
+    set(seconds) {
+      if (!this.isConnected && this instanceof HTMLVideoElement) window.saveMoves += 1;
+      time.set.call(this, seconds);
+    },
+  });
+}
+
+pageTest('a browser whose VideoFrame times are 5 ms later than the presenting callback\'s (HK-15): the save checks the clock once on a paused frame and does not trust it, so it goes back for no frame as read late; both saves of the disc have all 48 frames, each its own at its own time, and the late clock costs at most 2 moves more', async (page) => {
+  await chooseProfile(page, example, 'example.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadClip(page, discClip, 'disc-clock.webm');
+  const times = Array.from({ length: 48 }, (_, i) => msOf(i));
+  const wanted = await pageRender(page, example, 1, await inputFrames(page, discClip, times), times);
+  const saves = {};
+  for (const late of [false, true]) {
+    await page.evaluate((on) => { window.lateClock = on; }, late);
+    const name = late ? 'disc-clock-late' : 'disc-clock-own';
+    const moves = await page.evaluate(() => window.saveMoves);
+    const made = await page.evaluate(() => window.lateFrames);
+    const ended = await saveAndWait(page);
+    assert.equal(ended.state, 'done', ended.words);
+    const file = path.join(folder, `${name}.webm`);
+    await download(page, file);
+    const saved = decodeWebm(ffmpeg, file, path.join(folder, name));
+    saves[name] = { moves: (await page.evaluate(() => window.saveMoves)) - moves, late: (await page.evaluate(() => window.lateFrames)) - made };
+    assert.equal(saved.count, 48, `${name}: the saved file has ${saved.count} frames of 48 (the words: ${ended.words})`);
+    assert.match(ended.words, /48 frames/);
+    assert.equal(missingFrames(times, frameTimes(ffmpeg, file), 0.0015), '', `${name}: the save keeps each frame at its own time`);
+    const means = saved.rgb.map((rgb, i) => meanLevels(rgb, wanted[i]));
+    means.forEach((mean, i) => assert.ok(mean <= 3, `${name}: frame ${i} is ${mean.toFixed(2)} levels off on average`));
+    for (const i of [10, 11]) {
+      const other = meanLevels(saved.rgb[i], wanted[i === 10 ? 11 : 10]);
+      assert.ok(other > means[i] + 1, `${name}: frame ${i} is nearer its own render (${means[i].toFixed(2)}) than frame ${i === 10 ? 11 : 10}'s (${other.toFixed(2)})`);
+    }
+  }
+  console.log(`# moves of the save's video and VideoFrames made late: ${JSON.stringify(saves)}`);
+  assert.equal(saves['disc-clock-own'].late, 0, 'no frame was made late in the first save');
+  assert.ok(saves['disc-clock-late'].late >= 1, 'the second save made a VideoFrame from its video, and its time was late');
+  assert.ok(saves['disc-clock-late'].moves <= saves['disc-clock-own'].moves + 2, `the save with the late clock made ${saves['disc-clock-late'].moves} moves, the save with its own ${saves['disc-clock-own'].moves}`);
+}, { init: lateClock });
+
 test('a frame gone back for is asked for at the middle of its span, clear of the rounding of its time and of the frame before it; the last one by the span before it, and never past the video\'s end', async () => {
   const { moveTargets } = await import('../lib/save-video.js');
   // Frames 4, 5 and 6 of a video at 24 frames a second with its times kept to the millisecond, after frame 3 was given.
