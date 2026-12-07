@@ -1,8 +1,9 @@
 # Request 055 (renders, watched): the deliriant draft's new smear measured on video 1's scale
 
 **Asked:** 2026-12-07. **Kind:** one draft drawn by the page from `main` with `tools/page_clip.mjs`, then measured and
-watched. One part. Take it after request 054 is finished. Push what you have if the week's allowance runs short, and say
-where you stopped.
+watched. One part. Take it after request 054 is finished. Kept small on purpose, since the owner said on 2026-12-07
+that your week was at 34 percent: two clips, and no second round unless a figure is far off. Push what you have if the week's allowance
+runs short, and say where you stopped.
 
 **Why.** Your reply 052 part B measured video 1's deliriant state: smear bursts at 189.5 to 191.5 and 195.0 to 199.5 s,
 1.5 to 4.5 s each, a continuous radial streak 0.03 to 0.07 of the height across the outer borders (strongest at 190 to
@@ -27,9 +28,9 @@ measured it with your method.
 
 ## What to do
 
-1. Draw `deliriants-draft` from `main` at intensity 0.85 and at 1, version 0, over a dim indoor clip with no people, 20
-   seconds, 540 lines (one of your own clips; say which). Draw the same clip at the same intensities with the
-   `stepped-copies` entry taken out, so that the smear is the only difference. Keep the entry's place at the end of the
+1. Draw `deliriants-draft` from `main` at intensity 0.85, version 0, over a dim indoor clip with no people, 20 seconds,
+   540 lines (one of your own clips; say which). Draw the same clip at the same intensity with the `stepped-copies` entry
+   taken out, so that the smear is the only difference. Two clips in all. Keep the entry's place at the end of the
    list when you take it out, so that no other effect's seed moves: remove only the last entry.
 2. Measure the smear with the method of reply 052 part B, on our clips as on video 1:
    - when each burst starts and ends, and how long it lasts;
@@ -38,9 +39,10 @@ measured it with your method.
      baseline;
    - how each burst fades: all at once as a wash, or copy by copy.
 3. Put our figures and video 1's side by side in one table, and say what differs.
-4. If the figures differ, propose new values for the entry (`reach`'s waves, `copies`, `solidity`, `fade`, `clear`) on
-   the copy in `docs/drafts/gm-055/`, draw the copy at 0.85 and 1 the same way, and measure it again. Change nothing else in
-   the draft.
+4. Only if a figure is off by more than half of video 1's (for example a streak under 0.02 or over 0.1 of the height, or
+   bursts under 1 s or over 7 s), propose new values for the entry (`reach`'s waves, `copies`, `solidity`, `fade`,
+   `clear`) on the copy in `docs/drafts/gm-055/`, draw the copy at 0.85 once, and measure it again. Change nothing else in
+   the draft. Otherwise propose values in words only and draw nothing more.
 
 ## The reply
 
