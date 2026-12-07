@@ -22,6 +22,7 @@ import * as enhancement from './auditory-enhancement.js';
 import * as orbit from './orbit.js';
 import * as pulse from './pulse.js';
 import { versionSeed } from '../seed.js';
+import { swellFactor } from '../settle.js';
 import { ALLOWANCE, Schedule, closedness, floorGap } from '../../effects/blinks.js';
 
 // Most channels changed: the command line changes the sound of one or two channels and refuses more.
@@ -51,13 +52,17 @@ export function controlTimes(seconds) {
  * `_at_points`: one entry's values at each control point, as {parameter: Float64Array}. `now` is the intensity the
  * rise and the fall (`course` of profile.js, WB-38; the fall counted back from `length` seconds) give at that time, or, for a
  * profile that comes down by way of black (`comedown`, WB-40), `courseHeard`, as the Python's `course_heard`. `fixed` maps a parameter to a value held at every time (a slider set by hand).
+ * With a profile's `settle` (FX-51) that intensity is multiplied by its swell at `t` (`swellFactor` of lib/settle.js, with the
+ * `version`'s phases); the Python has no such key.
  */
-export function atPoints(use, intensity, times, rise = 0, fixed = {}, fall = 0, length = 0, comedown = null, comeup = null) {
+export function atPoints(use, intensity, times, rise = 0, fixed = {}, fall = 0, length = 0, comedown = null, comeup = null, settle = null, version = 0) {
   const out = {};
   for (const param of use.effect.params) out[param.name] = new Float64Array(times.length);
   for (let k = 0; k < times.length; k++) {
     const t = times[k];
-    const now = courseHeard(intensity, t, { rise, fall, length }, comedown, comeup);
+    // A profile's `settle` (FX-51): the sound takes its swell, the picture's at the same time, and not the rest, which follows a
+    // view the sound is drawn ahead of. Without it the factor is 1.
+    const now = courseHeard(intensity, t, { rise, fall, length }, comedown, comeup) * swellFactor(settle, t, version);
     const got = valuesOf(use, now, fixed, t, intensity);
     for (const param of use.effect.params) out[param.name][k] = got[param.name];
   }
@@ -188,9 +193,9 @@ function checkArguments(sound, rate, intensity, rise, fall = 0) {
  * point of a clip this many seconds long. It needs no samples. `fixed` is one object for each entry, as in
  * `renderSound`.
  */
-export function changesSound(profile, intensity, seconds, { rise = 0, fall = 0, fixed = [] } = {}) {
+export function changesSound(profile, intensity, seconds, { rise = 0, fall = 0, fixed = [], settle = profile.settle ?? null, version = 0 } = {}) {
   const times = controlTimes(seconds);
-  return (profile.sound ?? []).some((use, i) => !isOffAt(use.effect, atPoints(use, intensity, times, rise, fixed[i] ?? {}, fall, seconds, profile.comedown ?? null, profile.comeup ?? null)));
+  return (profile.sound ?? []).some((use, i) => !isOffAt(use.effect, atPoints(use, intensity, times, rise, fixed[i] ?? {}, fall, seconds, profile.comedown ?? null, profile.comeup ?? null, settle, version)));
 }
 
 /**
@@ -228,13 +233,17 @@ export function changesSound(profile, intensity, seconds, { rise = 0, fall = 0, 
  *
  * `orbit` (AU-17) turns a sound of one channel into two, as the Python's does: `samples` then has two channels where `sound`
  * had one, and the caps are still the one channel's.
+ *
+ * `settle` (FX-51, the profile's own unless given) gives the sound the swell of the picture: the course's intensity at each
+ * control point is multiplied by `swellFactor` of lib/settle.js, with the `version`'s phases. The guard is after it, as always.
+ * The Python ignores the key, so a profile with a `settle` whose `swell` is above 0 sounds otherwise there.
  */
-export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 0, fall = 0, fixed = [], seeds = [], recordings = readings, blinksSeed = null, pictureFixed = [], version = 0 } = {}) {
+export function renderSound(sound, rate, profile, intensity, { seed = 0, rise = 0, fall = 0, fixed = [], seeds = [], recordings = readings, blinksSeed = null, pictureFixed = [], version = 0, settle = profile.settle ?? null } = {}) {
   checkArguments(sound, rate, intensity, rise, fall);
   const size = sound[0].length;
   const limits = caps(sound, rate);
   const times = controlTimes(size / rate);
-  const entries = (profile.sound ?? []).map((use, i) => ({ use, points: atPoints(use, intensity, times, rise, fixed[i] ?? {}, fall, size / rate, profile.comedown ?? null, profile.comeup ?? null) }));
+  const entries = (profile.sound ?? []).map((use, i) => ({ use, points: atPoints(use, intensity, times, rise, fixed[i] ?? {}, fall, size / rate, profile.comedown ?? null, profile.comeup ?? null, settle, version) }));
   if (!entries.some(({ use, points }) => !isOffAt(use.effect, points))) {
     return { samples: sound, changed: false, notFinite: 0, ...limits, levelGain: 1.0, peakGain: 1.0, toneGain: 1.0 };
   }

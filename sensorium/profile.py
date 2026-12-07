@@ -189,6 +189,43 @@ def _comeup(raw, problems: list[str]) -> Comeup | None:
     return Comeup(float(start), float(end), float(share)) if good else None
 
 
+# A view that builds at rest (FX-51, the profile's `settle`): the range of each key, both ends allowed. The same figures as
+# SETTLE_RANGES of `web/lib/settle.js`. Guessed.
+SETTLE_RANGES = {"build": (1, 60), "floor": (0.3, 1), "swell": (0, 0.5), "period": (1, 30)}
+
+
+@dataclass(frozen=True)
+class Settle:
+    """A view that builds while it rests and falls back at a blink or a move, with one swell for picture and sound (FX-51,
+    the profile's `settle`): `build` seconds to climb back, `floor` the share of the slider drawn just after a move, `swell`
+    how deep the shared swell is and `period` its main period in seconds. Only the page draws it; the Python render ignores
+    it. Every figure a profile gives it is a guess."""
+
+    build: float
+    floor: float
+    swell: float
+    period: float
+
+
+def _settle(raw, problems: list[str]) -> Settle | None:
+    """The profile's `settle`, checked: the page's `checkSettle` refuses the same things in the same words."""
+    if not isinstance(raw, dict):
+        problems.append("settle: must be an object")
+        return None
+    good = True
+    for key in sorted(set(SETTLE_RANGES) - set(raw)):
+        problems.append(f"settle: missing key {key!r}")
+        good = False
+    for key in sorted(set(raw) - set(SETTLE_RANGES)):
+        problems.append(f"settle: unknown key {key!r}")
+        good = False
+    for key, (low, high) in SETTLE_RANGES.items():
+        if key in raw and not (_number(raw[key]) and low <= raw[key] <= high):
+            problems.append(f"settle.{key}: must be a number from {low} to {high}")
+            good = False
+    return Settle(*(float(raw[key]) for key in SETTLE_RANGES)) if good else None
+
+
 # Closed eyes (FX-47): the range of the field's grey behind the eyelids (sRGB-encoded) and of `arrive` in seconds, and what
 # each is when left out. The same numbers as CLOSED_LIGHT_RANGE, CLOSED_ARRIVE_RANGE, CLOSED_LIGHT and CLOSED_ARRIVE of
 # `web/lib/profile.js`. Guessed.
@@ -266,6 +303,9 @@ class Profile:
     closed: Closed | None = None
     # A come-up that slows over a stretch of the slider (WB-47). None climbs by s alone.
     comeup: Comeup | None = None
+    # A view that builds at rest and one swell for picture and sound (FX-51): drawn only by the page. None for a profile
+    # without the key.
+    settle: Settle | None = None
 
     @property
     def hears(self) -> bool:
@@ -494,10 +534,10 @@ def parse_profile(data, name: str | None = None) -> Profile:
     problems: list[str] = []
     if not isinstance(data, dict):
         raise ProfileError("a profile is a JSON object")
-    # `sound`, `comedown` (WB-40) and `closed` (FX-47) are allowed and not needed. There is no key that switches the loudness guard off, and an unknown key
+    # `sound`, `comedown` (WB-40), `closed` (FX-47), `comeup` (WB-47) and `settle` (FX-51) are allowed and not needed. There is no key that switches the loudness guard off, and an unknown key
     # is refused.
     needed = {"format", "name", "class", "about", "effects"}
-    known = needed | {"sound", "comedown", "closed", "comeup"}
+    known = needed | {"sound", "comedown", "closed", "comeup", "settle"}
     for key in sorted(set(data) - known):
         problems.append(f"unknown key {key!r}")
     for key in sorted(needed - set(data)):
@@ -531,9 +571,10 @@ def parse_profile(data, name: str | None = None) -> Profile:
     comedown = _comedown(data["comedown"], problems) if "comedown" in data else None
     closed = _closed(data["closed"], problems) if "closed" in data else None
     comeup = _comeup(data["comeup"], problems) if "comeup" in data else None
+    settle = _settle(data["settle"], problems) if "settle" in data else None
     if problems:
         raise ProfileError("; ".join(problems))
-    return Profile(data["name"], data["class"], data["about"], tuple(uses), tuple(sound), tuple(prototypes), comedown, closed, comeup)
+    return Profile(data["name"], data["class"], data["about"], tuple(uses), tuple(sound), tuple(prototypes), comedown, closed, comeup, settle)
 
 
 def load_profile(path: str | Path) -> Profile:

@@ -23,7 +23,8 @@
 // up: a long or heavy video could not be saved at all.] Only where a frame gone back for is not the one the browser then
 // shows does the save start again at half the speed, up to RETRIES times. The test video is made frame by frame.
 import { Session } from './render.js';
-import { profileValues, closedValues, closedLight, courseDark, courseInfo } from './profile.js';
+import { settledValues, closedValues, closedLight, courseDark, courseInfo } from './profile.js';
+import { createSettle, createEyes } from './settle.js';
 import { heardAt } from './sound/features.js';
 import { FlashCounter, LIMIT, AREA, shareOver } from './flash.js';
 import { WebmWriter, chunkBytes, opusHead } from './webm.js';
@@ -565,7 +566,7 @@ export function soundToWrite(buffer, length, change, recordings = null) {
   const plain = levelled.gain > 1 ? { planes: down(levelled.samples), changed: 'levelled', gain: levelled.gain } : { planes: cut, changed: false, gain: 1 };
   if (!change?.on || !change.profile?.sound?.length) return plain;
   const start = levelled.samples ?? cut.map((x) => Float64Array.from(x));
-  const result = renderSound(start, buffer.sampleRate, change.profile, change.intensity, { fixed: change.fixed ?? [], rise: change.rise ?? 0, fall: change.fall ?? 0, pictureFixed: change.pictureFixed ?? [], version: change.version ?? 0, recordings });
+  const result = renderSound(start, buffer.sampleRate, change.profile, change.intensity, { fixed: change.fixed ?? [], rise: change.rise ?? 0, fall: change.fall ?? 0, pictureFixed: change.pictureFixed ?? [], version: change.version ?? 0, recordings, settle: change.profile.settle ?? null });
   if (!result.changed) return plain;
   return { planes: down(result.samples), changed: 'changed', gain: levelled.gain };
 }
@@ -651,6 +652,9 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, fall
   await frames.open();
   const codedWidth = beside ? width * 2 : width;
   const session = new Session(renderer, width, height, profile.effects.map((use) => use.effect), [], profile.closed ?? null, version);
+  // A view that builds at rest (FX-51, the profile's `settle`): made here, since a retry calls this again with a new session.
+  // A saved video has no button, so only the profile's blinks open its eyes.
+  const calm = profile.settle ? { rest: createSettle(profile.settle, version), eyes: createEyes() } : null;
   const counter = new FlashCounter();
   const input = { worstArea: 0, worstBlock: 0, worstShare: 0 }; // the input's own worst, as the command line counts it
   const chunks = [];
@@ -683,11 +687,14 @@ async function drawAll({ video, frames, renderer, profile, intensity, rise, fall
       // top of the course is.
       const span = { rise, fall, length: duration };
       const { intensity: now, dark } = courseDark(intensity, seconds, span, profile.comedown ?? null, profile.comeup ?? null);
-      const values = profileValues(profile, now, overrides, seconds, intensity, heardAt(features, seconds));
+      // With a `settle` (FX-51) the effects but `blinks` are read at `now` times its factor, which the frames before this one set.
+      const open = calm ? now * calm.rest.factor(seconds) : now;
+      const values = settledValues(profile, now, open, overrides, seconds, intensity, heardAt(features, seconds));
       const info = { index, seconds, repeat: false, ...courseInfo(span, seconds) };
       // Closed eyes (FX-47): the profile's own spells behind its blinks, with the `closed` list's values beside the main list's.
       const closing = profile.closed ? { closedValues: closedValues(profile, now, seconds, intensity, heardAt(features, seconds)), light: closedLight(profile, now) } : {};
       const out = session.frame(image, values, info, { blocks: true, show: false, dark, ...closing });
+      if (calm) calm.rest.step({ seconds, blocks: out.blocks.input, opened: calm.eyes.see(out.w) });
       const figures = counter.push(out.blocks, seconds);
       input.worstArea = Math.max(input.worstArea, figures.window.input.worstArea);
       input.worstBlock = Math.max(input.worstBlock, figures.window.input.worstBlock);

@@ -2,6 +2,8 @@
 // sensorium/profile.py. `docs/PROFILES.md` describes the file. The effects and their parameters come from
 // web/effects.json, so this file defines none of them.
 
+import { SETTLE_RANGES } from './settle.js';
+
 export const FORMAT = 1;
 export const CLASSES = ['psychedelic', 'dissociative', 'deliriant', 'test'];
 // Where a profile's figures come from.
@@ -254,8 +256,8 @@ export function parseProfile(data, catalogue, inPage = () => true, fileName = nu
   const problems = [];
   if (!isObject(data)) throw new ProfileError('a profile is a JSON object');
   const known = ['format', 'name', 'class', 'about', 'effects'];
-  // `sound` (order AU-02a), `comedown` (WB-40) and `closed` (FX-47) are allowed and not needed.
-  const allowed = [...known, 'sound', 'comedown', 'closed', 'comeup'];
+  // `sound` (order AU-02a), `comedown` (WB-40), `closed` (FX-47), `comeup` (WB-47) and `settle` (FX-51) are allowed and not needed.
+  const allowed = [...known, 'sound', 'comedown', 'closed', 'comeup', 'settle'];
   for (const key of Object.keys(data).filter((k) => !allowed.includes(k)).sort()) problems.push(`unknown key ${quote(key)}`);
   for (const key of known.filter((k) => !(k in data)).sort()) problems.push(`missing key ${quote(key)}`);
   if (problems.length) throw new ProfileError(problems.join('; '));
@@ -278,8 +280,9 @@ export function parseProfile(data, catalogue, inPage = () => true, fileName = nu
   const comedown = 'comedown' in data ? checkComedown(data.comedown, problems) : null;
   const closed = 'closed' in data ? checkClosed(data.closed, byName, inPage, problems) : null;
   const comeup = 'comeup' in data ? checkComeup(data.comeup, problems) : null;
+  const settle = 'settle' in data ? checkSettle(data.settle, problems) : null;
   if (problems.length) throw new ProfileError(problems.join('; '));
-  return { name: data.name, class: data.class, about: data.about, effects: uses, sound, comedown, closed, comeup };
+  return { name: data.name, class: data.class, about: data.about, effects: uses, sound, comedown, closed, comeup, settle };
 }
 
 // Closed eyes (FX-47): the range of the field's grey behind the eyelids (sRGB-encoded) and of `arrive` in seconds, and what each
@@ -404,6 +407,34 @@ function checkComeup(raw, problems) {
   return good ? { from, to, share } : null;
 }
 
+/**
+ * `_settle` of the Python (FX-51): the profile's `settle`, checked, as `{ build, floor, swell, period }`, or null. Each key is
+ * needed and none other is taken; the ranges are SETTLE_RANGES of lib/settle.js. The same refusals in the same words.
+ */
+function checkSettle(raw, problems) {
+  if (!isObject(raw)) {
+    problems.push('settle: must be an object');
+    return null;
+  }
+  const keys = Object.keys(SETTLE_RANGES);
+  let good = true;
+  for (const key of keys.filter((k) => !(k in raw)).sort()) {
+    problems.push(`settle: missing key ${quote(key)}`);
+    good = false;
+  }
+  for (const key of Object.keys(raw).filter((k) => !keys.includes(k)).sort()) {
+    problems.push(`settle: unknown key ${quote(key)}`);
+    good = false;
+  }
+  for (const [key, [low, high]] of Object.entries(SETTLE_RANGES)) {
+    if (key in raw && !(isNumber(raw[key]) && raw[key] >= low && raw[key] <= high)) {
+      problems.push(`settle.${key}: must be a number from ${low} to ${high}`);
+      good = false;
+    }
+  }
+  return good ? { build: raw.build, floor: raw.floor, swell: raw.swell, period: raw.period } : null;
+}
+
 /** What `numpy.interp` gives: the first value below the curve, the last above it, a straight line between. */
 export function interpolate(x, curve) {
   if (x <= curve[0][0]) return curve[0][1];
@@ -504,6 +535,19 @@ export function profileValues(profile, intensity, overrides = {}, seconds = 0, h
   checkSeconds(seconds);
   const fixed = checkOverrides(profile, overrides);
   return profile.effects.map((use, i) => valuesOf(use, intensity, fixed[i], seconds, hold, heard));
+}
+
+/**
+ * The values of a frame drawn with a profile's `settle` (FX-51, lib/settle.js): every effect of the `effects` list read at
+ * `open` (the frame's `now` times the settle's factor) in place of `now`, except an effect named `blinks`, which is read at
+ * `now`, so that the blinks and the closed eyes are as they are without it. Where `open` is `now` it is `profileValues` at
+ * `now`, to the last bit.
+ */
+export function settledValues(profile, now, open, overrides = {}, seconds = 0, hold = null, heard = null) {
+  const values = profileValues(profile, open, overrides, seconds, hold, heard);
+  if (open === now || !profile.effects.some((use) => use.effect.name === 'blinks')) return values;
+  const atNow = profileValues(profile, now, overrides, seconds, hold, heard);
+  return values.map((value, i) => (profile.effects[i].effect.name === 'blinks' ? atNow[i] : value));
 }
 
 /**

@@ -433,3 +433,66 @@ def test_check_names_closed_eyes_as_page_only_and_the_render_ignores_closed(tmp_
         assert main(["render", str(source), "-p", str(profile), "-i", "1", "-o", str(target)]) == 0
         outs.append(target.read_bytes())
     assert outs[0] == outs[1]
+
+
+# FX-51: a view that builds at rest and one swell for picture and sound, the profile's `settle`. Only the page draws it.
+SETTLE = {"build": 7, "floor": 0.8, "swell": 0.12, "period": 5}
+
+
+def with_settle(settle):
+    return dict(profile_data(use("colour-enhancement", vividness=[[0, 0], [1, 1]])), settle=settle)
+
+
+def test_a_profile_with_settle_loads_and_one_without_has_none():
+    from sensorium.profile import Settle
+
+    assert parse_profile(with_settle(SETTLE)).settle == Settle(7.0, 0.8, 0.12, 5.0)
+    assert parse_profile(profile_data(use("colour-enhancement", vividness=[[0, 0], [1, 1]]))).settle is None
+    # Each end of each range is allowed.
+    assert parse_profile(with_settle({"build": 1, "floor": 0.3, "swell": 0, "period": 1})).settle is not None
+    assert parse_profile(with_settle({"build": 60, "floor": 1, "swell": 0.5, "period": 30})).settle is not None
+
+
+@pytest.mark.parametrize(
+    "settle, says",
+    [
+        ([1], "settle: must be an object"),
+        (7, "settle: must be an object"),
+        ({"build": 7, "floor": 0.8, "swell": 0.12}, "settle: missing key 'period'"),
+        ({**SETTLE, "depth": 1}, "settle: unknown key 'depth'"),
+        ({**SETTLE, "build": 0.5}, "settle.build: must be a number from 1 to 60"),
+        ({**SETTLE, "build": 61}, "settle.build: must be a number from 1 to 60"),
+        ({**SETTLE, "floor": 0.2}, "settle.floor: must be a number from 0.3 to 1"),
+        ({**SETTLE, "floor": True}, "settle.floor: must be a number from 0.3 to 1"),
+        ({**SETTLE, "swell": -0.1}, "settle.swell: must be a number from 0 to 0.5"),
+        ({**SETTLE, "swell": 0.6}, "settle.swell: must be a number from 0 to 0.5"),
+        ({**SETTLE, "period": "5"}, "settle.period: must be a number from 1 to 30"),
+        ({**SETTLE, "period": 31}, "settle.period: must be a number from 1 to 30"),
+    ],
+)
+def test_a_settle_that_does_not_hold_its_shape_is_refused_with_these_words(settle, says):
+    with pytest.raises(ProfileError) as caught:
+        parse_profile(with_settle(settle))
+    assert says in str(caught.value)
+
+
+def test_check_names_settle_as_page_only_and_the_render_ignores_it(tmp_path, capsys):
+    from sensorium.cli import main
+
+    settled = tmp_path / "made-up.json"
+    settled.write_text(json.dumps(with_settle(SETTLE)), encoding="utf8")
+    assert main(["check", str(settled)]) == 0
+    assert "page only: settle" in capsys.readouterr().out
+    plain = tmp_path / "plain" / "made-up.json"
+    plain.parent.mkdir()
+    plain.write_text(json.dumps({k: v for k, v in with_settle(SETTLE).items() if k != "settle"}), encoding="utf8")
+    assert main(["check", str(plain)]) == 0
+    assert "page only" not in capsys.readouterr().out
+    source = tmp_path / "scene.png"
+    assert main(["synth", "scene", str(source)]) == 0
+    outs = []
+    for name, profile in (("settled", settled), ("plain", plain)):
+        target = tmp_path / f"{name}.png"
+        assert main(["render", str(source), "-p", str(profile), "-i", "1", "-o", str(target)]) == 0
+        outs.append(target.read_bytes())
+    assert outs[0] == outs[1]

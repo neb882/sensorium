@@ -145,6 +145,15 @@ const REFUSALS = [
   ['a comeup to over 1', (p) => { p.comeup = { from: 0.5, to: 1.2, share: 0.5 }; }, 'comeup.to: must be a number above "from" and at most 1'],
   ['a comeup share that is not above 0 and under 1', (p) => { p.comeup = { from: 0.5, to: 0.8, share: 1 }; }, 'comeup.share: must be a number above 0 and under 1'],
   ['a comeup from that is true', (p) => { p.comeup = { from: true, to: 0.8, share: 0.5 }; }, 'comeup.from: must be a number above 0 and under "to"'],
+  // FX-51: a view that builds at rest and one swell for picture and sound, `settle`.
+  ['a settle that is not an object', (p) => { p.settle = [7]; }, 'settle: must be an object'],
+  ['a settle with a key missing', (p) => { p.settle = { build: 7, floor: 0.8, swell: 0.12 }; }, "settle: missing key 'period'"],
+  ['a settle with an unknown key', (p) => { p.settle = { build: 7, floor: 0.8, swell: 0.12, period: 5, depth: 1 }; }, "settle: unknown key 'depth'"],
+  ['a settle build under 1', (p) => { p.settle = { build: 0.5, floor: 0.8, swell: 0.12, period: 5 }; }, 'settle.build: must be a number from 1 to 60'],
+  ['a settle floor under 0.3', (p) => { p.settle = { build: 7, floor: 0.2, swell: 0.12, period: 5 }; }, 'settle.floor: must be a number from 0.3 to 1'],
+  ['a settle swell over 0.5', (p) => { p.settle = { build: 7, floor: 0.8, swell: 0.6, period: 5 }; }, 'settle.swell: must be a number from 0 to 0.5'],
+  ['a settle period over 30', (p) => { p.settle = { build: 7, floor: 0.8, swell: 0.12, period: 31 }; }, 'settle.period: must be a number from 1 to 30'],
+  ['a settle period that is true', (p) => { p.settle = { build: 7, floor: 0.8, swell: 0.12, period: true }; }, 'settle.period: must be a number from 1 to 30'],
 ];
 
 for (const [what, break_, message] of REFUSALS) {

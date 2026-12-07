@@ -289,6 +289,15 @@ of the video it runs over, and that a saved video is one pass. It is the command
   guard are as they were: they count what is drawn.
 - **The camera** has no end. "Come up" takes its share of 60 seconds (12, 20 or 30), timed from when the camera started, and
   climbs once (above, "The camera"). "Come down" is hidden for it.
+- **A view that builds at rest** (FX-51, `docs/PROFILES.md`, "A view that builds at rest"). A profile with `settle` draws each
+  new frame's effects, but `blinks`, at the course's intensity times a factor (`createSettle` in `lib/settle.js`): it climbs
+  while the view rests, falls back while the picture moves (read from the input's 18 by 32 grid of the frame before) and when
+  the eyes open after a blink or the visitor's button, and swells with a slow wave of the time in the course. `profileValues`
+  is read through `settledValues` in `lib/profile.js`. The live draw (`renderClipFrame`, `state.calm`, made with the session
+  and set back to rest in `dropSession`), the saved video (`drawAll`, its own) and `window.sensorium.clip` with `settle: true`
+  apply it; the closed list, the darkness, the sliders and "What am I seeing" keep the course's intensity. `Session.frame`
+  gives the frame's eye weight `w` for it. The sound's worker (`player.js` sends `settle` with `comeup`) and the saved video's
+  sound take the swell alone (`atPoints` in `lib/sound/render.js`). Standing: guessed.
 - **A come-up that slows over a stretch** (WB-47, `docs/PROFILES.md`, "A come-up that slows over a stretch"). A profile with
   `comeup` (`{from, to, share}`) and an intensity set at or over `to` re-times the climb so that the stretch of the slider from
   `from` to `to` takes `share` of the come-up (`climb` in `lib/profile.js`, the Python's to the last bit). `courseDark`,

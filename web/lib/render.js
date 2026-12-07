@@ -254,6 +254,7 @@ export class Session {
    * With `open` the eyes are held open: `p` and `w` are 0, whatever the blinks and the button say. [The camera's warm-up shows
    * its frames as they are (WB-33), with a `damp` of 0. A profile whose blinks held the view shut at that moment gave the field
    * in place of the camera's frame: the ketamine draft did on 2026-12-06, the day its blinks were added.]
+   * The result also has `w`, this frame's eye weight (0 with `open`), for the settle of FX-51 (lib/settle.js, `createEyes`).
    */
   frame(image, values, info, { blocks = false, damp = 1, show = true, read = true, timing = null, dark = 0, closedValues = null, light = null, eyes = null, open = false } = {}) {
     info = checkedInfo(info);
@@ -291,7 +292,7 @@ export class Session {
       if (timing) Object.assign(timing, { draw: performance.now() - began - counted, count: counted, read: 0 });
       // The output is the input's pixels, so its blocks are the input's.
       const copy = read ? opaqueCopy(image) : { width, height, data: null };
-      return { ...copy, ...(blocks ? { blocks: { input: inputBlocks, output: new Float32Array(inputBlocks) } } : {}) };
+      return { ...copy, w, ...(blocks ? { blocks: { input: inputBlocks, output: new Float32Array(inputBlocks) } } : {}) };
     }
 
     let current = this.chain(source, values, info, active);
@@ -333,7 +334,7 @@ export class Session {
     if (held) gpu.release(held);
     if (baseHeld) gpu.release(baseHeld);
     gpu.release(source);
-    const out = { width, height, data: bytes && new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.byteLength) };
+    const out = { width, height, w, data: bytes && new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.byteLength) };
     if (blocks) out.blocks = { input: inputBlocks, output: outputBlocks };
     if (timing) Object.assign(timing, { draw: drawn - began - counted, count: counted, read: readTime });
     return out;

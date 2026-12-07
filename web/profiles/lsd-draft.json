@@ -1171,5 +1171,6 @@
         }
       }
     ]
-  }
+  },
+  "settle": { "build": 7, "floor": 0.8, "swell": 0.12, "period": 5 }
 }
