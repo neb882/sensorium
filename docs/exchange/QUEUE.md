@@ -59,10 +59,13 @@ page in full colour in a dim brown room. Do not propose a turned hue for open ey
 Reply 046's parts A and B are in (merged 2026-12-06). Replies 046 (part C), 047 and 048 are whole (merged 2026-12-07,
 early hours). The main session has yet to try the drafts on `gm-046`.
 12. `049-how-the-things-in-deliriant-rooms-move.request.md` (2026-12-07, on the owner's ask for shadow figures that
-    move): how the figures, spiders and insects in five deliriant works move, measured. No render.
+    move): how the figures, spiders and insects in five deliriant works move, measured. No render. Reply 049 is whole
+    (merged 2026-12-07, about 02:00). Its part B's figures replaced FX-53's guesses for the glide, the lean, the walk's
+    speed and the spiders' runs; its section 5 is kept as later work.
 
-**The order now:** request 049. Part B of 045 is not to be done again. `gm-044`, `gm-045` and `gm-046` are not tuned
-further.
+**The order now:** nothing new. When FX-53 is on `main` a request will ask you to put the moving things of the
+deliriant draft beside these five works. Part B of 045 is not to be done again. `gm-044`, `gm-045` and `gm-046` are
+not tuned further.
 
 **Looking for work by yourself (the owner's word of 2026-12-06: "let gemini keep polling overnight").** Until the
 owner says otherwise you need not wait to be told. When you finish a part, and when nothing is left to do, fetch
