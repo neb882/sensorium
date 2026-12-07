@@ -18,8 +18,9 @@ const DRAFT = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/dmt-draft
 const GEOMETRY_PLACE = DRAFT.effects.findIndex((use) => use.effect === 'geometry');
 const BEFORE_FILE = path.join(ROOT, 'web/tests/geometry-places-before.mjs');
 // The text of geometry-places-before.mjs: web/effects/geometry.js at 8992ff4, before FX-57, with the header, import and
-// program keys its own header names.
-const BEFORE_SHA256 = '85e9ea3a65a8732a3f520276b24a268abc9ec01e1c9f201a937fc57b6727ab8f';
+// program keys its own header names. When a change is meant to move pixels at `places` 0, the copy and the tests of check 6
+// that load it are removed in that change.
+const BEFORE_SHA256 = '5f704d7fda5603a9bc688add806685eab92d548f79d3d9392c746664185ab30e';
 
 let site, browser, session, folder;
 const pictures = {};
@@ -244,7 +245,7 @@ test('FX-57: at the middle of a dissolve the frame is the mean in linear light o
     if (list.length < 3 || JSON.stringify(list[1]) === JSON.stringify(list[2])) continue;
     const kind = changeKind(seed, 2, worldOf(seed));
     const cover = Math.min(1.2, lengths[2] / 3);
-    if (kind === 'dissolve' && !dissolve) dissolve = { seed, middle: starts[2] + cover, before: starts[1] + lengths[1] / 2, after: starts[2] + lengths[2] / 2, list };
+    if (kind === 'dissolve' && !dissolve) dissolve = { seed, start: starts[2], ease: 2 * cover, middle: starts[2] + cover, before: starts[1] + lengths[1] / 2, after: starts[2] + lengths[2] / 2, list };
     if (kind !== 'dissolve' && !covered) covered = { seed, kind, middle: starts[2] + cover / 2 };
   }
   assert.ok(dissolve && covered, 'no seed up to 399 whose second change is a dissolve, or whose second change is a flare or black');
@@ -264,6 +265,105 @@ test('FX-57: at the middle of a dissolve the frame is the mean in linear light o
   assert.ok(worst <= 2, `the middle of the dissolve is ${worst.toFixed(2)} levels from the mean of the two places at its worst pixel`);
   assert.ok(open > 20, `the middle of the dissolve is a flat field: a spread of ${open.toFixed(1)} levels`);
   assert.ok(flat < 6, `the middle of a ${covered.kind} change is not a flat field: a spread of ${flat.toFixed(1)} levels`);
+  // Its direction: a tenth of the way in the frame is near the place before, nine tenths in near the place after.
+  const early = await drawGeometry(TOP, seconds, dissolve.seed, { sinceTop: dissolve.start + 0.1 * dissolve.ease, topLasts: 84 });
+  const late = await drawGeometry(TOP, seconds, dissolve.seed, { sinceTop: dissolve.start + 0.9 * dissolve.ease, topLasts: 84 });
+  const [earlyA, earlyB, lateA, lateB] = [meanDifference(early, a), meanDifference(early, b), meanDifference(late, a), meanDifference(late, b)];
+  console.log(`a tenth in: ${earlyA.toFixed(1)} levels from the place before, ${earlyB.toFixed(1)} from the place after; nine tenths in: ${lateA.toFixed(1)} and ${lateB.toFixed(1)}`);
+  assert.ok(earlyA < 0.25 * earlyB, `a tenth into the dissolve the frame is ${earlyA.toFixed(1)} levels from the place before and ${earlyB.toFixed(1)} from the place after`);
+  assert.ok(lateB < 0.25 * lateA, `nine tenths into the dissolve the frame is ${lateA.toFixed(1)} levels from the place before and ${lateB.toFixed(1)} from the place after`);
+});
+
+// ---- the world's looks in the pixels ----
+
+/** The mean of each channel of a frame, in levels. */
+function meanRgb({ rgb }) {
+  const sum = [0, 0, 0];
+  for (let k = 0; k < rgb.length; k++) sum[k % 3] += rgb[k];
+  return sum.map((v) => (3 * v) / rgb.length);
+}
+
+/** The first seed from 1 whose world is `name`. */
+function seedOf(name) {
+  let seed = 1;
+  while (worldOf(seed).name !== name) seed += 1;
+  return seed;
+}
+
+/** How far a look leans to red over blue: the sum over its three colours of red less blue, encoded. */
+const redOverBlue = (look) => look.colours.reduce((a, [r, , b]) => a + r ** (1 / 2.2) - b ** (1 / 2.2), 0);
+
+test('FX-57: the open list\'s frames take their world\'s looks: a cold run is blue and an ember run red, as their looks say', async () => {
+  const values = { ...TOP, restyle: 0 };
+  const report = [];
+  for (const name of ['cold', 'ember']) {
+    const seed = seedOf(name);
+    const lean = redOverBlue(lookOf(seed, 0, worldOf(seed)));
+    // Before the hold the place is the wheel, whatever the seed.
+    const [r, , b] = meanRgb(await drawGeometry(values, 30, seed, { sinceTop: -3, topLasts: 84 }));
+    report.push(`${name} (seed ${seed}): the look leans ${lean.toFixed(2)} to red; the frame's mean red ${r.toFixed(1)}, blue ${b.toFixed(1)}`);
+    assert.ok(Math.abs(lean) > 0.5, `the ${name} look hardly leans: ${lean.toFixed(2)}`);
+    assert.ok(Math.sign(r - b) === Math.sign(lean) && Math.abs(r - b) > 20, `the ${name} frame's mean red ${r.toFixed(1)} and blue ${b.toFixed(1)}, against a look that leans ${lean.toFixed(2)} to red`);
+  }
+  console.log(report.join('\n'));
+});
+
+/** Geometry alone drawn as the closed list's session draws it: its own seed `own`, the open list's place seed `place`. */
+function drawClosed(values, seconds, own, place, { sinceTop, topLasts }) {
+  return session.page.evaluate(async ({ picture, profile, seconds, own, place, sinceTop, topLasts }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { createRenderer, Session } = await import('./lib/render.js');
+    const { parseProfile, profileValues } = await import('./lib/profile.js');
+    const { prototypeEntries } = await import('./lib/prototypes.js');
+    const modules = (await import('./effects/index.js')).default;
+    const effects = await (await fetch('./effects.json')).json();
+    const catalogue = [...effects, ...prototypeEntries(modules, effects)];
+    window.fx57closed ??= createRenderer(createGpu(document.createElement('canvas')), (name) => modules.find((m) => m.name === name));
+    const parsed = parseProfile(profile, catalogue);
+    const bytes = Uint8ClampedArray.from(atob(picture.base64), (c) => c.charCodeAt(0));
+    const made = new Session(window.fx57closed, picture.width, picture.height, parsed.effects.map((use) => use.effect), [own], null, 0, [place]);
+    try {
+      const out = made.frame(new ImageData(bytes, picture.width, picture.height), profileValues(parsed, 1, {}, seconds), { index: 0, seconds, repeat: false, sinceTop, topLasts });
+      const rgb = [];
+      for (let k = 0; k < out.data.length; k += 4) rgb.push(out.data[k], out.data[k + 1], out.data[k + 2]);
+      return { width: out.width, height: out.height, rgb };
+    } finally {
+      made.dispose();
+    }
+  }, { picture: pictureArgs(pictures.scene), profile: geometryProfile(values), seconds, own, place, sinceTop, topLasts });
+}
+
+test('FX-57: the closed list keeps its own looks: told a cold run\'s place seed, its frame is in its own gold look', async () => {
+  const values = { ...TOP, restyle: 0 };
+  const place = seedOf('cold');
+  let own = 1;
+  while (!lookOf(own, 0).gold) own += 1;
+  const options = { sinceTop: -3, topLasts: 84 };
+  const [r, , b] = meanRgb(await drawClosed(values, 30, own, place, options));
+  const [openR, , openB] = meanRgb(await drawGeometry(values, 30, place, options));
+  console.log(`closed (own seed ${own}, gold): mean red ${r.toFixed(1)}, blue ${b.toFixed(1)}; open (seed ${place}, cold): ${openR.toFixed(1)}, ${openB.toFixed(1)}`);
+  assert.ok(r > b + 20, `the closed frame took the cold world's looks: mean red ${r.toFixed(1)}, blue ${b.toFixed(1)}`);
+  assert.ok(openB > openR + 20, `the open frame did not take the cold world's looks: mean red ${openR.toFixed(1)}, blue ${openB.toFixed(1)}`);
+});
+
+test('FX-57: the world\'s looks come in as places rises: at 0.5 the frame lies between today\'s look and the world\'s, and at 0 it is today\'s to the byte', async () => {
+  const seed = seedOf('cold');
+  const options = { sinceTop: -3, topLasts: 84 };
+  const draw = (places) => drawGeometry({ ...TOP, restyle: 0, places }, 30, seed, options);
+  const [zero, half, one] = [await draw(0), await draw(0.5), await draw(1)];
+  const then = await drawWith(session.page, pictures.scene, THEN, geometryProfile({ ...TOP, restyle: 0, places: 0 }), 1, { seconds: 30, seeds: [seed], ...options });
+  samePixels(zero, then, 'at places 0 the frame is not today\'s');
+  let outside = 0;
+  for (let k = 0; k < half.rgb.length; k++) {
+    const [lo, hi] = [Math.min(zero.rgb[k], one.rgb[k]), Math.max(zero.rgb[k], one.rgb[k])];
+    if (half.rgb[k] < lo - 2 || half.rgb[k] > hi + 2) outside += 1;
+  }
+  const [fromZero, fromOne, apart] = [meanDifference(half, zero), meanDifference(half, one), meanDifference(zero, one)];
+  console.log(`places 0.5: ${fromZero.toFixed(1)} levels from places 0, ${fromOne.toFixed(1)} from places 1 (which are ${apart.toFixed(1)} apart); ${outside} of ${half.rgb.length} bytes outside the two by over 2`);
+  assert.ok(apart > 12, `today's look and the world's differ by only ${apart.toFixed(1)} levels`);
+  // A few lie just outside, where a bright colour is pulled into gamut or clipped (1.3 percent measured).
+  assert.ok(outside <= 0.03 * half.rgb.length, `${outside} of ${half.rgb.length} bytes lie outside the two looks' frames`);
+  assert.ok(fromZero > 0.2 * apart && fromOne > 0.2 * apart, `at places 0.5 the frame is ${fromZero.toFixed(1)} from today's and ${fromOne.toFixed(1)} from the world's`);
 });
 
 // ---- check 5: the being shows what is behind it ----
@@ -352,8 +452,10 @@ test('FX-57: two runs of the same version draw the same frames, in a dissolve an
   }
 });
 
-test('FX-57: a redraw of a frame in a dissolve gives the same frame, and at intensity 0 the frame there is the input', async () => {
-  // With no topLasts each stay lasts `visits` seconds; a seed whose change into stay 2 is a dissolve.
+test('FX-57: a redraw of a frame in a dissolve gives the same frame', async () => {
+  // With no topLasts each stay lasts `visits` seconds; a seed whose change into stay 2 is a dissolve. (Intensity 0 is not
+  // tried here: the renderer skips geometry whose strengths are all 0, so no dissolve would be drawn. The test after this
+  // one is the guard: geometry with nothing drawn reaches the shader and gives the input.)
   const values = { ...TOP, places: 1 };
   let seed = 1;
   while (!(changeKind(seed, 2, worldOf(seed)) === 'dissolve' && JSON.stringify(placesOf(seed, 1, 3)[1]) !== JSON.stringify(placesOf(seed, 1, 3)[2]))) seed += 1;
@@ -370,14 +472,12 @@ test('FX-57: a redraw of a frame in a dissolve gives the same frame, and at inte
     try {
       const first = clip.frame(image, 1, {}, { seconds }).data;
       const again = clip.frame(image, 1, {}, { seconds, repeat: true }).data;
-      const zero = clip.frame(image, 0, {}, { seconds }).data;
-      return { again: firstDifference(again, first), zero: firstDifference(zero, image.data), drawn: firstDifference(first, image.data) };
+      return { again: firstDifference(again, first), drawn: firstDifference(first, image.data) };
     } finally {
       clip.dispose();
     }
   }, { picture: pictureArgs(pictures.scene), profile: geometryProfile(values), seed, sinceTop });
   assert.equal(got.again, -1, `a redraw in a dissolve gave another frame, first at byte ${got.again}`);
-  assert.equal(got.zero, -1, `intensity 0 in a dissolve changed the input, first at byte ${got.zero}`);
   assert.notEqual(got.drawn, -1, 'nothing was drawn at 1');
 });
 

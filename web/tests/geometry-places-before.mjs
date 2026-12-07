@@ -2,7 +2,8 @@
 // one import of a sibling module pointed at web/effects/ and its programs' keys renamed, so that geometry-worlds.test.mjs
 // can hold the module at places 0, the DMT draft at 0.8 and FX-44's turns to the pixels they drew before FX-57. Its
 // name stays geometry, so that it can stand in the page's list of modules for the draft. Not a module of the page: only
-// that test loads it.
+// that test loads it. When a change is meant to move pixels at `places` 0, this copy and its tests in
+// geometry-worlds.test.mjs are removed in that change.
 // Geometry (FX-36), a page prototype (HK-02): full-frame symmetrical geometry, drawn as a tunnel going in, lit by the
 // scene's own coarse light. Effect Index entry: geometry (docs/EFFECTS.md links it). Every figure here is guessed; the
 // look is built to the DMT references' top (docs/REFERENCES.md: video 1's DMT state, videos 10 and 17): ribbed arches,

@@ -613,10 +613,12 @@ test('FX-49: places 0 and places left out draw the same pixels, at three moments
 
 test('FX-49: at places 1 the middle of each flare or black change is one flat field, and half a stay later a stay with the wheel or the being is not; FX-57: the middle of a dissolve is not flat', async () => {
   // FX-57 changed this test: a change may now be a dissolve, which has no flat field, and the count of stays follows the
-  // world's pace, so the changes are walked as the list has them, over more seeds.
+  // world's pace, so the changes are walked as the list has them, seed by seed from 3, until at least 9 flares or falls to
+  // black (as many as before FX-57) have been held to a spread under 6.
   const report = [];
   const kinds = new Set();
-  for (const seed of [3, 4, 5, 6]) {
+  let flats = 0;
+  for (let seed = 3; seed < 40 && flats < 9; seed++) {
     const { lengths, starts, list } = stays(seed, 14, 56);
     for (let n = 1; n < list.length; n++) {
       if (JSON.stringify(list[n]) === JSON.stringify(list[n - 1])) continue;
@@ -628,7 +630,10 @@ test('FX-49: at places 1 the middle of each flare or black change is one flat fi
       const flat = spread(got);
       report.push(`seed ${seed} stay ${n} (${WHOS[list[n].who]}, ${kind}): ${flat.toFixed(1)}`);
       if (kind === 'dissolve') assert.ok(flat > 20, `seed ${seed}, the dissolve into stay ${n}: a spread of ${flat.toFixed(1)} levels`);
-      else assert.ok(flat < 6, `seed ${seed}, the change into stay ${n}: a spread of ${flat.toFixed(1)} levels`);
+      else {
+        assert.ok(flat < 6, `seed ${seed}, the change into stay ${n}: a spread of ${flat.toFixed(1)} levels`);
+        flats += 1;
+      }
       if (list[n].who !== 2) {
         const later = starts[n] + lengths[n] / 2;
         const open = spread(await drawGeometry(session.page, pictures.scene, { ...PLACES, places: 1 }, later + 4, seed, { sinceTop: later, topLasts: 56 }));
@@ -638,7 +643,8 @@ test('FX-49: at places 1 the middle of each flare or black change is one flat fi
     }
   }
   console.log(report.join('\n'));
-  assert.ok(kinds.has('dissolve') && kinds.size >= 2, `the kinds met: ${[...kinds]}`);
+  assert.ok(flats >= 9, `only ${flats} flares or falls to black were met`);
+  assert.ok(kinds.has('dissolve') && kinds.size === 3, `the kinds met: ${[...kinds]}`);
 });
 
 test('FX-49: the same seed, values and info draw the same pixels twice at places 1', async () => {

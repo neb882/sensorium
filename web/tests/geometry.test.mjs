@@ -3,7 +3,7 @@
 // HK-03 when the owner lifted the flash cap (CLAUDE.md, "Flashing is warned of, not capped").
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import geometry, { speeds, MAX_SWINGS, HELD_SWINGS, lookOf, looksAt, LOOK_FADE, MORPH_RATES, cellThreshold, turnOf, placeAt, placesOf, staysOf, foldsOf, FOLD_FACTORS, WHOS, COVERS, worldOf, stayCountOf, changeKind } from '../effects/geometry.js';
+import geometry, { speeds, MAX_SWINGS, HELD_SWINGS, lookOf, looksAt, LOOK_FADE, MORPH_RATES, cellThreshold, turnOf, placeAt, placesOf, staysOf, foldsOf, FOLD_FACTORS, WHOS, COVERS, worldOf, stayCountOf, changeKind, WORLDS, CHANGES } from '../effects/geometry.js';
 
 test('the speeds are slowed together so that no point swings more than 1.5 times a second, whatever is asked', () => {
   assert.ok(HELD_SWINGS <= MAX_SWINGS);
@@ -275,6 +275,62 @@ test('FX-49: a flare or black change is covered from the start of a stay for min
     else assert.equal(got.cover, 0);
   }
   assert.deepEqual([...kinds].sort(), ['black', 'dissolve', 'flare']);
+  // Pinned (as before FX-57, at the new clock): seed 9's change into stay 1 is a flare, whole at 0.6 seconds in, and its
+  // change into stay 2 a dissolve, half way at 1.2 seconds in (the middle of its 2.4).
+  assert.equal(placeAt(values, { sinceTop: 14 + 0.6 }, 9).kind, 'flare');
+  assert.equal(placeAt(values, { sinceTop: 14 + 0.6 }, 9).cover, 1);
+  const half = placeAt(values, { sinceTop: 28 + 1.2 }, 9);
+  assert.deepEqual([half.kind, half.cover, Math.round(half.mix * 1e9) / 1e9], ['dissolve', 0, 0.5]);
+  assert.ok(half.other, 'the middle of seed 9\'s dissolve has the other place beside it');
+});
+
+test('FX-57: the count of stays of each world at a hold of 120 seconds in stays of about 14, by its figures', () => {
+  // max(2, round(120 / (14 * pace))): gold 1.4, ember 1.2, neon 0.8, cold 1.6, rainbow 1.
+  const want = { gold: 6, ember: 7, neon: 11, cold: 5, rainbow: 9 };
+  for (const world of WORLDS) assert.equal(stayCountOf(14, 120, world), want[world.name], `the ${world.name} world's count of stays`);
+  assert.equal(stayCountOf(14, 120), 9, 'with no world the pace is 1');
+  assert.equal(stayCountOf(14, 10, WORLDS[3]), 2, 'never under 2');
+  // The count placeAt walks: the middle of the last stay of a cold seed and of a neon seed is that stay.
+  for (const name of ['cold', 'neon']) {
+    let seed = 1;
+    while (worldOf(seed).name !== name) seed += 1;
+    const lengths = staysOf(seed, 1, want[name], 120);
+    const last = 120 - lengths.at(-1) / 2;
+    assert.equal(placeAt({ places: 1, visits: 14 }, { sinceTop: last, topLasts: 120 }, seed).number, want[name] - 1, `seed ${seed} (${name}): the last stay's number`);
+  }
+});
+
+test('FX-57: over seeds 1 to 200 each world\'s kinds of change follow its shares within 0.06', () => {
+  // The order's table, written out here so that a change to WORLDS cannot carry the test with it.
+  const SHARES = {
+    gold: { flare: 0, black: 0.25, dissolve: 0.75 },
+    ember: { flare: 0.25, black: 0, dissolve: 0.75 },
+    neon: { flare: 0.5, black: 0, dissolve: 0.5 },
+    cold: { flare: 0, black: 0.5, dissolve: 0.5 },
+    rainbow: { flare: 0.5, black: 0.5, dissolve: 0 },
+  };
+  assert.deepEqual(WORLDS.map((w) => w.name), Object.keys(SHARES));
+  const counts = Object.fromEntries(WORLDS.map((w) => [w.name, Object.fromEntries(CHANGES.map((k) => [k, 0]))]));
+  for (let seed = 1; seed <= 200; seed++) {
+    const world = worldOf(seed);
+    for (let n = 0; n < 20; n++) counts[world.name][changeKind(seed, n, world)] += 1;
+  }
+  const report = [];
+  for (const world of WORLDS) {
+    const got = counts[world.name];
+    const total = CHANGES.reduce((a, k) => a + got[k], 0);
+    report.push(`${world.name}: ${CHANGES.map((k) => `${k} ${got[k]}`).join(', ')} of ${total}`);
+    for (const kind of CHANGES) {
+      const share = SHARES[world.name][kind];
+      if (share === 0) assert.equal(got[kind], 0, `the ${world.name} world has a ${kind}`);
+      else assert.ok(Math.abs(got[kind] / total - share) < 0.06, `the ${world.name} world: ${got[kind]} of ${total} changes are ${kind}, against a share of ${share}`);
+    }
+  }
+  console.log(report.join('\n'));
+  // With no world, a flare or black, half and half, as before FX-57.
+  let flares = 0;
+  for (let seed = 1; seed <= 200; seed++) for (let n = 0; n < 5; n++) if (changeKind(seed, n) === 'flare') flares += 1;
+  assert.ok(Math.abs(flares / 1000 - 0.5) < 0.06, `${flares} of 1000 changes with no world are flares`);
 });
 
 test('FX-49: the same seed, values and info give the same place twice', () => {

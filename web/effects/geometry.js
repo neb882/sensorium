@@ -45,7 +45,7 @@
 //
 // Each version a world of its own (FX-57): with `places` above 0 the place seed draws one world for the run (`worldOf`,
 // WORLDS, stream 4409): gold, ember, neon, cold or rainbow. A world sets the open list's looks (`lookOf`, `looksAt`; the
-// closed list keeps its own, `lookWorldOf`), the pace of the stays (`stayCountOf`: max(2, round(topLasts / (visits *
+// closed list keeps its own, `lookWorldOf`; while `places` is under 1 they are mixed with today's by `places`), the pace of the stays (`stayCountOf`: max(2, round(topLasts / (visits *
 // pace)))) and the shares of the three kinds of change (`changeKind`, stream 4408): a flare, a fall to black, and a
 // dissolve, in which the place before and the place after are each drawn whole with their own stay's values and mixed in
 // linear light (the DISSOLVE pass) over twice a cover's time, with no flat field. At `places` 1 the first stay is drawn
@@ -471,13 +471,18 @@ export function lookOf(seed, count, world = null) {
 
 /** FX-42: the looks to draw at `seconds`: the one before the last change, the one after it, and how far the change has
  *  gone (0 to 1 over LOOK_FADE). `restyle` is changes a second; at 0 the look is the first one, held. FX-57: `world` is
- *  passed to lookOf. */
-export function looksAt(restyle, seconds, seed, world = null) {
+ *  passed to lookOf. With a world and `share` (the profile's `places`) above 0 and under 1, the world's looks come in as
+ *  `places` rises: `before` is the look of this count with no world, `after` the world's look of the same count, and `mix`
+ *  is `share` (so a change of look in that range is a cut, not a fade). At `share` 1, or with no world, as above. */
+export function looksAt(restyle, seconds, seed, world = null, share = 1) {
+  const count = restyle > 0 ? Math.floor(restyle * seconds) : 0;
+  if (world && share > 0 && share < 1) {
+    return { before: lookOf(seed, count), after: lookOf(seed, count, world), mix: share, count };
+  }
   if (!(restyle > 0)) {
     const only = lookOf(seed, 0, world);
     return { before: only, after: only, mix: 1, count: 0 };
   }
-  const count = Math.floor(restyle * seconds);
   const since = seconds - count / restyle;
   const mix = Math.min(1, Math.max(0, since / LOOK_FADE));
   return { before: lookOf(seed, count - 1, world), after: lookOf(seed, count, world), mix, count };
@@ -1426,7 +1431,7 @@ export default {
         // (a frame whose info carries no place seed) takes the looks of the run's world; the closed list keeps its own.
         const morph = values.morph ?? 1;
         const phase = MORPH_RATES.map((rate) => fract(rate * morph * seconds));
-        const look = looksAt(values.restyle ?? 0, seconds, seed, lookWorldOf(at, info));
+        const look = looksAt(values.restyle ?? 0, seconds, seed, lookWorldOf(at, info), Math.min(1, Math.max(0, values.places ?? 0)));
         // FX-49: a cover is scaled by what geometry draws, so that with nothing drawn the frame is the input.
         const drawn = Math.min(1, Math.max(values.amount, values.wheel ?? 0, values.face));
         const [a0, a1, a2] = look.before.colours;
