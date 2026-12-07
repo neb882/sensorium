@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { serve, launch, openPage, tempFolder, ROOT, uv, useOwn } from './support.mjs';
+import { serve, launch, openPage, tempFolder, ROOT, uv, useOwn, closedRead } from './support.mjs';
 import { openAndWait, chooseProfile, setSlider, draws, drawnAfter } from './uitools.mjs';
 import { loadClip, presentedFrameOf } from './videotools.mjs';
 import { readFolder } from './tracertools.mjs';
@@ -679,31 +679,49 @@ pageTest('WB-46: the disc saved with the original beside it is 320 by 120 with t
 // <video> closed while it still reads its own `blob:` data ends that read (net::ERR_ABORTED, media); the page closes its
 // videos so, and the tests' frame readers close theirs after each read. The harness (support.mjs, `closedRead`) lets
 // that pass. Any other failed request still counts, now with its reason and kind.
+// 2026-12-07, later: the test itself failed once on CI (run 47887975189) with no read ended. Whether a read is still going
+// when its video is closed is a race: the browser may not have begun it after the wait, or may have ended it. The test now
+// closes videos after waits of several lengths, round after round, until one read is seen ended, and what `closedRead` lets
+// pass is held by the test after it on requests made up here, with no browser.
 test('a <video> closed while it reads its own blob leaves no problem; a request that fails still counts, with its reason', { timeout: 120000 }, async () => {
   const opened = await openPage(browser, site);
   const aborted = []; // every closed read, seen here apart from the harness
   opened.page.on('requestfailed', (request) => { if (request.url().startsWith('blob:')) aborted.push(request.failure()?.errorText); });
   try {
     await opened.page.route('**/nothing-here.json', (route) => route.abort());
-    await opened.page.evaluate(async () => {
-      for (let i = 0; i < 5; i++) {
-        const url = URL.createObjectURL(new Blob([new Uint8Array(4e6)], { type: 'video/webm' }));
-        const video = document.createElement('video');
-        video.src = url;
-        await new Promise((later) => setTimeout(later, 5));
-        video.removeAttribute('src');
-        video.load();
-        URL.revokeObjectURL(url);
-      }
-      await fetch('nothing-here.json').catch(() => null);
-    });
+    let rounds = 0;
+    for (; rounds < 30 && !aborted.includes('net::ERR_ABORTED'); rounds++) {
+      await opened.page.evaluate(async () => {
+        for (const wait of [0, 1, 2, 5, 10, 20, 40]) {
+          const url = URL.createObjectURL(new Blob([new Uint8Array(4e6)], { type: 'video/webm' }));
+          const video = document.createElement('video');
+          video.src = url;
+          await new Promise((later) => setTimeout(later, wait));
+          video.removeAttribute('src');
+          video.load();
+          URL.revokeObjectURL(url);
+        }
+      });
+      await new Promise((later) => setTimeout(later, 300));
+    }
+    await opened.page.evaluate(() => fetch('nothing-here.json').catch(() => null));
     await new Promise((later) => setTimeout(later, 500));
-    assert.ok(aborted.includes('net::ERR_ABORTED'), `no read was ended by its video's closing: ${JSON.stringify(aborted)}`);
+    console.log(`# rounds until a read was ended by its video's closing: ${rounds}; ended: ${JSON.stringify(aborted)}`);
+    assert.ok(aborted.includes('net::ERR_ABORTED'), `no read was ended by its video's closing in ${rounds} rounds: ${JSON.stringify(aborted)}`);
     assert.deepEqual(opened.problems.filter((p) => p.startsWith('request failed: blob:')), []);
     assert.ok(opened.problems.some((p) => /nothing-here\.json \(net::ERR_FAILED, fetch\)/.test(p)), JSON.stringify(opened.problems));
   } finally {
     await opened.page.close();
   }
+});
+
+test('what counts as a closed read: a media read of a blob ended with net::ERR_ABORTED, and nothing else', () => {
+  const request = (url, kind, errorText) => ({ url: () => url, resourceType: () => kind, failure: () => (errorText === null ? null : { errorText }) });
+  assert.equal(closedRead(request('blob:http://127.0.0.1/1', 'media', 'net::ERR_ABORTED')), true);
+  assert.equal(closedRead(request('blob:http://127.0.0.1/1', 'media', 'net::ERR_FAILED')), false, 'another reason');
+  assert.equal(closedRead(request('blob:http://127.0.0.1/1', 'fetch', 'net::ERR_ABORTED')), false, 'not a video\'s read');
+  assert.equal(closedRead(request('http://127.0.0.1/clip.webm', 'media', 'net::ERR_ABORTED')), false, 'not the page\'s own data');
+  assert.equal(closedRead(request('blob:http://127.0.0.1/1', 'media', null)), false, 'no reason given');
 });
 
 pageTest('WB-46: the flash figures of a save with the original beside it equal those of the save without it, and the frame handed to onFrame is the changed one alone', async (page) => {
