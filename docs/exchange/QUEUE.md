@@ -65,8 +65,17 @@ early hours). The main session has yet to try the drafts on `gm-046`.
 
 13. `050-the-drafts-moving-things-beside-the-five-works.request.md` (2026-12-07): the deliriant draft's moving
     things, drawn by the page from `main` (FX-53), beside the five works of request 049. A render and videos watched.
+    Reply 050 is whole (parts A to C, merged 2026-12-07, 03:48 UTC). Its findings are in FX-54
+    (`docs/work-orders/FX-54-things-that-move-round-two.md`). Its proposals for `stir` and `scuttle` are to be taken
+    once FX-54 is built. `cross` stays 0.2, because the owner asked to see figures walk. The blinks were spaced out
+    in the draft (`every` 20, `uneven` 0.35), since they hid a third of each clip.
 
-**The order now:** request 050. Part B of 045 is not to be done again. `gm-044`, `gm-045` and `gm-046` are not tuned
+14. `051-effects-and-the-moving-camera.request.md` (2026-12-07): whether the references' patterns stick to the scene
+    while the camera moves, and whether they shrink with depth, then the psilocybin and LSD drafts over a moving
+    camera. Videos watched and a render. It feeds the order, after the weekly reset, that makes effects follow the
+    camera (the owner's first pick of 2026-12-06).
+
+**The order now:** request 051. Part B of 045 is not to be done again. `gm-044`, `gm-045` and `gm-046` are not tuned
 further.
 
 **Looking for work by yourself (the owner's word of 2026-12-06: "let gemini keep polling overnight").** Until the

@@ -7,6 +7,28 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-07, the night (the main session)
 
+03:48 UTC. **Reply 050 put the deliriant draft's moving things beside the five works, and FX-54 takes what it found.** The second model's reply (`docs/exchange/050-the-drafts-moving-things-beside-the-five-works.reply.md`, merged here) drew the draft from `main` over a dim room and measured it. Its figures are its own readings, checked by nobody here.
+- The draft's blinks hid 32 and 42.5 percent of its two clips. The source of the blinks (reply 041) gave open stretches of 10 to 30 seconds, but blinks every 14 seconds and up to 6 seconds shut left about 7 seconds open. The draft now blinks every 20 seconds, less unevenly (`uneven` 0.35, was 0.7), which leaves the eyes open about 6 to 20 seconds (ff2b551, guessed).
+- Standing figures stay 4.2 to 10.8 seconds (median 8.8), where the works' figures stay 1.2 to 5.5 (median 2.5).
+- The head turn reads as a pebble sliding off the neck. The walker's arms vanish ("an armless post").
+- A pale spider vanishes on lit ground. No scuttling spider was seen in either clip. The 135-degree turn snaps in one frame.
+- Things pop in while the intensity climbs, because the schedule is laid again when the set of kinds that are on changes.
+- Insects last 0.18 to 0.44 seconds and never stop.
+- The small walkers going away move about 0.01 of the frame height a second, so they read as marching in place.
+
+Order FX-54 (`docs/work-orders/FX-54-things-that-move-round-two.md`, read by sn-reader, whose twelve findings are settled in it) makes these changes:
+- shorter stays (a figure 1 to 4.5 seconds);
+- no head turn;
+- arms that swing against the legs and show;
+- spiders lit by the ground they stand on, more often, turning over a quarter second;
+- one schedule for every kind, so nothing pops in on a climb;
+- insects that live 0.4 to 1.6 seconds and some that stop once;
+- small walkers that go a fifth to a third of the frame height away.
+
+The builder of FX-53 was sent it at 03:47, to build on branch `fx-54`. The reply's proposals to raise `stir` to about 0.6 and `scuttle` to about 0.6 wait for FX-54. Its proposal to lower `cross` to 0.12 to 0.15 is not taken: the owner asked to see figures walk.
+
+Request 051 asks the second model, after reply 050, whether the references' patterns stick to the scene while the camera moves and shrink with depth, and to draw the psilocybin and LSD drafts over a moving camera. It feeds the order, after the weekly reset, for the owner's first pick of 2026-12-06.
+
 02:51 UTC. **FX-53 on `main`, and request 050 sent.** The session branch's whole suite passed at bc43ad9 (run 47736068720), and `main` took it at d467747. The deploy of ebb54c4 (WB-50 and FX-52) passed, and the published page opened with no error. Request 050 asks the second model to draw the deliriant draft from `main` over a dim indoor clip and put its moving things beside the five works it measured in reply 049: the same totals, which movements read as a figure's own, whether the walk reads as a person or a puppet, and proposals kept apart from what it measured.
 
 02:39 UTC. **Things that move are in the deliriant draft, and the owner has its clip.** FX-53 merged into the session branch after two rounds (CI passed on f8dd984). The deliriant draft sets `stir` 0.4, `cross` 0.2 and `scuttle` 0.4 (guessed, from reply 049's counts; `cross` is above the 2 or 3 in 23 that walk in the five works, because the owner asked to see figures walk across the room). The figures' pale rim (DR-11) is halved, to 0.01: on the dim apartment walk it read as a glowing outline, like a cut-out. Its test now asks for 12 levels over the body where it asked for 20 (it measures 14.2, and fails with the rim taken out). FX-52 merged before it, with reply 048's timings in the draft: a twitch about every 3.5 seconds (was 6), a long shadow to about 0.15 of the height (was 0.18), and a heartbeat that quickens from 72 to 84 a minute (it slowed from 55 to 48). WB-50 and FX-52 went to `main` at ebb54c4 after the whole suite passed at 41af096. The clip sent: the apartment walk drawn by the page from the working tree at bc43ad9, 30 seconds at 1 with 10 up and 10 down, 540 lines, beside its original, 19.1 MB. Its counts: 1.0 for a quarter of a window in the render alone, 0.5 in the joined file, within the limit; its sound within the levelled input's caps. What the main session saw in its frames, a second apart and a quarter-second apart from 20.5 to 23.25 s: the eyes shut from about 7 to 13 s (the closed-eye picture, a ring of lines and the outline of a face, with dark figures standing in it); in the bedroom a figure stands on the bed from 15 to 20 s; from 21 to 23 s a figure walks from right to left past the lamp, its legs in stride, and turns pale where it crosses the lit shade. Faults still seen: the rim still shows as a faint outline where a figure stands on the black of the curtain; the wire frame of `projections` still reads as a shopping trolley; and FX-51 (the view that builds at rest) is finished with CI green on 783dc50 but waits for its review until after the weekly reset.
