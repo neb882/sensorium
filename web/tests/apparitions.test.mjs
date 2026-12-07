@@ -1002,11 +1002,13 @@ test('FX-54: at the stride\'s widest each arm swings at least as far as the leg\
   assert.ok(low >= 12 && high <= 28);
 });
 
-test('FX-54: a scuttling spider\'s heading turns by at most 40 degrees from one frame to the next at 30 frames a second, over 60 seconds', () => {
+test('FX-54: a scuttling spider\'s heading turns by at most 40 degrees from one frame to the next at 30 frames a second, over 60 seconds, and it runs the way it faces', () => {
   const sides = [{ x: 0.04 * W, y: H / 2 }, { x: 0.96 * W, y: H / 2 }, { x: W / 2, y: 0.04 * H }, { x: W / 2, y: 0.96 * H }];
   let worst = 0;
   let frames = 0;
   let turning = 0;
+  let astray = 0;
+  let running = 0;
   for (const [i, found] of sides.entries()) {
     for (const n of [0, 1, 2]) {
       const e = eventAt(11 + i, 'spiders', n, 4);
@@ -1015,6 +1017,16 @@ test('FX-54: a scuttling spider\'s heading turns by at most 40 degrees from one 
       let last = null;
       for (let f = 1; f < 60 * 30; f++) {
         const angle = poseOf(e, found, e.start + f / 30, H, W, kept).angle;
+        // In a run its middle moves along its heading (the angle less a quarter turn), within 5 degrees.
+        const a = middleOf(e, found, e.start + f / 30, H, W, kept);
+        const b = middleOf(e, found, e.start + f / 30 + 0.002, H, W, kept);
+        if (scuttleOf(e, found, f / 30, W, H).running && Math.hypot(b.x - a.x, b.y - a.y) > 0.01) {
+          const facing = poseOf(e, found, e.start + f / 30 + 0.001, H, W, kept).angle - Math.PI / 2;
+          const off = Math.abs(Math.atan2(Math.sin(Math.atan2(b.y - a.y, b.x - a.x) - facing), Math.cos(Math.atan2(b.y - a.y, b.x - a.x) - facing))) * (180 / Math.PI);
+          astray = Math.max(astray, off);
+          running++;
+          assert.ok(off <= 5, `spider ${i} ${n} at frame ${f}: it runs ${off.toFixed(1)} degrees off the way it faces`);
+        }
         if (last !== null) {
           const turn = Math.abs(Math.atan2(Math.sin(angle - last), Math.cos(angle - last))) * (180 / Math.PI);
           worst = Math.max(worst, turn);
@@ -1026,8 +1038,8 @@ test('FX-54: a scuttling spider\'s heading turns by at most 40 degrees from one 
       }
     }
   }
-  console.log(`# ${frames} frames, ${turning} turning by more than a degree; the most in a frame ${worst.toFixed(1)} degrees`);
-  assert.ok(turning > 200 && worst > 10);
+  console.log(`# ${frames} frames, ${turning} turning by more than a degree; the most in a frame ${worst.toFixed(1)} degrees; ${running} frames running, at most ${astray.toFixed(2)} degrees off the way it faces`);
+  assert.ok(turning > 200 && worst > 10 && running > 1000);
 });
 
 /** The deliriant draft's apparitions curves, and their values at `x` of its slider. */
@@ -1045,16 +1057,18 @@ function draftAt(x, extra = {}) {
   return { ...Object.fromEntries(Object.entries(DRAFT).map(([k, p]) => [k, curve(p)])), ...extra };
 }
 
+// The rise from 0 s and the rise from 20 s: the old reset (the schedule laid again when a kind turned on) let things
+// pop in on the second, not the first (at 25.03 s a spider grew by 0.2 in a frame, measured on the code before FX-54).
 test('FX-54: along a rise from 0 to 1 over 10 s no figure, walker or spider pops in: its share grows by at most 0.15 a frame', () => {
   assert.equal(draftAt(0.5).busy, 1);
   let worst = 0;
   let things = 0;
-  for (const seed of [0, 1, 2, 3, 7, 12345]) {
+  for (const from of [0, 20]) for (let seed = 0; seed < 40; seed++) {
     const schedule = new Schedule(seed);
     let before = new Map();
-    for (let i = 0; i <= 300; i++) {
+    for (let i = 0; i <= 30 * (from + 10); i++) {
       const now = new Map();
-      for (const t of onScreen(schedule, i / 30, draftAt(i / 300))) {
+      for (const t of onScreen(schedule, i / 30, draftAt(Math.max(i / 30 - from, 0) / 10))) {
         if (t.e.kind === 'insects') continue;
         const key = `${t.e.s} ${t.e.n}`;
         now.set(key, t.share);
@@ -1066,8 +1080,8 @@ test('FX-54: along a rise from 0 to 1 over 10 s no figure, walker or spider pops
       before = now;
     }
   }
-  console.log(`# ${things} things came in; the most a share grew in a frame ${worst.toFixed(3)}`);
-  assert.ok(things > 20);
+  console.log(`# 40 seeds, two rises, ${things} things came in; the most a share grew in a frame ${worst.toFixed(3)}`);
+  assert.ok(things > 100);
 });
 
 test('FX-54: at scuttle 0 no insect stops; at 1 every insect stops once, for 0.1 to 0.3 s and no more than 0.35 of its hold, its middle still', () => {
