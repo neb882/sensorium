@@ -7,6 +7,8 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-07, the night (the main session)
 
+00:21 UTC. **The spiral hall's seam, the deliriant voices' gaps and the night's orders are on `main`** at 0ac5359, a local merge of 466640a, whose whole suite passed (run 47719670110 deployed it; run 47718106223 was the suite). The published `geometry.js`, `app.js` and the DMT and deliriant drafts equal `main`, and the published page was opened on the DMT draft at 1 (version 1, a spiral hall) and on the deliriant draft at 1, with no error. The first example clip went to the owner: ketamine, 19.0 MB, within the flash limit (1.0 for a quarter of a window, 0.5 for the whole frame), its sound within the levelled input's caps.
+
 00:00 UTC. **The owner asked for example renders of the five profiles, each under 20 MB, each sent as it finishes.** Each is drawn by the page with `tools/page_clip.mjs --max-mb 19.5` at 540 lines, 30 seconds at 1, 10 seconds up and 10 down, as the owner's DMT clips were: psilocybin, ketamine, LSD and DMT on the forest clip (CC0), and the deliriants on 30 seconds of the room walk (public domain), dimmed at gamma 0.45 as the room look was, since the deliriant references are dim rooms. They are drawn from the session branch at 5c9b4c7, which holds the spiral hall's mend and the deliriant voices' gaps (not yet on `main`). Each goes with its flash count. Nothing under `web/` changes in this checkout while they draw.
 
 ## 2026-12-06, the day (the main session)
