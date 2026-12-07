@@ -120,4 +120,59 @@ Lag is measured from the sound's start (`0.62`, `1.82`, `4.65`, `10.98`, `16.05 
 | `deliriants` `0.75` (`main` vs `gm-054`, MAD) | None (`amp` `+0.04` to `+0.17`; `slow` stays below `floor 0.30`) | None on isolated bird calls | Video 12: `0` transient reaction; slow `12` to `20 s` arc only | Quiet `dluma` `+0.00` across all three quiet windows. Quiet woodland air and brief bird calls move nothing; `gm-054` matches `main` at rest. |
 | `deliriants` `1.00` (`main` vs `gm-054`, MAD) | None (`amp` `+0.06` to `+0.22`; `slow` stays below `floor 0.30`) | None on isolated bird calls | Video 12: `0` transient reaction; slow `12` to `20 s` arc only | Quiet `dluma` `-0.00` across all three quiet windows. Quiet woodland air and brief bird calls move nothing; `gm-054` matches `main` at rest. |
 
-*(Part C, with side-by-side renders, flash counts, and measured lags/falls on `indoor_room_speech.mp4`, follows next.)*
+---
+
+## Part C: side-by-side renders over the indoor voice clip (`indoor_room_speech.mp4`)
+
+- **Clip folder:** `out/gm-054/indoor/` (`16` renders plus `8` side-by-side MP4s: `sbs-psilocybin-075.mp4`, `sbs-psilocybin-100.mp4`, `sbs-lsd-075.mp4`, `sbs-lsd-100.mp4`, `sbs-dmt-075.mp4`, `sbs-dmt-100.mp4`, `sbs-deliriants-075.mp4`, `sbs-deliriants-100.mp4`, each with `main` on the left and `gm-054` on the right, `20.0 s`, `540p`, `24 fps`).
+- **Sound profile of `indoor_room_speech.mp4` (`0` to `20 s`):** spoken voice phrases over soft indoor room hum (`level` `p10 = 0.04`, `p50 = 0.45`; `slow` rises smoothly from `0.00` to `0.74` across the clip, actively exercising the `slow` macro arcs in `lsd-draft` and `deliriants-draft`). Five clear phrase starts measured: `2.10 s`, `3.88 s`, `7.50 s`, `10.80 s` (cleanest pause-to-voice start), and `14.60 s`. Quiet stretches checked: `1.0` to `1.9 s` (initial room hum before speech), `6.5` to `7.3 s`, and `12.0` to `13.0 s`.
+
+### 1. Flash counts (all 16 `indoor_room_speech.mp4` clips)
+
+All 16 clips pass `uv run sensorium loudness --level` (within the levelled input's caps).
+
+| Clip (`out/gm-054/indoor/`) | Page worst window (flashes/s) | Page worst share | Over rule | `sensorium flash` worst window / block / share |
+|---|---:|---:|---|---|
+| `psilocybin-main-075.mp4` | `0.50` (input `0.50`) | `0.000` | no | `0.5` / `1.0` / `0.0%` (within limit) |
+| `psilocybin-gm054-075.mp4` | `0.50` (input `0.50`) | `0.000` | no | `0.5` / `1.0` / `0.0%` (within limit) |
+| `psilocybin-main-100.mp4` | `0.50` (input `0.50`) | `0.000` | no | `0.5` / `1.5` / `0.0%` (within limit) |
+| `psilocybin-gm054-100.mp4` | `0.50` (input `0.50`) | `0.000` | no | `0.5` / `1.0` / `0.0%` (within limit) |
+| `lsd-main-075.mp4` | `0.50` (input `0.50`) | `0.000` | no | `0.5` / `1.0` / `0.0%` (within limit) |
+| `lsd-gm054-075.mp4` | `0.50` (input `0.50`) | `0.000` | no | `0.5` / `1.0` / `0.0%` (within limit) |
+| `lsd-main-100.mp4` | `0.50` (input `0.50`) | `0.000` | no | `0.5` / `1.0` / `0.0%` (within limit) |
+| `lsd-gm054-100.mp4` | `1.00` (input `0.50`) | `0.000` | no | `1.0` / `1.0` / `0.0%` (within limit) |
+| `dmt-main-075.mp4` | `2.00` (input `0.50`) | `0.002` | no | `2.0` / `3.5` / `0.2%` (within limit) |
+| `dmt-gm054-075.mp4` | `2.00` (input `0.50`) | `0.002` | no | `2.0` / `3.5` / `0.2%` (within limit) |
+| `dmt-main-100.mp4` | **`4.50`** (input `0.50`) | **`0.184`** | **yes** | **`4.5`** (from `1.42 s`) / `6.0` / `17.7%` (**over limit**) |
+| `dmt-gm054-100.mp4` | **`4.50`** (input `0.50`) | **`0.174`** | **yes** | **`4.5`** (from `1.46 s`) / `6.0` / `15.5%` (**over limit**) |
+| `deliriants-main-075.mp4` | `0.50` (input `0.50`) | `0.000` | no | `0.5` / `0.5` / `0.0%` (within limit) |
+| `deliriants-gm054-075.mp4` | `0.50` (input `0.50`) | `0.000` | no | `0.5` / `1.0` / `0.0%` (within limit) |
+| `deliriants-main-100.mp4` | `0.50` (input `0.50`) | `0.000` | no | `0.5` / `1.0` / `0.0%` (within limit) |
+| `deliriants-gm054-100.mp4` | `0.50` (input `0.50`) | `0.000` | no | `0.5` / `1.0` / `0.0%` (within limit) |
+
+**Flash finding on `indoor_room_speech.mp4`:** every draft stays well within the `3` flashes/s rule except `dmt-draft` at `1.0`, where both `main` (`4.50` flashes/s, share `17.7%`) and `gm-054` (`4.50` flashes/s, share `15.5%`) exceed the limit from `geometry`'s `2.5 Hz` palette restyling; unlike `postfire2.webm` (where a sharp bird call hit right at `0.62 s`), `gm-054` on indoor speech does not worsen `dmt-100` flashing and trims its worst share slightly (`17.7%` down to `15.5%`).
+
+### 2. Measured lags, falls, quiet air, and at-rest comparison on `indoor_room_speech.mp4`
+
+| Draft pair (`indoor_room_speech.mp4`) | Lag from phrase start, 5 starts (median) | Fall to `15%`, 5 starts (median; cleanest pause-to-voice start at `10.80 s`) | Reply 042 reference target | Quiet room (`1.0` to `1.9`, `6.5` to `7.3`, `12.0` to `13.0 s`) and at-rest / slow-arc check |
+|---|---|---|---|---|
+| `psilocybin` `0.75` (`main` vs `gm-054`, MAD) | `0.77`, `0.49`, `0.60`, `0.53`, `0.50 s` (median **`0.53 s`**) | `0.30`, `0.33`, `0.10`, `1.60`, `0.03 s` (median `0.30 s`; **`1.60 s`** on clean `10.80 s` start, `amp +5.22`) | Video 23: `0.33` to `0.42 s` lag, `0.6` to `1.8 s` fall | Quiet `dluma` `+0.40`, `+0.63`, `+0.63`. Short falls on rapid mid-sentence phrases reflect the next syllable arriving within `0.3 s`; after the clean `10.80 s` voice burst, `gm-054` peaks at `+0.53 s` and relaxes smoothly over `1.60 s`. |
+| `psilocybin` `1.00` (`main` vs `gm-054`, MAD) | `0.83`, `0.42`, `0.60`, `0.47`, `0.70 s` (median **`0.60 s`**) | `0.23`, `0.40`, `0.17`, `2.07`, `0.13 s` (median `0.23 s`; **`2.07 s`** on clean `10.80 s` start, `amp +5.31`) | Video 23: `0.33` to `0.42 s` lag, `0.6` to `1.8 s` fall | Quiet `dluma` `+0.45`, `+0.80`, `+0.80`. Clean `10.80 s` start peaks at `+0.47 s` (`amp +5.31`) and decays smoothly over `2.07 s` without snapping. |
+| `lsd` `0.75` (`main` vs `gm-054`, MAD) | No transient snap in `gm-054` (removes `main`'s `+0.20` to `+0.52` `onset` hue snaps at `0.07` to `0.23 s`) | Smooth `slow` macro lift as speech lifts `slow` to `0.74` | Videos 8 and 14: `0` transient lag; slow `10` to `25 s` arc only | Quiet `dluma` `+0.04`, `+0.16`, `+0.12`. Across `0` to `20 s`, `dluma` stays flat (`+0.07` in `0` to `2 s`, `+0.13` to `+0.16` across `2` to `20 s`) while `gm-054` removes `main`'s syllable-by-syllable hue snaps and replaces them with a steady slow texture and drift arc. |
+| `lsd` `1.00` (`main` vs `gm-054`, MAD) | No transient snap in `gm-054` (removes `main`'s `+0.29` to `+0.76` `onset` hue snaps at `0.07` to `0.20 s`) | Smooth `slow` macro lift as speech lifts `slow` to `0.74` | Videos 8 and 14: `0` transient lag; slow `10` to `25 s` arc only | Quiet `dluma` `+0.04`, `+0.14`, `+0.10`. `dluma` stays `+0.06` in initial room hum (`0` to `2 s`) and `+0.15` to `+0.22` over sustained speech (`2` to `20 s`), with zero syllable-locked snapping. |
+| `dmt` `0.75` (`main` vs `gm-054`, `dluma` surge) | `0.57`, `0.59`, `0.63`, `0.37`, `0.70 s` (median **`0.59 s`**) | `0.03`, `0.20`, `0.07`, `0.13`, `0.20 s` (median `0.13 s`; syllables keep baseline lifted `+1.56` to `+1.62` during short pauses) | DMT v9/v11: `0.10` to `0.37 s` lag, `0.4` to `1.5 s` fall | Quiet `dluma` `+0.43` (`1.0` to `1.9 s`), rising to `+1.56` (`6.5` to `7.3 s`) and `+1.62` (`12.0` to `13.0 s`) as speech sustains the decaying bloom. Visual inspection of a 5-frame strip (`1.5`, `2.5`, `6.8`, `11.3`, `15.1 s`) confirms identical mandala structure at `1.5 s` and smoother rim glow and lattice brightness blooms behind voice starts (`amp +7.01` peaking at `+0.37 s` after `10.80 s`). |
+| `dmt` `1.00` (`main` vs `gm-054`, `dluma` surge) | `0.00`, `0.55`, `0.63`, `0.37`, `0.73 s` (median **`0.55 s`**) | `0.07`, `0.23`, `0.13`, `0.10`, `0.03 s` (median `0.10 s`; clipped by `2.5 Hz` `restyle` flips) | DMT v9/v11: `0.10` to `0.37 s` lag, `0.4` to `1.5 s` fall | Quiet `dluma` `-0.85`, `+0.37`, `+0.97`. Clean `10.80 s` start drives a `+11.91` `dluma` surge peaking at `11.17 s` (`+0.37 s` lag). Raw MAD also peaks early at `+0.13` to `+0.20 s` (`amp +14.95` and `+19.91`) where `main` jumps immediately (`lag 0`) while `gm-054` waits `0.15 s` before blooming. |
+| `deliriants` `0.75` (`main` vs `gm-054`, `dluma` slow arc) | None in `gm-054` (brief `0.03` to `0.17 s` MAD peaks reflect `1`-frame `479` vs `480` alignment plus `main`'s `lag 0` dips) | Monotonic slow darkening across `0` to `20 s` as `slow` builds | Video 12: `0` transient reaction; slow `12` to `20 s` arc only | `dluma` drifts smoothly from `+1.21` (`0` to `2 s`) to `+0.76` (`2` to `5 s`), `+0.67` (`5` to `10 s`), `+0.23` (`10` to `15 s`), and `+0.15` (`15` to `20 s`). In initial room hum (`0` to `2 s`), `gm-054` stays at resting brightness while `main` already dips on room noise (`floor 0`). |
+| `deliriants` `1.00` (`main` vs `gm-054`, `dluma` slow arc) | None (`amp` `-0.07` to `+0.28` across all 5 phrase starts; zero syllable twitch) | Monotonic slow darkening (`-1.34` luma shift over `20 s`) as `slow` rises to `0.74` | Video 12: `0` transient reaction; slow `12` to `20 s` arc only | `dluma` drifts monotonically from `+1.36` (`0` to `2 s`) to `+0.88` (`2` to `5 s`), `+0.73` (`5` to `10 s`), `+0.32` (`10` to `15 s`), and `+0.02` (`15` to `20 s`). Visual inspection of a 5-frame strip (`1.5`, `4.0`, `8.0`, `12.5`, `18.0 s`) confirms a slightly clearer room in initial quiet hum (`1.5 s`), then a smooth, steady darkening and haze build across sustained speech with zero syllable-locked flicker and matching blink frames (`18.0 s`). |
+
+### 3. Overall summary across both clips (`postfire2.webm` and `indoor_room_speech.mp4`)
+
+- **What landed on target:**
+  - `psilocybin-draft` (`gm-054`): stays identical to `main` in quiet woodland air (`dluma` `-0.02` to `+0.11`), responds to bird calls and clean voice starts with a `0.47` to `0.60 s` start-to-peak lag (`~0.33` to `0.47 s` peak-to-peak, matching Reply 042 Video 23's `0.33` to `0.42 s`), and relaxes over `0.57` to `2.07 s` (matching Video 23's `0.6` to `1.8 s`), with zero open-eye hue shift and `0.50` flashes/s across all renders.
+  - `lsd-draft` (`gm-054`): removes `main`'s abrupt `onset` hue snaps on both bird calls and speech syllables, stays calm at rest (`floor 0.25` to `0.30`), and wakes a smooth `slow` macro texture and drift arc only when sustained sound builds (`indoor_room_speech.mp4`), within `0.50` to `1.00` flashes/s.
+  - `deliriants-draft` (`gm-054`): completely ignores quiet room hum and isolated bird calls (`dluma = +0.00` on `postfire2.webm`), removes `main`'s zero-lag room-hum dimming in `0` to `2 s` of `indoor_room_speech.mp4`, and produces a monotonic `-1.34` luma slow-darkening and haze arc over `20 s` of sustained speech with zero syllable-locked flicker and `0.50` flashes/s.
+  - `ketamine-draft`: kept unchanged from `main` (no `hears`), matching Reply 042 Video 9 (`0` audio coupling).
+- **One item to watch before taking `dmt-draft` (`gm-054`) into `main`:**
+  - At `0.75`, `dmt-gm054` hits Reply 042's target (`~0.33 s` peak-to-peak lag, `0.40` to `1.43 s` fall on bird calls, `2.00` flashes/s on both clips, halving whole-frame flashes on `postfire2.webm` from `1.0` to `0.5`).
+  - At `1.0`, `dmt-draft` on `main` is already over the `3` flashes/s rule (`4.50` flashes/s on both clips from `geometry`'s `2.5 Hz` palette restyling), and on sharp transients (`postfire2.webm`) `gm-054`'s stronger `geometry.shine` (`+0.30`) and `brightness-alteration.stops` (`+0.55`) surge raises the worst window from `4.50` to `5.50` flashes/s (share `17.5%` to `23.4%`). Trimming `dmt-draft`'s `geometry.shine` and `brightness-alteration.stops` sound amounts (or slowing `geometry.restyle` at `1.0`) is worth doing before merging `dmt-draft`'s `hears` entries into `main`.
+
