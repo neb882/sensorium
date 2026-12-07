@@ -233,7 +233,7 @@ try {
   result = await page.evaluate(async ({ clipUrl, profileData, fileName, intensity, rise, fall, soundChange, width, height, duration, version }) => {
     const { createGpu } = await import('./lib/gpu.js');
     const { createRenderer } = await import('./lib/render.js');
-    const { parseProfile } = await import('./lib/profile.js');
+    const { parseProfile, versioned } = await import('./lib/profile.js');
     const { prototypeEntries } = await import('./lib/prototypes.js');
     const { saveVideo, soundToWrite, recordingsFor, SOUND_RATE } = await import('./lib/save-video.js');
     const { usesRecorded } = await import('./lib/sound/voices.js');
@@ -244,7 +244,9 @@ try {
     const soundEffects = await (await fetch('sound-effects.json')).json();
     const catalogue = [...effects, ...prototypeEntries(modules, effects)];
     const moduleMap = new Map(modules.map((m) => [m.name, m]));
-    const profile = parseProfile(profileData, catalogue, (name) => moduleMap.has(name), fileName, soundEffects);
+    // The version's choices and spreads (PF-02) are taken from the data first, as the page's own `render` and `clip` do.
+    const inPage = (name) => moduleMap.has(name);
+    const profile = parseProfile(versioned(profileData, version, catalogue, inPage, fileName, soundEffects), catalogue, inPage, fileName, soundEffects);
     const canvas = document.createElement('canvas');
     const renderer = createRenderer(createGpu(canvas), (name) => moduleMap.get(name));
     const bytes = await (await fetch(clipUrl)).arrayBuffer();

@@ -415,6 +415,75 @@ down). The lists are guessed from a second model's descriptions of eyes-closed c
 (`docs/exchange/041-what-is-behind-closed-eyes.reply.md`, `docs/REFERENCES.md`, "Behind closed eyes"), and nobody has rated
 them. A clip of such a draft at a steady intensity opens on the closed picture, as said above.
 
+## Versions: spreads and choices
+
+Built in PF-02; no draft uses it yet. Two keys let a profile differ from one version of the page to the next within bounds
+it sets (`web/README.md`, "Versions"). Every figure a draft puts in them will be a guess.
+
+**A spread.** A parameter written as an object may hold `spread`, a number above 0 and at most 0.5:
+
+```json
+"amount": { "curve": [[0, 0], [1, 0.6]], "spread": 0.25 }
+```
+
+In a version other than the first, every value of the parameter's curve is multiplied by one factor `1 + spread * u`, with `u`
+from -1 up to 1 chosen once for that version, that entry and that parameter, and the result is held to the parameter's range.
+Only the curve is scaled: `waves` and `hears` stay as written. A curve that is 0 at intensity 0 is still 0 there, so intensity 0
+is still the input unchanged. A spread may be written in `effects`, in `sound` and in `closed.effects`.
+
+**Choices.** A profile may hold `choices`, a list of 1 to 8 choices. Each has a `name` (a string that is not empty, unique in
+the profile) and `options`, a list of 2 to 8. An option has a `name` (unique in its choice), a `share` (a number above 0) and
+optionally a `set`. The shares of a choice sum to 1, within 1e-6. Each version takes one option of each choice, by its share.
+
+```json
+"choices": [
+  { "name": "way in", "options": [
+    { "name": "tunnel", "share": 0.4 },
+    { "name": "cells close over", "share": 0.6,
+      "set": [{ "effect": "tunnel", "param": "bend", "value": [[0, 0]] }] }
+  ] }
+]
+```
+
+| Key of a `set` entry | What it is |
+| --- | --- |
+| `list` | `effects` (left out), `sound`, or `closed` (only in a profile with `closed`) |
+| `effect` | An entry of that list, the first of that name |
+| `param` | A parameter of that effect |
+| `value` | Anything that parameter may be written as: a curve, or an object with `curve` and the rest, `spread` included. It replaces the parameter's whole value |
+
+- The first option has no `set`: it is the profile as written.
+- An option cannot add, remove or move an entry, since each effect's seed depends on its place in its list.
+- One `set` may not name a list, effect and parameter twice, and two choices may not set the same one.
+- Each option is checked as a profile is, with its `set` written in. A fault found there is reported with
+  `choices[k].options[j]: ` before the usual words, unless the profile as written has it too.
+- The order of the stages along the slider is to be the same under every version. The loaders do not check that a `set` keeps
+  it: whoever writes a draft's choices does.
+
+**The first version** takes the first option of every choice and the factor 1 for every spread. It is the profile as written,
+so a profile without these keys draws what it drew before them, to the last pixel and sample.
+
+**Where the chance comes from.** From `versionSeed` (`web/lib/seed.js`) alone, so a version is had again by its number:
+
+- a choice at place `k`: `versionSeed(version, k, 'choice ' + name)` over `2**31`, walked along the options' shares in order;
+  the last option takes what is left;
+- a spread on the entry at place `i` of its list: `u = 2 * versionSeed(version, i, 'spread ' + list + ' ' + effect + ' ' + param) / 2**31 - 1`,
+  `list` being `effects`, `sound` or `closed`.
+
+Choices are settled first and spreads after, so an option's value may carry a spread of its own. `versionedWith(data, version,
+...)` in `web/lib/profile.js` gives the version as raw data with no `choices` and no `spread` left, with the option each choice
+took and the factor of each spread.
+
+**In the page.** A moved slider holds its parameter at the slider's value in every version: neither a spread nor a `set`
+touches it. "Keep settings" keeps the version on show: the file it writes has no `choices` and no `spread`, and draws the same
+in every version but for the effects' own seeds. "What am I seeing" names the options of the version on show for a profile
+with choices (`This version: way in: tunnel`).
+
+**In the Python.** The Python has no versions. Its loader checks `spread` and `choices` and refuses what the page refuses, in
+the same words, and the render draws the first version. Where a `set` names a page prototype, whose parameters only the page
+knows, the Python checks the list and the effect's name only. `sensorium check` says one line more for a profile that holds
+either key: `versions: N choices, M spreads (the Python draws the first version)`, a spread counted wherever it is written.
+
 ## Sound
 
 A profile may have one more key, `sound`: a list of entries of exactly the shape of the entries of `effects`,

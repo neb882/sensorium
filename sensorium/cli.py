@@ -16,7 +16,7 @@ import numpy as np
 
 from sensorium import flash, io, sheet, synth
 from sensorium.effects import all_effects
-from sensorium.profile import ProfileError, hearing_warnings, load_profile
+from sensorium.profile import ProfileError, hearing_warnings, load_profile, versions_of
 from sensorium.render import refuse_prototypes, render
 from sensorium.sound import all_sound_effects
 from sensorium.sound.guard import TONE_CORNER, caps, channel_levels, level, tone_levels, window_levels
@@ -384,6 +384,10 @@ def _check(args) -> int:
             only.append("settle")
         page_only = f", page only: {', '.join(only)}" if only else ""
         print(f"{path}: ok ({profile.drug_class}, {len(profile.effects)} effects{sound}{page_only})")
+        # PF-02: a profile with choices or spreads has other versions, which only the page draws.
+        choices, spreads = versions_of(json.loads(Path(path).read_text(encoding="utf8")))
+        if choices or spreads:
+            print(f"versions: {choices} choices, {spreads} spreads (the Python draws the first version)")
         for line in hearing_warnings(profile):
             print(f"warning: {line}", file=sys.stderr)
     return 0

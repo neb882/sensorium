@@ -1,6 +1,6 @@
 // What a script can do with the page: render a picture through a profile, read a profile's values, list the
 // effects and add one. The page's own controls use the same functions, so the tests and the page agree.
-import { parseProfile, profileValues, settledValues, closedValues, closedLight, checkSeconds, ProfileError, isOff } from './profile.js';
+import { parseProfile, versionedWith, profileValues, settledValues, closedValues, closedLight, checkSeconds, ProfileError, isOff } from './profile.js';
 import { createSettle, createEyes } from './settle.js';
 import { createRenderer, Session } from './render.js';
 import { Guard } from './guard.js';
@@ -48,6 +48,10 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
 
   // With the sound effects' list (web/sound-effects.json) a profile's `sound` list is checked as the Python checks it (WB-28).
   const parse = (data, fileName = null) => parseProfile(data, catalogue, (name) => moduleMap.has(name), fileName, soundEffects);
+  // PF-02: one version of a profile's raw data, with what each choice took and the factor of each spread (`versionedWith` of
+  // lib/profile.js), checked as `parse` checks it; and the raw data of that version alone.
+  const versionOf = (data, version = 0, fileName = null) => versionedWith(data, version, catalogue, (name) => moduleMap.has(name), fileName, soundEffects);
+  const versioned = (data, version = 0, fileName = null) => versionOf(data, version, fileName).profile;
 
   /** The names of the effects in a parsed profile that can flash, those behind the eyelids (`closed`, FX-47) among them. */
   const flashing = (profile) => [...profile.effects, ...(profile.closed?.effects ?? [])].filter((use) => use.effect.flicker).map((use) => use.effect.name);
@@ -90,7 +94,10 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
 
   /** `render(imageData, profile, intensity, overrides, options)`: a promise of an ImageData of the same size. */
   async function render(image, profile, intensity, overrides = {}, options = {}) {
-    return renderParsed(image, parse(profile), intensity, overrides, options);
+    // A `version` (WB-48) gives the effects other seeds and, since PF-02, takes the profile's choices and spreads: the data is
+    // versioned before it is parsed, and the parsed profile is drawn as it is.
+    checkVersion(options.version ?? 0);
+    return renderParsed(image, parse(versioned(profile, options.version ?? 0)), intensity, overrides, options);
   }
 
   /**
@@ -122,9 +129,9 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
    * The tests that compare with the Python never pass it.
    */
   function clip(profile, { allowFlicker = false, seeds, blocks = false, guard = false, version = 0, settle = false } = {}) {
-    const parsed = parse(profile);
-    checkSeeds(seeds, parsed.effects.length);
     checkVersion(version);
+    const parsed = parse(versioned(profile, version)); // the version's choices and spreads (PF-02)
+    checkSeeds(seeds, parsed.effects.length);
     const flash = flashing(parsed);
     if (flash.length && !allowFlicker) {
       throw new ProfileError(`${flash.join(', ')} can flash, so nothing is drawn until the visitor has seen this warning and agreed. ${FLASH_WARNING}`);
@@ -180,9 +187,11 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
 
   /** The values a profile gives at an intensity and a time (`seconds`, default 0), as `EffectUse.values` does, with the
    *  sound's features `heard` at that time (FX-35; null for none). They need no shader, so this works for every effect in
-   *  the list, whether or not the page has a module for it yet. */
-  function values(profile, intensity, seconds = 0, heard = null) {
-    return profileValues(parseProfile(profile, catalogue, () => true), intensity, {}, seconds, null, heard);
+   *  the list, whether or not the page has a module for it yet. `version` (PF-02, 0 unless given) takes that version's choices
+   *  and spreads first. */
+  function values(profile, intensity, seconds = 0, heard = null, { version = 0 } = {}) {
+    checkVersion(version);
+    return profileValues(parseProfile(versionedWith(profile, version, catalogue, () => true).profile, catalogue, () => true), intensity, {}, seconds, null, heard);
   }
 
   /** Adds an effect at run time: its entry in the shape of web/effects.json, and its module. For tests. */
@@ -205,6 +214,8 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
   return {
     catalogue,
     parse,
+    versionOf,
+    versioned,
     flashing,
     renderParsed,
     gpu,

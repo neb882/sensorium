@@ -501,3 +501,122 @@ def test_check_names_settle_as_page_only_and_the_render_ignores_it(tmp_path, cap
         assert main(["render", str(source), "-p", str(profile), "-i", "1", "-o", str(target)]) == 0
         outs.append(target.read_bytes())
     assert outs[0] == outs[1]
+
+
+# ---- versions: spreads and choices (PF-02) ----
+# The Python has no versions: it checks `spread` and `choices` as the page does, in the same words, and draws the profile as
+# written, the first version. The page's refusals and the Python's are held to each other in web/tests/versions.test.mjs.
+
+
+def _versions_data():
+    data = profile_data(
+        use("colour-enhancement", vividness={"curve": [[0, 0], [1, 1.6]], "spread": 0.4}),
+        use("visual-noise", amount=[[0, 0], [1, 0.2]]),
+    )
+    data["sound"] = [use("knocks", amount={"curve": [[0, 0], [1, 0.5]], "spread": 0.2})]
+    data["choices"] = [
+        {
+            "name": "noise",
+            "options": [
+                {"name": "some", "share": 0.6},
+                {"name": "more", "share": 0.4, "set": [{"effect": "visual-noise", "param": "amount", "value": {"curve": [[0, 0], [1, 0.3]], "spread": 0.1}}]},
+            ],
+        }
+    ]
+    return data
+
+
+def _without_versions(data):
+    out = copy.deepcopy(data)
+    out.pop("choices", None)
+    for entry in out["effects"] + out.get("sound", []):
+        for value in entry["params"].values():
+            if isinstance(value, dict):
+                value.pop("spread", None)
+    return out
+
+
+def test_a_profile_with_spreads_and_choices_is_drawn_as_written_the_first_version():
+    versioned = parse_profile(_versions_data())
+    written = parse_profile(_without_versions(_versions_data()))
+    for intensity in (0, 0.3, 1):
+        assert [use_.values(intensity) for use_ in versioned.effects] == [use_.values(intensity) for use_ in written.effects]
+        assert [use_.values(intensity) for use_ in versioned.sound] == [use_.values(intensity) for use_ in written.sound]
+    assert versioned.effects[1].values(1)["amount"] == 0.2  # the first option, not the second's 0.3
+
+
+def _refused(change):
+    data = _versions_data()
+    change(data)
+    with pytest.raises(ProfileError) as caught:
+        parse_profile(data)
+    return str(caught.value)
+
+
+def _option_set(entries):
+    def change(data):
+        data["choices"][0]["options"][1]["set"] = entries
+
+    return change
+
+
+@pytest.mark.parametrize(
+    "change, says",
+    [
+        (lambda d: d["effects"][0]["params"]["vividness"].update(spread=0), "effects[0] (colour-enhancement).vividness.spread: must be a number above 0 and at most 0.5"),
+        (lambda d: d["effects"][0]["params"]["vividness"].update(spread=0.6), "vividness.spread: must be a number above 0 and at most 0.5"),
+        (lambda d: d["effects"][0]["params"]["vividness"].update(spread=True), "vividness.spread: must be a number above 0 and at most 0.5"),
+        (lambda d: d["effects"][0]["params"].update(vividness={"spread": 0.2}), "effects[0] (colour-enhancement).vividness: missing key 'curve'"),
+        (lambda d: d["sound"][0]["params"]["amount"].update(spread="0.2"), "sound[0] (knocks).amount.spread: must be a number above 0 and at most 0.5"),
+        (lambda d: d.update(choices=[]), "choices: must be a list of 1 to 8 choices"),
+        (lambda d: d.update(choices={}), "choices: must be a list of 1 to 8 choices"),
+        (lambda d: d["choices"][0]["options"].pop(), "choices[0].options: must be a list of 2 to 8 options"),
+        (lambda d: d["choices"][0].update(name=" "), "choices[0].name: must be a string that is not empty"),
+        (lambda d: d["choices"].append(copy.deepcopy(d["choices"][0])), "choices[1].name: an earlier choice has this name"),
+        (lambda d: d["choices"][0]["options"][1].update(name="some"), "choices[0].options[1].name: an earlier option of this choice has this name"),
+        (lambda d: d["choices"][0]["options"][0].update(share=True), "choices[0].options[0].share: must be a number above 0"),
+        (lambda d: d["choices"][0]["options"][0].update(share=0.5), "choices[0].options: the shares must sum to 1"),
+        (lambda d: d["choices"][0]["options"][0].update(set=[]), "choices[0].options[0]: the first option is the profile as written, so it has no set"),
+        (lambda d: d["choices"][0].update(why="x"), "choices[0]: unknown key 'why'"),
+        (_option_set({}), "choices[0].options[1].set: must be a list"),
+        (_option_set([{"effect": "visual-noise", "param": "amount"}]), "choices[0].options[1].set[0]: missing key 'value'"),
+        (_option_set([{"list": "closed", "effect": "visual-noise", "param": "amount", "value": [[0, 0]]}]), "set[0].list: the profile has no closed"),
+        (_option_set([{"list": "eyes", "effect": "visual-noise", "param": "amount", "value": [[0, 0]]}]), "set[0].list: must be one of effects, sound, closed"),
+        (_option_set([{"effect": "contrast", "param": "amount", "value": [[0, 0]]}]), "set[0].effect: effects has no entry named 'contrast'"),
+        (_option_set([{"effect": "visual-noise", "param": "glow", "value": [[0, 0]]}]), "set[0].param: visual-noise has no parameter named 'glow'"),
+        (_option_set([{"list": "sound", "effect": "knocks", "param": "glow", "value": [[0, 0]]}]), "set[0].param: knocks has no parameter named 'glow'"),
+        (_option_set([{"effect": "visual-noise", "param": "amount", "value": [[0, 0], [1, 0.5]]}]), "choices[0].options[1]: effects[1] (visual-noise).amount: 0.5 is outside 0.0 to 0.3"),
+        (_option_set([{"effect": "visual-noise", "param": "amount", "value": [[0, 0]]}, {"effect": "visual-noise", "param": "amount", "value": [[0, 0]]}]), "set[1]: this option sets effects visual-noise.amount twice"),
+        (
+            lambda d: d["choices"].append({"name": "two", "options": [{"name": "a", "share": 0.5}, {"name": "b", "share": 0.5, "set": [{"effect": "visual-noise", "param": "amount", "value": [[0, 0]]}]}]}),
+            "choices[1].options[1].set[0]: effects visual-noise.amount is set by choices[0] too",
+        ),
+    ],
+)
+def test_spreads_and_choices_that_do_not_hold_their_shape_are_refused_with_these_words(change, says):
+    assert says in _refused(change)
+
+
+def test_an_option_is_not_blamed_for_a_fault_of_the_profile_as_written():
+    message = _refused(lambda d: d["effects"][0].update(standing="sure"))
+    assert "standing must be one of" in message
+    assert "choices[0]" not in message
+
+
+def test_check_counts_the_choices_and_every_spread_and_says_nothing_of_versions_for_a_profile_without_them(tmp_path, capsys):
+    from sensorium.cli import main
+
+    with_versions = tmp_path / "made-up.json"
+    data = _versions_data()
+    data["closed"] = {"effects": [use("visual-noise", amount={"curve": [[0, 0], [1, 0.1]], "spread": 0.3})]}
+    with_versions.write_text(json.dumps(data), encoding="utf8")
+    assert main(["check", str(with_versions)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].startswith(f"{with_versions}: ok (")
+    # Two in the lists as written (`effects`, `sound`), one in `closed.effects` and one in the value of a `set`.
+    assert lines[1] == "versions: 1 choices, 4 spreads (the Python draws the first version)"
+    plain = tmp_path / "plain" / "made-up.json"
+    plain.parent.mkdir()
+    plain.write_text(json.dumps(_without_versions(_versions_data())), encoding="utf8")
+    assert main(["check", str(plain)]) == 0
+    assert "versions" not in capsys.readouterr().out

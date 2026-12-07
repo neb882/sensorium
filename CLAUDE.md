@@ -50,6 +50,10 @@ What is built:
   places (`rainbow`, `ember`, `cold`, `neon`, `gold`), where the first stay is and how places change (guessed).
 - **More than one wheel** (FX-60). A stay that shows the wheel draws its cells as pods, eyes, petals or tiles, chosen by
   the seed with shares by world (guessed). The wheel that opens the top is always the pods.
+- **Versions that differ within bounds** (PF-02, `docs/PROFILES.md`, "Versions: spreads and choices"). A parameter's `spread`
+  scales its curve by a factor a version, and a profile's `choices` take one of several options a version, by share, from
+  `versionSeed`; version 0 is the profile as written. The page draws them, the Python checks them and draws the first version.
+  No draft uses either yet.
 - **"What am I seeing"** (WB-45): a fold under the picture that lists the effects changing it now, each with our own
   line and a link to its Effect Index entry where it has one.
 - **A save with the original beside it** (WB-46): a tick box in the Save panel puts the original on the left of a saved
