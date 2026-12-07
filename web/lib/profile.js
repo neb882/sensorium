@@ -3,6 +3,7 @@
 // web/effects.json, so this file defines none of them.
 
 import { SETTLE_RANGES } from './settle.js';
+import { hearsKey } from './sound/features.js';
 
 export const FORMAT = 1;
 export const CLASSES = ['psychedelic', 'dissociative', 'deliriant', 'test'];
@@ -15,7 +16,9 @@ export const MIN_PERIOD = 2;
 export const MAX_PERIOD = 600;
 export const MAX_WAVES = 4;
 // What a parameter can follow in the sound (FX-35), and how many it may follow at once: `HEARD` and `MAX_HEARS` of the Python.
-export const HEARD = ['level', 'onset', 'low', 'high'];
+export const HEARD = ['level', 'onset', 'low', 'high', 'middle', 'slow'];
+// How an entry may shape its feature (FX-56): `SHAPING` of the Python, each key's range, guessed from reply 042.
+export const SHAPING = { floor: [0.0, 0.9], fall: [0.0, 3.0], lag: [0.0, 0.5] };
 export const MAX_HEARS = 2;
 
 /** A profile that does not hold its shape, or a render that cannot be done. The message says what is wrong. */
@@ -116,7 +119,13 @@ function checkHear(raw, where, param, problems, noun = 'picture') {
     problems.push(`${where}: a hears entry is an object with feature and depth`);
     return null;
   }
-  for (const key of Object.keys(raw).filter((k) => !['feature', 'depth'].includes(k)).sort()) problems.push(`${where}: unknown key ${quote(key)}`);
+  for (const key of Object.keys(raw).filter((k) => !['feature', 'depth', ...Object.keys(SHAPING)].includes(k)).sort()) problems.push(`${where}: unknown key ${quote(key)}`);
+  const shaping = { floor: 0.0, fall: 0.0, lag: 0.0 };
+  for (const [key, [low, high]] of Object.entries(SHAPING)) {
+    if (!(key in raw)) continue;
+    if (isNumber(raw[key]) && raw[key] >= low && raw[key] <= high) shaping[key] = raw[key];
+    else problems.push(`${where}.${key}: must be a number${key === 'floor' ? '' : ' of seconds'} from ${low} to ${high}`);
+  }
   for (const key of ['feature', 'depth']) {
     if (!(key in raw)) problems.push(`${where}: missing key ${quote(key)}`);
   }
@@ -139,7 +148,7 @@ function checkHear(raw, where, param, problems, noun = 'picture') {
     }
   }
   if (feature === null || depth === null) return null;
-  return { feature, depth };
+  return { feature, depth, ...shaping, shaping: Object.keys(SHAPING).some((key) => key in raw) };
 }
 
 /** `_hears` of the Python. */
@@ -465,8 +474,9 @@ export function interpolate(x, curve) {
  * is its curve's value, with nothing added. A steady parameter is read at `hold` (the render's own intensity, under a
  * rise; `null` means `intensity`), as the Python's `hold` is. `fixed` maps a parameter to a value held at every intensity and every time, in place of its curve and
  * its waves. A parameter that hears the sound (FX-35) adds, for each of its `hears`, the depth at the intensity times the
- * feature in `heard` (the features at this frame's time, `heardAt` of lib/sound/features.js; null is no sound, every
- * feature 0), and is held to its range too.
+ * feature in `heard` (the features at this frame's time, `heardAt` of lib/sound/features.js given the profile; null is no
+ * sound, every feature 0), and is held to its range too. An entry that shapes its feature (FX-56) reads the shaped series,
+ * under its key.
  */
 export function valuesOf(use, intensity, fixed = {}, seconds = 0, hold = null, heard = null) {
   const out = {};
@@ -487,7 +497,13 @@ export function valuesOf(use, intensity, fixed = {}, seconds = 0, hold = null, h
     }
     const hears = use.hears?.[param.name];
     if (hears?.length) {
-      for (const one of hears) value += interpolate(intensity, one.depth) * (heard ? heard[one.feature] : 0.0);
+      for (const one of hears) {
+        // An entry that shapes its feature (FX-56) reads the shaped series under its key, which `heardAt` gives only when
+        // it is handed the profile.
+        const feature = heard ? heard[hearsKey(one)] : 0.0;
+        if (feature === undefined) throw new Error(`the sound heard holds no ${hearsKey(one)}: heardAt was not handed the profile`);
+        value += interpolate(intensity, one.depth) * feature;
+      }
     }
     if (waves?.length || hears?.length) value = Math.min(Math.max(value, param.low), param.high);
     out[param.name] = value;

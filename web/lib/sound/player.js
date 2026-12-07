@@ -26,6 +26,7 @@
 import { AFTER, BEFORE, FADE } from './compose.js';
 import { MOST_CHANNELS } from './render.js';
 import { readVoices, usesRecorded } from './voices.js';
+import { FEATURES } from './features.js';
 
 // How far ahead of the video's time a new track comes in, in seconds: the guard's stretch before the crossfade, and time to
 // make that stretch and hand it over. Guessed.
@@ -265,7 +266,7 @@ export class SoundPlayer {
       got = null;
     }
     if (this.clip !== clip) return;
-    this.features = got && { step: got.step, level: got.level, onset: got.onset, low: got.low, high: got.high };
+    this.features = got && { step: got.step, ...Object.fromEntries(FEATURES.map((name) => [name, got[name]])) };
   }
 
   /** True when the "Level the sound" box is ticked (AU-16): on unless the settings say otherwise. */
