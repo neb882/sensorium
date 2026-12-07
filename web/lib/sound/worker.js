@@ -35,7 +35,7 @@
 import { caps, level, levelGain } from './guard.js';
 import { renderSound, useRecordings } from './render.js';
 import { crossfade } from './compose.js';
-import { hearing } from './features.js';
+import { FEATURES, hearing } from './features.js';
 
 let own = null; // the video's own sound
 let input = null; // the sound the effects start from: the video's own, levelled where levelling is on
@@ -81,7 +81,7 @@ self.onmessage = ({ data }) => {
     } else if (type === 'render') {
       const start = performance.now();
       const source = tiled(input, data.loops ?? 1);
-      const result = renderSound(source, rate, data.profile, data.intensity, { fixed: data.fixed, rise: data.rise ?? 0, fall: data.fall ?? 0, pictureFixed: data.pictureFixed ?? [], version: data.version ?? 0 });
+      const result = renderSound(source, rate, data.profile, data.intensity, { fixed: data.fixed, rise: data.rise ?? 0, fall: data.fall ?? 0, pictureFixed: data.pictureFixed ?? [], version: data.version ?? 0, settle: data.profile.settle ?? null });
       made = data.on && result.changed ? result.samples : source;
       serial += 1;
       self.postMessage({ id, type, serial, changed: result.changed, used: made !== source, length: made[0].length, levelGain: result.levelGain, peakGain: result.peakGain, took: performance.now() - start });
@@ -100,7 +100,7 @@ self.onmessage = ({ data }) => {
       self.postMessage({ id, type });
     } else if (type === 'features') {
       const heard = hearing(input, rate);
-      self.postMessage({ id, type, ...heard }, ['level', 'onset', 'low', 'high'].map((name) => heard[name]?.buffer).filter(Boolean));
+      self.postMessage({ id, type, ...heard }, FEATURES.map((name) => heard[name]?.buffer).filter(Boolean));
     } else if (type === 'track') {
       const samples = float32(data.which === 'input' ? input : data.which === 'own' ? own : made);
       self.postMessage({ id, type, samples, rate }, buffers(samples));

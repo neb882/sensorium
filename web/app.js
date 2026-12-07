@@ -5,9 +5,10 @@ import { decodePicture, encodePicture } from './lib/image.js';
 import { openVideo, clock, CANNOT_PLAY } from './lib/video.js';
 import { openTestClip } from './lib/test-clip.js';
 import { openCamera, cameraWords } from './lib/camera.js';
-import { profileValues, closedValues, closedLight, valuesOf, isOff, soundParamInPage, courseDark, courseInfo, courseLoops, LEAST_COURSE } from './lib/profile.js';
+import { profileValues, settledValues, closedValues, closedLight, valuesOf, isOff, soundParamInPage, courseDark, courseInfo, courseLoops, LEAST_COURSE } from './lib/profile.js';
 import { createRenderer, Session } from './lib/render.js';
 import { Guard } from './lib/guard.js';
+import { createSettle, createEyes } from './lib/settle.js';
 import { saveVideo, Stopped, sizeFor, SAVE_HEIGHTS, fitsBeside, getBesideLimit } from './lib/save-video.js';
 import { SoundPlayer } from './lib/sound/player.js';
 import { heardAt } from './lib/sound/features.js';
@@ -30,6 +31,7 @@ const state = {
   session: null, // {key, session}: one Session for as long as the video, its size and the profile stay the same
   token: 0, // a number for the profile in use, which a new profile changes
   frames: 0, // the frames taken in by the session, which is the number the next new frame is handed; 0 for a new session
+  calm: null, // the profile's `settle` (FX-51) over the session's frames, {rest, eyes} of lib/settle.js, made with the session; null without one
   profile: null, // a parsed profile, or null for "no profile"
   profileName: '',
   raw: null, // the profile's JSON as it was read, which "Copy settings" writes the moved sliders into (WB-32)
@@ -250,9 +252,10 @@ function showRise() {
 
 /**
  * The features of the video's sound at `seconds` (FX-35), which a parameter with `hears` follows: from the sound worker
- * once it has worked them out, and every feature 0 before that, for a picture and for a video with no sound.
+ * once it has worked them out, and every feature 0 before that, for a picture and for a video with no sound. Handed the
+ * profile drawn, so that an entry that shapes its feature (FX-56) finds its shaped series, for the closed list too.
  */
-const heardNow = (seconds) => heardAt(state.clip ? sound.features : null, seconds);
+const heardNow = (seconds) => heardAt(state.clip ? sound.features : null, seconds, current());
 
 /**
  * "What am I seeing" (WB-45): the effects in play on the frame on show, by the page's own rule (`isOff`), in the profile's
@@ -379,6 +382,7 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
     dropSession();
     api.gpu.trim();
     state.session = { key, session: new Session(renderer, image.width, image.height, profile.effects.map((use) => use.effect), [], profile.closed ?? null, state.version) };
+    state.calm = profile.settle ? { rest: createSettle(profile.settle, state.version), eyes: createEyes() } : null;
   }
   const repeat = state.last !== null && state.last.seconds === seconds;
   const index = repeat ? state.last.index : state.frames++;
@@ -389,7 +393,11 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   // A come-down by way of black (WB-40) gives the frame a darkness too, and the effects' info says where the top of the course is.
   const { intensity: now, dark } = courseDark(intensity, courseSeconds(seconds), courseSpan(), profile.comedown ?? null, profile.comeup ?? null);
   showFrameIntensity(now);
-  const values = profileValues(profile, now, state.overrides, seconds, intensity, heardNow(seconds));
+  // A view that builds at rest (FX-51, the profile's `settle`): every effect but `blinks` is read at `now` times the settle's
+  // factor, which the new frames before this one set, and the swell at the time in the course. The closed list, its grey, the
+  // darkness, the sliders and "What am I seeing" keep `now`.
+  const open = state.calm ? now * state.calm.rest.factor(courseSeconds(seconds)) : now;
+  const values = settledValues(profile, now, open, state.overrides, seconds, intensity, heardNow(seconds));
   // The flash guard (WB-10): the frame is drawn with the `d` that the frames before it set, and counted once it is drawn.
   // The camera's first WARM seconds are drawn as they are (a `d` of 0), so that the guard has counted the room's own flashing
   // before any effect is drawn (WB-33). The guard still decides on every frame after, as it does for a video.
@@ -404,6 +412,9 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   const closing = profile.closed ? { closedValues: closedValues(profile, now, seconds, intensity, heardNow(seconds)), light: closedLight(profile, now) } : {};
   const out = state.session.session.frame(image, values, info, { blocks: true, damp, read: false, timing, dark, ...closing, eyes: eyesNow(), open: warming, intensity: now });
   const figures = state.guard.finish(out.blocks, seconds, repeat);
+  // The frame's eye weight `w` holds the profile's blinks and the visitor's button; the first new frame with the eyes open again
+  // after they were shut sets `rest` to 0.
+  if (state.calm && !repeat) state.calm.rest.step({ seconds, blocks: out.blocks.input, opened: state.calm.eyes.see(out.w) });
   if (state.clip?.live) noteWarm(warming, figures);
   state.last = { index, seconds };
   canvas.dataset.damp = String(damp);
@@ -535,6 +546,8 @@ function landJump() {
 function dropSession() {
   state.session?.session.dispose();
   state.session = null;
+  state.calm?.rest.reset();
+  state.calm?.eyes.reset();
   state.frames = 0;
   state.last = null;
 }
