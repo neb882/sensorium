@@ -189,11 +189,12 @@ const TOP = { amount: 1, takeover: 1, form: 1, folds: 12, glow: 1.4, neon: 1, wh
 
 test('FX-57: before the hold the frame is the wheel\'s, also for a seed whose first stay is not the wheel', async () => {
   // A seed whose first stay is the hall and which has a later stay of the wheel with the profile's own folds: before the
-  // hold its frame is that stay's frame at the same seconds.
+  // hold its frame is that stay's frame at the same seconds. FX-60: a later stay whose wheel is the pods, as the wheel
+  // before the hold always is.
   let found = null;
   for (let seed = 1; seed < 400 && !found; seed++) {
     const { list, starts, lengths } = stays(seed, 14, 84);
-    const n = list.findIndex((place, i) => i > 0 && place.who === 0 && place.factor === 1);
+    const n = list.findIndex((place, i) => i > 0 && place.who === 0 && place.factor === 1 && place.wheelForm === 0);
     if (list[0].who === 2 && n > 0) found = { seed, middle: starts[n] + lengths[n] / 2 };
   }
   assert.ok(found, 'no seed up to 399 has a first stay of the hall and a later stay of the wheel');

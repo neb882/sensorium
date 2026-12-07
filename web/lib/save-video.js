@@ -36,7 +36,13 @@
 // frame, the picture is not used: the paused video is moved back to the frame given, as for a skipped frame, read
 // there, and plays on from it, so the frame that was on show is given next in its turn. [HK-13, HK-14: a short frame
 // can be read after the next one is on show. The callback that presents a frame of 19 ms can run when the next frame is
-// already shown, and the save then wrote the next frame's picture at the short frame's time.]
+// already shown, and the save then wrote the next frame's picture at the short frame's time.] The time of a `VideoFrame` is
+// taken only once it has been checked in the save, on the first frame read while the video is paused, against the time of
+// the callback that presented that frame (`checkClock`); until then, and for the whole save where the two differ, a frame read
+// during play is drawn from the element and not checked. [HK-15: in Chrome the two are equal to the microsecond, and no other
+// browser has been tried. In a browser whose times differ, every frame read during play would be gone back for with a move.]
+// A frame that the next one follows by less than the display can show (2 ms in the test) may be left out: the browser did not
+// put it on show in play, and no check tells of it (HK-15, a known limit). The frames either side keep their own times.
 // The test video is made frame by frame.
 import { Session } from './render.js';
 import { settledValues, closedValues, closedLight, courseDark, courseInfo } from './profile.js';
@@ -339,6 +345,7 @@ class VideoFrames {
     this.ended = false; // the video has played to its end, and its end has been looked at for a skipped last frame
     this.onShow = null; // the time of the frame the browser presented last, taken or passed over: the one on show
     this.passed = []; // the times of the frames the last `find` passed over, for the words of a save that gives up
+    this.clock = null; // whether a `VideoFrame`'s time is the presenting callback's (`checkClock`): null until checked
   }
 
   async open() {
@@ -560,6 +567,7 @@ class VideoFrames {
       if (this.first) {
         // Presented as the video loaded: it is on show, and the video has not played.
         this.presented = this.first.presentedFrames;
+        this.checkClock(this.first.mediaTime);
         this.give(this.first.mediaTime);
         return { image: await this.grab(), seconds: this.first.mediaTime };
       }
@@ -581,6 +589,9 @@ class VideoFrames {
           this.presented = meta ? meta.presentedFrames : null;
           this.dropped = this.droppedNow();
         }
+        // The first frame read while paused where the first frame was missed or told late: the clock is checked on it, against
+        // the callback that showed it (that move's, or the one before where the frame was already on show).
+        this.checkClock(meta ? meta.mediaTime : this.onShow);
         this.give(seconds);
         return { image: await this.grab(), seconds };
       }
@@ -624,13 +635,36 @@ class VideoFrames {
   }
 
   /**
+   * Checks once in the save whether a `VideoFrame` made from the paused video has the time `mediaTime`, the time of the
+   * presenting callback that showed the frame on show (HK-15). `clock` is then true where the two are within WITHIN, and false
+   * where they differ or no `VideoFrame` can be made; it is not checked again. Nothing is done where it has been checked.
+   */
+  checkClock(mediaTime) {
+    if (this.clock !== null) return;
+    let frame;
+    try {
+      frame = new VideoFrame(this.video);
+    } catch {
+      this.clock = false;
+      return;
+    }
+    try {
+      this.clock = Math.abs(frame.timestamp / 1e6 - mediaTime) <= WITHIN;
+    } finally {
+      frame.close();
+    }
+  }
+
+  /**
    * The frame on show, read with its own time: { image, showing }. The picture and the time are those of one `VideoFrame` made
    * from the element, so that they are the same frame's; `showing` is its timestamp in seconds. Where no `VideoFrame` can be
-   * made the element is drawn (`grab`) and `showing` is null. [HK-14: in Chrome the timestamp equals the presenting callback's
+   * made, and until the clock has been checked and found true in the save (`checkClock`, HK-15), the element is drawn (`grab`)
+   * and `showing` is null. [HK-14: in Chrome the timestamp equals the presenting callback's
    * `mediaTime` to the microsecond for every frame read during play of the test clip and of a clip with uneven times, and
    * differs where a frame was read after the next one was on show. The element's `currentTime` is neither frame's.]
    */
   async read() {
+    if (this.clock !== true) return { image: await this.grab(), showing: null };
     let frame;
     try {
       frame = new VideoFrame(this.video);

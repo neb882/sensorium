@@ -60,6 +60,13 @@
 // smaller figure inside each cell, lines that dim toward the far end, in the colours and drawings of the looks (`looksAt`).
 // It is laid over the scene by what is drawn, as the hall was. The closed list's geometry chooses its places from the open
 // list's seed where its frame's info carries it (`info.placeSeed`, FX-50). Every figure is guessed.
+//
+// The wheel's forms (FX-60): with `places` above 0 a stay with the wheel (the wheel alone, or the being over it) draws the
+// form of the wheel's cells from the place seed (`wheelFormOf`, stream 4410), by its world's shares (WORLDS, `forms`): the
+// pods of FX-42, round eyes like those of a peacock's feathers, pointed petals that overlap as a lotus's do, or tiles of
+// straight-edged lozenges and triangles like cut glass (WHEEL_FORMS). Each is drawn in the same cell, with the same rings,
+// turning, nesting and star, as the same Paint. Stay 0, the wheel before the hold and a stay whose who `places` below 1
+// left undrawn are the pods. At `places` 0 nothing here changes a pixel. Every figure is guessed.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { blurPass, kernelOf } from './visual-acuity-suppression.js';
 import { grainHash } from '../lib/hash.js';
@@ -188,7 +195,7 @@ export function turnOf(values, info) {
 /** FX-49: the hash's streams for the places at the top: 4400 whether a stay's who is chosen, 4401 which who, 4402
  *  whether its cells are chosen, 4403 which factor, 4404 the hall's family, 4405 and 4406 the signs of `inward` and
  *  `turn`, 4407 the stay's share of the hold, 4408 the kind of the change into the stay. FX-57: 4409 the run's world
- *  (`worldOf`). */
+ *  (`worldOf`). FX-60: 4410 the form of a wheel stay's cells (`wheelFormOf`). */
 export const PLACE_STREAM = 4400;
 
 /** FX-57: the hash's stream for the world of a run (`worldOf`). */
@@ -203,13 +210,15 @@ export const WORLD_STREAM = 4409;
  *   colour; `gold`, 'always' (every look is the fixed gold look) or 'never'. A world with `today` true takes today's looks.
  * - its `pace`: a stay lasts about `visits` times this (`stayCountOf`).
  * - its `changes`: the shares of the three kinds of change of place, a flare, a fall to black and a dissolve (`coveredAt`).
+ * - FX-60: its `forms`: the shares of the wheel's four forms (WHEEL_FORMS: pods, eyes, petals, tiles) in a stay with the
+ *   wheel (`wheelFormOf`).
  */
 export const WORLDS = [
-  { name: 'gold', gold: 'always', styles: [0.5, 0.5, 0], pace: 1.4, changes: { flare: 0, black: 0.25, dissolve: 0.75 } },
-  { name: 'ember', hues: [-0.04, 0.12], saturation: [0.8, 1], styles: [0.7, 0.2, 0.1], gold: 'never', pace: 1.2, changes: { flare: 0.25, black: 0, dissolve: 0.75 } },
-  { name: 'neon', hues: 'apart', saturation: [1, 1], styles: [0.1, 0.8, 0.1], gold: 'never', pace: 0.8, changes: { flare: 0.5, black: 0, dissolve: 0.5 } },
-  { name: 'cold', hues: [0.55, 0.78], saturation: [0.8, 1], styles: [0.2, 0.4, 0.4], gold: 'never', pace: 1.6, changes: { flare: 0, black: 0.5, dissolve: 0.5 } },
-  { name: 'rainbow', today: true, pace: 1.0, changes: { flare: 0.5, black: 0.5, dissolve: 0 } },
+  { name: 'gold', gold: 'always', styles: [0.5, 0.5, 0], pace: 1.4, changes: { flare: 0, black: 0.25, dissolve: 0.75 }, forms: [0.4, 0.2, 0.4, 0] },
+  { name: 'ember', hues: [-0.04, 0.12], saturation: [0.8, 1], styles: [0.7, 0.2, 0.1], gold: 'never', pace: 1.2, changes: { flare: 0.25, black: 0, dissolve: 0.75 }, forms: [0.3, 0.2, 0.5, 0] },
+  { name: 'neon', hues: 'apart', saturation: [1, 1], styles: [0.1, 0.8, 0.1], gold: 'never', pace: 0.8, changes: { flare: 0.5, black: 0, dissolve: 0.5 }, forms: [0.2, 0.3, 0, 0.5] },
+  { name: 'cold', hues: [0.55, 0.78], saturation: [0.8, 1], styles: [0.2, 0.4, 0.4], gold: 'never', pace: 1.6, changes: { flare: 0, black: 0.5, dissolve: 0.5 }, forms: [0, 0.5, 0.2, 0.3] },
+  { name: 'rainbow', today: true, pace: 1.0, changes: { flare: 0.5, black: 0.5, dissolve: 0 }, forms: [0.25, 0.25, 0.25, 0.25] },
 ];
 
 /** FX-57: the world of a run, from the place seed alone: one of WORLDS, each about one run in five. Pure. */
@@ -221,6 +230,21 @@ export function worldOf(seed) {
  *  no world): max(2, round(lasts / (visits * pace))). */
 export function stayCountOf(visits, lasts, world = null) {
   return Math.max(2, Math.round(lasts / (visits * (world?.pace ?? 1))));
+}
+
+/** FX-60: the forms of the wheel's cells, by their number (`wheelForm` on a place, `uWheelForm` in the shader). */
+export const WHEEL_FORMS = ['pods', 'eyes', 'petals', 'tiles'];
+
+/** FX-60: the form of a wheel stay's cells for a draw `u` (0 to 1), by the world's shares of WHEEL_FORMS. Pure. */
+export function wheelFormOf(u, world) {
+  const shares = world?.forms ?? [1, 0, 0, 0];
+  let sum = 0;
+  for (let form = 0; form < shares.length; form++) {
+    sum += shares[form];
+    if (u < sum) return form;
+  }
+  // Rounding left u at or over the sum: the last form with a share.
+  return shares.findLastIndex((share) => share > 0);
 }
 
 /** FX-57: the least folds of a hall stay (guessed): a hall of 8 folds looked sparse (the second model's reply 045). */
@@ -254,7 +278,9 @@ export function foldsOf(folds, factor) {
 }
 
 /** FX-49: the places of stays 0 to count - 1, from the seed and `places` alone: for each, `who` (an index of WHOS),
- *  `factor` (of FOLD_FACTORS), and in a hall stay `form` (a whole family), `inwardSign` and `turnSign`. Stay 0 is the
+ *  `factor` (of FOLD_FACTORS), and in a hall stay `form` (a whole family), `inwardSign` and `turnSign`. FX-60: a drawn
+ *  place also has `wheelForm` (an index of WHEEL_FORMS): in a stay with the wheel whose who was drawn, from the world's
+ *  shares (stream 4410), else 0, the pods; stay 0 is always the pods. Stay 0 is the
  *  wheel alone with the profile's own values below `places` 1; at 1 (FX-57) its who is drawn from the wheel, the being
  *  and the hall, and a stay 0 that is not the wheel draws its factor, family and signs as the others do. After it, with a chance of `places` a stay's who is one of the three
  *  that its neighbour before is not (after a being, the wheel or the hall), otherwise today's turn (the wheel in even stays, the being in odd ones); its
@@ -264,17 +290,21 @@ export function placesOf(seed, places, count) {
   // FX-57: at `places` 1 stay 0's who is drawn too, from the wheel, the being and the hall (never the being over the hall);
   // a stay 0 that is not the wheel takes its cells, family and signs from its own draws, as any other stay does.
   const first = places >= 1 ? Math.min(2, Math.floor(at(0, 1) * 3)) : 0;
-  const out = [first === 0 ? { ...FIRST_PLACE } : drawnPlace(at, 0, first, places)];
+  const world = worldOf(seed);
+  const out = [first === 0 ? { ...FIRST_PLACE } : drawnPlace(at, 0, first, places, null)];
   for (let n = 1; n < count; n++) {
     const before = out[n - 1].who;
     let who = n % 2;
+    // FX-60: the wheel's form is drawn only where the who is, so that below places 1 the forms come with the drawn stays.
+    let formWorld = null;
     if (at(n, 0) < places) {
+      formWorld = world;
       // One of the three that are not the stay before's. After a being it is the wheel or the hall: a being hides
       // what is behind it at `face` 1, so a being after a being would be a cover over no change of place.
       const others = before % 2 === 1 ? [0, 2] : [0, 1, 2, 3].filter((w) => w !== before);
       who = others[Math.min(others.length - 1, Math.floor(at(n, 1) * others.length))];
     }
-    out.push(drawnPlace(at, n, who, places));
+    out.push(drawnPlace(at, n, who, places, formWorld));
   }
   return out;
 }
@@ -282,8 +312,9 @@ export function placesOf(seed, places, count) {
 /** FX-57: the place before the hold, and stay 0's below `places` 1: the wheel alone with the profile's own values. */
 const FIRST_PLACE = { who: 0, factor: 1, form: null, inwardSign: 1, turnSign: 1 };
 
-/** FX-49: stay n's place for a who, its factor, family and signs from the stay's own draws (`at`). */
-function drawnPlace(at, n, who, places) {
+/** FX-49: stay n's place for a who, its factor, family and signs from the stay's own draws (`at`). FX-60: in a stay with
+ *  the wheel and a `world`, the wheel's form from the world's shares (stream 4410); with none, the pods. */
+function drawnPlace(at, n, who, places, world) {
   const factor = at(n, 2) < places ? FOLD_FACTORS[Math.min(3, Math.floor(at(n, 3) * 4))] : 1;
   const hall = who >= 2;
   return {
@@ -292,6 +323,7 @@ function drawnPlace(at, n, who, places) {
     form: hall ? Math.min(3, Math.floor(at(n, 4) * 4)) : null,
     inwardSign: hall && at(n, 5) < 0.5 ? -1 : 1,
     turnSign: hall && at(n, 6) < 0.5 ? -1 : 1,
+    wheelForm: !hall && world ? wheelFormOf(at(n, 10), world) : 0,
   };
 }
 
@@ -307,8 +339,9 @@ export function staysOf(seed, places, count, lasts) {
   return shares.map((s) => (s * lasts) / total);
 }
 
-/** FX-49: do two places draw the same thing. */
-const samePlace = (a, b) => a.who === b.who && a.factor === b.factor && a.form === b.form && a.inwardSign === b.inwardSign && a.turnSign === b.turnSign;
+/** FX-49: do two places draw the same thing. FX-60: the wheel's form counts (the place before the hold has none: the pods). */
+const samePlace = (a, b) =>
+  a.who === b.who && a.factor === b.factor && a.form === b.form && a.inwardSign === b.inwardSign && a.turnSign === b.turnSign && (a.wheelForm ?? 0) === (b.wheelForm ?? 0);
 
 /** FX-49: the profile's values as a stay at `place` draws them: its cells, and in a hall stay its family and signs. */
 export function stayValues(values, place) {
@@ -812,6 +845,171 @@ uniform float uLookMix;
 const float TAU = 6.28318530717959;
 // How far apart the rings of the wheel are: each ring's pods are this much the size of the ring outside it.
 const float RING = 0.56;
+uniform float uWheelForm; // FX-60: the form of the wheel's cells: 0 pods, 1 eyes, 2 petals, 3 tiles (WHEEL_FORMS)
+
+// ---- FX-60: the wheel's other forms. Each is drawn in a cell's own units (lp: across the cell, and its depth from the
+// outer end, -0.5, to the inner end, 0.5), px of those units to a pixel, over the Paint p of the ground between the pods,
+// with its nested levels faded where they grow small as the pods' are. Every figure is guessed. ----
+
+// Eyes: a round eye in each cell, a dark pupil, an iris band with fine lines running out from the pupil and two thin
+// bright rings round it, with a band of colour between them; a smaller eye inside the pupil, and so on.
+Paint eyesCell(Paint p, vec2 lp, float px, float idx, float ring, float across, float swell) {
+  float R = min(0.45, 0.48 * across) * (1.0 + 0.5 * (swell - 1.0));
+  vec2 at = lp;
+  float scale = 1.0;
+  const float PUPIL = 0.4;  // the pupil's radius, of the eye's
+  const float INNER = 0.37; // the smaller eye's radius, of the eye's
+  for (int j = 0; j < 6; j++) {
+    if (float(j) >= uNest) break;
+    if (j > 0) {
+      // Into the pupil: the smaller eye looks a little about as the eye swells.
+      vec2 look = 0.06 * R * vec2(sin(TAU * (uSwell + 0.17 * idx + 0.31 * float(j))), cos(TAU * (0.8 * uSwell + 0.23 * ring + 0.29 * float(j))));
+      at = (at - look) / INNER;
+      scale /= INNER;
+    }
+    float shown = smoothstep(4.0, 12.0, R / (scale * px));
+    if (shown <= 0.0) break;
+    float ps = px * scale; // this level's units to a pixel
+    float rho = length(at);
+    float an = atan(at.y, at.x);
+    float kind = mod(ring + idx + float(j), 3.0);
+    float inEye = shown * (1.0 - smoothstep(-ps, ps, rho - R));
+    // The outer band of the rings, patterned, then the inner band, in two colours.
+    vec2 pa = pattern(kind, vec2(an * R * 7.0, rho * 7.0) + vec2(2.0 * uSwell, 0.0), ps * 7.0);
+    p = over(p, Paint(0.2 + 0.5 * pa.x, pa.y, 0.0, mod(kind + float(j), 3.0), 0.9), inEye);
+    float inRings = shown * (1.0 - smoothstep(-ps, ps, rho - 0.84 * R));
+    p = over(p, Paint(0.45, 0.25 * pa.y, 0.0, mod(kind + float(j) + 2.0, 3.0), 0.75), inRings);
+    // The iris: fine lines running out from the pupil, their spacing never under about four pixels.
+    float inIris = shown * (1.0 - smoothstep(-ps, ps, rho - 0.7 * R));
+    float spokes = 24.0;
+    float gap = rho * TAU / spokes;
+    float spoke = aline(toWhole(an * spokes / TAU) * gap, ps, 0.008 * R) * smoothstep(4.0, 9.0, gap / ps);
+    p = over(p, Paint(0.4 + 0.4 * spoke, mix(0.3, spoke, smoothstep(4.0, 9.0, gap / ps)), 0.0, mod(kind + float(j) + 1.0, 3.0), 1.0), inIris);
+    // The dark pupil.
+    float inPupil = shown * (1.0 - smoothstep(-ps, ps, rho - PUPIL * R));
+    p = over(p, Paint(0.02, 0.0, 0.0, mod(kind + float(j), 3.0), 1.0), inPupil);
+    // The thin bright rings, and the pupil's rim.
+    float e = 0.0;
+    e = max(e, aline(abs(rho - R) / scale, px, 0.012 + 0.004 / scale));
+    e = max(e, aline(abs(rho - 0.84 * R) / scale, px, 0.005 + 0.002 / scale));
+    e = max(e, inEye * aline(abs(rho - PUPIL * R) / scale, px, 0.006 + 0.002 / scale));
+    p.edge = max(p.edge * (1.0 - inPupil), shown * e);
+  }
+  return p;
+}
+
+// The rough signed distance to a petal whose wide end is half an ellipse about the origin, hw across and BASE times that
+// deep, pointing along +y to a tip hl from it (the other half of an almond).
+const float BASE = 0.45;
+float petalD(vec2 q, float hl, float hw) {
+  if (q.y >= 0.0) return almondY(q, hl, hw);
+  vec2 e = vec2(q.x, q.y / BASE);
+  float n = max(length(e), 1e-6);
+  return (n - hw) / max(length(vec2(q.x, q.y / (BASE * BASE))) / n, 1e-6);
+}
+
+// One petal and the smaller ones nested in it, over p. q is the place in the cell's units from the middle of the petal's
+// wide end (the tip along +y).
+Paint petalAt(Paint p, vec2 q, float px, float idx, float ring, float across, float swell) {
+  float hw = 0.4 * across * (1.0 + 0.5 * (swell - 1.0));
+  float hl = 1.28 - BASE * hw;
+  vec2 at = q;
+  float scale = 1.0;
+  const float SMALL = 0.5; // a nested petal's size, of the one it is in
+  for (int j = 0; j < 6; j++) {
+    if (float(j) >= uNest) break;
+    if (j > 0) {
+      at = (at - vec2(0.0, 0.12 * hl + 0.03 * sin(TAU * (uSwell + 0.19 * idx + 0.27 * float(j))))) / SMALL;
+      scale /= SMALL;
+    }
+    float shown = smoothstep(4.0, 12.0, hw / (scale * px));
+    if (shown <= 0.0) break;
+    float dp = petalD(at, hl, hw) / scale;
+    float inside = shown * (1.0 - smoothstep(-px, px, dp));
+    float kind = mod(ring + idx + float(j), 3.0);
+    vec2 pat = pattern(kind, at * (5.0 + float(j)) + vec2(0.0, 2.0 * uSwell), px * scale * (5.0 + float(j)));
+    p = over(p, Paint(pat.x, pat.y, 0.0, mod(kind + float(j), 3.0), 1.0), inside);
+    // Its outline, and a line down its middle from the wide end to near the tip.
+    float mid = inside * (1.0 - smoothstep(0.82 * hl, 0.9 * hl, at.y)) * smoothstep(-0.8 * BASE * hw, -0.6 * BASE * hw, at.y);
+    p.edge = max(p.edge, shown * aline(abs(dp), px, 0.012 + 0.004 / scale));
+    p.edge = max(p.edge, mid * aline(abs(at.x) / scale, px, 0.007 + 0.002 / scale));
+  }
+  return p;
+}
+
+// Petals: a pointed petal in each cell, wide at its outer end and coming to a point past its inner end, where it lies
+// under the next ring's petals, which sit half a cell round from it; so the petals overlap as a lotus's do. a is the
+// angle about the centre, fy and dir the cell's depth and its ring's way of turning.
+Paint petalsCell(Paint p, vec2 lp, float px, float idx, float ring, float across, float swell, float a, float dir) {
+  // The tip of the petal of the ring outside, which turns the other way: its cell's own place.
+  float th = (a / TAU - dir * uSpin) * uFolds + 0.5 * (ring - 1.0);
+  float idxOut = mod(floor(th), uFolds);
+  float swellOut = 1.0 + 0.2 * sin(TAU * (uSwell + 0.137 * idxOut + 0.291 * (ring - 1.0)));
+  vec2 outer = vec2((fract(th) - 0.5) * across, lp.y + 1.0);
+  p = petalAt(p, outer - vec2(0.0, -0.48 + BASE * 0.4 * across * (1.0 + 0.5 * (swellOut - 1.0))), px, idxOut, ring - 1.0, across, swellOut);
+  // This cell's own petal, over it.
+  return petalAt(p, lp - vec2(0.0, -0.48 + BASE * 0.4 * across * (1.0 + 0.5 * (swell - 1.0))), px, idx, ring, across, swell);
+}
+
+// The distance to a lozenge of half-width w and half-height h about the origin, negative inside.
+float lozengeD(vec2 q, float w, float h) {
+  vec2 a = abs(q);
+  return (a.x * h + a.y * w - w * h) / sqrt(w * w + h * h);
+}
+
+// Tiles: straight edges only. A lozenge in each cell, its points at the cell's outer and inner ends, cut into four facets;
+// a smaller lozenge inside it turned a quarter, and so on; and two triangles in each corner between lozenges, as on cut
+// glass. Each facet takes its own light, which glints slowly with the swell.
+Paint tilesCell(Paint p, vec2 lp, float px, float idx, float ring, float across, float swell) {
+  float A = 0.5 * across;
+  float w = 0.6 * A;
+  const float h = 0.5;
+  float small = min(0.5, 1.8 * w);
+  // The corners: in each quarter of the cell, the part outside the lozenge, cut by a line from the lozenge's side point
+  // to the cell's corner.
+  vec2 q = abs(lp);
+  vec2 qs = sign(lp + 1e-6);
+  float side = (A - w) * q.y - 0.5 * (q.x - w); // > 0 on the side of the cell's outer or inner end
+  float facet = (side > 0.0 ? 1.0 : 0.0) + (qs.x > 0.0 ? 2.0 : 0.0) + (qs.y > 0.0 ? 4.0 : 0.0);
+  float glint = 0.5 + 0.5 * sin(TAU * (uSwell + 0.37 * facet + 0.13 * idx + 0.21 * ring));
+  float kind = mod(ring + idx + facet, 3.0);
+  vec2 cp = pattern(kind, lp * 6.0 + vec2(0.0, 2.0 * uSwell), px * 6.0);
+  // The corners sit back from the lozenges in one colour of their own, dimmer and more even, with fainter lines, so that
+  // each lozenge stands out.
+  p = Paint((0.3 + 0.55 * glint) * (0.75 + 0.25 * cp.x), 0.5 * cp.y, 0.0, 2.0, 0.45 + 0.25 * glint);
+  float cut = abs(side) / sqrt((A - w) * (A - w) + 0.25);
+  float e = 0.55 * aline(cut, px, 0.006);
+  e = max(e, 0.55 * aline(A - q.x, px, 0.006));
+  e = max(e, 0.55 * aline(0.5 - q.y, px, 0.006));
+  p.edge = e;
+  vec2 at = lp;
+  float scale = 1.0;
+  for (int j = 0; j < 6; j++) {
+    if (float(j) >= uNest) break;
+    if (j > 0) {
+      // A quarter turn in, and smaller.
+      at = vec2(at.y, -at.x) / small;
+      scale /= small;
+    }
+    float shown = smoothstep(4.0, 12.0, w / (scale * px));
+    if (shown <= 0.0) break;
+    float dl = lozengeD(at, w, h) / scale;
+    float inside = shown * (1.0 - smoothstep(-px, px, dl));
+    // Four facets, each with its own light.
+    vec2 sq = sign(at + 1e-6);
+    float f = (sq.x > 0.0 ? 1.0 : 0.0) + (sq.y > 0.0 ? 2.0 : 0.0);
+    float light = 0.5 + 0.5 * sin(TAU * (uSwell * 0.8 + 0.29 * f + 0.11 * idx + 0.17 * float(j) + 0.07 * ring));
+    float k = mod(ring + idx + float(j) + f, 3.0);
+    vec2 pat = pattern(k, at * (6.0 + float(j)) + vec2(0.0, 2.0 * uSwell), px * scale * (6.0 + float(j)));
+    // Its facets take the other two colours, in turn round it and from level to level.
+    p = over(p, Paint((0.35 + 0.65 * light) * (0.45 + 0.55 * pat.x), pat.y, 0.0, mod(f + float(j), 2.0), 1.0), inside);
+    // Its outline, and the bevels from its middle to its points.
+    float bevel = min(abs(at.x), abs(at.y)) / scale;
+    p.edge = max(p.edge * (1.0 - inside), shown * aline(abs(dl), px, 0.012 + 0.004 / scale));
+    p.edge = max(p.edge, inside * aline(bevel, px, 0.005 + 0.002 / scale));
+  }
+  return p;
+}
 
 // The wheel: folds pods round the centre, a ring of smaller pods inside them and smaller ones inside those, down to a
 // star at the centre. d is the place in pixels from the centre (y up), h the frame's height.
@@ -843,7 +1041,12 @@ Paint wheelPaint(vec2 d, float h) {
   float hl = 0.5 * swell;
   float scale = 1.0;
   vec2 at = lp;
-  for (int j = 0; j < 6; j++) {
+  // FX-60: the other forms of the cells; the pods below are as they were.
+  if (uWheelForm > 0.5) {
+    if (uWheelForm < 1.5) p = eyesCell(p, lp, px, idx, ring, across, swell);
+    else if (uWheelForm < 2.5) p = petalsCell(p, lp, px, idx, ring, across, swell, a, dir);
+    else p = tilesCell(p, lp, px, idx, ring, across, swell);
+  } else for (int j = 0; j < 6; j++) {
     if (float(j) >= uNest) break;
     if (j > 0) {
       // Three smaller pods along each pod's length, a level down, each turning a little against its parent.
@@ -1492,6 +1695,8 @@ export default {
             uTurn: fract(speed.turn * seconds),
             uHue: fract(speed.hue * seconds),
             uForm: stay.form,
+            // FX-60: the form of the wheel's cells, the pods with no place.
+            uWheelForm: place?.wheelForm ?? 0,
             uFace: values.face * turn.presence,
             uBurst: values.face * turn.burst,
             uWheel: (values.wheel ?? 0) * wheelShare,

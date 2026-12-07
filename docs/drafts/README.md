@@ -6,7 +6,7 @@ to the page as `web/profiles/<substance>-draft.json`, with its own `name`, no `s
 sound), and an `about` that says what it shows and that nobody has rated it (2026-12-02, for the page made for
 first-time visitors). Since DR-03 (2026-12-02) the drafts aim bold, the owner's decision: a draft runs from the
 fainter tuning near intensity 0.5 to a look at 1 in which every effect can be seen at a glance, and its copy's
-`about` says it is a bold trial set by the orchestrator. Since HK-02 (2026-12-03) the page's drafts are tuned in place, and a numbered draft is kept here only when the owner is sent a clip of one. Today the deliriant draft equals `deliriants-34.json` (2026-12-07). The other four have changed since their last numbers: `dmt-32.json`, `lsd-23.json`, `psilocybin-24.json` and `ketamine-32.json`. When a newer draft is merged,
+`about` says it is a bold trial set by the orchestrator. Since HK-02 (2026-12-03) the page's drafts are tuned in place, and a numbered draft is kept here only when the owner is sent a clip of one. Today no draft of the page equals a numbered draft. All five have changed since their last numbers: `deliriants-34.json` (its last entry, the smear across the borders, was taken out the day it went in, 2026-12-07), `dmt-32.json`, `lsd-23.json`, `psilocybin-24.json` and `ketamine-32.json`. When a newer draft is merged,
 the copy is made again and its hashes are written again after its frames are looked at.
 
 | File | What it is | What it waits for |

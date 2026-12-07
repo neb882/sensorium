@@ -477,6 +477,123 @@ pageTest('a frame read after the next one is on show (HK-14): the save is told o
   assert.deepEqual(late, [[msOf(10), msOf(11)]], 'the frame on show when the save read 0.417 was 0.458, and no other frame was read late');
 }, { init: holdOneFrame });
 
+/**
+ * HK-15: a browser whose `VideoFrame` times are not the presenting callback's. While `window.lateClock` is true, a `VideoFrame`
+ * made from an `HTMLVideoElement` reports a time 5 ms later than its own; one made from any other source (the frames the save
+ * encodes) passes through. `window.lateFrames` counts the frames made late. `window.saveMoves` counts the moves of the save's
+ * video (`currentTime` set on a <video> outside the page).
+ */
+function lateClock() {
+  const Frame = window.VideoFrame;
+  window.lateClock = false;
+  window.lateFrames = 0;
+  window.VideoFrame = class extends Frame {
+    constructor(source, init) {
+      super(source, init);
+      this.lateBy = window.lateClock && source instanceof HTMLVideoElement ? 5000 : 0;
+      if (this.lateBy) window.lateFrames += 1;
+    }
+
+    get timestamp() {
+      return super.timestamp + this.lateBy;
+    }
+  };
+  const time = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
+  window.saveMoves = 0;
+  Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', {
+    ...time,
+    set(seconds) {
+      if (!this.isConnected && this instanceof HTMLVideoElement) window.saveMoves += 1;
+      time.set.call(this, seconds);
+    },
+  });
+}
+
+pageTest('a browser whose VideoFrame times are 5 ms later than the presenting callback\'s (HK-15): the save checks the clock once on a paused frame and does not trust it, so it goes back for no frame as read late; both saves of the disc have all 48 frames, each its own at its own time, and the late clock costs at most 2 moves more', async (page) => {
+  await chooseProfile(page, example, 'example.json');
+  await page.locator('#intensity').waitFor({ state: 'visible' });
+  await setSlider(page, '#intensity', 1);
+  await loadClip(page, discClip, 'disc-clock.webm');
+  const times = Array.from({ length: 48 }, (_, i) => msOf(i));
+  const wanted = await pageRender(page, example, 1, await inputFrames(page, discClip, times), times);
+  const saves = {};
+  for (const late of [false, true]) {
+    await page.evaluate((on) => { window.lateClock = on; }, late);
+    const name = late ? 'disc-clock-late' : 'disc-clock-own';
+    const moves = await page.evaluate(() => window.saveMoves);
+    const made = await page.evaluate(() => window.lateFrames);
+    const ended = await saveAndWait(page);
+    assert.equal(ended.state, 'done', ended.words);
+    const file = path.join(folder, `${name}.webm`);
+    await download(page, file);
+    const saved = decodeWebm(ffmpeg, file, path.join(folder, name));
+    saves[name] = { moves: (await page.evaluate(() => window.saveMoves)) - moves, late: (await page.evaluate(() => window.lateFrames)) - made };
+    assert.equal(saved.count, 48, `${name}: the saved file has ${saved.count} frames of 48 (the words: ${ended.words})`);
+    assert.match(ended.words, /48 frames/);
+    assert.equal(missingFrames(times, frameTimes(ffmpeg, file), 0.0015), '', `${name}: the save keeps each frame at its own time`);
+    const means = saved.rgb.map((rgb, i) => meanLevels(rgb, wanted[i]));
+    means.forEach((mean, i) => assert.ok(mean <= 3, `${name}: frame ${i} is ${mean.toFixed(2)} levels off on average`));
+    for (const i of [10, 11]) {
+      const other = meanLevels(saved.rgb[i], wanted[i === 10 ? 11 : 10]);
+      assert.ok(other > means[i] + 1, `${name}: frame ${i} is nearer its own render (${means[i].toFixed(2)}) than frame ${i === 10 ? 11 : 10}'s (${other.toFixed(2)})`);
+    }
+  }
+  console.log(`# moves of the save's video and VideoFrames made late: ${JSON.stringify(saves)}`);
+  assert.equal(saves['disc-clock-own'].late, 0, 'no frame was made late in the first save');
+  assert.ok(saves['disc-clock-late'].late >= 1, 'the second save made a VideoFrame from its video, and its time was late');
+  assert.ok(saves['disc-clock-late'].moves <= saves['disc-clock-own'].moves + 2, `the save with the late clock made ${saves['disc-clock-late'].moves} moves, the save with its own ${saves['disc-clock-own'].moves}`);
+}, { init: lateClock });
+
+/**
+ * HK-15: the disc clip at `msOf(i)`, but frame 24 at 2 ms after frame 23, so the step after it is about 81 ms. Where the save
+ * reads frame 24 after the 2 ms step, the smallest step is 2 ms and the gap check takes every later frame for a skip and goes
+ * back for it. In about half the runs here (2026-12-07) the video played from frame 22 to frame 24 without presenting frame 23,
+ * with no count moving and a gap under the check's, and the save left frame 23 out: a frame shown for 2 ms is not put on show
+ * by the browser in play either. That is a known limit (the main session's decision of 2026-12-07), held here.
+ */
+const shortStepTimes = Array.from({ length: 48 }, (_, i) => (i === 24 ? Math.round((msOf(23) + 0.002) * 1000) / 1000 : msOf(i)));
+
+pageTest('a clip with one step of 2 ms (HK-15), a known limit: frame 23, which the next frame follows by 2 ms, may be left out of the save, and no other; the save ends "done" with 47 or 48 frames, each saved frame at its own time and its own picture', async (page) => {
+  const clip = await encodeClip(page, disc, { fps: FPS, repeat: 2, times: shortStepTimes });
+  const began = Date.now();
+  const { ended, saved, moves, file } = await saveDecoded(page, clip, 'disc-short-step');
+  const kept = frameTimes(ffmpeg, file);
+  console.log(`# frames saved: ${saved.count}; moves of the save's video: ${moves}; the save and its decoding took ${((Date.now() - began) / 1000).toFixed(1)} seconds; the words: ${ended.words}`);
+  // Each saved frame is matched to the clip's frame at its time: the clip's times are kept to the millisecond, 2 ms apart at the
+  // least, so a frame within 0.9 ms of one is that one's.
+  const at = kept.map((time) => shortStepTimes.findIndex((own) => Math.abs(own - time) <= 0.0009));
+  const words = `the save's times: ${kept.map((t) => t.toFixed(3)).join(' ')} (the words: ${ended.words})`;
+  assert.equal(kept.length, saved.count, `ffmpeg reads ${kept.length} times and ${saved.count} frames`);
+  assert.ok(at.every((i) => i >= 0), `every frame saved is at one of the clip's times: ${words}`);
+  assert.ok(at.every((i, k) => k === 0 || i > at[k - 1]), `in order, each once: ${words}`);
+  const lacking = shortStepTimes.map((_, i) => i).filter((i) => !at.includes(i));
+  assert.ok(lacking.length === 0 || (lacking.length === 1 && lacking[0] === 23), `the only frame that may be left out is frame 23, at 0.958 seconds; left out: ${lacking.join(', ')}; ${words}`);
+  assert.match(ended.words, new RegExp(`${saved.count} frames`));
+  // The input's frames as ffmpeg decodes them, as in the uneven clip's test.
+  const clipFile = path.join(folder, 'disc-short-step-input.webm');
+  fs.writeFileSync(clipFile, clip);
+  const input = decodeWebm(ffmpeg, clipFile, path.join(folder, 'disc-short-step-input'));
+  assert.equal(input.count, 48);
+  const frames = input.rgb.map((rgb) => {
+    const rgba = Buffer.alloc(input.width * input.height * 4, 255);
+    for (let i = 0, j = 0; i < rgb.length; i += 3, j += 4) { rgba[j] = rgb[i]; rgba[j + 1] = rgb[i + 1]; rgba[j + 2] = rgb[i + 2]; }
+    return { width: input.width, height: input.height, base64: rgba.toString('base64') };
+  });
+  const wanted = await pageRender(page, example, 1, frames, shortStepTimes);
+  const means = saved.rgb.map((rgb, k) => meanLevels(rgb, wanted[at[k]]));
+  console.log(`# mean levels off, worst frame: ${Math.max(...means).toFixed(3)}`);
+  means.forEach((mean, k) => assert.ok(mean <= 3, `frame ${at[k]} is ${mean.toFixed(2)} levels off on average`));
+  // Frames 23, 24 and 25, where saved, are each nearer their own render than their neighbours'.
+  for (const i of [23, 24, 25]) {
+    const k = at.indexOf(i);
+    if (k < 0) continue;
+    for (const j of [i - 1, i + 1]) {
+      const other = meanLevels(saved.rgb[k], wanted[j]);
+      assert.ok(other > means[k] + 1, `frame ${i} is nearer its own render (${means[k].toFixed(2)}) than frame ${j}'s (${other.toFixed(2)})`);
+    }
+  }
+}, { init: hideOneFrame });
+
 test('a frame gone back for is asked for at the middle of its span, clear of the rounding of its time and of the frame before it; the last one by the span before it, and never past the video\'s end', async () => {
   const { moveTargets } = await import('../lib/save-video.js');
   // Frames 4, 5 and 6 of a video at 24 frames a second with its times kept to the millisecond, after frame 3 was given.

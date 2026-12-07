@@ -48,6 +48,8 @@ What is built:
   model's counts in five works, reply 049). The owner asked for figures that walk.
 - **A world for each version of the DMT top** (FX-57). The seed chooses one of five worlds of colour for `geometry`'s
   places (`rainbow`, `ember`, `cold`, `neon`, `gold`), where the first stay is and how places change (guessed).
+- **More than one wheel** (FX-60). A stay that shows the wheel draws its cells as pods, eyes, petals or tiles, chosen by
+  the seed with shares by world (guessed). The wheel that opens the top is always the pods.
 - **"What am I seeing"** (WB-45): a fold under the picture that lists the effects changing it now, each with our own
   line and a link to its Effect Index entry where it has one.
 - **A save with the original beside it** (WB-46): a tick box in the Save panel puts the original on the left of a saved
