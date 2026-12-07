@@ -31,6 +31,12 @@
 // move, the first frame whose estimated end is past the time asked for, with a frame's length estimated at about the mean
 // step, so a frame after a short one was not shown by a move to the middle of its own span, and on CI a move by the span
 // before a frame came to the frame after it.]
+// A frame given while the video plays is checked against the frame the video has on show when it is read, by the time
+// of a `VideoFrame` made from the element, whose picture is the one read (`read`). Where the two are not the same
+// frame, the picture is not used: the paused video is moved back to the frame given, as for a skipped frame, read
+// there, and plays on from it, so the frame that was on show is given next in its turn. [HK-13, HK-14: a short frame
+// can be read after the next one is on show. The callback that presents a frame of 19 ms can run when the next frame is
+// already shown, and the save then wrote the next frame's picture at the short frame's time.]
 // The test video is made frame by frame.
 import { Session } from './render.js';
 import { settledValues, closedValues, closedLight, courseDark, courseInfo } from './profile.js';
@@ -364,11 +370,14 @@ class VideoFrames {
     return this.video.getVideoPlaybackQuality?.().droppedVideoFrames ?? 0;
   }
 
-  /** The frame on show as an ImageData; drawn again on the next animation frame while the browser gives no pixels yet. */
-  async grab() {
+  /**
+   * The frame on show as an ImageData, or the picture of `source` (a `VideoFrame`) where one is given; drawn again on the next
+   * animation frame while the browser gives no pixels yet.
+   */
+  async grab(source = this.video) {
     for (let tries = 0; ; tries++) {
       this.context.clearRect(0, 0, this.width, this.height);
-      this.context.drawImage(this.video, 0, 0, this.width, this.height);
+      this.context.drawImage(source, 0, 0, this.width, this.height);
       const image = this.context.getImageData(0, 0, this.width, this.height, { colorSpace: 'srgb' });
       if (image.data[3] !== 0) return image;
       if (tries > 100) throw new Error('a frame of the video could not be read');
@@ -600,8 +609,38 @@ class VideoFrames {
         this.back = await this.skipped(meta.mediaTime);
         continue;
       }
+      const { image, showing } = await this.read();
+      // Read late: the picture is another frame's (HK-14). It is not used; the paused video is moved back to the frame given,
+      // to the middle of its span where the frame on show is the later one, and plays on from there.
+      if (showing !== null && Math.abs(showing - meta.mediaTime) > WITHIN) {
+        this.onShow = showing;
+        const times = showing > meta.mediaTime ? [meta.mediaTime, showing] : [meta.mediaTime];
+        this.back = [moveTargets(times, this.last, this.video.duration)[0]];
+        continue;
+      }
       this.give(meta.mediaTime);
-      return { image: await this.grab(), seconds: meta.mediaTime };
+      return { image, seconds: meta.mediaTime };
+    }
+  }
+
+  /**
+   * The frame on show, read with its own time: { image, showing }. The picture and the time are those of one `VideoFrame` made
+   * from the element, so that they are the same frame's; `showing` is its timestamp in seconds. Where no `VideoFrame` can be
+   * made the element is drawn (`grab`) and `showing` is null. [HK-14: in Chrome the timestamp equals the presenting callback's
+   * `mediaTime` to the microsecond for every frame read during play of the test clip and of a clip with uneven times, and
+   * differs where a frame was read after the next one was on show. The element's `currentTime` is neither frame's.]
+   */
+  async read() {
+    let frame;
+    try {
+      frame = new VideoFrame(this.video);
+    } catch {
+      return { image: await this.grab(), showing: null };
+    }
+    try {
+      return { image: await this.grab(frame), showing: frame.timestamp / 1e6 };
+    } finally {
+      frame.close();
     }
   }
 
