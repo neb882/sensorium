@@ -43,7 +43,7 @@ Order FX-54 (`docs/work-orders/FX-54-things-that-move-round-two.md`, read by sn-
 - insects that live 0.4 to 1.6 seconds and some that stop once;
 - small walkers that go a fifth to a third of the frame height away.
 
-The builder of FX-53 was sent it at 03:47, to build on branch `fx-54`. The reply's proposals to raise `stir` to about 0.6 and `scuttle` to about 0.6 wait for FX-54. Its proposal to lower `cross` to 0.12 to 0.15 is not taken: the owner asked to see figures walk.
+The builder of FX-53 was sent it at 03:47 and declined, rightly: its session may push only to `fx-53`. A fresh builder (Opus, high effort) started on branch `fx-54` at 04:17. The reply's proposals to raise `stir` to about 0.6 and `scuttle` to about 0.6 wait for FX-54. Its proposal to lower `cross` to 0.12 to 0.15 is not taken: the owner asked to see figures walk.
 
 Request 051 asks the second model, after reply 050, whether the references' patterns stick to the scene while the camera moves and shrink with depth, and to draw the psilocybin and LSD drafts over a moving camera. It feeds the order, after the weekly reset, for the owner's first pick of 2026-12-06.
 
