@@ -29,13 +29,18 @@ listed in `web/effects/index.js` and in `web/prototypes.json`, which is kept sor
    - the candidates are the windows of k by k whole cells, for every whole k from the cells in 0.08 of the height to
      the cells in 0.25 of it (3 to 9 at 36 rows), that lie wholly in the frame and whose every cell's middle lies
      outside the clear ellipse (`clear` of the half-width across and of the half-height down, round the middle);
-   - a window's ring is the one-cell border round it, clipped at the frame's edge; a window qualifies when its mean
-     light is at most 0.8 of its ring's (a fifth darker: the blur flattens a dark thing, so that a black square of 0.12
+   - a window's ring is the one-cell border round it, clipped at the frame's edge; a window's score is `(mean + 0.005)
+     / (ring + 0.005)`, its mean light over its ring's, both in the linear light of `coarseLightOf`; a window qualifies
+     when its score is at most 0.8 (a fifth darker: the blur flattens a dark thing, so that a black square of 0.12
      of the height on mid grey reads at about 0.74);
    - a qualifying window whose middle is within 0.2 of the height of the middle of the misreading drawn before it in
      this clip is left out (a fresh clip, a seek or a still has none before);
-   - the hash chooses among the qualifying windows whose mean is at most 1.1 times the lowest. None qualifies: no
-     misreading this time.
+   - the hash chooses among the qualifying windows whose score is at most 1.1 times the lowest score. None qualifies:
+     no misreading this time.
+   [Amended 2026-12-07 after the builder stopped on it. The order first ranked windows by their mean. A window inside
+   a dark thing then won: its ring is nearly as dark as itself, so it scraped under 0.8, and it is the darkest. The
+   shape was drawn on black. Ranked by the score, the window that fits the thing wins, since its ring is on the lighter
+   ground round it. The 0.005 keeps a black region from scoring by its noise.]
 3. **What it is taken for.** By the hash, a spider with share `legs`, else a figure, drawn as a shape of coverage 0 to
    1 over the chosen window (its middle `x, y`, its side `s` in pixels):
    - a figure: shoulders across the window's width at its top, rounded at their ends; a neck; a head of diameter 0.35
