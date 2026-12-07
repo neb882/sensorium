@@ -347,6 +347,44 @@ void main() {
   outColour = vec4(sum / max(count, 1.0), 1.0);
 }`;
 
+/**
+ * The coarse light of a picture, for an effect that must find a place by the scene's light (FX-52 reads it too): a
+ * function `(input, width, height) => { w, h, step, lum }` with rows from the top, drawn by `gpu` and read back once a
+ * call. The picture is taken in linear light, box-averaged over about a thirty-sixth of the height and blurred by a
+ * Gaussian of a twentieth of the height.
+ */
+export function coarseLightOf(gpu) {
+  const toSmall = gpu.program('apparitions/to-small', TO_LINEAR_SMALL);
+  const blur = gpu.program('apparitions/blur', blurPass(false));
+  return function coarseLight(input, width, height) {
+    const step = Math.max(1, Math.round(height / 36));
+    const sw = Math.ceil(width / step);
+    const sh = Math.ceil(height / step);
+    const small = gpu.acquire(sw, sh, 'rgba32f');
+    const wide = gpu.acquire(sw, sh, 'rgba32f');
+    const light = gpu.acquire(sw, sh, 'rgba32f');
+    gpu.pass({ program: toSmall, inputs: { uImage: input }, uniforms: { uStep: step }, target: small });
+    const k = kernelOf((0.05 * height) / step);
+    const shared = { uSigma: k.sigma, uRadius: k.radius, uNorm: k.norm };
+    gpu.pass({ program: blur, inputs: { uImage: small }, uniforms: { ...shared, uStep: [1, 0] }, target: wide });
+    gpu.pass({ program: blur, inputs: { uImage: wide }, uniforms: { ...shared, uStep: [0, 1] }, target: light });
+    const floats = gpu.readFloats(light);
+    gpu.release(small);
+    gpu.release(wide);
+    gpu.release(light);
+    const lum = new Float64Array(sw * sh);
+    // The texture's row 0 is the top of the picture (lib/gpu.js uploads the first row of the picture there).
+    for (let row = 0; row < sh; row++) {
+      for (let x = 0; x < sw; x++) {
+        const i = 4 * (row * sw + x);
+        const j = row * sw + x;
+        lum[j] = 0.2126 * floats[i] + 0.7152 * floats[i + 1] + 0.0722 * floats[i + 2];
+      }
+    }
+    return { w: sw, h: sh, step, lum };
+  };
+}
+
 const FRAGMENT = `
 uniform sampler2D uImage;
 uniform vec3 uAnchor;        // a figure's or walker's feet, a spider's or insect's middle (pixels, rows from the top), and its size (pixels)
@@ -634,43 +672,13 @@ export default {
     { name: 'dark', low: 0, high: 1, default: 0.5, does: 'How dark a place must be: at 0 darker than half the frame, at 1 darker than nine tenths of it.', steady: true },
   ],
   create(gpu, { seed = 0 } = {}) {
-    const toSmall = gpu.program('apparitions/to-small', TO_LINEAR_SMALL);
-    const blur = gpu.program('apparitions/blur', blurPass(false));
+    const coarseLight = coarseLightOf(gpu);
     const draw = gpu.program('apparitions/draw', FRAGMENT);
     const copy = gpu.program('apparitions/copy', COPY);
     const schedule = new Schedule(seed);
     const places = new Map(); // `${s} ${n}` -> { end, place, at }, the place null where none was dark enough, `at` the follow's answer then
     const follow = createFollow(gpu);
     let moved = { x: 0, y: 0 }; // the follow's answer of the last frame
-
-    /** The coarse light of `input`: { w, h, step, lum } with rows from the top. */
-    function coarseLight(input, width, height) {
-      const step = Math.max(1, Math.round(height / 36));
-      const sw = Math.ceil(width / step);
-      const sh = Math.ceil(height / step);
-      const small = gpu.acquire(sw, sh, 'rgba32f');
-      const wide = gpu.acquire(sw, sh, 'rgba32f');
-      const light = gpu.acquire(sw, sh, 'rgba32f');
-      gpu.pass({ program: toSmall, inputs: { uImage: input }, uniforms: { uStep: step }, target: small });
-      const k = kernelOf((0.05 * height) / step);
-      const shared = { uSigma: k.sigma, uRadius: k.radius, uNorm: k.norm };
-      gpu.pass({ program: blur, inputs: { uImage: small }, uniforms: { ...shared, uStep: [1, 0] }, target: wide });
-      gpu.pass({ program: blur, inputs: { uImage: wide }, uniforms: { ...shared, uStep: [0, 1] }, target: light });
-      const floats = gpu.readFloats(light);
-      gpu.release(small);
-      gpu.release(wide);
-      gpu.release(light);
-      const lum = new Float64Array(sw * sh);
-      // The texture's row 0 is the top of the picture (lib/gpu.js uploads the first row of the picture there).
-      for (let row = 0; row < sh; row++) {
-        for (let x = 0; x < sw; x++) {
-          const i = 4 * (row * sw + x);
-          const j = row * sw + x;
-          lum[j] = 0.2126 * floats[i] + 0.7152 * floats[i + 1] + 0.0722 * floats[i + 2];
-        }
-      }
-      return { w: sw, h: sh, step, lum };
-    }
 
     return {
       /** The follow's answer of the last frame, for the tests. */
