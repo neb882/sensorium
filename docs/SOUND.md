@@ -656,8 +656,10 @@ plain name and is marked `index_entry = False`. It is built to two things in the
 video 4 of the deliriant references, about 6 seconds of static on a loop of about 39 (`docs/REFERENCES.md`; described and measured),
 built to their shape and never to their level, which is full scale with its peaks cut flat; and the wind-like rush whose pitch climbs
 on the way into the top of DMT (`docs/REFERENCES.md`, "Clips that show a way into the top of DMT"; described by a second model, reply
-044). The second model's design swept the band by a clock; here the band climbs by the profile's curves over the slider. No draft
-uses it yet. Every figure is guessed, and nobody has listened to any of it.
+044). The second model's design swept the band by a clock; here the band climbs by the profile's curves over the slider. Two drafts
+use it (2026-12-07, guessed): the deliriant draft in bursts of 5 seconds about every 40 to 26 seconds from 0.45 of its slider, 800 to
+4500 Hz, at `amount` 0.5 at most; and the DMT draft as a rush on the way into the top, held, its band climbing from 300 to 600 Hz to
+1500 to 3000 Hz between 0.5 and 0.78, loudest (0.5) at 0.76 and gone by 0.84. Every figure is guessed, and nobody has listened to any of it.
 
 What it does. White noise from the repository's hash goes through a high-pass at `low` and a low-pass at `high`, each a Butterworth
 filter of three poles (18 dB an octave), with the edges read every 5 milliseconds and the filter's state carried, so the band can move
@@ -684,8 +686,11 @@ ears' noise differ, and a mono clip then comes out with two channels.
 How much of it the loudness guard takes back (measured, `docs/reports/AU-22.md`). Over a steady 440 Hz tone at 0.1, a sound whose
 peaks are only 3 dB over its level, the noise's peaks pass the tone's largest sample: the guard's peak step turns the whole sound down
 by up to 6.9 dB through a burst, its level step by 1.3 dB, and the tone step by 2.4 dB. So in the two listening sheets of the report the
-tone dips by about 7 dB while the noise sounds. Over silence the tone step takes the held rush down by 6.6 dB. Over a scene with
-louder peaks of its own the guard should take less; that is not measured yet.
+tone dips by about 7 dB while the noise sounds. Over silence the tone step takes the held rush down by 6.6 dB. Over scenes with
+louder peaks of their own the guard takes less (measured by the main session, 2026-12-07, over a forest walk, a closet and an
+apartment at night, with the noise in bursts of 5 seconds every 8, 800 to 4000 Hz): at `amount` 1 its level and peak steps take
+under 1 dB and its tone step 0.8 to 6.6 dB, most on the quietest clip; at `amount` 0.5 the tone step takes 0.1 to 1.2 dB. So the
+6 dB under the clip is kept and the drafts use `amount` 0.5 at most.
 
 ## Beside the sound of the reference videos
 

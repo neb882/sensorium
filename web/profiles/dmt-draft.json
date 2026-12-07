@@ -2,7 +2,7 @@
   "format": 1,
   "name": "dmt-draft",
   "class": "psychedelic",
-  "about": "DMT, a working draft. The slider is the arc: set 1 with a come-up and the picture passes through its stages in order. Up to 0.25 the scene sharpens harshly, a fine coloured shimmer comes and goes, colour grows vivid and starts to cycle, and a fine mesh of pink, green and cyan cells like scales grows over the bark. From 0.25 to 0.45 the surfaces are redrawn: edges take crawling coloured veins, eyes form in the shaded gaps and stay, the light swings between dark and bright from second to second, and the scene's outline stays readable. From 0.45 mirrored rosettes grow on the textured surfaces, and a honeycomb of small cells spreads one cell at a time from the frame's edges and over the bark and trunks, the scene still showing inside each cell. From about 0.52 the scene bends into a tunnel that the view flies down: its outer parts stream outward from the centre, its middle draws away, and by 0.64 the whole frame is walls made of the scene, turning slowly and darkening toward a far end, with the honeycomb lying along the walls and flowing outward with them. That is one of three ways in, and each version of the page takes one (\"Another version\"; the line under \"What am I seeing\" names it): in the others the scene stays flat, and either the light opens in the middle of it or the wheel blooms through the whole frame at once from about 0.62. From about 0.62 a light opens at the far end: a disc of a wheel of nested patterned pods inside a white-gold rim, which widens until it fills the frame by about 0.76; the wheel turns and flows inward, and is then drawn in neon lines on black. From 0.8 a being grows out of the wheel, the same left and right, made of parts within parts that never hold still, and from 0.92 it fills the frame. The wheel and the being change their colours and drawing whole, two or three times a second at the top. Held at the top, the picture moves from place to place, about 14 seconds each: the wheel, the being, or a hall of glowing lines that draws inward, in an order that differs from one version of the page to the next. Each change of place comes under a yellow-white flare or a fall to black; in a come-up the wheel comes first. A come-up spends half its time on the stretch from 0.52 to 0.78, the tunnel and the opening light. Its come-down goes by way of black: the picture darkens to black, comes back as the scene under the fine coloured mesh of 0.25, and thins from there. The scene is never mirrored. It is built to written descriptions of two reference videos, and not fitted to either. Every figure is a guess, and nobody has rated this draft. It is an approximation, and it flashes. On a video with sound the page plays its sound too: the scene's own sound brighter, fuller and wider, then ringing and circling the head under a whine that rises to the middle of the slider and steps back above it, with a pulsing that quickens into a buzz on 118 Hz and a vast bright room at the top, where the scene's sound is set back and not drowned; never louder than the video's own loudest moment. A second model tuned it by ear, and no person has rated it.",
+  "about": "DMT, a working draft. The slider is the arc: set 1 with a come-up and the picture passes through its stages in order. Up to 0.25 the scene sharpens harshly, a fine coloured shimmer comes and goes, colour grows vivid and starts to cycle, and a fine mesh of pink, green and cyan cells like scales grows over the bark. From 0.25 to 0.45 the surfaces are redrawn: edges take crawling coloured veins, eyes form in the shaded gaps and stay, the light swings between dark and bright from second to second, and the scene's outline stays readable. From 0.45 mirrored rosettes grow on the textured surfaces, and a honeycomb of small cells spreads one cell at a time from the frame's edges and over the bark and trunks, the scene still showing inside each cell. From about 0.52 the scene bends into a tunnel that the view flies down: its outer parts stream outward from the centre, its middle draws away, and by 0.64 the whole frame is walls made of the scene, turning slowly and darkening toward a far end, with the honeycomb lying along the walls and flowing outward with them. That is one of three ways in, and each version of the page takes one (\"Another version\"; the line under \"What am I seeing\" names it): in the others the scene stays flat, and either the light opens in the middle of it or the wheel blooms through the whole frame at once from about 0.62. From about 0.62 a light opens at the far end: a disc of a wheel of nested patterned pods inside a white-gold rim, which widens until it fills the frame by about 0.76; the wheel turns and flows inward, and is then drawn in neon lines on black. From 0.8 a being grows out of the wheel, the same left and right, made of parts within parts that never hold still, and from 0.92 it fills the frame. The wheel and the being change their colours and drawing whole, two or three times a second at the top. Held at the top, the picture moves from place to place, about 14 seconds each: the wheel, the being, or a hall of glowing lines that draws inward, in an order that differs from one version of the page to the next. Each change of place comes under a yellow-white flare or a fall to black; in a come-up the wheel comes first. A come-up spends half its time on the stretch from 0.52 to 0.78, the tunnel and the opening light. Its come-down goes by way of black: the picture darkens to black, comes back as the scene under the fine coloured mesh of 0.25, and thins from there. The scene is never mirrored. It is built to written descriptions of two reference videos, and not fitted to either. Every figure is a guess, and nobody has rated this draft. It is an approximation, and it flashes. On a video with sound the page plays its sound too: the scene's own sound brighter, fuller and wider, then ringing and circling the head under a whine that rises to the middle of the slider and steps back above it, with a rush of noise that climbs in pitch on the way into the top, a pulsing that quickens into a buzz on 118 Hz and a vast bright room at the top, where the scene's sound is set back and not drowned; never louder than the video's own loudest moment. A second model tuned it by ear, and no person has rated it.",
   "effects": [
     {
       "effect": "visual-acuity-enhancement",
@@ -2327,6 +2327,97 @@
           [
             0,
             1.0
+          ]
+        ]
+      }
+    },
+    {
+      "effect": "static",
+      "standing": "guessed",
+      "source": "AU-22 (2026-12-07): a rush of noise that climbs into the passage to the top and goes at the break, after the clips that show a way into the top (a whine or a roar rises 8 to 12 dB into the passage, docs/REFERENCES.md, 'Clips that show a way into the top of DMT'; described by a second model) and reply 044's design 4 (a proposal). Held, not in bursts. None below 0.5, 0.3 at 0.62 and 0.5 at 0.76, then gone by 0.84 as the top settles; its band climbs from 300 to 600 Hz at 0.5 up to 1500 to 3000 Hz at 0.78. At most 0.5: the loudness guard's step for held high tones took 0.1 to 1.2 dB at 0.5 over three real clips (the main session's measure). It is listed last, so the seeds of the entries before it are unchanged. Every figure guessed; nobody has listened to it in this draft.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.5,
+            0
+          ],
+          [
+            0.62,
+            0.3
+          ],
+          [
+            0.76,
+            0.5
+          ],
+          [
+            0.8,
+            0.15
+          ],
+          [
+            0.84,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "low": [
+          [
+            0,
+            300
+          ],
+          [
+            0.5,
+            300
+          ],
+          [
+            0.78,
+            1500
+          ],
+          [
+            1,
+            1500
+          ]
+        ],
+        "high": [
+          [
+            0,
+            600
+          ],
+          [
+            0.5,
+            600
+          ],
+          [
+            0.78,
+            3000
+          ],
+          [
+            1,
+            3000
+          ]
+        ],
+        "every": [
+          [
+            0,
+            0
+          ]
+        ],
+        "grit": [
+          [
+            0,
+            0.2
+          ]
+        ],
+        "width": [
+          [
+            0,
+            0.8
           ]
         ]
       }

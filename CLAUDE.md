@@ -73,11 +73,11 @@ What is built:
   - `knocks` and `heartbeat`: sounds added to the room;
   - `auditory-enhancement` (clearer, warmer, wider), `orbit` (circling the head; a mono sound comes out with two
     channels) and `pulse` (a throb in the level), which change the clip's own sound (AU-17);
-  - `static`: a band of noise, held or in bursts, whose band can climb along the slider (AU-22, guessed; no draft uses
-    it yet).
+  - `static`: a band of noise, held or in bursts, whose band can climb along the slider (AU-22, guessed; the deliriant draft's
+    bursts and the DMT draft's rush on the way into the top).
 - **Sound in the page.** The page plays a profile's `sound` list over a chosen video's sound, under the loudness guard,
   with a tick box that turns it off, and puts it in a saved video (WB-28, `web/README.md`, "Sound"). The page's five
-  drafts use nine of the eleven between them, all but `auditory-misinterpretation` and `static`. The page reads the four readings only when a profile's voices or misheard phrases
+  drafts use ten of the eleven between them, all but `auditory-misinterpretation`. The page reads the four readings only when a profile's voices or misheard phrases
   can be heard (`amount` above 0 somewhere), and with none it leaves every phrase out.
 
 ## Start here

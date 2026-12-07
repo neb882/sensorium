@@ -1109,6 +1109,67 @@
           ]
         ]
       }
+    },
+    {
+      "effect": "static",
+      "standing": "guessed",
+      "source": "AU-22 (2026-12-07): bursts of band-limited static, built to the shape of the second deliriant reference's sound (about 6 seconds of harsh static on a loop of about 39 seconds, docs/REFERENCES.md; described and measured), never to its level. None below intensity 0.45, then at most 0.5 at 1: the loudness guard's step for held high tones took 0.1 to 1.2 dB at 0.5 over three real clips, and up to 6.6 dB at 1 (the main session's measure). A burst every 40 seconds on average at 0.45, every 26 at 1, each 5 seconds long; 800 to 4500 Hz, rough (grit 0.6), wide (0.7). It is listed last, after the room, so it is heard dry, as a set in the room would be. Every figure guessed; nobody has listened to it in this draft.",
+      "params": {
+        "amount": [
+          [
+            0,
+            0
+          ],
+          [
+            0.45,
+            0
+          ],
+          [
+            1,
+            0.5
+          ]
+        ],
+        "low": [
+          [
+            0,
+            800
+          ]
+        ],
+        "high": [
+          [
+            0,
+            4500
+          ]
+        ],
+        "every": [
+          [
+            0,
+            40
+          ],
+          [
+            1,
+            26
+          ]
+        ],
+        "hold": [
+          [
+            0,
+            5
+          ]
+        ],
+        "grit": [
+          [
+            0,
+            0.6
+          ]
+        ],
+        "width": [
+          [
+            0,
+            0.7
+          ]
+        ]
+      }
     }
   ],
   "closed": {
