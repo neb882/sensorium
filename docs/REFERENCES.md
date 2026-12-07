@@ -1360,6 +1360,47 @@ What this says for sensorium, by the main session:
   is to be measured against that. Ketamine's middle moving more than its edges is a candidate for the ketamine draft's
   warp. The drafts' own figures on the same scale are not measured yet.
 
+## The five drafts' warps and trails on video 1's scale (reply 053)
+
+Reply 053 (2026-12-07, `docs/exchange/053-the-drafts-warps-and-trails-on-video-1s-scale.reply.md`) measures the five
+drafts of `main` at 5ff055f the way reply 052 part B measured video 1: the `forest` still of `tools/scenes.py` held for
+30 seconds, each draft at 0.5, 0.75 and 1 through `tools/page_clip.mjs`, optical flow over the last 15 seconds with the
+blinks left out. Its sheet, an open frame and a map of the mean speed for each draft at 1, is
+`docs/exchange/053/drafts-warps-at-1.jpg` (245,354 bytes, drawn from the project's own still). Standing: measured, by one
+model on one machine, over a still (so no trail can show behind a moving thing); its proposals are guessed.
+
+At 1, in parts of the frame's height (patch: the width of a moving patch; distance: how far the 98th percentile point
+moves in a second):
+
+| Draft | Patch | Distance in a second | Middle and edges | Trails and copies | Video 1's state |
+| --- | --- | --- | --- | --- | --- |
+| Psilocybin | 0.09 | 0.012 | the middle moves a little more than the edges | 5 radial copies, 0.016 to 0.018 apart, reaching 0.08 to 0.09, outermost fading first, a 4.3 s swell | patch 0.34, distance 0.039, the middle still and the edges swelling; 4 to 6 copies like the draft's |
+| LSD | 0.09 | 0.022 | the edges about twice the middle | none | patch 0.22, distance 0.027, the edges 1.5 times the middle, a slow breathing zoom; no trails |
+| DMT | 0.58 | 0.30 | the hub streams outward, 23 percent a second of zoom and 9 to 12 degrees a second of turn (the top) | none | patch 0.27, distance 0.023: the scene redrawn in place. At 0.5 the draft is beside it (patch 0.07, distance 0.009) |
+| Ketamine | 0.53 | 0.051 | the middle strong, the outer 18 percent black (the window); 3.3 percent a second of zoom | at 0.5 none (the copies' curves are 0 there); at 1, 3 soft copies near-vertical, 0.04 to 0.06 apart, never held | patch 0.44, distance 0.041, zoom 0.8 percent a second; 2 or 3 copies spreading outward, mostly sideways, then held 7 s |
+| Deliriants | 0.09 | 0.029 (nearly all from one jolt) | calm between jolts | none | patch 0.39, distance 0.047, the edges moving; radial smear in bursts of 1.5 to 4.5 s |
+
+Its page flash counts: every draft within the limit at 0.5, 0.75 and 1 but DMT at 1 (4.0 flashes a second in the worst
+window, from 1.27 s), which it puts down to `geometry` changing its colours whole 2.5 times a second.
+
+Its proposals (guessed, in the reply's section 3): wider and slower-to-the-middle drifting for psilocybin, LSD and the
+deliriant draft (`size` near 0.32 to 0.38); ketamine's copies kept at 0.5, nearer video 1's reach at 1, and turned
+sideways, with less zoom and a smaller black window; DMT's top slowed (`restyle` 1.4, `turn` and `tunnel` halved) and its
+drifting at 0.5 lowered.
+
+What this says for sensorium, by the main session:
+
+- **Psilocybin and LSD.** The copies of psilocybin and the missing trails of LSD match. Both drafts' moving patches are a
+  quarter to a half as wide as video 1's, and psilocybin's middle moves where video 1's holds still. The owner approved
+  both pictures, so wider patches go to the owner as a side-by-side, not into the drafts.
+- **Ketamine.** No copies at 0.5 and near-vertical copies at 1 differ from video 1's sideways spread; they join the
+  ketamine copies order, which waits on the owner's choice of reply 047 D's side-by-side. The black window is the
+  draft's own design (`visual-disconnection`), kept.
+- **DMT.** The top is a breakthrough and video 1's DMT state is not, so the speeds are not compared like for like; the
+  draft at 0.5 sits beside video 1's state. Nothing changes from this. The flash count at 1 stays warned of.
+- **Deliriants.** The draft moves less than video 1's state and has no smear in bursts; the smear is the candidate
+  already named (reply 052), and wider, edge-led drifting goes with it.
+
 ## Dreamed pictures beside the references
 
 On 2026-12-02 the second model looked at everything the dreaming scripts have made so far and set it beside the
