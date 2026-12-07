@@ -26,6 +26,11 @@
 //   read back once a frame. A step is 0 on the first frame, on a frame that is not the next one (an index that is not
 //   the last plus 1, or a time behind the last frame's or more than MAX_GAP seconds after it) and on a cut. A redraw
 //   (`info.repeat` true) returns what the frame returned before and keeps nothing new. It uses no random number.
+// - `createMotion()` (FX-55) is pure arithmetic over the follow's answers, for Node as well as the page: how fast the scene
+//   moves (`speed`, in frame heights a second, over about SPAN seconds, so that a shake back and forth adds up to almost
+//   nothing and a pan does not) and how far the effects that say `dims` are dimmed (`d`, going toward `moving(speed)`).
+//   `web/lib/render.js`'s `Session` keeps one of each a run. Every figure of it is guessed, from a second model's readings by
+//   eye of six works in which the camera moves (reply 051) and of one maker's clip (reply 048).
 import { COLOUR_GLSL } from './colour-glsl.js';
 
 /** The smallest picture, in small pixels either way, that a step is sought on. */
@@ -338,6 +343,84 @@ export function createFollow(gpu) {
       this.step = step;
       last = { index, seconds, small: now, answer: { ...total } };
       return { ...total };
+    },
+  };
+}
+
+/** The seconds over which the speed is taken: long enough that a shake of a few frames adds up to nothing. Guessed. */
+export const SPAN = 0.5;
+/** The speed, in frame heights a second, at or under which the scene counts as still: reply 051's slow sway sticks and does
+ *  not dim. Guessed. */
+export const LO = 0.02;
+/** The speed, in frame heights a second, at or over which the scene counts as wholly moving: reply 051's pans of 0.43 to 0.89
+ *  heights a second dim curls by 60 to 80 percent, and a tilt of 0.1 heights a second dims a floor lattice by 30 to 55
+ *  percent. Guessed. */
+export const HI = 0.25;
+/** The most a dimmed effect is dimmed: at `d` 1 a quarter of its change is kept. Guessed. */
+export const MOST = 0.75;
+/** The fewest seconds `d` takes to rise from 0 to 1: reply 051's droops stop outright on a fast pan. Guessed. */
+export const TAKE = 0.5;
+/** The fewest seconds `d` takes to fall from 1 to 0: reply 048, part A.4, what a move knocks back builds again over seconds.
+ *  Guessed. */
+export const BACK = 2;
+
+/** How far a speed (frame heights a second) counts as a move: 0 at or under `lo`, 1 at or over `hi`, a straight line between. */
+export function moving(speed, lo = LO, hi = HI) {
+  return Math.min(Math.max((speed - lo) / (hi - lo), 0), 1);
+}
+
+/** The share of a dimmed effect's change that is kept at a dimming `d`: 1 - MOST * d. */
+export const keepOf = (d) => 1 - MOST * d;
+
+/** A scene that has not moved: what an effect given no `info.moved` reads. */
+export const STILL = Object.freeze({ x: 0, y: 0, speed: 0, cut: false });
+
+// A kept answer counts as SPAN seconds before this frame when it is within this of it, so that 12 frames at 24 a second do.
+const SLACK = 1e-9;
+
+/**
+ * The scene's speed and the dimming of one run (FX-55). `see({ x, y, cut }, info, height)` takes a new frame's answer from
+ * the follow (`at`'s total in pixels and its step's `cut`), the frame's `info` ({ index, seconds, repeat }) and the frame's
+ * height, and returns { x, y, speed, cut }:
+ * - `speed` is the distance from this answer to the kept answer about SPAN seconds earlier (the latest at least SPAN before
+ *   it, or the earliest kept where fewer than SPAN seconds are kept), over the seconds between them and the height: 0 on the
+ *   run's first frame.
+ * - The kept answers are cleared where the follow takes a step of 0 for a frame out of order (an index that is not the last
+ *   plus 1, or a time behind the last or more than MAX_GAP after it). A cut keeps them: its step is 0 and the total is right.
+ * - `d` (read as `motion.d`) starts at 0 and on every new frame goes toward `moving(speed)`, rising by at most dt / TAKE and
+ *   falling by at most dt / BACK, dt being the seconds since the last new frame, never under 0.
+ * - A redraw (`info.repeat` true) returns what the frame before returned and changes nothing.
+ */
+export function createMotion() {
+  let kept = []; // { seconds, x, y }, oldest first
+  let last = null; // { index, seconds, moved }
+  let d = 0;
+  return {
+    get d() { return d; },
+    see({ x, y, cut = false }, info = {}, height = 1) {
+      if (info?.repeat === true) return last ? { ...last.moved } : { ...STILL };
+      const index = info?.index ?? 0;
+      const seconds = info?.seconds ?? 0;
+      const next = last && index === last.index + 1 && seconds >= last.seconds && seconds - last.seconds <= MAX_GAP;
+      if (!next) kept = [];
+      kept.push({ seconds, x, y });
+      let from = 0;
+      for (let k = kept.length - 1; k >= 0; k--) {
+        if (kept[k].seconds <= seconds - SPAN + SLACK) {
+          from = k;
+          break;
+        }
+      }
+      if (from > 0) kept = kept.slice(from);
+      const then = kept[0];
+      const span = seconds - then.seconds;
+      const speed = span > 0 && height > 0 ? plus(Math.hypot(x - then.x, y - then.y) / span / height) : 0;
+      const dt = last ? Math.max(0, seconds - last.seconds) : 0;
+      const target = moving(speed);
+      d = target > d ? Math.min(target, d + dt / TAKE) : Math.max(target, d - dt / BACK);
+      const moved = { x: plus(x), y: plus(y), speed, cut: Boolean(cut) };
+      last = { index, seconds, moved };
+      return { ...moved };
     },
   };
 }

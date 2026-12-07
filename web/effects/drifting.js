@@ -18,6 +18,14 @@
 // they differ.
 // The name, range and default of `amount`, `smear`, `size`, `speed`, `reach` and `breathe` are in web/effects.json,
 // not here.
+//
+// In the page the eddies stick to the scene (FX-55): the flow is read at the scene's point, the screen pixel less
+// `info.moved` (the scene's move since the run's first frame, lib/follow.js), in the pass that draws and in the pass that
+// finds the longest stroke, so that the count of reads is worked out on the field that is drawn. The edge weight (`reach`),
+// the carry and the reads stay on the screen. Where the scene has not moved (a run's first frame, a still picture) it draws
+// what the Python draws. The module also says `dims`: the session mixes its change back toward its input on a fast move
+// (lib/render.js). Guessed, from a second model's readings of works in which the camera moves (reply 051). The Python draws
+// the eddies on the screen and does not dim them.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { LATTICE_GLSL } from '../lib/lattice-glsl.js';
@@ -57,6 +65,7 @@ uniform float uMix0, uMix1;
 uniform float uKeep0, uKeep1;
 uniform vec2 uOffset1;
 uniform vec2 uTurn;          // the cosine and sine of breathe times 90 degrees
+uniform vec2 uMoved;         // the scene's move since the run's first frame, in pixels (FX-55)
 
 const float FLOW_SCALE = ${glslFloat(FLOW_SCALE)};
 
@@ -88,6 +97,11 @@ vec2 flowAt(vec2 point) {
   if (uTurn.y == 0.0) return flow;   // breathe 0: the swirl, as it was
   return vec2(uTurn.x * flow.x - uTurn.y * flow.y, uTurn.y * flow.x + uTurn.x * flow.y);
 }
+
+// The flow at a screen pixel: read at the scene's point there (FX-55).
+vec2 sceneFlow(vec2 point) {
+  return flowAt(point - uMoved);
+}
 `;
 
 // The largest stroke in each BLOCK by BLOCK pixels, and so in the texel that covers them.
@@ -105,7 +119,7 @@ void main() {
       if (here.x >= uSize.x || here.y >= uSize.y) continue;
       vec2 point = vec2(here);
       float weight = edgeWeight(point);
-      if (weight > 0.0) longest = max(longest, length(uSmearPx * weight * flowAt(point)));
+      if (weight > 0.0) longest = max(longest, length(uSmearPx * weight * sceneFlow(point)));
     }
   }
   outColour = vec4(longest, 0.0, 0.0, 1.0);
@@ -148,7 +162,7 @@ void main() {
     outColour = vec4(own, 1.0);
     return;
   }
-  vec2 flow = flowAt(point);
+  vec2 flow = sceneFlow(point);
   vec2 carry = uAmountPx * weight * flow;
   vec2 stroke = uSmearPx * weight * flow;
   vec3 mixed;
@@ -226,6 +240,9 @@ export function reduceLargest(gpu, source) {
 
 export default {
   name: 'drifting',
+  // FX-55: the eddies stick to the scene, and the change dims on a fast move (lib/render.js's Session).
+  follows: true,
+  dims: true,
   create(gpu, { seed }) {
     const copy = gpu.program('drifting/copy', COPY_FRAGMENT);
     const toLinear = gpu.program('warp/to-linear', TO_LINEAR_FRAGMENT);
@@ -258,6 +275,7 @@ export default {
           uReachExtra: values.reach > 0.5 ? (values.reach - 0.5) / 0.5 : 0.0,
           uOffset1: [OFFSET_U, OFFSET_V],
           uTurn: turnOf(values.breathe),
+          uMoved: [info?.moved?.x ?? 0, info?.moved?.y ?? 0],
         };
         octaves.forEach((o, j) => {
           uniforms[`uCell${j}`] = o.cell;

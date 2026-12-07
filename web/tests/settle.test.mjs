@@ -1,12 +1,14 @@
 // FX-51: a view that builds at rest and falls back at a blink or a move, and one swell for picture and sound (lib/settle.js).
-// These hold the arithmetic in node, with grids made here, and the sound through `renderSound`. Nothing here is shown to a
+// These hold the arithmetic in node, with the scene's moves made here and turned into speeds by the follow's arithmetic
+// (lib/follow.js's `createMotion`, FX-55), and the sound through `renderSound`. Nothing here is shown to a
 // person, and no browser is opened. The page's own use of it is held in settle-page.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, WEB } from './support.mjs';
-import { createSettle, createEyes, settleWave, swellFactor, motion, moving, LO, HI, SETTLE_RANGES } from '../lib/settle.js';
+import { createSettle, createEyes, settleWave, swellFactor, SETTLE_RANGES } from '../lib/settle.js';
+import { createMotion, moving, LO, HI } from '../lib/follow.js';
 import { parseProfile } from '../lib/profile.js';
 import { prototypeEntries } from '../lib/prototypes.js';
 import pageModules from '../effects/index.js';
@@ -21,12 +23,23 @@ const EFFECTS = JSON.parse(fs.readFileSync(path.join(WEB, 'effects.json'), 'utf8
 const SOUND_EFFECTS = JSON.parse(fs.readFileSync(path.join(WEB, 'sound-effects.json'), 'utf8'));
 const DRAFT = { build: 3.5, floor: 0.8, swell: 0.12, period: 5 };
 const FPS = 30;
-const BLOCKS = 18 * 32;
+const HEIGHT = 540;
 
-/** A grid of 18 by 32 blocks of linear luminance from `f(row, column)`. */
-const grid = (f) => Float32Array.from({ length: BLOCKS }, (_, i) => f(Math.floor(i / 32), i % 32));
-/** A lit scene seen from `x` blocks across: a pan moves `x`. */
-const scene = (x) => grid((r, c) => 0.2 + 0.12 * Math.sin((c + x) * 0.7 + r * 0.3) + 0.06 * Math.cos((c + x) * 1.9 - r * 0.8));
+/**
+ * A feed of the follow's arithmetic for one run (FX-55): `at(i, x, fps)` takes frame `i`'s total move of the scene, `x`
+ * pixels across (a camera that pans right moves it left), at `fps` frames a second and HEIGHT pixels high, and gives the
+ * settle's step for it, { seconds, speed, cut }.
+ */
+const feed = () => {
+  const motion = createMotion();
+  return (i, x, fps = FPS) => {
+    const seconds = i / fps;
+    const moved = motion.see({ x, y: 0 }, { index: i, seconds }, HEIGHT);
+    return { seconds, speed: moved.speed, cut: moved.cut };
+  };
+};
+// A pan of one height a second at 30 frames a second: a whole move.
+const WHOLE = HEIGHT / FPS;
 
 test('the factor is 1 at every time with floor 1 and swell 0, and lies in [floor * (1 - swell), 1] always', () => {
   const still = createSettle({ build: 7, floor: 1, swell: 0, period: 5 });
@@ -39,11 +52,13 @@ test('the factor is 1 at every time with floor 1 and swell 0, and lies in [floor
         const settings = { build: 2, floor, swell, period };
         for (const version of [0, 7]) {
           const settle = createSettle(settings, version);
+          const at = feed();
           const restOf = [1];
-          // A pan of a second drops `rest` to 0; resting a second brings it half way back.
-          for (let i = 0; i <= 30; i++) settle.step({ seconds: i / FPS, blocks: scene(i) });
+          // A pan of a second drops `rest` to 0; resting a second and a half brings it half way back, the speed over half a
+          // second lagging the stop by half a second.
+          for (let i = 0; i <= 30; i++) settle.step(at(i, -WHOLE * i));
           restOf.push(settle.rest);
-          for (let i = 31; i <= 60; i++) settle.step({ seconds: i / FPS, blocks: scene(30) });
+          for (let i = 31; i <= 75; i++) settle.step(at(i, -WHOLE * 30));
           restOf.push(settle.rest);
           assert.ok(restOf[1] === 0 && restOf[2] > 0.4 && restOf[2] < 0.6, `rest went to 0 and half way back (${restOf})`);
           for (let t = 0; t < 120; t += 0.13) {
@@ -61,27 +76,35 @@ test('the factor is 1 at every time with floor 1 and swell 0, and lies in [floor
   assert.equal(swellFactor(null, 3), 1, 'no settle, no swell');
 });
 
-test('10 seconds still, 2 seconds of pan, then still: rest is 1 before the pan, at or under 0.2 after its first second and 0.05 after its second, and 1 again within build + 0.5 seconds', () => {
+test('10 seconds still, 2 seconds of pan, then still: rest is 1 before the pan, at or under 0.2 after its first second and 0.05 after its second, and 1 again within build + 1 seconds', () => {
   const settle = createSettle(DRAFT);
+  const at = feed();
   const rests = [];
   let frame = 0;
-  for (; frame < 10 * FPS; frame++) rests.push(settle.step({ seconds: frame / FPS, blocks: scene(0) }));
+  for (; frame < 10 * FPS; frame++) rests.push(settle.step(at(frame, 0)));
   assert.ok(rests.every((r) => r === 1), 'rest is 1 all through the still view');
+  let whole = 0;
   for (let i = 1; i <= 2 * FPS; i++, frame++) {
-    rests.push(settle.step({ seconds: frame / FPS, blocks: scene(i * 0.5) }));
+    const before = settle.rest;
+    rests.push(settle.step(at(frame, -WHOLE * i)));
     if (i === 1) assert.ok(rests.at(-1) > 0.9, `the fall is smooth: ${rests.at(-1)} after one frame of pan`);
-    // A whole move (q 1) takes rest down at 1.5 a second: 0.25 is left after half a second.
-    if (i === FPS / 2) assert.ok(Math.abs(rests.at(-1) - 0.25) < 1e-9, `rest after half a second of pan is ${rests.at(-1)}, not 0.25`);
+    // A whole move (q 1) takes rest down at 1.5 a second: 0.05 a frame at 30 frames a second.
+    if (settle.q === 1 && before > 1.5 / FPS) {
+      whole += 1;
+      assert.ok(Math.abs(before - rests.at(-1) - 1.5 / FPS) < 1e-9, `a whole move's frame takes rest from ${before} to ${rests.at(-1)}, not down by 0.05`);
+    }
     if (i === FPS) assert.ok(rests.at(-1) <= 0.2, `rest after a second of pan is ${rests.at(-1)}`);
   }
+  assert.ok(whole >= 10, `the pan is a whole move on ${whole} frames`);
   assert.ok(rests.at(-1) <= 0.05, `rest after two seconds of pan is ${rests.at(-1)}`);
   const panEnd = (frame - 1) / FPS;
   let back = null;
   for (; frame < 30 * FPS; frame++) {
-    const r = settle.step({ seconds: frame / FPS, blocks: scene(FPS) });
+    const r = settle.step(at(frame, -WHOLE * 2 * FPS));
     if (r === 1 && back === null) back = frame / FPS - panEnd;
   }
-  assert.ok(back !== null && back <= DRAFT.build + 0.5, `rest is 1 again ${back} seconds after the pan`);
+  // The speed over half a second lags the stop by about half a second.
+  assert.ok(back !== null && back <= DRAFT.build + 1, `rest is 1 again ${back} seconds after the pan`);
   assert.ok(back >= DRAFT.build - 0.5, `and climbs at 1 / build (${back} seconds)`);
 });
 
@@ -92,7 +115,7 @@ test('the eyes shut for twenty frames and open over twelve: opened fires once, o
   const fired = [];
   ws.forEach((w, i) => {
     const opened = eyes.see(w);
-    const rest = settle.step({ seconds: i / FPS, blocks: scene(0), opened });
+    const rest = settle.step({ seconds: i / FPS, speed: 0, opened });
     if (opened) fired.push({ i, w, rest });
   });
   assert.equal(fired.length, 1, `opened fired ${fired.length} times`);
@@ -103,40 +126,44 @@ test('the eyes shut for twenty frames and open over twelve: opened fires once, o
   assert.ok(Math.abs(settle.rest - climbed) < 1e-9, `and climbs from there at 1 / build (${settle.rest}, not ${climbed})`);
   // A second blink straight after takes 0.4 of what is left.
   const again = createSettle(DRAFT);
-  again.step({ seconds: 0, blocks: scene(0), opened: true });
-  again.step({ seconds: 1 / FPS, blocks: scene(0), opened: true });
+  again.step({ seconds: 0, opened: true });
+  again.step({ seconds: 1 / FPS, opened: true });
   const left = (0.4 + 1 / (FPS * DRAFT.build)) * 0.4; // the frame between them climbs by a frame's share of build
   assert.ok(Math.abs(again.rest - left) < 1e-12, `two blinks leave 0.4 of 0.4 and a frame's climb (${again.rest}, not ${left})`);
 });
 
-test('a dark room\'s change (0.0025 going to 0.005) gives a q at least half that of a bright room\'s (0.25 going to 0.5)', () => {
-  // Each block goes from the one level to the other in a straight line over 20 frames at 30 a second.
-  const meanQ = (from, to) => {
-    let sum = 0;
-    for (let i = 1; i <= 20; i++) {
-      const before = Float64Array.from({ length: BLOCKS }, () => Math.log(from + ((to - from) * (i - 1)) / 20 + 0.002));
-      const after = Float64Array.from({ length: BLOCKS }, () => Math.log(from + ((to - from) * i) / 20 + 0.002));
-      sum += moving(motion(before, after, 1 / FPS));
-    }
-    return sum / 20;
-  };
-  const dark = meanQ(0.0025, 0.005);
-  const bright = meanQ(0.25, 0.5);
-  assert.ok(bright > 0 && bright <= 1, `the bright room moves q (${bright})`);
-  assert.ok(dark >= bright / 2, `the dark room's q ${dark} is at least half the bright room's ${bright}`);
-  // And `step` gives the same: through the settle the dark room's change drops rest.
+test('q is moving(speed) of the follow: 0 at or under 0.02 heights a second, 1 at or over 0.25, a straight line between', () => {
+  assert.equal(LO, 0.02);
+  assert.equal(HI, 0.25);
+  for (const [speed, q] of [[0, 0], [0.02, 0], [0.135, 0.5], [0.25, 1], [3, 1]]) {
+    const settle = createSettle(DRAFT);
+    settle.step({ seconds: 0 });
+    settle.step({ seconds: 1 / FPS, speed });
+    assert.ok(Math.abs(settle.q - q) < 1e-12, `q at a speed of ${speed} is ${settle.q}, not ${q}`);
+    assert.equal(settle.q, moving(speed));
+  }
+});
+
+test('a cut leaves rest at 0.4 of itself, as a blink does, and a cut with the eyes opening leaves 0.4 of 0.4', () => {
   const settle = createSettle(DRAFT);
-  for (let i = 0; i <= 20; i++) settle.step({ seconds: i / FPS, blocks: grid(() => 0.0025 + (0.0025 * i) / 20) });
-  assert.ok(settle.rest < 1, `rest falls in the dark room (${settle.rest})`);
-  assert.ok(LO < HI, 'lo is under hi');
+  settle.step({ seconds: 0 });
+  for (let i = 1; i <= 10; i++) settle.step({ seconds: i / FPS, speed: 1 });
+  const before = settle.rest;
+  settle.step({ seconds: 11 / FPS, speed: 0, cut: true });
+  const climbed = Math.min(1, before + 1 / (FPS * DRAFT.build));
+  assert.ok(Math.abs(settle.rest - 0.4 * climbed) < 1e-12, `a cut leaves ${settle.rest}, not ${0.4 * climbed}`);
+  const both = createSettle(DRAFT);
+  both.step({ seconds: 0, cut: true, opened: true });
+  assert.ok(Math.abs(both.rest - 0.16) < 1e-12, `a cut and an opening leave ${both.rest}`);
 });
 
 test('the same steps in the same order give the same rest, a time that does not grow changes nothing, and reset gives 1', () => {
   const run = (settle) => {
     const out = [];
+    const at = feed();
     for (let i = 0; i < 90; i++) {
-      const x = i < 30 ? 0 : i < 45 ? (i - 30) * 0.4 : 6;
-      out.push(settle.step({ seconds: i / FPS, blocks: scene(x), opened: i === 70 }));
+      const x = i < 30 ? 0 : i < 45 ? (i - 30) * -12 : -180;
+      out.push(settle.step({ ...at(i, x), opened: i === 70 }));
       out.push(settle.factor(i / FPS));
     }
     return out;
@@ -145,8 +172,8 @@ test('the same steps in the same order give the same rest, a time that does not 
   const first = run(one);
   assert.deepEqual(run(createSettle(DRAFT, 3)), first, 'the same rest and factor');
   const held = one.rest;
-  one.step({ seconds: 89 / FPS, blocks: scene(40) }); // the same frame again, with another picture: nothing changes
-  one.step({ seconds: 10 / FPS, blocks: scene(40) }); // a time that goes back: nothing changes
+  one.step({ seconds: 89 / FPS, speed: 5, cut: true }); // the same frame again, with another move: nothing changes
+  one.step({ seconds: 10 / FPS, speed: 5, cut: true }); // a time that goes back: nothing changes
   assert.equal(one.rest, held, 'a time that does not grow changes nothing');
   one.reset();
   assert.equal(one.rest, 1, 'reset gives 1');
@@ -239,26 +266,32 @@ test('the sound\'s factor at each time is courseHeard times swellFactor of that 
   assert.ok(apart > 0.01, `versions 0 and 5 swell differently (${apart} apart at most)`);
 });
 
-test('at 60 frames a second m is the change of log(x + 0.002) per frame at 30 a second: the same pan gives the same m as at 30', () => {
-  // Every block from 0.01 to 0.02 in one frame at 60 a second: |log(0.022 / 0.012)|, doubled to a change per frame at 30.
-  const settle = createSettle(DRAFT);
-  settle.step({ seconds: 0, blocks: grid(() => 0.01) });
-  settle.step({ seconds: 1 / 60, blocks: grid(() => 0.02) });
-  const wanted = Math.log(0.022 / 0.012) * 2;
-  assert.ok(Math.abs(settle.m - wanted) < 1e-6, `m is ${settle.m}, not ${wanted}`); // the grid is 32-bit
-  // A pan of the same speed in blocks a second gives the same m at 30 and at 60 frames a second.
-  const at = (fps) => {
-    const run = createSettle(DRAFT);
-    const ms = [];
-    for (let i = 0; i <= fps; i++) {
-      run.step({ seconds: i / fps, blocks: scene((i / fps) * 3) });
-      if (i > 0) ms.push(run.m);
+test('at 60 frames a second the same pan gives the same speed as at 30, in frame heights a second, and the same rest', () => {
+  // Still for half a second, then a pan of 0.15 heights a second, for two seconds in all.
+  const PAN = 0.15;
+  const run = (fps) => {
+    const at = feed();
+    const settle = createSettle(DRAFT);
+    const speeds = new Map();
+    for (let i = 0; i <= 2 * fps; i++) {
+      const seconds = i / fps;
+      const step = at(i, seconds < 0.5 ? 0 : -PAN * HEIGHT * (seconds - 0.5), fps);
+      settle.step(step);
+      speeds.set(Math.round(seconds * 100), step.speed);
     }
-    return ms.reduce((a, b) => a + b, 0) / ms.length;
+    return { speeds, rest: settle.rest };
   };
-  const thirty = at(30);
-  const sixty = at(60);
-  assert.ok(Math.abs(sixty - thirty) < 0.05 * thirty, `the same pan: m ${sixty} at 60 frames a second, ${thirty} at 30`);
+  const thirty = run(30);
+  const sixty = run(60);
+  // 0.3 seconds into the pan the half second holds 0.3 seconds of it: 0.09 heights a second. From half a second in, the pan's own.
+  for (const [t, wanted] of [[0.8, PAN * 0.6], [1.0, PAN], [1.5, PAN], [2.0, PAN]]) {
+    for (const [fps, got] of [[30, thirty], [60, sixty]]) {
+      const speed = got.speeds.get(Math.round(t * 100));
+      assert.ok(Math.abs(speed - wanted) < 1e-9, `at ${fps} frames a second the speed at ${t} s is ${speed}, not ${wanted}`);
+    }
+  }
+  assert.ok(Math.abs(thirty.rest - sixty.rest) < 0.01, `the same pan leaves rest ${thirty.rest} at 30 frames a second and ${sixty.rest} at 60`);
+  assert.ok(thirty.rest < 0.9, `and the pan knocked the view back (${thirty.rest})`);
 });
 
 test('blinks are read at the frame\'s own intensity and every other effect at the settled one', () => {

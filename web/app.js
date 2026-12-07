@@ -420,11 +420,12 @@ function renderClipFrame(image, profile, intensity, seconds, allowFlicker) {
   // Closed eyes (FX-47): the `closed` list's values and the field's grey at this frame, and the visitor's button. While the
   // camera warms the eyes are held open (`open`), so that its frames are shown as they are whatever the profile's blinks say.
   const closing = profile.closed ? { closedValues: closedValues(profile, now, seconds, intensity, heardNow(seconds)), light: closedLight(profile, now) } : {};
-  const out = state.session.session.frame(image, values, info, { blocks: true, damp, read: false, timing, dark, ...closing, eyes: eyesNow(), open: warming, intensity: now });
+  // With a `settle` the session keeps the follow of the run (FX-55), whose speed and cuts the settle reads.
+  const out = state.session.session.frame(image, values, info, { blocks: true, damp, read: false, timing, dark, ...closing, eyes: eyesNow(), open: warming, intensity: now, follow: Boolean(state.calm) });
   const figures = state.guard.finish(out.blocks, seconds, repeat);
   // The frame's eye weight `w` holds the profile's blinks and the visitor's button; the first new frame with the eyes open again
   // after they were shut sets `rest` to 0.
-  if (state.calm && !repeat) state.calm.rest.step({ seconds, blocks: out.blocks.input, opened: state.calm.eyes.see(out.w) });
+  if (state.calm && !repeat) state.calm.rest.step({ seconds, speed: out.moved.speed, cut: out.moved.cut, opened: state.calm.eyes.see(out.w) });
   if (state.clip?.live) noteWarm(warming, figures);
   state.last = { index, seconds };
   canvas.dataset.damp = String(damp);

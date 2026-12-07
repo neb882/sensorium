@@ -8,11 +8,15 @@
 //   seeded noise of about 2 levels for 60 frames stays under 1 pixel; with a third of the frame covered by a block moving
 //   the other way the total is within 3 pixels of the scene's; a redraw returns the same answer, a frame out of order and
 //   one 0.3 seconds after the last give a step of 0, and two runs of the same frames give equal totals.
+// - In Node, `createMotion` (FX-55): the guessed figures are the order's; a pan's speed is its own in frame heights a second,
+//   0 on the first frame; a shake within 2 pixels of a place stays under LO while the speed from one frame to the next would
+//   not; the speed lags a stop by half a second; `d` rises by at most dt / TAKE and falls by at most dt / BACK; a frame out
+//   of order clears the kept answers and a cut keeps them; a redraw changes nothing.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { serve, launch, openPage, readPng } from './support.mjs';
 import { ready } from './pagetools.mjs';
-import { stepBetween } from '../lib/follow.js';
+import { stepBetween, createMotion, moving, keepOf, SPAN, LO, HI, MOST, TAKE, BACK, MAX_GAP } from '../lib/follow.js';
 import { FOREST, installForest } from './followtools.mjs';
 
 /** The forest's small picture of light, box-averaged over 4 pixels: { w, h, lum } with rows from the top. */
@@ -70,6 +74,75 @@ test('stepBetween: another picture (the forest upside down) is a cut, with a ste
   const forest = forestSmall();
   const upside = { ...forest, lum: Float64Array.from(forest.lum).reverse() };
   assert.deepEqual(stepBetween(forest, upside), { x: 0, y: 0, cut: true });
+});
+
+/** Feeds `xs` (the scene's total move across at each frame, in pixels) to a new motion at `fps`, 540 high; returns each answer and `d`. */
+function motionRun(xs, fps = 24, infoOf = (i) => ({ index: i, seconds: i / fps })) {
+  const motion = createMotion();
+  return xs.map((x, i) => ({ ...motion.see({ x, y: 0 }, infoOf(i), 540), d: motion.d }));
+}
+
+test('createMotion: the figures are the order\'s, and moving is 0 at LO, 1 at HI and a straight line between', () => {
+  assert.deepEqual({ SPAN, LO, HI, MOST, TAKE, BACK, MAX_GAP }, { SPAN: 0.5, LO: 0.02, HI: 0.25, MOST: 0.75, TAKE: 0.5, BACK: 2, MAX_GAP: 0.25 });
+  assert.equal(moving(0.02), 0);
+  assert.equal(moving(0.25), 1);
+  assert.ok(Math.abs(moving(0.135) - 0.5) < 1e-12);
+  assert.equal(keepOf(1), 0.25);
+  assert.equal(keepOf(0), 1);
+});
+
+test('createMotion: a pan of 9 pixels a frame at 24 a second, 540 high, is 0.4 heights a second from its second frame, and 0 on its first', () => {
+  const out = motionRun(Array.from({ length: 40 }, (_, i) => -9 * i));
+  assert.equal(out[0].speed, 0);
+  for (let i = 1; i < 40; i++) assert.ok(Math.abs(out[i].speed - 0.4) < 1e-9, `frame ${i}: ${out[i].speed}`);
+  assert.deepEqual({ x: out[39].x, y: out[39].y, cut: out[39].cut }, { x: -351, y: 0, cut: false });
+});
+
+test('createMotion: a shake within 2 pixels of one place stays under LO once half a second is kept, where the speed from frame to frame would not', () => {
+  let seed = 7;
+  const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 2 ** 32; };
+  const xs = Array.from({ length: 96 }, () => Math.round(4 * random() - 2));
+  const out = motionRun(xs);
+  const most = Math.max(...out.slice(12).map((f) => f.speed));
+  assert.ok(most < LO, `the shake's speed reached ${most}`);
+  // In the run's first half second the speed is taken over what is kept, so a shake there dims a little, and then not at all.
+  assert.ok(out.every((f) => f.d < 0.2), `d reached ${Math.max(...out.map((f) => f.d))}`);
+  assert.ok(out.slice(24).every((f) => f.d === 0), 'and nothing is dimmed after the first second');
+  const stepwise = Math.max(...xs.slice(1).map((x, i) => (Math.abs(x - xs[i]) * 24) / 540));
+  assert.ok(moving(stepwise) > 0.5, `the frame-to-frame speed reaches ${stepwise}`);
+});
+
+test('createMotion: the speed lags a stop by half a second, and d rises by at most dt / TAKE and falls by at most dt / BACK', () => {
+  // Still for a second, a fast pan (1 height a second) for a second, then still for four.
+  const xs = Array.from({ length: 144 }, (_, i) => (i < 24 ? 0 : i < 48 ? -22.5 * (i - 24) : -22.5 * 24));
+  const out = motionRun(xs);
+  for (let i = 1; i < out.length; i++) {
+    assert.ok(out[i].d - out[i - 1].d <= 1 / (24 * TAKE) + 1e-12, `d rises too fast at frame ${i}`);
+    assert.ok(out[i - 1].d - out[i].d <= 1 / (24 * BACK) + 1e-12, `d falls too fast at frame ${i}`);
+  }
+  assert.ok(out[47].d === 1, `d is 1 at the end of the pan (${out[47].d})`);
+  // Frame 48 is the last that moves.
+  assert.ok(out[48 + 6].speed > HI, 'a quarter second after the stop the speed is still a whole move');
+  assert.ok(out[48 + 12].speed === 0, `half a second after the stop the speed is 0 (${out[60].speed})`);
+  // d starts falling once the speed is under HI, and takes BACK seconds to reach 0.
+  const zero = out.findIndex((f, i) => i > 48 && f.d === 0);
+  assert.ok(zero > 48 + 24 * BACK && zero <= 48 + 24 * (BACK + 0.5), `d is 0 again at frame ${zero}`);
+});
+
+test('createMotion: a frame out of order clears the kept answers, a cut keeps them, and a redraw changes nothing', () => {
+  const motion = createMotion();
+  const see = (x, index, seconds, extra = {}) => motion.see({ x, y: 0, cut: extra.cut ?? false }, { index, seconds, repeat: extra.repeat ?? false }, 540);
+  for (let i = 0; i < 12; i++) see(-9 * i, i, i / 24);
+  const held = { ...see(-9 * 12, 12, 12 / 24) };
+  const d = motion.d;
+  assert.deepEqual(see(-500, 12, 12 / 24, { repeat: true }), held, 'a redraw gives the frame before\'s answer');
+  assert.equal(motion.d, d, 'and does not move d');
+  assert.deepEqual(see(-9 * 13, 13, 13 / 24, { cut: true }).cut, true);
+  assert.ok(Math.abs(see(-9 * 14, 14, 14 / 24).speed - 0.4) < 1e-9, 'a cut keeps the kept answers');
+  assert.equal(see(-9 * 16, 16, 16 / 24).speed, 0, 'an index that skips one clears them');
+  assert.ok(Math.abs(see(-9 * 17, 17, 17 / 24).speed - 0.4) < 1e-9, 'and the next frame is measured from it');
+  assert.equal(see(-9 * 18, 18, 17 / 24 + 0.3).speed, 0, 'a frame more than MAX_GAP on clears them');
+  assert.equal(see(-9 * 19, 19, 0.1).speed, 0, 'a time behind the last clears them');
 });
 
 let site, browser, session;
