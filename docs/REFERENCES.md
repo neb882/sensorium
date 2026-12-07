@@ -1239,6 +1239,68 @@ Its five designs for what tuning cannot reach, each with parameters and tests in
 5. **A slower, later answer to the sound** for effects that follow it: a lag, a slower fall than rise, a middle band
    where birdsong lives, and a floor under which quiet wind moves nothing.
 
+## Effects while the camera moves, and with depth (reply 051)
+
+Reply 051 (2026-12-07, `docs/exchange/051-effects-and-the-moving-camera.reply.md`) is the second model's watching of
+six works in which the camera moves while an effect is on screen: four psychedelic walks and gazes (LOKA's "heaven on
+earth", a Phosform LSD come-up over a garden, and two Symmetric Vision works over moss and over stone tiles), a
+Symmetric Vision walk down a volcano, and a deliriant walk down a hallway. Its figures are by eye from the clips, in
+parts of the frame's width or height. Standing: described, by one model; its proposals are a proposal and not
+evidence.
+
+What it saw (part A, motion):
+
+- **Patterns on surfaces stick to them.** On slow hand-held sway, tilts and walks, engraved patterns, textures that
+  repeat, lattices, droops and breathing warps slip less than 0.01 to 0.02 of the width against the surface over
+  stretches of 2 to 8 seconds. In the deliriant hallway every thing seen (a figure on the far door, a reaching hand at
+  the door frame, insects on the panels, a face in the wood) sticks to its surface the same way.
+- **On a fast move they dim or go, and come back when the camera settles.** Curls dimmed by 60 to 80 percent on pans
+  of about 0.24 to 0.5 widths a second; droops stopped outright on pans of 0.3 widths a second and more and grew back
+  on the new surface; a floor lattice dimmed by 30 to 55 percent on tilts of about 0.1 heights a second and sharpened
+  again at rest.
+- **What belongs to the eye stays on the screen:** colour and contrast, a dark border, a peripheral radial smear (which
+  rose while the camera moved and cleared at rest), a rainbow shimmer at the edges, and brief mirrorings about the
+  frame's middle.
+- **In the hallway things fade as the camera nears them:** the figure on the door fades out over about a second as the
+  walk closes in, and so do some of the insects.
+
+What it saw (part B, depth):
+
+- **Patterns are smaller on far ground,** 2.5 to 4 times smaller than on near ground: on a gravel plateau 0.08 to 0.11 of
+  the height near the boots, 0.04 to 0.06 mid-plateau and 0.02 to 0.03 at the far lip.
+- **They lie in the surface's plane,** foreshortened on a floor that recedes, and not square to the screen.
+- **Nearer things hide them:** boots, shoes, trunks, posts, a passing car and a door frame cover the pattern behind
+  them, and carry none of it.
+- **Near things move faster than far ones** on a walk forward: in the hallway the door frame and the hand at it grew by
+  about 100 percent while the far door grew by about 24.
+
+What it saw in our drafts (part C): the psilocybin and LSD drafts from `main` at 8e2b31e, at 0.7, over 20 seconds of a
+public-domain drone clip that flies sideways and forward over a burnt slope. Flash counts: 0.5 and 1.0 for a quarter of
+a window, within the limit; sound within the levelled input's caps.
+
+| Effect | What it does over the moving camera, by the reply |
+| --- | --- |
+| `symmetrical-texture-repetition` | stays on the screen: trunks and rocks slide through fixed cells, so the mirrored stars churn inside them |
+| `environmental-patterning` | its contours follow edges, but its ripple field stays on the screen; in the LSD draft (ceiling 0.835) it ripples over the overcast sky for all 20 seconds |
+| `drifting` | stays on the screen: trunks snake as they pass through fixed waves, like a view through wavy glass |
+| `texture-liquidation` | follows the picture, since it is worked out from each frame |
+| `stepped-copies`, `chromatic-aberration` | stay on the screen, at one strength whether the camera moves or not |
+| `tracers` | trail moving edges, as they should |
+| `colour-shifting` | its broad patches of hue stay on the screen while the slope slides under them, which no reference shows |
+
+Its proposals (part D), kept apart: make `symmetrical-texture-repetition` (first), `drifting`, `environmental-patterning`
+and the deliriant draft's things stick to the scene; let the surface effects dim on a fast move and come back at rest
+(beside FX-51); keep colour, contrast, the dark edge, blur, noise, fringes and stepped copies on the screen, with the
+stepped copies rising while the camera moves; make `colour-shifting` whole-frame or subtle; make patterns and things
+smaller with depth; and fade a thing as the camera nears it. What it says no draft can do today: foreshortening on a
+receding floor, hiding behind nearer things, near and far moving at different speeds, a fade on approach, a smear that
+rises with motion, and keeping the sky clear while the horizon tilts.
+
+What this says for sensorium, by the main session: it bears out the owner's pick (effects stick to the scene, first in
+motion and then in depth) and gives the order its figures: stick on a slow move, dim on a fast one, come back at rest.
+`lib/follow.js` follows one shift of the whole picture (FX-45). That is enough for pans, tilts and sway, but not for a walk
+forward, where near and far move apart.
+
 ## Dreamed pictures beside the references
 
 On 2026-12-02 the second model looked at everything the dreaming scripts have made so far and set it beside the

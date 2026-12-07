@@ -7,6 +7,14 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-07, the night (the main session)
 
+05:16 UTC. **Reply 051 is in, and request 052 is queued.** `main` took the session branch at 1a55284 (FX-54, the guard test's wait and the draft's stir and scuttle; the whole suite passed on 87b322f, run 47751508580); its deploy is running. Reply 051 (the references while the camera moves, and with depth) merged into the session branch and is recorded in `docs/REFERENCES.md`, "Effects while the camera moves, and with depth". In short:
+- In six works, patterns on surfaces stick to them on slow moves (they slip under 0.01 to 0.02 of the width) and dim or go on fast ones, coming back at rest.
+- Patterns are 2.5 to 4 times smaller on far ground, lie in the surface's plane and hide behind nearer things.
+- Colour, the dark edge and the radial smear stay on the screen.
+- Over a public-domain drone clip, our psilocybin and LSD drafts' repeated textures, drifting and patterning stay on the screen while the scene slides under them; the LSD draft's patterning ripples over the overcast sky; `colour-shifting`'s patches of hue stay fixed on the screen.
+
+It bears out the owner's pick and gives the motion order its figures: stick on a slow move, dim on a fast one, come back at rest. Nothing was changed from it tonight. Request 052 asks the second model for a trial of small depth models on the owner's computer (licence, size, speed, and where the depth is right and wrong over the five scenes and a moving clip; nothing of it committed), then for the first reference's trails, doubled copies and later warps, which were never measured.
+
 05:07 UTC. **FX-54 is in the session branch, the deliriant draft moves more, and the owner has its clip.**
 - FX-54 merged into the session branch at d537089. The main session read the diff and looked at the builder's strips. The legs scissor, the arm shows faintly in some frames, and a scuttling spider stays pale on the lit wall and turns over several frames (`docs/reports/FX-54.md`). The builder's one question, whether to keep the speed cut for a run that turns near an edge, is answered yes.
 - The deliriant draft takes `stir` 0.55 (was 0.4) and `scuttle` 0.6 (was 0.4), from reply 050's reading; `cross` stays 0.2 (87b322f, guessed).
