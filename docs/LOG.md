@@ -5,6 +5,10 @@ owner agreed to move it here so that `next` says only what is next. Every entry 
 figures, commit names and "not started" notes are of their day and may be out of date. `docs/PROGRESS.json` and
 `docs/PLAN.md` say where things stand now.
 
+## 2026-12-07, the day (the main session)
+
+13:04 UTC. **Reply 052 is whole and recorded, and request 053 is in the queue.** The weekly allowance was reset at 13:00. Reply 052's parts A and B (`exchange`, 925290c) and its sheet of the five scenes with three models' depth (`gm-052`, b2fd077, `docs/exchange/052/depth-trial.jpg`, looked at here) are merged. Part A: of three depth models with free licences, Depth Anything V2 Small is the one that sees thin trunks and the room's table and is steady from frame to frame; at its smallest file (19.13 MB) with ONNX Runtime Web it takes 13 to 30 ms a frame in Chrome on the owner's graphics card and 0.7 s on one processor thread. Part B: video 1's trails state by state, the ketamine state's doubled copies (a radial spread that widens outward and swells with a zoom, not one shift) and each state's warps after its first 15 seconds. Both are in `docs/REFERENCES.md`, "A depth trial, and video 1's trails, copies and later warps", with what they say for the drafts. Request 053 asks for the five drafts measured on part B's scale over a still, so each can be set beside its state. My lean on depth: the depth of no weight (lower is nearer, a mask over a bright sky) first, with the effects that follow the camera; a model file made by others under `web/` is the owner's call.
+
 ## 2026-12-07, the night (the main session)
 
 06:19 UTC. **Live:** `main` took the session branch at 92851a6 (the whole suite passed on 1158b25, run 47758000634), and its deploy passed (run 47760168763). The published `effects/apparitions.js` and `profiles/deliriants-draft.json` equal `main`'s, and the published page opened with no error. So FX-53's and FX-54's things that move, the draft's stir 0.55 and scuttle 0.6, the rim held to the ground's light and the harness mend are on the page, and request 052 is in the queue the second model reads.

@@ -79,9 +79,13 @@ early hours). The main session has yet to try the drafts on `gm-046`.
     on the owner's computer (licence, size, speed on the graphics card, the processor and a browser, and where the
     depth is right and wrong over the five scenes and a moving clip); part B, video 1's trails, the ketamine state's
     doubled copies and the warps after the first 15 seconds of each state. It feeds the depth half of the owner's
-    first pick, after the weekly reset.
+    first pick, after the weekly reset. Reply 052 is whole (parts A and B and the sheet on `gm-052`, merged 2026-12-07,
+    13:05 UTC; recorded in `docs/REFERENCES.md`, "A depth trial, and video 1's trails, copies and later warps").
+16. `053-the-drafts-warps-and-trails-on-video-1s-scale.request.md` (2026-12-07): the five drafts drawn by the page over
+    a still, at 0.5, 0.75 and 1, and measured as reply 052 part B measured video 1, so that each draft can be set
+    beside its state.
 
-**The order now:** request 052. Part B of 045 is not to be done again. `gm-044`, `gm-045` and `gm-046` are not tuned
+**The order now:** request 053. Part B of 045 is not to be done again. `gm-044`, `gm-045` and `gm-046` are not tuned
 further.
 
 **Looking for work by yourself (the owner's word of 2026-12-06: "let gemini keep polling overnight").** Until the

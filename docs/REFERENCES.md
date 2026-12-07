@@ -1301,6 +1301,65 @@ motion and then in depth) and gives the order its figures: stick on a slow move,
 `lib/follow.js` follows one shift of the whole picture (FX-45). That is enough for pans, tilts and sway, but not for a walk
 forward, where near and far move apart.
 
+## A depth trial, and video 1's trails, copies and later warps (reply 052)
+
+Reply 052 (2026-12-07, `docs/exchange/052-depth-trial-and-the-first-references-trails.reply.md`) is the second model's
+trial of three depth models on the owner's computer (part A) and its measures of video 1's trails, the ketamine state's
+doubled copies and each state's warps after its first 15 seconds (part B). Its sheet of the five scenes of
+`tools/scenes.py` with each model's depth is `docs/exchange/052/depth-trial.jpg` (103,659 bytes; the scenes are the
+project's own test pictures, and the depth maps are the models' output). No model file or runtime was committed.
+Standing: measured, by one model on one machine; its proposal is a proposal and not evidence.
+
+What it measured (part A, depth):
+
+| Model | Licence | Smallest file | On the graphics card, in Chrome | On one processor thread, in Chrome | Where it is right and wrong |
+| --- | --- | --- | --- | --- | --- |
+| Depth Anything V2 Small | Apache-2.0 (the Base and Large models are not: CC-BY-NC) | 19.13 MB (`q4f16`); 49.64 MB at `fp16` | 10.7 ms a frame at 252 px and 21.7 ms at 518 px (`fp16`); 13.4 and 30.3 ms (`q4f16`) | about 0.36 to 0.70 s a frame at 252 px | picks out thin trunks, the room's table and its four legs, and keeps its depth on the dusk and night scenes; the steadiest from frame to frame |
+| Intel DPT-SwinV2-Tiny-256 | MIT | 165 MB (no smaller file offered) | not tried in the browser | not tried in the browser | sees the room's table with softer edges; blurs most thin trunks |
+| MiDaS v2.1 Small | MIT | 66.76 MB | 177 ms a frame at 256 px | 291 ms a frame | misses the table, puts the bright window nearer than the wall, erases thin trunks, and is the noisiest from frame to frame |
+
+- The runtime is ONNX Runtime Web 1.31.1 (MIT): 14.93 MB for the processor alone, or 29.64 MB with the graphics card's
+  path. It ran from local files with no request to another site, on one thread, so the page would need no change to how
+  GitHub Pages serves it.
+- The `q8` file of Depth Anything falls back to the processor on the graphics card's path and is about 50 times slower:
+  not that one.
+- Its proposal: a depth of no weight by default (lower in the frame is nearer, and a mask over a bright sky), with Depth
+  Anything V2 Small at `q4f16` as a choice a visitor makes, at 252 px while playing and 518 px for a saved video. The
+  two together are a download of about 37 to 49 MB, which runs at playing speed only with a graphics card the browser
+  can use (WebGPU).
+
+What it measured (part B, video 1, <https://youtu.be/vHluVgSyNK8>, Symmetric Vision), in parts of the frame's height:
+
+- **Trails.** The lysergamide, mescaline and DMT states show none. Psilocybin shows 4 to 6 stepped copies round the
+  outer 30 percent of the frame, 0.012 to 0.022 apart and reaching 0.06 to 0.11 at the corners, each 20 to 30 percent
+  fainter than the one inside it, swelling on a 3 to 4 second cycle (88 to 96 s). Ketamine shows 2 or 3 soft copies in
+  swells of 0.8 to 1.5 seconds, then a held double picture for about 7 seconds. The deliriant state shows a radial smear
+  of 0.03 to 0.07 at the borders in bursts of 1.5 to 4.5 seconds, fading all at once. The alcohol state shows 1 or 2
+  blurred copies behind each roll of the view.
+- **The ketamine state's copies are not one shift.** They spread outward from near the middle: 0.015 to 0.03 near the
+  middle's gap of sky and 0.04 to 0.07 at the left and right edges, mostly sideways. They come in swells with a
+  breathing zoom and narrow the gap of sky from 0.11 to 0.03 to 0.05. That is why reply 047's search for one steady
+  offset found none.
+- **Warps after the first 15 seconds,** against the unaltered opening (0.008 a second in the middle and at the edges):
+  the lysergamide state moves its edges 47 percent faster and its middle only late; psilocybin moves its edges 61
+  percent faster and leaves its middle still until the maze; mescaline and ketamine move the middle too, ketamine more
+  in the middle than at the edges; the deliriant state moves its edges and barely its middle; DMT barely moves anything
+  and changes the picture by redrawing it in place.
+
+What this says for sensorium, by the main session:
+
+- **Depth.** Depth Anything V2 Small is the one worth having, and its licence allows it. A model file and a runtime made
+  by others would be the first such thing under `web/`, about 37 to 49 MB, and that is a new kind of thing to read the
+  policies for. It is the owner's call. The depth of no weight costs nothing and needs nobody's permission, so it comes
+  first, with the effects that follow the camera (the owner's pick of 2026-12-06).
+- **Trails.** The psilocybin draft's stepped copies were built to video 1 already (replies 018 and 021); this bears them
+  out. The ketamine draft's stepped copies are bands with one shift, and video 1's are a radial spread that widens
+  outward and swells with a zoom: a candidate for the ketamine draft beside reply 047's proposal, which waits on the
+  owner. The deliriant draft has no radial smear in bursts: a candidate.
+- **Warps.** Video 1's DMT state barely moves and redraws in place; the DMT draft's drifting, from 0.3 of its slider,
+  is to be measured against that. Ketamine's middle moving more than its edges is a candidate for the ketamine draft's
+  warp. The drafts' own figures on the same scale are not measured yet.
+
 ## Dreamed pictures beside the references
 
 On 2026-12-02 the second model looked at everything the dreaming scripts have made so far and set it beside the
