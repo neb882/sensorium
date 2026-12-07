@@ -1,9 +1,9 @@
 # FX-57: each version of the top a world of its own, not one visit shuffled
 
 > **Status 2026-12-07:** written by the main session from the second model's replies 045 (part C) and 047 (part E),
-> and from a fact-finder's reading of `web/effects/geometry.js` ("What the code does today"). Not yet read. Branch
-> `fx-57`, from the commit the main session names when it starts the builder. A page prototype (`geometry`), page tests
-> only. A report file is not needed: the last message is the record.
+> and from a fact-finder's reading of `web/effects/geometry.js`; then read by `sn-reader` and its nine findings written
+> in. Ready. Branch `fx-57`, from the commit the main session names when it starts the builder. A page prototype
+> (`geometry`), page tests only. A report file is not needed: the last message is the record.
 
 ## Why
 
@@ -25,106 +25,135 @@ reply's first suggestion: "give each version its own visual world, lighting mood
 
 ## What the code does today
 
-From a fact-finder's reading of `web/effects/geometry.js` (line numbers as of `2c648a6`):
+From a fact-finder's and a reader's reading of `web/effects/geometry.js` (line numbers approximate):
 
-- `placesOf(seed, places, count)` (about 207 to 230) draws each stay's `who` (wheel, being, hall, being over hall:
-  `WHOS`, 183), a factor of the folds (`FOLD_FACTORS = [0.75, 1, 1.25, 1.5]`), a hall family (honeycomb, tunnel, spiral
-  or cobweb, equal chances) and two signs. **The first stay is fixed:** the wheel with the profile's own `folds` (209).
-  `foldsOf` (196 to 200) gives 8, 12, 14 or 16 folds for the draft's 12.
-- `staysOf` (234 to 242) gives each stay a share of the hold from 0.7 to 1.4 times the same length (`SHARE_RANGE`),
-  about `visits` (14) seconds.
-- `coveredAt` (302 to 318) covers each change with a flare or a fall to black, half and half (`COVERS`, 192), eased over
-  up to 1.2 seconds, a flat field at the middle, where the place switches.
-- Colour looks (`lookOf`, `looksAt`, 331 to 357) change `restyle` times a second through the whole clip, whatever the
-  stay. Each look is filled, outlines on black or one colour, gold one time in five, or three hues a third of a turn
-  apart at any base hue. The version changes only the seed.
-- **The being:** the shader mixes the being over everything by `uFace` (1173 to 1177), and the draft's `face` is 1 from
-  0.92 of its slider. So at the top the being covers the wheel or the hall behind it whole. The header says so (44 to 45).
+- `placeAt(values, info, ownSeed)` (about 272 to 299) returns null at `places` 0. Its seed is `info.placeSeed` where the
+  info has one (the closed list's session is given it), else the instance's own seed (which, for the open list, is the
+  same number). Before the hold (`sinceTop` under 0) it returns stay 0 with no cover. The count of stays is
+  `max(2, round(topLasts / visits))`.
+- `placesOf(seed, places, count)` (about 207 to 230) draws each stay's `who` (wheel, being, hall, being over hall), a
+  factor of the folds (`FOLD_FACTORS = [0.75, 1, 1.25, 1.5]`), a hall family and two signs, from hash streams 4400 to
+  4406. **The first stay is fixed:** the wheel with the profile's own `folds`. Stay 0's draws are unused.
+- `staysOf` (about 234 to 242, stream 4407) gives each stay a share of the hold from 0.7 to 1.4, scaled to the hold.
+- `coveredAt` (about 302 to 318) covers each change with a flare or a fall to black, half and half (stream 4408), over
+  `min(1.2, length / 3)` seconds, by `coverShape` (a hump: up by 0.4 of the ease, whole to 0.6, down by 1). The place
+  switches at the middle, where the frame is a flat field.
+- The colour looks (`lookOf`, `looksAt`, about 331 to 357) are drawn from the instance's own seed, `restyle` times a
+  second through the whole clip, whatever the stay: filled (one in two), outlines on black (one in three) or one colour
+  (one in six); the fixed gold look one time in five, never twice running; else three hues a third of a turn apart at
+  any base hue, in `hsvLinear` (each channel to the power 2.2). The hall's colours read the same looks.
+- **The being:** `wheelPaint` is mixed in by `uWheel` for a wheel or being stay, then `beingPaint` over everything by
+  `uFace` (about 1169 to 1177). `Paint` has no alpha. The draft's `face` is 1 from 0.92 of its slider, so at the top the
+  being covers the wheel or the hall behind it whole.
+- The opening's rim (FX-48) is drawn by `uWheel`; the DMT draft opens the iris before `places` is above 0, so nothing in
+  the come-up assumes a hall.
 
 ## The changes
 
-Every figure below is guessed. Mark each so in the code's comments and in `web/README.md`'s `geometry` row.
+Every figure below is guessed. Mark each so in the code's comments and in `web/README.md`'s `geometry` row. New hash
+streams are 4409 onward; name them in the code and in the README row.
 
-1. **A world for each version.** The place seed (`info.placeSeed`, or the instance's own seed) draws one world for the
-   run, from a list `WORLDS` of five. A world sets:
-   - its colour looks: the base hues the looks draw from (a range of hue), and its shares of filled, outlines and one
-     colour;
-   - its pace: a factor on the length of its stays, from 0.8 to 1.6;
-   - its changes: the share of each kind of change of place (change 4).
+1. **A world for each version.** With `places` above 0, `placeAt` draws one world for the run from the place seed
+   (stream 4409), from a list `WORLDS` of five, and returns it with the place. At `places` 0 there is no world and
+   every frame is today's. A world sets three things:
+   - **Its looks**, which only the open list takes (where the frame's info has no `placeSeed`; the closed list keeps
+     its own looks). `lookOf` and `looksAt` take the world as an argument; with none, they are today's. Hues are in
+     turns (0 red, 1/12 orange, 1/6 yellow, 1/3 green, 2/3 blue, 3/4 violet), measured by a test from each channel to
+     the power 1/2.2.
+   - **Its pace**, through the count of stays: `count = max(2, round(topLasts / (visits * pace)))`. Stays stay as
+     `staysOf` shares them. Tests that copy the count's formula (about `web/tests/closed-eyes.test.mjs` 713 and
+     `web/tests/draft-dmt.test.mjs` 597) call the world's instead.
+   - **Its changes:** the share of each kind (change 4).
 
-   The five, as a start (each line a guess, after the second model's descriptions of the references):
+   | World | Hues of a look | Looks | Gold look | Pace | Changes |
+   | --- | --- | --- | --- | --- | --- |
+   | `gold` | the fixed gold look only | filled 0.5, outlines 0.5 | always | 1.4 | dissolve 0.75, black 0.25 |
+   | `ember` | all three within -0.04 to 0.12 (crimson to ochre), saturation 0.8 to 1 | filled 0.7, outlines 0.2, one colour 0.1 | never | 1.2 | dissolve 0.75, flare 0.25 |
+   | `neon` | any base, three a third apart as today, saturation 1 | outlines 0.8, filled 0.1, one colour 0.1 | never | 0.8 | flare 0.5, dissolve 0.5 |
+   | `cold` | all three within 0.55 to 0.78 (blue to violet) | one colour 0.4, outlines 0.4, filled 0.2 | never | 1.6 | dissolve 0.5, black 0.5 |
+   | `rainbow` | as today | as today | as today | 1.0 | flare 0.5, black 0.5 |
 
-   | World | Hues | Looks | Pace | Changes |
-   | --- | --- | --- | --- | --- |
-   | gold | gold, red and near-black only (today's gold look) | filled half, outlines half | 1.4 | dissolve 0.75, black 0.25 |
-   | ochre and crimson | ochre to crimson, with one dark blue | filled mostly | 1.2 | dissolve 0.75, flare 0.25 |
-   | neon | any hue, at full saturation | outlines on black mostly | 1.0 | flare 0.5, dissolve 0.5 |
-   | cold | blue to violet, with one pale gold | one colour and outlines | 1.6 | dissolve 0.5, black 0.5 |
-   | rainbow (today's looks) | any hue, as today | as today | 1.0 | flare 0.5, black 0.5 |
-
-   A world chooses only among what the looks and changes can do today, and the dissolve of change 4. With the draft's
-   `places` at 0 (below 0.84 of its slider) nothing changes from today: no world is drawn.
-2. **The first stay is drawn too.** With `places` at 1, the first stay's who is drawn from the wheel, the being and the
-   hall (not the being over the hall), with the world deciding nothing about it. At `places` under 1 it keeps the wheel
-   with the chance of one less `places`, as later stays keep today's turn.
-3. **No hall under 12 folds.** A hall stay (who 2 or 3) has at least 12 folds (`HALL_LEAST_FOLDS`), and at most 16 as
-   today. The wheel and the being keep `foldsOf` as it is.
-4. **A dissolve between places.** A third kind of change, `dissolve`: over the change's ease, the frame is the place
-   before mixed into the place after, the mix following `coverShape`'s rise (0 at the start, 1 at the end), with no
-   flat field. Both places are drawn at once while it lasts, so the frame costs about twice as much for that second.
-   Its ease is twice a flare's (up to 2.4 seconds). Which kind a change takes is drawn from the world's shares.
-5. **The being over a hall shows the hall.** In a stay of the being over the hall, and of the being over the wheel,
-   the being is mixed over what is behind it by its own coverage. Its ground, the parts of its paint that are near
-   black, show the hall or the wheel behind it, at any `face`. Define the coverage from the being's paint (its light, or
-   a mask its drawing already has), and say which in the header. So the being alone (over the wheel) and the being over
-   a hall now differ at `face` 1.
-6. **The header** of `geometry.js` says all of this, and drops the sentence that the two beings draw the same pixels.
+   At short holds several paces give the same count of stays; that is accepted.
+2. **The first stay is drawn too, at the start of the hold.** Before the hold the picture is the wheel, as today. With
+   `places` at 1, stay 0's who is drawn (from its unused draws) from the wheel, the being and the hall, never the being
+   over the hall. Where it is not the wheel, the hold opens with a change from the wheel into it, of the world's kinds,
+   timed as any other change at the start of a stay. With `places` under 1, stay 0 is the wheel, as today. So nothing
+   switches as the slider passes through `places`'s rise.
+3. **No hall under 12 folds.** In `stayValues`, a hall stay (`form` not null) has at least 12 folds
+   (`HALL_LEAST_FOLDS`), and at most 16 as today. `foldsOf`, which the wheel and the being share, is not changed. A hall
+   of 12 folds becomes twice as likely, and a profile with `folds` under 12 has its halls raised to 12.
+4. **A dissolve between places.** A third kind of change, `dissolve`:
+   - Its ease is twice a cover's: `2 * min(1.2, length / 3)` seconds.
+   - Over it, with `x` from 0 to 1, the frame is the place before and the place after drawn whole and mixed in linear
+     light as `a + t * (b - a)`, with `t = smoothstep(0, 1, x)` (0.5 at the middle). There is no flat field.
+   - `placeAt` returns, for a dissolve, `place` as today (the place before until the middle, then the place after),
+     and beside it `other` (the other of the two) and `mix` (the share of the place after). For a flare or black
+     change it returns what it returns today. Tests that compare `.place` whole keep passing.
+   - The frame draws the two places in two passes, each with its own stay's uniforms, and a third pass mixes them into
+     the output. Where both passes give the input (intensity 0, or nothing drawn), the mix gives the input exactly.
+   - Which kind a change takes is drawn from the world's shares (stream 4408, as today's draw). With no world (in a
+     profile whose `places` is above 0, there always is one), it is today's half and half.
+5. **The being shows what is behind it,** in a stay of the being over the wheel or over the hall, and only where
+   `places` is above 0 (so the turns of FX-44 and every frame without places stay as they are). Mix the being over
+   what is behind it by `uFace` times a coverage made from the light of the being's own looked paint: 0 where the paint
+   is near black, 1 where it is lit (a smoothstep over a range of luminance you choose and name in the header). So at
+   `face` 1 the being alone shows the wheel through its dark ground, and the being over a hall shows the hall.
+6. **The words:** the header of `geometry.js`, and the `does` text of the `places` parameter, say all of this. Drop
+   the sentences that the first stay is the wheel, that every change is a flare or black, and that the two beings draw
+   the same pixels.
 
 Not in this order: rooms with volume (vaults, colonnades, stairs); the sound following the places; a way in that
-differs by version; things that float inside a hall; the closed list's own colours (it keeps its own looks, and follows
-the open list's places as today).
+differs by version; things that float inside a hall.
 
 ## The rules
 
 - Intensity 0 is the input unchanged. The same frames, values, seed and version give the same pixels. A redraw gives
   the same pixels.
-- With `places` at 0 every frame is the same as today, pixel for pixel.
-- The closed list follows the open list's places, as `web/tests/closed-eyes.test.mjs` holds today, and its stay and
-  change kind too (it reads the same seed).
-- Tests that pin today's choice of places change in the commit that changes the choice, each with its reason in the
-  commit message. The fact-finder found these: `web/tests/geometry.test.mjs` near line 155 (the first stay is the wheel;
-  this order changes it on purpose) and near line 221; `web/tests/draft-dmt.test.mjs` near lines 613, 634 and 654;
-  `web/tests/closed-eyes.test.mjs` near line 742.
+- With `places` at 0 every frame is the same as today, pixel for pixel. Before you change anything, save the bytes (or
+  hashes) of the frames checks 6 needs, at the commit the branch starts from.
+- The closed list follows the open list's places, stays and change kinds, as `web/tests/closed-eyes.test.mjs` holds
+  for places today, and keeps its own looks.
+- Tests that pin today's choice change in the commit that changes the choice, each with its reason in the commit
+  message. The reader found these: `web/tests/geometry.test.mjs` about line 164 (the first stay is the wheel) and about
+  231 (the cover is 1 at the middle; the kinds are black and flare); `web/tests/draft-dmt.test.mjs` about 611 (a flat
+  field at the middle, seeds 3, 4 and 5), 641 (the cover is 1) and 654; `web/tests/closed-eyes.test.mjs` about 742.
 
 ## Checks
 
-Each test that guards intensity 0 or repeatability must fail when the code it covers is broken: break it, see it fail,
-restore it, and run with `PYTHONDONTWRITEBYTECODE=1`.
+Use the page's API (`window.sensorium.clip` with `sinceTop`, `topLasts`, `version`); `seconds` and `sinceTop` may be
+set apart, so two places can be drawn at the same `seconds`. Each test that guards intensity 0 or repeatability must
+fail when the code it covers is broken: break it, see it fail, restore it, and run with `PYTHONDONTWRITEBYTECODE=1`.
 
-1. **Worlds:** over seeds 1 to 200, each of the five worlds is drawn at least 20 times. A world's looks keep to its
-   hues: over its seeds, every look's three hues lie in the world's range.
-2. **First stays:** over seeds 1 to 200 at `places` 1, the first stay is each of the wheel, the being and the hall at
-   least 40 times, and never the being over the hall. At `places` 0 it is always the wheel.
-3. **Folds:** no hall stay has under 12 folds over seeds 1 to 200.
-4. **Dissolve:** for a seed whose second change is a dissolve, the frame at the middle of the change is neither place's
-   own frame and is not a flat field, and its mean differs from the mean of the two places' frames by under 3 levels.
-   A flare or black change is a flat field at its middle, as today.
-5. **The two beings differ:** at intensity 1 (`face` 1), a frame of the being over the wheel and a frame of the being
-   over a hall, same looks, differ by more than 12 levels on average. Without change 5 they do not.
-6. **Today kept:** at `places` 0, a clip of the draft at 0.8 gives the same pixels as before this order.
+1. **Worlds:** over seeds 1 to 200, each of the five worlds is drawn at least 20 times. Over each world's seeds, every
+   look's three hues lie in the world's range (measured as the rule says), the gold world's looks are all the gold
+   look, and the `ember`, `neon` and `cold` worlds have no gold look.
+2. **First stays:** over seeds 1 to 200 at `places` 1, stay 0 is each of the wheel, the being and the hall at least 40
+   times, and never the being over the hall. At `places` under 1 it is always the wheel. Before the hold the frame is
+   the wheel's whatever the seed.
+3. **Folds:** no hall stay has under 12 folds, over seeds 1 to 200.
+4. **Dissolve:** with a hold of 84 seconds and `visits` 14, find a seed whose second change is a dissolve. At the
+   middle of the change the frame is not a flat field, and it equals, within 2 levels at every pixel, the sRGB encoding
+   of the mean in linear light of the two places' own frames, each drawn at the same `seconds` with `sinceTop` in the
+   middle of its stay. A flare or black change is still a flat field at its middle.
+5. **The two beings differ:** at intensity 1 (`face` 1) and `restyle` 0, find a seed with a stay of the being over the
+   wheel and a stay of the being over the hall. Draw both at the same `seconds` (each with `sinceTop` in its stay). They
+   differ by more than 12 levels on average. Without change 5 they differ by under 2.
+6. **Today kept:** at `places` 0, a run of the draft at 0.8, and a profile with `face` 1 and `visits` above 0 (the turns
+   of FX-44), give the same pixels as the saved frames from before this order.
 7. **Repeatable:** two runs of the same version give the same frames; a redraw gives the same frame.
 
 Breaks to try, each of which must fail a test: the first stay forced back to the wheel (check 2); `HALL_LEAST_FOLDS`
-removed (check 3); the dissolve drawn as a flat field (check 4); the being mixed by `uFace` alone (check 5).
+removed (check 3); the dissolve drawn as a flat field (check 4); the being mixed by `uFace` alone (check 5); change 5
+not gated to `places` (check 6).
 
-**Look** (for the main session; you need only make them): a sheet of versions 0 to 5 of the DMT draft at intensity 1,
-one row a version, one frame at the middle of each of its first six stays, over the forest scene. Use
-`tools/page_clip.mjs` or the page's `clip` with `sinceTop` and `topLasts`, and say how you made it. Give the page flash
-count of a two-minute clip of version 0 at 1 before and after.
+**Look** (for the main session; you need only make them): a sheet of versions 0 to 5 of the DMT draft at intensity 1
+over the forest scene, one row a version, one frame at the middle of each stay of a 120-second hold, up to eight a row,
+each labelled with its world, who and folds. Say how you made it. Give the page flash count of a two-minute clip of
+version 0 at 1 before and after.
 
 ## Documents
 
-- `web/README.md`, the `geometry` row: the worlds, the first stay, the folds of a hall, the dissolve and the being's
-  ground, with their standing.
+- `web/README.md`, the `geometry` row: the worlds, the first stay, the folds of a hall, the dissolve, the being's
+  ground and the new streams, with their standing.
 - `docs/EFFECTS.md`: one line to the same effect.
 - `docs/TESTS.md`: the rows of the test files you change or add.
