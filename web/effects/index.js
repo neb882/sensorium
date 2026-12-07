@@ -41,6 +41,7 @@ import projections from './projections.js';
 import transformations from './transformations.js';
 import tunnel from './tunnel.js';
 import twitches from './twitches.js';
+import objectAlteration from './object-alteration.js';
 
 export default [
   colourEnhancement,
@@ -79,4 +80,5 @@ export default [
   transformations,
   tunnel,
   twitches,
+  objectAlteration,
 ];

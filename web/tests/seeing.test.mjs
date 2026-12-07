@@ -126,6 +126,7 @@ test('with no profile one effect is listed once a slider of it is moved, and the
       apparitions: null,
       geometry: 'https://effectindex.com/effects/geometry',
       'long-shadows': null,
+      'object-alteration': 'https://effectindex.com/effects/object-alteration',
       projections: null,
       transformations: 'https://effectindex.com/effects/transformations',
       tunnel: null,
