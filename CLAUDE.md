@@ -55,7 +55,7 @@ What is built:
 - **A save with the original beside it** (WB-46): a tick box in the Save panel puts the original on the left of a saved
   video or picture.
 - **Sound**, in scope since 2026-12-01. A video's sound is carried to the output unchanged unless a profile's `sound`
-  list changes it. Ten sound effects are built (`docs/SOUND.md`):
+  list changes it. Eleven sound effects are built (`docs/SOUND.md`):
   - `auditory-suppression`;
   - `auditory-distortion`, in four parts: a wavering pitch, a swept comb, echoes and a distant room;
   - `auditory-hallucination`: voices with no words, cut from four public-domain LibriVox readings into grains too
@@ -66,10 +66,12 @@ What is built:
   - `tinnitus`: a low drone or buzz, a whine and crackle;
   - `knocks` and `heartbeat`: sounds added to the room;
   - `auditory-enhancement` (clearer, warmer, wider), `orbit` (circling the head; a mono sound comes out with two
-    channels) and `pulse` (a throb in the level), which change the clip's own sound (AU-17).
+    channels) and `pulse` (a throb in the level), which change the clip's own sound (AU-17);
+  - `static`: a band of noise, held or in bursts, whose band can climb along the slider (AU-22, guessed; no draft uses
+    it yet).
 - **Sound in the page.** The page plays a profile's `sound` list over a chosen video's sound, under the loudness guard,
   with a tick box that turns it off, and puts it in a saved video (WB-28, `web/README.md`, "Sound"). The page's five
-  drafts use nine of the ten between them, all but `auditory-misinterpretation`. The page reads the four readings only when a profile's voices or misheard phrases
+  drafts use nine of the eleven between them, all but `auditory-misinterpretation` and `static`. The page reads the four readings only when a profile's voices or misheard phrases
   can be heard (`amount` above 0 somewhere), and with none it leaves every phrase out.
 
 ## Start here
@@ -86,7 +88,7 @@ What is built:
   agents. It is adapted from the owner's source-VOIP-converter7 and fitbash repositories, and it says which
   files of theirs to read.
 - `docs/EFFECTS.md`: what the Effect Index says about each visual effect, which are built, and how to add one.
-- `docs/SOUND.md`: what the Effect Index says about each auditory effect. Ten are built, `auditory-suppression`, `auditory-distortion` (a wavering pitch, a swept comb, echoes and a distant room), voices with no words (`auditory-hallucination`), the clip's own sound heard as wordless speech (`auditory-misinterpretation`), `tinnitus` (a drone, a whine and crackle), `knocks` and `heartbeat`, and `auditory-enhancement`, `orbit` and `pulse`.
+- `docs/SOUND.md`: what the Effect Index says about each auditory effect. Eleven are built, `auditory-suppression`, `auditory-distortion` (a wavering pitch, a swept comb, echoes and a distant room), voices with no words (`auditory-hallucination`), the clip's own sound heard as wordless speech (`auditory-misinterpretation`), `tinnitus` (a drone, a whine and crackle), `knocks` and `heartbeat`, `auditory-enhancement`, `orbit` and `pulse`, and `static` (a band of noise).
 - `docs/SUBSTANCES.md`: what PsychonautWiki says about the first four substances and its named dose ranges, and
   what it and clinical sources say about deliriants as a class, which has one profile, "Deliriants".
 - `docs/REFERENCES.md`: the reference videos the owner supplied, what a description of each says is on screen
@@ -107,7 +109,7 @@ What is built:
   per effect, `warp.py` the read of a picture at shifted points that every pixel-moving effect uses, `synth.py` the test
   pictures, `lattice.py` the whole-number hash and the lattice surfaces that effects draw from, `flash.py` the count of flashing
   (the luminance of blocks, the swings, the figures a clip comes to, and `Counter`, which `render` feeds as it writes), `cli.py` the command line,
-  `sound/` the sound effect list (ten built, one file each in `effects/`: `auditory_suppression.py`, `auditory_distortion.py`, in four parts, `auditory_hallucination.py`, `auditory_misinterpretation.py`, `tinnitus.py`, `knocks.py`, `heartbeat.py`, `auditory_enhancement.py`, `orbit.py` and `pulse.py`), the loudness guard (`guard.py`, with its step for held high tones), a profile's values over a clip's
+  `sound/` the sound effect list (eleven built, one file each in `effects/`: `auditory_suppression.py`, `auditory_distortion.py`, in four parts, `auditory_hallucination.py`, `auditory_misinterpretation.py`, `tinnitus.py`, `knocks.py`, `heartbeat.py`, `auditory_enhancement.py`, `orbit.py`, `pulse.py` and `static.py`), the loudness guard (`guard.py`, with its step for held high tones), a profile's values over a clip's
   sound with `render_sound` (`render.py`) and test sounds made in code (`synth.py`). `io.py` reads a file's sound (`read_sound`) and writes changed sound (`write_video(..., sound_samples=...)`).
 
 ## Commands
@@ -117,7 +119,7 @@ uv sync --locked          # install the versions on record in uv.lock
 uv run pytest             # every test, side by side on every core (pytest-xdist, `-n auto`); about 42 seconds for the "Tests" step on CI's four cores and about 75 on the shared machine (2026-12-02); needs ffmpeg
 uv run pytest -n 0        # the same tests on one core: about 125 to 140 seconds; use it to read a failure's output in order or to debug
 uv run sensorium effects  # the effects, their parameters and ranges
-uv run sensorium effects --sound   # the sound effects (ten built); add --json for the list as JSON. They are never in web/effects.json
+uv run sensorium effects --sound   # the sound effects (eleven built); add --json for the list as JSON. They are never in web/effects.json
 uv run sensorium loudness out.mkv --against in.mkv   # measure a written file's sound against its input's caps; ends with status 1 if it is louder, 2 if either has no sound
 uv run sensorium effects --json --output web/effects.json          # the list the page reads; this command is the only thing that writes the file
 uv run sensorium inspect out.mkv --against in.mkv -o sheet.jpg --label "profile and intensity"   # one picture for a reader who cannot play the clip (TL-04): frames of input over output, spectrograms, levels with the input's caps, and the figures of `loudness` and `flash`; not a render, it moves no pixel. A .jpg keeps the frames' colours; a .png over 400,000 bytes cuts them to a few a row and says so, and a near-grey frame then shows flat patches that are not in the clip
