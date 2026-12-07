@@ -3,7 +3,7 @@
 // HK-03 when the owner lifted the flash cap (CLAUDE.md, "Flashing is warned of, not capped").
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import geometry, { speeds, MAX_SWINGS, HELD_SWINGS, lookOf, looksAt, LOOK_FADE, MORPH_RATES, cellThreshold, turnOf, placeAt, placesOf, staysOf, foldsOf, FOLD_FACTORS, WHOS, COVERS } from '../effects/geometry.js';
+import geometry, { speeds, MAX_SWINGS, HELD_SWINGS, lookOf, looksAt, LOOK_FADE, MORPH_RATES, cellThreshold, turnOf, placeAt, placesOf, staysOf, foldsOf, FOLD_FACTORS, WHOS, COVERS, worldOf, stayCountOf, changeKind } from '../effects/geometry.js';
 
 test('the speeds are slowed together so that no point swings more than 1.5 times a second, whatever is asked', () => {
   assert.ok(HELD_SWINGS <= MAX_SWINGS);
@@ -153,6 +153,8 @@ test('FX-49: places runs 0 to 1 from 0 and is steady, and at places 0 or visits 
 });
 
 test('FX-49: over seeds 1 to 200 and a hold of 56 seconds in stays of 14, the seed chooses the places as the order asks', () => {
+  // FX-57: the first stay is drawn too at places 1 (never the being over the hall), and the count of stays follows the
+  // world's pace (stayCountOf).
   const values = { places: 1, visits: 14 };
   const whoCount = [0, 0, 0, 0];
   const familyCount = [0, 0, 0, 0];
@@ -160,10 +162,11 @@ test('FX-49: over seeds 1 to 200 and a hold of 56 seconds in stays of 14, the se
   let after = 0;
   let halls = 0;
   for (let seed = 1; seed <= 200; seed++) {
-    const list = placesOf(seed, 1, 4);
-    assert.equal(list[0].who, 0, `seed ${seed}: the first stay is the wheel alone`);
-    assert.equal(list[0].factor, 1, `seed ${seed}: the first stay keeps the profile's folds`);
-    for (let n = 1; n < 4; n++) {
+    const count = stayCountOf(14, 56, worldOf(seed));
+    const list = placesOf(seed, 1, count);
+    assert.notEqual(list[0].who, 3, `seed ${seed}: the first stay is the being over the hall`);
+    if (list[0].who === 0) assert.equal(list[0].factor, 1, `seed ${seed}: a first stay of the wheel keeps the profile's folds`);
+    for (let n = 1; n < count; n++) {
       assert.notEqual(list[n].who, list[n - 1].who, `seed ${seed}: stays ${n - 1} and ${n} have the same who`);
       // A being hides what is behind it, so a being after a being would be a cover over no change of place.
       assert.ok(!(list[n].who % 2 === 1 && list[n - 1].who % 2 === 1), `seed ${seed}: stays ${n - 1} and ${n} are both a being`);
@@ -175,12 +178,12 @@ test('FX-49: over seeds 1 to 200 and a hold of 56 seconds in stays of 14, the se
       }
     }
     if (seed <= 20) orders.add(list.map((p) => p.who).join(''));
-    const lengths = staysOf(seed, 1, 4, 56);
+    const lengths = staysOf(seed, 1, count, 56);
     assert.ok(Math.abs(lengths.reduce((a, b) => a + b, 0) - 56) < 1e-3, `seed ${seed}: the stays add up to ${lengths.reduce((a, b) => a + b, 0)}`);
-    for (const l of lengths) assert.ok(l >= 0.5 * 14 && l <= 1.7 * 14, `seed ${seed}: a stay of ${l} seconds`);
+    for (const l of lengths) assert.ok(l >= 0.5 * (56 / count) && l <= 1.7 * (56 / count), `seed ${seed}: a stay of ${l} seconds of ${count}`);
     // The stays that placeAt walks are the ones placesOf and staysOf give.
     let start = 0;
-    for (let n = 0; n < 4; n++) {
+    for (let n = 0; n < count; n++) {
       const middle = placeAt(values, { sinceTop: start + lengths[n] / 2, topLasts: 56 }, seed);
       assert.deepEqual(middle.place, list[n], `seed ${seed}: the middle of stay ${n}`);
       assert.equal(middle.cover, 0);
@@ -218,33 +221,60 @@ test('FX-49: below places 1 a stay keeps today\'s turn and factor more often, an
   assert.ok(ones > 0.75 * total, `${ones} of ${total} stays kept a factor of 1`);
 });
 
-test('FX-49: a change is covered from the start of a stay for min(1.2, a third of the stay), whole at its middle, where the place switches', () => {
+test('FX-49: a flare or black change is covered from the start of a stay for min(1.2, a third of the stay), whole at its middle, where the place switches; FX-57: a dissolve takes twice that, with no cover', () => {
+  // FX-57 changed this test: the kinds are now drawn from the world's shares, a dissolve among them, and stay 0 opens with a
+  // change from the wheel where it is not the wheel.
   const values = { places: 1, visits: 14 };
-  for (const seed of [3, 4, 5]) {
-    const lengths = staysOf(seed, 1, 4, 56);
-    const list = placesOf(seed, 1, 4);
-    let start = lengths[0];
-    for (let n = 1; n < 4; n++) {
-      const ease = Math.min(1.2, lengths[n] / 3);
+  const seen = { flare: 0, black: 0, dissolve: 0 };
+  for (const seed of [3, 4, 5, 6, 7, 8, 9, 10]) {
+    const world = worldOf(seed);
+    const count = stayCountOf(14, 56, world);
+    const lengths = staysOf(seed, 1, count, 56);
+    const list = placesOf(seed, 1, count);
+    const WHEEL = { who: 0, factor: 1, form: null, inwardSign: 1, turnSign: 1 };
+    let start = 0;
+    for (let n = 0; n < count; n++) {
+      const before = n === 0 ? WHEEL : list[n - 1];
+      const changes = JSON.stringify(before) !== JSON.stringify(list[n]);
+      start += n === 0 ? 0 : lengths[n - 1];
+      if (!changes) continue;
+      const kind = changeKind(seed, n, world);
+      assert.equal(kind, placeAt(values, { sinceTop: start + 0.05, topLasts: 56 }, seed).kind);
+      seen[kind] += 1;
+      const cover = Math.min(1.2, lengths[n] / 3);
+      const ease = kind === 'dissolve' ? 2 * cover : cover;
       const at = (into) => placeAt(values, { sinceTop: start + into, topLasts: 56 }, seed);
-      assert.equal(at(ease / 2).cover, 1, `seed ${seed}, stay ${n}: the middle of the change is not covered whole`);
-      assert.deepEqual(at(ease / 2 - 0.01).place, list[n - 1], 'before the middle the old place');
-      assert.deepEqual(at(ease / 2 + 0.01).place, list[n], 'after the middle the new place');
-      assert.equal(at(ease + 0.01).cover, 0, 'the cover is over by the end of the ease');
-      assert.ok(at(0.1 * ease).cover > 0 && at(0.1 * ease).cover < 1);
-      start += lengths[n];
+      assert.deepEqual(at(ease / 2 - 0.01).place, before, `seed ${seed}, stay ${n}: before the middle the old place`);
+      assert.deepEqual(at(ease / 2 + 0.01).place, list[n], `seed ${seed}, stay ${n}: after the middle the new place`);
+      assert.equal(at(ease + 0.01).cover, 0, 'the change is over by the end of the ease');
+      assert.equal(at(ease + 0.01).other, undefined, 'the dissolve is over by the end of the ease');
+      if (kind === 'dissolve') {
+        assert.equal(at(ease / 2).cover, 0, `seed ${seed}, stay ${n}: a dissolve has no cover`);
+        near(at(ease / 2).mix, 0.5, `seed ${seed}, stay ${n}: the mix at the middle of a dissolve`);
+        assert.deepEqual(at(ease / 2 - 0.01).other, list[n], 'before the middle the other is the place after');
+        assert.deepEqual(at(ease / 2 + 0.01).other, before, 'after the middle the other is the place before');
+        assert.ok(at(0.1 * ease).mix > 0 && at(0.1 * ease).mix < 0.1);
+      } else {
+        assert.equal(at(ease / 2).cover, 1, `seed ${seed}, stay ${n}: the middle of the change is not covered whole`);
+        assert.equal(at(ease / 2).other, undefined, 'a flare or black change mixes nothing');
+        assert.ok(at(0.1 * ease).cover > 0 && at(0.1 * ease).cover < 1);
+      }
     }
-    // Before the hold the first stay, uncovered; from its end on the last stay holds.
-    assert.deepEqual(placeAt(values, { sinceTop: -3, topLasts: 56 }, seed), { place: list[0], number: 0, cover: 0, coverColour: COVERS.black });
-    assert.deepEqual(placeAt(values, { sinceTop: 80, topLasts: 56 }, seed).place, list[3]);
+    // Before the hold the wheel, uncovered; from its end on the last stay holds.
+    assert.deepEqual(placeAt(values, { sinceTop: -3, topLasts: 56 }, seed), { place: WHEEL, number: 0, cover: 0, coverColour: COVERS.black, world });
+    assert.deepEqual(placeAt(values, { sinceTop: 80, topLasts: 56 }, seed).place, list[count - 1]);
     assert.equal(placeAt(values, { sinceTop: 80, topLasts: 56 }, seed).cover, 0);
   }
-  // Both covers are used, and with no topLasts every stay is visits seconds long.
+  for (const [kind, c] of Object.entries(seen)) assert.ok(c > 0, `no change of kind ${kind} in these seeds: ${JSON.stringify(seen)}`);
+  // With no topLasts every stay is visits seconds long.
   const kinds = new Set();
-  for (let seed = 1; seed <= 20; seed++) kinds.add(placeAt(values, { sinceTop: 14 + 0.6 }, seed).kind);
-  assert.deepEqual([...kinds].sort(), ['black', 'flare']);
-  assert.equal(placeAt(values, { sinceTop: 14 + 0.6 }, 9).cover, 1);
-  assert.equal(placeAt(values, { sinceTop: 28 + 0.6 }, 9).cover, 1);
+  for (let seed = 1; seed <= 20; seed++) {
+    const got = placeAt(values, { sinceTop: 14 + 0.6 }, seed);
+    kinds.add(got.kind);
+    if (got.kind === 'flare' || got.kind === 'black') assert.equal(got.cover, JSON.stringify(placesOf(seed, 1, 2)[0]) === JSON.stringify(placesOf(seed, 1, 2)[1]) ? 0 : 1);
+    else assert.equal(got.cover, 0);
+  }
+  assert.deepEqual([...kinds].sort(), ['black', 'dissolve', 'flare']);
 });
 
 test('FX-49: the same seed, values and info give the same place twice', () => {

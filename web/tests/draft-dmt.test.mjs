@@ -14,7 +14,7 @@ import path from 'node:path';
 import { serve, launch, openPage, uv, readPng, tempFolder, ROOT } from './support.mjs';
 import { pageRender, ready, compare, samePixels, differentPixels, pictureArgs } from './pagetools.mjs';
 import { draftTests } from './drafttools.mjs';
-import { placeAt, placesOf, staysOf, foldsOf, WHOS } from '../effects/geometry.js';
+import { placeAt, placesOf, staysOf, stayValues, worldOf, stayCountOf, changeKind, WHOS } from '../effects/geometry.js';
 import { versionSeed } from '../lib/seed.js';
 
 /** FX-49: geometry's place in the draft's list, which its version seed is made from. */
@@ -592,9 +592,10 @@ function middleDifference(a, b) {
   return total / count;
 }
 
-/** FX-49: the starts and lengths of the stays of a hold of `lasts` seconds in stays of `visits`, for a seed at places 1. */
+/** FX-49: the starts and lengths of the stays of a hold of `lasts` seconds in stays of `visits`, for a seed at places 1.
+ *  FX-57: the count of stays follows the seed's world's pace. */
 function stays(seed, visits, lasts) {
-  const count = Math.max(2, Math.round(lasts / visits));
+  const count = stayCountOf(visits, lasts, worldOf(seed));
   const lengths = staysOf(seed, 1, count, lasts);
   const starts = lengths.map((_, n) => lengths.slice(0, n).reduce((a, b) => a + b, 0));
   return { lengths, starts, list: placesOf(seed, 1, count) };
@@ -610,25 +611,34 @@ test('FX-49: places 0 and places left out draw the same pixels, at three moments
   }
 });
 
-test('FX-49: at places 1 the middle of each change is one flat field, and half a stay later a stay with the wheel or the being is not', async () => {
+test('FX-49: at places 1 the middle of each flare or black change is one flat field, and half a stay later a stay with the wheel or the being is not; FX-57: the middle of a dissolve is not flat', async () => {
+  // FX-57 changed this test: a change may now be a dissolve, which has no flat field, and the count of stays follows the
+  // world's pace, so the changes are walked as the list has them, over more seeds.
   const report = [];
-  for (const seed of [3, 4, 5]) {
+  const kinds = new Set();
+  for (const seed of [3, 4, 5, 6]) {
     const { lengths, starts, list } = stays(seed, 14, 56);
-    for (let n = 1; n < 4; n++) {
-      const middle = starts[n] + Math.min(1.2, lengths[n] / 3) / 2;
-      const covered = await drawGeometry(session.page, pictures.scene, { ...PLACES, places: 1 }, middle + 4, seed, { sinceTop: middle, topLasts: 56 });
-      const flat = spread(covered);
-      report.push(`seed ${seed} stay ${n} (${WHOS[list[n].who]}): ${flat.toFixed(1)}`);
-      assert.ok(flat < 6, `seed ${seed}, the change into stay ${n}: a spread of ${flat.toFixed(1)} levels`);
+    for (let n = 1; n < list.length; n++) {
+      if (JSON.stringify(list[n]) === JSON.stringify(list[n - 1])) continue;
+      const kind = changeKind(seed, n, worldOf(seed));
+      kinds.add(kind);
+      const cover = Math.min(1.2, lengths[n] / 3);
+      const middle = starts[n] + (kind === 'dissolve' ? cover : cover / 2);
+      const got = await drawGeometry(session.page, pictures.scene, { ...PLACES, places: 1 }, middle + 4, seed, { sinceTop: middle, topLasts: 56 });
+      const flat = spread(got);
+      report.push(`seed ${seed} stay ${n} (${WHOS[list[n].who]}, ${kind}): ${flat.toFixed(1)}`);
+      if (kind === 'dissolve') assert.ok(flat > 20, `seed ${seed}, the dissolve into stay ${n}: a spread of ${flat.toFixed(1)} levels`);
+      else assert.ok(flat < 6, `seed ${seed}, the change into stay ${n}: a spread of ${flat.toFixed(1)} levels`);
       if (list[n].who !== 2) {
-        const later = middle + lengths[n] / 2;
+        const later = starts[n] + lengths[n] / 2;
         const open = spread(await drawGeometry(session.page, pictures.scene, { ...PLACES, places: 1 }, later + 4, seed, { sinceTop: later, topLasts: 56 }));
-        report.push(`  half a stay later: ${open.toFixed(1)}`);
-        assert.ok(open > 40, `seed ${seed}, half a stay after the change into stay ${n} (${WHOS[list[n].who]}): a spread of ${open.toFixed(1)} levels`);
+        report.push(`  the middle of the stay: ${open.toFixed(1)}`);
+        assert.ok(open > 40, `seed ${seed}, the middle of stay ${n} (${WHOS[list[n].who]}): a spread of ${open.toFixed(1)} levels`);
       }
     }
   }
   console.log(report.join('\n'));
+  assert.ok(kinds.has('dissolve') && kinds.size >= 2, `the kinds met: ${[...kinds]}`);
 });
 
 test('FX-49: the same seed, values and info draw the same pixels twice at places 1', async () => {
@@ -651,16 +661,18 @@ test('FX-49: the draft at intensity 0 is the input at the middle of a change, an
   samePixels(await drawGeometry(session.page, pictures.scene, none, middle + 4, seed, { sinceTop: middle, topLasts: 56 }), pictures.scene, 'geometry with nothing drawn covered the frame');
 });
 
-test('FX-49: two versions of the draft whose third stays have different whos differ at the middle of the third stay', async () => {
+test('FX-49: two versions of the draft whose last stays have different whos differ at the middle of the last stay', async () => {
+  // FX-57 changed this test from the third stay to the last: at a world's pace a hold of 56 seconds can have two stays.
   const of = (version) => {
     const seed = versionSeed(version, GEOMETRY_PLACE, 'geometry');
     const { lengths, starts, list } = stays(seed, 14, 56);
-    return { version, who: list[2].who, middle: starts[2] + lengths[2] / 2 };
+    const n = list.length - 1;
+    return { version, who: list[n].who, middle: starts[n] + lengths[n] / 2 };
   };
   const first = of(0);
   let other = null;
   for (let v = 1; v < 40 && !other; v++) if (of(v).who !== first.who) other = of(v);
-  assert.ok(other, 'no version up to 39 has another who in its third stay');
+  assert.ok(other, 'no version up to 39 has another who in its last stay');
   const draw = ({ version, middle }) => pageRender(session.page, pictures.scene, profile, 1, undefined, { seconds: middle + 4, sinceTop: middle, topLasts: 56, version, allowFlicker: true });
   const difference = middleDifference(await draw(first), await draw(other));
   console.log(`versions ${first.version} (${WHOS[first.who]}) and ${other.version} (${WHOS[other.who]}): ${difference.toFixed(1)} levels apart`);
@@ -788,7 +800,7 @@ test('a spiral hall whose arms are not a multiple of 3 keeps each arm\'s colour 
   for (let seed = 1; seed < 2000 && !found; seed++) {
     const { lengths, starts, list } = stays(seed, 14, 56);
     for (let n = 1; n < list.length && !found; n++) {
-      const folds = foldsOf(HALL.folds, list[n].factor);
+      const folds = stayValues(HALL, list[n]).folds;
       if (list[n].who === 2 && list[n].form === 2 && folds % 3 !== 0) found = { seed, n, folds, middle: starts[n] + lengths[n] / 2 };
     }
   }

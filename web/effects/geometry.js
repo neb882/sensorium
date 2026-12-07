@@ -176,8 +176,44 @@ export function turnOf(values, info) {
 
 /** FX-49: the hash's streams for the places at the top: 4400 whether a stay's who is chosen, 4401 which who, 4402
  *  whether its cells are chosen, 4403 which factor, 4404 the hall's family, 4405 and 4406 the signs of `inward` and
- *  `turn`, 4407 the stay's share of the hold, 4408 the cover of the change into the stay. */
+ *  `turn`, 4407 the stay's share of the hold, 4408 the kind of the change into the stay. FX-57: 4409 the run's world
+ *  (`worldOf`). */
 export const PLACE_STREAM = 4400;
+
+/** FX-57: the hash's stream for the world of a run (`worldOf`). */
+export const WORLD_STREAM = 4409;
+
+/**
+ * FX-57: the worlds a version's top can be, one drawn for the whole run from the place seed (`worldOf`). Every figure is
+ * guessed. Each sets:
+ * - its looks (`lookOf`, the open list only): `hues`, the range in turns (0 red, 1/12 orange, 1/6 yellow, 1/3 green, 2/3
+ *   blue, 3/4 violet) that all three of a look's hues lie in, or 'apart' for three a third of a turn apart at any base;
+ *   `saturation`, the range a look's saturation is drawn from; `styles`, the shares of filled, outlines on black and one
+ *   colour; `gold`, 'always' (every look is the fixed gold look) or 'never'. A world with `today` true takes today's looks.
+ * - its `pace`: a stay lasts about `visits` times this (`stayCountOf`).
+ * - its `changes`: the shares of the three kinds of change of place, a flare, a fall to black and a dissolve (`coveredAt`).
+ */
+export const WORLDS = [
+  { name: 'gold', gold: 'always', styles: [0.5, 0.5, 0], pace: 1.4, changes: { flare: 0, black: 0.25, dissolve: 0.75 } },
+  { name: 'ember', hues: [-0.04, 0.12], saturation: [0.8, 1], styles: [0.7, 0.2, 0.1], gold: 'never', pace: 1.2, changes: { flare: 0.25, black: 0, dissolve: 0.75 } },
+  { name: 'neon', hues: 'apart', saturation: [1, 1], styles: [0.1, 0.8, 0.1], gold: 'never', pace: 0.8, changes: { flare: 0.5, black: 0, dissolve: 0.5 } },
+  { name: 'cold', hues: [0.55, 0.78], saturation: [0.8, 1], styles: [0.2, 0.4, 0.4], gold: 'never', pace: 1.6, changes: { flare: 0, black: 0.5, dissolve: 0.5 } },
+  { name: 'rainbow', today: true, pace: 1.0, changes: { flare: 0.5, black: 0.5, dissolve: 0 } },
+];
+
+/** FX-57: the world of a run, from the place seed alone: one of WORLDS, each about one run in five. Pure. */
+export function worldOf(seed) {
+  return WORLDS[Math.min(WORLDS.length - 1, Math.floor((grainHash(0, 0, 0, seed, WORLD_STREAM) / 4294967296) * WORLDS.length))];
+}
+
+/** FX-57: the count of stays of a hold of `lasts` seconds, for stays of about `visits` seconds at a world's pace (1 with
+ *  no world): max(2, round(lasts / (visits * pace))). */
+export function stayCountOf(visits, lasts, world = null) {
+  return Math.max(2, Math.round(lasts / (visits * (world?.pace ?? 1))));
+}
+
+/** FX-57: the least folds of a hall stay (guessed): a hall of 8 folds looked sparse (the second model's reply 045). */
+export const HALL_LEAST_FOLDS = 12;
 
 /** FX-49: who is there in a place: the wheel alone, the being over the wheel, the hall alone, the being over the hall. */
 export const WHOS = ['wheel', 'being', 'hall', 'being over hall'];
@@ -190,6 +226,13 @@ export const SHARE_RANGE = [0.7, 1.4];
 
 /** FX-49: the two covers' flat colours in linear light: a yellow-white flare and black (guessed). */
 export const COVERS = { flare: [1.0, 0.86, 0.5], black: [0, 0, 0] };
+
+/** FX-57: the kinds of change of place, in the order their shares are counted (`coveredAt`). */
+export const CHANGES = ['flare', 'black', 'dissolve'];
+
+/** FX-57: the light of the being's own looked paint (linear luminance) under which it shows what is behind it and over
+ *  which it covers it whole, at `face` 1 (guessed). Between, a smoothstep. */
+export const BEING_GROUND = [0.03, 0.3];
 
 /** FX-49: `folds` times a factor, to the nearest even whole number from 4 to 16, a tie going down. A factor of 1 keeps
  *  the profile's own `folds` (rounded as the shader rounds it), so that a stay with factor 1 draws today's cells. */
@@ -206,7 +249,10 @@ export function foldsOf(folds, factor) {
  *  factor is one of the four with a chance of `places`, otherwise 1. Pure. */
 export function placesOf(seed, places, count) {
   const at = (n, k) => grainHash(n, 0, 0, seed, PLACE_STREAM + k) / 4294967296;
-  const out = [{ who: 0, factor: 1, form: null, inwardSign: 1, turnSign: 1 }];
+  // FX-57: at `places` 1 stay 0's who is drawn too, from the wheel, the being and the hall (never the being over the hall);
+  // a stay 0 that is not the wheel takes its cells, family and signs from its own draws, as any other stay does.
+  const first = places >= 1 ? Math.min(2, Math.floor(at(0, 1) * 3)) : 0;
+  const out = [first === 0 ? { ...FIRST_PLACE } : drawnPlace(at, 0, first, places)];
   for (let n = 1; n < count; n++) {
     const before = out[n - 1].who;
     let who = n % 2;
@@ -216,17 +262,25 @@ export function placesOf(seed, places, count) {
       const others = before % 2 === 1 ? [0, 2] : [0, 1, 2, 3].filter((w) => w !== before);
       who = others[Math.min(others.length - 1, Math.floor(at(n, 1) * others.length))];
     }
-    const factor = at(n, 2) < places ? FOLD_FACTORS[Math.min(3, Math.floor(at(n, 3) * 4))] : 1;
-    const hall = who >= 2;
-    out.push({
-      who,
-      factor,
-      form: hall ? Math.min(3, Math.floor(at(n, 4) * 4)) : null,
-      inwardSign: hall && at(n, 5) < 0.5 ? -1 : 1,
-      turnSign: hall && at(n, 6) < 0.5 ? -1 : 1,
-    });
+    out.push(drawnPlace(at, n, who, places));
   }
   return out;
+}
+
+/** FX-57: the place before the hold, and stay 0's below `places` 1: the wheel alone with the profile's own values. */
+const FIRST_PLACE = { who: 0, factor: 1, form: null, inwardSign: 1, turnSign: 1 };
+
+/** FX-49: stay n's place for a who, its factor, family and signs from the stay's own draws (`at`). */
+function drawnPlace(at, n, who, places) {
+  const factor = at(n, 2) < places ? FOLD_FACTORS[Math.min(3, Math.floor(at(n, 3) * 4))] : 1;
+  const hall = who >= 2;
+  return {
+    who,
+    factor,
+    form: hall ? Math.min(3, Math.floor(at(n, 4) * 4)) : null,
+    inwardSign: hall && at(n, 5) < 0.5 ? -1 : 1,
+    turnSign: hall && at(n, 6) < 0.5 ? -1 : 1,
+  };
 }
 
 /** FX-49: the lengths of the stays of a hold of `lasts` seconds cut into `count` stays: each share is drawn from
@@ -248,6 +302,8 @@ const samePlace = (a, b) => a.who === b.who && a.factor === b.factor && a.form =
 export function stayValues(values, place) {
   const out = { ...values, folds: foldsOf(values.folds, place.factor) };
   if (place.form !== null) {
+    // FX-57: a hall has at least HALL_LEAST_FOLDS folds, and at most 16 as foldsOf gives.
+    out.folds = Math.min(16, Math.max(HALL_LEAST_FOLDS, out.folds));
     out.form = place.form;
     out.inward = values.inward * place.inwardSign;
     out.turn = values.turn * place.turnSign;
@@ -266,55 +322,89 @@ export function coverShape(x) {
 }
 
 /** FX-49: the place to draw in a frame and the cover over it, from the profile's values, the frame's `info` and the
- *  seed (`info.placeSeed` where it is a whole number, FX-50, else the instance's own). Returns null at `places` 0 or `visits` 0 (today's turns hold). Otherwise `place` (as placesOf gives it), the
- *  stay's `number`, `cover` (0 to 1), `coverColour` (linear), and `plan`, the stays' starts and lengths (null with no
- *  `topLasts`). Before the hold it is the first stay with no cover; from the end of the hold the last stay holds. */
+ *  seed (`info.placeSeed` where it is a whole number, FX-50, else the instance's own). Returns null at `places` 0 or
+ *  `visits` 0 (today's turns hold). Otherwise `place` (as placesOf gives it), the stay's `number`, `cover` (0 to 1),
+ *  `coverColour` (linear), the change's `kind` where there is one, and FX-57's `world` (worldOf the seed). In a dissolve
+ *  (FX-57) it also gives `other`, the other of the two places, and `mix`, the share of the place after. Before the hold it
+ *  is the wheel with no cover; from the end of the hold the last stay holds. With `topLasts` the hold is cut into
+ *  `stayCountOf` stays at the world's pace; without it each stay lasts `visits` seconds. */
 export function placeAt(values, info, ownSeed) {
   // FX-50: the closed list's geometry draws its places from the open list's seed, which its info carries (seed 0 is a seed).
   const seed = Number.isInteger(info?.placeSeed) ? info.placeSeed : ownSeed;
   const places = Math.min(1, Math.max(0, values.places ?? 0));
   const visits = values.visits ?? 0;
   if (!(places > 0) || !(visits > 0)) return null;
+  const world = worldOf(seed);
   const since = given(info?.sinceTop) ? info.sinceTop : null;
   const lasts = given(info?.topLasts) && info.topLasts >= 0.1 ? info.topLasts : null;
   const seconds = given(info?.seconds) ? info.seconds : 0;
-  const plain = (place, number) => ({ place, number, cover: 0, coverColour: COVERS.black });
+  const plain = (place, number) => ({ place, number, cover: 0, coverColour: COVERS.black, world });
   let number, start, length, count = null;
   if (lasts !== null) {
-    count = Math.max(2, Math.round(lasts / visits));
+    count = stayCountOf(visits, lasts, world);
     const clock = since !== null ? since : seconds + 1.5 * (lasts / count);
-    if (clock < 0) return plain(placesOf(seed, places, 1)[0], 0);
+    if (clock < 0) return plain({ ...FIRST_PLACE }, 0);
     const lengths = staysOf(seed, places, count, lasts);
     if (clock >= lasts) return plain(placesOf(seed, places, count)[count - 1], count - 1);
     number = 0;
     start = 0;
     while (number < count - 1 && clock >= start + lengths[number]) start += lengths[number++];
     length = lengths[number];
-    return coveredAt(seed, places, number, clock - start, length);
+    return coveredAt(seed, places, world, number, clock - start, length);
   }
   const clock = since !== null ? since : seconds + 1.5 * visits;
-  if (clock < 0) return plain(placesOf(seed, places, 1)[0], 0);
+  if (clock < 0) return plain({ ...FIRST_PLACE }, 0);
   number = Math.floor(clock / visits);
-  return coveredAt(seed, places, number, clock - number * visits, visits);
+  return coveredAt(seed, places, world, number, clock - number * visits, visits);
 }
 
-/** FX-49: the place and cover `into` seconds into stay `number`, which lasts `length` seconds. */
-function coveredAt(seed, places, number, into, length) {
+/** FX-57: the world whose looks a frame takes: the place's world in the open list (a frame whose info carries no place
+ *  seed), and none behind the eyelids (the closed list keeps its own looks) or with no place. */
+export function lookWorldOf(at, info) {
+  return at && !Number.isInteger(info?.placeSeed) ? at.world : null;
+}
+
+/** FX-57: the kind of the change into stay `number`: drawn from the world's shares of CHANGES (stream 4408), or with no
+ *  world a flare or a fall to black, half and half (FX-49). */
+export function changeKind(seed, number, world = null) {
+  const u = grainHash(number, 0, 0, seed, PLACE_STREAM + 8) / 4294967296;
+  if (!world) return u < 0.5 ? 'flare' : 'black';
+  let sum = 0;
+  for (const kind of CHANGES) {
+    sum += world.changes[kind];
+    if (u < sum) return kind;
+  }
+  // Rounding left u at or over the sum: the last kind with a share.
+  return CHANGES.filter((kind) => world.changes[kind] > 0).at(-1);
+}
+
+/** FX-49: the place and cover `into` seconds into stay `number`, which lasts `length` seconds. FX-57: stay 0 opens with a
+ *  change from the wheel where it is not the wheel; a dissolve's ease is twice a cover's, and over it `other` and `mix`
+ *  say what is mixed in. */
+function coveredAt(seed, places, world, number, into, length) {
   const list = placesOf(seed, places, number + 1);
   const now = list[number];
-  if (number === 0) return { place: now, number, cover: 0, coverColour: COVERS.black };
-  const before = list[number - 1];
-  const ease = Math.min(1.2, length / 3);
-  const x = into / ease;
+  const before = number === 0 ? FIRST_PLACE : list[number - 1];
   const changes = !samePlace(now, before);
-  const kind = grainHash(number, 0, 0, seed, PLACE_STREAM + 8) / 4294967296 < 0.5 ? 'flare' : 'black';
-  return {
-    place: x < 0.5 ? before : now,
-    number: x < 0.5 ? number - 1 : number,
-    cover: changes ? coverShape(x) : 0,
-    coverColour: COVERS[kind],
+  if (number === 0 && !changes) return { place: now, number, cover: 0, coverColour: COVERS.black, world };
+  const kind = changeKind(seed, number, world);
+  const cover = Math.min(1.2, length / 3);
+  const ease = kind === 'dissolve' ? 2 * cover : cover;
+  const x = into / ease;
+  const shown = x < 0.5 ? before : now;
+  const out = {
+    place: shown,
+    number: x < 0.5 ? Math.max(0, number - 1) : number,
+    cover: changes && kind !== 'dissolve' ? coverShape(x) : 0,
+    coverColour: COVERS[kind === 'flare' ? 'flare' : 'black'],
     kind,
+    world,
   };
+  if (kind === 'dissolve' && changes && x > 0 && x < 1) {
+    out.other = x < 0.5 ? now : before;
+    out.mix = x * x * (3 - 2 * x);
+  }
+  return out;
 }
 
 // A colour from a hue (0 to 1), a saturation and a value, in linear light.
@@ -324,18 +414,42 @@ function hsvLinear(h, s, v) {
   return [f(5), f(3), f(1)].map((c) => c ** 2.2);
 }
 
+/** FX-42: the fixed gold look's colours: gold and red on black, in linear light. */
+const GOLD = [[1.0, 0.55, 0.08], [0.9, 0.03, 0.01], [0.09, 0.04, 0.005]];
+
 /** FX-42: the look after the `count`th change, drawn from the seed and the count and nothing else: its drawing (an index
  *  of STYLES: filled about one look in two, outlines on black one in three, one colour one in six) and three colours in
  *  linear light. About one look in six is gold and red on black, never two in a row; the others take three hues well apart round the
- *  wheel (about a third of a turn from each other, give or take a twentieth), so that one frame carries several. */
-export function lookOf(seed, count) {
+ *  wheel (about a third of a turn from each other, give or take a twentieth), so that one frame carries several.
+ *  FX-57: with a `world` (WORLDS) other than one of today's looks, the world's shares of the drawings, its gold look
+ *  always or never, and its range of hues and of saturation; with none, or the rainbow world, today's look. */
+export function lookOf(seed, count, world = null) {
   const at = (k) => grainHash(count, 0, 0, seed, 4200 + k) / 4294967296;
   const pick = at(1);
+  if (world && !world.today) {
+    const [filled, outlines] = world.styles;
+    const style = pick < filled ? 0 : pick < filled + outlines ? 1 : 2;
+    if (world.gold === 'always') return { style, gold: true, colours: GOLD };
+    const saturation = world.saturation[0] + (world.saturation[1] - world.saturation[0]) * at(5);
+    const turn = at(3) < 0.5 ? 1 : -1; // the order of the three
+    let hues;
+    if (world.hues === 'apart') {
+      const base = at(2);
+      hues = [base, base + turn * (1 / 3 + 0.1 * (at(4) - 0.5)), base + turn * (2 / 3 + 0.1 * (at(6) - 0.5))];
+    } else {
+      // One hue in each third of the world's range, so that the three stay apart within it.
+      const [low, high] = world.hues;
+      const third = (high - low) / 3;
+      const spread = [low + third * at(2), low + third * (1 + at(4)), low + third * (2 + at(6))];
+      hues = turn > 0 ? spread : spread.reverse();
+    }
+    return { style, gold: false, colours: hues.map((h) => hsvLinear(fract(h), saturation, 1)) };
+  }
   const style = pick < 0.5 ? 0 : pick < 5 / 6 ? 1 : 2;
   // Gold never follows gold, so that every change brings new colours.
   const goldDraw = (n) => grainHash(n, 0, 0, seed, 4200) / 4294967296 < 0.2;
   if (goldDraw(count) && !goldDraw(count - 1)) {
-    return { style, gold: true, colours: [[1.0, 0.55, 0.08], [0.9, 0.03, 0.01], [0.09, 0.04, 0.005]] };
+    return { style, gold: true, colours: GOLD };
   }
   const base = at(2);
   const turn = at(3) < 0.5 ? 1 : -1; // the order of the three round the wheel
@@ -344,16 +458,17 @@ export function lookOf(seed, count) {
 }
 
 /** FX-42: the looks to draw at `seconds`: the one before the last change, the one after it, and how far the change has
- *  gone (0 to 1 over LOOK_FADE). `restyle` is changes a second; at 0 the look is the first one, held. */
-export function looksAt(restyle, seconds, seed) {
+ *  gone (0 to 1 over LOOK_FADE). `restyle` is changes a second; at 0 the look is the first one, held. FX-57: `world` is
+ *  passed to lookOf. */
+export function looksAt(restyle, seconds, seed, world = null) {
   if (!(restyle > 0)) {
-    const only = lookOf(seed, 0);
+    const only = lookOf(seed, 0, world);
     return { before: only, after: only, mix: 1, count: 0 };
   }
   const count = Math.floor(restyle * seconds);
   const since = seconds - count / restyle;
   const mix = Math.min(1, Math.max(0, since / LOOK_FADE));
-  return { before: lookOf(seed, count - 1), after: lookOf(seed, count), mix, count };
+  return { before: lookOf(seed, count - 1, world), after: lookOf(seed, count, world), mix, count };
 }
 
 // The input in linear light, averaged over boxes of uStep by uStep pixels (the part of a box outside the frame is left out).
@@ -953,6 +1068,7 @@ vec4 covered(vec3 colour) {
 // smaller figure of its own inside each cell; lines that dim toward the far end and fade out where a cell is too small to
 // draw, with a soft light there; and the look's colours and drawing (restyle). Every figure is guessed.
 uniform float uHall;
+uniform float uSeeThrough; // FX-57: 1 where the being shows what is behind it (a stay of a being, with places)
 
 // A hall line at distance d (cell units) from its middle: a core of half-width wide, never under about two thirds of a pixel
 // (px is cell units to a pixel), with a narrow glow of about three times that.
@@ -1173,7 +1289,12 @@ void main() {
   if (uFace > 0.0) {
     // FX-42: the being fills the frame over the wheel, the same left and right.
     float unit = 0.5 * uSize.y;
-    linear = intoGamut(mix(linear, looked(beingPaint(up / unit, 1.0 / unit)) * uFaceGlow, uFace));
+    vec3 being = looked(beingPaint(up / unit, 1.0 / unit)) * uFaceGlow;
+    float faceShare = uFace;
+    // FX-57: with places, the being shows what is behind it through its near-black ground: its share is uFace times a
+    // coverage from its own light, 0 near black and 1 where it is lit (BEING_GROUND).
+    if (uSeeThrough > 0.0) faceShare *= smoothstep(${BEING_GROUND[0].toFixed(4)}, ${BEING_GROUND[1].toFixed(4)}, dot(being, LUMINANCE));
+    linear = intoGamut(mix(linear, being, faceShare));
   }
   // FX-44: the flare as the being arrives: dark ground lifts to yellow and white, bright dots and lines stay bright.
   if (uBurst > 0.0) {
@@ -1204,6 +1325,26 @@ void main() {
     }
   }
   outColour = covered(linear);
+}`;
+
+// FX-57: the dissolve between two places: the two frames, each drawn whole (as the bytes written), mixed in linear light
+// as a + t * (b - a). Where the two are the same the frame is the first exactly, so that two inputs give the input.
+const DISSOLVE = `
+uniform sampler2D uA;
+uniform sampler2D uB;
+uniform float uT;
+out vec4 outColour;
+${COLOUR_GLSL}
+void main() {
+  vec3 a = texelFetch(uA, ivec2(gl_FragCoord.xy), 0).rgb;
+  vec3 b = texelFetch(uB, ivec2(gl_FragCoord.xy), 0).rgb;
+  if (a == b) {
+    outColour = vec4(a, 1.0);
+    return;
+  }
+  vec3 la = srgbToLinear(a);
+  vec3 lb = srgbToLinear(b);
+  outColour = vec4(clamp(linearToSrgb(la + uT * (lb - la)), 0.0, 1.0), 1.0);
 }`;
 
 export default {
@@ -1251,6 +1392,7 @@ export default {
     const toSmall = gpu.program('geometry/to-small', TO_LINEAR_SMALL);
     const blur = gpu.program('geometry/blur', blurPass(false));
     const draw = gpu.program('geometry/draw', FRAGMENT);
+    const dissolve = gpu.program('geometry/dissolve', DISSOLVE);
     return {
       apply({ input, output, values, info, width, height }) {
         // The coarse light: boxes of `step` pixels averaged in linear light, then a Gaussian of a fortieth of the height.
@@ -1267,83 +1409,102 @@ export default {
         gpu.pass({ program: blur, inputs: { uImage: wide }, uniforms: { ...shared, uStep: [0, 1] }, target: light });
         // FX-49: the place of this stay at the top, from the seed: who is there, the hall and the cells round the centre.
         const at = placeAt(values, info, seed);
-        const stay = at ? stayValues(values, at.place) : values;
-        const speed = speeds(stay);
         const seconds = info?.seconds ?? 0;
-        // FX-42: the being's phases, the wheel's motion and the look, worked out in 64-bit numbers.
+        // FX-42: the being's phases, the wheel's motion and the look, worked out in 64-bit numbers. FX-57: the open list
+        // (a frame whose info carries no place seed) takes the looks of the run's world; the closed list keeps its own.
         const morph = values.morph ?? 1;
         const phase = MORPH_RATES.map((rate) => fract(rate * morph * seconds));
-        const look = looksAt(values.restyle ?? 0, seconds, seed);
-        // FX-44: the wheel and the being take turns at the top; the flare carries `face`, so nothing flares with no being.
-        const turn = at ? { presence: at.place.who % 2, burst: 0 } : turnOf(values, info);
-        const wheelShare = at ? (at.place.who < 2 ? 1 : 0) : 1;
-        // FX-50: a hall stay's own look, only where the wheel is taken away (the hall alone, or the being over it).
-        const hall = at && wheelShare === 0 ? Math.min(1, Math.max(0, values.hall ?? 0)) : 0;
+        const look = looksAt(values.restyle ?? 0, seconds, seed, lookWorldOf(at, info));
         // FX-49: a cover is scaled by what geometry draws, so that with nothing drawn the frame is the input.
         const drawn = Math.min(1, Math.max(values.amount, values.wheel ?? 0, values.face));
-        const cover = at ? at.cover * drawn : 0;
         const [a0, a1, a2] = look.before.colours;
         const [b0, b1, b2] = look.after.colours;
-        gpu.pass({
-          program: draw,
-          inputs: { uImage: input, uLight: light },
-          uniforms: {
-            uSize: [width, height],
-            // The frame's rows are drawn bottom up, so the centre's y is counted from the bottom.
-            uCentre: [values.x * width, (1 - values.y) * height],
-            uLightStep: step,
+        const common = {
+          uSize: [width, height],
+          // The frame's rows are drawn bottom up, so the centre's y is counted from the bottom.
+          uCentre: [values.x * width, (1 - values.y) * height],
+          uLightStep: step,
+          uScale: values.scale,
+          uAmount: values.amount,
+          uTakeover: values.takeover,
+          uGlow: values.glow,
+          uEdge: values.edge,
+          uBloom: values.bloom,
+          uNeon: values.neon,
+          uFaceGlow: values.shine,
+          // FX-48: the opening, about the centre as the shader has it (its y counted from the bottom).
+          uIris: values.iris ?? 1,
+          uReach: Math.hypot(Math.max(values.x, 1 - values.x) * width, Math.max(values.y, 1 - values.y) * height),
+          // FX-43: the flat honeycomb, its cells' order and the white field cell by cell.
+          uFine: values.fine ?? 0,
+          uCell: values.cell ?? 0.05,
+          uRooted: values.rooted ?? 0,
+          uPiecemeal: values.piecemeal ?? 0,
+          uDetailGain: DETAIL_GAIN,
+          uSeed: seed | 0,
+          uNest: Math.round(values.nest ?? 3),
+          // The flow wraps after six rings, a whole number of the pods' patterns (3) and of the turning rings (2).
+          uFlow: 6 * fract((WHEEL_RATES.flow * morph * seconds) / 6),
+          uSpin: fract(WHEEL_RATES.spin * morph * seconds),
+          uSwell: fract(WHEEL_RATES.swell * morph * seconds),
+          uMorphA: phase.slice(0, 3),
+          uMorphB: phase.slice(3, 6),
+          uMorphC: phase.slice(6, 9),
+          uLookA0: a0,
+          uLookA1: a1,
+          uLookA2: a2,
+          uLookB0: b0,
+          uLookB1: b1,
+          uLookB2: b2,
+          uStyleA: look.before.style,
+          uStyleB: look.after.style,
+          uLookMix: look.mix,
+        };
+        // The uniforms of one place (null with no places: today's turns), under a cover of `cover` in `coverColour`.
+        const ofPlace = (place, cover, coverColour) => {
+          const stay = place ? stayValues(values, place) : values;
+          const speed = speeds(stay);
+          // FX-44: the wheel and the being take turns at the top; the flare carries `face`, so nothing flares with no being.
+          const turn = place ? { presence: place.who % 2, burst: 0 } : turnOf(values, info);
+          const wheelShare = place ? (place.who < 2 ? 1 : 0) : 1;
+          // FX-50: a hall stay's own look, only where the wheel is taken away (the hall alone, or the being over it).
+          const hall = place && wheelShare === 0 ? Math.min(1, Math.max(0, values.hall ?? 0)) : 0;
+          return {
             uFolds: Math.round(stay.folds),
-            uScale: values.scale,
             uTravel: fract(speed.inward * seconds),
             uTurn: fract(speed.turn * seconds),
             uHue: fract(speed.hue * seconds),
             uForm: stay.form,
-            uAmount: values.amount,
-            uTakeover: values.takeover,
-            uGlow: values.glow,
-            uEdge: values.edge,
-            uBloom: values.bloom,
-            uNeon: values.neon,
             uFace: values.face * turn.presence,
             uBurst: values.face * turn.burst,
-            uFaceGlow: values.shine,
             uWheel: (values.wheel ?? 0) * wheelShare,
             uCover: cover,
             uHall: hall,
-            uCoverColour: at ? at.coverColour : COVERS.black,
-            // FX-48: the opening, about the centre as the shader has it (its y counted from the bottom).
-            uIris: values.iris ?? 1,
-            uReach: Math.hypot(Math.max(values.x, 1 - values.x) * width, Math.max(values.y, 1 - values.y) * height),
-            // FX-43: the flat honeycomb, its cells' order and the white field cell by cell.
-            uFine: values.fine ?? 0,
-            uCell: values.cell ?? 0.05,
-            uRooted: values.rooted ?? 0,
-            uPiecemeal: values.piecemeal ?? 0,
-            uDetailGain: DETAIL_GAIN,
-            uSeed: seed | 0,
+            uCoverColour: coverColour,
+            // FX-57: with places the being shows what is behind it through its dark ground.
+            uSeeThrough: place ? 1 : 0,
             // The whole cells travelled and turned, so that a log-polar cell keeps its name when the travel wraps.
             uTravelWhole: Math.floor(speed.inward * seconds) % 65536,
             uTurnWhole: Math.floor(speed.turn * seconds) % 65536,
-            uNest: Math.round(values.nest ?? 3),
-            // The flow wraps after six rings, a whole number of the pods' patterns (3) and of the turning rings (2).
-            uFlow: 6 * fract((WHEEL_RATES.flow * morph * seconds) / 6),
-            uSpin: fract(WHEEL_RATES.spin * morph * seconds),
-            uSwell: fract(WHEEL_RATES.swell * morph * seconds),
-            uMorphA: phase.slice(0, 3),
-            uMorphB: phase.slice(3, 6),
-            uMorphC: phase.slice(6, 9),
-            uLookA0: a0,
-            uLookA1: a1,
-            uLookA2: a2,
-            uLookB0: b0,
-            uLookB1: b1,
-            uLookB2: b2,
-            uStyleA: look.before.style,
-            uStyleB: look.after.style,
-            uLookMix: look.mix,
-          },
-          target: output,
-        });
+          };
+        };
+        const inputs = { uImage: input, uLight: light };
+        if (at && at.other && at.mix > 0 && at.mix < 1) {
+          // FX-57: a dissolve. Each place is drawn whole with its own stay's uniforms, then the two are mixed in linear light
+          // by the share of the place after.
+          // `place` is the place before until the middle (a mix under 0.5), then the place after; `other` the other one.
+          const [from, to] = at.mix < 0.5 ? [at.place, at.other] : [at.other, at.place];
+          const first = gpu.acquire(width, height, 'rgba32f');
+          const second = gpu.acquire(width, height, 'rgba32f');
+          gpu.pass({ program: draw, inputs, uniforms: { ...common, ...ofPlace(from, 0, COVERS.black) }, target: first });
+          gpu.pass({ program: draw, inputs, uniforms: { ...common, ...ofPlace(to, 0, COVERS.black) }, target: second });
+          gpu.pass({ program: dissolve, inputs: { uA: first, uB: second }, uniforms: { uT: at.mix }, target: output });
+          gpu.release(first);
+          gpu.release(second);
+        } else {
+          const cover = at ? at.cover * drawn : 0;
+          gpu.pass({ program: draw, inputs, uniforms: { ...common, ...ofPlace(at ? at.place : null, cover, at ? at.coverColour : COVERS.black) }, target: output });
+        }
         gpu.release(small);
         gpu.release(wide);
         gpu.release(light);
