@@ -151,14 +151,22 @@ export function windowOf(grid, n, seed, width, height, clear, before = null) {
 export function shapeOf(seed, n, legs) {
   const kind = hashOf(seed, n, 1) < legs ? 'spider' : 'figure';
   const count = 4 + Math.min(Math.floor(hashOf(seed, n, 2) * 5), 4);
-  const turn = 2 * Math.PI * hashOf(seed, n, 3);
+  const turn = 0.5 * (hashOf(seed, n, 3) - 0.5); // a small turn of the whole spider (radians)
   const list = [];
   for (let l = 0; l < count; l++) {
+    // Half the legs to each side, spread from 55 degrees above the level to 55 below; each knee bends toward the floor of
+    // its side (the tip turns down and outward), as a spider's legs do.
+    const right = l % 2 === 0;
+    const onSide = Math.floor(l / 2);
+    const perSide = right ? Math.ceil(count / 2) : Math.floor(count / 2);
+    const spread = perSide > 1 ? onSide / (perSide - 1) : 0.5;
+    const lift = ((-55 + 110 * spread + 12 * (hashOf(seed, n, 10 + l) - 0.5)) * Math.PI) / 180;
+    const base = right ? lift : Math.PI - lift;
     list.push({
-      angle: turn + (2 * Math.PI * (l + 0.35 * (hashOf(seed, n, 10 + l) - 0.5))) / count,
+      angle: base + turn,
       reach: 0.6 + 0.6 * hashOf(seed, n, 20 + l),
       knee: 0.4 + 0.2 * hashOf(seed, n, 30 + l),
-      bend: (hashOf(seed, n, 40 + l) < 0.5 ? -1 : 1) * (0.35 + 0.35 * hashOf(seed, n, 50 + l)),
+      bend: (right ? 1 : -1) * (0.45 + 0.35 * hashOf(seed, n, 50 + l)),
     });
   }
   const headAngle = Math.PI * (0.15 + 0.7 * hashOf(seed, n, 5)); // a shift aside and a little down
@@ -239,12 +247,14 @@ void main() {
   if (uKind == 0) {
     // Rows count down: the top of the window is m.y - s / 2.
     float top = m.y - 0.5 * s;
-    float d = sdTaper(p, vec2(m.x - 0.36 * s, top + 0.06 * s), vec2(m.x + 0.36 * s, top + 0.06 * s), 0.14 * s, 0.14 * s);
+    // Shoulders that slope from the neck's foot to the window's sides, rounded at their ends.
+    float d = sdTaper(p, vec2(m.x - 0.4 * s, top + 0.14 * s), vec2(m.x, top + 0.05 * s), 0.1 * s, 0.08 * s);
+    d = min(d, sdTaper(p, vec2(m.x + 0.4 * s, top + 0.14 * s), vec2(m.x, top + 0.05 * s), 0.1 * s, 0.08 * s));
     // The body under the shoulders, which fades into the thing below.
-    d = smin(d, sdTaper(p, vec2(m.x, top + 0.1 * s), vec2(m.x, top + 0.5 * s), 0.42 * s, 0.38 * s), 0.05 * s);
+    d = smin(d, sdTaper(p, vec2(m.x, top + 0.12 * s), vec2(m.x, top + 0.5 * s), 0.44 * s, 0.4 * s), 0.03 * s);
     vec2 head = vec2(m.x, top - 0.3 * s) + uHead;
-    d = smin(d, sdTaper(p, vec2(m.x, top), head, 0.075 * s, 0.07 * s), 0.04 * s);
-    d = smin(d, length(p - head) - 0.175 * s, 0.03 * s);
+    d = smin(d, sdTaper(p, vec2(m.x, top), head + vec2(0.0, 0.12 * s), 0.05 * s, 0.045 * s), 0.01 * s);
+    d = smin(d, length((p - head) / vec2(0.85, 1.0)) * 0.85 - 0.155 * s, 0.012 * s);
     shape = cover(d, uSoft) * (1.0 - smoothstep(top + 0.2 * s, top + 0.5 * s, p.y));
   } else {
     float d = 1e6;
@@ -371,7 +381,6 @@ export default {
           legs[`uKnee${i}`] = [kx, ky];
           legs[`uFoot${i}`] = [fx, fy];
         });
-        const size = (w.s / height - SMALLEST) / (LARGEST - SMALLEST);
         gpu.pass({
           program: draw,
           inputs: { uImage: input },
@@ -383,7 +392,7 @@ export default {
             uAxes: [(values.clear * width) / 2, (values.clear * height) / 2],
             uOuter: 1 + 0.06 / values.clear,
             uStrength: DARKEST * values.amount * envelope,
-            uSoft: (0.01 + 0.01 * Math.min(Math.max(size, 0), 1)) * height,
+            uSoft: 0.01 * height,
             uLegSoft: 0.004 * height,
             uLegWidth: [0.006 * height, 0.003 * height],
             uLegCount: shape.legs.length,
