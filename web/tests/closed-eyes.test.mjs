@@ -475,14 +475,18 @@ test('WB-50: the blink chosen opens at 4.0 seconds and the next begins at least 
   assert.ok(NEXT - OPENS >= LINGER + 0.2 - 1e-9, `the next blink begins at ${NEXT}`);
 });
 
-test('WB-50 check 1: past the linger the frame is the frame without it, and inside it a linger of 0 and one left out give the same pixels', async () => {
+test('WB-50 check 1: past the linger the frame is the frame without it (and near its end within 2 levels of it), and inside it a linger of 0 and one left out give the same pixels', async () => {
   const got = await drawHalves(TEST, [
     { linger: LINGER, seconds: OPENS + 1.6 },
     { linger: 0, seconds: OPENS + 1.6 },
+    { linger: LINGER, seconds: OPENS + 1.4 },
+    { linger: 0, seconds: OPENS + 1.4 },
     ...[0.3, 0.6, 1.0].flatMap((a) => [{ linger: 0, seconds: OPENS + a }, { seconds: OPENS + a }]),
   ]);
-  const [past, pastNone, ...pairs] = got.frames;
+  const [past, pastNone, end, endNone, ...pairs] = got.frames;
   assert.deepEqual(worst(past, pastNone), { most: 0, differ: 0 }, 'at a = 1.6 the linger of 1.5 is over');
+  const ending = worst(end, endNone).most;
+  assert.ok(ending <= 2, `at a = 1.4 the linger has all but faded: ${ending} levels from the frame without it`);
   [0.3, 0.6, 1.0].forEach((a, n) => {
     assert.deepEqual(worst(pairs[2 * n], pairs[2 * n + 1]), { most: 0, differ: 0 }, `at a = ${a} a linger of 0 is the key left out`);
   });
@@ -516,8 +520,11 @@ test('WB-50 check 3: the button, let go 0.6 seconds ago, lingers as a blink does
     { linger: 0, seconds: 10, still: true, eyes: eyes(1.6) },
     { linger: LINGER, seconds: 10, still: true, eyes: { p: 1, since: 2, seconds: 12 } },
     { linger: 0, seconds: 10, still: true, eyes: { p: 1, since: 2, seconds: 12 } },
+    { linger: LINGER, seconds: 10, still: true, eyes: eyes(1.4) },
   ]);
-  const [lingering, none, past, pastNone, held, heldNone] = got.frames;
+  const [lingering, none, past, pastNone, held, heldNone, end] = got.frames;
+  const ending = worst(end, none).most;
+  assert.ok(ending <= 2, `1.4 seconds after the release the linger has all but faded: ${ending} levels from the frame without it`);
   assert.equal(worst(none, got.input).most, 0, 'without the linger the frame is the input once p is 0');
   assert.deepEqual(worst(past, pastNone), { most: 0, differ: 0 }, 'at 1.6 seconds the linger of 1.5 is over');
   assert.deepEqual(worst(held, heldNone), { most: 0, differ: 0 }, 'while the button is held there is no linger');
