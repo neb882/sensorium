@@ -73,5 +73,51 @@ Reply 042 Video 12 found zero transient coupling and only a slow `12` to `20 s` 
 2. **Continuous outward radial zoom-blur (`psilocybin-draft`, Video 23):** Video 23's strongest answer to bird calls is continuous directional radial blur from the centre rather than discrete copies. `stepped-copies` (`rays = 1`) approximates radial pull with 5 discrete copies; a dedicated radial-blur strength parameter (or radial smear mode on `visual-acuity-suppression`) would match Video 23's smooth radial streak (guessed).
 3. **Configurable rise (attack) time (`psilocybin-draft` and `dmt-draft`):** FX-56 adds `lag` and exponential `fall`, while rise stays at the feature's `100 ms` smoothing. Video 23 rises over `0.3` to `0.7 s` and DMT climaxes rise over `0.15` to `0.4 s`; adding an optional `rise` smoothing constant (`0` to `1.0 s`) alongside `fall` would turn sharp onset edges into smooth swells without blurring peak timing (guessed).
 4. **Band-specific slow envelope (`deliriants-draft`, Video 12):** `slow` averages full-band `level` over `10 s`. Video 12's `12` to `20 s` arc follows a sustained **low** drone specifically; supporting a `slow-low` feature (or a `window` length on any band feature) would keep mid-band speech or room clatter from triggering a drone arc (guessed).
+---
 
-*(Parts B and C, with side-by-side renders, flash counts, and measured lags/falls on `postfire2.webm` and `indoor_room_speech.mp4`, follow next.)*
+## Part B: side-by-side renders over the forest walk clip (`postfire2.webm`)
+
+- **Clip folder:** `out/gm-054/postfire2/` (`16` renders plus `8` side-by-side MP4s: `sbs-psilocybin-075.mp4`, `sbs-psilocybin-100.mp4`, `sbs-lsd-075.mp4`, `sbs-lsd-100.mp4`, `sbs-dmt-075.mp4`, `sbs-dmt-100.mp4`, `sbs-deliriants-075.mp4`, `sbs-deliriants-100.mp4`, each with `main` on the left and `gm-054` on the right, `20.0 s`, `540p`, `29.97 fps`).
+- **Five clear sudden bird calls in `postfire2.webm` (`0` to `20 s`):** call starts at `0.62 s`, `1.82 s`, `4.65 s`, `10.98 s`, and `16.05 s` (each call peaks in `0.6` to `2.5 kHz` roughly `0.15 s` after its start, rising `32` to `40 dB` above quiet woodland air). Quiet stretches checked: `2.8` to `4.4 s`, `7.0` to `10.5 s`, and `13.2` to `15.8 s`.
+
+### 1. Flash counts (all 16 `postfire2.webm` clips)
+
+All 16 clips pass `uv run sensorium loudness --level` (within the levelled input's caps).
+
+| Clip (`out/gm-054/postfire2/`) | Page worst window (flashes/s) | Page worst share | Over rule | `sensorium flash` worst window / block / share |
+|---|---:|---:|---|---|
+| `psilocybin-main-075.mp4` | `0.50` (input `0.50`) | `0.000` | no | `0.5` / `1.0` / `0.0%` (within limit) |
+| `psilocybin-gm054-075.mp4` | `0.50` (input `0.50`) | `0.000` | no | `0.5` / `1.0` / `0.0%` (within limit) |
+| `psilocybin-main-100.mp4` | `0.50` (input `0.50`) | `0.000` | no | `0.5` / `1.0` / `0.0%` (within limit) |
+| `psilocybin-gm054-100.mp4` | `0.50` (input `0.50`) | `0.000` | no | `0.5` / `1.5` / `0.0%` (within limit) |
+| `lsd-main-075.mp4` | `1.00` (input `0.50`) | `0.000` | no | `1.0` / `1.0` / `0.0%` (within limit) |
+| `lsd-gm054-075.mp4` | `1.00` (input `0.50`) | `0.000` | no | `1.0` / `1.0` / `0.0%` (within limit) |
+| `lsd-main-100.mp4` | `1.00` (input `0.50`) | `0.000` | no | `1.0` / `1.0` / `0.0%` (within limit) |
+| `lsd-gm054-100.mp4` | `1.00` (input `0.50`) | `0.000` | no | `1.0` / `1.0` / `0.0%` (within limit) |
+| `dmt-main-075.mp4` | `2.00` (input `0.50`) | `0.002` | no | `2.0` / `3.5` / `0.2%` (within limit) |
+| `dmt-gm054-075.mp4` | `2.00` (input `0.50`) | `0.002` | no | `2.0` / `3.5` / `0.2%` (within limit; whole-frame flashes fell from `1.0` to `0.5`) |
+| `dmt-main-100.mp4` | **`4.50`** (input `0.50`) | **`0.194`** | **yes** | **`4.5`** (from `1.40 s`) / `6.0` / `17.5%` (**over limit**) |
+| `dmt-gm054-100.mp4` | **`5.50`** (input `0.50`) | **`0.243`** | **yes** | **`5.5`** (from `1.40 s`) / `7.0` / `23.4%` (**over limit**) |
+| `deliriants-main-075.mp4` | `0.50` (input `0.50`) | `0.000` | no | `0.5` / `1.0` / `0.0%` (within limit) |
+| `deliriants-gm054-075.mp4` | `0.50` (input `0.50`) | `0.000` | no | `0.5` / `1.0` / `0.0%` (within limit) |
+| `deliriants-main-100.mp4` | `0.50` (input `0.50`) | `0.000` | no | `0.5` / `1.5` / `0.0%` (within limit) |
+| `deliriants-gm054-100.mp4` | `0.50` (input `0.50`) | `0.000` | no | `0.5` / `1.5` / `0.0%` (within limit) |
+
+**Flash finding on `dmt-draft` at `1.0`:** both `main` (`4.50` flashes/s) and `gm-054` (`5.50` flashes/s) exceed the `3` flashes/s limit at `1.0`, and `gm-054` raises the worst window by `+1.0` flash/s at `1.40 s` because its stronger `geometry.shine` + `brightness-alteration.stops` surge stacks on top of `geometry`'s `2.5 Hz` palette restyling right after the `0.62 s` bird call. At `0.75`, `dmt-gm054-075` stays within the limit (`2.00` flashes/s) and halves whole-frame flashes from `1.0` to `0.5`.
+
+### 2. Measured lags, falls, quiet air, and at-rest comparison on `postfire2.webm`
+
+Lag is measured from the sound's start (`0.62`, `1.82`, `4.65`, `10.98`, `16.05 s`) to the visual peak; because each bird call peaks roughly `0.15 s` after its start, peak-to-peak lag is roughly `0.15 s` shorter than start-to-peak lag. Fall is measured from peak until the response drops to `15%` of peak height above resting baseline.
+
+| Draft pair (`postfire2.webm`) | Lag from sound start, 5 calls (median; approx peak-to-peak) | Fall to `15%`, 5 calls (median) | Reply 042 reference target | Quiet air (`2.8` to `4.4`, `7.0` to `10.5`, `13.2` to `15.8 s`) and at-rest check |
+|---|---|---|---|---|
+| `psilocybin` `0.75` (`main` vs `gm-054`, MAD) | `0.45`, `0.58`, `0.55`, `0.55`, `0.42 s` (median **`0.55 s`**; peak-to-peak `~0.40 s`) | `0.77`, `0.37`, `1.00`, `0.30`, `1.43 s` (median **`0.77 s`**) | Video 23: `0.33` to `0.42 s` lag, `0.6` to `1.8 s` fall | Quiet `dluma` `+0.05` to `+0.11`. Visual strip at `4.50 s` and `9.00 s` confirms `main` and `gm-054` look identical in quiet woodland air; at `5.20 s` (`0.55 s` after the `4.65 s` call) `gm-054` fans radial copies and bends outer trunks (`amp +5.2` MAD) while `main` stays flat. |
+| `psilocybin` `1.00` (`main` vs `gm-054`, MAD) | `0.51`, `0.51`, `0.48`, `0.55`, `0.62 s` (median **`0.51 s`**; peak-to-peak `~0.36 s`) | `0.70`, `0.43`, `1.03`, `1.90`, `0.57 s` (median **`0.70 s`**) | Video 23: `0.33` to `0.42 s` lag, `0.6` to `1.8 s` fall | Quiet `dluma` `-0.02` to `+0.11`. Clean calls (`0.62`, `4.65`, `10.98`, `16.05 s`) produce `+5.6` to `+6.0` MAD swells peaking `0.48` to `0.62 s` after start (`~0.33` to `0.47 s` after call peak) and relaxing over `0.57` to `1.90 s`; quiet woodland air moves nothing. |
+| `lsd` `0.75` (`main` vs `gm-054`, MAD) | No transient pulse in `gm-054` (`amp` `+0.25` to `+0.45` at `+0.05` to `+0.15 s` is `main`'s old `onset` hue snap) | Not transient-locked (`slow` feature stays `<= 0.06` above `floor 0.25`) | Videos 8 and 14: `0` transient lag; slow `10` to `25 s` arc only | Quiet `dluma` `-0.04` to `+0.01`. `gm-054` stays visually identical to `main` at rest while eliminating `main`'s abrupt hue snap on bird calls. |
+| `lsd` `1.00` (`main` vs `gm-054`, MAD) | No transient pulse in `gm-054` (`amp` `+0.37` to `+0.51` at `+0.05` to `+0.18 s` is `main`'s old `onset` hue snap) | Not transient-locked (`slow` feature stays `<= 0.06` above `floor 0.25`) | Videos 8 and 14: `0` transient lag; slow `10` to `25 s` arc only | Quiet `dluma` `+0.00` to `+0.01`. Quiet air and isolated bird calls leave `gm-054` calm and identical to `main` at rest. |
+| `dmt` `0.75` (`main` vs `gm-054`, `dluma` surge) | `0.48`, `0.41`, `0.45`, `0.49`, `0.48 s` (median **`0.48 s`**; peak-to-peak `~0.33 s`) | `0.73`, `0.40`, `1.43`, `0.33`, `1.00 s` (median **`0.73 s`**) | DMT v9/v11: `0.10` to `0.37 s` lag, `0.4` to `1.5 s` fall | Quiet `dluma` `-0.83` to `-0.36` (calmer than `main` because `floor 0.35` to `0.45` gates out woodland air). Bird calls drive clean `+12` to `+21` luma swells (`+5.7` on the closely spaced `1.82 s` call) peaking `~0.33 s` after call peak and decaying smoothly over `0.40` to `1.43 s`. |
+| `dmt` `1.00` (`main` vs `gm-054`, `dluma` surge) | `0.45`, `0.51`, `0.52`, `0.59`, `0.48 s` (median **`0.51 s`**; peak-to-peak `~0.36 s`) | `0.17`, `0.10`, `0.87`, `0.20`, `0.30 s` (median **`0.20 s`**; clipped by `2.5 Hz` `restyle` flips) | DMT v9/v11: `0.10` to `0.37 s` lag, `0.4` to `1.5 s` fall | Quiet `dluma` `-0.22` to `+0.25`. Calls drive `+14` to `+27` luma surges `~0.36 s` after call peak, though `geometry`'s `2.5 Hz` whole-palette restyling cuts across the smooth decay tail and pushes flashing from `4.50` to `5.50` flashes/s. |
+| `deliriants` `0.75` (`main` vs `gm-054`, MAD) | None (`amp` `+0.04` to `+0.17`; `slow` stays below `floor 0.30`) | None on isolated bird calls | Video 12: `0` transient reaction; slow `12` to `20 s` arc only | Quiet `dluma` `+0.00` across all three quiet windows. Quiet woodland air and brief bird calls move nothing; `gm-054` matches `main` at rest. |
+| `deliriants` `1.00` (`main` vs `gm-054`, MAD) | None (`amp` `+0.06` to `+0.22`; `slow` stays below `floor 0.30`) | None on isolated bird calls | Video 12: `0` transient reaction; slow `12` to `20 s` arc only | Quiet `dluma` `-0.00` across all three quiet windows. Quiet woodland air and brief bird calls move nothing; `gm-054` matches `main` at rest. |
+
+*(Part C, with side-by-side renders, flash counts, and measured lags/falls on `indoor_room_speech.mp4`, follows next.)*
