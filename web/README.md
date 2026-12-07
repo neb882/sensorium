@@ -919,7 +919,7 @@ frames in the Python. The tests hold the two to the same bytes. Its sound is a q
 file of the video drawn through what the page draws now: the profile or the single effect, the intensity and the sliders as
 they are when the button is pressed. It is in `lib/save-video.js`, with the file written by `lib/webm.js`.
 
-- **Every frame, exactly.** The save does not record the screen. For a chosen video it opens a second `<video>` of the same
+- **Each frame at its own time.** The save does not record the screen. For a chosen video it opens a second `<video>` of the same
   file, muted, and plays it; in the `requestVideoFrameCallback` that presents a frame it pauses at once, reads that frame and
   draws it, and only then plays on to the next. The video waits while a frame is drawn, so a slow card skips nothing. A frame
   presented as the video loads, before it plays, is taken first. If the browser skips a frame all the same
@@ -953,9 +953,10 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   from the element and nothing is gone back for as read late. [HK-15: in Chrome the two times are equal to the microsecond,
   and no other browser has been tried. In a browser whose times differed for every frame, every frame would have been gone
   back for with a move: the file right, the save many times slower. Where the first frame is given during play, the clock
-  stays unchecked until a frame is read after a move.] A clip with one very short step can lose the frame before it, not
-  handled yet: on a clip of the disc with one frame 2 ms after the one before it, the browser played from the frame before
-  that to the short one without presenting the frame between, about one save in two, and no check told of it (HK-15). Only
+  stays unchecked until a frame is read after a move.] A frame that the next one follows by less than the display can show
+  (2 ms in the test) may be left out of a saved video; the frames either side keep their own times. [HK-15: the browser did not
+  put such a frame on show in play, in 8 saves of 10 on 2026-12-07, so a person playing the input does not see it either. A
+  known limit, the main session's decision.] Only
   where that frame is never shown does the save start again from the first frame at half the speed, up to three times, and the message of a
   save that then gives up ends with what was not shown, where, and what the browser showed in its place ("What stopped it: ..."). [Until 2026-12-04 one skipped
   frame started the whole save again, and a fourth gave up with "The browser kept skipping frames of this video": the

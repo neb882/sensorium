@@ -41,6 +41,8 @@
 // the callback that presented that frame (`checkClock`); until then, and for the whole save where the two differ, a frame read
 // during play is drawn from the element and not checked. [HK-15: in Chrome the two are equal to the microsecond, and no other
 // browser has been tried. In a browser whose times differ, every frame read during play would be gone back for with a move.]
+// A frame that the next one follows by less than the display can show (2 ms in the test) may be left out: the browser did not
+// put it on show in play, and no check tells of it (HK-15, a known limit). The frames either side keep their own times.
 // The test video is made frame by frame.
 import { Session } from './render.js';
 import { settledValues, closedValues, closedLight, courseDark, courseInfo } from './profile.js';

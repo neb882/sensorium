@@ -545,20 +545,30 @@ pageTest('a browser whose VideoFrame times are 5 ms later than the presenting ca
 }, { init: lateClock });
 
 /**
- * HK-15: the disc clip at `msOf(i)`, but frame 24 at 2 ms after frame 23, so the step after it is about 81 ms. After the
- * 2 ms step the smallest step is 2 ms, so the gap check takes every later frame for a skip and goes back for it.
+ * HK-15: the disc clip at `msOf(i)`, but frame 24 at 2 ms after frame 23, so the step after it is about 81 ms. Where the save
+ * reads frame 24 after the 2 ms step, the smallest step is 2 ms and the gap check takes every later frame for a skip and goes
+ * back for it. In about half the runs here (2026-12-07) the video played from frame 22 to frame 24 without presenting frame 23,
+ * with no count moving and a gap under the check's, and the save left frame 23 out: a frame shown for 2 ms is not put on show
+ * by the browser in play either. That is a known limit (the main session's decision of 2026-12-07), held here.
  */
 const shortStepTimes = Array.from({ length: 48 }, (_, i) => (i === 24 ? Math.round((msOf(23) + 0.002) * 1000) / 1000 : msOf(i)));
 
-pageTest('a clip with one step of 2 ms (HK-15): frame 24 two milliseconds after frame 23; the save goes back for every frame after it, slowly, and the file has all 48 frames, each at its own time and its own', async (page) => {
+pageTest('a clip with one step of 2 ms (HK-15), a known limit: frame 23, which the next frame follows by 2 ms, may be left out of the save, and no other; the save ends "done" with 47 or 48 frames, each saved frame at its own time and its own picture', async (page) => {
   const clip = await encodeClip(page, disc, { fps: FPS, repeat: 2, times: shortStepTimes });
   const began = Date.now();
   const { ended, saved, moves, file } = await saveDecoded(page, clip, 'disc-short-step');
-  console.log(`# moves of the save's video: ${moves}; the save and its decoding took ${((Date.now() - began) / 1000).toFixed(1)} seconds; the words: ${ended.words}`);
   const kept = frameTimes(ffmpeg, file);
-  assert.equal(saved.count, 48, `the saved file has ${saved.count} frames of 48 (the words: ${ended.words})${missingFrames(shortStepTimes, kept, 0.0009)}`);
-  assert.match(ended.words, /48 frames/);
-  assert.equal(missingFrames(shortStepTimes, kept, 0.0009), '', 'the save keeps each frame at its own time');
+  console.log(`# frames saved: ${saved.count}; moves of the save's video: ${moves}; the save and its decoding took ${((Date.now() - began) / 1000).toFixed(1)} seconds; the words: ${ended.words}`);
+  // Each saved frame is matched to the clip's frame at its time: the clip's times are kept to the millisecond, 2 ms apart at the
+  // least, so a frame within 0.9 ms of one is that one's.
+  const at = kept.map((time) => shortStepTimes.findIndex((own) => Math.abs(own - time) <= 0.0009));
+  const words = `the save's times: ${kept.map((t) => t.toFixed(3)).join(' ')} (the words: ${ended.words})`;
+  assert.equal(kept.length, saved.count, `ffmpeg reads ${kept.length} times and ${saved.count} frames`);
+  assert.ok(at.every((i) => i >= 0), `every frame saved is at one of the clip's times: ${words}`);
+  assert.ok(at.every((i, k) => k === 0 || i > at[k - 1]), `in order, each once: ${words}`);
+  const lacking = shortStepTimes.map((_, i) => i).filter((i) => !at.includes(i));
+  assert.ok(lacking.length === 0 || (lacking.length === 1 && lacking[0] === 23), `the only frame that may be left out is frame 23, at 0.958 seconds; left out: ${lacking.join(', ')}; ${words}`);
+  assert.match(ended.words, new RegExp(`${saved.count} frames`));
   // The input's frames as ffmpeg decodes them, as in the uneven clip's test.
   const clipFile = path.join(folder, 'disc-short-step-input.webm');
   fs.writeFileSync(clipFile, clip);
@@ -570,13 +580,17 @@ pageTest('a clip with one step of 2 ms (HK-15): frame 24 two milliseconds after 
     return { width: input.width, height: input.height, base64: rgba.toString('base64') };
   });
   const wanted = await pageRender(page, example, 1, frames, shortStepTimes);
-  const means = saved.rgb.map((rgb, i) => meanLevels(rgb, wanted[i]));
+  const means = saved.rgb.map((rgb, k) => meanLevels(rgb, wanted[at[k]]));
   console.log(`# mean levels off, worst frame: ${Math.max(...means).toFixed(3)}`);
-  means.forEach((mean, i) => assert.ok(mean <= 3, `frame ${i} is ${mean.toFixed(2)} levels off on average`));
-  // Frames 23 and 24, two milliseconds apart, are each their own.
-  for (const [i, j] of [[23, 24], [24, 23], [24, 25]]) {
-    const other = meanLevels(saved.rgb[i], wanted[j]);
-    assert.ok(other > means[i] + 1, `frame ${i} is nearer its own render (${means[i].toFixed(2)}) than frame ${j}'s (${other.toFixed(2)})`);
+  means.forEach((mean, k) => assert.ok(mean <= 3, `frame ${at[k]} is ${mean.toFixed(2)} levels off on average`));
+  // Frames 23, 24 and 25, where saved, are each nearer their own render than their neighbours'.
+  for (const i of [23, 24, 25]) {
+    const k = at.indexOf(i);
+    if (k < 0) continue;
+    for (const j of [i - 1, i + 1]) {
+      const other = meanLevels(saved.rgb[k], wanted[j]);
+      assert.ok(other > means[k] + 1, `frame ${i} is nearer its own render (${means[k].toFixed(2)}) than frame ${j}'s (${other.toFixed(2)})`);
+    }
   }
 }, { init: hideOneFrame });
 
