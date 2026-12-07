@@ -5,7 +5,13 @@ owner agreed to move it here so that `next` says only what is next. Every entry 
 figures, commit names and "not started" notes are of their day and may be out of date. `docs/PROGRESS.json` and
 `docs/PLAN.md` say where things stand now.
 
+## 2026-12-07, the night (the main session)
+
+00:00 UTC. **The owner asked for example renders of the five profiles, each under 20 MB, each sent as it finishes.** Each is drawn by the page with `tools/page_clip.mjs --max-mb 19.5` at 540 lines, 30 seconds at 1, 10 seconds up and 10 down, as the owner's DMT clips were: psilocybin, ketamine, LSD and DMT on the forest clip (CC0), and the deliriants on 30 seconds of the room walk (public domain), dimmed at gamma 0.45 as the room look was, since the deliriant references are dim rooms. They are drawn from the session branch at 5c9b4c7, which holds the spiral hall's mend and the deliriant voices' gaps (not yet on `main`). Each goes with its flash count. Nothing under `web/` changes in this checkout while they draw.
+
 ## 2026-12-06, the day (the main session)
+
+23:58 UTC. **The session moved to Opus 5.5 for the night,** on the owner's word, with the week's use allowed up to 98 percent (never credits). The three orders were each read against the code by a fact-finder, rewritten from what it found, and read by a reader, whose findings are written in: WB-50 eleven, FX-51 eleven, FX-52 eight. All three are Ready. WB-50's builder is running as a cloud session on branch `wb-50` (Opus, high effort). FX-51 and FX-52 start after the 5-hour window resets at 00:50 UTC, so that three builders at once do not reach that window's cap; FX-51 gets an independent review when it is done.
 
 23:45 UTC. **Three orders designed from the outside searches,** on the owner's word that the night may be spent on them: FX-51 (a view that builds at rest and falls back at a blink or a move, with one swell shared by picture and sound, for the psilocybin and LSD drafts), WB-50 (the closed-eye picture lingers over the scene when the eyes open) and FX-52 (small twitches of things and shadows that grow long, for the deliriant draft). The main session's view, told to the owner: the searches confirm the colour work, and the larger gap they show is how the drafts behave in time: every effect at one strength, each on its own steady rhythm. The designs are not ready for a builder: each lists the facts a fact-finder must find in the code first, and a reader reads it after. `docs/PROGRESS.json` says how the night runs them. The second model's queue now puts request 048's parts A to C first, since the orders' guessed timings rest on them. The whole suite passed on f85435b (the seam mend and the voices' gaps, run 47716298087).
 
