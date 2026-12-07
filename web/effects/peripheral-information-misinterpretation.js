@@ -14,8 +14,9 @@
 // and of the half-height down, round the middle). A window's score is its mean light over the mean of its ring (the one-cell
 // border round it, clipped at the frame's edge), each with FLOOR added. A window qualifies when its score is at most RATIO,
 // and not within AWAY of the height of the middle of the misreading drawn before it in this clip. The hash chooses among the
-// qualifying windows whose score is at most NEAR times the lowest (`windowOf`; until 2026-12-07 it ranked them by the mean,
-// and a window inside a dark thing won). None qualifies: no misreading this time.
+// qualifying windows of the largest side among those whose score is at most NEAR times the lowest (`windowOf`). [Until
+// 2026-12-07 it ranked them by the mean, and then by the score alone; the grid's blur makes windows of every side over a
+// dark thing score alike, and an inner window won, drawing the shape on black.] None qualifies: no misreading this time.
 //
 // What: by the hash, a spider (share `legs`), else a figure (`shapeOf`), drawn as a shape of coverage 0 to 1 over the window:
 // - a figure: shoulders across the window's width at its top, a neck, and a head of 0.35 of the side across, its middle 0.3
@@ -137,7 +138,9 @@ export function windowOf(grid, n, seed, width, height, clear, before = null) {
   }
   if (found.length === 0) return null;
   const lowest = Math.min(...found.map((f) => f.score));
-  const near = found.filter((f) => f.score <= NEAR * lowest);
+  const band = found.filter((f) => f.score <= NEAR * lowest);
+  const largest = Math.max(...band.map((f) => f.s));
+  const near = band.filter((f) => f.s === largest);
   return near[Math.min(Math.floor(hashOf(seed, n, 0) * near.length), near.length - 1)];
 }
 

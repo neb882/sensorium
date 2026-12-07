@@ -157,7 +157,8 @@ test('amount 0 and intensity 0 give the input over 6 seconds, and amount 0.8 cha
 
 for (const legs of [0, 1]) {
   test(`a ${legs ? 'spider' : 'figure'}: at 3.5 seconds 400 pixels near the window differ by more than 8 levels, none in the ellipse; at 4.8 none`, async () => {
-    const frames = still(4.8);
+    // Frames at 24 a second, and one at 4.8 seconds exactly (115.2 frames in).
+    const frames = [...still(4.8), { seconds: 4.8 }];
     const got = await drawn(session.page, { frames, profile: profileOf(1, { legs }) });
     const at = (s) => got.find((f) => Math.abs(f.seconds - s) < 1e-9);
     const mid = at(3.5);
