@@ -7,6 +7,28 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-07, the night (the main session)
 
+04:28 UTC. **The deploy of `main` 2951c90 failed on a test's wait, and the wait is mended.** `main` took the session branch at 2951c90: the deliriant blinks spaced out, reply 050, FX-54 and request 051. The whole suite had passed on ff2b551, and the commits after it are documents only. The deploy's own run of the tests (47746052967) failed in one browser shard, on one test, `guard-page.test.mjs`, "a single effect chosen with no profile is softened". The runner drew about 10 frames a second, and the 11-second grey clip ended after 106 draws, before the 100 softened draws the test waits for, though by then d had fallen to 0 and stayed there. So the page is still published at 8e2b31e, without the spaced blinks. The job was not run again. The wait now also ends when the clip has played out with a softened draw at d 0, and the assertions judge what was drawn. With the browser slowed 24 times (Chrome's CPU throttling) the old wait failed twice (75 and 92 draws) and the new one passed twice; at 40 times the page draws about 4 frames a second, too few for the guard to act at all, the limit HK-08 already noted. The whole file passes at full speed, 18 of 18. `main` takes it once CI passes on it.
+
+The builder of FX-53 had declined FX-54, rightly, since its session may push only to `fx-53`. A fresh builder started on `fx-54` at 04:17.
+
+04:04 UTC. **The ketamine draft and the second model's proposal for it, side by side, for the owner to choose.** Reply 047's part D proposed a ketamine draft on its branch `gm-046` (9946462):
+- a picture far less shrunk inside its dark border: `visual-disconnection`'s `distance` 0.11 at 1, where the draft has 0.25, and rounder corners;
+- slicing only from 0.75, and smaller;
+- thinner haze;
+- much less contrast;
+- steady greying and darkening;
+- more blur;
+- `stepped-copies` from 0.2: three copies, nearly level, for double vision.
+
+The owner has seen and shaped this draft, so the main session drew both and changed nothing. Each was drawn by the page from the session branch at 30e7378, over the forest clip (CC0), at 1 with 10 seconds up and 10 down, 540 lines. They went to the owner as one file, the draft on the left and the proposal on the right, 19.0 MB. Counts: 1.0 for a quarter of a window in each render alone, 0.5 in the joined file, within the limit; both sounds within the input's caps (their sound lists are the same).
+
+What the main session saw, frame by frame:
+- Both shut the eyes from about 10 to 20 seconds, with the same closed picture.
+- With the eyes open, the draft frames the scene in a dark, rounded porthole and cuts the dead trunks into steps.
+- The proposal shows nearly the whole frame, greyer and softer, with each trunk doubled a little to the side.
+
+Both are guesses. The owner's word decides.
+
 03:48 UTC. **Reply 050 put the deliriant draft's moving things beside the five works, and FX-54 takes what it found.** The second model's reply (`docs/exchange/050-the-drafts-moving-things-beside-the-five-works.reply.md`, merged here) drew the draft from `main` over a dim room and measured it. Its figures are its own readings, checked by nobody here.
 - The draft's blinks hid 32 and 42.5 percent of its two clips. The source of the blinks (reply 041) gave open stretches of 10 to 30 seconds, but blinks every 14 seconds and up to 6 seconds shut left about 7 seconds open. The draft now blinks every 20 seconds, less unevenly (`uneven` 0.35, was 0.7), which leaves the eyes open about 6 to 20 seconds (ff2b551, guessed).
 - Standing figures stay 4.2 to 10.8 seconds (median 8.8), where the works' figures stay 1.2 to 5.5 (median 2.5).
@@ -25,7 +47,7 @@ Order FX-54 (`docs/work-orders/FX-54-things-that-move-round-two.md`, read by sn-
 - insects that live 0.4 to 1.6 seconds and some that stop once;
 - small walkers that go a fifth to a third of the frame height away.
 
-The builder of FX-53 was sent it at 03:47, to build on branch `fx-54`. The reply's proposals to raise `stir` to about 0.6 and `scuttle` to about 0.6 wait for FX-54. Its proposal to lower `cross` to 0.12 to 0.15 is not taken: the owner asked to see figures walk.
+The builder of FX-53 was sent it at 03:47 and declined, rightly: its session may push only to `fx-53`. A fresh builder (Opus, high effort) started on branch `fx-54` at 04:17. The reply's proposals to raise `stir` to about 0.6 and `scuttle` to about 0.6 wait for FX-54. Its proposal to lower `cross` to 0.12 to 0.15 is not taken: the owner asked to see figures walk.
 
 Request 051 asks the second model, after reply 050, whether the references' patterns stick to the scene while the camera moves and shrink with depth, and to draw the psilocybin and LSD drafts over a moving camera. It feeds the order, after the weekly reset, for the owner's first pick of 2026-12-06.
 

@@ -11,8 +11,11 @@
 //   always there.
 // - The events of all the streams are laid in order of their start, from 30 seconds before 0, and an event is let on
 //   only while fewer than `capOf(busy)` are on; one that finds them full waits until the first of them ends. So no more
-//   than the cap are ever on screen. Only the kinds whose strength is above 0 take part. The list is kept, and what is
-//   drawn depends only on the frame's seconds, so a clip can be sought.
+//   than the cap are ever on screen. Every stream takes part whatever is on (FX-54; until then only the kinds whose
+//   strength was above 0 did, and the schedule was laid again when one turned on, so that things popped in mid-life): a
+//   kind at 0 is not shown, and its things hold places under the cap, so that a kind on alone at `busy` under 1 shows
+//   fewer things than it did. The list is kept, and what is drawn depends only on the frame's seconds, so a clip can be
+//   sought.
 // - A kind's strength makes its things fainter and fewer: each event has its own number p, and is drawn at a share
 //   clamp((strength - 0.6 p) / 0.4, 0, 1) of its solidity. At 1 every event is drawn whole.
 // - A still picture (a render whose info has no `repeat`) is drawn at STILL_AT seconds of the schedule.
@@ -37,7 +40,8 @@
 //
 // How it is laid on: in linear light. A dark thing multiplies the light under it by one less its share, so the room's
 // grain still shows through it. A spider is mixed toward a pale grey a little brighter than the room's coarse light
-// where it sits, which carries half of the grain under it. Every edge is softened by the thing's own soft edge plus
+// where it sits, which carries half of the grain under it: where its place was found, or, for a spider that scuttles,
+// where its middle is drawn in this frame (FX-54). Every edge is softened by the thing's own soft edge plus
 // `blur` (a part of the height), so that a thing can be as soft as the room it is in. A dark thing (a figure, a walker or
 // an insect) has a faint pale rim just outside its body, from its edge out to twice its soft edge, added light (so that
 // it shows on black) times its share: RIM_LIGHT where the coarse light at its place is 0, none from RIM_UNTIL up, so that
@@ -81,7 +85,8 @@ export const STILL_AT = 5;
 /** The schedule is laid from this many seconds before 0, so that a clip opens with things already there. */
 const LEAD = 30;
 
-/** The longest life of any event, in seconds (a figure: 1 + 10 + 1; a spider: 2 + 14 + 2). */
+/** The longest life of any event, in seconds: a spider's, 2 + 14 + 2 (a figure's is 1 + 4.5 + 1 since FX-54; a walker's
+ *  0.6 + 4 + 0.8). */
 const LONGEST = 18;
 
 /** The most things on screen at once for `busy` (0 to 1): 1 to 5. */
@@ -108,24 +113,30 @@ export function eventOf(seed, s, n) {
   let gap;
   if (kind === 'figures') {
     fin = 0.5 + 0.5 * u(0);
-    hold = 1 + 9 * u(1);
+    // Held 1 to 4.5 seconds (FX-54; was 1 to 10): the second model read 1.2 to 5.5 in five works, median 2.5 (replies 049
+    // and 050), guessed for the page.
+    hold = 1 + 3.5 * u(1);
     fout = 0.5 + 0.5 * u(2);
     // The first stream starts its next figure while this one fades out.
     gap = s === 0 ? -fout * (0.3 + 0.6 * u(3)) : 0.5 + 5.5 * u(3);
   } else if (kind === 'walkers') {
     fin = 0.6;
-    hold = 3 + 3 * u(1);
+    // Held 2.2 to 4 seconds (FX-54; was 3 to 6), from the second model's readings (replies 049 and 050), guessed for the page.
+    hold = 2.2 + 1.8 * u(1);
     fout = 0.8;
     gap = 3 + 9 * u(3);
   } else if (kind === 'spiders') {
     fin = 1 + u(0);
     hold = 4 + 10 * u(1);
     fout = 1 + u(2);
-    gap = 12 + 23 * u(3);
+    // 6 to 18 seconds apart (FX-54; was 12 to 35): reply 050 saw one scuttling spider in 90 seconds. From the second
+    // model's readings (replies 049 and 050), guessed for the page.
+    gap = 6 + 12 * u(3);
   } else {
-    // An insect: in and out in under half a second, its fades of 0.05 seconds.
+    // An insect: in and out over 0.05 seconds, seen 0.5 to 1.7 seconds (FX-54; was under half a second). From the second
+    // model's readings (replies 049 and 050: 0.5 to 2.5 seconds in the works, median 1.1), guessed for the page.
     fin = 0.05;
-    hold = 0.08 + 0.27 * u(1);
+    hold = 0.4 + 1.2 * u(1);
     fout = 0.05;
     gap = 0.4 + 3.1 * u(3);
   }
@@ -133,8 +144,9 @@ export function eventOf(seed, s, n) {
 }
 
 /**
- * The schedule of one render: the events let on, laid in order of their start and kept as they are worked out. `on`
- * is the set of kinds that take part, `cap` the most on screen at once. A change of either lays it again from the first.
+ * The schedule of one render: the events let on, laid in order of their start and kept as they are worked out. Every
+ * stream takes part whatever is on (FX-54), so that a kind that turns on, or off, changes no other kind's things; `cap`
+ * is the most on screen at once, and a change of it lays the schedule again from the first.
  */
 export class Schedule {
   constructor(seed) {
@@ -142,16 +154,13 @@ export class Schedule {
     this.key = null;
   }
 
-  reset(cap, on) {
-    this.key = `${cap} ${[...on].join(',')}`;
+  reset(cap) {
+    this.key = cap;
     this.cap = cap;
     this.events = []; // let on, in order of start
     this.alive = []; // the ends of those let on that may still be on, at the walk's time
-    this.pending = STREAMS.map((kind, s) => {
-      if (!on.has(kind)) return null;
-      // Each stream opens at its own time in the LEAD before 0.
-      return { n: 0, start: -LEAD + 10 * hashOf(this.seed, s, 0, 20) };
-    });
+    // Each stream opens at its own time in the LEAD before 0.
+    this.pending = STREAMS.map((kind, s) => ({ n: 0, start: -LEAD + 10 * hashOf(this.seed, s, 0, 20) }));
   }
 
   /** Lays the schedule until every stream's next start is after `seconds`. */
@@ -181,9 +190,8 @@ export class Schedule {
   }
 
   /** The events on at `seconds` (start at or before it, end after it). */
-  at(seconds, cap, on) {
-    const key = `${cap} ${[...on].join(',')}`;
-    if (key !== this.key) this.reset(cap, on);
+  at(seconds, cap) {
+    if (cap !== this.key) this.reset(cap);
     this.extend(seconds);
     const list = this.events;
     // The last event that starts at or before the time, by halves; then back over those that may still be on.
@@ -243,8 +251,10 @@ export function onScreen(schedule, seconds, values) {
   const cap = capOf(values.busy);
   const on = onOf(values);
   if (on.size === 0) return [];
+  // The things of a kind that is off hold their places under the cap, and are not shown (FX-54).
   return schedule
-    .at(seconds, cap, on)
+    .at(seconds, cap)
+    .filter((e) => on.has(e.kind))
     .map((e) => ({ e, share: envelope(e, seconds) * weightOf(values[e.kind], e.p) * solidOf(e) }))
     .filter((t) => t.share > 0);
 }
@@ -404,8 +414,8 @@ uniform vec2 uHead;          // a stirring figure's head offset, in parts of its
 uniform vec2 uArms;          // a stirring figure's right and left arm swung out, radians (FX-53)
 uniform float uLean;         // a stirring figure's extra lean, already in uSway; here only to widen what is near (FX-53)
 uniform vec2 uLegs;          // a scuttling spider's legs: their phase (radians) and swing (degrees); swing 0 for today's (FX-53)
-uniform vec2 uStride1;       // a figure walking across: its first leg's thigh angle and knee bend, radians, forward + (FX-53)
-uniform vec2 uStride2;       // and its second leg's
+uniform vec3 uStride1;       // a figure walking across: its first leg's thigh angle, knee bend and the arm on its side, radians, forward + (FX-53, the arm FX-54)
+uniform vec3 uStride2;       // and its second leg's
 out vec4 outColour;
 ${COLOUR_GLSL}
 ${HASH_GLSL}
@@ -485,9 +495,10 @@ float figureMoving(vec2 q, vec2 look, vec2 head, vec2 arms) {
 // A figure walking across the room (FX-53), seen from the side and facing +x, q as for a figure. step is the phase of
 // its stride: one leg cycle a turn of 2 pi, two steps. Legs from the hip at 0.47, each a thigh and a shin, at the angles
 // the script works out (strideOf: a planted foot keeps still, the knee of the leg coming forward bent as its foot lifts);
-// arms swinging against the legs, 0.6 of their angle (7 to 17 degrees); a body narrower than a standing figure's, leaning
-// forward 3 degrees; a bob of 0.01, twice a stride.
-float strider(vec2 q, float step, vec2 look, vec2 leg1, vec2 leg2) {
+// arms swinging against the legs at the angles strideOf gives (1.1 times the leg's angle since FX-54, so that they show
+// out of the body; 0.6 before); a body narrower than a standing figure's, leaning forward 3 degrees; a bob of 0.01, twice
+// a stride.
+float strider(vec2 q, float step, vec2 look, vec3 leg1, vec3 leg2) {
   q.y -= 0.01 * abs(sin(step));             // up as the legs pass each other (a quarter of the cycle on from apart)
   vec2 hip = vec2(0.0, 0.47);
   vec2 up = vec2(sin(radians(3.0)), cos(radians(3.0)));
@@ -505,7 +516,7 @@ float strider(vec2 q, float step, vec2 look, vec2 leg1, vec2 leg2) {
     d = smin(d, sdTaper(q, k, f, 0.036, 0.026), 0.015);
     d = min(d, sdTaper(q, f, f + vec2(0.05, -0.005), 0.022, 0.016));
     // The arm on this side swings against its leg.
-    float arm = -0.6 * swing;
+    float arm = i == 0 ? leg1.z : leg2.z;
     float bend = radians(12.0) * clamp(0.5 + 2.0 * arm, 0.0, 1.0); // the elbow bends more as the arm comes forward
     vec2 a = shoulder - vec2(0.0, 0.02);
     vec2 elbow = a + 0.14 * vec2(sin(arm), -cos(arm));
@@ -630,7 +641,9 @@ void main() {
     float n1 = noise(q * vec2(9.0, 7.0) + vec2(0.0, 0.12 * uTime) + 30.0 * uLook, 3);
     float n2 = noise(q * vec2(22.0, 18.0) - vec2(0.05 * uTime, 0.0) + 50.0 * uLook, 4);
     float d = strider(q, uPhase, uLook, uStride1, uStride2) + 0.018 * (n1 - 0.5) + 0.008 * (n2 - 0.5);
-    float e = 0.1 * 0.27 * size + uSoft;
+    // The soft edge's own part is 0.65 of a standing figure's below the hip (FX-54), so that the legs of a small figure
+    // stay apart, rising to the whole over 0.40 to 0.54 of its height so that there is no step at the hip. Guessed.
+    float e = 0.1 * 0.27 * size * mix(0.65, 1.0, smoothstep(0.40, 0.54, q.y)) + uSoft;
     share = cover(d * size, e);
     body = d * size;
     soft = e;
@@ -693,9 +706,11 @@ void main() {
 /** What a thing keeps from the frame its place is found when it is left out: nothing moves as it did before FX-53. */
 const STILL = { stir: 0, cross: 0, scuttle: 0, found: null, foundAt: 0 };
 
-/** A stirring figure's movements: their shares (lean 0.3, head 0.1, arm 0.1, then glide 0.5) and how long one takes to go
- *  back. */
-const MOVES = [['lean', 0.3], ['head', 0.4], ['arm', 0.5], ['glide', 1]];
+/** A stirring figure's movements: their shares (lean 0.3, arm 0.1, then glide 0.6) and how long one takes to go back. No
+ *  head turn since FX-54: reply 050 read it as a round pebble sliding off the neck, and the works have none. The shares
+ *  are from the second model's readings (replies 049 and 050), guessed for the page. The shader's head code stays, and
+ *  nothing chooses it. */
+const MOVES = [['lean', 0.3], ['arm', 0.4], ['glide', 1]];
 const BACK = 0.6;
 
 /** Where a sway is measured: a lean of `a` at the head (0.885 of the height) is a sway of `a / HEAD_AT`. */
@@ -703,9 +718,9 @@ const HEAD_AT = 0.885;
 
 /**
  * A standing figure's beats (FX-53), in order, from the end of its fade-in until its fade-out begins: each `{ start, end,
- * moving, kind, side, amount, rise }` in seconds of the schedule. A beat lasts 2 to 4 seconds. It holds a movement
- * (`moving`) when its gate is under `stir` and the movement ends before the fade-out begins: a glide when it has come in,
- * the others at the beat's end. `kind` is lean, head, arm or glide; `side` -1 (left) or 1 (right); `amount` a lean's
+ * moving, kind, side, amount, rise }` in seconds of the schedule. A beat lasts 1.5 to 3 seconds (FX-54). It holds a
+ * movement (`moving`) when its gate is under `stir` and the movement ends before the fade-out begins: a glide when it has
+ * come in, the others at the beat's end. `kind` is lean, arm or glide (head, which nothing chooses since FX-54, is kept); `side` -1 (left) or 1 (right); `amount` a lean's
  * sway (0.06 to 0.12 of the height at the head), a head's offset or a glide's slide (0.10 to 0.30) in parts of the
  * figure's height, an arm's swing in radians; `rise` its in-time (a lean's 0.4 to 1.0 seconds, a glide's 1.0 to 2.5, the
  * others' 0.3 to 0.9), cut to the beat's length less 0.3 seconds.
@@ -717,7 +732,8 @@ export function movesOf(e, stir) {
   let start = e.start + e.fin;
   for (let k = 0; start < until; k++) {
     const f = 72 + 8 * k;
-    const end = start + 2 + 2 * u(f);
+    // 1.5 to 3 seconds (FX-54; was 2 to 4), from the second model's readings (replies 049 and 050), guessed for the page.
+    const end = start + 1.5 + 1.5 * u(f);
     const gate = u(f + 1);
     const kind = MOVES.find(([, upTo]) => u(f + 2) < upTo)[0];
     const r = u(f + 3);
@@ -735,15 +751,18 @@ export function movesOf(e, stir) {
   return beats;
 }
 
-/** Whether a figure walks across the room, and a spider scuttles, by what it kept (FX-53). */
+/** Whether a figure walks across the room, and a spider scuttles, by what it kept (FX-53), and whether an insect stops
+ *  once on its way, by the same `scuttle` (FX-54). */
 const walks = (e, kept) => e.kind === 'figures' && hashOf(e.seed, e.s, e.n, 12) < kept.cross;
 const scuttles = (e, kept) => e.kind === 'spiders' && hashOf(e.seed, e.s, e.n, 16) < kept.scuttle;
+const stops = (e, kept) => e.kind === 'insects' && hashOf(e.seed, e.s, e.n, 16) < kept.scuttle;
 
-/** How a thing moves, by what it kept: 'stands' or 'walks' for a figure, 'scuttles' for a spider that does, and 'still'
- *  for the rest (a spider that does not scuttle, a walker, an insect). For `seen.placed`. */
+/** How a thing moves, by what it kept: 'stands' or 'walks' for a figure, 'scuttles' for a spider that does and for an
+ *  insect that stops once (FX-54), and 'still' for the rest (a spider that does not scuttle, a walker, an insect that does
+ *  not stop). For `seen.placed`. */
 export function postureOf(e, kept = STILL) {
   if (e.kind === 'figures') return walks(e, kept) ? 'walks' : 'stands';
-  return scuttles(e, kept) ? 'scuttles' : 'still';
+  return scuttles(e, kept) || stops(e, kept) ? 'scuttles' : 'still';
 }
 
 /** A walking figure's leg, hip to sole, in parts of its height (its thigh and shin, 0.235 each). */
@@ -766,9 +785,13 @@ export function walkOf(e, kept, width, height) {
   return { facing, speed: heights * sizeOf(e) * height, steps, half };
 }
 
+/** A walking figure's arm swings against the leg on its side, at this share of the leg's angle (FX-54; 0.6 before, when
+ *  reply 050 saw the arms vanish into the body). Guessed for the page. */
+export const ARM = 1.1;
+
 /**
  * A walking figure's legs at the phase of its stride (one leg cycle a turn of 2 pi, two steps) and their half-angle:
- * [thigh, knee] for each leg, radians, forward +. A leg stands for half the cycle, straight, the sine of its angle going
+ * [thigh, knee, arm] for each leg, radians, forward + (the arm, on the leg's side, at -ARM times the thigh, since FX-54). A leg stands for half the cycle, straight, the sine of its angle going
  * evenly from +sin(half) to -sin(half), so that its foot keeps still while the hip moves on at an even speed; it swings
  * forward for the other half with its knee bent up to 55 degrees as its foot lifts. The second leg is half a cycle on.
  */
@@ -779,10 +802,12 @@ export function strideOf(phase, half) {
     if (p < 0) p += 2 * Math.PI;
     const top = Math.sin(half);
     if (p < Math.PI) {
-      legs.push(Math.asin(top * (1 - (2 * p) / Math.PI)), 0);
+      const thigh = Math.asin(top * (1 - (2 * p) / Math.PI));
+      legs.push(thigh, 0, -ARM * thigh);
     } else {
       const f = (p - Math.PI) / Math.PI;
-      legs.push(Math.asin(top * (2 * smooth(f) - 1)), ((55 * Math.PI) / 180) * Math.sin(Math.PI * f));
+      const thigh = Math.asin(top * (2 * smooth(f) - 1));
+      legs.push(thigh, ((55 * Math.PI) / 180) * Math.sin(Math.PI * f), -ARM * thigh);
     }
   }
   return legs;
@@ -797,7 +822,14 @@ export function footOf(thigh, knee) {
 const LEG_RATE = 0.7;
 
 /** How long a scuttling spider's run takes to come to speed and to stop (seconds). */
-const EASE = 0.08;
+export const EASE = 0.08;
+
+/** How long a scuttling spider takes to turn to a run's heading, along a smooth step, from the run's start (FX-54: reply 050
+ *  saw it turn up to 135 degrees in one frame). Guessed for the page. */
+export const TURN = 0.25;
+
+/** The steps a turning run's path is summed in, a second. */
+const STEPS = 240;
 
 /** The integral of `smooth` from 0 to `a` (0 to 1). */
 const smoothSum = (a) => {
@@ -805,66 +837,136 @@ const smoothSum = (a) => {
   return t * t * t - (t * t * t * t) / 2;
 };
 
-/** A run of `run` seconds at `tau` seconds in: its ease (0 to 1, the share of its speed), and how far it has gone in
- *  seconds at full speed. */
-function runAt(tau, run) {
-  if (tau < EASE) return { ease: smooth(tau / EASE), gone: EASE * smoothSum(tau / EASE) };
-  if (tau <= run - EASE) return { ease: 1, gone: EASE / 2 + (tau - EASE) };
-  return { ease: smooth((run - tau) / EASE), gone: run - EASE - EASE * smoothSum((run - tau) / EASE) };
+/** A run of `run` seconds at `tau` seconds in, coming to speed and stopping over `ease` seconds: its ease (0 to 1, the
+ *  share of its speed), and how far it has gone in seconds at full speed (`run - ease` at its end). */
+function runAt(tau, run, ease = EASE) {
+  if (tau < ease) return { ease: smooth(tau / ease), gone: ease * smoothSum(tau / ease) };
+  if (tau <= run - ease) return { ease: 1, gone: ease / 2 + (tau - ease) };
+  return { ease: smooth((run - tau) / ease), gone: run - ease - ease * smoothSum((run - tau) / ease) };
+}
+
+/** An angle taken to -pi to pi: the shorter way round. */
+const wrap = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
+
+/**
+ * A run's path at full speed 1 (FX-54), from a heading `from` turned by `turn` (radians) over TURN along a smooth step:
+ * `points[i]` where it is at i / STEPS seconds through the turn, summed step by step in the heading at each step's middle,
+ * and `end` where it is at the run's end, in a straight line after the turn. A run at `speed` is at its start plus `speed`
+ * times these.
+ */
+function pathOf(from, turn, run) {
+  const points = [{ x: 0, y: 0 }];
+  const count = Math.round(TURN * STEPS);
+  let x = 0;
+  let y = 0;
+  for (let i = 0; i < count; i++) {
+    const g = runAt((i + 1) / STEPS, run).gone - runAt(i / STEPS, run).gone;
+    const h = from + turn * smooth((i + 0.5) / count);
+    x += Math.cos(h) * g;
+    y += Math.sin(h) * g;
+    points.push({ x, y });
+  }
+  const rest = runAt(run, run).gone - runAt(TURN, run).gone;
+  return { points, end: { x: x + Math.cos(from + turn) * rest, y: y + Math.sin(from + turn) * rest } };
+}
+
+/** Where a run is at `tau` seconds in, at full speed 1, on the path `path` of its cycle `q`. */
+function pathAt(q, tau) {
+  const count = Math.round(TURN * STEPS);
+  if (tau < TURN) {
+    const i = Math.min(Math.max(Math.floor(tau * STEPS), 0), count - 1);
+    const g = runAt(tau, q.run).gone - runAt(i / STEPS, q.run).gone;
+    const h = q.from + q.turn * smooth((i + 0.5) / count);
+    return { x: q.path.points[i].x + Math.cos(h) * g, y: q.path.points[i].y + Math.sin(h) * g };
+  }
+  const g = runAt(tau, q.run).gone - runAt(TURN, q.run).gone;
+  const h = q.from + q.turn;
+  return { x: q.path.points[count].x + Math.cos(h) * g, y: q.path.points[count].y + Math.sin(h) * g };
+}
+
+/** The largest share (0 to 1) of `speed` at which every point of `path` from (x, y) stays inside the frame (by a
+ *  millionth of a pixel, so that the sums' rounding does not carry an end over the edge). */
+function insideShare(path, x, y, speed, width, height) {
+  const lo = 1e-6;
+  const right = width - lo;
+  const bottom = height - lo;
+  let share = 1;
+  for (const p of [...path.points.slice(1), path.end]) {
+    const dx = speed * p.x;
+    const dy = speed * p.y;
+    if (x + dx > right) share = Math.min(share, (right - x) / dx);
+    if (x + dx < lo) share = Math.min(share, (lo - x) / dx);
+    if (y + dy > bottom) share = Math.min(share, (bottom - y) / dy);
+    if (y + dy < lo) share = Math.min(share, (lo - y) / dy);
+  }
+  return Math.max(share, 0);
+}
+
+/** The cycles of a scuttling spider worked out so far, for each place and frame it was asked of: a cycle's numbers are
+ *  the same however it is reached, so they are kept (a run's path is summed in 60 steps). */
+const CYCLES = new WeakMap();
+
+/** Cycle `k` of a scuttling spider, from the cycle before it (or its place as found): `{ t, still, run, x, y, from,
+ *  turn, speed, path, phase }`, `t` when its still spell begins (seconds from the thing's start), (x, y) where it is
+ *  then, `from` its heading then, `phase` its legs' then. */
+function cycleOf(e, before, found, width, height, k) {
+  const u = (f) => hashOf(e.seed, e.s, e.n, f);
+  const f = 72 + 4 * k;
+  const still = 0.2 + 1.0 * u(f);
+  const run = 0.3 + 0.6 * u(f + 1);
+  let speed = (0.15 + 0.45 * u(f + 2)) * height;
+  const q = before
+    ? { t: before.t + before.still + before.run, x: before.x + before.speed * before.path.end.x, y: before.y + before.speed * before.path.end.y, from: before.from + before.turn, phase: before.phase + LEG_RATE * (before.still + before.run + 11 * (before.run - EASE)) }
+    : { t: 0, x: found.x, y: found.y, from: 2 * Math.PI * e.look[3], phase: 0 };
+  let turn = (2 * u(f + 3) - 1) * ((135 * Math.PI) / 180);
+  let path = pathOf(q.from, turn, run);
+  if (insideShare(path, q.x, q.y, speed, width, height) < 1) {
+    // Its middle would leave the frame on the way: it heads for the frame's middle instead, at its speed held to reach the
+    // middle at the furthest, and held further where the turn would still carry its middle out of the frame.
+    turn = wrap(Math.atan2(height / 2 - q.y, width / 2 - q.x) - q.from);
+    speed = Math.min(speed, Math.hypot(width / 2 - q.x, height / 2 - q.y) / (run - EASE));
+    path = pathOf(q.from, turn, run);
+    speed *= insideShare(path, q.x, q.y, speed, width, height);
+  }
+  return { ...q, still, run, turn, speed, path };
 }
 
 /**
  * A scuttling spider at `since` seconds from its start (FX-53): { x, y } its middle as if the camera had not moved, from
  * `found`, its heading (radians, as today's), and its legs' phase and swing (degrees). Still spells of 0.2 to 1.2 seconds
  * and runs of 0.3 to 0.9 seconds, cycle by cycle, at 0.15 to 0.6 of the height a second, the heading turned up to 135
- * degrees either way at each run, or straight at the frame's middle where the run would end with its middle outside (and
- * then stopping at the middle at the furthest). A run comes to speed and stops over EASE, and the legs' swing (4 degrees
- * still, 20 running) and rate (12 times today's running) go with it. In a run `speed` is its full speed and `ease` the
- * share of it now.
+ * degrees either way at each run, or toward the frame's middle where the run's middle would leave the frame on the way
+ * (and then reaching the middle at the furthest). Since FX-54 the heading turns to the run's over TURN along a smooth
+ * step, the shorter way round, from the run's start, and the run follows the turning heading. A run comes to speed and
+ * stops over EASE, and the legs' swing (4 degrees still, 20 running) and rate (12 times today's running) go with it. In a
+ * run `speed` is its full speed and `ease` the share of it now.
  */
 export function scuttleOf(e, found, since, width, height) {
-  const u = (f) => hashOf(e.seed, e.s, e.n, f);
-  let { x, y } = found;
-  let heading = 2 * Math.PI * e.look[3];
-  let t = 0;
-  let phase = 0;
+  let byPlace = CYCLES.get(e);
+  if (!byPlace) CYCLES.set(e, (byPlace = new Map()));
+  const key = `${found.x} ${found.y} ${width} ${height}`;
+  let cycles = byPlace.get(key);
+  if (!cycles) byPlace.set(key, (cycles = []));
   for (let k = 0; ; k++) {
-    const f = 72 + 4 * k;
-    const still = 0.2 + 1.0 * u(f);
-    const run = 0.3 + 0.6 * u(f + 1);
-    let speed = (0.15 + 0.45 * u(f + 2)) * height;
-    const turn = (2 * u(f + 3) - 1) * ((135 * Math.PI) / 180);
-    if (since < t + still) return { x, y, heading, phase: phase + LEG_RATE * (since - t), swing: 4, running: false, ease: 0, speed: 0 };
-    phase += LEG_RATE * still;
-    t += still;
-    const length = run - EASE; // how far a run goes, in seconds at full speed
-    let h = heading + turn;
-    let ex = x + Math.cos(h) * speed * length;
-    let ey = y + Math.sin(h) * speed * length;
-    if (ex < 0 || ex > width || ey < 0 || ey > height) {
-      h = Math.atan2(height / 2 - y, width / 2 - x);
-      speed = Math.min(speed, Math.hypot(width / 2 - x, height / 2 - y) / length);
-      ex = x + Math.cos(h) * speed * length;
-      ey = y + Math.sin(h) * speed * length;
-    }
-    if (since < t + run) {
-      const { ease, gone } = runAt(since - t, run);
+    if (k === cycles.length) cycles.push(cycleOf(e, cycles[k - 1], found, width, height, k));
+    const q = cycles[k];
+    const begins = q.t + q.still;
+    if (since < begins) return { x: q.x, y: q.y, heading: q.from, phase: q.phase + LEG_RATE * (since - q.t), swing: 4, running: false, ease: 0, speed: 0 };
+    if (since < begins + q.run) {
+      const tau = since - begins;
+      const { ease, gone } = runAt(tau, q.run);
+      const at = pathAt(q, tau);
       return {
-        x: x + Math.cos(h) * speed * gone,
-        y: y + Math.sin(h) * speed * gone,
-        heading: h,
-        phase: phase + LEG_RATE * (since - t + 11 * gone),
+        x: q.x + q.speed * at.x,
+        y: q.y + q.speed * at.y,
+        heading: q.from + q.turn * smooth(tau / TURN),
+        phase: q.phase + LEG_RATE * (q.still + tau + 11 * gone),
         swing: 4 + 16 * ease,
         running: true,
         ease,
-        speed,
+        speed: q.speed,
       };
     }
-    phase += LEG_RATE * (run + 11 * length);
-    t += run;
-    x = ex;
-    y = ey;
-    heading = h;
   }
 }
 
@@ -892,7 +994,7 @@ export function poseOf(e, place, seconds, height, width = 0, kept = STILL) {
   const since = seconds - e.start;
   const life = e.end - e.start;
   const [l0, l1, l2, l3, l4, l5] = e.look;
-  const still = { facing: 0, lean: 0, head: [0, 0], arms: [0, 0], legs: [0, 0], stride: [0, 0, 0, 0] };
+  const still = { facing: 0, lean: 0, head: [0, 0], arms: [0, 0], legs: [0, 0], stride: [0, 0, 0, 0, 0, 0] };
   if (e.kind === 'figures' && walks(e, kept)) {
     // Walks along the floor the whole of its life, its feet at the middle of its hold where its place is.
     const { facing, speed, steps, half } = walkOf(e, kept, width, height);
@@ -952,11 +1054,19 @@ export function poseOf(e, place, seconds, height, width = 0, kept = STILL) {
     };
   }
   if (e.kind === 'walkers') {
-    // Walks away: shrinks by a third and rises a little over its life, with a stride of 0.9 a second.
+    // Walks away, diagonally (FX-54): over its life its feet move at an even pace 0.20 to 0.32 of the height along a line
+    // 35 to 55 degrees above the horizontal, toward the side of the frame nearer its place as found (the right on a tie;
+    // from `place` where nothing was kept), and it shrinks by 0.2 to 0.25 of its size. A stride of 0.9 a second (1.8
+    // steps). From the second model's readings (replies 049 and 050: the walkers had moved 6 to 8 times slower than a
+    // work's and read as marching in place), guessed for the page.
     const f = clamp01(since / life);
-    const size = size0 * (1 - f / 3);
-    const feet = place.y + size0 / 2 - 0.05 * height * f;
-    const x = place.x + (l2 - 0.5) * 0.06 * height * f;
+    const from = kept.found ?? place;
+    const side = from.x >= width - from.x ? 1 : -1;
+    const reach = (0.2 + 0.12 * l2) * height * f;
+    const up = ((35 + 20 * l4) * Math.PI) / 180;
+    const size = size0 * (1 - (0.2 + 0.05 * l5) * f);
+    const feet = place.y + size0 / 2 - Math.sin(up) * reach;
+    const x = place.x + side * Math.cos(up) * reach;
     return { ...still, ax: x, ay: feet, size, angle: 0, phase: 2 * Math.PI * 0.9 * since + 2 * Math.PI * l3, sway: 0, look: [l4, l5] };
   }
   if (e.kind === 'spiders' && scuttles(e, kept)) {
@@ -991,10 +1101,49 @@ export function poseOf(e, place, seconds, height, width = 0, kept = STILL) {
   const p0 = [place.x - (dx * length) / 2, place.y - (dy * length) / 2];
   const p2 = [place.x + (dx * length) / 2, place.y + (dy * length) / 2];
   const c = [place.x - dy * bend, place.y + dx * bend];
-  const t = smooth(since / life);
+  const t = stops(e, kept) ? stopAt(e, p0, c, p2, since, life) : smooth(since / life);
   const at = (k) => (1 - t) * (1 - t) * p0[k] + 2 * (1 - t) * t * c[k] + t * t * p2[k];
   const tangent = (k) => 2 * (1 - t) * (c[k] - p0[k]) + 2 * t * (p2[k] - c[k]);
   return { ...still, ax: at(0), ay: at(1), size: size0, angle: Math.atan2(tangent(1), tangent(0)), phase: 0, sway: 0, look: [l4, l5] };
+}
+
+/** The pieces an insect's bent path is measured in, to find a share of its length. */
+const PIECES = 64;
+
+/**
+ * Where an insect that stops once (FX-54) is on its path at `since` seconds of its `life`: the path's own number t (0 to
+ * 1) of the curve from p0 by c to p2. It stops at 0.35 to 0.65 of the path's length (field 18), for 0.1 to 0.3 seconds
+ * (field 19) and no more than 0.35 of its hold; its two runs share the rest of its life in proportion to their lengths,
+ * each coming to speed and stopping over EASE or a quarter of the run's time, the shorter. From the second model's
+ * readings (replies 049 and 050: about 30 percent of the small things in the works stop and go), guessed for the page.
+ */
+function stopAt(e, p0, c, p2, since, life) {
+  const u = (f) => hashOf(e.seed, e.s, e.n, f);
+  const point = (t) => [0, 1].map((k) => (1 - t) * (1 - t) * p0[k] + 2 * (1 - t) * t * c[k] + t * t * p2[k]);
+  const lengths = [0];
+  let last = point(0);
+  for (let i = 1; i <= PIECES; i++) {
+    const p = point(i / PIECES);
+    lengths.push(lengths[i - 1] + Math.hypot(p[0] - last[0], p[1] - last[1]));
+    last = p;
+  }
+  const where = 0.35 + 0.3 * u(18);
+  const pause = Math.min(0.1 + 0.2 * u(19), 0.35 * e.hold);
+  const first = (life - pause) * where;
+  const second = life - pause - first;
+  const share = (tau, run) => {
+    const ease = Math.min(EASE, run / 4);
+    return runAt(Math.min(Math.max(tau, 0), run), run, ease).gone / (run - ease);
+  };
+  const along = since < first ? where * share(since, first)
+    : since < first + pause ? where
+      : where + (1 - where) * share(since - first - pause, second);
+  // The path's own number at that share of its length, between the pieces' ends.
+  const want = along * lengths[PIECES];
+  let i = 1;
+  while (i < PIECES && lengths[i] < want) i++;
+  const piece = lengths[i] - lengths[i - 1];
+  return (i - 1 + (piece > 0 ? clamp01((want - lengths[i - 1]) / piece) : 0)) / PIECES;
 }
 
 const KIND_NUMBER = { figures: 0, walkers: 1, spiders: 2, insects: 3 };
@@ -1012,21 +1161,21 @@ export default {
   index: null, // the Effect Index entry's address, or null for a plain name (WB-45)
   title: 'Apparitions',
   summary:
-    'Things that come and go in the dark parts of the frame: standing shadow figures, small dark figures walking away, pale spiders and small dark insects that dart. Each stays where it was put in the room when the camera moves, as far as one shift of the whole picture follows it. A standing figure may move its body now and then, mostly a glide aside or a lean (`stir`), a share of them walk across the room seen from the side instead, their planted feet still on the floor (`cross`), and a share of the spiders keep still and then run a short way fast and leave sooner (`scuttle`); the figures of their movement are from the second model\'s measurements of five works (reply 049), guessed for the page. Drawn by the page\'s own code; the sizes and times are a second model\'s by eye, the rest guessed.',
+    'Things that come and go in the dark parts of the frame: standing shadow figures, small dark figures walking away up and to one side, pale spiders and small dark insects that dart. Each stays where it was put in the room when the camera moves, as far as one shift of the whole picture follows it. A standing figure may move its body now and then, mostly a glide aside, a lean or an arm (`stir`), a share of them walk across the room seen from the side instead, swinging their arms, their planted feet still on the floor (`cross`), and a share of the spiders keep still and then run a short way fast, turning as they set off, and leave sooner, while the same share of the insects stop once on their way (`scuttle`). The figures of their movement and of how long things stay are from the second model\'s readings of five works and of this effect beside them (replies 049 and 050), guessed for the page. Drawn by the page\'s own code; the sizes are a second model\'s by eye, the rest guessed.',
   flicker: false,
   built_to:
     'the things that come and go in reference videos 2 and 4 (docs/REFERENCES.md, "What a second model saw and heard in the two deliriant rooms")',
   params: [
     { name: 'figures', low: 0, high: 1, default: 0, does: 'Standing dark figures, 0.26 to 0.55 of the height, that fade in, stand almost still and fade out.', strength: true },
-    { name: 'walkers', low: 0, high: 1, default: 0, does: 'Small dark figures, 0.14 to 0.20 of the height, walking away.', strength: true },
+    { name: 'walkers', low: 0, high: 1, default: 0, does: 'Small dark figures, 0.14 to 0.20 of the height, walking away, up and toward the nearer side.', strength: true },
     { name: 'spiders', low: 0, high: 1, default: 0, does: 'Pale spiders, 0.12 to 0.18 across, still or creeping, near the sides.', strength: true },
-    { name: 'insects', low: 0, high: 1, default: 0, does: 'Small dark insects that dart along a short path and are gone in under half a second.', strength: true },
+    { name: 'insects', low: 0, high: 1, default: 0, does: 'Small dark insects that dart along a short path and are gone within 0.5 to 1.7 seconds.', strength: true },
     { name: 'busy', low: 0, high: 1, default: 1, does: 'How many things may be on screen at once: 1 at 0, 5 at 1.', steady: true },
     { name: 'blur', low: 0, high: 0.03, default: 0.004, does: 'How much softer the things\' edges are, a part of the height, to match a soft room.' },
     { name: 'dark', low: 0, high: 1, default: 0.5, does: 'How dark a place must be: at 0 darker than half the frame, at 1 darker than nine tenths of it.', steady: true },
-    { name: 'stir', low: 0, high: 1, default: 0, does: 'How often a standing figure moves its body: shifts its weight, turns its head, lifts an arm or slides aside (0 never, 1 at every beat of 2 to 4 seconds).' },
+    { name: 'stir', low: 0, high: 1, default: 0, does: 'How often a standing figure moves its body: shifts its weight, lifts an arm or slides aside (0 never, 1 at every beat of 1.5 to 3 seconds).' },
     { name: 'cross', low: 0, high: 1, default: 0, does: 'The share of standing figures that walk across the room instead, seen from the side.' },
-    { name: 'scuttle', low: 0, high: 1, default: 0, does: 'The share of spiders that keep still and then run a short way fast, again and again.' },
+    { name: 'scuttle', low: 0, high: 1, default: 0, does: 'The share of spiders that keep still and then run a short way fast, again and again, and of insects that stop once on their way.' },
   ],
   create(gpu, { seed = 0 } = {}) {
     const coarseLight = coarseLightOf(gpu);
@@ -1074,7 +1223,7 @@ export default {
           const outside = Math.hypot(Math.max(-middle.x, middle.x - width, 0), Math.max(-middle.y, middle.y - height, 0));
           if (outside > sizeOf(t.e) * height) continue;
           // A scuttling spider leaves sooner (FX-53); every other thing shows as the schedule says.
-          const share = postureOf(t.e, keeps) === 'scuttles' ? shownOf(t.e, keeps, seconds) * weightOf(values[t.e.kind], t.e.p) * solidOf(t.e) : t.share;
+          const share = scuttles(t.e, keeps) ? shownOf(t.e, keeps, seconds) * weightOf(values[t.e.kind], t.e.p) * solidOf(t.e) : t.share;
           if (!(share > 0)) continue;
           drawn.push({ e: t.e, share, place, keeps });
           seen.placed.push({ key, kind: t.e.kind, x: place.x, y: place.y, light: place.light, limit: place.limit, pose: postureOf(t.e, keeps), kept: keeps, middle });
@@ -1093,7 +1242,14 @@ export default {
           const target = last ? output : gpu.acquire(width, height, 'rgba16f');
           if (!last) temps.push(target);
           const pose = poseOf(d.e, d.place, seconds, height, width, d.keeps);
-          const lum = d.place.light;
+          // A scuttling spider runs onto ground of another light: its pale is from the coarse light where its middle is
+          // drawn in this frame, read once a frame (FX-54; reply 050 saw a spider vanish on lit ground). Every other thing's
+          // is from where its place was found.
+          let lum = d.place.light;
+          if (scuttles(d.e, d.keeps)) {
+            grid ??= coarseLight(input, width, height);
+            lum = lightAt(grid, pose.ax, pose.ay);
+          }
           // A spider's pale grey: a little brighter than the room where it sits, and never quite black.
           const pale = Math.max(2.2 * lum, lum + 0.02);
           gpu.pass({
@@ -1117,8 +1273,8 @@ export default {
               uArms: pose.arms,
               uLean: pose.lean,
               uLegs: pose.legs,
-              uStride1: pose.stride.slice(0, 2),
-              uStride2: pose.stride.slice(2, 4),
+              uStride1: pose.stride.slice(0, 3),
+              uStride2: pose.stride.slice(3, 6),
             },
             target,
           });
