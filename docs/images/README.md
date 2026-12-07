@@ -1,6 +1,6 @@
 # The pictures in the README
 
-Four of the six pictures here are made by the project's own code, from two freely licensed pictures. The other two are
+Six of the eight pictures here are made by the project's own code, from two freely licensed pictures. The other two are
 those pictures.
 
 ## The moss photograph
@@ -45,6 +45,7 @@ scale=640:360:flags=lanczos -pix_fmt rgb24 forest.png`. No other part of the vid
 | `page.jpg` | The page at 1280 by 800, with "Reduce flashing" chosen, the forest frame chosen as the picture and the LSD draft at intensity 0.75. | `node tools/readme_screenshots.mjs` |
 | `phone.jpg` | The same at 390 by 844. | `node tools/readme_screenshots.mjs` |
 | `wb-50-linger.jpg` | WB-50's look: the LSD draft at 0.75 over the `forest` and `room` scenes of `tools/scenes.py` (the forest frame above, and a room drawn in code), at 0, 0.4, 0.8, 1.2, 1.6 and 2 seconds after the lids of a clip's first blink begin to open. For each scene the page before WB-50 (the draft without `closed.linger`) is above and the draft with its `linger` of 1.5 seconds below. Each tile is a clip's frame drawn alone by the page's API (`clip`, `repeat: true`). | `uv run python tools/scenes.py out/scenes`, then `node tools/fx48_look.mjs` with a jobs file of those 24 tiles at a width of 320 |
+| `fx-53-moving.jpg` | Apparitions that move (FX-53), on the room scene of `tools/scenes.py` at 960 by 540. Rows 1 and 2 are whole frames shrunk to half. Row 1: a figure walking across the room (`cross` 1), 8 frames over one leg cycle. Row 2: a standing figure at rest, then figures at the peak of a lean, a turn of the head, an arm swung out and a glide aside (`stir` 1). Row 3: a pale spider scuttling (`scuttle` 1) over 3 seconds, 8 frames, each a crop of 240 by 135 around it at twice the size, labelled with the time: it runs up from the floor onto the window. The figures of the movement are from the second model's measurements of five works (reply 049), guessed for the page; the shapes are guessed. | `node docs/reports/FX-53/find.mjs`, `draw.mjs` and `strip.py` there (`docs/reports/FX-53.md`) |
 
 The first script renders with seed 0, so it gives the same bytes each time it is run. The second draws in a browser, in
 software, and is not held to the same bytes. Each made picture is a JPEG under 400,000 bytes.

@@ -368,7 +368,7 @@
     {
       "effect": "apparitions",
       "standing": "guessed",
-      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): shadow figures, small walking figures, pale spiders and darting insects in the dark parts of the room, four or five at the busiest and never none. A page prototype (FX-40). Insects from 0.3, spiders from 0.4, walking figures from 0.45 and standing figures from 0.5, each whole at 1; up to five at once. Laid on after the blur, the dimming and the mist and before the edge, with a blur of their own of 0.01 of the height, so that the room's haze does not wash them out (DR-07's stills: laid on before the haze they could not be seen). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: dark 0.2 (was 0.5) and blur 0.005 (was 0.01), so that a figure may stand on middling ground and keeps its outline. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it.",
+      "source": "DR-07 (2026-12-04), rebuilt on Stas Constantine's two rooms, videos 2 and 4 (docs/exchange/002-deliriant-rooms.reply.md, described by the second model and looked at by the main session): shadow figures, small walking figures, pale spiders and darting insects in the dark parts of the room, four or five at the busiest and never none. A page prototype (FX-40). Insects from 0.3, spiders from 0.4, walking figures from 0.45 and standing figures from 0.5, each whole at 1; up to five at once. Laid on after the blur, the dimming and the mist and before the edge, with a blur of their own of 0.01 of the height, so that the room's haze does not wash them out (DR-07's stills: laid on before the haze they could not be seen). Guessed; nobody has rated it. 2026-12-06, from the second model's tuning over five fixed scenes (reply 045, part B, docs/exchange/), a proposal the main session took in part: dark 0.2 (was 0.5) and blur 0.005 (was 0.01), so that a figure may stand on middling ground and keeps its outline. Drawn by the page over five scenes (moss, forest, dusk, night, room) and looked at by the main session. Guessed; nobody has rated it. 2026-12-07, FX-53: things that move, on the owner's ask for shadow figures that move their body and sometimes walk across the room. `stir` 0.4, so that about two figures in three move once or more while seen (reply 049 counted 14 of 21 in five works); `cross` 0.2, so that one figure in five walks across the room side-on (reply 049 counted 2 or 3 of 23 that walk, all seen from behind; more here because the owner asked to see it); `scuttle` 0.4 (reply 049 counted about 30 percent of the small things stopping and going). Guessed; nobody has rated it.",
       "params": {
         "insects": [
           [
@@ -458,6 +458,24 @@
           [
             0,
             0.2
+          ]
+        ],
+        "stir": [
+          [
+            0,
+            0.4
+          ]
+        ],
+        "cross": [
+          [
+            0,
+            0.2
+          ]
+        ],
+        "scuttle": [
+          [
+            0,
+            0.4
           ]
         ]
       }
