@@ -565,6 +565,63 @@ test('WB-50 check 5: held open, as the camera\'s warm-up is, there is no linger'
   assert.ok(sides.left > 3, `not held open, the same frame lingers: ${sides.left.toFixed(2)} levels on average in the dark half`);
 });
 
+// WB-50, round 2: the linger starts from the weight the closed picture had as the eyes began to open, not from the button's `p`
+// or the blink's `closed`. With `arrive` 0.6: the button let go 0.2 seconds after a press (p 0.8, the closed picture not yet
+// begun to arrive), and a blink whose `shut` of 0.3 is shorter than `arrive`.
+const SHORT_CLOSE = 0.3;
+const SHORT_SHUT = 0.3;
+const SHORT = base('closed-short', [{ ...BLINKS, params: { ...BLINKS.params, close: [[0, SHORT_CLOSE]], shut: [[0, SHORT_SHUT]] } }], { closed: { ...CLOSED, arrive: 0.6, linger: LINGER } });
+const shortSchedule = new Schedule(defaultSeed(0, 'blinks'));
+const [, SHORT_START] = shortSchedule.event(3.5, 4, 0, floorGap(SHORT_CLOSE, SHORT_SHUT), -(SHORT_CLOSE + SHORT_SHUT));
+const SHORT_OPENS = SHORT_START + SHORT_CLOSE + SHORT_SHUT; // the second blink's lids begin to open
+
+/** `w` (the larger of `blinkWeight` and `buttonWeight`) and `L` (`lingerShare`) of a Session of `profile` at intensity 1, for each { seconds, eyes }. */
+function weights(profile, steps, page = session.page) {
+  return page.evaluate(async ({ profile, steps, W, H }) => {
+    const { createGpu } = await import('./lib/gpu.js');
+    const { createRenderer, Session } = await import('./lib/render.js');
+    const { parseProfile, profileValues, isOff } = await import('./lib/profile.js');
+    const modules = (await import('./effects/index.js')).default;
+    const catalogue = await (await fetch('./effects.json')).json();
+    const gpu = createGpu(document.createElement('canvas'));
+    const renderer = createRenderer(gpu, (name) => modules.find((m) => m.name === name));
+    const parsed = parseProfile(profile, catalogue);
+    const made = new Session(renderer, W, H, parsed.effects.map((use) => use.effect), [], parsed.closed);
+    try {
+      return steps.map(({ seconds, eyes = null, still = false }) => {
+        const values = profileValues(parsed, 1, {}, seconds);
+        const info = still ? { index: 0, seconds } : { index: 0, seconds, repeat: false };
+        const active = made.effects.map((effect, i) => !isOff(effect, values[i]));
+        return { w: Math.max(made.blinkWeight(values, info, active), made.buttonWeight(eyes)), L: made.lingerShare(values, info, active, eyes) };
+      });
+    } finally {
+      made.dispose();
+    }
+  }, { profile, steps, W, H });
+}
+
+test('WB-50: the button let go 0.2 seconds after a press, with arrive 0.6, lingers no more than the closed picture showed before the release', async () => {
+  // As eyesState gives it: pressed from p 0 at 0 seconds, so p climbs 1 in 0.25 seconds and `since` stays 0 until it is 1.
+  const before = { p: 0.199 / 0.25, since: 0, seconds: 0.199 };
+  const released = { p: 0.8, since: 0, seconds: 0.2, from: 0.8, gone: 0 };
+  // And held long enough for the closed picture to be partly there: p 1 from 0.25 seconds, `since` 0.15 at a release at 0.4.
+  const longBefore = { p: 1, since: 0.149, seconds: 0.399 };
+  const longReleased = { p: 1, since: 0.15, seconds: 0.4, from: 1, gone: 0 };
+  const [b, r, lb, lr] = await weights(SHORT, [before, released, longBefore, longReleased].map((eyes) => ({ seconds: 10, eyes, still: true })));
+  assert.ok(r.L <= b.w + 0.01, `at the release L is ${r.L.toFixed(3)}, and w the frame before was ${b.w.toFixed(3)}`);
+  assert.ok(lr.L <= lb.w + 0.01, `held 0.4 seconds: at the release L is ${lr.L.toFixed(3)}, and w the frame before was ${lb.w.toFixed(3)}`);
+  assert.ok(lr.L > 0.1, `held 0.4 seconds it lingers: L ${lr.L.toFixed(3)}`);
+});
+
+test('WB-50: a blink whose shut (0.3) is shorter than arrive (0.6) lingers no more than the closed picture showed as its lids began to open', async () => {
+  assert.ok(Math.abs(SHORT_OPENS - 4) < 1e-9, `the lids begin to open at ${SHORT_OPENS}`);
+  // A millisecond either side of the moment: at the moment itself the sum of the schedule's starts and `close + shut` can fall a
+  // hair short of it in 64-bit numbers.
+  const [b, opening] = await weights(SHORT, [{ seconds: SHORT_OPENS - 0.001 }, { seconds: SHORT_OPENS + 0.001 }]);
+  assert.ok(opening.L <= b.w + 0.01, `a millisecond after the lids begin to open L is ${opening.L.toFixed(3)}, and w a millisecond before was ${b.w.toFixed(3)}`);
+  assert.ok(b.w < 0.9 && opening.L > 0.1, `the closed picture had not fully arrived (w ${b.w.toFixed(3)}), and it lingers (L ${opening.L.toFixed(3)})`);
+});
+
 test('WB-50: over a still the page keeps drawing through the button\'s linger, and once it is over the still is the still before the press, exactly', { timeout: 120000 }, async () => {
   const opened = await openAndWait(browser, site, openPage, { init: FREEZE });
   const { page } = opened;
@@ -611,6 +668,7 @@ test('the loaders refuse a closed with an unknown key, an effect that does not e
     [{ ...CLOSED, linger: -0.1 }, /closed\.linger: must be a number of seconds from 0 to 5/],
     [{ ...CLOSED, linger: 5.5 }, /closed\.linger: must be a number of seconds from 0 to 5/],
     [{ ...CLOSED, linger: '1' }, /closed\.linger: must be a number of seconds from 0 to 5/],
+    [[1], /closed: must be an object with "effects", and optionally "light", "arrive" and "linger"/],
   ];
   const files = cases.map(([closed], n) => {
     const file = path.join(folder, `bad-${n}.json`);

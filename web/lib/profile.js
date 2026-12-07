@@ -301,7 +301,7 @@ export const CLOSED_LINGER = 0;
  */
 function checkClosed(raw, byName, inPage, problems) {
   if (!isObject(raw)) {
-    problems.push('closed: must be an object with "effects", and optionally "light" and "arrive"');
+    problems.push('closed: must be an object with "effects", and optionally "light", "arrive" and "linger"');
     return null;
   }
   for (const key of Object.keys(raw).filter((k) => !['effects', 'light', 'arrive', 'linger'].includes(k)).sort()) problems.push(`closed: unknown key ${quote(key)}`);

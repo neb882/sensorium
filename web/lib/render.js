@@ -197,30 +197,41 @@ export class Session {
     return eyes.p * (arrive > 0 ? smooth((eyes.since ?? 0) / arrive) : 1);
   }
 
+  /** `smooth(e / arrive)` with the profile's `arrive` (0.6 with no `closed`), and 1 where `arrive` is 0: how far the closed picture has arrived. */
+  arrived(e) {
+    const arrive = this.closed?.arrive ?? CLOSED_ARRIVE;
+    return arrive > 0 ? smooth(e / arrive) : 1;
+  }
+
   /**
-   * The button's share of the linger (WB-50): once the button is let go, `from * (1 - smooth(gone / linger))`, with `from` the
-   * button's `p` at the release and `gone` the seconds since it. 0 while the button is held (no `from` or `gone`), past the
-   * linger, and where the profile's `closed.linger` is 0 or there is no `closed`.
+   * The button's share of the linger (WB-50): once the button is let go, `w0 * (1 - smooth(gone / linger))`, with `gone` the
+   * seconds since the release and `w0` the button's weight at the release, `from * smooth(since / arrive)` (`from`, `p` at the
+   * release, and `since`, `e_p` as it is held after a release), so that the linger starts from what was seen. 0 while the
+   * button is held (no `from` or `gone`), past the linger, and where the profile's `closed.linger` is 0 or there is no `closed`.
    */
   buttonLinger(eyes) {
     const linger = this.closed?.linger ?? 0;
     if (!(linger > 0) || !eyes || !(eyes.from > 0)) return 0;
     const { gone } = eyes;
     if (!(typeof gone === 'number' && gone >= 0 && gone < linger)) return 0;
-    return Math.min(eyes.from, 1) * (1 - smooth(gone / linger));
+    return Math.min(eyes.from, 1) * this.arrived(eyes.since ?? 0) * (1 - smooth(gone / linger));
   }
 
   /**
-   * The lingering share `L` of this frame (WB-50), 0 to 1: the larger of the blink's, `c0 * (1 - smooth(a / linger))` while
-   * `a`, the seconds since its lids began to open, is under `linger`, and the button's (`buttonLinger`). 0 where the profile's
-   * `closed.linger` is 0 or there is no `closed`. The caller makes it 0 at intensity 0 and while the eyes are held open.
+   * The lingering share `L` of this frame (WB-50), 0 to 1: the larger of the blink's and the button's (`buttonLinger`). The
+   * blink's is `w0 * (1 - smooth(a / linger))` while `a`, the seconds since its lids began to open, is under `linger`, with
+   * `w0 = c0 * smooth(e0 / arrive)` the blink's weight as its lids began to open (`c0` its `closed`, `e0` its `shut`), so that
+   * a blink shorter than `arrive` lingers no more than it showed. 0 where the profile's `closed.linger` is 0 or there is no
+   * `closed`. The caller makes it 0 at intensity 0 and while the eyes are held open. A pure function of the frame and `eyes`.
    */
   lingerShare(values, info, active, eyes) {
     const linger = this.closed?.linger ?? 0;
     if (!(linger > 0)) return 0;
     let share = 0;
     const view = this.blinkView(values, info, active);
-    if (view && typeof view.a === 'number' && view.a >= 0 && view.a < linger && view.c0 > 0) share = Math.min(view.c0, 1) * (1 - smooth(view.a / linger));
+    if (view && typeof view.a === 'number' && view.a >= 0 && view.a < linger && view.c0 > 0) {
+      share = Math.min(view.c0, 1) * this.arrived(view.e0 ?? 0) * (1 - smooth(view.a / linger));
+    }
     return Math.max(share, this.buttonLinger(eyes));
   }
 

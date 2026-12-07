@@ -122,8 +122,9 @@ export default {
        * then, and 0 while the view is open). From the frame's exact values and seconds, so a frame drawn twice, or out of
        * order, gives the same. A still picture is open: 0 and 0.
        * With `linger` (WB-50, the profile's `closed.linger` in seconds) it also gives `a`, the seconds since this blink's lids
-       * began to open (null before then), and `c0`, its `closed` strength, from that moment until `a` reaches `linger`, with
-       * `c` 0 once the lids are open. The next blink's start ends them: the schedule has moved on to it.
+       * began to open (null before then), `c0`, its `closed` strength, and `e0`, its `e` at that moment (its `shut`), from that
+       * moment until `a` reaches `linger`, with `c` 0 once the lids are open. The next blink's start ends them: the schedule has
+       * moved on to it.
        */
       view(values, info, linger = 0) {
         if (info.repeat === undefined) return { c: 0, e: 0 };
@@ -132,7 +133,7 @@ export default {
         const since = info.seconds - start;
         const c = closedness(since, close, shut) * values.closed;
         const a = since - close - shut;
-        const opening = a >= 0 && a < linger && values.closed > 0 ? { a, c0: values.closed } : {};
+        const opening = a >= 0 && a < linger && values.closed > 0 ? { a, c0: values.closed, e0: shut } : {};
         return c > 0 ? { c, e: Math.max(since - close, 0), ...opening } : { c: 0, e: 0, ...opening };
       },
       apply({ input, output, values, info, height }) {

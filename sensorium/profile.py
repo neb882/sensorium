@@ -220,7 +220,7 @@ def _closed(raw, problems: list[str]) -> Closed | None:
     """The profile's `closed`, checked: the page's `checkClosed` refuses the same things in the same words. No message
     repeats the value given."""
     if not isinstance(raw, dict):
-        problems.append('closed: must be an object with "effects", and optionally "light" and "arrive"')
+        problems.append('closed: must be an object with "effects", and optionally "light", "arrive" and "linger"')
         return None
     for key in sorted(set(raw) - {"effects", "light", "arrive", "linger"}):
         problems.append(f"closed: unknown key {key!r}")

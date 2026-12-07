@@ -414,7 +414,7 @@ def test_closed_is_refused_where_it_is_wrong_with_a_message_that_names_the_place
 def test_closed_without_effects_or_not_an_object_is_refused():
     with pytest.raises(ProfileError, match="closed: missing key 'effects'"):
         parse_profile(with_closed({"light": 0.05}))
-    with pytest.raises(ProfileError, match='closed: must be an object with "effects"'):
+    with pytest.raises(ProfileError, match='closed: must be an object with "effects", and optionally "light", "arrive" and "linger"'):
         parse_profile(with_closed([1]))
 
 
