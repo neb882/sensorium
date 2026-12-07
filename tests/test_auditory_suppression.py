@@ -297,6 +297,7 @@ def test_effects_sound_lists_the_effect_and_its_three_parameters_and_check_count
         "knocks",
         "orbit",
         "pulse",
+        "static",
         "tinnitus",
     ]
     for name in ("muffling", "quieting", "cutoff", "blinks", "dip"):
