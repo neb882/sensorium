@@ -35,6 +35,8 @@ const state = {
   profile: null, // a parsed profile, or null for "no profile"
   profileName: '',
   raw: null, // the profile's JSON as it was read, which "Copy settings" writes the moved sliders into (WB-32)
+  rawName: null, // the name `raw` was checked against (its file's), which each version of it is checked against too (PF-02)
+  taken: [], // what each of the profile's choices took in the version on show, [{choice, option}] (PF-02); none without choices
   intensity: 0.5,
   rise: 0, // the come-up of a video: the share of its course over which the intensity climbs from 0 to `intensity` (WB-30, WB-38); 0 for none
   fall: 0, // the come-down: the share of the course, at its end, over which the intensity comes down to 0 (WB-38); 0 for none
@@ -274,6 +276,7 @@ const hearingRoom = () => (state.clip?.live && state.microphone && !state.microp
  */
 let seeingKey = null;
 function showSeeing(profile, values) {
+  showVersionLine(); // before the early return below, so that the line changes with the version when the effects do not
   const live = profile.effects.map((use, place) => ({ use, place })).filter(({ use, place }) => !isOff(use.effect, values[place]));
   const key = `${profile.name}|${live.map(({ use }) => use.effect.name).join(',')}`;
   if (key === seeingKey) return;
@@ -769,6 +772,27 @@ function eyesNow() {
 
 // ---- versions (WB-48) ----
 
+/**
+ * One version of a profile's raw data, parsed (PF-02): its choices taken and its spreads applied (`versionedWith` of
+ * lib/profile.js), checked against `fileName` as the data itself is. Gives `{ parsed, taken }`. It refuses what `api.parse` refuses.
+ */
+function versionParse(raw, version, fileName = null) {
+  const { profile, taken } = api.versionOf(raw, version, fileName);
+  return { parsed: api.parse(profile, fileName), taken };
+}
+
+/**
+ * The line of "What am I seeing" that names the options of the version on show (PF-02): for a profile with choices, at every
+ * version, the first included; nothing for a profile without them.
+ */
+function showVersionLine() {
+  const line = $('seeing-version');
+  const taken = state.profile ? state.taken : [];
+  const words = taken.length ? `This version: ${taken.map(({ choice, option }) => `${choice}: ${option}`).join('; ')}` : '';
+  if (line.textContent !== words) line.textContent = words;
+  line.hidden = !words;
+}
+
 /** Shows the version line, which is hidden for the first version, and the button, which waits for something to draw. */
 function showVersion() {
   $('version').hidden = state.version === 0;
@@ -781,6 +805,14 @@ function showVersion() {
  */
 function setVersion(version) {
   state.version = version;
+  // The profile's choices and spreads of this version (PF-02), from the data as it was read. Not through `adopt`: the sliders a
+  // visitor moved stay where they are, and hold their parameters in every version.
+  if (state.profile && state.raw) {
+    const next = versionParse(state.raw, version, state.rawName);
+    state.profile = next.parsed;
+    state.taken = next.taken;
+  }
+  showVersionLine();
   forgetSave();
   dropSession();
   if (state.clip) state.guard.jump();
@@ -1160,12 +1192,15 @@ function updateSound() {
   }, 100);
 }
 
-function adopt(profile, name, raw = null) {
+function adopt(profile, name, raw = null, rawName = null, taken = []) {
   forgetSave(); // a save under way was of the settings before, and the file made was of them too
   state.token += 1;
-  state.profile = profile;
+  state.profile = profile; // the version on show of the profile (PF-02): `raw` as read, versioned and parsed
   state.profileName = name;
   state.raw = raw;
+  state.rawName = rawName;
+  state.taken = taken;
+  showVersionLine();
   keepNote('');
   state.overrides = {};
   state.soundOverrides = {};
@@ -1353,7 +1388,8 @@ function settingsText() {
     keepNote('At intensity 0 a profile leaves the picture as it is, so a slider set there cannot be kept. Set the intensity above 0 first.');
     return null;
   }
-  const copy = matchedProfile(state.raw, state.profile, { intensity: state.intensity, overrides: state.overrides, soundOverrides: state.soundOverrides });
+  // The version on show (PF-02): a kept file has no choices and no spread, and draws the same in every version.
+  const copy = matchedProfile(api.versioned(state.raw, state.version, state.rawName), state.profile, { intensity: state.intensity, overrides: state.overrides, soundOverrides: state.soundOverrides });
   return { name: copy.name, text: `${JSON.stringify(copy, null, 2)}\n` };
 }
 
@@ -1411,11 +1447,12 @@ async function readAndApply(hash, remembered = false) {
   if (option.disabled) return ignore(`this page cannot draw ${read.profile} yet`);
   let data;
   let parsed;
+  let taken;
   try {
     const response = await fetch(`profiles/${encodeURIComponent(read.profile)}.json`);
     if (!response.ok) throw new Error(`the answer was ${response.status}`);
     data = await response.json();
-    parsed = api.parse(data, read.profile);
+    ({ parsed, taken } = versionParse(data, read.version, read.profile)); // the link's version of it (PF-02)
   } catch (error) {
     return ignore(`the profile ${read.profile} could not be read (${error.message})`);
   }
@@ -1437,7 +1474,7 @@ async function readAndApply(hash, remembered = false) {
   state.profileSeq += 1; // a profile still being read from the list is dropped
   state.listValue = read.profile;
   $('profile-list').value = read.profile;
-  adopt(parsed, read.profile, data);
+  adopt(parsed, read.profile, data, read.profile, taken);
   state.intensity = read.intensity;
   $('intensity').value = String(read.intensity);
   $('intensity-value').textContent = read.intensity.toFixed(2);
@@ -2032,8 +2069,9 @@ async function loadProfile(read, fileName, label, entry) {
     return;
   }
   let parsed;
+  let taken;
   try {
-    parsed = api.parse(data, fileName);
+    ({ parsed, taken } = versionParse(data, state.version, fileName)); // the version in use (PF-02)
   } catch (error) {
     refuse(`${label}: ${error.message}`);
     return;
@@ -2041,7 +2079,7 @@ async function loadProfile(read, fileName, label, entry) {
   if (entry === '#file') showFileEntry(label);
   state.listValue = entry;
   $('profile-list').value = entry;
-  adopt(parsed, label, data);
+  adopt(parsed, label, data, fileName, taken);
   showMessage('');
 }
 
