@@ -134,6 +134,35 @@ def test_the_seeds_of_a_page_only_side_have_one_entry_for_each_effect_of_the_who
     assert set(make_set.page_only_names(whole)) == set(page_only)
 
 
+def test_taking_out_an_effect_takes_out_each_choice_entry_that_sets_it():
+    # PF-02: a choice's option may set a parameter of an effect a side takes out, as the DMT draft's way in sets `tunnel`
+    # and `geometry`, which only the page draws. Without the entries taken out too the reduced profile names an effect it
+    # no longer has and does not load (CI on ce63009). Its first version is the profile less the effects, as before.
+    from sensorium.profile import parse_profile
+
+    whole = {**PROTOTYPE_PROFILE, "choices": [{"name": "way in", "options": [
+        {"name": "as written", "share": 0.5},
+        {"name": "page only", "share": 0.25, "set": [{"effect": "projections", "param": "amount", "value": [[0, 0]]}]},
+        {"name": "both", "share": 0.25, "set": [
+            {"effect": "projections", "param": "amount", "value": [[0, 1]]},
+            {"effect": "visual-noise", "param": "amount", "value": [[0, 0], [1, 0.2]]},
+        ]},
+    ]}]}
+    reduced = make_set.take_out(whole, ["projections"])
+    assert [use["effect"] for use in reduced["effects"]] == ["visual-noise", "visual-haze"]
+    options = reduced["choices"][0]["options"]
+    assert options[0] == whole["choices"][0]["options"][0]
+    assert options[1] == {"name": "page only", "share": 0.25}
+    assert options[2]["set"] == [{"effect": "visual-noise", "param": "amount", "value": [[0, 0], [1, 0.2]]}]
+    assert whole["choices"][0]["options"][1]["set"], "the whole profile is left as it was"
+    profile = parse_profile(reduced, "drawn-by-page")
+    plain = parse_profile({**PROTOTYPE_PROFILE, "effects": reduced["effects"]}, "drawn-by-page")
+    assert [use.effect.name for use in profile.effects] == [use.effect.name for use in plain.effects]
+    # A side taken out of the DMT draft itself loads: its way in sets two of the effects only the page draws.
+    draft = json.loads(make_set.profile_path("dmt-draft").read_text())
+    parse_profile(make_set.take_out(draft, make_set.page_only_names(draft)), "dmt-draft")
+
+
 def test_the_seeds_of_a_side_with_without_have_null_at_the_places_taken_out(tmp_path):
     noise_seed = make_set._load("noise_seed")
     whole = PYTHON_PROFILE

@@ -195,7 +195,34 @@ def profile_data(side, copies=None):
     file = profile_path(side["profile"]) if copies is None else Path(copies) / f"{side['profile']}.json"
     data = json.loads(file.read_text())
     if side["without"]:
-        data["effects"] = [use for use in data["effects"] if use["effect"] not in side["without"]]
+        data = take_out(data, side["without"])
+    return data
+
+
+def take_out(data, out):
+    """A profile with the effects named in `out` taken out of its `effects` list, and with them each entry of a choice's
+    option that sets one of them (PF-02): such an entry would name an effect the profile no longer has, and the profile
+    would not load. An option left with nothing to set loses its `set`. The first version, which the Python draws, takes
+    no option's set, so it is unchanged. The page's `takeOut` (web/lib/sitting.js) does the same."""
+    data = {**data, "effects": [use for use in data["effects"] if use["effect"] not in out]}
+    if not isinstance(data.get("choices"), list):
+        return data
+
+    def gone(entry):
+        return isinstance(entry, dict) and entry.get("list", "effects") == "effects" and entry.get("effect") in out
+
+    def option_less(option):
+        if not isinstance(option, dict) or not isinstance(option.get("set"), list) or not any(gone(e) for e in option["set"]):
+            return option
+        kept = [entry for entry in option["set"] if not gone(entry)]
+        rest = {key: value for key, value in option.items() if key != "set"}
+        return {**rest, "set": kept} if kept else rest
+
+    data["choices"] = [
+        {**choice, "options": [option_less(option) for option in choice["options"]]}
+        if isinstance(choice, dict) and isinstance(choice.get("options"), list) else choice
+        for choice in data["choices"]
+    ]
     return data
 
 
