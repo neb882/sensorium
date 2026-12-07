@@ -22,6 +22,9 @@ the next), with no header. The answers that hold samples are one line of JSON an
     sound_values.py hears IN RATE CHANNELS [PROFILE INTENSITY TIMES]  the features of IN (FX-35, sensorium/sound/features.py):
         {"step": ..., "level": [...], "onset": [...], "low": [...], "high": [...]}, and with a profile, "values": for each time of
         TIMES (seconds joined by commas) the values of each picture effect, `EffectUse.values` with the features at that time
+        (`Hearing.at` handed the profile, so that an entry that shapes its feature reads its shaped series, FX-56)
+    sound_values.py shaped IN FLOOR FALL LAG STEP                  `shaped` (FX-56) of the series in IN, raw float64: the result
+        as a JSON list
 """
 
 import json
@@ -147,8 +150,14 @@ def run(argv):
             profile, intensity, times = more
             loaded = load_profile(profile)
             seconds = [float(t) for t in times.split(",")]
-            out["values"] = [[use.values(float(intensity), t, None, heard.at(t)) for use in loaded.effects] for t in seconds]
+            out["values"] = [[use.values(float(intensity), t, None, heard.at(t, loaded)) for use in loaded.effects] for t in seconds]
         return json.dumps(out) + "\n"
+    if op == "shaped":
+        from sensorium.sound.features import shaped
+
+        path, floor, fall, lag, step = rest
+        series = np.fromfile(path, dtype="<f8")
+        return json.dumps(shaped(series, float(floor), float(fall), float(lag), float(step)).tolist()) + "\n"
     raise ValueError(f"unknown op {op!r}")
 
 

@@ -375,10 +375,13 @@ def _check(args) -> int:
     for path in args.profiles:
         profile = load_profile(path)
         sound = f", {len(profile.sound)} sound effects" if profile.sound else ""
-        # What only the page draws: its prototypes, and what is seen behind the eyelids (FX-47) with the closed list's prototypes.
+        # What only the page draws: its prototypes, what is seen behind the eyelids (FX-47) with the closed list's prototypes, and
+        # a view that builds at rest (FX-51, `settle`).
         only = list(dict.fromkeys(profile.prototypes))
         if profile.closed is not None:
             only += ["closed eyes", *(name for name in dict.fromkeys(profile.closed.prototypes) if name not in only)]
+        if profile.settle is not None:
+            only.append("settle")
         page_only = f", page only: {', '.join(only)}" if only else ""
         print(f"{path}: ok ({profile.drug_class}, {len(profile.effects)} effects{sound}{page_only})")
         for line in hearing_warnings(profile):

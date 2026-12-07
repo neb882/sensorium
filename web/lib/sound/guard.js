@@ -188,6 +188,37 @@ export function bandEnergies(sound, rate, coefficients) {
 }
 
 /**
+ * `chain_energies` (FX-56): `blockEnergies` of the sound run through the filter of `first` and then through the filter of
+ * `second`, each with silence before the start. Beside `bandEnergies` and not in place of it: the guard uses neither.
+ */
+export function chainEnergies(sound, rate, first, second) {
+  const [b0, b1, b2, a1, a2] = first;
+  const [c0, c1, c2, d1, d2] = second;
+  const size = sound[0].length;
+  const b = blockLength(rate);
+  const blocks = Math.ceil(size / b);
+  return sound.map((x) => {
+    const out = new Float64Array(blocks);
+    let x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0;
+    let u1 = 0.0, u2 = 0.0, z1 = 0.0, z2 = 0.0;
+    for (let k = 0; k < blocks; k++) {
+      let sum = 0;
+      const stop = Math.min(size, (k + 1) * b);
+      for (let n = k * b; n < stop; n++) {
+        const v = x[n];
+        const y = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+        x2 = x1; x1 = v; y2 = y1; y1 = y;
+        const z = c0 * y + c1 * u1 + c2 * u2 - d1 * z1 - d2 * z2;
+        u2 = u1; u1 = y; z2 = z1; z1 = z;
+        sum += z * z;
+      }
+      out[k] = sum / b;
+    }
+    return out;
+  });
+}
+
+/**
  * `_held_windows`: for each 8-second window, each channel's mean energy. The windows of `HELD_BLOCKS` blocks that end on
  * block 1599 and after, as the mean of 20 windows of 80 (`short`, each channel's `windows`), or one window of the whole
  * clip where it is shorter than 8 seconds (the mean over its length).

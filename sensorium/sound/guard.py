@@ -341,6 +341,40 @@ def band_energies(samples, rate: int, coefficients) -> np.ndarray:
     return out
 
 
+def chain_energies(samples, rate: int, first, second) -> np.ndarray:
+    """`block_energies` of the samples run through the filter of `first` and then through the filter of `second`, each
+    with silence before the start, as `band_energies` runs one (FX-56: the middle band of `sensorium.sound.features`, a
+    high-pass and then a low-pass). Beside `band_energies` and not in place of it: the guard uses neither this nor its
+    coefficient sets."""
+    samples = _sound(samples, "samples")
+    size, channels = samples.shape
+    b = block_length(rate)
+    out = np.zeros((-(-size // b), channels))
+    rows = b * max(1, PIECE // b)
+    stages = []
+    for coefficients in (first, second):
+        b0, b1, b2, a1, a2 = coefficients
+        zero = np.zeros(channels)
+        stages.append({"c": (b0, b1, b2, a1, a2), "decays": _decays(a1, a2), "x": (zero, zero), "y": (zero, zero)})
+    for start in range(0, size, rows):
+        y = np.asarray(samples[start : start + rows], dtype=np.float64)
+        for stage in stages:
+            b0, b1, b2, a1, a2 = stage["c"]
+            x1, x2 = stage["x"]
+            joined = np.concatenate([x2[None], x1[None], y])
+            v = b0 * joined[2:]
+            v += b1 * joined[1:-1]
+            if b2:
+                v += b2 * joined[:-2]
+            stage["x"] = (joined[-1].copy(), joined[-2].copy())
+            del joined
+            y1, y2 = stage["y"]
+            y = _poles(v, a1, a2, (y1, y2), stage["decays"])
+            stage["y"] = (y[-1].copy(), (y[-2].copy() if len(y) > 1 else y1))
+        out[start // b : start // b + -(-len(y) // b)] = block_energies(y, rate)
+    return out
+
+
 def _held_windows(energies: np.ndarray, short: np.ndarray, size: int, b: int) -> np.ndarray:
     """For each 8-second window, a row of each channel's mean energy: the windows of `HELD_BLOCKS` blocks that end on
     block `HELD_BLOCKS - 1` and after, or one window of the whole clip where it is shorter than 8 seconds (the mean

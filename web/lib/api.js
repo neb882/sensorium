@@ -1,6 +1,7 @@
 // What a script can do with the page: render a picture through a profile, read a profile's values, list the
 // effects and add one. The page's own controls use the same functions, so the tests and the page agree.
-import { parseProfile, profileValues, closedValues, closedLight, checkSeconds, ProfileError, isOff } from './profile.js';
+import { parseProfile, profileValues, settledValues, closedValues, closedLight, checkSeconds, ProfileError, isOff } from './profile.js';
+import { createSettle, createEyes } from './settle.js';
 import { createRenderer, Session } from './render.js';
 import { Guard } from './guard.js';
 import { testFrame } from './test-clip.js';
@@ -112,8 +113,13 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
    * `testFrame(i)`, beside it on `window.sensorium`, is a promise of frame `i` (0 to 239) of the page's test video
    * (lib/test-clip.js) as a new ImageData, made by the code the test video plays with. It reads the photograph on its
    * first call. A test feeds `clip(...)` these frames at `i / 24` seconds to draw what the test video draws.
+   *
+   * `settle` (false unless given) applies the profile's own `settle` (FX-51, lib/settle.js) as the page's video does: each new
+   * frame's effects but `blinks` are read at `intensity` times the factor the frames before it set, with the steady parameters
+   * at `intensity`, and the frame's input blocks are read for it. With it false, or a profile with no `settle`, nothing differs.
+   * The tests that compare with the Python never pass it.
    */
-  function clip(profile, { allowFlicker = false, seeds, blocks = false, guard = false, version = 0 } = {}) {
+  function clip(profile, { allowFlicker = false, seeds, blocks = false, guard = false, version = 0, settle = false } = {}) {
     const parsed = parse(profile);
     checkSeeds(seeds, parsed.effects.length);
     checkVersion(version);
@@ -126,6 +132,7 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
     let index = 0;
     let disposed = false;
     const guarding = guard ? new Guard() : null;
+    const calm = settle && parsed.settle ? { rest: createSettle(parsed.settle, version), eyes: createEyes() } : null;
     return {
       guard: guarding,
       frame(image, intensity, overrides = {}, { seconds = 0, repeat = false, heard = null } = {}) {
@@ -137,8 +144,11 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
         if (session && (image.width !== session.width || image.height !== session.height)) {
           throw new ProfileError(`this clip's frames are ${session.width} by ${session.height}, and this one is ${image.width} by ${image.height}`);
         }
-        // `heard`: the sound's features at this frame's time (FX-35, `heardAt`), or null for no sound.
-        const values = profileValues(parsed, intensity, overrides, seconds, null, heard);
+        // `heard`: the sound's features at this frame's time (FX-35, `heardAt`, handed the parsed profile so that an entry
+        // that shapes its feature (FX-56) finds its shaped series), or null for no sound.
+        const values = calm
+          ? settledValues(parsed, intensity, intensity * calm.rest.factor(seconds), overrides, seconds, intensity, heard)
+          : profileValues(parsed, intensity, overrides, seconds, null, heard);
         if (!session) {
           gpu.trim();
           session = new Session(renderer, image.width, image.height, parsed.effects.map((use) => use.effect), seeds ?? undefined, parsed.closed ?? null, version);
@@ -148,8 +158,9 @@ export function createApi({ effects, modules, gpu, soundEffects = null }) {
         const damp = guarding ? guarding.begin(seconds, repeat) : 1;
         // Closed eyes (FX-47): the `closed` list's values and the field's grey at this frame, beside the main list's.
         const closing = parsed.closed ? { closedValues: closedValues(parsed, intensity, seconds, null, heard), light: closedLight(parsed, intensity) } : {};
-        const out = session.frame(image, values, info, { blocks: blocks || Boolean(guarding), damp, ...closing, intensity });
+        const out = session.frame(image, values, info, { blocks: blocks || Boolean(guarding) || Boolean(calm), damp, ...closing, intensity });
         if (guarding) guarding.finish(out.blocks, seconds, repeat);
+        if (calm && !repeat) calm.rest.step({ seconds, blocks: out.blocks.input, opened: calm.eyes.see(out.w) });
         const drawn = new ImageData(out.data, out.width, out.height);
         if (blocks || guarding) drawn.blocks = out.blocks;
         if (guarding) drawn.damp = damp;

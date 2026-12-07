@@ -232,7 +232,7 @@ def _render(frames, profile, intensity, seed, fps, span, hearing) -> Iterator[np
         # The values are worked out for each frame, at its time (waves) and, in a rise or a fall, its intensity. A profile
         # whose come-down goes by way of black (WB-40) gives a darkness as well.
         now, dark = course_dark(intensity, info.seconds, *span, profile.comedown, profile.comeup)
-        heard = hearing.at(info.seconds) if hearing is not None and fps else None
+        heard = hearing.at(info.seconds, profile) if hearing is not None and fps else None
         for use, instance in zip(profile.effects, instances):
             effect_values = use.values(now, info.seconds, intensity, heard)
             # An effect that is off is still given every frame: one that keeps earlier frames must see them all.
