@@ -939,7 +939,11 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   less than a millisecond apart, at the video's end, or after enough moves to cross twice the mean step, at most 16
   (`searchPlan`, `searchTarget`; HK-13: on a clip with uneven times Chrome showed after a move the first frame whose
   estimated end is past the time asked for, estimating a frame's length at about the mean step, so a frame after a short one
-  was not shown by a move to the middle of its span, and on CI a move by the span before a frame came to the frame after it). Only
+  was not shown by a move to the middle of its span, and on CI a move by the span before a frame came to the frame after it).
+  A frame read while the video plays is read from a `VideoFrame` made from the video, whose time says which frame is on show;
+  where it is not the frame the save was given, the picture is not used, and the paused video is moved back to the frame
+  given, read there, and plays on from it (`read`; HK-14: a short frame can be read after the next one is on show, and the
+  save then wrote the next frame's picture at the short frame's time). Only
   where that frame is never shown does the save start again from the first frame at half the speed, up to three times, and the message of a
   save that then gives up ends with what was not shown, where, and what the browser showed in its place ("What stopped it: ..."). [Until 2026-12-04 one skipped
   frame started the whole save again, and a fourth gave up with "The browser kept skipping frames of this video": the

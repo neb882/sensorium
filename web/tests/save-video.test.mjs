@@ -379,6 +379,104 @@ pageTest('a clip with uneven frame times and no frame hidden (HK-13): the gap ch
   means.forEach((mean, i) => assert.ok(mean <= 3, `frame ${i} is ${mean.toFixed(2)} levels off on average`));
 }, { init: hideOneFrame });
 
+/**
+ * HK-14: the save's own video presents the frame at `window.holdAt` seconds while it plays, and the save is told of it only
+ * when the next frame is presented, as a short frame's callback can run late. The wrapper does not call the save's callback
+ * for that frame; it asks for the next frame itself and, when that one is presented, calls the save's callback with the held
+ * frame's metadata, so the save pauses on the next frame while it takes itself to be on the held one. Only one frame is held,
+ * once. A frame that the browser counts as dropped while the held video plays on (`droppedVideoFrames` rose so in about one
+ * run in four here, with no frame lost) is hidden from the save, as the count of a skip it is not: the save would otherwise go
+ * back for the held frame as for a skipped one and read it after a move, and nothing would be read late. `window.held` holds
+ * what was seen: the held frame's time, the time of the frame on show when the save was told of it, how many times the save's
+ * callbacks were called with the held frame's metadata while the video played (1: the held call alone), and how many drops
+ * were hidden. `window.saveMoves` counts the moves of the save's video, and `window.lateReads` the frames given during play
+ * whose `VideoFrame`, made by the save from its video, is another frame's.
+ */
+function holdOneFrame() {
+  const original = HTMLVideoElement.prototype.requestVideoFrameCallback;
+  window.held = null;
+  window.lateReads = [];
+  let lastPlay = null; // the time of the frame the save was told of last while its video played
+  const near = (a, b) => Math.abs(a - b) < 0.0005;
+  const quality = HTMLVideoElement.prototype.getVideoPlaybackQuality;
+  const hidden = new WeakMap(); // the drops hidden from a video's count
+  HTMLVideoElement.prototype.getVideoPlaybackQuality = function playbackQuality() {
+    const own = quality.call(this);
+    const less = hidden.get(this) ?? 0;
+    if (!less) return own;
+    return { creationTime: own.creationTime, totalVideoFrames: own.totalVideoFrames, corruptedVideoFrames: own.corruptedVideoFrames, droppedVideoFrames: own.droppedVideoFrames - less };
+  };
+  HTMLVideoElement.prototype.requestVideoFrameCallback = function request(callback) {
+    const video = this;
+    const tell = (now, metadata) => {
+      lastPlay = !video.paused && !video.seeking ? metadata.mediaTime : null;
+      if (window.held && lastPlay !== null && near(metadata.mediaTime, window.held.at)) window.held.told += 1;
+      callback(now, metadata);
+    };
+    return original.call(video, (now, metadata) => {
+      if (video.isConnected) { callback(now, metadata); return; }
+      const holdAt = window.holdAt;
+      if (holdAt !== undefined && window.held === null && !video.paused && !video.seeking && near(metadata.mediaTime, holdAt)) {
+        window.held = { at: metadata.mediaTime, shownWith: null, told: 0, dropsHidden: 0 };
+        const dropped = quality.call(video).droppedVideoFrames;
+        original.call(video, (laterNow, later) => {
+          window.held.shownWith = later.mediaTime;
+          window.held.dropsHidden = quality.call(video).droppedVideoFrames - dropped;
+          hidden.set(video, window.held.dropsHidden);
+          tell(laterNow, metadata); // the save is told of the held frame now, with the next frame on show
+        });
+        return;
+      }
+      tell(now, metadata);
+    });
+  };
+  const Frame = window.VideoFrame;
+  window.VideoFrame = class extends Frame {
+    constructor(source, init) {
+      super(source, init);
+      if (source instanceof HTMLVideoElement && !source.isConnected && lastPlay !== null) {
+        if (!near(this.timestamp / 1e6, lastPlay)) window.lateReads.push([lastPlay, this.timestamp / 1e6]);
+        lastPlay = null;
+      }
+    }
+  };
+  const time = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
+  window.saveMoves = 0;
+  Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', {
+    ...time,
+    set(seconds) {
+      if (!this.isConnected && this instanceof HTMLVideoElement) window.saveMoves += 1;
+      time.set.call(this, seconds);
+    },
+  });
+}
+
+pageTest('a frame read after the next one is on show (HK-14): the save is told of the frame at 0.417 seconds only once the frame at 0.458 is presented, sees by the frame on show that the picture is not that frame\'s, moves back for it and plays on; the file has all 48 frames, each its own, at its own time', async (page) => {
+  // The even disc clip: every step is 41 or 42 milliseconds, so the gap check (1.5 times the smallest step) sends the save
+  // back over no frame, and the frames after the first are all given while the video plays.
+  await page.evaluate((at) => { window.holdAt = at; }, msOf(10));
+  const { ended, saved, moves, file } = await saveDecoded(page, discClip, 'disc-held');
+  const held = await page.evaluate(() => window.held);
+  const late = await page.evaluate(() => window.lateReads);
+  console.log(`# held: ${JSON.stringify(held)}; frames read late: ${JSON.stringify(late)}; moves of the save's video: ${moves}`);
+  const { dropsHidden, ...seen } = held ?? {};
+  assert.deepEqual(seen, { at: msOf(10), shownWith: msOf(11), told: 1 }, 'the frame at 0.417 seconds was presented while the save played, held, and the save was told of it once, with 0.458 on show');
+  assert.equal(saved.count, 48, `the saved file has ${saved.count} frames of 48 (the words: ${ended.words})`);
+  assert.match(ended.words, /48 frames/);
+  const times = Array.from({ length: 48 }, (_, i) => msOf(i));
+  assert.equal(missingFrames(times, frameTimes(ffmpeg, file), 0.0015), '', 'the save keeps each frame at its own time');
+  const wanted = await pageRender(page, example, 1, await inputFrames(page, discClip, times), times);
+  const means = saved.rgb.map((rgb, i) => meanLevels(rgb, wanted[i]));
+  const next = meanLevels(saved.rgb[10], wanted[11]);
+  console.log(`# frame 10: ${means[10].toFixed(2)} levels off its own render, ${next.toFixed(2)} off frame 11's`);
+  means.forEach((mean, i) => assert.ok(mean <= 3, `frame ${i} is ${mean.toFixed(2)} levels off on average`));
+  for (const i of [10, 11]) {
+    const other = meanLevels(saved.rgb[i], wanted[i === 10 ? 11 : 10]);
+    assert.ok(other > means[i] + 1, `frame ${i} is nearer its own render (${means[i].toFixed(2)}) than frame ${i === 10 ? 11 : 10}'s (${other.toFixed(2)})`);
+  }
+  assert.deepEqual(late, [[msOf(10), msOf(11)]], 'the frame on show when the save read 0.417 was 0.458, and no other frame was read late');
+}, { init: holdOneFrame });
+
 test('a frame gone back for is asked for at the middle of its span, clear of the rounding of its time and of the frame before it; the last one by the span before it, and never past the video\'s end', async () => {
   const { moveTargets } = await import('../lib/save-video.js');
   // Frames 4, 5 and 6 of a video at 24 frames a second with its times kept to the millisecond, after frame 3 was given.
