@@ -90,7 +90,8 @@ outer3: for (let seed = 1; seed < 200; seed++) {
     const found = placeOf(e, grid, width, height, spid.dark, [], seed);
     if (!found) continue;
     const kept = { scuttle: 1, found: { x: found.x, y: found.y }, foundAt: t };
-    // A 3-second window, while it is shown, in which it runs from where the light is its place's onto light 3 times it.
+    // A 3-second window, while it is shown, in which it runs from where the light is its place's onto light 3 times it (and
+    // over 0.05), there for 3 of its 8 frames or more.
     for (let a = t; a < t + 5; a += 0.25) {
       const times = Array.from({ length: 8 }, (_, i) => a + (3 * i) / 7);
       if (times.some((x) => shownOf(e, kept, x) < 1)) continue;
@@ -98,7 +99,7 @@ outer3: for (let seed = 1; seed < 200; seed++) {
         const at = scuttleOf(e, found, x - e.start, width, height);
         return lightAt(grid, at.x, at.y);
       });
-      if (lights[0] < 1.5 * found.light && Math.max(...lights) > 3 * found.light && Math.max(...lights) > 0.05) {
+      if (lights[0] < 1.5 * found.light && lights.filter((l) => l > 3 * found.light && l > 0.05).length >= 3) {
         jobs.push({ name: 'spider', seed, values: spid, times: [t, ...times], note: { s: e.s, n: e.n, found: found.light, lights } });
         break outer3;
       }
