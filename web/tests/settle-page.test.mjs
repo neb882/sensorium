@@ -94,10 +94,10 @@ const without = (data) => {
 };
 
 test('the LSD draft at 0.6: settle of floor 1 and swell 0 is no settle to the last level, and the drafts\' settle changes the frames after a pan', { timeout: 600000 }, async () => {
-  assert.deepEqual(LSD.settle, { build: 7, floor: 0.8, swell: 0.12, period: 5 }, 'the draft\'s settle');
+  assert.deepEqual(LSD.settle, { build: 3.5, floor: 0.8, swell: 0.12, period: 5 }, 'the draft\'s settle');
   const runs = [
     { profile: without(LSD), intensity: 0.6 },
-    { profile: { ...LSD, settle: { build: 7, floor: 1, swell: 0, period: 5 } }, intensity: 0.6 },
+    { profile: { ...LSD, settle: { build: 3.5, floor: 1, swell: 0, period: 5 } }, intensity: 0.6 },
     { profile: LSD, intensity: 0.6 },
   ];
   const [same, settled] = await compareSaves(runs, [[0, 1], [0, 2]]);

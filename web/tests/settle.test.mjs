@@ -16,7 +16,7 @@ import { room } from '../lib/sound/room.js';
 
 const EFFECTS = JSON.parse(fs.readFileSync(path.join(WEB, 'effects.json'), 'utf8'));
 const SOUND_EFFECTS = JSON.parse(fs.readFileSync(path.join(WEB, 'sound-effects.json'), 'utf8'));
-const DRAFT = { build: 7, floor: 0.8, swell: 0.12, period: 5 };
+const DRAFT = { build: 3.5, floor: 0.8, swell: 0.12, period: 5 };
 const FPS = 30;
 const BLOCKS = 18 * 32;
 
@@ -58,25 +58,31 @@ test('the factor is 1 at every time with floor 1 and swell 0, and lies in [floor
   assert.equal(swellFactor(null, 3), 1, 'no settle, no swell');
 });
 
-test('10 seconds still, a second of pan, then still: rest is 1 before the pan, at or under 0.05 at its end, and 1 again within build + 0.5 seconds', () => {
+test('10 seconds still, 2 seconds of pan, then still: rest is 1 before the pan, at or under 0.2 after its first second and 0.05 after its second, and 1 again within build + 0.5 seconds', () => {
   const settle = createSettle(DRAFT);
   const rests = [];
   let frame = 0;
   for (; frame < 10 * FPS; frame++) rests.push(settle.step({ seconds: frame / FPS, blocks: scene(0) }));
   assert.ok(rests.every((r) => r === 1), 'rest is 1 all through the still view');
-  for (let i = 1; i <= FPS; i++, frame++) rests.push(settle.step({ seconds: frame / FPS, blocks: scene(i * 0.5) }));
-  assert.ok(rests.at(-1) <= 0.05, `rest at the end of the pan is ${rests.at(-1)}`);
+  for (let i = 1; i <= 2 * FPS; i++, frame++) {
+    rests.push(settle.step({ seconds: frame / FPS, blocks: scene(i * 0.5) }));
+    if (i === 1) assert.ok(rests.at(-1) > 0.9, `the fall is smooth: ${rests.at(-1)} after one frame of pan`);
+    // A whole move (q 1) takes rest down at 1.5 a second: 0.25 is left after half a second.
+    if (i === FPS / 2) assert.ok(Math.abs(rests.at(-1) - 0.25) < 1e-9, `rest after half a second of pan is ${rests.at(-1)}, not 0.25`);
+    if (i === FPS) assert.ok(rests.at(-1) <= 0.2, `rest after a second of pan is ${rests.at(-1)}`);
+  }
+  assert.ok(rests.at(-1) <= 0.05, `rest after two seconds of pan is ${rests.at(-1)}`);
   const panEnd = (frame - 1) / FPS;
   let back = null;
   for (; frame < 30 * FPS; frame++) {
-    const r = settle.step({ seconds: frame / FPS, blocks: scene(FPS * 0.5) });
+    const r = settle.step({ seconds: frame / FPS, blocks: scene(FPS) });
     if (r === 1 && back === null) back = frame / FPS - panEnd;
   }
   assert.ok(back !== null && back <= DRAFT.build + 0.5, `rest is 1 again ${back} seconds after the pan`);
   assert.ok(back >= DRAFT.build - 0.5, `and climbs at 1 / build (${back} seconds)`);
 });
 
-test('the eyes shut for twenty frames and open over twelve: opened fires once, on the frame where w first falls under 0.5, and rest is 0 there', () => {
+test('the eyes shut for twenty frames and open over twelve: opened fires once, on the frame where w first falls under 0.5, and rest is 0.4 of what it was there', () => {
   const settle = createSettle(DRAFT);
   const eyes = createEyes();
   const ws = [...Array(10).fill(0), ...Array(20).fill(1), ...Array.from({ length: 12 }, (_, k) => 1 - (k + 1) / 12), ...Array(10).fill(0)];
@@ -89,8 +95,15 @@ test('the eyes shut for twenty frames and open over twelve: opened fires once, o
   assert.equal(fired.length, 1, `opened fired ${fired.length} times`);
   const first = ws.findIndex((w, i) => i > 10 && w < 0.5);
   assert.equal(fired[0].i, first, 'on the first frame under 0.5');
-  assert.equal(fired[0].rest, 0, 'rest is 0 there');
-  assert.ok(settle.rest > 0 && settle.rest < 0.1, `and climbs from there (${settle.rest})`);
+  assert.ok(Math.abs(fired[0].rest - 0.4) < 1e-12, `rest is 0.4 of the whole there (${fired[0].rest})`);
+  const climbed = 0.4 + (ws.length - 1 - first) / (FPS * DRAFT.build); // a frame's share of build each still frame after
+  assert.ok(Math.abs(settle.rest - climbed) < 1e-9, `and climbs from there at 1 / build (${settle.rest}, not ${climbed})`);
+  // A second blink straight after takes 0.4 of what is left.
+  const again = createSettle(DRAFT);
+  again.step({ seconds: 0, blocks: scene(0), opened: true });
+  again.step({ seconds: 1 / FPS, blocks: scene(0), opened: true });
+  const left = (0.4 + 1 / (FPS * DRAFT.build)) * 0.4; // the frame between them climbs by a frame's share of build
+  assert.ok(Math.abs(again.rest - left) < 1e-12, `two blinks leave 0.4 of 0.4 and a frame's climb (${again.rest}, not ${left})`);
 });
 
 test('a dark room\'s change (0.0025 going to 0.005) gives a q at least half that of a bright room\'s (0.25 going to 0.5)', () => {

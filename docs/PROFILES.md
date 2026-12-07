@@ -259,7 +259,7 @@ passage runs 8 to 30 seconds (described by a second model, `docs/REFERENCES.md`,
 
 ## A view that builds at rest
 
-A profile may hold one more key, `settle` (FX-51): `{"build": 7, "floor": 0.8, "swell": 0.12, "period": 5}`. Only the page
+A profile may hold one more key, `settle` (FX-51): `{"build": 3.5, "floor": 0.8, "swell": 0.12, "period": 5}`. Only the page
 reads it. The Python loader checks it, `sensorium check` names `settle` among what is page only, and the Python render ignores
 it. It gives the profile one shared signal: the effects build while the view rests on one spot, fall part of the way back when
 the view moves or the eyes open after a blink, and swell and fade together every few seconds, with the sound on the same swell.
@@ -280,9 +280,9 @@ the view moves or the eyes open after a blink, and swell and fade together every
   another profile or another version. Each new frame's 18 by 32 grid of linear-light luminance is taken as `log(x + 0.002)`
   of each block, and `m` is the mean change of those from the frame before, as a change per frame at 30 frames a second.
   `q` is 0 at `m` of 0.005 or less and 1 at 0.035 or more, a straight line between. While `q` is above 0, `rest` falls at
-  `2 * q` a second; while it is 0, `rest` climbs at `1 / build` a second, to 1. The first frame with the eyes open again after
-  they were shut (a frame's eye weight, the blinks' or the visitor's button's, back under 0.5 after reaching 0.5) sets `rest`
-  to 0. A frame is drawn with the `rest` the frames before it set.
+  `1.5 * q` a second; while it is 0, `rest` climbs at `1 / build` a second, to 1. The first frame with the eyes open again after
+  they were shut (a frame's eye weight, the blinks' or the visitor's button's, back under 0.5 after reaching 0.5) multiplies
+  `rest` by 0.4. A frame is drawn with the `rest` the frames before it set.
 - `wave(t)` runs from 0 to 1 and depends only on `t`, `period` and the version's seed: two sines, of `period` and of 1.618
   times it, with phases from the seed, mixed 0.6 and 0.4, then `1 - (1 - w)^2`, so it spends more time near 1 than near 0.
 - The sound is drawn ahead of time, before anyone has moved, so it takes the swell and not `rest`: the course's intensity at
@@ -299,8 +299,11 @@ the view moves or the eyes open after a blink, and swell and fade together every
 Standing: guessed. The figures of motion, 0.005 and 0.035, were set from measures of the forest scene of `tools/scenes.py` at
 640 by 360 (FX-51): held still, `m` was 0.0009 at most; a pan of 80 pixels a second gave 0.0296 on average; a hand-held shake of
 up to 2 pixels at random each frame gave 0.0344 on average, so a shake knocks the view back as a pan does. The psilocybin draft
-has `{"build": 7, "floor": 0.8, "swell": 0.12, "period": 6}` and the LSD draft the same with `"period": 5` since FX-51 (guessed,
+has `{"build": 3.5, "floor": 0.8, "swell": 0.12, "period": 6}` and the LSD draft the same with `"period": 5` since FX-51 (guessed,
 from a second model's description of Symmetric Vision's pictures, which swell and fade every 3.5 to 6.5 seconds, reply 046).
+The climb of 3.5 seconds, the fall of `1.5 * q` a second and the 0.4 a blink leaves are from a second model's measures of one
+maker's clip (reply 048, part A.4, described): a view at rest reaches full in 2.5 to 4.5 seconds, a camera move drops what has
+built by 75 to 90 percent smoothly over 1.0 to 1.5 seconds, and a short blink drops it by 50 to 70 percent at once.
 
 ## Closed eyes
 

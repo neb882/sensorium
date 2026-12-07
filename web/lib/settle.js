@@ -7,7 +7,7 @@
 //
 //   factor(t) = (floor + (1 - floor) * rest) * (1 - swell * (1 - wave(t)))
 //
-// `rest` runs from 0 (just after a move or a blink) to 1 (the view has rested `build` seconds), and `wave` is a slow swell
+// `rest` runs from 0 (after a whole move) to 1 (the view has rested `build` seconds), and `wave` is a slow swell
 // from 0 to 1 that depends only on the time in the course, the period and the version. The sound takes the swell alone
 // (`swellFactor`), since it is drawn ahead of time, before anyone has moved. Every figure here is guessed.
 
@@ -27,8 +27,12 @@ export const HI = 0.035;
 // Added to a block's linear luminance before its log, so that a change in a dark room counts like the same share of change in a
 // bright one and black does not count as an endless fall.
 const DARK = 0.002;
-// How fast `rest` falls while the view moves: 2 times `q` a second.
-const FALL = 2;
+// How fast `rest` falls while the view moves: 1.5 times `q` a second, so a whole move takes what has built down over about
+// two thirds of a second, and a slower one over longer. And what a blink leaves of it: 0.4. From a second model's measures of
+// a maker's clip (reply 048, part A.4: a move drops 75 to 90 percent smoothly over 1.0 to 1.5 seconds, a short blink 50 to 70
+// percent at once); guessed.
+const FALL = 1.5;
+const BLINK_KEEPS = 0.4;
 
 const TAU = 2 * Math.PI;
 const GOLDEN = 1.618;
@@ -103,7 +107,7 @@ export function createSettle(settings, version = 0) {
       q = moving(m);
       if (q > 0) rest = Math.max(0, rest - FALL * q * dt);
       else rest = Math.min(1, rest + dt / settings.build);
-      if (opened) rest = 0;
+      if (opened) rest *= BLINK_KEEPS;
       grid = here;
       last = seconds;
       return rest;
