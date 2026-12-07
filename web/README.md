@@ -919,7 +919,7 @@ frames in the Python. The tests hold the two to the same bytes. Its sound is a q
 file of the video drawn through what the page draws now: the profile or the single effect, the intensity and the sliders as
 they are when the button is pressed. It is in `lib/save-video.js`, with the file written by `lib/webm.js`.
 
-- **Every frame, exactly.** The save does not record the screen. For a chosen video it opens a second `<video>` of the same
+- **Each frame at its own time.** The save does not record the screen. For a chosen video it opens a second `<video>` of the same
   file, muted, and plays it; in the `requestVideoFrameCallback` that presents a frame it pauses at once, reads that frame and
   draws it, and only then plays on to the next. The video waits while a frame is drawn, so a slow card skips nothing. A frame
   presented as the video loads, before it plays, is taken first. If the browser skips a frame all the same
@@ -945,7 +945,18 @@ they are when the button is pressed. It is in `lib/save-video.js`, with the file
   A frame read while the video plays is read from a `VideoFrame` made from the video, whose time says which frame is on show;
   where it is not the frame the save was given, the picture is not used, and the paused video is moved back to the frame
   given, read there, and plays on from it (`read`; HK-14: a short frame can be read after the next one is on show, and the
-  save then wrote the next frame's picture at the short frame's time). Only
+  save then wrote the next frame's picture at the short frame's time). The time of a `VideoFrame` is taken only once it has
+  been checked in the save, once, on the first frame read while the video is paused: the frame presented as the video
+  loads, or, where that one was missed or told late, the first frame read after a move. A `VideoFrame` made from the video
+  there must have the time of the callback that presented the frame, within half a millisecond (`checkClock`). Until the
+  check has passed, and for the whole save where it fails or no `VideoFrame` can be made, a frame read during play is drawn
+  from the element and nothing is gone back for as read late. [HK-15: in Chrome the two times are equal to the microsecond,
+  and no other browser has been tried. In a browser whose times differed for every frame, every frame would have been gone
+  back for with a move: the file right, the save many times slower. Where the first frame is given during play, the clock
+  stays unchecked until a frame is read after a move.] A frame that the next one follows by less than the display can show
+  (2 ms in the test) may be left out of a saved video; the frames either side keep their own times. [HK-15: the browser did not
+  put such a frame on show in play, in 8 saves of 10 on 2026-12-07, so a person playing the input does not see it either. A
+  known limit, the main session's decision.] Only
   where that frame is never shown does the save start again from the first frame at half the speed, up to three times, and the message of a
   save that then gives up ends with what was not shown, where, and what the browser showed in its place ("What stopped it: ..."). [Until 2026-12-04 one skipped
   frame started the whole save again, and a fourth gave up with "The browser kept skipping frames of this video": the
