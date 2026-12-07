@@ -82,7 +82,7 @@ def test_the_readme_no_longer_says_changing_sound_is_not_built():
     # without the tests that need ffmpeg.
     text = " ".join(README.split())
     assert "Changing a video's sound is not built yet" not in text
-    assert "unless a profile's `sound` list changes it" in text and "loudness guard" in text and "ten sound effects are built" in text and "`auditory-misinterpretation`" in text and "`auditory-enhancement`" in text and "`orbit`" in text and "`pulse`" in text and "`knocks`" in text and "`heartbeat`" in text and "`tinnitus`" in text
+    assert "unless a profile's `sound` list changes it" in text and "loudness guard" in text and "eleven sound effects are built" in text and "`static`" in text and "`auditory-misinterpretation`" in text and "`auditory-enhancement`" in text and "`orbit`" in text and "`pulse`" in text and "`knocks`" in text and "`heartbeat`" in text and "`tinnitus`" in text
     assert "the largest single sample is not" in text and "a `.mkv` file holds both" in text
 
 

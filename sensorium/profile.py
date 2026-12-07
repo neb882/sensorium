@@ -38,6 +38,14 @@ MAX_HEARS = 2
 # How an entry may shape its feature (FX-56, `shaped` in `sensorium/sound/features.py`): each key's range, guessed from the
 # second model's reply 042 (answers 0.10 to 0.42 s late, falling over 0.4 to 1.8 s). Each is optional and 0 when left out.
 SHAPING = {"floor": (0.0, 0.9), "fall": (0.0, 3.0), "lag": (0.0, 0.5)}
+# Versions (PF-02, `docs/PROFILES.md`, "Versions: spreads and choices"): the largest spread of a parameter, and how many choices
+# a profile and options a choice may hold. The same figures as `web/lib/profile.js`. The Python has no versions: it checks these
+# keys and draws the profile as written, which is the first version.
+MAX_SPREAD = 0.5
+MAX_CHOICES = 8
+MIN_OPTIONS = 2
+MAX_OPTIONS = 8
+LISTS = ("effects", "sound", "closed")
 
 
 class ProfileError(ValueError):
@@ -494,8 +502,12 @@ def _param(
     """A parameter's entry: a curve, or an object of a curve with waves, hears or both."""
     if not isinstance(raw, dict):
         return _curve(raw, where, param, problems, noun), (), ()
-    for key in sorted(set(raw) - {"curve", "waves", "hears"}):
+    for key in sorted(set(raw) - {"curve", "waves", "hears", "spread"}):
         problems.append(f"{where}: unknown key {key!r}")
+    # PF-02: how far the curve may be scaled from one version to the next. Only the page draws other versions, so it is checked
+    # here and the curve is drawn as written.
+    if "spread" in raw and not (_number(raw["spread"]) and 0 < raw["spread"] <= MAX_SPREAD):
+        problems.append(f"{where}.spread: must be a number above 0 and at most {MAX_SPREAD}")
     if "curve" not in raw:
         problems.append(f"{where}: missing key 'curve'")
     curve = _curve(raw["curve"], f"{where}.curve", param, problems, noun) if "curve" in raw else None
@@ -569,21 +581,32 @@ def _entries(
 
 
 def parse_profile(data, name: str | None = None) -> Profile:
-    """Check a profile's data and build it. `name` is the file's name without `.json`, if it came from a file."""
+    """Check a profile's data and build it. `name` is the file's name without `.json`, if it came from a file. A profile with
+    `choices` or a `spread` (PF-02) is built as written: the first version."""
     problems: list[str] = []
     if not isinstance(data, dict):
         raise ProfileError("a profile is a JSON object")
-    # `sound`, `comedown` (WB-40), `closed` (FX-47), `comeup` (WB-47) and `settle` (FX-51) are allowed and not needed. There is no key that switches the loudness guard off, and an unknown key
-    # is refused.
+    # `sound`, `comedown` (WB-40), `closed` (FX-47), `comeup` (WB-47), `settle` (FX-51) and `choices` (PF-02) are allowed and not
+    # needed. There is no key that switches the loudness guard off, and an unknown key is refused.
     needed = {"format", "name", "class", "about", "effects"}
-    known = needed | {"sound", "comedown", "closed", "comeup", "settle"}
+    known = needed | {"sound", "comedown", "closed", "comeup", "settle", "choices"}
     for key in sorted(set(data) - known):
         problems.append(f"unknown key {key!r}")
     for key in sorted(needed - set(data)):
         problems.append(f"missing key {key!r}")
     if problems:
         raise ProfileError("; ".join(problems))
+    profile = _body(data, name, problems)
+    if "choices" in data:
+        _choices(data, name, problems)
+    if problems:
+        raise ProfileError("; ".join(problems))
+    return profile
 
+
+def _body(data: dict, name: str | None, problems: list[str]) -> Profile:
+    """Every check of a profile but its top-level keys and its `choices`, with the problems found added to `problems`. The
+    profile it builds is only good where none were found."""
     # `True == 1` in Python, so the type is checked too: a format of `true` is not format 1.
     if type(data["format"]) is not int or data["format"] != FORMAT:
         problems.append(f"format is {data['format']!r}; this renderer reads format {FORMAT}")
@@ -611,9 +634,194 @@ def parse_profile(data, name: str | None = None) -> Profile:
     closed = _closed(data["closed"], problems) if "closed" in data else None
     comeup = _comeup(data["comeup"], problems) if "comeup" in data else None
     settle = _settle(data["settle"], problems) if "settle" in data else None
-    if problems:
-        raise ProfileError("; ".join(problems))
     return Profile(data["name"], data["class"], data["about"], tuple(uses), tuple(sound), tuple(prototypes), comedown, closed, comeup, settle)
+
+
+# ---- versions: spreads and choices (PF-02) ----
+
+
+def _raw_list(data: dict, list_name: str) -> list:
+    """The raw entries of one of a profile's lists, by the name a `set` gives it: `effects`, `sound` or `closed`."""
+    if list_name == "effects":
+        entries = data.get("effects")
+    elif list_name == "sound":
+        entries = data.get("sound")
+    else:
+        closed = data.get("closed")
+        entries = closed.get("effects") if isinstance(closed, dict) else None
+    return entries if isinstance(entries, list) else []
+
+
+def _params_of(list_name: str, name: str) -> tuple[str, ...] | None:
+    """The names of the parameters of the effect `name` in one of the lists, or None where the Python does not know them (a
+    prototype, whose parameters only the page knows)."""
+    registry = all_sound_effects() if list_name == "sound" else all_effects()
+    effect = registry.get(name)
+    return None if effect is None else tuple(p.name for p in effect.params)
+
+
+def _set(raw, where: str, data: dict, problems: list[str]) -> list[dict] | None:
+    """One option's `set`, checked: the page's `checkSet` refuses the same things in the same words. A list of the entries, or
+    None where any is wrong."""
+    if not isinstance(raw, list):
+        problems.append(f"{where}.set: must be a list")
+        return None
+    good = True
+    seen: set[str] = set()
+    out = []
+    for n, entry in enumerate(raw):
+        at = f"{where}.set[{n}]"
+        if not isinstance(entry, dict):
+            problems.append(f'{at}: must be an object with "effect", "param" and "value", and optionally "list"')
+            good = False
+            continue
+        unknown = sorted(set(entry) - {"list", "effect", "param", "value"})
+        missing = [key for key in ("effect", "param", "value") if key not in entry]
+        for key in unknown:
+            problems.append(f"{at}: unknown key {key!r}")
+        for key in missing:
+            problems.append(f"{at}: missing key {key!r}")
+        if unknown or missing:
+            good = False
+            continue
+        list_name = entry.get("list", "effects")
+        if not (isinstance(list_name, str) and list_name in LISTS):
+            problems.append(f"{at}.list: must be one of {', '.join(LISTS)}")
+            good = False
+            continue
+        if list_name == "closed" and "closed" not in data:
+            problems.append(f"{at}.list: the profile has no closed")
+            good = False
+            continue
+        label = "closed.effects" if list_name == "closed" else list_name
+        effect = entry["effect"]
+        places = [i for i, one in enumerate(_raw_list(data, list_name)) if isinstance(one, dict) and one.get("effect") == effect] if isinstance(effect, str) else []
+        if not places:
+            problems.append(f"{at}.effect: {label} has no entry named {effect!r}")
+            good = False
+            continue
+        params = _params_of(list_name, effect)
+        param = entry["param"]
+        if not isinstance(param, str) or (params is not None and param not in params):
+            problems.append(f"{at}.param: {effect} has no parameter named {param!r}")
+            good = False
+            continue
+        key = f"{list_name} {effect}.{param}"
+        if key in seen:
+            problems.append(f"{at}: this option sets {key} twice")
+            good = False
+            continue
+        seen.add(key)
+        out.append({"list": list_name, "place": places[0], "param": param, "value": entry["value"], "key": key, "n": n})
+    return out if good else None
+
+
+def _with_set(data: dict, entries: list[dict]) -> dict:
+    """The raw profile with an option's checked `set` written in and no `choices`: a copy."""
+    out = json.loads(json.dumps(data))
+    out.pop("choices", None)
+    for entry in entries:
+        target = _raw_list(out, entry["list"])[entry["place"]]
+        value = json.loads(json.dumps(entry["value"]))
+        if isinstance(target.get("params"), dict):
+            target["params"][entry["param"]] = value
+        else:
+            target["params"] = {entry["param"]: value}
+    return out
+
+
+def _choices(data: dict, name: str | None, problems: list[str]) -> None:
+    """The profile's `choices`, checked: the page's `checkChoices` refuses the same things in the same words. Each option with a
+    `set` is checked as a profile is with its `set` written in, and a fault found there that the profile as written does not
+    have is reported with `choices[k].options[j]: ` before it."""
+    raw = data["choices"]
+    if not isinstance(raw, list) or not 1 <= len(raw) <= MAX_CHOICES:
+        problems.append(f"choices: must be a list of 1 to {MAX_CHOICES} choices")
+        return
+    written = set(problems)
+    names: set[str] = set()
+    set_by: dict[str, int] = {}
+    for k, choice in enumerate(raw):
+        at = f"choices[{k}]"
+        if not isinstance(choice, dict):
+            problems.append(f'{at}: must be an object with "name" and "options"')
+            continue
+        for key in sorted(set(choice) - {"name", "options"}):
+            problems.append(f"{at}: unknown key {key!r}")
+        choice_name = choice.get("name")
+        if not (isinstance(choice_name, str) and choice_name.strip()):
+            problems.append(f"{at}.name: must be a string that is not empty")
+        elif choice_name in names:
+            problems.append(f"{at}.name: an earlier choice has this name")
+        else:
+            names.add(choice_name)
+        options = choice.get("options")
+        if not isinstance(options, list) or not MIN_OPTIONS <= len(options) <= MAX_OPTIONS:
+            problems.append(f"{at}.options: must be a list of {MIN_OPTIONS} to {MAX_OPTIONS} options")
+            continue
+        option_names: set[str] = set()
+        mine: set[str] = set()
+        total = 0.0
+        shares = True
+        for j, option in enumerate(options):
+            where = f"{at}.options[{j}]"
+            if not isinstance(option, dict):
+                problems.append(f'{where}: must be an object with "name", "share" and optionally "set"')
+                shares = False
+                continue
+            for key in sorted(set(option) - {"name", "share", "set"}):
+                problems.append(f"{where}: unknown key {key!r}")
+            option_name = option.get("name")
+            if not (isinstance(option_name, str) and option_name.strip()):
+                problems.append(f"{where}.name: must be a string that is not empty")
+            elif option_name in option_names:
+                problems.append(f"{where}.name: an earlier option of this choice has this name")
+            else:
+                option_names.add(option_name)
+            share = option.get("share")
+            if _number(share) and share > 0:
+                total += share
+            else:
+                problems.append(f"{where}.share: must be a number above 0")
+                shares = False
+            if "set" not in option:
+                continue
+            if j == 0:
+                problems.append(f"{where}: the first option is the profile as written, so it has no set")
+                continue
+            entries = _set(option["set"], where, data, problems)
+            if entries is None:
+                continue
+            for entry in entries:
+                if entry["key"] in set_by:
+                    problems.append(f"{where}.set[{entry['n']}]: {entry['key']} is set by choices[{set_by[entry['key']]}] too")
+                mine.add(entry["key"])
+            found: list[str] = []
+            _body(_with_set(data, entries), name, found)
+            problems.extend(f"{where}: {fault}" for fault in found if fault not in written)
+        if shares and abs(total - 1) > 1e-6:
+            problems.append(f"{at}.options: the shares must sum to 1")
+        for key in mine:
+            set_by[key] = k
+
+
+def versions_of(data: dict) -> tuple[int, int]:
+    """How many choices a profile's data holds and how many spreads, counted wherever a spread is written: in `effects`,
+    `sound`, `closed.effects` and the `value` of a `set` (for `sensorium check`)."""
+
+    def spreads_in(params) -> int:
+        if not isinstance(params, dict):
+            return 0
+        return sum(1 for value in params.values() if isinstance(value, dict) and "spread" in value)
+
+    count = sum(spreads_in(entry.get("params")) for list_name in LISTS for entry in _raw_list(data, list_name) if isinstance(entry, dict))
+    choices = data.get("choices") if isinstance(data.get("choices"), list) else []
+    for choice in choices:
+        for option in choice.get("options", []) if isinstance(choice, dict) else []:
+            for entry in option.get("set", []) if isinstance(option, dict) and isinstance(option.get("set"), list) else []:
+                if isinstance(entry, dict) and isinstance(entry.get("value"), dict) and "spread" in entry["value"]:
+                    count += 1
+    return len(choices), count
 
 
 def load_profile(path: str | Path) -> Profile:

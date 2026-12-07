@@ -16,7 +16,7 @@ import numpy as np
 
 from sensorium import flash, io, sheet, synth
 from sensorium.effects import all_effects
-from sensorium.profile import ProfileError, hearing_warnings, load_profile
+from sensorium.profile import ProfileError, hearing_warnings, load_profile, versions_of
 from sensorium.render import refuse_prototypes, render
 from sensorium.sound import all_sound_effects
 from sensorium.sound.guard import TONE_CORNER, caps, channel_levels, level, tone_levels, window_levels
@@ -384,6 +384,10 @@ def _check(args) -> int:
             only.append("settle")
         page_only = f", page only: {', '.join(only)}" if only else ""
         print(f"{path}: ok ({profile.drug_class}, {len(profile.effects)} effects{sound}{page_only})")
+        # PF-02: a profile with choices or spreads has other versions, which only the page draws.
+        choices, spreads = versions_of(json.loads(Path(path).read_text(encoding="utf8")))
+        if choices or spreads:
+            print(f"versions: {choices} choices, {spreads} spreads (the Python draws the first version)")
         for line in hearing_warnings(profile):
             print(f"warning: {line}", file=sys.stderr)
     return 0
@@ -568,7 +572,7 @@ def main(argv: list[str] | None = None) -> int:
             "status 2 before it reads anything. "
             "What is counted is the frames the render made, not the encoded file, so `sensorium flash FILE` on the "
             "written file can differ a little. A video's sound is carried to a video output unchanged, unless the profile's "
-            "`sound` list changes it at this intensity (ten sound effects are built, `auditory-suppression`, `auditory-distortion`, `auditory-hallucination`, `tinnitus`, `knocks`, `heartbeat`, `auditory-misinterpretation`, `auditory-enhancement`, `orbit` and `pulse`; `orbit` makes a mono sound two-channel; the page's five drafts under `web/profiles/` use some of them). Changed sound "
+            "`sound` list changes it at this intensity (eleven sound effects are built, `auditory-suppression`, `auditory-distortion`, `auditory-hallucination`, `tinnitus`, `knocks`, `heartbeat`, `auditory-misinterpretation`, `auditory-enhancement`, `orbit`, `pulse` and `static`; `orbit` and `static` make a mono sound two-channel; the page's five drafts under `web/profiles/` use some of them). Changed sound "
             "goes through the loudness guard, which no option switches off, and is written as FLAC in .mkv, AAC in .mp4 and .mov, "
             "and Opus in .webm. " + LOSSY_NOTE + " Measure a written file with `sensorium loudness FILE --against INPUT`. "
             "With --level the sound is levelled first (one gain for the clip, never down) and the guard's caps are the levelled "
@@ -591,7 +595,7 @@ def main(argv: list[str] | None = None) -> int:
 
     e = commands.add_parser("effects", help="list the effects and their parameters")
     e.add_argument("--json", action="store_true", help="print the list as JSON, as web/effects.json holds it")
-    e.add_argument("--sound", action="store_true", help="list the sound effects instead (ten are built, auditory-distortion, auditory-enhancement, auditory-hallucination, auditory-misinterpretation, auditory-suppression, heartbeat, knocks, orbit, pulse and tinnitus); with --json, as a list of name, summary, built_to and params. They are never in web/effects.json")
+    e.add_argument("--sound", action="store_true", help="list the sound effects instead (eleven are built, auditory-distortion, auditory-enhancement, auditory-hallucination, auditory-misinterpretation, auditory-suppression, heartbeat, knocks, orbit, pulse, static and tinnitus); with --json, as a list of name, summary, built_to and params. They are never in web/effects.json")
     e.add_argument("-o", "--output", metavar="FILE", help="write the output to FILE in UTF-8 with LF line endings instead of printing it")
     e.set_defaults(run=_effects)
 

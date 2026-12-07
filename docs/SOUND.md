@@ -1,17 +1,18 @@
 # The auditory effects
 
 > **Status 2026-12-01:** drafted by a planning agent and filed by the orchestrator, who checked the table's first
-> rows against the saved pages. Ten sound effects are built, `auditory-suppression`, `auditory-distortion` in four
+> rows against the saved pages. Eleven sound effects are built, `auditory-suppression`, `auditory-distortion` in four
 > parts (a wavering pitch, a swept comb, echoes and a distant room), voices with no words, a part of `auditory-hallucination`, cut from
 > recordings (none made in code since AU-18), `tinnitus` in three parts (a drone or buzz, a wavering whine and a crackle), `knocks` and `heartbeat`, sounds added
 > to the room (AU-10), `auditory-misinterpretation`, the clip's own sound shaped now and then by the band levels of the voices (AU-14),
-> and `auditory-enhancement`, `orbit` and `pulse`, the clip's own sound made clearer and wider, moved round the head and made to throb (AU-17);
-> nobody has listened to any of them. The orders are `docs/work-orders/AU-02a-sound-guard-and-render.md`,
+> and `auditory-enhancement`, `orbit` and `pulse`, the clip's own sound made clearer and wider, moved round the head and made to throb (AU-17),
+> and `static`, a band of noise held or in bursts (AU-22); nobody has listened to any of them. The orders are `docs/work-orders/AU-02a-sound-guard-and-render.md`,
 > `docs/work-orders/AU-03-auditory-suppression.md`, `docs/work-orders/AU-04-a-swept-comb-for-auditory-distortion.md`,
 > `docs/work-orders/AU-05-whispers-and-murmurs-with-no-words.md`, `docs/work-orders/AU-06-the-rest-of-auditory-distortion.md`,
 > `docs/work-orders/AU-07-a-guard-for-held-high-tones-then-tinnitus.md`, `docs/work-orders/AU-07-part-2-tinnitus.md`,
 > `docs/work-orders/AU-08-voices-from-recordings.md`, `docs/work-orders/AU-10-knocks-steps-and-a-slow-heartbeat.md` and
-> `docs/work-orders/AU-14-auditory-misinterpretation.md` and `docs/work-orders/AU-17-sound-that-moves-pulses-and-brightens.md`.
+> `docs/work-orders/AU-14-auditory-misinterpretation.md`, `docs/work-orders/AU-17-sound-that-moves-pulses-and-brightens.md` and
+> `docs/work-orders/AU-22-static-and-a-rising-rush.md`.
 
 What the Effect Index says about each auditory effect, which of them could be built as plain work on a clip's
 sound, and how they sit beside the sound of the reference videos. Every statement about an entry is
@@ -77,7 +78,7 @@ Three things the entries say that matter for building:
 | Kind | Entries | What it needs |
 |---|---|---|
 | Changes the clip's own sound and adds nothing | `auditory-suppression`, `auditory-distortion`, the brighter, warmer, wider balance of `auditory-enhancement` (built, AU-17, guessed), `orbit` and `pulse` (built, AU-17, no entry of their own), and `auditory-misinterpretation` (built, AU-14: the clip's sound shaped by the band levels of the voices, which are not heard themselves) | Filters, delays and gains. Suppression can only take sound away. Distortion can add level, so it leans on the loudness guard. |
-| Adds sound made in code | `tinnitus` and the tones of `auditory-hallucination` (the voices made in code by formant synthesis were built in AU-05 and deleted in AU-18) | A tone or noise source with a seed. A high tone held for long is what the loudness rule warns of, so a guard for held tones comes first. That guard is built (order AU-07): the loudness guard's last step holds the band over 1250 Hz of changed sound to the input's loudest 0.4 seconds and 8 seconds of that band, or to 12 dB under the input's loudest 8 seconds weighted above 500 Hz, or to -42 dBFS, whichever is the most (the 12 dB and the floor are guessed; `sensorium/sound/guard.py`, "The tone step", says what it does not hold). `tinnitus` (AU-07) is the first effect that adds a tone, and it keeps its high parts at half of the held cap by itself. |
+| Adds sound made in code | `tinnitus`, `static` (a band of noise, built, AU-22, no entry of its own) and the tones of `auditory-hallucination` (the voices made in code by formant synthesis were built in AU-05 and deleted in AU-18) | A tone or noise source with a seed. A high tone held for long is what the loudness rule warns of, so a guard for held tones comes first. That guard is built (order AU-07): the loudness guard's last step holds the band over 1250 Hz of changed sound to the input's loudest 0.4 seconds and 8 seconds of that band, or to 12 dB under the input's loudest 8 seconds weighted above 500 Hz, or to -42 dBFS, whichever is the most (the 12 dB and the floor are guessed; `sensorium/sound/guard.py`, "The tone step", says what it does not hold). `tinnitus` (AU-07) is the first effect that adds a tone, and it keeps its high parts at half of the held cap by itself. |
 | Adds sound that needs material | the music of `auditory-hallucination`; the voices from recordings (built, AU-08), whose band levels `auditory-misinterpretation` also uses; knocks, steps and a heartbeat are made in code instead (`knocks` and `heartbeat`, below) | Recordings made for the project or freely licensed, with the source noted beside each. The voices use four LibriVox readings, public domain and released by their readers (`web/sounds/voices/SOURCES.md`). Music is not planned yet. |
 
 ## What is built
@@ -648,6 +649,49 @@ clip, as the guard holds each ear at the end of a swing to the one channel's lev
 lift: the lift raises the largest sample, and the peak step turns the whole sound down by up to 4.5 dB, so the noise comes out quieter
 than it went in. So on steady broadband sound these effects change the balance and not the level.
 
+### `static`: a band of noise, held or in bursts
+
+`sensorium/sound/effects/static.py` and `web/lib/sound/static.js`, order AU-22. The Effect Index has no entry for it, so it takes a
+plain name and is marked `index_entry = False`. It is built to two things in the references' sound: the bursts of harsh static in
+video 4 of the deliriant references, about 6 seconds of static on a loop of about 39 (`docs/REFERENCES.md`; described and measured),
+built to their shape and never to their level, which is full scale with its peaks cut flat; and the wind-like rush whose pitch climbs
+on the way into the top of DMT (`docs/REFERENCES.md`, "Clips that show a way into the top of DMT"; described by a second model, reply
+044). The second model's design swept the band by a clock; here the band climbs by the profile's curves over the slider. Two drafts
+use it (2026-12-07, guessed): the deliriant draft in bursts of 5 seconds about every 40 to 26 seconds from 0.45 of its slider, 800 to
+4500 Hz, at `amount` 0.5 at most; and the DMT draft as a rush on the way into the top, held, its band climbing from 300 to 600 Hz to
+1500 to 3000 Hz between 0.5 and 0.78, loudest (0.5) at 0.76 and gone by 0.84. Every figure is guessed, and nobody has listened to any of it.
+
+What it does. White noise from the repository's hash goes through a high-pass at `low` and a low-pass at `high`, each a Butterworth
+filter of three poles (18 dB an octave), with the edges read every 5 milliseconds and the filter's state carried, so the band can move
+without a jump. The noise after the band is scaled by the band's power gain, worked out from its edges, so a narrow band is as loud as a wide one. That closed form is
+never under the digital filter's own gain. It is over it by at most 0.26 dB at 48000, 0.30 at 44100, 0.87 at 22050, 1.25 at 16000
+and 1.42 at 8000, worst for the narrowest band at the top of the ranges (measured over a 30 by 30 grid, held by
+`tests/test_static.py`). So the noise is at most that much quieter than its stated size, and never louder. At `amount` 1 it is 6 dB under the
+clip's own level over the 3 seconds before, read from the input before the profile's sound effects, or 6 dB under -30 dB of full
+scale over a quieter clip. With `every` above 0 it comes in bursts of `hold` seconds, each fading in and out over a quarter of a
+second, at uneven times `every` seconds apart on average and never closer than half a second end to start; between bursts it adds
+exactly nothing. `grit` makes its level jump to a new height 30 times a second, as a badly tuned radio's does. `width` makes the two
+ears' noise differ, and a mono clip then comes out with two channels.
+
+| Parameter | Range | Default | What it does | Standing |
+|---|---|---|---|---|
+| `amount` | 0 to 1 | 0 | How loud the noise is beside the clip's own sound. A strength. | guessed |
+| `low` | 100 to 4000 Hz | 800 | The band's lower edge. | guessed |
+| `high` | 400 to 8000 Hz | 4000 | The band's upper edge, held at least a third of an octave above `low` and under 0.45 of the rate. | guessed |
+| `every` | 0 to 120 s | 0 | The mean time from one burst's start to the next. At exactly 0 the noise is held. | guessed |
+| `hold` | 0.5 to 12 s | 4 | How long a burst lasts, its fades included. | guessed |
+| `grit` | 0 to 1 | 0.3 | How rough the noise is, from a smooth hiss to a level that jumps 30 times a second. | guessed |
+| `width` | 0 to 1 | 0.7 | How different the left and right noise are. | guessed |
+
+How much of it the loudness guard takes back (measured, `docs/reports/AU-22.md`). Over a steady 440 Hz tone at 0.1, a sound whose
+peaks are only 3 dB over its level, the noise's peaks pass the tone's largest sample: the guard's peak step turns the whole sound down
+by up to 6.9 dB through a burst, its level step by 1.3 dB, and the tone step by 2.4 dB. So in the two listening sheets of the report the
+tone dips by about 7 dB while the noise sounds. Over silence the tone step takes the held rush down by 6.6 dB. Over scenes with
+louder peaks of their own the guard takes less (measured by the main session, 2026-12-07, over a forest walk, a closet and an
+apartment at night, with the noise in bursts of 5 seconds every 8, 800 to 4000 Hz): at `amount` 1 its level and peak steps take
+under 1 dB and its tone step 0.8 to 6.6 dB, most on the quietest clip; at `amount` 0.5 the tone step takes 0.1 to 1.2 dB. So the
+6 dB under the clip is kept and the drafts use `amount` 0.5 at most.
+
 ## Beside the sound of the reference videos
 
 How far to trust what follows:
@@ -715,7 +759,7 @@ All of this is a proposal. Its standing is "guessed".
 Things the references have that no auditory entry names: low drones and rumbles under the final patterns, and
 bursts of static. If they are built, each takes a plain name, is marked `index_entry = False` and says what it
 is built to (`CLAUDE.md`, "Effect names follow the Effect Index"). The low drones are built as `tinnitus`'s drone
-(AU-07 part 2), since the entry's humming and roaring cover them.
+(AU-07 part 2), since the entry's humming and roaring cover them. The bursts of static are built as `static` (AU-22, above).
 
 ## Not done
 

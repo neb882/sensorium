@@ -7,6 +7,12 @@ import { serve, launch, openPage } from './support.mjs';
 import { ready } from './pagetools.mjs';
 import { registerSquare, squareProfile } from './guardtools.mjs';
 import { setUpCounting, countInPage, routeShortParity } from './ratetools.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { takeOut } from '../lib/sitting.js';
+import { versionedWith } from '../lib/profile.js';
+import { prototypeEntries } from '../lib/prototypes.js';
+import modules from '../effects/index.js';
 
 const SHORT = 'tests/rate-set-24.json';
 const SQUARE = squareProfile('squarewave', { hz: 4 });
@@ -167,6 +173,34 @@ test('parity.without: the frame the page draws leaves those effects out', async 
   }, TWO);
   assert.deepEqual(result.reduced, { max: 0, mean: 0 }, 'with the first effect out, the page draws the Python-style reduced frame');
   assert.ok(result.whole.max > 2, `with the effect in the frame differs: ${JSON.stringify(result.whole)}`);
+});
+
+// PF-02: a choice's option may set a parameter of an effect a side takes out, as the DMT draft's way in sets `tunnel` and
+// `geometry`, which only the page draws. Without those entries taken out too, the profile names an effect it no longer has and
+// does not load. Its first version is the profile less the effects, as before.
+test('taking effects out takes out each choice entry that sets one of them, and the DMT draft less its page-only effects loads', () => {
+  const web = path.join(import.meta.dirname, '..');
+  const effects = JSON.parse(fs.readFileSync(path.join(web, 'effects.json'), 'utf8'));
+  const sound = JSON.parse(fs.readFileSync(path.join(web, 'sound-effects.json'), 'utf8'));
+  const catalogue = [...effects, ...prototypeEntries(modules, effects)];
+  const inPage = (name) => modules.some((m) => m.name === name);
+  const whole = { ...SQUARE, name: 'chosen', effects: [...SQUARE.effects, { effect: 'visual-noise', standing: 'guessed', source: 'test', params: { amount: [[0, 0], [1, 0.1]] } }],
+    choices: [{ name: 'way in', options: [
+      { name: 'as written', share: 0.5 },
+      { name: 'gone', share: 0.25, set: [{ effect: 'visual-noise', param: 'amount', value: [[0, 0]] }] },
+      { name: 'both', share: 0.25, set: [{ effect: 'visual-noise', param: 'amount', value: [[0, 0.2]] }, { effect: SQUARE.effects[0].effect, param: Object.keys(SQUARE.effects[0].params)[0], value: [[0, 0]] }] },
+    ] }] };
+  const out = takeOut(whole, ['visual-noise']);
+  assert.deepEqual(out.effects, SQUARE.effects);
+  assert.deepEqual(out.choices[0].options[0], whole.choices[0].options[0]);
+  assert.deepEqual(out.choices[0].options[1], { name: 'gone', share: 0.25 });
+  assert.deepEqual(out.choices[0].options[2].set, [whole.choices[0].options[2].set[1]]);
+  assert.equal(whole.choices[0].options[1].set.length, 1, 'the whole profile is left as it was');
+  const draft = JSON.parse(fs.readFileSync(path.join(web, 'profiles/dmt-draft.json'), 'utf8'));
+  const pageOnly = new Set(prototypeEntries(modules, effects).map((entry) => entry.name));
+  const less = takeOut(draft, draft.effects.map((use) => use.effect).filter((name) => pageOnly.has(name)));
+  assert.ok(less.effects.length < draft.effects.length);
+  for (const version of [0, 1, 2]) versionedWith(less, version, catalogue, inPage, 'dmt-draft', sound);
 });
 
 test('no console errors or failed requests', () => {

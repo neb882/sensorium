@@ -743,8 +743,10 @@ const soundRows = (page, n) => page.waitForFunction((count) => document.querySel
 const headings = (page, list) => page.locator(`#${list} .fx-head > span:first-child`).allTextContents();
 
 pageTest('WB-49: the deliriant draft has auditory-distortion twice under Tune, Sound, and its two rows read ", 1 of 2" and ", 2 of 2"; opening the first leaves the second shut when the rows are built again', async (page) => {
+  // The draft is data and changes (it took `static` on 2026-12-07), so the count of its rows is read from its file.
+  const rowsOfDraft = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/profiles/deliriants-draft.json'), 'utf8')).sound.length;
   await page.locator('#profile-list').selectOption('deliriants-draft');
-  await soundRows(page, 7);
+  await soundRows(page, rowsOfDraft);
   const sound = await headings(page, 'sound-controls');
   const twice = sound.filter((text) => /, \d of 2$/.test(text));
   assert.deepEqual(twice.map((text) => text.slice(-8)), [', 1 of 2', ', 2 of 2'], `the sound rows: ${JSON.stringify(sound)}`);
@@ -758,7 +760,7 @@ pageTest('WB-49: the deliriant draft has auditory-distortion twice under Tune, S
   // The rows are built again by choosing another profile and this one back.
   await page.locator('#profile-list').selectOption('lsd-draft');
   await page.locator('#profile-list').selectOption('deliriants-draft');
-  await soundRows(page, 7);
+  await soundRows(page, rowsOfDraft);
   assert.equal(await head(0).getAttribute('aria-expanded'), 'true', 'the first stays open');
   assert.equal(await head(1).getAttribute('aria-expanded'), 'false', 'the second stays shut');
 });

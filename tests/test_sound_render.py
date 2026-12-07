@@ -1,10 +1,10 @@
 """The test sounds, a profile's `sound` list, and the path from a profile to a changed sound (`render_sound`).
 
-No sound is played or written. Ten sound effects are built (`auditory-suppression`, `auditory-distortion`,
-`auditory-hallucination`, `tinnitus`, `knocks`, `heartbeat`, `auditory-misinterpretation`, `auditory-enhancement`, `orbit`
-and `pulse`, tested in `tests/test_auditory_suppression.py`, `tests/test_auditory_distortion.py`,
+No sound is played or written. Eleven sound effects are built (`auditory-suppression`, `auditory-distortion`,
+`auditory-hallucination`, `tinnitus`, `knocks`, `heartbeat`, `auditory-misinterpretation`, `auditory-enhancement`, `orbit`,
+`pulse` and `static`, tested in `tests/test_auditory_suppression.py`, `tests/test_auditory_distortion.py`,
 `tests/test_auditory_hallucination.py`, `tests/test_tinnitus.py`, `tests/test_knocks_and_heartbeat.py`,
-`tests/test_auditory_misinterpretation.py` and `tests/test_enhancement_orbit_pulse.py`); the effects here are the stand-ins of `tests/soundtools.py`. The guard's own checks are in `tests/test_sound_guard.py`.
+`tests/test_auditory_misinterpretation.py`, `tests/test_enhancement_orbit_pulse.py` and `tests/test_static.py`); the effects here are the stand-ins of `tests/soundtools.py`. The guard's own checks are in `tests/test_sound_guard.py`.
 """
 
 import copy
@@ -170,7 +170,7 @@ def test_no_effect_name_is_in_both_lists(stand_ins):
 
 
 # The sound effects built so far, apart from the stand-ins of `tests/soundtools.py`.
-BUILT = {"auditory-distortion", "auditory-enhancement", "auditory-hallucination", "auditory-misinterpretation", "auditory-suppression", "heartbeat", "knocks", "orbit", "pulse", "tinnitus"}
+BUILT = {"auditory-distortion", "auditory-enhancement", "auditory-hallucination", "auditory-misinterpretation", "auditory-suppression", "heartbeat", "knocks", "orbit", "pulse", "static", "tinnitus"}
 
 
 def test_the_stand_ins_are_registered_for_one_test_only():
@@ -735,6 +735,8 @@ def test_every_profile_in_the_repository_still_loads_and_only_muffled_comb_disto
             assert [use.effect.name for use in sound] == [path.stem], path
         elif path in tests and path.name == "misinterpretation.json":
             assert [use.effect.name for use in sound] == ["auditory-misinterpretation"], path
+        elif path in tests and path.name in ("static-bursts.json", "static-rush.json"):
+            assert [use.effect.name for use in sound] == ["static"], path
         elif path in tests and path.name in ("enhancement.json", "orbit.json", "pulse.json"):
             assert [use.effect.name for use in sound] == [{"enhancement": "auditory-enhancement"}.get(path.stem, path.stem)], path
         elif path not in drafts:

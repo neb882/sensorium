@@ -4,6 +4,7 @@
 
 import { SETTLE_RANGES } from './settle.js';
 import { hearsKey } from './sound/features.js';
+import { versionSeed } from './seed.js';
 
 export const FORMAT = 1;
 export const CLASSES = ['psychedelic', 'dissociative', 'deliriant', 'test'];
@@ -20,6 +21,12 @@ export const HEARD = ['level', 'onset', 'low', 'high', 'middle', 'slow'];
 // How an entry may shape its feature (FX-56): `SHAPING` of the Python, each key's range, guessed from reply 042.
 export const SHAPING = { floor: [0.0, 0.9], fall: [0.0, 3.0], lag: [0.0, 0.5] };
 export const MAX_HEARS = 2;
+// Versions (PF-02, `docs/PROFILES.md`, "Versions: spreads and choices"): the largest spread of a parameter, and how many
+// choices a profile and options a choice may hold. The same figures as `sensorium/profile.py`.
+export const MAX_SPREAD = 0.5;
+export const MAX_CHOICES = 8;
+export const MIN_OPTIONS = 2;
+export const MAX_OPTIONS = 8;
 
 /** A profile that does not hold its shape, or a render that cannot be done. The message says what is wrong. */
 export class ProfileError extends Error {}
@@ -169,7 +176,10 @@ function checkHears(raw, where, param, problems, noun = 'picture') {
 /** `_param` of the Python: a parameter's entry is a curve, or an object of a curve with waves, hears or both. Returns {curve, waves, hears}. */
 function checkParam(raw, where, param, problems, noun = 'picture') {
   if (!isObject(raw)) return { curve: checkCurve(raw, where, param, problems, noun), waves: [], hears: [] };
-  for (const key of Object.keys(raw).filter((k) => !['curve', 'waves', 'hears'].includes(k)).sort()) problems.push(`${where}: unknown key ${quote(key)}`);
+  for (const key of Object.keys(raw).filter((k) => !['curve', 'waves', 'hears', 'spread'].includes(k)).sort()) problems.push(`${where}: unknown key ${quote(key)}`);
+  // PF-02: how far the curve may be scaled from one version to the next. A parsed profile draws the first version, so the
+  // spread is only checked here; `versionedWith` applies it.
+  if ('spread' in raw && !(isNumber(raw.spread) && raw.spread > 0 && raw.spread <= MAX_SPREAD)) problems.push(`${where}.spread: must be a number above 0 and at most ${MAX_SPREAD}`);
   if (!('curve' in raw)) problems.push(`${where}: missing key 'curve'`);
   const curve = 'curve' in raw ? checkCurve(raw.curve, `${where}.curve`, param, problems, noun) : null;
   const waves = 'waves' in raw ? checkWaves(raw.waves, `${where}.waves`, param, problems, noun) : [];
@@ -265,12 +275,21 @@ export function parseProfile(data, catalogue, inPage = () => true, fileName = nu
   const problems = [];
   if (!isObject(data)) throw new ProfileError('a profile is a JSON object');
   const known = ['format', 'name', 'class', 'about', 'effects'];
-  // `sound` (order AU-02a), `comedown` (WB-40), `closed` (FX-47), `comeup` (WB-47) and `settle` (FX-51) are allowed and not needed.
-  const allowed = [...known, 'sound', 'comedown', 'closed', 'comeup', 'settle'];
+  // `sound` (order AU-02a), `comedown` (WB-40), `closed` (FX-47), `comeup` (WB-47), `settle` (FX-51) and `choices` (PF-02) are
+  // allowed and not needed.
+  const allowed = [...known, 'sound', 'comedown', 'closed', 'comeup', 'settle', 'choices'];
   for (const key of Object.keys(data).filter((k) => !allowed.includes(k)).sort()) problems.push(`unknown key ${quote(key)}`);
   for (const key of known.filter((k) => !(k in data)).sort()) problems.push(`missing key ${quote(key)}`);
   if (problems.length) throw new ProfileError(problems.join('; '));
+  const context = { catalogue, inPage, fileName, soundCatalogue };
+  const built = checkBody(data, context, problems);
+  if ('choices' in data) checkChoices(data, context, problems);
+  if (problems.length) throw new ProfileError(problems.join('; '));
+  return built;
+}
 
+/** Every check of a profile but its top-level keys and its `choices`, with the problems found pushed onto `problems`. */
+function checkBody(data, { catalogue, inPage, fileName, soundCatalogue }, problems) {
   if (data.format !== FORMAT) problems.push(`format is ${JSON.stringify(data.format)}; this page reads format ${FORMAT}`);
   if (!(typeof data.name === 'string' && SLUG.test(data.name))) problems.push('name must be lower-case words joined by hyphens');
   else if (fileName !== null && data.name !== fileName) problems.push(`name ${quote(data.name)} does not match the file's name ${quote(fileName)}`);
@@ -290,8 +309,238 @@ export function parseProfile(data, catalogue, inPage = () => true, fileName = nu
   const closed = 'closed' in data ? checkClosed(data.closed, byName, inPage, problems) : null;
   const comeup = 'comeup' in data ? checkComeup(data.comeup, problems) : null;
   const settle = 'settle' in data ? checkSettle(data.settle, problems) : null;
-  if (problems.length) throw new ProfileError(problems.join('; '));
   return { name: data.name, class: data.class, about: data.about, effects: uses, sound, comedown, closed, comeup, settle };
+}
+
+// ---- versions: spreads and choices (PF-02) ----
+
+const LISTS = ['effects', 'sound', 'closed'];
+const clone = (value) => JSON.parse(JSON.stringify(value));
+
+/** The raw entries of one of a profile's lists, by the name a `set` gives it: `effects`, `sound` or `closed` (`closed.effects`). */
+function rawListOf(data, list) {
+  const entries = list === 'effects' ? data.effects : list === 'sound' ? data.sound : data.closed?.effects;
+  return Array.isArray(entries) ? entries : [];
+}
+
+/** The parameters of the effect `name` in one of the lists, or null where the page does not know them. */
+function paramsOf(context, list, name) {
+  const catalogue = list === 'sound' ? context.soundCatalogue : context.catalogue;
+  return catalogue?.find((entry) => entry.name === name)?.params ?? null;
+}
+
+/**
+ * One option's `set`, checked (`_set` of the Python): a list of `{ list, place, effect, param, value, key, n }`, or null where any
+ * entry is wrong (each fault pushed onto `problems`).
+ */
+function checkSet(raw, where, data, context, problems) {
+  if (!Array.isArray(raw)) {
+    problems.push(`${where}.set: must be a list`);
+    return null;
+  }
+  let good = true;
+  const seen = new Set();
+  const out = [];
+  raw.forEach((entry, n) => {
+    const at = `${where}.set[${n}]`;
+    if (!isObject(entry)) {
+      problems.push(`${at}: must be an object with "effect", "param" and "value", and optionally "list"`);
+      good = false;
+      return;
+    }
+    const unknown = Object.keys(entry).filter((k) => !['list', 'effect', 'param', 'value'].includes(k)).sort();
+    const missing = ['effect', 'param', 'value'].filter((k) => !(k in entry));
+    for (const key of unknown) problems.push(`${at}: unknown key ${quote(key)}`);
+    for (const key of missing) problems.push(`${at}: missing key ${quote(key)}`);
+    if (unknown.length || missing.length) {
+      good = false;
+      return;
+    }
+    const list = 'list' in entry ? entry.list : 'effects';
+    if (!LISTS.includes(list)) {
+      problems.push(`${at}.list: must be one of ${LISTS.join(', ')}`);
+      good = false;
+      return;
+    }
+    if (list === 'closed' && !('closed' in data)) {
+      problems.push(`${at}.list: the profile has no closed`);
+      good = false;
+      return;
+    }
+    const label = list === 'closed' ? 'closed.effects' : list;
+    const place = typeof entry.effect === 'string' ? rawListOf(data, list).findIndex((one) => isObject(one) && one.effect === entry.effect) : -1;
+    if (place < 0) {
+      problems.push(`${at}.effect: ${label} has no entry named ${quote(entry.effect)}`);
+      good = false;
+      return;
+    }
+    const params = paramsOf(context, list, entry.effect);
+    if (typeof entry.param !== 'string' || (params !== null && !params.some((p) => p.name === entry.param))) {
+      problems.push(`${at}.param: ${entry.effect} has no parameter named ${quote(entry.param)}`);
+      good = false;
+      return;
+    }
+    const key = `${list} ${entry.effect}.${entry.param}`;
+    if (seen.has(key)) {
+      problems.push(`${at}: this option sets ${key} twice`);
+      good = false;
+      return;
+    }
+    seen.add(key);
+    out.push({ list, place, effect: entry.effect, param: entry.param, value: entry.value, key, n });
+  });
+  return good ? out : null;
+}
+
+/** The raw profile with an option's checked `set` written in and no `choices`: a copy, the data left as it was. */
+function withSet(data, entries) {
+  const out = clone(data);
+  delete out.choices;
+  for (const { list, place, param, value } of entries) {
+    const entry = rawListOf(out, list)[place];
+    if (isObject(entry.params)) entry.params[param] = clone(value);
+    else entry.params = { [param]: clone(value) };
+  }
+  return out;
+}
+
+/**
+ * `_choices` of the Python: the profile's `choices`, checked. Each option with a `set` is checked as a profile is, with its
+ * `set` written in: a fault found there that the profile as written does not have is reported with `choices[k].options[j]: `
+ * before it. The same refusals in the same words, none repeating a number given.
+ */
+function checkChoices(data, context, problems) {
+  const raw = data.choices;
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > MAX_CHOICES) {
+    problems.push(`choices: must be a list of 1 to ${MAX_CHOICES} choices`);
+    return;
+  }
+  const written = new Set(problems); // the faults of the profile as written, which an option is not blamed for
+  const names = new Set();
+  const setBy = new Map(); // what an earlier choice sets, to the place of that choice
+  raw.forEach((choice, k) => {
+    const at = `choices[${k}]`;
+    if (!isObject(choice)) {
+      problems.push(`${at}: must be an object with "name" and "options"`);
+      return;
+    }
+    for (const key of Object.keys(choice).filter((key) => !['name', 'options'].includes(key)).sort()) problems.push(`${at}: unknown key ${quote(key)}`);
+    if (!(typeof choice.name === 'string' && choice.name.trim())) problems.push(`${at}.name: must be a string that is not empty`);
+    else if (names.has(choice.name)) problems.push(`${at}.name: an earlier choice has this name`);
+    else names.add(choice.name);
+    const options = choice.options;
+    if (!Array.isArray(options) || options.length < MIN_OPTIONS || options.length > MAX_OPTIONS) {
+      problems.push(`${at}.options: must be a list of ${MIN_OPTIONS} to ${MAX_OPTIONS} options`);
+      return;
+    }
+    const optionNames = new Set();
+    const mine = new Set();
+    let sum = 0;
+    let shares = true;
+    options.forEach((option, j) => {
+      const where = `${at}.options[${j}]`;
+      if (!isObject(option)) {
+        problems.push(`${where}: must be an object with "name", "share" and optionally "set"`);
+        shares = false;
+        return;
+      }
+      for (const key of Object.keys(option).filter((key) => !['name', 'share', 'set'].includes(key)).sort()) problems.push(`${where}: unknown key ${quote(key)}`);
+      if (!(typeof option.name === 'string' && option.name.trim())) problems.push(`${where}.name: must be a string that is not empty`);
+      else if (optionNames.has(option.name)) problems.push(`${where}.name: an earlier option of this choice has this name`);
+      else optionNames.add(option.name);
+      if (isNumber(option.share) && option.share > 0) sum += option.share;
+      else {
+        problems.push(`${where}.share: must be a number above 0`);
+        shares = false;
+      }
+      if (!('set' in option)) return;
+      if (j === 0) {
+        problems.push(`${where}: the first option is the profile as written, so it has no set`);
+        return;
+      }
+      const entries = checkSet(option.set, where, data, context, problems);
+      if (entries === null) return;
+      for (const entry of entries) {
+        if (setBy.has(entry.key)) problems.push(`${where}.set[${entry.n}]: ${entry.key} is set by choices[${setBy.get(entry.key)}] too`);
+        mine.add(entry.key);
+      }
+      const found = [];
+      checkBody(withSet(data, entries), context, found);
+      for (const fault of found) if (!written.has(fault)) problems.push(`${where}: ${fault}`);
+    });
+    if (shares && Math.abs(sum - 1) > 1e-6) problems.push(`${at}.options: the shares must sum to 1`);
+    for (const key of mine) setBy.set(key, k);
+  });
+}
+
+/**
+ * One version of a profile (PF-02), from its raw data: `{ profile, taken, factors }`. `profile` is raw data with no `choices`
+ * and no `spread` left in it, an ordinary profile; `taken` is `[{ choice, option }]`, the option each choice took; `factors` is
+ * `[{ list, place, effect, param, factor }]`, the factor each spread scaled its curve by. The other arguments are
+ * `parseProfile`'s, which checks the data first (and refuses what it refuses), and which give a parameter's range.
+ *
+ * A choice takes its option by `versionSeed(version, k, 'choice ' + name)` over 2**31, walked along the shares in order (the
+ * last option takes what is left). A spread scales every value of its curve by `1 + spread * u`, `u` being
+ * `2 * versionSeed(version, place, 'spread ' + list + ' ' + effect + ' ' + param) / 2**31 - 1`, held to the parameter's range.
+ * Choices are settled first, so an option's value may carry its own spread. Version 0 takes the first option of every choice
+ * and the factor 1 for every spread: the profile as written.
+ */
+export function versionedWith(data, version, catalogue, inPage = () => true, fileName = null, soundCatalogue = null) {
+  parseProfile(data, catalogue, inPage, fileName, soundCatalogue);
+  if (!(Number.isInteger(version) && version >= 0 && version < 2 ** 31)) {
+    throw new ProfileError(`version is a whole number from 0 to ${2 ** 31 - 1}, not ${JSON.stringify(version)}`);
+  }
+  const context = { catalogue, soundCatalogue };
+  let profile = clone(data);
+  delete profile.choices;
+  const taken = [];
+  (data.choices ?? []).forEach((choice, k) => {
+    let j = 0;
+    if (version !== 0) {
+      const r = versionSeed(version, k, `choice ${choice.name}`) / 2 ** 31;
+      let sum = 0;
+      j = choice.options.length - 1;
+      for (let i = 0; i < choice.options.length - 1; i += 1) {
+        sum += choice.options[i].share;
+        if (r < sum) {
+          j = i;
+          break;
+        }
+      }
+    }
+    const option = choice.options[j];
+    taken.push({ choice: choice.name, option: option.name });
+    if (option.set) {
+      const entries = option.set.map((entry) => {
+        const list = entry.list ?? 'effects';
+        return { list, place: rawListOf(profile, list).findIndex((one) => one.effect === entry.effect), param: entry.param, value: entry.value };
+      });
+      profile = withSet(profile, entries);
+    }
+  });
+  const factors = [];
+  for (const list of LISTS) {
+    rawListOf(profile, list).forEach((entry, place) => {
+      if (!isObject(entry.params)) return;
+      for (const [name, value] of Object.entries(entry.params)) {
+        if (!(isObject(value) && 'spread' in value)) continue;
+        const factor = version === 0 ? 1 : 1 + value.spread * ((2 * versionSeed(version, place, `spread ${list} ${entry.effect} ${name}`)) / 2 ** 31 - 1);
+        const param = paramsOf(context, list, entry.effect)?.find((p) => p.name === name);
+        const hold = (y) => (param ? Math.min(Math.max(y, param.low), param.high) : y);
+        const scaled = { ...value };
+        delete scaled.spread;
+        if (factor !== 1) scaled.curve = value.curve.map(([x, y]) => [x, hold(y * factor)]);
+        entry.params[name] = scaled;
+        factors.push({ list, place, effect: entry.effect, param: name, factor });
+      }
+    });
+  }
+  return { profile, taken, factors };
+}
+
+/** `versionedWith(...).profile`: one version of a profile, as raw data with no `choices` and no `spread`. */
+export function versioned(data, version, catalogue, inPage = () => true, fileName = null, soundCatalogue = null) {
+  return versionedWith(data, version, catalogue, inPage, fileName, soundCatalogue).profile;
 }
 
 // Closed eyes (FX-47): the range of the field's grey behind the eyelids (sRGB-encoded) and of `arrive` in seconds, and what each

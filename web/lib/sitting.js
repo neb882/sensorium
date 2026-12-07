@@ -101,7 +101,29 @@ export function sideProfile(set, side, profiles, without = []) {
   const data = profiles[entry.profile];
   if (!data) throw new SittingError('a profile the set names was not read');
   const out = [...(entry.without ?? []), ...without];
-  return out.length ? { ...data, effects: data.effects.filter((use) => !out.includes(use.effect)) } : data;
+  return out.length ? takeOut(data, out) : data;
+}
+
+/**
+ * A profile with the effects named in `out` taken out of its `effects` list, and with them each entry of a choice's option
+ * that sets one of them (PF-02): such an entry would name an effect the profile no longer has, and the profile would not load.
+ * An option left with nothing to set loses its `set`. The first version, which the rating page draws, takes no option's set,
+ * so it is unchanged. `make_set.py`'s `profile_data` does the same.
+ */
+export function takeOut(data, out) {
+  const taken = { ...data, effects: data.effects.filter((use) => !out.includes(use.effect)) };
+  if (!Array.isArray(data.choices)) return taken;
+  const gone = (entry) => entry && (entry.list ?? 'effects') === 'effects' && out.includes(entry.effect);
+  taken.choices = data.choices.map((choice) => (!choice || !Array.isArray(choice.options) ? choice : {
+    ...choice,
+    options: choice.options.map((option) => {
+      if (!option || !Array.isArray(option.set) || !option.set.some(gone)) return option;
+      const { set, ...rest } = option;
+      const kept = set.filter((entry) => !gone(entry));
+      return kept.length ? { ...rest, set: kept } : rest;
+    }),
+  }));
+  return taken;
 }
 
 /**
