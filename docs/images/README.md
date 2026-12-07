@@ -1,6 +1,6 @@
 # The pictures in the README
 
-Four of the six pictures here are made by the project's own code, from two freely licensed pictures. The other two are
+Five of the seven pictures here are made by the project's own code, from two freely licensed pictures. The other two are
 those pictures.
 
 ## The moss photograph
@@ -44,6 +44,7 @@ scale=640:360:flags=lanczos -pix_fmt rgb24 forest.png`. No other part of the vid
 | `profiles.jpg` | The forest frame through each profile in `web/profiles/index.json`, one row each: unaltered, then at intensity 0.25, 0.5, 0.75 and 1, drawn by the page's own API as the profiles are made (not with reduced flashing). | `node tools/readme_screenshots.mjs` |
 | `page.jpg` | The page at 1280 by 800, with "Reduce flashing" chosen, the forest frame chosen as the picture and the LSD draft at intensity 0.75. | `node tools/readme_screenshots.mjs` |
 | `phone.jpg` | The same at 390 by 844. | `node tools/readme_screenshots.mjs` |
+| `fx-53-moving.jpg` | Apparitions that move (FX-53), on the room scene of `tools/scenes.py` at 960 by 540, each frame shrunk to half. Row 1: a figure walking across the room (`cross` 1), 8 frames over one leg cycle. Row 2: a standing figure at rest, then figures at the peak of a lean, a turn of the head, an arm swung out and a glide aside (`stir` 1). Row 3: a pale spider scuttling (`scuttle` 1) over 3 seconds, 8 frames: still, a run, still, a run. Every figure in it is guessed. | `node docs/reports/FX-53/find.mjs`, `draw.mjs` and `strip.py` there (`docs/reports/FX-53.md`) |
 
 The first script renders with seed 0, so it gives the same bytes each time it is run. The second draws in a browser, in
 software, and is not held to the same bytes. Each made picture is a JPEG under 400,000 bytes.

@@ -320,8 +320,8 @@ export function placeOf(e, grid, width, height, dark, others, seed) {
   return { x: take.x, y: take.y, light: take.light, limit };
 }
 
-/** For the tests: where things are drawn on the last frame drawn, { key, kind, x, y, light, limit } each (`key` the thing's
- *  own name in `places`). */
+/** For the tests: where things are drawn on the last frame drawn, { key, kind, x, y, light, limit, pose, kept } each (`key`
+ *  the thing's own name in `places`, `pose` how it moves by `postureOf`, `kept` what it kept when its place was found). */
 export const seen = { placed: [] };
 
 // The input in linear light, averaged over boxes of uStep by uStep pixels (the part of a box outside the frame is left out).
@@ -882,7 +882,7 @@ export default {
   index: null, // the Effect Index entry's address, or null for a plain name (WB-45)
   title: 'Apparitions',
   summary:
-    'Things that come and go in the dark parts of the frame: standing shadow figures, small dark figures walking away, pale spiders and small dark insects that dart. Each stays where it was put in the room when the camera moves, as far as one shift of the whole picture follows it. Drawn by the page\'s own code; the sizes and times are a second model\'s by eye, the rest guessed.',
+    'Things that come and go in the dark parts of the frame: standing shadow figures, small dark figures walking away, pale spiders and small dark insects that dart. Each stays where it was put in the room when the camera moves, as far as one shift of the whole picture follows it. A standing figure may move its body now and then (`stir`), a share of them walk across the room seen from the side instead (`cross`), and a share of the spiders keep still and then run a short way fast (`scuttle`), all guessed. Drawn by the page\'s own code; the sizes and times are a second model\'s by eye, the rest guessed.',
   flicker: false,
   built_to:
     'the things that come and go in reference videos 2 and 4 (docs/REFERENCES.md, "What a second model saw and heard in the two deliriant rooms")',
@@ -974,7 +974,7 @@ export default {
           const outside = Math.hypot(Math.max(-middle.x, middle.x - width, 0), Math.max(-middle.y, middle.y - height, 0));
           if (outside > sizeOf(t.e) * height) continue;
           drawn.push({ e: t.e, share: t.share, place, keeps });
-          seen.placed.push({ key, kind: t.e.kind, x: place.x, y: place.y, light: place.light, limit: place.limit, pose: postureOf(t.e, keeps) });
+          seen.placed.push({ key, kind: t.e.kind, x: place.x, y: place.y, light: place.light, limit: place.limit, pose: postureOf(t.e, keeps), kept: keeps });
           if (drawn.length >= SLOTS) break;
         }
         if (drawn.length === 0) {
