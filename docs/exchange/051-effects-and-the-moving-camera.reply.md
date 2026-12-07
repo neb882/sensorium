@@ -133,3 +133,46 @@ Measured across all six videos where patterns or things lie on surfaces at diffe
 | **`tracers`** (both drafts: `opacity 0.52`, `persistence 0.41`, `copies 3`) | **Lags (trails moving scene edges).** Leaves subtle `~0.005` to `0.015 W` ghost echoes behind moving foreground trunks and bright snow specks along their true motion path. | Intentional motion trail (`~0.01 W` lag) | Follows true screen-space speed (faster near trunks trail slightly more than far ridge) | Matches natural motion-trail behaviour (no screen-grid artifact). |
 | **`colour-shifting` (`size 1.6` to `1.8`), `colour-enhancement`, `brightness-alteration`, `contrast`, `visual-acuity-enhancement`** | **Global / stays on the screen.** Global vividness, contrast, brightness, and sharpness follow surfaces cleanly; `colour-shifting`'s broad `1.6` to `1.8 H` hue blotches stay fixed on screen (subtle magenta/cyan washes in both drafts) while the slope slides underneath. | `~0.18 W` for `colour-shifting` blotches; `0` for global grade | None | **Videos 1, 2, 3, 5:** global vividness, contrast, and micro-clarity stay steady across pans, with no fixed screen-space magenta/cyan hue blotches. |
 | **`blinks`** (Psilocybin `17.7` to `20.0 s`) | **Stays on the screen** (full closed-eye tunnel geometry when eyelids shut). | N/A (eyes closed) | N/A | Expected (closed-eye visual field). |
+
+---
+
+## Part D: proposals (judgment kept apart from measurements)
+
+### 1. Which effects should stick, stay on the screen, or be drawn again after a move
+
+- **Stick to the scene (follow `lib/follow.js` or optical-flow shift `< 0.02 W` during slow/medium camera motion, `<= 0.15 W/s`):**
+  - **`symmetrical-texture-repetition`:** Backed by Part A Video 4 (`lC0rOQ45wU0`, `< 0.01 W` slip across all sways) and Part C (screen-locked grid causes stars/crosses to churn inside fixed boxes as trunks pass through them). Highest-impact fix for moving footage.
+  - **`drifting` (warp field coordinates):** Backed by Part A Video 2 (`1AUI433EOzM`, `23.5` to `30.5 s`), Video 3 (`gmE1YyqZgy0`, `19.0` to `23.5 s`), Video 5 (`0-X-5XW_JN0`, `18.5` to `50.0 s`), and Part C (screen-fixed sine lobes make moving vertical trunks snake like wavy glass).
+  - **`environmental-patterning` (noise and ripple phase field):** Backed by Part A Video 3 (`gmE1YyqZgy0`, `< 0.02 W` slip on tilts) and Video 5 (`0-X-5XW_JN0`, `< 0.01 W` slip on gravel plateau).
+  - **`apparitions`, `projections`, `long-shadows`, `twitches` (deliriant draft):** Backed by Part A Video 6 (`FnCTpkXn-3M`, `< 0.01 W` slip on door figure, doorframe hand, flecks, and door face). (`apparitions` already uses `lib/follow.js` for 2D shift; extending it to scale/parallax during forward walks is noted below.)
+  - **`geometry` (when drawn over an open-eye real surface):** Backed by Part A Video 3 (`gmE1YyqZgy0`, engraved floor lattice stays locked to the ground).
+
+- **Drawn again (fade down during fast camera motion `>= 0.20` to `0.30 W/s` and rebuild cleanly after the camera settles, pairing with FX-51's rest/move curve):**
+  - **`environmental-patterning`, `symmetrical-texture-repetition`, `texture-liquidation`, and `drifting` during fast pans/tilts (`>= 0.20 W/s`):** Backed by Part A Video 1 (`WCIr97yOzOs`, `26.0` to `33.5 s`, `49.5` to `55.5 s`, `77.5` to `86.0 s`: curls drop `60%` to `80%` during fast pans/tilts and rebuild when gaze settles), Video 2 (`1AUI433EOzM`, `12.2` to `15.2 s` and `32.6` to `36.7 s`: drooping stops `100%` during fast pans and rebuilds on the new surface), and Video 3 (`gmE1YyqZgy0`, `14.5` to `18.5 s` and `50.6` to `55.0 s`: lattice dims `30%` to `55%` on tilt and re-blooms at rest). Sticking during slow drift (`<= 0.10 W/s`) + fading/redrawing during fast pans (`>= 0.25 W/s`) prevents tracking glitches during whip-pans while keeping hand-held walks rock-steady.
+  - **`apparitions` approach fade (deliriant):** Backed by Part A Video 6 (`FnCTpkXn-3M`, `2.5` to `3.8 s` and `10.5` to `12.5 s`: distant door figure and flecks fade away as forward motion brings the camera close).
+
+- **Stay on the screen (global optical, eye-level, or frame-bound effects):**
+  - **`colour-enhancement`, `colour-suppression`, `brightness-alteration`, `contrast`, `visual-acuity-enhancement`, `visual-acuity-suppression`, `visual-haze`, `visual-noise`, `dark-edge`, `blinks`:** Backed by Part A Videos 1, 2, 3, 5, 6 (colour vividness, micro-contrast, dim warm washes, and dark outer vignettes remain steady across all pans and forward walks).
+  - **`chromatic-aberration` and `stepped-copies` (radial peripheral smear):** Backed by Part A Video 1 (`WCIr97yOzOs`, `30.8` to `33.0 s`, `80.0` to `84.0 s`: radial outer streak stays centered on screen) and Video 5 (`0-X-5XW_JN0`, `21.0` to `22.5 s`: rainbow diffraction stays screen-framed).
+  - **`tracers`:** Stays in screen-space temporal memory (lags real moving edges naturally, backed by Part C).
+  - **`scene-mirroring`:** Stays centered on the screen frame when used as a brief flash (backed by Part A Video 1, `28.8` to `29.8 s` and `55.0` to `55.7 s`).
+  - **`colour-shifting`:** Keep global or subtle rather than fixed screen-space hue blotches (Part C showed stationary screen-space magenta/cyan patches sliding over the forest slope, which appeared in none of Part A's six works).
+
+### 2. Which effects should shrink with depth, and which can stay one size
+
+- **Should shrink with depth (by `2.5x` to `4x` from near foreground to far ground/foliage, and scale up during forward camera approach):**
+  - **`symmetrical-texture-repetition` (`cell`)** and **`environmental-patterning` (`radius`, `bands`):** Backed by Part B Video 1 (`0.05` to `0.09 H` near vs `0.02` to `0.035 H` far), Video 3 (`0.08` to `0.10 H` near floor vs `0.03` to `0.04 H` mid slope), and Video 5 (`0.08` to `0.11 H` near boots down to `0.02` to `0.03 H` at plateau lip).
+  - **`texture-liquidation` (`radius`)** and **`drifting` (`size`, `amount`):** Backed by Part B Video 1 (smaller curls on distant canopy than near bark), Video 2 (drooping on near fence, `0` on distant house/trees), and Part C (uniform `radius 0.01` smears distant trees into the same large strokes as foreground branches).
+  - **`apparitions` and `projections` (`size`):** Backed by Part B Video 6 (`FnCTpkXn-3M`: doorframe hand grows `0.16` to `0.36 H` and door face grows `0.35` to `0.55 H` on approach).
+
+- **Can stay one size on screen:**
+  - **`colour-enhancement`, `colour-suppression`, `brightness-alteration`, `contrast`, `visual-acuity-enhancement`, `visual-haze`, `visual-noise`, `dark-edge`, `chromatic-aberration`, `stepped-copies`, `tracers`, `blinks`, `jolts`:** Optical, lens, or retinal-level effects backed by Part A and Part B (Videos 1, 5, 6), which operate consistently in screen coordinates without needing per-depth cell scaling.
+
+### 3. Anything the references do while the camera moves that no draft can do today
+
+1. **Perspective foreshortening on slanted floors and ground planes:** In Videos 1, 3, and 5 (`WCIr97yOzOs` `54.5` to `56.7 s`, `gmE1YyqZgy0` `49.0` to `56.6 s`, `0-X-5XW_JN0` `19.0` to `38.0 s`), ground patterns lie flat in perspective (compressed vertically `~2:1` to `4:1` and narrowing toward the horizon). Today's drafts draw every pattern square to the screen.
+2. **Foreground object occlusion (depth-aware masking):** In all six works (boots in `0-X-5XW_JN0`, sneakers in `lC0rOQ45wU0`, foreground tree trunks in `WCIr97yOzOs` and `gmE1YyqZgy0`, concrete posts in `1AUI433EOzM`, passing SUV in `WCIr97yOzOs` `30.5 s`, and doorframe edge hiding the wrist in `FnCTpkXn-3M`), nearer objects cleanly hide the patterns or limbs behind them. No draft today masks patterns or apparitions behind foreground objects (as also seen in Reply 050 where figures walk across the table).
+3. **True near-vs-far forward-walk parallax and approach scaling:** In Video 6 (`FnCTpkXn-3M`, `4.0` to `11.3 s`), the near doorframe hand expands `~4x` faster (`+100%` scale, `+0.18 W` outward shift) than the far door (`+24%` scale, `+0.03 W`), and in Video 1 (`WCIr97yOzOs`, `27.0` to `33.5 s`) near grass sweeps past `3` to `5x` faster than the mid-ground woodpile. Today's `lib/follow.js` computes only a single 2D translation of the whole frame, which cannot track radial expansion, forward approach scaling, or layered parallax.
+4. **Approach-triggered fade-out:** In Video 6 (`FnCTpkXn-3M`, `2.5` to `3.8 s` and `10.5` to `12.5 s`), apparitions fade away specifically because forward camera motion brings the viewer close to them. Today's `apparitions` fades strictly on a time schedule.
+5. **Motion-driven peripheral radial blur that clears at rest:** In Video 1 (`WCIr97yOzOs`, `30.8` to `33.0 s`, `80.0` to `84.0 s`), outer radial streaking rises during camera pans/tilts and clears when gaze settles (the inverse of FX-51's surface-pattern rest buildup). Today's `stepped-copies` stays constant whether the camera is moving or still.
+6. **Reliable sky and smooth-surface exclusion during motion:** Across Videos 1, 2, 3, and 5, overcast white sky and blue sky stay `100%` pattern-free even as the horizon tilts up and down; in Part C, LSD's `environmental-patterning` (`ceiling 0.835`) rippled heavily across the overcast sky for all `20 s`.
