@@ -298,8 +298,9 @@ the view moves or the eyes open after a blink, and swell and fade together every
 
 Standing: guessed. The figures of motion, 0.005 and 0.035, were set from measures of the forest scene of `tools/scenes.py` at
 640 by 360 (FX-51): held still, `m` was 0.0009 at most; a pan of 80 pixels a second gave 0.0296 on average; a hand-held shake of
-up to 2 pixels at random each frame gave 0.0344 on average, so a shake knocks the view back as a pan does. The psilocybin draft
-has `{"build": 3.5, "floor": 0.8, "swell": 0.12, "period": 6}` and the LSD draft the same with `"period": 5` since FX-51 (guessed,
+up to 2 pixels at random each frame gave 0.0344 on average, so a shake knocks the view back as a pan does. A hand-held shake
+counts as a move until the next order takes `q` from `lib/follow.js`'s shift of the whole picture over about half a second,
+which tells a shake from a pan (not built yet). The psilocybin draft has `{"build": 3.5, "floor": 0.8, "swell": 0.12, "period": 6}` and the LSD draft the same with `"period": 5` since FX-51 (guessed,
 from a second model's description of Symmetric Vision's pictures, which swell and fade every 3.5 to 6.5 seconds, reply 046).
 The climb of 3.5 seconds, the fall of `1.5 * q` a second and the 0.4 a blink leaves are from a second model's measures of one
 maker's clip (reply 048, part A.4, described): a view at rest reaches full in 2.5 to 4.5 seconds, a camera move drops what has
