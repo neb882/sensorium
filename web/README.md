@@ -15,7 +15,7 @@ on taking anything.
 | `index.html`, `style.css`, `app.js` | The page, its styles and its controls. |
 | `effects.json` | Every effect's name, range and default, written by `uv run sensorium effects --json --output web/effects.json`. Nothing else writes it, and a test (`tests/test_web_manifest.py`) fails when it is out of date. The page defines none of these itself. |
 | `sound-effects.json` | Every sound effect's name, range and default, written by `uv run sensorium effects --sound --json --output web/sound-effects.json` and by nothing else. A test (`tests/sound.test.mjs`) fails when it is not what the command prints now. |
-| `lib/sound/` | The page's sound (WB-28, below, "Sound"): `guard.js` (the loudness guard), `auditory-suppression.js`, `auditory-distortion.js`, `auditory-hallucination.js`, `tinnitus.js`, `knocks.js`, `heartbeat.js`, `auditory-misinterpretation.js`, `auditory-enhancement.js`, `orbit.js` and `pulse.js` (the ten sound effects, `knocks.js` and `heartbeat.js` with `modal.js`, their resonators), `render.js` (a profile's `sound` list over a clip's samples), `compose.js` (the crossfade from one track to the next, under the guard), `room.js` (the test video's quiet room), `features.js` (the features of the sound a picture parameter hears, FX-35), `worker.js` (the worker that makes the tracks and works out the features) and `player.js` (the track played in step with the video). The first sixteen use no Web Audio node, so that the tests run them in node. |
+| `lib/sound/` | The page's sound (WB-28, below, "Sound"): `guard.js` (the loudness guard), `auditory-suppression.js`, `auditory-distortion.js`, `auditory-hallucination.js`, `tinnitus.js`, `knocks.js`, `heartbeat.js`, `auditory-misinterpretation.js`, `auditory-enhancement.js`, `orbit.js` and `pulse.js` (the ten sound effects, `knocks.js` and `heartbeat.js` with `modal.js`, their resonators), `render.js` (a profile's `sound` list over a clip's samples), `compose.js` (the crossfade from one track to the next, under the guard), `room.js` (the test video's quiet room), `features.js` (the features of the sound a picture parameter hears, FX-35), `live.js` (the same features of the microphone's sound, worked out live from the past only, AU-20, below, "The camera"), `worker.js` (the worker that makes the tracks and works out the features), `listen-worklet.js` (the module that runs in an AudioWorklet, takes the microphone's sound and posts each block's energies) and `player.js` (the track played in step with the video). The first seventeen use no Web Audio node, so that the tests run them in node. |
 | `effects/` | One module for each effect the page can draw, named as the effect is, and `index.js` that lists them. An effect in `effects.json` with no module is "not in the page yet". |
 | `prototypes.json` | The names of the page's prototypes, effects the page draws that have no Python effect yet (below, "Prototypes"). A test (`tests/test_prototypes.py`) holds it equal to the modules in `effects/` that export `prototype = true`. |
 | `lib/` | `gpu.js` (programs, textures and passes), `render.js` (how a render is computed), `profile.js` (the loader's checks, including a wave's, and the values of a curve and its waves), `settings.js` (a profile with the moved sliders written in, and the link's state after `#`, below, "Keeping your settings"), `api.js` (`window.sensorium`), `prototypes.js` (the catalogue entries of the modules that are prototypes), `image.js` (a picture's raw pixels), `video.js` (a chosen video, read a frame at a time), `camera.js` (the camera, read a frame at a time as a video is, below, "The camera"), `test-clip.js` (the test video, made frame by frame in script from `photo.png`, and `frameAt`, the pans of the rating page), `sitting.js` (the rating page's set and its count), `colour-glsl.js` (the Python colour conversions as shader source), `follow.js` (how far the scene has moved on the screen, summed over a clip: one shift of the whole picture a frame, for the things apparitions and projections put on a wall, FX-45), `warp-glsl.js` (the mirrored read of a picture at shifted places), `hash-glsl.js` (the whole-number hash of `sensorium/lattice.py`, which visual noise and drifting both draw from), `lattice-glsl.js` (the lattice's height and slope, for drifting), `cloud-glsl.js` (the smooth cloud of `visual_haze.py` for mist that moves and static in patches), `seed.js` (the seed the page makes when none is given), `blocks-glsl.js` (the block luminance of a frame, on the card), `flash.js` (the flash counter), `guard.js` (the flash guard's state: the damper), `save-video.js` (saving a video: every frame drawn, counted and encoded) and `webm.js` (the page's own WebM writer). |
@@ -1181,8 +1181,9 @@ Python does not (a prototype by HK-02's rule).
 
 WB-33. A replication of the room the visitor sits in, with no file.
 
-- **The button.** "Camera" asks the browser for the camera's picture only (`getUserMedia` with `audio: false`): never the
-  microphone, since the page's changed sound would come out of the speakers and back into it. The live picture is drawn as a
+- **The button.** "Camera" asks the browser for the camera's picture only (`getUserMedia` with `audio: false`). The
+  microphone is asked for separately, only by the box below ("Hearing the room"), and is heard, never played, kept or sent.
+  The live picture is drawn as a
   video is drawn (`lib/camera.js`, `CameraClip`, which has what the page uses of `Clip`): each frame the browser presents is
   read through a 2D canvas at the size picked beside the picture ("1280" unless changed) and drawn through one session, the
   guard and the effects. Its time is the seconds since the camera started, read when each frame is presented, and only rises.
@@ -1208,6 +1209,36 @@ WB-33. A replication of the room the visitor sits in, with no file.
 - **Saving.** "Save picture" saves the frame on show. "Save video" is not offered for the camera (not built yet).
 - **Refused or missing.** One line says why (not allowed, no camera, or it could not be started) and nothing else changes: the
   picture on show stays, and nothing is drawn again.
+- **Hearing the room** (AU-20). While the camera runs, a box shows under its note: "Let the picture hear the room". It is off
+  at each start of the camera and is not remembered. Ticked, it makes an `AudioContext` in the press, before any wait, and
+  then asks for the microphone alone, as a second `getUserMedia` call, with echo cancelling, noise suppression and gain
+  control off, so that the room's level reaches the features as it is. The camera is not restarted (`lib/camera.js`,
+  `Microphone`).
+  - **Nothing is played.** The graph is the microphone's source, then an `AudioWorkletNode` of `lib/sound/listen-worklet.js`,
+    then a `GainNode` whose gain is 0 and never changes, then the speakers. The worklet writes nothing to its output; the path
+    through the gain of 0 keeps it pulled in a browser that might not pull it otherwise. The page's sound player is not
+    attached for the camera. With no sound out, the microphone cannot hear the page, and no loudness guard is needed.
+  - **What is heard.** The worklet mixes the channels and posts each 5 ms block's energies, in the four bands of the features
+    (`BlockEnergies`, `lib/sound/live.js`). The page works out the six features from them live, from the past only
+    (`LiveHearing`), with the differences from a clip's that `docs/PROFILES.md`, "Hearing the sound", gives, and an entry that
+    shapes its feature (FX-56) is shaped one sample at a time (`Shaper`). The draw reads the latest sample (`heardNow`): the
+    open view, the settled values and the closed list all follow the room. Unticked, and for every input but the camera, they
+    read what they read before.
+  - **What leaves the device.** Nothing. No sample of the sound is kept: only block energies and features, and of those the
+    last 31 seconds. Nothing is recorded, saved or sent. While the box is ticked the camera's note adds: "The microphone's
+    sound is heard on this device to move the picture. It is never played, kept or sent."
+  - **How it stops.** Unticking, stopping the camera, choosing another input, and a microphone track that ends by itself
+    (unplugged, or its permission taken back) each disconnect the nodes, close the context and end the track. A track that
+    ended by itself also unticks the box, and the note says: "The microphone stopped, so the picture no longer hears the
+    room." Ticking again starts afresh, with an empty history and a new first second.
+  - **Refused or missing.** The box unticks, the camera runs on, and the note says why, as for the camera: for example "The
+    microphone was not allowed, so the picture does not hear the room."
+  - **The flash guard** counts the frames the room's sound moves as it counts every camera frame. Intensity 0 is the
+    camera's frame unchanged, heard or not.
+  - **For the tests**, `cameraState()` lists the microphone's track after the camera's (`{ kind: 'audio', state }`), kept with
+    the state `'ended'` after it ends until the box is ticked again or the next camera starts; `heard` gives the latest sample
+    of each feature, the latest block's energy of the whole sound (`energy`) and the samples worked out (`samples`), or null
+    while the box is unticked; and `listening` gives the microphone's `AudioContext`'s state, or null.
 - **The buttons on the picture, on a phone.** Below 480 pixels wide, "Hold to compare" and "Full screen" are icons 40 by 40
   pixels, with their words in `aria-label` and `title`. While a video or the camera plays (`#stage` carries `data-playing`) they
   fade to 0.3, and come back to full on a touch on the picture (for 2.5 seconds, `data-active`, as in full screen), on a pointer

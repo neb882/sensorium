@@ -141,6 +141,8 @@ input[type="file"]:focus-visible + label { outline: 2px solid var(--accent); out
 .actions .btn { padding-inline: var(--s3); white-space: nowrap; }
 #camera[aria-pressed="true"] { border-color: var(--accent); }
 #camera-note { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 13px; }
+.hear-room { flex-basis: 100%; display: flex; gap: var(--s3); align-items: center; min-height: var(--hit); }
+.hear-room input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
 
 .what { color: var(--muted); font-size: 14px; margin: 0; }
 .what b { color: var(--text); font-weight: 600; }
