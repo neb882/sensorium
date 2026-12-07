@@ -8,7 +8,7 @@ figures, commit names and "not started" notes are of their day and may be out of
 ## 2026-12-07, the night (the main session)
 
 04:04 UTC. **The ketamine draft and the second model's proposal for it, side by side, for the owner to choose.** Reply 047's part D proposed a ketamine draft on its branch `gm-046` (9946462):
-- a far narrower porthole: `visual-disconnection`'s `distance` 0.11 at 1, where the draft has 0.25, and rounder corners;
+- a picture far less shrunk inside its dark border: `visual-disconnection`'s `distance` 0.11 at 1, where the draft has 0.25, and rounder corners;
 - slicing only from 0.75, and smaller;
 - thinner haze;
 - much less contrast;
