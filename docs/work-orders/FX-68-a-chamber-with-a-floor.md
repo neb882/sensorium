@@ -1,6 +1,6 @@
 # FX-68: a chamber with a floor, whose columns pass as the view goes down it
 
-> **Status 2026-12-08:** written by the main session from what FX-66 left reading flat; read by a reader (eleven findings, written in below: the direction of travel, how a column is measured, the floor's seam with the breathing wall, the eye, the times and the "before" frames); not started.
+> **Status 2026-12-08:** written by the main session from what FX-66 left reading flat; read by a reader (eleven findings, written in below: the direction of travel, how a column is measured, the floor's seam with the breathing wall, the eye, the times and the "before" frames); a builder started on `fx-68` at 13:09.
 > **2026-12-08:** for a builder on the page. Page tests. One round and a look: the sheets below are the main check. A small report file with the sheets: `docs/reports/FX-68.md`.
 
 **Branch:** `fx-68`, from the commit this order is on.
