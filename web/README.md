@@ -1317,21 +1317,34 @@ WB-33. A replication of the room the visitor sits in, with no file.
     blocks after it are made: the made sound answers the room and the sliders about 0.41 seconds late. The clip's last step,
     one constant over the whole clip, has no place in a stream and is left out.
   - **The start and intensity 0.** After a tick the first second is heard only; then the made sound fades in over 2 seconds
-    (guessed). After the guard a played sample is 0 where the intensity at its moment is 0 or the sound box is off.
+    (guessed). After the guard a played sample is 0 where the intensity at its moment is 0 or the sound box is off. What the
+    player already holds is not heard either: when the intensity set reaches 0 or the sound box goes off, the page tells the
+    player at once (and the worker tells it too), and it drops what it holds with a fade of 5 ms (guessed) and drops what
+    comes until the sound opens again. Measured in Chromium by the audio clock: silent 17 ms after the slider reached 0 and
+    23 ms after the box went off.
+  - **What is not a number.** A room's measure or a made sample that is not a number, or beyond 10**9 either way, becomes
+    silence before the guard measures it, as the guard's own first step.
+  - **Falling behind.** The listener stamps each message with its clock. When the worker reads one more than 1 second after
+    it was sent (guessed), the made sound has fallen behind the room: the stream is dropped and the player flushed, the
+    messages more than 0.1 seconds old (guessed) are dropped unheard, and the first fresh one starts a fresh stream, its caps
+    at the floors and the fade-in again, as a profile change does (`StreamFeeder`, `lib/sound/stream.js`).
   - **Where it is made.** The listener's worklet posts, for each 5 ms block and by channel, the whole energy, the energies of
     the guard's high band and its weight, and the largest sample (`RoomBlocks`, `lib/sound/live.js`), to a worker of its own
     (`lib/sound/stream-worker.js`) over a `MessageChannel`. The worker makes each block's sound (each effect's `maker`, the
     sound cut in place, which a clip's `apply` calls once over the whole clip) and sends what can be played to a second
     worklet node with no input (`lib/sound/play-worklet.js`), which plays it from a ring; an empty ring is silence. It starts
     once it holds 0.25 seconds (guessed), so that a block that takes long to make (a phrase of the voices, made whole up to 1
-    second ahead, 150 to 165 ms at worst in node and in Chromium) does not cut the sound. The readings the voices are cut
+    second ahead: 150 to 225 ms at worst in node and in Chromium here, and 206.5 ms in Chromium's worker as a reviewer
+    measured it) does not cut the sound. A phrase made ahead keeps the values read when it was made, so a slider moved
+    meanwhile reaches the voices' next phrases, up to about a second later (a known limit, left as it is). The readings the voices are cut
     from are read by the page, as for a clip, and handed to the worker. [The order asked the worker to read them; the
     decoder they need, `OfflineAudioContext`, is not offered to a worker.]
   - **How it stops.** Unticking the box, the room's box or the camera, and a change of audio devices, stop the sound at once:
     the player's node is ended and disconnected, the worker ended, and what was made dropped. Nothing heard or made is kept.
   - **For the tests**, `cameraState().playing` gives the player's latest output level (`level`, its largest sample over
     about 20 ms), the seconds from the tick to its first sample that is not 0 (`first`) and the most milliseconds the worker
-    took to make a block (`longest`), or null before the box was ticked with this microphone.
+    took to make a block (`longest`) and the context's seconds when its output last fell silent (`quietFrom`, null while it
+    sounds), or null before the box was ticked with this microphone; `contextTime` is the microphone's context's clock.
 - **The buttons on the picture, on a phone.** Below 480 pixels wide, "Hold to compare" and "Full screen" are icons 40 by 40
   pixels, with their words in `aria-label` and `title`. While a video or the camera plays (`#stage` carries `data-playing`) they
   fade to 0.3, and come back to full on a touch on the picture (for 2.5 seconds, `data-active`, as in full screen), on a pointer

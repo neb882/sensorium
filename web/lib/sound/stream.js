@@ -12,7 +12,7 @@ import { courseHeard, valuesOf } from '../profile.js';
 import { versionSeed } from '../seed.js';
 import { StreamValues } from './render.js';
 import {
-  FULL, HELD_BLOCKS, HOLD_BLOCKS, QUIET_LEVEL, QUIET_PEAK, TONE_QUIET, TONE_UNDER, WINDOW_BLOCKS,
+  BEYOND, FULL, HELD_BLOCKS, HOLD_BLOCKS, QUIET_LEVEL, QUIET_PEAK, TONE_QUIET, TONE_UNDER, WINDOW_BLOCKS,
   blockLength, highBandCoefficients, toneStepRuns,
 } from './guard.js';
 import { BEFORE as LEVEL_BEFORE } from './auditory-hallucination.js';
@@ -46,6 +46,17 @@ export const FADE_IN = 2.0;
 export const AHEAD = 1.0;
 // The room's silence counted before the stream's start, in blocks (8 seconds): the held windows have it.
 export const SILENCE = HELD_BLOCKS;
+// When the made sound falls this far behind the room, in seconds, the stream starts afresh (guessed): a slow device's delay
+// does not grow without limit.
+export const BEHIND = 1.0;
+// After falling behind, the room's blocks older than this, in seconds, are dropped unheard until a fresh one comes (guessed).
+export const CAUGHT_UP = 0.1;
+
+/** A number the guard can hold: what is not finite, or beyond `BEYOND` either way, becomes 0, as guard.js's first step. */
+export const finite = (v) => (Number.isFinite(v) && Math.abs(v) <= BEYOND ? v : 0.0);
+
+/** Whether the made sound is shut at the intensity set and the sound box: nothing made is then heard. */
+export const shutBy = (settings) => settings.on === false || !(settings.intensity > 0);
 
 /** The entries of a profile's `sound` list that the stream plays: `{ use, place }`, `place` its index in the whole list. */
 export function madeEntries(profile) {
@@ -312,6 +323,7 @@ export class Stream {
     this.released = 0; // the blocks played
     this.pending = []; // the made blocks not yet played, oldest first
     this.longest = 0; // the most milliseconds one block took to make
+    this.notFinite = 0; // the made samples that were not numbers, made silence
     this.entries = madeEntries(profile).map(({ use, place }) => {
       const values = new StreamValues((k) => this.pointOf(use, place, k), rate);
       const module = MADE.get(use.effect.name);
@@ -375,7 +387,11 @@ export class Stream {
   /** Makes the next block of the made sound from one block of the room. */
   take(measure) {
     const started = performance.now();
-    const two = (values) => (values.length === 1 ? [values[0], values[0]] : values);
+    // A room's measure that is not a number counts as silence, and a mono room as two channels alike.
+    const two = (values) => {
+      const clean = Array.from(values, finite);
+      return clean.length === 1 ? [clean[0], clean[0]] : clean;
+    };
     const whole = two(measure.whole), E = two(measure.E), W = two(measure.W), peak = two(measure.peak);
     this.guard.room({ whole, E, W, peak });
     const { level, reference } = this.roomNow((whole[0] + whole[1]) / 2, Math.max(peak[0], peak[1]));
@@ -391,6 +407,14 @@ export class Stream {
       else made.make(a, b, levels, out);
       if (made.ahead) made.ahead(b + Math.round(AHEAD * this.rate));
       values.forget(a);
+    }
+    // What is not a number becomes silence before the guard measures it, as guard.js's first step.
+    for (const x of out) {
+      for (let i = 0; i < x.length; i++) {
+        const v = finite(x[i]);
+        if (v !== x[i]) this.notFinite += 1;
+        x[i] = v;
+      }
     }
     this.guard.made(out);
     this.pending.push(out);
@@ -427,5 +451,58 @@ export class Stream {
     }
     this.released += 1;
     return out;
+  }
+}
+
+/**
+ * What the stream's worker does with the listener's measures (AU-21), apart from the worker so that node can test it.
+ * `start()` makes a fresh `Stream` with the settings now; `post(message)` sends to the player: `[left, right]` (two
+ * Float32Array) to play, `{ shut }` when the intensity set reaches 0 or the sound box goes off (the player then drops what it
+ * holds, with a short fade) or comes back, and `{ flush: true }` when the stream starts afresh. `now()` is the clock the
+ * listener stamps its measures with, in milliseconds.
+ *
+ * When a measure comes more than `BEHIND` seconds after the listener sent it, the made sound has fallen behind the room: the
+ * stream is dropped, the player flushed, and the measures that follow are dropped until one comes within `CAUGHT_UP`
+ * seconds, which starts a fresh stream (its caps at the floors, the fade-in again), as a profile change does.
+ */
+export class StreamFeeder {
+  constructor(start, { post, now = () => Date.now(), settings = null }) {
+    this.start = start;
+    this.post = post;
+    this.now = now;
+    this.stream = start();
+    this.restarts = 0;
+    this.shut = settings ? shutBy(settings) : false;
+  }
+
+  /** The settings changed: the stream takes them, and the player is told when the sound shuts or opens. */
+  set(settings) {
+    this.stream?.set(settings);
+    const shut = shutBy(settings);
+    if (shut !== this.shut) {
+      this.shut = shut;
+      this.post({ shut });
+    }
+  }
+
+  /** One message of the listener's (`RoomBlocks.feed`'s output, with `stamp`, the listener's clock when it was sent). */
+  feed({ count, channels, whole, E, W, peak, stamp = null }) {
+    const lag = stamp === null ? 0 : (this.now() - stamp) / 1000;
+    if (this.stream && lag > BEHIND) {
+      this.stream = null;
+      this.restarts += 1;
+      this.post({ flush: true });
+    }
+    if (!this.stream) {
+      if (lag > CAUGHT_UP) return;
+      this.stream = this.start();
+    }
+    const measures = [];
+    for (let k = 0; k < count; k++) {
+      const part = (x) => Array.from(x.subarray(k * channels, (k + 1) * channels));
+      measures.push({ whole: part(whole), E: part(E), W: part(W), peak: part(peak) });
+    }
+    const { samples } = this.stream.push(measures);
+    if (samples[0].length) this.post(samples.map((x) => Float32Array.from(x)));
   }
 }

@@ -242,7 +242,18 @@ export function apply(sound, values, { rate, seed, source = null }) {
   if (channels === 1) for (let n = 0; n < size && !two; n++) if (width[n] > 0.0 && amount[n] > 0.0) two = true;
   // The input's level (AU-19); the sound handed in when run alone.
   const level = clipLevel(source ?? sound, rate);
-  const out = two ? [Float64Array.from(sound[0]), Float64Array.from(sound[channels - 1])] : sound.map((x) => Float64Array.from(x));
-  if (two || channels === 1) maker(values, { rate, seed }).make(0, size, level, out);
-  return out;
+  const made = maker(values, { rate, seed });
+  if (two) {
+    const out = [Float64Array.from(sound[0]), Float64Array.from(sound[channels - 1])];
+    made.make(0, size, level, out);
+    return out;
+  }
+  // One channel, or more than two: every channel takes the left band's noise, as the Python's.
+  const left = [new Float64Array(size)];
+  made.make(0, size, level, left);
+  return sound.map((x) => {
+    const y = Float64Array.from(x);
+    for (let i = 0; i < size; i++) y[i] += left[0][i];
+    return y;
+  });
 }

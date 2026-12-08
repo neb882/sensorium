@@ -1,57 +1,65 @@
 // The worker that makes the page's own sounds for the room (AU-21), so that the page does not stop while they are made. It is
 // loaded by a relative address from `camera.js` as a module worker. It takes the room's block measures from the listener's
-// worklet over one port, makes the sound of each block (`Stream`, stream.js) and hands what can be played to the player's
-// worklet over another, as two Float32Array a message. It keeps no sample of the room. Messages from the page:
+// worklet over one port, makes the sound of each block (`StreamFeeder` and `Stream`, stream.js) and hands what can be played
+// to the player's worklet over another, as two Float32Array a message, with `{ shut }` and `{ flush }` when what the player
+// holds is to be dropped. It keeps no sample of the room. Messages from the page:
 //   { type: 'start', rate, profile, version, settings, room, ring }   a fresh stream: `room` and `ring` are the two ports
 //   { type: 'settings', settings }                                    the intensity, the sliders, the come-up and the sound box
 //   { type: 'voices', samples }                                       the four readings (Float32Array each), or null
 //   { type: 'stop' }                                                  the ports closed and what was made dropped
-// To the page it posts `{ longest }`, the most milliseconds one block took to make, each time that grows.
-import { Stream } from './stream.js';
+// To the page it posts `{ longest, restarts }`: the most milliseconds one block took to make, and the fresh starts after the
+// made sound fell behind the room, each time one grows.
+import { Stream, StreamFeeder } from './stream.js';
 
-let stream = null;
+let feeder = null;
 let room = null;
 let ring = null;
+let made = null; // what a fresh stream is made with: { rate, profile, version, settings, recordings }
 let longest = 0;
+let restarts = 0;
 
 function stop() {
   room?.close();
   ring?.close();
   room = null;
   ring = null;
-  stream = null;
+  feeder = null;
+  made = null;
 }
 
-/** The listener's measures (`RoomBlocks.feed`), block by block, to the stream; what can be played, to the player. */
-function feed({ count, channels, whole, E, W, peak }) {
-  if (!stream) return;
-  const measures = [];
-  for (let k = 0; k < count; k++) {
-    const part = (x) => Array.from(x.subarray(k * channels, (k + 1) * channels));
-    measures.push({ whole: part(whole), E: part(E), W: part(W), peak: part(peak) });
-  }
-  const { samples } = stream.push(measures);
-  if (samples[0].length) {
-    const chunk = samples.map((x) => Float32Array.from(x));
-    ring.postMessage(chunk, chunk.map((x) => x.buffer));
-  }
-  if (stream.longest > longest) {
-    longest = stream.longest;
-    self.postMessage({ longest });
-  }
+function fresh() {
+  return new Stream({ rate: made.rate, profile: made.profile, version: made.version, settings: made.settings, recordings: made.recordings });
 }
 
 self.onmessage = ({ data }) => {
   if (data.type === 'start') {
     stop();
-    stream = new Stream({ rate: data.rate, profile: data.profile, version: data.version ?? 0, settings: data.settings });
+    made = { rate: data.rate, profile: data.profile, version: data.version ?? 0, settings: data.settings, recordings: null };
     room = data.room;
     ring = data.ring;
-    room.onmessage = ({ data: measured }) => feed(measured);
+    const post = (message) => {
+      if (Array.isArray(message)) ring?.postMessage(message, message.map((x) => x.buffer));
+      else ring?.postMessage(message);
+    };
+    feeder = new StreamFeeder(fresh, { post, settings: data.settings });
+    if (feeder.shut) post({ shut: true });
+    room.onmessage = ({ data: measured }) => {
+      if (!feeder) return;
+      feeder.feed(measured);
+      const stream = feeder.stream;
+      if ((stream && stream.longest > longest) || feeder.restarts > restarts) {
+        longest = Math.max(longest, stream?.longest ?? 0);
+        restarts = feeder.restarts;
+        self.postMessage({ longest, restarts });
+      }
+    };
   } else if (data.type === 'settings') {
-    stream?.set(data.settings);
+    if (made) made.settings = data.settings;
+    feeder?.set(data.settings);
   } else if (data.type === 'voices') {
-    stream?.useRecordings(data.samples ? data.samples.map((x) => Float64Array.from(x)) : null);
+    const list = data.samples ? data.samples.map((x) => Float64Array.from(x)) : null;
+    if (made) made.recordings = list;
+    feeder?.stream?.useRecordings(list);
   } else if (data.type === 'stop') {
     stop();
   }

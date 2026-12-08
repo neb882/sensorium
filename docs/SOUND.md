@@ -710,9 +710,9 @@ for a sample and -32 dB for the high band (guessed); the gains are the guard's l
 with 80 blocks of look-ahead and the high band held 0.1 dB under the held cap (guessed). A block is played about 0.41 seconds
 after the room it answers. Sound that leaks from headphones into the microphone raises the made sounds' levels, and only the
 top bounds that. What a listener would hear, from the node test's figures (`web/tests/live-sound.test.mjs`, the deliriant
-draft at 1, 24 seconds a room, measured, after the fade-in): in a quiet room (-65 dB) a mean of -37.5 dB of full scale, its
-loudest 0.4-second window at -31.4 dB (held to the -30 dB floor) and its loudest sample at -20 dB (the floor of a sample);
-while talking (speech-like bursts at -28 dB) a mean of -35.1 dB, its loudest window at -28.4 dB and its loudest sample at
+draft at 1, 20 seconds a room, measured, after the fade-in): in a quiet room (-65 dB) a mean of -37.5 dB of full scale, its
+loudest 0.4-second window at -32.1 dB (under the -30 dB floor) and its loudest sample at -20 dB (the floor of a sample);
+while talking (speech-like bursts at -28 dB) a mean of -35.3 dB, its loudest window at -29.2 dB and its loudest sample at
 -16.8 dB. Nobody has listened to it.
 
 ## Beside the sound of the reference videos

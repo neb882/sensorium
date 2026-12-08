@@ -2313,8 +2313,10 @@ async function start() {
     heard: hearingRoom() ? { ...hearingRoom().hearing.latest(), energy: hearingRoom().hearing.energy, samples: hearingRoom().hearing.count } : null,
     listening: state.microphone?.context.state ?? null,
     // AU-21: the player's latest output level, the seconds from the tick to its first sample that is not 0 (null before one),
-    // and the most milliseconds the worker took to make a block; null before the box was first ticked with this microphone.
+    // the most milliseconds the worker took to make a block, and the context's seconds when its output last fell silent (null
+    // while it sounds); null before the box was first ticked with this microphone. `contextTime` is the context's clock now.
     playing: state.microphone?.playing ? { ...state.microphone.playing } : null,
+    contextTime: state.microphone && state.microphone.context.state !== 'closed' ? state.microphone.context.currentTime : null,
   });
   window.sensorium.cameraFrame = () => (state.clip?.live ? state.clip.last : null);
   window.sensorium.soundTrack = async (which) => {

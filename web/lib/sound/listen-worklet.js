@@ -30,6 +30,7 @@ class Listen extends AudioWorkletProcessor {
     if (blocks.whole.length) this.port.postMessage(blocks, Object.values(blocks).map((a) => a.buffer));
     if (this.room) {
       const measured = this.measures.feed(input, length);
+      measured.stamp = Date.now(); // the worker's clock too: how far behind the room the made sound is
       if (measured.count) this.room.postMessage(measured, [measured.whole.buffer, measured.E.buffer, measured.W.buffer, measured.peak.buffer]);
     }
     return true;

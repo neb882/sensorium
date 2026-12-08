@@ -13,6 +13,7 @@
 // the microphone is played, kept or sent: the player is fed only what the worker made.
 import { Clip } from './video.js';
 import { LiveHearing } from './sound/live.js';
+import { shutBy } from './sound/stream.js';
 
 export const CAMERA_WAIT = 20000; // a camera that gives no frame in this long is taken as missing
 
@@ -173,7 +174,7 @@ export class Microphone {
     this.listen = null; // the listener's worklet node
     this.player = null; // AU-21: the player's node, its worker and its ports while the page's sounds play
     this.worker = null;
-    this.playing = null; // { level, first, longest }: the player's latest output level, the seconds from the tick to its first sample that is not 0, and the most milliseconds a block took to make
+    this.playing = null; // { level, first, longest, quietFrom }: the player's latest output level, the seconds from the tick to its first sample that is not 0, the most milliseconds a block took to make, and the context's seconds when its output last fell silent
   }
 
   /** Asks for the microphone and starts hearing it. Resolves true once it is heard, false if stopped first; throws what the browser threw. */
@@ -240,7 +241,7 @@ export class Microphone {
     if (!heard || this.stopped || this.playingToken !== mine) return false;
     await this.context.audioWorklet.addModule(new URL('./sound/play-worklet.js', import.meta.url));
     if (this.stopped || this.playingToken !== mine) return false;
-    this.playing = { level: 0, first: null, longest: 0 };
+    this.playing = { level: 0, first: null, longest: 0, quietFrom: null };
     const toWorker = new MessageChannel(); // the listener's measures, to the worker
     const toPlayer = new MessageChannel(); // what the worker made, to the player
     const worker = new Worker(new URL('./sound/stream-worker.js', import.meta.url), { type: 'module' });
@@ -248,12 +249,19 @@ export class Microphone {
     const player = new AudioWorkletNode(this.context, 'sensorium-play', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
     player.port.onmessage = ({ data }) => {
       if (this.player !== player || !this.playing) return;
-      if ('level' in data) this.playing.level = data.level;
+      if ('level' in data) {
+        this.playing.level = data.level;
+        // The context's seconds at the start of the first silent window since the last sound, or null while it sounds.
+        if (data.level > 0) this.playing.quietFrom = null;
+        else if (this.playing.quietFrom === null) this.playing.quietFrom = data.from;
+      }
       if ('first' in data && this.playing.first === null) this.playing.first = (performance.now() - ticked) / 1000;
     };
     player.port.postMessage({ ring: toPlayer.port2 }, [toPlayer.port2]);
     worker.postMessage({ type: 'start', rate: this.context.sampleRate, profile: streamProfile(profile), version, settings, room: toWorker.port2, ring: toPlayer.port1 }, [toWorker.port2, toPlayer.port1]);
     this.listen.port.postMessage({ room: toWorker.port1 }, [toWorker.port1]);
+    this.shut = shutBy(settings);
+    if (this.shut) player.port.postMessage({ shut: true });
     player.connect(this.context.destination);
     this.player = player;
     this.worker = worker;
@@ -261,8 +269,19 @@ export class Microphone {
     return true;
   }
 
-  /** The settings of the sounds playing now (`play`'s `settings`), from the sound made next. */
+  /**
+   * The settings of the sounds playing now (`play`'s `settings`), from the sound made next. Where the intensity set reaches 0
+   * or the sound box goes off, the player is told at once, from here, to drop what it holds (with a fade of a few
+   * milliseconds); the worker, which may be busy making a block, tells it too.
+   */
   setPlaying(settings) {
+    if (this.player) {
+      const shut = shutBy(settings);
+      if (shut !== this.shut) {
+        this.shut = shut;
+        this.player.port.postMessage({ shut });
+      }
+    }
     this.worker?.postMessage({ type: 'settings', settings });
   }
 

@@ -26,7 +26,7 @@ import * as tinnitus from '../lib/sound/tinnitus.js';
 import * as noiseBand from '../lib/sound/static.js';
 import * as voices from '../lib/sound/auditory-hallucination.js';
 import { RoomBlocks } from '../lib/sound/live.js';
-import { Stream, StreamGuard, TOP_LEVEL, TOP_PEAK, TOP_TONE, SILENCE, makesSound, madeEntries } from '../lib/sound/stream.js';
+import { Stream, StreamGuard, StreamFeeder, TOP_LEVEL, TOP_PEAK, TOP_TONE, SILENCE, BEHIND, makesSound, madeEntries } from '../lib/sound/stream.js';
 
 const EFFECTS = JSON.parse(fs.readFileSync(path.join(WEB, 'effects.json'), 'utf8'));
 const SOUND_EFFECTS = JSON.parse(fs.readFileSync(path.join(WEB, 'sound-effects.json'), 'utf8'));
@@ -186,31 +186,41 @@ function rooms(rate, seconds) {
   return { quiet, speech, tone, grows };
 }
 
-/** The room's block measures, made by `RoomBlocks` in pieces of 128 samples, as the listener's worklet makes them. */
+/**
+ * The room's block measures, made by `RoomBlocks` in pieces of 128 samples, as the listener's worklet makes them. `room` is
+ * one channel (a Float64Array) or a list of channels.
+ */
 function measures(room, rate, piece = 128) {
+  const channels = Array.isArray(room) ? room : [room];
   const blocks = new RoomBlocks(rate);
   const out = [];
-  for (let at = 0; at < room.length; at += piece) {
-    const m = blocks.feed([room.subarray(at, Math.min(room.length, at + piece))]);
-    for (let k = 0; k < m.count; k++) out.push({ whole: [m.whole[k]], E: [m.E[k]], W: [m.W[k]], peak: [m.peak[k]] });
+  for (let at = 0; at < channels[0].length; at += piece) {
+    const m = blocks.feed(channels.map((x) => x.subarray(at, Math.min(x.length, at + piece))));
+    const part = (x, k) => Array.from(x.subarray(k * m.channels, (k + 1) * m.channels));
+    for (let k = 0; k < m.count; k++) out.push({ whole: part(m.whole, k), E: part(m.E, k), W: part(m.W, k), peak: part(m.peak, k) });
   }
   return out;
 }
 
 const SETTINGS = { intensity: 1, fixed: [], rise: 0, offset: 0, on: true };
 
-/** The stream of `profile` over a room's measures, pushed in groups of the sizes in turn: { samples (two Float64Array), stream }. */
+/**
+ * The stream of `profile` over a room's measures, pushed in groups of the sizes in turn: { samples (two Float64Array), stream }.
+ * `at` is one change of the settings `{ block, settings }` or a list of them, each made before the block it names is pushed.
+ */
 function run(measured, rate, { profile = DELIRIANTS, settings = SETTINGS, groups = [2], version = 0, at = null, record = true } = {}) {
   const stream = new Stream({ rate, profile, version, settings, recordings: readings, record });
+  const changes = (Array.isArray(at) ? at : at ? [at] : []).slice().sort((x, y) => x.block - y.block);
   const parts = [[], []];
   let k = 0;
+  let c = 0;
   for (let i = 0; k < measured.length; i++) {
+    while (c < changes.length && changes[c].block <= k) stream.set(changes[c++].settings);
     let size = groups[i % groups.length];
-    if (at && k < at.block && k + size > at.block) size = at.block - k;
-    if (at && k === at.block) stream.set(at.settings);
+    if (c < changes.length && k + size > changes[c].block) size = changes[c].block - k;
     const got = stream.push(measured.slice(k, k + size));
     assert.equal(got.from, parts[0].reduce((n, x) => n + x.length, 0), 'what is given follows on from what was given');
-    got.samples.forEach((x, c) => parts[c].push(x));
+    got.samples.forEach((x, ch) => parts[ch].push(x));
     k += size;
   }
   const join = (list) => {
@@ -224,93 +234,182 @@ function run(measured, rate, { profile = DELIRIANTS, settings = SETTINGS, groups
 
 const db = (v) => (v > 0 ? 20 * Math.log10(v) : -Infinity);
 
-// ---- 2. the guard ----
-
-test('the stream\'s guard: over four rooms, the deliriant draft at 1 played is at or under the caps of what was heard, the caps keep between the floors and the tops, and a steady tone does not pump', (t) => {
-  const rate = 48000;
-  const seconds = 24;
+/**
+ * The guard's statement over one stream, at every block j: the played sound's 0.4-second levels over the channels and by
+ * channel and its largest sample so far are at or under block j's caps within 1e-9 of a part, and its high band's 0.4-second
+ * and 8-second levels within 1e-6, each measured by guard.js's own functions with 8 seconds of silence before; the caps keep
+ * between the floors and the tops and only grow; and at a few blocks they are guard.js's `caps` of the room heard to block
+ * j + 80, with the silence before, between the floors and the tops. Gives what a listener would hear.
+ */
+function holdsUnderCaps(name, room, rate, { samples, stream }, { same = true } = {}) {
   const b = blockLength(rate);
-  const all = rooms(rate, seconds);
-  const figures = {};
-  for (const [name, room] of Object.entries(all)) {
-    const measured = measures(room, rate);
-    const { samples, stream } = run(measured, rate, { groups: [1, 3, 2, 7] });
-    const { caps, gains } = stream.record;
-    const blocks = caps.length;
-    assert.ok(blocks > (seconds - 1) * 200, `${name}: ${blocks} blocks played`);
-    assert.equal(samples[0].length, blocks * b);
-    // The played sound with 8 seconds of silence before it, measured by guard.js's own functions.
-    const pad = SILENCE * b;
-    const padded = samples.map((x) => { const y = new Float64Array(pad + x.length); y.set(x, pad); return y; });
-    const both = windowLevels(padded, rate);
-    const single = channelLevels(padded, rate);
-    const highEnergies = bandEnergies(padded, rate, highBandCoefficients(rate));
-    const shortHigh = highEnergies.map(windows);
-    const heldHigh = heldWindows(highEnergies, shortHigh, padded[0].length, b);
-    let peak = 0;
-    const peaks = new Float64Array(blocks);
-    for (let j = 0; j < blocks; j++) {
-      for (const x of samples) for (let n = j * b; n < (j + 1) * b; n++) peak = Math.max(peak, Math.abs(x[n]));
-      peaks[j] = peak;
+  const { caps, gains } = stream.record;
+  const blocks = caps.length;
+  assert.equal(samples[0].length, blocks * b);
+  assert.ok(samples.every((x) => x.every(Number.isFinite)), `${name}: every played sample is a number`);
+  const pad = SILENCE * b;
+  const padded = samples.map((x) => { const y = new Float64Array(pad + x.length); y.set(x, pad); return y; });
+  const both = windowLevels(padded, rate);
+  const single = channelLevels(padded, rate);
+  const highEnergies = bandEnergies(padded, rate, highBandCoefficients(rate));
+  const shortHigh = highEnergies.map(windows);
+  const heldHigh = heldWindows(highEnergies, shortHigh, padded[0].length, b);
+  let peak = 0;
+  for (let j = 0; j < blocks; j++) {
+    for (const x of samples) for (let n = j * b; n < (j + 1) * b; n++) peak = Math.max(peak, Math.abs(x[n]));
+    const c = caps[j];
+    assert.ok(c.cap >= QUIET_LEVEL && c.cap <= TOP_LEVEL && c.channelCap >= QUIET_LEVEL && c.channelCap <= TOP_LEVEL, `${name} block ${j}: level caps ${c.cap}, ${c.channelCap}`);
+    assert.ok(c.ceiling >= QUIET_PEAK && c.ceiling <= TOP_PEAK, `${name} block ${j}: ceiling ${c.ceiling}`);
+    assert.ok(c.toneCap >= TONE_QUIET && c.toneCap <= TOP_TONE && c.heldCap >= TONE_QUIET && c.heldCap <= TOP_TONE, `${name} block ${j}: tone caps`);
+    if (j > 0) assert.ok(c.cap >= caps[j - 1].cap && c.channelCap >= caps[j - 1].channelCap && c.ceiling >= caps[j - 1].ceiling && c.toneCap >= caps[j - 1].toneCap && c.heldCap >= caps[j - 1].heldCap, `${name} block ${j}: the caps only grow`);
+    const k = j + SILENCE;
+    assert.ok(both[k] <= c.cap * (1 + 1e-9), `${name} block ${j}: a window over the channels of ${both[k]} is over the cap ${c.cap}`);
+    single.forEach((levels, ch) => assert.ok(levels[k] <= c.channelCap * (1 + 1e-9), `${name} block ${j}: channel ${ch}'s window of ${levels[k]} is over ${c.channelCap}`));
+    assert.ok(peak <= c.ceiling * (1 + 1e-9), `${name} block ${j}: a sample of ${peak} is over the ceiling ${c.ceiling}`);
+    for (let ch = 0; ch < 2; ch++) {
+      const short = Math.sqrt(shortHigh[ch][k]);
+      const held = Math.sqrt(heldHigh[ch][k - (HELD_BLOCKS - 1)]);
+      assert.ok(short <= c.toneCap * (1 + 1e-6), `${name} block ${j}: the high band's 0.4 s level ${short} is over ${c.toneCap}`);
+      assert.ok(held <= c.heldCap * (1 + 1e-6), `${name} block ${j}: the high band's 8 s level ${held} is over ${c.heldCap}`);
     }
-    let checked = 0;
-    for (let j = 0; j < blocks; j++) {
-      const c = caps[j];
-      // Never under the floors nor over the tops.
-      assert.ok(c.cap >= QUIET_LEVEL && c.cap <= TOP_LEVEL && c.channelCap >= QUIET_LEVEL && c.channelCap <= TOP_LEVEL, `${name} block ${j}: level caps ${c.cap}, ${c.channelCap}`);
-      assert.ok(c.ceiling >= QUIET_PEAK && c.ceiling <= TOP_PEAK, `${name} block ${j}: ceiling ${c.ceiling}`);
-      assert.ok(c.toneCap >= TONE_QUIET && c.toneCap <= TOP_TONE && c.heldCap >= TONE_QUIET && c.heldCap <= TOP_TONE, `${name} block ${j}: tone caps`);
-      if (j > 0) assert.ok(c.cap >= caps[j - 1].cap && c.ceiling >= caps[j - 1].ceiling && c.heldCap >= caps[j - 1].heldCap, `${name} block ${j}: the caps only grow`);
-      if (j % 50 !== 0 && !(j > 0 && gains[j] !== gains[j - 1])) continue;
-      checked += 1;
-      const k = j + SILENCE;
-      assert.ok(both[k] <= c.cap * (1 + 1e-9), `${name} block ${j}: a window over the channels of ${both[k]} is over the cap ${c.cap}`);
-      for (const levels of single) assert.ok(levels[k] <= c.channelCap * (1 + 1e-9), `${name} block ${j}: a channel's window of ${levels[k]} is over ${c.channelCap}`);
-      assert.ok(peaks[j] <= c.ceiling * (1 + 1e-9), `${name} block ${j}: a sample of ${peaks[j]} is over the ceiling ${c.ceiling}`);
-      for (let ch = 0; ch < 2; ch++) {
-        const short = Math.sqrt(shortHigh[ch][k]);
-        const held = Math.sqrt(heldHigh[ch][k - (HELD_BLOCKS - 1)]);
-        assert.ok(short <= c.toneCap * (1 + 1e-6), `${name} block ${j}: the high band's 0.4 s level ${short} is over ${c.toneCap}`);
-        assert.ok(held <= c.heldCap * (1 + 1e-6), `${name} block ${j}: the high band's 8 s level ${held} is over ${c.heldCap}`);
-      }
+  }
+  // The caps are guard.js's own of the room heard to block j + 80 with 8 seconds of silence before, between the floors and the tops.
+  const channels = Array.isArray(room) ? room : [room];
+  for (const j of same ? [0, 777, Math.floor(blocks / 2), blocks - 1] : []) {
+    const heard = channels.map((x) => { const y = new Float64Array(pad + (j + 81) * b); y.set(x.subarray(0, (j + 81) * b), pad); return y; });
+    const own = guardCaps(heard, rate);
+    const between = (floor, v, top) => Math.min(top, Math.max(floor, v));
+    const want = {
+      cap: between(QUIET_LEVEL, own.cap, TOP_LEVEL),
+      channelCap: between(QUIET_LEVEL, own.channelCap, TOP_LEVEL),
+      ceiling: between(QUIET_PEAK, own.ceiling, TOP_PEAK),
+      toneCap: between(TONE_QUIET, own.toneCap, TOP_TONE),
+      heldCap: between(TONE_QUIET, own.heldCap, TOP_TONE),
+    };
+    for (const key of Object.keys(want)) {
+      assert.ok(Math.abs(caps[j][key] - want[key]) <= 1e-12 * want[key], `${name} block ${j}: ${key} ${caps[j][key]} against guard.js's ${want[key]}`);
     }
-    assert.ok(checked >= blocks / 50, `${name}: ${checked} blocks checked`);
-    // The caps are guard.js's own of the room heard to block j + 80 with 8 seconds of silence before, between the floors and the tops.
-    for (const j of [0, 777, 2400, blocks - 1]) {
-      const heard = new Float64Array(pad + (j + 81) * b);
-      heard.set(room.subarray(0, (j + 81) * b), pad);
-      const own = guardCaps([heard], rate);
-      const between = (floor, v, top) => Math.min(top, Math.max(floor, v));
-      const want = {
-        cap: between(QUIET_LEVEL, own.cap, TOP_LEVEL),
-        channelCap: between(QUIET_LEVEL, own.channelCap, TOP_LEVEL),
-        ceiling: between(QUIET_PEAK, own.ceiling, TOP_PEAK),
-        toneCap: between(TONE_QUIET, own.toneCap, TOP_TONE),
-        heldCap: between(TONE_QUIET, own.heldCap, TOP_TONE),
-      };
-      for (const key of Object.keys(want)) {
-        assert.ok(Math.abs(caps[j][key] - want[key]) <= 1e-12 * want[key], `${name} block ${j}: ${key} ${caps[j][key]} against guard.js's ${want[key]}`);
-      }
-    }
-    // Over the steady tone the gain played is under 0.1 for no more than 40 blocks in a row.
-    let low = 0, longest = 0;
-    for (const g of gains) { low = g < 0.1 ? low + 1 : 0; longest = Math.max(longest, low); }
-    if (name === 'tone') assert.ok(longest <= 40, `over the steady tone the gain was under 0.1 for ${longest} blocks in a row`);
-    // What a listener would hear, after the fade-in: the loudest 0.4 s window, the mean level and the loudest sample.
-    const from = SILENCE + 3 * 200;
-    let loudest = 0, sum = 0, count = 0;
-    for (let k = from; k < both.length; k++) { loudest = Math.max(loudest, both[k]); sum += both[k] ** 2; count += 1; }
-    figures[name] = {
-      room: db(Math.sqrt(room.reduce((s, v) => s + v * v, 0) / room.length)).toFixed(1),
+  }
+  let low = 0, longest = 0;
+  for (const g of gains) { low = g < 0.1 ? low + 1 : 0; longest = Math.max(longest, low); }
+  const from = SILENCE + 3 * 200;
+  let loudest = 0, sum = 0, count = 0;
+  for (let k = from; k < both.length; k++) { loudest = Math.max(loudest, both[k]); sum += both[k] ** 2; count += 1; }
+  const roomLevel = Math.sqrt(channels.reduce((t, x) => t + x.reduce((s2, v) => s2 + v * v, 0), 0) / (channels.length * channels[0].length));
+  return {
+    longestLow: longest,
+    figures: {
+      room: db(roomLevel).toFixed(1),
       mean: db(Math.sqrt(sum / count)).toFixed(1),
       loudest: db(loudest).toFixed(1),
-      sample: db(peaks[blocks - 1]).toFixed(1),
+      sample: db(peak).toFixed(1),
       lowestGain: Math.min(...gains).toFixed(3),
       longestLow: longest,
       longestBlockMs: stream.longest.toFixed(1),
-    };
+    },
+  };
+}
+
+/** A room of two channels: one ear a 2 kHz tone on for half of each second, the other quiet noise, after 8 seconds of silence. */
+function oneEar(rate, seconds) {
+  const size = Math.round(rate * seconds);
+  const quiet = Math.round(8 * rate);
+  const d = noise(5);
+  const left = new Float64Array(size), right = new Float64Array(size);
+  for (let n = quiet; n < size; n++) {
+    const t = n / rate;
+    left[n] = t % 1 < 0.5 ? 0.2 * Math.sin(2 * Math.PI * 2000 * t) : 0;
+    right[n] = 0.002 * (2 * d() - 1);
+  }
+  return [left, right];
+}
+
+/** A draft's `sound` list, its picture's effects left out. */
+function draft(name) {
+  const raw = JSON.parse(fs.readFileSync(path.join(WEB, `profiles/${name}.json`), 'utf8'));
+  raw.effects = [];
+  delete raw.closed;
+  delete raw.choices;
+  return profileOf(raw);
+}
+
+// ---- 2. the guard ----
+
+test('the stream\'s guard, at every block: over four rooms, the deliriant draft at 1 played is at or under the caps of what was heard, the caps keep between the floors and the tops, and a steady tone does not pump', (t) => {
+  const rate = 48000;
+  const all = rooms(rate, 20);
+  const figures = {};
+  for (const [name, room] of Object.entries(all)) {
+    const got = holdsUnderCaps(name, room, rate, run(measures(room, rate), rate, { groups: [1, 3, 2, 7] }));
+    // Over the steady tone the gain played is under 0.1 for no more than 40 blocks in a row.
+    if (name === 'tone') assert.ok(got.longestLow <= 40, `over the steady tone the gain was under 0.1 for ${got.longestLow} blocks in a row`);
+    figures[name] = got.figures;
   }
   t.diagnostic(`dB of full scale, after the fade-in: ${JSON.stringify(figures)}`);
+});
+
+test('the stream\'s guard, at every block: a room of two channels, one ear a tone on half of each second after 8 seconds of silence, at 48000 and at 44100', () => {
+  for (const rate of [48000, 44100]) {
+    const room = oneEar(rate, 18);
+    holdsUnderCaps(`one ear at ${rate}`, room, rate, run(measures(room, rate), rate, { groups: [4, 1, 9] }));
+  }
+});
+
+test('the stream\'s guard, at every block: an intensity that jumps from 0 to 1, and the sound box toggled every 50 ms', () => {
+  const rate = 48000;
+  const room = rooms(rate, 16).speech;
+  const measured = measures(room, rate);
+  const jump = run(measured, rate, { settings: { ...SETTINGS, intensity: 0 }, at: { block: 1000, settings: SETTINGS }, groups: [3] });
+  holdsUnderCaps('intensity 0 to 1', room, rate, jump);
+  assert.ok(jump.samples[0].some((v) => v !== 0), 'sound after the jump');
+  const toggles = [];
+  for (let block = 10; block < measured.length; block += 10) toggles.push({ block, settings: { ...SETTINGS, on: (block / 10) % 2 === 0 } });
+  holdsUnderCaps('the box toggled', room, rate, run(measured, rate, { at: toggles, groups: [5] }));
+});
+
+/**
+ * A test profile whose made sound is loud and steady, and low, so that the level cap holds it before the tone cap: static held
+ * in a low band, six voices that murmur all the time behind a wall at 500 Hz, and a heartbeat.
+ */
+const LOUD = profileOf({
+  format: 1,
+  name: 'live-loud',
+  class: 'test',
+  about: 'A profile for the tests of the stream\'s guard (AU-21): its made sound is over the caps of a quiet room. It stands for no substance and its figures mean nothing.',
+  effects: [],
+  sound: [
+    { effect: 'static', standing: 'guessed', source: 'Chosen to exercise the page.', params: { amount: up(1), every: curve(0), width: curve(0.7), low: curve(100), high: curve(400) } },
+    { effect: 'auditory-hallucination', standing: 'guessed', source: 'Chosen to exercise the page.', params: { amount: up(1), voices: curve(6), talk: curve(1), whisper: curve(0), near: curve(0) } },
+    { effect: 'heartbeat', standing: 'guessed', source: 'Chosen to exercise the page.', params: { amount: up(1), rate: curve(90) } },
+  ],
+});
+
+test('the stream\'s guard, at every block: a loud steady made sound that comes in at once, at 48000 and at 44100, in a quiet room and in two channels', () => {
+  for (const rate of [48000, 44100]) {
+    for (const [name, room] of [['quiet', rooms(rate, 14).quiet], ['one ear', oneEar(rate, 14)]]) {
+      const measured = measures(room, rate);
+      const got = run(measured, rate, { profile: LOUD, settings: { ...SETTINGS, intensity: 0 }, at: { block: 1800, settings: SETTINGS }, groups: [6] });
+      holdsUnderCaps(`loud in the ${name} room at ${rate}`, room, rate, got);
+      assert.ok(Math.min(...got.stream.record.gains) < 0.7, `${name} at ${rate}: the guard took the loud sound down`);
+    }
+  }
+  // And climbing, through the camera's come-up of 12 seconds, in a quiet room with one click at its start, so that the ceiling
+  // is high and the level cap holds the sound: the gain falls block by block as the sound grows.
+  const rate = 48000;
+  const room = rooms(rate, 16).quiet;
+  room[2400] = 0.5;
+  holdsUnderCaps('loud, coming up', room, rate, run(measures(room, rate), rate, { profile: LOUD, settings: { ...SETTINGS, rise: 12 }, groups: [6] }));
+});
+
+test('the stream\'s guard, at every block: each of the five drafts at 1 in a quiet room', () => {
+  const rate = 48000;
+  const room = rooms(rate, 12).quiet;
+  const measured = measures(room, rate);
+  const names = JSON.parse(fs.readFileSync(path.join(WEB, 'profiles/index.json'), 'utf8'));
+  assert.equal(names.length, 5);
+  for (const name of names) {
+    holdsUnderCaps(name, room, rate, run(measured, rate, { profile: draft(name), groups: [2] }));
+  }
 });
 
 // ---- 3. intensity 0 ----
@@ -364,6 +463,109 @@ test('the same measures, seed and intensities give the same samples, made in pie
   let apart = 0;
   for (let n = 0; n < a[0].length; n++) apart = Math.max(apart, Math.abs(version[0][n] - a[0][n]));
   assert.ok(apart > 1e-4, 'another version is another sound');
+});
+
+// ---- a clip of more than two channels ----
+
+test('a clip of three channels: each made sound adds to every channel what it adds to the one channel of a mono clip, static included', () => {
+  const rate = 24000;
+  const [mono] = testSound(rate, 6);
+  const size = mono.length;
+  for (const { module, params } of CUT) {
+    const profile = profileOf({
+      format: 1,
+      name: 'live-three',
+      class: 'test',
+      about: 'A profile for the tests of a clip of three channels (AU-21). It stands for no substance and its figures mean nothing.',
+      effects: [],
+      sound: [{ effect: module.name, standing: 'guessed', source: 'Chosen to exercise the page.', params }],
+    });
+    const use = profile.sound[0];
+    const times = controlTimes(size / rate);
+    const values = new SampleValues(use, atPoints(use, 1, times), times, rate, size);
+    const context = { rate, seed: 987654321, recordings: readings, caps: { heldCap: 0.01 } };
+    // The mono clip's first channel: the sound with what the effect adds to one channel (static makes a mono clip two).
+    const one = module.apply([mono], values, context)[0];
+    const three = module.apply([mono, mono, mono], values, context);
+    assert.equal(three.length, 3, `${module.name} keeps three channels`);
+    let added = 0;
+    for (let n = 0; n < size; n++) added = Math.max(added, Math.abs(one[n] - mono[n]));
+    assert.ok(added > 1e-4, `${module.name} adds a sound (${added})`);
+    for (const x of three) {
+      let worst = 0;
+      for (let n = 0; n < size; n++) worst = Math.max(worst, Math.abs(x[n] - one[n]));
+      assert.ok(worst <= 1e-12, `${module.name}: a channel of three is ${worst} from the mono clip's`);
+    }
+  }
+});
+
+// ---- what is not a number, and a worker that falls behind ----
+
+test('a room\'s measure and a made sample that are not numbers become silence: the played sound stays a number, under the caps', () => {
+  const rate = 48000;
+  const room = rooms(rate, 12).speech;
+  const measured = measures(room, rate);
+  measured[700] = { whole: [NaN], E: [Infinity], W: [NaN], peak: [-Infinity] };
+  measured[701] = { whole: [1e300], E: [NaN], W: [0], peak: [NaN] };
+  const stream = new Stream({ rate, profile: DELIRIANTS, settings: SETTINGS, recordings: readings, record: true });
+  const heart = stream.entries.find(({ use }) => use.effect.name === 'heartbeat').made;
+  const make = heart.make;
+  heart.make = (a, b, room2, out) => {
+    make(a, b, room2, out);
+    if (a <= 1500 * 240 && b > 1500 * 240) { out[0][0] = NaN; out[1][3] = Infinity; out[0][7] = -1e12; }
+  };
+  const parts = [[], []];
+  for (let k = 0; k < measured.length; k += 4) stream.push(measured.slice(k, k + 4)).samples.forEach((x, c) => parts[c].push(...x));
+  const samples = parts.map((x) => Float64Array.from(x));
+  assert.equal(stream.notFinite, 3, 'the three made samples that were not numbers were silenced');
+  // The room's measures were changed, so its caps are not guard.js's of the room's samples.
+  holdsUnderCaps('not a number', room, rate, { samples, stream }, { same: false });
+});
+
+test('a worker that falls more than a second behind the room starts afresh: the player is flushed, old blocks are dropped, and the caps and the fade-in start again', () => {
+  const rate = 48000;
+  const room = rooms(rate, 12).speech;
+  const blocks = new RoomBlocks(rate);
+  const messages = [];
+  for (let at = 0; at < room.length; at += 128) {
+    const m = blocks.feed([room.subarray(at, at + 128)]);
+    if (m.count) messages.push(m);
+  }
+  let clock = 0;
+  const posted = [];
+  let settings = SETTINGS;
+  const started = [];
+  const feeder = new StreamFeeder(() => { const one = new Stream({ rate, profile: DELIRIANTS, settings, recordings: readings, record: true }); started.push(one); return one; }, { post: (m) => posted.push(m), now: () => clock, settings });
+  const blockMs = 1000 * blockLength(rate) / rate;
+  // On time for the first 6 seconds; then the worker stalls for 1.5 seconds and the measures queued meanwhile come late.
+  let sent = 0;
+  for (const m of messages) {
+    const due = sent * blockMs;
+    sent += m.count;
+    if (due < 6000) clock = due;
+    else if (due < 7500) clock = 7500 + (due - 6000) * 0.01; // processed late, in a rush
+    else clock = due;
+    feeder.feed({ ...m, stamp: due });
+  }
+  assert.equal(feeder.restarts, 1, 'one fresh start');
+  assert.equal(started.length, 2);
+  assert.ok(posted.some((m) => m.flush === true), 'the player was flushed');
+  const second = started[1];
+  // Measures due at d are read at 7500 + (d - 6000) / 100 ms: more than 0.1 s late until d reaches about 7414 ms.
+  const fresh = (12000 - (7500 - 60 - 100) / 0.99) / blockMs;
+  assert.ok(Math.abs(second.blocks - fresh) <= 2, `the measures that came late were dropped (${second.blocks} made after the fresh start, ${fresh.toFixed(1)} expected)`);
+  assert.ok(second.record.caps[0].cap <= started[0].record.caps.at(-1).cap, 'the caps started again from the floors');
+  // The fresh stream's first second is heard only: what it played first is silence.
+  const afterFlush = posted.slice(posted.findIndex((m) => m.flush) + 1).filter(Array.isArray);
+  const firstSecond = afterFlush.flatMap((m) => Array.from(m[0])).slice(0, rate * 0.9);
+  assert.ok(firstSecond.length > 0 && firstSecond.every((v) => v === 0), 'the fade-in starts again');
+  assert.ok(BEHIND === 1.0);
+  // The settings: the player is told when the sound shuts and when it opens.
+  settings = { ...SETTINGS, intensity: 0 };
+  feeder.set(settings);
+  settings = SETTINGS;
+  feeder.set(settings);
+  assert.deepEqual(posted.filter((m) => !Array.isArray(m) && 'shut' in m), [{ shut: true }, { shut: false }]);
 });
 
 test('the five made sounds are found by name, at their places in the whole list', () => {
@@ -445,7 +647,22 @@ const graph = (page) => page.evaluate(() => {
 const cameraState = (page) => page.evaluate(() => window.sensorium.cameraState());
 
 /** Unticks or ticks by a press in the page and gives the seconds until `cameraState().playing.level` is 0 (at most 2). */
-const quietAfter = (page, act) => page.evaluate(`new Promise((resolve) => {
+const quietAfter = async (page, act) => {
+  await page.waitForFunction(() => (window.sensorium.cameraState().playing?.level ?? 0) > 0, null, { timeout: 10000 });
+  return quieted(page, act);
+};
+/**
+ * Acts in the page, at a level above 0, and gives the seconds of the audio clock from the act to the start of the player's
+ * first silent window after it: when the sound stopped, as the player heard it, whatever the page's own thread is doing.
+ */
+async function silentAfter(page, act) {
+  await page.waitForFunction(() => (window.sensorium.cameraState().playing?.level ?? 0) > 0, null, { timeout: 10000 });
+  const at = await page.evaluate(`(() => { const t = window.sensorium.cameraState().contextTime; (${act})(); return t; })()`);
+  await page.waitForFunction((t) => { const p = window.sensorium.cameraState().playing; return p.quietFrom !== null && p.quietFrom >= t - 0.05; }, at, { timeout: 10000 });
+  return (await cameraState(page)).playing.quietFrom - at;
+}
+
+const quieted = (page, act) => page.evaluate(`new Promise((resolve) => {
   const start = performance.now();
   (${act})();
   const look = () => {
@@ -507,6 +724,22 @@ test('in a browser: the box plays the deliriant draft\'s sounds through a player
     await page.waitForFunction(() => window.sensorium.cameraState().playing.level > 0, null, { timeout: 10000 });
     assert.match(await page.locator('#camera-note').textContent(), /It is never played, kept or sent\./);
 
+    // The intensity set to 0 while the sound plays: what the player holds is dropped, and the level is 0 within 0.1 seconds.
+    const setIntensity = (v) => `() => { const i = document.getElementById('intensity'); i.value = '${v}'; i.dispatchEvent(new Event('input', { bubbles: true })); }`;
+    const zeroed = await silentAfter(page, setIntensity(0));
+    assert.ok(zeroed <= 0.1, `at intensity 0 the player fell silent ${zeroed.toFixed(3)} s after (by the audio clock)`);
+    await page.waitForTimeout(400);
+    assert.equal((await cameraState(page)).playing.level, 0, 'and stays 0 at intensity 0');
+    await page.evaluate(`(${setIntensity(1)})()`);
+    await page.waitForFunction(() => window.sensorium.cameraState().playing.level > 0, null, { timeout: 10000 });
+    // The page's sound box off, the same.
+    const boxOff = await silentAfter(page, "() => document.getElementById('sound-on').click()");
+    assert.ok(boxOff <= 0.1, `with the sound box off the player fell silent ${boxOff.toFixed(3)} s after (by the audio clock)`);
+    await page.waitForTimeout(400);
+    assert.equal((await cameraState(page)).playing.level, 0, 'and stays 0 with the sound box off');
+    await page.evaluate(() => document.getElementById('sound-on').click());
+    await page.waitForFunction(() => window.sensorium.cameraState().playing.level > 0, null, { timeout: 10000 });
+
     // Unticking the box: the level is 0 within 0.1 seconds, and the player's node is gone.
     const unticked = await quietAfter(page, "() => document.getElementById('play-room').click()");
     assert.ok(unticked <= 0.1, `unticked, the level was 0 after ${unticked} s`);
@@ -540,6 +773,7 @@ test('in a browser: the box plays the deliriant draft\'s sounds through a player
     assert.ok(changed <= 0.1, `a devicechange, the level was 0 after ${changed} s`);
     assert.equal(await page.locator('#play-room').isChecked(), false, 'a devicechange unticks the box');
     assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
+    console.log(`# silent after intensity 0: ${zeroed.toFixed(3)} s, after the box off: ${boxOff.toFixed(3)} s (audio clock)`);
     console.log(`# from the tick to the first sound: ${first.toFixed(3)}, ${again.toFixed(3)} and ${third.toFixed(3)} s; the longest block made in the worker: ${timings.longest.toFixed(1)} ms`);
   } finally {
     await page.close();
