@@ -254,15 +254,18 @@ function contrastOf(list) {
   return Math.sqrt(mean(values.map((v) => (v - m) ** 2))) / m;
 }
 
-test('FX-66: depth: the ring 0.8 to 0.9 of the half-height from the centre is four times as bright in linear light as the ring 0.25 to 0.3 or more, and the inner ring\'s contrast is under 0.7 of the outer\'s', async () => {
+test('FX-66, FX-68: depth: the ring 0.8 to 0.9 of the half-height from the centre is four to eight times as bright in linear light as the ring 0.25 to 0.3, and in the upper half, where both rings show the vault, the inner ring\'s contrast is under 0.7 of the outer\'s', async () => {
   for (const seed of chamberSeeds(3)) {
     const pixels = pixelsOf(await chamberFrame(seed, false));
     const [outer, inner] = [ring(pixels, 0.8, 0.9), ring(pixels, 0.25, 0.3)];
     const near = mean(outer.map((p) => p.linear));
     const far = mean(inner.map((p) => p.linear));
-    const [nearContrast, farContrast] = [contrastOf(outer), contrastOf(inner)];
-    console.log(`seed ${seed} (${worldOf(seed).name}): near ${near.toFixed(4)}, far ${far.toFixed(4)}, ${(near / far).toFixed(2)} times; contrast near ${nearContrast.toFixed(3)}, far ${farContrast.toFixed(3)}`);
+    // FX-68: the lower half of the inner ring is mostly floor, nearer than the vault at the same distance from the centre,
+    // so its pattern keeps more of its contrast; the contrast is read where both rings are the vault.
+    const [nearContrast, farContrast] = [contrastOf(outer.filter((p) => p.uy < 0)), contrastOf(inner.filter((p) => p.uy < 0))];
+    console.log(`seed ${seed} (${worldOf(seed).name}): near ${near.toFixed(4)}, far ${far.toFixed(4)}, ${(near / far).toFixed(2)} times; contrast in the upper half near ${nearContrast.toFixed(3)}, far ${farContrast.toFixed(3)}; whole rings near ${contrastOf(outer).toFixed(3)}, far ${contrastOf(inner).toFixed(3)}`);
     assert.ok(near >= 4 * far, `seed ${seed}: the near ring's ${near.toFixed(4)} against the far ring's ${far.toFixed(4)}`);
+    assert.ok(near <= 8 * far, `seed ${seed}: the far ring's ${far.toFixed(4)} is under an eighth of the near ring's ${near.toFixed(4)}`);
     assert.ok(farContrast < 0.7 * nearContrast, `seed ${seed}: the far ring's contrast ${farContrast.toFixed(3)} against the near ring's ${nearContrast.toFixed(3)}`);
   }
 });
@@ -274,7 +277,7 @@ function draftWithRooms() {
   return copy;
 }
 
-test('FX-66: in the DMT draft as drawn at 1, with rooms 1, the walls beside the eye are no more than a quarter as bright in linear light as at the frame\'s outside', async () => {
+test('FX-66, FX-68: in the DMT draft as drawn at 1, with rooms 1, the walls beside the eye are between an eighth and a quarter as bright in linear light as at the frame\'s outside', async () => {
   const profile = draftWithRooms();
   const index = profile.effects.findIndex((use) => use.effect === 'geometry');
   // A version and a stay that is a chamber with no pillars, at a hold of LASTS seconds at the top.
@@ -304,6 +307,7 @@ test('FX-66: in the DMT draft as drawn at 1, with rooms 1, the walls beside the 
     const far = mean(inner.map((p) => p.linear));
     console.log(`version ${found.version} (${worldOf(found.seed).name}), ${sinceTop.toFixed(1)} s into the top: outer ${mean(outer.map((p) => p.lum)).toFixed(1)} levels, ${near.toFixed(4)} linear; inner ${mean(inner.map((p) => p.lum)).toFixed(1)} levels, ${far.toFixed(4)} linear; ${(near / far).toFixed(2)} times`);
     assert.ok(far <= near / 4, `version ${found.version} at ${sinceTop.toFixed(1)} s: the inner ring's ${far.toFixed(4)} against the outer ring's ${near.toFixed(4)}`);
+    assert.ok(far >= near / 8, `version ${found.version} at ${sinceTop.toFixed(1)} s: the inner ring's ${far.toFixed(4)} is under an eighth of the outer ring's ${near.toFixed(4)}`);
   }
 });
 
@@ -319,27 +323,52 @@ test('FX-63: the eye: its rim (0.17 to 0.19 of the half-height) is brighter than
   }
 });
 
-test('FX-66: the pillars recede: along the row through the centre the near columns (0.8 to 1.2 of the half-height out) are twice as wide as the far ones (0.25 to 0.4) and brighter, on both sides, and the eye\'s disc is within 2 levels', async () => {
+test('FX-66, FX-68: the pillars recede: along the row through the centre, at three moments, at least two runs of columns and one that stands clear (about 0.44 of its middle\'s distance wide, 0.24 / 0.55) show, the nearer of two clear columns is the wider, the nearest clear column is brighter than the run nearest the centre, on both sides, and the eye\'s disc is within 2 levels', async () => {
   for (const seed of chamberSeeds(3)) {
-    const [with_, without] = [await chamberFrame(seed, true, 1.3), await chamberFrame(seed, false, 1.3)];
-    const pixels = pixelsOf(with_);
-    const differs = (p) => [0, 1, 2].some((c) => Math.abs(with_.rgb[p.k + c] - without.rgb[p.k + c]) > 8);
-    // The row through the centre: the frame's height is even, so the row just under it (y from 0 to one pixel down).
-    const unit = with_.height / 2;
-    const row = pixels.filter((p) => p.uy > 0 && p.uy < 1 / unit && differs(p));
-    for (const side of [-1, 1]) {
-      const near = row.filter((p) => side * p.ux >= 0.8 && side * p.ux <= 1.2);
-      const far = row.filter((p) => side * p.ux >= 0.25 && side * p.ux <= 0.4);
-      const [nearLight, farLight] = [mean(near.map((p) => p.linear)), mean(far.map((p) => p.linear))];
-      console.log(`seed ${seed}, ${side < 0 ? 'left' : 'right'}: ${near.length} column pixels from 0.8 to 1.2, ${far.length} from 0.25 to 0.4; their light ${nearLight.toFixed(4)} and ${farLight.toFixed(4)}`);
-      assert.ok(far.length > 0, `seed ${seed}: no column from 0.25 to 0.4 on the ${side < 0 ? 'left' : 'right'}`);
-      assert.ok(near.length >= 2 * far.length, `seed ${seed}, ${side < 0 ? 'left' : 'right'}: ${near.length} near column pixels against ${far.length} far`);
-      assert.ok(nearLight > farLight, `seed ${seed}, ${side < 0 ? 'left' : 'right'}: the near columns' light ${nearLight.toFixed(4)} against the far ones' ${farLight.toFixed(4)}`);
+    for (const extra of [-2, 1.3, 3.1]) {
+      const [with_, without] = [await chamberFrame(seed, true, extra), await chamberFrame(seed, false, extra)];
+      const pixels = pixelsOf(with_);
+      const differs = (p) => [0, 1, 2].some((c) => Math.abs(with_.rgb[p.k + c] - without.rgb[p.k + c]) > 8);
+      // The row through the centre: the frame's height is even, so the row just under it (y from 0 to one pixel down).
+      const unit = with_.height / 2;
+      const row = pixels.filter((p) => p.uy > 0 && p.uy < 1 / unit);
+      for (const side of [-1, 1]) {
+        // The runs of column pixels out from the centre on this side, each with its edges, middle and mean light; a run that
+        // meets the frame's edge is left out, as are runs of two columns that overlap on the screen (too wide for one).
+        // A gap of two pixels or less inside a run is bridged: a column's dark body can match a dark wall behind it.
+        const line = row.filter((p) => side * p.ux > 0).sort((a, b) => side * a.ux - side * b.ux);
+        const on = line.map(differs);
+        const bridged = on.map((v, i) => v || (on.slice(Math.max(0, i - 2), i).some(Boolean) && on.slice(i + 1, i + 3).some(Boolean)));
+        const runs = [];
+        let run = null;
+        for (const [i, p] of [...line, null].entries()) {
+          if (p && bridged[i]) {
+            run ??= { pixels: [] };
+            run.pixels.push(p);
+          } else if (run) {
+            const inner = side * run.pixels[0].ux - 0.5 / unit;
+            const outer = side * run.pixels.at(-1).ux + 0.5 / unit;
+            runs.push({ inner, outer, middle: (inner + outer) / 2, light: mean(run.pixels.filter(differs).map((q) => q.linear)), edge: p === null });
+            run = null;
+          }
+        }
+        const clear = runs.filter((r) => !r.edge && Math.abs((r.outer - r.inner) / r.middle - 0.44) < 0.12);
+        console.log(`seed ${seed}, ${extra} s, ${side < 0 ? 'left' : 'right'}: runs ${runs.map((r) => `${r.inner.toFixed(3)} to ${r.outer.toFixed(3)} (${r.light.toFixed(4)})`).join(', ')}; ${clear.length} stand clear`);
+        assert.ok(clear.length >= 1, `seed ${seed} at ${extra} s: no column stands clear on the ${side < 0 ? 'left' : 'right'}`);
+        assert.ok(runs.length >= 2, `seed ${seed} at ${extra} s: under two runs of columns on the ${side < 0 ? 'left' : 'right'}`);
+        // Nearer is wider and brighter: the clear columns out from the centre grow wider; the nearest clear one is brighter
+        // than the run nearest the centre.
+        for (let k = 1; k < clear.length; k++) {
+          assert.ok(clear[k].outer - clear[k].inner > clear[k - 1].outer - clear[k - 1].inner, `seed ${seed} at ${extra} s, ${side < 0 ? 'left' : 'right'}: a clear column further out is not wider than the one before`);
+        }
+        const nearest = clear.at(-1);
+        if (nearest !== runs[0]) assert.ok(nearest.light > runs[0].light, `seed ${seed} at ${extra} s, ${side < 0 ? 'left' : 'right'}: the nearest clear column's light ${nearest.light.toFixed(4)} against the run nearest the centre's ${runs[0].light.toFixed(4)}`);
+      }
+      let eye = 0;
+      for (const p of pixels.filter((q) => q.r < 0.19)) for (let c = 0; c < 3; c++) eye = Math.max(eye, Math.abs(with_.rgb[p.k + c] - without.rgb[p.k + c]));
+      console.log(`seed ${seed}, ${extra} s: the eye's disc differs by ${eye} levels at most`);
+      assert.ok(eye <= 2, `seed ${seed} at ${extra} s: the eye's disc differs by ${eye} levels`);
     }
-    let eye = 0;
-    for (const p of pixels.filter((q) => q.r < 0.19)) for (let c = 0; c < 3; c++) eye = Math.max(eye, Math.abs(with_.rgb[p.k + c] - without.rgb[p.k + c]));
-    console.log(`seed ${seed}: the eye's disc differs by ${eye} levels at most`);
-    assert.ok(eye <= 2, `seed ${seed}: the eye's disc differs by ${eye} levels`);
   }
 });
 
