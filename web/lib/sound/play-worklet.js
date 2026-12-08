@@ -32,6 +32,7 @@ class Play extends AudioWorkletProcessor {
     this.from = 0;
     this.top = 0;
     this.heard = false;
+    this.took = false; // the first chunk from the worker has come
     this.source = null;
     this.shut = false;
     this.fading = 0; // the samples of the fade still to play before the ring is emptied
@@ -53,6 +54,10 @@ class Play extends AudioWorkletProcessor {
         this.source = data.ring;
         this.source.onmessage = ({ data: chunk }) => {
           if (Array.isArray(chunk)) {
+            if (!this.took) {
+              this.took = true;
+              this.port.postMessage({ took: currentTime }); // the context's time of the first chunk the worker made
+            }
             if (!this.shut) this.take(chunk);
           } else if ('shut' in chunk) {
             this.shut = chunk.shut;

@@ -770,6 +770,9 @@ const quieted = (page, act) => page.evaluate(`new Promise((resolve) => {
   look();
 })`);
 
+/** The start of the sounds in words (`cameraState().playing`): when the page's thread heard of the first sound, the fresh starts, the longest block and each step's seconds from the tick. */
+const startWords = (playing) => `the page heard of it at ${playing?.firstSeen?.toFixed(3)} s; fresh starts after falling behind: ${playing?.restarts}; the longest block made in the worker: ${playing?.longest?.toFixed(1)} ms; the steps in seconds from the tick, by the page's thread and the worker's: ${JSON.stringify(Object.fromEntries(Object.entries(playing?.steps ?? {}).filter(([k]) => k !== 'clock')))}; by the audio clock: ${JSON.stringify(playing?.steps?.clock)}`;
+
 async function startCamera(page) {
   await useOwn(page, '#camera');
   await page.waitForFunction(() => window.sensorium.cameraState().on, null, { timeout: 20000 });
@@ -782,7 +785,11 @@ async function hearRoom(page) {
   await page.waitForFunction(() => window.sensorium.cameraState().heard?.samples > 0, null, { timeout: 20000 });
 }
 
-/** Ticks the box and waits for the player's first sample that is not 0: the seconds from the tick, as the page counts them. */
+/**
+ * Ticks the box and waits for the player's first sample that is not 0: the seconds of the audio clock from the tick to it, which
+ * is what a listener hears. [Until HK-18 the page took them by its own thread when the player's message reached it, which on a
+ * busy runner waits behind the drawing: CI, 2026-12-08, 5.073 seconds.]
+ */
 async function playRoom(page) {
   // The page keeps the last play's figures until a new stream starts, and a start waits on the worker: on a box ticked again
   // the first sound waited for is one that is not the last play's, and it is read in the same look (on CI's runner,
@@ -819,13 +826,16 @@ test('in a browser: the box plays the deliriant draft\'s sounds through a player
 
     // Ticked: the first sound within 4 seconds, from a player with no input; the gain of 0 and the player alone reach the speakers.
     const first = await playRoom(page);
-    assert.ok(first > 1.0 && first <= 4.0, `the first sample that is not 0 came ${first.toFixed(3)} s after the tick`);
+    const start = startWords((await cameraState(page)).playing);
+    assert.ok(first > 1.0 && first <= 4.0, `the first sample that is not 0 came ${first.toFixed(3)} s after the tick (${start})`);
     const playing = await graph(page);
     assert.deepEqual(playing.into, [['GainNode', 0], ['worklet 0 in', null]], JSON.stringify(playing));
     assert.equal(playing.fedPlayer, false, 'nothing feeds the player');
     assert.equal(playing.leaks, false, 'no node fed by the microphone reaches the speakers but through the gain of 0');
     await page.waitForFunction(() => window.sensorium.cameraState().playing.level > 0, null, { timeout: 10000 });
     assert.match(await page.locator('#camera-note').textContent(), /It is never played, kept or sent\./);
+    // The draft plays a voice: the readings reach this stream's worker, once, before the changes of settings below.
+    await page.waitForFunction(() => window.sensorium.cameraState().playing.readingsSent >= 1, null, { timeout: 30000 });
 
     // The intensity set to 0 while the sound plays, with the worker reading its settings 1.5 seconds late (busy): the page's
     // own message to the player drops what it holds, and it is silent within 0.1 seconds by the audio clock.
@@ -847,6 +857,9 @@ test('in a browser: the box plays the deliriant draft\'s sounds through a player
     await page.evaluate(() => document.getElementById('sound-on').click());
     await page.waitForFunction(() => window.sensorium.cameraState().playing.level > 0, null, { timeout: 10000 });
 
+    // Four changes of settings later, the readings were posted to the worker once (HK-18: until then, at every change).
+    assert.equal((await cameraState(page)).playing.readingsSent, 1, 'the readings were posted to the stream\'s worker once');
+
     // Unticking the box: the level is 0 within 0.1 seconds, and the player's node is gone.
     const unticked = await quietAfter(page, "() => document.getElementById('play-room').click()");
     assert.ok(unticked <= 0.1, `unticked, the level was 0 after ${unticked} s`);
@@ -859,7 +872,7 @@ test('in a browser: the box plays the deliriant draft\'s sounds through a player
     // The order's bound of 4 seconds is the first tick's, above. A later tick is held to `playRoom`'s own wait of 10 seconds:
     // until 2026-12-08 these two compared the last play's figure, so 4 seconds was never asked of them, and once they read
     // their own, CI's runner took 7.5 seconds for the third (a block took the worker 845 ms there, 5 to 20 ms elsewhere).
-    assert.ok(again > 0 && again <= 10.0, `ticked again, the first sound came after ${again} s`);
+    assert.ok(again > 0 && again <= 10.0, `ticked again, the first sound came after ${again} s (${startWords((await cameraState(page)).playing)})`);
     const deafened = await quietAfter(page, "() => document.getElementById('hear-room').click()");
     assert.ok(deafened <= 0.1, `the room's box unticked, the level was 0 after ${deafened} s`);
     assert.equal(await page.locator('#play-room').isVisible(), false);
@@ -885,6 +898,32 @@ test('in a browser: the box plays the deliriant draft\'s sounds through a player
     assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
     console.log(`# silent after intensity 0: ${zeroed.toFixed(3)} s, after the box off: ${boxOff.toFixed(3)} s (audio clock)`);
     console.log(`# from the tick to the first sound: ${first.toFixed(3)}, ${again.toFixed(3)} and ${third.toFixed(3)} s; the longest block made in the worker: ${timings.longest.toFixed(1)} ms; fresh starts after falling behind: ${timings.restarts}`);
+  } finally {
+    await page.close();
+  }
+});
+
+test('in a browser: the first sound is timed by the audio clock: with the page\'s own thread busy from the start of the stream until about 5 seconds after the tick, it is still heard within 4 seconds', { timeout: 300000 }, async () => {
+  const opened = await openAndWait(browser, site, openPage, { init: spyOnConnections });
+  const { page } = opened;
+  try {
+    const before = await draws(page);
+    await page.locator('#profile-list').selectOption('deliriants-draft');
+    await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, before);
+    await setSlider(page, '#intensity', 1);
+    await startCamera(page);
+    await hearRoom(page);
+    await page.locator('#play-room').check();
+    // The page's part of the start is done once the listener has its port and the context runs; from there the sound thread,
+    // the listener and the worker make and play the sound without the page's thread. It is then held for 4.5 seconds.
+    await page.waitForFunction(() => window.sensorium.cameraState().playing?.steps?.resumed != null, null, { timeout: 20000 });
+    await page.evaluate(() => { const end = performance.now() + 4500; while (performance.now() < end) { /* busy */ } });
+    await page.waitForFunction(() => window.sensorium.cameraState().playing.first != null, null, { timeout: 10000 });
+    const playing = (await cameraState(page)).playing;
+    const words = startWords(playing);
+    assert.ok(playing.firstSeen > 4.0, `the page's thread heard of the first sound after the hold: ${words}`);
+    assert.ok(playing.first > 1.0 && playing.first <= 4.0, `the first sample that is not 0 came ${playing.first.toFixed(3)} s after the tick by the audio clock (${words})`);
+    assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
   } finally {
     await page.close();
   }
