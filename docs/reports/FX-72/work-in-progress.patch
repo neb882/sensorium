@@ -1,0 +1,948 @@
+diff --git a/web/effects/apparitions.js b/web/effects/apparitions.js
+index 7336318..6714d98 100644
+--- a/web/effects/apparitions.js
++++ b/web/effects/apparitions.js
+@@ -33,8 +33,13 @@
+ // read from every new frame before any effect and handed to this one as `info.moved` on every frame, on or off
+ // (`observe`), says how far the scene has moved on the screen. Each place keeps the follow's answer of the frame it
+ // was found in, and the thing is drawn at its place plus how far the scene has moved since, so that it stays on the wall
+-// it was put on. One shift of the whole picture cannot follow a camera that walks forward or turns, so a thing can slip
+-// against the wall then. A thing whose middle as drawn in this frame (`middleOf`: an insect's along its dart, a walker's
++// it was put on. Since FX-72 the follow's answer has a turn and a zoom about the frame's middle as well: a thing's pose is
++// worked out from its place as found (`poseOf`) and carried by `carry` (lib/follow.js) from the follow's answer then to
++// the one now (`carriedPose`), its middle carried, its size times the zoom since and its turn the turn since, so that a
++// figure turns about its middle and a walker's, spider's or insect's path turns and scales with the room. Where the turn
++// since is exactly 0 and the zoom exactly 1 the place is moved by the shift alone, as before FX-72. The follow is good
++// to about 2 degrees of turn a frame, so a thing can still slip against the wall on a faster turn or a walk forward
++// that the follow takes for a zoom. A thing whose middle as drawn in this frame (`middleOf`: an insect's along its dart, a walker's
+ // as it walks) is further outside the frame than its own size is not drawn, does
+ // not count toward the most drawn at once and is not in the way of a new place; its place is kept, so it comes back if
+ // the camera does.
+@@ -56,7 +61,7 @@
+ import { COLOUR_GLSL } from '../lib/colour-glsl.js';
+ import { HASH_GLSL } from '../lib/hash-glsl.js';
+ import { grainHash } from '../lib/hash.js';
+-import { movedOf } from '../lib/follow.js';
++import { movedOf, carry, carried } from '../lib/follow.js';
+ import { blurPass, kernelOf } from './visual-acuity-suppression.js';
+ 
+ export const prototype = true;
+@@ -423,6 +428,7 @@ uniform float uLean;         // a stirring figure's extra lean, already in uSway
+ uniform vec2 uLegs;          // a scuttling spider's legs: their phase (radians) and swing (degrees); swing 0 for today's (FX-53)
+ uniform vec3 uStride1;       // a figure walking across: its first leg's thigh angle, knee bend and the arm on its side, radians, forward + (FX-53, the arm FX-54)
+ uniform vec3 uStride2;       // and its second leg's
++uniform float uTurn;         // a figure's, walker's or strider's turn about its anchor, radians, clockwise on the screen (FX-72)
+ out vec4 outColour;
+ ${COLOUR_GLSL}
+ ${HASH_GLSL}
+@@ -599,6 +605,14 @@ void main() {
+   vec3 texel = texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).rgb;
+   // From the anchor, with y counting up the picture (the texture's rows count down it).
+   vec2 rel = vec2(gl_FragCoord.x - uAnchor.x, uAnchor.y - gl_FragCoord.y);
++  // A figure, walker or strider turned with the room (FX-72): rel, whose y counts up, is turned into the figure's own
++  // frame, so that the cull box below and the shape are both the figure's own and hold it as it is turned. A turn
++  // clockwise on the screen (y down) is the same turn the other way in rel's frame (y up). Spiders and insects take
++  // theirs in uAngle.
++  if (uTurn != 0.0 && (uKind <= 1 || uKind == 4)) {
++    float ct = cos(uTurn), st = sin(uTurn);
++    rel = vec2(ct * rel.x - st * rel.y, st * rel.x + ct * rel.y);
++  }
+   float size = uAnchor.z;
+   float reach = 3.0 * uSoft + 4.0;
+   // Leave out what is far from the thing. A figure that stirs, or walks across with its legs apart, reaches wider.
+@@ -1165,6 +1179,35 @@ export function middleOf(e, place, seconds, height, width = 0, kept = STILL) {
+   return e.kind === 'figures' || e.kind === 'walkers' ? { x: pose.ax, y: pose.ay - pose.size / 2 } : { x: pose.ax, y: pose.ay };
+ }
+ 
++/**
++ * FX-72: a thing's pose as drawn when the follow's answer is `now` and was `at` when its place `found` was found: `poseOf`
++ * from the place as found, carried by `carry` (lib/follow.js). Its middle (a figure's or walker's half a height above its
++ * feet, a spider's or insect's own) is carried, its size is times the zoom since, a figure's, walker's or strider's `turn`
++ * is the turn since, about its middle (the feet are the middle plus the turned half-height), and a spider's or insect's
++ * angle has the turn since added. Where the turn since is exactly 0 and the zoom exactly 1, the place is moved by the shift
++ * alone and the pose is today's (`turn` 0), so that a still picture gives the same bytes. Returns { place, pose, middle,
++ * turn, scale }.
++ */
++export function carriedPose(e, found, at, now, seconds, height, width = 0, kept = STILL) {
++  const since = carried(at, now);
++  if (since.turn === 0 && since.zoom === 1) {
++    const place = { ...found, x: found.x + now.x - at.x, y: found.y + now.y - at.y };
++    const pose = { ...poseOf(e, place, seconds, height, width, kept), turn: 0 };
++    return { place, pose, middle: middleOf(e, place, seconds, height, width, kept), turn: 0, scale: 1 };
++  }
++  const place = { ...found, ...carry(at, now, found, width, height) };
++  const first = poseOf(e, found, seconds, height, width, kept);
++  const size = first.size * since.zoom;
++  if (e.kind === 'figures' || e.kind === 'walkers') {
++    const middle = carry(at, now, { x: first.ax, y: first.ay - first.size / 2 }, width, height);
++    const pose = { ...first, ax: middle.x - Math.sin(since.turn) * (size / 2), ay: middle.y + Math.cos(since.turn) * (size / 2), size, turn: since.turn };
++    return { place, pose, middle, turn: since.turn, scale: since.zoom };
++  }
++  const middle = carry(at, now, { x: first.ax, y: first.ay }, width, height);
++  const pose = { ...first, ax: middle.x, ay: middle.y, size, angle: first.angle + since.turn, turn: 0 };
++  return { place, pose, middle, turn: since.turn, scale: since.zoom };
++}
++
+ export default {
+   name: 'apparitions',
+   // WB-52: it takes the session's one follow (lib/render.js), as `info.moved`.
+@@ -1195,12 +1238,12 @@ export default {
+     const copy = gpu.program('apparitions/copy', COPY);
+     const schedule = new Schedule(seed);
+     const places = new Map(); // `${s} ${n}` -> { end, place, at }, the place null where none was dark enough, `at` the follow's answer then
+-    let moved = { x: 0, y: 0 }; // the scene's move of the last frame, the session's follow's (`info.moved`)
++    let moved = { x: 0, y: 0, turn: 0, zoom: 1 }; // the scene's move of the last frame, the session's follow's (`info.moved`)
+ 
+     return {
+-      /** The scene's move of the last frame (`info.moved`), for the tests. */
++      /** The scene's move of the last frame (`info.moved`, its x and y), for the tests. */
+       get moved() {
+-        return { ...moved };
++        return { x: moved.x, y: moved.y };
+       },
+       /** For a frame where the effect is off: the scene's move is still kept. */
+       observe({ input, info, width, height }) {
+@@ -1227,17 +1270,17 @@ export default {
+           }
+           const { place: kept, at, kept: keeps } = places.get(key);
+           if (!kept) continue;
+-          // Where it is drawn now: its place, moved as the scene has moved since it was found.
+-          const place = { ...kept, x: kept.x + moved.x - at.x, y: kept.y + moved.y - at.y };
++          // Where it is drawn now: its pose from its place as found, carried as the scene has moved, turned and zoomed
++          // since (FX-72).
++          const { place, pose, middle, turn, scale } = carriedPose(t.e, kept, at, moved, seconds, height, width, keeps);
+           // Measured from the middle it is drawn at in this frame: an insect darts well away from its place.
+-          const middle = middleOf(t.e, place, seconds, height, width, keeps);
+           const outside = Math.hypot(Math.max(-middle.x, middle.x - width, 0), Math.max(-middle.y, middle.y - height, 0));
+-          if (outside > sizeOf(t.e) * height) continue;
++          if (outside > sizeOf(t.e) * height * scale) continue;
+           // A scuttling spider leaves sooner (FX-53); every other thing shows as the schedule says.
+           const share = scuttles(t.e, keeps) ? shownOf(t.e, keeps, seconds) * weightOf(values[t.e.kind], t.e.p) * solidOf(t.e) : t.share;
+           if (!(share > 0)) continue;
+-          drawn.push({ e: t.e, share, place, keeps });
+-          seen.placed.push({ key, kind: t.e.kind, x: place.x, y: place.y, light: place.light, limit: place.limit, pose: postureOf(t.e, keeps), kept: keeps, middle });
++          drawn.push({ e: t.e, share, place, keeps, pose });
++          seen.placed.push({ key, kind: t.e.kind, x: place.x, y: place.y, light: place.light, limit: place.limit, pose: postureOf(t.e, keeps), kept: keeps, middle, turn, scale });
+           if (drawn.length >= SLOTS) break;
+         }
+         if (drawn.length === 0) {
+@@ -1252,7 +1295,7 @@ export default {
+           const last = i === drawn.length - 1;
+           const target = last ? output : gpu.acquire(width, height, 'rgba16f');
+           if (!last) temps.push(target);
+-          const pose = poseOf(d.e, d.place, seconds, height, width, d.keeps);
++          const { pose } = d;
+           // A scuttling spider runs onto ground of another light: its pale is from the coarse light where its middle is
+           // drawn in this frame, read once a frame (FX-54; reply 050 saw a spider vanish on lit ground). Every other thing's
+           // is from where its place was found.
+@@ -1286,6 +1329,7 @@ export default {
+               uLegs: pose.legs,
+               uStride1: pose.stride.slice(0, 3),
+               uStride2: pose.stride.slice(3, 6),
++              uTurn: pose.turn,
+             },
+             target,
+           });
+diff --git a/web/lib/follow.js b/web/lib/follow.js
+index cab452b..c445852 100644
+--- a/web/lib/follow.js
++++ b/web/lib/follow.js
+@@ -1,34 +1,45 @@
+-// How far the scene has moved on the screen (FX-45): the one shift of the whole picture from one frame to the next,
+-// summed over a clip, so that a thing put on a wall (apparitions, projections) can move with the wall when the camera
+-// moves. Every figure here is guessed.
++// How far the scene has moved on the screen (FX-45), and how far it has turned and zoomed (FX-72): the one turn, zoom and
++// shift of the whole picture from one frame to the next, composed over a clip, so that a thing put on a wall
++// (apparitions, projections) can move with the wall when the camera moves. Every figure here is guessed.
+ //
+ // - `stepBetween(before, now)` is a pure function of two small pictures of light ({ w, h, lum }, rows from the top),
+-//   for Node as well as the page. It returns { x, y, cut }: the shift, in small pixels, x to the right and y down, that
+-//   carries `before` onto `now` (a point of the scene at p in `before` is at p + (x, y) in `now`).
++//   for Node as well as the page. It returns { x, y, turn, zoom, cut }: a point of the scene at p in `before` is at
++//   c + zoom * R(turn) * (p - c) + (x, y) in `now`, c being the small picture's middle ((w - 1) / 2, (h - 1) / 2), the
++//   shift in small pixels, x to the right and y down, and the turn in radians, positive clockwise on the screen (y down).
+ //   - Each picture is taken as the square root of its light (so that a lit window does not drown a dim wall).
+-//   - A search by whole small pixels from coarse to fine, each picture less its own mean over its own spread (its mean
++//   - A search of whole shifts from coarse to fine, each picture less its own mean over its own spread (its mean
+ //     distance from its mean), so that a change of exposure is not read as a move: the pictures are halved until they
+ //     are under 24 rows, every shift out to 0.1 of the height is tried on the smallest, and each finer level tries the
+ //     shifts one either side of twice the one found, never past 0.1 of the height. A shift costs the mean over the
+ //     overlap of each pixel's difference, held to at most HELD, so that a part that moves on its own adds at most its
+ //     share and does not drag the answer.
+-//   - Then REFINE steps of Lucas-Kanade on the full small picture, both pictures less their joint mean over their joint
+-//     spread and softened by a binomial of 1 4 6 4 1, leaving out 3 rows and columns at each edge: the shift, with a
+-//     change of gain and level between the two, that best explains the differences by the picture's own gradients, each
+-//     pixel weighed down by its difference (a Cauchy weight, at CAUCHY times the median difference), held within 1.5
+-//     small pixels of the whole shift.
+-//   - A cut: the mean difference at the shift found is over CUT of the spread; the step is then 0.
++//   - Then up to REFINE steps of Lucas-Kanade on the full small picture, both pictures less their joint mean over their
++//     joint spread and softened by a binomial of 1 4 6 4 1, leaving out 3 rows and columns at each edge: six unknowns,
++//     the shift, the map [a -b; b a] about c (turn atan2(b, a), zoom hypot(a, b)) and a change of gain and level between
++//     the two, that best explain the differences by the picture's own gradients, each pixel weighed down by its
++//     difference (a Cauchy weight, at CAUCHY times the median difference), the shift held within 1.5 small pixels of the
++//     whole shift. It stops early when the shift changes by under 1e-4 and a and b by under 1e-6.
++//   - The answer's turn is then held within MOST_TURN either way and its zoom within ZOOMS. The follow is good to about 2
++//     degrees a step: a faster turn is under-read or taken as a cut (a reader measured 2.62 degrees found for 3 on the
++//     room scene of tools/scenes.py, and a cut on the moss).
++//   - A cut: the mean difference at the shift found is over CUT of the spread; the step is then 0, with turn 0 and zoom 1.
+ //   - A picture under 16 small pixels either way, or with almost no contrast (a spread under FLAT), gives a step of 0
+-//     and is not a cut. No answer is NaN, and a zero is +0.
+-// - `createFollow(gpu)` keeps the clip's total: `at(input, width, height, info)` returns { x, y }, in pixels, how far
+-//   the scene has moved since the first frame it was handed. A camera that pans right moves the scene left: x falls.
++//     (turn 0, zoom 1) and is not a cut. No answer is NaN, and a zero is +0.
++// - `createFollow(gpu)` keeps the clip's total: `at(input, width, height, info)` returns { x, y, turn, zoom }: the
++//   composition of every step since the first frame it was handed, as one map of the same kind about the frame's middle
++//   in pixels (width / 2, height / 2), x and y the move of that middle. A step's shift is made pixels by the box, and its
++//   turn and zoom are taken as they are, about the frame's middle (the half-box between the two middles is left; guessed).
++//   A camera that pans right moves the scene left: x falls.
+ //   The small picture is the frame's linear light, box-averaged over `round(height / 96)` pixels, drawn in one pass and
+-//   read back once a frame. A step is 0 on the first frame, on a frame that is not the next one (an index that is not
+-//   the last plus 1, or a time behind the last frame's or more than MAX_GAP seconds after it) and on a cut. A redraw
+-//   (`info.repeat` true) returns what the frame returned before and keeps nothing new. It uses no random number.
++//   read back once a frame. A step is 0 (turn 0, zoom 1) on the first frame, on a frame that is not the next one (an index
++//   that is not the last plus 1, or a time behind the last frame's or more than MAX_GAP seconds after it) and on a cut. A
++//   redraw (`info.repeat` true) returns what the frame returned before and keeps nothing new. It uses no random number.
++// - `carry(then, now, point, width, height)` and `carried(then, now)` (FX-72) are pure: where a point found when the
++//   total was `then` is now, and the turn and zoom between the two.
+ // - `createMotion()` (FX-55) is pure arithmetic over the follow's answers, for Node as well as the page: how fast the scene
+ //   moves (`speed`, in frame heights a second, over about SPAN seconds, so that a shake back and forth adds up to almost
+-//   nothing and a pan does not) and how far the effects that say `dims` are dimmed (`d`, going toward `moving(speed)`).
++//   nothing and a pan does not; since FX-72 the mean move of the frame's four corners, so that a turn and a zoom count) and
++//   how far the effects that say `dims` are dimmed (`d`, going toward `moving(speed)`).
+ //   `web/lib/render.js`'s `Session` keeps one of each a run. Every figure of it is guessed, from a second model's readings by
+ //   eye of six works in which the camera moves (reply 051) and of one maker's clip (reply 048).
+ import { COLOUR_GLSL } from './colour-glsl.js';
+@@ -43,18 +54,26 @@ export const HELD = 1;
+ export const CUT = 0.6;
+ /** A spread under this (of the square root of linear light) is no contrast. */
+ export const FLAT = 0.002;
+-/** The steps of Lucas-Kanade after the search. */
+-export const REFINE = 4;
++/** The steps of Lucas-Kanade after the search (4 until FX-72, which a reader measured too few for the room). */
++export const REFINE = 12;
+ /** The Cauchy weight's scale, in medians of the differences. */
+ export const CAUCHY = 2.5;
++/** The most a step's turn is taken to be, in radians either way. Guessed. */
++export const MOST_TURN = 0.05;
++/** The least and the most a step's zoom is taken to be. Guessed. */
++export const ZOOMS = [0.95, 1.05];
+ /** The most seconds between two frames that are still followed. */
+ export const MAX_GAP = 0.25;
+ 
+ /** The rows and columns at each edge that the refinement leaves out: the softening's reach and one. */
+ const EDGE = 3;
+ 
+-const NONE = Object.freeze({ x: 0, y: 0, cut: false });
++const NONE = Object.freeze({ x: 0, y: 0, turn: 0, zoom: 1, cut: false });
+ const plus = (v) => (Number.isFinite(v) ? v + 0 : 0) || 0;
++/** A zoom that is a number above 0, else 1. */
++const zoomOf = (v) => (Number.isFinite(v) && v > 0 ? v : 1);
++/** A turn wrapped to -pi to pi, with no NaN and a zero +0. */
++const turnOf = (v) => (Number.isFinite(v) ? plus(v > Math.PI || v <= -Math.PI ? Math.atan2(Math.sin(v), Math.cos(v)) : v) : 0);
+ 
+ /** The square root of the picture's light, with its mean and its spread (its mean distance from its mean). */
+ function rooted({ w, h, lum }) {
+@@ -164,34 +183,37 @@ function soften({ w, h, v }) {
+   return { w, h, v: out };
+ }
+ 
+-/** The solution of the 4 by 4 system `m` x = `v` (rows of `m`), by elimination with the largest pivot; null where it
++/** The solution of the n by n system `m` x = `v` (rows of `m`), by elimination with the largest pivot; null where it
+  *  has none. */
+-function solve4(m, v) {
++function solve(m, v) {
++  const n = v.length;
+   const a = m.map((row, i) => [...row, v[i]]);
+-  for (let c = 0; c < 4; c++) {
++  for (let c = 0; c < n; c++) {
+     let p = c;
+-    for (let r = c + 1; r < 4; r++) if (Math.abs(a[r][c]) > Math.abs(a[p][c])) p = r;
++    for (let r = c + 1; r < n; r++) if (Math.abs(a[r][c]) > Math.abs(a[p][c])) p = r;
+     if (!(Math.abs(a[p][c]) > 1e-12)) return null;
+     [a[c], a[p]] = [a[p], a[c]];
+-    for (let r = c + 1; r < 4; r++) {
++    for (let r = c + 1; r < n; r++) {
+       const f = a[r][c] / a[c][c];
+-      for (let k = c; k < 5; k++) a[r][k] -= f * a[c][k];
++      for (let k = c; k <= n; k++) a[r][k] -= f * a[c][k];
+     }
+   }
+-  const x = [0, 0, 0, 0];
+-  for (let r = 3; r >= 0; r--) {
+-    let sum = a[r][4];
+-    for (let k = r + 1; k < 4; k++) sum -= a[r][k] * x[k];
++  const x = new Array(n).fill(0);
++  for (let r = n - 1; r >= 0; r--) {
++    let sum = a[r][n];
++    for (let k = r + 1; k < n; k++) sum -= a[r][k] * x[k];
+     x[r] = sum / a[r][r];
+   }
+   return x.every(Number.isFinite) ? x : null;
+ }
+ 
+-/** Steps of Lucas-Kanade from the whole shift (dx, dy): the shift, with a change of gain and of level between the two
+- *  pictures (a camera that opens up or a light that comes on), that explains the differences by the gradients of `b`,
+- *  each pixel weighed down by its difference. */
++/** Steps of Lucas-Kanade from the whole shift (dx, dy): the shift, a turn and a zoom about the picture's middle (the map
++ *  [a -b; b a]), with a change of gain and of level between the two pictures (a camera that opens up or a light that
++ *  comes on), that explains the differences by the gradients of `b`, each pixel weighed down by its difference. */
+ function refine(a, b, dx, dy) {
+   const { w, h } = a;
++  const cx = (w - 1) / 2;
++  const cy = (h - 1) / 2;
+   // The gradients of `b` by central differences, inside a border of one.
+   const gx = { w, h, v: new Float64Array(w * h) };
+   const gy = { w, h, v: new Float64Array(w * h) };
+@@ -204,55 +226,82 @@ function refine(a, b, dx, dy) {
+   }
+   let sx = dx;
+   let sy = dy;
++  let ma = 1;
++  let mb = 0;
+   let gain = 0;
+   let level = 0;
+   const residuals = new Float64Array(w * h);
++  const at = new Float64Array(6 * w * h); // each pixel's X, Y, u, v, difference and value, for the pixels counted
+   for (let step = 0; step < REFINE; step++) {
+-    // The differences at the shift so far, and their median size.
++    // The differences at the map so far, and their median size.
+     let count = 0;
+-    const at = [];
+     for (let y = 0; y < h; y++) {
+       for (let x = 0; x < w; x++) {
+         // Away from both pictures' edges by more than the softening's reach, where it is made up.
+         if (x < EDGE || y < EDGE || x > w - 1 - EDGE || y > h - 1 - EDGE) continue;
+-        const X = x + sx;
+-        const Y = y + sy;
++        const u = x - cx;
++        const v = y - cy;
++        const X = cx + ma * u - mb * v + sx;
++        const Y = cy + mb * u + ma * v + sy;
+         if (X < EDGE || Y < EDGE || X > w - 1 - EDGE || Y > h - 1 - EDGE) continue;
+         const here = a.v[y * w + x];
+         const r = bilinear(b, X, Y) - (1 + gain) * here - level;
++        const k = 6 * count;
++        at[k] = X;
++        at[k + 1] = Y;
++        at[k + 2] = u;
++        at[k + 3] = v;
++        at[k + 4] = r;
++        at[k + 5] = here;
+         residuals[count++] = Math.abs(r);
+-        at.push(x, y, r, here);
+       }
+     }
+     if (count < 16) break;
+     const sorted = residuals.subarray(0, count).slice().sort();
+     const scale = Math.max(CAUCHY * sorted[count >> 1], 1e-3);
+-    const m = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+-    const v = [0, 0, 0, 0];
+-    for (let k = 0; k < at.length; k += 4) {
+-      const X = at[k] + sx;
+-      const Y = at[k + 1] + sy;
+-      const r = at[k + 2];
+-      const J = [bilinear(gx, X, Y), bilinear(gy, X, Y), -at[k + 3], -1];
++    const m = new Float64Array(36); // rows of the normal matrix, the upper half summed and the lower copied
++    const rhs = [0, 0, 0, 0, 0, 0];
++    const J = new Float64Array(6);
++    for (let k = 0; k < 6 * count; k += 6) {
++      const X = at[k];
++      const Y = at[k + 1];
++      const u = at[k + 2];
++      const v = at[k + 3];
++      const r = at[k + 4];
++      const ex = bilinear(gx, X, Y);
++      const ey = bilinear(gy, X, Y);
++      // The shift, a and b of the map, the gain and the level.
++      J[0] = ex;
++      J[1] = ey;
++      J[2] = ex * u + ey * v;
++      J[3] = ey * u - ex * v;
++      J[4] = -at[k + 5];
++      J[5] = -1;
+       const q = r / scale;
+       const weight = 1 / (1 + q * q);
+-      for (let i = 0; i < 4; i++) {
+-        v[i] -= weight * J[i] * r;
+-        for (let j = 0; j < 4; j++) m[i][j] += weight * J[i] * J[j];
++      for (let i = 0; i < 6; i++) {
++        const wi = weight * J[i];
++        rhs[i] -= wi * r;
++        for (let j = i; j < 6; j++) m[6 * i + j] += wi * J[j];
+       }
+     }
+-    const u = solve4(m, v);
+-    if (!u) break;
+-    sx = Math.min(Math.max(sx + u[0], dx - 1.5), dx + 1.5);
+-    sy = Math.min(Math.max(sy + u[1], dy - 1.5), dy + 1.5);
+-    gain += u[2];
+-    level += u[3];
+-    if (Math.abs(u[0]) < 1e-4 && Math.abs(u[1]) < 1e-4) break;
++    const rows = [];
++    for (let i = 0; i < 6; i++) rows.push(Array.from({ length: 6 }, (_, j) => (j >= i ? m[6 * i + j] : m[6 * j + i])));
++    const d = solve(rows, rhs);
++    if (!d) break;
++    sx = Math.min(Math.max(sx + d[0], dx - 1.5), dx + 1.5);
++    sy = Math.min(Math.max(sy + d[1], dy - 1.5), dy + 1.5);
++    ma += d[2];
++    mb += d[3];
++    gain += d[4];
++    level += d[5];
++    if (Math.abs(d[0]) < 1e-4 && Math.abs(d[1]) < 1e-4 && Math.abs(d[2]) < 1e-6 && Math.abs(d[3]) < 1e-6) break;
+   }
+-  return { x: sx, y: sy };
++  return { x: sx, y: sy, a: ma, b: mb };
+ }
+ 
+-/** The one shift of the whole picture that carries `before` onto `now`, in small pixels: { x, y, cut }. */
++/** The turn, zoom and shift of the whole picture that carry `before` onto `now`, in small pixels and radians:
++ *  { x, y, turn, zoom, cut }. */
+ export function stepBetween(before, now) {
+   if (!before || !now || before.w !== now.w || before.h !== now.h) return { ...NONE };
+   const { w, h } = now;
+@@ -271,13 +320,15 @@ export function stepBetween(before, now) {
+   const bound = (l) => Math.ceil(reach / 2 ** l);
+   let found = search(levels[top][0], levels[top][1], 0, 0, bound(top), bound(top));
+   for (let l = top - 1; l >= 0; l--) found = search(levels[l][0], levels[l][1], 2 * found.dx, 2 * found.dy, 1, bound(l));
+-  if (!(found.plain <= CUT)) return { x: 0, y: 0, cut: true };
++  if (!(found.plain <= CUT)) return { ...NONE, cut: true };
+   // The refinement takes both over their joint mean and spread, so that where they overlap a shift of one gives the
+   // other exactly, and finds the change of gain and level between them itself.
+   const mean = (ra.mean + rb.mean) / 2;
+   const spread = (ra.spread + rb.spread) / 2;
+-  const { x, y } = refine(soften(scaled(ra, mean, spread)), soften(scaled(rb, mean, spread)), found.dx, found.dy);
+-  return { x: plus(x), y: plus(y), cut: false };
++  const { x, y, a, b } = refine(soften(scaled(ra, mean, spread)), soften(scaled(rb, mean, spread)), found.dx, found.dy);
++  const turn = Math.min(Math.max(plus(Math.atan2(b, a)), -MOST_TURN), MOST_TURN);
++  const zoom = Math.min(Math.max(zoomOf(Math.hypot(a, b)), ZOOMS[0]), ZOOMS[1]);
++  return { x: plus(x), y: plus(y), turn: plus(turn), zoom, cut: false };
+ }
+ 
+ // The frame's linear luminance, averaged over boxes of uStep by uStep pixels (the part of a box outside the frame left out).
+@@ -313,14 +364,49 @@ export const boxOf = (height) => Math.max(1, Math.round(height / 96));
+  */
+ export const followReads = { count: 0 };
+ 
+-/** The scene's move of a frame's `info` ({ x, y }, in pixels): `info.moved`, or 0 where it has none (a direct `apply`). */
+-export const movedOf = (info) => ({ x: info?.moved?.x ?? 0, y: info?.moved?.y ?? 0 });
++/** The scene's move of a frame's `info` ({ x, y } in pixels, and the turn in radians and the zoom, FX-72): `info.moved`,
++ *  or 0 and 1 where it has none (a direct `apply`). */
++export const movedOf = (info) => ({ x: info?.moved?.x ?? 0, y: info?.moved?.y ?? 0, turn: info?.moved?.turn ?? 0, zoom: info?.moved?.zoom ?? 1 });
+ 
+-/** The follow of a run: `at(input, width, height, info)` returns { x, y }, the scene's total move in pixels. */
++/** A total's map [a -b; b a] about the frame's middle, with its shift: { a, b, x, y }. */
++function mapOf(total) {
++  const zoom = zoomOf(total?.zoom ?? 1);
++  const turn = turnOf(total?.turn ?? 0);
++  return { a: zoom * Math.cos(turn), b: zoom * Math.sin(turn), x: total?.x ?? 0, y: total?.y ?? 0 };
++}
++
++/** The turn (radians, clockwise on the screen) and the zoom between two totals of a follow: `now`'s after the inverse of
++ *  `then`'s. Equal totals give exactly 0 and 1. */
++export function carried(then, now) {
++  return {
++    turn: turnOf((now?.turn ?? 0) - (then?.turn ?? 0)),
++    zoom: zoomOf(zoomOf(now?.zoom ?? 1) / zoomOf(then?.zoom ?? 1)),
++  };
++}
++
++/**
++ * Where a point found when the follow's total was `then` is when it is `now` (FX-72): the map of `now` after the inverse of
++ * the map of `then`, each about the frame's middle (width / 2, height / 2). `then` and `now` are { x, y, turn, zoom }, a turn
++ * or zoom left out being 0 or 1; `point` is { x, y } in pixels, y down. Returns { x, y }.
++ */
++export function carry(then, now, point, width, height) {
++  const cx = width / 2;
++  const cy = height / 2;
++  const { turn, zoom } = carried(then, now);
++  const a = zoom * Math.cos(turn);
++  const b = zoom * Math.sin(turn);
++  const u = point.x - cx - (then?.x ?? 0);
++  const v = point.y - cy - (then?.y ?? 0);
++  return { x: cx + a * u - b * v + (now?.x ?? 0), y: cy + b * u + a * v + (now?.y ?? 0) };
++}
++
++/** The follow of a run: `at(input, width, height, info)` returns { x, y, turn, zoom }, the scene's total move in pixels
++ *  and its turn and zoom about the frame's middle. */
+ export function createFollow(gpu) {
+   const program = gpu.program('follow/small', SMALL);
+   let last = null; // { index, seconds, small, answer }
+-  let total = { x: 0, y: 0 };
++  let total = { a: 1, b: 0, x: 0, y: 0 }; // the map [a -b; b a] about the frame's middle, and the middle's move
++  const answerOf = () => ({ x: plus(total.x), y: plus(total.y), turn: plus(Math.atan2(total.b, total.a)), zoom: zoomOf(Math.hypot(total.a, total.b)) });
+ 
+   function small(input, width, height) {
+     const box = boxOf(height);
+@@ -337,10 +423,10 @@ export function createFollow(gpu) {
+   }
+ 
+   return {
+-    /** The last step taken, in pixels ({ x, y, cut }), for the tests. */
++    /** The last step taken, in pixels ({ x, y, turn, zoom, cut }), for the tests. */
+     step: { ...NONE },
+     at(input, width, height, info = {}) {
+-      if (info?.repeat === true) return last ? { ...last.answer } : { x: 0, y: 0 };
++      if (info?.repeat === true) return last ? { ...last.answer } : { x: 0, y: 0, turn: 0, zoom: 1 };
+       const index = info?.index ?? 0;
+       const seconds = info?.seconds ?? 0;
+       const now = small(input, width, height);
+@@ -348,12 +434,21 @@ export function createFollow(gpu) {
+       const next = last && index === last.index + 1 && seconds >= last.seconds && seconds - last.seconds <= MAX_GAP && last.small.box === now.box;
+       if (next) {
+         const found = stepBetween(last.small, now);
+-        step = found.cut ? { x: 0, y: 0, cut: true } : { x: plus(found.x * now.box), y: plus(found.y * now.box), cut: false };
++        step = found.cut ? { ...NONE, cut: true } : { x: plus(found.x * now.box), y: plus(found.y * now.box), turn: found.turn, zoom: found.zoom, cut: false };
+       }
+-      total = { x: plus(total.x + step.x), y: plus(total.y + step.y) };
++      // The step after the total: its turn and zoom about the frame's middle, taken as they are (the half-box between the
++      // small picture's middle and the frame's is left; guessed), then its shift.
++      const s = mapOf(step);
++      total = {
++        a: s.a * total.a - s.b * total.b,
++        b: s.b * total.a + s.a * total.b,
++        x: s.a * total.x - s.b * total.y + s.x,
++        y: s.b * total.x + s.a * total.y + s.y,
++      };
+       this.step = step;
+-      last = { index, seconds, small: now, answer: { ...total } };
+-      return { ...total };
++      const answer = answerOf();
++      last = { index, seconds, small: now, answer };
++      return { ...answer };
+     },
+   };
+ }
+@@ -390,12 +485,15 @@ export const STILL = Object.freeze({ x: 0, y: 0, speed: 0, cut: false });
+ const SLACK = 1e-9;
+ 
+ /**
+- * The scene's speed and the dimming of one run (FX-55). `see({ x, y, cut }, info, height)` takes a new frame's answer from
+- * the follow (`at`'s total in pixels and its step's `cut`), the frame's `info` ({ index, seconds, repeat }) and the frame's
+- * height, and returns { x, y, speed, cut }:
+- * - `speed` is the distance from this answer to the kept answer about SPAN seconds earlier (the latest at least SPAN before
+- *   it, or the earliest kept where fewer than SPAN seconds are kept), over the seconds between them and the height: 0 on the
+- *   run's first frame.
++ * The scene's speed and the dimming of one run (FX-55). `see({ x, y, turn, zoom, cut }, info, height, width)` takes a new
++ * frame's answer from the follow (`at`'s total in pixels, with its turn and zoom, 0 and 1 where they are left out, and its
++ * step's `cut`), the frame's `info` ({ index, seconds, repeat }) and the frame's height and width (16 / 9 of the height
++ * where it is left out), and returns { x, y, speed, cut }:
++ * - `speed` is how far the frame's four corners have moved since the kept answer about SPAN seconds earlier (the latest at
++ *   least SPAN before it, or the earliest kept where fewer than SPAN seconds are kept), the mean of the four lengths, over
++ *   the seconds between them and the height: 0 on the run's first frame. Each corner's move is the change of the shift plus
++ *   the change of the map [a -b; b a] times the corner about the middle (FX-72), so that equal answers give exactly 0 and a
++ *   shift alone gives exactly its own length: a turn or a zoom counts as a pan does.
+  * - The kept answers are cleared where the follow takes a step of 0 for a frame out of order (an index that is not the last
+  *   plus 1, or a time behind the last or more than MAX_GAP after it). A cut keeps them: its step is 0 and the total is right.
+  * - `d` (read as `motion.d`) starts at 0 and on every new frame goes toward `moving(speed)`, rising by at most dt / TAKE and
+@@ -403,18 +501,19 @@ const SLACK = 1e-9;
+  * - A redraw (`info.repeat` true) returns what the frame before returned and changes nothing.
+  */
+ export function createMotion() {
+-  let kept = []; // { seconds, x, y }, oldest first
++  let kept = []; // { seconds, x, y, a, b }, oldest first
+   let last = null; // { index, seconds, moved }
+   let d = 0;
+   return {
+     get d() { return d; },
+-    see({ x, y, cut = false }, info = {}, height = 1) {
++    see({ x, y, turn = 0, zoom = 1, cut = false }, info = {}, height = 1, width = (height * 16) / 9) {
+       if (info?.repeat === true) return last ? { ...last.moved } : { ...STILL };
+       const index = info?.index ?? 0;
+       const seconds = info?.seconds ?? 0;
+       const next = last && index === last.index + 1 && seconds >= last.seconds && seconds - last.seconds <= MAX_GAP;
+       if (!next) kept = [];
+-      kept.push({ seconds, x, y });
++      const map = mapOf({ x, y, turn, zoom });
++      kept.push({ seconds, x, y, a: map.a, b: map.b });
+       let from = 0;
+       for (let k = kept.length - 1; k >= 0; k--) {
+         if (kept[k].seconds <= seconds - SPAN + SLACK) {
+@@ -425,7 +524,19 @@ export function createMotion() {
+       if (from > 0) kept = kept.slice(from);
+       const then = kept[0];
+       const span = seconds - then.seconds;
+-      const speed = span > 0 && height > 0 ? plus(Math.hypot(x - then.x, y - then.y) / span / height) : 0;
++      let speed = 0;
++      if (span > 0 && height > 0) {
++        const dx = x - then.x;
++        const dy = y - then.y;
++        const da = map.a - then.a;
++        const db = map.b - then.b;
++        const corner = (u, v) => Math.hypot(dx + (da * u - db * v), dy + (db * u + da * v));
++        const hw = width / 2;
++        const hh = height / 2;
++        // Summed in pairs, so that four equal lengths give exactly their own.
++        const mean = (corner(-hw, -hh) + corner(hw, -hh) + (corner(-hw, hh) + corner(hw, hh))) / 4;
++        speed = plus(mean / span / height);
++      }
+       const dt = last ? Math.max(0, seconds - last.seconds) : 0;
+       const target = moving(speed);
+       d = target > d ? Math.min(target, d + dt / TAKE) : Math.max(target, d - dt / BACK);
+diff --git a/web/lib/render.js b/web/lib/render.js
+index 8af4ca2..96c2129 100644
+--- a/web/lib/render.js
++++ b/web/lib/render.js
+@@ -370,9 +370,11 @@ export class Session {
+    * FX-55: a session one of whose effects says `follows` or `dims`, or asked with `follow` true, keeps one follow of the run
+    * (lib/follow.js; since WB-52 the run's only one, since the effects that stick to the scene take `info.moved`), made at the first frame that needs it, and feeds it every new frame's input before the early return of a
+    * frame whose effects are all off, so that its total is right when an effect comes on. Each effect of the list gets
+-   * `info.moved = { x, y, speed }` (the scene's move since the run's first frame, in pixels, and its speed over about half a
+-   * second, in frame heights a second); the result has `moved = { x, y, speed, cut }`, the early return included, with `cut`
+-   * the follow's step's. Without a follow both are 0 and `cut` false. A redraw gives the frame before's `moved` and keeps
++   * `info.moved = { x, y, turn, zoom, speed }` (the scene's move since the run's first frame, in pixels, its turn, in radians
++   * clockwise on the screen, and its zoom about the frame's middle since then (FX-72), and its speed over about half a
++   * second, in frame heights a second, a turn and a zoom counted as a pan is); the result has `moved = { x, y, speed, cut }`,
++   * the early return included, with `cut` the follow's step's. Without a follow both are 0, the turn 0, the zoom 1 and
++   * `cut` false. A redraw gives the frame before's `moved` and keeps
+    * nothing new. The closed list gets the frame's `info` as it was.
+    * FX-62: each effect's info also has `shut` and `spell` (`shutInfo`), the early return's `observe` included.
+    */
+@@ -406,15 +408,17 @@ export class Session {
+       this.motion = createMotion();
+     }
+     let moved = STILL;
++    let turned = { turn: 0, zoom: 1 }; // FX-72: the follow's total turn and zoom, for the effects only
+     let followed = 0; // WB-52: the milliseconds of the follow's read of this frame, kept out of the draw's
+     if (this.follow) {
+       const start = timing ? performance.now() : 0;
+       const total = this.follow.at(source, width, height, info);
+       if (timing) followed = performance.now() - start;
+-      moved = this.motion.see({ ...total, cut: info.repeat === true ? false : this.follow.step.cut }, info, height);
++      moved = this.motion.see({ ...total, cut: info.repeat === true ? false : this.follow.step.cut }, info, height, width);
++      turned = { turn: total.turn, zoom: total.zoom };
+     }
+     // FX-62: how shut the lids are (`shut`, 0 to 1) and the number of the blink (`spell`, or null), for every effect.
+-    const effectInfo = { ...info, moved: { x: moved.x, y: moved.y, speed: moved.speed }, ...this.shutInfo(values, info, active) };
++    const effectInfo = { ...info, moved: { x: moved.x, y: moved.y, turn: turned.turn, zoom: turned.zoom, speed: moved.speed }, ...this.shutInfo(values, info, active) };
+ 
+     const p = !open && eyes && eyes.p > 0 ? Math.min(eyes.p, 1) : 0;
+     const w = open ? 0 : Math.max(this.blinkWeight(values, info, active), this.buttonWeight(eyes));
+diff --git a/web/tests/follow.test.mjs b/web/tests/follow.test.mjs
+index 8448ddb..c93c9a6 100644
+--- a/web/tests/follow.test.mjs
++++ b/web/tests/follow.test.mjs
+@@ -50,15 +50,15 @@ function forestSmall() {
+ test('stepBetween: two copies of one picture give exactly no step, and so do a flat, a black and a tiny picture', () => {
+   const forest = forestSmall();
+   const same = stepBetween(forest, { ...forest, lum: Float64Array.from(forest.lum) });
+-  assert.deepEqual(same, { x: 0, y: 0, cut: false });
++  assert.deepEqual(same, { x: 0, y: 0, turn: 0, zoom: 1, cut: false });
+   assert.ok(Object.is(same.x, 0) && Object.is(same.y, 0), 'a zero is +0');
+   const grey = { w: 160, h: 90, lum: new Float64Array(160 * 90).fill(0.2) };
+-  assert.deepEqual(stepBetween(grey, { ...grey, lum: Float64Array.from(grey.lum) }), { x: 0, y: 0, cut: false });
++  assert.deepEqual(stepBetween(grey, { ...grey, lum: Float64Array.from(grey.lum) }), { x: 0, y: 0, turn: 0, zoom: 1, cut: false });
+   const black = { w: 160, h: 90, lum: new Float64Array(160 * 90) };
+   const fromBlack = stepBetween(black, forest);
+-  assert.deepEqual(fromBlack, { x: 0, y: 0, cut: false });
++  assert.deepEqual(fromBlack, { x: 0, y: 0, turn: 0, zoom: 1, cut: false });
+   const tiny = { w: 15, h: 40, lum: Float64Array.from({ length: 600 }, (_, i) => (i * 37) % 11 / 11) };
+-  assert.deepEqual(stepBetween(tiny, { ...tiny, lum: tiny.lum.map((v, i) => tiny.lum[(i + 1) % 600]) }), { x: 0, y: 0, cut: false });
++  assert.deepEqual(stepBetween(tiny, { ...tiny, lum: tiny.lum.map((v, i) => tiny.lum[(i + 1) % 600]) }), { x: 0, y: 0, turn: 0, zoom: 1, cut: false });
+ });
+ 
+ test('stepBetween: the same picture at twice the light, or darker by a fifth and less a little, is no move and no cut', () => {
+@@ -73,7 +73,7 @@ test('stepBetween: the same picture at twice the light, or darker by a fifth and
+ test('stepBetween: another picture (the forest upside down) is a cut, with a step of 0', () => {
+   const forest = forestSmall();
+   const upside = { ...forest, lum: Float64Array.from(forest.lum).reverse() };
+-  assert.deepEqual(stepBetween(forest, upside), { x: 0, y: 0, cut: true });
++  assert.deepEqual(stepBetween(forest, upside), { x: 0, y: 0, turn: 0, zoom: 1, cut: true });
+ });
+ 
+ /** Feeds `xs` (the scene's total move across at each frame, in pixels) to a new motion at `fps`, 540 high; returns each answer and `d`. */
+@@ -238,8 +238,237 @@ test('a redraw returns the same answer; a frame out of order and one 0.3 seconds
+   const { one, two } = got;
+   assert.deepEqual(one[2].answer, one[1].answer, 'a redraw returns what the frame before returned');
+   assert.ok(Math.abs(one[3].answer.x + 24) <= 1 && Math.abs(one[3].answer.y + 10) <= 1, `after the redraw the next frame is followed from frame 1: ${JSON.stringify(one[3].answer)}`);
+-  for (const k of [4, 5, 7]) assert.deepEqual(one[k].step, { x: 0, y: 0, cut: false }, `frame ${k} takes no step`);
++  for (const k of [4, 5, 7]) assert.deepEqual(one[k].step, { x: 0, y: 0, turn: 0, zoom: 1, cut: false }, `frame ${k} takes no step`);
+   assert.ok(Math.abs(one[6].step.x + 12) <= 1, `frame 6 follows frame 5: ${JSON.stringify(one[6].step)}`);
+   assert.deepEqual(one.map((f) => f.answer), two.map((f) => f.answer), 'two runs of the same frames agree');
+   assert.deepEqual(session.problems, []);
+ });
++
++// --- FX-72: the follow finds a turn and a zoom ------------------------------------------------------------------------
++// - In Node, `stepBetween` on small pictures of 160 by 90 (640 by 360 at a box of 4, as `forestSmall` makes them), the
++//   second drawn from the first by a known map with bilinear reads and edges held: turns of 0.5, 1 and 2 degrees each way
++//   and zooms of 0.98 and 1.02, each alone and with a shift of 2 small pixels across or down. On the forest and the moss
++//   (docs/images/source.png) the turn is found within 0.1 degree, the zoom within 0.002 and the shift within 0.2 small
++//   pixel; on the room scene of tools/scenes.py, which has less structure, within 0.2 degree, 0.005 and 0.2. Pure shifts of
++//   the forest give today's shift (FX-45's, measured on 2026-12-08 before FX-72) within 0.05 small pixel, a turn under 0.05
++//   degree and a zoom within 0.001 of 1.
++// - `carry` takes a point through a turn of 10 degrees and back within 1e-6 pixel, and between equal totals gives the point.
++// - `createMotion`: a pure turn's speed is the mean length of the four corners' moves, not the length of their mean (0).
++// - Through the page, on `turnedAt` windows of the forest (followtools.mjs): 60 frames, each the last turned 0.5 degree
++//   about its middle, zoomed 0.2 percent and shifted 3 pixels right, give a total within 1.5 degrees, 0.003 and 3 pixels of
++//   the composition of the 60 maps (the steps added in place of composed are much further off); and windows panned 12 and
++//   5 pixels a frame for 300 frames, going back at the larger picture's edges, keep the total zoom within 0.98 to 1.02 and
++//   the turn under 1 degree.
++import { carry, carried } from '../lib/follow.js';
++import { uv, tempFolder } from './support.mjs';
++import path from 'node:path';
++
++const DEGREE = Math.PI / 180;
++
++/** A picture's small picture of light, box-averaged over 4 pixels, as `forestSmall` makes the forest's. */
++function smallOf(file) {
++  const { width, height, rgb } = readPng(file);
++  const lin = (c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
++  const box = 4;
++  const w = Math.ceil(width / box);
++  const h = Math.ceil(height / box);
++  const lum = new Float64Array(w * h);
++  for (let y = 0; y < h; y++) {
++    for (let x = 0; x < w; x++) {
++      let sum = 0;
++      let n = 0;
++      for (let j = 0; j < box; j++) {
++        for (let i = 0; i < box; i++) {
++          const X = x * box + i;
++          const Y = y * box + j;
++          if (X >= width || Y >= height) continue;
++          const k = 3 * (Y * width + X);
++          sum += 0.2126 * lin(rgb[k]) + 0.7152 * lin(rgb[k + 1]) + 0.0722 * lin(rgb[k + 2]);
++          n++;
++        }
++      }
++      lum[y * w + x] = sum / n;
++    }
++  }
++  return { w, h, lum };
++}
++
++/** `small` drawn by a known map: a point of it at p is at c + zoom * R(turn) * (p - c) + (x, y), c its middle, read
++ *  bilinearly with the edges held. */
++function warped({ w, h, lum }, { turn = 0, zoom = 1, x = 0, y = 0 }) {
++  const cx = (w - 1) / 2;
++  const cy = (h - 1) / 2;
++  const c = Math.cos(turn);
++  const s = Math.sin(turn);
++  const out = new Float64Array(w * h);
++  for (let j = 0; j < h; j++) {
++    for (let i = 0; i < w; i++) {
++      const u = i - cx - x;
++      const v = j - cy - y;
++      const X = Math.min(Math.max(cx + (c * u + s * v) / zoom, 0), w - 1);
++      const Y = Math.min(Math.max(cy + (-s * u + c * v) / zoom, 0), h - 1);
++      const x0 = Math.min(Math.floor(X), w - 2);
++      const y0 = Math.min(Math.floor(Y), h - 2);
++      const fx = X - x0;
++      const fy = Y - y0;
++      const k = y0 * w + x0;
++      out[j * w + i] = (lum[k] * (1 - fx) + lum[k + 1] * fx) * (1 - fy) + (lum[k + w] * (1 - fx) + lum[k + w + 1] * fx) * fy;
++    }
++  }
++  return { w, h, lum: out };
++}
++
++/** The room scene of tools/scenes.py, made by importing `scenes()` from the file by its path, as a PNG file. */
++function roomFile() {
++  const folder = tempFolder('fx72');
++  const file = path.join(folder, 'room.png');
++  const script = [
++    'import importlib.util, sys',
++    'from PIL import Image',
++    'spec = importlib.util.spec_from_file_location("fx72_scenes", "tools/scenes.py")',
++    'module = importlib.util.module_from_spec(spec)',
++    'spec.loader.exec_module(module)',
++    'Image.fromarray(module.scenes()["room"]).save(sys.argv[1])',
++  ].join('\n');
++  uv(['python', '-c', script, file]);
++  return file;
++}
++
++/** The known maps of check 1: turns of 0.5, 1 and 2 degrees each way and zooms of 0.98 and 1.02, alone and shifted. */
++const MAPS = (() => {
++  const plain = [...[0.5, 1, 2, -0.5, -1, -2].map((d) => ({ turn: d * DEGREE, zoom: 1 })), { turn: 0, zoom: 0.98 }, { turn: 0, zoom: 1.02 }];
++  return plain.flatMap((m) => [m, { ...m, x: 2, y: 0 }, { ...m, x: 0, y: 2 }]);
++})();
++
++for (const [name, fileOf, bound] of [
++  ['the forest', () => FOREST, { turn: 0.1, zoom: 0.002, shift: 0.2 }],
++  ['the moss', () => path.join(path.dirname(FOREST), 'source.png'), { turn: 0.1, zoom: 0.002, shift: 0.2 }],
++  ['the room scene', roomFile, { turn: 0.2, zoom: 0.005, shift: 0.2 }],
++]) {
++  test(`stepBetween finds turns of up to 2 degrees, zooms of 2 percent and shifts on ${name}`, () => {
++    const small = smallOf(fileOf());
++    assert.deepEqual([small.w, small.h], [160, 90]);
++    const worst = { turn: 0, zoom: 0, shift: 0 };
++    for (const truth of MAPS) {
++      const got = stepBetween(small, warped(small, truth));
++      const label = `turn ${(truth.turn / DEGREE).toFixed(1)}, zoom ${truth.zoom}, shift (${truth.x ?? 0}, ${truth.y ?? 0})`;
++      assert.equal(got.cut, false, `${label} is no cut`);
++      const off = { turn: Math.abs(got.turn - truth.turn) / DEGREE, zoom: Math.abs(got.zoom - truth.zoom), shift: Math.hypot(got.x - (truth.x ?? 0), got.y - (truth.y ?? 0)) };
++      for (const key of Object.keys(worst)) worst[key] = Math.max(worst[key], off[key]);
++      assert.ok(off.turn <= bound.turn, `${label}: the turn ${(got.turn / DEGREE).toFixed(3)} degrees`);
++      assert.ok(off.zoom <= bound.zoom, `${label}: the zoom ${got.zoom.toFixed(5)}`);
++      assert.ok(off.shift <= bound.shift, `${label}: the shift (${got.x.toFixed(3)}, ${got.y.toFixed(3)})`);
++    }
++    console.log(`# ${name}: the worst turn off by ${worst.turn.toFixed(3)} degrees, the zoom by ${worst.zoom.toFixed(4)}, the shift by ${worst.shift.toFixed(3)} small pixels`);
++  });
++}
++
++test('stepBetween: pure shifts of the forest give today\'s shift within 0.05 small pixel, no turn and no zoom', () => {
++  const forest = forestSmall();
++  // [x, y] drawn, and today's answer (FX-45's follow, measured on 2026-12-08 before FX-72).
++  const TODAY = [[[1, 0], [1, 0]], [[0, 1], [0, 1]], [[2.5, -1.5], [2.5027, -1.4702]], [[-3.25, 0.75], [-3.2462, 0.7718]], [[0.4, 0.3], [0.4008, 0.3271]], [[2, 2], [2, 2]]];
++  for (const [[x, y], [tx, ty]] of TODAY) {
++    const got = stepBetween(forest, warped(forest, { x, y }));
++    assert.ok(Math.hypot(got.x - tx, got.y - ty) <= 0.05, `(${x}, ${y}): (${got.x}, ${got.y}) against today's (${tx}, ${ty})`);
++    assert.ok(Math.abs(got.turn) < 0.05 * DEGREE, `(${x}, ${y}): a turn of ${got.turn / DEGREE} degrees`);
++    assert.ok(Math.abs(got.zoom - 1) <= 0.001, `(${x}, ${y}): a zoom of ${got.zoom}`);
++  }
++});
++
++test('carry: a point through a turn of 10 degrees and back is where it was, and equal totals leave it where it is', () => {
++  const zero = { x: 0, y: 0, turn: 0, zoom: 1 };
++  const turned = { x: 30, y: -12, turn: 10 * DEGREE, zoom: 1.08 };
++  for (const p of [{ x: 100, y: 50 }, { x: 900, y: 500 }, { x: 480, y: 270 }]) {
++    const there = carry(zero, turned, p, 960, 540);
++    assert.ok(Math.hypot(there.x - p.x, there.y - p.y) > 1, 'the turn moves it');
++    const back = carry(turned, zero, there, 960, 540);
++    assert.ok(Math.hypot(back.x - p.x, back.y - p.y) <= 1e-6, `(${p.x}, ${p.y}) came back to (${back.x}, ${back.y})`);
++    const same = carry(turned, turned, p, 960, 540);
++    assert.ok(Math.hypot(same.x - p.x, same.y - p.y) <= 1e-9, `between equal totals (${p.x}, ${p.y}) went to (${same.x}, ${same.y})`);
++  }
++  // The middle turns on itself; a point to its right goes down (clockwise on the screen, y down).
++  const middle = carry(zero, { ...zero, turn: 90 * DEGREE }, { x: 480, y: 270 }, 960, 540);
++  assert.ok(Math.hypot(middle.x - 480, middle.y - 270) < 1e-9);
++  const right = carry(zero, { ...zero, turn: 90 * DEGREE }, { x: 580, y: 270 }, 960, 540);
++  assert.ok(Math.hypot(right.x - 480, right.y - 370) < 1e-9, `(${right.x}, ${right.y})`);
++  assert.deepEqual(carried(turned, turned), { turn: 0, zoom: 1 });
++  const since = carried(zero, turned);
++  assert.ok(Math.abs(since.turn - 10 * DEGREE) < 1e-12 && Math.abs(since.zoom - 1.08) < 1e-12);
++});
++
++test('createMotion: a pure turn of 0.5 degree a frame is the mean move of the four corners, and equal totals give 0', () => {
++  const motion = createMotion();
++  const W = 960;
++  const H = 540;
++  let last = null;
++  for (let i = 0; i < 24; i++) last = motion.see({ x: 0, y: 0, turn: 0.5 * DEGREE * i, zoom: 1 }, { index: i, seconds: i / 24 }, H, W);
++  // Over the last half second, 12 frames, the frame turned 6 degrees: every corner moved along a chord of that turn.
++  const chord = 2 * Math.sin((6 * DEGREE) / 2) * Math.hypot(W / 2, H / 2);
++  const want = chord / 0.5 / H;
++  assert.ok(Math.abs(last.speed - want) < 1e-9, `the speed is ${last.speed}, not ${want}`);
++  assert.ok(last.speed > LO, 'a turn of 12 degrees a second counts as a move');
++  const still = createMotion();
++  for (let i = 0; i < 24; i++) last = still.see({ x: 5, y: -3, turn: 0.2, zoom: 1.1 }, { index: i, seconds: i / 24 }, H, W);
++  assert.equal(last.speed, 0);
++  assert.ok(Object.is(last.speed, 0));
++});
++
++test('createMotion: a pure shift gives exactly the speed of the shift, with the width given or left out', () => {
++  const xs = Array.from({ length: 30 }, (_, i) => -9 * i);
++  const one = createMotion();
++  const two = createMotion();
++  for (let i = 0; i < 30; i++) {
++    const a = one.see({ x: xs[i], y: 2 * i }, { index: i, seconds: i / 24 }, 540);
++    const b = two.see({ x: xs[i], y: 2 * i, turn: 0, zoom: 1 }, { index: i, seconds: i / 24 }, 540, 1000);
++    const k = Math.max(0, i - 12);
++    const want = i === 0 ? 0 : Math.hypot(xs[i] - xs[k], 2 * i - 2 * k) / ((i - k) / 24) / 540;
++    assert.equal(a.speed, b.speed);
++    assert.ok(Math.abs(a.speed - want) < 1e-12, `frame ${i}: ${a.speed} against ${want}`);
++  }
++});
++
++/** The composition of `n` copies of the map { turn, zoom, x, y } about the middle: { turn, zoom, x, y }, and each frame's. */
++function composed(step, n) {
++  const sa = step.zoom * Math.cos(step.turn);
++  const sb = step.zoom * Math.sin(step.turn);
++  let t = { a: 1, b: 0, x: 0, y: 0 };
++  const frames = [];
++  for (let i = 0; i < n; i++) {
++    frames.push({ turn: Math.atan2(t.b, t.a), zoom: Math.hypot(t.a, t.b), x: t.x, y: t.y });
++    t = { a: sa * t.a - sb * t.b, b: sb * t.a + sa * t.b, x: sa * t.x - sb * t.y + step.x, y: sb * t.x + sa * t.y + step.y };
++  }
++  return frames;
++}
++
++test('a run of 60 frames of the forest, each turned 0.5 degree, zoomed 0.2 percent and shifted 3 pixels: the total is the composition of the steps', async () => {
++  const truths = composed({ turn: 0.5 * DEGREE, zoom: 1.002, x: 3, y: 0 }, 60);
++  const got = await session.page.evaluate((truths) => {
++    const { turnedAt, run } = { ...window.forestWindows, ...window.followCheck };
++    return run(truths.map((m, i) => ({ image: turnedAt(m), index: i, seconds: i / 24 }))).map((f) => ({ answer: f.answer, step: f.step }));
++  }, truths);
++  const truth = truths.at(-1);
++  const total = got.at(-1).answer;
++  const added = got.reduce((sum, f) => ({ x: sum.x + f.step.x, y: sum.y + f.step.y }), { x: 0, y: 0 });
++  const off = Math.hypot(total.x - truth.x, total.y - truth.y);
++  const addedOff = Math.hypot(added.x - truth.x, added.y - truth.y);
++  console.log(`# 60 frames: the truth turn ${(truth.turn / DEGREE).toFixed(2)} degrees, zoom ${truth.zoom.toFixed(4)}, middle (${truth.x.toFixed(1)}, ${truth.y.toFixed(1)}); found ${(total.turn / DEGREE).toFixed(2)}, ${total.zoom.toFixed(4)}, (${total.x.toFixed(1)}, ${total.y.toFixed(1)}), off by ${off.toFixed(2)} pixels; the steps added (${added.x.toFixed(1)}, ${added.y.toFixed(1)}), off by ${addedOff.toFixed(1)}; ${got.filter((f) => f.step.cut).length} cuts`);
++  assert.equal(got.filter((f) => f.step.cut).length, 0, 'no step is a cut');
++  assert.ok(Math.abs(total.turn - truth.turn) <= 1.5 * DEGREE, `the turn ${total.turn / DEGREE} degrees against ${truth.turn / DEGREE}`);
++  assert.ok(Math.abs(total.zoom - truth.zoom) <= 0.003, `the zoom ${total.zoom} against ${truth.zoom}`);
++  assert.ok(off <= 3, `the middle's move (${total.x}, ${total.y}) against (${truth.x}, ${truth.y})`);
++  assert.ok(addedOff > 3, `the steps added would be off by only ${addedOff} pixels`);
++});
++
++test('no drift on a pan: windows panned 12 and 5 pixels a frame for 300 frames keep the zoom within 0.98 to 1.02 and the turn under 1 degree', async () => {
++  const got = await session.page.evaluate(() => {
++    const { windowAt, run } = { ...window.forestWindows, ...window.followCheck };
++    // Back and forth within the larger picture (960 by 540 of 1920 by 1080): 12 pixels a frame across, 5 down.
++    const bounce = (d, most) => { const m = d % (2 * most); return m <= most ? m : 2 * most - m; };
++    const frames = Array.from({ length: 300 }, (_, i) => ({ image: windowAt(bounce(12 * i, 960), bounce(5 * i, 540)), index: i, seconds: i / 24 }));
++    const out = run(frames);
++    return { total: out.at(-1).answer, most: Math.max(...out.map((f) => Math.abs(f.answer.turn))), zooms: [Math.min(...out.map((f) => f.answer.zoom)), Math.max(...out.map((f) => f.answer.zoom))], cuts: out.filter((f) => f.step.cut).length };
++  });
++  console.log(`# pan of 300 frames: the total turn ${(got.total.turn / DEGREE).toFixed(3)} degrees (at most ${(got.most / DEGREE).toFixed(3)}), zoom ${got.total.zoom.toFixed(4)} (${got.zooms.map((z) => z.toFixed(4)).join(' to ')}), middle (${got.total.x.toFixed(1)}, ${got.total.y.toFixed(1)}), ${got.cuts} cuts`);
++  assert.ok(got.zooms[0] >= 0.98 && got.zooms[1] <= 1.02, `the zoom went ${got.zooms.join(' to ')}`);
++  assert.ok(got.most < 1 * DEGREE, `the turn reached ${got.most / DEGREE} degrees`);
++});
+diff --git a/web/tests/followtools.mjs b/web/tests/followtools.mjs
+index e35c8a4..75eef95 100644
+--- a/web/tests/followtools.mjs
++++ b/web/tests/followtools.mjs
+@@ -1,5 +1,8 @@
+ // The moving windows of the follow's tests (FX-45): docs/images/forest.png, 640 by 360, made 1920 by 1080 in the page's
+ // canvas, and windows of 960 by 540 cut out of it there. A window that moves by (a, b) a frame moves the scene by (-a, -b).
++// FX-72 adds a window that turns and zooms (`turnedAt`): the window at (480, 270), the middle of the larger picture, with
++// the scene turned, zoomed and shifted about the window's middle, drawn from the larger picture so that no corner is empty
++// for a turn of up to 30 degrees, a zoom of 1 or more and a shift of up to 200 pixels.
+ import fs from 'node:fs';
+ import path from 'node:path';
+ import { ROOT } from './support.mjs';
+@@ -7,9 +10,12 @@ import { ROOT } from './support.mjs';
+ export const FOREST = path.join(ROOT, 'docs', 'images', 'forest.png');
+ 
+ /** Puts `window.forestWindows.windowAt(x, y, { block, noise, seed })` in the page: the ImageData of the window at (x, y),
+- *  with a block of the forest at `block` ([x, y]) over its left third, and a seeded noise of up to `noise` levels. */
+-export function installForest(page) {
+-  const b64 = fs.readFileSync(FOREST).toString('base64');
++ *  with a block of the forest at `block` ([x, y]) over its left third, and a seeded noise of up to `noise` levels. And
++ *  `window.forestWindows.turnedAt({ turn, zoom, x, y })` (FX-72): the window at (480, 270) with a point of its scene at p
++ *  drawn at c + zoom * R(turn) * (p - c) + (x, y), c the window's middle (480, 270), the turn in radians clockwise on the
++ *  screen. `file` is the picture (640 by 360) made 1920 by 1080; the forest where it is left out. */
++export function installForest(page, file = FOREST) {
++  const b64 = fs.readFileSync(file).toString('base64');
+   return page.evaluate(async (b64) => {
+     const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+     const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+@@ -40,6 +46,26 @@ export function installForest(page) {
+       }
+       return image;
+     };
+-    window.forestWindows = { windowAt, W, H };
++    const turned = document.createElement('canvas');
++    turned.width = W;
++    turned.height = H;
++    const drawn = turned.getContext('2d', { willReadFrequently: true });
++    drawn.imageSmoothingEnabled = true;
++    drawn.imageSmoothingQuality = 'high';
++    const turnedAt = ({ turn = 0, zoom = 1, x = 0, y = 0 } = {}) => {
++      const a = zoom * Math.cos(turn);
++      const b = zoom * Math.sin(turn);
++      // A point B of the larger picture is at B - o in the window's own scene, o its corner, and is drawn at
++      // c + [a -b; b a] (B - o - c) + (x, y).
++      const ox = 480 + W / 2;
++      const oy = 270 + H / 2;
++      drawn.setTransform(1, 0, 0, 1, 0, 0);
++      drawn.clearRect(0, 0, W, H);
++      drawn.setTransform(a, b, -b, a, W / 2 + x - (a * ox - b * oy), H / 2 + y - (b * ox + a * oy));
++      drawn.drawImage(canvas, 0, 0);
++      drawn.setTransform(1, 0, 0, 1, 0, 0);
++      return drawn.getImageData(0, 0, W, H);
++    };
++    window.forestWindows = { windowAt, turnedAt, W, H };
+   }, b64);
+ }
