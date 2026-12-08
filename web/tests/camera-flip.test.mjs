@@ -8,9 +8,33 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { serve, openPage, BROWSER_FLAGS, useOwn } from './support.mjs';
-import { openAndWait, draws, drawnAfter, messageOf, setSlider } from './uitools.mjs';
+import { openAndWait, draws, drawnAfter, messageOf, setSlider, chooseProfile } from './uitools.mjs';
 
 const FLAGS = ['--use-fake-device-for-media-stream=device-count=2', '--use-fake-ui-for-media-stream'];
+/**
+ * The test profile of the flip that keeps the boxes: one light picture effect and one made sound, so that the headphones'
+ * sounds play, and little is drawn. It stands for nothing. [With the deliriant draft at 1 drawn at 1280 the room's box could
+ * not be ticked within 15 seconds on CI's runner, 2026-12-08, and three tests of draw-size.test.mjs beside it timed out.]
+ */
+const LIGHT = {
+  format: 1,
+  name: 'camera-flip',
+  class: 'test',
+  about: 'A profile for the tests of the camera\'s flip (WB-54). It stands for no substance and its figures mean nothing.',
+  effects: [{
+    effect: 'colour-enhancement',
+    standing: 'guessed',
+    source: 'Chosen to exercise the page.',
+    params: { vividness: { curve: [[0, 0], [1, 0.5]] } },
+  }],
+  sound: [{
+    effect: 'heartbeat',
+    standing: 'guessed',
+    source: 'Chosen to exercise the page.',
+    params: { amount: { curve: [[0, 0], [1, 0.8]] } },
+  }],
+};
+
 const REFUSED = 'The other camera could not be started, so the page went back to the camera it had.';
 const STOPPED = 'The other camera could not be started, and the camera it had could not be started again, so the camera stopped.';
 
@@ -232,15 +256,16 @@ pageTest('after a flip, a stop and a start, the camera last used is asked for', 
 
 pageTest('a flip keeps the room\'s box, the headphones\' box, the microphone and the clock; one flip at a time; Stop during a flip leaves nothing live', async (page) => {
   let n = await draws(page);
-  await page.locator('#profile-list').selectOption('deliriants-draft');
+  await chooseProfile(page, LIGHT, 'camera-flip.json');
   await drawnAfter(page, n);
   await setSlider(page, '#intensity', 1);
   await cameraOn(page);
-  await page.locator('#hear-room').check();
+  // Drawn at 640, the smallest rung, so that the page keeps up on a busy runner.
+  await page.locator('#draw-size').evaluate((select) => { select.value = '640'; select.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.evaluate(() => document.getElementById('hear-room').click()); // pressed in the page, as the headphones' box below
   await page.waitForFunction(() => window.sensorium.cameraState().heard?.samples > 0, null, { timeout: 20000 });
-  // On CI's runner (2026-12-08) Playwright's `check` of this box timed out after scrolling to it, with the deliriant draft at 1
-  // drawing: the box is pressed in the page, as live-sound.test.mjs presses, once the warm-up is over and no `devicechange`
-  // (which unticks it, AU-21) has come for 2 seconds.
+  // The box is pressed in the page, as live-sound.test.mjs presses, once the warm-up is over and no `devicechange` (which
+  // unticks it, AU-21) has come for 2 seconds.
   await page.waitForFunction(() => performance.now() - (window.changes.at(-1) ?? 0) > 2000 && document.getElementById('picture').dataset.warm === 'done', null, { timeout: 30000 });
   await page.evaluate(() => document.getElementById('play-room').click());
   assert.equal(await page.locator('#play-room').isChecked(), true, 'the headphones\' box is ticked');
