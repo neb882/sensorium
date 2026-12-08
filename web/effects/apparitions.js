@@ -29,8 +29,9 @@
 // such place is not drawn. It keeps its place for its life; a walker walks from it, a spider creeps from it, an insect
 // darts across it.
 //
-// Where the camera moves (FX-45): the module's own follow (lib/follow.js), fed this effect's input on every frame, on or
-// off (`observe`), says how far the scene has moved on the screen. Each place keeps the follow's answer of the frame it
+// Where the camera moves (FX-45): the session's one follow (lib/follow.js, kept by lib/render.js's Session since WB-52),
+// read from every new frame before any effect and handed to this one as `info.moved` on every frame, on or off
+// (`observe`), says how far the scene has moved on the screen. Each place keeps the follow's answer of the frame it
 // was found in, and the thing is drawn at its place plus how far the scene has moved since, so that it stays on the wall
 // it was put on. One shift of the whole picture cannot follow a camera that walks forward or turns, so a thing can slip
 // against the wall then. A thing whose middle as drawn in this frame (`middleOf`: an insect's along its dart, a walker's
@@ -55,7 +56,7 @@
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { grainHash } from '../lib/hash.js';
-import { createFollow } from '../lib/follow.js';
+import { movedOf } from '../lib/follow.js';
 import { blurPass, kernelOf } from './visual-acuity-suppression.js';
 
 export const prototype = true;
@@ -1166,6 +1167,8 @@ export function middleOf(e, place, seconds, height, width = 0, kept = STILL) {
 
 export default {
   name: 'apparitions',
+  // WB-52: it takes the session's one follow (lib/render.js), as `info.moved`.
+  follows: true,
   prototype,
   index: null, // the Effect Index entry's address, or null for a plain name (WB-45)
   title: 'Apparitions',
@@ -1192,20 +1195,19 @@ export default {
     const copy = gpu.program('apparitions/copy', COPY);
     const schedule = new Schedule(seed);
     const places = new Map(); // `${s} ${n}` -> { end, place, at }, the place null where none was dark enough, `at` the follow's answer then
-    const follow = createFollow(gpu);
-    let moved = { x: 0, y: 0 }; // the follow's answer of the last frame
+    let moved = { x: 0, y: 0 }; // the scene's move of the last frame, the session's follow's (`info.moved`)
 
     return {
-      /** The follow's answer of the last frame, for the tests. */
+      /** The scene's move of the last frame (`info.moved`), for the tests. */
       get moved() {
         return { ...moved };
       },
-      /** For a frame where the effect is off: the follow still sees it. */
+      /** For a frame where the effect is off: the scene's move is still kept. */
       observe({ input, info, width, height }) {
-        moved = follow.at(input, width, height, info);
+        moved = movedOf(info);
       },
       apply({ input, output, values, info, width, height }) {
-        moved = follow.at(input, width, height, info);
+        moved = movedOf(info);
         const seconds = info?.repeat === undefined ? STILL_AT : info.seconds;
         const things = onScreen(schedule, seconds, values);
         // Forget the places of things gone.

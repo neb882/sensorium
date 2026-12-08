@@ -306,7 +306,17 @@ void main() {
 /** The pixels to a box of the small picture, for a frame `height` tall. */
 export const boxOf = (height) => Math.max(1, Math.round(height / 96));
 
-/** A follow for one effect: `at(input, width, height, info)` returns { x, y }, the scene's total move in pixels. */
+/**
+ * WB-52: the small pictures read back by every follow made, shared by all of them, for the tests. Each read holds the page
+ * for about 10 to 12 ms on the owner's card (reply 056), so a frame reads one at most: `render.js`'s `Session` keeps the one
+ * follow, and the effects that stick to the scene take its answer as `info.moved` (`movedOf`).
+ */
+export const followReads = { count: 0 };
+
+/** The scene's move of a frame's `info` ({ x, y }, in pixels): `info.moved`, or 0 where it has none (a direct `apply`). */
+export const movedOf = (info) => ({ x: info?.moved?.x ?? 0, y: info?.moved?.y ?? 0 });
+
+/** The follow of a run: `at(input, width, height, info)` returns { x, y }, the scene's total move in pixels. */
 export function createFollow(gpu) {
   const program = gpu.program('follow/small', SMALL);
   let last = null; // { index, seconds, small, answer }
@@ -319,6 +329,7 @@ export function createFollow(gpu) {
     const target = gpu.acquire(w, h, 'rgba32f');
     gpu.pass({ program, inputs: { uImage: input }, uniforms: { uStep: box }, target });
     const floats = gpu.readFloats(target);
+    followReads.count += 1;
     gpu.release(target);
     const lum = new Float64Array(w * h);
     for (let i = 0; i < w * h; i++) lum[i] = floats[4 * i];

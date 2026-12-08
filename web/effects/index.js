@@ -36,6 +36,7 @@ import jolts from './jolts.js';
 import visualDisconnection from './visual-disconnection.js';
 import geometry from './geometry.js';
 import apparitions from './apparitions.js';
+import corridor from './corridor.js';
 import longShadows from './long-shadows.js';
 import objectAlteration from './object-alteration.js';
 import peripheralInformationMisinterpretation from './peripheral-information-misinterpretation.js';
@@ -75,6 +76,7 @@ export default [
   scenerySlicing,
   visualDisconnection,
   apparitions,
+  corridor,
   geometry,
   longShadows,
   objectAlteration,

@@ -123,7 +123,7 @@ pageTest('without a read-back, the canvas holds the very pixels the read-back gi
   assert.equal(result.data, null, 'no frame data without a read-back');
   assert.equal(result.differ, 0, `${result.differ} bytes of the canvas differ from the read-back`);
   assert.equal(result.sameBlocks, true, 'the flash count reads the same block means');
-  for (const key of ['draw', 'count', 'read']) assert.equal(typeof result.timing[key], 'number', `the timing has ${key}`);
+  for (const key of ['draw', 'follow', 'count', 'read']) assert.equal(typeof result.timing[key], 'number', `the timing has ${key}`);
 });
 
 pageTest('with ?timing in the address a line gives the milliseconds of a frame and the frames drawn a second; without it there is none', async (page) => {
@@ -143,7 +143,7 @@ pageTest('with ?timing in the address a line gives the milliseconds of a frame a
   await page.locator('#play').click();
   const line = await page.locator('#timing').textContent();
   console.log(`# ${line}`);
-  assert.match(line, /reading the video [\d.]+, the draw [\d.]+, the flash count [\d.]+, the read-back [\d.]+\. [\d.]+ new frames drawn a second over the last 5 seconds, at 1280 by 720/);
+  assert.match(line, /reading the video [\d.]+, the draw [\d.]+, the follow [\d.]+, the flash count [\d.]+, the read-back [\d.]+\. [\d.]+ new frames drawn a second over the last 5 seconds, at 1280 by 720/);
 });
 
 // The sound list of docs/drafts/ketamine-7.json alone, as in sound-page.test.mjs: it stands for no substance.

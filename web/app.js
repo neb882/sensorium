@@ -481,7 +481,7 @@ function noteTiming(timing, repeat) {
   const rate = span > 0 ? `${((fresh.length - 1) / span).toFixed(2)} new frames drawn a second` : 'fewer than two new frames drawn';
   const line = $('timing');
   line.hidden = false;
-  line.textContent = `A frame, in milliseconds: reading the video ${mean('grab').toFixed(1)}, the draw ${mean('draw').toFixed(1)}, the flash count ${mean('count').toFixed(1)}, the read-back ${mean('read').toFixed(1)}. ${rate} over the last ${TIMING_WINDOW / 1000} seconds, at ${canvas.width} by ${canvas.height}.`;
+  line.textContent = `A frame, in milliseconds: reading the video ${mean('grab').toFixed(1)}, the draw ${mean('draw').toFixed(1)}, the follow ${mean('follow').toFixed(1)}, the flash count ${mean('count').toFixed(1)}, the read-back ${mean('read').toFixed(1)}. ${rate} over the last ${TIMING_WINDOW / 1000} seconds, at ${canvas.width} by ${canvas.height}.`;
 }
 
 // ---- the flash guard's words ----
@@ -1853,6 +1853,9 @@ const SOUND_WORDS = {
   test: 'Without sound: the test video\'s quiet room is played in the page and not saved.',
 };
 
+/** What the save's status line says while the save waits for the tab to be shown (HK-16). */
+const SAVE_WAIT_WORDS = 'Saving waits while this tab is in the background. Come back to this tab and it goes on.';
+
 /** Shows what the save box says, and its state for a reader of the page: saving, done, flashing, offered, stopped or failed. */
 function saveBox(stateName, words) {
   const box = $('save-video-box');
@@ -1916,7 +1919,10 @@ async function startSave() {
   state.saving = controller;
   $('save-video').disabled = true;
   $('save-video-progress').value = 0;
-  saveBox('saving', 'Saving: starting.');
+  // The progress text, kept while the save waits for the tab to be shown (HK-16) and put back when it goes on.
+  let progressWords = 'Saving: starting.';
+  let waiting = false;
+  saveBox('saving', progressWords);
   const source = clip.file ? { file: clip.file, width: clip.width, height: clip.height, duration: clip.duration } : { photo: clip.maker.photo };
   try {
     const result = await saveVideo({
@@ -1939,7 +1945,14 @@ async function startSave() {
       onProgress: ({ frames, seconds, duration }) => {
         if (state.saving !== controller) return;
         $('save-video-progress').value = duration ? Math.min(1, seconds / duration) : 0;
-        saveBox('saving', `Saving: frame ${frames}, ${seconds.toFixed(1)} of ${duration.toFixed(1)} seconds.`);
+        progressWords = `Saving: frame ${frames}, ${seconds.toFixed(1)} of ${duration.toFixed(1)} seconds.`;
+        if (!waiting) saveBox('saving', progressWords);
+      },
+      // A save waits while this tab is hidden (HK-16): the line says so once, and gives the progress back once it is shown.
+      onWait: (now) => {
+        if (state.saving !== controller) return;
+        waiting = now;
+        saveBox('saving', now ? SAVE_WAIT_WORDS : progressWords);
       },
     });
     if (state.saving !== controller) return; // given up: something else was loaded meanwhile

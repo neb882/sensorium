@@ -94,8 +94,12 @@ early hours). The main session has yet to try the drafts on `gm-046`.
     whether anything was worth your allowance): the page's timing line on the graphics card for the five drafts as
     they are today, and what is slow where a draft falls behind; then a listen to the deliriant draft's misheard
     speech. Part A first: a build waits on it.
+20. `057-the-page-after-one-follow-and-three-new-things.request.md` (2026-12-08): the timing line again once WB-52
+    (one follow a frame, built from reply 056) is published, then a look at three new things in two clips: things
+    misread at the edge of sight and things moved after a blink in the deliriant draft, and a chamber at the top of
+    DMT. Smaller than 056.
 
-**The order now:** request 056, part A and then part B. Part B of 045 is not to be done again. `gm-044`, `gm-045` and `gm-046` are not tuned
+**The order now:** request 057, part A once the published page's timing line has "the follow", and then part B. Request 056 is answered. Part B of 045 is not to be done again. `gm-044`, `gm-045` and `gm-046` are not tuned
 further.
 
 **Looking for work by yourself (the owner's word of 2026-12-06: "let gemini keep polling overnight").** Until the

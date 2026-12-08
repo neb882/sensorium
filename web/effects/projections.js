@@ -21,8 +21,9 @@
 //   0.5 on the cheapest rectangle that overlaps nothing, with the seam rule off (DR-11). The
 //   drawing is placed the same way, after the first panel and before the other two; the row of frames on the cheapest stretch of the floor. Places are
 //   kept for the clip's life, so they do not jump when the scene changes: a video's places are its first frame's.
-// - Where the camera moves (FX-45). The module's own follow (lib/follow.js), fed this effect's input on every frame, on
-//   or off (`observe`), says how far the scene has moved on the screen. Each item keeps the rectangle it was placed at
+// - Where the camera moves (FX-45). The session's one follow (lib/follow.js, kept by lib/render.js's Session since WB-52),
+//   read from every new frame before any effect and handed to this one as `info.moved` on every frame, on or off
+//   (`observe`), says how far the scene has moved on the screen. Each item keeps the rectangle it was placed at
 //   (not held to the frame's edges) and the follow's answer of that frame, and is drawn at the rectangle plus how far the
 //   scene has moved since, its lean taken from where it is drawn. One shift of the whole picture cannot follow a camera
 //   that walks forward or turns, so an item can slip against the wall then. An item that is wholly outside the frame
@@ -49,7 +50,7 @@
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { grainHash } from '../lib/hash.js';
-import { createFollow } from '../lib/follow.js';
+import { movedOf } from '../lib/follow.js';
 
 export const prototype = true;
 
@@ -752,6 +753,8 @@ void main() {
 
 export default {
   name: 'projections',
+  // WB-52: it takes the session's one follow (lib/render.js), as `info.moved`.
+  follows: true,
   prototype,
   index: null, // the Effect Index entry's address, or null for a plain name (WB-45)
   title: 'Projections',
@@ -771,9 +774,8 @@ export default {
   create(gpu, { seed }) {
     const mapProgram = gpu.program('projections/wall-map', WALL_MAP);
     const draw = gpu.program('projections/draw', FRAGMENT);
-    const follow = createFollow(gpu);
     let kept = null; // item number -> { rect, at, born }: the rectangle it was placed at, the follow's answer then, and the seconds it was placed again (null for the first frame's places)
-    let moved = { x: 0, y: 0 }; // the follow's answer of the last frame
+    let moved = { x: 0, y: 0 }; // the scene's move of the last frame, the session's follow's (`info.moved`)
 
     /** The wall map of this frame: { maps, gw, gh, cell }. */
     function wallMap(input, width, height) {
@@ -814,16 +816,16 @@ export default {
         if (!kept) return null;
         return { panels: [0, 1, 2].map(drawnRect), drawing: drawnRect(7), frames: drawnRect(8) };
       },
-      /** The follow's answer of the last frame, for the tests. */
+      /** The scene's move of the last frame (`info.moved`), for the tests. */
       get moved() {
         return { ...moved };
       },
       observe({ input, info, width, height }) {
-        moved = follow.at(input, width, height, info);
+        moved = movedOf(info);
         place(input, width, height);
       },
       apply({ input, output, values, info, width, height }) {
-        moved = follow.at(input, width, height, info);
+        moved = movedOf(info);
         place(input, width, height);
         const seconds = info?.seconds ?? 0;
         const wanted = [];

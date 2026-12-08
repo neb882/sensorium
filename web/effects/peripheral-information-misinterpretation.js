@@ -28,14 +28,14 @@
 //
 // How long: the envelope rises over RISE seconds (a smooth step), holds `hold` seconds and falls over `snap` (`envelopeOf`).
 // While it holds the figure's head shifts once, or one of the spider's legs twitches, by at most MOVE of the height. The
-// shape rides with the scene by the module's own follow (lib/follow.js), fed on every frame. Once its middle is carried on
+// shape rides with the scene by the session's one follow (`info.moved`, lib/follow.js, WB-52), handed on every frame. Once its middle is carried on
 // or inside the clear ellipse it falls at once over `snap` from the level it has then, and never comes back.
 //
 // A still picture (a render whose info has no `repeat`) draws the misreading on at its seconds, if any, from its own light.
 // A frame that is not the next one (a seek, or a fresh clip) forgets the misreading drawn before.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { grainHash } from '../lib/hash.js';
-import { createFollow, MAX_GAP } from '../lib/follow.js';
+import { movedOf, MAX_GAP } from '../lib/follow.js';
 import { Schedule, smooth } from './blinks.js';
 import { coarseLightOf } from './apparitions.js';
 
@@ -279,6 +279,8 @@ void main() {
 
 export default {
   name: 'peripheral-information-misinterpretation',
+  // WB-52: it takes the session's one follow (lib/render.js), as `info.moved`.
+  follows: true,
   prototype,
   index: 'https://effectindex.com/effects/peripheral-information-misinterpretation',
   title: 'Peripheral information misinterpretation',
@@ -299,8 +301,7 @@ export default {
     const copy = gpu.program('peripheral-information-misinterpretation/copy', COPY);
     const coarseLight = coarseLightOf(gpu);
     const schedule = new Schedule(seed, K);
-    const follow = createFollow(gpu);
-    let moved = { x: 0, y: 0 }; // the follow's answer of the last frame
+    let moved = { x: 0, y: 0 }; // the scene's move of the last frame, the session's follow's (`info.moved`)
     let last = null; // { index, seconds } of the last new frame
     let kept = null; // { number, window, at, falling: { from, level } | null } of the misreading being drawn
     let before = null; // { x, y, at } of the misreading drawn before it, where it was last drawn
@@ -319,13 +320,13 @@ export default {
     }
 
     return {
-      /** For a frame where the effect is off: the follow still sees it. */
+      /** For a frame where the effect is off: the scene's move is still kept. */
       observe({ input, info, width, height }) {
-        moved = follow.at(input, width, height, info);
+        moved = movedOf(info);
         see(info);
       },
       apply({ input, output, values, info, width, height }) {
-        moved = follow.at(input, width, height, info);
+        moved = movedOf(info);
         seen.drawn = null;
         const still = info?.repeat === undefined;
         if (!still) see(info);

@@ -13,7 +13,7 @@
 // (`placeOf`); with none the cycle draws nothing. The place, and a direction chosen by the hash from straight down, 30
 // degrees either side of down, straight left and straight right (`directionOf`), are kept for the cycle, so a redraw
 // uses them; a seek into the middle of a cycle can give another place. The place follows the camera as the places of
-// apparitions do (lib/follow.js). The shadow is taken from a soft disc of radius `room` of the height round the place.
+// apparitions do: by the session's one follow, `info.moved` (lib/follow.js, WB-52). The shadow is taken from a soft disc of radius `room` of the height round the place.
 //
 // The shadow mask, each frame, at half size: the luminance in linear light (a 2 by 2 mean), blurred by two passes of
 // sigma 0.02 of the height; a pixel is shadow to the degree `(1 - smoothstep(dark / 2, dark, lum)) * (1 - smoothstep(-0.02,
@@ -31,7 +31,7 @@
 // Flashing: the length changes over seconds, so nothing flashes; it sets no `flicker`.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { grainHash } from '../lib/hash.js';
-import { createFollow } from '../lib/follow.js';
+import { movedOf } from '../lib/follow.js';
 import { blurPass, kernelOf } from './visual-acuity-suppression.js';
 import { coarseLightOf, lightAt } from './apparitions.js';
 
@@ -194,6 +194,8 @@ void main() {
 
 export default {
   name: 'long-shadows',
+  // WB-52: it takes the session's one follow (lib/render.js), as `info.moved`.
+  follows: true,
   prototype,
   index: null, // the Effect Index entry's address, or null for a plain name (WB-45)
   title: 'Long shadows',
@@ -216,17 +218,16 @@ export default {
     const draw = gpu.program('long-shadows/draw', DRAW);
     const copy = gpu.program('long-shadows/copy', COPY);
     const coarseLight = coarseLightOf(gpu);
-    const follow = createFollow(gpu);
-    let moved = { x: 0, y: 0 }; // the follow's answer of the last frame
+    let moved = { x: 0, y: 0 }; // the scene's move of the last frame, the session's follow's (`info.moved`)
     let kept = null; // { cycle, place, direction, at } of the cycle last drawn
 
     return {
-      /** For a frame where the effect is off: the follow still sees it. */
+      /** For a frame where the effect is off: the scene's move is still kept. */
       observe({ input, info, width, height }) {
-        moved = follow.at(input, width, height, info);
+        moved = movedOf(info);
       },
       apply({ input, output, values, info, width, height }) {
-        moved = follow.at(input, width, height, info);
+        moved = movedOf(info);
         seen.drawn = null;
         const still = info.repeat === undefined;
         const seconds = still ? 0 : info.seconds;
