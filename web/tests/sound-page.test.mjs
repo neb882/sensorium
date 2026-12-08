@@ -14,6 +14,7 @@ import { soundClip, soundState, soundMark, soundSettled, pageTrack, pythonTrack,
 import { caps, windowLevels, channelLevels, level } from '../lib/sound/guard.js';
 import { ready } from './pagetools.mjs';
 import { renderSound } from '../lib/sound/render.js';
+import { BEFORE } from '../lib/sound/compose.js';
 import { parseProfile } from '../lib/profile.js';
 
 const ketamine7 = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/drafts/ketamine-7.json'), 'utf8'));
@@ -31,7 +32,7 @@ const EFFECTS = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/effects.json'), 
 const SOUND_EFFECTS = JSON.parse(fs.readFileSync(path.join(ROOT, 'web/sound-effects.json'), 'utf8'));
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 
-let site, browser, folder, profileFile, clip, silent, quiet;
+let site, browser, folder, profileFile, clip, silent, quiet, long;
 before(async () => {
   folder = tempFolder('sound-page');
   profileFile = path.join(folder, 'sound-test.json');
@@ -43,6 +44,7 @@ before(async () => {
     clip = await soundClip(maker.page, { seconds: 6 });
     // The same clip turned down by 30 dB: about -45 dB of full scale, which levelling raises (AU-16).
     quiet = await soundClip(maker.page, { seconds: 4, gain: 10 ** (-30 / 20) });
+    long = await soundClip(maker.page, { seconds: 30 }); // a chosen clip of 30 seconds, which loops (WB-53), for WB-56
   } finally {
     await maker.page.close();
   }
@@ -252,6 +254,179 @@ pageTest('the same on the test video, which loops: a change at 6 seconds of its 
   const voices = { ...SOUND_PROFILE, name: 'voices-test', sound: deliriants8.sound };
   await changeWhilePlaying(page, 'another profile with a sound list', () => chooseProfile(page, voices, 'voices-test.json'), { loops: 10 });
   await changeWhilePlaying(page, 'the intensity slider', () => setSlider(page, '#intensity', 0.9), { loops: 10 });
+  await page.locator('#play').click();
+});
+
+// ---- WB-56: a change of the sound heard on a slow device ----
+
+// The lead a switch asks at on a quick device (player.js, `LEAD`): the guard's stretch before the crossfade and a quarter second.
+const LEAD = BEFORE + 0.25;
+
+/**
+ * An init script for `openPage` that makes the device slow (WB-56) with no change to the page or the worker: `window.Worker`
+ * is replaced by a subclass that, for the sound worker only (`/sound/worker.js`; a bare `worker.js` would match the camera's
+ * `stream-worker.js` too), records each `switch` ask (its `id`, `at`, `whole` and the video's time when it is posted) and holds
+ * the worker's answer back before the page's handler sees it. It holds the answer, not the ask. The hold is `window.__delay`
+ * seconds; or, where `window.__answerTime` is a number, whatever makes the answer come that many seconds after the ask.
+ * `window.__switches` keeps the asks, each with `held` (the seconds its answer was held, measured) and `took` (from the ask to
+ * the answer handed to the page). Asks of other types pass as they are, and a hold of 0 hands the answer over at once.
+ */
+function slowSwitches() {
+  const Native = window.Worker;
+  const setter = Object.getOwnPropertyDescriptor(Native.prototype, 'onmessage').set;
+  window.__delay = 0;
+  window.__answerTime = null;
+  window.__switches = [];
+  class Slow extends Native {
+    constructor(url, options) {
+      super(url, options);
+      if (!/\/sound\/worker\.js$/.test(String(url))) return;
+      const worker = this;
+      Object.defineProperty(this, 'onmessage', {
+        configurable: true,
+        set(handler) {
+          setter.call(worker, handler && ((event) => {
+            const ask = event.data?.type === 'switch' ? window.__switches.find((s) => s.id === event.data.id) : null;
+            if (!ask) { handler.call(worker, event); return; }
+            const came = performance.now();
+            const hold = typeof window.__answerTime === 'number' ? Math.max(0, window.__answerTime * 1000 - (came - ask.posted)) : window.__delay * 1000;
+            const give = () => { const now = performance.now(); ask.held = (now - came) / 1000; ask.took = (now - ask.posted) / 1000; handler.call(worker, event); };
+            if (hold > 0) setTimeout(give, hold); else give();
+          }));
+        },
+      });
+      this.sound = true;
+    }
+
+    postMessage(message, transfer) {
+      if (this.sound && message?.type === 'switch') {
+        window.__switches.push({ id: message.id, at: message.at, whole: Boolean(message.whole), videoTime: window.sensorium?.soundState?.().videoTime ?? null, posted: performance.now(), held: null, took: null });
+      }
+      return super.postMessage(message, transfer);
+    }
+  }
+  window.Worker = Slow;
+}
+
+/** A test with its own page made slow by `slowSwitches`. */
+const slowTest = (name, body) => pageTest(name, body, { init: slowSwitches });
+
+/** Sets how long each `switch` answer is held (`delay`) or how long each takes (`answerTime`), and forgets the asks so far. */
+const slowBy = (page, { delay = 0, answerTime = null } = {}) => page.evaluate(({ delay, answerTime }) => { window.__delay = delay; window.__answerTime = answerTime; window.__switches = []; }, { delay, answerTime });
+
+/** The `switch` asks recorded since `slowBy`, as plain objects. */
+const switches = (page) => page.evaluate(() => window.__switches.map((s) => ({ ...s })));
+
+/** The wrapper caught the answers: at least one was held, and each held at least `delay` seconds. */
+function assertHeld(asks, delay, what) {
+  const held = asks.filter((s) => s.held !== null);
+  assert.ok(held.length >= 1, `${what}: the wrapper held no answer (${JSON.stringify(asks)})`);
+  for (const s of held) assert.ok(s.held >= delay - 0.002, `${what}: an answer was held only ${s.held} seconds, not ${delay}`);
+}
+
+/** Loads the 30-second clip with the sound profile, and plays it from `from` seconds. */
+async function playLong(page, from = 10) {
+  await loadWithSound(page, long);
+  await page.locator('#position').evaluate((input, at) => { input.value = String(at); input.dispatchEvent(new Event('input', { bubbles: true })); }, from);
+  await page.locator('#play').click();
+  await page.waitForFunction((at) => { const s = window.sensorium.soundState(); return s.playing && s.videoTime >= at && Math.abs(s.position - s.videoTime) <= 0.05; }, from, { timeout: 10000, polling: 25 });
+}
+
+const fallbacks = async (page) => (await soundState(page)).fallbacks;
+
+for (const delay of [0.4, 0.8]) {
+  slowTest(`on a slow device, with each switch answered ${delay} seconds late, a change while the 30-second clip plays from 10 seconds is heard within ${2 + 3 * delay} seconds of its track being made, in step and with no fallback (WB-56)`, async (page) => {
+    await playLong(page);
+    const before = await fallbacks(page);
+    await slowBy(page, { delay });
+    await changeWhilePlaying(page, `held ${delay} s`, () => setSlider(page, '#intensity', 0.9), { within: 2 + 3 * delay, loops: 30 });
+    assertHeld(await switches(page), delay, `held ${delay} s`);
+    assert.equal(await fallbacks(page), before, `held ${delay} s: no fallback`);
+    await page.locator('#play').click();
+  });
+}
+
+slowTest('on a slow device, with each switch answered 0.4 seconds late, a change while the test video plays is heard within 3.2 seconds of its track being made, in step and with no fallback (WB-56)', async (page) => {
+  await useOwn(page, '#test-video');
+  await page.locator('#test-video-note').waitFor({ state: 'visible' });
+  const mark = await soundMark(page);
+  await chooseProfile(page, SOUND_PROFILE, 'sound-test.json');
+  await soundSettled(page, mark);
+  await page.locator('#position').evaluate((element) => { element.value = '1'; element.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.locator('#play').click();
+  await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.playing && s.videoTime >= 1 && s.videoTime < 3; }, null, { timeout: 10000, polling: 25 });
+  const before = await fallbacks(page);
+  await slowBy(page, { delay: 0.4 });
+  // Made before 5 seconds of the 10: a track made later can take the loop's path (`bringIn`), which this test is not about.
+  const madeAt = await page.evaluate(() => window.sensorium.soundState().made.serial).then(async (serial) => {
+    await setSlider(page, '#intensity', 0.9);
+    const got = await page.waitForFunction((n) => { const s = window.sensorium.soundState(); return s.made.serial > n ? { at: s.videoTime } : null; }, serial, { timeout: 30000, polling: 25 });
+    return (await got.jsonValue()).at;
+  });
+  assert.ok(madeAt < 5, `the track was made at ${madeAt} seconds of the test video, not before 5`);
+  const seen = await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.heard.serial === s.made.serial ? { at: s.heard.at, videoTime: s.videoTime } : null; }, null, { timeout: 3200, polling: 25 })
+    .catch(async () => { throw new Error(`the track made last (at ${madeAt} seconds of the test video) was not heard within 3.2 seconds: ${JSON.stringify(await soundState(page))}`); });
+  const heard = await seen.jsonValue();
+  assert.ok(heard.videoTime - madeAt <= 3.2 + 0.05, `heard only at ${heard.videoTime}, made at ${madeAt}`);
+  const state = await soundState(page);
+  assert.ok(state.playing, 'the track plays');
+  assert.ok(Math.abs(state.position - state.videoTime) <= 0.05, `the track is at ${state.position} and the video at ${state.videoTime}`);
+  assert.ok(state.heard.at - state.videoTime <= 1.5, `the new track came in ${state.heard.at - state.videoTime} seconds ahead of the video`);
+  assertHeld(await switches(page), 0.4, 'the test video');
+  assert.equal(await fallbacks(page), before, 'no fallback');
+  await page.locator('#play').click();
+});
+
+slowTest('on a slow device the lead learned is kept: with each switch answered 0.4 seconds late, a second change comes in on its first ask, asked further ahead than LEAD (WB-56)', async (page) => {
+  await playLong(page);
+  await slowBy(page, { delay: 0.4 });
+  await changeWhilePlaying(page, 'the first change', () => setSlider(page, '#intensity', 0.9), { within: 3.2, loops: 30 });
+  await slowBy(page, { delay: 0.4 });
+  await changeWhilePlaying(page, 'the second change', () => setSlider(page, '#intensity', 0.6), { within: 3.2, loops: 30 });
+  const asks = (await switches(page)).filter((s) => !s.whole);
+  assertHeld(asks, 0.4, 'the second change');
+  assert.equal(asks.length, 1, `the second change took one ask: ${JSON.stringify(asks)}`);
+  const { rate } = await soundState(page);
+  const lead = asks[0].at / rate - asks[0].videoTime;
+  assert.ok(lead > LEAD + 0.03, `the second change asked ${lead} seconds ahead, not more than LEAD (${LEAD})`);
+  await page.locator('#play').click();
+});
+
+slowTest('on a device too slow for any lead, with every switch taking 3.5 seconds, a change while the 30-second clip plays falls back: it is heard within 15 seconds of its track being made, in step, and the fallbacks rise by 1 (WB-56)', async (page) => {
+  await playLong(page);
+  const before = await fallbacks(page);
+  await slowBy(page, { answerTime: 3.5 });
+  const serial = (await soundState(page)).made.serial;
+  await setSlider(page, '#intensity', 0.9);
+  const made = await page.waitForFunction((n) => { const s = window.sensorium.soundState(); return s.made.serial > n ? { at: s.videoTime } : null; }, serial, { timeout: 30000, polling: 25 });
+  const madeAt = (await made.jsonValue()).at;
+  const seen = await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.heard.serial === s.made.serial ? { videoTime: s.videoTime } : null; }, null, { timeout: 15000, polling: 25 })
+    .catch(async () => { throw new Error(`the track made last (at ${madeAt} seconds of the video) was not heard within 15 seconds: ${JSON.stringify(await soundState(page))}`); });
+  const heard = await seen.jsonValue();
+  assert.ok(heard.videoTime - madeAt <= 15, `heard at ${heard.videoTime}, made at ${madeAt}`);
+  assert.equal(await fallbacks(page), before + 1, 'the fallbacks rose by 1');
+  assertHeld(await switches(page), 0.5, 'answers taking 3.5 seconds');
+  await page.waitForTimeout(300);
+  const state = await soundState(page);
+  assert.ok(state.playing, 'the track plays');
+  assert.ok(Math.abs(state.position - state.videoTime) <= 0.05, `the track is at ${state.position} and the video at ${state.videoTime}`);
+  await page.locator('#play').click();
+});
+
+slowTest('on a quick device nothing changes: with no hold, a change while the 30-second clip plays asks at LEAD within 0.03 seconds, in one ask where the switch took 0.16 seconds or less (WB-56)', async (page) => {
+  await playLong(page);
+  const before = await fallbacks(page);
+  await slowBy(page, { delay: 0 });
+  await changeWhilePlaying(page, 'no hold', () => setSlider(page, '#intensity', 0.9), { loops: 30 });
+  const asks = (await switches(page)).filter((s) => !s.whole);
+  assert.ok(asks.length >= 1, 'a switch was asked');
+  const { rate } = await soundState(page);
+  const lead = asks[0].at / rate - asks[0].videoTime;
+  assert.ok(Math.abs(lead - LEAD) <= 0.03, `the first ask's lead is ${lead}, not LEAD (${LEAD})`);
+  for (const s of asks) assert.ok(s.held === 0, `an answer was held ${s.held} seconds with no hold`);
+  if (asks[0].took <= 0.16) assert.equal(asks.length, 1, `a switch of ${asks[0].took} seconds took one ask: ${JSON.stringify(asks)}`);
+  else console.log(`# the switch took ${asks[0].took.toFixed(3)} seconds on this runner, so one ask is not held`);
+  assert.equal(await fallbacks(page), before, 'no fallback');
   await page.locator('#play').click();
 });
 
