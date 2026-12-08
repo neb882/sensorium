@@ -7,7 +7,7 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-08, the night (the main session)
 
-13:38 UTC. **CI failed on the session branch's a5feac7 (run 48065792795), in one test: FX-67 and WB-54 wait for HK-18.**
+13:35 UTC. **CI failed on the session branch's a5feac7 (run 48065792795), in one test: FX-67 and WB-54 wait for HK-18.**
 - Browser shard 3, `web/tests/live-sound.test.mjs:799`: "the first sample that is not 0 came 5.073 s after the tick" (the bound is 4 seconds for the first tick). Every other job passed. Nothing on the branch touches the page's own sounds in headphones (AU-21); the slow start on a slow device was a known limit that nobody had measured.
 - Not run again. HK-18 is written to find where the time goes between the tick and the first sound, mend the cause in the page if it is the page's (the readings for the voices are read only after the tick today), and make the test say where the time went when it fails. The bound stays unless the figures show a right page cannot hold it.
 
