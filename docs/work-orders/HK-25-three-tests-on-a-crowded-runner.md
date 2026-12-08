@@ -1,6 +1,6 @@
 # HK-25: three page tests that failed the deploy of bdec320 on a crowded runner
 
-> **Status 2026-12-08:** written by the main session at 20:32, from the failed deploy run 48147497168; read, and revised at 20:44 from the reader's findings; for a builder.
+> **Status 2026-12-08:** written by the main session at 20:32, from the failed deploy run 48147497168; read, and revised at 20:44 from the reader's findings; a builder started at 20:45; test 1's second failure added at 21:11.
 > **2026-12-08:** for a builder. Page tests, one round. A short report: `docs/reports/HK-25.md`.
 
 **Branch:** `hk-25`, from the commit this order is on.
@@ -34,6 +34,13 @@ frame" failed with "after playing again: a new frame is the next number: 0 !== 1
 - **At 30 times** the old test fails earlier, at the check that a frame's `seconds` equals its `presented` (`1.98066 !==
   1.947`), with the first play already at 1.98 s of the 2 s clip. Find whether the mend removes it. If it does not, report
   the cause with figures. If it is a fault of the page, say so and leave it for another order.
+
+- **Added at 21:11: the same test failed again, another way.** The deploy of `main` 3d92442 (run 48157078509, browser shard 2,
+  job 147799394871) failed in this test alone, at line 473: "a good number of new frames were drawn" (fewer than 8 new
+  frames over the two plays of `advance(page, 0.3)`). A slow page draws too few frames in 0.6 s of clip, as it draws too
+  many seconds of clip in the time `advance` waits. So the mend must hold both: steps that wait for a count of new frames
+  (enough that the two plays give at least 8) on a clip long enough that the count is reached before its end at 30 times.
+  The count of 8 is not lowered. Show the old test failing at line 473 too, if throttling gives it, and say at what rate.
 
 ### 2. `web/tests/save-panel.test.mjs:155`: the save ended between the click and the read
 
