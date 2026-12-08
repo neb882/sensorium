@@ -30,13 +30,13 @@
 // half-sides, would have carried there. Nothing is added or darkened. Outside every zone the input's texel is returned.
 //
 // Between spells it holds still: every other frame draws the warps of the last spell as they were set, each middle carried
-// by the module's own follow (lib/follow.js, fed on every frame, by `observe` as well), so a patch rides with the scene as a
+// by the session's one follow (`info.moved`, lib/follow.js, WB-52; handed on every frame, to `observe` as well), so a patch rides with the scene as a
 // block. A redraw draws them and takes none. They are scaled by the smaller of 1 and `amount` now over `amount` at their
 // spell, so a come-down takes them away and a come-up does not grow them between spells. A still picture is left as it is.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { grainHash } from '../lib/hash.js';
 import { WARP_GLSL, TO_LINEAR_FRAGMENT } from '../lib/warp-glsl.js';
-import { createFollow } from '../lib/follow.js';
+import { movedOf } from '../lib/follow.js';
 import { coarseLightOf } from './apparitions.js';
 
 export const prototype = true;
@@ -197,6 +197,8 @@ export function inverseOf({ tilt, stretch, axis }) {
 
 export default {
   name: 'object-alteration',
+  // WB-52: it takes the session's one follow (lib/render.js), as `info.moved`.
+  follows: true,
   prototype,
   index: 'https://effectindex.com/effects/object-alteration', // the Effect Index entry's address (WB-45)
   title: 'Object alteration',
@@ -218,40 +220,39 @@ export default {
     const draw = gpu.program('object-alteration/draw', FRAGMENT);
     const copy = gpu.program('object-alteration/copy', COPY);
     const coarseLight = coarseLightOf(gpu);
-    const follow = createFollow(gpu);
-    let moved = { x: 0, y: 0 }; // the follow's answer of the last frame
+    let moved = { x: 0, y: 0 }; // the scene's move of the last frame, the session's follow's (`info.moved`)
     let spellTaken = null; // the spell the patches were taken at
     let patches = []; // [{ x, y, h, tilt, stretch, axis, dx, dy, at, amount }]: the middle where chosen, `at` the follow's answer then
 
-    /** The patches of `spell` taken at this frame. */
-    function take(input, values, spell, width, height) {
+    /** The patches of `spell` taken at this frame, whose scene's move (`info.moved`) is `now`. */
+    function take(input, values, spell, width, height, now) {
       const count = Math.min(MOST, Math.max(1, Math.round(values.patches)));
       const kept = [];
       if (spellTaken !== null && spell === spellTaken + 1) {
         patches.forEach((p, i) => {
           if (kept.length < count && hashOf(seed, spell, 200 + i) < values.keep) {
-            kept.push({ ...p, x: p.x + moved.x - p.at.x, y: p.y + moved.y - p.at.y, at: moved });
+            kept.push({ ...p, x: p.x + now.x - p.at.x, y: p.y + now.y - p.at.y, at: now });
           }
         });
       }
       const grid = coarseLight(input, width, height);
       const places = choose(candidatesOf(grid, width, height), count - kept.length, kept, seed, spell);
-      const fresh = places.map((place, i) => ({ ...place, ...numbersOf(seed, spell, i, values, height), at: moved, amount: values.amount }));
+      const fresh = places.map((place, i) => ({ ...place, ...numbersOf(seed, spell, i, values, height), at: now, amount: values.amount }));
       patches = [...kept, ...fresh];
       spellTaken = spell;
     }
 
     return {
-      /** The follow's answer of the last frame, for the tests. */
+      /** The scene's move of the last frame (`info.moved`), for the tests. */
       get moved() {
         return { ...moved };
       },
-      /** For a frame where the effect is off: the follow still sees it. */
+      /** For a frame where the effect is off: the scene's move is still kept. */
       observe({ input, info, width, height }) {
-        moved = follow.at(input, width, height, info);
+        moved = movedOf(info);
       },
       apply({ input, output, values, info, width, height }) {
-        moved = follow.at(input, width, height, info);
+        moved = movedOf(info);
         const shut = info.shut ?? 0;
         const spell = info.spell ?? null;
         seen.shut = shut;
@@ -261,7 +262,7 @@ export default {
           gpu.pass({ program: copy, inputs: { uImage: input }, target: output });
           return;
         }
-        if (info.repeat !== true && shut >= SHUT && spell !== null && spell !== spellTaken) take(input, values, spell, width, height);
+        if (info.repeat !== true && shut >= SHUT && spell !== null && spell !== spellTaken) take(input, values, spell, width, height, movedOf(info));
         const drawn = patches.map((p) => {
           const scale = p.amount > 0 ? Math.min(1, values.amount / p.amount) : 0;
           return {
