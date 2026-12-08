@@ -912,7 +912,15 @@ test('in a browser: the box plays the deliriant draft\'s sounds through a player
   }
 });
 
-test('in a browser: the first sound is timed by the audio clock: with the page\'s own thread busy from the start of the stream until about 5 seconds after the tick, it is still heard within 4 seconds', { timeout: 300000 }, async () => {
+// The most seconds of the audio clock from the page's part of the start (`steps.clock.resumed`, the context running) to the
+// first sample that is not 0, while the page's thread is held (HK-21). The designed wait is 1.66 s: the first second heard
+// only, the release 82 blocks (0.41 s) on, and the player's 0.25 s. Measured from `resumed`: 1.67 to 1.70 s here at rest and
+// under load (HK-18's table), 1.68 s on CI's loaded runner (run 48102784711, where `resumed` itself came 4.36 s after the
+// tick). The 0.84 s more is room for a slow block before the first release (CI's runner took up to 0.85 s for one before
+// HK-21). A first sound that waited for the page's thread would come after the hold of 4.5 s.
+const FIRST_AFTER_RESUMED = 2.5;
+
+test(`in a browser: the first sound is timed by the audio clock: with the page's own thread busy from the start of the stream for 4.5 seconds, it is still heard within ${FIRST_AFTER_RESUMED} seconds of the context's start`, { timeout: 300000 }, async () => {
   const opened = await openAndWait(browser, site, openPage, { init: spyOnConnections });
   const { page } = opened;
   try {
@@ -930,8 +938,13 @@ test('in a browser: the first sound is timed by the audio clock: with the page\'
     await page.waitForFunction(() => window.sensorium.cameraState().playing.first != null, null, { timeout: (4.0 + WAIT_PAST) * 1000 });
     const playing = (await cameraState(page)).playing;
     const words = startWords(playing);
-    assert.ok(playing.firstSeen > 4.0, `the page's thread heard of the first sound after the hold: ${words}`);
-    assert.ok(playing.first > 1.0 && playing.first <= 4.0, `the first sample that is not 0 came ${playing.first.toFixed(3)} s after the tick by the audio clock (${words})`);
+    // The page's thread heard of it only after the hold, which began once `resumed` was seen.
+    assert.ok(playing.firstSeen >= playing.steps.resumed + 4.5, `the page's thread heard of the first sound after the hold: ${words}`);
+    // Judged from the context's start and not from the tick: on a loaded runner the page's own start, before `resumed`, took
+    // 4.36 s (CI run 48102784711), which is not what this test is about (until HK-21 it held 4 s from the tick).
+    const fromResumed = playing.first - playing.steps.clock.resumed;
+    console.log(`# with the page's thread held: the first sample ${fromResumed.toFixed(3)} s after the context's start (${playing.first.toFixed(3)} s after the tick), the page heard of it at ${playing.firstSeen.toFixed(3)} s`);
+    assert.ok(fromResumed > 1.0 && fromResumed <= FIRST_AFTER_RESUMED, `the first sample that is not 0 came ${fromResumed.toFixed(3)} s after the context's start by the audio clock (${playing.first.toFixed(3)} s after the tick; ${words})`);
     assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
   } finally {
     await page.close();
