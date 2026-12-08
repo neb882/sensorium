@@ -171,13 +171,25 @@ test('FX-63: at rooms 0 placesOf gives the places it gave before FX-63, over see
 });
 
 test('FX-63: the DMT draft at 1, with rooms 0 in both lists, draws the frames it drew before FX-63, in versions 0 and 4', async () => {
-  for (const list of [DRAFT.effects, DRAFT.closed?.effects ?? []]) {
-    for (const use of list) if (use.effect === 'geometry') assert.ok(!use.params.rooms, 'the draft names rooms: set it to 0 here');
-  }
+  // Since 2026-12-08 the draft names `rooms` (0.35, guessed): a copy with it at 0 is drawn now, and a copy without it,
+  // which the module of before does not know, then.
+  const withRooms = (rooms) => {
+    const copy = structuredClone(DRAFT);
+    for (const list of [copy.effects, copy.closed?.effects ?? []]) {
+      for (const use of list) {
+        if (use.effect !== 'geometry') continue;
+        if (rooms === null) delete use.params.rooms;
+        else use.params.rooms = [[0, rooms]];
+      }
+    }
+    return copy;
+  };
+  const now = withRooms(0);
+  const then = withRooms(null);
   for (const version of [0, 4]) {
     for (const [seconds, sinceTop] of [[6, 3], [24.6, 14.6], [40, 30]]) {
       const options = { seconds, sinceTop, topLasts: 56, version };
-      samePixels(await drawWith(NOW, DRAFT, 1, options), await drawWith(THEN, DRAFT, 1, options), `the draft at 1 moved at ${JSON.stringify(options)}`);
+      samePixels(await drawWith(NOW, now, 1, options), await drawWith(THEN, then, 1, options), `the draft at 1 moved at ${JSON.stringify(options)}`);
     }
   }
 });
