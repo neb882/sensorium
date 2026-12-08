@@ -5,6 +5,18 @@ owner agreed to move it here so that `next` says only what is next. Every entry 
 figures, commit names and "not started" notes are of their day and may be out of date. `docs/PROGRESS.json` and
 `docs/PLAN.md` say where things stand now.
 
+## 2026-12-08, the night (the main session)
+
+00:12 UTC. **Two things the owner asked about, mended; four builders done and waiting on CI; AU-21 written.**
+- **`main` at 47acbe4** (00:05): the session branch up to 12f9bbc, after the whole suite passed on 8b26484 (run 47944885752). The deploy of 7ad2f1d before it passed, its published files equal `main`, and the published page opened with no error. 47acbe4's deploy is queued.
+- **The "shopping cart looking things"** the owner asked about are the deliriant draft's row of wire frames (projections' `frames`). They were the second model's reading of one artist's room ("wire-frame shopping carts/chairs", reply 002), seen in that artist's videos only (reply 004), and in a visitor's own room they read as carts. The main session took them out of the draft (dad5755); the effect keeps the parameter, so they come back in one line if wanted.
+- **The preview falls behind the render.** The owner found a playing video's preview lags far behind on their device, and suggested a line on the page instead of making the preview keep up. A line under the picture now says that a playing video is drawn as fast as the device can draw it and skips frames on a slow one, and that "Save video" draws every frame; where "Drawn at" is offered it adds that a smaller size plays more smoothly (3eab88b). It is not shown for the camera or a picture.
+- **AU-21 written** (12f9bbc, mended at e74a52b): the page's own made sounds in headphones while the camera runs. The adviser found the first draft's limiter would pump and its knocks come late, and gave the design kept: a guard with 0.4 seconds of look-ahead over the room's own measures, worked out in a worker of its own. The reader found the look-ahead, the measures, the seeds and the test hooks under-specified, each written in. The room's own sound changed and played back is AU-21b, not written yet.
+- **FX-61** (e988ecc): its window rule was amended twice in its round (44d82c2, a0d7b86): the darkest window against its ring picked a window inside the dark thing, and the ratio alone was flat across sizes, so the largest of the near-lowest is kept. Its sheets show a soft dark head and shoulders over a door's top, or a spider's legs from it, outside the clear middle. The builder says its pan test fails by one frame; CI will say.
+- **FX-62** (921cc1a): every effect now learns how shut the lids are (`info.shut`, `info.spell`). Its sheets show a table leg bent and the floor's edge moved after a blink, and nothing between blinks.
+- **FX-63** (5206797) and **FX-64** (b762093): sheets looked at. The chamber reads as a room in depth in each of the five worlds; the corridor is a dark hall of stone with fog down its middle and stepped edges.
+- CI is the wait: eight runs queued at once. None is merged before its CI passes.
+
 ## 2026-12-07, the day (the main session)
 
 23:29 UTC. **`main` is at 7ad2f1d: versions within bounds, `static` and the DMT ways in. The deliriant draft hears speech in the room; two builders work on its sight; a room with depth is ordered for DMT.**
