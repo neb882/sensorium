@@ -758,8 +758,8 @@ test('in a browser: the box plays the deliriant draft\'s sounds through a player
     // Ticked again, then the camera stopped.
     await hearRoom(page);
     const third = await playRoom(page);
-    assert.ok(third <= 4.0, `the first sound came after ${third} s`);
     const timings = (await cameraState(page)).playing;
+    assert.ok(third <= 4.0, `the first sound came after ${third} s (${JSON.stringify(timings)})`);
     const stopped = await quietAfter(page, "() => document.getElementById('camera').click()");
     assert.ok(stopped <= 0.1, `the camera stopped, the level was 0 after ${stopped} s`);
     await page.waitForFunction(() => !window.sensorium.cameraState().on, null, { timeout: 10000 });
@@ -774,7 +774,7 @@ test('in a browser: the box plays the deliriant draft\'s sounds through a player
     assert.equal(await page.locator('#play-room').isChecked(), false, 'a devicechange unticks the box');
     assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
     console.log(`# silent after intensity 0: ${zeroed.toFixed(3)} s, after the box off: ${boxOff.toFixed(3)} s (audio clock)`);
-    console.log(`# from the tick to the first sound: ${first.toFixed(3)}, ${again.toFixed(3)} and ${third.toFixed(3)} s; the longest block made in the worker: ${timings.longest.toFixed(1)} ms`);
+    console.log(`# from the tick to the first sound: ${first.toFixed(3)}, ${again.toFixed(3)} and ${third.toFixed(3)} s; the longest block made in the worker: ${timings.longest.toFixed(1)} ms; fresh starts after falling behind: ${timings.restarts}`);
   } finally {
     await page.close();
   }

@@ -397,9 +397,9 @@ export function clipLevel(sound, rate) {
  * The voices of `seed` cut in place (AU-21): `make(a, b, level, out)` adds the voices of samples `a` to `b` into `out` (one
  * Float64Array of `b - a` samples for each channel), `level[i]` being the input's level at sample `a + i` (`clipLevel`, or
  * the room's, `stream.js`). The calls come in order, each from the last one's `b`. Each voice's turns run open-ended. A phrase
- * does not depend on the room, only its gain does: `ahead(until)` takes the turns that start before sample `until` and makes
- * their phrases whole, so that a stream can make them before their samples are wanted, and `make` takes those before `b`
- * that `ahead` has not. A phrase's samples are handed out over the calls it spans, and over any pieces the samples are those
+ * does not depend on the room, only its gain does: `ahead(until, most)` takes the turns that start before sample `until` and
+ * makes at most `most` of their phrases whole, the earliest first, so that a stream can make them before their samples are
+ * wanted and spread the making over its blocks; `make` takes the turns before `b` and makes those that are not made yet. A phrase's samples are handed out over the calls it spans, and over any pieces the samples are those
  * of one call over the whole. `recordings` is as `apply`'s; without them every phrase is left out.
  */
 export function maker(values, { rate, seed, channels, recordings = null }) {
@@ -410,30 +410,36 @@ export function maker(values, { rate, seed, channels, recordings = null }) {
   const clocks = voices.map((_, k) => ({ t: u(8, k, 0, seed, TRAIT) * (MEAN_PHRASE + 2.0), number: 0 }));
   let live = []; // the phrases taken and not yet over, in the order `schedule` gives them: by voice, then by turn
   let readings = recordings;
-  const ahead = (until) => {
+  // A phrase taken is made whole when it is wanted, or ahead of that by `ahead`; `undefined` until then, null without readings.
+  const makeOne = (one) => {
+    // Left out without the readings: no voice is made in code.
+    one.made = readings ? recordedSound(one.phrase, voices, seed, rate, readings[recordingFor(one.phrase.voice, voices)]) : null;
+  };
+  const ahead = (until, most = Infinity) => {
     let added = false;
     clocks.forEach((clock, k) => {
       while (clock.t < until / rate) {
         const phrase = turn(seed, voices, k, clock, read);
         if (!phrase) continue;
-        const start = pyRound(phrase.start * rate);
-        // Left out without the readings: no voice is made in code.
-        const made = readings ? recordedSound(phrase, voices, seed, rate, readings[recordingFor(phrase.voice, voices)]) : null;
         const angle = (phrase.side + 1.0) * Math.PI / 4.0;
-        live.push({ phrase, start, made, total: pySum(phrase.lengths), left: Math.sqrt(2.0) * Math.cos(angle), right: Math.sqrt(2.0) * Math.sin(angle) });
+        live.push({ phrase, start: pyRound(phrase.start * rate), made: undefined, total: pySum(phrase.lengths), left: Math.sqrt(2.0) * Math.cos(angle), right: Math.sqrt(2.0) * Math.sin(angle) });
         added = true;
       }
     });
     if (added) live.sort((x, y) => x.phrase.voice - y.phrase.voice || x.phrase.number - y.phrase.number);
+    // At most `most` phrases made now, the earliest first, so that a stream spreads the making over its blocks.
+    const waiting = live.filter((one) => one.made === undefined).sort((x, y) => x.start - y.start);
+    for (const one of waiting.slice(0, most)) makeOne(one);
   };
   return {
     ahead,
-    /** The readings for the phrases taken from now on (a stream may be given them after its start). */
+    /** The readings for the phrases made from now on (a stream may be given them after its start). */
     use(list) {
       readings = list;
     },
     make(a, b, level, out) {
-      ahead(b);
+      ahead(b, 0);
+      for (const one of live) if (one.made === undefined && one.start < b) makeOne(one);
       const length = b - a;
       const bus = Array.from({ length: two ? 2 : 1 }, () => new Float64Array(length));
       const crowd = new Float64Array(length);
@@ -452,7 +458,7 @@ export function maker(values, { rate, seed, channels, recordings = null }) {
           }
         }
       }
-      live = live.filter((one) => one.made && one.start + one.made.length > b);
+      live = live.filter((one) => one.made === undefined || (one.made && one.start + one.made.length > b));
       const amount = values.one('amount', a, b);
       for (let i = 0; i < length; i++) {
         const gain = amount[i] * Math.max(level[i], QUIET_LEVEL) / Math.sqrt(Math.max(crowd[i], 1.0));

@@ -241,11 +241,18 @@ export class Microphone {
     if (!heard || this.stopped || this.playingToken !== mine) return false;
     await this.context.audioWorklet.addModule(new URL('./sound/play-worklet.js', import.meta.url));
     if (this.stopped || this.playingToken !== mine) return false;
-    this.playing = { level: 0, first: null, longest: 0, quietFrom: null };
+    this.playing = { level: 0, first: null, longest: 0, quietFrom: null, restarts: 0 };
     const toWorker = new MessageChannel(); // the listener's measures, to the worker
     const toPlayer = new MessageChannel(); // what the worker made, to the player
     const worker = new Worker(new URL('./sound/stream-worker.js', import.meta.url), { type: 'module' });
-    worker.onmessage = ({ data }) => { if (this.worker === worker && this.playing) this.playing.longest = data.longest; };
+    let ready;
+    const loaded = new Promise((resolve) => { ready = resolve; });
+    worker.onmessage = ({ data }) => {
+      if (data.ready) { ready(); return; }
+      if (this.worker !== worker || !this.playing) return;
+      this.playing.longest = data.longest;
+      this.playing.restarts = data.restarts;
+    };
     const player = new AudioWorkletNode(this.context, 'sensorium-play', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
     player.port.onmessage = ({ data }) => {
       if (this.player !== player || !this.playing) return;
@@ -259,12 +266,19 @@ export class Microphone {
     };
     player.port.postMessage({ ring: toPlayer.port2 }, [toPlayer.port2]);
     worker.postMessage({ type: 'start', rate: this.context.sampleRate, profile: streamProfile(profile), version, settings, room: toWorker.port2, ring: toPlayer.port1 }, [toWorker.port2, toPlayer.port1]);
-    this.listen.port.postMessage({ room: toWorker.port1 }, [toWorker.port1]);
     this.shut = shutBy(settings);
     if (this.shut) player.port.postMessage({ shut: true });
     player.connect(this.context.destination);
     this.player = player;
     this.worker = worker;
+    // The listener is handed its port once the worker has loaded, so that no measure waits on the worker's loading and
+    // counts as the made sound falling behind.
+    await loaded;
+    if (this.stopped || this.playingToken !== mine) {
+      toWorker.port1.close();
+      return false;
+    }
+    this.listen.port.postMessage({ room: toWorker.port1 }, [toWorker.port1]);
     if (this.context.state === 'suspended') await this.context.resume();
     return true;
   }

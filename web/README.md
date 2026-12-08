@@ -1335,7 +1335,9 @@ WB-33. A replication of the room the visitor sits in, with no file.
     worklet node with no input (`lib/sound/play-worklet.js`), which plays it from a ring; an empty ring is silence. It starts
     once it holds 0.25 seconds (guessed), so that a block that takes long to make (a phrase of the voices, made whole up to 1
     second ahead: 150 to 225 ms at worst in node and in Chromium here, and 206.5 ms in Chromium's worker as a reviewer
-    measured it) does not cut the sound. A phrase made ahead keeps the values read when it was made, so a slider moved
+    measured it) does not cut the sound. At most one phrase is made ahead a block, so that a stream's start does not make
+    them all at once, and the listener is handed its port only once the worker has loaded, so that its loading is not taken
+    for the made sound falling behind (below). A phrase made ahead keeps the values read when it was made, so a slider moved
     meanwhile reaches the voices' next phrases, up to about a second later (a known limit, left as it is). The readings the voices are cut
     from are read by the page, as for a clip, and handed to the worker. [The order asked the worker to read them; the
     decoder they need, `OfflineAudioContext`, is not offered to a worker.]

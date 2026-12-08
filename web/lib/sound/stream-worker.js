@@ -7,7 +7,7 @@
 //   { type: 'settings', settings }                                    the intensity, the sliders, the come-up and the sound box
 //   { type: 'voices', samples }                                       the four readings (Float32Array each), or null
 //   { type: 'stop' }                                                  the ports closed and what was made dropped
-// To the page it posts `{ longest, restarts }`: the most milliseconds one block took to make, and the fresh starts after the
+// To the page it posts `{ ready: true }` once a stream is set up, and `{ longest, restarts }`: the most milliseconds one block took to make, and the fresh starts after the
 // made sound fell behind the room, each time one grows.
 import { Stream, StreamFeeder } from './stream.js';
 
@@ -42,6 +42,7 @@ self.onmessage = ({ data }) => {
       else ring?.postMessage(message);
     };
     feeder = new StreamFeeder(fresh, { post, settings: data.settings });
+    self.postMessage({ ready: true }); // the page then hands the listener its port
     if (feeder.shut) post({ shut: true });
     room.onmessage = ({ data: measured }) => {
       if (!feeder) return;

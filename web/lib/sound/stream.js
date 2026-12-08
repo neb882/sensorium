@@ -405,7 +405,7 @@ export class Stream {
       if (name === knocks.name || name === heartbeat.name) made.make(a, b, references, out);
       else if (name === tinnitus.name) made.make(a, b, { level: levels, held }, out);
       else made.make(a, b, levels, out);
-      if (made.ahead) made.ahead(b + Math.round(AHEAD * this.rate));
+      if (made.ahead) made.ahead(b + Math.round(AHEAD * this.rate), 1); // one phrase a block at most, made ahead
       values.forget(a);
     }
     // What is not a number becomes silence before the guard measures it, as guard.js's first step.
