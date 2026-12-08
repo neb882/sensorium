@@ -1,6 +1,6 @@
 # HK-24: the test of a video that flashes by itself, on a busy runner
 
-> **Status 2026-12-08:** written by the main session; read by a reader (the cause found to be a note that shows and then flaps off on sparse draws, not one shown late; written in, with its measures under throttling); sent to HK-23's builder at 18:27, which would not take a second order on another session's word; a builder of its own started on `hk-24` at 18:50. Round 1 (181a737, CI passed) stopped on break (b), which the mended test no longer catches; round 2 below, written at 19:35.
+> **Status 2026-12-08:** written by the main session; read by a reader (the cause found to be a note that shows and then flaps off on sparse draws, not one shown late; written in, with its measures under throttling); sent to HK-23's builder at 18:27, which would not take a second order on another session's word; a builder of its own started on `hk-24` at 18:50. Round 1 (181a737, CI passed) stopped on break (b), which the mended test no longer catches; round 2 below, written at 19:35. Round 2 built (7b9eea2, CI passed): break (b) fails again; the test through the flashing effect takes no extra loop, since the guard is meant to act there (round 2's "both" was wrong). Merged into the session branch at 20:17.
 > **2026-12-08:** for a builder. Page tests only. A short report: `docs/reports/HK-24.md`.
 
 **Branch:** `hk-24`, from the session branch's bbfe9f6.

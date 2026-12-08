@@ -12,6 +12,7 @@ import { serve, launch, openPage, uv, readPng, tempFolder, ROOT } from './suppor
 import { compare, pageRender } from './pagetools.mjs';
 import { draws, drawnAfter, openAndWait, chooseProfile, choosePicture, setSlider, messageOf, registerFlasher } from './uitools.mjs';
 import { makeClip, chooseClip, loadClip, canvasPixels, pixelAt, frameOf, registerCounter, counterProfile, notePresented, registerFlashCounter, flashProfile } from './videotools.mjs';
+import { throttle } from './guardtools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 const MESSAGE = /MP4 with H\.264.*WebM/;
@@ -52,6 +53,19 @@ const durationOf = async (page) => Number(await position(page).getAttribute('max
 async function advance(page, seconds = 0.1) {
   const start = Number(await position(page).inputValue());
   await page.waitForFunction((t) => Number(document.getElementById('position').value) >= t, start + seconds, { timeout: 20000 });
+}
+
+/**
+ * Presses Play, waits until the counting effect has been handed `count` new frames (not redraws) since the press, and
+ * presses it again to pause (HK-25). A play of so many frames, and not of so many seconds of clip, draws as many frames
+ * however slowly the page draws them.
+ */
+async function playFrames(page, count) {
+  const before = await page.evaluate(() => window.__frames.filter((f) => !f.repeat).length);
+  await playButton(page).click();
+  await page.waitForFunction((n) => window.__frames.filter((f) => !f.repeat).length >= n, before + count, { timeout: 30000 });
+  await playButton(page).click();
+  await page.waitForFunction(() => document.getElementById('play').textContent === 'Play');
 }
 
 /** Moves the position slider as a drag does, and waits for the frame there to be drawn. */
@@ -437,17 +451,24 @@ function assertHanded(frames, what) {
 }
 
 pageTest('times never go back across play, pause, a slider moved while paused and play again, and a redraw is told apart from a new frame', async (page) => {
+  // Each play lasts until PLAY_FRAMES new frames have been drawn, on a clip of 10 seconds of its own (HK-25). Until HK-25 each
+  // play lasted until `advance(page, 0.3)` saw 0.3 s more of the 2 second clip, and a busy runner failed it both ways. The page
+  // drew too many seconds of clip in the time `advance` waited: the deploy of bdec320 paused at 1.57 and 1.34 s, the second
+  // play passed 2 s, and the clip began again at frame 0, which is right for a clip that loops (web/README.md, "Video") and not
+  // what this test is about. And it drew too few frames in 0.6 s of clip: the deploy of 3d92442 had fewer than the 8 new frames
+  // the end of this test asks for.
+  const long = await makeClip(browser, { seconds: 10 });
+  const PLAY_FRAMES = 5;
+  await throttle(page);
   await registerCounter(page);
   await chooseProfile(page, counterProfile(), 'counter.json');
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await setSlider(page, '#intensity', 1);
   await draws(page); // every draw that is waiting for its frame has been made
   await page.evaluate(() => { window.__frames = []; });
-  await loadClip(page, clip);
-  await playButton(page).click();
-  await advance(page, 0.3);
-  await playButton(page).click(); // pause
-  await page.waitForFunction(() => document.getElementById('play').textContent === 'Play');
+  await loadClip(page, long);
+  const length = await durationOf(page);
+  await playFrames(page, PLAY_FRAMES); // play, then pause
   await draws(page); // every draw that is waiting for its frame has been made
   assertHanded(await framesOf(page), 'after the first play and a pause');
   // A slider moved while paused redraws the frame on show: the same index and time, flagged as a repeat.
@@ -463,12 +484,12 @@ pageTest('times never go back across play, pause, a slider moved while paused an
   await draws(page); // every draw that is waiting for its frame has been made
   assertHanded(await framesOf(page), 'after sliders moved while paused');
   // Play again, from where it stopped.
-  await playButton(page).click();
-  await advance(page, 0.3);
-  await playButton(page).click();
-  await page.waitForFunction(() => document.getElementById('play').textContent === 'Play');
+  await playFrames(page, PLAY_FRAMES);
   await draws(page); // every draw that is waiting for its frame has been made
   const all = await framesOf(page);
+  const reached = Math.max(...all.map((f) => f.seconds));
+  console.log(`the plays reached ${reached} s of ${length}, with ${all.filter((f) => !f.repeat).length} new frames drawn`);
+  assert.ok(reached < length - 1, `the plays stayed short of the clip's end, where it would begin again (${reached} s of ${length})`);
   assertHanded(all, 'after playing again');
   assert.ok(all.filter((f) => !f.repeat).length >= 8, 'a good number of new frames were drawn');
   assert.ok(all.some((f) => f.repeat), 'redraws were seen');

@@ -12,6 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { chromium } from 'playwright';
 import { WEB, uv, serve, openPage, BROWSER_FLAGS, useOwn, tempFolder } from './support.mjs';
 import { openAndWait, setSlider, draws, chooseProfile } from './uitools.mjs';
+import { throttle } from './guardtools.mjs';
 import { parseProfile } from '../lib/profile.js';
 import { SampleValues, atPoints, controlTimes } from '../lib/sound/render.js';
 import {
@@ -787,7 +788,8 @@ async function hearRoom(page) {
 
 /**
  * Ticks the box and waits for the player's first sample that is not 0: the seconds of the audio clock from the tick to it, which
- * is what a listener hears. [Until HK-18 the page took them by its own thread when the player's message reached it, which on a
+ * is what a listener hears, and from the context's start (`steps.clock.resumed`) to it, read in the same look, with the start
+ * in words. [Until HK-18 the page took them by its own thread when the player's message reached it, which on a
  * busy runner waits behind the drawing: CI, 2026-12-08, 5.073 seconds.] `bound` is the most seconds the caller allows; the
  * wait is that and 10 seconds more, since the first sound is counted by the audio clock from the tick and the page can hear
  * of it seconds later, so that a slow tick fails on the caller's assertion, with the steps of the start in its message, and
@@ -805,15 +807,35 @@ async function playRoom(page, bound) {
   await page.locator('#play-room').check();
   const got = await page.waitForFunction(() => {
     const playing = window.sensorium.cameraState().playing;
-    return playing && playing.steps !== window.lastPlaySteps && playing.first != null ? playing.first : false;
+    return playing && playing.steps !== window.lastPlaySteps && playing.first != null ? playing : false;
   }, null, { timeout: (bound + WAIT_PAST) * 1000 });
-  return got.jsonValue();
+  const playing = await got.jsonValue();
+  return { first: playing.first, fromResumed: playing.first - playing.steps.clock.resumed, words: startWords(playing) };
 }
 
-test('in a browser: the box plays the deliriant draft\'s sounds through a player with no input within 4 seconds of the tick, and every way out stops them within 0.1 seconds', { timeout: 300000 }, async () => {
+// The most seconds of the audio clock from the page's part of the start (`steps.clock.resumed`, the context running) to the
+// first sample that is not 0 (HK-21). The designed wait is 1.66 s: the first second heard only, the release 82 blocks (0.41 s)
+// on, and the player's 0.25 s. Measured from `resumed`: 1.67 to 1.70 s here at rest and under load (HK-18's table), 1.68 s on
+// CI's loaded runner (run 48102784711, where `resumed` itself came 4.36 s after the tick). The 0.84 s more is room for a slow
+// block before the first release (CI's runner took up to 0.85 s for one before HK-21). A first sound that waited for the
+// page's thread would come after the hold of 4.5 s in the busy-thread test.
+const FIRST_AFTER_RESUMED = 2.5;
+
+/**
+ * Holds a tick's first sound to FIRST_AFTER_RESUMED by the audio clock from the context's start (HK-25), as the busy-thread
+ * test is held. Before `resumed` the page only fetches and compiles its worklets and makes its worker, and on a loaded runner
+ * that is the runner's time: the deploy of bdec320 took 8.83 s to `resumed` at the fourth tick, and the first sample came
+ * 2.148 s after it, 10.977 s after the tick, against a bound of 10 from the tick. The figure from the tick stays in the message.
+ */
+function judgeFirst(got, what) {
+  assert.ok(got.fromResumed > 1.0 && got.fromResumed <= FIRST_AFTER_RESUMED, `${what}: the first sample that is not 0 came ${got.fromResumed.toFixed(3)} s after the context's start by the audio clock, ${got.first.toFixed(3)} s after the tick (${got.words})`);
+}
+
+test(`in a browser: at each of four ticks the box plays the deliriant draft's sounds through a player with no input, the first within ${FIRST_AFTER_RESUMED} seconds of the context's start by the audio clock, and every way out stops them within 0.1 seconds`, { timeout: 300000 }, async () => {
   const opened = await openAndWait(browser, site, openPage, { init: spyOnConnections });
   const { page } = opened;
   try {
+    await throttle(page);
     let before = await draws(page);
     await page.locator('#profile-list').selectOption('deliriants-draft');
     await page.waitForFunction((n) => Number(document.getElementById('picture').dataset.draws || 0) > n, before);
@@ -831,10 +853,10 @@ test('in a browser: the box plays the deliriant draft\'s sounds through a player
     assert.equal(deaf.leaks, false);
     assert.equal((await cameraState(page)).playing, null);
 
-    // Ticked: the first sound within 4 seconds, from a player with no input; the gain of 0 and the player alone reach the speakers.
+    // Ticked: the first sound within FIRST_AFTER_RESUMED of the context's start, from a player with no input; the gain of 0 and
+    // the player alone reach the speakers. `playRoom`'s wait is still 4 seconds from the tick and 10 more.
     const first = await playRoom(page, 4.0);
-    const start = startWords((await cameraState(page)).playing);
-    assert.ok(first > 1.0 && first <= 4.0, `the first sample that is not 0 came ${first.toFixed(3)} s after the tick (${start})`);
+    judgeFirst(first, 'ticked');
     const playing = await graph(page);
     assert.deepEqual(playing.into, [['GainNode', 0], ['worklet 0 in', null]], JSON.stringify(playing));
     assert.equal(playing.fedPlayer, false, 'nothing feeds the player');
@@ -876,11 +898,10 @@ test('in a browser: the box plays the deliriant draft\'s sounds through a player
 
     // Ticked again, then the room's box unticked: the sound stops and the box goes.
     const again = await playRoom(page, 10.0);
-    // The order's bound of 4 seconds is the first tick's, above. A later tick is held to 10 seconds, and `playRoom` waits 10
-    // more (HK-21): until 2026-12-08 these two compared the last play's figure, so 4 seconds was never asked of them, and once
-    // they read their own, CI's runner took 7.5 seconds for the third (a block took the worker 845 ms there, 5 to 20 ms
-    // elsewhere).
-    assert.ok(again > 0 && again <= 10.0, `ticked again, the first sound came after ${again} s (${startWords((await cameraState(page)).playing)})`);
+    // Every tick is held from the context's start, as the first is (HK-25). Until HK-25 a later tick was held to 10 seconds
+    // from the tick (HK-21): CI's runner took 7.5 seconds for the third, and 10.977 for the fourth in the deploy of bdec320,
+    // 8.83 of them before `resumed`. `playRoom` still waits 10 seconds from the tick and 10 more.
+    judgeFirst(again, 'ticked again');
     const deafened = await quietAfter(page, "() => document.getElementById('hear-room').click()");
     assert.ok(deafened <= 0.1, `the room's box unticked, the level was 0 after ${deafened} s`);
     assert.equal(await page.locator('#play-room').isVisible(), false);
@@ -890,7 +911,7 @@ test('in a browser: the box plays the deliriant draft\'s sounds through a player
     await hearRoom(page);
     const third = await playRoom(page, 10.0);
     const timings = (await cameraState(page)).playing;
-    assert.ok(third > 0 && third <= 10.0, `the first sound came after ${third} s (${JSON.stringify(timings)})`);
+    judgeFirst(third, 'ticked a third time');
     const stopped = await quietAfter(page, "() => document.getElementById('camera').click()");
     assert.ok(stopped <= 0.1, `the camera stopped, the level was 0 after ${stopped} s`);
     await page.waitForFunction(() => !window.sensorium.cameraState().on, null, { timeout: 10000 });
@@ -900,25 +921,17 @@ test('in a browser: the box plays the deliriant draft\'s sounds through a player
     await startCamera(page);
     await hearRoom(page);
     const fourth = await playRoom(page, 10.0);
-    assert.ok(fourth > 0 && fourth <= 10.0, `ticked after a fresh start of the camera, the first sound came after ${fourth} s (${startWords((await cameraState(page)).playing)})`);
+    judgeFirst(fourth, 'ticked after a fresh start of the camera');
     const changed = await quietAfter(page, "() => navigator.mediaDevices.dispatchEvent(new Event('devicechange'))");
     assert.ok(changed <= 0.1, `a devicechange, the level was 0 after ${changed} s`);
     assert.equal(await page.locator('#play-room').isChecked(), false, 'a devicechange unticks the box');
     assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
     console.log(`# silent after intensity 0: ${zeroed.toFixed(3)} s, after the box off: ${boxOff.toFixed(3)} s (audio clock)`);
-    console.log(`# from the tick to the first sound: ${first.toFixed(3)}, ${again.toFixed(3)} and ${third.toFixed(3)} s; the longest block made in the worker: ${timings.longest.toFixed(1)} ms; fresh starts after falling behind: ${timings.restarts}`);
+    console.log(`# the first sound, from the context's start by the audio clock: ${[first, again, third, fourth].map((g) => g.fromResumed.toFixed(3)).join(', ')} s; from the tick: ${[first, again, third, fourth].map((g) => g.first.toFixed(3)).join(', ')} s; the longest block made in the worker: ${timings.longest.toFixed(1)} ms; fresh starts after falling behind: ${timings.restarts}`);
   } finally {
     await page.close();
   }
 });
-
-// The most seconds of the audio clock from the page's part of the start (`steps.clock.resumed`, the context running) to the
-// first sample that is not 0, while the page's thread is held (HK-21). The designed wait is 1.66 s: the first second heard
-// only, the release 82 blocks (0.41 s) on, and the player's 0.25 s. Measured from `resumed`: 1.67 to 1.70 s here at rest and
-// under load (HK-18's table), 1.68 s on CI's loaded runner (run 48102784711, where `resumed` itself came 4.36 s after the
-// tick). The 0.84 s more is room for a slow block before the first release (CI's runner took up to 0.85 s for one before
-// HK-21). A first sound that waited for the page's thread would come after the hold of 4.5 s.
-const FIRST_AFTER_RESUMED = 2.5;
 
 test(`in a browser: the first sound is timed by the audio clock: with the page's own thread busy from the start of the stream for 4.5 seconds, it is still heard within ${FIRST_AFTER_RESUMED} seconds of the context's start`, { timeout: 300000 }, async () => {
   const opened = await openAndWait(browser, site, openPage, { init: spyOnConnections });
