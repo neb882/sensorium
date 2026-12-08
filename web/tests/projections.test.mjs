@@ -16,13 +16,21 @@
 //   to a side leans by `leanOf` of where it is drawn: no pixel outside that outline changes.
 // - DR-11: at the deliriant draft's values on the test video's frame 96 (no wall) the first panel and the drawing are placed
 //   and no two places overlap; on a dark mottle (levels 20 to 30) a pale page's median light is 22 levels over the ground's.
+// - FX-71: at the deliriant draft's values and seed and seed 7, on the forest and the moss a page with no wall changes no
+//   pixel along a band just inside its outline, its marks' cores (a mask from `testing.cover`) are 12 levels or more from
+//   a ring round them, and its ink is pale on the moss at half its light and dark on the lit moss; the room is a wall; in
+//   the whole draft over the forest the first page is where projections alone puts it, with no wall; the whole draft at 0
+//   is the forest unchanged.
 // No flash test: flashing is warned of, not capped (the owner's word of 2026-12-04).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { serve, launch, openPage } from './support.mjs';
-import { ready } from './pagetools.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { serve, launch, openPage, readPng, tempFolder, uv, ROOT } from './support.mjs';
+import { ready, pictureArgs } from './pagetools.mjs';
 import { installForest } from './followtools.mjs';
 import { contentAt, FADE_SECONDS, FADE_IN, leanOf } from '../effects/projections.js';
+import { defaultSeed } from '../lib/seed.js';
 
 let site, browser, session;
 before(async () => {
@@ -447,6 +455,195 @@ test('a page can be read on dark ground: on a mottle of levels 20 to 30 its medi
   const lift = quantile(got.lumOut, 0.5) - quantile(got.lumIn, 0.5);
   console.log(`# a mottle of 20 to 30: the first panel's median light is ${lift.toFixed(1)} levels over the ground's`);
   assert.ok(lift >= 22, `the median light inside the panel is only ${lift.toFixed(1)} levels over the ground's`);
+});
+
+// FX-71: a page with no wall is its marks alone, laid in the ground.
+
+/** The pictures of FX-71's checks, as { name: { base64, width, height } }: the forest (docs/images/forest.png), the moss
+ *  (docs/images/source.png), and the `room` scene of tools/scenes.py, written by it into a temporary folder. */
+function fx71Pictures() {
+  const folder = tempFolder('fx71');
+  try {
+    uv(['python', '-c', `import sys; sys.path.insert(0, 'tools'); import scenes; from PIL import Image; Image.fromarray(scenes.room()).save(sys.argv[1])`, path.join(folder, 'room.png')]);
+    return {
+      forest: pictureArgs(readPng(path.join(ROOT, 'docs', 'images', 'forest.png'))),
+      moss: pictureArgs(readPng(path.join(ROOT, 'docs', 'images', 'source.png'))),
+      room: pictureArgs(readPng(path.join(folder, 'room.png'))),
+    };
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+/** The deliriant draft's projections at intensity 1, read from web/profiles/deliriants-draft.json, and its seed there
+ *  (`defaultSeed` of its place in the list). */
+function draftValues() {
+  const draft = JSON.parse(fs.readFileSync(path.join(ROOT, 'web', 'profiles', 'deliriants-draft.json'), 'utf8'));
+  const position = draft.effects.findIndex((e) => e.effect === 'projections');
+  const values = {};
+  for (const [name, param] of Object.entries(draft.effects[position].params)) {
+    const curve = Array.isArray(param) ? param : param.curve;
+    values[name] = curve.at(-1)[1];
+  }
+  return { values, seed: defaultSeed(position, 'projections') };
+}
+
+/** Draws `picture` (dimmed to `dim` of its linear light) through projections alone at `values` and `seed`, at 2 seconds,
+ *  twice with the marks' cover switch (`testing.cover`, the first panel alone) for the mask, and once as it is (and a
+ *  second time, to see that two draws are the same). Returns the first panel's place and, over the mask's pixels, the
+ *  mean change from the input and the mean luminance before and after; along a band 0.02 of the height wide just inside
+ *  the first panel's leaning outline, leaving the mask out, the mean change. Changes and light are in sRGB levels. */
+function fx71Draw(page, { picture, values, seed, dim = 1 }) {
+  return page.evaluate(async ({ picture, values, seed, dim }) => {
+    const { api, kept, tools, profile } = window.projectionsCheck;
+    const bytes = Uint8ClampedArray.from(atob(picture.base64), (c) => c.charCodeAt(0));
+    if (dim !== 1) {
+      const toLinear = (v) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+      const toLevel = (l) => Math.round(255 * (l <= 0.0031308 ? 12.92 * l : 1.055 * l ** (1 / 2.4) - 0.055));
+      for (let i = 0; i < bytes.length; i++) if (i % 4 !== 3) bytes[i] = toLevel(toLinear(bytes[i]) * dim);
+    }
+    const image = new ImageData(bytes, picture.width, picture.height);
+    const { width, height } = image;
+    const draw = (v) => {
+      const clip = api.clip(profile(v), { seeds: [seed] });
+      try { return clip.frame(image, 1, {}, { seconds: 2 }); } finally { clip.dispose(); }
+    };
+    let cover;
+    tools.testing.cover = true;
+    try { cover = draw({ ...values, panels: 1, drawing: 0, frames: 0 }); } finally { tools.testing.cover = false; }
+    const drawn = draw(values);
+    const again = draw(values);
+    const place = kept.at(-1).places.panels[0];
+    const quad = tools.leaningQuad(place, tools.leanOf(place, values.lean, width), width);
+    const inside = (x, y) => Math.min(...quad.map((a, i) => {
+      const b = quad[(i + 1) % 4];
+      const ex = b[0] - a[0], ey = b[1] - a[1];
+      return (ex * (y - a[1]) - ey * (x - a[0])) / Math.hypot(ex, ey);
+    }));
+    const lum = (d, k) => 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2];
+    const change = (k) => (Math.abs(drawn.data[k] - image.data[k]) + Math.abs(drawn.data[k + 1] - image.data[k + 1]) + Math.abs(drawn.data[k + 2] - image.data[k + 2])) / 3;
+    let band = 0, nBand = 0, marks = 0, nMarks = 0, before = 0, after = 0;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const k = 4 * (y * width + x);
+        if (cover.data[k] >= 2) {
+          marks += change(k); before += lum(image.data, k); after += lum(drawn.data, k); nMarks++;
+          continue;
+        }
+        const d = inside(x + 0.5, y + 0.5);
+        if (d >= 0 && d < 0.02 * height) { band += change(k); nBand++; }
+      }
+    }
+    // Check 2 (round 2): the output's mean light over the marks' cores (cover 0.5 or more) against its mean over a ring of
+    // the pixels 2 to 4 pixels from the full mask, outside it and inside the drawn quad.
+    let cores = 0, nCores = 0, ring = 0, nRing = 0;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const k = 4 * (y * width + x);
+        if (cover.data[k] >= 128) { cores += lum(drawn.data, k); nCores++; continue; }
+        if (cover.data[k] >= 2 || inside(x + 0.5, y + 0.5) < 0) continue;
+        let nearest = Infinity;
+        for (let dy = -4; dy <= 4; dy++) {
+          for (let dx = -4; dx <= 4; dx++) {
+            const ax = x + dx, ay = y + dy;
+            if (ax < 0 || ay < 0 || ax >= width || ay >= height || cover.data[4 * (ay * width + ax)] < 2) continue;
+            nearest = Math.min(nearest, Math.hypot(dx, dy));
+          }
+        }
+        if (nearest >= 2 && nearest <= 4) { ring += lum(drawn.data, k); nRing++; }
+      }
+    }
+    return {
+      contrast: Math.abs(cores / Math.max(nCores, 1) - ring / Math.max(nRing, 1)), nCores, nRing,
+      place: { x0: place.x0, y0: place.y0, x1: place.x1, y1: place.y1, wall: place.wall, cost: place.cost, ground: place.ground },
+      band: band / Math.max(nBand, 1), nBand, marks: marks / Math.max(nMarks, 1), nMarks,
+      before: before / Math.max(nMarks, 1), after: after / Math.max(nMarks, 1),
+      same: drawn.data.every((v, k) => v === again.data[k]),
+    };
+  }, { picture, values, seed, dim });
+}
+
+let fx71 = null;
+const fx71Setup = () => (fx71 ??= { pictures: fx71Pictures(), ...draftValues() });
+const fx71Label = (got) => `place (${got.place.x0}, ${got.place.y0}) to (${got.place.x1}, ${got.place.y1}), cost ${got.place.cost.toFixed(3)}, mean light ${got.place.ground.toFixed(4)}, wall ${got.place.wall}`;
+
+
+for (const name of ['forest', 'moss']) {
+  test(`with no wall (${name}), a page is its marks alone: no outline, and the marks stand out from the ground`, async () => {
+    const { pictures, values, seed } = fx71Setup();
+    for (const s of [seed, 7]) {
+      await fresh(session.page);
+      const got = await fx71Draw(session.page, { picture: pictures[name], values, seed: s });
+      console.log(`# ${name}, seed ${s}: ${fx71Label(got)}; the band inside the outline ${got.band.toFixed(3)} levels (${got.nBand} pixels); the marks' cores ${got.contrast.toFixed(1)} levels from the ring round them (${got.nCores} and ${got.nRing} pixels); the marks change ${got.marks.toFixed(2)} levels (${got.nMarks} pixels)`);
+      assert.ok(got.nBand > 1000 && got.nCores > 200 && got.nRing > 500, `${name}, seed ${s}: the band, the cores or the ring is too small to count`);
+      assert.ok(got.band < 1, `${name}, seed ${s}: the band just inside the outline changes by ${got.band.toFixed(3)} levels`);
+      assert.ok(got.contrast >= 12, `${name}, seed ${s}: the marks' cores are ${got.contrast.toFixed(1)} levels from the ground round them`);
+      assert.equal(got.same, true, `${name}, seed ${s}: two draws differ`);
+      assert.equal(got.place.wall, false, `${name}, seed ${s}: the place is taken to be a wall`);
+    }
+  });
+}
+
+test('with no wall, the marks are pale on dark ground and dark on lit ground', async () => {
+  const { pictures, values, seed } = fx71Setup();
+  for (const [dim, sign] of [[0.5, 1], [1, -1]]) {
+    for (const s of [seed, 7]) {
+      await fresh(session.page);
+      const got = await fx71Draw(session.page, { picture: pictures.moss, values, seed: s, dim });
+      const lift = got.after - got.before;
+      console.log(`# the moss at ${dim} of its light, seed ${s}: ${fx71Label(got)}; the marks ${lift.toFixed(1)} levels from the ground under them`);
+      assert.ok(sign * lift >= 3, `the moss at ${dim}, seed ${s}: the marks are ${lift.toFixed(1)} levels from the ground`);
+      assert.equal(got.place.wall, false);
+    }
+  }
+});
+
+test('a page on a wall (the room) is placed on a wall and drawn as before, the same twice', async () => {
+  const { pictures, values, seed } = fx71Setup();
+  for (const s of [seed, 7]) {
+    await fresh(session.page);
+    const got = await fx71Draw(session.page, { picture: pictures.room, values, seed: s });
+    console.log(`# the room, seed ${s}: ${fx71Label(got)}; the band inside the outline ${got.band.toFixed(2)} levels`);
+    assert.equal(got.place.wall, true, `the room, seed ${s}: the place is taken to have no wall`);
+    assert.ok(got.band > 1, `the room, seed ${s}: the page on the wall has no paper (the band changes by ${got.band.toFixed(3)})`);
+    assert.equal(got.same, true);
+  }
+});
+
+test('in the whole deliriant draft over the forest, the first page is placed where projections alone puts it, with no wall', async () => {
+  const { pictures, values, seed } = fx71Setup();
+  await fresh(session.page);
+  const alone = (await fx71Draw(session.page, { picture: pictures.forest, values, seed })).place;
+  const draft = JSON.parse(fs.readFileSync(path.join(ROOT, 'web', 'profiles', 'deliriants-draft.json'), 'utf8'));
+  const whole = await session.page.evaluate(async ({ picture, draft }) => {
+    const { createApi } = await import('./lib/api.js');
+    const { createGpu } = await import('./lib/gpu.js');
+    const modules = (await import('./effects/index.js')).default;
+    const kept = [];
+    const wrapped = modules.map((m) => (m.name !== 'projections' ? m : { ...m, create(gpu, o) { const i = m.create(gpu, o); kept.push(i); return i; } }));
+    const effects = await (await fetch('effects.json')).json();
+    const api = createApi({ effects, modules: wrapped, gpu: createGpu(document.createElement('canvas')) }).public;
+    const image = new ImageData(Uint8ClampedArray.from(atob(picture.base64), (c) => c.charCodeAt(0)), picture.width, picture.height);
+    const clip = api.clip(draft, { allowFlicker: true });
+    try { clip.frame(image, 1, {}, { seconds: 2 }); } finally { clip.dispose(); }
+    // The closed eyes' session has an instance of its own that draws nothing here: the one that drew has places.
+    const r = kept.filter((k) => k.places).at(-1).places.panels[0];
+    return { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1, wall: r.wall, cost: r.cost, seam: r.seam };
+  }, { picture: pictures.forest, draft });
+  console.log(`# the whole draft over the forest: place (${whole.x0}, ${whole.y0}) to (${whole.x1}, ${whole.y1}), cost ${whole.cost.toFixed(3)}, seam ${whole.seam.toFixed(3)}, wall ${whole.wall}; alone (${alone.x0}, ${alone.y0}) to (${alone.x1}, ${alone.y1})`);
+  assert.deepEqual([whole.x0, whole.y0, whole.x1, whole.y1], [alone.x0, alone.y0, alone.x1, alone.y1], 'the whole draft places the first page elsewhere');
+  assert.equal(whole.wall, false, `the whole draft's first page is on a wall (cost ${whole.cost.toFixed(3)})`);
+});
+
+test('the deliriant draft at intensity 0 is the forest unchanged', async () => {
+  const { pictures } = fx71Setup();
+  const draft = JSON.parse(fs.readFileSync(path.join(ROOT, 'web', 'profiles', 'deliriants-draft.json'), 'utf8'));
+  const same = await session.page.evaluate(async ({ picture, draft }) => {
+    const image = new ImageData(Uint8ClampedArray.from(atob(picture.base64), (c) => c.charCodeAt(0)), picture.width, picture.height);
+    const drawn = await window.sensorium.render(image, draft, 0, {}, { allowFlicker: true, seconds: 2 });
+    return drawn.data.every((v, k) => v === image.data[k]);
+  }, { picture: pictures.forest, draft });
+  assert.equal(same, true, 'the draft at 0 changed the forest');
 });
 
 test('no console errors or failed requests while the projections were drawn', () => {
