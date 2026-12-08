@@ -12,6 +12,7 @@ import { openAndWait, chooseProfile } from './uitools.mjs';
 import { loadClip } from './videotools.mjs';
 import { readFolder } from './tracertools.mjs';
 import { findFfmpeg, decodeWebm, encodeClip, meanLevels } from './savetools.mjs';
+import { saveIn } from './decodetools.mjs';
 
 const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/profiles/example.json'), 'utf8'));
 const FPS = 24;
@@ -21,9 +22,10 @@ const FPS = 24;
 // went back for every frame it had missed, and gave all 48.]
 const WAITS = { stall: 1500, settle: 400 };
 const HOLD = 8000;
+const NOTE_WORDS = /A video saves behind other windows where this browser can decode it without playing it; where it cannot, the save waits while this tab is in the background\./;
 const WAIT_WORDS = /^Saving waits while this tab is in the background\. Come back to this tab and it goes on\.$/;
 
-let site, browser, folder, ffmpeg, discClip;
+let site, browser, folder, ffmpeg, discClip, longClip;
 before(async () => {
   ffmpeg = findFfmpeg();
   folder = tempFolder('save-hidden');
@@ -35,6 +37,7 @@ before(async () => {
   const maker = await openPage(browser, site);
   try {
     discClip = await encodeClip(maker.page, disc, { fps: FPS, repeat: 2 }); // 2 seconds at 24 frames a second, 48 frames
+    longClip = await encodeClip(maker.page, disc, { fps: FPS, repeat: 4 }); // 4 seconds, 96 frames
   } finally {
     await maker.page.close();
   }
@@ -45,10 +48,14 @@ after(async () => {
   if (folder) fs.rmSync(folder, { recursive: true, force: true });
 });
 
-/** A test with its own page that fakes being hidden, closed afterwards, that must end with no console errors. */
-function pageTest(name, body, timeout = 240000) {
+/**
+ * A test with its own page that fakes being hidden, closed afterwards, that must end with no console errors. The page has no
+ * `VideoDecoder` (WB-55), so that its saves of a chosen video use the played reader, whose waits these tests hold, as a browser
+ * with no decoder does; where `init` is given, that script is put in the page instead.
+ */
+function pageTest(name, body, timeout = 240000, init = `delete window.VideoDecoder; (${fakeHidden})();`) {
   test(name, { timeout }, async () => {
-    const opened = await openAndWait(browser, site, openPage, { init: fakeHidden });
+    const opened = await openAndWait(browser, site, openPage, { init });
     try {
       await body(opened.page, opened);
       assert.deepEqual(opened.problems, [], 'no console errors or failed requests');
@@ -176,7 +183,7 @@ async function savedInPage(page, plan) {
     const calls = [];
     try {
       const saved = await saveVideo({
-        source: { file, width: 160, height: 120, duration: 2 }, renderer, profile, intensity: 1, overrides: {}, waits,
+        source: { file, width: 160, height: 120, duration: 2 }, renderer, profile, intensity: 1, overrides: {}, waits, reader: 'played',
         onProgress: ({ frames }) => { if (plan && frames === plan.atFrame) tab.hideOn = plan.hideOn; },
         onWait: (waiting) => calls.push(waiting),
       });
@@ -241,7 +248,7 @@ pageTest('HK-16: a save started with the button and hidden for 2 seconds says it
   await chooseProfile(page, example, 'example.json');
   await page.locator('#intensity').waitFor({ state: 'visible' });
   await loadClip(page, discClip, 'disc.webm');
-  assert.match(await page.locator('#save-video-note').textContent(), /Keep this tab in front while a video saves: the save waits while it is not\./);
+  assert.match(await page.locator('#save-video-note').textContent(), NOTE_WORDS);
   await page.locator('#save-video').click();
   await savingFrames(page);
   await page.evaluate(() => window.tab.hide());
@@ -287,12 +294,47 @@ pageTest('HK-16: a save of a chosen video stopped while it waits for the hidden 
   await stopWhileHidden(page);
 });
 
-pageTest('HK-16: a save of the test video stopped while it waits for the hidden tab ends stopped, offers nothing, and can be started again; the note asks for the tab in front', async (page) => {
+pageTest('HK-16: a save of the test video stopped while it waits for the hidden tab ends stopped, offers nothing, and can be started again; the note says where a save waits', async (page) => {
   await useOwn(page, '#test-video');
   await page.locator('#transport').waitFor({ state: 'visible' });
   await chooseProfile(page, example, 'example.json');
   await page.locator('#intensity').waitFor({ state: 'visible' });
   assert.equal(await page.locator('#save-video-note').isVisible(), true);
-  assert.match(await page.locator('#save-video-note').textContent(), /Keep this tab in front while a video saves: the save waits while it is not\./);
+  assert.match(await page.locator('#save-video-note').textContent(), NOTE_WORDS);
   await stopWhileHidden(page);
 });
+
+/**
+ * Put in the page after `fakeHidden` (WB-55): while the page is hidden, `setTimeout` and `setInterval` wait at least 1000 ms, as
+ * a browser slows a hidden tab's timers, and `window.hiddenTimers` counts the timers set while hidden. `MessageChannel` is left
+ * as it is.
+ */
+function slowTimers() {
+  const later = window.setTimeout.bind(window);
+  const every = window.setInterval.bind(window);
+  window.hiddenTimers = 0;
+  const slow = (ms) => {
+    if (!document.hidden) return ms;
+    window.hiddenTimers += 1;
+    return Math.max(1000, Number(ms) || 0);
+  };
+  window.setTimeout = (callback, ms, ...rest) => later(callback, slow(ms), ...rest);
+  window.setInterval = (callback, ms, ...rest) => every(callback, slow(ms), ...rest);
+}
+
+pageTest('WB-55: a decoded save hidden after its third frame, with the hidden page\'s timers slowed to a second, goes on behind and ends with all 96 frames within 90 seconds; it never says it waits and sets no timer for its frames', async (page) => {
+  const options = { name: 'disc.webm', type: 'video/webm', width: 160, height: 120, duration: 4, profile: example, intensity: 1, reader: 'decoded' };
+  const shown = await saveIn(page, longClip, options);
+  assert.equal(shown.error, null, `the save never hidden: ${shown.error}`);
+  const hidden = await saveIn(page, longClip, { ...options, hideAt: 3 });
+  const after = await page.evaluate(() => { const still = document.hidden; const timers = window.hiddenTimers; window.tab.show(); return { still, timers }; });
+  console.log(`# a decoded save of 96 frames: ${(shown.took / 1000).toFixed(1)} seconds shown, ${(hidden.took / 1000).toFixed(1)} seconds hidden from its third frame on; ${after.timers} timers set while hidden`);
+  assert.equal(hidden.error, null, `the hidden save: ${hidden.error}`);
+  assert.equal(after.still, true, 'the page was still hidden when the save ended');
+  assert.equal(hidden.reader, 'decoded');
+  assert.equal(hidden.count, 96, `the hidden save has ${hidden.count} frames`);
+  assert.ok(hidden.took < 90000, `the hidden save took ${(hidden.took / 1000).toFixed(1)} seconds`);
+  assert.deepEqual(hidden.waits, [], 'the save never says it waits');
+  assert.ok(after.timers < 10, `${after.timers} timers were set while hidden: a save takes no timer for each frame`);
+  hidden.frames.forEach((frame, i) => assert.ok(Math.abs(frame.seconds - shown.frames[i].seconds) < 1e-6, `frame ${i} at ${frame.seconds}`));
+}, 240000, `(${fakeHidden})(); (${slowTimers})();`);
