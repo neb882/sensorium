@@ -2472,6 +2472,7 @@ async function start() {
     levelling: sound.levelling, // the gain levelling gives this video's sound (AU-16), 1 for none
     levelled: sound.levelled, // whether the track is made from the levelled sound
     context: sound.context?.state ?? null, // the browser's sound: 'suspended' until a press lets it start (WB-39)
+    fallbacks: sound.fallbacks, // how many tracks came in by the fallback, started where the video was, since the page opened (WB-56)
   });
   // For the tests (FX-35): the features of the sound the picture hears, as plain lists, or null until the worker has worked
   // them out; and the time of the frame on show, at which the sliders read them.
