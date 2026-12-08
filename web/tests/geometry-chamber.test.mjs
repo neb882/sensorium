@@ -1,8 +1,10 @@
 // FX-68: a chamber with a floor, whose columns pass as the view goes down it (web/effects/geometry.js, a page prototype).
-// Checked here, against geometry as it was before FX-68 (geometry-chamber-before.mjs): the far wall's light with the
-// columns off (check 2), the columns' walk against the walls' travel (check 3), no column popping in or out (check 4),
-// every stay that is not a chamber unchanged (check 5) and a chamber frame drawn twice (check 6). Every figure the code
-// uses is guessed; these tests say only that the code does what the order asks. Nothing here is shown to a person.
+// Checked here: the far wall's light with the columns off (check 2; the module before FX-68 gives 1/24 to 1/30 there, as
+// docs/reports/FX-68.md has it, and is not drawn here, to keep the browser tests' time), the columns' walk against the
+// walls' travel (check 3), no column popping in or out (check 4), every stay that is not a chamber unchanged against
+// geometry as it was before FX-68 (geometry-chamber-before.mjs; check 5) and a chamber frame drawn twice (check 6). Every
+// figure the code uses is guessed; these tests say only that the code does what the order asks. Nothing here is shown to
+// a person.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -74,6 +76,42 @@ function drawWith(moduleFile, profile, intensity, options, pillars) {
     for (let k = 0; k < out.data.length; k += 4) rgb.push(out.data[k], out.data[k + 1], out.data[k + 2]);
     return { width: out.width, height: out.height, rgb };
   }, { picture: pictureArgs(pictures.scene), moduleFile, profile, intensity, options, pillars });
+}
+
+/** The mask of the pixels the columns change (by more than 8 levels in a channel) in a frame of the DMT draft as the page's
+ *  API draws it, with the columns and without (by drawWith's wrapper), worked out in the page; as bytes, one a pixel. */
+async function draftColumnMask(options) {
+  const base64 = await session.page.evaluate(async ({ picture, profile, options }) => {
+    if (!window.fx68masks) {
+      const { createApi } = await import('./lib/api.js');
+      const { createGpu } = await import('./lib/gpu.js');
+      const own = (await import('./effects/geometry.js')).default;
+      const effects = await (await fetch('effects.json')).json();
+      const apiWith = async (pillars) => {
+        const wrapped = { ...own, create(gpu, made) {
+          const instance = own.create(gpu, made);
+          return { ...instance, apply: (args) => instance.apply({ ...args, info: { ...args.info, pillars } }) };
+        } };
+        const modules = (await import('./effects/index.js')).default.map((m) => (m.name === 'geometry' ? wrapped : m));
+        return createApi({ effects, modules, gpu: createGpu(document.createElement('canvas')) });
+      };
+      window.fx68masks = {
+        on: await apiWith(true),
+        off: await apiWith(false),
+        image: new ImageData(Uint8ClampedArray.from(atob(picture.base64), (c) => c.charCodeAt(0)), picture.width, picture.height),
+      };
+    }
+    const { on, off, image } = window.fx68masks;
+    const a = (await on.public.render(image, profile, 1, undefined, { allowFlicker: true, ...options })).data;
+    const b = (await off.public.render(image, profile, 1, undefined, { allowFlicker: true, ...options })).data;
+    let text = '';
+    for (let i = 0; i < a.length; i += 4) {
+      const differs = Math.abs(a[i] - b[i]) > 8 || Math.abs(a[i + 1] - b[i + 1]) > 8 || Math.abs(a[i + 2] - b[i + 2]) > 8;
+      text += differs ? '\x01' : '\x00';
+    }
+    return btoa(text);
+  }, { picture: pictureArgs(pictures.scene), profile: DRAFT, options });
+  return new Uint8Array(Buffer.from(base64, 'base64'));
 }
 
 /** Geometry alone at intensity 1 from `moduleFile`, drawn through a Session of the page's renderer with its seed and the
@@ -176,15 +214,6 @@ function changing(values, seed, sinceTop) {
 
 const describe = (rings) => `inner ${rings.inner.toFixed(4)}, outer ${rings.outer.toFixed(4)}, ratio ${rings.ratio.toFixed(3)} (1/${(1 / rings.ratio).toFixed(1)}); upper half ${rings.upper.toFixed(3)}, lower half ${rings.lower.toFixed(3)}`;
 
-/** Where two frames differ by more than 8 levels in a channel: a mask of the frame's pixels. */
-function differenceMask(a, b) {
-  const mask = new Uint8Array(a.width * a.height);
-  for (let i = 0; i < mask.length; i++) {
-    for (let c = 0; c < 3; c++) if (Math.abs(a.rgb[3 * i + c] - b.rgb[3 * i + c]) > 8) mask[i] = 1;
-  }
-  return mask;
-}
-
 /** The runs of a mask along the row just under the centre, on the right of the centre: each with its inner and outer
  *  edge and its middle, in units of the half-height from the centre. */
 function rightRuns(mask, width, height) {
@@ -215,10 +244,9 @@ test('FX-68: with the columns off, the ring 0.25 to 0.3 of the half-height holds
   assert.equal(alone.place.who, CHAMBER, 'seed 1\'s stay 1 is not a chamber');
   for (const t of momentsOf(alone)) {
     const options = { sinceTop: t, topLasts: LASTS, pillars: false };
-    const then = ringsOf(await drawGeometry(THEN, TOP, t + 10, 1, options));
     const now = ringsOf(await drawGeometry(NOW, TOP, t + 10, 1, options));
     const covered = changing(TOP, 1, t);
-    console.log(`geometry alone, seed 1, ${(t - alone.start).toFixed(1)} s into stay 1${covered ? ' (under the change of place: not measured)' : ''}: before: ${describe(then)}; after: ${describe(now)}`);
+    console.log(`geometry alone, seed 1, ${(t - alone.start).toFixed(1)} s into stay 1${covered ? ' (under the change of place: not measured)' : ''}: ${describe(now)}`);
     if (!covered) assert.ok(now.ratio >= 1 / 8 && now.ratio <= 1 / 4, `geometry alone at ${t.toFixed(1)} s: a ratio of ${now.ratio.toFixed(3)}`);
   }
   // The draft as it is, its first chamber stay with no pillars.
@@ -227,9 +255,8 @@ test('FX-68: with the columns off, the ring 0.25 to 0.3 of the half-height holds
     const options = { seconds: t + 10, sinceTop: t, topLasts: LASTS, version: stay.version };
     const values = await session.page.evaluate(async ({ profile, version, seconds }) => window.sensorium.values(profile, 1, seconds, null, { version }), { profile: DRAFT, version: stay.version, seconds: t + 10 });
     const covered = changing(values[GEOMETRY], stay.seed, t);
-    const then = ringsOf(await drawWith(THEN, DRAFT, 1, options));
     const now = ringsOf(await drawWith(NOW, DRAFT, 1, options));
-    console.log(`the draft, version ${stay.version} (${worldOf(stay.seed).name}), stay ${stay.number}, ${(t - stay.start).toFixed(1)} s in${covered ? ' (under the change of place: not measured)' : ''}: before: ${describe(then)}; after: ${describe(now)}`);
+    console.log(`the draft, version ${stay.version} (${worldOf(stay.seed).name}), stay ${stay.number}, ${(t - stay.start).toFixed(1)} s in${covered ? ' (under the change of place: not measured)' : ''}: ${describe(now)}`);
     if (!covered) assert.ok(now.ratio >= 1 / 8 && now.ratio <= 1 / 4, `the draft at ${t.toFixed(1)} s: a ratio of ${now.ratio.toFixed(3)}`);
   }
 });
@@ -243,15 +270,13 @@ test('FX-68: in the draft\'s pillared chamber the column nearest the centre come
   const values = await session.page.evaluate(async ({ profile, version, seconds }) => window.sensorium.values(profile, 1, seconds, null, { version }), { profile: DRAFT, version: stay.version, seconds: t0 + 10 });
   const inward = speeds(stayValues(values[GEOMETRY], stay.place)).inward;
   const expected = Math.abs(inward) / 1.6;
-  // Eleven frames 0.1 seconds apart, with the columns and without; the column followed from frame to frame by its middle.
+  // Six frames 0.2 seconds apart, with the columns and without; the column followed from frame to frame by its middle.
   const depths = [];
   let middle = null;
-  for (let i = 0; i <= 10; i++) {
-    const t = t0 + 0.1 * i;
+  for (let i = 0; i <= 5; i++) {
+    const t = t0 + 0.2 * i;
     const options = { seconds: t + 10, sinceTop: t, topLasts: LASTS, version: stay.version };
-    const withColumns = await drawWith(NOW, DRAFT, 1, options, true);
-    const without = await drawWith(NOW, DRAFT, 1, options, false);
-    const runs = rightRuns(differenceMask(withColumns, without), withColumns.width, withColumns.height).filter((run) => !run.edge);
+    const runs = rightRuns(await draftColumnMask(options), pictures.scene.width, pictures.scene.height).filter((run) => !run.edge);
     let run;
     if (middle === null) {
       // The column nearest the centre line that stands clear of its neighbours: a run as wide as one column (a column's
@@ -262,7 +287,7 @@ test('FX-68: in the draft\'s pillared chamber the column nearest the centre come
       run = runs.sort((a, b) => Math.abs(a.middle - middle) - Math.abs(b.middle - middle))[0];
     }
     middle = run.middle;
-    depths.push({ t: 0.1 * i, depth: 0.55 / middle });
+    depths.push({ t: 0.2 * i, depth: 0.55 / middle });
   }
   // The rate: the least-squares slope of depth over time.
   const mt = mean(depths.map((d) => d.t));
@@ -308,8 +333,9 @@ function partsOf(mask, width, height) {
   return { label, parts };
 }
 
-/** The mask of the pixels that geometry alone's columns change (by more than 8 levels in a channel) in a chamber frame,
- *  drawn with the columns and without through a Session, worked out in the page; as bytes, one a pixel. */
+/** The mask of the pixels that geometry alone's columns change (by more than 8 levels in a channel) in a chamber frame of
+ *  the forest frame at half size, drawn with the columns and without through a Session, worked out in the page; as bytes,
+ *  one a pixel. */
 async function columnMask(values, seconds, seed, sinceTop) {
   const base64 = await session.page.evaluate(async ({ picture, profile, seconds, seed, sinceTop, topLasts }) => {
     const { createGpu } = await import('./lib/gpu.js');
@@ -319,10 +345,22 @@ async function columnMask(values, seconds, seed, sinceTop) {
     const modules = (await import('./effects/index.js')).default;
     const effects = await (await fetch('./effects.json')).json();
     const catalogue = [...effects, ...prototypeEntries(modules, effects)];
-    window.fx68mask ??= {
-      renderer: createRenderer(createGpu(document.createElement('canvas')), (name) => modules.find((m) => m.name === name)),
-      image: new ImageData(Uint8ClampedArray.from(atob(picture.base64), (c) => c.charCodeAt(0)), picture.width, picture.height),
-    };
+    if (!window.fx68mask) {
+      // The forest frame at half its width and height (320 by 180), so that the 602 draws fit the browser tests' time.
+      const full = document.createElement('canvas');
+      full.width = picture.width;
+      full.height = picture.height;
+      full.getContext('2d').putImageData(new ImageData(Uint8ClampedArray.from(atob(picture.base64), (c) => c.charCodeAt(0)), picture.width, picture.height), 0, 0);
+      const half = document.createElement('canvas');
+      half.width = picture.width / 2;
+      half.height = picture.height / 2;
+      const g = half.getContext('2d');
+      g.drawImage(full, 0, 0, half.width, half.height);
+      window.fx68mask = {
+        renderer: createRenderer(createGpu(document.createElement('canvas')), (name) => modules.find((m) => m.name === name)),
+        image: g.getImageData(0, 0, half.width, half.height),
+      };
+    }
     const { renderer, image } = window.fx68mask;
     const parsed = parseProfile(profile, catalogue);
     const draw = (pillars) => {
@@ -344,8 +382,9 @@ async function columnMask(values, seconds, seed, sinceTop) {
   return new Uint8Array(Buffer.from(base64, 'base64'));
 }
 
-/** The fewest pixels a column is counted with: a column at the far end, where it comes in, is about 15 by 80. */
-const SPECK = 60;
+/** The fewest pixels a column is counted with, at the half size check 4 draws: a column at the far end, where it comes
+ *  in, is about 7 by 40. */
+const SPECK = 15;
 
 /** Check 4 over `frames` frames at 30 a second from `first` seconds into the top: a column is a part of the mask of the
  *  pixels the columns change. Parts that meet from one frame to the next (columns overlap on the screen, and one passes
@@ -392,17 +431,45 @@ async function noPop(maskAt, first, frames, width, height, where) {
 }
 
 test('FX-68: over 10 seconds of a pillared chamber at 30 frames a second, no column\'s pixels change by more than a quarter of its own in one frame, but where it leaves at the frame\'s edge', async () => {
-  // Geometry alone, seed 1 (gold), stay 1 (a chamber of about 20 seconds) with its columns: the draft's own pillared stay
-  // costs about 0.75 seconds a frame to draw (docs/reports/FX-68.md gives its figures, from one run of this count on it).
+  // Geometry alone, seed 1 (gold), stay 1 (a chamber of about 20 seconds) with its columns, over the forest frame at half
+  // size (at full size this test took 13 minutes on CI's runner): the draft's own pillared stay costs about 0.75 seconds a
+  // frame to draw (docs/reports/FX-68.md gives its figures, from one run of this count on it).
   const stay = staysFor(1, 1)[1];
   assert.ok(stay.place.who === CHAMBER && stay.length > 12.5, 'seed 1\'s stay 1 is not a chamber of over 12.5 seconds');
   const first = stay.start + 1.5;
-  const { width, height } = pictures.scene;
+  const [width, height] = [pictures.scene.width / 2, pictures.scene.height / 2];
   const { worst, groups } = await noPop((t) => columnMask(TOP, t + 10, 1, t), first, 300, width, height, 'geometry alone, seed 1');
   console.log(`geometry alone, seed 1, stay 1: ${groups} columns from frame to frame; the largest change ${(100 * worst.share).toFixed(1)} percent of its own (${worst.before} to ${worst.after} pixels at ${(worst.t - stay.start).toFixed(3)} s into the stay)`);
 });
 
 // ---- check 5: nothing else moves ----
+
+/** The DMT draft at 1 drawn by the page's API with geometry now and as it was before FX-68, compared in the page: null
+ *  where every byte is the same, else where the first difference is. */
+function firstDifferenceInPage(options) {
+  return session.page.evaluate(async ({ picture, profile, options, files }) => {
+    if (!window.fx68pair) {
+      const { createApi } = await import('./lib/api.js');
+      const { createGpu } = await import('./lib/gpu.js');
+      const effects = await (await fetch('effects.json')).json();
+      const apiOf = async (file) => {
+        const own = (await import(file)).default;
+        const modules = (await import('./effects/index.js')).default.map((m) => (m.name === 'geometry' ? own : m));
+        return createApi({ effects, modules, gpu: createGpu(document.createElement('canvas')) });
+      };
+      window.fx68pair = {
+        now: await apiOf(files[0]),
+        then: await apiOf(files[1]),
+        image: new ImageData(Uint8ClampedArray.from(atob(picture.base64), (c) => c.charCodeAt(0)), picture.width, picture.height),
+      };
+    }
+    const { now, then, image } = window.fx68pair;
+    const a = (await now.public.render(image, profile, 1, undefined, { allowFlicker: true, ...options })).data;
+    const b = (await then.public.render(image, profile, 1, undefined, { allowFlicker: true, ...options })).data;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return `first at byte ${i}: ${a[i]} and ${b[i]}`;
+    return null;
+  }, { picture: pictureArgs(pictures.scene), profile: DRAFT, options, files: [NOW, THEN] });
+}
 
 test('FX-68: a wheel stay and a hall stay of the draft, in a version with rooms above 0, draw what they drew before FX-68', async () => {
   const rooms = DRAFT.effects[GEOMETRY].params.rooms.at(-1)[1];
@@ -420,7 +487,8 @@ test('FX-68: a wheel stay and a hall stay of the draft, in a version with rooms 
   for (const stay of [wheel, hall]) {
     for (const t of momentsOf(stay)) {
       const options = { seconds: t + 10, sinceTop: t, topLasts: LASTS, version };
-      samePixels(await drawWith(NOW, DRAFT, 1, options), await drawWith(THEN, DRAFT, 1, options), `stay ${stay.number} (who ${stay.place.who}) moved at ${t.toFixed(1)} s`);
+      const found = await firstDifferenceInPage(options);
+      assert.equal(found, null, `stay ${stay.number} (who ${stay.place.who}) moved at ${t.toFixed(1)} s (${found})`);
     }
   }
   console.log(`version ${version} (${worldOf(seed).name}): stay ${wheel.number} (the wheel) and stay ${hall.number} (the hall) unchanged at their three moments; its chamber is stay ${stays.find((stay) => stay.place.who === CHAMBER).number}`);

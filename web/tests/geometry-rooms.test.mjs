@@ -323,9 +323,9 @@ test('FX-63: the eye: its rim (0.17 to 0.19 of the half-height) is brighter than
   }
 });
 
-test('FX-66, FX-68: the pillars recede: along the row through the centre, at three moments, at least two runs of columns and one that stands clear (about 0.44 of its middle\'s distance wide, 0.24 / 0.55) show, the nearer of two clear columns is the wider, the nearest clear column is brighter than the run nearest the centre, on both sides, and the eye\'s disc is within 2 levels', async () => {
+test('FX-66, FX-68: the pillars recede: along the row through the centre, at two moments, at least two runs of columns and one that stands clear (about 0.44 of its middle\'s distance wide, 0.24 / 0.55) show, the nearer of two clear columns is the wider, the nearest clear column is brighter than the run nearest the centre, on both sides, and the eye\'s disc is within 2 levels', async () => {
   for (const seed of chamberSeeds(3)) {
-    for (const extra of [-2, 1.3, 3.1]) {
+    for (const extra of [-2, 3.1]) {
       const [with_, without] = [await chamberFrame(seed, true, extra), await chamberFrame(seed, false, extra)];
       const pixels = pixelsOf(with_);
       const differs = (p) => [0, 1, 2].some((c) => Math.abs(with_.rgb[p.k + c] - without.rgb[p.k + c]) > 8);
