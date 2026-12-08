@@ -7,6 +7,10 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-08, the night (the main session)
 
+04:32 UTC. **Reply 057 part A: the deliriant draft's preview went from 15 to 28 frames a second; WB-53 and WB-51 are on `main`.**
+- **`main` is at ee89934** (CI green on c6576aa, run 47984443534): WB-53, WB-51 and the rating tests' wait. Its deploy is read next.
+- **Reply 057, part A (the second model, measured on the owner's graphics card, the published page with WB-52).** New frames a second of a 1920 by 1080 clip at 29.97, intensity 1: the deliriant draft 28.27 at 1280 and 27.42 at Full (15.01 and 10.31 before WB-52); psilocybin 29.43 and 22.26; LSD 29.44 and 25.95; DMT 28.83 and 19.50; ketamine 29.96 and 29.64. The one follow left costs 7.4 to 8.9 ms a frame and is the largest term at 1280 for the four drafts that follow. At Full the slowest is the DMT draft, whose largest term is the draw itself (13.3 ms). At the default size every draft now draws 28 frames a second or more on that card, so the order that makes the last read cheaper is not urgent.
+
 04:10 UTC. **`main` b2ae8c3 is live; the come-down mend and Auto are merged; AU-21 goes a third round.**
 - **`main` is at b2ae8c3 and live** (CI green on e1aa4f9, run 47977257736; deploy run 47980081943 passed; the published files equal `main`; the published page opened with no error): WB-52, FX-64 with the ketamine hall, HK-16. The published timing line has "the follow", so request 057 part A can be done.
 - **WB-53 is built and merged** (2477a09; CI green on its head 4d68a30, run 47978115234; the diff read): `openVideo` sets `video.loop` after its own seeks, the sound's timeline reads it, a video paused at its end is drawn with its length as its time, and the sound player starts nothing at a move that finds its track already in step (a loop fires `seeked` and `playing`, and each restarted the track). An 8-second clip goes through loops 0, 1, 2, 3 and back to 0 with no press, and its intensity is under 0.01 of the set one in the last half second of loop 3.
