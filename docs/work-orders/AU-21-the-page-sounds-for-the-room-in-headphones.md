@@ -1,6 +1,6 @@
 # AU-21: the page's sounds for the room, in headphones
 
-> **Status 2026-12-08:** Ready. Written by the main session from an adviser's design (its figures were tried in a
+> **Status 2026-12-08:** built over three rounds and merged into the session branch (41b8927; CI green on c7a0a99); nobody has listened to it. Written by the main session from an adviser's design (its figures were tried in a
 > model, not in a browser) and read by `sn-reader`, whose findings are written in. Branch `au-21`, from the session
 > branch (the main session names the commit when it starts the builder). For a builder on the page. Page tests. A report
 > file is not needed: the last message is the record.

@@ -7,6 +7,11 @@ figures, commit names and "not started" notes are of their day and may be out of
 
 ## 2026-12-08, the night (the main session)
 
+04:58 UTC. **`main` ee89934 is live and the come-down is seen on the published page; AU-21 is merged.**
+- **`main` ee89934 is live** (deploy run 47987248625 passed; the published files equal `main`, `lib/video.js`, `lib/keepup.js` and `lib/sound/player.js` among them; the published page opened with no error; "Drawn at" opens on Auto).
+- **The come-down on the published page** (the test browser, the psilocybin draft at 0.5, the default course, a chosen 8-second clip, 40 seconds of play with no press after the first): the course runs over 4 loops, the loop goes 0, 1, 2, 3 and 0 again, the intensity is 0.5 through loops 1 and 2, 0.164 half-way through loop 3, and climbs again in loop 0. Before WB-53 the same run stayed in loop 0.
+- **AU-21 is merged into the session branch** (41b8927; CI green on its head c7a0a99, run 47985099016; the round 3 diff read; the whole Python suite and 92 page tests passed after the merge). Round 3: a fresh stream's course carries on at the camera's own time, and the page's own shut message has a test that fails without it. Nobody has listened to it yet. `main` after CI on 41b8927.
+
 04:32 UTC. **Reply 057 part A: the deliriant draft's preview went from 15 to 28 frames a second; WB-53 and WB-51 are on `main`.**
 - **`main` is at ee89934** (CI green on c6576aa, run 47984443534): WB-53, WB-51 and the rating tests' wait. Its deploy is read next.
 - **Reply 057, part A (the second model, measured on the owner's graphics card, the published page with WB-52).** New frames a second of a 1920 by 1080 clip at 29.97, intensity 1: the deliriant draft 28.27 at 1280 and 27.42 at Full (15.01 and 10.31 before WB-52); psilocybin 29.43 and 22.26; LSD 29.44 and 25.95; DMT 28.83 and 19.50; ketamine 29.96 and 29.64. The one follow left costs 7.4 to 8.9 ms a frame and is the largest term at 1280 for the four drafts that follow. At Full the slowest is the DMT draft, whose largest term is the draw itself (13.3 ms). At the default size every draft now draws 28 frames a second or more on that card, so the order that makes the last read cheaper is not urgent.

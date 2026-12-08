@@ -1,6 +1,6 @@
 # WB-53: a chosen video plays its whole course
 
-> **Status 2026-12-08:** built and merged into the session branch (2477a09; CI green on 4d68a30). Written by the main session from a worker's diagnosis of the owner's report, and written again with its reader's nine findings.
+> **Status 2026-12-08:** built and on `main` at ee89934 (CI green on 4d68a30); seen on the published page. Written by the main session from a worker's diagnosis of the owner's report, and written again with its reader's nine findings.
 > **2026-12-08:** for a builder. A small job: no report file. Your last message is the record.
 
 **Branch:** `wb-53`, from the commit this order is on.
