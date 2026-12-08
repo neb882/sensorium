@@ -547,6 +547,15 @@
         "does": "The lightness above which the ridges fade out, over the next 0.1, so the brightest parts of the picture (a pale sky, white) keep none. At 1 nothing fades. It changes nothing while depth is 0.",
         "strength": false,
         "steady": false
+      },
+      {
+        "name": "adapt",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How much a dark frame is seen as a lit one, as an eye adapts: the lightness the ridges are drawn from is multiplied by a gain from the frame's mean lightness (1 for a lit frame, up to 4 for a black one), so a dark scene gets ridges as dense as a lit one, and the picture stays as dark. At 0 nothing changes. It changes nothing while depth is 0.",
+        "strength": false,
+        "steady": false
       }
     ]
   },
@@ -1304,6 +1313,15 @@
         "high": 16.0,
         "default": 8.0,
         "does": "How strongly a part of the disc that holds an edge or rough texture is passed over. Raising it keeps the edges between patches harder and the patches flatter.",
+        "strength": false,
+        "steady": false
+      },
+      {
+        "name": "adapt",
+        "low": 0.0,
+        "high": 1.0,
+        "default": 0.0,
+        "does": "How much a dark frame is seen as a lit one, as an eye adapts: the spread under which a part of the disc counts as flat is lowered by a gain from the frame's mean lightness (none for a lit frame), so the texture and edges of a dark scene are told apart as a lit scene's are. At 0 nothing changes.",
         "strength": false,
         "steady": false
       }

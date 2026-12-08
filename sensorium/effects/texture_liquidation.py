@@ -27,6 +27,10 @@ times the ring's length). The pixel itself counts in every sector with weight `C
 `FLAT` or less counts as flat, so a flat disc divides nothing by 0 and the weights are worked out relative to the
 smoothest sector, which has weight 1.
 
+`adapt` (FX-70) lets a dark frame be told apart as a lit one is. At `adapt` above 0 the frame's mean lightness gives a
+gain (`sensorium.adapt`, never under 1, exactly 1 for a frame whose mean is 0.40 or more), and `FLAT` is divided by the
+cube of the gain, since the gain is in lightness and light goes as its cube. At 0 nothing changes. Guessed.
+
 `amount` mixes the filtered light into the input's. At `amount` 0 the input's own array comes back.
 
 Not built yet: sectors that follow the direction of the picture's own edges (the anisotropic Kuwahara filter), the
@@ -39,6 +43,7 @@ import math
 
 import numpy as np
 
+from sensorium import adapt as adaptation
 from sensorium.colour import linear_to_srgb, srgb_to_linear
 from sensorium.effects import Effect, FrameInfo, Param, register
 from sensorium.effects.nystagmus import span
@@ -109,15 +114,16 @@ def read(padded: np.ndarray, pad: int, height: int, width: int, dx: float, dy: f
     return upper * (1.0 - fy) + lower * fy
 
 
-def weights_of(spreads: np.ndarray, sharpness: float) -> np.ndarray:
+def weights_of(spreads: np.ndarray, sharpness: float, flat: float = FLAT) -> np.ndarray:
     """Each sector's weight from its spread (sectors along the first axis): its spread, raised to at least
-    `FLAT`, to the power `-sharpness`, divided by the smoothest sector's. The smoothest has 1, and none is above 1."""
-    floored = np.maximum(spreads, FLAT)
+    `flat`, to the power `-sharpness`, divided by the smoothest sector's. The smoothest has 1, and none is above 1."""
+    floored = np.maximum(spreads, flat)
     return (floored.min(axis=0) / floored) ** sharpness
 
 
-def liquidated(linear: np.ndarray, radius: float, sharpness: float) -> np.ndarray:
-    """The filtered light, from the light handed in. `radius` is in pixels."""
+def liquidated(linear: np.ndarray, radius: float, sharpness: float, flat: float = FLAT) -> np.ndarray:
+    """The filtered light, from the light handed in. `radius` is in pixels; a sector whose spread is `flat` or less
+    counts as flat."""
     height, width = linear.shape[:2]
     pad = math.ceil(radius) + 2
     padded = mirrored_pad(linear, pad)
@@ -144,7 +150,7 @@ def liquidated(linear: np.ndarray, radius: float, sharpness: float) -> np.ndarra
             squares[sector] += share * along_squares
     means = sums / total[:, None, None, None]
     spreads = np.sqrt(np.maximum(squares / total[:, None, None] - np.einsum("sijk,sijk->sij", means, means), 0.0))
-    weights = weights_of(spreads, sharpness)
+    weights = weights_of(spreads, sharpness, flat)
     return linear + np.einsum("sij,sijk->ijk", weights, means) / weights.sum(axis=0)[..., None]
 
 
@@ -182,6 +188,15 @@ class TextureLiquidation(Effect):
             "How strongly a part of the disc that holds an edge or rough texture is passed over. Raising it "
             "keeps the edges between patches harder and the patches flatter.",
         ),
+        Param(
+            "adapt",
+            0.0,
+            1.0,
+            0.0,
+            "How much a dark frame is seen as a lit one, as an eye adapts: the spread under which a part of the disc "
+            "counts as flat is lowered by a gain from the frame's mean lightness (none for a lit frame), so the "
+            "texture and edges of a dark scene are told apart as a lit scene's are. At 0 nothing changes.",
+        ),
     )
 
     def apply(self, frame: np.ndarray, values: dict[str, float], info: FrameInfo) -> np.ndarray:
@@ -190,5 +205,9 @@ class TextureLiquidation(Effect):
             return frame
         height, width = frame.shape[:2]
         linear = srgb_to_linear(frame)
-        smooth = liquidated(linear, values["radius"] * span(height, width), values["sharpness"])
+        flat = FLAT
+        adapt = values.get("adapt", 0.0)
+        if adapt > 0.0:
+            flat = FLAT / adaptation.gain(adaptation.mean_lightness(linear), adapt) ** 3
+        smooth = liquidated(linear, values["radius"] * span(height, width), values["sharpness"], flat)
         return np.clip(linear_to_srgb(linear + amount * (smooth - linear)), 0.0, 1.0)
