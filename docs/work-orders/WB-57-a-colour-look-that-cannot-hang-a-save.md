@@ -1,7 +1,7 @@
 # WB-57: a save's look at an untagged track's colour listens to Stop and cannot hang
 
 > **Status 2026-12-08:** written by the main session at 23:09, from the gap it left open when it merged WB-55 round 2
-> (`docs/LOG.md`, 2026-12-08, 18:34); read and rewritten at 23:12 from the reader's findings.
+> (`docs/LOG.md`, 2026-12-08, 18:34); read and rewritten at 23:12 from the reader's findings; built on `wb-57` (0ab2909), CI passed (run 48186362413), merged into the session branch at 23:50 (f47f606).
 > **2026-12-08:** for a builder. Page only. Page tests, one round. A short report: `docs/reports/WB-57.md`.
 
 ## Why
