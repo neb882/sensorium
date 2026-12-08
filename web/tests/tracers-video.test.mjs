@@ -66,7 +66,7 @@ async function playFor(page, seconds) {
   const start = Number(await position(page).inputValue());
   await playButton(page).click();
   await page.waitForFunction((t) => Number(document.getElementById('position').value) >= t, start + seconds, { timeout: 20000 });
-  // A clip that has ended is already paused, and a click would play it again from 0: pause only a clip that plays.
+  // A chosen video loops (WB-53) and does not pause by itself, but a click on a paused clip would play it: pause only a clip that plays.
   if ((await playButton(page).textContent()) === 'Pause') await playButton(page).click();
   await page.waitForFunction(() => document.getElementById('play').textContent === 'Play');
   await draws(page);
@@ -285,17 +285,20 @@ pageTest('a jump in the moment of a pause, with the pause\'s own redraw waiting,
 }, { init: slowSeeked });
 
 pageTest('playing on from the end starts the video again from 0, which is a jump', async (page) => {
+  // A chosen video loops by itself (WB-53): it plays on from its end with no press, and the frames after the wrap are taken.
   await countedPage(page);
   await playButton(page).click();
   await page.waitForFunction(() => Number(document.getElementById('position').value) > 1.7, null, { timeout: 20000 });
-  await page.waitForFunction(() => document.getElementById('play').textContent === 'Play', null, { timeout: 20000 }); // it ended
-  await draws(page);
-  const creates = await page.evaluate(() => window.__creates);
-  await page.evaluate(() => { window.__frames = []; });
+  const creates = await page.evaluate(() => { window.__frames = []; return window.__creates; });
+  const wrapped = () => {
+    const all = window.__frames;
+    const at = all.findIndex((f, i) => i > 0 && f.seconds < all[i - 1].seconds);
+    return at >= 0 && all.length - at > 2;
+  };
+  await page.waitForFunction(wrapped, null, { timeout: 20000 });
   await playButton(page).click();
-  await page.waitForFunction(() => window.__frames.length > 2, null, { timeout: 20000 });
-  await playButton(page).click();
-  const frames = await page.evaluate(() => window.__frames);
+  const all = await page.evaluate(() => window.__frames);
+  const frames = all.slice(all.findIndex((f, i) => i > 0 && f.seconds < all[i - 1].seconds));
   assert.equal(await page.evaluate(() => window.__creates), creates + 1, 'a new session');
   assert.equal(frames[0].index, 0, 'numbered from 0');
   assert.ok(frames[0].seconds < 0.5, `from the start (${frames[0].seconds})`);

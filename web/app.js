@@ -2018,7 +2018,7 @@ function watchClip(clip) {
   const settle = () => { showPosition(); scheduleDraw(); };
   events.addEventListener('play', showPosition, { signal });
   events.addEventListener('pause', settle, { signal });
-  events.addEventListener('ended', settle, { signal }); // the test video never ends
+  events.addEventListener('ended', settle, { signal }); // neither the test video nor a chosen one ends: both loop (WB-53)
   // A move by the position slider is a jump (`startJump`, from the slider's own event). Playing on from the end is
   // one too, and is told by its first frame's time going back (`renderClipFrame`).
   events.addEventListener('seeked', () => { showPosition(); landJump(); }, { signal }); // the frame it lands on is drawn when the browser presents it

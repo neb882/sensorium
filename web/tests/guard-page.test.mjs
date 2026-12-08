@@ -128,16 +128,19 @@ function assertMixed(trace) {
 
 /**
  * Plays from the start until the page has drawn `n` frames while it says it has softened them, or until the clip has
- * played to its end with d at 0 in a softened draw. On 2026-12-07 a loaded runner drew about 10 frames a second, and the
- * 11-second clip ended after 106 draws, before 100 were softened, though d had fallen to 0 and stayed there. The draws
- * there are then judged as they are by the assertions after.
+ * played for its own length with d at 0 in a softened draw. On 2026-12-07 a loaded runner drew about 10 frames a second, and
+ * the 11-second clip ended after 106 draws, before 100 were softened, though d had fallen to 0 and stayed there. The draws
+ * there are then judged as they are by the assertions after. A chosen video loops (WB-53) and never ends, so the end is
+ * the clip's length on the page's clock from the press of Play.
  */
 async function playUntilSoftened(page, needed = 100) {
+  await page.evaluate(() => { window.__playedAt = performance.now(); });
   await play(page);
   await waitFor(page, (n) => {
     const noted = window.__trace.filter((r) => r.note);
-    const ended = (window.__videos ?? []).some((v) => v.ended);
-    return noted.length >= n || (ended && noted.some((r) => r.damp === 0));
+    const length = (window.__videos ?? [])[0]?.duration ?? Infinity;
+    const played = (performance.now() - window.__playedAt) / 1000 >= length;
+    return noted.length >= n || (played && noted.some((r) => r.damp === 0));
   }, needed);
   await pause(page);
 }

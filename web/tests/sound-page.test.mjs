@@ -210,14 +210,15 @@ pageTest('a change of the profile or of the intensity while a clip plays is hear
   await page.locator('#play').click();
   await page.waitForFunction(() => window.sensorium.soundState().playing, null, { timeout: 10000 });
   const voices = { ...SOUND_PROFILE, name: 'voices-test', sound: deliriants8.sound };
-  await changeWhilePlaying(page, 'another profile with a sound list', () => chooseProfile(page, voices, 'voices-test.json'));
-  assert.ok((await soundState(page)).videoTime < 5, 'the clip has not ended: the change was made in the first seconds');
-  // The clip is 6 seconds long and plays once. On a slow runner the first change was heard at 4.5 seconds and the clip ended
-  // before the second track came in (2026-12-06), so the second change gets the same start as the first: the clip is taken
-  // back to half a second, still playing, and is seen to play from there before the slider moves.
+  // The clip is 6 seconds long and loops (WB-53): the track and the video are compared within its length, where 5.99 and 0.01
+  // are near.
+  await changeWhilePlaying(page, 'another profile with a sound list', () => chooseProfile(page, voices, 'voices-test.json'), { loops: 6 });
+  // On a slow runner the first change was heard at 4.5 seconds (2026-12-06), and a change near the end of a clip that loops
+  // waits for the loop (`bringIn`), so the second change gets the same start as the first: the clip is taken back to half a
+  // second, still playing, and is seen to play from there before the slider moves.
   await page.locator('#position').evaluate((input) => { input.value = '0.5'; input.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.waitForFunction(() => { const s = window.sensorium.soundState(); return s.playing && s.videoTime >= 0.5 && s.videoTime < 2 && Math.abs(s.position - s.videoTime) <= 0.05; }, null, { timeout: 10000, polling: 25 });
-  await changeWhilePlaying(page, 'the intensity slider', () => setSlider(page, '#intensity', 0.9));
+  await changeWhilePlaying(page, 'the intensity slider', () => setSlider(page, '#intensity', 0.9), { loops: 6 });
   await page.locator('#play').click();
   await page.waitForFunction(() => !window.sensorium.soundState().playing, null, { timeout: 5000 });
 });
