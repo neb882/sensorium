@@ -8,7 +8,7 @@
 //    2026-12-07 (tilt 6, stretch 0.08, shift 0.03, a third at least, squares up to 0.22, the score of FX-62) the most was
 //    about 3.4 levels.
 // 2. Misread, measured. Over a made scene with a near-black doorway in a dark wall and a dark box on a lighter wall, 640 by
-//    360, through the draft's dimming (`brightness-alteration`), the misreading and its dark edge, in the draft's order, a
+//    360, through the draft's dimming (`brightness-alteration`), its dark edge and the misreading, in the draft's order (the misreading after the dark edge since FX-65), a
 //    still clip with seeds 3, 5 and 7, at 3 seconds (the first misreading whole), once as a head and shoulders (`legs` 0) and
 //    once as a spider (`legs` 1): the shape's pixels are those that differ from the same frame drawn with the misreading's
 //    `amount` at 0. Their median light (Rec. 709 weights over the 0 to 255 levels) is below that of the same pixels in the
