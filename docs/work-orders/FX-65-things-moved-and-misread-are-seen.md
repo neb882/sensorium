@@ -1,6 +1,6 @@
 # FX-65: things moved and things misread are seen
 
-> **Status 2026-12-08:** written by the main session from the second model's look at the published page (reply 057, part B). Read by a reader on 2026-12-08; its nine findings are written in. Not started.
+> **Status 2026-12-08:** written by the main session from the second model's look at the published page (reply 057, part B). Read by a reader on 2026-12-08; its nine findings are written in. Built by a builder on `fx-65` and merged into the session branch on 2026-12-08 (`docs/reports/FX-65.md`); the misreading moved to just after `dark-edge`. No spider was seen in the clip after.
 > **2026-12-08:** for a builder on the page. Page tests. One round and a look: the sheets below are the main check. A small report file with the sheets: `docs/reports/FX-65.md`.
 
 **Branch:** `fx-65`, from the commit this order is on.
