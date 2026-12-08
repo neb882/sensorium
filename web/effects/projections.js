@@ -47,12 +47,21 @@
 //   is multiplied into it, less where the ground is busy (BUSY_LOW to BUSY_HIGH, DR-11), so that the writing stays the
 //   strongest pattern on it. Its edge is soft over 0.01 of the height. Outside every panel, drawing and frame,
 //   the pixel is the input's, bit for bit.
+// - With no wall (FX-71). A panel whose place was found by DR-11's branch, or whose cells cost NO_WALL_COST or more on
+//   the mean, draws no paper, cloud, border or filled band: only its marks, mixed into the scene by twice the share (up to 0.95), each
+//   page of a cross-fade by its own cover, in an ink chosen by the place's mean light (DARK_GROUND). Outside the marks the
+//   scene is unchanged, so the page has no outline. Places are found on the frame before the effects (`source`). Every
+//   figure is guessed.
 import { COLOUR_GLSL } from '../lib/colour-glsl.js';
 import { HASH_GLSL } from '../lib/hash-glsl.js';
 import { grainHash } from '../lib/hash.js';
 import { movedOf } from '../lib/follow.js';
 
 export const prototype = true;
+
+/** For the tests only (FX-71): with `cover` true each page draws its marks' cover (0 to 1, as grey) in place of the
+ *  picture, and black outside it, for a mask of the marks that the drawing of a page does not move. */
+export const testing = { cover: false };
 
 /** The fewest rows a page of writing holds is ROWS_LOW, the most ROWS_LOW + ROWS_SPAN - 1. */
 export const ROWS_LOW = 13;
@@ -164,6 +173,14 @@ export const PAPER_FLOOR = 0.05;
 export const BUSY_LOW = 0.08;
 export const BUSY_HIGH = 0.35;
 
+/** A panel's place whose mean cost over its cells is this or more has no wall (FX-71, guessed: between the 0.515 of the
+ *  forest windows of the follow tests and the 0.61 of the burnt hillside of docs/images/forest.png). */
+export const NO_WALL_COST = 0.56;
+
+/** Where a page has no wall, its marks are the dark ink of a pale page where the mean linear light of its place is this
+ *  or more, and the pale ink of a dark page under it (FX-71, guessed). */
+export const DARK_GROUND = 0.03;
+
 function overlaps(a, b) {
   return Math.min(a.x1, b.x1) > Math.max(a.x0, b.x0) && Math.min(a.y1, b.y1) > Math.max(a.y0, b.y0);
 }
@@ -214,6 +231,8 @@ export function placeItem(seed, item, maps, gw, gh, cell, width, height, taken =
     x1: Math.min(r.x1 * cell, width),
     y1: Math.min(r.y1 * cell, height),
     paper: Math.min(Math.max(1.5 * meanOf(maps.lights, gw, r.x0, r.y0, r.x1, r.y1) + 0.012, PAPER_FLOOR), 0.25),
+    // The mean linear light of its cells, before the clamp of `paper`: what the ink of a page with no wall is chosen by.
+    ground: meanOf(maps.lights, gw, r.x0, r.y0, r.x1, r.y1),
   });
   const cells = (x) => Math.min(gh, Math.max(2, Math.round((x * height) / cell)));
   /** The largest of the sizes from `tall` down to 0.5 that has a place, or null. A scene with no wall (DR-11: nowhere
@@ -228,7 +247,8 @@ export function placeItem(seed, item, maps, gw, gh, cell, width, height, taken =
     const cw = Math.min(gw, cells(0.5 * ratio));
     const ch = cells(0.5);
     if (cheapest(seed, item, maps, gw, gh, cw, ch, [])) return null;
-    return cheapest(seed, item, maps, gw, gh, cw, ch, taken, { flat: false });
+    const open = cheapest(seed, item, maps, gw, gh, cw, ch, taken, { flat: false });
+    return open && { ...open, open: true };
   };
   if (item === 8) {
     // The frames: carts `cart` tall (video 4's row: 0.22 to 0.28 of the height), a row of 4 to 7 of them, their feet
@@ -245,7 +265,14 @@ export function placeItem(seed, item, maps, gw, gh, cell, width, height, taken =
     return { place, cells: band };
   }
   const found = item === 7 ? fit(0.5 + 0.2 * unit(seed, 7, 1, 4), 0.8) : fit(0.5 + 0.35 * unit(seed, item, 1, 4), 0.6 + 0.45 * unit(seed, item, 1, 5));
-  return found && { place: { ...toPixels(found), lean: 0.6 + 0.4 * unit(seed, item, 1, 6) }, cells: found };
+  if (!found) return null;
+  // FX-71: a panel's place has no wall when DR-11's branch found it or its cells cost NO_WALL_COST or more on the mean;
+  // its page is then its marks alone. The drawing is lines only already, and keeps `wall` true.
+  const cost = meanOf(maps.costs, gw, found.x0, found.y0, found.x1, found.y1);
+  const wall = item === 7 || !(found.open || cost >= NO_WALL_COST);
+  const seam = seamOf(maps.lights, gw, found.x0, found.y0, found.x1, found.y1);
+  const at = { x0: found.x0, y0: found.y0, x1: found.x1, y1: found.y1, c: found.c };
+  return { place: { ...toPixels(found), lean: 0.6 + 0.4 * unit(seed, item, 1, 6), wall, cost, seam }, cells: at };
 }
 
 /** Where the panels, the drawing and the frames go, in pixels (y down from the top), for a frame of `width` by `height`
@@ -365,6 +392,9 @@ uniform float uScroll;
 uniform float uSeconds;
 uniform float uPaper;
 uniform vec2 uSize;
+uniform int uWall;
+uniform float uGround;
+uniform int uCover;
 out vec4 outColour;
 ${COLOUR_GLSL}
 ${HASH_GLSL}
@@ -535,7 +565,7 @@ float diagram(vec2 P, int e, float x0, float x1, float y0, float y1, float pp) {
     float d = min(min(f.x, 1.0 - f.x) * size.x, min(f.y, 1.0 - f.y) * size.y);
     ink = 0.7 * cover(d, lw, pp);
     // A table: the top row a band of tone, and most cells a short line of marks.
-    if (cellAt.y < 0.5) ink = max(ink, 0.25);
+    if (cellAt.y < 0.5) { if (uWall == 1) ink = max(ink, 0.25); }
     else if (h(int(cellAt.x), int(cellAt.y), e, 23) < 0.7) {
       vec2 c0 = vec2(x0, y0) + cellAt * size;
       ink = max(ink, writing(P, e + int(cellAt.x) * 31 + int(cellAt.y) * 7, c0.x + 0.15 * size.y, c0.x + size.x - 0.1 * size.y, c0.y + 0.1 * size.y, c0.y + 0.9 * size.y, 0.0, 1, 2.6 / size.y, pp));
@@ -668,7 +698,7 @@ void main() {
   float pp = max(length(vec2(dFdx(P.y), dFdy(P.y))), length(vec2(dFdx(P.x), dFdy(P.x))));
   vec2 perPixel = vec2(length(vec2(dFdx(st.x), dFdy(st.x))), length(vec2(dFdx(st.y), dFdy(st.y))));
   if (v.z <= 0.0 || st.x < 0.0 || st.x > 1.0 || st.y < 0.0 || st.y > 1.0) {
-    outColour = vec4(texel, 1.0);
+    outColour = uCover == 1 ? vec4(0.0, 0.0, 0.0, 1.0) : vec4(texel, 1.0);
     return;
   }
   float toEdge = min(min(st.x, 1.0 - st.x) / max(perPixel.x, 1e-9), min(st.y, 1.0 - st.y) / max(perPixel.y, 1e-9));
@@ -676,6 +706,9 @@ void main() {
 
   vec3 colour;
   float share;
+  // A page with no wall (FX-71): each of the two pages of a cross-fade is its ink and the cover of its marks.
+  vec3 inks[2];
+  float covers[2];
   if (uMode == 1) {
     colour = vec3(0.55, 0.53, 0.5) * clamp(8.0 * uPaper, 0.25, 1.0);
     share = uAlpha * drawing(P, uAspect, pp);
@@ -692,16 +725,25 @@ void main() {
       vec3 hue = tint < 0.3 ? vec3(1.0, 0.9, 0.75) : tint < 0.55 ? vec3(0.82, 0.9, 1.0) : tint < 0.75 ? vec3(0.9, 1.0, 0.88) : vec3(1.0);
       vec3 paper = (dark ? 0.12 : 1.0) * uPaper * hue;
       vec3 ink = dark ? uPaper * 1.6 * hue : uPaper * 0.08 * hue;
+      // With no wall the ink is chosen by the ground, not by the page's kind: dark where the place's mean linear light is
+      // DARK_GROUND or more, pale under it (FX-71, guessed).
+      if (uWall == 0) ink = uGround >= ${DARK_GROUND.toFixed(4)} ? uPaper * 0.08 * hue : uPaper * 1.6 * hue;
       float kind = h(e, 0, 2, 10);
       int cols = h(e, 0, 3, 10) < 0.45 && uAspect > 0.62 ? 2 : 1;
       float rows = ${ROWS_LOW}.0 + floor(${ROWS_SPAN}.0 * h(e, 0, 4, 10));
       float m = 0.06;
       vec3 page = paper;
+      float marks = 0.0;
       if (kind < 0.65) {
-        page = mix(paper, ink, writing(P, e, m, uAspect - m, m, 1.0 - m, uScroll, cols, rows, pp));
+        marks = writing(P, e, m, uAspect - m, m, 1.0 - m, uScroll, cols, rows, pp);
+        page = mix(paper, ink, marks);
       } else if (kind < 0.87) {
         float top = writing(P, e, m, uAspect - m, m, 0.2, 0.0, 1, 11.0, pp);
-        page = mix(paper, ink, max(top, diagram(P, e, m + 0.02, uAspect - m - 0.02, 0.24, 1.0 - m, pp)));
+        marks = max(top, diagram(P, e, m + 0.02, uAspect - m - 0.02, 0.24, 1.0 - m, pp));
+        page = mix(paper, ink, marks);
+      } else if (uWall == 0) {
+        // A plate with no wall is its line of writing alone: no cloud and no border.
+        marks = writing(P, e, m, uAspect - m, 0.82, 1.0 - m, 0.0, 1, 18.0, pp);
       } else {
         vec2 lo = vec2(m, m);
         vec2 hi = vec2(uAspect - m, 0.8);
@@ -711,13 +753,24 @@ void main() {
         vec3 c2 = uPaper * (0.05 + 0.5 * vec3(h(e, 2, 0, 11), h(e, 2, 1, 11), h(e, 2, 2, 11)));
         float n = cloud(P * 3.0 + vec2(0.02 * uSeconds, 0.013 * uSeconds) + float(e % 97), e % 31);
         if (a.x < 0.0 && a.y < 0.0) page = mix(c2, c1, smoothstep(0.3, 0.7, n));
-        page = mix(page, ink, max(cover(border, 0.004, pp), writing(P, e, m, uAspect - m, 0.82, 1.0 - m, 0.0, 1, 18.0, pp)));
+        marks = max(cover(border, 0.004, pp), writing(P, e, m, uAspect - m, 0.82, 1.0 - m, 0.0, 1, 18.0, pp));
+        page = mix(page, ink, marks);
       }
       pages[j] = page;
+      inks[j] = ink;
+      covers[j] = marks;
+    }
+    // A test's switch (\`testing.cover\`): the marks' cover in place of the picture, for a mask that nothing else moves.
+    if (uCover == 1) {
+      outColour = vec4(vec3(mix(covers[0], covers[1], uFade)), 1.0);
+      return;
     }
     colour = mix(pages[0], pages[1], uFade);
     share = uAlpha;
   }
+  // A page with no wall (FX-71, round 2): with no paper the scene shows between the marks, so the marks are mixed by
+  // twice the share, up to 0.95 (guessed).
+  if (uMode == 0 && uWall == 0) share = min(2.0 * share, 0.95);
   share *= edge;
   vec3 scene = srgbToLinear(texel);
   // Light thrown on a wall takes the wall's fine grain: the projection is times the scene's light over its local mean
@@ -744,9 +797,21 @@ void main() {
   float weight = mix(0.7, 0.1, smoothstep(${BUSY_LOW.toFixed(4)}, ${BUSY_HIGH.toFixed(4)}, busy));
   float grain = clamp((here + 0.002) / (around + 0.002), 0.4, 1.8);
   colour *= mix(1.0, grain, weight);
+  float beam = 1.0;
   if (uMode == 0) {
     vec2 c = st - 0.5;
-    colour *= 0.8 + 0.35 * exp(-3.0 * dot(c, c));
+    beam = 0.8 + 0.35 * exp(-3.0 * dot(c, c));
+    colour *= beam;
+  }
+  if (uMode == 0 && uWall == 0) {
+    // A page with no wall is its marks alone, laid in the ground: each page's ink mixed over the scene by its own cover
+    // times the share, then the two mixed by the fade, so that old marks fade and do not cut. Outside the marks the
+    // scene is unchanged, so the page has no outline.
+    float g = mix(1.0, grain, weight) * beam;
+    vec3 first = mix(scene, inks[0] * g, share * covers[0]);
+    vec3 second = mix(scene, inks[1] * g, share * covers[1]);
+    outColour = vec4(clamp(linearToSrgb(mix(first, second, uFade)), 0.0, 1.0), 1.0);
+    return;
   }
   outColour = vec4(clamp(linearToSrgb(mix(scene, colour, share)), 0.0, 1.0), 1.0);
 }`;
@@ -820,13 +885,15 @@ export default {
       get moved() {
         return { ...moved };
       },
-      observe({ input, info, width, height }) {
+      // FX-71: places are found on `source`, the frame as it came in before the effects (lib/render.js's `chain`), where
+      // it is given, and on `input` where it is not (the effect called alone).
+      observe({ input, source, info, width, height }) {
         moved = movedOf(info);
-        place(input, width, height);
+        place(source ?? input, width, height);
       },
-      apply({ input, output, values, info, width, height }) {
+      apply({ input, source, output, values, info, width, height }) {
         moved = movedOf(info);
-        place(input, width, height);
+        place(source ?? input, width, height);
         const seconds = info?.seconds ?? 0;
         const wanted = [];
         [0, 1, 2].forEach((i) => {
@@ -840,7 +907,7 @@ export default {
         for (const w of wanted) {
           const rect = drawnRect(w.item);
           if (!rect || (rect.x1 > 0 && rect.x0 < width && rect.y1 > 0 && rect.y0 < height)) continue;
-          map ??= wallMap(input, width, height);
+          map ??= wallMap(source ?? input, width, height);
           const { cost, mean, gw, gh, cell } = map;
           const toCells = (r) => ({ x0: Math.floor(r.x0 / cell), y0: Math.floor(r.y0 / cell), x1: Math.ceil(r.x1 / cell), y1: Math.ceil(r.y1 / cell) });
           const taken = w.item === 8 ? [] : [0, 1, 2, 7].filter((i) => i !== w.item).map(drawnRect).filter(Boolean).map(toCells);
@@ -895,6 +962,9 @@ export default {
               uSeconds: seconds,
               uPaper: it.rect.paper,
               uSize: [width, height],
+              uWall: it.mode === 0 && it.rect.wall === false ? 0 : 1,
+              uGround: it.rect.ground ?? 0,
+              uCover: testing.cover ? 1 : 0,
             },
             target,
           });

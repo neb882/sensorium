@@ -203,6 +203,51 @@ test('peripheral-information-misinterpretation: a misreading while the camera pa
   assert.ok(most <= 2, `the misreading moved ${most} pixels against the scene`);
 });
 
+// FX-71: `chain` (lib/render.js) hands each effect the frame as it came in, `source`, beside `input`.
+test('each effect is given the frame as it came in, as source, beside what the effects before it made', async () => {
+  const got = await session.page.evaluate(async () => {
+    const { createApi } = await import('./lib/api.js');
+    const { createGpu } = await import('./lib/gpu.js');
+    const contrast = (await import('./effects/contrast.js')).default;
+    const projections = (await import('./effects/projections.js')).default;
+    const seen = [];
+    const spy = (module) => ({
+      ...module,
+      create(gpu, options) {
+        const instance = module.create(gpu, options);
+        return {
+          observe: instance.observe ? (args) => instance.observe(args) : undefined,
+          dispose: () => instance.dispose?.(),
+          apply(args) { seen.push({ name: module.name, source: args.source, input: args.input }); return instance.apply(args); },
+        };
+      },
+    });
+    const effects = await (await fetch('effects.json')).json();
+    const api = createApi({ effects, modules: [spy(contrast), spy(projections)], gpu: createGpu(document.createElement('canvas')) }).public;
+    const profile = {
+      format: 1, name: 'chain', class: 'test', about: 'Made by a test.',
+      effects: [
+        { effect: 'contrast', standing: 'guessed', source: 'For a test.', params: { amount: [[0, 0], [1, 0.8]] } },
+        { effect: 'projections', standing: 'guessed', source: 'For a test.', params: { panels: [[0, 0], [1, 1]] } },
+      ],
+    };
+    const image = window.forestWindows.windowAt(0, 0);
+    const clip = api.clip(profile, { seeds: [7, 7] });
+    try { clip.frame(image, 1, {}, { seconds: 1 }); } finally { clip.dispose(); }
+    const [first, second] = seen;
+    return {
+      names: seen.map((s) => s.name),
+      firstSame: Boolean(first.source) && first.source === first.input,
+      secondSource: Boolean(second.source) && second.source === first.source,
+      secondInput: second.input !== second.source,
+    };
+  });
+  assert.deepEqual(got.names, ['contrast', 'projections']);
+  assert.ok(got.firstSame, 'the first effect\'s source is not its input');
+  assert.ok(got.secondSource, 'the second effect\'s source is not the frame as it came in');
+  assert.ok(got.secondInput, 'the second effect\'s input is the frame as it came in, and not what the first made');
+});
+
 test('no console errors or failed requests', () => {
   assert.deepEqual(session.problems, []);
 });

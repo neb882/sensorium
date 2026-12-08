@@ -304,6 +304,8 @@ export class Session {
    * `source` itself when every effect is off; a texture that is not `source` is the caller's to release.
    * FX-55: after each effect whose module says `dims`, while the run's dimming `d` is above 0, a pass mixes its output back
    * toward its input by `keep = 1 - MOST * d` (lib/follow.js). Where `keep` is 1 no pass is drawn.
+   * FX-71: each effect's `apply` and `observe` are given `source`, the frame as it came in, beside `input`, what the
+   * effects before it made of it (so that `projections` finds a wall in the room, not in what the effects drew).
    */
   chain(source, values, info, active = this.effects.map((effect, i) => !isOff(effect, values[i]))) {
     const { gpu } = this.renderer;
@@ -315,11 +317,11 @@ export class Session {
       const own = this.placeSeeds?.[i];
       const infoOf = own === null || own === undefined ? info : { ...info, placeSeed: own };
       if (!active[i]) {
-        this.instances[i].observe?.({ input: current, values: values[i], info: infoOf, width, height });
+        this.instances[i].observe?.({ input: current, source, values: values[i], info: infoOf, width, height });
         return;
       }
       let output = gpu.acquire(width, height, BETWEEN);
-      this.instances[i].apply({ input: current, output, values: values[i], info: infoOf, width, height });
+      this.instances[i].apply({ input: current, source, output, values: values[i], info: infoOf, width, height });
       if (keep < 1 && this.dims[i]) {
         const dimmed = gpu.acquire(width, height, BETWEEN);
         gpu.pass({ program: this.renderer.dim, inputs: { uImage: output, uInput: current }, uniforms: { uKeep: keep }, target: dimmed });
